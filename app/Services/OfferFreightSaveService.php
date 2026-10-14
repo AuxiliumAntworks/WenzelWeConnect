@@ -19,6 +19,9 @@ final class OfferFreightSaveService
             if (isset($_POST['move_row_up'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_up']; $_POST['direction'] = 'up'; }
             if (isset($_POST['move_row_down'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_down']; $_POST['direction'] = 'down'; }
             if (isset($_POST['delete_offer_matrix_row'])) { $action = 'delete_offer_matrix_row'; $_POST['price_row_id'] = $_POST['delete_offer_matrix_row']; }
+            if (isset($_POST['freight_text_present']) && !in_array($action, ['save_offer_matrix','save_offer_matrix_and_previous','save_offer_matrix_and_next','save_offer_matrix_and_close','finish_offer_matrix_and_next'], true)) {
+                OfferFreightTextService::remember($offerId, $blockInstanceId, $_POST, '');
+            }
             $postedSetId=(int)($_POST['tariff_set_id'] ?? 0);
             $countryParcel=false;
             if ($postedSetId>0) {
@@ -44,6 +47,7 @@ final class OfferFreightSaveService
                 foreach ($_POST['offer_line_price'] as $price) {
                     if (!is_string($price) || !preg_match('/^\d{1,10}(?:[,.]\d{1,2})?$/D',trim($price))) {
                         if (session_status()===PHP_SESSION_ACTIVE) $_SESSION['parcel_price_draft_'.$offerId.'_'.$blockInstanceId]=$_POST['offer_line_price'];
+                        if (isset($_POST['freight_text_present'])) OfferFreightTextService::remember($offerId, $blockInstanceId, $_POST, 'Bitte gültige Paketpreise eingeben. Deine Eingaben wurden erhalten.');
                         redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.$postedSetId.'&parcel_matrix_error=price#customer-matrix');
                     }
                 }
@@ -155,6 +159,7 @@ final class OfferFreightSaveService
                     }
     
                     $pdo->beginTransaction();
+                    if (isset($_POST['freight_ai_token'])) { FreightMatrixAiDraft::assertForWrite($pdo, $offerId, $blockInstanceId, $_POST['freight_ai_token']); }
                     $matrixImport = new FreightMatrixImportService();
                     $tariffSetId = $matrixImport->createTariffSet($pdo, $validation, $basis);
                     if ($tariffSetId <= 0) { throw new RuntimeException('Frachtmatrix konnte nicht angelegt werden.'); }
@@ -190,21 +195,26 @@ final class OfferFreightSaveService
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', (string)$basis['weight_from']);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', (string)$basis['weight_to']);
                     }
-                    if (in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones'], true)) {
+                    if (isset($_POST['freight_ai_token']) || in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones'], true)) {
                         if (OfferFreightMatrixService::syncSnapshot($pdo,$offerId,$tariffSetId,$blockInstanceId,current_user_id())<=0) {
                             throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
                         }
                     }
+                    if (is_string($_POST['freight_ai_token'] ?? null)) { FreightMatrixAiDraft::recordWrite($pdo, $offerId, $blockInstanceId, $tariffSetId, $_POST['freight_ai_token']); }
                     $pdo->commit();
-                    if (!in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones'], true)) {
+                    if (!isset($_POST['freight_ai_token']) && !in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones'], true)) {
                         \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
                     }
+                    if (is_string($_POST['freight_ai_token'] ?? null)) { FreightMatrixAiDraft::forget($_POST['freight_ai_token']); }
                     if (session_status() === PHP_SESSION_ACTIVE) { unset($_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]); }
     
                     $return = $returnBase.'&country_code='.rawurlencode((string)($validation['country_code'] ?? '')).'&zone_model_id='.(int)($importResult['zone_model_id'] ?? 0).'&pallet_type_code='.rawurlencode((string)$basis['load_unit_code']).'&tariff_set_id='.$tariffSetId.'&excel_imported=1&excel_rows='.(int)($importResult['rows'] ?? 0).'&excel_cells='.(int)$insertedCells.'&zone_model_action='.rawurlencode((string)($importResult['zone_model_action'] ?? 'none')).'#customer-matrix';
                     redirect($return);
                 } catch (Throwable $e) {
                     if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                    if (is_string($_POST['freight_ai_token'] ?? null)) {
+                        try { $rawExcel = FreightMatrixAiDraft::get($_POST['freight_ai_token'], $offerId, $blockInstanceId)['source']; } catch (Throwable) {}
+                    }
                     if (session_status() === PHP_SESSION_ACTIVE) {
                         $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId] = [
                             'excel_matrix_data'=>$rawExcel,
@@ -222,7 +232,8 @@ final class OfferFreightSaveService
                             'freight_stackable'=>(string)($_POST['freight_stackable'] ?? ''),
                         ];
                     }
-                    redirect($returnBase.($tariffSetId > 0 ? '&tariff_set_id='.$tariffSetId : '').'&excel_import_error='.rawurlencode($e->getMessage()).'#freight-excel-import');
+                    $errorReference = OfferFreightImportFeedback::remember($offerId, $blockInstanceId, $e->getMessage());
+                    redirect($returnBase.($tariffSetId > 0 ? '&tariff_set_id='.$tariffSetId : '').'&excel_import_error='.rawurlencode($errorReference).'#freight-excel-import');
                 }
             }
     
@@ -466,6 +477,7 @@ final class OfferFreightSaveService
                 $ownsTransaction = !$pdo->inTransaction();
                 if ($ownsTransaction) { $pdo->beginTransaction(); }
                 try {
+                    OfferFreightTextService::save($pdo, $offerId, $blockInstanceId, $_POST, (int)current_user_id());
                     OfferFreightBulkinessService::save($pdo,$offerId,$blockInstanceId,(int)($_POST['tariff_set_id']??0),$_POST,current_user_id());
                     $this->saveEditStatus($pdo, $offerId, $blockInstanceId, $action);
                     $saveAndClose = $action === 'save_offer_matrix_and_close';
@@ -506,8 +518,14 @@ final class OfferFreightSaveService
                         if (isset($_POST['bulkiness_present']) && $snapshotId<=0) throw new RuntimeException('Der Angebotsstand konnte nicht vollständig gespeichert werden.');
                     }
                     if ($ownsTransaction) { $pdo->commit(); }
+                    unset($_SESSION[OfferFreightTextService::draftKey($offerId, $blockInstanceId)]);
                 } catch (Throwable $error) {
                     if ($ownsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
+                    if ($error instanceof \DomainException && isset($_POST['freight_text_present'])) {
+                        OfferFreightTextService::remember($offerId, $blockInstanceId, $_POST, $error->getMessage());
+                        if (isset($_POST['bulkiness_present'])) $_SESSION[OfferFreightBulkinessService::draftKey($offerId,$blockInstanceId,(int)($_POST['tariff_set_id']??0))]=['post'=>$_POST,'error'=>$error->getMessage()];
+                        redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.(int)($_POST['tariff_set_id']??0).'#freight-text-error');
+                    }
                     if ($error instanceof \DomainException && isset($_POST['bulkiness_present'])) {
                         $_SESSION[OfferFreightBulkinessService::draftKey($offerId,$blockInstanceId,(int)($_POST['tariff_set_id']??0))]=['post'=>$_POST,'error'=>$error->getMessage()];
                         redirect('/system/offers/freight?offer_id='.$offerId.'&block_instance_id='.$blockInstanceId.'&tariff_set_id='.(int)($_POST['tariff_set_id']??0).'#freight-bulkiness');

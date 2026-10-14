@@ -22,9 +22,10 @@ try {
         if (preg_match('/^CREATE TABLE IF NOT EXISTS freight_tariff_/i', ltrim($statement))) { $pdo->exec($statement); }
     }
     $pdo->exec('ALTER TABLE freight_tariff_sets ADD zone_model_id INT NULL, ADD pallet_type_code VARCHAR(30) NULL');
+    $pdo->exec('ALTER TABLE freight_tariff_sets ADD import_price_basis VARCHAR(2) NULL');
     $pdo->exec('ALTER TABLE freight_tariff_price_rows ADD weight_from_kg DECIMAL(12,3) NULL, ADD weight_to_kg DECIMAL(12,3) NULL, ADD info_text TEXT NULL');
     $pdo->exec('CREATE TABLE freight_countries (code CHAR(2) PRIMARY KEY)');
-    $pdo->exec('CREATE TABLE freight_pallet_types (code VARCHAR(30) PRIMARY KEY)');
+    $pdo->exec('CREATE TABLE freight_pallet_types (code VARCHAR(30) PRIMARY KEY,name VARCHAR(180))');
     $pdo->exec('CREATE TABLE freight_zone_models (id INT AUTO_INCREMENT PRIMARY KEY, country_code CHAR(2), name VARCHAR(180), sender_location_label VARCHAR(180), description TEXT, is_active INT, sort_order INT, created_by INT, updated_by INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_zones (id INT AUTO_INCREMENT PRIMARY KEY, zone_model_id INT, zone_number INT, zone_name VARCHAR(120), description TEXT, sort_order INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_plz_ranges (id INT AUTO_INCREMENT PRIMARY KEY, zone_id INT, plz_from VARCHAR(12), plz_to VARCHAR(12), label VARCHAR(120), sort_order INT, created_at DATETIME, updated_at DATETIME)');
@@ -84,7 +85,7 @@ try {
             euroAssert($result['prices'] === 36 && $result['zone_model_action'] === 'matched', 'Selected import dimensions/model differ.');
             foreach ($snapshot() as $cell) {
                 $count = (int)$cell['pallet_count'];
-                $expected = round(freeHeaderPrices()[$count-1][(int)$cell['zone_number']-1] / ($basis === 'VP' ? $count : 1), 2);
+                $expected = round(freeHeaderPrices()[$count-1][(int)$cell['zone_number']-1], 2);
                 euroAssert((float)$cell['net_price'] === $expected, 'Selected saved price differs or divided twice.');
             }
             $preview = $service->completePreviewCountry($pdo, 2, App\Services\FreightMatrixImportSelection::validate(freeHeaderInput(), $basis));

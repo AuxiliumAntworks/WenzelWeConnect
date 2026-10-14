@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 legacy group removal with assigned children, internal backend only",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferAutomaticStructure.php",
+      "sha256": "d4ea3ba9eb75ead2356817130ccc0164fd781058a81fb10dd0ae18cf923381a6"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "511e4fdc1b82b754a0c154159547cedb5563498cfac40271bb634fc8018247b6"
+    }
+  ],
+  "manual": "_manual/angebotsdetail-altgruppen-entfernen.md",
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_legacy_group_removal_mariadb_test.php",
+    "tests/support/tenant_offer_legacy_group_removal_cases.php",
+    "tests/support/tenant_offer_legacy_group_removal_preview.php",
+    "tests/tenant_offer_legacy_group_removal_browser_test.js"
+  ],
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-altgruppen-entfernen-2026-10-13.json",
+  "rollback": "Restore the two backed-up files before activation; never restore the database wholesale."
+}

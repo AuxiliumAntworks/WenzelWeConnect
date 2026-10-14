@@ -106,9 +106,9 @@ final class SpotPriceRequestService
 
     public static function typeLabel(string $type): string {
         return match (\App\Services\SpotPriceRequestService::typeNormalize($type)) {
-            'ftl' => 'FTL',
+            'ftl' => 'Komplettladung',
             'piecegut' => 'Stückgut',
-            default => 'LTL',
+            default => 'Teilladung',
         };
     }
 
@@ -742,7 +742,7 @@ final class SpotPriceRequestService
             if ($type === 'ftl') {
                 $price = trim((string)($rel['price'] ?? ''));
                 $quantity = trim((string)($rel['quantity'] ?? '1'));
-                if ($price !== '') { $items[] = ['label' => 'FTL-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
+                if ($price !== '') { $items[] = ['label' => 'Komplettladung-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
                 continue;
             }
             $positions = (array)($rel['positions'] ?? []);
@@ -1274,7 +1274,7 @@ final class SpotPriceRequestService
                     $positions = [[
                         'quantity' => '1',
                         'loading_unit_code' => (string)($payload['loading_unit_code'] ?? ''),
-                        'loading_unit_label' => (string)($payload['loading_unit'] ?? 'LTL/Stückgut / Colli'),
+                        'loading_unit_label' => (string)($payload['loading_unit'] ?? 'Teilladung/Stückgut / Colli'),
                         'dimensions' => (string)($payload['dimensions'] ?? ''),
                         'height_cm' => (string)($payload['height_cm'] ?? ''),
                         'weight_kg' => (string)($payload['weight_kg'] ?? ''),
@@ -1347,7 +1347,7 @@ final class SpotPriceRequestService
                 continue;
             }
             $positions = (array)($rel['positions'] ?? []);
-            if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','loading_unit_label'=>'LTL/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'']]; }
+            if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','loading_unit_label'=>'Teilladung/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'']]; }
             foreach ($positions as $pos) {
                 if (!is_array($pos)) { continue; }
                 $desc = $baseDesc;
@@ -1365,7 +1365,7 @@ final class SpotPriceRequestService
                     'recipient_zip' => $firstRecipient['zip'],
                     'quantity' => trim((string)($pos['quantity'] ?? '1')) ?: '1',
                     'loading_unit_code' => trim((string)($pos['loading_unit_code'] ?? '')),
-                    'loading_unit_label' => trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: ($type === 'piecegut' ? 'Stückgut / Colli' : 'LTL / Colli')),
+                    'loading_unit_label' => trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: ($type === 'piecegut' ? 'Stückgut / Colli' : 'Teilladung / Colli')),
                     'dimensions' => trim((string)($pos['dimensions'] ?? '')),
                     'weight_kg' => trim((string)($pos['weight_kg'] ?? '')),
                     'pallet_height_cm' => trim((string)($pos['height_cm'] ?? '')),

@@ -15,7 +15,7 @@ foreach(['FP','VP'] as $basis) foreach($variants as $variant){
  foreach([6.0,13.6] as $i=>$measure){
   $row=$r['rows'][$i];
   parcelAssert((float)$row['measure_value']===$measure&&$row['label']===(['6 LDM','13,6 LDM'][$i]),'Measure or label lost.');
-  parcelAssert(array_values($row['prices'])===array_map(static fn($p)=>round($p/($basis==='VP'?$measure:1),2),ibcLdmPrices()[$i]),'IBC price differs.');
+  parcelAssert(array_values($row['prices'])===array_map(static fn($p)=>round($p,2),ibcLdmPrices()[$i]),'IBC price differs.');
  }
  parcelAssert(Selection::validate($r['raw'],$basis)===$r,'Repeated import changes parsed values.');
  $r['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($r,'Synthetic origin');

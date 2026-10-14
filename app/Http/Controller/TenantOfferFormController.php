@@ -34,17 +34,24 @@ final class TenantOfferFormController extends AbstractController
                 if(!is_string($_POST['tenant_context']??null)||!is_string($_POST['tenant_signature']??null))throw new \DomainException('Bitte Formular neu öffnen.');
                 $signed=PermissionFormContext::verify($_POST['tenant_context'],$_POST['tenant_signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(($signed['type']??null)!=='offer_form'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||($signed['workspace']??null)!==$context['workspace'])throw new PermissionConflict('Arbeitsmandant oder Angebot hat sich geändert.');
-                $newId=$writer->save($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST,$canManageSales);
-                $this->redirect('/system/offers/show?id='.$newId.'&tenant='.$tenant.'&saved=1');
+                try {
+                    $newId=$writer->save($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST,$canManageSales);
+                    $this->redirect('/system/offers/show?id='.$newId.'&tenant='.$tenant.'&saved=1');
+                } catch (\App\Services\OfferCreationTemplateException $error) {
+                    $offerFormMessage=$error->getMessage();http_response_code(422);
+                    $creationTemplatePrevious=(int)($offer['template_id']??0);
+                    $offer=\App\Services\OfferCreationTemplatePostback::values($offer,$_POST);
+                }
             }
             // Version precedes form reads: a concurrent change yields a conflict, never a stale overwrite.
             $expected=$writer->version($tenant,$id);
             $data=(new OfferFormDataService())->load($pdo,$id,$offer,$canManageSales,$tenant);
+            if(isset($offerFormMessage))$data=\App\Services\OfferCreationTemplatePostback::data($pdo,$data,$offer,$_POST,$canManageSales);
             if(!(new \App\Tenancy\OfferActionPermissionResolver($pdo))->resolve($actor,$tenant,'action.offers.customer_note.view')->permissionGranted){foreach($data['customers'] as &$customer)$customer['internal_note']='';unset($customer);}
             $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $fields=PermissionFormContext::sign(['type'=>'offer_form','actor'=>$actor,'tenant'=>$tenant,'subject'=>$id,'workspace'=>$context['workspace'],'expected'=>$expected,'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
             return $this->render('offers/form',$data+[
-                'id'=>$id,'offer'=>$offer,'tenantId'=>$tenant,'tenantFormFields'=>['tenant_context'=>$fields['context'],'tenant_signature'=>$fields['signature']],
+                'offerFormMessage'=>$offerFormMessage??'','creationTemplatePrevious'=>$creationTemplatePrevious??(int)($offer['template_id']??0),'id'=>$id,'offer'=>$offer,'tenantId'=>$tenant,'tenantFormFields'=>['tenant_context'=>$fields['context'],'tenant_signature'=>$fields['signature']],
                 'offerMailImportNotice'=>'','offerMailImportError'=>'','offerReturnTo'=>'/system/offers?tenant='.$tenant,
                 'offerMailMessageId'=>'','offerMailConnectionId'=>0,'offerMailMailboxId'=>0,'offerMailFolderId'=>'','offerMailSubject'=>'',
                 'offerFormStatusOptions'=>[$offer['status']=>OfferStatusService::label($offer['status'])],'offerFormStatusKey'=>$offer['status'],

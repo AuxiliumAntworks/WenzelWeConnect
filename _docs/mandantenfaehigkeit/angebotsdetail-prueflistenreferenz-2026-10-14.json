@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-14",
+  "scope": "OP-008 validation reference only",
+  "runtime_changes": [],
+  "changed_test_reference": {
+    "path": "tests/support/OfferValidationChecklistReference.php",
+    "sha256": "ebd9ca1191e96cffbffd662636968d96701e4d20b6e7de2903f28ca0b9d7facd"
+  },
+  "native_test": "tests/tenant_offer_show_service_groups_mariadb_test.php",
+  "result": "passed",
+  "full_checklist_cases": 23,
+  "checklist_adapter_cases": 21,
+  "service_group_cases": 8,
+  "workflow_boundary": "passed",
+  "synthetic_database_only": true,
+  "production_upload_required": false,
+  "activation_allowed": false,
+  "remaining": [
+    "full original offer view and legacy actions",
+    "desktop/mobile before-after comparison",
+    "target system operational acceptance"
+  ],
+  "log": "_docs/pruefnachweise/angebotsdetail-prueflistenreferenz/test-final.log"
+}

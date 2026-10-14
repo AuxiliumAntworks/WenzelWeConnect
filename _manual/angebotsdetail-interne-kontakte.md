@@ -2,7 +2,7 @@
 
 > Nachtrag 12.10.2026: Die unten historisch dokumentierte Disponentenfrage ist am 12.10.2026 beantwortet und der Rückfall lokal implementiert/geprüft. Anzeige ohne aktuelle Mitgliedschaft bleibt erhalten, keine Zugriffsrechte daraus. Die vollständige Seitenanbindung bleibt offen. Details und aktuelle Prüfgrenzen: [Kommentare und Disposition](angebotsdetail-kommentare-disponenten.md).
 
-Stand 07.10.2026: Direkte Zuordnungen für Innendienst, Außendienst und Disponenten in `TenantOfferShowOverview` isoliert geprüft und im normalen Projektordner zum Nutzerupload bereitgestellt. **Noch keine Routenanbindung oder Aktivierung.** Der bestehende Angebotsablauf bleibt unverändert; die vollständige Detailanbindung (OP-008) bleibt offen.
+Stand 07.10.2026: Direkte Zuordnungen für Innendienst, Kundenbetreuer und Disponenten in `TenantOfferShowOverview` isoliert geprüft und im normalen Projektordner zum Nutzerupload bereitgestellt. **Noch keine Routenanbindung oder Aktivierung.** Der bestehende Angebotsablauf bleibt unverändert; die vollständige Detailanbindung (OP-008) bleibt offen.
 
 ## Verhalten und Umfang
 

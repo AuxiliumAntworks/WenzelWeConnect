@@ -53,8 +53,8 @@ final class OfferContactRenderer
         $line = html_entity_decode($line, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $line = str_replace(["\xC2\xA0", '&nbsp;'], ' ', $line);
         $line = strip_tags($line);
-        $line = preg_replace('/\s*(?:·|\||,|\/)\s*(?:Innendienst|Außendienst)\s*(?=(?:·|\||,|\/)|$)/u', '', $line) ?? $line;
-        $line = preg_replace('/^\s*(?:Innendienst|Außendienst)\s*(?:·|\||,|\/)?\s*/u', '', $line) ?? $line;
+        $line = preg_replace('/\s*(?:·|\||,|\/)\s*(?:Innendienst|Außendienst|Kundenbetreuer)\s*(?=(?:·|\||,|\/)|$)/u', '', $line) ?? $line;
+        $line = preg_replace('/^\s*(?:Innendienst|Außendienst|Kundenbetreuer)\s*(?:·|\||,|\/)?\s*/u', '', $line) ?? $line;
         $line = preg_replace('/\s*(?:·|\||,|\/)\s*(?:·|\||,|\/)\s*/u', ' · ', $line) ?? $line;
         $line = preg_replace('/[ \t]+/u', ' ', $line) ?? $line;
         return trim($line, " \t\n\r\0\x0B·|,/");
@@ -111,6 +111,7 @@ final class OfferContactRenderer
         $renderedSections = [];
 
         foreach ($labels as $key => $label) {
+            if ($key === 'company' && !empty($rows['_contactPresentation']['company_hidden'])) { continue; }
             $inner = '';
             $childRows = (array)($sections[$key] ?? []);
             foreach ($childRows as $child) {

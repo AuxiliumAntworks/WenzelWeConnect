@@ -1,5 +1,7 @@
 # Paket-Ländertabelle mit Rückholern und Inselzuschlag
 
+**Ergänzung 13.10.2026:** Länder sind variabel; `**` bedeutet „Inselzuschlag (PLZ-Liste auf Anfrage)“. Die Präzisierung und vier zusätzlichen Uploaddateien stehen in [Variable Länder und PLZ-Hinweis](matrix-paketpreise-variable-laender.md). Die nachfolgende Beschreibung der 34 Länder bezieht sich auf die ursprüngliche Beispielquelle.
+
 Stand: 12.10.2026. Isoliert entwickelt und lokal geprüft. Abgegrenztes Paket im normalen Projektordner für den Nutzerupload bereitgestellt; kein Serverupload, keine produktive Datenänderung und keine produktive Abnahme durch den Agenten.
 
 ## Bedienung

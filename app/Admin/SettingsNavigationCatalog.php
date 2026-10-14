@@ -42,6 +42,7 @@ final class SettingsNavigationCatalog
             '/system/settings/customer-defaults',
             '/system/settings/offer-numbering',
             '/system/settings/warehouse-logistics',
+            '/system/settings/pdf-templates',
             '/system/settings/tenant-design',
             '/system/settings/tenant-menu',
             '/system/settings/newsletter-types',
@@ -104,6 +105,7 @@ final class SettingsNavigationCatalog
             'Design' => [
                 ['/system/settings/design-patterns','Design-Musterseite','Musterkomponenten und SOLL-Referenz für neue Oberflächen.','thumbnails'],
                 ['/system/settings/design','Design & PDF','Gestaltung, PDF-Schriften, Ränder und Briefpapier pflegen.','paint-bucket'],
+                ['/system/settings/pdf-templates','PDF-Vorlagen','Briefpapier der Jahresofferte verwalten.','file-pdf'],
                 ['/system/settings/design-system','Design-System','Design-Tokens, Komponenten und Entwicklungsregeln prüfen.','thumbnails'],
                 ['/system/settings/project-colors','Aktionsfarben','Globale Aktionsfarben projektweit steuern.','paint-bucket'],
                 ['/system/settings/customer-portal','Kundenportal','Portal-Darstellung und Angebotslink-Funktionen pflegen.','sign-in'],

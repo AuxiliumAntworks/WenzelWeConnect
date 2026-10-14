@@ -1,4 +1,4 @@
-# Außendienst-Unterschrift als Grafikvariable
+# Kundenbetreuer-Unterschrift als Grafikvariable
 
 Stand 13.10.2026: lokal geprüft; zum Nutzerupload im Projektordner bereitgestellt. Kein Upload und keine produktive Abnahme durch diesen Auftrag.
 
@@ -6,9 +6,9 @@ Stand 13.10.2026: lokal geprüft; zum Nutzerupload im Projektordner bereitgestel
 
 `{mandant_aussendienst_unterschrift:120}` platziert ausschließlich die gespeicherte Unterschriftsgrafik im Angebotstext bzw. Angebots-PDF. Die Zahl ist die **Breite in Millimetern** (ausdrückliche Nutzerentscheidung); die Höhe ergibt sich proportional. Positive ganze Zahlen von 1 bis 1000 werden unterstützt. Die tatsächlich verfügbare Seitenbreite bleibt die Layoutgrenze. Doppelte Klammern und der historische Präfix `wenzel_` funktionieren ebenfalls.
 
-Die vorhandene zentrale Variablenauswahl enthält „Außendienst – Unterschrift (Breite in mm)“. Die Variable wird wie Text an der gewünschten Stelle eingefügt; kein zusätzlicher Gruß, Kontakttext, Abstandshalter oder eigener Signaturblock. In HTML-Attributen, etwa einem Linkziel, ist sie nicht zulässig. Die neue Grafikvariable gilt für Angebotstexte/PDFs; die bestehende vollständige Außendienst-Signatur bleibt unverändert.
+Die vorhandene zentrale Variablenauswahl enthält „Kundenbetreuer – Unterschrift (Breite in mm)“. Die Variable wird wie Text an der gewünschten Stelle eingefügt; kein zusätzlicher Gruß, Kontakttext, Abstandshalter oder eigener Signaturblock. In HTML-Attributen, etwa einem Linkziel, ist sie nicht zulässig. Die neue Grafikvariable gilt für Angebotstexte/PDFs; die bestehende vollständige Kundenbetreuer-Signatur bleibt unverändert.
 
-Es gilt dieselbe Kontaktzuordnung wie bei den vorhandenen Außendienstvariablen: Ohne Außendienst wird der zugeordnete Innendienst verwendet. Hat der ausgewählte Kontakt keine Grafik, wird keine Grafik einer anderen Person eingesetzt. Die Variable ist dann leer. Ein sonst leerer Absatz bzw. eine sonst leere Vorlagenzeile einschließlich zugehörigem Zeilenumbruch entfällt. Andere Texte/Bilder derselben Zeile sowie Tabellenzellen und Nachbarzellen bleiben bestehen. Gespeicherte Vorlagen und vorhandene PDF-Archive werden nicht verändert.
+Es gilt dieselbe Kontaktzuordnung wie bei den vorhandenen Kundenbetreuervariablen: Ohne Kundenbetreuer wird der zugeordnete Innendienst verwendet. Hat der ausgewählte Kontakt keine Grafik, wird keine Grafik einer anderen Person eingesetzt. Die Variable ist dann leer. Ein sonst leerer Absatz bzw. eine sonst leere Vorlagenzeile einschließlich zugehörigem Zeilenumbruch entfällt. Andere Texte/Bilder derselben Zeile sowie Tabellenzellen und Nachbarzellen bleiben bestehen. Gespeicherte Vorlagen und vorhandene PDF-Archive werden nicht verändert.
 
 ## Umsetzung und lokale Nachweise
 

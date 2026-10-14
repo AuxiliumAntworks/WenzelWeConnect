@@ -26,6 +26,7 @@ final class NavigationCatalog
         ];
 
         $toolItems = [
+            ['/system/tools/excel-compare', 'Excel-Vergleicher', 'copy'],
             ['/system/tools/trailer-loading', 'Trailerauslastung', 'grid'],
             ['/system/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
             ['/system/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],

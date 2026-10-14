@@ -21,7 +21,7 @@ use App\Views\OfferContactCardRenderer;
     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
     $companyRule=(string)($_GET['company_rule']??'');
     if ($companyRule==='standard_on_intermodal') {
-        echo '<div class="uk-alert-danger" uk-alert><strong>Leistung nicht zulässig.</strong><br>Die Firma <strong>'.e((string)($o['offer_company_name']??'')).'</strong> ist als „Nur Intermodal“ konfiguriert. Für Stückgut, LTL, FTL und Tagespreise muss bei dieser Firma der Leistungsumfang „Alle außer Intermodal“ eingestellt sein. <a href="/system/settings/offer-numbering">Firmeneinstellung prüfen</a>.</div>';
+        echo '<div class="uk-alert-danger" uk-alert><strong>Leistung nicht zulässig.</strong><br>Die Firma <strong>'.e((string)($o['offer_company_name']??'')).'</strong> ist als „Nur Intermodal“ konfiguriert. Für Stückgut, Teilladung, Komplettladung und Tagespreise muss bei dieser Firma der Leistungsumfang „Alle außer Intermodal“ eingestellt sein. <a href="/system/settings/offer-numbering">Firmeneinstellung prüfen</a>.</div>';
     } elseif ($companyRule==='intermodal_on_standard') {
         $intermodalInstances=[];
         foreach ((array)($blockInstances??[]) as $candidate) {
@@ -37,7 +37,7 @@ use App\Views\OfferContactCardRenderer;
         if ($intermodalInstances) {
             echo '<div class="uk-margin-small-top"><strong>Gefundener Baustein:</strong><ul class="uk-margin-small-top">';
             foreach ($intermodalInstances as $intermodalInstance) {
-                echo '<li>'.e($intermodalInstance['name']).' <code>'.e($intermodalInstance['code']).'</code>'.($intermodalInstance['id']>0?' – <a href="/system/offers/remove-block?offer_id='.(int)$o['id'].'&id='.$intermodalInstance['id'].'">Baustein entfernen</a>':'').'</li>';
+                echo '<li>'.e($intermodalInstance['name']).' <code>'.e($intermodalInstance['code']).'</code>'.($intermodalInstance['id']>0?' – <a href="'.\App\Views\OfferBlockRemovalLinks::href($blockRemovalLinks ?? null,(int)$o['id'],(int)$intermodalInstance['id']).'">Baustein entfernen</a>':'').'</li>';
             }
             echo '</ul></div>';
         } else {
@@ -46,15 +46,15 @@ use App\Views\OfferContactCardRenderer;
         echo '</div>';
     }
     if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der PDF-Originalstand wurde mit Datum und Uhrzeit am Host archiviert.</div>'; }
-    if (\App\Auth\Auth::can('offers.edit') && !\App\Services\SalesAssignmentPolicy::canManage()) { echo '<p><a class="uk-button uk-button-default uk-button-small" href="/system/sales-assignment-requests/create?entity_type=offer&amp;entity_id='.(int)$id.'">Außendienst: Änderung anfordern</a></p>'; }
+    if (\App\Auth\Auth::can('offers.edit') && !\App\Services\SalesAssignmentPolicy::canManage()) { echo '<p><a class="uk-button uk-button-default uk-button-small" href="/system/sales-assignment-requests/create?entity_type=offer&amp;entity_id='.(int)$id.'">Kundenbetreuer: Änderung anfordern</a></p>'; }
     if (isset($_GET['mail_log_error'])) { echo '<div class="uk-alert-warning" uk-alert>Das Versandprotokoll konnte nicht gespeichert werden. Bitte den Versand prüfen, bevor die E-Mail erneut gesendet wird.</div>'; }
     elseif (isset($_GET['mail_followup_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die E-Mail wurde versendet. Ein nachgelagerter Verarbeitungsschritt konnte jedoch nicht abgeschlossen werden.</div>'; }
     if (isset($_GET['pdf_archive_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Vorgang wurde ausgeführt, der PDF-Originalstand konnte jedoch nicht archiviert werden. Bitte Migration 174 und die Schreibrechte für <code>storage/offer_pdf_archive</code> prüfen.</div>'; }
     if(isset($_GET['blocks_cleared'])){ $clearedCount=(int)$_GET['blocks_cleared']; echo '<div class="uk-alert-success" uk-alert>Alle eingefügten Bausteine wurden aus diesem Angebot entfernt. Deaktivierte Bausteine: '.(int)$clearedCount.'.'.(isset($_GET['defaults_loaded'])?' Allgemeine Standardbausteine neu geladen: '.(int)$_GET['defaults_loaded'].'.':'').'</div>'; } if(($_GET['mail_sent'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Angebot wurde per E-Mail versendet'.(isset($_GET['mail_log_error']) ? '' : ' und protokolliert').'.</div>'; } if(($_GET['mail_error'] ?? '')==='1'){ echo '<div class="uk-alert-danger" uk-alert>Mailversand fehlgeschlagen. Details stehen im Versandprotokoll.</div>'; } if(($_GET['offer_comment_saved'] ?? '')==='1'){ $createdCommentLeadId=(int)($_GET['lead_id'] ?? 0); echo '<div class="uk-alert-success" uk-alert>Kommentar wurde als Lead zum Angebot und Kunden gespeichert.'.($createdCommentLeadId>0?' <a href="/system/leads/show?id='.$createdCommentLeadId.'">Lead öffnen</a>':'').'</div>'; } if(($_GET['offer_comment_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst einen Kommentar eingeben.</div>'; } if(($_GET['offer_comment_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Kommentar konnte nicht als Lead gespeichert werden. Details stehen im PHP-Error-Log.</div>'; } if(($_GET['offer_note_saved'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Notiz wurde nur im Angebot gespeichert.</div>'; } if(($_GET['offer_note_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst eine Notiz eingeben.</div>'; } if(($_GET['offer_note_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Notiz konnte nicht gespeichert werden. Details stehen im PHP-Error-Log.</div>'; }
-    if((int)($_GET['sales_notice_sent']??0)>0){echo '<div class="uk-alert-success" uk-alert>Der zugeordnete Außendienst wurde automatisch über den Angebotsversand informiert.</div>';}
-    if((int)($_GET['sales_notice_already_informed']??0)>0){echo '<div class="uk-alert-primary" uk-alert>Der zugeordnete Außendienst war bereits Empfänger der Kundenmail und wurde nicht doppelt angeschrieben.</div>';}
-    if((int)($_GET['sales_notice_failed']??0)>0){echo '<div class="uk-alert-warning" uk-alert>Das Angebot wurde erfolgreich an den Kunden versendet, aber mindestens eine Außendienst-Information ist fehlgeschlagen. Details stehen im Versandprotokoll.</div>';}
-    if(($_GET['sales_notice_missing']??'')==='1'){echo '<div class="uk-alert-warning" uk-alert>Das Angebot wurde versendet, aber es ist kein aktiver Außendienst mit gültiger E-Mail-Adresse zugeordnet.</div>';}
+    if((int)($_GET['sales_notice_sent']??0)>0){echo '<div class="uk-alert-success" uk-alert>Der zugeordnete Kundenbetreuer wurde automatisch über den Angebotsversand informiert.</div>';}
+    if((int)($_GET['sales_notice_already_informed']??0)>0){echo '<div class="uk-alert-primary" uk-alert>Der zugeordnete Kundenbetreuer war bereits Empfänger der Kundenmail und wurde nicht doppelt angeschrieben.</div>';}
+    if((int)($_GET['sales_notice_failed']??0)>0){echo '<div class="uk-alert-warning" uk-alert>Das Angebot wurde erfolgreich an den Kunden versendet, aber mindestens eine Kundenbetreuer-Information ist fehlgeschlagen. Details stehen im Versandprotokoll.</div>';}
+    if(($_GET['sales_notice_missing']??'')==='1'){echo '<div class="uk-alert-warning" uk-alert>Das Angebot wurde versendet, aber es ist kein aktiver Kundenbetreuer mit gültiger E-Mail-Adresse zugeordnet.</div>';}
 
     if (!isset($fmtDateTime) || !is_callable($fmtDateTime)) {
         $fmtDateTime = function($value): string {
@@ -277,7 +277,7 @@ use App\Views\OfferContactCardRenderer;
     require __DIR__.'/customer-delivery-actions.php';
 
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="folder"></span><span>Dokumente &amp; Portal</span></div><div class="w-offer-action-cluster__buttons">';
-    echo '<a class="w-offer-action-button" href="/system/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
+    echo '<a class="w-offer-action-button" href="/system/offers/pdf?id='.(int)$o['id'].'" target="wc-offer-pdf-'.(int)$o['id'].'"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
     echo '<a class="w-offer-action-button" href="/system/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
     echo '<a class="w-offer-action-button is-primary" href="/system/offers/documents?id='.(int)$o['id'].'"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$offerDocumentCount.'</b></a>';
     echo '<a class="w-offer-action-button" href="/system/offers/download-log?id='.(int)$o['id'].'"><span uk-icon="history"></span><span>Download-Protokoll</span><b>'.(int)$offerPublicPdfAccessCount.'</b></a>';
@@ -424,7 +424,7 @@ use App\Views\OfferContactCardRenderer;
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Kunde</div><div class="w-card-title">'.$offerCustomerNameHtml.'</div><div class="w-small w-muted">Kundennummer: '.e($offerCustomerNumber !== '' ? $offerCustomerNumber : '—').'</div>'.($offerCustomerAddress !== ''?'<div class="w-small w-muted">'.($offerCustomerAddressLabel!==''?'<strong>'.e($offerCustomerAddressLabel).'</strong> · ':'').e($offerCustomerAddress).'</div>':'').$offerContactChannelsHtml($offerEmailLinkHtml($offerCustomerEmail), $offerPhoneLinkHtml($offerCustomerPhone)).'</div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Ansprechpartner des Kunden</div>'.$offerCustomerContactsHtml.'</div>';
     echo \App\Views\OfferContactCardRenderer::render('Innendienst', $processorContact, (int)$o['id']);
-    echo \App\Views\OfferContactCardRenderer::render('Außendienst', $salesContact, (int)$o['id']);
+    echo \App\Views\OfferContactCardRenderer::render('Kundenbetreuer', $salesContact, (int)$o['id']);
     echo OfferContactCardRenderer::multiple('Disponenten', $dispatcherContacts, (int)$o['id']);
     require __DIR__.'/external-orders.php';
     echo '</div>';
@@ -494,6 +494,9 @@ use App\Views\OfferContactCardRenderer;
     }
 
     if ($blocksReady) {
+        if (isset($serviceGroupForms)) $serviceGroupForms = $serviceGroupForms->withDraft($_SESSION, is_string($_GET['group_draft'] ?? null) ? $_GET['group_draft'] : '');
+        $serviceGroupForms = $serviceGroupForms ?? null;
+        $serviceGroupFields = \App\Views\OfferServiceGroupForms::fields($serviceGroupForms, (int)$o['id'], (string)($serviceGroupUi['revision'] ?? ''));
         echo (new \App\Views\ViewRenderer())->render('offers/block-overview-assets');
         // v1226: Sicherheitsnetz direkt vor der Baustein-Ausgabe.
         $sentEditQuerySuffix = isset($sentEditQuerySuffix) ? (string)$sentEditQuerySuffix : '';
@@ -509,9 +512,10 @@ use App\Views\OfferContactCardRenderer;
             echo '<div class="uk-alert-danger uk-margin-top" uk-alert>Die Bausteine konnten nicht gesammelt als fertig markiert werden.'.((string)$_GET['blocks_finish_error']==='locked'?' Das Angebot ist für Bearbeitungen gesperrt.':'').'</div>';
         }
         if (isset($_GET['service_groups_reload'])) echo '<div class="uk-alert-warning" role="alert">Die Bausteinverwaltung wurde aktualisiert. Bitte die gewünschte Aktion in dieser Ansicht erneut ausführen. Es wurden keine Bausteine geändert.</div>';
-        if (!empty($serviceGroupUi)) echo (new \App\Views\ViewRenderer())->render('offers/service-groups/toolbar',compact('o','serviceGroupUi'));
+        if (!empty($serviceGroupUi)) echo (new \App\Views\ViewRenderer())->render('offers/service-groups/toolbar',compact('o','serviceGroupUi','serviceGroupForms'));
         $unfinishedBlockCount=count(array_filter($blockInstances,static fn(array $block): bool => !empty($block['is_enabled']) && (string)($block['edit_status'] ?? 'open') !== 'complete'));
         echo '<div id="offer-blocks" data-offer-id="'.(int)$o['id'].'" class="uk-grid-small uk-margin-large-top" uk-grid>';
+        if (($_GET['remove_link_refreshed'] ?? '') === '1') echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert role="status">Die Angebotsansicht wurde aktualisiert. Es wurde kein Baustein entfernt. Bitte prüfen Sie den aktuellen Stand und klicken Sie beim gewünschten Baustein erneut auf „Entfernen“.</div></div>';
 
         echo '<div class="uk-width-2-3@m"><div class="uk-card uk-card-default w-card w-table-card '.($offerBlocksLocked ? 'w-blocks-locked-table' : '').'"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-card-title">Angebotsbausteine</h3><p class="w-card-subtitle">'.(int)$unfinishedBlockCount.' Baustein(e) noch nicht fertig.</p></div><div class="w-actions">'.(!$offerBlocksLocked&&$unfinishedBlockCount>0?'<form method="post" action="/system/offers/blocks-finish-all" onsubmit="return confirm(&quot;Wirklich alle Bausteine dieses Angebots als fertig markieren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Alle als fertig markieren</button></form>':'').'</div></div><table class="uk-table uk-table-divider uk-table-hover"><thead><tr><th>Nr.</th><th aria-label="Gruppe"></th><th>Baustein</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
         $logisticsOverviewNumberMap = \App\Services\OfferBlockNumberingService::logisticsGroupNumberMap($blockInstances);
@@ -553,20 +557,22 @@ use App\Views\OfferContactCardRenderer;
             }
             $serviceRowAttrs='';$serviceHandle='';$serviceRowActions='';
             $serviceMarker=$serviceGroupMarkers[$blockId]??['text'=>'–','title'=>'Ohne Gruppenzuordnung'];
+            $serviceMarkerLabelClass=!empty($serviceMarker['full_label'])?' w-service-group-label':'';
+            $serviceMarkerClass=!empty($serviceMarker['full_label'])?' w-service-group-full-label':'';
             $isManagedGroup=\App\Services\OfferServiceGroupPolicy::isGroup($b);
             $serviceParentId=(int)($b['service_group_id']??0);
             if (!empty($serviceGroupUi['canEdit']) && !\App\Services\OfferServiceGroupPolicy::isGeneral($b) && ($isManagedGroup || \App\Services\OfferServiceGroupPolicy::code($b)!=='logistics.services')) {
                 $allowedKinds=$serviceGroupUi['catalog'][(int)$b['block_id']]['kinds']??[];
                 $serviceIsTerms=$serviceParentId>0?!empty($b['service_group_terms']):!empty($serviceGroupUi['catalog'][(int)$b['block_id']]['terms']);
                 $serviceRowAttrs=' data-service-allowed="'.e(json_encode($allowedKinds)).'" data-service-category="'.e((string)($b['service_group_kind']??'')).'" data-service-row="'.$blockId.'" data-service-kind="'.($isManagedGroup?'group':'block').'" data-service-group="'.($isManagedGroup?$blockId:$serviceParentId).'" data-service-terms="'.($serviceIsTerms?'1':'0').'" data-service-title="'.e($overviewTitle).'"';
-                $assignUrl='/system/offers/service-groups?offer_id='.(int)$o['id'].($isManagedGroup?'&action=move_group&group_id=':'&action=assign&block_id=').$blockId;
-                $serviceHandle='<button type="button" class="wc-helper-icon w-service-group-handle" data-service-handle data-assign-url="'.e($assignUrl).'" title="'.e($serviceMarker['text'].' · '.$serviceMarker['title'].' – Ziehen oder Gruppe zuordnen').'" aria-label="'.e($overviewTitle.': '.$serviceMarker['text'].' · '.$serviceMarker['title']).': ziehen oder mit Enter zuordnen"><span class="wc-helper-icon__symbol">'.e($serviceMarker['text']).'</span></button>';
-                $serviceRowActions=(new \App\Views\ViewRenderer())->render('offers/service-groups/row-actions',compact('o','b'));
+                $assignUrl=\App\Views\OfferServiceGroupForms::url($serviceGroupForms,(int)$o['id'],$isManagedGroup?'move_group':'assign',$blockId);
+                $serviceHandle='<button type="button" class="wc-helper-icon w-service-group-handle'.$serviceMarkerClass.'" data-service-handle data-assign-url="'.e($assignUrl).'" title="'.e($serviceMarker['text'].' · '.$serviceMarker['title'].' – Ziehen oder Gruppe zuordnen').'" aria-label="'.e($overviewTitle.': '.$serviceMarker['text'].' · '.$serviceMarker['title']).': ziehen oder mit Enter zuordnen"><span class="wc-helper-icon__symbol'.$serviceMarkerLabelClass.'">'.e($serviceMarker['text']).'</span></button>';
+                $serviceRowActions=(new \App\Views\ViewRenderer())->render('offers/service-groups/row-actions',compact('o','b','serviceGroupForms'));
             }
             if (!empty($serviceGroupUi['canEdit']) && \App\Services\OfferServiceGroupPolicy::isLegacyGroup($b)) {
                 $serviceRowAttrs=' data-service-row="'.$blockId.'" data-service-kind="legacy-group" data-service-group="'.$blockId.'" data-service-title="'.e($overviewTitle).'"';
             }
-            $serviceMarkerStatic=isset($serviceGroupMarkers[$blockId])?'<span class="wc-helper-icon w-service-group-marker" title="'.e($serviceMarker['title']).'"><span class="wc-helper-icon__symbol">'.e($serviceMarker['text']).'</span></span>':'';
+            $serviceMarkerStatic=isset($serviceGroupMarkers[$blockId])?'<span class="wc-helper-icon w-service-group-marker'.$serviceMarkerClass.'" title="'.e($serviceMarker['title']).'"><span class="wc-helper-icon__symbol'.$serviceMarkerLabelClass.'">'.e($serviceMarker['text']).'</span></span>':'';
             if ($serviceHandle==='') $serviceHandle=$serviceMarkerStatic;
             if ($isManagedGroup) $overviewTitle=trim((string)$b['title']);
             $overviewRowAttrs = isset($logisticsToggleParents[$blockId]) ? ' data-logistics-parent="'.$logisticsToggleParents[$blockId].'"' : '';
@@ -583,10 +589,10 @@ use App\Views\OfferContactCardRenderer;
                 echo '<tr id="moved-'.$blockId.'"'.$rowClass.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceMarkerStatic.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.'<div class="w-small w-muted">Gesperrt: aktueller Angebotsstatus.</div></td><td>'.$statusBadge.'</td><td><div class="w-table-actions">'.$lockedActions.'</div></td></tr>';
             } else {
                 $moveButtons = '<a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach oben" href="/system/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=up">↑</a><a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach unten" href="/system/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=down">↓</a>';
-                if (!empty($serviceGroupUi['canEdit'])) $moveButtons=(new \App\Views\ViewRenderer())->render('offers/service-groups/arrows',compact('o','b','serviceGroupUi','arrowDirections'));
+                if (!empty($serviceGroupUi['canEdit'])) $moveButtons=(new \App\Views\ViewRenderer())->render('offers/service-groups/arrows',compact('o','b','serviceGroupUi','arrowDirections','serviceGroupForms'));
                 elseif ($isManagedGroup || $serviceParentId>0) $moveButtons='';
                 $moveButtons=$serviceRowActions.$moveButtons;
-                echo '<tr id="moved-'.(int)$b['id'].'"'.$rowClass.$serviceRowAttrs.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceHandle.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.'</td><td>'.$statusBadge.'</td><td class="w-offer-block-actions"><div class="w-table-actions">'.$moveButtons.'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein bearbeiten" aria-label="Baustein bearbeiten" href="/system/offers/block-edit/?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="pencil"></span></a>'.(\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)?'<a class="uk-button uk-button-default uk-button-small" href="/system/offers/freight?offer_id='.(int)$o['id'].'&block_instance_id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'">Fracht</a>':'').'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein entfernen" aria-label="Baustein entfernen" href="'.($isManagedGroup?'/system/offers/service-groups?offer_id='.(int)$o['id'].'&action=delete&group_id='.(int)$b['id']:'/system/offers/remove-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '')).'"><span uk-icon="trash"></span></a></div></td></tr>';
+                echo '<tr id="moved-'.(int)$b['id'].'"'.$rowClass.$serviceRowAttrs.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceHandle.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.'</td><td>'.$statusBadge.'</td><td class="w-offer-block-actions"><div class="w-table-actions">'.$moveButtons.'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein bearbeiten" aria-label="Baustein bearbeiten" href="/system/offers/block-edit/?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="pencil"></span></a>'.(\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)?'<a class="uk-button uk-button-default uk-button-small" href="/system/offers/freight?offer_id='.(int)$o['id'].'&block_instance_id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'">Fracht</a>':'').'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein entfernen" aria-label="Baustein entfernen" href="'.($isManagedGroup?\App\Views\OfferServiceGroupForms::url($serviceGroupForms,(int)$o['id'],'delete',(int)$b['id']):\App\Views\OfferBlockRemovalLinks::href($blockRemovalLinks ?? null,(int)$o['id'],(int)$b['id'],($sentEditQuerySuffix ?? ''))).'"><span uk-icon="trash"></span></a></div></td></tr>';
             }
         }
         if (!$blockInstances) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Bausteine geladen. Starte mit einer Vorlage oder der Bausteinauswahl rechts.</div></td></tr>';
@@ -596,8 +602,9 @@ use App\Views\OfferContactCardRenderer;
         if ($offerBlocksLocked) { echo '<div class="uk-alert-warning" uk-alert>Bausteine können nicht geladen oder geändert werden, solange das Angebot gesperrt ist. Status auf Entwurf/Kalkulation zurücksetzen oder eine neue Version anlegen.</div></div></div></div>'; } else {
         if ($blockTemplatesReady) {
             if ($tpls) {
-                echo '<div class="w-soft uk-padding-small uk-margin-small-bottom"><h3 class="w-section-title">Vorlage laden</h3><p class="w-small w-muted">Fügt mehrere Bausteine gleichzeitig ein, z. B. Standard Stückgut Österreich.</p><form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block-template').'" onsubmit="return confirm(&quot;Ausgewählte Vorlage in dieses Angebot laden?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.(!empty($serviceGroupUi)?'<input type="hidden" name="action" value="template"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'">':'').'<select class="uk-select uk-margin-small-bottom" name="template_id">';
-                foreach($tpls as $tpl){ echo '<option value="'.(int)$tpl['id'].'">'.e($tpl['name']).' · '.(int)$tpl['item_count'].' Bausteine</option>'; }
+                echo '<div class="w-soft uk-padding-small uk-margin-small-bottom"><h3 class="w-section-title">Vorlage laden</h3><p class="w-small w-muted">Fügt mehrere Bausteine gleichzeitig ein, z. B. Standard Stückgut Österreich.</p><form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block-template').'" onsubmit="return confirm(&quot;Ausgewählte Vorlage in dieses Angebot laden?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.(!empty($serviceGroupUi)?$serviceGroupFields.'<input type="hidden" name="action" value="template"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'">':'').'<select class="uk-select uk-margin-small-bottom" name="template_id">';
+                echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('template','template_id'), array_column($tpls,'id'));
+                foreach($tpls as $tpl){ echo '<option value="'.(int)$tpl['id'].'"'.(($serviceGroupForms?->value('template','template_id'))===(string)$tpl['id']?' selected':'').'>'.e($tpl['name']).' · '.(int)$tpl['item_count'].' Bausteine</option>'; }
                 echo '</select><button class="uk-button w-primary uk-width-1-1" type="submit"><span uk-icon="bolt"></span> Vorlage einfügen</button><div class="w-small uk-margin-small-top"><a href="/system/settings/block-templates">Vorlagen administrieren</a></div></form></div>';
             } else {
                 echo '<div class="w-soft uk-padding-small uk-margin-small-bottom"><strong>Vorlage laden</strong><div class="w-small w-muted">Noch keine aktive Vorlage vorhanden. <a href="/system/settings/block-templates">Vorlagen administrieren</a></div></div>';
@@ -633,8 +640,9 @@ use App\Views\OfferContactCardRenderer;
             }
             echo '<form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block/').'" class="uk-margin" id="offerBlockPickerForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.'<input type="hidden" name="block_id" id="offerBlockPickerBlockId" value="">';
             if (!empty($serviceGroupUi)) {
-                echo '<input type="hidden" name="action" value="load_block"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'"><div class="uk-margin-small"><label for="block-target-group">Leistungsgruppe</label><select class="uk-select" id="block-target-group" name="group_id"><option value="0">Automatisch, wenn eindeutig</option>';
-                foreach ($serviceGroupUi['groups'] as $g) echo '<option value="'.(int)$g['id'].'">'.e($g['title']).'</option>';
+                echo $serviceGroupFields.'<input type="hidden" name="action" value="load_block"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'"><div class="uk-margin-small"><label for="block-target-group">Leistungsgruppe</label><select class="uk-select" id="block-target-group" name="group_id"><option value="0">Automatisch, wenn eindeutig</option>';
+                echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('load_block','group_id'), ['0',...array_column($serviceGroupUi['groups'],'id')]);
+                foreach ($serviceGroupUi['groups'] as $g) echo '<option value="'.(int)$g['id'].'"'.(($serviceGroupForms?->value('load_block','group_id'))===(string)$g['id']?' selected':'').'>'.e($g['title']).'</option>';
                 echo '</select></div>';
             }
             echo '<div class="uk-margin-small"><label>Baustein suchen</label><input class="uk-input" id="offerBlockPickerFilter" type="search" autocomplete="off" placeholder="Bezeichnung, Sparte, Typ oder Code eingeben …"><div class="w-small w-muted">Die Sparte wird direkt hinter der Baustein-Bezeichnung in Klammern angezeigt.</div></div>';
@@ -656,13 +664,20 @@ function render(){
 }
 filter.addEventListener("input", render);
 select.addEventListener("change", function(){ hidden.value=select.value||""; submit.disabled=!hidden.value; var b=data.find(function(x){return String(x.id)===String(select.value);}); info.textContent=b?("Gewählt: "+b.label+" · "+b.type_name+" · "+b.code):"Baustein über Eingabefilter suchen und auswählen."; });
-render();
+render();'.(($serviceGroupForms?->value('load_block','block_id')) !== null ? '
+var restored=data.find(function(x){return String(x.id)==='.json_encode($serviceGroupForms->value('load_block','block_id'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).';});
+if(restored){
+  filter.value=restored.label;render();
+  if(!Array.from(select.options).some(function(o){return o.value===String(restored.id);})){var opt=document.createElement("option");opt.value=String(restored.id);opt.textContent=restored.label+" · "+restored.type_name+" ["+restored.code+"]";select.appendChild(opt);}
+  select.value=String(restored.id);select.dispatchEvent(new Event("change"));
+}else{info.textContent="Die zuvor gewählte Bausteinauswahl ist nicht mehr verfügbar ("+'.json_encode($serviceGroupForms->value('load_block','block_id'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'+"). Bitte erneut auswählen.";}
+' : '').'
 })();</script>';
         } else {
             echo '<div class="w-empty">Keine Bausteine in der Bibliothek verfügbar.</div>';
         }
         if (!empty($serviceGroupUi['canEdit'])) {
-            echo '<hr><a class="uk-button uk-button-default" href="/system/offers/service-groups?offer_id='.(int)$o['id'].'">Leistungsgruppe hinzufügen</a>';
+            echo '<hr><a class="uk-button uk-button-default" href="'.e(\App\Views\OfferServiceGroupForms::url($serviceGroupForms,(int)$o['id'])).'">Leistungsgruppe hinzufügen</a>';
         }
         echo '</div></div>';
         }

@@ -1,0 +1,1069 @@
+[
+    "Synthetische Palettenmatrix\t\t\t\t\t\t\nEuropalette\t\t\t\t\t\t\n\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\tZone 6\n120x80x200 cm\t\t\t\t\t\t\n600 kg\t74-75\t23-28\t10-15\t38-39\t60-64\t65-69\n\t80-85\t70-73\t20-22\t41-42\t99\t\n\t\t86-87\t30-37\t54-57\t\t\n\t\t90-94\t40\t\t\t\n\t\t\t43-53\t\t\t\n\t\t\t88-89\t\t\t\n\t\t\t95-98\t\t\t\n1 Euro Pal.\t€ 43,37\t€ 44,37\t€ 45,37\t€ 46,37\t€ 47,37\t€ 48,37\n2 Euro Pal.\t€ 55,37\t€ 56,37\t€ 57,37\t€ 58,37\t€ 59,37\t€ 60,37\n3 Euro Pal.\t€ 67,37\t€ 68,37\t€ 69,37\t€ 70,37\t€ 71,37\t€ 72,37\n4 Euro Pal.\t€ 79,37\t€ 80,37\t€ 81,37\t€ 82,37\t€ 83,37\t€ 84,37\n5 Euro Pal.\t€ 91,37\t€ 92,37\t€ 93,37\t€ 94,37\t€ 95,37\t€ 96,37\n6 Euro Pal.\t€ 103,37\t€ 104,37\t€ 105,37\t€ 106,37\t€ 107,37\t€ 108,37\n7 Euro Pal.\t€ 115,37\t€ 116,37\t€ 117,37\t€ 118,37\t€ 119,37\t€ 120,37\n8 Euro Pal.\t€ 127,37\t€ 128,37\t€ 129,37\t€ 130,37\t€ 131,37\t€ 132,37\n9 Euro Pal.\t€ 139,37\t€ 140,37\t€ 141,37\t€ 142,37\t€ 143,37\t€ 144,37\n10 Euro Pal.\t€ 151,37\t€ 152,37\t€ 153,37\t€ 154,37\t€ 155,37\t€ 156,37",
+    {
+        "status": "ok",
+        "abort_reasons": [],
+        "orientation": "zones_as_columns",
+        "matrix_type": "pallet_quantity",
+        "source_price_meaning": "unclear",
+        "price_unit": "absolute",
+        "currency": "EUR",
+        "table_range": {
+            "first_row": 1,
+            "last_row": 21,
+            "first_col": 1,
+            "last_col": 7
+        },
+        "zones": [
+            {
+                "zone_number": 1,
+                "zone_number_source": "source",
+                "header_cell": {
+                    "r": 3,
+                    "c": 2,
+                    "t": "Zone 1"
+                },
+                "geography": "postal",
+                "geo_cells": [
+                    {
+                        "r": 5,
+                        "c": 2,
+                        "t": "74-75"
+                    },
+                    {
+                        "r": 6,
+                        "c": 2,
+                        "t": "80-85"
+                    }
+                ],
+                "special": null
+            },
+            {
+                "zone_number": 2,
+                "zone_number_source": "source",
+                "header_cell": {
+                    "r": 3,
+                    "c": 3,
+                    "t": "Zone 2"
+                },
+                "geography": "postal",
+                "geo_cells": [
+                    {
+                        "r": 5,
+                        "c": 3,
+                        "t": "23-28"
+                    },
+                    {
+                        "r": 6,
+                        "c": 3,
+                        "t": "70-73"
+                    },
+                    {
+                        "r": 7,
+                        "c": 3,
+                        "t": "86-87"
+                    },
+                    {
+                        "r": 8,
+                        "c": 3,
+                        "t": "90-94"
+                    }
+                ],
+                "special": null
+            },
+            {
+                "zone_number": 3,
+                "zone_number_source": "source",
+                "header_cell": {
+                    "r": 3,
+                    "c": 4,
+                    "t": "Zone 3"
+                },
+                "geography": "postal",
+                "geo_cells": [
+                    {
+                        "r": 5,
+                        "c": 4,
+                        "t": "10-15"
+                    },
+                    {
+                        "r": 6,
+                        "c": 4,
+                        "t": "20-22"
+                    },
+                    {
+                        "r": 7,
+                        "c": 4,
+                        "t": "30-37"
+                    },
+                    {
+                        "r": 8,
+                        "c": 4,
+                        "t": "40"
+                    },
+                    {
+                        "r": 9,
+                        "c": 4,
+                        "t": "43-53"
+                    },
+                    {
+                        "r": 10,
+                        "c": 4,
+                        "t": "88-89"
+                    },
+                    {
+                        "r": 11,
+                        "c": 4,
+                        "t": "95-98"
+                    }
+                ],
+                "special": null
+            },
+            {
+                "zone_number": 4,
+                "zone_number_source": "source",
+                "header_cell": {
+                    "r": 3,
+                    "c": 5,
+                    "t": "Zone 4"
+                },
+                "geography": "postal",
+                "geo_cells": [
+                    {
+                        "r": 5,
+                        "c": 5,
+                        "t": "38-39"
+                    },
+                    {
+                        "r": 6,
+                        "c": 5,
+                        "t": "41-42"
+                    },
+                    {
+                        "r": 7,
+                        "c": 5,
+                        "t": "54-57"
+                    }
+                ],
+                "special": null
+            },
+            {
+                "zone_number": 5,
+                "zone_number_source": "source",
+                "header_cell": {
+                    "r": 3,
+                    "c": 6,
+                    "t": "Zone 5"
+                },
+                "geography": "postal",
+                "geo_cells": [
+                    {
+                        "r": 5,
+                        "c": 6,
+                        "t": "60-64"
+                    },
+                    {
+                        "r": 6,
+                        "c": 6,
+                        "t": "99"
+                    }
+                ],
+                "special": null
+            },
+            {
+                "zone_number": 6,
+                "zone_number_source": "source",
+                "header_cell": {
+                    "r": 3,
+                    "c": 7,
+                    "t": "Zone 6"
+                },
+                "geography": "postal",
+                "geo_cells": [
+                    {
+                        "r": 5,
+                        "c": 7,
+                        "t": "65-69"
+                    }
+                ],
+                "special": null
+            }
+        ],
+        "tiers": [
+            {
+                "tier_index": 1,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 12,
+                    "c": 1,
+                    "t": "1 Euro Pal."
+                },
+                "quantity": 1,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 2,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 13,
+                    "c": 1,
+                    "t": "2 Euro Pal."
+                },
+                "quantity": 2,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 3,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 14,
+                    "c": 1,
+                    "t": "3 Euro Pal."
+                },
+                "quantity": 3,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 4,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 15,
+                    "c": 1,
+                    "t": "4 Euro Pal."
+                },
+                "quantity": 4,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 5,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 16,
+                    "c": 1,
+                    "t": "5 Euro Pal."
+                },
+                "quantity": 5,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 6,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 17,
+                    "c": 1,
+                    "t": "6 Euro Pal."
+                },
+                "quantity": 6,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 7,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 18,
+                    "c": 1,
+                    "t": "7 Euro Pal."
+                },
+                "quantity": 7,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 8,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 19,
+                    "c": 1,
+                    "t": "8 Euro Pal."
+                },
+                "quantity": 8,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 9,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 20,
+                    "c": 1,
+                    "t": "9 Euro Pal."
+                },
+                "quantity": 9,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            },
+            {
+                "tier_index": 10,
+                "kind": "quantity",
+                "label_cell": {
+                    "r": 21,
+                    "c": 1,
+                    "t": "10 Euro Pal."
+                },
+                "quantity": 10,
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "loading_meter": null
+            }
+        ],
+        "prices": [
+            {
+                "tier_index": 1,
+                "zone_number": 1,
+                "cell": {
+                    "r": 12,
+                    "c": 2,
+                    "t": "€ 43,37"
+                },
+                "state": "price",
+                "value": 43.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 1,
+                "zone_number": 2,
+                "cell": {
+                    "r": 12,
+                    "c": 3,
+                    "t": "€ 44,37"
+                },
+                "state": "price",
+                "value": 44.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 1,
+                "zone_number": 3,
+                "cell": {
+                    "r": 12,
+                    "c": 4,
+                    "t": "€ 45,37"
+                },
+                "state": "price",
+                "value": 45.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 1,
+                "zone_number": 4,
+                "cell": {
+                    "r": 12,
+                    "c": 5,
+                    "t": "€ 46,37"
+                },
+                "state": "price",
+                "value": 46.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 1,
+                "zone_number": 5,
+                "cell": {
+                    "r": 12,
+                    "c": 6,
+                    "t": "€ 47,37"
+                },
+                "state": "price",
+                "value": 47.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 1,
+                "zone_number": 6,
+                "cell": {
+                    "r": 12,
+                    "c": 7,
+                    "t": "€ 48,37"
+                },
+                "state": "price",
+                "value": 48.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 2,
+                "zone_number": 1,
+                "cell": {
+                    "r": 13,
+                    "c": 2,
+                    "t": "€ 55,37"
+                },
+                "state": "price",
+                "value": 55.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 2,
+                "zone_number": 2,
+                "cell": {
+                    "r": 13,
+                    "c": 3,
+                    "t": "€ 56,37"
+                },
+                "state": "price",
+                "value": 56.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 2,
+                "zone_number": 3,
+                "cell": {
+                    "r": 13,
+                    "c": 4,
+                    "t": "€ 57,37"
+                },
+                "state": "price",
+                "value": 57.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 2,
+                "zone_number": 4,
+                "cell": {
+                    "r": 13,
+                    "c": 5,
+                    "t": "€ 58,37"
+                },
+                "state": "price",
+                "value": 58.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 2,
+                "zone_number": 5,
+                "cell": {
+                    "r": 13,
+                    "c": 6,
+                    "t": "€ 59,37"
+                },
+                "state": "price",
+                "value": 59.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 2,
+                "zone_number": 6,
+                "cell": {
+                    "r": 13,
+                    "c": 7,
+                    "t": "€ 60,37"
+                },
+                "state": "price",
+                "value": 60.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 3,
+                "zone_number": 1,
+                "cell": {
+                    "r": 14,
+                    "c": 2,
+                    "t": "€ 67,37"
+                },
+                "state": "price",
+                "value": 67.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 3,
+                "zone_number": 2,
+                "cell": {
+                    "r": 14,
+                    "c": 3,
+                    "t": "€ 68,37"
+                },
+                "state": "price",
+                "value": 68.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 3,
+                "zone_number": 3,
+                "cell": {
+                    "r": 14,
+                    "c": 4,
+                    "t": "€ 69,37"
+                },
+                "state": "price",
+                "value": 69.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 3,
+                "zone_number": 4,
+                "cell": {
+                    "r": 14,
+                    "c": 5,
+                    "t": "€ 70,37"
+                },
+                "state": "price",
+                "value": 70.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 3,
+                "zone_number": 5,
+                "cell": {
+                    "r": 14,
+                    "c": 6,
+                    "t": "€ 71,37"
+                },
+                "state": "price",
+                "value": 71.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 3,
+                "zone_number": 6,
+                "cell": {
+                    "r": 14,
+                    "c": 7,
+                    "t": "€ 72,37"
+                },
+                "state": "price",
+                "value": 72.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 4,
+                "zone_number": 1,
+                "cell": {
+                    "r": 15,
+                    "c": 2,
+                    "t": "€ 79,37"
+                },
+                "state": "price",
+                "value": 79.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 4,
+                "zone_number": 2,
+                "cell": {
+                    "r": 15,
+                    "c": 3,
+                    "t": "€ 80,37"
+                },
+                "state": "price",
+                "value": 80.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 4,
+                "zone_number": 3,
+                "cell": {
+                    "r": 15,
+                    "c": 4,
+                    "t": "€ 81,37"
+                },
+                "state": "price",
+                "value": 81.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 4,
+                "zone_number": 4,
+                "cell": {
+                    "r": 15,
+                    "c": 5,
+                    "t": "€ 82,37"
+                },
+                "state": "price",
+                "value": 82.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 4,
+                "zone_number": 5,
+                "cell": {
+                    "r": 15,
+                    "c": 6,
+                    "t": "€ 83,37"
+                },
+                "state": "price",
+                "value": 83.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 4,
+                "zone_number": 6,
+                "cell": {
+                    "r": 15,
+                    "c": 7,
+                    "t": "€ 84,37"
+                },
+                "state": "price",
+                "value": 84.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 5,
+                "zone_number": 1,
+                "cell": {
+                    "r": 16,
+                    "c": 2,
+                    "t": "€ 91,37"
+                },
+                "state": "price",
+                "value": 91.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 5,
+                "zone_number": 2,
+                "cell": {
+                    "r": 16,
+                    "c": 3,
+                    "t": "€ 92,37"
+                },
+                "state": "price",
+                "value": 92.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 5,
+                "zone_number": 3,
+                "cell": {
+                    "r": 16,
+                    "c": 4,
+                    "t": "€ 93,37"
+                },
+                "state": "price",
+                "value": 93.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 5,
+                "zone_number": 4,
+                "cell": {
+                    "r": 16,
+                    "c": 5,
+                    "t": "€ 94,37"
+                },
+                "state": "price",
+                "value": 94.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 5,
+                "zone_number": 5,
+                "cell": {
+                    "r": 16,
+                    "c": 6,
+                    "t": "€ 95,37"
+                },
+                "state": "price",
+                "value": 95.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 5,
+                "zone_number": 6,
+                "cell": {
+                    "r": 16,
+                    "c": 7,
+                    "t": "€ 96,37"
+                },
+                "state": "price",
+                "value": 96.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 6,
+                "zone_number": 1,
+                "cell": {
+                    "r": 17,
+                    "c": 2,
+                    "t": "€ 103,37"
+                },
+                "state": "price",
+                "value": 103.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 6,
+                "zone_number": 2,
+                "cell": {
+                    "r": 17,
+                    "c": 3,
+                    "t": "€ 104,37"
+                },
+                "state": "price",
+                "value": 104.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 6,
+                "zone_number": 3,
+                "cell": {
+                    "r": 17,
+                    "c": 4,
+                    "t": "€ 105,37"
+                },
+                "state": "price",
+                "value": 105.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 6,
+                "zone_number": 4,
+                "cell": {
+                    "r": 17,
+                    "c": 5,
+                    "t": "€ 106,37"
+                },
+                "state": "price",
+                "value": 106.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 6,
+                "zone_number": 5,
+                "cell": {
+                    "r": 17,
+                    "c": 6,
+                    "t": "€ 107,37"
+                },
+                "state": "price",
+                "value": 107.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 6,
+                "zone_number": 6,
+                "cell": {
+                    "r": 17,
+                    "c": 7,
+                    "t": "€ 108,37"
+                },
+                "state": "price",
+                "value": 108.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 7,
+                "zone_number": 1,
+                "cell": {
+                    "r": 18,
+                    "c": 2,
+                    "t": "€ 115,37"
+                },
+                "state": "price",
+                "value": 115.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 7,
+                "zone_number": 2,
+                "cell": {
+                    "r": 18,
+                    "c": 3,
+                    "t": "€ 116,37"
+                },
+                "state": "price",
+                "value": 116.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 7,
+                "zone_number": 3,
+                "cell": {
+                    "r": 18,
+                    "c": 4,
+                    "t": "€ 117,37"
+                },
+                "state": "price",
+                "value": 117.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 7,
+                "zone_number": 4,
+                "cell": {
+                    "r": 18,
+                    "c": 5,
+                    "t": "€ 118,37"
+                },
+                "state": "price",
+                "value": 118.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 7,
+                "zone_number": 5,
+                "cell": {
+                    "r": 18,
+                    "c": 6,
+                    "t": "€ 119,37"
+                },
+                "state": "price",
+                "value": 119.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 7,
+                "zone_number": 6,
+                "cell": {
+                    "r": 18,
+                    "c": 7,
+                    "t": "€ 120,37"
+                },
+                "state": "price",
+                "value": 120.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 8,
+                "zone_number": 1,
+                "cell": {
+                    "r": 19,
+                    "c": 2,
+                    "t": "€ 127,37"
+                },
+                "state": "price",
+                "value": 127.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 8,
+                "zone_number": 2,
+                "cell": {
+                    "r": 19,
+                    "c": 3,
+                    "t": "€ 128,37"
+                },
+                "state": "price",
+                "value": 128.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 8,
+                "zone_number": 3,
+                "cell": {
+                    "r": 19,
+                    "c": 4,
+                    "t": "€ 129,37"
+                },
+                "state": "price",
+                "value": 129.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 8,
+                "zone_number": 4,
+                "cell": {
+                    "r": 19,
+                    "c": 5,
+                    "t": "€ 130,37"
+                },
+                "state": "price",
+                "value": 130.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 8,
+                "zone_number": 5,
+                "cell": {
+                    "r": 19,
+                    "c": 6,
+                    "t": "€ 131,37"
+                },
+                "state": "price",
+                "value": 131.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 8,
+                "zone_number": 6,
+                "cell": {
+                    "r": 19,
+                    "c": 7,
+                    "t": "€ 132,37"
+                },
+                "state": "price",
+                "value": 132.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 9,
+                "zone_number": 1,
+                "cell": {
+                    "r": 20,
+                    "c": 2,
+                    "t": "€ 139,37"
+                },
+                "state": "price",
+                "value": 139.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 9,
+                "zone_number": 2,
+                "cell": {
+                    "r": 20,
+                    "c": 3,
+                    "t": "€ 140,37"
+                },
+                "state": "price",
+                "value": 140.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 9,
+                "zone_number": 3,
+                "cell": {
+                    "r": 20,
+                    "c": 4,
+                    "t": "€ 141,37"
+                },
+                "state": "price",
+                "value": 141.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 9,
+                "zone_number": 4,
+                "cell": {
+                    "r": 20,
+                    "c": 5,
+                    "t": "€ 142,37"
+                },
+                "state": "price",
+                "value": 142.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 9,
+                "zone_number": 5,
+                "cell": {
+                    "r": 20,
+                    "c": 6,
+                    "t": "€ 143,37"
+                },
+                "state": "price",
+                "value": 143.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 9,
+                "zone_number": 6,
+                "cell": {
+                    "r": 20,
+                    "c": 7,
+                    "t": "€ 144,37"
+                },
+                "state": "price",
+                "value": 144.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 10,
+                "zone_number": 1,
+                "cell": {
+                    "r": 21,
+                    "c": 2,
+                    "t": "€ 151,37"
+                },
+                "state": "price",
+                "value": 151.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 10,
+                "zone_number": 2,
+                "cell": {
+                    "r": 21,
+                    "c": 3,
+                    "t": "€ 152,37"
+                },
+                "state": "price",
+                "value": 152.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 10,
+                "zone_number": 3,
+                "cell": {
+                    "r": 21,
+                    "c": 4,
+                    "t": "€ 153,37"
+                },
+                "state": "price",
+                "value": 153.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 10,
+                "zone_number": 4,
+                "cell": {
+                    "r": 21,
+                    "c": 5,
+                    "t": "€ 154,37"
+                },
+                "state": "price",
+                "value": 154.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 10,
+                "zone_number": 5,
+                "cell": {
+                    "r": 21,
+                    "c": 6,
+                    "t": "€ 155,37"
+                },
+                "state": "price",
+                "value": 155.37,
+                "ambiguous_number": false
+            },
+            {
+                "tier_index": 10,
+                "zone_number": 6,
+                "cell": {
+                    "r": 21,
+                    "c": 7,
+                    "t": "€ 156,37"
+                },
+                "state": "price",
+                "value": 156.37,
+                "ambiguous_number": false
+            }
+        ],
+        "unassigned_numeric_cells": [],
+        "notes": [
+            {
+                "kind": "dimension",
+                "cell": {
+                    "r": 4,
+                    "c": 1,
+                    "t": "120x80x200 cm"
+                },
+                "text": "120x80x200 cm"
+            },
+            {
+                "kind": "dimension",
+                "cell": {
+                    "r": 5,
+                    "c": 1,
+                    "t": "600 kg"
+                },
+                "text": "600 kg"
+            }
+        ]
+    },
+    "FP"
+]

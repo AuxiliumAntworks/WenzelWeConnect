@@ -32,6 +32,7 @@ namespace {
     $pdo->exec('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4');
     try {
         $pdo->exec('USE `'.$database.'`');
+        $pdo->exec('CREATE TABLE audit_logs(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(100),entity_type VARCHAR(100),entity_id VARCHAR(100),ip_address VARCHAR(64),user_agent VARCHAR(500),message TEXT,new_data TEXT,created_at DATETIME)');
         $pdo->exec('CREATE TABLE offers (id INT UNSIGNED PRIMARY KEY,tenant_id INT UNSIGNED)');
         $pdo->exec('INSERT INTO offers VALUES(1,1),(2,2)');
         $pdo->exec('CREATE TABLE offer_block_instances (id INT UNSIGNED PRIMARY KEY)');
@@ -58,19 +59,30 @@ namespace {
             check(proc_close($process)===0 && $err==='', 'Request failed: '.$err.' '.$out);
             return json_decode($out,true,512,JSON_THROW_ON_ERROR);
         };
+        $beforeMissing=$pdo->query('SELECT COUNT(*) FROM freight_tariff_sets')->fetchColumn();
+        $missing=$request($post+['matrix_import_price_basis'=>'VP']);
+        check(str_contains($missing['url'],'excel_import_error=')&&$pdo->query('SELECT COUNT(*) FROM freight_tariff_sets')->fetchColumn()===$beforeMissing,'Missing metadata migration allowed a partial VP import');
+        check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Missing migration changed existing offers');
+        for($repeat=0;$repeat<2;$repeat++)foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/431_freight_matrix_price_basis.sql')) as $sql)$pdo->exec($sql);
         $prices=[[54.97,58.04,68.84,83.43,104.30,119.94],[45.34,52.65,62.18,75.68,94.59,113.50],[39.66,52.49,55.90,75.46,94.32,113.18],[34.00,49.95,53.40,71.80,89.75,107.71],[28.51,49.90,52.96,71.73,89.66,107.59],[26.18,42.88,50.01,61.64,77.05,92.46]];
         foreach(['FP','VP','VP','FP'] as $basis) {
             $result=$request($post+['matrix_import_price_basis'=>$basis]);
             check(str_contains($result['url'],'excel_imported=1') && $result['draft']===null,'Import failed: '.$result['url']);
             $rows=$pdo->query('SELECT l.pallet_count,z.zone_number,l.net_price FROM offer_freight_tariff_lines l JOIN freight_tariff_zones z ON z.id=l.zone_id WHERE l.offer_id=1 AND l.block_instance_id IS NULL ORDER BY l.pallet_count,z.zone_number')->fetchAll();
             check(count($rows)===36,'Wrong offer price count.');
-            foreach($rows as $row) { $qty=(int)$row['pallet_count'];check((float)$row['net_price']===round($prices[$qty-1][(int)$row['zone_number']-1]/($basis==='VP'?$qty:1),2),'Wrong stored offer price or double conversion.'); }
+            foreach($rows as $row) { $qty=(int)$row['pallet_count'];check((float)$row['net_price']===round($prices[$qty-1][(int)$row['zone_number']-1],2),'Wrong stored offer price or double conversion.'); }
+            $pdfRows=$pdo->query('SELECT l.*,s.tariff_basis,s.country_code,s.name tariff_name,z.zone_number,z.zone_name,z.description zone_description,z.sort_order zone_sort_order,r.row_label,r.sort_order row_sort_order FROM offer_freight_tariff_lines l JOIN freight_tariff_sets s ON s.id=l.tariff_set_id JOIN freight_tariff_zones z ON z.id=l.zone_id JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=1 AND l.block_instance_id IS NULL ORDER BY r.sort_order,z.zone_number')->fetchAll();
+            $groups=App\Services\OfferFreightPdfDataService::matrixGroups($pdfRows,null,$pdo,static fn()=>true);
+            foreach($pdfRows as $line)check($groups['set_'.$line['tariff_set_id']]['cells'][$line['price_row_id']][(string)$line['zone_id']]['price']===(float)$line['net_price'],'PDF preparation recalculated source price');
             $matrix=$pdo->query('SELECT * FROM offer_freight_matrices WHERE offer_id=1 ORDER BY id DESC LIMIT 1')->fetch();
+            check($matrix['import_price_basis']===$basis,'Snapshot did not retain selected import price basis');
             check($matrix['load_unit_code']==='IBC'&&(float)$matrix['height_cm']===140.0&&(float)$matrix['weight_to_kg']===900.0,'Title overwrote selected offer data.');
             $cells=$pdo->query('SELECT r.pallet_count,c.zone_no,c.price FROM offer_freight_matrix_cells c JOIN offer_freight_matrix_rows r ON r.id=c.offer_matrix_row_id WHERE c.offer_matrix_id='.(int)$matrix['id'].' ORDER BY r.pallet_count,c.zone_no')->fetchAll();
             check(count($cells)===36,'Missing persisted snapshot.');
             foreach($cells as $i=>$cell) check((float)$cell['price']===(float)$rows[$i]['net_price'],'Snapshot price differs.');
             $set=$pdo->query('SELECT * FROM freight_tariff_sets ORDER BY id DESC LIMIT 1')->fetch();
+            if($basis==='VP')$vpSource=(int)$set['id'];
+            check($set['import_price_basis']===$basis,'Tariff did not retain selected import price basis');
             check($set['country_code']==='DE' && $set['pallet_type_code']==='IBC','Selected data changed.');
             check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===1,'Zone model not reused.');
             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer/block changed.');
@@ -84,6 +96,11 @@ namespace {
         }
         $legacy=$request(array_replace($post,['excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_europallet.tsv')]));
         check(str_contains($legacy['url'],'excel_imported=1'),'Already open legacy form broken.');
-        echo "Offer import request/storage: FP/VP, 36 prices, repeat, snapshots, selected dimensions, zone reuse, drafts, invalid input and old forms passed\n";
+        $copy=(new App\Services\FreightMatrixImportService())->copyTariffMatrix($pdo,$vpSource,['name'=>'Synthetische Sendungspreiskopie']);
+        check($pdo->query('SELECT import_price_basis FROM freight_tariff_sets WHERE id='.(int)$copy)->fetchColumn()==='VP','Copied tariff lost price basis');
+        $originalCopy=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$vpSource.' ORDER BY price_row_id,zone_id')->fetchAll(PDO::FETCH_COLUMN);
+        $copied=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$copy.' ORDER BY price_row_id,zone_id')->fetchAll(PDO::FETCH_COLUMN);
+        check($originalCopy===$copied,'Copied tariff recalculated source prices');
+        echo "Offer import request/storage: unchanged FP/VP, 36 prices, explicit basis/snapshots/copy/PDF values, migration repeat/fail-closed, selected dimensions, zone reuse, drafts, invalid input and old forms passed\n";
     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
 }

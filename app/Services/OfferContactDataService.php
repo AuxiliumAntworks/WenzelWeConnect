@@ -225,7 +225,7 @@ final class OfferContactDataService
     public static function groupPersons(array $rows): array {
         $assignmentRoleLabels = [
             'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 10],
-            'sales' => ['label' => 'Außendienst', 'sort' => 20],
+            'sales' => ['label' => 'Kundenbetreuer', 'sort' => 20],
             'processor' => ['label' => 'Innendienst', 'sort' => 30],
             'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
         ];
@@ -250,7 +250,7 @@ final class OfferContactDataService
             // Abteilung kommt bevorzugt aus dem Bereich/area, Fallback Department.
             $area = trim((string)($row['area_name'] ?? ''));
             $dept = trim((string)($row['department_name'] ?? ''));
-            $roleLikeDepartments = ['innendienst','außendienst','aussendienst','sales','processor','kontakt','ansprechpartner'];
+            $roleLikeDepartments = ['innendienst','außendienst','aussendienst','kundenbetreuer','sales','processor','kontakt','ansprechpartner'];
             $deptNorm = mb_strtolower($dept);
             $departmentTitle = $area !== '' ? $area : ($dept !== '' && !in_array($deptNorm, $roleLikeDepartments, true) ? $dept : 'Allgemein');
             $departmentSort = $area !== '' ? (int)($row['area_sort'] ?? 999) : (int)($row['department_sort'] ?? 999);
@@ -296,7 +296,7 @@ final class OfferContactDataService
         if ($label === '') { $label = trim((string)($row['role_title'] ?? '')); }
         return match (mb_strtolower($label, 'UTF-8')) {
             'bereichsleitung' => 'area_lead',
-            'außendienst', 'aussendienst' => 'sales',
+            'außendienst', 'aussendienst', 'kundenbetreuer' => 'sales',
             'innendienst' => 'processor',
             'disposition' => 'dispatcher',
             default => '',

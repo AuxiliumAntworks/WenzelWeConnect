@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "production_upload": false,
+  "production_acceptance": false,
+  "viewports": [
+    1440,
+    390
+  ],
+  "browser_and_multipart": "passed",
+  "migration_mariadb": "passed_twice_idempotent_legacy_preserved",
+  "lead_tenant_regression": "passed",
+  "production_source_comparison": {
+    "app/Views/public-request.php": "d532248c8c98c763d4d5f17ad570f095251c074aaa5ce1f383cbc4bda4e5f920",
+    "app/Services/PublicRequestMailService.php": "fee9fd048eb974ca25ca1cc740d68990cd7ee86a3d1d8a296ab0694e1c4f4cde",
+    "app/Services/PublicRequestRepository.php": "aedf75528d0783ba4dde90d3c9b2a8bdb7668b8ecd42697d5a498857aa685088",
+    "app/Services/PublicRequestService.php": "6d73b2e1990e2cda449d7f1f7e633fcf964138faf4e80f563d4ec8ae2d047b8e",
+    "app/Services/PublicRequestDetailRenderer.php": "fd8ce1ef05862556f5857f3ab5a5ca5279fb8fb6201698d7b923bfaca2e3e12e",
+    "app/Services/PublicRequestFormatter.php": "451215d83a6588403f5bcf12ecf558da31358b13f41862f538a71fb841a1a4a6"
+  },
+  "known_preexisting_failures": [
+    "public_request_recipient_settings_test.php: RecipientStatement uninitialized in TenantMailTemplateStore",
+    "monolith_growth_guard_test.php: offer comment section from parallel work"
+  ],
+  "graphics_signals": {
+    "baseline": 468,
+    "after": 468
+  },
+  "existing_background_overflow": {
+    "1440": 1728,
+    "390": 468
+  },
+  "external_messages_sent": 0
+}

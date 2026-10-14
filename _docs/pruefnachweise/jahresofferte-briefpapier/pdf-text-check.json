@@ -1,0 +1,9 @@
+{
+  "first_page_once": true,
+  "following_repeated_pages_2_3_4": true,
+  "native_following_repeated": true,
+  "tenant_snapshot_repeats_without_database": true,
+  "daily_cooperation_disabled_same_text": true,
+  "annual_same_content_and_page_count": true,
+  "four_pages_pixel_identical_below_background_header": true
+}

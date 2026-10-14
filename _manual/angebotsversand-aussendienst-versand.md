@@ -1,4 +1,4 @@
-# Angebote: dauerhafte Außendienstinformation nach Kundenversand
+# Angebote: dauerhafte Kundenbetreuerinformation nach Kundenversand
 
 Stand 06.10.2026: isoliert umgesetzt, native MariaDB-Prüfung erfolgreich, sechs Uploaddateien sowie Tests im normalen Projektordner bereitgestellt. Server ausschließlich lesend abgeglichen; kein Upload, produktiver Schemaeingriff, Echtversand oder Aktivierung durch den Agenten. Das bestehende HTTP-Formular ist noch nicht an den neuen Backend-Einstieg angeschlossen.
 
@@ -6,11 +6,11 @@ Stand 06.10.2026: isoliert umgesetzt, native MariaDB-Prüfung erfolgreich, sechs
 
 `TenantOfferSalesNoticeQueue` speichert vor dem Kundenversand die vorbereiteten Kontaktinformationen, vollständigen Nachrichtentexte und den ursprünglichen Absender. Die Zuordnung gilt ausschließlich für den belegten Versandversuch, Akteur, Mandanten und das Angebot. Keine Zugangstokens oder SMTP-Kennwörter im gespeicherten Plan. Normale Datenbank-/Sicherungszugriffsrechte gelten auch für diese vertraulichen Nachrichteninhalte.
 
-`TenantOfferSalesNoticeDispatch` sendet erst nach gespeichertem, bestätigtem Kundenversand. Aktuelle Konto-/Aktionsrechte, Mailkonfiguration, persönliche Microsoft-Verbindung, Kontaktzuordnung, Kontaktadresse, Präferenzen und Kundenlink-Offenlegungsrecht werden erneut geprüft. Kontakte ohne Benutzerkonto bleiben zulässig. Die bestätigten Sysadmin-Ausnahmen gelten; fremde persönliche Verbindungen bleiben ausgeschlossen. Absender/Reply-To und Text bleiben aus dem ursprünglichen Versand; keine Kunden-CC/BCC oder PDF-Anhänge an die Außendienstinformation.
+`TenantOfferSalesNoticeDispatch` sendet erst nach gespeichertem, bestätigtem Kundenversand. Aktuelle Konto-/Aktionsrechte, Mailkonfiguration, persönliche Microsoft-Verbindung, Kontaktzuordnung, Kontaktadresse, Präferenzen und Kundenlink-Offenlegungsrecht werden erneut geprüft. Kontakte ohne Benutzerkonto bleiben zulässig. Die bestätigten Sysadmin-Ausnahmen gelten; fremde persönliche Verbindungen bleiben ausgeschlossen. Absender/Reply-To und Text bleiben aus dem ursprünglichen Versand; keine Kunden-CC/BCC oder PDF-Anhänge an die Kundenbetreuerinformation.
 
 Pro Nachricht verhindert eine atomare Reservierung parallele Versuche. Nur noch nicht begonnene `pending`-Nachrichten dürfen wieder aufgenommen werden. `sending` nach Unterbrechung und `uncertain` nach unbestätigtem Transport werden nicht automatisch wiederholt. Eine Exactly-once-Zustellung über Datenbank und externen Maildienst hinweg wird nicht zugesichert; zwischen letzter Datenbankprüfung und Transport besteht keine systemübergreifende Transaktion.
 
-Eine fehlgeschlagene Außendienstinformation nimmt einen erfolgreichen Kundenversand nicht zurück. Gespeicherte Ergebnisse/Zähler und die bestehende Versandhistorie unterscheiden gesendet, ungeklärt und vor dem Transport gesperrt. Die View und ihre fünf Spalten bleiben unverändert. Wird ein unklarer Kundenversand später als gesendet bestätigt, wird ausschließlich sein gespeicherter Nachrichtenplan verwendet. Nachträglich hinzugefügte Kontakte oder aktuelle Vorlagen erzeugen keine historischen Nachrichten. Fehlender Plan bleibt ein offener Fehler, ohne Rückfall auf heutige Empfänger.
+Eine fehlgeschlagene Kundenbetreuerinformation nimmt einen erfolgreichen Kundenversand nicht zurück. Gespeicherte Ergebnisse/Zähler und die bestehende Versandhistorie unterscheiden gesendet, ungeklärt und vor dem Transport gesperrt. Die View und ihre fünf Spalten bleiben unverändert. Wird ein unklarer Kundenversand später als gesendet bestätigt, wird ausschließlich sein gespeicherter Nachrichtenplan verwendet. Nachträglich hinzugefügte Kontakte oder aktuelle Vorlagen erzeugen keine historischen Nachrichten. Fehlender Plan bleibt ein offener Fehler, ohne Rückfall auf heutige Empfänger.
 
 Bestehende benutzerbezogene Outbox und unmarkierte frühere Versandversuche bleiben erhalten. Die Trennung erfolgt über den gespeicherten `contacts_v1`-Beleg neuer `sendComposed()`-Versuche. Der bisherige Rohversand verwendet weiterhin seinen bisherigen Dienst. Keine Rekonstruktion, Massenänderung oder automatische Übernahme historischer Daten.
 
@@ -60,6 +60,6 @@ Fortschreibung: Der Formularadapter ist inzwischen im lokalen Modus angeschlosse
 OP-008 bleibt offen mit konkreten nächsten Schritten:
 
 - Bestehendes Kunden-PDF-HTTP-Formular ohne Workflow-/Layoutänderung anschließen; GET/POST, Weiterleitungen, Meldungen mit Ergebniszählern, offene Formulare und geladenen Zielstand abnehmen.
-- Wiederaufnahme-Service in den vorhandenen Betriebsweg einbinden; Behandlung dauerhaft ungewisser Außendienstnachrichten anhand belegter Transportnachweise festlegen. Bis dahin keine automatische Wiederholung und keine neue Klärungsoberfläche.
+- Wiederaufnahme-Service in den vorhandenen Betriebsweg einbinden; Behandlung dauerhaft ungewisser Kundenbetreuernachrichten anhand belegter Transportnachweise festlegen. Bis dahin keine automatische Wiederholung und keine neue Klärungsoberfläche.
 - Link-/Internversand und autorisierte reale Zustellung/Empfang/Archivprüfung separat abschließen. Dieses Paket sendet keine reale Nachricht.
 - Mobile Historienabweichung sowie bereits dokumentierte Mail-Link-/Alternativtextabweichungen getrennt führen; Änderung erst nach konkreter Designfreigabe.

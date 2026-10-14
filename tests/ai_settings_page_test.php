@@ -52,4 +52,14 @@ aiPageCheck($draftXpath->query('//section[@data-ai-recognition="contact_signatur
 $_GET = ['recognition'=>'offer_loading','instruction_action'=>'activate','version'=>'5'];
 ob_start(); require __DIR__.'/../app/Views/settings/ai.php'; $activeHtml=ob_get_clean();
 aiPageCheck(str_contains($activeHtml, 'name="ui_recognition" value="offer_loading"'), 'Requested recognition must survive redirect');
+// The management select reflects the persisted source after an ordinary reload.
+foreach(['env'=>'env','stored'=>'keep','none'=>'remove'] as $source=>$selected){
+ $settings['key_source']=$source;unset($settings['key_action']);
+ ob_start();require __DIR__.'/../app/Views/settings/ai.php';$stateHtml=ob_get_clean();
+ $stateDom=new DOMDocument();@$stateDom->loadHTML('<?xml encoding="UTF-8">'.$stateHtml);$stateXpath=new DOMXPath($stateDom);
+ aiPageCheck($stateXpath->query('//select[@name="key_action"]/option[@selected and @value="'.$selected.'"]')->length===1,'Persisted key source not selected');
+ aiPageCheck($stateXpath->query('//input[@name="api_key" and not(@value)]')->length===1,'Secret populated after reload');
+}
+$settings=App\Services\AiSettingsService::formValues($settings,['key_action'=>'env','api_key'=>'DO-NOT-RENDER']);
+aiPageCheck($settings['key_action']==='env'&&!str_contains(json_encode($settings),'DO-NOT-RENDER'),'Error state lost source or retained key');
 echo "AI settings page: credit/failure display, form, escaping, billing link, accordion and route permissions passed.\n";

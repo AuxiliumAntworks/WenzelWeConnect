@@ -50,7 +50,7 @@ final class IntermodalQuickEntryService
     public static function save(PDO $pdo, array $existing, array $post): array
     {
         $data=self::formData($existing,$post);
-        if (!$data['ftl_relations'] || count($data['ftl_relations'])>50) { throw new DomainException('Bitte 1 bis 50 FTL-Relationen erfassen.'); }
+        if (!$data['ftl_relations'] || count($data['ftl_relations'])>50) { throw new DomainException('Bitte 1 bis 50 Komplettladung-Relationen erfassen.'); }
         $terminals=array_column(self::terminals($pdo),null,'id');
         $old=self::relations($existing);
         foreach ($data['ftl_relations'] as $index=>&$relation) {

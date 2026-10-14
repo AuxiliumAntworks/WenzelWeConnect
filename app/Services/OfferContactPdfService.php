@@ -8,7 +8,7 @@ use Throwable;
 /** Offer-wide PDF role overrides; absent roles retain individual contact defaults. */
 final class OfferContactPdfService
 {
-    public const LABELS = ['area_lead'=>'Bereichsleitung','sales'=>'Außendienst','processor'=>'Innendienst','dispatcher'=>'Disponent'];
+    public const LABELS = ['area_lead'=>'Bereichsleitung','sales'=>'Kundenbetreuer','processor'=>'Innendienst','dispatcher'=>'Disponent'];
 
     public static function ensureSchema(PDO $pdo): void
     {

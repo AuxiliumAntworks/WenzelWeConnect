@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "upload_order": [
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "9f37be1fbe16eb6c2dbf089f3cb9b068d08a6951ac9d226763b8c2e2ffb2670a",
+      "server_baseline_sha256": "144aeef101ed28bd686faf1c373b32fc40a779c170f3c351e569f754cae45e86"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "3308c94d4330a4c1778c7289988cd6a705424411ee06989016a2a98e653489f4",
+      "server_baseline_sha256": "a5265783475c7c45fded28a8d5711a1f07d40c3b40d0ae2603d3060bdfa9aafd"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "f5c5c314ab9cd504addfacbc0dd36a4c1b326dcda4f40efc751263cf1f279585",
+      "server_baseline_sha256": "20f7d50f51dcfc76af8fe424672ffc4dd6e88e4428b62954361f6df9ec107984"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "111a80d4e5e310a4c1d9a851d22576603792dafc54e8e64bd9b942e4b5169091",
+      "server_baseline_sha256": "a17e115e984a5d931d3f8e2fc3f61310f0279db15236e544c702523eb17f34d7"
+    },
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "b35b947009d7e265af6bf1e6e0bb116c259bce4c3b89230af347d42449739b2a",
+      "server_baseline_sha256": "a82ad71a4ef03825a7e144eb5c88bd43af719f7b48b0821bb0698c8911094844"
+    }
+  ],
+  "open_items": [
+    "Native PDF header wrapping awaits explicit design decision",
+    "User upload and target-system acceptance pending"
+  ]
+}

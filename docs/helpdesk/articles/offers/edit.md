@@ -59,7 +59,7 @@ Alle ausgewählten Ansprechpartner werden auf der ersten PDF-Seite untereinander
 
 ## Interne Zuständigkeiten
 
-Ordnen Sie Außendienst, Innendienst und die benötigten Disponenten zu. Bereichsleiter werden anhand der Bereiche der ausgewählten Disponenten ermittelt. Ein Bereichsleiter erscheint nur einmal; mehrere benötigte Bereiche werden bei dieser Person zusammengefasst.
+Ordnen Sie Kundenbetreuer, Innendienst und die benötigten Disponenten zu. Bereichsleiter werden anhand der Bereiche der ausgewählten Disponenten ermittelt. Ein Bereichsleiter erscheint nur einmal; mehrere benötigte Bereiche werden bei dieser Person zusammengefasst.
 
 ## Nach Änderungen
 

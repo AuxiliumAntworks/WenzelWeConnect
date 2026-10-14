@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "migration_required": false,
+  "activation_required": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "a5265783475c7c45fded28a8d5711a1f07d40c3b40d0ae2603d3060bdfa9aafd",
+      "previous_sha256": "e1a6071c80a5413c91a1807eb986b05390ff398474d16f1623c1b7a86e947f0c"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "a17e115e984a5d931d3f8e2fc3f61310f0279db15236e544c702523eb17f34d7",
+      "previous_sha256": "25eca0adaa7704908bdb3a5a5dab4ea5d1febba508199bc521af2fffdd769d96"
+    },
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "a82ad71a4ef03825a7e144eb5c88bd43af719f7b48b0821bb0698c8911094844",
+      "previous_sha256": "28cfb7e13e8bcf6a5398ae9d2a01f89a7721c74ce3d5d19adee7932ac174bf8c"
+    }
+  ],
+  "documentation": "_manual/matrix-gewicht-weitere-100kg.md",
+  "notes": "Upload only these three runtime files, parser last. No calculation; final labelled row with unchanged zone prices. Other concurrent packages are separate."
+}

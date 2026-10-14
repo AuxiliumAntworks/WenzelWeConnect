@@ -57,7 +57,7 @@ final class OfferSalesNotificationService
                 if($bodyTemplate===$legacyBodyTemplate||$bodyTemplate===$defaultBodyTemplate){
                     $bodyTemplate=$offerTitle!==''?$defaultBodyTemplate:$legacyBodyTemplate;
                 }
-                $plainMap=['{sales.name}'=>$salesName!==''?$salesName:'Außendienst','{sales.email}'=>$salesEmail,'{mail.to}'=>$customerTo,'{mail.subject}'=>$customerSubject];
+                $plainMap=['{sales.name}'=>$salesName!==''?$salesName:'Kundenbetreuer','{sales.email}'=>$salesEmail,'{mail.to}'=>$customerTo,'{mail.subject}'=>$customerSubject];
                 $noticeSubject=trim(strtr(\App\Services\OfferMailTemplateService::plain($subjectTemplate,$offer,$user),$plainMap));
                 $htmlMap=array_map(static fn(string $value):string=>e($value),$plainMap);
                 $badge = MailBadgeService::value('offer_sales_sent_notice_eyebrow', 'Neues Angebot', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo);
@@ -71,7 +71,7 @@ final class OfferSalesNotificationService
                 ]);
                 $noticeStatus='failed';$noticeError='';
                 try{
-                    if(!\App\Services\MailDeliveryService::text($salesEmail,$noticeSubject,$noticeBody,$fromEmail,$fromName,$replyTo,'','',true,$m365Sender,$transport)){throw new RuntimeException('Außendienst-Information konnte nicht an den Mailserver übergeben werden.');}
+                    if(!\App\Services\MailDeliveryService::text($salesEmail,$noticeSubject,$noticeBody,$fromEmail,$fromName,$replyTo,'','',true,$m365Sender,$transport)){throw new RuntimeException('Kundenbetreuer-Information konnte nicht an den Mailserver übergeben werden.');}
                     $noticeStatus='sent';$result['sent']++;
                     Audit::log('offer.mail.sales_notified',((int)($user['id'] ?? 0) ?: null),'offer',(string)$offerId,['to'=>$salesEmail,'customer_to'=>$customerTo]);
                 }catch(Throwable $mailError){

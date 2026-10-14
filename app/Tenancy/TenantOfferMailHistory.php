@@ -46,7 +46,7 @@ final class TenantOfferMailHistory
                         'created_at'=>$progress['started_at']??$progress['completed_at']??$batch['created_at'],
                         'to_email'=>$message->to,'subject'=>$message->subject,'status'=>match($progress['status']){'sending'=>'uncertain','blocked'=>'failed',default=>$progress['status']},
                         'user_name'=>$batchRow['user_name'],'from_email'=>$message->fromEmail,'reply_to_email'=>$message->replyTo,
-                        'error_message'=>$progress['status']==='blocked'?'Außendienstinformation vor der Transportübergabe gesperrt.':''];
+                        'error_message'=>$progress['status']==='blocked'?'Kundenbetreuerinformation vor der Transportübergabe gesperrt.':''];
                 }
             }
         }

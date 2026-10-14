@@ -1,0 +1,43 @@
+{
+  "sftp_exit": 0,
+  "files": {
+    "app/Tenancy/TenantOfferNote.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Http/Controller/TenantOfferNoteController.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Services/OfferNoteService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "c70063ec53362c500bb4ce0995e20130e5265f24e278933a33ce5c9bba5d3b45"
+    },
+    "app/Services/OfferLifecycleActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "600bd42a60bfb184d2bed7155a15e2c8b93039b6e891ff62e1cf5b1eefe13bc1"
+    },
+    "app/Http/Controller/OfferController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "fcd12b0a5b5c4aa2e0f41b85143706f7265dbbc7aede9a8ec23ae825b0046aa3"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "c9b548c39dfb607c3839903792e9ca100b0d0fdacf53772f4a9fbbf3dc299548"
+    },
+    "app/Views/offers/comments.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "900ce55d1d8eebcb18429e31672bfe521d1dac0aa21f56c27d3f1463b5d284a2"
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+    }
+  }
+}

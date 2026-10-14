@@ -1,4 +1,4 @@
-# FTL-Preisliste für das große Offert
+# Komplettladung-Preisliste für das große Offert
 
 Stand 08.10.2026: isoliert implementiert und lokal geprüft; im Projektordner zum Nutzerupload bereitgestellt. Der Nutzer meldete beim Ausführen von Migration 400 Warnung #1265. Der Agent hat keinen Upload und keine produktiven Datenänderungen ausgeführt; produktive Abnahme weiterhin offen.
 
@@ -20,14 +20,14 @@ Erwartet: genau ein Eintrag mit `block_type = freight_table`.
 
 ## Bedienung
 
-Eigenständiger, wiederverwendbarer Baustein „FTL-Preisliste“ (`freight.ftl_price_list`) in einer FTL- oder LTL/FTL-Leistungsgruppe. Bestehende Spot-/Frachtbausteine bleiben erhalten. Der Baustein wird bestehenden Angeboten nicht automatisch hinzugefügt.
+Eigenständiger, wiederverwendbarer Baustein „Komplettladung-Preisliste“ (`freight.ftl_price_list`) in einer Komplettladung- oder Teil- und Komplettladung-Leistungsgruppe. Bestehende Spot-/Frachtbausteine bleiben erhalten. Der Baustein wird bestehenden Angeboten nicht automatisch hinzugefügt.
 
 1. Den gemeinsamen Ladeort eintragen.
 2. Excel-Zellen einschließlich Länderüberschriften kopieren und in „Preisliste aus Excel“ einfügen. Alternativ drei Spalten Land, Entladeort, Preis verwenden. Ländername oder ISO-Code ist möglich; die Ausgabe schreibt Ländernamen aus.
 3. „Importvorschau aktualisieren“ zeigt die erkannten Länder, Entladestellen und Preise. Tabulatoren aus Excel werden im vorhandenen Editor.js als sichtbare Spaltentrenner `|` erhalten.
 4. Mit den vorhandenen Bausteinaktionen speichern. Einleit-/Ausleittext, Status, Navigation und Seitenumbrüche bleiben wie bisher bedienbar.
 
-Die Preise sind Verkaufspreise je FTL in EUR für alternative Entladestellen; es gibt keine Gesamtsumme. Darstellung als kompakte Tabelle je Land mit einem gemeinsamen Ladeort. Quelle und Preiszeilen werden im Angebot gespeichert; spätere Katalogänderungen ersetzen keine gespeicherten Preise. Leeren des Editors und Speichern entfernt die Preiszeilen ausdrücklich.
+Die Preise sind Verkaufspreise je Komplettladung in EUR für alternative Entladestellen; es gibt keine Gesamtsumme. Darstellung als kompakte Tabelle je Land mit einem gemeinsamen Ladeort. Quelle und Preiszeilen werden im Angebot gespeichert; spätere Katalogänderungen ersetzen keine gespeicherten Preise. Leeren des Editors und Speichern entfernt die Preiszeilen ausdrücklich.
 
 Der vorhandene Texteditor samt gemeinsamer Variablenauswahl wird verwendet. Die strukturierten Importzeilen benötigen konkrete Länder, Orte und Beträge: dort eingefügte Variablen müssen vor der Preisprüfung durch Werte ersetzt werden. Variablen in Einleit- und Ausleittext funktionieren im bestehenden Angebotskontext. Es erfolgt keine dynamische Preisberechnung aus Textvariablen.
 

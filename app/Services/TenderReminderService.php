@@ -25,7 +25,7 @@ final class TenderReminderService
 
     public static function generalReminderUnits(): array { return ['days' => 'Tage', 'months' => 'Monate']; }
 
-    public static function generalReminderRecipients(): array { return ['processor'=>'Innendienst','sales'=>'Außendienst','all_responsible'=>'Innendienst + Außendienst']; }
+    public static function generalReminderRecipients(): array { return ['processor'=>'Innendienst','sales'=>'Kundenbetreuer','all_responsible'=>'Innendienst + Kundenbetreuer']; }
 
     public static function generalReminderRecipientLabel(string $code): string { if ($code === 'owner') { return 'Innendienst'; } $m=\App\Services\TenderReminderService::generalReminderRecipients(); return $m[$code] ?? 'Innendienst'; }
 

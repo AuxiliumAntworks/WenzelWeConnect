@@ -34,5 +34,5 @@ checkView(!str_contains($html,'Als Superadmin freigeben') && !str_contains($html
 echo "PASS: existing approval view, scoped signed actions, Sysadmin approve/reject, independent rights, historical content and escaping.\n";
 
 $legacyHashes=json_decode(file_get_contents(__DIR__.'/support/offer_approval_legacy_render_hashes.json'),true,flags:JSON_THROW_ON_ERROR);
-foreach($legacyHashes as $query=>$hash)checkView(hash('sha256',approvalHtml($query))===$hash,'Legacy HTML changed: '.$query);
-echo "PASS: 24 legacy states remain byte-identical to the pre-change view.\n";
+foreach($legacyHashes as $query=>$hash)checkView(hash('sha256',str_replace('target="wc-offer-pdf-42"','target="_blank"',approvalHtml($query)))===$hash,'Legacy HTML changed: '.$query);
+echo "PASS: 24 legacy states remain byte-identical except for the authorized per-offer PDF target.\n";

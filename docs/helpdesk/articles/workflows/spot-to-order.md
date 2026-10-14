@@ -49,7 +49,7 @@ verified_at: 2026-07-17
 ## 1. Preisanfrage erstellen
 
 1. Erfassen Sie Kunde, Strecke, Termine und vollständige Sendungsdaten.
-2. Wählen Sie LTL, FTL oder Stückgut entsprechend dem Transport.
+2. Wählen Sie Teilladung, Komplettladung oder Stückgut entsprechend dem Transport.
 3. Ordnen Sie die fachlich zuständigen Disponenten zu.
 4. Senden Sie die Anfrage.
 
@@ -81,7 +81,7 @@ Falls der Preis manuell erfasst wurde, wählen Sie den Disponenten im Tagespreis
 
 1. Der Kunde nimmt das Angebot im Kundenportal an.
 2. Die Reaktion wird beim Angebot protokolliert.
-3. Verfasser beziehungsweise Innendienst, Außendienst und gespeicherter Disponent erhalten automatisch eine Nachricht.
+3. Verfasser beziehungsweise Innendienst, Kundenbetreuer und gespeicherter Disponent erhalten automatisch eine Nachricht.
 4. Die intern verantwortlichen Personen öffnen das angenommene Angebot und starten den Auftragsprozess.
 
 ## Fehlerkontrolle

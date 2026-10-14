@@ -9,7 +9,7 @@ $contactPdo->exec('CREATE TABLE user_roles (user_id INTEGER, role_id INTEGER)');
 $contactPdo->exec('CREATE TABLE offers (id INTEGER PRIMARY KEY, created_by INTEGER, customer_id INTEGER)');
 $contactPdo->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, user_id INTEGER, event_type TEXT, entity_type TEXT, entity_id TEXT, ip_address TEXT, user_agent TEXT, message TEXT, new_data TEXT, created_at TEXT)');
 $contactPdo->exec("INSERT INTO customers VALUES (10,8,2),(11,7,1),(12,NULL,NULL)");
-$contactPdo->exec("INSERT INTO roles VALUES (1,'sales_internal','Innendienst'),(2,'sales_external','Außendienst'),(3,'viewer','Viewer')");
+$contactPdo->exec("INSERT INTO roles VALUES (1,'sales_internal','Innendienst'),(2,'sales_external','Kundenbetreuer'),(3,'viewer','Viewer')");
 $contactPdo->exec("INSERT INTO users (id,wenzel_contact_id,email,first_name,last_name,name,signature_text) VALUES
     (101,1,'contact1@example.test','Author','One','Author One','Author signature'),
     (102,2,'contact2@example.test','Sales','Two','Sales Two',''),

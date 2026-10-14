@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controller\StructureCheckController;
+use App\Http\Controller\ExcelComparisonController;
 use App\Http\Controller\BackupReportController;
 use App\Http\Controller\BackupSettingsController;
 use App\Http\Controller\BackupHistoryController;
@@ -428,6 +429,7 @@ $router->get('/system/settings/sea-freight', [\App\Http\Controller\SeaFreightSet
 $router->post('/system/settings/sea-freight', [\App\Http\Controller\SeaFreightSettingsController::class, 'index'], 'offers.blocks');
 $router->get('/system/settings/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
 $router->post('/system/settings/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
+$router->post('/system/settings/blocks/pdf-layout', [\App\Http\Controller\OfferPdfTemplateSettingsController::class, 'save'], 'offers.blocks');
 $router->get('/system/offers/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
 $router->post('/system/offers/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
 $router->get('/system/offers/svs-insurance', [OfferSettingsController::class, 'svsInsurance'], 'offers.blocks');
@@ -547,6 +549,8 @@ $router->get('/system/settings/tariffs', [OfferSettingsController::class, 'offer
 $router->post('/system/settings/tariffs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');
 $router->get('/system/signature', [UserSignatureController::class, 'index'], Router::LOGIN);
 $router->post('/system/signature', [UserSignatureController::class, 'index'], Router::LOGIN);
+$router->get('/system/tools/excel-compare', [ExcelComparisonController::class, 'index'], Router::LOGIN);
+$router->post('/system/tools/excel-compare', [ExcelComparisonController::class, 'compare'], Router::LOGIN);
 $router->get('/system/tools/fuel-table', [ReferenceDataToolsController::class, 'fuelTable'], Router::LOGIN);
 $router->get('/system/tools/trailer-loading', [TrailerLoadingController::class, 'index'], Router::LOGIN);
 $router->post('/system/tools/trailer-loading', [TrailerLoadingController::class, 'index'], Router::LOGIN);
@@ -777,6 +781,8 @@ $router->post('/system/offers/block-edit', [OfferController::class, 'blockEdit']
 $router->post('/system/offers/loading-import/extract', [\App\Http\Controller\OfferLoadingImportController::class, 'extract'], 'offers.edit');
 $router->get('/system/offers/cooperations', [OfferController::class, 'cooperations'], 'offers.view');
 $router->get('/system/settings/offers', [OfferSettingsController::class, 'index'], 'offers.templates');
+$router->get('/system/settings/pdf-templates', [\App\Http\Controller\OfferTemplateLetterheadController::class, 'index'], 'offers.templates');
+$router->post('/system/settings/pdf-templates', [\App\Http\Controller\OfferTemplateLetterheadController::class, 'index'], 'offers.templates');
 $router->get('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');
 $router->post('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');
 $router->get('/system/settings/country-regions', [OfferSettingsController::class, 'countryRegions'], 'offers.tariffs');

@@ -1,0 +1,128 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "activation_allowed": false,
+  "native_reference_cases": 7,
+  "atomic_failure_cases": 4,
+  "actual_audited_pdo_passed": true,
+  "existing_group_reference_cases": 14,
+  "automatic_intro_reference_cases": 7,
+  "automatic_structure_reference_cases": 9,
+  "pixel_comparisons": [
+    {
+      "pair": "1440-contact-marker",
+      "size_equal": true,
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "1440-last-heading",
+      "size_equal": true,
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "1440-managed-remains",
+      "size_equal": true,
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-contact-marker",
+      "size_equal": true,
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-last-heading",
+      "size_equal": true,
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-managed-remains",
+      "size_equal": true,
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    }
+  ],
+  "production_read_comparison": {
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Services/OfferServiceGroupService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "01b34a1639c0b3656f598e8c7e8241e8b3ab94284d1c76937eaa48c96a967eae"
+    },
+    "app/Services/OfferStructureService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+    },
+    "app/Tenancy/TenantOfferAutomaticStructure.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "5357e3d34f996efcc98634b4c993a2b6edc39b103509012e810bc7bb4c70bb8f"
+    },
+    "app/Core/Audit.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "307367e5c7437874dbddb0d570b42621ca2f328a165ebb0498e97399a2d4464e"
+    },
+    "app/Core/Database.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f7677497719acbc59b0bf5e5744287293d9799b2d11f48a7f53eae53c663a06a"
+    },
+    "app/Tenancy/TenantOfferServiceGroupAccess.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "917e0c169bcf98fef1206fdf9016e909751830b615cd685326479d586c44ac54"
+    },
+    "app/Services/OfferContactBlockService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "25c747ea30d1ad715f0a2e5e9966b56ae2542c9d2b7e7a008770d919ae6460d8"
+    },
+    "app/Services/OfferBlockDataService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "76c41b4a0b45f143a4ca6684ff6c14445ac56cf2535c3c21740c293d14824c2e"
+    },
+    "app/Services/OfferBlockEditorRegistry.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "17f470a36d1a1de14db15cc87761f1ea25cd1c437f53980f04aa7477c5dff1c3"
+    },
+    "app/Core/AuditedPDO.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "707c15ec1a3fc3aee75006def4b75431dc2f11b315fd269f0165285008ae66f5"
+    },
+    "app/Core/AuditedPDOStatement.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f5ad8f608303b288bfbe1d74bff9d1aaa9f5bbe1213af11ef0c1b078826db4b1"
+    }
+  },
+  "runtime": [
+    "app/Tenancy/TenantOfferAutomaticStructure.php",
+    "app/Services/OfferServiceGroupService.php"
+  ],
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_legacy_group_removal_mariadb_test.php",
+    "tests/support/tenant_offer_legacy_group_removal_cases.php",
+    "tests/support/tenant_offer_legacy_group_removal_preview.php",
+    "tests/tenant_offer_legacy_group_removal_browser_test.js"
+  ],
+  "evidence_directory": "_docs/pruefnachweise/angebots-altgruppen-entfernen",
+  "limits": [
+    "Internal assigned-child legacy branch only; HTTP and general remove-block pending",
+    "No production writes/upload/activation/acceptance",
+    "Browser fixture covers existing block section; no full page or new PDF render"
+  ]
+}

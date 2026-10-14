@@ -14,7 +14,7 @@ $html=$renderer->render($country)[3]['html'];
 $dom=new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NOERROR|LIBXML_NOWARNING);$xp=new DOMXPath($dom);
 matrixAssert($xp->query('//thead/tr[1]/th')->length===9&&$xp->query('//tbody/tr[td/strong]')->length===34,'Country PDF dimensions lost');
 matrixAssert($xp->query('//tbody/tr[td/strong]/td[contains(text(),"€")]')->length===263,'Country PDF price count lost');
-matrixAssert(str_contains($html,'Rückholer')&&str_contains($html,'Inselzuschlag: auf Anfrage')&&!str_contains($html,'Zone bis'),'Country PDF labels lost');
+matrixAssert(str_contains($html,'Rückholer')&&str_contains($html,'Inselzuschlag (PLZ-Liste auf Anfrage)')&&str_contains($html,'Zone bis<br>'),'Country PDF labels lost');
 matrixAssert(strpos($html,'Österreich')<strpos($html,'Belgien'),'Country PDF order lost');
 $country['content']['offer_freight_matrix_cells']=array_values(array_filter($country['content']['offer_freight_matrix_cells'],static fn($cell)=>$cell['zone_no']!==8));
 $noReturns=$renderer->render($country)[3]['html'];

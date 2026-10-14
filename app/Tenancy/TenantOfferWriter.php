@@ -42,7 +42,7 @@ final class TenantOfferWriter
             // Status/freigabe/versand are independent actions, never mass-assigned by edit.
             $input['status']=$offer['status']??'draft';
             $before=$offer;
-            $saved=(new OfferFormSaveService())->save($this->pdo,$id,$offer,$input,$actor,$tenant);
+            $saved=(new OfferFormSaveService())->saveWithCreationTemplate($this->pdo,$id,$offer,$input,$actor,$tenant);
             $newId=(int)$saved['id'];
             (new OfferContactAssignmentService())->save($this->pdo,$newId,$customer,$saved,$input,$canManageSales,$tenant);
             $s=$this->pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=?');$s->execute([$newId]);

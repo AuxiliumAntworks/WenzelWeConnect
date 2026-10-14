@@ -44,11 +44,12 @@ page_start('KI-Einstellungen', 'KI-Zugang und fachlich getrennte Erkennungsregel
             <?php if ($settings['key_error'] !== ''): ?><div class="uk-alert-warning" role="alert"><?= e($settings['key_error']) ?></div><?php endif; ?>
             <div class="uk-grid-small" uk-grid>
                 <div class="uk-width-1-2@m"><label class="uk-form-label" for="ai-key-action">API-Schlüssel verwalten</label>
+                    <?php $keyAction = $settings['key_action'] ?? match ($settings['key_source']) { 'env'=>'env', 'none'=>'remove', default=>'keep' }; ?>
                     <select class="uk-select" id="ai-key-action" name="key_action">
-                        <option value="keep">Vorhandenen Schlüssel beibehalten</option>
-                        <option value="replace">Neuen Schlüssel speichern</option>
-                        <option value="env">Schlüssel aus .env verwenden</option>
-                        <option value="remove">Schlüssel für alle Erkennungen deaktivieren</option>
+                        <option value="keep"<?= $keyAction === 'keep' ? ' selected' : '' ?>>Vorhandenen Schlüssel beibehalten</option>
+                        <option value="replace"<?= $keyAction === 'replace' ? ' selected' : '' ?>>Neuen Schlüssel speichern</option>
+                        <option value="env"<?= $keyAction === 'env' ? ' selected' : '' ?>>Schlüssel aus .env verwenden</option>
+                        <option value="remove"<?= $keyAction === 'remove' ? ' selected' : '' ?>>Schlüssel für alle Erkennungen deaktivieren</option>
                     </select>
                 </div>
                 <div class="uk-width-1-2@m"><label class="uk-form-label" for="ai-key">Neuer Projekt-API-Schlüssel</label>
@@ -56,6 +57,14 @@ page_start('KI-Einstellungen', 'KI-Zugang und fachlich getrennte Erkennungsregel
                 </div>
             </div>
             <p class="w-small w-muted">Ein neuer Schlüssel wird verschlüsselt gespeichert und später nicht angezeigt. Die vorhandene .env bleibt unverändert. Leerlassen und „beibehalten“ erhält den bisherigen Zugang.</p>
+            <div class="uk-margin" role="radiogroup" aria-labelledby="ai-region-label">
+                <span class="uk-form-label wc-field__label" id="ai-region-label">Verarbeitungsregion</span>
+                <?php $apiRegion = $settings['api_region'] ?? \App\Services\OpenAiEndpoint::DEFAULT_REGION; ?>
+                <div class="uk-grid-small" uk-grid>
+                    <div class="uk-width-1-2@m"><label class="wc-radio"><input class="wc-radio__control" type="radio" name="api_region" value="global"<?= $apiRegion === 'global' ? ' checked' : '' ?>><span class="wc-radio__text"><strong>Global</strong><small>api.openai.com</small></span></label></div>
+                    <div class="uk-width-1-2@m"><label class="wc-radio"><input class="wc-radio__control" type="radio" name="api_region" value="eu"<?= $apiRegion === 'eu' ? ' checked' : '' ?>><span class="wc-radio__text"><strong>Europäische Union</strong><small>eu.api.openai.com · erfordert ein OpenAI-Projekt mit Region EU und die Freigabe durch OpenAI</small></span></label></div>
+                </div>
+            </div>
         </div>
     </details>
     <div class="uk-margin ai-settings__actions"><button type="submit" class="uk-button w-primary">KI-Einstellungen speichern</button><span class="w-small w-muted">Änderungen an Anweisungen und Optionen werden direkt übernommen.</span></div>
@@ -88,6 +97,7 @@ page_start('KI-Einstellungen', 'KI-Zugang und fachlich getrennte Erkennungsregel
     <div class="wc-accordion__body">
         <ol><li>OpenAI-Projekt mit aktiver API-Abrechnung einrichten.</li><li>Modell im Projekt freigeben und einen Projekt-API-Schlüssel mit Zugriff auf die Responses API erstellen.</li><li>Zugang speichern, gewünschte Erkennung aktivieren und im jeweiligen Formular mit fiktiven Daten testen.</li></ol>
         <p>Eine Übertragung erfolgt erst beim Klick auf die KI-Erkennung. Signaturerkennung: nur eingefügter Text, maximal 12.000 Zeichen und 25 Sekunden Antwortzeit. Lademittelerkennung: Mailtext und Lademittelkatalog, optional die Adressen des Angebotskunden, maximal 20.000 Zeichen und 45 Sekunden Antwortzeit. Pro Erkennungsfunktion sind fünf Versuche je Sitzung und Minute möglich. Die lokalen Erkennungen bleiben ohne API nutzbar.</p>
+        <p>Verarbeitungsregion: Signatur-, Lademittel- und Mailerkennung verwenden die unter „OpenAI-Zugang“ gewählte Region. Für die Region Europäische Union verlangt OpenAI ein Projekt mit Region EU sowie eine genehmigte Vereinbarung zu Zero Data Retention oder Modified Abuse Monitoring. Kostenabfrage und Startseiten-Begrüßungen sind davon nicht betroffen.</p>
         <p>Die abrufbare Antwortspeicherung ist deaktiviert (store: false). Das ist keine Zusicherung vollständiger Aufbewahrungsfreiheit bei OpenAI. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI-Datenkontrollen</a></p>
         <p>Jede Erkennungsfunktion hat eigene Regeln, ein eigenes Modell und eine eigene Aktivierung. Der bestehende KI-Zugang für Startseiten-Begrüßungen wird weiterhin dort verwaltet.</p>
     </div>

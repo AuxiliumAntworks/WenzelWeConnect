@@ -46,7 +46,7 @@ final class SalesAssignmentSettingsService
         if(!$ids && $recipientId!==0)throw new RuntimeException('Der Empfänger muss auch zur Änderung berechtigt sein.');
         sort($ids);
         // One setting keeps the allowed users and recipient consistent on every read.
-        OfferSettingStore::save($pdo,self::CONFIG_KEY,json_encode(['user_ids'=>$ids,'recipient_id'=>$recipientId],JSON_THROW_ON_ERROR),'json','Außendienst-Zuordnungen: Benutzer und Empfänger');
+        OfferSettingStore::save($pdo,self::CONFIG_KEY,json_encode(['user_ids'=>$ids,'recipient_id'=>$recipientId],JSON_THROW_ON_ERROR),'json','Kundenbetreuer-Zuordnungen: Benutzer und Empfänger');
         Audit::log('sales_assignment.configuration.updated',$actorId,'setting',self::CONFIG_KEY,['user_ids'=>$ids,'recipient_id'=>$recipientId]);
     }
 }

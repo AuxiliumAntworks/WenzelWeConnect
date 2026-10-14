@@ -1,0 +1,120 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "instructions": "_manual/jahresofferte-einleitung-layout.md",
+  "scope": "Nur Jahresofferte: Deckblattposition, ausgerichtete Gültigkeitsdaten, 10-mm-Abstände, zuständige interne Kontaktperson und 50 mm vor Einleitungstext",
+  "prerequisites": [
+    "PDF-Vorlagenpaket mit Migration 417",
+    "Deckblattpositionspaket mit Migration 419"
+  ],
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "0bc240cfcdcb2e1de560223e6caa3cba5710e6f1a08f7d28de2cc2c4ac68b863"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "b0b395b2bc388ea03b62967b091cfe7632e053469a01c1a1400556c38ab32aa1"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "74e892a80a76c5bce445ea45b7d1c62657e2a2f24285cbd2eee1ff83acb8658b"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "aab42a5992e85eade261230d291606b7f0314d84ef63bb730ba8a4f4ad78028e"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "fd7b4c2861b10e7ee3a77c24dde5b9c4d3811d23d3b3df2b3f4abe07074404a4"
+    },
+    {
+      "path": "app/Views/settings/intro-layout-fields.php",
+      "sha256": "e92cb456d5462a8872651422189f6124d2dc2d74f26508d5e9c3749fa94f2b47"
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "76772b966526de89631c76b10c8de57bf61cd69fd0c042c5198ee54d49aec35f"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-stacked.php",
+      "sha256": "fcec5136073de44eb49d45006fd5e93e7f4bc3d4c73a05b7a1622fa285aaa2e7"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "546718b37af691b18394c5d6913fb2cf2580319aae939138acd5bbf250aa0014"
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction.php",
+      "sha256": "1e8f26b920473049bf6779b5ffbc447f041910a386e9a81bedb40826fcef5fd3"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "6af79076fd2d8bda0745a8abf241846e9a92a915756bf92bf65798b2b661ddb4"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "224031f3427a1c55130289243299d55291ca6c111d1cf689ec7333e5ce326d17"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroLayout.php",
+      "sha256": "e696e7650cf14e5c4caa20a7ed36d1316581f7c922b4783ea9eb60932b58853c"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroduction.php",
+      "sha256": "71ae1ee1ff55721f160d5d5cea98c55de7a8660d8745cc1a40902c3eba959749"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "46c8054056adc0815ec90b83fb6ec8638d5a0b50d835ffd212ae9fe23b5e3e95"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "4fa0e490c9a2ec00973c8d308f525166a62f4095010b93e1490aa8e5cbe917e8"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "6cdbaadbeb7da1dfe5b1252503348e5ba010243e2a01fe2f57b5c7a963373cb7"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplateCatalog.php",
+      "sha256": "801d98d5c5d4a240213715f2c5545ecd5920a0c15f56aa0046c041d93c2998cf"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "cbd9293cd60b49e99e0fae5fa58095ebb1837059602dd800fd7693b9e07f0c1d"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "174b72081f7ebc0175875f307d22c6003b3524c294c78fd496e0b82eaea347e1"
+    },
+    {
+      "path": "app/Services/OfferValidityStart.php",
+      "sha256": "98d7eccdc5b3d708c936dec2455f810ac0462449282744cc7be9de79115656f9"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "58aa4e90603180c69fd9469ccd67ec6a122d9f8508d29ce9193178a3521591b1"
+    },
+    {
+      "path": "_database/migrations/420_offer_intro_layout_validity.sql",
+      "sha256": "9265dd3d643d1013dc7dffcc973b5f07f8cdff2e7ff12499252343efdf1ec8d4"
+    }
+  ],
+  "local_regression_tests": [
+    "tests/offer_clone_service_test.php",
+    "tests/offer_intro_browser_test.js",
+    "tests/offer_intro_geometry_test.py",
+    "tests/offer_intro_http_test.py",
+    "tests/offer_intro_layout_pdf_test.php",
+    "tests/offer_intro_native_test.php",
+    "tests/offer_intro_settings_mariadb_test.php",
+    "tests/offer_validity_start_mariadb_test.php",
+    "tests/setup_intro_http.php",
+    "tests/support/offer_intro_form_page.php",
+    "tests/support/offer_intro_router.php",
+    "tests/support/offer_intro_settings_page.php",
+    "tests/support/tenant_offer_creation_template_cases.php",
+    "tests/tenant_offer_validity_start_mariadb_test.php"
+  ]
+}

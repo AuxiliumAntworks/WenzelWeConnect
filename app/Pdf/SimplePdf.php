@@ -17,11 +17,13 @@ final class SimplePdf
     private float $marginBottom = 56.69;
     private float $fontSize = 10.0;
     private string $fontFamily = 'Helvetica';
+    private bool $hasBoldText = false;
     private bool $footerEnabled = false;
     private string $footerLeft = '';
     private float $footerFontSize = 7.5;
     private array $footerLines = [];
     private float $footerExtraHeight = 0;
+    private ?array $pageHeading = null;
 
     public function __construct(float $marginLeftMm = 15, float $marginRightMm = 15, float $marginTopMm = 20, float $marginBottomMm = 20, string $fontFamily = 'Helvetica')
     {
@@ -50,6 +52,28 @@ final class SimplePdf
         $this->marginBottom += $this->footerExtraHeight;
     }
 
+    public function setPageHeading(array $heading): void
+    {
+        $this->pageHeading = $heading;
+        $this->hasBoldText = true;
+    }
+
+    private function pageHeadingContent(): string
+    {
+        if ($this->pageHeading === null) return '';
+        $heading = $this->pageHeading;
+        $x = $this->mm($heading['left_mm']);
+        $top = $this->mm($heading['top_mm']);
+        $titleSize = (float)$heading['title_size_pt'];
+        $numberSize = (float)$heading['number_size_pt'];
+        $titleY = $this->height - $top - $titleSize * 0.8;
+        $numberY = $this->height - $top - $titleSize * 1.1 - $numberSize * 0.8;
+        $title = $this->escape($this->toPdfText($heading['title']));
+        $number = $this->escape($this->toPdfText($heading['number']));
+        return 'BT /F2 '.$this->num($titleSize).' Tf 1 0 0 1 '.$this->num($x).' '.$this->num($titleY).' Tm ('.$title.") Tj ET\n"
+            .'BT /F1 '.$this->num($numberSize).' Tf 1 0 0 1 '.$this->num($x).' '.$this->num($numberY).' Tm ('.$number.") Tj ET\n";
+    }
+
     public function addPage(): void
     {
         if ($this->current !== '') {
@@ -72,12 +96,14 @@ final class SimplePdf
         $this->fontSize = $size;
     }
 
-    public function text(float $x, float $y, string $text, float $size = null): void
+    public function text(float $x, float $y, string $text, float $size = null, bool $bold = false): void
     {
         $size = $size ?? $this->fontSize;
         $pdfY = $this->height - $y;
         $safe = $this->escape($this->toPdfText($text));
-        $this->current .= "BT /F1 {$size} Tf 1 0 0 1 " . $this->num($x) . " " . $this->num($pdfY) . " Tm ({$safe}) Tj ET\n";
+        if ($bold) $this->hasBoldText = true;
+        $font = $bold ? 'F2' : 'F1';
+        $this->current .= "BT /{$font} {$size} Tf 1 0 0 1 " . $this->num($x) . " " . $this->num($pdfY) . " Tm ({$safe}) Tj ET\n";
     }
 
     public function line(float $x1, float $y1, float $x2, float $y2): void
@@ -105,6 +131,20 @@ final class SimplePdf
             $this->y += $lineHeight;
         }
         $this->y += 4;
+    }
+
+    /** Flow text at an explicit page-left coordinate, using a top-edge cursor in points. */
+    public function positionedParagraph(float $leftMm, float $widthMm, float &$top, string $text, float $size, float $lineHeight, bool $bold = false): void
+    {
+        foreach ($this->wrap($text, $this->mm($widthMm), $size) as $line) {
+            if ($top + $lineHeight > $this->height - $this->marginBottom) {
+                $this->addPage();
+                $top = $this->marginTop;
+            }
+            $this->text($this->mm($leftMm), $top + $size * 0.8, $line, $size, $bold);
+            $top += $lineHeight;
+        }
+        $this->y = $top;
     }
 
     public function labelValue(string $label, string $value, float $size = 10): void
@@ -345,6 +385,11 @@ final class SimplePdf
             $this->current = '';
         }
 
+        if ($this->pageHeading !== null) {
+            $headingContent = $this->pageHeadingContent();
+            foreach ($this->pages as $index => $content) $this->pages[$index] = $headingContent . $content;
+        }
+
         if ($this->footerEnabled) {
             $pageCount = count($this->pages);
             foreach ($this->pages as $i => $content) {
@@ -361,12 +406,23 @@ final class SimplePdf
         $fontObjectNumber = 3;
         $objects[] = "<< /Type /Pages /Kids [] /Count 0 >>";
         $objects[] = "<< /Type /Font /Subtype /Type1 /BaseFont /{$this->fontFamily} /Encoding /WinAnsiEncoding >>";
+        $boldFontObjectNumber = null;
+        if ($this->hasBoldText) {
+            $boldFontObjectNumber = count($objects) + 1;
+            $boldFamily = match ($this->fontFamily) {
+                'Times-Roman' => 'Times-Bold',
+                'Courier' => 'Courier-Bold',
+                default => 'Helvetica-Bold',
+            };
+            $objects[] = "<< /Type /Font /Subtype /Type1 /BaseFont /{$boldFamily} /Encoding /WinAnsiEncoding >>";
+        }
 
         foreach ($this->pages as $content) {
             $contentObjectNumber = count($objects) + 1;
             $objects[] = "<< /Length " . strlen($content) . " >>\nstream\n{$content}endstream";
             $pageObjectNumber = count($objects) + 1;
-            $objects[] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$this->width} {$this->height}] /Resources << /Font << /F1 {$fontObjectNumber} 0 R >> >> /Contents {$contentObjectNumber} 0 R >>";
+            $fonts = "/F1 {$fontObjectNumber} 0 R" . ($boldFontObjectNumber === null ? '' : " /F2 {$boldFontObjectNumber} 0 R");
+            $objects[] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$this->width} {$this->height}] /Resources << /Font << {$fonts} >> >> /Contents {$contentObjectNumber} 0 R >>";
             $contentObjectNumbers[] = $contentObjectNumber;
             $pageObjectNumbers[] = $pageObjectNumber;
             $kids[] = "{$pageObjectNumber} 0 R";

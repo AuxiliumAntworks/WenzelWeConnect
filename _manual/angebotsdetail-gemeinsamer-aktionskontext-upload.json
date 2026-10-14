@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 shared full-offer snapshot action bindings",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/TenantOfferShowBindings.php",
+      "sha256": "78574570819dc767644fe0abfc114b9c7609602c4600fba745ae99c6c1a269c8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowActionContext.php",
+      "sha256": "382fe684cedf01b19c1d2deb548c8b7343585f5c3e9169a1978bec4ee9998852"
+    }
+  ],
+  "prerequisite_manifest": "_manual/angebotsdetail-entfernen-uebergang-upload.json",
+  "manual": "_manual/angebotsdetail-gemeinsamer-aktionskontext.md",
+  "tests": [
+    "tests/tenant_offer_show_bindings_test.php",
+    "tests/tenant_offer_show_action_context_test.php",
+    "tests/tenant_offer_show_bindings_mariadb_test.php",
+    "tests/support/tenant_offer_show_service_groups_cases.php"
+  ],
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-gemeinsamer-aktionskontext-2026-10-14.json"
+}

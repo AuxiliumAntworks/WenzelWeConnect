@@ -1,0 +1,102 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "scope": "Bausteinreiter und wartbare Deckblatt-/Einleitungstrennung",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfTemplateLayout.php",
+      "sha256": "137d6c6df30caed74cb5097583e4ae27824e978121bfe895514de496ceeca212"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "539e97ef2bbe76c7e6caefad581f470a2dea54e18876da39ca8b7e815e16d88c"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "7e98aa9d5134656a84b191f6bd159bc6890c5d7698d8410f29219c32183a65fe"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "2fb21a0f4d559d5b5399c3ecfb516e95443e4084cf127a2d74b6eb3c21bf810c"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-start.php",
+      "sha256": "6acc5f50887fc75d315ef3efff584635ebd7f420311f163c140ef4ea1e4d6ba8"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "325583f76a730412f25efcc09209af1d31c7ca6e6209abec233afaf46da5ace2"
+    },
+    {
+      "path": "public/assets/admin/offer-block-pdf-tabs.js",
+      "sha256": "bd359570a63200f277d342e8297ce984ec2dc0e7087779521984d10a42caea04"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "b8753a292a09205c07222fabc1d5eeb66cad530aaa369854f266fc9a6f496d9c"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "c33731a1ce47905cc833fefd26976110bfea485991fbb95f7ea50268c220ce78"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "11a326c0adfb7846ee86bb57f8bcac19fc41f6a5488c0a4bca48bb7a1b9ed928"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "d7c5e2d8769cc450b6fc5a2218ea22301673655062d2ddc078ada65bc5da99d1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "3947a64a0c415d96ce22c51713cf50e10312469997317052815347efe35dbefd"
+    },
+    {
+      "path": "app/Services/OfferBlockContextService.php",
+      "sha256": "34db744096b2b3df29aa1053c03c60687532ca5d9c841f86844c8d5b0d7f532e"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "81f7d15a2afd0d5ae2ecb7d0a50b0d4585c69088526583b655398c42873915eb"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "9c42712a90356911aec642e255ee3e7a84222a5b5a1ed66196781049f0f3026e"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "a9c3923bdc665e2a6752020227ad73d0156da1b5acfd87a2a917e81fa59b86bc"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c91acf24f080c31a4da4311a6f22eced1b459f306a495a3988594026e85006b1"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/417_offer_pdf_template_layout.sql",
+    "sha256": "b65afc13fc45b0859d923e786b8f62579580de5bdb5a65653745d4b9f799e8aa",
+    "after_runtime_upload": true,
+    "requires": "414_offer_pdf_templates.sql"
+  },
+  "local_tests": [
+    "tests/offer_pdf_template_settings_mariadb_test.php",
+    "tests/offer_pdf_template_layout_test.php",
+    "tests/offer_pdf_template_native_test.php",
+    "tests/offer_pdf_template_http_test.py",
+    "tests/offer_pdf_template_routes_test.php",
+    "tests/offer_block_pdf_template_tabs_test.php",
+    "tests/setup_pdf_template_http.php",
+    "tests/support/offer_block_catalog_category_bootstrap.php",
+    "tests/support/offer_pdf_template_http_router.php",
+    "tests/support/offer_pdf_template_settings_page.php",
+    "tests/support/offer_pdf_template_settings_router.php",
+    "tests/support/offer_pdf_template_intro_page.php"
+  ],
+  "documentation": [
+    "_manual/pdf-vorlagen-bausteinreiter.md",
+    "_manual/CHANGELOG.md",
+    "_manual/angebots-pdf-laufzeit.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md"
+  ],
+  "production_validation": "pending_user_upload_and_migration"
+}

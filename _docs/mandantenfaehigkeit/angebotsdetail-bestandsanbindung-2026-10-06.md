@@ -105,3 +105,63 @@ Die vorhandenen Formulare zeigen auf `/system/offers/service-groups`; `OfferServ
 Alle acht Leistungsgruppenaktionen erhalten einen ausdrücklichen Mandanteneinstieg mit gemeinsamer Bestandslogik, transaktionaler Zugriffsprüfung und Abschlussprüfung. Neue Kalkulationsbezüge werden vor Commit geprüft; Änderung und Akteursereignis rollen gemeinsam zurück. 14 exakte native Serververgleiche, bestehende Legacy-Gruppen-/Angebotsregressionen sowie Rechte-, Versions-, Rollback- und Zwei-Verbindungs-Prüfungen bestanden. Zwei Laufzeitdateien zum Nutzerupload; keine Route/Aktivierung. HTTP-/Formularanbindung, gesamte Bestandsansicht und produktive Abnahme bleiben offen. Details: `_manual/angebotsdetail-leistungsgruppen-schreiben.md`.
 
 Damit ist der vorherige Blocker auf Backendebene geschlossen. Der bestehende Controller bleibt Legacy; nächster Abschluss ist die Bestandsanbindung mit signiertem Mandanten-/Arbeitsplatzkontext, CSRF, unveränderten Formularen/Fehlerwegen und nativer HTTP-/Browserprüfung. Keine Aktivierung allein aufgrund des neuen Dienstes.
+
+
+## 13.10.2026 – OP-008: Leistungsgruppen-Dialoganbindung
+
+Lokal geprüfter neuer Mandantencontroller und autorisierte Formularmomentaufnahme für die bestehenden Leistungsgruppen-Dialoge bereitgestellt. Signierter Benutzer/Mandant/Arbeitsbereich/Angebot/Revision, CSRF, aktuelle Rechte und vorhandene Sperren; neun aktuelle Aktionen einschließlich Pfeilsortierung. 42 Controllerfälle, sieben native Dialogreferenzen, echte Speicherung mit erneutem Laden und Replay-/Rechteentzug, zehn unveränderte Legacy-Ausgaben sowie 20 pixelgleiche Desktop-/Mobilzustände bestanden. Fünf Laufzeitdateien, keine Routenumschaltung/Migration/Aktivierung durch dieses Paket.
+
+**Offener Abschluss:** sämtliche Formular-/Linkeinstiege der vollständigen Angebotsübersicht einschließlich Ziehen, Wiederherstellen, Vorlagen, Einzelbausteinen und Pfeilen signiert anbinden; offene alte Formulare/Sitzungen und Signaturablauf ohne Eingabeverlust prüfen; dann zusammenhängende deklarative Routenanbindung und Zielsystem-/Fachabnahme. Bestehender Legacy-Controller bleibt eingetragen. Übergabe: `_manual/angebotsdetail-leistungsgruppen-formulare.md`; Nachweise: `_docs/mandantenfaehigkeit/angebotsdetail-leistungsgruppen-formulare-2026-10-13.json`.
+
+
+## 13.10.2026 – OP-008: Leistungsgruppen-Einstiege der Übersicht
+
+Optionalen gemeinsamen Formularbezug in die vorhandene Angebotsübersicht eingebaut: Ziehen, Wiederherstellen, Sortierpfeile, Vorlagen- und Einzelbausteinladen sowie mandantengenaue Dialog-/Tastaturlinks. Vier Legacy-Zustände bytegleich; 35 gerenderte Formulare, tatsächliche Browserübermittlung, native Speicherung mit erneutem Laden und Rechte-/Replayprüfung bestanden. Acht Desktop-/Mobilzustände und drei mobile Aktionsflächen unverändert (elf pixelgleiche Bildpaare). Fünf Laufzeitdateien bereitgestellt, keine Routenumschaltung/Migration/Aktivierung.
+
+**Nächster offener Abschluss:** vollständiger Mandantenaufrufer muss den Kontext aus autorisierter Detailmomentaufnahme und verifiziertem Arbeitsbereich übergeben. Alte unsignierte und abgelaufene Formulare/Sitzungen benötigen vor Umschaltung einen geprüften Übergang ohne Eingabeverlust. Der separate Bestandspfad `/system/offers/remove-block` für alte Logistikgruppenüberschriften bleibt ebenfalls offen; keine stillschweigende Umdeutung oder zusätzliche Bestätigung eingebaut. Zwei vorausgehende Mandantenklassen waren beim lesenden Serverabruf nicht verfügbar: Vorgängerpaket weiterhin ausdrückliche Uploadvoraussetzung. Produktive Zielsystem-/Fachabnahme offen. Details: `_manual/angebotsdetail-leistungsgruppen-uebersicht.md`.
+
+
+## 13.10.2026 – OP-008: bestätigter Übergang offener Gruppenformulare
+
+Nutzerentscheidung „Automatisch nach erneuter Prüfung übernehmen“ umgesetzt: unsigned Altformulare und authentisch abgelaufene Gruppensignaturen im vorbereiteten Controller nach aktuellen Kontext-/Zugriffsprüfungen an den transaktionalen Schreibdienst übergeben; ursprüngliche Revision bleibt bindend. Keine Lockerung des allgemeinen Signaturprüfers. Fehlerhafte Eingaben in bestehendem Dialog bzw. vorhandener Übersichts-Auswahl erhalten, sitzungsbezogen und ohne automatischen Wiederholungsversuch; nicht mehr verfügbare Ziele ausdrücklich angezeigt und nativ abgewiesen.
+
+65 Controllerfälle, native Alt-/Ablaufformular-Speicherung mit erneutem Laden und Rechte-/Versionsgrenzen, unveränderte Legacy-Ausgaben sowie 30 Desktop-/Mobil-Bildpaare geprüft. Sechs Laufzeitdateien im Projektordner zum Nutzerupload; kein Upload, keine Migration, Route oder Aktivierung. Die fünf bisherigen Paketdateien waren beim erneuten Serverabruf vorhanden und unverändert. Offener Abschluss: vollständiger autorisierter Detailaufrufer, separater remove-block-Bestandspfad samt Struktur-/Protokollierungsnebenwirkungen, zusammenhängende Routenanbindung und Zielsystem-/Fachabnahme. Details: `_manual/angebotsdetail-leistungsgruppen-uebergang.md`.
+
+
+## 13.10.2026 – OP-008: alte Leistungsgruppen, vollständiger Backend-Entfernungszweig
+
+Bestehenden Zweig für alte Logistiküberschriften mit zugeordneten Kindern intern mandantenbezogen vorbereitet: Kinder lösen, Überschrift deaktivieren, bedingten Kontaktmarker erhalten, automatische Struktur und beide Ereignisse gemeinsam atomar speichern. Sieben exakte native Bestandsvergleiche, Rechte-/Versions-/Sysadmin-Grenzen, vier Fehlerfälle und echte AuditedPDO-Protokollierung mit Rollback bestanden. Sechs lokale Desktop-/Mobilpaare der Bausteinsektion pixelgleich; Darstellung unverändert. Zwei Laufzeitdateien im Projektordner bereitgestellt, kein Upload/keine Route/Aktivierung.
+
+**Offener Abschluss:** allgemeine Bausteinentfernung und Überschriften ohne zugeordnete Kinder, autorisierter HTTP-/Linkaufrufer mit Übergang offener Seiten, vollständige Detailansicht, deklarative Routenumschaltung und produktive Zielsystem-/Fachabnahme. Dieses Paket schließt ausschließlich den zugeordneten Altgruppen-Zweig auf Backendebene. Details: `_manual/angebotsdetail-altgruppen-entfernen.md`.
+
+
+## 13.10.2026 – OP-008: allgemeine Bausteinentfernung, drei Backendzweige
+
+Normalen Entfernen-Zweig einschließlich Kontaktmarker, automatischer Struktur und Entfernungsprotokoll intern mandantenbezogen ergänzt; Altgruppen mit Kindern an den geprüften Gruppendienst, verwaltete Gruppen unverändert an ihren Löschdialog. Gemeinsame Folgeschritte atomar, neue globale Katalog-/Schemaschreibzugriffe ausgeschlossen. 15 exakte native Bestandsvergleiche, fünf Fehlerfälle, drei Zweitverbindungsfälle, bestehende Altgruppen-/Angebotsregressionen und acht pixelgleiche Desktop-/Mobilpaare bestanden. Drei Laufzeitdateien im Projektordner bereitgestellt; kein Upload/keine Route/Aktivierung.
+
+**Nächster offener Abschluss:** autorisierter HTTP-/Linkaufrufer und Übergang bereits geöffneter Seiten, vollständige Detailansicht, deklarative Routenumschaltung und produktive Zielsystem-/Fachabnahme. Bestehende Entfernen-Links enthalten keine Revision/Signatur; die bestätigte Altformularregel allein klärt diesen Linkübergang noch nicht. Die allgemeine Entfernung ist jetzt auf Backendebene geprüft. Details: `_manual/angebotsdetail-bausteine-entfernen.md`.
+
+
+## 13.10.2026 – OP-008: signierte Entfernen-Links, Altlinkentscheidung offen
+
+Neuen signierten Linkeinstieg unabhängig vorbereitet und lokal geprüft: aktueller Sitzungs-/Arbeitsmandantenbezug, genaue Instanz und ursprüngliche Revision, bestehende drei Backendzweige, gleicher Gruppen-/Erfolgsrücksprung. Bestehende Tabellen-/Intermodal-Links bei optionaler Bindung unverändert dargestellt; Legacy-Ausgabe bytegleich. 27 Controllerfälle, vier native signierte Schreibrundläufe, Detail-/Entfernen-Regressionen sowie zehn pixelgleiche Desktop-/Mobilpaare bestanden. Sechs Laufzeitdateien bereitgestellt, parallele Kundenbetreuer-Beschriftungen erhalten; keine Route/Aktivierung.
+
+**Konkrete offene Entscheidung:** Alte unsignierte Links besitzen keine Revision. Angefragt: erster Klick aktualisiert die Ansicht, Hinweis und zweiter Klick zum Entfernen (empfohlen), oder direkt aktuellen Stand nach Prüfung entfernen, ohne Änderungen seit Öffnen erkennen zu können. Betroffenen Übergang nicht vorweggenommen; neuer Controller bleibt unregistriert. Danach vollständigen autorisierten Detailaufrufer anbinden, Route zusammenhängend umstellen und Zielsystem-/Fachabnahme. Vorheriges Backendpaket war beim Serverabgleich noch nicht vollständig vorhanden. Details: `_manual/angebotsdetail-entfernen-links.md`.
+
+
+## 14.10.2026 – OP-008: bestätigter Übergang alter Entfernen-Links
+
+Nutzerfreigabe umgesetzt: vollständig unsignierte Altlinks prüfen aktuellen Arbeitsmandanten, Bearbeitungsrecht, Sperre und Objektzuordnung ausschließlich lesend und aktualisieren die Ansicht mit Hinweis. Erst der erneute signierte Klick kann entfernen; Teil-/Fehlsignaturen erhalten keinen Übergang. 41 Controllerfälle, fünf native erste-/zweite-Klick-Zweige einschließlich Sysadmin-/Kontogrenzen, Konkurrenz und echter AuditedPDO-Schreibfreiheit bestanden. Zehn bisherige Desktop-/Mobilpaare pixelgleich, acht Hinweiszustände und unveränderter gemeinsamer Rücksprung geprüft. Drei Laufzeitdateien zum Nutzerupload; keine Migration/Routenänderung/Aktivierung. Der Vorgängerbackendstand ist auf dem Server vorhanden. Offen bleiben vollständiger autorisierter Detailaufrufer, gemeinsame Routenanbindung und Zielsystem-/Gesamtabnahme. Details: `_manual/angebotsdetail-entfernen-uebergang.md`.
+
+
+## 14.10.2026 – OP-008: gemeinsamer Aktionskontext der vollständigen Angebotsansicht
+
+Vorbereitete Bindung von Leistungsgruppenformularen und Entfernen-Links aus derselben autorisierten Detailmomentaufnahme nach der bestehenden automatischen Pflege. Acht native Gruppenreferenzen, Rechte-/Sperr-/Sysadmin-/Konkurrenzgrenzen und die ursprüngliche Angebots-Workflowgrenze bestanden; beide Signaturtypen gegen dieselbe Revision geprüft. Zwei neue Laufzeitdateien zum Nutzerupload, keine Route/Aktivierung. Die derzeitige Mandantenroute öffnet weiterhin die verkürzte Ansicht; vor einer Gesamtumstellung sind die vollständige Originalansicht und deren noch alten Aktionswege zu binden. Der breite Testverbund trifft außerdem vor diesen Fällen auf die unabhängige Prüflisten-Referenzabweichung `daily-empty`; fokussierter nativer Lauf bestanden. Abschlusskriterien: fachlich gleiche Gesamtseite/Aktionen, korrigierte Referenz nach Bestandsbeleg, Desktop-/Mobil- und Zielsystemprüfung. Details: `_manual/angebotsdetail-gemeinsamer-aktionskontext.md`.
+
+## 14.10.2026 – OP-008: Download-Protokoll als getrennter Lesepfad
+
+Mandantengebundener, schreibfreier Protokolllesepfad mit `view`, `download_log.view` und getrennt `pdf.open` vorbereitet; fremde Kontaktanreicherung gesperrt. Alter Handler und Route bleiben aktiv. Der Nutzer hat die alleinige Verschiebung von „Zum Angebot“ in den gemeinsamen Seitenkopf genehmigt. Native synthetische Workflowkette und lokaler Desktop-/Mobilvergleich bestanden. Fünf Laufzeitdateien zum Nutzerupload; vollständige Seite/übrige Aktionen, Routenumschaltung und Zielsystem-/Fach-/Designabnahme offen. Details: `_manual/angebotsdetail-download-protokoll.md`.
+
+## 14.10.2026 – OP-008: „Alle als fertig markieren“ vorbereitet
+
+Unverändertes Altformular und Route; neuer mandantengebundener POST-Dienst mit aktuellem `view`-/`edit`-Recht, bisheriger Status-/Versandsperre und atomarem Audit. Synthetische Bestands-/Rechte-/Rollback- und Controllerprüfungen bestanden. Zwei Laufzeitdateien zum Nutzerupload. Offen: Button im vollständigen Detailaufrufer ans aktuelle Recht binden, Route mit der Gesamtansicht umstellen, offene Formulare/Konkurrenz und Zielsystem samt Fach-/Auditwirkung abnehmen. Details: `_manual/angebotsdetail-bausteine-fertig.md`.

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-13",
+  "status": "local_checks_passed_native_pdf_layout_decision_pending",
+  "dimensions": {
+    "zones": 5,
+    "rows": 2,
+    "prices": 10
+  },
+  "server_read_comparison": "11 runtime files unchanged vs initial server baseline",
+  "parallel_change": "Preserved bare kg values and optional PLZ prefix; parser and storage regression passed",
+  "checks": [
+    "new parser and formats",
+    "new offer and central MariaDB integration",
+    "snapshot error rollback",
+    "existing weight and additional weight MariaDB integration",
+    "existing EWP text-zone MariaDB integration",
+    "parallel PLZ weight MariaDB integration",
+    "11 parser/schema/architecture regressions",
+    "desktop 1440 and mobile 390 preview, errors, file input, fields, scroll, back action",
+    "HTML/mPDF and native PDF values; native heading overlap remains open",
+    "syntax: all five runtime files",
+    "graphics scanner: 468 existing signals, no preview hit"
+  ],
+  "not_done": [
+    "production upload",
+    "authenticated target-system acceptance",
+    "native PDF layout correction awaiting user decision"
+  ]
+}

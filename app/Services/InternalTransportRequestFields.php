@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class InternalTransportRequestFields
 {
-    public const MODES = ['general_cargo'=>'Stückgut', 'ltl'=>'LTL / Teilladung', 'ftl'=>'FTL / Komplettladung', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'rail_intermodal'=>'Schiene / Intermodal', 'warehouse'=>'Lagerlogistik', 'other'=>'Sonstiges'];
+    public const MODES = ['general_cargo'=>'Stückgut', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'rail_intermodal'=>'Schiene / Intermodal', 'warehouse'=>'Lagerlogistik', 'other'=>'Sonstiges'];
 
     /** Definitions shared by rendering and server-side validation. */
     public static function sections(): array

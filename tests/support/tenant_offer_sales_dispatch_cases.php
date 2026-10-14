@@ -88,7 +88,7 @@ $revokeSales(fn()=>$other->exec("UPDATE wenzel_contacts SET email='changed@examp
 $revokeSales(fn()=>$other->exec('UPDATE tenant_m365_sender_grants SET is_allowed=0 WHERE mailbox_id=801'),fn()=>$other->exec('UPDATE tenant_m365_sender_grants SET is_allowed=1 WHERE mailbox_id=801'),['sender_mailbox_id'=>'801']);
 // Only the secondary notice contains a customer link; its disclosure right is rechecked at its own boundary.
 $noticeTemplateBefore=App\Services\TenantMailTemplateStore::set($pdo,$w)['values'];
-$saveTemplates($w,['offer_sales_sent_notice_body'=>'Außendienst {offer.portal_url}']+$noticeTemplateBefore);
+$saveTemplates($w,['offer_sales_sent_notice_body'=>'Kundenbetreuer {offer.portal_url}']+$noticeTemplateBefore);
 try{$revokeSales(fn()=>$deny('customer_link.open'),fn()=>$restore('customer_link.open'));}
 finally{$saveTemplates($w,$noticeTemplateBefore);}
 // Personal sender is retained and no access token enters the durable plan.

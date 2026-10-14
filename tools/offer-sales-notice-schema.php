@@ -48,6 +48,6 @@ try {
     }
     echo json_encode(['mode'=>$apply ? 'applied' : 'read_only_preview', 'migrations'=>$result], JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable $error) {
-    fwrite(STDERR, 'Schema der Außendienstinformationen abgebrochen: '.$error->getMessage()."\n");
+    fwrite(STDERR, 'Schema der Kundenbetreuerinformationen abgebrochen: '.$error->getMessage()."\n");
     exit(1);
 }

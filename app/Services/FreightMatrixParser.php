@@ -107,7 +107,7 @@ final class FreightMatrixParser
 
     public static function modeLabel(string $mode): string {
         return match (strtoupper(trim($mode))) {
-            'VP' => 'VP – Sendungspreis × Paletten',
+            'VP' => 'VP – Sendungspreis (unverändert)',
             default => 'FP – Fixpreis pro Palette',
         };
     }
@@ -474,7 +474,6 @@ final class FreightMatrixParser
                     $errors[] = 'Zeile '.$lineNo.', Zone '.$zoneNumber.': Preis „'.$raw.'“ konnte nicht gelesen werden.';
                 }
                 if ($price !== null) {
-                    if (($schema === 'legacy' || $priceBasis !== '') && $mode === 'VP' && $palletCount > 0) { $price = round($price / ($schema === 'loading_measure' ? $rowMeasureValue : $palletCount), 2); }
                     $validPricesInRow++; $priceCount++;
                 }
                 $prices[$zoneNumber] = $price;

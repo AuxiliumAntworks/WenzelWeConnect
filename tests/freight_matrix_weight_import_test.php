@@ -43,3 +43,23 @@ $input."2100 kg\t1\t2\t3\t4\t5\t999",str_replace("\t80-85","80-85",$input),str_r
 ] as $bad)weightCheck(!Selection::validate($bad,'GW')['ok'],'Invalid data accepted.');
 foreach(['freight_matrix_parcel_weight.tsv','freight_matrix_europallet.tsv','freight_matrix_country_parcel.tsv'] as $fixture)weightCheck(!Selection::validate(file_get_contents(__DIR__.'/fixtures/'.$fixture),'GW')['ok'],'Wrong format accepted as GW.');
 echo "Weight matrix: 105 totals, 21 weights, 5 postal zones, formats and invalid input passed\n";
+
+$extraInput=file_get_contents(__DIR__.'/fixtures/freight_matrix_weight_additional.tsv');
+$extraLine="je weitere 100 kg\t10,25\t0,00\t12,35\t14,50\t20,99";
+$extraMarkdown=implode("\n",array_map(static fn(string $line):string=>'| '.implode(' | ',explode("\t",$line)).' |',explode("\n",rtrim($extraInput,"\n"))));
+foreach([$extraInput,str_replace("\t",';',$extraInput),$extraMarkdown,str_replace('je weitere 100 kg','JE  WEITERE 100 KG.',$extraInput),str_replace(' ',"\xc2\xa0",$extraInput)] as $variant){
+    $r=Selection::validate($variant,'GW');
+    weightCheck($r['ok'],implode('; ',$r['errors']));
+    weightCheck($r['row_count']===22&&$r['price_count']===110,'Additional row/count lost.');
+    $last=$r['rows'][21];
+    weightCheck($last['label']==='je weitere 100 kg'&&$last['is_additional_weight']&&$last['weight_from_kg']===null&&$last['weight_to_kg']===null,'Additional label became a weight boundary.');
+    weightCheck(array_values($last['prices'])===[10.25,0.0,12.35,14.5,20.99]&&$last['pallet_count']===1,'Additional prices were calculated.');
+    foreach(array_slice($r['rows'],0,21) as $i=>$tier){
+        $expected=Selection::validate($input,'GW')['rows'][$i];unset($tier['line'],$expected['line']);
+        weightCheck($tier===$expected,'Existing tiers changed.');
+    }
+}
+foreach([$extraInput.$extraLine,$extraInput."2100 kg\t1\t2\t3\t4\t5",implode("\n",array_slice($lines,0,4))."\n".$extraLine,str_replace('10,25','missing',$extraInput),str_replace('10,25','',$extraInput),str_replace('je weitere 100 kg','je weitere 200 kg',$extraInput),str_replace('je weitere 100 kg','<b>je weitere 100 kg</b>',$extraInput),rtrim($extraInput)."\t999"] as $bad){
+    weightCheck(!Selection::validate($bad,'GW')['ok'],'Invalid additional row accepted.');
+}
+echo "Additional weight tariff: labels, unchanged prices incl. zero, formats, order, duplicates and errors passed\n";

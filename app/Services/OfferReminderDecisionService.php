@@ -26,7 +26,7 @@ final class OfferReminderDecisionService
         elseif ($sentAt !== '' && $repeatDays <= 0) { $reason = 'Reminder bereits gesendet'; }
         elseif ($sentAt !== '' && $repeatDays > 0 && !\App\Services\ReminderDateService::isDue($dueAt, $now)) { $reason = 'Wiedererinnerung noch nicht fällig'; }
         elseif (!\App\Services\ReminderDateService::isDue($dueAt, $now)) { $reason = 'noch nicht fällig'; $result = 'bald fällig'; $level = 'warning'; }
-        elseif ($recipient === '') { $reason = $isCustomer ? 'Kunden-E-Mail fehlt' : 'Außendienst-E-Mail fehlt'; $result = 'Fehler'; $level = 'danger'; }
+        elseif ($recipient === '') { $reason = $isCustomer ? 'Kunden-E-Mail fehlt' : 'Kundenbetreuer-E-Mail fehlt'; $result = 'Fehler'; $level = 'danger'; }
         elseif (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) { $reason = 'Empfänger-E-Mail ungültig'; $result = 'Fehler'; $level = 'danger'; }
         else { $reason = 'versandbereit'; $result = 'fällig'; $level = 'success'; }
         if ($lastError !== '' && $result !== 'fällig') { $reason .= ' · letzter Fehler: '.$lastError; }

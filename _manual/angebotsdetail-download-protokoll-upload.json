@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 tenant-bound offer download log preparation",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfDownloadService.php",
+      "sha256": "1755c9de967ac049101b73d59f608f2e07c2000d744d62e1705aa584ecbd735e"
+    },
+    {
+      "path": "app/Services/OfferPublicDownloadService.php",
+      "sha256": "6a586910c563690c5f55fb1b762fb2f9e4070af47aaf47ef3287cae98934ae95"
+    },
+    {
+      "path": "app/Views/offers/download-log.php",
+      "sha256": "de203324724aba1eb26864f1f10b7b38a68cedaa6e1805215602448dc5c38c81"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDownloadLog.php",
+      "sha256": "cf0faff8d78a301fa6960542cc333d952d431c6c7ceddf38cc4bb214f942bf42"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferDownloadLogController.php",
+      "sha256": "152509973610855448a2bd2309e3b71396ab59931b7252c006ca2558fd4b9c51"
+    }
+  ],
+  "tests": [
+    "tests/tenant_offer_download_log_mariadb_test.php",
+    "tests/support/tenant_offer_download_log_cases.php",
+    "tests/tenant_offer_download_log_browser_test.js",
+    "tests/support/tenant_offer_download_log_preview.php",
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/support/tenant_offer_download_log_baseline.php"
+  ],
+  "manual": "_manual/angebotsdetail-download-protokoll.md",
+  "worklist": "_docs/mandantenfaehigkeit/angebotsdetail-bestandsanbindung-2026-10-06.md",
+  "activation_blockers": [
+    "complete original offer view and remaining legacy actions",
+    "declarative route binding",
+    "target-system visual and operational acceptance"
+  ]
+}

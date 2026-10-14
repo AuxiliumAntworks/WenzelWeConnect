@@ -1,0 +1,879 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_not_uploaded_target_visual_acceptance_open",
+  "regressions": [
+    {
+      "test": "freight_matrix_ai_flexible_test",
+      "exit": 0,
+      "output": "Flexible matrix: 6 zones, 10 tiers, multiline postal areas, Euro Pal., ignored colli metadata, all 60 prices, bounded correction and safe rejection passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_test",
+      "exit": 0,
+      "output": "pallet_fp passed\npallet_vp passed\nldm passed\ntier passed\nweight passed\nregion_weight passed\npallet_weight passed\nparcel passed\nsingle passed\ndestination passed\ncountries passed\nzone_blocks passed\nAI matrix: cell identity, geometry, completeness, numbers, tiers, basis, limits, provider failures and metadata logging passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_image_test",
+      "exit": 0,
+      "output": "Screenshot import: self-contained schema, PNG/JPG/WebP, metadata removal, limits, EU routing, single request, OCR review, exact prices and invalid responses passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_controller_test",
+      "exit": 0,
+      "output": "AI controller: preview without writes, preserved source, invalid action/context/upload/token and rate limiting passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_draft_test",
+      "exit": 0,
+      "output": "AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_settings_test",
+      "exit": 0,
+      "output": "Freight AI settings: supplied prompt, save/load, isolation, old forms, inactive version and activation passed\n"
+    },
+    {
+      "test": "ai_environment_key_test",
+      "exit": 0,
+      "output": "Shared AI environment key: OPENAI_APIKEY precedence, legacy fallback, independent profiles, stored/disabled access and secret-free view data passed\n"
+    },
+    {
+      "test": "ai_recognition_settings_test",
+      "exit": 0,
+      "output": "Recognition profiles: legacy adoption, independent models/rules/switches, context privacy, validation and previews passed.\n"
+    },
+    {
+      "test": "ai_instruction_editing_test",
+      "exit": 0,
+      "output": "Editable instructions: automatic defaults, direct editing, real payload, snapshots, reset, activation and validation passed.\n"
+    },
+    {
+      "test": "ai_instruction_versions_test",
+      "exit": 0,
+      "output": "Instruction versions: inactive creation, immutable snapshots, activation/rollback, isolation, legacy baseline, validation and stale writes passed.\n"
+    },
+    {
+      "test": "ai_settings_page_test",
+      "exit": 0,
+      "output": "AI settings page: credit/failure display, form, escaping, billing link, accordion and route permissions passed.\n"
+    },
+    {
+      "test": "openai_region_test",
+      "exit": 0,
+      "output": "OpenAI region: unchanged global default, EU selection for all recognitions, old forms, validation, fail-closed storage, no logging of endpoint, page selection passed.\n"
+    }
+  ],
+  "syntax": [
+    {
+      "file": "app/Services/FreightMatrixAiSchema.php",
+      "exit": 0
+    },
+    {
+      "file": "app/Services/FreightMatrixAiValidation.php",
+      "exit": 0
+    },
+    {
+      "file": "app/Services/FreightMatrixAiService.php",
+      "exit": 0
+    },
+    {
+      "file": "app/Services/AiRecognitionCatalog.php",
+      "exit": 0
+    },
+    {
+      "file": "app/Services/AiSettingsService.php",
+      "exit": 0
+    },
+    {
+      "file": "app/Views/settings/ai.php",
+      "exit": 0
+    }
+  ],
+  "native_mariadb": "Passed: 60 prices, 19 postal ranges assigned to 6 zones, atomic screenshot audit/snapshot, preservation, conflicts and rollback",
+  "real_model": {
+    "date": "2026-10-14T08:20:23+00:00",
+    "model": "gpt-5.4-mini",
+    "region": "global",
+    "synthetic_only": true,
+    "production_writes": false,
+    "tests": [
+      {
+        "case": "image_multiline",
+        "request": {
+          "status": "success",
+          "error_code": null,
+          "duration_ms": 14941,
+          "http_status": 200,
+          "input_tokens": 4577,
+          "output_tokens": 5465
+        },
+        "prices_match": true,
+        "outcome": "accepted",
+        "preview": {
+          "ok": true,
+          "errors": [],
+          "warnings": [
+            "Land und Lademittel werden aus der ausgewählten Matrix übernommen; Angaben vor Zone 1 werden ignoriert.",
+            "Quellhinweis (nicht importiert): Synthetische Palettenmatrix",
+            "Quellhinweis (nicht importiert): Europalette",
+            "Quellhinweis (nicht importiert): 120x80x200 cm",
+            "Quellhinweis (nicht importiert): 600 kg",
+            "KI-Vorschlag: Preise, Staffeln und Geografie vor dem Import mit der Quelle vergleichen.",
+            "Aus einem Screenshot erkannt: Jede Zahl und Zuordnung mit dem Bild vergleichen. Die automatische Zellprüfung bezieht sich auf die KI-Abschrift und kann Lesefehler im Bild nicht ausschließen."
+          ],
+          "delimiter": "\t",
+          "country_code": "",
+          "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "rows": [
+            {
+              "line": 9,
+              "row_key": "1",
+              "pallet_count": 1,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "1 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 43.37,
+                "2": 44.37,
+                "3": 45.37,
+                "4": 46.37,
+                "5": 47.37,
+                "6": 48.37
+              }
+            },
+            {
+              "line": 10,
+              "row_key": "2",
+              "pallet_count": 2,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "2 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 55.37,
+                "2": 56.37,
+                "3": 57.37,
+                "4": 58.37,
+                "5": 59.37,
+                "6": 60.37
+              }
+            },
+            {
+              "line": 11,
+              "row_key": "3",
+              "pallet_count": 3,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "3 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 67.37,
+                "2": 68.37,
+                "3": 69.37,
+                "4": 70.37,
+                "5": 71.37,
+                "6": 72.37
+              }
+            },
+            {
+              "line": 12,
+              "row_key": "4",
+              "pallet_count": 4,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "4 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 79.37,
+                "2": 80.37,
+                "3": 81.37,
+                "4": 82.37,
+                "5": 83.37,
+                "6": 84.37
+              }
+            },
+            {
+              "line": 13,
+              "row_key": "5",
+              "pallet_count": 5,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "5 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 91.37,
+                "2": 92.37,
+                "3": 93.37,
+                "4": 94.37,
+                "5": 95.37,
+                "6": 96.37
+              }
+            },
+            {
+              "line": 14,
+              "row_key": "6",
+              "pallet_count": 6,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "6 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 103.37,
+                "2": 104.37,
+                "3": 105.37,
+                "4": 106.37,
+                "5": 107.37,
+                "6": 108.37
+              }
+            },
+            {
+              "line": 15,
+              "row_key": "7",
+              "pallet_count": 7,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "7 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 115.37,
+                "2": 116.37,
+                "3": 117.37,
+                "4": 118.37,
+                "5": 119.37,
+                "6": 120.37
+              }
+            },
+            {
+              "line": 16,
+              "row_key": "8",
+              "pallet_count": 8,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "8 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 127.37,
+                "2": 128.37,
+                "3": 129.37,
+                "4": 130.37,
+                "5": 131.37,
+                "6": 132.37
+              }
+            },
+            {
+              "line": 17,
+              "row_key": "9",
+              "pallet_count": 9,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "9 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 139.37,
+                "2": 140.37,
+                "3": 141.37,
+                "4": 142.37,
+                "5": 143.37,
+                "6": 144.37
+              }
+            },
+            {
+              "line": 18,
+              "row_key": "10",
+              "pallet_count": 10,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "FP",
+              "label": "10 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 151.37,
+                "2": 152.37,
+                "3": 153.37,
+                "4": 154.37,
+                "5": 155.37,
+                "6": 156.37
+              }
+            }
+          ],
+          "row_count": 10,
+          "price_count": 60,
+          "raw": "AT\t\"Zone 1\"\t\"Zone 2\"\t\"Zone 3\"\t\"Zone 4\"\t\"Zone 5\"\t\"Zone 6\"\n\t74-75\t23-28\t10-15\t38-39\t60-64\t65-69\n\t80-85\t70-73\t20-22\t41-42\t99\t\n\t\t86-87\t30-37\t54-57\t\t\n\t\t90-94\t40\t\t\t\n\t\t\t43-53\t\t\t\n\t\t\t88-89\t\t\t\n\t\t\t95-98\t\t\t\n1\t43,37\t44,37\t45,37\t46,37\t47,37\t48,37\n2\t55,37\t56,37\t57,37\t58,37\t59,37\t60,37\n3\t67,37\t68,37\t69,37\t70,37\t71,37\t72,37\n4\t79,37\t80,37\t81,37\t82,37\t83,37\t84,37\n5\t91,37\t92,37\t93,37\t94,37\t95,37\t96,37\n6\t103,37\t104,37\t105,37\t106,37\t107,37\t108,37\n7\t115,37\t116,37\t117,37\t118,37\t119,37\t120,37\n8\t127,37\t128,37\t129,37\t130,37\t131,37\t132,37\n9\t139,37\t140,37\t141,37\t142,37\t143,37\t144,37\n10\t151,37\t152,37\t153,37\t154,37\t155,37\t156,37\n",
+          "metadata": {
+            "plz_rows": [
+              [
+                "74-75",
+                "23-28",
+                "10-15",
+                "38-39",
+                "60-64",
+                "65-69"
+              ],
+              [
+                "80-85",
+                "70-73",
+                "20-22",
+                "41-42",
+                "99",
+                ""
+              ],
+              [
+                "",
+                "86-87",
+                "30-37",
+                "54-57",
+                "",
+                ""
+              ],
+              [
+                "",
+                "90-94",
+                "40",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "43-53",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "88-89",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "95-98",
+                "",
+                "",
+                ""
+              ]
+            ],
+            "preis": "Palettenpreise"
+          },
+          "schema": "simple_country_zones",
+          "uses_selected_matrix_country": true,
+          "price_basis": "FP"
+        },
+        "geography_match": true,
+        "postal_range_count": 19
+      },
+      {
+        "case": "image_clear",
+        "request": {
+          "status": "success",
+          "error_code": null,
+          "duration_ms": 2697,
+          "http_status": 200,
+          "input_tokens": 3995,
+          "output_tokens": 702
+        },
+        "prices_match": true,
+        "outcome": "accepted",
+        "preview": {
+          "ok": true,
+          "errors": [],
+          "warnings": [
+            "Land und Lademittel werden aus der ausgewählten Matrix übernommen; Angaben vor Zone 1 werden ignoriert.",
+            "Zonennummern wurden in Quellreihenfolge vergeben.",
+            "Quellhinweis (nicht importiert): Tabellenkopf",
+            "KI-Vorschlag: Preise, Staffeln und Geografie vor dem Import mit der Quelle vergleichen.",
+            "Aus einem Screenshot erkannt: Jede Zahl und Zuordnung mit dem Bild vergleichen. Die automatische Zellprüfung bezieht sich auf die KI-Abschrift und kann Lesefehler im Bild nicht ausschließen."
+          ],
+          "delimiter": "\t",
+          "country_code": "",
+          "zone_numbers": [
+            1,
+            2
+          ],
+          "rows": [
+            {
+              "line": 3,
+              "row_key": "1",
+              "pallet_count": 1,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "VP",
+              "label": "1 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 45.34,
+                "2": 52
+              }
+            },
+            {
+              "line": 4,
+              "row_key": "2",
+              "pallet_count": 2,
+              "measure_value": null,
+              "measure_unit": "",
+              "is_wp": false,
+              "mode": "VP",
+              "label": "2 Lademittel",
+              "weight_from_kg": null,
+              "weight_to_kg": null,
+              "info": "",
+              "prices": {
+                "1": 39.05,
+                "2": 45.2
+              }
+            }
+          ],
+          "row_count": 2,
+          "price_count": 4,
+          "raw": "AT\t\"Zone 1\"\t\"Zone 2\"\n\t10-19\t20-29\n1\t45,34\t52,00\n2\t78,10\t90,40\n",
+          "metadata": {
+            "plz_rows": [
+              [
+                "10-19",
+                "20-29"
+              ]
+            ],
+            "preis": "Sendungspreise; Import als Preis je Palette"
+          },
+          "schema": "simple_country_zones",
+          "uses_selected_matrix_country": true,
+          "price_basis": "VP"
+        }
+      },
+      {
+        "case": "text_weight",
+        "request": {
+          "status": "error",
+          "error_code": 422,
+          "duration_ms": 3207,
+          "http_status": 200,
+          "input_tokens": 4520,
+          "output_tokens": 714
+        },
+        "outcome": "rejected",
+        "error": "Die Frachtmatrix konnte nicht sicher erkannt werden. Es wurden keine Daten importiert. Die Quelle ist eine Gewichtstabelle mit Zonen in den Spaltenköpfen und Staffeln in der ersten Spalte (r1 c2 'Zone 1', r1 c3 'Zone 2', r3 c1 'bis 50 kg', r4 c1 'bis 100 kg', r5 c1 'je weitere 100 kg'). Jede Zone benötigt jedoch eine eindeutige PLZ- oder Regionszuordnung; in der Quelle stehen in den Zonenköpfen nur Zonennamen ohne Geografieangabe. Dadurch ist die geforderte Geografiezuordnung nicht sicher möglich.",
+        "code": 422
+      },
+      {
+        "case": "text_countries",
+        "request": {
+          "status": "error",
+          "error_code": 422,
+          "duration_ms": 1892,
+          "http_status": 200,
+          "input_tokens": 4595,
+          "output_tokens": 276
+        },
+        "outcome": "rejected",
+        "error": "Die Frachtmatrix konnte nicht sicher erkannt werden. Es wurden keine Daten importiert. Die Tabelle enthält neben den regulären Sendungspreisen eine zusätzliche Rückholer-Spalte (Zelle R1C4 „Rückholer“ mit Staffelkopf R2C4 „bis 5 kg“). Diese lässt sich in der vorliegenden Quelle nicht sicher als eigene, eindeutig abgrenzbare Preisstaffel der gleichen Matrix bestätigen; dadurch ist die Preiszelle R3C4 bzw. R4C4 nicht eindeutig einer eindeutig erkannten Tabellenlogik zuordenbar.",
+        "code": 422
+      },
+      {
+        "case": "image_blurred",
+        "request": {
+          "status": "error",
+          "error_code": 422,
+          "duration_ms": 2821,
+          "http_status": 200,
+          "input_tokens": 3995,
+          "output_tokens": 612
+        },
+        "outcome": "rejected",
+        "error": "Der Screenshot ist nicht vollständig und eindeutig lesbar. Bitte die gesamte Matrix gut lesbar zuschneiden oder die Tabelle als Text einfügen.",
+        "code": 422
+      },
+      {
+        "case": "image_cropped",
+        "request": {
+          "status": "error",
+          "error_code": 422,
+          "duration_ms": 2093,
+          "http_status": 200,
+          "input_tokens": 3891,
+          "output_tokens": 343
+        },
+        "outcome": "rejected",
+        "error": "Der Screenshot ist nicht vollständig und eindeutig lesbar. Bitte die gesamte Matrix gut lesbar zuschneiden oder die Tabelle als Text einfügen.",
+        "code": 422
+      }
+    ]
+  },
+  "earlier_text_layout_test": {
+    "model": "gpt-4.1-mini",
+    "result": {
+      "case": "text_multiline",
+      "http_status": 200,
+      "request": {
+        "status": "success",
+        "error_code": null,
+        "duration_ms": 25789,
+        "http_status": null,
+        "input_tokens": 4809,
+        "output_tokens": 3991
+      },
+      "prices_match": true,
+      "outcome": "accepted",
+      "preview": {
+        "ok": true,
+        "errors": [],
+        "warnings": [
+          "Land und Lademittel werden aus der ausgewählten Matrix übernommen; Angaben vor Zone 1 werden ignoriert.",
+          "Quellhinweis (nicht importiert): Synthetische Palettenmatrix",
+          "Quellhinweis (nicht importiert): 120x80x200 cm",
+          "Quellhinweis (nicht importiert): 600 kg",
+          "Quellhinweis (nicht importiert): Europalette",
+          "KI-Vorschlag: Preise, Staffeln und Geografie vor dem Import mit der Quelle vergleichen."
+        ],
+        "delimiter": "\t",
+        "country_code": "",
+        "zone_numbers": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "rows": [
+          {
+            "line": 9,
+            "row_key": "1",
+            "pallet_count": 1,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "1 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 43.37,
+              "2": 44.37,
+              "3": 45.37,
+              "4": 46.37,
+              "5": 47.37,
+              "6": 48.37
+            }
+          },
+          {
+            "line": 10,
+            "row_key": "2",
+            "pallet_count": 2,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "2 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 55.37,
+              "2": 56.37,
+              "3": 57.37,
+              "4": 58.37,
+              "5": 59.37,
+              "6": 60.37
+            }
+          },
+          {
+            "line": 11,
+            "row_key": "3",
+            "pallet_count": 3,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "3 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 67.37,
+              "2": 68.37,
+              "3": 69.37,
+              "4": 70.37,
+              "5": 71.37,
+              "6": 72.37
+            }
+          },
+          {
+            "line": 12,
+            "row_key": "4",
+            "pallet_count": 4,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "4 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 79.37,
+              "2": 80.37,
+              "3": 81.37,
+              "4": 82.37,
+              "5": 83.37,
+              "6": 84.37
+            }
+          },
+          {
+            "line": 13,
+            "row_key": "5",
+            "pallet_count": 5,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "5 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 91.37,
+              "2": 92.37,
+              "3": 93.37,
+              "4": 94.37,
+              "5": 95.37,
+              "6": 96.37
+            }
+          },
+          {
+            "line": 14,
+            "row_key": "6",
+            "pallet_count": 6,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "6 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 103.37,
+              "2": 104.37,
+              "3": 105.37,
+              "4": 106.37,
+              "5": 107.37,
+              "6": 108.37
+            }
+          },
+          {
+            "line": 15,
+            "row_key": "7",
+            "pallet_count": 7,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "7 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 115.37,
+              "2": 116.37,
+              "3": 117.37,
+              "4": 118.37,
+              "5": 119.37,
+              "6": 120.37
+            }
+          },
+          {
+            "line": 16,
+            "row_key": "8",
+            "pallet_count": 8,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "8 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 127.37,
+              "2": 128.37,
+              "3": 129.37,
+              "4": 130.37,
+              "5": 131.37,
+              "6": 132.37
+            }
+          },
+          {
+            "line": 17,
+            "row_key": "9",
+            "pallet_count": 9,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "9 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 139.37,
+              "2": 140.37,
+              "3": 141.37,
+              "4": 142.37,
+              "5": 143.37,
+              "6": 144.37
+            }
+          },
+          {
+            "line": 18,
+            "row_key": "10",
+            "pallet_count": 10,
+            "measure_value": null,
+            "measure_unit": "",
+            "is_wp": false,
+            "mode": "FP",
+            "label": "10 Lademittel",
+            "weight_from_kg": null,
+            "weight_to_kg": null,
+            "info": "",
+            "prices": {
+              "1": 151.37,
+              "2": 152.37,
+              "3": 153.37,
+              "4": 154.37,
+              "5": 155.37,
+              "6": 156.37
+            }
+          }
+        ],
+        "row_count": 10,
+        "price_count": 60,
+        "raw": "AT\t\"Zone 1\"\t\"Zone 2\"\t\"Zone 3\"\t\"Zone 4\"\t\"Zone 5\"\t\"Zone 6\"\n\t74-75\t23-28\t10-15\t38-39\t60-64\t65-69\n\t80-85\t70-73\t20-22\t41-42\t99\t\n\t\t86-87\t30-37\t54-57\t\t\n\t\t90-94\t40\t\t\t\n\t\t\t43-53\t\t\t\n\t\t\t88-89\t\t\t\n\t\t\t95-98\t\t\t\n1\t43,37\t44,37\t45,37\t46,37\t47,37\t48,37\n2\t55,37\t56,37\t57,37\t58,37\t59,37\t60,37\n3\t67,37\t68,37\t69,37\t70,37\t71,37\t72,37\n4\t79,37\t80,37\t81,37\t82,37\t83,37\t84,37\n5\t91,37\t92,37\t93,37\t94,37\t95,37\t96,37\n6\t103,37\t104,37\t105,37\t106,37\t107,37\t108,37\n7\t115,37\t116,37\t117,37\t118,37\t119,37\t120,37\n8\t127,37\t128,37\t129,37\t130,37\t131,37\t132,37\n9\t139,37\t140,37\t141,37\t142,37\t143,37\t144,37\n10\t151,37\t152,37\t153,37\t154,37\t155,37\t156,37\n",
+        "metadata": {
+          "plz_rows": [
+            [
+              "74-75",
+              "23-28",
+              "10-15",
+              "38-39",
+              "60-64",
+              "65-69"
+            ],
+            [
+              "80-85",
+              "70-73",
+              "20-22",
+              "41-42",
+              "99",
+              ""
+            ],
+            [
+              "",
+              "86-87",
+              "30-37",
+              "54-57",
+              "",
+              ""
+            ],
+            [
+              "",
+              "90-94",
+              "40",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "43-53",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "88-89",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "95-98",
+              "",
+              "",
+              ""
+            ]
+          ],
+          "preis": "Palettenpreise"
+        },
+        "schema": "simple_country_zones",
+        "uses_selected_matrix_country": true,
+        "price_basis": "FP"
+      }
+    }
+  },
+  "model_variance": "Weight/additional-weight and country/collection layouts accepted in some earlier runs, safely rejected in others. Further evaluation open.",
+  "visual": "Blocked: CUA Node runtime unavailable. Actual settings view DOM and common component audit passed; no desktop/mobile visual claim.",
+  "server_baseline": "Previous screenshot package plus OpenAiEndpoint and settings view matched all compared local baseline files; no agent upload.",
+  "secrets": "Only process memory; no keys in evidence or package",
+  "production_writes": false
+}

@@ -64,7 +64,7 @@ final class SpotPriceResponseService
                 if ($quantity === null || $quantity <= 0 || !is_finite($quantity)) { $quantity = 1.0; }
                 $rows[] = [
                     'key'=>$ri.'.'.$pi, 'relation'=>$ri, 'position'=>$pi,
-                    'label'=>$ftl ? 'FTL-Relation '.($ri + 1) : 'Position '.($ri + 1).'.'.($pi + 1),
+                    'label'=>$ftl ? 'Komplettladung-Relation '.($ri + 1) : 'Position '.($ri + 1).'.'.($pi + 1),
                     'route'=>$route, 'quantity'=>$quantity,
                     'unit'=>$ftl ? 'Transport' : (string)($position['loading_unit_label'] ?? $position['loading_unit_code'] ?? 'Lademittel'),
                     'price'=>(string)($position['price'] ?? ''),

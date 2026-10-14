@@ -5,7 +5,7 @@
  if(loading&&loadingOther){const sync=()=>{loadingOther.hidden=loading.value!=='other';loadingOther.querySelector('input').required=loading.value==='other';};loading.addEventListener('change',sync);sync();}
  const quantity=root.querySelector('[name="intermodal_ftl[quantity]"]'),price=root.querySelector('[name="intermodal_ftl[price]"]'),total=root.querySelector('[data-ftl-total]');
  function decimal(value){let v=value.trim().replace(/EUR|€/gi,'').replace(/\s/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return Number(v);}
- if(quantity&&price&&total){const sum=()=>{const q=decimal(quantity.value),p=decimal(price.value);total.textContent=price.value.trim()&&Number.isFinite(q)&&Number.isFinite(p)?'Gesamtpreis FTL: '+(q*p).toLocaleString('de-AT',{style:'currency',currency:'EUR'}):'Gesamtpreis FTL: noch kein Positionspreis erfasst.';};quantity.addEventListener('input',sum);price.addEventListener('input',sum);sum();}
+ if(quantity&&price&&total){const sum=()=>{const q=decimal(quantity.value),p=decimal(price.value);total.textContent=price.value.trim()&&Number.isFinite(q)&&Number.isFinite(p)?'Gesamtpreis Komplettladung: '+(q*p).toLocaleString('de-AT',{style:'currency',currency:'EUR'}):'Gesamtpreis Komplettladung: noch kein Positionspreis erfasst.';};quantity.addEventListener('input',sum);price.addEventListener('input',sum);sum();}
  const select=root.querySelector('[data-intermodal-connection]');
  const from=root.querySelector('[data-intermodal-terminal=from]'),to=root.querySelector('[data-intermodal-terminal=to]');
  const choiceField=root.querySelector('[data-intermodal-connection-field]'),status=root.querySelector('[data-intermodal-connection-status]');

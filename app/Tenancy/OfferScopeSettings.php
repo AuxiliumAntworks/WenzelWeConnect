@@ -19,13 +19,13 @@ final class OfferScopeSettings
         $stmt=$this->pdo->prepare("SELECT r.id,r.name,s.scope_mode,s.revision,EXISTS(SELECT 1 FROM tenant_user_roles ur WHERE ur.tenant_id=r.tenant_id AND ur.role_id=r.id AND ur.user_id=?) AS own_role
             FROM tenant_roles r JOIN tenant_role_offer_scopes s ON s.tenant_id=r.tenant_id AND s.role_id=r.id
             WHERE r.tenant_id=? AND r.code='sales_external'");$stmt->execute([$actor,$tenant]);$role=$stmt->fetch(PDO::FETCH_ASSOC);
-        if(!$role)throw new DomainException('Außendienst-Einstellung fehlt für diesen Mandanten.');
+        if(!$role)throw new DomainException('Kundenbetreuer-Einstellung fehlt für diesen Mandanten.');
         if(!empty($context['is_sysadmin']))$role['own_role']=0;
         return ['context'=>$context,'role'=>$role];
     }
     public function save(int $actor,int $tenant,int $revision,string $mode): void
     {
-        if(!isset(self::MODES[$mode])||$revision<1)throw new InvalidArgumentException('Ungültige Außendienst-Einstellung.');
+        if(!isset(self::MODES[$mode])||$revision<1)throw new InvalidArgumentException('Ungültige Kundenbetreuer-Einstellung.');
         if($this->pdo->inTransaction())throw new \LogicException('Eigene Transaktion erforderlich.');
         $this->pdo->beginTransaction();
         try {

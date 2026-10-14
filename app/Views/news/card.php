@@ -9,7 +9,7 @@
   <h2 class="uk-modal-title uk-margin-medium-right" id="<?= $newsModalId ?>-title"><?= e($news['title']) ?></h2>
   <p class="wc-card__subtitle"><time datetime="<?= e(str_replace(' ','T',$news['news_at'])) ?>"><?= e((new DateTimeImmutable($news['news_at']))->format('d.m.Y · H:i')) ?></time> · <?= e($news['author_name']) ?></p>
   <div class="uk-margin-top" data-news-modal-content><?= $news['rendered_html'] ?></div>
-  <div class="wc-actions uk-margin-top"><button class="wc-button wc-button--secondary uk-modal-close" type="button">Schließen</button></div>
+  <div class="wc-actions uk-margin-top"><button class="wc-button wc-button--secondary uk-modal-close" type="button">Schließen</button><?php require __DIR__.'/link.php'; ?></div>
  </div>
 </div>
 <?php if (empty($newsImageModalAssetsLoaded)): $newsImageModalAssetsLoaded=true; ?>

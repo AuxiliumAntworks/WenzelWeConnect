@@ -1,11 +1,12 @@
 # Persönliche Ansichtseinstellungen
 
-Stand: 10.10.2026. Lokal umgesetzt und geprüft; zum Nutzerupload bereitgestellt. Noch nicht hochgeladen oder produktiv abgenommen.
+Stand: 13.10.2026. Bisherige Listen-Einstellungsseite produktiv lesend auf Desktop/Mobil aufgenommen und Dateien mit dem Server abgeglichen. Ergänzung der persönlichen Angebotsart lokal geprüft und zum Nutzerupload bereitgestellt; diese Ergänzung noch nicht hochgeladen oder produktiv abgenommen. [Aktuelles Ergänzungspaket](ansichtseinstellungen-angebotsart.md).
 
 ## Bedienung und Geltungsbereich
 
-Benutzermenü → **Ansichtseinstellungen** (`/system/view-settings`), auf Desktop und Mobil aus derselben Menüliste. Zunächst ausschließlich Listenlängen, entsprechend Nutzerbestätigung:
+Benutzermenü → **Ansichtseinstellungen** (`/system/view-settings`), auf Desktop und Mobil aus derselben Menüliste. Listenlängen sowie seit Nutzerauftrag 13.10.2026 die bevorzugte PDF-Vorlage neuer Angebote:
 
+- Angebotsart bei neuen Angeboten: keine Vorauswahl, Jahresofferte oder Tagespreisofferte. Pro Benutzer über `view.offer_pdf_template` gespeichert; nur beim erstmaligen GET eines neuen Angebots und nur für verfügbare aktive PDF-Vorlagen übernommen. POST-Auswahl, bestehende Angebote, Kopien/Versionen und Bausteine unverändert. Voraussetzung für die Angebotswirkung ist das PDF-Vorlagenpaket einschließlich Migration 414.
 - Standard-Listenlänge: 25, 50 oder 100 Einträge.
 - Kundenliste: separat 100, 250 oder 500 Einträge.
 - „Bisherige Vorgabe“ erhält beziehungsweise reaktiviert die bestehenden Bereichsvorgaben (beispielsweise 25, bei Umsatzbuchungen 50 und bei Kunden 100). Ohne persönliche Speicherung ändert sich nichts.

@@ -17,12 +17,14 @@ $blocks=[
  orderingTestBlock(70,'logistics.services',70,0,['service_group_kind'=>'warehouse','service_group_order'=>5]),
  orderingTestBlock(80,'custom.text',80),
 ];
+foreach (['ltl','ftl','ltl_ftl'] as $i=>$kind) $blocks[]=orderingTestBlock(90+$i,'logistics.services',90+$i,0,['service_group_kind'=>$kind,'service_group_order'=>6+$i]);
 $original=$blocks;
 $m=Markers::markers($blocks,Structure::units($blocks));
 foreach([10=>'LO1',11=>'LO1',20=>'LO2',21=>'LO2',30=>'SG1',31=>'SG1',32=>'SG1',40=>'SF1',50=>'LF1',60=>'SG2',70=>'LL1'] as $id=>$text) orderingAssertSame($text,$m[$id]['text']??null,'Gruppenkennzeichen '.$id);
 orderingAssertSame(false,isset($m[80]),'Ohne Gruppe keine erfundene Zuordnung');
 orderingAssertSame('Individueller Titel',$m[31]['title'],'Titel bleibt im Tooltip');
 orderingAssertSame($original,$blocks,'Keine Änderung an gespeicherten Daten');
+foreach ([90=>'Teilladung 1',91=>'Komplettladung 1',92=>'Teil- und Komplettladung 1'] as $id=>$label) orderingAssertSame($label,$m[$id]['text'],'Ausgeschriebene Transportgruppen');
 $units=[['parent'=>['id'=>1,'block_code'=>'logistics.services','is_enabled'=>0],'children'=>[]],['parent'=>['id'=>2,'block_code'=>'logistics.services'],'children'=>[]]];
 orderingAssertSame([2=>['text'=>'LO1','title'=>'Logistik-Leistungen']],Markers::markers([],$units),'Deaktivierte Gruppen zählen nicht');
 orderingAssertSame([],Markers::markers([],[]),'Leeres Angebot');

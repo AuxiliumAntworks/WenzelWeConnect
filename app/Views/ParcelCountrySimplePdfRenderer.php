@@ -17,7 +17,9 @@ final class ParcelCountrySimplePdfRenderer
         $meta=array_merge($meta,\App\Services\FreightMatrixFormatService::basisMeta($blockData,$group));
         foreach (OfferFreightPdfRenderer::metaLines($meta) as $line) $pdf->paragraph($line,9,12);
         $headers=['Land'];$widths=[$width*0.22];$rows=[];
-        foreach ($group['zones'] as $zone) {$headers[]=$zone['label'];$widths[]=$width*0.78/count($group['zones']);}
+        $weightColumnHeaders=FreightMatrixPdfHeaders::weightColumns($group['zones']);
+        $headers[0]=FreightMatrixPdfHeaders::rowLabel($headers[0],$weightColumnHeaders);
+        foreach ($group['zones'] as $zoneId=>$zone) {$headers[]=$weightColumnHeaders[$zoneId]??$zone['label'];$widths[]=$width*0.78/count($group['zones']);}
         foreach ($group['rows'] as $id=>$row) {
             $values=[$row['label']];
             foreach ($group['zones'] as $key=>$zone) {
@@ -27,7 +29,7 @@ final class ParcelCountrySimplePdfRenderer
             $rows[]=$values;
         }
         $pdf->table($headers,$rows,$widths,7.2,10,range(1,count($group['zones'])),true);
-        $pdf->paragraph('- = nicht verfügbar. ** Inselzuschlag: auf Anfrage.',8,11);
+        $pdf->paragraph('- = nicht verfügbar. ** Inselzuschlag (PLZ-Liste auf Anfrage).',8,11);
         OfferFreightBulkinessRenderer::simplePdf($pdf,$group['bulkiness_rules_json']??null);
     }
 }

@@ -1,0 +1,101 @@
+[
+  {
+    "width": 1440,
+    "boxes": [
+      {
+        "id": "cover-left_mm-11",
+        "x": 65,
+        "y": 384.71875,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 686,
+        "y": 384.71875,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 65,
+        "y": 475.515625,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 686,
+        "y": 475.515625,
+        "width": 609,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "boxes": [
+      {
+        "id": "cover-left_mm-11",
+        "x": 23,
+        "y": 560.515625,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 23,
+        "y": 651.3125,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 23,
+        "y": 742.109375,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 23,
+        "y": 832.90625,
+        "width": 344,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "boxes": [
+      {
+        "id": "cover-left_mm-11",
+        "x": 23,
+        "y": 575.203125,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 23,
+        "y": 666,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 23,
+        "y": 756.796875,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 23,
+        "y": 864.390625,
+        "width": 274,
+        "height": 44
+      }
+    ]
+  }
+]

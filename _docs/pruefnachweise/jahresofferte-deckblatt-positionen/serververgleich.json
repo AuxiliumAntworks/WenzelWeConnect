@@ -1,0 +1,78 @@
+{
+  "app/Tenancy/TenantOfferPdfCatalogs.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3947a64a0c415d96ce22c51713cf50e10312469997317052815347efe35dbefd"
+  },
+  "app/Tenancy/TenantOfferPdfCover.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "4464e7d8c9ac720059d5554348e0f0c922910f822b956a7eb1510bed4e593408"
+  },
+  "app/Pdf/SimplePdf.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "4db06953be2dd52009d1ee40f1d580eedf092acbc9ae922abcfcc353134669c1"
+  },
+  "app/Http/Controller/OfferPdfTemplateSettingsController.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "2fb21a0f4d559d5b5399c3ecfb516e95443e4084cf127a2d74b6eb3c21bf810c"
+  },
+  "app/Views/OfferPdfDocumentRenderer.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "c33731a1ce47905cc833fefd26976110bfea485991fbb95f7ea50268c220ce78"
+  },
+  "app/Views/settings/block-pdf-tabs-end.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "325583f76a730412f25efcc09209af1d31c7ca6e6209abec233afaf46da5ace2"
+  },
+  "app/Views/settings/cover-layout-fields.php": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Views/offers/pdf/cover-stacked.php": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Views/offers/pdf/cover.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "63c0051541fff0b180d6d223fcd1b008bc24728c3a5fce79072c974bbff0ad0c"
+  },
+  "app/Services/OfferPdfDataService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "afe6d4d215855b9219052f609a8f43b7c319a51f32f190c7e92aed4463d36a0f"
+  },
+  "app/Services/OfferPdfGenerationService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "c27593905afa56577743457642fa07b616b7549579f51cf8bafa28c6e3c65726"
+  },
+  "app/Services/OfferBlockPdfTemplatePanel.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "7e98aa9d5134656a84b191f6bd159bc6890c5d7698d8410f29219c32183a65fe"
+  },
+  "app/Services/OfferPdfService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "36276ace545ed69a3c046e336d680349504feafa6907dee753ae862e9f66e630"
+  },
+  "app/Services/OfferPdfStackedCover.php": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Services/OfferPdfTemplateSettings.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "539e97ef2bbe76c7e6caefad581f470a2dea54e18876da39ca8b7e815e16d88c"
+  },
+  "app/Services/OfferPdfCoverLayout.php": {
+    "downloaded": false,
+    "project_equal": false
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "status": "prepared-for-user-upload-not-deployed",
+  "files": [
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "3bf017bfa475dee09d67774c9a2ae12694b4873a7ec232a31577013e17c4c988",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "e84760869be13f285c80e90fa8724fa7ed5dcb61d3140048b72e0eaf161cb588",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "bdbcbeabf438b80371eabeabc46f61338111ff3945d09bc8c6819bfb19662867",
+      "upload": true
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "ab26a0c65c3ef30b009f5eb97c44b0404194ba1a2b100b700ef1be8ceb5f98c4",
+      "upload": true
+    },
+    {
+      "path": "tests/support/offer_service_options_bootstrap.php",
+      "sha256": "91941e9a7dd9dda8bce740e884a38dc6b31aa7824f9eca82b6df1c06aa630327",
+      "upload": false
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "3d0a315ae65fa7d1e097a40781e72cb5c119937f86516768c07e488fba644578",
+      "upload": false
+    },
+    {
+      "path": "app/Services/OfferServicePieceGoodsScope.php",
+      "sha256": "ff6de1f6237b369ef0708de9aa6ec4dae4b42d23824f8e29a606626898219c5a",
+      "upload": true
+    },
+    {
+      "path": "_database/migrations/411_offer_service_piece_goods_scope.sql",
+      "sha256": "b60e04009e61da44f5f3945f10f49ec4beaf48a7cd399068e584aa80319b1242",
+      "upload": true
+    },
+    {
+      "path": "tests/offer_service_piece_goods_scope_test.php",
+      "sha256": "8e5b1f3db258507a2a799df6b6b2ec6bd233f9546d84364bcb151351cf5332c2",
+      "upload": false
+    },
+    {
+      "path": "tests/offer_service_piece_goods_scope_settings_test.php",
+      "sha256": "fbec8ff8a4935d4922bbd03cc3bde6bda55aaddd6b3564b2adc2c134aa312f5d",
+      "upload": false
+    },
+    {
+      "path": "tests/offer_service_piece_goods_scope_access_test.php",
+      "sha256": "9d569b018e2b66f64f3e36c87fc4cef66b90ecb30b394faf95188e008e99db62",
+      "upload": false
+    },
+    {
+      "path": "tests/offer_service_piece_goods_scope_mariadb_test.php",
+      "sha256": "b3e31ea79ea0b2b6cde20af6e140cb41ba81609d6d8bb452316f0238bd4ed7f8",
+      "upload": false
+    },
+    {
+      "path": "tests/support/offer_service_piece_goods_scope_page.php",
+      "sha256": "01d2bfe162159678508440a68061100d2f3c169902eb1005b5f2ca55ad996e03",
+      "upload": false
+    },
+    {
+      "path": "_manual/zusatzleistungen-paket.md",
+      "sha256": "24924c5ac8f6c98ac7cb5104400214e4e0282dbbc0a955f1f0ecd96bf29ef7b5",
+      "upload": false
+    }
+  ],
+  "server_comparison": "2026-10-13: 12 existing PHP files match baseline; no new service or migration 411 exists on server; read-only SSH authorized by user."
+}

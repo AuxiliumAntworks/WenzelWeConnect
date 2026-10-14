@@ -14,6 +14,7 @@ final class OfferServicesSettingsService
     \App\Services\OfferBlockSectorSchemaService::ensure($pdo);
     \App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
     \App\Services\OfferServiceCatalogService::schemaEnsure();
+    $pieceGoodsScopeReady = OfferServicePieceGoodsScope::ready($pdo);
     $servicesReturnPath = ($path === '/system/settings/services') ? '/system/settings/services' : '/system/offers/services';
     $filterFreightType = trim((string)($_GET['freight_type'] ?? ''));
     $filterServiceType = trim((string)($_GET['type_category'] ?? ''));
@@ -95,11 +96,35 @@ final class OfferServicesSettingsService
             ':sort_order'=>(int)($_POST['sort_order'] ?? 100),
         ];
         if ($params[':title'] === '') { redirect($filteredRedirect(['error'=>'title'])); }
+        $scopePosted = array_key_exists('piece_goods_scope', $_POST);
+        if ($scopePosted && (!$pieceGoodsScopeReady || !is_string($_POST['piece_goods_scope']) || !isset(OfferServicePieceGoodsScope::options()[$_POST['piece_goods_scope']]))) {
+            redirect($filteredRedirect(['error'=>'piece_goods_scope']));
+        }
+        if ($scopePosted && $_POST['piece_goods_scope'] !== 'standard' && ($serviceType !== 'additional_service' || !in_array('piece_goods', $cleanCategories, true))) {
+            redirect($filteredRedirect(['error'=>'piece_goods_scope']));
+        }
+        // Old open forms omit the field and must never reset an existing assignment.
+        $scopeUpdate = $scopeColumns = $scopeValues = '';
+        if ($pieceGoodsScopeReady && ($scopePosted || $id <= 0)) {
+            $params[':piece_goods_scope'] = $scopePosted ? $_POST['piece_goods_scope'] : 'standard';
+            $scopeUpdate = ', piece_goods_scope=:piece_goods_scope';
+            $scopeColumns = ',piece_goods_scope';
+            $scopeValues = ',:piece_goods_scope';
+        }
+        $pdo->beginTransaction();
+        try {
+        Auth::requirePermission('offers.services');
+
         if ($id > 0) {
             $params[':id'] = $id;
-            $pdo->prepare('UPDATE offer_service_options SET title=:title, description=:description, transit_time=:transit_time, service_type=:service_type, category_code=:category_code, category_codes_json=:category_codes_json, price_mode=:price_mode, price_value=:price_value, minimum_value=:minimum_value, linked_service_option_id=:linked_service_option_id, price_note=:price_note, scale_json=:scale_json, countries_json=:countries_json, sector_codes_json=:sector_codes_json, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($params);
+            $pdo->prepare('UPDATE offer_service_options SET title=:title, description=:description, transit_time=:transit_time, service_type=:service_type, category_code=:category_code, category_codes_json=:category_codes_json, price_mode=:price_mode, price_value=:price_value, minimum_value=:minimum_value, linked_service_option_id=:linked_service_option_id, price_note=:price_note, scale_json=:scale_json, countries_json=:countries_json, sector_codes_json=:sector_codes_json, is_active=:is_active, sort_order=:sort_order, updated_at=NOW()'.$scopeUpdate.' WHERE id=:id')->execute($params);
         } else {
-            $pdo->prepare('INSERT INTO offer_service_options (title, description, transit_time, service_type, category_code, category_codes_json, price_mode, price_value, minimum_value, linked_service_option_id, price_note, scale_json, countries_json, sector_codes_json, is_active, sort_order, created_at, updated_at) VALUES (:title,:description,:transit_time,:service_type,:category_code,:category_codes_json,:price_mode,:price_value,:minimum_value,:linked_service_option_id,:price_note,:scale_json,:countries_json,:sector_codes_json,:is_active,:sort_order,NOW(),NOW())')->execute($params);
+            $pdo->prepare('INSERT INTO offer_service_options (title, description, transit_time, service_type, category_code, category_codes_json, price_mode, price_value, minimum_value, linked_service_option_id, price_note, scale_json, countries_json, sector_codes_json, is_active, sort_order, created_at, updated_at'.$scopeColumns.') VALUES (:title,:description,:transit_time,:service_type,:category_code,:category_codes_json,:price_mode,:price_value,:minimum_value,:linked_service_option_id,:price_note,:scale_json,:countries_json,:sector_codes_json,:is_active,:sort_order,NOW(),NOW()'.$scopeValues.')')->execute($params);
+        }
+        $pdo->commit();
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
         }
         redirect($filteredRedirect(['saved'=>1]));
     }

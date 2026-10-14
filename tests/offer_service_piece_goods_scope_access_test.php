@@ -1,0 +1,24 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_service_options_fixture.php';
+use App\Auth\Auth;
+use App\Auth\SysadminAccess;
+$pdo=$serviceOptionsPdo;
+$pdo->exec('CREATE TABLE users(id INTEGER PRIMARY KEY,status TEXT)');
+$pdo->exec('CREATE TABLE roles(id INTEGER PRIMARY KEY,code TEXT,name TEXT)');
+$pdo->exec('CREATE TABLE user_roles(user_id INTEGER,role_id INTEGER)');
+$pdo->exec('CREATE TABLE permissions(id INTEGER PRIMARY KEY,code TEXT)');
+$pdo->exec('CREATE TABLE role_permissions(role_id INTEGER,permission_id INTEGER)');
+$pdo->exec("INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'locked')");
+$pdo->exec("INSERT INTO roles VALUES(1,'sysadmin','Sysadmin'),(2,'user','User')");
+$pdo->exec('INSERT INTO user_roles VALUES(1,1),(2,2),(3,1)');
+$pdo->exec("INSERT INTO permissions VALUES(1,'offers.services')");
+$assert=static function(bool $value,string $message):void {if(!$value)throw new RuntimeException($message);};
+$_SESSION=['user_id'=>1];
+$assert(SysadminAccess::allows($pdo,1)&&Auth::can('offers.services'),'Active sysadmin needs no individual grant or membership');
+$_SESSION=['user_id'=>2];$assert(!Auth::can('offers.services'),'Ordinary user gained permission');
+$pdo->exec('INSERT INTO role_permissions VALUES(2,1)');$assert(Auth::can('offers.services'),'Existing user permission lost');
+$_SESSION=['user_id'=>3];$assert(!SysadminAccess::allows($pdo,3)&&!Auth::can('offers.services'),'Locked sysadmin admitted');
+$_SESSION=['user_id'=>1];$pdo->beginTransaction();$pdo->exec('DELETE FROM user_roles WHERE user_id=1');
+$assert(!SysadminAccess::allows($pdo,1)&&!Auth::can('offers.services'),'Role revocation not seen inside transaction');$pdo->rollBack();
+echo "Real Auth/SysadminAccess: sysadmin without grants, normal user with/without permission, locked account and transactional revocation passed.\n";

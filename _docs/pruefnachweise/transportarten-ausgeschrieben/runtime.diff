@@ -1,0 +1,891 @@
+--- a/app/Http/Controller/ContactSettingsController.php
++++ b/app/Http/Controller/ContactSettingsController.php
+@@ -49,7 +49,7 @@
+                     $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_roles (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(80) NOT NULL, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_roles_code (code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                 }
+                 \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
+-                $pdo->exec("INSERT IGNORE INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES ('Stückgut',10,1,NOW(),NOW()),('LTL/FTL national',20,1,NOW(),NOW()),('LTL/FTL international',30,1,NOW(),NOW()),('Intermodal / Schiene',40,1,NOW(),NOW()),('Seefracht',50,1,NOW(),NOW()),('Luftfracht',60,1,NOW(),NOW()),('Sondertransporte',70,1,NOW(),NOW()),('Lager',80,1,NOW(),NOW())");
++                \App\Services\ContactAreaSeedService::ensureDefaults($pdo);
+                 $pdo->exec("INSERT IGNORE INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES ('processor','Innendienst',10,1,NOW(),NOW()),('sales','Kundenbetreuer',20,1,NOW(),NOW()),('dispatcher','Disponent',30,1,NOW(),NOW()),('area_lead','Bereichsleitung',40,1,NOW(),NOW()),('mailbox','Auftragsmail',50,1,NOW(),NOW()),('department_head','Bereichsleitung',60,1,NOW(),NOW()),('management','Geschäftsführung',70,1,NOW(),NOW())");
+                 if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'first_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
+                 if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'wenzel_contacts', 'last_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
+--- a/app/Http/Controller/OfferSettingsController.php
++++ b/app/Http/Controller/OfferSettingsController.php
+@@ -184,7 +184,7 @@
+             redirect('/system/settings/service-categories?saved=1');
+         }
+         $edit=['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];$editCode=trim((string)($_GET['edit'] ?? ''));if($editCode!==''){$stmt=$pdo->prepare('SELECT * FROM offer_service_categories WHERE code=:code LIMIT 1');$stmt->execute([':code'=>$editCode]);$edit=$stmt->fetch() ?: $edit;}
+-        echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, LTL und FTL.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/system/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
++        echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, Teilladung und Komplettladung.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/system/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
+     }
+ 
+     public function offerRejectionReasons(): void
+--- a/app/Services/FtlPriceListService.php
++++ b/app/Services/FtlPriceListService.php
+@@ -111,17 +111,17 @@
+ 
+     public static function normalize(mixed $data): array
+     {
+-        if (!is_array($data)) self::fail('Ungültige FTL-Preisliste.');
++        if (!is_array($data)) self::fail('Ungültige Komplettladung-Preisliste.');
+         $loading = self::field($data['loading_place'] ?? '', 500);
+         $source = self::field($data['source'] ?? '', self::MAX_SOURCE_BYTES);
+         $rows = $data['rows'] ?? [];
+-        if (!is_array($rows) || !array_is_list($rows) || count($rows) > self::MAX_ROWS) self::fail('Ungültige FTL-Preiszeilen.');
++        if (!is_array($rows) || !array_is_list($rows) || count($rows) > self::MAX_ROWS) self::fail('Ungültige Komplettladung-Preiszeilen.');
+         $out = [];
+         foreach ($rows as $row) {
+             if (!is_array($row) || !is_string($row['country'] ?? null) || !preg_match('/^[A-Z]{2}$/D', $row['country'])
+-                || !is_int($row['price_cents'] ?? null) || $row['price_cents'] < 0 || $row['price_cents'] > 999999999) self::fail('Ungültige FTL-Preiszeile.');
++                || !is_int($row['price_cents'] ?? null) || $row['price_cents'] < 0 || $row['price_cents'] > 999999999) self::fail('Ungültige Komplettladung-Preiszeile.');
+             $name = self::field($row['country_name'] ?? '', 250); $place = self::field($row['place'] ?? '', 1000);
+-            if (trim($name) === '' || trim($place) === '') self::fail('Land oder Entladeort fehlt in der FTL-Preisliste.');
++            if (trim($name) === '' || trim($place) === '') self::fail('Land oder Entladeort fehlt in der Komplettladung-Preisliste.');
+             $out[] = ['country'=>$row['country'], 'country_name'=>$name, 'place'=>$place, 'price_cents'=>$row['price_cents']];
+         }
+         return ['loading_place'=>$loading, 'source'=>$source, 'rows'=>$out];
+@@ -129,7 +129,7 @@
+ 
+     private static function field(mixed $value, int $limit): string
+     {
+-        if (!is_string($value) || strlen($value) > $limit || !mb_check_encoding($value, 'UTF-8')) self::fail('Ungültiges oder zu langes Feld in der FTL-Preisliste.');
++        if (!is_string($value) || strlen($value) > $limit || !mb_check_encoding($value, 'UTF-8')) self::fail('Ungültiges oder zu langes Feld in der Komplettladung-Preisliste.');
+         return $value;
+     }
+ 
+--- a/app/Services/FtlPriceListWriteService.php
++++ b/app/Services/FtlPriceListWriteService.php
+@@ -24,7 +24,7 @@
+             if (Auth::isViewAsActive() && !Auth::can('offers.edit')) throw new \DomainException('Die gewählte Rollenansicht darf keine Angebote bearbeiten.');
+             $statement = $pdo->prepare('SELECT obi.*, ob.config_json, ob.code AS library_code FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.id=? AND obi.offer_id=? FOR UPDATE');
+             $statement->execute([$blockId, $offer]); $row = $statement->fetch(PDO::FETCH_ASSOC);
+-            if (!$row || !(int)($row['is_enabled'] ?? 1) || OfferBlockEditorRegistry::kind($row) !== 'ftl_price_list') throw new \DomainException('FTL-Baustein nicht verfügbar.');
++            if (!$row || !(int)($row['is_enabled'] ?? 1) || OfferBlockEditorRegistry::kind($row) !== 'ftl_price_list') throw new \DomainException('Komplettladung-Baustein nicht verfügbar.');
+             if ($revision === '' || !hash_equals(self::revision($row), $revision)) {
+                 throw new \DomainException('Der Baustein wurde inzwischen geändert. Ihre Eingaben wurden nicht gespeichert. Bitte mit dem aktuellen Stand vergleichen.');
+             }
+--- a/app/Services/IntermodalFtlService.php
++++ b/app/Services/IntermodalFtlService.php
+@@ -56,10 +56,10 @@
+         }
+         foreach (['quantity','price'] as $key) {
+             $value=trim(str_ireplace(['EUR','€'], '', $fields[$key]));
+-            if ($value!=='' && !preg_match('/^-?[0-9][0-9.,\s]*$/u',$value)) { throw new DomainException('Bitte gültige Zahlen für FTL-Anzahl und Positionspreis angeben.'); }
++            if ($value!=='' && !preg_match('/^-?[0-9][0-9.,\s]*$/u',$value)) { throw new DomainException('Bitte gültige Zahlen für Komplettladung-Anzahl und Positionspreis angeben.'); }
+         }
+-        if (OfferFreightSpotService::decimalFloat($fields['quantity'])<=0) { throw new DomainException('Bitte eine positive Anzahl für die FTL-Ladung angeben.'); }
+-        if ($fields['price']!=='' && (!preg_match('/\d/u',$fields['price']) || OfferFreightSpotService::priceFloat($fields['price'])<0)) { throw new DomainException('Bitte einen gültigen, nicht negativen FTL-Positionspreis angeben.'); }
++        if (OfferFreightSpotService::decimalFloat($fields['quantity'])<=0) { throw new DomainException('Bitte eine positive Anzahl für die Komplettladung angeben.'); }
++        if ($fields['price']!=='' && (!preg_match('/\d/u',$fields['price']) || OfferFreightSpotService::priceFloat($fields['price'])<0)) { throw new DomainException('Bitte einen gültigen, nicht negativen Komplettladung-Positionspreis angeben.'); }
+         if ($fields['loading_type']==='other' && $fields['loading_type_other']==='') { throw new DomainException('Bitte die sonstige Beladungsart beschreiben.'); }
+     }
+ 
+--- a/app/Services/IntermodalOfferService.php
++++ b/app/Services/IntermodalOfferService.php
+@@ -88,7 +88,7 @@
+                 'category_id'=>$cat ?: null,
+                 'code'=>'intermodal.delivery',
+                 'name'=>'Intermodale Zustellung',
+-                'description'=>'FTL-Komplettladung mit Abhol- und Zustellstellen, Trailer, Beladung und Preisen; ergänzt um feste Terminals für den Bahnabschnitt und eine optionale PDF-Karte.',
++                'description'=>'Komplettladung mit Abhol- und Zustellstellen, Trailer, Beladung und Preisen; ergänzt um feste Terminals für den Bahnabschnitt und eine optionale PDF-Karte.',
+                 'block_type'=>'custom',
+                 'group_code'=>'intermodal_delivery',
+                 'sector_code'=>'rail',
+--- a/app/Services/IntermodalQuickEntryService.php
++++ b/app/Services/IntermodalQuickEntryService.php
+@@ -50,7 +50,7 @@
+     public static function save(PDO $pdo, array $existing, array $post): array
+     {
+         $data=self::formData($existing,$post);
+-        if (!$data['ftl_relations'] || count($data['ftl_relations'])>50) { throw new DomainException('Bitte 1 bis 50 FTL-Relationen erfassen.'); }
++        if (!$data['ftl_relations'] || count($data['ftl_relations'])>50) { throw new DomainException('Bitte 1 bis 50 Komplettladung-Relationen erfassen.'); }
+         $terminals=array_column(self::terminals($pdo),null,'id');
+         $old=self::relations($existing);
+         foreach ($data['ftl_relations'] as $index=>&$relation) {
+--- a/app/Services/InternalTransportRequestFields.php
++++ b/app/Services/InternalTransportRequestFields.php
+@@ -4,7 +4,7 @@
+ 
+ final class InternalTransportRequestFields
+ {
+-    public const MODES = ['general_cargo'=>'Stückgut', 'ltl'=>'LTL / Teilladung', 'ftl'=>'FTL / Komplettladung', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'rail_intermodal'=>'Schiene / Intermodal', 'warehouse'=>'Lagerlogistik', 'other'=>'Sonstiges'];
++    public const MODES = ['general_cargo'=>'Stückgut', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'rail_intermodal'=>'Schiene / Intermodal', 'warehouse'=>'Lagerlogistik', 'other'=>'Sonstiges'];
+ 
+     /** Definitions shared by rendering and server-side validation. */
+     public static function sections(): array
+--- a/app/Services/InternalTransportRequestService.php
++++ b/app/Services/InternalTransportRequestService.php
+@@ -123,7 +123,7 @@
+         if ($mode === 'sea' && $text('sea_load') === 'fcl' && ($text('container_type') === '' || $text('container_count') === '')) { $errors[] = 'Bei FCL bitte Containertyp und Anzahl erfassen.'; }
+         if ($mode === 'warehouse' && $text('storage_from') && $text('storage_until') && $text('storage_until') < $text('storage_from')) { $errors[] = 'Das Lagerende darf nicht vor dem Beginn liegen.'; }
+         if ($mode === 'ftl') {
+-            if ($data['goods_description'] === '') { $errors[] = 'Bei FTL bitte den Inhalt / die Ware beschreiben.'; }
++            if ($data['goods_description'] === '') { $errors[] = 'Bei Komplettladung bitte den Inhalt / die Ware beschreiben.'; }
+             // Legacy NOT NULL columns remain empty totals; no fabricated cargo positions.
+             $data += ['load_items'=>[], 'package_count'=>0, 'package_type'=>'', 'weight_kg'=>0,
+                 'stackable'=>'unknown', 'dangerous_goods'=>0, 'length_cm'=>null, 'width_cm'=>null,
+--- a/app/Services/MailOfferAiService.php
++++ b/app/Services/MailOfferAiService.php
+@@ -97,7 +97,7 @@
+         foreach ($data['relations'] as &$relation) {
+             self::keys($relation,['type','sender','recipient','positions','note']);
+             if (!in_array($relation['type'],['ltl','ftl','unknown'],true)) { self::invalid(); }
+-            if ($relation['type'] === 'unknown') { $data['questions'][] = 'Handelt es sich bei der erkannten Relation um Stückgut/LTL oder eine FTL-Komplettladung?'; }
++            if ($relation['type'] === 'unknown') { $data['questions'][] = 'Handelt es sich bei der erkannten Relation um Stückgut/Teilladung oder eine Komplettladung?'; }
+             $relation['note'] = self::clean($relation['note'],2000);
+             foreach (['sender','recipient'] as $side) {
+                 self::keys($relation[$side],['name','street','country','zip','city']);
+--- a/app/Services/MailOfferDefinitionService.php
++++ b/app/Services/MailOfferDefinitionService.php
+@@ -8,8 +8,8 @@
+     public static function fields(): array
+     {
+         return [
+-            'definition_ftl'=>['label'=>'FTL / Komplettladung','default'=>'FTL = LKW-Komplettladung mit Sattelzug oder Motorwagen mit Anhänger. Betriebliche Standarddefinition: maximal 24 t Nutzlast. Das ist eine Kapazitätsgrenze, niemals ein vorbelegtes Ladungsgewicht. Fahrzeugart, tatsächliches Gewicht, Fahrzeuganzahl und Beladungsart aus der Anfrage ermitteln; bei fehlenden oder widersprüchlichen Angaben nachfragen. Mehr als 24 t oder abweichende Fahrzeuganforderungen zur Klärung markieren. FTL nicht allein aus einer Menge ableiten.'],
+-            'definition_ltl'=>['label'=>'LTL / Teilladung und Stückgut','default'=>'LTL/Teilladung und Stückgut als angefragte Transportart unterscheiden und die Kundenbezeichnung erhalten. Anzahl und Art der Lademittel, Maße, Gesamtgewicht je Position, Stapelbarkeit und gegebenenfalls Lademeter erfassen. Keine festen Mengen- oder Gewichtsgrenzen zur automatischen Zuordnung erfinden. Bei fehlender Abgrenzung gezielt nachfragen.'],
++            'definition_ftl'=>['label'=>'Komplettladung','default'=>'Komplettladung = LKW-Komplettladung mit Sattelzug oder Motorwagen mit Anhänger. Betriebliche Standarddefinition: maximal 24 t Nutzlast. Das ist eine Kapazitätsgrenze, niemals ein vorbelegtes Ladungsgewicht. Fahrzeugart, tatsächliches Gewicht, Fahrzeuganzahl und Beladungsart aus der Anfrage ermitteln; bei fehlenden oder widersprüchlichen Angaben nachfragen. Mehr als 24 t oder abweichende Fahrzeuganforderungen zur Klärung markieren. Komplettladung nicht allein aus einer Menge ableiten.'],
++            'definition_ltl'=>['label'=>'Teilladung und Stückgut','default'=>'Teilladung und Stückgut als angefragte Transportart unterscheiden und die Kundenbezeichnung erhalten. Anzahl und Art der Lademittel, Maße, Gesamtgewicht je Position, Stapelbarkeit und gegebenenfalls Lademeter erfassen. Keine festen Mengen- oder Gewichtsgrenzen zur automatischen Zuordnung erfinden. Bei fehlender Abgrenzung gezielt nachfragen.'],
+             'definition_tariff'=>['label'=>'Einmaliger Transport / laufender Tarif','default'=>'Eine konkrete einmalige Transportanfrage von einem wiederkehrenden Transport oder einer Tarifvereinbarung unterscheiden. Für laufende Tarife Relationen bzw. Gebiete, Mengenstaffeln, Häufigkeit und Gültigkeitszeitraum erfragen. Tagespreis nicht automatisch als laufenden Tarif behandeln.'],
+             'definition_additional'=>['label'=>'Zusatzleistungen / weitere Leistungsarten','default'=>'Ausdrücklich angefragte Lagerung, Umschlag, Kommissionierung, Zollabwicklung und sonstige Zusatzleistungen getrennt benennen. ADR, Temperaturführung, Hebebühne, Aviso, Zeitfenster, Palettentausch und besondere Be-/Entladung als Anforderungen erfassen, wenn erwähnt. Unbekannte Leistungen oder eine fehlende passende Vorlage zur Klärung markieren. Keine Zusatzleistungen als bestellt annehmen.'],
+             'definition_questions'=>['label'=>'Pflichtangaben und Rückfrageregeln','default'=>'Für Transportangebote Abhol- und Lieferort einschließlich Land und PLZ, Termin bzw. Zeitraum, Ware, tatsächliche Mengen und Gewichte sowie Fahrzeug-/Ladeanforderungen prüfen. Fehlende Angaben mit konkreten Rückfragen benennen. Nicht erwähnte Sonderanforderungen sind unbekannt, nicht automatisch ausgeschlossen. Unklare Leistung, widersprüchliche Angaben oder mehrere mögliche Leistungsarten niemals stillschweigend entscheiden. Nur vollständige Angebotsvorlagen verwenden; die KI darf keine Pflichtbausteine entfernen oder eigene Bausteine erfinden.'],
+--- a/app/Services/OfferBlockEditorRegistry.php
++++ b/app/Services/OfferBlockEditorRegistry.php
+@@ -15,12 +15,12 @@
+             'destination' => 'Destinationen',
+             'service_options' => 'Laufzeiten / Leistungen',
+             'freight_spot' => 'Frachtkosten Spot',
+-            'ftl_price_list' => 'FTL-Preisliste',
++            'ftl_price_list' => 'Komplettladung-Preisliste',
+             'logistics_group' => 'Überbaustein Logistik-Leistungen',
+             'contact_group' => 'Überbaustein Kontakt',
+             'contact_placeholder' => 'Kontakt-Platzhalter',
+             'warehouse_logistics' => 'Lagerlogistik',
+-            'intermodal_route' => 'FTL intermodal',
++            'intermodal_route' => 'Komplettladung intermodal',
+             'sea_freight' => 'Seefracht',
+         ];
+     }
+--- a/app/Services/OfferCompanyService.php
++++ b/app/Services/OfferCompanyService.php
+@@ -228,7 +228,7 @@
+             }
+         }
+         if ($scope === 'intermodal' && $hasOtherService) {
+-            throw new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit FTL, LTL, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
++            throw new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit Komplettladung, Teilladung, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
+         }
+         if ($scope !== 'intermodal' && $hasIntermodal) {
+             throw new OfferCompanyRuleViolation('Intermodal-Leistungen dürfen ausschließlich über eine dafür konfigurierte Intermodal-Firma angeboten werden.');
+--- a/app/Services/OfferLogisticsContextService.php
++++ b/app/Services/OfferLogisticsContextService.php
+@@ -50,8 +50,8 @@
+     public static function freightTypeOptions(bool $includeGeneral = true): array {
+         $options = [
+             'piece_goods' => 'Stückgut',
+-            'ltl' => 'LTL',
+-            'ftl' => 'FTL',
++            'ltl' => 'Teilladung',
++            'ftl' => 'Komplettladung',
+             'warehouse' => 'Lager',
+         ];
+         return $includeGeneral ? ['general' => 'Allgemeine Logistik'] + $options : $options;
+--- a/app/Services/OfferPriceRequestService.php
++++ b/app/Services/OfferPriceRequestService.php
+@@ -148,7 +148,7 @@
+         echo \App\Services\SpotPriceRequestRenderer::ftlFormHtml($ftlRelations);
+         echo '<div class="uk-width-1-1"><label>Zusätzliche Information für die Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="spot_request_note" placeholder="Original-Mail/Fakten des Kunden, Ware, Einschränkungen, Fixtermin …">'.e((string)($payload['note'] ?? '')).'</textarea></div>';
+         $currentCalculatedPrice = \App\Services\SpotPriceRequestService::priceSummary($r);
+-        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Preisantwort</h4><div class="w-small w-muted uk-margin-small-top">Die Preisantwort wird automatisch aus Einzelpreis mal Anzahl je LTL-/Stückgut-Position bzw. FTL-Relation berechnet.</div></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'; foreach(\App\Services\SpotPriceRequestService::statuses() as $k=>$l){echo '<option value="'.e($k).'"'.selected($currentStatus,$k).'>'.e($l).'</option>'; } echo '</select></div><div class="uk-width-1-3@m"><label>Berechnete Preisantwort</label><input class="uk-input uk-text-right js-spot-calculated-price" value="'.e($currentCalculatedPrice !== '' ? $currentCalculatedPrice : 'Noch keine Positionspreise erfasst').'" readonly></div><div class="uk-width-1-1"><label>Antwort / Notiz der Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="dispatcher_note" placeholder="Gültigkeit, Einschränkungen, Hinweise …">'.e($currentDispatcherNote).'</textarea></div></div></div></div>';
++        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Preisantwort</h4><div class="w-small w-muted uk-margin-small-top">Die Preisantwort wird automatisch aus Einzelpreis mal Anzahl je Teilladung-/Stückgut-Position bzw. Komplettladung-Relation berechnet.</div></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'; foreach(\App\Services\SpotPriceRequestService::statuses() as $k=>$l){echo '<option value="'.e($k).'"'.selected($currentStatus,$k).'>'.e($l).'</option>'; } echo '</select></div><div class="uk-width-1-3@m"><label>Berechnete Preisantwort</label><input class="uk-input uk-text-right js-spot-calculated-price" value="'.e($currentCalculatedPrice !== '' ? $currentCalculatedPrice : 'Noch keine Positionspreise erfasst').'" readonly></div><div class="uk-width-1-1"><label>Antwort / Notiz der Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="dispatcher_note" placeholder="Gültigkeit, Einschränkungen, Hinweise …">'.e($currentDispatcherNote).'</textarea></div></div></div></div>';
+         echo '<div class="uk-width-1-1"><label>Disponenten auswählen *</label><div class="uk-grid-small uk-child-width-1-3@m" uk-grid>';
+         foreach(\App\Services\PersonNameService::forList($dispatcherUsers) as $du){ $duEmail=trim((string)($du['email'] ?? '')); $duId=(int)$du['id']; echo '<label class="uk-card uk-card-default uk-card-body w-spot-dispatcher-choice"><input class="uk-checkbox" type="checkbox" name="spot_dispatcher_user_ids[]" value="'.$duId.'"'.(!empty($selectedDispatchers[$duId])?' checked':'').'> <strong>'.e((string)($du['name'] ?: $duEmail)).'</strong>'.($duEmail!==''?'<div class="w-small w-muted">'.e($duEmail).'</div>':'').'</label>'; }
+         if(!$dispatcherUsers){ echo '<div class="uk-width-1-1"><div class="uk-alert-warning" uk-alert>Keine Disponenten gefunden. Bitte einem User die Rolle Disponent zuweisen.</div></div>'; }
+--- a/app/Services/OfferServiceCatalogService.php
++++ b/app/Services/OfferServiceCatalogService.php
+@@ -58,8 +58,8 @@
+             }
+             foreach ([
+                 ['piece_goods','Stückgut','Stückgut-Leistungen für Frachtkostentabellen',10],
+-                ['ltl','LTL','Less-than-truckload / Teilladung',20],
+-                ['ftl','FTL','Full-truckload / Komplettladung',30],
++                ['ltl','Teilladung','Less-than-truckload / Teilladung',20],
++                ['ftl','Komplettladung','Full-truckload / Komplettladung',30],
+                 ['warehouse','Lager','Lager-, Umschlag- und Kommissionierleistungen',40],
+             ] as $d) {
+                 $check = $pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');
+@@ -80,8 +80,8 @@
+         if (isset($cache[$cacheKey])) { return $cache[$cacheKey]; }
+         $fallback = [
+             ['code'=>'piece_goods','name'=>'Stückgut','sort_order'=>10],
+-            ['code'=>'ltl','name'=>'LTL','sort_order'=>20],
+-            ['code'=>'ftl','name'=>'FTL','sort_order'=>30],
++            ['code'=>'ltl','name'=>'Teilladung','sort_order'=>20],
++            ['code'=>'ftl','name'=>'Komplettladung','sort_order'=>30],
+             ['code'=>'warehouse','name'=>'Lager','sort_order'=>40],
+         ];
+         try {
+--- a/app/Services/OfferServiceGroupPolicy.php
++++ b/app/Services/OfferServiceGroupPolicy.php
+@@ -10,8 +10,8 @@
+ /** Catalog defaults are suggestions for new instances, never retroactive assignments. */
+ final class OfferServiceGroupPolicy
+ {
+-    public const KINDS = ['piece_goods'=>'Stückgut', 'warehouse'=>'Lagerlogistik', 'ltl'=>'LTL', 'ftl'=>'FTL',
+-        'ltl_ftl'=>'LTL/FTL', 'spot'=>'Tagespreis', 'intermodal'=>'Intermodal', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'custom'=>'Weitere Leistung'];
++    public const KINDS = ['piece_goods'=>'Stückgut', 'warehouse'=>'Lagerlogistik', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung',
++        'ltl_ftl'=>'Teil- und Komplettladung', 'spot'=>'Tagespreis', 'intermodal'=>'Intermodal', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'custom'=>'Weitere Leistung'];
+ 
+     public static function ready(PDO $pdo): bool
+     {
+--- a/app/Services/OfferValidationService.php
++++ b/app/Services/OfferValidationService.php
+@@ -829,7 +829,7 @@
+                     }
+                 }
+                 if (!$rows && !$tours) {
+-                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- oder FTL-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
++                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/Teilladung- oder Komplettladung-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
+                 } else {
+                     $rowsByArea = ['ltl' => [], 'ftl' => [], 'other' => []];
+                     foreach ($rows as $row) {
+@@ -842,19 +842,19 @@
+                     if ($rowsByArea['ltl']) {
+                         $completeLtl = array_values(array_filter($rowsByArea['ltl'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
+                         if (!$completeLtl) {
+-                            self::addIssue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
++                            self::addIssue($result,'red','Stückgut-/Teilladung-Angebot unvollständig','Da Stückgut/Teilladung angeboten wird, benötigt mindestens eine Stückgut-/Teilladung-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Teilladung-Position vervollständigen',['module'=>'daily_price']);
+                         } else {
+                             $completeCount += count($completeLtl);
+-                            self::addIssue($result,'green','Stückgut-/LTL-Angebot vollständig','Verwertbare Stückgut-/LTL-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
++                            self::addIssue($result,'green','Stückgut-/Teilladung-Angebot vollständig','Verwertbare Stückgut-/Teilladung-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
+                         }
+                     }
+                     if ($rowsByArea['ftl']) {
+                         $completeFtl = array_values(array_filter($rowsByArea['ftl'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
+                         if (!$completeFtl) {
+-                            self::addIssue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
++                            self::addIssue($result,'red','Komplettladung-Angebot unvollständig','Da Komplettladung angeboten wird, benötigt mindestens eine Komplettladung-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Komplettladung-Relation vervollständigen',['module'=>'daily_price']);
+                         } else {
+                             $completeCount += count($completeFtl);
+-                            self::addIssue($result,'green','FTL-Angebot vollständig','Verwertbare FTL-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
++                            self::addIssue($result,'green','Komplettladung-Angebot vollständig','Verwertbare Komplettladung-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
+                         }
+                     }
+                     if ($rowsByArea['other']) {
+--- a/app/Services/SpotPriceRequestRenderer.php
++++ b/app/Services/SpotPriceRequestRenderer.php
+@@ -27,7 +27,7 @@
+ 
+     public static function typeOptionsHtml(string $selected = 'ltl'): string {
+         $selected = \App\Services\SpotPriceRequestService::typeNormalize($selected);
+-        $options = ['ltl'=>'LTL', 'piecegut'=>'Stückgut', 'ftl'=>'FTL'];
++        $options = ['ltl'=>'Teilladung', 'piecegut'=>'Stückgut', 'ftl'=>'Komplettladung'];
+         $html = '';
+         foreach ($options as $value => $label) {
+             $html .= '<option value="'.e($value).'"'.selected($selected, $value).'>'.e($label).'</option>';
+@@ -95,7 +95,7 @@
+         $senderStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['sender_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'sender', true);
+         $recipientStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['recipient_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'recipient', true);
+         $priceHeader = $includePrice ? '<th style="width:160px">Positionspreis</th>' : '';
+-        $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">LTL-/Stückgut-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-relation">×</button></div>';
++        $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">Teilladung-/Stückgut-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-relation">×</button></div>';
+         $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
+             .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'sender', $senderStops, false, !empty($relation['preserve_missing_countries']))
+             .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'recipient', $recipientStops, false, !empty($relation['preserve_missing_countries']))
+@@ -113,7 +113,7 @@
+         $hint = $includePrice
+             ? 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Preise werden als Einzelpreis je Position erfasst und mit der Anzahl zum Gesamtpreis gerechnet.'
+             : 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Die Anfrage enthält ausschließlich Transportdaten.';
+-        $html = '<div class="uk-width-1-1 js-spot-request-ltl"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">LTL-/Stückgut-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-relation"><span uk-icon="plus"></span> LTL-/Stückgut-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ltl_relations_marker" value="1"><div class="js-spot-ltl-relations">';
++        $html = '<div class="uk-width-1-1 js-spot-request-ltl"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Teilladung-/Stückgut-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-relation"><span uk-icon="plus"></span> Teilladung-/Stückgut-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ltl_relations_marker" value="1"><div class="js-spot-ltl-relations">';
+         foreach ($relations as $i => $relation) { $html .= \App\Services\SpotPriceRequestRenderer::ltlRelationHtml($loadingUnitLabels, (string)$i, is_array($relation)?$relation:[], $includePrice); }
+         $html .= '</div><template class="js-spot-ltl-relation-template">'.\App\Services\SpotPriceRequestRenderer::ltlRelationHtml($loadingUnitLabels, '__LTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1']]], $includePrice).'</template>';
+         return $html.'</div></div>';
+@@ -127,7 +127,7 @@
+         $recipientStops = !empty($relation['preserve_missing_countries']) ? (array)($relation['recipient_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation, 'recipient', true);
+         $fieldWidth = $includePrice ? 'uk-width-1-4@m' : 'uk-width-1-3@m';
+         $priceField = $includePrice ? '<div class="uk-width-1-4@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($base).'[price]" value="'.e((string)($relation['price'] ?? '')).'" placeholder="z. B. 850,00 EUR"></div>' : '';
+-        $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-remove-relation">×</button></div>';
++        $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">Komplettladung-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-remove-relation">×</button></div>';
+         $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
+             .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'sender', $senderStops, false, !empty($relation['preserve_missing_countries']))
+             .\App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base, 'recipient', $recipientStops, false, !empty($relation['preserve_missing_countries']))
+@@ -141,9 +141,9 @@
+     public static function ftlFormHtml(array $relations = [], bool $includePrice = true, ?array $terminals = null): string {
+         if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side']]; }
+         $hint = $includePrice
+-            ? 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger, Anzahl, Trailerdaten und Positionspreis. Der Gesamtpreis ergibt sich aus Anzahl mal Positionspreis.'
+-            : 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger und Trailerdaten. Die Anfrage enthält ausschließlich Transportdaten.';
+-        $html = '<div class="uk-width-1-1 js-spot-request-ftl" style="display:none"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">FTL-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-add-relation"><span uk-icon="plus"></span> FTL-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ftl_relations_marker" value="1"><div class="js-spot-ftl-relations">';
++            ? 'Jede Komplettladung-Relation hat einen eigenen Länderbereich mit Absender/Empfänger, Anzahl, Trailerdaten und Positionspreis. Der Gesamtpreis ergibt sich aus Anzahl mal Positionspreis.'
++            : 'Jede Komplettladung-Relation hat einen eigenen Länderbereich mit Absender/Empfänger und Trailerdaten. Die Anfrage enthält ausschließlich Transportdaten.';
++        $html = '<div class="uk-width-1-1 js-spot-request-ftl" style="display:none"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Komplettladung-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-add-relation"><span uk-icon="plus"></span> Komplettladung-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ftl_relations_marker" value="1"><div class="js-spot-ftl-relations">';
+         foreach ($relations as $i => $relation) { $html .= \App\Services\SpotPriceRequestRenderer::ftlRelationHtml((string)$i, is_array($relation)?$relation:[], $includePrice, $terminals); }
+         $html .= '</div><template class="js-spot-ftl-relation-template">'.\App\Services\SpotPriceRequestRenderer::ftlRelationHtml('__FTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side'], $includePrice, $terminals).'</template>';
+         return $html.'</div></div>';
+@@ -468,7 +468,7 @@
+         if (trim((string)($payload['note'] ?? '')) !== '') { $rows['Notiz'] = (string)$payload['note']; }
+         $html = '<table class="uk-table uk-table-small uk-table-divider w-spot-request-summary"><tbody>';
+         foreach ($rows as $k=>$v) { $html .= '<tr><th style="width:190px">'.e((string)$k).'</th><td>'.($v!==''?nl2br(e((string)$v)):'—').'</td></tr>'; }
+-        $html .= '<tr><th>'.($type === 'ftl' ? 'FTL-Relationen' : \App\Services\SpotPriceRequestService::typeLabel($type).'-Relationen').'</th><td><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead>';
++        $html .= '<tr><th>'.($type === 'ftl' ? 'Komplettladung-Relationen' : \App\Services\SpotPriceRequestService::typeLabel($type).'-Relationen').'</th><td><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead>';
+         if ($type === 'ftl') {
+             $html .= '<tr><th>Route</th><th>Trailer</th><th>Beladung</th><th>Positionspreis</th><th>Optionen</th></tr></thead><tbody>';
+             foreach ($relations as $rel) {
+@@ -612,7 +612,7 @@
+     public static function detailTransportHtml(array $payload): string {
+         $type = \App\Services\SpotPriceRequestService::typeNormalize((string)($payload['type'] ?? 'ltl'));
+         $relations = \App\Services\SpotPriceRequestService::formRelations($payload, $type);
+-        $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Transportdaten</h3><p>'.($type === 'ftl' ? 'FTL-Relationen mit Anzahl, Trailerdaten und Einzelpreis.' : \App\Services\SpotPriceRequestService::typeLabel($type).'-Relationen mit Positionen, Anzahl und Einzelpreis je Position.').'</p></div><span class="w-pr-type-badge">'.e(\App\Services\SpotPriceRequestService::typeLabel($type)).'</span></div><div class="w-pr-relation-list">';
++        $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Transportdaten</h3><p>'.($type === 'ftl' ? 'Komplettladung-Relationen mit Anzahl, Trailerdaten und Einzelpreis.' : \App\Services\SpotPriceRequestService::typeLabel($type).'-Relationen mit Positionen, Anzahl und Einzelpreis je Position.').'</p></div><span class="w-pr-type-badge">'.e(\App\Services\SpotPriceRequestService::typeLabel($type)).'</span></div><div class="w-pr-relation-list">';
+         foreach ($relations as $relIndex => $rel) {
+             if (!is_array($rel)) { continue; }
+             $senderStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'sender');
+@@ -635,11 +635,11 @@
+                 $html .= '<div class="w-pr-facts"><div><span>Trailer</span><strong>'.e(trim((string)($rel['trailer'] ?? '')) !== '' ? (string)$rel['trailer'] : 'Standard-Planentrailer').'</strong></div><div><span>Beladung</span><strong>'.e($loadingType).'</strong></div><div><span>Positionspreis</span><strong>'.e($price !== '' ? $price : 'offen').'</strong></div></div>';
+             } else {
+                 $positions = (array)($rel['positions'] ?? []);
+-                if (!$positions) { $positions = [['quantity'=>'1','loading_unit_label'=>'LTL/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]; }
++                if (!$positions) { $positions = [['quantity'=>'1','loading_unit_label'=>'Teilladung/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]; }
+                 $html .= '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-middle w-pr-position-table"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Höhe</th><th>Gewicht</th><th class="uk-text-right">Positionspreis</th></tr></thead><tbody>';
+                 foreach ($positions as $pos) {
+                     if (!is_array($pos)) { continue; }
+-                    $unit = trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: 'LTL/Stückgut / Colli');
++                    $unit = trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: 'Teilladung/Stückgut / Colli');
+                     $dim = trim((string)($pos['dimensions'] ?? ''));
+                     $height = trim((string)($pos['height_cm'] ?? ''));
+                     $weight = trim((string)($pos['weight_kg'] ?? ''));
+--- a/app/Services/SpotPriceRequestService.php
++++ b/app/Services/SpotPriceRequestService.php
+@@ -106,9 +106,9 @@
+ 
+     public static function typeLabel(string $type): string {
+         return match (\App\Services\SpotPriceRequestService::typeNormalize($type)) {
+-            'ftl' => 'FTL',
++            'ftl' => 'Komplettladung',
+             'piecegut' => 'Stückgut',
+-            default => 'LTL',
++            default => 'Teilladung',
+         };
+     }
+ 
+@@ -742,7 +742,7 @@
+             if ($type === 'ftl') {
+                 $price = trim((string)($rel['price'] ?? ''));
+                 $quantity = trim((string)($rel['quantity'] ?? '1'));
+-                if ($price !== '') { $items[] = ['label' => 'FTL-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
++                if ($price !== '') { $items[] = ['label' => 'Komplettladung-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
+                 continue;
+             }
+             $positions = (array)($rel['positions'] ?? []);
+@@ -1274,7 +1274,7 @@
+                     $positions = [[
+                         'quantity' => '1',
+                         'loading_unit_code' => (string)($payload['loading_unit_code'] ?? ''),
+-                        'loading_unit_label' => (string)($payload['loading_unit'] ?? 'LTL/Stückgut / Colli'),
++                        'loading_unit_label' => (string)($payload['loading_unit'] ?? 'Teilladung/Stückgut / Colli'),
+                         'dimensions' => (string)($payload['dimensions'] ?? ''),
+                         'height_cm' => (string)($payload['height_cm'] ?? ''),
+                         'weight_kg' => (string)($payload['weight_kg'] ?? ''),
+@@ -1347,7 +1347,7 @@
+                 continue;
+             }
+             $positions = (array)($rel['positions'] ?? []);
+-            if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','loading_unit_label'=>'LTL/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'']]; }
++            if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','loading_unit_label'=>'Teilladung/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'']]; }
+             foreach ($positions as $pos) {
+                 if (!is_array($pos)) { continue; }
+                 $desc = $baseDesc;
+@@ -1365,7 +1365,7 @@
+                     'recipient_zip' => $firstRecipient['zip'],
+                     'quantity' => trim((string)($pos['quantity'] ?? '1')) ?: '1',
+                     'loading_unit_code' => trim((string)($pos['loading_unit_code'] ?? '')),
+-                    'loading_unit_label' => trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: ($type === 'piecegut' ? 'Stückgut / Colli' : 'LTL / Colli')),
++                    'loading_unit_label' => trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: ($type === 'piecegut' ? 'Stückgut / Colli' : 'Teilladung / Colli')),
+                     'dimensions' => trim((string)($pos['dimensions'] ?? '')),
+                     'weight_kg' => trim((string)($pos['weight_kg'] ?? '')),
+                     'pallet_height_cm' => trim((string)($pos['height_cm'] ?? '')),
+--- a/app/Services/SpotPriceResponseService.php
++++ b/app/Services/SpotPriceResponseService.php
+@@ -64,7 +64,7 @@
+                 if ($quantity === null || $quantity <= 0 || !is_finite($quantity)) { $quantity = 1.0; }
+                 $rows[] = [
+                     'key'=>$ri.'.'.$pi, 'relation'=>$ri, 'position'=>$pi,
+-                    'label'=>$ftl ? 'FTL-Relation '.($ri + 1) : 'Position '.($ri + 1).'.'.($pi + 1),
++                    'label'=>$ftl ? 'Komplettladung-Relation '.($ri + 1) : 'Position '.($ri + 1).'.'.($pi + 1),
+                     'route'=>$route, 'quantity'=>$quantity,
+                     'unit'=>$ftl ? 'Transport' : (string)($position['loading_unit_label'] ?? $position['loading_unit_code'] ?? 'Lademittel'),
+                     'price'=>(string)($position['price'] ?? ''),
+--- a/app/Services/TransportVehicleService.php
++++ b/app/Services/TransportVehicleService.php
+@@ -42,7 +42,7 @@
+             throw new InvalidArgumentException('Die Einstellungstabelle offer_settings ist nicht verfügbar.');
+         }
+         OfferSettingStore::save($this->pdo, self::DEFAULT_FTL_KEY, (string)$id, 'number',
+-            'Standard-Trailer für FTL', 'Vorbelegung für neue FTL-Frachtpositionen in Angebotsbausteinen.');
++            'Standard-Trailer für Komplettladung', 'Vorbelegung für neue Komplettladung-Frachtpositionen in Angebotsbausteinen.');
+     }
+ 
+     public function all(bool $activeOnly = false): array
+--- a/app/Tenancy/TenantOfferPdfIntermodal.php
++++ b/app/Tenancy/TenantOfferPdfIntermodal.php
+@@ -129,7 +129,7 @@
+         }
+         if(isset($data['additional_stops']))$this->assertObject($data['additional_stops'],'Ungültige zusätzliche PDF-Intermodal-Stopps.');
+         foreach(['pickup','delivery'] as $side)if(isset($data['additional_stops'][$side]))$this->assertStations($data['additional_stops'][$side],20);
+-        if(isset($data['ftl']))$this->assertObject($data['ftl'],'Ungültige PDF-Intermodal-FTL-Daten.');
++        if(isset($data['ftl']))$this->assertObject($data['ftl'],'Ungültige PDF-Intermodal-Komplettladung-Daten.');
+         if(isset($data['ftl_relations'])){
+             if(!is_array($data['ftl_relations'])||!array_is_list($data['ftl_relations'])||count($data['ftl_relations'])>self::MAX_RELATIONS)throw new DomainException('Ungültige PDF-Intermodal-Relationen.');
+             foreach($data['ftl_relations'] as $relation){
+--- a/app/Views/FtlPriceListRenderer.php
++++ b/app/Views/FtlPriceListRenderer.php
+@@ -34,7 +34,7 @@
+         if (!$data['rows']) return '';
+         $lines = ['Ladeort: '.$data['loading_place']];
+         foreach (self::groups($data['rows']) as $group) {
+-            $lines[] = $group['name'].' – Verkaufspreis je FTL';
++            $lines[] = $group['name'].' – Verkaufspreis je Komplettladung';
+             foreach ($group['rows'] as $row) $lines[] = $row['place'].' | '.self::money($row['price_cents']);
+         }
+         return implode("\n", $lines);
+--- a/app/Views/OfferFreightSpotRenderer.php
++++ b/app/Views/OfferFreightSpotRenderer.php
+@@ -58,10 +58,10 @@
+     public static function typeLabel(string $type): string {
+         $type = strtolower(trim($type));
+         return match ($type) {
+-            'ftl' => 'FTL',
++            'ftl' => 'Komplettladung',
+             'piecegut', 'stueckgut', 'stückgut', 'sg' => 'Stückgut',
+             'other' => 'Sonstige',
+-            default => 'LTL',
++            default => 'Teilladung',
+         };
+     }
+ 
+@@ -498,10 +498,10 @@
+ 
+         $visibleTotals = [];
+         if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) {
+-            $visibleTotals[] = ['type' => 'ltl', 'label' => 'Stückgut / LTL', 'amount' => $categoryTotals['ltl']];
++            $visibleTotals[] = ['type' => 'ltl', 'label' => 'Stückgut / Teilladung', 'amount' => $categoryTotals['ltl']];
+         }
+         if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) {
+-            $visibleTotals[] = ['type' => 'ftl', 'label' => 'Gesamtpreis FTL', 'amount' => $categoryTotals['ftl']];
++            $visibleTotals[] = ['type' => 'ftl', 'label' => 'Gesamtpreis Komplettladung', 'amount' => $categoryTotals['ftl']];
+         }
+         if ($visibleTotals) {
+             $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:12px 0 2px 0;font-size:10pt;border-top:0.45mm solid #111429;">';
+@@ -599,8 +599,8 @@
+                 $lines[] = 'Gesamtpreis der Relation: '.self::moneyText($relationTotal, $currencyPrefix);
+             }
+         }
+-        if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / LTL: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }
+-        if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis FTL: '.self::moneyText($categoryTotals['ftl'], $currencyPrefix); }
++        if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / Teilladung: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }
++        if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis Komplettladung: '.self::moneyText($categoryTotals['ftl'], $currencyPrefix); }
+         foreach ($packages as $package) { $lines[] = $package['label']; }
+         $lines[] = OfferFreightTourRenderer::plain($data['spot_tours'] ?? [], $currencyPrefix, $countryOptions ?? []);
+         return implode("\n", array_filter($lines));
+--- a/app/Views/intermodal/ftl-fields.php
++++ b/app/Views/intermodal/ftl-fields.php
+@@ -1,7 +1,7 @@
+ <?php declare(strict_types=1); $ftl=\App\Services\IntermodalFtlService::fields($intermodalData); ?>
+ <input type="hidden" name="intermodal_ftl_present" value="1">
+ <section class="wc-section" aria-labelledby="intermodalFtlHeading">
+-    <header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title" id="intermodalFtlHeading">FTL-Ladung</h3><p class="wc-section__subtitle">Komplettladung mit Vorlauf Straße, Bahnabschnitt und Nachlauf Straße</p></div></header>
++    <header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title" id="intermodalFtlHeading">Komplettladung</h3><p class="wc-section__subtitle">Komplettladung mit Vorlauf Straße, Bahnabschnitt und Nachlauf Straße</p></div></header>
+     <div class="wc-section__body wc-stack wc-stack--vertical">
+         <div class="wc-form-grid">
+             <div class="wc-field"><label for="intermodalTitle">Titel</label><input class="uk-input" id="intermodalTitle" name="intermodal_title" value="<?= e($intermodalData['title']) ?>"></div>
+--- a/app/Views/mail/offer-created.php
++++ b/app/Views/mail/offer-created.php
+@@ -4,7 +4,7 @@
+ <div class="w-actions"><a class="wc-button wc-button--primary" href="/system/offers/show?id=<?= (int)$review['offer_id'] ?>">Angebot öffnen</a></div>
+ <section class="w-form-section"><h2>Bei Bedarf Preis bei der Disposition anfragen</h2><p>Die bestehende WeConnect-Preisanfrage wird mit den erkannten Angaben vorbereitet. Bitte Transportdaten prüfen und den Disponenten manuell auswählen. Es wurde noch keine Preisanfrage versendet.</p>
+ <?php $types=array_values(array_unique(array_filter(array_column($review['analysis']['relations'],'type'),static fn($v)=>in_array($v,['ltl','ftl'],true))));if(!$types)$types=['ltl']; ?>
+-<?php if(count($types)>1): ?><p>Die Anfrage enthält LTL und FTL. Bitte dafür getrennte Preisanfragen erstellen.</p><?php endif ?>
+-<div class="w-actions"><?php foreach($types as $type): ?><a class="wc-button wc-button--secondary" href="/system/offers/price-requests/create?mail_offer_token=<?= e($token) ?>&amp;mail_type=<?= e($type) ?>"><?= $type==='ftl'?'FTL-Preisanfrage vorbereiten':'LTL-/Stückgut-Preisanfrage vorbereiten' ?></a><?php endforeach ?></div>
++<?php if(count($types)>1): ?><p>Die Anfrage enthält Teilladung und Komplettladung. Bitte dafür getrennte Preisanfragen erstellen.</p><?php endif ?>
++<div class="w-actions"><?php foreach($types as $type): ?><a class="wc-button wc-button--secondary" href="/system/offers/price-requests/create?mail_offer_token=<?= e($token) ?>&amp;mail_type=<?= e($type) ?>"><?= $type==='ftl'?'Komplettladung-Preisanfrage vorbereiten':'Teilladung-/Stückgut-Preisanfrage vorbereiten' ?></a><?php endforeach ?></div>
+ <p class="w-small w-muted">Nach der Dispo-Antwort können die Werte über die vorhandene Übernahmefunktion in den Frachtkosten-SPOT-Baustein übernommen werden. Andere Leistungstypen werden im jeweiligen Baustein bearbeitet.</p></section>
+ <?php page_end(); ?>
+--- a/app/Views/offers/block-edit.php
++++ b/app/Views/offers/block-edit.php
+@@ -86,7 +86,7 @@
+             if (in_array($selected, ['stueckgut','stückgut','sg'], true)) { $selected = 'piecegut'; }
+             if (!in_array($selected, ['ltl','piecegut','ftl','other'], true)) { $selected = 'ltl'; }
+             $html = '<select class="uk-select js-spot-type" name="spot_type[]">';
+-            foreach (['ltl'=>'LTL', 'piecegut'=>'Stückgut', 'ftl'=>'FTL', 'other'=>'Sonstige'] as $code=>$label) {
++            foreach (['ltl'=>'Teilladung', 'piecegut'=>'Stückgut', 'ftl'=>'Komplettladung', 'other'=>'Sonstige'] as $code=>$label) {
+                 $html .= '<option value="'.e($code).'"'.selected($selected, $code).'>'.e($label).'</option>';
+             }
+             return $html.'</select>';
+@@ -107,12 +107,12 @@
+         echo '<div class="uk-width-1-4@m"><label>Beschreibung zum Leistungszeitraum</label><input class="uk-input" name="spot_service_description" value="'.e((string)($blockData['spot_service_description'] ?? '')).'" placeholder="z.B. Gültig für Verladungen im genannten Zeitraum"></div>';
+         $spotPdfPriceSettings = \App\Services\OfferFreightSpotService::pdfPriceSettings($blockData);
+         $spotPdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($blockData);
+-        echo '<div class="uk-width-1-1"><input type="hidden" name="spot_pdf_price_settings_present" value="1"><input type="hidden" name="spot_pdf_total_settings_present" value="1"><div class="w-soft" style="padding:16px;border-radius:14px"><div class="uk-margin-small-bottom"><strong>PDF-Preisausgabe</strong><div class="w-small w-muted">Einzelpreise und Gesamtpreise werden für Stückgut/LTL und FTL vollständig getrennt gesteuert.</div></div><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
+-        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ltl'])).'><span><strong>Einzelpreise für Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Zeigt je Lademittelposition den Einzel- oder Pauschalpreis.</span></span></label></div>';
+-        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ftl'])).'><span><strong>Einzelpreise für FTL</strong><span class="w-small w-muted uk-display-block">Zeigt den erfassten FTL-Positionspreis als Einzelpreis.</span></span></label></div>';
+-        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ltl'])).'><span><strong>Gesamtpreis Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aller Stückgut-/LTL-Positionen im PDF aus.</span></span></label></div>';
+-        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis FTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aus FTL-Anzahl × Einzelpreis im PDF aus.</span></span></label></div>';
+-        echo '<div><input type="hidden" name="spot_pdf_relation_total_settings_present" value="1"><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_relation_total_price_pdf" value="1"'.checked(!empty($blockData['spot_show_ltl_relation_total_price_pdf'])).'><span><strong>Gesamtpreis je Relation für Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Zeigt die Summe der Positionspreise direkt unter jeder Relation; Pauschalpreise zählen einmal.</span></span></label></div>';
++        echo '<div class="uk-width-1-1"><input type="hidden" name="spot_pdf_price_settings_present" value="1"><input type="hidden" name="spot_pdf_total_settings_present" value="1"><div class="w-soft" style="padding:16px;border-radius:14px"><div class="uk-margin-small-bottom"><strong>PDF-Preisausgabe</strong><div class="w-small w-muted">Einzelpreise und Gesamtpreise werden für Stückgut/Teilladung und Komplettladung vollständig getrennt gesteuert.</div></div><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
++        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ltl'])).'><span><strong>Einzelpreise für Stückgut / Teilladung</strong><span class="w-small w-muted uk-display-block">Zeigt je Lademittelposition den Einzel- oder Pauschalpreis.</span></span></label></div>';
++        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ftl'])).'><span><strong>Einzelpreise für Komplettladung</strong><span class="w-small w-muted uk-display-block">Zeigt den erfassten Komplettladung-Positionspreis als Einzelpreis.</span></span></label></div>';
++        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ltl'])).'><span><strong>Gesamtpreis Stückgut / Teilladung</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aller Stückgut-/Teilladung-Positionen im PDF aus.</span></span></label></div>';
++        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis Komplettladung</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aus Komplettladung-Anzahl × Einzelpreis im PDF aus.</span></span></label></div>';
++        echo '<div><input type="hidden" name="spot_pdf_relation_total_settings_present" value="1"><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_relation_total_price_pdf" value="1"'.checked(!empty($blockData['spot_show_ltl_relation_total_price_pdf'])).'><span><strong>Gesamtpreis je Relation für Stückgut / Teilladung</strong><span class="w-small w-muted uk-display-block">Zeigt die Summe der Positionspreise direkt unter jeder Relation; Pauschalpreise zählen einmal.</span></span></label></div>';
+         echo '</div></div></div>';
+         echo '<div class="uk-width-1-1"><label>Einleitender Text vor der Spot-Matrix</label><textarea class="uk-textarea js-offer-block-content" rows="4" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($block['content']).'</textarea></div>';
+         echo '</div></div></section></div>';
+@@ -125,13 +125,13 @@
+             return '<select aria-label="Lademittel" class="uk-select js-spot-lazy-options" data-spot-options="loading-unit" data-selected="'.e($selected).'" name="'.e($name).'">'
+                 .'<option value="'.e($selected).'" selected>'.e($selectedLabel).'</option></select>';
+         };
+-        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card w-spot-transport-card"><div class="w-actionbar uk-margin-remove"><div><div class="w-small w-muted">Tagespreis · Transportart</div><h3 class="w-section-title uk-margin-remove">Stückgut / LTL</h3></div><button type="button" class="uk-button uk-button-default" id="addSpotLtlRelation"><span uk-icon="plus"></span> Relation hinzufügen</button></div><input type="hidden" name="spot_ltl_relations_marker" value="1"><div id="spotLtlRelations" class="uk-margin-small-top"><div class="w-empty js-spot-ltl-empty"'.($ltlGroups ? ' style="display:none"' : '').'>Noch keine Stückgut-/LTL-Relation vorhanden. Über „Relation hinzufügen“ wird die erste Relation angelegt.</div>';
++        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card w-spot-transport-card"><div class="w-actionbar uk-margin-remove"><div><div class="w-small w-muted">Tagespreis · Transportart</div><h3 class="w-section-title uk-margin-remove">Stückgut / Teilladung</h3></div><button type="button" class="uk-button uk-button-default" id="addSpotLtlRelation"><span uk-icon="plus"></span> Relation hinzufügen</button></div><input type="hidden" name="spot_ltl_relations_marker" value="1"><div id="spotLtlRelations" class="uk-margin-small-top"><div class="w-empty js-spot-ltl-empty"'.($ltlGroups ? ' style="display:none"' : '').'>Noch keine Stückgut-/Teilladung-Relation vorhanden. Über „Relation hinzufügen“ wird die erste Relation angelegt.</div>';
+         echo '<link rel="stylesheet" href="/assets/admin/offer-ltl-positions.css?v=1">';
+         foreach ($ltlGroups as $ri => $group) {
+-            echo '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card" data-rel-index="'.(int)$ri.'"><div class="w-spot-relation-head"><div><div class="w-small w-muted">Stückgut / LTL</div><h4 class="uk-margin-remove js-spot-relation-title">Relation '.((int)$ri + 1).'</h4></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ltl-relation" aria-label="Relation duplizieren" title="Relation duplizieren"><span uk-icon="copy" aria-hidden="true"></span></button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ltl-relation" aria-label="Relation entfernen" title="Relation entfernen"><span uk-icon="trash" aria-hidden="true"></span></button></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
++            echo '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card" data-rel-index="'.(int)$ri.'"><div class="w-spot-relation-head"><div><div class="w-small w-muted">Stückgut / Teilladung</div><h4 class="uk-margin-remove js-spot-relation-title">Relation '.((int)$ri + 1).'</h4></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ltl-relation" aria-label="Relation duplizieren" title="Relation duplizieren"><span uk-icon="copy" aria-hidden="true"></span></button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ltl-relation" aria-label="Relation entfernen" title="Relation entfernen"><span uk-icon="trash" aria-hidden="true"></span></button></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
+             $groupSpotType = \App\Services\SpotPriceRequestService::typeNormalize((string)($group['spot_type'] ?? 'ltl'));
+             if ($groupSpotType === 'ftl') { $groupSpotType = 'ltl'; }
+-            echo '<div class="uk-width-1-5@m"><label>Art</label><select class="uk-select" name="spot_ltl_relations['.(int)$ri.'][spot_type]"><option value="ltl"'.selected($groupSpotType, 'ltl').'>LTL</option><option value="piecegut"'.selected($groupSpotType, 'piecegut').'>Stückgut</option></select></div>';
++            echo '<div class="uk-width-1-5@m"><label>Art</label><select class="uk-select" name="spot_ltl_relations['.(int)$ri.'][spot_type]"><option value="ltl"'.selected($groupSpotType, 'ltl').'>Teilladung</option><option value="piecegut"'.selected($groupSpotType, 'piecegut').'>Stückgut</option></select></div>';
+             echo \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ltl_relations['.(int)$ri.']', 'sender', \App\Services\SpotPriceRequestService::relationStops($group, 'sender', true), true);
+             echo \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ltl_relations['.(int)$ri.']', 'recipient', \App\Services\SpotPriceRequestService::relationStops($group, 'recipient', true), true);
+             echo '<div class="uk-width-1-1"><div class="uk-grid-small uk-child-width-auto uk-flex-middle" uk-grid>';
+@@ -151,7 +151,7 @@
+             echo '</div>';
+         }
+         echo '</div></div></div>';
+-        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card w-spot-transport-card"><div class="w-actionbar uk-margin-remove"><div><div class="w-small w-muted">Tagespreis · Transportart</div><h3 class="w-section-title uk-margin-remove">FTL</h3></div><button type="button" class="uk-button uk-button-default" id="addSpotFtlRelation"><span uk-icon="plus"></span> Relation hinzufügen</button></div><input type="hidden" name="spot_ftl_relations_marker" value="1"><div id="spotFtlRelations" class="uk-margin-small-top"><div class="w-empty js-spot-ftl-empty"'.($ftlRows ? ' style="display:none"' : '').'>Noch keine FTL-Relation vorhanden. Über „Relation hinzufügen“ wird die erste Relation angelegt.</div>';
++        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card w-spot-transport-card"><div class="w-actionbar uk-margin-remove"><div><div class="w-small w-muted">Tagespreis · Transportart</div><h3 class="w-section-title uk-margin-remove">Komplettladung</h3></div><button type="button" class="uk-button uk-button-default" id="addSpotFtlRelation"><span uk-icon="plus"></span> Relation hinzufügen</button></div><input type="hidden" name="spot_ftl_relations_marker" value="1"><div id="spotFtlRelations" class="uk-margin-small-top"><div class="w-empty js-spot-ftl-empty"'.($ftlRows ? ' style="display:none"' : '').'>Noch keine Komplettladung-Relation vorhanden. Über „Relation hinzufügen“ wird die erste Relation angelegt.</div>';
+         foreach ($ftlRows as $fi => $row) {
+             echo (new \App\Views\ViewRenderer())->render('offers/spot/ftl-relation', ['relationIndex'=>$fi, 'row'=>$row, 'defaultTrailerName'=>$defaultTrailerName ?? 'Standard-Planentrailer']);
+         }
+@@ -407,7 +407,7 @@
+   document.querySelectorAll(".js-spot-ftl-relation").forEach(bindFtl);
+   updateEmptyStates();
+   const addRel=document.getElementById("addSpotLtlRelation");
+-  if(addRel)addRel.onclick=function(){if(!ltlWrap)return; const idx=ltlWrap.querySelectorAll(".js-spot-ltl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">Stückgut / LTL</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><div class=\"w-actions\"><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-duplicate-ltl-relation\" aria-label=\"Relation duplizieren\" title=\"Relation duplizieren\"><span uk-icon=\"copy\" aria-hidden=\"true\"></span></button><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-relation\" aria-label=\"Relation entfernen\" title=\"Relation entfernen\"><span uk-icon=\"trash\" aria-hidden=\"true\"></span></button></div></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-5@m\"><label>Art</label><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][spot_type]\"><option value=\"ltl\">LTL</option><option value=\"piecegut\">Stückgut</option></select></div><div class=\"uk-width-1-5@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][sender_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-5@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][recipient_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][tail_lift]\" value=\"1\"> Ladebordwand</label></div></div></div><div class=\"w-ltl-positions uk-margin-small-top\"><table class=\"uk-table uk-table-small uk-table-divider\"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Abmessungen</th><th>Höhe</th><th>Gewicht</th><th>Beschreibung</th><th>Positionspreis</th><th></th></tr></thead><tbody class=\"js-ltl-positions\"></tbody></table></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-add-ltl-position\"><span uk-icon=\"plus\"></span> Position hinzufügen</button>"; div.querySelector(".js-ltl-positions").innerHTML=document.getElementById("spotLtlPositionTemplate").innerHTML.replace(/__REL__/g,idx).replace(/__POS__/g,"0"); ltlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindLtl(div); renumberAllLtl();};
++  if(addRel)addRel.onclick=function(){if(!ltlWrap)return; const idx=ltlWrap.querySelectorAll(".js-spot-ltl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">Stückgut / Teilladung</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><div class=\"w-actions\"><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-duplicate-ltl-relation\" aria-label=\"Relation duplizieren\" title=\"Relation duplizieren\"><span uk-icon=\"copy\" aria-hidden=\"true\"></span></button><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-relation\" aria-label=\"Relation entfernen\" title=\"Relation entfernen\"><span uk-icon=\"trash\" aria-hidden=\"true\"></span></button></div></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-5@m\"><label>Art</label><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][spot_type]\"><option value=\"ltl\">Teilladung</option><option value=\"piecegut\">Stückgut</option></select></div><div class=\"uk-width-1-5@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][sender_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-5@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][recipient_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][tail_lift]\" value=\"1\"> Ladebordwand</label></div></div></div><div class=\"w-ltl-positions uk-margin-small-top\"><table class=\"uk-table uk-table-small uk-table-divider\"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Abmessungen</th><th>Höhe</th><th>Gewicht</th><th>Beschreibung</th><th>Positionspreis</th><th></th></tr></thead><tbody class=\"js-ltl-positions\"></tbody></table></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-add-ltl-position\"><span uk-icon=\"plus\"></span> Position hinzufügen</button>"; div.querySelector(".js-ltl-positions").innerHTML=document.getElementById("spotLtlPositionTemplate").innerHTML.replace(/__REL__/g,idx).replace(/__POS__/g,"0"); ltlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindLtl(div); renumberAllLtl();};
+   const addFtl=document.getElementById("addSpotFtlRelation");
+   if(addFtl)addFtl.onclick=function(){if(!ftlWrap)return; const template=document.getElementById("spotFtlRelationTemplate"); const div=template.content.firstElementChild.cloneNode(true); ftlWrap.appendChild(div); renumberAllFtl(); hydrateSpotOptions(div); bindFtl(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);}};
+   document.addEventListener("click",function(ev){if(!ev.target.closest(".js-spot-address-choice-menu")&&!ev.target.closest(".js-spot-load-customer-address")){closeAddressMenus();}});
+--- a/app/Views/offers/ftl-price-list/form.php
++++ b/app/Views/offers/ftl-price-list/form.php
+@@ -6,14 +6,14 @@
+ ?>
+ <div class="uk-width-1-1" data-ftl-price-list data-countries="<?= e(json_encode($ftlCountries, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) ?>">
+     <section class="wc-section">
+-        <header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title">FTL-Preisliste</h3></div></header>
++        <header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title">Komplettladung-Preisliste</h3></div></header>
+         <div class="wc-section__body">
+             <input type="hidden" name="ftl_price_list_present" value="1">
+             <input type="hidden" name="ftl_price_revision" value="<?= e($ftlPriceListRevision ?? \App\Services\FtlPriceListWriteService::revision($block)) ?>">
+             <?php if (!empty($ftlPriceListError)): ?><div class="uk-alert-danger" role="alert"><?= e($ftlPriceListError) ?></div><?php endif; ?>
+             <div class="wc-form-grid">
+                 <div class="wc-field"><label for="ftlLoadingPlace">Gemeinsamer Ladeort</label><input class="uk-input" id="ftlLoadingPlace" name="ftl_loading_place" maxlength="500" value="<?= e($ftlList['loading_place']) ?>"><div class="w-small w-muted">Gilt für alle Entladestellen dieser Preisliste.</div></div>
+-                <div class="wc-field"><label>Preisbasis</label><div class="wc-field__value">Verkaufspreis je FTL · EUR</div><div class="w-small w-muted">Alternative Entladestellen, ohne Gesamtsumme.</div></div>
++                <div class="wc-field"><label>Preisbasis</label><div class="wc-field__value">Verkaufspreis je Komplettladung · EUR</div><div class="w-small w-muted">Alternative Entladestellen, ohne Gesamtsumme.</div></div>
+                 <div class="wc-field wc-form-grid__full">
+                     <label for="ftlPriceSource">Preisliste aus Excel</label>
+                     <textarea class="uk-textarea" id="ftlPriceSource" name="ftl_price_source" data-editorjs="on" data-editor-preserve-lines="1" <?= \App\Services\EditorVariableCatalogService::attributes('offer-text') ?> rows="8" placeholder="SERBIEN&#10;Novi Sad | 1650 EUR&#10;Beograd | 1750 EUR"><?= e($ftlList['source']) ?></textarea>
+--- a/app/Views/offers/ftl-price-list/pdf.php
++++ b/app/Views/offers/ftl-price-list/pdf.php
+@@ -4,7 +4,7 @@
+ <p><strong>Ladeort:</strong> <?= $escape($list['loading_place']) ?></p>
+ <?php foreach ($groups as $group): ?>
+ <table class="data">
+-    <thead><tr style="page-break-after:avoid"><th><?= $escape($group['name']) ?></th><th style="text-align:right;width:32%">Preis je FTL</th></tr></thead>
++    <thead><tr style="page-break-after:avoid"><th><?= $escape($group['name']) ?></th><th style="text-align:right;width:32%">Preis je Komplettladung</th></tr></thead>
+     <tbody><?php foreach ($group['rows'] as $row): ?>
+         <tr><td><?= $escape($row['place']) ?></td><td style="text-align:right"><?= $escape(\App\Views\FtlPriceListRenderer::money($row['price_cents'])) ?></td></tr>
+     <?php endforeach; ?></tbody>
+--- a/app/Views/offers/price-request-search.php
++++ b/app/Views/offers/price-request-search.php
+@@ -33,7 +33,7 @@
+             <?php endif; ?>
+         </p>
+         <div class="w-spot-search-toolbar">
+-            <div style="flex:1;min-width:0"><input class="uk-input w-spot-search-input" type="search" name="q" id="spotRequestLiveSearch" value="<?= e($query) ?>" autocomplete="off" aria-label="Preisanfragen durchsuchen" placeholder="Suchen: Kunde, PLZ, Relation, Preis, Stückgut, LTL, FTL …"></div>
++            <div style="flex:1;min-width:0"><input class="uk-input w-spot-search-input" type="search" name="q" id="spotRequestLiveSearch" value="<?= e($query) ?>" autocomplete="off" aria-label="Preisanfragen durchsuchen" placeholder="Suchen: Kunde, PLZ, Relation, Preis, Stückgut, Teilladung, Komplettladung …"></div>
+             <div class="w-spot-search-count" id="spotRequestLiveCount" aria-live="polite"><?= count($options) ?> Preisanfragen</div>
+         </div>
+     </form>
+--- a/app/Views/offers/price-requests.php
++++ b/app/Views/offers/price-requests.php
+@@ -1,6 +1,6 @@
+ <?php
+ 
+-\page_start('Preisanfragen', 'Tagespreise aus Frachtkosten Spot: LTL/Stückgut/FTL-Anfragen an die Disposition.');
++\page_start('Preisanfragen', 'Tagespreise aus Frachtkosten Spot: Teilladung/Stückgut/Komplettladung-Anfragen an die Disposition.');
+ \alert_saved();
+ echo '<link rel="stylesheet" href="/assets/admin/price-request-conversation.css?v=3">';
+ if (!empty($conversationStatusLoadError)) {
+@@ -17,7 +17,7 @@
+ foreach ($statusOptions as $key => $label) {
+     echo '<option value="'.e($key).'"'.selected($status, $key).'>'.e($label).'</option>';
+ }
+-echo '</select></div><div class="uk-width-1-6@m"><label>Art</label><select class="uk-select" name="type"><option value="">Alle</option><option value="ltl"'.selected($type, 'ltl').'>LTL</option><option value="piecegut"'.selected($type, 'piecegut').'>Stückgut</option><option value="ftl"'.selected($type, 'ftl').'>FTL</option></select></div><div class="uk-width-auto"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto"><a class="uk-button uk-button-default" href="/system/offers/price-requests?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
++echo '</select></div><div class="uk-width-1-6@m"><label>Art</label><select class="uk-select" name="type"><option value="">Alle</option><option value="ltl"'.selected($type, 'ltl').'>Teilladung</option><option value="piecegut"'.selected($type, 'piecegut').'>Stückgut</option><option value="ftl"'.selected($type, 'ftl').'>Komplettladung</option></select></div><div class="uk-width-auto"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto"><a class="uk-button uk-button-default" href="/system/offers/price-requests?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
+ echo '<div class="w-spot-request-list">';
+ foreach ($requests as $request) {
+     $request['conversation_status'] = !empty($conversationStatusLoadError) ? null : ($conversationStatuses[(int)$request['id']] ?? null);
+--- a/app/Views/offers/show.php
++++ b/app/Views/offers/show.php
+@@ -21,7 +21,7 @@
+     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
+     $companyRule=(string)($_GET['company_rule']??'');
+     if ($companyRule==='standard_on_intermodal') {
+-        echo '<div class="uk-alert-danger" uk-alert><strong>Leistung nicht zulässig.</strong><br>Die Firma <strong>'.e((string)($o['offer_company_name']??'')).'</strong> ist als „Nur Intermodal“ konfiguriert. Für Stückgut, LTL, FTL und Tagespreise muss bei dieser Firma der Leistungsumfang „Alle außer Intermodal“ eingestellt sein. <a href="/system/settings/offer-numbering">Firmeneinstellung prüfen</a>.</div>';
++        echo '<div class="uk-alert-danger" uk-alert><strong>Leistung nicht zulässig.</strong><br>Die Firma <strong>'.e((string)($o['offer_company_name']??'')).'</strong> ist als „Nur Intermodal“ konfiguriert. Für Stückgut, Teilladung, Komplettladung und Tagespreise muss bei dieser Firma der Leistungsumfang „Alle außer Intermodal“ eingestellt sein. <a href="/system/settings/offer-numbering">Firmeneinstellung prüfen</a>.</div>';
+     } elseif ($companyRule==='intermodal_on_standard') {
+         $intermodalInstances=[];
+         foreach ((array)($blockInstances??[]) as $candidate) {
+@@ -556,6 +556,8 @@
+             }
+             $serviceRowAttrs='';$serviceHandle='';$serviceRowActions='';
+             $serviceMarker=$serviceGroupMarkers[$blockId]??['text'=>'–','title'=>'Ohne Gruppenzuordnung'];
++            $serviceMarkerLabelClass=!empty($serviceMarker['full_label'])?' w-service-group-label':'';
++            $serviceMarkerClass=!empty($serviceMarker['full_label'])?' w-service-group-full-label':'';
+             $isManagedGroup=\App\Services\OfferServiceGroupPolicy::isGroup($b);
+             $serviceParentId=(int)($b['service_group_id']??0);
+             if (!empty($serviceGroupUi['canEdit']) && !\App\Services\OfferServiceGroupPolicy::isGeneral($b) && ($isManagedGroup || \App\Services\OfferServiceGroupPolicy::code($b)!=='logistics.services')) {
+@@ -563,13 +565,13 @@
+                 $serviceIsTerms=$serviceParentId>0?!empty($b['service_group_terms']):!empty($serviceGroupUi['catalog'][(int)$b['block_id']]['terms']);
+                 $serviceRowAttrs=' data-service-allowed="'.e(json_encode($allowedKinds)).'" data-service-category="'.e((string)($b['service_group_kind']??'')).'" data-service-row="'.$blockId.'" data-service-kind="'.($isManagedGroup?'group':'block').'" data-service-group="'.($isManagedGroup?$blockId:$serviceParentId).'" data-service-terms="'.($serviceIsTerms?'1':'0').'" data-service-title="'.e($overviewTitle).'"';
+                 $assignUrl=\App\Views\OfferServiceGroupForms::url($serviceGroupForms,(int)$o['id'],$isManagedGroup?'move_group':'assign',$blockId);
+-                $serviceHandle='<button type="button" class="wc-helper-icon w-service-group-handle" data-service-handle data-assign-url="'.e($assignUrl).'" title="'.e($serviceMarker['text'].' · '.$serviceMarker['title'].' – Ziehen oder Gruppe zuordnen').'" aria-label="'.e($overviewTitle.': '.$serviceMarker['text'].' · '.$serviceMarker['title']).': ziehen oder mit Enter zuordnen"><span class="wc-helper-icon__symbol">'.e($serviceMarker['text']).'</span></button>';
++                $serviceHandle='<button type="button" class="wc-helper-icon w-service-group-handle'.$serviceMarkerClass.'" data-service-handle data-assign-url="'.e($assignUrl).'" title="'.e($serviceMarker['text'].' · '.$serviceMarker['title'].' – Ziehen oder Gruppe zuordnen').'" aria-label="'.e($overviewTitle.': '.$serviceMarker['text'].' · '.$serviceMarker['title']).': ziehen oder mit Enter zuordnen"><span class="wc-helper-icon__symbol'.$serviceMarkerLabelClass.'">'.e($serviceMarker['text']).'</span></button>';
+                 $serviceRowActions=(new \App\Views\ViewRenderer())->render('offers/service-groups/row-actions',compact('o','b','serviceGroupForms'));
+             }
+             if (!empty($serviceGroupUi['canEdit']) && \App\Services\OfferServiceGroupPolicy::isLegacyGroup($b)) {
+                 $serviceRowAttrs=' data-service-row="'.$blockId.'" data-service-kind="legacy-group" data-service-group="'.$blockId.'" data-service-title="'.e($overviewTitle).'"';
+             }
+-            $serviceMarkerStatic=isset($serviceGroupMarkers[$blockId])?'<span class="wc-helper-icon w-service-group-marker" title="'.e($serviceMarker['title']).'"><span class="wc-helper-icon__symbol">'.e($serviceMarker['text']).'</span></span>':'';
++            $serviceMarkerStatic=isset($serviceGroupMarkers[$blockId])?'<span class="wc-helper-icon w-service-group-marker'.$serviceMarkerClass.'" title="'.e($serviceMarker['title']).'"><span class="wc-helper-icon__symbol'.$serviceMarkerLabelClass.'">'.e($serviceMarker['text']).'</span></span>':'';
+             if ($serviceHandle==='') $serviceHandle=$serviceMarkerStatic;
+             if ($isManagedGroup) $overviewTitle=trim((string)$b['title']);
+             $overviewRowAttrs = isset($logisticsToggleParents[$blockId]) ? ' data-logistics-parent="'.$logisticsToggleParents[$blockId].'"' : '';
+--- a/app/Views/offers/spot/ftl-relation.php
++++ b/app/Views/offers/spot/ftl-relation.php
+@@ -1,7 +1,7 @@
+ <?php $view = new \App\Views\ViewRenderer(); ?>
+ <div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card" data-rel-index="<?= e((string)$relationIndex) ?>">
+     <?= $view->render('offers/spot/price-package-field', ['fieldPrefix'=>'spot_ftl_relations['.$relationIndex.']', 'row'=>$row]) ?>
+-    <div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL | <span class="js-spot-relation-title">Relation <?= is_numeric($relationIndex) ? (int)$relationIndex + 1 : '' ?></span></div></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ftl-relation" aria-label="Relation duplizieren" title="Relation duplizieren"><span uk-icon="copy" aria-hidden="true"></span></button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ftl-relation" aria-label="Relation entfernen" title="Relation entfernen"><span uk-icon="trash" aria-hidden="true"></span></button></div></div>
++    <div class="w-spot-relation-head"><div><div class="w-small w-muted">Komplettladung | <span class="js-spot-relation-title">Relation <?= is_numeric($relationIndex) ? (int)$relationIndex + 1 : '' ?></span></div></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ftl-relation" aria-label="Relation duplizieren" title="Relation duplizieren"><span uk-icon="copy" aria-hidden="true"></span></button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ftl-relation" aria-label="Relation entfernen" title="Relation entfernen"><span uk-icon="trash" aria-hidden="true"></span></button></div></div>
+     <div class="uk-grid-small uk-margin-small-top" uk-grid>
+         <?= \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ftl_relations['.$relationIndex.']', 'sender', \App\Services\SpotPriceRequestService::relationStops($row, 'sender', true), true) ?>
+         <?= \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ftl_relations['.$relationIndex.']', 'recipient', \App\Services\SpotPriceRequestService::relationStops($row, 'recipient', true), true) ?>
+--- a/app/Views/offers/spot/ltl-total.php
++++ b/app/Views/offers/spot/ltl-total.php
+@@ -5,7 +5,7 @@
+ $cellStyle = 'padding:'.$topPadding.' 7px 0 7px;vertical-align:top;color:#111429;';
+ ?>
+ <td style="width:37%;<?= e($cellStyle) ?>padding-left:0;text-align:left;">
+-    <span style="<?= e($headingStyle) ?>">Stückgut / LTL</span><br>
++    <span style="<?= e($headingStyle) ?>">Stückgut / Teilladung</span><br>
+     <strong style="<?= e($valueStyle) ?>"><?= nl2br(e(implode("\n", $quantityLabels))) ?></strong>
+ </td>
+ <td style="width:30%;<?= e($cellStyle) ?>text-align:left;white-space:nowrap;">
+--- a/app/Views/settings/design-patterns.php
++++ b/app/Views/settings/design-patterns.php
+@@ -244,7 +244,7 @@
+                     <div class="wc-field">
+                         <?= $nameTag('Auswahlfeld', 'field.select') ?>
+                         <label class="wc-field__label" for="pattern-select">Auswahl</label>
+-                        <?= Ui::dropdown('pattern_select', ['general_cargo'=>'Stueckgut', 'ltl'=>'LTL', 'ftl'=>'FTL'], 'general_cargo', 'pattern-select') ?>
++                        <?= Ui::dropdown('pattern_select', ['general_cargo'=>'Stueckgut', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung'], 'general_cargo', 'pattern-select') ?>
+                         <div class="wc-field__help">Selects verwenden dieselbe Hoehe und denselben Fokus.</div>
+                     </div>
+                     <div class="wc-field">
+@@ -374,7 +374,7 @@
+                 <thead><tr><th>Angebot</th><th>Kunde</th><th>Status</th><th class="uk-text-right">Aktionen</th></tr></thead>
+                 <tbody>
+                     <tr><td><?= $nameTag('Klickbare Tabellenzeile', 'table.row-link') ?><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00124</strong><div class="wc-field__help">Stueckgut Deutschland</div></td><td>Musterfirma GmbH</td><td><?= $nameTag('Statusbadge Warnung', 'badge.warning') ?><?= Ui::badge('Offen', 'warning', 'clock') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
+-                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">FTL Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
++                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">Komplettladung Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
+                 </tbody>
+             </table>
+         </div>
+--- a/app/Views/settings/design-system.php
++++ b/app/Views/settings/design-system.php
+@@ -397,7 +397,7 @@
+                 <?= Ui::textField('catalog_company', 'Unternehmen', 'Musterfirma GmbH', ['required' => true], 'Der Firmenname laut Stammdaten.') ?>
+                 <?= Ui::textField('catalog_reference', 'Referenz', '', ['placeholder' => 'z. B. Ausschreibung 2026']) ?>
+                 <?= Ui::textField('catalog_error', 'E-Mail-Adresse', 'unvollstaendig', ['type' => 'email'], '', 'Bitte eine gültige E-Mail-Adresse eingeben.') ?>
+-                <div class="wc-field"><label class="wc-field__label" for="catalog-select">Auswahlfeld</label><select class="wc-select" id="catalog-select"><option>Bitte auswählen</option><option selected>Stückgut</option><option>LTL</option><option>FTL</option></select><div class="wc-field__help">Auswahllisten verwenden dieselbe Höhe und Fokusdarstellung.</div></div>
++                <div class="wc-field"><label class="wc-field__label" for="catalog-select">Auswahlfeld</label><select class="wc-select" id="catalog-select"><option>Bitte auswählen</option><option selected>Stückgut</option><option>Teilladung</option><option>Komplettladung</option></select><div class="wc-field__help">Auswahllisten verwenden dieselbe Höhe und Fokusdarstellung.</div></div>
+             </div>
+         </section>
+ 
+@@ -438,7 +438,7 @@
+                 <?= Ui::checkbox('catalog_active', 'Zugang aktiv', true, '1', 'Der externe Anfragezugang kann verwendet werden.') ?>
+                 <?= Ui::checkbox('catalog_notify', 'Benachrichtigung senden', false, '1', 'Der zuständige Benutzer erhält eine E-Mail.') ?>
+                 <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport" checked><span class="wc-radio__text"><strong>Stückgut</strong><small>Standardauswahl mit erklärendem Hilfetext.</small></span></label>
+-                <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport"><span class="wc-radio__text"><strong>FTL</strong><small>Alternative Transportart.</small></span></label>
++                <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport"><span class="wc-radio__text"><strong>Komplettladung</strong><small>Alternative Transportart.</small></span></label>
+                 <label class="wc-switch"><input class="wc-switch__control" type="checkbox" checked><span><strong>Automatische Erinnerung</strong></span></label>
+             </div>
+         </section>
+--- a/app/Views/settings/services.php
++++ b/app/Views/settings/services.php
+@@ -61,7 +61,7 @@
+ echo '</select></div>';
+ echo '<div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="'.e($servicesReturnPath).'"><span uk-icon="refresh"></span> Zurücksetzen</a></div>';
+ echo '</div></form>';
+-echo '<div class="w-services-metrics"><div class="w-services-metric"><span>Gesamt</span><strong>'.(int)$serviceStats['total'].'</strong></div><div class="w-services-metric"><span>Aktiv</span><strong>'.(int)$serviceStats['active'].'</strong></div><div class="w-services-metric"><span>Laufzeiten</span><strong>'.(int)$serviceStats['transit_time'].'</strong></div><div class="w-services-metric"><span>Zusatzleistungen</span><strong>'.(int)$serviceStats['additional_service'].'</strong></div><div class="w-services-metric"><span>Stückgut</span><strong>'.(int)$serviceStats['piece_goods'].'</strong></div><div class="w-services-metric"><span>LTL / FTL</span><strong>'.((int)$serviceStats['ltl'] + (int)$serviceStats['ftl']).'</strong></div></div>';
++echo '<div class="w-services-metrics"><div class="w-services-metric"><span>Gesamt</span><strong>'.(int)$serviceStats['total'].'</strong></div><div class="w-services-metric"><span>Aktiv</span><strong>'.(int)$serviceStats['active'].'</strong></div><div class="w-services-metric"><span>Laufzeiten</span><strong>'.(int)$serviceStats['transit_time'].'</strong></div><div class="w-services-metric"><span>Zusatzleistungen</span><strong>'.(int)$serviceStats['additional_service'].'</strong></div><div class="w-services-metric"><span>Stückgut</span><strong>'.(int)$serviceStats['piece_goods'].'</strong></div><div class="w-services-metric"><span>Teil- und Komplettladung</span><strong>'.((int)$serviceStats['ltl'] + (int)$serviceStats['ftl']).'</strong></div></div>';
+ if ($rows) {
+     echo '<div class="w-services-table-wrap"><table class="uk-table uk-table-small w-services-table"><thead><tr><th style="width:46%">Leistung</th><th style="width:24%">Preislogik</th><th style="width:20%">Gültigkeit</th><th style="width:10%" class="uk-text-right">Aktion</th></tr></thead><tbody>';
+     foreach ($rows as $row) {
+--- a/app/Views/tools/transport-vehicles.php
++++ b/app/Views/tools/transport-vehicles.php
+@@ -9,8 +9,8 @@
+ <?php if (($_GET['saved'] ?? '') === '1' && $error === ''): ?><div class="uk-alert-success" role="status">Fahrzeug gespeichert.</div><?php endif; ?>
+ <?php if (!$unavailable): ?>
+ <section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">
+-<h3>Standard-Trailer für FTL</h3>
+-<p>Vorbelegung für neue Relationen und weitere Frachtpositionen im LTL/FTL-Angebotsbaustein. Bereits gespeicherte Trailer bleiben erhalten.</p>
++<h3>Standard-Trailer für Komplettladung</h3>
++<p>Vorbelegung für neue Relationen und weitere Frachtpositionen im Teil- und Komplettladung-Angebotsbaustein. Bereits gespeicherte Trailer bleiben erhalten.</p>
+ <?php if (($_GET['default_saved'] ?? '') === '1' && $error === ''): ?><div class="uk-alert-success" role="status">Standard-Trailer gespeichert.</div><?php endif; ?>
+ <form method="post" action="/system/tools/transport-vehicles">
+ <?= \csrf_field() ?><input type="hidden" name="action" value="save_default_trailer">
+--- a/public/assets/admin/ftl-price-list.js
++++ b/public/assets/admin/ftl-price-list.js
+@@ -89,7 +89,7 @@
+                     var section = document.createElement('section'), heading = document.createElement('h4'); heading.textContent = group[0].country_name; section.append(heading);
+                     var table = document.createElement('table'); table.className = 'uk-table uk-table-small uk-table-divider uk-table-responsive';
+                     var head = document.createElement('thead'), header = document.createElement('tr');
+-                    ['Entladeort','Preis je FTL'].forEach(function (label) { var cell = document.createElement('th'); cell.textContent = label; if (label === 'Preis je FTL') cell.className = 'uk-text-right'; header.append(cell); }); head.append(header); table.append(head);
++                    ['Entladeort','Preis je Komplettladung'].forEach(function (label) { var cell = document.createElement('th'); cell.textContent = label; if (label === 'Preis je Komplettladung') cell.className = 'uk-text-right'; header.append(cell); }); head.append(header); table.append(head);
+                     var body = document.createElement('tbody'); group.forEach(function (row) { var tr = document.createElement('tr'), place = document.createElement('td'), price = document.createElement('td'); place.textContent = row.place; price.textContent = (row.price_cents / 100).toLocaleString('de-AT', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' EUR'; price.className = 'uk-text-right@s'; tr.append(place, price); body.append(tr); }); table.append(body); section.append(table); output.append(section);
+                 });
+                 feedback.textContent = rows.length + (rows.length === 1 ? ' Entladestelle in ' : ' Entladestellen in ') + groups.size + (groups.size === 1 ? ' Land erkannt. Ladeort: ' : ' Ländern erkannt. Ladeort: ') + (loading.value.trim() || 'noch angeben') + '. Vorschau der aktuellen Eingaben.';
+--- a/public/assets/admin/intermodal-form.js
++++ b/public/assets/admin/intermodal-form.js
+@@ -5,7 +5,7 @@
+  if(loading&&loadingOther){const sync=()=>{loadingOther.hidden=loading.value!=='other';loadingOther.querySelector('input').required=loading.value==='other';};loading.addEventListener('change',sync);sync();}
+  const quantity=root.querySelector('[name="intermodal_ftl[quantity]"]'),price=root.querySelector('[name="intermodal_ftl[price]"]'),total=root.querySelector('[data-ftl-total]');
+  function decimal(value){let v=value.trim().replace(/EUR|€/gi,'').replace(/\s/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return Number(v);}
+- if(quantity&&price&&total){const sum=()=>{const q=decimal(quantity.value),p=decimal(price.value);total.textContent=price.value.trim()&&Number.isFinite(q)&&Number.isFinite(p)?'Gesamtpreis FTL: '+(q*p).toLocaleString('de-AT',{style:'currency',currency:'EUR'}):'Gesamtpreis FTL: noch kein Positionspreis erfasst.';};quantity.addEventListener('input',sum);price.addEventListener('input',sum);sum();}
++ if(quantity&&price&&total){const sum=()=>{const q=decimal(quantity.value),p=decimal(price.value);total.textContent=price.value.trim()&&Number.isFinite(q)&&Number.isFinite(p)?'Gesamtpreis Komplettladung: '+(q*p).toLocaleString('de-AT',{style:'currency',currency:'EUR'}):'Gesamtpreis Komplettladung: noch kein Positionspreis erfasst.';};quantity.addEventListener('input',sum);price.addEventListener('input',sum);sum();}
+  const select=root.querySelector('[data-intermodal-connection]');
+  const from=root.querySelector('[data-intermodal-terminal=from]'),to=root.querySelector('[data-intermodal-terminal=to]');
+  const choiceField=root.querySelector('[data-intermodal-connection-field]'),status=root.querySelector('[data-intermodal-connection-status]');
+--- a/_database/migrations/416_full_load_labels.sql
++++ b/_database/migrations/416_full_load_labels.sql
+@@ -0,0 +1,48 @@
++-- Nutzerauftrag 13.10.2026: ausgeschriebene Transportarten, alle PDF-Vorlagen eingeschlossen.
++-- Nur aktuelle Kataloganzeigen; keine Angebotsinstanzen, Tarife, Freitexte/JSON, Archive oder Auditdaten.
++-- IDs, technische Codes, Zuordnungen und Rechte bleiben unverändert.
++-- Vorher Metadaten sichern. Transaktional und wiederholbar; Kollisionen nicht ignorieren.
++-- STRICT_ALL_TABLES verhindert Abschneiden längerer Namen, auch bei nicht strengem Servermodus.
++SET @load_labels_previous_sql_mode = @@SESSION.sql_mode;
++SET SESSION sql_mode = CONCAT_WS(',', @@SESSION.sql_mode, 'STRICT_ALL_TABLES');
++START TRANSACTION;
++
++UPDATE offer_service_categories
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung'),
++    description = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(description, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])' OR description REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE offer_block_categories
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung'),
++    description = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(description, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])' OR description REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE offer_blocks
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung'),
++    description = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(description, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung'),
++    default_title = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(default_title, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])' OR description REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])' OR default_title REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE offer_block_groups
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE offer_block_sectors
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE wenzel_contact_areas
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE wenzel_contact_departments
++SET name = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(name, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE name REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++UPDATE offer_settings
++SET label = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(label, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung'),
++    description = REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(description, '(?-i)(?<![[:alnum:]_])(?:FTL[[:space:]]*/[[:space:]]*Komplettladung|FTL-Komplettladung|FTL-Ladung)(?![[:alnum:]_])', 'Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*Teilladung)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:LTL[[:space:]]*/[[:space:]]*FTL)(?![[:alnum:]_])', 'Teil- und Komplettladung'), '(?-i)(?<![[:alnum:]_])(?:LTL)(?![[:alnum:]_])', 'Teilladung'), '(?-i)(?<![[:alnum:]_])(?:FTL)(?![[:alnum:]_])', 'Komplettladung')
++WHERE label REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])' OR description REGEXP '(?-i)(?<![[:alnum:]_])(?:LTL|FTL)(?![[:alnum:]_])';
++
++COMMIT;
++SET SESSION sql_mode = @load_labels_previous_sql_mode;
+--- a/app/Services/ContactAreaSeedService.php
++++ b/app/Services/ContactAreaSeedService.php
+@@ -0,0 +1,24 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++use PDO;
++
++/** Seed missing defaults without duplicating renamed contact areas during deployment. */
++final class ContactAreaSeedService
++{
++    public static function ensureDefaults(PDO $pdo): void
++    {
++        $insert=$pdo->prepare('INSERT IGNORE INTO wenzel_contact_areas (name,sort_order,is_active,created_at,updated_at)
++            SELECT :name,:sort,1,NOW(),NOW() FROM DUAL
++            WHERE NOT EXISTS (SELECT 1 FROM wenzel_contact_areas WHERE name IN (:current,:legacy))');
++        foreach ([
++            ['Stückgut',10,null],
++            ['Teil- und Komplettladung national',20,'LTL/FTL national'],
++            ['Teil- und Komplettladung international',30,'LTL/FTL international'],
++            ['Intermodal / Schiene',40,null],['Seefracht',50,null],['Luftfracht',60,null],
++            ['Sondertransporte',70,null],['Lager',80,null],
++        ] as [$name,$sort,$legacy]) {
++            $insert->execute([':name'=>$name,':sort'=>$sort,':current'=>$name,':legacy'=>$legacy??$name]);
++        }
++    }
++}
+--- a/app/Services/OfferServiceGroupViewData.php
++++ b/app/Services/OfferServiceGroupViewData.php
+@@ -16,8 +16,8 @@
+     /** Display only: use the existing topology, never infer or persist new ownership. */
+     public static function markers(array $blocks, array $units): array
+     {
+-        $prefixes = ['piece_goods'=>'SG', 'warehouse'=>'LL', 'ltl'=>'LTL', 'ftl'=>'FTL',
+-            'ltl_ftl'=>'LTL/FTL', 'spot'=>'TP', 'intermodal'=>'IM', 'sea'=>'SF', 'air'=>'LF', 'custom'=>'WL'];
++        $prefixes = ['piece_goods'=>'SG', 'warehouse'=>'LL', 'ltl'=>'Teilladung ', 'ftl'=>'Komplettladung ',
++            'ltl_ftl'=>'Teil- und Komplettladung ', 'spot'=>'TP', 'intermodal'=>'IM', 'sea'=>'SF', 'air'=>'LF', 'custom'=>'WL'];
+         $groups = []; $counts = []; $markers = [];
+         foreach ($units as $unit) {
+             $group = $unit['parent'];
+@@ -28,6 +28,7 @@
+             $counts[$prefix] = ($counts[$prefix] ?? 0) + 1;
+             $label = trim((string)($group['title'] ?? '')) ?: (OfferServiceGroupPolicy::KINDS[$kind] ?? 'Logistik-Leistungen');
+             $marker = ['text'=>$prefix.$counts[$prefix], 'title'=>$label];
++            if (in_array($kind, ['ltl','ftl','ltl_ftl'], true)) $marker['full_label'] = true;
+             $groups[(int)$group['id']] = $marker;
+             $markers[(int)$group['id']] = $marker;
+             foreach ($unit['children'] as $child) {
+--- a/public/assets/admin/offer-block-overview.css
++++ b/public/assets/admin/offer-block-overview.css
+@@ -4,3 +4,7 @@
+ .wc-design-system .w-offer-group-toggle{background:transparent}
+ .w-offer-group-toggle[aria-expanded="false"] [uk-icon]{transform:rotate(-90deg)}
+ [data-logistics-parent][hidden],.w-offer-group-toggle[hidden]{display:none!important}
++
++/* Approved 14.10.2026: wrap only the expanded transport group labels. */
++.wc-design-system .w-offer-block-group .w-service-group-full-label{flex:0 0 auto;inline-size:auto;block-size:auto;min-block-size:var(--wc-click-target-min)}
++.w-offer-block-group .w-service-group-label{display:block;flex:none;inline-size:9ch;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:auto;line-height:1.25}

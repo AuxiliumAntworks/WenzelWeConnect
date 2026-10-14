@@ -49,6 +49,17 @@ final class FreightMatrixImportService
             throw new RuntimeException(implode("\n", $validation['errors'] ?? ['CSV ist nicht importfähig.']));
         }
     
+        // Prices and their explicit basis are one atomic import, including direct imports.
+        if($priceBasis!==null&&!$pdo->inTransaction()){
+            // Existing lazy schema helpers must run before the import transaction, never commit it implicitly.
+            FreightMatrixCatalogService::deletedZoneGuardReady($pdo);
+            FreightPalletSchemaService::ensureShortLabel($pdo);
+            $pdo->beginTransaction();
+            try{$result=$this->import($pdo,$setId,$input,$replacePrices,$createMissingZones,$senderLocation,$priceBasis);$pdo->commit();return $result;}
+            catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+        }
+        FreightMatrixImportPriceBasis::record($pdo,$setId,$priceBasis);
+
         if (($validation['schema'] ?? '') === 'ibc_destinations') {
             return FreightMatrixDestinationStorage::import($pdo, $setId, $validation, $replacePrices);
         }
@@ -57,7 +68,7 @@ final class FreightMatrixImportService
         }
 
         // Text-zone imports must never leave prices, names and geographic mappings half updated.
-        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones'], true) && !$pdo->inTransaction()) {
+        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones'], true) && !$pdo->inTransaction()) {
             $pdo->beginTransaction();
             try {
                 $result = $this->import($pdo, $setId, $input, $replacePrices, $createMissingZones, $senderLocation, $priceBasis);
@@ -68,7 +79,7 @@ final class FreightMatrixImportService
                 throw $error;
             }
         }
-        $textZoneLabels = in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones'], true)
+        $textZoneLabels = in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones'], true)
             ? (array)$validation['metadata']['zone_labels'] : [];
 
         $countryCode = strtoupper((string)($validation['country_code'] ?? ''));
@@ -164,14 +175,18 @@ final class FreightMatrixImportService
             $tierLabel = \App\Services\FreightMatrixCatalogService::weightTierLabel($weightFrom, $weightTo);
             $parsedLabel = trim((string)($parsedRow['label'] ?? ''));
             $parsedMeasureUnit = trim((string)($parsedRow['measure_unit'] ?? ''));
-            $displayLabel = $parsedLabel !== '' && ($parsedMeasureUnit !== '' || $isPalletTier)
+            // A final weight tariff is a labelled price row, without a weight bound or calculation.
+            $isAdditionalWeight = in_array(($validation['schema'] ?? ''), ['freight_weight_zones', 'freight_weight_text_zones'], true) && !empty($parsedRow['is_additional_weight']);
+            $displayLabel = $parsedLabel !== '' && ($parsedMeasureUnit !== '' || $isPalletTier || $isAdditionalWeight)
                 ? $parsedLabel
                 : ($tierLabel ?: \App\Services\FreightMatrixCatalogService::priceRowLabel($palletCount, $loadingUnitShortLabel));
     
             $rowId = 0;
             if (!$replacePrices) {
-                $rowStmt = $pdo->prepare('SELECT id FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id AND pallet_count=:pallet_count AND weight_from_kg <=> :weight_from AND weight_to_kg <=> :weight_to ORDER BY id LIMIT 1');
-                $rowStmt->execute([':set_id'=>$setId, ':pallet_count'=>$palletCount, ':weight_from'=>$weightFrom, ':weight_to'=>$weightTo]);
+                $rowStmt = $pdo->prepare('SELECT id FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id AND pallet_count=:pallet_count AND weight_from_kg <=> :weight_from AND weight_to_kg <=> :weight_to'.($isAdditionalWeight ? ' AND row_label=:additional_label' : '').' ORDER BY id LIMIT 1');
+                $rowParams = [':set_id'=>$setId, ':pallet_count'=>$palletCount, ':weight_from'=>$weightFrom, ':weight_to'=>$weightTo];
+                if ($isAdditionalWeight) { $rowParams[':additional_label'] = $displayLabel; }
+                $rowStmt->execute($rowParams);
                 $rowId = (int)$rowStmt->fetchColumn();
             }
             if ($rowId > 0) {
@@ -368,6 +383,7 @@ final class FreightMatrixImportService
                 ':updated_by' => current_user_id(),
             ]);
             $newSetId = (int)$pdo->lastInsertId();
+            FreightMatrixImportPriceBasis::record($pdo,$newSetId,$src['import_price_basis']??null);
     
             $zoneMap = [];
             $zones = $pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY zone_number ASC, sort_order ASC, id ASC');

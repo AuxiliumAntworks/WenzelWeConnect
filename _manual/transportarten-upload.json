@@ -1,0 +1,336 @@
+{
+  "task": "Ausgeschriebene Transportarten",
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration": "_database/migrations/416_full_load_labels.sql",
+  "steps": [
+    "Dateien und betroffene Katalogzeilen sichern",
+    "Gelistete Dateien einschließlich ContactAreaSeedService gemeinsam hochladen",
+    "Nach Ende alter Controlleranfragen ausschließlich Migration 416 anwenden",
+    "Normal neu laden und Zielansichten/PDF/Asset-Hashes lesend prüfen"
+  ],
+  "files": [
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "sha256": "16f1c3e0b8ac5d5579f7ba05a66665a1edd061645b54eacc3e114502a9fb4965",
+      "before_sha256": "481ad23da3cf0e893c559920a2aed49f8220cacbd2fd2978c76e6805a18deeb4"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "7f5415e6f9f57a083eb2c44c450f455ba4fa24fed3017479d45a05519c46d67e",
+      "before_sha256": "7c3c1590f271d21d22e5e4023b112dd26148f95a6c0abef7d8e254e8a26e98e0"
+    },
+    {
+      "path": "app/Services/FtlPriceListService.php",
+      "sha256": "f71f0be1e7cf4bc13d9d3f4e34ed4fa0879d6ea510b6431bbf3bffd35a14d494",
+      "before_sha256": "3c1e75434d21daa693954a4383a0c1f468c5fb2f8e08ab4da316ba280321642f"
+    },
+    {
+      "path": "app/Services/FtlPriceListWriteService.php",
+      "sha256": "f6ea89cbec470bdf9ff7766189a790bf18adb1620371677a282d6a68a9a2f522",
+      "before_sha256": "a7080b6d2841c646d23853f0d5f8892946d7b6b2ecae7dc20286edc789d542f2"
+    },
+    {
+      "path": "app/Services/IntermodalFtlService.php",
+      "sha256": "92deb7686ad183ed0c3666c990ef6fda04a8dded9c82107fba09212df4f516c8",
+      "before_sha256": "38ca91336aa5601812ed1129d402c81b7cde9ab755d525dd75307937c2749448"
+    },
+    {
+      "path": "app/Services/IntermodalOfferService.php",
+      "sha256": "0a1d2a49c066b2af15d56457ba91e17bf85f30c91586e035b3e65e3863ef5975",
+      "before_sha256": "9ec4baeb5e62e8e34df7f10db0315c3572b20a4e7ee8720fa6ef137f7f3eb454"
+    },
+    {
+      "path": "app/Services/IntermodalQuickEntryService.php",
+      "sha256": "740e38014bcc8ae96be263830aec25125b042c824b7c98d98ae3d2fc2d826206",
+      "before_sha256": "fa3bbb915b5e7447ca1c99a829270a84e03fb4375bb643bb1a74a55850515610"
+    },
+    {
+      "path": "app/Services/InternalTransportRequestFields.php",
+      "sha256": "8d61a3170d9bad91350c3d10e74b9755423a5e59c86b0cf578c65d7598a67bcf",
+      "before_sha256": "7eef4655537b7188c1d8b2f728a87e09d6e01b58e968b1e4bd49e401c98947c8"
+    },
+    {
+      "path": "app/Services/InternalTransportRequestService.php",
+      "sha256": "47af03e9c2234e8e2d75067fa51459928f344ed8761cb7b5ecff300653b8074f",
+      "before_sha256": "3c007370d592d444755927ed01d03eafd57f032253daf1f901fbf381fa5cf724"
+    },
+    {
+      "path": "app/Services/MailOfferAiService.php",
+      "sha256": "7ba1ba49aecf7bb9b46ee7233addc439cce82f6bdbaa271eec9fa2c9b59e056e",
+      "before_sha256": "5ef415885ee0ee6b336ca4f752636239290978fa8c7fd1746485319d1183ab69"
+    },
+    {
+      "path": "app/Services/MailOfferDefinitionService.php",
+      "sha256": "3c0f77aa6db1049b1f60a3fa73573f225d2cd8c1d7ed5cbec831b123be249eba",
+      "before_sha256": "a237588502d4e46d87fb7afe1e5f8cf19e28e589421fe5e6da44ca99af40d219"
+    },
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "aa0ee1552490c5809a23f003d725a41a59942182431b3195b6353efa25845b12",
+      "before_sha256": "17f470a36d1a1de14db15cc87761f1ea25cd1c437f53980f04aa7477c5dff1c3"
+    },
+    {
+      "path": "app/Services/OfferCompanyService.php",
+      "sha256": "5da0a55c8051ed4d98989d18e3b1e13adcb97d49d65d227dcb492969471a1a1d",
+      "before_sha256": "4996e06dc6f688f66bb642c5bddb18705cbb6d3e850a71029569d8bb0eac2fba"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "cacb2278159f9450d1836054ef9c145e8f8c649cb95b9796c79eb817c6dde8c4",
+      "before_sha256": "fb5caa63ab897452a42693a1e000a86ec0cdd145e18be962fbf6ef4b78054133"
+    },
+    {
+      "path": "app/Services/OfferPriceRequestService.php",
+      "sha256": "f73102c5925c2a840b1ecb83ce0bacc2ced07016e0c32fc7e9eef8de73e66f5b",
+      "before_sha256": "bf474eb45bc08c266b1da11774807b16dbb9f2285a0c097dd76a739c76070bb7"
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "be68d0b18a98902fd23709d18c2da1d52a081717c0379da03f957efcb3ec6e10",
+      "before_sha256": "08b6a18dff155c671ec6ca3e23845f8469cc0cd7e0a1b1525622b43501a40d6a"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "7c45225db47d08257cdeea227fb1539ec3c784772490484ce6da66619aad377f",
+      "before_sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a"
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "d4f9a16e6c5bfc2e5babca54be15ecd346243cb7f5efacfab47d8272db2bc1bd",
+      "before_sha256": "4bf142b452335f679725c08899632cd2f3e6a535fe70977b12d48d50f4f86e4f"
+    },
+    {
+      "path": "app/Services/SpotPriceRequestRenderer.php",
+      "sha256": "9b7d969c1a8fed36ff51e1327d7b025fb8d28bcf60601dcf542d4ddac077ab1e",
+      "before_sha256": "bd4d918efab08d922a6740089243f663f10430e33528c10f5d1afd8f94def49e"
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "e98def77d423fdbb72224cd1674781f5440df101890f5eac3c18ebfae0ee567e",
+      "before_sha256": "54c99b1e21c67fb993d409d8cd4159e8b0fc31e65e5bc58bb386b00996c1cf2e"
+    },
+    {
+      "path": "app/Services/SpotPriceResponseService.php",
+      "sha256": "442c1124c6cc56544366e899cb645406df63d025eec7ecd2c6313a9120db8aea",
+      "before_sha256": "ccb38c08e2b34b03797e3e1fadea7397cd9250ef3f7a7755661f13f222f9d819"
+    },
+    {
+      "path": "app/Services/TransportVehicleService.php",
+      "sha256": "9352809925b051a55f6b6cbf5d30646d6027814013b5ccc655614df8511303ab",
+      "before_sha256": "14c5dfcbaa4ecb994056e60ff6394252d2fd38cdf6b997a02a15a16b8bdf5dc1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfIntermodal.php",
+      "sha256": "47b6a11bc866ec86f9d821c8de8342f7ca3c9dac8e5b4c5f333168e9d1370784",
+      "before_sha256": "7d15a7206b173dec3a92142fc8fb988fe8e503bc86bc06b5b42bf12a903a478e"
+    },
+    {
+      "path": "app/Views/FtlPriceListRenderer.php",
+      "sha256": "bc5bfc73b59ea0c5073c1ece07fb9a2f4e2b8719ba1c83c81a03dcad8d2e1184",
+      "before_sha256": "668055f081252bc0c2c9916103eec9bf28d4b36452bdd357b55536cc18d12105"
+    },
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "d909cb2e0b0d7f81fde7feea44a57d8b9768306a45f293c1f54fbd7952dd63ef",
+      "before_sha256": "d3c4d8f57730e237d865aeafdd9a797d5a37bcb4493d53384d3d0eb9347a9149"
+    },
+    {
+      "path": "app/Views/intermodal/ftl-fields.php",
+      "sha256": "d0afed6404a88d0821a31096d9f0b09e15f13330529557ecbcdeacc8ed0b4e4a",
+      "before_sha256": "755bbff708d42625dd7eef32d816cf8bf5040d5bea63c34c37c9e79b0ee68a5f"
+    },
+    {
+      "path": "app/Views/mail/offer-created.php",
+      "sha256": "647f5ad0998fc974cd853c0723af7268c4d2d95c7f9c2f707bb0ed982d04b694",
+      "before_sha256": "d16dac460de3478d284d33894401806f8b506a8596074e3bb623b2b2a9660e09"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "1165dc8bb58f7dea5f5cbe4a0aaea6378d3430217072d5f254f6354274f8c545",
+      "before_sha256": "0de334f454bdbb204526a7fb85c56e2b431abb6bc5cd25261b4f73ffaf426095"
+    },
+    {
+      "path": "app/Views/offers/ftl-price-list/form.php",
+      "sha256": "051153676d9b66c1e1d434d8f98dd5ec369845515ccfffbf367f326a94101c05",
+      "before_sha256": "97cbf922a09b0e0e0de8ec4e7dbc8985ef58400266a8e47dc94af66039afcb85"
+    },
+    {
+      "path": "app/Views/offers/ftl-price-list/pdf.php",
+      "sha256": "05f3f6897f94fbd20e3b0725a4538d9d463b5f62124826ed6f25b1979e915c60",
+      "before_sha256": "aa8007a2fdd66b492a420cc78497c438bf4ce53cc213117ec60e0e63e94c4284"
+    },
+    {
+      "path": "app/Views/offers/price-request-search.php",
+      "sha256": "bf17079a513ca94428149c0879e3ba182331fc98c6828c800fd73dec5913dbfc",
+      "before_sha256": "e2c136e35e2d517a09e5533719e1b6de62146365e7e41ea0d4f51cd634c31a87"
+    },
+    {
+      "path": "app/Views/offers/price-requests.php",
+      "sha256": "1d31c8e02697c1b2c41f2e5d4ddd2485ffff18e0c5c904a0bf686d2968fae8df",
+      "before_sha256": "75e5dc7218f247b22b512e0a4b13399c0cf841e63f58db3f8d1eb8a138247eef"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "c957fa5f614a59d9be568eb5d203784270a941a096d88cbc703e4e310e9402e9",
+      "before_sha256": "acb50102c214ad7536eac382a65973a0d1af3579c94b779c38f01b0dc181a8fc"
+    },
+    {
+      "path": "app/Views/offers/spot/ftl-relation.php",
+      "sha256": "0ad7df35529bc285179ddc43be75062297ca0cab533ed67b8abef17c9c09cb69",
+      "before_sha256": "197b460f35bc3201c81bb4a8d53ba086a51509768bb8a7559c6366094e7b73db"
+    },
+    {
+      "path": "app/Views/offers/spot/ltl-total.php",
+      "sha256": "193bea83d490c06c8dd39bd9c8951f61999e0e87e6325b5d385f886147030922",
+      "before_sha256": "2778259cc784dd17f885ff6f21fa978770f2a1f0edf6e9b6bb9cc5f3d89c9eee"
+    },
+    {
+      "path": "app/Views/settings/design-patterns.php",
+      "sha256": "63c0c9e912155bc32d797b794a788e08427243c620876347682b276a8f73e303",
+      "before_sha256": "de283761466b05dc5738cd08f9808839f99490fb199832c0dc15f1aee4429a09"
+    },
+    {
+      "path": "app/Views/settings/design-system.php",
+      "sha256": "558e23eb5a3e9db0bfd9618aa175e777739af4a1ddce2334f7f347084ae03e22",
+      "before_sha256": "53ecd6030eb472b01048bb6ecccb085db76bb1f832fe9531261fe42833e60ff1"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "4f60cf78ea646927423382b8e69f9f13bb22ba279a52f54363f8775e885afe4d",
+      "before_sha256": "ab26a0c65c3ef30b009f5eb97c44b0404194ba1a2b100b700ef1be8ceb5f98c4"
+    },
+    {
+      "path": "app/Views/tools/transport-vehicles.php",
+      "sha256": "af0cbf29dcaa9869d0344f3d2780abcf1130f45e400d0c5a0d5d27dfbdb55171",
+      "before_sha256": "118d16e24e71102d6e020cdaaa3d82ffea4720df451cef2b7cd71694d87e8b22"
+    },
+    {
+      "path": "public/assets/admin/ftl-price-list.js",
+      "sha256": "a87c24179949f2bbf43cf5a96298b3af9710de6f9a52084404bfd4e80c4b53c1",
+      "before_sha256": "28715630bf7eb0c243d41276db7f850ad5c2b49fafce44c48b41c68f357f532a"
+    },
+    {
+      "path": "public/assets/admin/intermodal-form.js",
+      "sha256": "19338b045e7606393535fc6003bd1b2e34845420e690cad5f5e2a7bdd8ff6f4d",
+      "before_sha256": "7563edc6b370de6466f8bb775419325891d137c7ab93df87f5bfefc2dbcd6ee5"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/conditions.md",
+      "sha256": "c602690c0b74f2f50fdf74c96734ab93f4dcfc701cab190cf425820444b55f4c",
+      "before_sha256": "4c4d6996d74679d8a9c7a200c10b3c2cd1043eeb51c2c3d805957965d4dfc7fd"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/ltl-ftl.md",
+      "sha256": "0d99fe08aa2d83d7e3b2091efac30d7944dd7845ee2685c0a219eb6f7b198114",
+      "before_sha256": "0711a78212e61fd0e9822da9487e0aaddf8c3a5715c4243622a6ff0b4421acaa"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/blocks.md",
+      "sha256": "c83880f010b920fb147a5a4fe204a1dc9c7c135456b18198b8f06f4a4ae673c8",
+      "before_sha256": "024ba130bb4ba8ebaab5a8208e254f789a6b119504e4e7be5ce04d640ccf9206"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/spot-price.md",
+      "sha256": "e2172e36e714b52a8dee69ee0891841076847a92122b18157a7eb0ac17ca1b6c",
+      "before_sha256": "7d500e862d2ee2ed3fc23617c9f8f535741150aeacad1ef10f9d879bb20f8525"
+    },
+    {
+      "path": "docs/helpdesk/articles/price-requests/overview.md",
+      "sha256": "da373f840683efa45949e9bd8a1c2fbfe98e504bd00bd48000fd367eadb989ff",
+      "before_sha256": "7fc89cc038a96a74052bbd01014dd99cbdb661d6bc1a13baafd36bee1c99798a"
+    },
+    {
+      "path": "docs/helpdesk/articles/price-requests/apply.md",
+      "sha256": "68f3a15f493bea29759a3dfe1c018c6ccaffe9b02dd93f8f75d486a0b6105773",
+      "before_sha256": "acfedfae9f27ebf14d6ed7c7238f518a9d475885f2281134ec4533a483bfc1d7"
+    },
+    {
+      "path": "docs/helpdesk/articles/price-requests/create.md",
+      "sha256": "7135c04134b88b78f8bc64753010107a081c8bdfcf9af6680f94ed55198a0e6b",
+      "before_sha256": "8775671adf181b4aced873f8c554a51fb34618ff028762c3b092ef6f7a5e3b8c"
+    },
+    {
+      "path": "docs/helpdesk/articles/workflows/spot-to-order.md",
+      "sha256": "7c5066d887b1bc91ed96b5811cc19d5e81e48d7b7613b934314c5a9d3003095e",
+      "before_sha256": "e33a853a5dbbddfb922cef0082fb8271f90025af0bd15bd00f8e3a6b97a2ed55"
+    },
+    {
+      "path": "helpdesk.md",
+      "sha256": "e621a8c30510cdbdc8cfd1e2084fd06c8b4b49ded0203de0e30b44a9d8838580",
+      "before_sha256": "b8f43df8856ad3e5d0ad9d5fde0d0bba791e164147ea98018ab8558f0f0c48c7"
+    },
+    {
+      "path": "_database/migrations/416_full_load_labels.sql",
+      "sha256": "021d728259b78f82c14d107fe4561bf968d14e735c112de6d60a8928f014c70c"
+    },
+    {
+      "path": "app/Services/ContactAreaSeedService.php",
+      "sha256": "c13f16b7e1773d592689c671897b24811610a809b420e00f2439df9eb27fd223"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupViewData.php",
+      "sha256": "e9820c92579de908eae9c070ef497ec830cc94224621c1e105657e08a8552e69",
+      "before_sha256": "4d0027989e357efd265453fee29d7fc612c10904d7f8b9e94c9cf47552691bc2"
+    },
+    {
+      "path": "public/assets/admin/offer-block-overview.css",
+      "sha256": "14ef2c1d128da638a3068829be9a890a82c51b4572b0ee44b7b68fbb91a00921",
+      "before_sha256": "29aa5bdc6a0afefb831bd3275b938ea078966fbddc93dafd7bd86eb36d19dd33"
+    }
+  ],
+  "development_files": [
+    "_manual/01-systemueberblick.md",
+    "_manual/18-transportverwaltung-trailerauslastung.md",
+    "_manual/26-angebote-nach-typ.md",
+    "_manual/30-interne-transportanfragen.md",
+    "_manual/angebot-aus-mail.md",
+    "_manual/angebots-leistungsgruppen.md",
+    "_manual/ftl-preisliste.md",
+    "_manual/ltl-ladezeiten.md",
+    "_manual/matrix-palettenstaffeln.md",
+    "tests/offer_freight_spot_service_test.php",
+    "tests/offer_logistics_freight_type_test.php",
+    "tests/tenant_offer_pdf_freight_spot_test.php",
+    "tests/full_load_labels_mariadb_test.php",
+    "tests/full_load_labels_browser_test.js",
+    "tools/local-test/load-labels-mariadb.sh",
+    "AGENTS.md",
+    "_manual/transportarten-ausgeschrieben.md",
+    "_manual/CHANGELOG.md",
+    "_manual/05-deployment-und-updates.md",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/results.json",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/pdf-comparison.json",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/browser-regressions.json",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/comparison-server-before.json",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/comparison-server-final.json",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/before-groups-390.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-groups-390.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/before-price-list-1440.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-price-list-1440.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/before-price-list-390.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-price-list-390.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-spot-2.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-list-3.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-list-long-02.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/baseline-ftl-browser.log",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/offer_ftl_add_position_browser_test.js.log",
+    "tests/offer_service_group_markers_test.php",
+    "tests/support/tenant_offer_group_overview_preview.php",
+    "_manual/angebots-gruppenkennzeichen.md",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-groups-1440.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/after-groups-locked-390.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/before-groups-locked-390.png",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/comparison-server-final-full.json",
+    "_docs/pruefnachweise/transportarten-ausgeschrieben/runtime.diff"
+  ],
+  "known_baseline_failures": [
+    "monolith_growth_guard_test.php: vorbereiteter Kommentarbereich",
+    "offer_ftl_add_position_browser_test.js: versteckte native ADR-Checkbox"
+  ],
+  "open": [
+    "Nutzerupload",
+    "produktive Migration",
+    "Zielsystemabnahme"
+  ]
+}

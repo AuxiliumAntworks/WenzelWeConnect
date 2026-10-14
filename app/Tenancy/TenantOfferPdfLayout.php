@@ -60,8 +60,19 @@ final class TenantOfferPdfLayout
         $css=$views->render('offers/pdf/styles',['settings'=>$settings,'marginLeft'=>$settings['margin_left'],
             'marginRight'=>$settings['margin_right'],'fontFamily'=>$settings['font_family'],'fontSizeBase'=>$settings['font_size_base'],
             'signatureTextFontSize'=>$signatureSize,'freightMatrixRowPadding'=>$padding]);
+        $cover=\App\Services\OfferPdfCoverLayout::fromStand($stand);
+        $pageHeading=\App\Services\OfferPdfPageHeading::fromStand($stand,$cover,$settings['font_size_heading']);
+        $existingHeader=$legacy!==null||$values['pdf_header_text']===''?'':'<div>'.htmlspecialchars($values['pdf_header_text'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</div>';
+        if($pageHeading!==null){
+            $settings['margin_top']=\App\Services\OfferPdfPageHeading::contentTopMm($pageHeading,$settings['margin_top']);
+            if($existingHeader!=='')$settings['margin_top']+=8;
+        }
         return ['settings'=>$settings,'css'=>$css,'footer_html'=>$footer,
-            'header_html'=>$legacy!==null||$values['pdf_header_text']===''?'':'<div>'.htmlspecialchars($values['pdf_header_text'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</div>'];
+            'header_html'=>$pageHeading!==null
+                ? \App\Services\OfferPdfPageHeading::html($pageHeading,$settings['margin_left']).$existingHeader
+                : $existingHeader,
+            'header_top_mm'=>$pageHeading['top_mm']??9,
+            'repeat_page_heading'=>$pageHeading!==null];
     }
     /** Shared identity contract for pure presentation adapters. */
     public static function assertStand(array $stand): void

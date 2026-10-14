@@ -33,7 +33,7 @@ $closeFallbackUrl = '/system/offers/block-edit/?offer_id='.$offerId.'&id='.$bloc
             <?php endif; ?>
         </p>
         <div class="w-spot-search-toolbar">
-            <div style="flex:1;min-width:0"><input class="uk-input w-spot-search-input" type="search" name="q" id="spotRequestLiveSearch" value="<?= e($query) ?>" autocomplete="off" aria-label="Preisanfragen durchsuchen" placeholder="Suchen: Kunde, PLZ, Relation, Preis, Stückgut, LTL, FTL …"></div>
+            <div style="flex:1;min-width:0"><input class="uk-input w-spot-search-input" type="search" name="q" id="spotRequestLiveSearch" value="<?= e($query) ?>" autocomplete="off" aria-label="Preisanfragen durchsuchen" placeholder="Suchen: Kunde, PLZ, Relation, Preis, Stückgut, Teilladung, Komplettladung …"></div>
             <div class="w-spot-search-count" id="spotRequestLiveCount" aria-live="polite"><?= count($options) ?> Preisanfragen</div>
         </div>
     </form>

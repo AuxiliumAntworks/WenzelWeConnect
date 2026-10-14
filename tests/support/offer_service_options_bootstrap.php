@@ -44,7 +44,7 @@ final class ServiceOptionsTestPdo extends \Pdo\Sqlite
 $serviceOptionsPdo = new ServiceOptionsTestPdo();
 (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, $serviceOptionsPdo);
 $serviceOptionsPdo->exec('CREATE TABLE offer_service_categories (code TEXT PRIMARY KEY, name TEXT, description TEXT, sort_order INTEGER, is_active INTEGER, created_at TEXT, updated_at TEXT)');
-$serviceOptionsPdo->exec('CREATE TABLE offer_service_options (id INTEGER PRIMARY KEY, title TEXT, description TEXT, transit_time TEXT, service_type TEXT, category_code TEXT, category_codes_json TEXT, price_mode TEXT, price_value TEXT, minimum_value TEXT, linked_service_option_id INTEGER, price_note TEXT, scale_json TEXT, countries_json TEXT, sector_codes_json TEXT, is_active INTEGER, sort_order INTEGER)');
+$serviceOptionsPdo->exec('CREATE TABLE offer_service_options (id INTEGER PRIMARY KEY, title TEXT, description TEXT, transit_time TEXT, service_type TEXT, category_code TEXT, category_codes_json TEXT, piece_goods_scope TEXT DEFAULT \'standard\', price_mode TEXT, price_value TEXT, minimum_value TEXT, linked_service_option_id INTEGER, price_note TEXT, scale_json TEXT, countries_json TEXT, sector_codes_json TEXT, is_active INTEGER, sort_order INTEGER)');
 $serviceOptionsPdo->exec('CREATE TABLE offer_block_instances (offer_id INTEGER, is_enabled INTEGER, block_code TEXT, document_sort_order INTEGER, sort_order INTEGER, id INTEGER, data_json TEXT)');
 function db_table_exists(PDO $pdo, string $name): bool {
     $stmt = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");

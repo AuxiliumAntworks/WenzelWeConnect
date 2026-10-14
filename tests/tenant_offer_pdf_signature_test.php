@@ -45,7 +45,7 @@ if($path=getenv('TENANT_SIGNATURE_TEST_PDF'))file_put_contents($path,$pdf);
 echo "Captured role signatures: explicit assignments, hidden contact block, fallback, text escaping, SVG integrity, Editor paragraphs and zero reads passed.\n";
 $combined=$signed;$combined['content']['offer_contact_assignments'][0]['show_on_pdf']=1;
 $combined['parties']['internal_contacts'][17]['signature_user']=['user_id'=>41,'tenant_id'=>1,'contact_id'=>17,'text'=>"Verknüpfter Benutzer\nInnendienst"];
-$combined['parties']['internal_contacts'][18]=['id'=>18,'name'=>'Zweiter Kontakt','signature_text'=>"Außendienst\nZweite Testperson",'signature_user'=>null,'signature_height_mm'=>7,'signature_offset_y_mm'=>1];
+$combined['parties']['internal_contacts'][18]=['id'=>18,'name'=>'Zweiter Kontakt','signature_text'=>"Kundenbetreuer\nZweite Testperson",'signature_user'=>null,'signature_height_mm'=>7,'signature_offset_y_mm'=>1];
 $combined['content']['offer_contact_assignments'][]=['offer_id'=>7,'contact_id'=>18,'assignment_role'=>'sales','show_on_pdf'=>1];
 $combined['assets']['images']['contacts'][18]=$signed['assets']['images']['contacts'][17];
 $combined['content']['offer_block_instances'][0]['content']="Vielen Dank.\n{wenzel.signature}";

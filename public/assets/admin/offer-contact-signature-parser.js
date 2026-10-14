@@ -46,7 +46,7 @@
     return {line:'',index:-1,title:'',first:'',last:''};
   }
   function extractRole(lines,nameIndex){
-    var roleWords=/(sales|manager|leitung|leiter|head|geschäftsführung|prokurist|einkauf|vertrieb|disposition|dispo|logistik|customer service|assistenz|innendienst|außendienst|aussendienst|key account|account|operations|export|import|warehouse|lager)/i;
+    var roleWords=/(sales|manager|leitung|leiter|head|geschäftsführung|prokurist|einkauf|vertrieb|disposition|dispo|logistik|customer service|assistenz|innendienst|außendienst|aussendienst|kundenbetreuer|key account|account|operations|export|import|warehouse|lager)/i;
     var position='', department='';
     lines.forEach(function(line,idx){
       if(idx===nameIndex || looksLikeCompanyOrAddress(line)){return;}

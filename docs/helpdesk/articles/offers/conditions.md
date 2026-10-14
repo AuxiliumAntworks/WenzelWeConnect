@@ -21,7 +21,7 @@ verified_at: 2026-07-17
 
 - Bedingungen gelten für den angebotenen Leistungsumfang und können Variablen enthalten.
 - Die Zahlungsbedingungsvariable zieht die kundenspezifische Regel aus dem Kundenstamm.
-- Tagespreis-, LTL/FTL- und Zusatzleistungsbedingungen müssen fachlich zusammenpassen.
+- Tagespreis-, Teil- und Komplettladung- und Zusatzleistungsbedingungen müssen fachlich zusammenpassen.
 
 ### Funktionen und Schaltflächen
 

@@ -1,0 +1,46 @@
+# Frachtmatrix-KI: flexible Zuordnung, Modell und Schlüsselquelle
+
+Aktueller Folgeumfang: [vereinfachter Prompt, freie Collibezeichnungen und getrennte Bildabschrift](frachtmatrix-ki-zuordnung.md). Dessen Aufrufgrenzen und Prüfstatus ersetzen die Ablaufangaben dieses historischen Pakets.
+
+Stand 14.10.2026: lokal geprüft und für Nutzerupload bereitgestellt; produktive Abnahme offen. Entwicklung und Prüfung in isolierter Arbeitskopie, keine Änderungen an produktiven Angeboten. Das vorige Screenshot-Paket wurde lesend vollständig auf dem Server nachgewiesen. Dieses Folgepaket ist davon getrennt.
+
+## Nutzerentscheidungen und Umsetzung
+
+- Mehrere PLZ-Zeilen unter jeder Zonenspalte gehören zu dieser Zone, auch ohne separate PLZ-Überschrift. Die KI ordnet die tatsächlichen Zellen zu; Preise, Zonen, PLZ-Überlappungen und vollständige Belegung werden weiterhin geprüft. Keine pauschale Abschaltung der Achsenprüfung: Eine tatsächliche Zuordnung zu einer anderen Zone bleibt abgewiesen.
+- Collimaße und Gewichte links neben den PLZ, oberhalb der Palettenstaffeln, werden auf ausdrücklichen Nutzerauftrag nicht importiert. Die Ausnahme ist auf erkennbare Maße/Gewichtseinheiten in diesem Kopfbereich einer Paletten-Mengenmatrix begrenzt. Preise, Zuschläge, PLZ und echte Gewichtsstaffeln werden dadurch nicht übersprungen. Die Vorschau kann diese Angaben weiterhin als nicht importierte Quellhinweise anzeigen.
+- „1 Euro Pal.“ bis „10 Euro Pal.“ und weitere positive Mengen verwenden die bestehende Mengenstaffel. Keine Preise aus dem Verlauf erschließen; die ausgewählte Preisbasis FP/VP bleibt bei fehlender ausdrücklicher Quellenangabe maßgeblich. Bei VP bleibt die bestehende Division zum Preis je Palette erhalten.
+- Im Bildschema entsteht die Zellabschrift vor ihren Zuordnungsreferenzen. Das Raster behält leere Zellen und die durchgehenden Spaltenpositionen. Ein vom Modell als vollständig behaupteter, aber technisch widersprüchlicher Vorschlag kann genau einmal mit dem konkreten Prüffehler an dasselbe Modell zurückgehen. Originalquelle, Modell, Region und Prüfungen bleiben gleich. Kein Nachversuch bei ausdrücklich unlesbarer/unvollständiger Quelle, Modellabbruch, Refusal, unvollständiger Antwort oder Providerfehler. Beide Aufrufe werden getrennt und inhaltsfrei protokolliert; gemeinsames Zeitbudget 180 Sekunden. Höchstens zwei abrechenbare Modellaufrufe je Erkennungsversuch.
+- Nutzerfreigabe: **GPT-5.4 mini** für den Frachtimport. Eigener Standard `gpt-5.4-mini` im Anwendungskatalog; bereits gespeicherte Modellwerte haben weiterhin Vorrang. In der produktiven Konfiguration wurde `freight_matrix.model=gpt-5.4-mini` lesend nachgewiesen. Die getrennte Modellwahl unter **KI-Einstellungen → jeweilige Anwendung → Weitere Einstellungen → Modell** bleibt erhalten. Andere Anwendungsmodelle und Aktivierungen werden nicht geändert.
+- Bei aktiver `.env`-Quelle liest der gemeinsame Erkennungszugang zuerst `OPENAI_APIKEY`, ersatzweise `CONTACT_SIGNATURE_OPENAI_API_KEY`. Separat verschlüsselt gespeicherter Zugang und ausdrücklich deaktivierter Zugang behalten Vorrang. Keine automatische Reaktivierung durch einen vorhandenen Umgebungswert. Keine Änderung am separaten Admin-Key für Kostenabfragen oder an der Dashboard-Konfiguration.
+- Die Auswahl **API-Schlüssel verwalten** zeigt nach Neuladen die aktive Quelle: `.env` → „Schlüssel aus .env verwenden“, gespeicherter Schlüssel → „Vorhandenen Schlüssel beibehalten“, deaktiviert → „Schlüssel für alle Erkennungen deaktivieren“. Zuvor war trotz korrekt gespeichertem `key_source=env` immer die erste Option sichtbar. Bei einem Formularfehler bleibt die gewählte Aktion erhalten; Schlüsseltexte werden weiterhin niemals zurückgerendert.
+
+## Zugang und Testgrenzen
+
+Die Nutzerfreigabe erlaubt echte KI-Tests ausschließlich mit synthetischen Tabellen/Bildern und Schlüsselverwendung nur im Arbeitsspeicher. Keine Schlüsselwerte in Dateien, Logs oder Werkzeugausgaben. Der Beispiel-Screenshot des Nutzers wurde nicht an die API übertragen; stattdessen wurde das Layout mit erfundenen Preisen nachgebildet.
+
+Lesend nachgewiesen: aktive Serverquelle `.env`, Region global, Frachtmodell `gpt-5.4-mini`. `OPENAI_APIKEY` war zum Prüfzeitpunkt lokal vorhanden, serverseitig noch nicht; der aktive ältere Servereintrag enthielt denselben Schlüssel. Zeitweise meldete OpenAI `403/model_not_found`, später gelang der Modellzugriff. Ein erfolgreicher minimaler Verbindungstest allein gilt ausdrücklich nicht als Erkennungsabnahme.
+
+## Prüfungen
+
+- Synthetische Mehrzeilenmatrix: sechs Zonen, zehn Staffeln, 60 exakt geprüfte Preise für FP und VP; alle PLZ-Bereiche einschließlich einzelner Präfixe und sieben Zeilen der dritten Zone.
+- Native isolierte MariaDB: tatsächlich gespeicherte 60 Preise, alle PLZ-Zonenbezüge, Screenshot-Audit und atomarer Snapshot; unbeteiligte Angebote/Bausteine erhalten. Rechteentzug, Manipulation, Konkurrenzänderung und Auditfehler verhindern den Import beziehungsweise rollen ihn vollständig zurück.
+- Einmalige KI-Korrektur mit unveränderter Quelle; wiederholt falsche Zuordnungen bleiben abgewiesen. Kein Nachversuch bei ausdrücklichem Abbruch. Maße/Gewicht werden nur im freigegebenen Kopfbereich ignoriert; Zuschläge und andere Zahlen dürfen die Vollständigkeitsprüfung nicht umgehen.
+- Modell je Anwendung speichern/laden, GPT-5.4-mini-Standard ausschließlich für Fracht, alte offene Formulare erhalten den Wert. Gemeinsamer Umgebungs-Key, alter Alias, verschlüsselt gespeicherter und deaktivierter Zugang sowie inhaltsfreie öffentliche Einstellungsdaten geprüft.
+- Gerendertes Originalformular zeigt nach Laden und Formularfehler genau die richtige Schlüsselaktion; Passwort bleibt leer. Vorhandenes gemeinsames Accordion-/Formular-/Kopfmuster, kein neues Layout, CSS, JavaScript oder Navigationseintrag. Design-System-Audit und Klassenimporte geprüft.
+- **Visuelle Desktop-/Mobil- und Zielsystemabnahme offen:** Das Browserwerkzeug startet weiterhin nicht (fehlende Node-Laufzeit). Die gerenderten HTML-/DOM-Prüfungen ersetzen diese Abnahme nicht.
+
+Echter GPT-5.4-mini-Test des endgültigen Anwendungstransports: der synthetische Screenshot mit sechs Zonen/zehn Staffeln liefert alle 60 Preise und alle 19 PLZ-Bereiche in den richtigen Zonen. Ein kleiner lesbarer Screenshot mit VP-Umrechnung stimmt ebenfalls vollständig. Stark unscharfer und tatsächlich angeschnittener Screenshot werden abgewiesen. Der Textnachbau wurde zuvor ebenfalls mit 60 korrekten Preisen erkannt.
+
+**Offene Modellgrenze:** Gewichtstabellen mit Zusatzgewicht und Paket-Ländertabellen mit Rückholer wurden in einzelnen echten Modellläufen richtig erkannt, in weiteren Läufen jedoch vorsorglich abgewiesen, obwohl die lokalen Vertrags-/Speichertests bestehen. Keine falschen Preise gespeichert; keine Zusicherung, dass jedes unterstützte Layout bei jedem Versuch erkannt wird. Diese Varianten benötigen weitere Modell-/Prompt-Evaluierung. Der nun geprüfte Screenshotfall ist davon getrennt. Der Provider meldete während der Freigabephase zeitweise HTTP 403; keine automatische Modell-/Regionsumgehung implementiert.
+
+Echte Modellantworten und Prüfergebnisse werden in `_docs/pruefnachweise/frachtmatrix-ki-import/flexibel.json` festgehalten. Nur synthetische Inhalte, keine Zugangsdaten.
+
+## Bereitstellung und Betrieb
+
+Sechs PHP-Dateien in [frachtmatrix-ki-flexibel-upload.json](frachtmatrix-ki-flexibel-upload.json). Keine Migration, keine neue Route, keine zusätzlichen Bibliotheken. Vor dem Nutzerupload nur dieses abgegrenzte Paket übernehmen; Änderungen an anderen Aufträgen erhalten. Die bestehende Quelle `.env` und das bereits gespeicherte Frachtmodell müssen nicht erneut gewählt werden. Bei künftiger Verwendung von `OPENAI_APIKEY` nur den vorgesehenen Eintrag in der bestehenden Serverkonfiguration pflegen; keine unbeabsichtigte Ersetzung von Datenbank-/APP_KEY-Einstellungen. `.env` und Schlüsselwerte sind kein Bestandteil des Uploadmanifests.
+
+Nach Upload normal neu laden und aktive Quelle/Modell im Zielsystem kontrollieren. Die ursprüngliche Screenshot- und Vorschaufläche auf Desktop/Mobil prüfen; keine Testimporte in operative Angebote. Der letzte Nutzer-Klick auf „Geprüfte Matrix importieren“ bleibt erforderlich. Kein stiller Rückfall auf ein anderes Modell oder eine andere Verarbeitungsregion bei einer Providerablehnung.
+
+Rückweg: sechs Dateien aus dem abgeglichenen Ausgangsstand unter Erhalt späterer Änderungen wiederherstellen; ursprüngliche Schema-Korrektur bleibt dort bereits enthalten. Bei Bedarf Frachtprofil deaktivieren und bestehenden Direktimport nutzen. Keine Datenbank-Gesamtrücksicherung. Bei Rückbau des neuen Umgebungsnamens muss der bisherige Name weiterhin einen gültigen Schlüssel bereitstellen, sofern `.env` aktiv ist.
+
+NIS2-Nachweisgrenzen aus [Frachtmatrix-KI-Import](frachtmatrix-ki-import.md) gelten weiter. Zusätzlich berücksichtigt: begrenzte Modellkorrektur und Gesamtlaufzeit, keine Preis-/Rechteprüfung umgehen, API-Secrets ausschließlich im Speicher, explizite Schlüsselquelle, keine globale Schlüsselreaktivierung, getestete Trennung der Anwendungsmodelle. Keine Aussage zur rechtlichen Betroffenheit oder NIS2-Konformität; organisatorische Betreiberpflichten bleiben bestehen.

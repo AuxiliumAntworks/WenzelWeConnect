@@ -1,0 +1,13 @@
+No syntax errors detected in app/Tenancy/TenantOfferAutomaticStructure.php
+
+No syntax errors detected in app/Services/OfferServiceGroupService.php
+
+No syntax errors detected in tests/tenant_offer_workflow_mariadb_test.php
+
+No syntax errors detected in tests/tenant_offer_legacy_group_removal_mariadb_test.php
+
+No syntax errors detected in tests/support/tenant_offer_legacy_group_removal_cases.php
+
+No syntax errors detected in tests/support/tenant_offer_legacy_group_removal_preview.php
+
+JS syntax tests/tenant_offer_legacy_group_removal_browser_test.js 0

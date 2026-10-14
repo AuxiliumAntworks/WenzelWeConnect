@@ -45,6 +45,10 @@ final class UserViewSettingsController extends AbstractController
                 if (is_scalar($candidate) && in_array((string)$candidate,array_map('strval',[0,...$definition['options']]),true)) { $values[$key] = (int)$candidate; }
             }
         }
+        if ($error !== '' && is_string($_POST['offer_pdf_template'] ?? null)
+            && array_key_exists($_POST['offer_pdf_template'],UserViewPreferenceService::OFFER_TEMPLATE_OPTIONS)) {
+            $values[UserViewPreferenceService::OFFER_TEMPLATE]=$_POST['offer_pdf_template'];
+        }
         echo $this->render('users/view-settings',compact('definitions','values','error','available'));
     }
 }

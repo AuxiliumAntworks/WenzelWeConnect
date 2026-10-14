@@ -80,6 +80,13 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
   $pdo->exec("INSERT INTO offer_settings VALUES ('transport_default_ftl_vehicle_id','1',1)");
   $defaultTrailerName=(new App\Services\TransportVehicleService($pdo))->defaultTrailerName();
   $positionParts=[];$loadingUnits=['EUR'=>'Europalette'];$spotDispatcherUsers=[];$selectedSpotDispatcherUserId=0;
+  if (($argv[2] ?? '') === 'custom-name') {
+   $loadingUnits += ['CUSTOM'=>'Sonderformat', 'SPECIAL_CAT'=>'Sonderformat · 150 × 100 cm'];
+   parse_str(stream_get_contents(STDIN), $spotPost);
+   $blockData['spot_rows']=$spotPost
+    ? App\Services\OfferFreightSpotService::rowsFromPost($spotPost,$loadingUnits)
+    : [array_replace($blockData['spot_rows'][0],['spot_type'=>'ltl','quantity'=>'2','loading_unit_code'=>'CUSTOM','loading_unit_label'=>'Sonderformat','loading_unit_custom_name'=>'Transportgestell für Maschinen','dimensions'=>'160 × 100 cm','pallet_height_cm'=>'120','weight_kg'=>'400','price'=>'85'])];
+  }
   if (($argv[2] ?? '') === 'ltl-up-to') {
    $loadingUnits['LDM']='Lademeter';
    parse_str(stream_get_contents(STDIN), $spotPost);

@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "migration_required": false,
+  "activation_required": false,
+  "prerequisite": "Existing country parcel import and schema 405; no new migration.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixCountryParcelParser.php",
+      "sha256": "f1ab421c95e32a6e1f7f481ebeefc030d4174e9376ee68a09cc2cfd1a73cb544",
+      "previous_sha256": "f38e312788050d355f3b8c287406cf89ddeb62162e00cc549a86bcb429d30114"
+    },
+    {
+      "path": "app/Views/ParcelCountrySimplePdfRenderer.php",
+      "sha256": "097745d88f2c38b404ec434f96b6705d48c31da6f6b4f8b0815f9567596802f1",
+      "previous_sha256": "a519b36053394ad93c89bc2730cf6e794b348e3d75a0e330c63dda04a30d2a43"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "63a3b8fa52a02f52c067c7c855a6b0ce2de97d2e3d7c86ca7612f6c327f1b96f",
+      "previous_sha256": "5fb80e8010376620d63718534e1fdb3c8f5e1339f0f9b72f78a54439b6fc603a"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "52eebb7ead9184a9faf2d5096d2153830ce40f692e1b83321e9534f7df55142f",
+      "previous_sha256": "e46c566d41f8ae8618aa74451bb6f14bbe8c165da2ae2c1c68b50d01610aea58"
+    }
+  ],
+  "tests": [
+    "tests/freight_matrix_country_parcel_test.php",
+    "tests/offer_freight_country_parcel_test.php",
+    "tests/tenant_offer_pdf_country_parcel_test.php",
+    "tests/parcel_country_simple_pdf_test.php",
+    "tests/parcel_country_variable_browser_test.js"
+  ],
+  "documentation": "_manual/matrix-paketpreise-variable-laender.md",
+  "notes": "Upload only the four runtime files. Existing shared country helpers verified read-only against server. Test files/fixtures are not upload files. No existing prices, countries, service catalog entries or archives are migrated."
+}

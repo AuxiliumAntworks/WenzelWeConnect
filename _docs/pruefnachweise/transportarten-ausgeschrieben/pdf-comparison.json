@@ -1,0 +1,17 @@
+{
+  "list": {
+    "pages_before": 3,
+    "pages_after": 3,
+    "normalized_content_equal": true
+  },
+  "list-long": {
+    "pages_before": 15,
+    "pages_after": 15,
+    "normalized_content_equal": true
+  },
+  "spot": {
+    "pages_before": 2,
+    "pages_after": 2,
+    "normalized_content_equal": true
+  }
+}

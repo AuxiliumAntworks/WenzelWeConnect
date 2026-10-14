@@ -40,7 +40,15 @@ final class OfferServiceParameterSettings
             $q->execute([OfferServiceParameterTexts::KEY]);
             $row = $q->fetch(PDO::FETCH_ASSOC);
             $before = (int)$row['is_active'] === 1 && $row['setting_value'] !== '' ? OfferServiceParameterTexts::validate(json_decode($row['setting_value'], true)) : OfferServiceParameterTexts::defaults();
-            if (!hash_equals(OfferServiceParameterTexts::revision($before), $revision)) throw new DomainException('Die Parametertexte wurden inzwischen geändert. Bitte neu laden und die Änderungen abgleichen.');
+            // Accept an unchanged pre-deployment form only while SMS still has its default.
+            $revisionMatches = hash_equals(OfferServiceParameterTexts::revision($before), $revision);
+            if (!$revisionMatches && isset($before['per_sms']) && is_array($input) && !array_key_exists('per_sms', $input)
+                && $before['per_sms'] === OfferServiceParameterTexts::defaults()['per_sms']) {
+                $legacyBefore = $before;
+                unset($legacyBefore['per_sms']);
+                $revisionMatches = hash_equals(OfferServiceParameterTexts::revision($legacyBefore), $revision);
+            }
+            if (!$revisionMatches) throw new DomainException('Die Parametertexte wurden inzwischen geändert. Bitte neu laden und die Änderungen abgleichen.');
             if ($before !== $values) {
                 $this->pdo->prepare('UPDATE offer_settings SET setting_value=?,is_active=1,updated_at=NOW() WHERE setting_key=?')->execute([json_encode($values, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), OfferServiceParameterTexts::KEY]);
                 $this->pdo->prepare('INSERT INTO audit_logs (user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES (?,?,?,?,?,NOW())')->execute([$actor,'settings.service_parameters.changed','offer_settings',OfferServiceParameterTexts::KEY,json_encode(['before'=>$before,'after'=>$values], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);

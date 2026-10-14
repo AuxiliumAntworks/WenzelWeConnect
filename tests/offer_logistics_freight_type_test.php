@@ -27,8 +27,8 @@ $assert = static function (bool $condition, string $message): void {
 $assert(
     str_contains($context, "function freightTypeOptions")
     && str_contains($context, "'piece_goods' => 'Stückgut'")
-    && str_contains($context, "'ltl' => 'LTL'")
-    && str_contains($context, "'ftl' => 'FTL'")
+    && str_contains($context, "'ltl' => 'Teilladung'")
+    && str_contains($context, "'ftl' => 'Komplettladung'")
     && str_contains($context, "'warehouse' => 'Lager'"),
     'supported logistics freight types are incomplete'
 );

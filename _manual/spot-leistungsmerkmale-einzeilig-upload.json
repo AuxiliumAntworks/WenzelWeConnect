@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-13",
+  "status": "zum Nutzerupload bereitgestellt; nicht hochgeladen",
+  "upload_order": [
+    {
+      "path": "app/Views/offers/spot/feature-line.php",
+      "sha256": "3840fb7821dedeb5728089faab2a90327af148a4b043ca14bfe41d8687bddd8d"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "4f490e4c112424367908c91fbb94ff43431eccbc0653d18a4554c91647c97563"
+    },
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "f7e27e217cdcb7872b3e7626b85a0938add93df203d106c0d47cecfde8dc7ea8"
+    },
+    {
+      "path": "app/Services/OfferFreightSpotService.php",
+      "sha256": "8d303b699579b56e6855694669fcbb0341d0a5679619de2afa25804a1b785721"
+    }
+  ],
+  "migration": null,
+  "server_comparison": "Alle drei Laufzeitdateien unmittelbar vor Übernahme identisch zum erneut gelesenen Serverstand der vorangegangenen Fassung.",
+  "verification": {
+    "option_cases": "192 Kombinationen, jeweils zwei Positionen pro Relation",
+    "pdf_visual_cases": 6,
+    "pagination_positions": 50,
+    "fallback": "Relationsbezogene Ausgabe geprüft, einschließlich mehrerer Positionen und alter FTL-Relationen",
+    "pagination_feature_lines": 1,
+    "layout": "Sechs PDF-Fälle visuell geprüft; zwölf vollständige Merkmalszeilen unter den Positionen, Schriftgröße entspricht dem normalen Positionstext. Trennlinie und Reihenfolge vor Relationsgesamtpreis geprüft.",
+    "label": "Syntax, bestehender Palettentauschtest und 192 Relationskombinationen bestanden; gerendertes PDF visuell geprüft."
+  },
+  "open": [
+    "Nutzerupload und produktive PDF-Abnahme",
+    "Keine separate Mobilbrowserprüfung der festen A4-Ausgabe"
+  ],
+  "revision": "Einmal je Relation unter allen Lademitteln, Trennlinie darüber, Standardschrift 10 pt",
+  "latest_change": "Schreibweise „kein Palettentausch“; für diese Korrektur allein app/Services/OfferFreightSpotService.php hochladen."
+}

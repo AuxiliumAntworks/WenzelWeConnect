@@ -1,0 +1,469 @@
+[WARN] hero-pattern app/Admin/Layout.php:750 echo '<header class="w-page-hero wc-page-header'.($compact ? ' wc-page-header--compact' : '').'"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kic
+[WARN] large-radius app/Views/customers/show.php:170 echo '<div><a href="/system/load-securing/image?id='.$customerLoadSecuringImageId.'" target="_blank" rel="noopener"><img src="/system/load-securing/image?id='.$customerLoadSecurin
+[WARN] large-radius app/Views/customers/show.php:197 #w-customer-company-relationships .w-company-relation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.w-company-relation-column{border:1px solid #e8eaee;b
+[WARN] large-radius app/Views/customers/show.php:717 .w-customer-presentation-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.w-customer-presentation-form .uk-select{width:auto;min-width:220px;max-width:320px}.w-customer
+[WARN] decorative-gradient app/Views/public-request.php:8 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).'</title><meta name="robots"
+[WARN] decorative-blur app/Views/public-request.php:8 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).'</title><meta name="robots"
+[WARN] hero-pattern app/Views/public-request.php:8 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).'</title><meta name="robots"
+[WARN] large-radius app/Views/public-request.php:8 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).'</title><meta name="robots"
+[WARN] decorative-gradient app/Views/public-request.php:9 .w-request-card{overflow:hidden}.w-request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.w-request-card-head h2{margin:0;
+[WARN] hero-pattern app/Views/public-request.php:9 .w-request-card{overflow:hidden}.w-request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.w-request-card-head h2{margin:0;
+[WARN] large-radius app/Views/public-request.php:9 .w-request-card{overflow:hidden}.w-request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.w-request-card-head h2{margin:0;
+[WARN] large-radius app/Views/public-request.php:30 $quarterTimeStyles='<style>.w-quarter-time{display:grid;grid-template-columns:minmax(58px,1fr) auto minmax(58px,1fr) 28px;align-items:stretch;min-height:43px;border:1px solid #d8d
+[WARN] large-radius app/Views/public-request.php:62 echo '<style>.w-order-access-card{width:100%;max-width:1160px;margin:0 auto;background:#fff;border:1px solid #dce3eb;border-radius:26px;padding:30px;box-shadow:0 24px 64px rgba(17
+[WARN] large-radius app/Views/public-request.php:63 echo '<style>.w-order-steps,.w-order-date-grid{column-gap:82px}.w-order-access-card .wc-switch{display:inline-flex;margin-top:24px}.w-order-access-card .wc-switch__control{width:3
+[WARN] decorative-gradient app/Views/public-request.php:80 echo '<style>.w-access-code-box{border:1px solid rgba(130,188,33,.34);background:linear-gradient(135deg,#f9fcf6,#eef8e5);border-radius:18px;padding:16px 18px;margin-bottom:18px}.w
+[WARN] large-radius app/Views/public-request.php:80 echo '<style>.w-access-code-box{border:1px solid rgba(130,188,33,.34);background:linear-gradient(135deg,#f9fcf6,#eef8e5);border-radius:18px;padding:16px 18px;margin-bottom:18px}.w
+[WARN] large-radius app/Views/public-request.php:81 echo '<style>.w-request-card .w-field-invalid{border-color:#c62828!important;background:#fff5f5!important;box-shadow:0 0 0 4px rgba(198,40,40,.12)!important}.w-request-card input[
+[WARN] decorative-blur app/Views/public-request.php:82 echo '<style>.w-wizard-error{position:fixed;z-index:13000;inset:0;left:0;top:0;width:100%;height:100%;transform:none!important;margin:0!important;padding:24px!important;border:0;b
+[WARN] large-radius app/Views/public-request.php:82 echo '<style>.w-wizard-error{position:fixed;z-index:13000;inset:0;left:0;top:0;width:100%;height:100%;transform:none!important;margin:0!important;padding:24px!important;border:0;b
+[WARN] large-radius app/Views/public-request.php:83 echo '<style>.w-wizard-error{display:block!important;background:transparent;backdrop-filter:none}.w-wizard-error__spotlight{position:fixed;z-index:0;border:3px solid #fff;border-r
+[WARN] large-radius app/Views/public-request.php:84 echo '<style>.w-request-conditional-hidden{display:none!important}.w-request-card .wc-switch{display:inline-flex!important;margin-top:4px!important}.w-request-card .wc-switch__con
+[WARN] large-radius app/Views/public-request.php:921 echo '<style>.w-service-selection{border:1px solid rgba(130,188,33,.35);background:#f8fcef;border-radius:18px;padding:18px}.w-service-selection h3,.w-load-items-head h3{margin:0 0
+[WARN] decorative-gradient app/Views/settings/blocks.php:19 .w-block-hero{background:linear-gradient(135deg,#111429 0%,#1b2142 58%,#82BC21 180%);color:#fff;border-radius:22px;padding:24px;box-shadow:0 18px 40px rgba(17,20,41,.16);overflow:
+[WARN] hero-pattern app/Views/settings/blocks.php:19 .w-block-hero{background:linear-gradient(135deg,#111429 0%,#1b2142 58%,#82BC21 180%);color:#fff;border-radius:22px;padding:24px;box-shadow:0 18px 40px rgba(17,20,41,.16);overflow:
+[WARN] large-radius app/Views/settings/blocks.php:19 .w-block-hero{background:linear-gradient(135deg,#111429 0%,#1b2142 58%,#82BC21 180%);color:#fff;border-radius:22px;padding:24px;box-shadow:0 18px 40px rgba(17,20,41,.16);overflow:
+[WARN] hero-pattern app/Views/settings/blocks.php:21 echo '<div class="w-block-hero uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h2 class="w-card-title">Baustein-Bibliothek</h2><p class="w-card-subtitle">Standar
+[WARN] large-radius app/Views/settings/customer-portal.php:5 <div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><div class="uk-card uk-card-default uk-card-body w-card"><h3>Logo</h3><label>Höhe in px</label><input class="uk-input
+[WARN] large-radius app/Views/settings/mail.php:45 echo '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><strong>Vorschau</strong><button class="uk-bu
+[WARN] large-radius app/Views/settings/services.php:30 .w-services-panel{background:#fff;border:1px solid rgba(17,20,41,.10);border-radius:14px;box-shadow:0 10px 28px rgba(17,20,41,.045);overflow:hidden}
+[WARN] large-radius app/Views/settings/services.php:37 .w-services-table-wrap{overflow-x:visible}.w-services-table{width:100%;table-layout:fixed;margin:0}.w-services-table thead th{font-size:11px;text-transform:uppercase;letter-spacing
+[WARN] large-radius app/Views/settings/services.php:38 .w-services-formcol{min-width:0}.w-services-formcol .w-form-panel{position:sticky;top:16px;border-radius:14px;padding:0;overflow:hidden}.w-services-form-head{padding:16px 18px;bord
+[WARN] large-radius app/Views/settings/package-sizes.php:9 <style>.w-load-equipment-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px;border:1px solid #dfe5ec;border-radius:10px;background:#f8f
+[WARN] decorative-gradient app/Views/settings/design-branding.php:22 <div class="wc-design-upload"><div class="wc-design-upload__preview wc-design-upload__preview--login"<?= $assetPath('login_background_image') !== '' ? ' style="background-image:li
+[WARN] hero-pattern app/Views/settings/tariff-matrix.php:63 echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-matrix-hero">';
+[WARN] large-radius app/Views/settings/intermodal.php:51 <div class="uk-width-1-1"><div data-rail-preview data-tile-url="<?= e(\App\Services\IntermodalRoutingService::osmTileUrl()) ?>" data-railway-overlay-url="<?= e(\App\Services\Interm
+[WARN] hero-pattern app/Views/settings/design-patterns.php:591 <p class="wc-card__subtitle">Hero-Flaechen sind kein Admin-Standard. Sie sind nur fuer oeffentliche oder portalartige Einstiegsseiten erlaubt.</p>
+[WARN] large-radius app/Views/tenders/index.php:179 .w-tender-list{overflow:hidden;background:#fff;border:1px solid rgba(17,20,41,.09);border-radius:18px;box-shadow:0 12px 34px rgba(17,20,41,.07);margin:12px 0}
+[WARN] large-radius app/Views/tenders/index.php:196 .w-tender-list-item__state{display:grid;gap:8px;min-width:0}.w-tender-status{justify-self:start;display:inline-flex;align-items:center;max-width:100%;border-radius:999px;background
+[WARN] decorative-gradient app/Views/tenders/index.php:198 .w-tender-list-item__people{display:flex;align-items:flex-end;gap:10px;min-width:0}.w-tender-list-person{display:grid;justify-items:center;gap:3px}.w-tender-list-person small{color
+[WARN] large-radius app/Views/tenders/index.php:198 .w-tender-list-item__people{display:flex;align-items:flex-end;gap:10px;min-width:0}.w-tender-list-person{display:grid;justify-items:center;gap:3px}.w-tender-list-person small{color
+[WARN] large-radius app/Views/tenders/final-documents-mail.php:14 .w-tender-recipient-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.w-tender-recipient-option{display:flex;gap:10px;align-items:flex-start;border:1px soli
+[WARN] large-radius app/Views/offers/contact/internal-choices.php:10 echo '<style>.w-offer-contact-choice{display:flex;gap:8px;align-items:flex-start;border:1px solid #edf0f4;border-radius:8px;padding:8px;background:#fafbfc}.w-offer-contact-choice
+[WARN] large-radius app/Views/offers/contact/assignment-editor.php:3 $html .= '<style>.w-contact-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.w-contact-role-card{border:1px solid #e3e7ee;border-radius:10
+[WARN] large-radius app/Views/offers/show.php:78 .w-offer-internal-note-modal .uk-modal-dialog{max-width:760px;border-radius:18px;overflow:hidden;box-shadow:0 22px 70px rgba(17,20,41,.28)}
+[WARN] large-radius app/Views/offers/show.php:80 .w-offer-internal-note-icon{width:42px;height:42px;border-radius:14px;background:rgba(130,188,33,.18);display:flex;align-items:center;justify-content:center;color:#82BC21;flex:0 0
+[WARN] large-radius app/Views/offers/show.php:83 .w-offer-internal-note-body{font-size:1rem;line-height:1.65;white-space:pre-wrap;background:#f7f8fa;border:1px solid rgba(17,20,41,.08);border-radius:14px;padding:18px;color:#11142
+[WARN] large-radius app/Views/offers/show.php:84 .w-offer-internal-note-banner{border-left:5px solid #82BC21;background:#f7fbf1;border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;align-items:center;justify-conte
+[WARN] large-radius app/Views/offers/show.php:334 echo '<div id="offer-rejection-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-modal-body uk-margin-auto-vertical" style="max-width:620px;border-radius:18px"><b
+[WARN] large-radius app/Views/offers/show.php:340 echo '<div id="offer-rejection-reason-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-modal-body uk-margin-auto-vertical" style="max-width:560px;border-radius:1
+[WARN] large-radius app/Views/offers/show.php:344 echo '<div id="offer-customer-rejection-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-modal-body uk-margin-auto-vertical" style="max-width:560px;border-radius
+[WARN] large-radius app/Views/offers/customer-change-request.php:6 <section class="uk-alert-warning uk-padding-small uk-margin-bottom" aria-labelledby="offer-customer-change-heading" style="border-radius:14px;overflow-wrap:anywhere">
+[WARN] decorative-gradient app/Views/offers/reuse-logistics.php:9 .w-logistics-reuse{max-width:980px;margin:0 auto;padding:24px}.w-logistics-reuse__hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start;padding:28px
+[WARN] hero-pattern app/Views/offers/reuse-logistics.php:9 .w-logistics-reuse{max-width:980px;margin:0 auto;padding:24px}.w-logistics-reuse__hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start;padding:28px
+[WARN] large-radius app/Views/offers/reuse-logistics.php:9 .w-logistics-reuse{max-width:980px;margin:0 auto;padding:24px}.w-logistics-reuse__hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start;padding:28px
+[WARN] hero-pattern app/Views/offers/reuse-logistics.php:13 <section class="w-logistics-reuse__hero">
+[WARN] large-radius app/Views/offers/approval.php:61 .wc-approval-picker{margin-top:8px}.wc-approval-picker__toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.wc-approval-picker__search{flex:1 1 240px
+[WARN] hero-pattern app/Views/offers/price-request-search.php:17 <section class="w-spot-search-hero">
+[WARN] large-radius app/Views/offers/price-request-create.php:4 echo '<style>.w-spot-live-wrap{position:relative}.w-spot-live-results{display:none;position:absolute;z-index:50;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px soli
+[WARN] large-radius app/Views/offers/block-edit.php:110 echo '<div class="uk-width-1-1"><input type="hidden" name="spot_pdf_price_settings_present" value="1"><input type="hidden" name="spot_pdf_total_settings_present" value="1"><div cl
+[WARN] large-radius app/Views/offers/block-edit.php:144 echo '</div></div></div><div class="w-soft uk-margin-small-top js-ltl-price-box" style="padding:14px;border-radius:12px"><div class="uk-grid-small uk-flex-bottom" uk-grid><div cla
+[WARN] large-radius app/Views/offers/block-edit.php:242 menu.style.cssText="position:absolute;z-index:80;min-width:320px;max-width:min(460px,calc(100vw - 32px));background:#fff;border:1px solid #dfe5ed;border-radius:10px;box-shadow:0 1
+[WARN] large-radius app/Views/offers/block-edit.php:280 return "<div class=\"js-spot-stop uk-card uk-card-default uk-card-body uk-padding-small\" style=\"border-radius:12px\"><div class=\"uk-grid-small uk-flex-bottom\" uk-grid><div cla
+[WARN] large-radius app/Views/offers/block-edit.php:352 const box=document.createElement("div"); box.className="w-soft uk-margin-small-top js-ltl-price-box"; box.style.cssText="padding:14px;border-radius:12px";
+[WARN] large-radius app/Views/offers/block-edit.php:357 const weightBox=document.createElement("div"); weightBox.className="w-soft uk-margin-small-top js-ltl-weight-box"; weightBox.style.cssText="padding:14px;border-radius:12px";
+[WARN] large-radius app/Views/offers/block-edit.php:419 echo '</div><div class="w-soft uk-margin-small-top" style="padding:12px 14px;border-radius:14px"><div class="w-small w-muted">Die Übernahme bringt Transportdaten, Positionen, vorh
+[WARN] decorative-gradient app/Views/offers/form.php:49 echo '<style>.w-offer-company-first{border:1px solid rgba(130,188,33,.42);background:linear-gradient(135deg,#fbfdf7 0%,#f4f8ed 100%)}.w-offer-company-first__head{display:flex;gap:
+[WARN] large-radius app/Views/offers/form.php:49 echo '<style>.w-offer-company-first{border:1px solid rgba(130,188,33,.42);background:linear-gradient(135deg,#fbfdf7 0%,#f4f8ed 100%)}.w-offer-company-first__head{display:flex;gap:
+[WARN] decorative-gradient app/Views/auth/device-pairing.php:3 echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rg
+[WARN] large-radius app/Views/OfferPortalRenderer.php:12 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).'</title>'.($portalNoindexN
+[WARN] large-radius app/Views/leads/send-internal.php:7 .w-recipient-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.w-recipient-search{max-width:420px}.w-recipient-list{display:grid;grid-template-colu
+[WARN] large-radius app/Views/leads/send-external.php:72 <div class="w-soft uk-padding-small"><div class="w-small w-muted uk-margin-small-bottom">Die zentrale Signatur des angemeldeten Benutzers wird automatisch angefügt.</div><div styl
+[WARN] hero-pattern app/Views/system/monthly-vat-report.php:5 .w-vat-report-hero{background:#111429;color:#fff;border-radius:20px;padding:24px 26px;margin-bottom:18px;box-shadow:0 18px 45px rgba(17,20,41,.16)}
+[WARN] large-radius app/Views/system/monthly-vat-report.php:5 .w-vat-report-hero{background:#111429;color:#fff;border-radius:20px;padding:24px 26px;margin-bottom:18px;box-shadow:0 18px 45px rgba(17,20,41,.16)}
+[WARN] hero-pattern app/Views/system/monthly-vat-report.php:6 .w-vat-report-hero h2{color:#fff;margin:0}.w-vat-report-hero p{color:rgba(255,255,255,.72);margin:5px 0 0}.w-vat-report-hero__row{display:flex;justify-content:space-between;align-
+[WARN] large-radius app/Views/system/monthly-vat-report.php:7 .w-vat-report-kpis{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:10px;margin:16px 0}.w-vat-report-kpi{background:#fff;border:1px solid rgba(17,20,41,.08);bord
+[WARN] large-radius app/Views/system/monthly-vat-report.php:8 .w-vat-filterbar{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}.w-vat-filterbar a{border:1px solid rgba(17,20,41,.12);background:#fff;color:#111429;border-radius:999px;padding
+[WARN] large-radius app/Views/system/monthly-vat-report.php:9 .w-vat-result-card{background:#fff;border:1px solid rgba(17,20,41,.09);border-radius:18px;margin-bottom:13px;overflow:hidden;box-shadow:0 7px 20px rgba(17,20,41,.04)}.w-vat-result
+[WARN] hero-pattern app/Views/system/monthly-vat-report.php:18 echo '<section class="w-vat-report-hero"><div class="w-vat-report-hero__row"><div><div class="w-page-kicker" style="color:#82BC21">UID-/VAT-Prüfbericht #'.(int)$runId.'</div><h2>'
+[WARN] large-radius app/Views/system/improvement-suggestion-show.php:44 echo '<article class="uk-padding-small uk-margin-small-bottom" style="border:1px solid #e4e8ef;border-radius:10px"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"
+[WARN] large-radius app/Views/system/improvement-suggestion-show.php:51 echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><div class="w-actionbar"><div><h2 class="w-card-title">Screenshot der gesamten Seite</h2><p class="w-c
+[WARN] large-radius app/Views/customer-contacts/edit.php:222 .w-page-context{margin-bottom:18px;padding:16px 18px;border:1px solid var(--w-border,#dfe5ea);border-radius:12px;background:var(--w-surface,#fff)}
+[WARN] decorative-blur app/Views/customer-contacts/edit.php:224 .w-sticky-form-actions{position:sticky;bottom:12px;z-index:10;display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding:12px;border:1px solid var(--w-border,#dfe5ea);b
+[WARN] large-radius app/Views/customer-contacts/edit.php:224 .w-sticky-form-actions{position:sticky;bottom:12px;z-index:10;display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding:12px;border:1px solid var(--w-border,#dfe5ea);b
+[WARN] large-radius app/Views/documents/public.php:4 ?><!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= e((string)($document['document_number'] ?
+[WARN] large-radius app/Views/intermodal/map.php:5 <div data-map-canvas style="height:460px;max-width:100%;border:1px solid #d9dee7;border-radius:14px;background:#eef2f6"></div>
+[WARN] large-radius app/Views/SystemMailRenderer.php:49 $style='display:inline-block;background:'.$primary.';color:'.$foreground.';text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
+[WARN] large-radius app/Views/SystemMailRenderer.php:60 $buttonStyle = 'display:inline-block;background:'.e($primary).';color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;line-height:24px;';
+[WARN] large-radius app/Views/SystemMailRenderer.php:75 $eyebrowHtml = $eyebrow !== '' ? '<div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;tex
+[WARN] large-radius app/Views/SystemMailRenderer.php:84 return '<div style="margin:0;padding:0;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="paddi
+[WARN] large-radius app/Views/PublicRequestMailRenderer.php:11 return '<div style="margin:0;padding:0;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="paddi
+[WARN] large-radius app/Views/PublicRequestMailRenderer.php:17 return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-
+[WARN] large-radius app/Views/TenderRenderer.php:227 echo '<style>.w-tender-approval-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.w-tender-approval-option{display:flex;gap:10px;align-items:flex-start;bor
+[WARN] large-radius app/Views/TenderRenderer.php:422 echo '<style>.w-tender-ampel{display:inline-flex;align-items:center;gap:7px}.w-tender-dot{width:12px;height:12px;border-radius:50%;display:inline-block}.w-tender-dot.green{backgro
+[WARN] large-radius app/Views/TenderRenderer.php:537 echo '<style>.w-tender-doc-groups{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}.w-tender-doc-area{border:1px solid rgba(17,20,41,.09);border-radius:16px;backgro
+[WARN] large-radius app/Views/TenderRenderer.php:571 echo '</div><button class="uk-button w-primary uk-margin-top" type="submit" form="tenderRequestCreateForm"><span uk-icon="mail"></span> Preisabfragen und Informationen senden</but
+[WARN] large-radius app/Views/TenderRenderer.php:640 echo '<style>.w-tender-public-layout{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:15px;align-items:start!important;margin-left:0!important}.w-t
+[WARN] hero-pattern app/Views/TenderRenderer.php:641 echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom"><section class="w-page-hero"><div class="w-page-kicker">Wenzel Ausschreibung</div><h1 class
+[WARN] hero-pattern app/Views/TenderRenderer.php:660 echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom"><section class="w-page-hero"><div class="w-page-kicker">Wenzel Ausschreibung</div><h1 class
+[WARN] decorative-gradient public/admin/browser-test-access/index.php:59 echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgb
+[WARN] decorative-gradient public/admin/login/password/index.php:42 echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgb
+[WARN] decorative-gradient public/admin/login/index.php:54 echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgb
+[WARN] large-radius public/assets/admin/helpdesk.css:12 .w-help-center-search{display:flex;gap:10px;background:#fff;padding:14px;border:1px solid #e7e9ee;border-radius:18px;box-shadow:var(--w-shadow-soft)}
+[WARN] large-radius public/assets/admin/helpdesk.css:15 .w-help-category-card{display:block;padding:24px;border-radius:18px;border:1px solid #e7e9ee;background:#fff;color:#111429!important;text-decoration:none!important;box-shadow:var(-
+[WARN] large-radius public/assets/admin/helpdesk.css:18 .w-help-results{display:grid;gap:12px}.w-help-result{display:block;padding:19px 22px;background:#fff;border:1px solid #e7e9ee;border-radius:15px;color:#111429!important;text-decora
+[WARN] large-radius public/assets/admin/helpdesk.css:19 .w-help-article-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px}.w-help-article-nav{align-self:start;position:sticky;top:18px;padding:20px;background:#fff;bo
+[WARN] decorative-blur public/assets/admin/helpdesk.css:20 .w-help-image-modal{position:fixed;inset:0;z-index:1400;display:none;align-items:center;justify-content:center;padding:28px}.w-help-image-modal.is-open{display:flex}.w-help-image-m
+[WARN] large-radius public/assets/admin/helpdesk.css:20 .w-help-image-modal{position:fixed;inset:0;z-index:1400;display:none;align-items:center;justify-content:center;padding:28px}.w-help-image-modal.is-open{display:flex}.w-help-image-m
+[WARN] large-radius public/assets/admin/helpdesk.css:21 .w-help-mode-options{display:grid;gap:12px}.w-help-mode-option{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid #e7e9ee;border-radius:14px;background:#fff
+[WARN] large-radius public/assets/admin/helpdesk.css:23 @media(max-width:900px){.w-help-article-layout{grid-template-columns:1fr}.w-help-article-nav{position:static}.w-help-center-search{flex-direction:column}.w-help-figure{max-width:10
+[WARN] hero-pattern public/assets/admin/spot-price-request-search.css:1 .w-spot-search-hero{background:#fff;border:1px solid #e8edf3;border-radius:18px;padding:18px 20px;margin-bottom:16px}.w-spot-search-input{height:48px;border-radius:14px}.w-spot-sea
+[WARN] large-radius public/assets/admin/spot-price-request-search.css:1 .w-spot-search-hero{background:#fff;border:1px solid #e8edf3;border-radius:18px;padding:18px 20px;margin-bottom:16px}.w-spot-search-input{height:48px;border-radius:14px}.w-spot-sea
+[WARN] large-radius public/assets/admin/address-map.css:4 [data-map-canvas] { height: 540px; max-width: 100%; border-radius: 14px; background: #eef2f6; z-index: 0; }
+[WARN] large-radius public/assets/admin/design-settings.css:1 .wc-design-settings{max-width:1440px}.wc-design-settings__actionbar{position:sticky;top:0;z-index:20;background:var(--wc-color-surface,#fff);border:1px solid rgba(17,20,41,.09);box
+[WARN] decorative-gradient public/assets/admin/tenant-design-parameters.js:82 ? (reference ? 'linear-gradient(rgba(17,20,41,.35),rgba(17,20,41,.35)),url("' + previewUrl.href + '")' : '')
+[WARN] large-radius public/assets/admin/wemail-resizable.css:15 border-radius: 10px;
+[WARN] large-radius public/assets/admin/wemail-resizable.css:186 border-radius: 12px;
+[WARN] large-radius public/assets/admin/wemail-resizable.css:325 border-radius: 12px;
+[WARN] large-radius public/assets/admin/wemail-resizable.css:440 border-radius: 10px;
+[WARN] large-radius public/assets/admin/wemail-resizable.css:450 border-radius: 12px;
+[WARN] large-radius public/assets/admin/wemail-resizable.css:466 border-radius: 999px;
+[WARN] large-radius public/assets/admin/wemail-resizable.css:487 border-radius: 10px;
+[WARN] decorative-gradient public/assets/admin/lead-detail-workspace-v1442.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1442.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1442.css:3 @media(max-width:900px){.w-lead-hero-main{flex-direction:column}.w-lead-hero-actions{justify-content:flex-start;max-width:none}.w-lead-body{grid-template-columns:1fr}.w-lead-sideba
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1442.css:4 @media(max-width:640px){.w-lead-hero{padding:18px}.w-lead-hero-actions{width:100%}.w-lead-hero-actions>.uk-button,.w-lead-hero-actions>.uk-inline{flex:1 1 auto}.w-lead-hero-actions
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:5 .w-lead-badge.relation{background:rgba(255,255,255,.12);color:#fff;text-decoration:none}.w-lead-badge.relation:hover{background:rgba(255,255,255,.2);color:#fff}.w-lead-chain-card{b
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:8 .w-lead-chain-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.w-lead-chain-edit{display:inline-flex;align-items:center;justify-content:center;width
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:9 .w-lead-link-modal .uk-modal-dialog{width:min(1120px,calc(100vw - 32px));padding:26px}.w-lead-link-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w-lead-
+[WARN] decorative-blur public/assets/admin/lead-detail-workspace-v1442.css:14 .w-lead-master-card{overflow:visible}.w-lead-master-head{align-items:flex-start}.w-lead-master-edit-button{border:0;border-radius:10px;background:#111429;color:#fff;text-transform:
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:14 .w-lead-master-card{overflow:visible}.w-lead-master-head{align-items:flex-start}.w-lead-master-edit-button{border:0;border-radius:10px;background:#111429;color:#fff;text-transform:
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:17 .w-lead-attendee-native[data-attendee-enhanced="1"]{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}.w-lead-a
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1442.css:22 .w-lead-chain-section--followup{margin-top:12px}.w-lead-chain-section--previous{margin-top:4px}.w-lead-chain-item.is-followup{background:#f7fbed;border-color:#d9e9bd}.w-lead-chain-
+[WARN] large-radius public/assets/admin/offer-loading-import.css:7 border-radius: 12px;
+[WARN] decorative-gradient public/assets/admin/lead-detail-workspace-v1440.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1440.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1440.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1440.css:3 @media(max-width:900px){.w-lead-hero-main{flex-direction:column}.w-lead-hero-actions{justify-content:flex-start;max-width:none}.w-lead-body{grid-template-columns:1fr}.w-lead-sideba
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1440.css:4 @media(max-width:640px){.w-lead-hero{padding:18px}.w-lead-hero-actions{width:100%}.w-lead-hero-actions>.uk-button,.w-lead-hero-actions>.uk-inline{flex:1 1 auto}.w-lead-hero-actions
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1440.css:5 .w-lead-badge.relation{background:rgba(255,255,255,.12);color:#fff;text-decoration:none}.w-lead-badge.relation:hover{background:rgba(255,255,255,.2);color:#fff}.w-lead-chain-card{b
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1440.css:8 .w-lead-chain-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.w-lead-chain-edit{display:inline-flex;align-items:center;justify-content:center;width
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1440.css:9 .w-lead-link-modal .uk-modal-dialog{width:min(1120px,calc(100vw - 32px));padding:26px}.w-lead-link-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w-lead-
+[WARN] decorative-gradient public/assets/admin/lead-detail-workspace-v1441.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1441.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1441.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1441.css:3 @media(max-width:900px){.w-lead-hero-main{flex-direction:column}.w-lead-hero-actions{justify-content:flex-start;max-width:none}.w-lead-body{grid-template-columns:1fr}.w-lead-sideba
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1441.css:4 @media(max-width:640px){.w-lead-hero{padding:18px}.w-lead-hero-actions{width:100%}.w-lead-hero-actions>.uk-button,.w-lead-hero-actions>.uk-inline{flex:1 1 auto}.w-lead-hero-actions
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1441.css:5 .w-lead-badge.relation{background:rgba(255,255,255,.12);color:#fff;text-decoration:none}.w-lead-badge.relation:hover{background:rgba(255,255,255,.2);color:#fff}.w-lead-chain-card{b
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1441.css:8 .w-lead-chain-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.w-lead-chain-edit{display:inline-flex;align-items:center;justify-content:center;width
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1441.css:9 .w-lead-link-modal .uk-modal-dialog{width:min(1120px,calc(100vw - 32px));padding:26px}.w-lead-link-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w-lead-
+[WARN] decorative-blur public/assets/admin/lead-detail-workspace-v1441.css:14 .w-lead-master-card{overflow:visible}.w-lead-master-head{align-items:flex-start}.w-lead-master-edit-button{border:0;border-radius:10px;background:#111429;color:#fff;text-transform:
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1441.css:14 .w-lead-master-card{overflow:visible}.w-lead-master-head{align-items:flex-start}.w-lead-master-edit-button{border:0;border-radius:10px;background:#111429;color:#fff;text-transform:
+[WARN] decorative-gradient public/assets/admin/lead-detail-workspace-v1427.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1427.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1427.css:1 .w-lead-workspace{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f8;--lead-border:#e4e8ec;--lead-muted:#687181;display:grid;gap:16px}.w-lead-flash{border-radius:12px;mar
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1427.css:3 @media(max-width:900px){.w-lead-hero-main{flex-direction:column}.w-lead-hero-actions{justify-content:flex-start;max-width:none}.w-lead-body{grid-template-columns:1fr}.w-lead-sideba
+[WARN] hero-pattern public/assets/admin/lead-detail-workspace-v1427.css:4 @media(max-width:640px){.w-lead-hero{padding:18px}.w-lead-hero-actions{width:100%}.w-lead-hero-actions>.uk-button,.w-lead-hero-actions>.uk-inline{flex:1 1 auto}.w-lead-hero-actions
+[WARN] large-radius public/assets/admin/lead-detail-workspace-v1427.css:5 .w-lead-badge.relation{background:rgba(255,255,255,.12);color:#fff;text-decoration:none}.w-lead-badge.relation:hover{background:rgba(255,255,255,.2);color:#fff}.w-lead-chain-card{b
+[WARN] large-radius public/assets/admin/wemail.css:1 .wemail-app{--wemail-topbar:68px;--wemail-folders:286px;position:fixed;inset:0;z-index:1900;background:var(--wc-color-background, #f5f7f9);color:var(--wc-color-text, #111429);displ
+[WARN] large-radius public/assets/admin/offer-mail-recipient-search.css:2 .w-offer-recipient-choice{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:#111429;background:#fff;border:1px solid #dce1ea;border-radius:10px;padding:
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:12 border-radius: 20px;
+[WARN] decorative-gradient public/assets/admin/offer-create-livesearch.css:13 background: linear-gradient(180deg, #fff 0%, #fbfcfa 100%);
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:24 border-radius: 20px 20px 0 0;
+[WARN] decorative-gradient public/assets/admin/offer-create-livesearch.css:25 background: linear-gradient(135deg, #111429 0%, #1d233e 100%);
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:56 border-radius: 999px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:80 border-radius: 16px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:106 border-radius: 999px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:122 border-radius: 12px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:157 border-radius: 9px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:174 border-radius: 14px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:204 border-radius: 11px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:233 border-radius: 999px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:279 border-radius: 13px;
+[WARN] decorative-gradient public/assets/admin/offer-create-livesearch.css:280 background: linear-gradient(135deg, #f7fbea, #fff);
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:288 border-radius: 12px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:322 border-radius: 9px;
+[WARN] large-radius public/assets/admin/offer-create-livesearch.css:334 border-radius: 9px;
+[WARN] large-radius public/assets/admin/lead-imported-mail.css:1 .w-lead-imported-mail{margin-top:12px;border:1px solid #dfe4e8;border-radius:10px;overflow:hidden;background:#fff}
+[WARN] large-radius public/assets/admin/trailer-loading.css:3 .tl-stack-inspector{margin:24px 0;border:1px solid #dce3e8;border-radius:12px;padding:22px;background:#fff}.tl-stack-heading{display:flex;justify-content:space-between;align-items:
+[WARN] large-radius public/assets/admin/customer-document-design-settings.css:12 border-radius: 12px;
+[WARN] large-radius public/assets/admin/customer-document-design-settings.css:46 border-radius: 9px;
+[WARN] large-radius public/assets/admin/price-request-conversation.css:4 .w-pr-conversation__message { min-width: 0; padding: 16px; border: 1px solid var(--wc-border, #e2e8f0); border-radius: 10px; background: var(--wc-surface, #fff); }
+[WARN] large-radius public/assets/admin/price-request-conversation.css:10 .w-pr-conversation__status { display: inline-block; padding: 3px 9px; margin-bottom: 8px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+[WARN] large-radius public/assets/admin/navigation-panel.css:44 .wc-nav-recent a {display:flex; align-items:center; gap:12px; padding:10px 8px; min-height:64px; border-radius:10px; color:#273044 !important; text-decoration:none !important;}
+[WARN] large-radius public/assets/admin/navigation-panel.css:47 .wc-nav-recent__badge {display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border-radius:10px; background:#edf7e2; color:#335d10; font-weight:750;}
+[WARN] large-radius public/assets/admin/offer-tours.css:4 .w-tour-card { display:grid; gap:16px; min-width:0; margin-top:16px; padding:16px; border:1px solid var(--wc-color-border,#ddd); border-radius:12px; }
+[WARN] large-radius public/assets/admin/offer-tours.css:14 .w-tour-card fieldset { margin:0; border-radius:12px; background:#f8fafc; }
+[WARN] large-radius public/assets/admin/offer-tours.css:27 .w-tour-stop { display:block; margin:12px 0 0; padding:16px; border:0; border-radius:12px; background:#fff; box-shadow:0 4px 16px rgba(17,20,41,.06); }
+[WARN] large-radius public/assets/admin/customer-offer-analysis.css:1 .wc-offer-analysis__topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.wc-offer-analysis__eyebrow{display:block;color:var(--wc-color-
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:67 border-radius: 12px;
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:86 border-radius: 999px;
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:199 border-radius: 18px;
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:244 border-radius: 999px;
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:328 border-radius: 10px;
+[WARN] decorative-gradient public/assets/admin/mobile-entity-lists.css:384 background: linear-gradient(180deg,#fbfcfd 0%,#f7f9fb 100%);
+[WARN] decorative-gradient public/assets/admin/mobile-entity-lists.css:458 radial-gradient(circle at 100% 0,rgba(130,188,33,.075),transparent 34%),
+[WARN] decorative-gradient public/assets/admin/mobile-entity-lists.css:643 radial-gradient(circle at 100% 0,rgba(130,188,33,.14),transparent 38%),
+[WARN] decorative-gradient public/assets/admin/mobile-entity-lists.css:650 radial-gradient(circle at 100% 0,rgba(198,67,67,.09),transparent 38%),
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:815 border-radius: 12px;
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:855 border-radius: 12px;
+[WARN] large-radius public/assets/admin/mobile-entity-lists.css:1007 border-radius: 999px;
+[WARN] large-radius public/assets/admin/editor-variables.css:1 .w-editor-variable-button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:5px;background:transparent;color:#273044;padding:7px 10px;cursor:pointer;white-space:no
+[WARN] large-radius public/assets/admin/editor-variables.css:16 border-radius:13px 13px 0 0;
+[WARN] large-radius public/assets/admin/newsletters.css:164 .wc-newsletter-progress__bar { height: 12px; overflow: hidden; border-radius: 999px; background: var(--wc-color-surface-muted); }
+[WARN] large-radius public/assets/admin/block-templates.css:73 border-radius: 14px;
+[WARN] large-radius public/assets/admin/leads.css:134 .w-lead-follow-up-label { display: inline-flex; align-items: center; gap: .25rem; margin-top: var(--wc-space-2); padding: .2rem .45rem; border-radius: 999px; background: var(--wc-c
+[WARN] large-radius public/assets/admin/workspace.css:32 .wc-workspace-item--pinned { padding:14px; border:1px solid #e7e9ec; border-radius:12px; background:#f5f6f7; box-shadow:none; gap:10px; }
+[WARN] large-radius public/assets/admin/mail-offer.css:3 .mail-offer-block{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #dfe5ed;border-radius:10px;cursor:pointer}
+[WARN] large-radius public/assets/admin/admin-pro.css:22 .w-improvement-dialog{width:min(920px,calc(100vw - 32px));border-radius:18px;overflow:hidden}
+[WARN] large-radius public/assets/admin/admin-pro.css:24 .w-improvement-preview{margin-top:12px;padding:10px;border:1px solid rgba(17,20,41,.12);border-radius:14px;background:#f7f8fa}
+[WARN] large-radius public/assets/admin/admin-pro.css:25 .w-improvement-preview img{display:block;width:100%;max-height:460px;object-fit:contain;border-radius:9px;background:#fff}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:32 radial-gradient(circle at 8% -10%,rgba(130,188,33,.18),transparent 34%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:33 radial-gradient(circle at 90% 0%,rgba(17,20,41,.10),transparent 32%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:34 linear-gradient(180deg,#fafbfc 0%,var(--w-light) 52%,#eef1f4 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:66 height:3px;border-radius:99px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:67 background:linear-gradient(90deg,var(--w-primary),#b7e66c);
+[WARN] large-radius public/assets/admin/admin-pro.css:74 border-radius:999px;padding:7px 12px;margin-left:15px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:79 background:linear-gradient(135deg,var(--w-primary),#b7e66c);
+[WARN] hero-pattern public/assets/admin/admin-pro.css:83 .w-page-hero{
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:86 linear-gradient(135deg,rgba(255,255,255,.98),rgba(255,255,255,.91)),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:87 radial-gradient(circle at 86% 16%,rgba(130,188,33,.22),transparent 30%);
+[WARN] large-radius public/assets/admin/admin-pro.css:89 border-radius:28px;
+[WARN] hero-pattern public/assets/admin/admin-pro.css:94 .w-page-hero:after{
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:170 background:linear-gradient(180deg,var(--w-primary),#b7e66c);
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:174 background:linear-gradient(135deg,var(--w-primary),#a6d94e)!important;
+[WARN] large-radius public/assets/admin/admin-pro.css:180 border-radius:12px;text-transform:none;font-weight:850;letter-spacing:0;
+[WARN] large-radius public/assets/admin/admin-pro.css:186 border-radius:12px;background:#fbfcfd;border-color:var(--w-border);
+[WARN] large-radius public/assets/admin/admin-pro.css:193 .uk-label{border-radius:999px;text-transform:none;font-weight:850;padding:5px 11px}
+[WARN] large-radius public/assets/admin/admin-pro.css:227 .w-soft{background:#f7f8fa;border:1px solid var(--w-border);border-radius:18px}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:234 radial-gradient(circle at 14% 10%,rgba(130,188,33,.22),transparent 30%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:235 radial-gradient(circle at 85% 0%,rgba(17,20,41,.22),transparent 38%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:236 linear-gradient(135deg,#f7f8fa 0%,#eef2f6 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:241 border-radius:28px;
+[WARN] large-radius public/assets/admin/admin-pro.css:249 .w-debug{font-size:12px;background:#111429;color:#fff;border-radius:12px;padding:12px;white-space:pre-wrap}
+[WARN] hero-pattern public/assets/admin/admin-pro.css:257 .w-page-hero{padding:24px;border-radius:22px}
+[WARN] large-radius public/assets/admin/admin-pro.css:257 .w-page-hero{padding:24px;border-radius:22px}
+[WARN] large-radius public/assets/admin/admin-pro.css:264 border-radius:18px;padding:14px 16px;box-shadow:var(--w-shadow-soft);margin-bottom:18px;
+[WARN] large-radius public/assets/admin/admin-pro.css:272 text-align:center;padding:42px 20px;border:1px dashed #cfd6df;border-radius:18px;background:#fafbfc;color:#687083;
+[WARN] large-radius public/assets/admin/admin-pro.css:281 .uk-alert{border-radius:16px;border:1px solid rgba(0,0,0,.05)}
+[WARN] large-radius public/assets/admin/admin-pro.css:310 border-radius:20px;
+[WARN] large-radius public/assets/admin/admin-pro.css:321 width:42px;height:42px;border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:332 text-align:center;padding:46px 24px;border:1px dashed #cfd6df;border-radius:20px;
+[WARN] large-radius public/assets/admin/admin-pro.css:336 background:#fff;border:1px solid rgba(231,233,238,.95);border-radius:22px;
+[WARN] large-radius public/assets/admin/admin-pro.css:353 background:#fafbfc;border:1px solid #edf0f3;border-radius:18px;padding:18px;margin-bottom:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:356 height:42px;border-radius:12px;border:1px solid #dfe4ea;box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+[WARN] large-radius public/assets/admin/admin-pro.css:359 min-height:74px;border-radius:16px;border:1px solid #e4e8ee;background:#fff;
+[WARN] large-radius public/assets/admin/admin-pro.css:373 border-radius:18px;
+[WARN] large-radius public/assets/admin/admin-pro.css:381 border-radius:10px;
+[WARN] large-radius public/assets/admin/admin-pro.css:399 .w-matrix-scroll{overflow:auto;border-radius:18px;border:1px solid #e7e9ee;background:#fff}
+[WARN] large-radius public/assets/admin/admin-pro.css:441 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:556 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:569 border-radius:18px;
+[WARN] large-radius public/assets/admin/admin-pro.css:595 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:615 border-radius:12px;
+[WARN] large-radius public/assets/admin/admin-pro.css:651 border-radius:12px;
+[WARN] large-radius public/assets/admin/admin-pro.css:674 .w-country-combobox-list{position:absolute;z-index:10020;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;background:#fff;border:1px solid #dfe3ea;border-radius:1
+[WARN] large-radius public/assets/admin/admin-pro.css:675 .w-country-combobox-option{display:block;width:100%;border:0;background:transparent;text-align:left;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.25;color:#1f2533
+[WARN] large-radius public/assets/admin/admin-pro.css:679 .w-country-checkbox-filter{margin-top:8px;border:1px solid #e4e7ee;border-radius:14px;background:#fbfcfd;padding:10px;}
+[WARN] hero-pattern public/assets/admin/admin-pro.css:707 .w-page-hero,
+[WARN] large-radius public/assets/admin/admin-pro.css:801 border-radius:10px;
+[WARN] hero-pattern public/assets/admin/admin-pro.css:823 .w-page-hero{margin-bottom:18px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:826 .w-form-panel{padding:18px;border-radius:18px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:827 .w-form-section{padding:14px;border-radius:16px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:831 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:845 .w-filter-panel{padding:14px;border-radius:16px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:853 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:883 border-radius:16px;
+[WARN] hero-pattern public/assets/admin/admin-pro.css:926 .w-page-hero{padding:18px 16px;border-radius:18px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:926 .w-page-hero{padding:18px 16px;border-radius:18px;}
+[WARN] hero-pattern public/assets/admin/admin-pro.css:978 .w-page-hero,
+[WARN] hero-pattern public/assets/admin/admin-pro.css:1086 .w-page-hero{
+[WARN] hero-pattern public/assets/admin/admin-pro.css:1090 .w-block-hero,
+[WARN] hero-pattern public/assets/admin/admin-pro.css:1091 .w-block-hero .w-actionbar,
+[WARN] hero-pattern public/assets/admin/admin-pro.css:1096 .w-block-hero .w-actions,
+[WARN] hero-pattern public/assets/admin/admin-pro.css:1102 .w-block-hero .w-actions .uk-button,
+[WARN] large-radius public/assets/admin/admin-pro.css:1116 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:1178 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:1239 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:1254 border-radius:9px;
+[WARN] large-radius public/assets/admin/admin-pro.css:1580 .w-material-preview{width:42px;height:42px;min-width:42px;border:1px solid rgba(17,20,41,.14);border-radius:12px;background:#fff;display:inline-flex;align-items:center;justify-cont
+[WARN] large-radius public/assets/admin/admin-pro.css:1589 .w-validation-kpi{border:1px solid #e4e7ee;border-radius:16px;padding:14px 16px;background:#fbfcfd;min-height:74px;display:flex;flex-direction:column;justify-content:center;}
+[WARN] large-radius public/assets/admin/admin-pro.css:1593 .w-validation-issue{border:1px solid #e4e7ee;border-radius:14px;padding:12px;background:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;min-width:0;}
+[WARN] large-radius public/assets/admin/admin-pro.css:1625 border-radius:999px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:1659 background:linear-gradient(135deg,#111429 0%,#1b2142 58%,#82BC21 180%);
+[WARN] large-radius public/assets/admin/admin-pro.css:1662 border-radius:22px;
+[WARN] large-radius public/assets/admin/admin-pro.css:1673 .w-offer-status-pill{display:inline-flex;flex-direction:column;gap:2px;min-width:138px;padding:9px 12px;border-radius:15px;background:rgba(255,255,255,.10);border:1px solid rgba(25
+[WARN] large-radius public/assets/admin/admin-pro.css:1678 .w-offer-action-block .uk-button{min-width:178px;justify-content:center;border-radius:13px;}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:1681 .w-offer-action-block .w-offer-action-green{background:linear-gradient(135deg,var(--w-primary,#82BC21),#a6d94e)!important;color:#111429!important;border:0!important;box-shadow:0 10
+[WARN] large-radius public/assets/admin/admin-pro.css:1693 .w-validation-compact .w-validation-kpi{min-height:54px;padding:9px 12px;border-radius:12px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:1697 .w-validation-compact .w-validation-issue{padding:8px 10px;border-radius:11px;}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:1717 background:linear-gradient(180deg,#fff,#fbfcfd);
+[WARN] large-radius public/assets/admin/admin-pro.css:1783 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:1829 border-radius:10px!important;
+[WARN] large-radius public/assets/admin/admin-pro.css:1852 border-radius:22px!important;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:1857 background:linear-gradient(180deg,#ffffff 0%,#fafbfd 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:1917 border-radius:12px!important;
+[WARN] large-radius public/assets/admin/admin-pro.css:1930 border-radius:10px!important;
+[WARN] large-radius public/assets/admin/admin-pro.css:1970 border-radius:12px!important;
+[WARN] large-radius public/assets/admin/admin-pro.css:1985 border-radius:12px!important;
+[WARN] large-radius public/assets/admin/admin-pro.css:1998 border-radius:16px;
+[WARN] hero-pattern public/assets/admin/admin-pro.css:2019 .w-matrix-hero{border-top:4px solid var(--w-primary,#82BC21);}
+[WARN] large-radius public/assets/admin/admin-pro.css:2021 .w-matrix-meta-v329 > div{background:#f8fafb;border:1px solid #edf0f4;border-radius:14px;padding:12px 14px;min-height:74px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:2022 .w-matrix-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#f8fafb;border:1px solid #e7e9ee;border-radius:14px;padding:10px 12px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:2023 .w-matrix-scroll-v329{max-height:calc(100vh - 260px);border-radius:16px;box-shadow:0 10px 30px rgba(17,20,41,.06);}
+[WARN] large-radius public/assets/admin/admin-pro.css:2047 .w-matrix-table-v329 .w-matrix-input{height:34px;border-radius:10px;text-align:right;font-weight:850;font-variant-numeric:tabular-nums;background:#fff;}
+[WARN] decorative-blur public/assets/admin/admin-pro.css:2064 backdrop-filter:blur(12px);
+[WARN] large-radius public/assets/admin/admin-pro.css:2071 border-radius:22px!important;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:2081 background:linear-gradient(180deg,#fff 0%,#fafbfd 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:2109 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2196 .w-mail-rich-editor{border:1px solid #dfe3e8;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(17,20,41,.04);}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:2210 background:linear-gradient(135deg,var(--w-dark,#111429) 0%,#1b2142 58%,rgba(130,188,33,.92) 185%) !important;
+[WARN] large-radius public/assets/admin/admin-pro.css:2212 border-radius:22px !important;
+[WARN] large-radius public/assets/admin/admin-pro.css:2224 border-radius:999px;
+[WARN] hero-pattern public/assets/admin/admin-pro.css:2273 .w-block-hero .w-actionbar{
+[WARN] hero-pattern public/assets/admin/admin-pro.css:2281 .w-block-hero .w-actionbar:after{
+[WARN] large-radius public/assets/admin/admin-pro.css:2291 .w-validation-mini-kpi{display:inline-flex;align-items:center;gap:4px;border:1px solid #e4e7ee;border-radius:999px;background:#fff;padding:3px 8px;font-size:11px;font-weight:700;co
+[WARN] large-radius public/assets/admin/admin-pro.css:2298 .w-validation-ultra-compact .w-validation-issue{padding:6px 8px;border-radius:9px;gap:8px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:2377 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2668 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2697 border-radius:999px !important;
+[WARN] large-radius public/assets/admin/admin-pro.css:2778 border-radius:22px !important;
+[WARN] large-radius public/assets/admin/admin-pro.css:2818 border-radius:22px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2853 .w-settings-menu-section{padding:14px;border-radius:18px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:2907 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2928 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2935 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:2996 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3024 border-radius:10px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3032 border-radius:10px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3035 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3046 .w-contact-summary>div{border:1px solid #e8ebef;border-radius:14px;background:#f8fafc;padding:10px 12px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:3051 .w-contact-table-wrap{border:1px solid #e8ebef;border-radius:16px;background:#fff;}
+[WARN] large-radius public/assets/admin/admin-pro.css:3056 .w-contact-mini-photo{width:34px;height:34px;min-width:34px;border-radius:10px;object-fit:cover;border:1px solid #e5e7eb;background:#fff;display:inline-flex;align-items:center;just
+[WARN] large-radius public/assets/admin/admin-pro.css:3064 .w-contact-summary-pro .w-contact-metric{appearance:none;border:1px solid #e8ebef;border-radius:16px;background:#f8fafc;padding:12px 14px;text-align:left;cursor:pointer;transition:
+[WARN] large-radius public/assets/admin/admin-pro.css:3067 .w-contact-filterbar-pro{padding:12px;border:1px solid #e8ebef;border-radius:16px;background:#fbfcfe;margin:12px 0 14px;align-items:flex-end;}
+[WARN] large-radius public/assets/admin/admin-pro.css:3070 .w-contact-search .uk-input{padding-left:34px;border-radius:12px;background:#fff;}
+[WARN] large-radius public/assets/admin/admin-pro.css:3078 .w-pill{display:inline-flex;align-items:center;border-radius:999px;background:#eef6df;color:#35530d;border:1px solid rgba(130,188,33,.35);font-size:12px;font-weight:700;padding:3px
+[WARN] large-radius public/assets/admin/admin-pro.css:3140 .w-icon-button{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:10px;}
+[WARN] large-radius public/assets/admin/admin-pro.css:3141 .w-contact-editor-panel{margin-top:18px;border:1px solid #e8ebef;border-radius:18px;background:#fff;box-shadow:0 10px 26px rgba(17,20,41,.04);overflow:hidden;}
+[WARN] large-radius public/assets/admin/admin-pro.css:3249 .w-navbar-dropdown{border-radius:16px;padding:12px;border:1px solid rgba(17,20,41,.08);box-shadow:0 18px 48px rgba(17,20,41,.18)}
+[WARN] large-radius public/assets/admin/admin-pro.css:3250 .w-navbar-dropdown .uk-nav>li>a{display:flex;align-items:center;gap:9px;border-radius:9px;padding:8px 10px;color:#273044;font-weight:600}
+[WARN] large-radius public/assets/admin/admin-pro.css:3286 width:270px;min-width:270px;padding:12px;border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3296 display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3360 .w-toast{--toast-accent:var(--w-primary,#82bc21);position:relative;overflow:hidden;display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:10px;align-items:start;padding:15p
+[WARN] large-radius public/assets/admin/admin-pro.css:3375 .w-lead-live-results{border:1px solid rgba(17,20,41,.14);border-radius:10px;background:#fff;max-height:240px;overflow:auto;box-shadow:0 12px 30px rgba(17,20,41,.10);display:none;z-
+[WARN] large-radius public/assets/admin/admin-pro.css:3384 .w-form-check{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid rgba(17,20,41,.10);border-radius:9px;background:#fff;font-weight:600;line-height:1.25;cursor:
+[WARN] large-radius public/assets/admin/admin-pro.css:3539 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3574 border-radius:14px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:3614 background:linear-gradient(180deg, rgba(130,188,33,.65), rgba(17,20,41,.12));
+[WARN] large-radius public/assets/admin/admin-pro.css:3630 border-radius:18px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:3654 .w-tender-timeline-item.kind-current .w-tender-timeline-summary{border-color:rgba(130,188,33,.55);background:linear-gradient(90deg,#f8fcf3,#fff)}
+[WARN] large-radius public/assets/admin/admin-pro.css:3697 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3718 .w-spot-relation-route{display:grid;grid-template-columns:minmax(160px,1fr) minmax(120px,.75fr) 34px minmax(160px,1fr) minmax(120px,.75fr);gap:10px;align-items:end;padding:12px;bor
+[WARN] large-radius public/assets/admin/admin-pro.css:3721 .w-spot-relation-options{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:10px 12px;border-radius:12px;background:#fbfcfd;border:1px solid rgba(17,20,41,.06)}
+[WARN] large-radius public/assets/admin/admin-pro.css:3723 .w-spot-position-box{padding:12px;border-radius:14px;background:#fff;border:1px solid rgba(17,20,41,.08)}
+[WARN] large-radius public/assets/admin/admin-pro.css:3730 .w-spot-takeover-card{display:flex;align-items:flex-start;gap:13px;padding:14px 16px;border:1px solid rgba(17,20,41,.10);border-radius:16px;background:#fff;box-shadow:0 8px 20px rg
+[WARN] large-radius public/assets/admin/admin-pro.css:3740 .w-spot-takeover-status{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.035em;b
+[WARN] large-radius public/assets/admin/admin-pro.css:3746 .w-spot-takeover-note{display:block;border-radius:12px;background:#f8fafc;border:1px solid rgba(17,20,41,.07);padding:9px 11px;color:#344054;font-size:.86rem;line-height:1.42}
+[WARN] large-radius public/assets/admin/admin-pro.css:3748 .w-spot-request-card{border:1px solid rgba(17,20,41,.10);border-radius:16px;background:#fff;box-shadow:0 8px 20px rgba(17,20,41,.035);padding:15px 16px}
+[WARN] large-radius public/assets/admin/admin-pro.css:3765 .w-spot-request-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.w-spot-request-status{display:inline-flex;align-items:center;border-radius:
+[WARN] hero-pattern public/assets/admin/admin-pro.css:3776 .w-pr-detail-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:16px;align-items:stretch;padding:20px 22px;border-radius:20px;background:#111429;color:#f
+[WARN] large-radius public/assets/admin/admin-pro.css:3776 .w-pr-detail-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:16px;align-items:stretch;padding:20px 22px;border-radius:20px;background:#111429;color:#f
+[WARN] hero-pattern public/assets/admin/admin-pro.css:3777 .w-pr-hero-main h2{margin:10px 0 5px;color:#fff;font-size:1.38rem;line-height:1.22}.w-pr-hero-main p{margin:0;color:rgba(255,255,255,.72);font-weight:600}.w-pr-status-row{display:f
+[WARN] large-radius public/assets/admin/admin-pro.css:3777 .w-pr-hero-main h2{margin:10px 0 5px;color:#fff;font-size:1.38rem;line-height:1.22}.w-pr-hero-main p{margin:0;color:rgba(255,255,255,.72);font-weight:600}.w-pr-status-row{display:f
+[WARN] large-radius public/assets/admin/admin-pro.css:3778 .w-pr-price-panel{display:grid;align-content:center;gap:4px;padding:18px;border-radius:18px;background:#fff;color:#111429}.w-pr-price-panel span,.w-pr-price-readout span{color:#667
+[WARN] large-radius public/assets/admin/admin-pro.css:3779 .w-pr-panel{padding:17px;border-radius:18px;background:#fff;border:1px solid rgba(17,20,41,.08);box-shadow:0 10px 24px rgba(17,20,41,.04)}.w-pr-panel+.w-pr-panel{margin-top:14px}.w
+[WARN] large-radius public/assets/admin/admin-pro.css:3782 .w-pr-stop-group{display:grid;grid-template-rows:subgrid;row-gap:0;min-width:0;border:1px solid rgba(17,20,41,.09);border-radius:13px;background:#fff;overflow:hidden}
+[WARN] hero-pattern public/assets/admin/admin-pro.css:3799 @media(max-width:1200px){.w-pr-detail-meta{grid-template-columns:repeat(3,minmax(120px,1fr))}.w-pr-detail-hero{grid-template-columns:1fr}.w-pr-price-panel{max-width:none}}
+[WARN] hero-pattern public/assets/admin/admin-pro.css:3800 @media(max-width:700px){.w-pr-detail-meta,.w-pr-facts{grid-template-columns:1fr}.w-pr-relation header{display:grid}.w-pr-option-list{justify-content:flex-start}.w-pr-detail-hero{pa
+[WARN] large-radius public/assets/admin/admin-pro.css:3853 border-radius:12px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3885 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3916 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:3968 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4003 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4025 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4049 border-radius:999px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4058 .w-customer-tabs .w-tab-button{min-height:36px;padding:0 10px;border-radius:10px;gap:6px;font-size:.80rem}
+[WARN] hero-pattern public/assets/admin/admin-pro.css:4062 .w-customer-overview-hero{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:16px;align-items:center;background:#fff;border:1px solid rgba(17,20,41,.08);border-radius:8
+[WARN] hero-pattern public/assets/admin/admin-pro.css:4092 @media(max-width:760px){.w-customer-overview-hero{grid-template-columns:56px minmax(0,1fr);align-items:start}.w-customer-overview-logo{width:52px;height:52px}.w-customer-overview-s
+[WARN] large-radius public/assets/admin/admin-pro.css:4100 .w-tabs-preview.w-tabs-style-modern .w-tabs-nav{background:#f2f4f7;border:1px solid rgba(17,20,41,.08);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4108 .w-tabs-preview.w-tabs-style-cards .w-tab-button{min-height:54px;padding:0 17px;background:#fff;border-color:rgba(17,20,41,.09);border-radius:14px;box-shadow:0 4px 13px rgba(17,20,
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4117 radial-gradient(circle at 92% 0%,rgba(130,188,33,.24),transparent 34%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4118 linear-gradient(145deg,#111429 0%,#171d38 64%,#202746 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:4125 .w-offer-status-console{--status-accent:#d1d5db;position:relative;border:1px solid rgba(255,255,255,.16);border-radius:20px;background:rgba(255,255,255,.075);padding:16px;box-shado
+[WARN] large-radius public/assets/admin/admin-pro.css:4126 .w-offer-status-console:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;border-radius:20px 0 0 20px;background:var(--status-accent)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4129 .w-offer-status-console__icon{width:42px;height:42px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--status-acce
+[WARN] large-radius public/assets/admin/admin-pro.css:4132 .w-offer-lock-state{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:6px 9px;font-size:10px;font-weight:900;letter-spacing:.02em;white-space:nowrap}
+[WARN] large-radius public/assets/admin/admin-pro.css:4137 .w-offer-status-console__form .uk-select{height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#fff;color:#111429;font-weight:800}
+[WARN] large-radius public/assets/admin/admin-pro.css:4138 .w-offer-status-console__form .uk-button{height:42px;min-width:138px!important;border-radius:12px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4141 .w-offer-meta-rail>div{min-width:0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.12)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4147 .w-offer-action-block--modern .w-offer-action-group .uk-button{min-width:0!important;padding-left:14px;padding-right:14px;border-radius:12px}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4148 .w-offer-comment-trigger{margin-left:auto!important;background:linear-gradient(135deg,#82bc21,#a8da55)!important;color:#111429!important;border:0!important;font-weight:900!importan
+[WARN] large-radius public/assets/admin/admin-pro.css:4149 .w-offer-button-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;margin-left:5px;padding:0 6px;border-radius:999px;background:rgba(17,
+[WARN] large-radius public/assets/admin/admin-pro.css:4153 .w-offer-comments-offcanvas .uk-offcanvas-close{top:18px;right:20px;color:#111429;background:#fff;border:1px solid #dfe4ec;border-radius:12px;padding:8px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4158 .w-offer-archive-summary>div{background:#fff;border:1px solid #e1e6ee;border-radius:16px;padding:16px;box-shadow:0 8px 22px rgba(17,20,41,.05)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4178 border-radius:16px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4195 border-radius:11px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4219 border-radius:11px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4252 .w-offer-management-actions__buttons .uk-button{min-width:0!important;border-radius:11px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4277 border-radius:20px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4279 radial-gradient(circle at 96% -15%,color-mix(in srgb,var(--offer-accent) 24%,transparent),transparent 34%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4280 linear-gradient(145deg,#111429 0%,#171d38 68%,#202746 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:4287 .w-offer-command-state__icon{width:42px;height:42px;flex:0 0 42px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;background:color-mix(in srgb,var(
+[WARN] large-radius public/assets/admin/admin-pro.css:4292 .w-offer-command-chip{display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.14);font-size:10px;font-
+[WARN] large-radius public/assets/admin/admin-pro.css:4297 .w-offer-command-primary>.uk-button,.w-offer-command-primary>details>summary{min-width:0!important;min-height:40px;padding:7px 12px;border-radius:11px;display:inline-flex;align-ite
+[WARN] large-radius public/assets/admin/admin-pro.css:4309 .w-offer-more__panel{position:absolute;z-index:1200;top:calc(100% + 9px);right:0;width:min(390px,calc(100vw - 36px));max-height:min(72vh,720px);overflow:auto;padding:8px;border-rad
+[WARN] large-radius public/assets/admin/admin-pro.css:4313 .w-offer-more__group>a,.w-offer-more__group>span,.w-offer-more__group form>button{width:100%;min-height:47px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-ite
+[WARN] large-radius public/assets/admin/admin-pro.css:4332 .w-offer-status-inline{margin:0!important;padding:13px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4338 .w-offer-status-inline .uk-select{height:39px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#fff;color:#111429;font-weight:800}
+[WARN] large-radius public/assets/admin/admin-pro.css:4339 .w-offer-status-inline .uk-button{height:39px;min-width:118px!important;border-radius:10px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4341 .w-offer-detail-facts>div{min-width:0;padding:10px 11px;border-radius:13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4346 .w-offer-control-note{grid-column:1/-1;display:flex;align-items:flex-start;gap:7px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.045);color:rgba(255,255,255,.62)
+[WARN] large-radius public/assets/admin/admin-pro.css:4354 .w-offer-command-center{padding:13px;border-radius:16px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4403 border-radius:22px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4405 radial-gradient(circle at 96% -12%,color-mix(in srgb,var(--offer-accent) 25%,transparent),transparent 34%),
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4406 linear-gradient(145deg,#111429 0%,#171d38 65%,#202746 100%);
+[WARN] large-radius public/assets/admin/admin-pro.css:4428 border-radius:15px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4437 .w-offer-action-chip{display:inline-flex;align-items:center;gap:5px;min-height:27px;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);font-size:9.5px;font-
+[WARN] large-radius public/assets/admin/admin-pro.css:4441 .w-offer-action-status{margin:0!important;padding:12px;border-radius:15px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.12)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4444 .w-offer-action-status .uk-select{height:40px;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:#fff;color:#111429;font-weight:850}
+[WARN] large-radius public/assets/admin/admin-pro.css:4445 .w-offer-action-status .uk-button{height:40px;min-width:126px!important;padding:0 14px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font
+[WARN] large-radius public/assets/admin/admin-pro.css:4447 .w-offer-action-facts>div{min-width:0;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4453 .w-offer-action-cluster{min-width:0;padding:11px;border-radius:15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4462 border-radius:10px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4476 .w-offer-action-button.is-primary{background:linear-gradient(135deg,#82bc21,#a3d34f);border-color:transparent;color:#111429;box-shadow:0 8px 18px rgba(130,188,33,.20)}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4478 .w-offer-action-button.is-primary:hover{background:linear-gradient(135deg,#91ca2d,#b0dd62);color:#111429}
+[WARN] large-radius public/assets/admin/admin-pro.css:4484 .w-offer-action-button b{margin-left:auto;min-width:19px;height:19px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:rgba
+[WARN] large-radius public/assets/admin/admin-pro.css:4485 .w-offer-rejection-fact{min-width:0;width:100%;padding:9px 10px;border-radius:12px;background:var(--w-color-danger,#B42318);border:1px solid transparent;display:block;text-align:le
+[WARN] large-radius public/assets/admin/admin-pro.css:4496 .w-offer-admin-more>summary{min-height:34px;display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid rgba(255,255,255,.13);border-radius:9px;background:rgba(
+[WARN] large-radius public/assets/admin/admin-pro.css:4499 .w-offer-admin-more__panel{position:absolute;z-index:1200;right:0;top:calc(100% + 7px);width:250px;padding:7px;border:1px solid #dfe4ec;border-radius:13px;background:#fff;box-shado
+[WARN] large-radius public/assets/admin/admin-pro.css:4501 .w-offer-admin-more__panel button{width:100%;min-height:40px;display:flex;align-items:center;gap:8px;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:#111429
+[WARN] large-radius public/assets/admin/admin-pro.css:4510 .w-offer-action-surface{padding:15px;border-radius:18px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4551 border-radius:18px;
+[WARN] decorative-blur public/assets/admin/admin-pro.css:4554 backdrop-filter:blur(12px);
+[WARN] large-radius public/assets/admin/admin-pro.css:4566 border-radius:12px;
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4585 .w-block-action--finish{border-color:#82bc21;background:linear-gradient(135deg,#82bc21,#a4d34f);color:#111429;box-shadow:0 8px 18px rgba(130,188,33,.24)}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4586 .w-block-action--finish:hover,.w-block-action--finish:focus{border-color:#91c936;background:linear-gradient(135deg,#91c936,#b1dc66);color:#111429}
+[WARN] large-radius public/assets/admin/admin-pro.css:4595 .w-block-save-dock{position:relative;bottom:auto;padding:12px;border-radius:15px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4611 border-radius:14px;
+[WARN] large-radius public/assets/admin/admin-pro.css:4692 .w-contact-filterbar button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800;color:#4b5563;cursor:pointer}
+[WARN] large-radius public/assets/admin/admin-pro.css:4716 .w-contact-status{display:inline-flex;align-items:center;border-radius:999px;font-size:10px;font-weight:900;padding:3px 7px;text-transform:uppercase;letter-spacing:.04em}
+[WARN] large-radius public/assets/admin/admin-pro.css:4726 .w-contact-role{display:inline-flex;align-items:center;border-radius:999px;background:#eef5e6;color:#31570f;font-size:11px;font-weight:800;padding:3px 8px}
+[WARN] large-radius public/assets/admin/admin-pro.css:4769 .w-debug-panel{margin-top:16px;padding:18px;border:1px solid rgba(130,188,33,.45);border-radius:16px;background:#111429;color:#eef2f6;box-shadow:0 14px 36px rgba(17,20,41,.2)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4774 .w-debug-card{height:100%;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.055)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4781 .w-debug-card pre{max-height:320px;margin:0;padding:11px;border-radius:9px;background:#090b18;color:#dce4ed;white-space:pre-wrap;overflow:auto;font-size:.74rem}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4784 .wc-owner-avatar{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:12px;background:linear-gradient(145deg,#111429,#343951);co
+[WARN] large-radius public/assets/admin/admin-pro.css:4784 .wc-owner-avatar{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:12px;background:linear-gradient(145deg,#111429,#343951);co
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4789 .wc-owner-avatar--sales{background:linear-gradient(145deg,#326815,#82bc21)}
+[WARN] decorative-gradient public/assets/admin/admin-pro.css:4790 .wc-owner-avatar--dispatcher{background:linear-gradient(145deg,#a74f00,#e78a13)}
+[WARN] large-radius public/assets/admin/admin-pro.css:4796 .wc-offer-owner-chip .wc-owner-avatar{width:1.85rem;height:1.85rem;border-radius:10px;font-size:.62rem;box-shadow:none;cursor:inherit}
+[WARN] large-radius public/assets/admin/admin-pro.css:4806 .uk-offcanvas-bar .uk-nav > .w-submenu-item > a{display:flex;align-items:center;gap:9px;min-width:0;min-height:38px;box-sizing:border-box;border-radius:9px}
+[WARN] decorative-gradient public/assets/design-system/wc-design-system.css:18 --wc-surface-action-background: radial-gradient(circle at 96% -12%,color-mix(in srgb,#4da3ff 25%,transparent),transparent 34%), linear-gradient(145deg,#111429 0%,#171d38 65%,#2027
+[WARN] decorative-gradient public/assets/design-system/wc-design-system.css:844 background-image: radial-gradient(circle, var(--wc-color-dark) 0 34%, transparent 38%) !important;
+[WARN] decorative-gradient public/assets/design-system/wc-design-system.css:1718 background: linear-gradient(90deg, #edf0f3 25%, #f8fafc 50%, #edf0f3 75%);
+[WARN] hero-pattern public/assets/design-system/wc-design-system.css:1780 /* Compact operational header; public heroes use their own component. */
+[WARN] hero-pattern public/assets/design-system/wc-design-system.css:1782 .wc-design-system .w-page-hero.wc-page-header {
+[WARN] hero-pattern public/assets/design-system/wc-design-system.css:1796 .wc-design-system .w-page-hero.wc-page-header {
+[WARN] hero-pattern public/assets/design-system/wc-design-system.css:1803 .wc-design-system .w-page-hero.wc-page-header::after { content: none; }
+[WARN] hero-pattern public/assets/design-system/wc-design-system.css:2324 .wc-design-system .w-page-hero.wc-page-header {
+[WARN] hero-pattern public/assets/design-system/wc-design-system.css:2342 .wc-design-system .w-page-hero.wc-page-header {
+[WARN] large-radius public/assets/design-system/wc-design-system.css:3135 border-radius: 999px;
+[WARN] large-radius public/assets/design-system/wc-design-system.css:3365 border-radius: 999px;
+[WARN] decorative-gradient public/error-500.html:23 radial-gradient(circle at 20% 10%, rgba(130,188,33,.18), transparent 34%),
+[WARN] decorative-gradient public/error-500.html:24 linear-gradient(135deg, #f7fafc 0%, #edf2f7 52%, #e9f4dd 100%);
+[WARN] large-radius public/error-500.html:34 border-radius:28px;
+[WARN] large-radius public/error-500.html:57 border-radius:999px;
+[WARN] large-radius public/error-500.html:98 border-radius:14px;
+[WARN] large-radius public/error-500.html:108 border-radius:18px;
+[INFO] 468 Risikosignale gefunden. /system/offers/ ist die SOLL-Referenz; Treffer sind manuell gegen diese Referenz zu bewerten.

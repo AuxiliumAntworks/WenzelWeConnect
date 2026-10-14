@@ -1,0 +1,136 @@
+{
+  "date": "2026-10-14",
+  "scope": "Isolated local synthetic tests; no real model request or production write",
+  "tests": [
+    {
+      "test": "freight_matrix_ai_test",
+      "exit": 0,
+      "output": "pallet_fp passed\npallet_vp passed\nldm passed\ntier passed\nweight passed\nregion_weight passed\npallet_weight passed\nparcel passed\nsingle passed\ndestination passed\ncountries passed\nzone_blocks passed\nAI matrix: cell identity, geometry, completeness, numbers, tiers, basis, limits, provider failures and metadata logging passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_draft_test",
+      "exit": 0,
+      "output": "AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n"
+    },
+    {
+      "test": "offer_freight_import_feedback_test",
+      "exit": 0,
+      "output": "Freight import feedback: 120 errors, short redirect, complete draft/details, isolation, parallel tabs, legacy links and safe rendering passed\n"
+    },
+    {
+      "test": "offer_freight_automatic_zone_test",
+      "exit": 0,
+      "output": "Automatic zone request: absent/legacy options, transaction, rollback, draft and validation passed\n"
+    },
+    {
+      "test": "offer_freight_import_price_basis_test",
+      "exit": 0,
+      "output": "Final isolated MariaDB rerun passed: FP/VP, 36 prices, repeat, snapshots, dimensions, zones, drafts, old forms."
+    },
+    {
+      "test": "freight_matrix_import_selection_test",
+      "exit": 0,
+      "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\nfreight_matrix_einwegpalette_import_test: 36 unit prices, type, limits, postal zones, layouts and invalid inputs passed\nfreight_matrix_import_selection_test: explicit bases, 36 prices, preamble ignored, layouts, zones, old forms and invalid inputs passed\nfreight_matrix_import_selection_test: existing LDM and weight-column data preserved with explicit basis\n"
+    },
+    {
+      "test": "freight_matrix_ibc_ldm_import_test",
+      "exit": 0,
+      "output": "freight_matrix_parcel_import_test: 35 prices, weights, all postal ranges, layouts, PP, repeat and invalid inputs passed\nfreight_matrix_inline_ldm_import_test: exact input, 35 FP/VP prices, decimal measures/labels, source lines, all PLZ, formats and mixed-unit errors passed\nIBC LDM: exact four prices, both price bases, postcodes, dimensions header, format variants and malformed input passed\n"
+    },
+    {
+      "test": "freight_matrix_inline_ldm_import_test",
+      "exit": 0,
+      "output": "freight_matrix_parcel_import_test: 35 prices, weights, all postal ranges, layouts, PP, repeat and invalid inputs passed\nfreight_matrix_inline_ldm_import_test: exact input, 35 FP/VP prices, decimal measures/labels, source lines, all PLZ, formats and mixed-unit errors passed\n"
+    },
+    {
+      "test": "freight_matrix_europallet_import_test",
+      "exit": 0,
+      "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\n"
+    },
+    {
+      "test": "freight_matrix_einwegpalette_import_test",
+      "exit": 0,
+      "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\nfreight_matrix_einwegpalette_import_test: 36 unit prices, type, limits, postal zones, layouts and invalid inputs passed\n"
+    },
+    {
+      "test": "freight_matrix_single_price_import_test",
+      "exit": 0,
+      "output": "freight_matrix_single_price_import_test: six unit prices, quantity column, PLZ, ignored title, formats and invalid input passed\n"
+    },
+    {
+      "test": "freight_matrix_zone_block_import_test",
+      "exit": 0,
+      "output": "freight_matrix_zone_block_import_test: ok\n"
+    },
+    {
+      "test": "freight_matrix_parcel_import_test",
+      "exit": 0,
+      "output": "freight_matrix_parcel_import_test: 35 prices, weights, all postal ranges, layouts, PP, repeat and invalid inputs passed\n"
+    },
+    {
+      "test": "freight_matrix_weight_import_test",
+      "exit": 0,
+      "output": "Weight matrix: 105 totals, 21 weights, 5 postal zones, formats and invalid input passed\nAdditional weight tariff: labels, unchanged prices incl. zero, formats, order, duplicates and errors passed\n"
+    },
+    {
+      "test": "freight_matrix_country_parcel_test",
+      "exit": 0,
+      "output": "country parcel: 34 countries, 263 prices, 9 unavailable cells, 9 island markers and formats passed\nVariable country catalog, order, subset, single country, aliases and postcode-list footnote passed\n"
+    },
+    {
+      "test": "ai_recognition_settings_test",
+      "exit": 0,
+      "output": "Recognition profiles: legacy adoption, independent models/rules/switches, context privacy, validation and previews passed.\n"
+    },
+    {
+      "test": "ai_instruction_editing_test",
+      "exit": 0,
+      "output": "Editable instructions: automatic defaults, direct editing, real payload, snapshots, reset, activation and validation passed.\n"
+    },
+    {
+      "test": "ai_instruction_versions_test",
+      "exit": 0,
+      "output": "Instruction versions: inactive creation, immutable snapshots, activation/rollback, isolation, legacy baseline, validation and stale writes passed.\n"
+    },
+    {
+      "test": "ai_settings_page_test",
+      "exit": 0,
+      "output": "AI settings page: credit/failure display, form, escaping, billing link, accordion and route permissions passed.\n"
+    },
+    {
+      "test": "freight_matrix_ai_settings_test",
+      "exit": 0,
+      "output": "Freight AI settings: supplied prompt, save/load, isolation, old forms, inactive version and activation passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_controller_test",
+      "exit": 0,
+      "output": "AI controller: preview without writes, preserved source, invalid action/context/upload/token and rate limiting passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_storage_test",
+      "exit": 0,
+      "output": "Final isolated MariaDB run passed: FP/VP/LDM, repeat, other offers unchanged, snapshot/audit, revoked access, tampering, concurrent edit and full rollback."
+    }
+  ],
+  "syntax": "All package PHP files passed",
+  "class_imports": "passed",
+  "design_audit": "Both freight.php and freight-ai-preview.php passed",
+  "browser": {
+    "desktop": 1440,
+    "mobile": 390,
+    "views": [
+      "import before/after",
+      "pallet and country preview",
+      "error",
+      "prompt and settings versions/model"
+    ],
+    "unchanged_mobile_import_fields": true,
+    "local_browser_post": "Blocked by Chrome; controller and native MariaDB tested separately"
+  },
+  "open": [
+    "Real model test with authorized API access",
+    "User upload",
+    "Target system acceptance"
+  ]
+}

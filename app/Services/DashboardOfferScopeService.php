@@ -30,7 +30,7 @@ final class DashboardOfferScopeService
                 if ($contact) {
                     $roleLabels = [
                         'processor' => 'Innendienst',
-                        'sales' => 'Außendienst',
+                        'sales' => 'Kundenbetreuer',
                         'dispatcher' => 'Dispo',
                         'area_lead' => 'Bereichsleitung',
                         'mailbox' => 'Auftragsmail',

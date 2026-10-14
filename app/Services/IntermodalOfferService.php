@@ -88,7 +88,7 @@ final class IntermodalOfferService
                 'category_id'=>$cat ?: null,
                 'code'=>'intermodal.delivery',
                 'name'=>'Intermodale Zustellung',
-                'description'=>'FTL-Komplettladung mit Abhol- und Zustellstellen, Trailer, Beladung und Preisen; ergänzt um feste Terminals für den Bahnabschnitt und eine optionale PDF-Karte.',
+                'description'=>'Komplettladung mit Abhol- und Zustellstellen, Trailer, Beladung und Preisen; ergänzt um feste Terminals für den Bahnabschnitt und eine optionale PDF-Karte.',
                 'block_type'=>'custom',
                 'group_code'=>'intermodal_delivery',
                 'sector_code'=>'rail',

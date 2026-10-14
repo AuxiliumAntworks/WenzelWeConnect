@@ -10,7 +10,7 @@ final class TenantTenderRoleStandardCatalog
     public const ROLES = [
         'admin' => 'Administrator',
         'sales_internal' => 'Innendienst',
-        'sales_external' => 'Außendienst',
+        'sales_external' => 'Kundenbetreuer',
         'viewer' => 'Lesender Zugriff',
         'disponent' => 'Disponent',
     ];

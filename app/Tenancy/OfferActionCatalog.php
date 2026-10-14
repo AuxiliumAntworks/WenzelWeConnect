@@ -40,7 +40,7 @@ final class OfferActionCatalog
         'archives.view'=>'PDF-Originalstände anzeigen',
         'archives.download'=>'PDF-Originalstand herunterladen',
         'logistics.reuse'=>'Logistik aus anderem Angebot übernehmen',
-        'sales_defaults.apply'=>'Standard-Außendienst gesammelt zuordnen',
+        'sales_defaults.apply'=>'Standard-Kundenbetreuer gesammelt zuordnen',
         'cooperation.create'=>'Kooperationsvereinbarung erstellen',
         'cooperation.open'=>'Kooperationsvereinbarung öffnen',
         'cooperation.delete'=>'Kooperationsvereinbarung löschen',

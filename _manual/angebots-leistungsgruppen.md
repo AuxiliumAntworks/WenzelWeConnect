@@ -8,7 +8,7 @@ Basis ist jetzt die eigene Sparte für Deckblatt, Einleitung und Kontakt. Allgem
 
 ## Bedienung
 
-- Angebote können mehrere Gruppen derselben oder unterschiedlicher Leistungen enthalten: Stückgut, Lagerlogistik, LTL, FTL, LTL/FTL, Tagespreis, Intermodal, Seefracht, Luftfracht und weitere Leistungen mit eigener Bezeichnung.
+- Angebote können mehrere Gruppen derselben oder unterschiedlicher Leistungen enthalten: Stückgut, Lagerlogistik, Teilladung, Komplettladung, Teil- und Komplettladung, Tagespreis, Intermodal, Seefracht, Luftfracht und weitere Leistungen mit eigener Bezeichnung.
 - Unter „Leistungsgruppe hinzufügen“ eine Leistung und optional einen eigenen Titel wählen. Bei Bestandsangeboten kann eine vorhandene Logistikgruppe ausdrücklich übernommen werden; ihre fest zugeordneten Kinder bleiben erhalten. Unpassende Kinder verhindern die Übernahme vollständig. Die Migration ordnet keine bestehenden Bausteine automatisch neu zu.
 - Über den Ziehgriff Bausteine einer passenden Gruppe zuordnen und innerhalb der Gruppe reihen; Gruppen lassen sich ebenfalls reihen. Alternativ den Griff mit Enter/Leertaste oder die Zuordnungsaktion öffnen und Zielgruppe/Einfügeposition auswählen. Diese Formularalternative funktioniert auch mobil.
 - In der Bausteinbibliothek „Leistungszuordnung und Bedingungen“ öffnen. Zulässige Leistungen werden für neue Einfügungen vorgegeben; LVS ist zunächst Lagerlogistik zugeordnet. Keine Auswahl bedeutet in allen Leistungsgruppen verwendbar. Bestehende Angebotskopien werden durch Katalogänderungen nicht neu klassifiziert.

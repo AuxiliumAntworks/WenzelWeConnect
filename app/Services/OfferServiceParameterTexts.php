@@ -17,6 +17,7 @@ final class OfferServiceParameterTexts
         $templates = [
             'absolute'=>'€ {betrag} je Lieferung', 'per_booking'=>'€ {betrag} je Buchung',
             'per_aviso'=>'€ {betrag} je Aviso', 'per_time_slot_booking'=>'€ {betrag} je Zeitfensterbuchung',
+            'per_sms'=>'€ {betrag} je SMS',
             'percent'=>'{betrag} % je Lieferung', 'percent_freight'=>'{betrag} % der Frachtkosten',
             'percent_freight_surcharge'=>'{betrag} % Aufschlag auf die Frachtkosten',
             'man_15'=>'€ {betrag} pro Mann und angefangenen 15 Minuten',
@@ -31,6 +32,10 @@ final class OfferServiceParameterTexts
     public static function validate(mixed $input): array
     {
         $defaults = self::defaults();
+        // Pre-SMS settings, snapshots and open forms retain every existing text.
+        if (isset($defaults['per_sms']) && is_array($input) && !array_key_exists('per_sms', $input)) {
+            $input['per_sms'] = $defaults['per_sms'];
+        }
         if (!is_array($input) || count($input) !== count($defaults) || array_diff_key($input, $defaults)) {
             throw new DomainException('Bitte alle vorhandenen Parameter übermitteln.');
         }

@@ -138,7 +138,7 @@ final class OfferContactRoleService
         $tenant = isset($offer['tenant_id']) ? (int)$offer['tenant_id'] : null;
         return [
             'processor' => ['label'=>'Innendienst', 'contacts'=>self::safeOptions($pdo, 'processor',$tenant), 'required'=>true],
-            'sales' => ['label'=>'Außendienst', 'contacts'=>self::safeOptions($pdo, 'sales',$tenant), 'required'=>false],
+            'sales' => ['label'=>'Kundenbetreuer', 'contacts'=>self::safeOptions($pdo, 'sales',$tenant), 'required'=>false],
             'dispatcher' => ['label'=>'Disponent', 'contacts'=>self::safeOptions($pdo, 'dispatcher',$tenant), 'required'=>false],
             'area_lead' => ['label'=>'Bereichsleitung', 'contacts'=>self::safeOptions($pdo, 'area_lead',$tenant), 'required'=>false],
             'mailbox' => ['label'=>'Auftragsmail', 'contacts'=>self::safeOptions($pdo, 'mailbox',$tenant), 'required'=>false],

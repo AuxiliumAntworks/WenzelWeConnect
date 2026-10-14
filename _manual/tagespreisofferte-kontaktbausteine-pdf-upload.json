@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfContactVisibility.php",
+      "sha256": "82a5e342287ceecdd29c3ee6a00ba4771199cf98167376668eff1c096d13de64"
+    },
+    {
+      "path": "app/Services/OfferPdfCompanySection.php",
+      "sha256": "c53332ff848547dff35cdb3c4f04e3989eb2c49f95d7d7abca02e095a2ca15f1"
+    },
+    {
+      "path": "app/Views/settings/contact-template-fields.php",
+      "sha256": "a6a9e66c3f9bf029510b5c4a647a1ff00a2a5b0073d75c9d5b7e5c3cbbe64b58"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "d3da881cbbe1a2953deb25ae99f72f5660a05f084955ef02f5f05c50a45bc48d"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "25663f0bbf12d9b7e17abea61aa57f36f809b1d56ab04356cd7166a8abd09c15"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "32d19b6afe838447edb3d69b6a1215a14d90284c9094c585cd063beeeb9beaf3"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "62a6db5a2048ba82ed67cd5768b418f87a17e76d01edbe94976e36ce8603f1ae"
+    },
+    {
+      "path": "app/Views/OfferContactRenderer.php",
+      "sha256": "802d3de2bc27b7eefab5370e1626f7d7904f83ec5f1468d2d8d247116b151b59"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactOutput.php",
+      "sha256": "344a8dc9515b9ff27d26c50104afebb12080746eeaa97f38d58dfcf17d880603"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "f51b99307a8e5d0cbea8c18542ca3befd6a2c12099f2babed58ade236de8d40c"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "0282ce19cc558db2b62e93a551e5cd00f33f4902591ed8ca82cd0db461e72ff4"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "fa5eb5572c37d6080b25a3d1bb4a80bfb43bce0b013a674c5ab028289934c98f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfStructure.php",
+      "sha256": "d2659f5df564e22a9e8ab1bd64af7b3f4402502795ebc5e07c993f75216eb1fa"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "a25882fcf2e344b745f67d405839b5c212af08b33285660824772e7cc9e37395"
+    },
+    {
+      "path": "_database/migrations/428_daily_offer_company_section.sql",
+      "sha256": "b7c3273bb489a301bc2999590f28f31431ea720f830ec9997867bd7ae70acab0"
+    },
+    {
+      "path": "_database/migrations/429_offer_pdf_contact_visibility.sql",
+      "sha256": "c93ea62d5fdf0fa97d08cfda7394b83e288dc0846fed9910b61a92a2f39dda9b"
+    }
+  ],
+  "migrations": [
+    "428_daily_offer_company_section.sql (if pending)",
+    "429_offer_pdf_contact_visibility.sql"
+  ],
+  "note": "Includes the preserved company-section package dependencies; use current merged files, not older isolated copies.",
+  "upload_by": "user",
+  "production_acceptance": "pending"
+}

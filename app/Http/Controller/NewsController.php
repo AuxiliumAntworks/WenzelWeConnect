@@ -39,6 +39,7 @@ final class NewsController extends AbstractController
                     $original=$context['id']?$service->find($actor,0,$context['id']):[];
                     $news=['id'=>$context['id'],'revision'=>$context['revision'],'author_name'=>(string)($original['author_name']??Auth::user()['name']??'')];
                     foreach(['title','body_html','tenant_id','status','news_date','news_time'] as $f)$news[$f]=is_string($_POST[$f]??null)?$_POST[$f]:'';
+                    $news['link_url']=array_key_exists('link_url',$_POST)?(is_string($_POST['link_url'])?$_POST['link_url']:''):($original['link_url']??'');
                     return $this->form($service,$actor,$news,['context'=>$_POST['context'],'signature'=>$_POST['signature']],$e->getMessage());
                 }
                 $this->redirect('/system/news/edit?id='.$id.'&saved=1',303);

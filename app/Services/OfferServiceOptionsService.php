@@ -31,6 +31,7 @@ final class OfferServiceOptionsService
             'absolute' => 'Aufpreis je Lieferung in EUR',
             'per_booking' => 'je Buchung',
             'per_aviso' => 'je Aviso',
+            'per_sms' => 'Je SMS',
             'per_time_slot_booking' => 'je Zeitfensterbuchung',
             'percent' => 'Aufpreis je Lieferung in %',
             'percent_freight' => '% der Frachtkosten',
@@ -132,8 +133,11 @@ final class OfferServiceOptionsService
             $freightType = 'piece_goods';
         }
         if ($freightType === 'general') { return $services; }
-        return array_values(array_filter($services, static function($service) use ($freightType): bool {
+        $needsScope = $freightType === 'piece_goods' && (bool)array_filter($services, static fn($item): bool => is_array($item) && array_key_exists('piece_goods_scope', $item) && OfferServiceCatalogService::typeFromRow($item) === 'additional_service');
+        $areas = $needsScope ? OfferServicePieceGoodsScope::areasForChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)) : [];
+        return array_values(array_filter($services, static function($service) use ($freightType, $areas): bool {
             if (!is_array($service)) { return false; }
+            if ($freightType === 'piece_goods' && !OfferServicePieceGoodsScope::matches($service, $areas)) { return false; }
             return in_array($freightType, \App\Services\OfferServiceCatalogService::categoryCodesFromDb($service['category_codes'] ?? ($service['category_codes_json'] ?? []), $service['category_code'] ?? null), true);
         }));
     }

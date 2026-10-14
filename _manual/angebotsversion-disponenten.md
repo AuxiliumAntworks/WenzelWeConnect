@@ -10,7 +10,7 @@ Gemeldeter Fall: Angebot 667 → neue Version 670. Der Nutzer hat bestätigt, da
 
 `OfferDispatcherCloneService` übernimmt beim bisherigen Modus `version` die Disponenten des unmittelbar gewählten Ursprungsangebots. Kontakt-ID, Rolle, gespeicherte Abteilung (einschließlich 0/NULL), Reihenfolge und Anzeige-/PDF-Schalter bleiben erhalten. Neue Zuordnungen bekommen neue IDs und einen neuen Erstellungszeitpunkt. Ein leerer Quellstand bleibt leer; es werden keine Kontakte aus Stammdaten oder dem Versionswurzelangebot ergänzt. Zwischenzeitliche manuelle Korrekturen in einer Version werden bei einer weiteren Version aus genau diesem Stand übernommen.
 
-Die bestehende Außendienstübernahme aus dem Kundenstamm und andere Kontaktrollen bleiben unverändert. Der separate Auftrag „Duplizieren“ ist nicht Gegenstand dieses Fixes. Der vorbereitete Mandantenweg kopiert Kontaktzuordnungen bereits über `TenantOfferCloneChildren`; er bleibt unverändert und erhält keine zweite Disponentenkopie. Die gemeinsame Legacy-Schranke verhindert einen direkten Aufruf des neuen bisherigen Kopierdienstes im Mandantenbetrieb.
+Die bestehende Kundenbetreuerübernahme aus dem Kundenstamm und andere Kontaktrollen bleiben unverändert. Der separate Auftrag „Duplizieren“ ist nicht Gegenstand dieses Fixes. Der vorbereitete Mandantenweg kopiert Kontaktzuordnungen bereits über `TenantOfferCloneChildren`; er bleibt unverändert und erhält keine zweite Disponentenkopie. Die gemeinsame Legacy-Schranke verhindert einen direkten Aufruf des neuen bisherigen Kopierdienstes im Mandantenbetrieb.
 
 ## Transaktion, Rechte und Darstellung
 
@@ -29,9 +29,9 @@ Prüfsummen und Abgleich: `angebotsversion-disponenten-upload.json`. Vor Upload 
 
 ## Prüfungen
 
-- Ausgelieferte Clone-/Kontakt-/Außendienst-/Mandantenkopierdateien vor Umsetzung und vor Bereitstellung schreibgeschützt abgeglichen.
+- Ausgelieferte Clone-/Kontakt-/Kundenbetreuer-/Mandantenkopierdateien vor Umsetzung und vor Bereitstellung schreibgeschützt abgeglichen.
 - Fehler mit synthetischem Original und mehreren Disponenten reproduziert; der ursprüngliche Versionsweg lieferte eine leere Disponentenauswahl.
-- Regression im vollständigen bisherigen Clone-Service: mehrere Disponenten, gespeicherte Abteilung, Reihenfolge, unterschiedliche Sichtbarkeit, unverändertes Original/fremdes Angebot, Version aus einer Version, Erhalt einer manuellen Korrektur, bewusst leere Auswahl, unveränderte Außendienstregel und unverändertes Duplizieren. Fehler-Rollback mit eigener und äußerer Transaktion.
+- Regression im vollständigen bisherigen Clone-Service: mehrere Disponenten, gespeicherte Abteilung, Reihenfolge, unterschiedliche Sichtbarkeit, unverändertes Original/fremdes Angebot, Version aus einer Version, Erhalt einer manuellen Korrektur, bewusst leere Auswahl, unveränderte Kundenbetreuerregel und unverändertes Duplizieren. Fehler-Rollback mit eigener und äußerer Transaktion.
 - Native MariaDB mit abgeschaltetem Netzwerk und Event-Scheduler: `INSERT … SELECT` mit nativen Platzhaltern, Abteilung NULL, Zielkonflikt ohne Überschreiben, Rollback ohne Teilstand, Legacy-Schranke sowie fehlende Tabelle/ältere optionale Spalten. Testdatenbank nach Prüfung entfernt.
 - Bestehende Tests für Angebotskopie, Frachtkopie, Kontaktzuordnungen und Abteilungen/PDF bestanden. Die beiden bestehenden Kopierfixtures melden weiterhin ihre bekannten Benachrichtigungs-Fixturehinweise zu fehlenden Spalten (`wc.email` bzw. `c.default_sales_contact_id`); die Regressionen bestehen. Der neue Regressionstest kapselt Benachrichtigungen ausdrücklich, ohne externe Nachrichten.
 

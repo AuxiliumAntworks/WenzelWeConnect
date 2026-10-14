@@ -59,7 +59,16 @@ final class OfferServiceGroupService
             new \App\Tenancy\TenantOfferServiceGroupAccess($this->pdo,$tenant));
     }
 
-    private function mutateInContext(int $actor,int $offer,string $revision,string $action,array $input,?\App\Tenancy\TenantOfferServiceGroupAccess $tenantAccess): array
+    /** Complete existing remove-block branch for legacy headings with assigned children.
+     * Internal only: the eventual HTTP adapter must preserve the existing entry and context.
+     */
+    public function removeLegacyForTenant(int $actor,int $tenant,int $offer,string $revision,int $group,?string $ip=null,?string $userAgent=null): array
+    {
+        return $this->mutateInContext($actor,$offer,$revision,'remove_legacy',['group_id'=>$group],
+            new \App\Tenancy\TenantOfferServiceGroupAccess($this->pdo,$tenant), ['ip'=>$ip,'user_agent'=>$userAgent]);
+    }
+
+    private function mutateInContext(int $actor,int $offer,string $revision,string $action,array $input,?\App\Tenancy\TenantOfferServiceGroupAccess $tenantAccess,?array $legacyRemovalAudit=null): array
     {
         if (!OfferServiceGroupPolicy::ready($this->pdo) && !($action==='remove_legacy' && self::hasAssignedChildren($this->pdo,$offer,(int)($input['group_id']??0)))) throw new DomainException('Leistungsgruppen sind noch nicht aktiviert.');
         if ($this->pdo->inTransaction()) throw new \LogicException('Eigene Transaktion erforderlich.');
@@ -74,6 +83,14 @@ final class OfferServiceGroupService
             if (!$rows && in_array($action,['create','template','load_block'],true)) {
                 OfferBlockInstanceService::ensureDefaults($this->pdo,$offer,$actor);
                 $rows=$this->rows($offer);
+            }
+            $removedLegacy = null;
+            if ($legacyRemovalAudit !== null) {
+                $removedLegacy = $this->block($rows,(int)$input['group_id']);
+                if (!$tenantAccess || $action !== 'remove_legacy' || !OfferServiceGroupPolicy::isLegacyGroup($removedLegacy)
+                    || !self::hasAssignedChildren($this->pdo,$offer,(int)$removedLegacy['id'])) {
+                    throw new DomainException('Dieser Einstieg benötigt eine bisherige Logistikgruppe mit zugeordneten Bausteinen.');
+                }
             }
             $result=match($action) {
                 'create'=>$this->createGroup($offer,$actor,$rows,$input),
@@ -90,6 +107,9 @@ final class OfferServiceGroupService
             // An event and the mutation commit together; audit failures must roll back the change.
             $s=$this->pdo->prepare('INSERT INTO offer_service_group_events(offer_id,actor_id,action,details_json,created_at) VALUES(?,?,?,?,NOW())');
             $s->execute([$offer,$actor,$action,json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+            if ($removedLegacy !== null) {
+                (new \App\Tenancy\TenantOfferBlockRemovalEffects($this->pdo))->applyInTransaction($actor,(int)$authorizedOffer['tenant_id'],$offer,$removedLegacy,$legacyRemovalAudit);
+            }
             if (!$this->pdo->inTransaction()) throw new \RuntimeException('Die Transaktion wurde unerwartet beendet.');
             if ($tenantAccess) {
                 $tenantAccess->validateCreated($authorizedOffer,$before,$this->rows($offer));
@@ -330,6 +350,24 @@ final class OfferServiceGroupService
             foreach($g['block_ids'] as $i=>$bid){$lib=$known[$bid];$id=$this->insert($offer,$actor,$lib,($i+1)*10);$this->attach($offer,$id,$gid,($i+1)*10,OfferServiceGroupPolicy::terms($lib));}
         }
         return ['template_id'=>$templateId,'group_ids'=>$created];
+    }
+
+    /** Internal primitive for a newly created, authorized offer in the caller's transaction. */
+    public function initializeCreationTemplate(int $offer,int $actor,array $plan,array $libraries): array
+    {
+        if (!$this->pdo->inTransaction()) throw new \LogicException('Transaktion erforderlich.');
+        $known=[];foreach($libraries as $library)$known[(int)$library['id']]=$library;
+        $created=[];
+        foreach($plan as $definition){
+            $group=$this->createGroup($offer,$actor,$this->rows($offer),$definition);
+            $gid=(int)$group['group_id'];$created[]=$gid;
+            foreach($definition['block_ids'] as $i=>$bid){
+                $library=$known[$bid];
+                $id=$this->insert($offer,$actor,$library,($i+1)*10);
+                $this->attach($offer,$id,$gid,($i+1)*10,OfferServiceGroupPolicy::terms($library));
+            }
+        }
+        return $created;
     }
 
     public static function remapClonedGroups(PDO $pdo,int $offer,array $map): void

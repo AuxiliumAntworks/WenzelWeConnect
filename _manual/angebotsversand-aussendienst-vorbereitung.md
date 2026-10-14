@@ -1,15 +1,15 @@
-# Angebote: kontaktbezogene Außendienstinformation vorbereiten
+# Angebote: kontaktbezogene Kundenbetreuerinformation vorbereiten
 
 Stand 06.10.2026: isoliert umgesetzt und lokal geprüft; eine neue Laufzeitdatei samt Tests und Dokumentation im normalen Projektordner zum Nutzerupload bereitgestellt. 14 aktuelle Serverreferenzen über SFTP mit strikter Hostschlüsselprüfung ausschließlich lesend verglichen und identisch bestätigt; neue Klasse auf dem Server noch nicht vorhanden. Kein Upload, keine Aktivierung und kein Echtversand durch den Agenten. Bestehender Versand, Controller, Schema und produktive Daten unverändert.
 
 ## Umfang
 
-`TenantOfferSalesNoticePreparation` bereitet die bestehende Außendienstinformation in einem autorisierten, zusammenhängenden, lesenden Datenbankstand auf:
+`TenantOfferSalesNoticePreparation` bereitet die bestehende Kundenbetreuerinformation in einem autorisierten, zusammenhängenden, lesenden Datenbankstand auf:
 
 - Aktive interne Kontakte aus `offer_contact_assignments`, Rolle `sales`; ein Benutzerkonto oder eine Benutzer-Mandantenmitgliedschaft ist dafür nicht erforderlich. Die Freigabe des internen Kontakts für den Angebotsmandanten bleibt erforderlich.
 - Bestehende Reihenfolge und Deduplizierung nach Mailadresse; Empfänger in An, CC oder BCC gelten bereits als informiert. Ungültige/fehlende Adressen und deaktivierte Benachrichtigungen werden wie bisher gezählt. Die gemeinsame Kontakt-/Benutzer-Präferenzprüfung bleibt maßgeblich.
-- Bisherige Standard-/Sondervorlagen, Behandlung eines leeren Angebotstitels, Namensrückfall „Außendienst“, Signatur, Badge, Fußzeile und Mailrahmen über die vorhandenen gemeinsamen Renderer. Keine neue Gestaltung.
-- Absendername, Absenderadresse und Antwortadresse stammen unverändert aus der vorbereiteten Kundenmail. Die Außendienstinformation erhält wie bisher keine Kunden-CC/BCC oder PDF-Anhänge.
+- Bisherige Standard-/Sondervorlagen, Behandlung eines leeren Angebotstitels, Namensrückfall „Kundenbetreuer“, Signatur, Badge, Fußzeile und Mailrahmen über die vorhandenen gemeinsamen Renderer. Keine neue Gestaltung.
+- Absendername, Absenderadresse und Antwortadresse stammen unverändert aus der vorbereiteten Kundenmail. Die Kundenbetreuerinformation erhält wie bisher keine Kunden-CC/BCC oder PDF-Anhänge.
 - Betroffene Kundenlinkvariablen beziehungsweise ausgeschriebene Links benötigen zusätzlich das bestehende Offenlegungsrecht. Ungenutzte Kundenvorlagen erzwingen dieses Recht nicht.
 
 Das Ergebnis ist ausdrücklich **keine Versandberechtigung und kein gespeicherter Versandauftrag**. Die Zähler `sent` und `failed` stehen bei der Vorbereitung auf null. Der spätere Versand muss die Nachrichten an den belegten Kundenversand binden, Kontakte/Präferenzen/Rechte frisch prüfen und den ursprünglichen Transport einschließlich persönlichem Microsoft-Absender erhalten. Zugangstokens werden hier weder gelesen noch gespeichert.
@@ -30,7 +30,7 @@ Der bisherige `OfferSalesNotificationService` und 13 betroffene Abhängigkeiten 
 
 Test: `tests/tenant_offer_sales_notice_mariadb_test.php`; ausschließlich markierte, separate MariaDB ohne Netzwerk und synthetische Daten. Der Referenzdienst erhält einen reinen Speichertransport; der neue Baustein besitzt selbst keinen Transport. Testausgaben und visuelle Nachweise liegen im Unterordner `evidence` der isolierten Arbeitskopie. Endlauf `evidence/native-sales.log` erfolgreich:
 
-- 94 bytegleiche vollständige Außendienstmails gegen den bestehenden Dienst über einen Speichertransport: Kontakte ohne Konto, gültige/fehlende/ungültige/Doppeladressen, inaktive Kontakte, An/CC/BCC, explizite Kontaktpräferenzen, alter Mailadressenabgleich, gesperrte verknüpfte Benutzer, Standard-/Sondervorlagen, leerer Titel, HTML/Editor.js, Signatur-, Badge-, Fußzeilen- und Rahmenvarianten.
+- 94 bytegleiche vollständige Kundenbetreuermails gegen den bestehenden Dienst über einen Speichertransport: Kontakte ohne Konto, gültige/fehlende/ungültige/Doppeladressen, inaktive Kontakte, An/CC/BCC, explizite Kontaktpräferenzen, alter Mailadressenabgleich, gesperrte verknüpfte Benutzer, Standard-/Sondervorlagen, leerer Titel, HTML/Editor.js, Signatur-, Badge-, Fußzeilen- und Rahmenvarianten.
 - Identische Absender-/Antwortangaben, keine übernommenen CC/BCC/PDF-Anhänge; ursprüngliche Zähler und Auswahlreihenfolge erhalten. Vorbereitung selbst sendet nicht und verändert weder Tabellen noch Daten.
 - Fremder Mandant/Datensatz, fehlende Kontaktfreigabe, Rechte- und Kontoentzug sowie Sysadmin ohne Mitgliedschaft geprüft. Zweiter Mandant mit eigenen Kontakten, Vorlagen und Gestaltung isoliert nachgewiesen. Bestehende Kundenlinks nur mit zusätzlichem Offenlegungsrecht; unpassende/alte Aufrufertransaktionen abgewiesen.
 - Gemeinsame Workflowkette und 39 bisherige HTML-Vergleiche ebenfalls erfolgreich. Fünf PHP-Syntaxprüfungen bestanden.

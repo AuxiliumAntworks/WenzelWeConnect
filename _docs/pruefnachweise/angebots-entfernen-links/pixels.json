@@ -1,0 +1,52 @@
+[
+  {
+    "pair": "1440-empty",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-intermodal",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-locked",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-long",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-normal",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-empty",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-intermodal",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-locked",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-long",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-normal",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  }
+]

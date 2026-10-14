@@ -1,0 +1,21 @@
+{
+  "matrix": [
+    {
+      "zone_line_y": 77.432528,
+      "weight_line_y": 87.690528,
+      "collection_y": 67.173528
+    },
+    {
+      "zone_line_y": 61.401528,
+      "weight_line_y": 71.660528,
+      "collection_y": 51.143528
+    }
+  ],
+  "native": [
+    {
+      "zone_line_y": 78.5204,
+      "weight_line_y": 88.5204,
+      "collection_y": 68.5204
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Angebote: bestehendes PDF-Mailformular anbinden
 
-Stand 06.10.2026: Formularwerte, signierte Übernahme der Eingaben und Historienaufbereitung lokal geprüft und für Nutzerupload vorbereitet. **Der HTTP-Controller bleibt unverändert.** Der Anschluss an den neuen Versanddienst ist wegen der unten belegten Abweichung bei Außendienstinformationen noch nicht freigegeben. Keine Aktivierung, Migration oder echte Mail.
+Stand 06.10.2026: Formularwerte, signierte Übernahme der Eingaben und Historienaufbereitung lokal geprüft und für Nutzerupload vorbereitet. **Der HTTP-Controller bleibt unverändert.** Der Anschluss an den neuen Versanddienst ist wegen der unten belegten Abweichung bei Kundenbetreuerinformationen noch nicht freigegeben. Keine Aktivierung, Migration oder echte Mail.
 
 
 **Fortschreibung 06.10.2026:** Kontaktversand und lokale HTTP-Formularanbindung inzwischen geprüft und bereitgestellt. Der frühere Kontaktparitätsblocker ist lokal behoben. Weitere konkrete Aktivierungsgrenzen (Versandstatus/Datum, Erinnerungen, Lead/Kalender, Folgefehler und Bestandsdetailansicht) sind verbindlich in [HTTP-Formularstand](angebotsversand-http-formular.md) geführt. Keine produktive Umschaltung.
@@ -11,7 +11,7 @@ Stand 06.10.2026: Formularwerte, signierte Übernahme der Eingaben und Historien
 
 `TenantOfferMailForm` bindet das Formular an Akteur, Mandant, Angebot, Arbeitsbereich, Angebotsstand und eindeutigen Versandauftrag. Es übersetzt das bestehende Feld `to_email` für den Versanddienst und erhält Betreff, Nachricht, CC/BCC, Antwortadresse und Absenderauswahl. Manipulierte, abgelaufene oder nach einem Mandantenwechsel eingereichte Formulare werden abgewiesen. Anmeldung, CSRF und Rollenansicht bleiben zusätzlich Aufgabe des später anzuschließenden Controllers. Dieser Baustein ersetzt keine HTTP-Sicherheitsprüfung.
 
-`TenantOfferMailHistory` erhält die alten Mailprotokolle mit damaligen Empfängern/Absendern/Antwortadressen und ergänzt gespeicherte Kunden-PDF-Versandversuche sowie tatsächlich versuchte Benutzerkopien. Ein neuer zusammengesetzter Versandauftrag speichert Absender und Antwortadresse im bereits vorhandenen vorbereiteten Audit. Fehlende historische Werte werden nicht aus heutigen Einstellungen erfunden. Nach Präferenz übersprungene Kopien werden nicht als fehlgeschlagene Nachrichten dargestellt. Die weitere Zusammenführung von Link-/internem Versand und Außendienstinformationen gehört zu deren noch offenem Anschluss.
+`TenantOfferMailHistory` erhält die alten Mailprotokolle mit damaligen Empfängern/Absendern/Antwortadressen und ergänzt gespeicherte Kunden-PDF-Versandversuche sowie tatsächlich versuchte Benutzerkopien. Ein neuer zusammengesetzter Versandauftrag speichert Absender und Antwortadresse im bereits vorhandenen vorbereiteten Audit. Fehlende historische Werte werden nicht aus heutigen Einstellungen erfunden. Nach Präferenz übersprungene Kopien werden nicht als fehlgeschlagene Nachrichten dargestellt. Die weitere Zusammenführung von Link-/internem Versand und Kundenbetreuerinformationen gehört zu deren noch offenem Anschluss.
 
 Die bestehende View `offers/send-mail` erhält zwei unsichtbare signierte Felder, wenn die neue Aufbereitung ausdrücklich übergeben wird. Ohne diese Daten bleibt die Bestandsausgabe unverändert.
 
@@ -37,7 +37,7 @@ Der tatsächlich ausgelieferte `OfferSalesNotificationService` verwendet aktive 
 
 Der vorbereitete `TenantOfferSentNotification` verwendet stattdessen `tenant_offer_assignments.user_id` mit aktiver Benutzer-Mitgliedschaft, berücksichtigt bislang nur die direkte Kundenadresse und erzeugt einen anderen Benachrichtigungstext über den Mandanten-Systemtransport. Ein unmittelbarer Controllerwechsel würde deshalb Empfänger und Inhalte verändern. Der bereits begonnene Controllerentwurf wurde nicht übernommen; produktiver Controller und Routing sind unverändert.
 
-Nächster notwendiger Schritt: die vorhandene kontaktbezogene Außendienstinformation einschließlich Kontakte ohne Konto, TO/CC/BCC-Deduplizierung, Präferenzen, Vorlagen, Absender, Protokoll und Ergebniszählern mandantengebunden erhalten. Dafür keinen Benutzer/Mandantengrant automatisch anlegen und keinen heutigen Kontakt als historischen Empfänger rekonstruieren. Anschließend HTTP-GET/POST, bestehende Fehler-/Freigabezustände, Weiterleitungen und Klärungslink gemeinsam nachweisen. Link-/interner Versand und produktive Abnahme bleiben gesondert offen.
+Nächster notwendiger Schritt: die vorhandene kontaktbezogene Kundenbetreuerinformation einschließlich Kontakte ohne Konto, TO/CC/BCC-Deduplizierung, Präferenzen, Vorlagen, Absender, Protokoll und Ergebniszählern mandantengebunden erhalten. Dafür keinen Benutzer/Mandantengrant automatisch anlegen und keinen heutigen Kontakt als historischen Empfänger rekonstruieren. Anschließend HTTP-GET/POST, bestehende Fehler-/Freigabezustände, Weiterleitungen und Klärungslink gemeinsam nachweisen. Link-/interner Versand und produktive Abnahme bleiben gesondert offen.
 
 ## Upload und Rückweg
 

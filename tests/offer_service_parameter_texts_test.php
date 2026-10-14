@@ -13,7 +13,13 @@ $custom['absolute']=['label'=>'Pro Sendung','text'=>'€ {betrag} pro Sendung'];
 $custom['per_aviso']=['label'=>'Avisierung','text'=>'€ {betrag} für das Aviso'];
 $custom['percent_freight_surcharge']=['label'=>'Frachtzuschlag','text'=>'{betrag} % Frachtzuschlag'];
 $custom['on_request']=['label'=>'Individuelle Anfrage','text'=>'Preis nach Vereinbarung'];
-$insert=$serviceOptionsPdo->prepare('INSERT INTO offer_settings VALUES (?,?,1)');$insert->execute([Texts::KEY,json_encode($custom)]);
+$preSms = $custom; unset($preSms['per_sms']);
+$upgraded = Texts::snapshot($preSms);
+$assert(array_diff_key($upgraded, ['per_sms'=>true]) === $preSms, 'Historical texts changed');
+$assert($upgraded['per_sms'] === $defaults['per_sms'], 'SMS default absent from old snapshot');
+$bad = $preSms; unset($bad['per_aviso']);
+try { Texts::validate($bad); throw new RuntimeException('Incomplete historical set accepted'); } catch (DomainException) {}
+$insert=$serviceOptionsPdo->prepare('INSERT INTO offer_settings VALUES (?,?,1)');$insert->execute([Texts::KEY,json_encode($preSms)]);
 $assert(Options::priceModes()['per_aviso']==='Avisierung','Configured selection missing');
 $assert(Options::priceModeAllowed('per_aviso')&&!Options::priceModeAllowed('fake'),'Stable mode keys');
 $old=Options::normalizeItem(['title'=>'Alt','price_mode'=>'per_aviso','price_value'=>'1.20']);

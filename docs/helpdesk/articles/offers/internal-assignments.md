@@ -19,7 +19,7 @@ verified_at: 2026-07-17
 
 ### Auf dieser Seite
 
-- Innendienst, Außendienst, Disponenten und Bereichsleiter erfüllen unterschiedliche Zuständigkeitsrollen.
+- Innendienst, Kundenbetreuer, Disponenten und Bereichsleiter erfüllen unterschiedliche Zuständigkeitsrollen.
 - Bereichsleiter können aus den gewählten Leistungsbereichen automatisch abgeleitet werden.
 - Auftragskontakte werden nach Annahme für die operative Übergabe verwendet.
 

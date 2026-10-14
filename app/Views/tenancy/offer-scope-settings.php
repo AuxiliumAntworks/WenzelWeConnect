@@ -1,14 +1,14 @@
 <?php
 use App\Admin\Ui;
 use App\Tenancy\OfferScopeSettings;
-page_start('Angebotseinstellungen · Außendienst','Zugriff auf eigene und andere Angebote festlegen.');
+page_start('Angebotseinstellungen · Kundenbetreuer','Zugriff auf eigene und andere Angebote festlegen.');
 ?>
 <div class="wc-stack wc-stack--vertical">
 <?= Ui::alert('Der Angebotsumfang gilt in den angeschlossenen mandantenbezogenen Angebotswegen. Weitere Systembereiche behalten ihre bestehenden Zugriffsregeln.','info','Angebotsumfang') ?>
 <div class="wc-stack"><?= Ui::badge($panel['context']['name'],'neutral','world') ?><?php if(\App\Tenancy\OfferReadMode::enabled()): ?><?= Ui::button('Angebote prüfen','/system/offers?tenant='.(int)$tenant,'secondary','file-text') ?><?php endif; ?><?= Ui::button('Rollenrechte','/system/tenant-role-actions?tenant='.(int)$tenant,'secondary','settings') ?></div>
 <?php if($error!==''): ?><?= Ui::alert($error,'danger','Änderung nicht gespeichert') ?><?php elseif(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
-<section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Datenumfang Außendienst</h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
-<p>Ein Angebot ist eigen, wenn der Benutzer es erstellt hat oder ausdrücklich als zuständiger Außendienst zugeordnet ist.</p>
+<section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Datenumfang Kundenbetreuer</h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
+<p>Ein Angebot ist eigen, wenn der Benutzer es erstellt hat oder ausdrücklich als zuständiger Kundenbetreuer zugeordnet ist.</p>
 <p>Die Einstellung gilt nur innerhalb dieses Mandanten. Aktionsrechte und fachliche Freigaben gelten zusätzlich. Weitere zugewiesene Rollen können einen größeren Datenumfang erlauben.</p>
 <?php if($panel['role']['own_role']): ?><?= Ui::badge('Eigener Rollenumfang: nicht bearbeitbar','neutral','lock') ?><?php else: ?>
 <form method="post" action="/system/tenant-offer-settings" class="wc-stack wc-stack--vertical">

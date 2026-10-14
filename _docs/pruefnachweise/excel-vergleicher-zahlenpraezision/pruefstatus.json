@@ -1,0 +1,16 @@
+{
+  "date": "2026-10-13",
+  "baseline": "Screenshot regression reproduced in service and native browser uploads",
+  "after": "Only C12 and C24 remain in synthetic screenshot fixture; native XLSX agrees",
+  "checks": [
+    "existing parser/security checks",
+    "precision extremes, text, formula caches",
+    "desktop 1440/mobile 390 visual review",
+    "native HTTP uploads and report download",
+    "service syntax"
+  ],
+  "original_user_workbooks_available": false,
+  "production_upload": false,
+  "production_acceptance": false,
+  "runtime_sha256": "1fb3c89f4dcabb0a7c2335e1809efad41acba39d152a8abb25b25bba2094619a"
+}

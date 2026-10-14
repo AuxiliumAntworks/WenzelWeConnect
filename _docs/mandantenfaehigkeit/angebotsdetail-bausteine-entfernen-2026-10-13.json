@@ -1,0 +1,146 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "activation_allowed": false,
+  "native_reference_cases": 15,
+  "atomic_failure_cases": 5,
+  "second_connection_dispatch_cases": 3,
+  "actual_audited_pdo_passed": true,
+  "existing_legacy_removal_reference_cases": 7,
+  "existing_group_reference_cases": 14,
+  "automatic_intro_reference_cases": 7,
+  "automatic_structure_reference_cases": 9,
+  "pixel_comparisons": [
+    {
+      "pair": "1440-assigned-child",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "1440-contact-persons",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "1440-legacy-empty",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "1440-managed",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-assigned-child",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-contact-persons",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-legacy-empty",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    },
+    {
+      "pair": "390-managed",
+      "max_channel_delta": 0,
+      "changed_pixels": 0
+    }
+  ],
+  "production_read_comparison": {
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Services/OfferServiceGroupService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "511e4fdc1b82b754a0c154159547cedb5563498cfac40271bb634fc8018247b6"
+    },
+    "app/Services/OfferStructureService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+    },
+    "app/Tenancy/TenantOfferAutomaticStructure.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d4ea3ba9eb75ead2356817130ccc0164fd781058a81fb10dd0ae18cf923381a6"
+    },
+    "app/Core/Audit.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "307367e5c7437874dbddb0d570b42621ca2f328a165ebb0498e97399a2d4464e"
+    },
+    "app/Core/Database.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f7677497719acbc59b0bf5e5744287293d9799b2d11f48a7f53eae53c663a06a"
+    },
+    "app/Tenancy/TenantOfferServiceGroupAccess.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "917e0c169bcf98fef1206fdf9016e909751830b615cd685326479d586c44ac54"
+    },
+    "app/Services/OfferContactBlockService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "25c747ea30d1ad715f0a2e5e9966b56ae2542c9d2b7e7a008770d919ae6460d8"
+    },
+    "app/Services/OfferBlockDataService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "76c41b4a0b45f143a4ca6684ff6c14445ac56cf2535c3c21740c293d14824c2e"
+    },
+    "app/Services/OfferBlockEditorRegistry.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "17f470a36d1a1de14db15cc87761f1ea25cd1c437f53980f04aa7477c5dff1c3"
+    },
+    "app/Core/AuditedPDO.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "707c15ec1a3fc3aee75006def4b75431dc2f11b315fd269f0165285008ae66f5"
+    },
+    "app/Core/AuditedPDOStatement.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f5ad8f608303b288bfbe1d74bff9d1aaa9f5bbe1213af11ef0c1b078826db4b1"
+    },
+    "app/Services/OfferEditLockService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396"
+    },
+    "app/Services/OfferServiceGroupPolicy.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a"
+    }
+  },
+  "runtime": [
+    "app/Tenancy/TenantOfferBlockRemovalEffects.php",
+    "app/Services/OfferServiceGroupService.php",
+    "app/Tenancy/TenantOfferBlockRemoval.php"
+  ],
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_block_removal_mariadb_test.php",
+    "tests/support/tenant_offer_block_removal_cases.php",
+    "tests/support/OfferBlockRemovalReference.php",
+    "tests/support/tenant_offer_block_removal_preview.php",
+    "tests/tenant_offer_block_removal_browser_test.js"
+  ],
+  "evidence_directory": "_docs/pruefnachweise/angebots-bausteine-entfernen",
+  "limits": [
+    "Internal backend only; authorized HTTP/old-link transition pending",
+    "No production writes/upload/activation/acceptance",
+    "Browser fixture covers existing block section; no full page or new PDF render"
+  ]
+}

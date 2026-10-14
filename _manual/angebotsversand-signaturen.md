@@ -4,12 +4,12 @@ Stand 06.10.2026: isoliert umgesetzt und geprüft; für den Nutzerupload im Proj
 
 ## Umfang
 
-`TenantOfferMailSignatures::capture(actor, tenant, offerId, action)` liest persönliche Signaturwerte, Innendienst und Außendienst sowie verknüpfte Benutzersignaturen. Zulässige Aktionen: `pdf.send`, `link.send`, `internal.send`. Rückgabe enthält ausdrücklich Akteur, Mandant und Angebot, die erfassten Werte/Kontakte sowie `user_signature`, `processor_signature` und `sales_signature` als bisherigen Klartext.
+`TenantOfferMailSignatures::capture(actor, tenant, offerId, action)` liest persönliche Signaturwerte, Innendienst und Kundenbetreuer sowie verknüpfte Benutzersignaturen. Zulässige Aktionen: `pdf.send`, `link.send`, `internal.send`. Rückgabe enthält ausdrücklich Akteur, Mandant und Angebot, die erfassten Werte/Kontakte sowie `user_signature`, `processor_signature` und `sales_signature` als bisherigen Klartext.
 
 - Gemeinsamer `TenantOfferAccess` innerhalb eines frischen, nur lesenden Datenbankstands; keine ältere Aufrufertransaktion. Kontosperren, Rollenentzug, technischer Angebotsstatus und globale Sysadmin-Regel bleiben wirksam. Interne Kontaktbezüge müssen zum Angebotsmandanten passen.
 - Persönliche Werte des tatsächlichen Akteurs: dieselben vorhandenen Standardwerte und nicht leeren Überschreibungen; keine Übernahme vom Browserbenutzer oder Empfänger. Aus `user_signature_values` werden nur vorhandene Textwerte gelesen. Fehlende Tabelle oder fehlende AD-Metadatenspalte löst keine Schemaanlage aus.
 - Firmensignatur weiterhin über die bestehende Firmenauflösung. Andere Mandanten benötigen die vorhandene mandantenbezogene Firmenkonfiguration und bekommen keinen globalen Wenzel-Rückfall. Dieser Baustein installiert oder aktiviert die Konfiguration nicht.
-- Innendienst/Außendienst verwenden dieselbe explizite Kontaktwahl, einschließlich im PDF ausgeblendeter Signaturkontakte. Ohne Innendienst bleibt der bestehende Ersteller-Rückfall lesend erhalten, auch als virtueller Kontakt ohne Stammdatensatz. Außendienst fällt wie bisher auf Innendienst zurück. Keine Innendienstzuordnung, kein Audit-Schreibereignis und keine Ersteller-Nachtragung durch die Vorschau.
+- Innendienst/Kundenbetreuer verwenden dieselbe explizite Kontaktwahl, einschließlich im PDF ausgeblendeter Signaturkontakte. Ohne Innendienst bleibt der bestehende Ersteller-Rückfall lesend erhalten, auch als virtueller Kontakt ohne Stammdatensatz. Kundenbetreuer fällt wie bisher auf Innendienst zurück. Keine Innendienstzuordnung, kein Audit-Schreibereignis und keine Ersteller-Nachtragung durch die Vorschau.
 - Verknüpfte Signaturtexte behalten die bestehende Auswahlpriorität. Die neue Aufbereitung liest frisch und verwendet keinen statischen Signatur-/Ersteller-Cache. Der Status historisch verknüpfter Signaturbenutzer wird dadurch nicht neu interpretiert; der tatsächlich handelnde Benutzer wird unabhängig davon live autorisiert.
 - Gleiche Grußformel-, Zeilen- und Kontakttextaufbereitung über die vorhandenen reinen Formatierer; keine Gestaltung oder Beschriftung geändert. Leere, Text-, HTML- und Editor-Signaturen einschließlich virtueller Ersteller gegen den bisherigen Renderer verglichen.
 
@@ -22,7 +22,7 @@ Neun produktive Dateien vollständig und ausschließlich lesend aus Plesk gesich
 `tests/tenant_offer_mail_signatures_mariadb_test.php` verwendet ausschließlich die markergeschützte synthetische MariaDB 10.11 mit lokalem Socket und ausgeschalteten Events. Enthält bestehende Angebotsworkflow-, Portalvariablen- und Vorlagentests. Neue Nachweise:
 
 - Vergleich persönlicher Werte und Klartextausgabe mit dem bisherigen Dienst;
-- explizite und ausgeblendete Signaturkontakte, Ersteller- und Außendienstrückfall;
+- explizite und ausgeblendete Signaturkontakte, Ersteller- und Kundenbetreuerrückfall;
 - echte automatische Zuordnung und Audit des Bestandsdienstes ausschließlich an einem frischen synthetischen Referenzangebot nachgewiesen; neuer Pfad erzeugt beides nicht;
 - vier Ausgabevarianten für virtuelle Ersteller mit dem echten bisherigen Rollenrenderer verglichen;
 - fehlende Signaturtabelle sowie älteres Schema ohne `ad_error_text` ohne Änderung gelesen;

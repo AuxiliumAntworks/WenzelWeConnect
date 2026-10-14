@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+$version=$argv[1] ?? 'after';
+if ($version==='before') require __DIR__.'/before/OfferFreightSpotRenderer.php';
+require __DIR__.'/tests/support/offer_freight_spot_bootstrap.php';
+$signatureTextFontSize=10;$fontFamily='Helvetica';$fontSizeBase=10;$settings=[];$freightMatrixRowPadding=1.5;$marginLeft=20;$marginRight=20;
+ob_start();require __DIR__.'/'.($version==='before'?'before/styles.php':'app/Views/offers/pdf/styles.php');$css=ob_get_clean();
+$pdf=new Mpdf\Mpdf(['tempDir'=>__DIR__.'/mpdf','format'=>'A4','margin_left'=>20,'margin_right'=>20,'margin_top'=>20,'margin_bottom'=>20,'default_font'=>'helvetica']);
+$pdf->WriteHTML($css,1);
+$base=['quantity'=>'2','loading_unit_label'=>'Europalette','weight_kg'=>'400','pallet_height_cm'=>'160','price'=>'85','sender_stops'=>[['country'=>'AT','zip'=>'8401','city'=>'Kalsdorf','name'=>'Synthetischer Versender','street'=>'Teststraße 1']],'recipient_stops'=>[['country'=>'DE','zip'=>'80331','city'=>'München','name'=>'Synthetischer Empfänger','street'=>'Teststraße 2']]];
+foreach (['ltl','piecegut','ftl'] as $type) foreach ([false,true] as $prices) {
+ if ($pdf->page>0) $pdf->AddPage();
+ $rows=[];
+ foreach ([false,true] as $flags) $rows[]=array_replace($base,['spot_type'=>$type,'relation_uid'=>'test-'.(int)$flags,'adr'=>(int)$flags,'b2c'=>(int)$flags,'aviso'=>(int)$flags,'pallet_exchange'=>(int)$flags,'tail_lift'=>(int)$flags,'description'=>$flags?'Vollständiger Hinweis <Test> mit längerer Beschreibung zur unveränderten Übernahme.':'']);
+ $rows=[$rows[0],array_replace($rows[0],['loading_unit_label'=>'Industriepalette']),$rows[1],array_replace($rows[1],['loading_unit_label'=>'Gitterbox'])];
+ $data=['spot_rows'=>$rows,'spot_show_unit_prices_pdf'=>$prices,'spot_show_ltl_relation_total_price_pdf'=>true,'pdf_currency_prefix'=>true];
+ $pdf->WriteHTML('<h2>'.strtoupper($type).' · Einzelpreis '.($prices?'ein':'aus').'</h2>'.App\Views\OfferFreightSpotRenderer::html($data,['AT'=>'Österreich','DE'=>'Deutschland']));
+ file_put_contents(__DIR__.'/'.$version.'-'.$type.'-'.(int)$prices.'.txt',App\Views\OfferFreightSpotRenderer::plain($data,['AT'=>'Österreich','DE'=>'Deutschland']));
+}
+$pdf->Output(__DIR__.'/'.$version.'.pdf','F');
+echo $version.' PDF rendered'.PHP_EOL;

@@ -57,7 +57,7 @@ $fieldValue = static fn(string $key): string => e((string)($contactForm[$key] ??
                 <div class="wc-form-grid__full wc-contact-options">
                     <label><input class="uk-checkbox" type="checkbox" name="is_active"<?= checked((bool)$contactForm['is_active']) ?>> Aktiv</label>
                     <label><input class="uk-checkbox" type="checkbox" name="is_processor"<?= checked((bool)$contactForm['is_processor']) ?>> Innendienst</label>
-                    <label><input class="uk-checkbox" type="checkbox" name="is_sales"<?= checked((bool)$contactForm['is_sales']) ?>> Außendienst</label>
+                    <label><input class="uk-checkbox" type="checkbox" name="is_sales"<?= checked((bool)$contactForm['is_sales']) ?>> Kundenbetreuer</label>
                 </div>
             </div>
         </section>

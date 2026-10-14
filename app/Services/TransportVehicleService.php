@@ -42,7 +42,7 @@ final class TransportVehicleService
             throw new InvalidArgumentException('Die Einstellungstabelle offer_settings ist nicht verfügbar.');
         }
         OfferSettingStore::save($this->pdo, self::DEFAULT_FTL_KEY, (string)$id, 'number',
-            'Standard-Trailer für FTL', 'Vorbelegung für neue FTL-Frachtpositionen in Angebotsbausteinen.');
+            'Standard-Trailer für Komplettladung', 'Vorbelegung für neue Komplettladung-Frachtpositionen in Angebotsbausteinen.');
     }
 
     public function all(bool $activeOnly = false): array

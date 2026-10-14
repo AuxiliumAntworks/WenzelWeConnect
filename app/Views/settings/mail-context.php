@@ -11,7 +11,7 @@ $sourceLabels=[
 'offer_mail_reply_to_mode'=>'Reply-To-Vorbelegung','offer_mail_user_copy_enabled'=>'User-Kopie','offer_mail_user_copy_subject_prefix'=>'Betreffpräfix User-Kopie',
 'offer_mail_signature_enabled'=>'Allgemeine Signatur','offer_mail_signature_text'=>'Signatur-Text','offer_mail_signature_logo_url'=>'Signaturlogo','offer_mail_signature_logo_height'=>'Signaturlogo-Höhe',
 'offer_customer_reminder_enabled'=>'Kunden-Reminder','offer_customer_reminder_default_days'=>'Kunden-Reminder Tage','offer_customer_reminder_repeat_days'=>'Kunden-Reminder Wiederholung',
-'offer_sales_reminder_enabled'=>'Außendienst-Reminder','offer_sales_reminder_default_days'=>'Außendienst-Reminder Tage','offer_sales_reminder_repeat_days'=>'Außendienst-Reminder Wiederholung',
+'offer_sales_reminder_enabled'=>'Kundenbetreuer-Reminder','offer_sales_reminder_default_days'=>'Kundenbetreuer-Reminder Tage','offer_sales_reminder_repeat_days'=>'Kundenbetreuer-Reminder Wiederholung',
 'offer_mail_test_mode'=>'Testmodus','tender_final_documents_link_valid_days'=>'Gültigkeit Ergebnisdokumente'];
 $fieldSource=static function(string $key)use($tenant,$panel,$sourceLabels):string{
     if($tenant===0 || !array_key_exists($key,\App\Services\TenantMailConfiguration::DEFAULTS))return '';

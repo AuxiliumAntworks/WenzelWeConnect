@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1440,
+    "case": "last-heading",
+    "geometry_equal": true
+  },
+  {
+    "width": 1440,
+    "case": "managed-remains",
+    "geometry_equal": true
+  },
+  {
+    "width": 1440,
+    "case": "contact-marker",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "last-heading",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "managed-remains",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "contact-marker",
+    "geometry_equal": true
+  }
+]

@@ -1,0 +1,152 @@
+{
+  "date": "2026-10-14",
+  "decision": "Old unsigned link refreshes view with notice; renewed click uses fresh signed snapshot",
+  "validation": {
+    "controller_cases": 41,
+    "native_refresh_second_click_branches": 5,
+    "native_no_mutation_catalog_or_audit": true,
+    "native_tenant_child_rights_sysadmin_account_locks_mode": true,
+    "native_stale_second_click_and_revocation": true,
+    "native_signed_removal_and_existing_workflow_chain": true,
+    "legacy_byte_equal_states": 5,
+    "rendered_signed_links": 13,
+    "pixel_identical_desktop_mobile_pairs": 10,
+    "new_notice_screenshots": 8,
+    "browser_pointer_keyboard_first_click_and_signed_second_click": true,
+    "shared_back_action_unchanged": true,
+    "production_accepted": false,
+    "syntax_files": 10
+  },
+  "server_initial": {
+    "app/Http/Controller/TenantOfferBlockRemovalController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7cc94174c946f052fc797201c9e2ce08880b589395b39e52e1ec96f23ee7fa23"
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+    },
+    "app/Services/OfferEditLockService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396"
+    },
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "c957fa5f614a59d9be568eb5d203784270a941a096d88cbc703e4e310e9402e9"
+    },
+    "app/Tenancy/TenantOfferShowServiceGroups.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f63ec436899cfb84fad8c16be608bd01e996d04a13e38dcd94f7092db5798d93"
+    },
+    "app/Tenancy/TenantOfferBlockRemoval.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "5bbc3ca3cf945a58835b7be0574146c2ad21239d9a1da287c7ffb9a75e4763e0"
+    },
+    "app/Tenancy/TenantCustomerRelation.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "32780478231037859d2a690f32e59c28a9d1c79fae891fb272c4db38e2c6c635"
+    },
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": false,
+      "sha256": "08844a3fa3098396a0df49b7e42b7917cb538e8aede05af606a7948f09325a59"
+    },
+    "app/Services/OfferServiceGroupService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "450a506b4bd6680f54fd760332271f08ad279fc9614af79efef17425f74efb07"
+    },
+    "app/Services/OfferBlockReadinessService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7d927f713806f1c14147d7e78a1d7662eabc46b0ad204f0b91a0b4fcae5f1c23"
+    }
+  },
+  "server_final": {
+    "app/Http/Controller/TenantOfferBlockRemovalController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7cc94174c946f052fc797201c9e2ce08880b589395b39e52e1ec96f23ee7fa23"
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d1d9571f2d201a325014f8210c12c34576b1769fa1957621d37221d089acd50c"
+    },
+    "app/Services/OfferEditLockService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396"
+    },
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "c957fa5f614a59d9be568eb5d203784270a941a096d88cbc703e4e310e9402e9"
+    },
+    "app/Tenancy/TenantOfferShowServiceGroups.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f63ec436899cfb84fad8c16be608bd01e996d04a13e38dcd94f7092db5798d93"
+    },
+    "app/Tenancy/TenantOfferBlockRemoval.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "5bbc3ca3cf945a58835b7be0574146c2ad21239d9a1da287c7ffb9a75e4763e0"
+    },
+    "app/Tenancy/TenantCustomerRelation.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "32780478231037859d2a690f32e59c28a9d1c79fae891fb272c4db38e2c6c635"
+    },
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "c91acf24f080c31a4da4311a6f22eced1b459f306a495a3988594026e85006b1"
+    },
+    "app/Services/OfferServiceGroupService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "450a506b4bd6680f54fd760332271f08ad279fc9614af79efef17425f74efb07"
+    },
+    "app/Services/OfferBlockReadinessService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7d927f713806f1c14147d7e78a1d7662eabc46b0ad204f0b91a0b4fcae5f1c23"
+    }
+  },
+  "server_delta": "Unrelated PDF layout settings POST route only; affected runtime stable",
+  "runtime": [
+    {
+      "path": "app/Tenancy/TenantOfferBlockRemovalRefresh.php",
+      "sha256": "1ad7674fd45acf45c676452542e07800a3c9827496c52cbdb99a09958698f9b0"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferBlockRemovalController.php",
+      "sha256": "23f47c5a8e136f710a84f285f24ccaaff51e7717a6a4d1601e92bf03740d6d5c"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "11703b9afffd3eb0a188ef00ff36359b648ee1794b58df01f3ec015e440bd51e"
+    }
+  ],
+  "upload_performed": false,
+  "activation_allowed": false,
+  "proof_directory": "_docs/pruefnachweise/angebots-entfernen-uebergang"
+}

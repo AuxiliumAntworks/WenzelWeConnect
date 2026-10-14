@@ -117,7 +117,7 @@ final class FreightMatrixImportSelection
         $result['metadata']['preis'] = match ($basis) {
             'PP' => 'Paketpreise je Paket und Gewichtsstaffel',
             'FP' => 'Palettenpreise',
-            default => 'Sendungspreise; Import als Preis je Palette',
+            default => 'Sendungspreise; unverändert je Sendung',
         };
         if ($basis === 'PP') { $result['metadata']['is_parcel_shipping'] = 1; }
         return $result;

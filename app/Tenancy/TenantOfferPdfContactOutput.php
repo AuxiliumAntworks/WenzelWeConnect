@@ -26,9 +26,10 @@ final class TenantOfferPdfContactOutput
             $company=['central'=>$company['central'],'branches'=>$company['branches'],'baseFontSize'=>$font];
         }
         $defaults=$this->context($captured['default']??null,$stand)+['company'=>$company,'baseFontSize'=>$font];
+        $defaults['company_hidden']=!\App\Services\OfferPdfCompanySection::fromStand($stand);
         $options=$this->textOptions($stand);
         $defaults['bookingTextOptions']=$options;
-        foreach($blocks as $block)if($company===null&&(OfferContactBlockService::isCompany($block)||(OfferContactBlockService::isGroup($block)&&empty($defaults['suppressed']['company']))))throw new DomainException('Erfasste Firmenkontaktdaten fehlen.');
+        foreach($blocks as $block)if($company===null&&(OfferContactBlockService::isCompany($block)||(OfferContactBlockService::isGroup($block)&&empty($defaults['suppressed']['company'])&&empty($defaults['company_hidden']))))throw new DomainException('Erfasste Firmenkontaktdaten fehlen.');
         foreach($blocks as &$block){
             if(!OfferBlockEditorRegistry::isContactPlaceholder($block))continue;
             $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand)+['company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];

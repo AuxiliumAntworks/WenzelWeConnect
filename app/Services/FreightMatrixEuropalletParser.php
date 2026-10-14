@@ -134,10 +134,9 @@ final class FreightMatrixEuropalletParser
         foreach (array_keys($zones) as $offset => $zone) {
             if (!array_filter(array_column($plzRows, $offset))) { $errors[] = 'PLZ-Zuordnung für Zone '.$zone.' fehlt.'; }
         }
-        // Normalize original source prices once: FP keeps unit prices; an explicit
-        // VP choice divides shipment prices using the existing cent rounding.
+        // Preserve original source prices; the chosen basis is metadata, never an arithmetic instruction.
         $normalized = [implode("\t", ['Zonen', $ignorePreamble ? 'AT' : $country, ...array_keys($zones)])];
-        $result = FreightMatrixParser::validate(implode("\n", [...$normalized, ...$data]));
+        $result = FreightMatrixParser::validate(implode("\n", [...$normalized, ...$data]), $priceBasis);
         foreach ($result['rows'] as $index => &$row) { $row['line'] = $sourceLines[$index]; }
         unset($row);
         $result['errors'] = array_merge($errors, $result['errors']);

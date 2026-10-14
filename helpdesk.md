@@ -157,7 +157,7 @@ Funktionen:
 - Kundenunternehmen auswählen
 - Hauptkontakt und weitere Kunden-Ansprechpartner
 - Angebotsdaten und Gültigkeit
-- Außendienst, Innendienst, Disponenten und Bereichsleiter
+- Kundenbetreuer, Innendienst, Disponenten und Bereichsleiter
 - Zuständigkeiten nach Bereichen
 - Angebotsvorlagen auswählen
 - Angebotsstruktur und automatische Nummerierung
@@ -180,7 +180,7 @@ Funktionen:
 - Mustertexte und Variablen
 - Seitenumbruch und Textausrichtung
 - Frachtkosten Stückgut
-- Frachtkosten LTL/FTL
+- Frachtkosten Teil- und Komplettladung
 - Frachtkosten Tagespreis
 - Werte aus Schnell-Preisanfrage übernehmen
 - Disponent automatisch oder manuell zuordnen
@@ -324,7 +324,7 @@ summary: Kundenunternehmen auswählen und ein bearbeitbares Angebot anlegen.
 category: offers
 audience:
   - Vertrieb Innendienst
-  - Vertrieb Außendienst
+  - Vertrieb Kundenbetreuer
 permissions:
   - offers.edit
 routes:
@@ -417,7 +417,7 @@ Beispiele für Synonyme:
 | Offert | Angebot, Bedingungen, PDF |
 | Kontakt | Ansprechpartner, Zuständigkeit |
 | Tagespreis | Schnell-Preisanfrage, SPOT, Disponent |
-| FTL | LTL/FTL, Relation, Frachtkosten |
+| Komplettladung | Teil- und Komplettladung, Relation, Frachtkosten |
 | Annahme | Kundenportal, Auftragsannahme, Benachrichtigung |
 
 Suchergebnisse werden anhand von Berechtigungen gefiltert. Ein Benutzer darf über die Hilfe keine versteckten Administrationsfunktionen entdecken, die für seine Rolle nicht vorgesehen sind.

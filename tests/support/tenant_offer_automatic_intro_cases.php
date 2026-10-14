@@ -31,30 +31,44 @@ $setupIntro=static function(bool $daily,array $data=[],bool $mixed=false)use($pd
  $pdo->exec("INSERT INTO offer_block_instances(id,offer_id,block_id,block_code,content,data_json,is_enabled,edit_status) VALUES(99104,9910,9910,'intro.signature','DISABLED','{}',0,'open'),(99105,9911,9910,'intro.signature','FOREIGN','{}',1,'open')");
 };
 $readIntro=static fn():array=>$pdo->query('SELECT id,offer_id,block_id,block_code,content,data_json,is_enabled,edit_status,updated_by,updated_at FROM offer_block_instances WHERE id BETWEEN 99100 AND 99105 ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+// Frozen operational reference remains unchanged. Retain its status effects only:
+// content/data replacement is the explicitly removed behavior in this work package.
+$applyIntroStatusReference=static function()use($pdo):int{
+ $before=$pdo->query('SELECT id,content,data_json,edit_status,updated_by,updated_at FROM offer_block_instances WHERE offer_id=9910')->fetchAll(PDO::FETCH_ASSOC);
+ App\Services\OfferAutomaticIntroReference::applyAutomaticIntro($pdo,9910,1);
+ foreach($before as$row){
+  $s=$pdo->prepare('SELECT edit_status FROM offer_block_instances WHERE id=?');$s->execute([$row['id']]);
+  $same=$s->fetchColumn()===$row['edit_status'];
+  $sql='UPDATE offer_block_instances SET content=?,data_json=?'.($same?',updated_by=?,updated_at=?':'').' WHERE id=?';
+  $values=[$row['content'],$row['data_json']];if($same){$values[]=$row['updated_by'];$values[]=$row['updated_at'];}$values[]=$row['id'];
+  $pdo->prepare($sql)->execute($values);
+ }
+ return 0;
+};
 $pdo->exec('SET timestamp=1791378000');$comparisons=0;
 foreach([[false,[],false],[true,[],false],[true,[],true],[false,['auto_intro_template_profile'=>'standard','auto_intro_template_manually_edited'=>true],false],[true,['auto_daily_price_intro_template_applied'=>true],false],[true,['auto_intro_template_profile'=>'standard','other'=>'keep'],false],[false,['auto_intro_template_profile'=>'daily_price'],false]]as[$daily,$data,$mixed]){
- $setupIntro($daily,$data,$mixed);repairAssert(App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo,9910)===($daily&&!$mixed),"Fixture profile differs from intended business case");$count=App\Services\OfferAutomaticIntroReference::applyAutomaticIntro($pdo,9910,1);$reference=$readIntro();
+ $setupIntro($daily,$data,$mixed);repairAssert(App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo,9910)===($daily&&!$mixed),"Fixture profile differs from intended business case");$count=$applyIntroStatusReference();$reference=$readIntro();
  $setupIntro($daily,$data,$mixed);$catalogBefore=$introCatalogState();$actual=$intro->apply(1,$w,9910);repairAssert($introCatalogState()===$catalogBefore,"Automatic intro modified shared catalog/rules or grants");repairAssert($count===$actual&&$reference===$readIntro(),'Automatic intro reference mismatch case '.$comparisons);$comparisons++;
  $before=$readIntro();repairAssert($intro->apply(1,$w,9910)===0&&$before===$readIntro(),'Same-profile repetition overwrote manually retained content/status');
 }
-$setupIntro(false);$pdo->exec('UPDATE offer_text_templates SET is_active=1 WHERE id=9912');$intro->apply(1,$w,9910);repairAssert($pdo->query('SELECT content FROM offer_block_instances WHERE id=99100')->fetchColumn()==='<p>Standard</p>','Foreign priority masked own template');
-$setupIntro(false);$pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('text_template',9912,$w,1,NOW())");$intro->apply(1,$w,9910);repairAssert($pdo->query('SELECT content FROM offer_block_instances WHERE id=99100')->fetchColumn()==='FOREIGN WINNER','Explicit template grant ignored');
-$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='text_template' AND resource_id=9912 AND tenant_id=$w");$setupIntro(false);$intro->apply(1,$w,9910);repairAssert($pdo->query('SELECT content FROM offer_block_instances WHERE id=99100')->fetchColumn()==='<p>Standard</p>','Revoked template still used');
+$setupIntro(false);$pdo->exec('UPDATE offer_text_templates SET is_active=1 WHERE id=9912');$intro->apply(1,$w,9910);repairAssert($pdo->query('SELECT content FROM offer_block_instances WHERE id=99100')->fetchColumn()==='MANUELL','Foreign template replaced retained content');
+$setupIntro(false);$pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('text_template',9912,$w,1,NOW())");$intro->apply(1,$w,9910);repairAssert($pdo->query('SELECT content FROM offer_block_instances WHERE id=99100')->fetchColumn()==='MANUELL','Granted template replaced retained content');
+$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='text_template' AND resource_id=9912 AND tenant_id=$w");$setupIntro(false);$intro->apply(1,$w,9910);repairAssert($pdo->query('SELECT content FROM offer_block_instances WHERE id=99100')->fetchColumn()==='MANUELL','Revoked template replaced retained content');
 $setupIntro(true);$pdo->exec('UPDATE offer_text_templates SET is_active=0 WHERE id=9911');$intro->apply(1,$w,9910);$state=$readIntro();repairAssert($state[0]['content']==='MANUELL'&&$state[0]['edit_status']==='complete','Missing daily template changed legacy status/text rule');$pdo->exec('UPDATE offer_text_templates SET is_active=1 WHERE id=9911');
 $setupIntro(false);$before=$readIntro();foreach([fn()=>$intro->apply(1,$g,9910),fn()=>$intro->apply(1,$w,9911)]as$call)$fails($call);repairAssert($before===$readIntro(),'Foreign context wrote blocks');
 $pdo->exec("UPDATE users SET status='locked' WHERE id=1");$fails(fn()=>$intro->apply(1,$w,9910));$pdo->exec("UPDATE users SET status='active' WHERE id=1");
 $pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=0 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.edit'");$fails(fn()=>$intro->apply(1,$w,9910));
-$pdo->exec('INSERT IGNORE INTO user_roles VALUES(1,90)');$pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
-try{repairAssert($intro->apply(1,$w,9910)===1,'Sysadmin blocked by missing membership or explicit deny');$setupIntro(false);$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$fails(fn()=>$intro->apply(1,$w,9910));}finally{$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.edit'");}
-$setupIntro(true);$before=$readIntro();$pdo->exec("CREATE TRIGGER intro_failure BEFORE UPDATE ON offer_block_instances FOR EACH ROW BEGIN IF NEW.id=99100 AND NEW.content='<p>Tagespreis</p>' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic intro failure'; END IF; END");
+$setupIntro(true);$pdo->exec('INSERT IGNORE INTO user_roles VALUES(1,90)');$pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
+try{repairAssert($intro->apply(1,$w,9910)===0,'Sysadmin blocked by missing membership or explicit deny');repairAssert($readIntro()[0]['edit_status']==='complete'&&$readIntro()[0]['content']==='MANUELL','Sysadmin did not preserve text during daily status maintenance');$setupIntro(false);$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$fails(fn()=>$intro->apply(1,$w,9910));}finally{$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.edit'");}
+$setupIntro(true);$before=$readIntro();$pdo->exec("CREATE TRIGGER intro_failure BEFORE UPDATE ON offer_block_instances FOR EACH ROW BEGIN IF NEW.id=99102 AND NEW.edit_status<>OLD.edit_status THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic intro failure'; END IF; END");
 try{try{$intro->apply(1,$w,9910);throw new RuntimeException('Failure not raised');}catch(PDOException){}}finally{$pdo->exec('DROP TRIGGER intro_failure');}
 repairAssert($before===$readIntro(),'Failure left partial completion/text changes');
-foreach(['sent','accepted','review']as$status){$setupIntro(false);$pdo->prepare('UPDATE offers SET status=? WHERE id=9910')->execute([$status]);$before=$readIntro();$locked=App\Services\OfferEditLockService::isLocked($pdo->query('SELECT * FROM offers WHERE id=9910')->fetch());$updated=$intro->apply(1,$w,9910);repairAssert($locked?($updated===0&&$before===$readIntro()):$updated===1,'Existing edit-lock rule changed: '.$status);}
+foreach(['sent','accepted','review']as$status){$setupIntro(false);$pdo->prepare('UPDATE offers SET status=? WHERE id=9910')->execute([$status]);$before=$readIntro();$locked=App\Services\OfferEditLockService::isLocked($pdo->query('SELECT * FROM offers WHERE id=9910')->fetch());$updated=$intro->apply(1,$w,9910);repairAssert($locked?($updated===0&&$before===$readIntro()):$updated===0,'Existing edit-lock rule changed: '.$status);}
 $setupIntro(true);$pdo->exec('RENAME TABLE offer_text_templates TO intro_templates_temporarily_absent');
 try{repairAssert($intro->apply(1,$w,9910)===0,'Absent template table invented content');$state=$readIntro();repairAssert($state[0]['content']==='MANUELL'&&$state[0]['edit_status']==='complete','Absent template table changed daily completion');}finally{$pdo->exec('RENAME TABLE intro_templates_temporarily_absent TO offer_text_templates');}
 $setupIntro(false);$before=$readIntro();$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='block' AND resource_id=9910");
-try{repairAssert($intro->apply(1,$w,9910)===1,'Global intro block hidden by legacy owner');}finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='block' AND resource_id=9910");}
+try{repairAssert($intro->apply(1,$w,9910)===0,'Global intro block hidden by legacy owner');}finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='block' AND resource_id=9910");}
 $pdo->beginTransaction();try{try{$intro->apply(1,$w,9910);throw new RuntimeException('Caller transaction accepted');}catch(LogicException){}}finally{$pdo->rollBack();}
 $_ENV['APP_ENV']='production';$fails(fn()=>$intro->apply(1,$w,9910));$_ENV['APP_ENV']='local';
 $pdo->exec('SET timestamp=DEFAULT');
-echo "Automatic intro: $comparisons exact native reference cases, profile/manual retention, own/explicit/revoked templates, no foreign/disabled writes, locked offers, account/action/Sysadmin/role boundaries and atomic rollback passed.\n";
+echo "Automatic intro: $comparisons native status-reference cases with content/metadata preservation, profile/manual retention, ignored own/explicit/revoked templates, no foreign/disabled writes, locked offers, account/action/Sysadmin/role boundaries and atomic rollback passed.\n";

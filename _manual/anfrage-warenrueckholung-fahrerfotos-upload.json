@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "upload_order": [
+    {
+      "path": "app/Services/PublicRequestDriverPhotoService.php",
+      "sha256": "91a94175a43d571e394ba0a5240c122002b88a5d51bd20046120130ae1ba4c91"
+    },
+    {
+      "path": "public/assets/admin/public-request-driver-photos.js",
+      "sha256": "0c956c112e6f1313f84be05299c08015e80e27eec3715a27cd1545f25219f408"
+    },
+    {
+      "path": "app/Services/PublicRequestRepository.php",
+      "sha256": "dbd5e09d4c515c47cb1b7f8a7a3ccedf9643b40a201cad5724532750f9ff2dcd"
+    },
+    {
+      "path": "app/Services/PublicRequestFormatter.php",
+      "sha256": "be77374e79ea1a6c2d380d36dcc7fc1293b63551e3a00c11623cb5876f0c67e4"
+    },
+    {
+      "path": "app/Services/PublicRequestMailService.php",
+      "sha256": "72c52c8f1ac2642a98d1a300c9c19db7f97ce0f997290443968f3380fc183e3d"
+    },
+    {
+      "path": "app/Services/PublicRequestDetailRenderer.php",
+      "sha256": "66c55fd75f9b1a4d2a1a19d063ef0a5b3a5a861e3fbb4a780e64a21ee86a7fd2"
+    },
+    {
+      "path": "app/Services/PublicRequestService.php",
+      "sha256": "2d159e98396c92e72880ef7b3aa2c6b093113fbcc9442a2182c8b3d6a3c48e84"
+    },
+    {
+      "path": "app/Views/public-request.php",
+      "sha256": "e58715b5a0c6661d36803bb71de03f209a0666fe2075266cda7c609fd054a673"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/427_public_request_goods_return.sql",
+    "sha256": "b362ed87e38c831bf77ae18e022e1a39528baca999a1e55b3bcee77b5f6cd758",
+    "order": "Before runtime activation; idempotent additive column; no history rewrite."
+  },
+  "local_tests": [
+    "tests/public_request_driver_photos_test.php",
+    "tests/public_request_driver_photos_browser_test.js",
+    "tests/public_request_driver_photos_mariadb_test.php",
+    "tests/support/public_request_photos_page.php",
+    "tests/support/public_request_photos_http.php",
+    "tests/support/internal_transport_request_bootstrap.php"
+  ],
+  "manual": "_manual/anfrage-warenrueckholung-fahrerfotos.md",
+  "evidence": "_docs/pruefnachweise/anfrage-fahrerfotos/pruefstand.json",
+  "production_acceptance": "pending_after_user_upload"
+}

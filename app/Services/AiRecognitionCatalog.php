@@ -27,6 +27,14 @@ final class AiRecognitionCatalog
                     'use_customer_addresses'=>['label'=>'Adressen des Angebotskunden zur Absender-/Empfängerzuordnung übergeben','default'=>true],
                 ],
             ],
+            'freight_matrix'=>[
+                'title'=>'Frachtmatrizenimport', 'icon'=>'table', 'service'=>FreightMatrixAiService::class,
+                'default_model'=>'gpt-5.4-mini',
+                'description'=>'Zonen, Mengen, Lademeter, Gewichtsstaffeln und Preise aus Excel-Tabellen, CSV und Screenshots erkennen.',
+                'context'=>'Die ausdrücklich übergebene Tabelle oder der Screenshot einschließlich sichtbarer Kopftexte sowie gewählte Preisbasis, Land und Lademittel werden an OpenAI gesendet. Keine zusätzlichen Kundendaten. Import nur nach Vorschau und Bestätigung; Bildlesefehler anhand des Screenshots prüfen.',
+                'example'=>'Zum Beispiel: Hinweise auf Zuschläge getrennt ausweisen; keine fehlenden Preise ergänzen.',
+                'options'=>[],
+            ],
             'mail_offer'=>[
                 'title'=>'Angebot aus Mail', 'icon'=>'mail', 'service'=>MailOfferAiService::class,
                 'description'=>'Leistungsdefinitionen, Vorlagenzuordnung, Transportdaten und Rückfragen aus Kundenanfragen.',
@@ -42,7 +50,7 @@ final class AiRecognitionCatalog
     {
         $profiles = [];
         foreach (self::all() as $key=>$definition) {
-            $profile = ['instructions'=>'','enabled'=>true,'model'=>$legacy['model'],'additional_instructions'=>$key === 'contact_signature' ? $legacy['additional_instructions'] : ''];
+            $profile = ['instructions'=>'','enabled'=>true,'model'=>$definition['default_model'] ?? $legacy['model'],'additional_instructions'=>$key === 'contact_signature' ? $legacy['additional_instructions'] : ''];
             foreach ($definition['options'] as $option=>$metadata) {
                 $profile[$option] = $key === 'contact_signature' ? ($legacy[$option] ?? $metadata['default']) : $metadata['default'];
             }

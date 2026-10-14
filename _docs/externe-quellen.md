@@ -2,6 +2,11 @@
 
 Stand: 2026-09-10
 
+## OpenAI-Verarbeitungsregion EU, 14.10.2026
+
+- `https://eu.api.openai.com/v1/responses`: optionaler serverseitiger HTTPS-POST aus `ContactSignatureAiService`, `OfferLoadingImportAiService` und `MailOfferAiService` anstelle von `https://api.openai.com/v1/responses`, ausschließlich wenn in den KI-Einstellungen die Verarbeitungsregion „Europäische Union“ gespeichert ist. Standard bleibt global.
+- Daten: unverändert gegenüber dem jeweiligen bestehenden Eintrag (Kontakterkennung, Lademittelimport, Angebot aus Mail mit eingefügtem bzw. ausgewähltem Mailtext). Gleicher Projekt-API-Schlüssel aus `AiSettingsService`, `store: false`, keine Weiterleitungen. Voraussetzungen und Betrieb: `_manual/openai-verarbeitungsregion.md`.
+
 ## OpenAI-Verbrauchsanzeige im KI-Protokoll, 29.09.2026
 
 - `https://platform.openai.com/usage`: ausschließlich anklickbarer Link im KI-Protokoll; keine automatische Abfrage, eingebettete Ressource oder Übertragung des Protokolls, eines Schlüssels oder Verwendungszwecks. Anzeige erfolgt im angemeldeten OpenAI-Konto. Fachliche Zwecke werden lokal anhand der gespeicherten Funktion angezeigt.
@@ -165,3 +170,23 @@ Zusätzliche geplante eigene Runtime-URL: `https://wemail.global-mind.at` (Globa
 - Neue serverseitige Runtime-Ziele, je Mandant auswählbar passend zum Anbieter-Konto: `https://api.linkmobility.eu/rest/smsmessaging/text` und `https://api.websms.com/rest/smsmessaging/text`.
 - POST/JSON mit Bearer-Token im Header; keine Zugangsdaten in URLs, kein Redirect-Following. Übertragen werden ausgewählte Mobilnummer, Klartextnachricht, Absender, Anfrage-ID, Testmodus und Segmentlimit. TLS-Verifikation aktiv. Keine neuen Browser-CDNs oder Trackingquellen.
 - HTTP 200 allein gilt nicht als Erfolg: Providerstatus wird ausgewertet. Testmodus ist Simulation; Annahme/Einreihung ist keine bestätigte Zustellung. Keine automatische Wiederholung bei unklarem Ergebnis. Lokale Tests ohne Anbieterkommunikation. Details: `_manual/sms-servicetool.md`.
+
+## KI-Frachtmatrizenimport (14.10.2026)
+
+- Verwendet nach ausdrücklichem Klick **Mit KI erkennen** den vorhandenen OpenAI-Responses-Endpunkt entsprechend der gemeinsamen Regionswahl: `https://api.openai.com/v1/responses` oder `https://eu.api.openai.com/v1/responses`. Keine zusätzliche Domäne und kein Ausweichen in eine andere Region.
+- Zweck: Tabellenzellen zu Zonen/Staffeln/Preisen zuordnen. Daten: ausdrücklich übergebene Tabelle einschließlich Kopftexten, Preisbasis, ausgewähltes Land und Lademittel; keine zusätzlichen Kundenadressen. Striktes JSON, `store: false`, keine Werkzeuge/Recherche; Werteprüfung und Berechnung lokal.
+- Bestehender deterministischer Import bleibt ohne KI nutzbar. 180 Sekunden Anfragegrenze, unvollständige Antworten führen zum Abbruch. Auf Nutzerfreigabe echte synthetische Providerprüfungen durchgeführt; aktuelle Nachweise im Folgepaket. Betreiberfreigaben und Datenkontrollen unverändert erforderlich.
+- Offizielle technische Referenz: [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). [Betriebs- und Übergabehinweise](../_manual/frachtmatrix-ki-import.md).
+
+### Frachtmatrix-Screenshots (Ergänzung 14.10.2026)
+
+Auf ausdrücklichen Nutzerauftrag zusätzlich PNG/JPG/WebP. Nach Größen-/Typprüfung und PNG-Neukodierung ohne Originalmetadaten geht der sichtbare Screenshot als Base64-`input_image` an denselben konfigurierten globalen/EU-Responses-Endpunkt. Keine Files-API, externe Bild-URL, neue Domäne oder Recherche. Seit dem Folgepaket getrennte Aufrufe: Bild nur zur Abschrift, danach eingefrorene Textquelle zur Zuordnung; `store: false` und bestehende Limits. [Offizielle Bildinput-Dokumentation](https://developers.openai.com/api/docs/guides/images-vision). Lokale Alternative bleibt Text/CSV/Direktimport; [Betriebs- und Prüfnachweise](../_manual/frachtmatrix-ki-screenshots.md).
+
+### Frachtmatrix-Korrekturaufruf (14.10.2026)
+
+Bei einer formal abgeschlossenen, aber technisch ungültigen KI-Zuordnung kann derselbe vorhandene Responses-Endpunkt einmal zusätzlich aufgerufen werden. Übergeben werden unveränderte Originalquelle, vorherige Zuordnung und konkreter Validierungsfehler; keine zusätzlichen Kunden- oder Angebotsdaten. Gemeinsames 180-Sekunden-Budget, `store: false`, kein Modell-/Regionswechsel, beide Aufrufe abrechenbar. [Betriebsdetails](../_manual/frachtmatrix-ki-flexibel.md). Keine neue externe Laufzeit-URL.
+
+
+### Frachtmatrix: getrennte Abschrift und Zuordnung (14.10.2026)
+
+Derselbe konfigurierte Responses-Endpunkt erhält beim Screenshot normalerweise zwei, höchstens drei abrechenbare Requests: Bildabschrift, Textzuordnung, gegebenenfalls eine Zuordnungsprüfung. Bei Text höchstens zwei. Korrektur kann auch einen fachlichen Modellabbruch erneut prüfen; tatsächliche Bildlesefehler, Refusal und Providerfehler stoppen vorher. Gemeinsame 180 Sekunden, kein Regions-/Modellwechsel, keine neue Domäne. GPT-5.4 mini mit dokumentierter mittlerer Denkzeit. [Betriebs- und Prüfnachweis](../_manual/frachtmatrix-ki-zuordnung.md), [offizieller Modellvertrag](https://developers.openai.com/api/docs/models/gpt-5.4-mini).

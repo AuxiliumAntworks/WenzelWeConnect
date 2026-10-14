@@ -23,13 +23,13 @@ verified_at: 2026-07-17
 ### Auf dieser Seite
 
 - Die Anfrage erfasst Kunde, Kontakt, Transporttyp, Ladezeitraum, Relation, Positionen, Sondermerkmale, Notiz und Disponenten.
-- LTL/Stückgut verwendet Positionen und Lademittel; FTL verwendet Fahrzeug-/Ladeangaben.
+- Teilladung/Stückgut verwendet Positionen und Lademittel; Komplettladung verwendet Fahrzeug-/Ladeangaben.
 - Mehrere Relationen, Absender, Empfänger und Positionen sind möglich.
 
 ### Funktionen und Schaltflächen
 
 - **Ohne Kunde** erlaubt eine noch nicht zugeordnete Anfrage.
-- **LTL-/Stückgut-Relation hinzufügen** und **FTL-Relation hinzufügen** ergänzen Strecken.
+- **Teilladung-/Stückgut-Relation hinzufügen** und **Komplettladung-Relation hinzufügen** ergänzen Strecken.
 - **Absender/Empfänger auswählen** nutzt Kundenadressen; **hinzufügen** erfasst weitere Stopps.
 - **Position hinzufügen** ergänzt Lademittel; **×** entfernt das jeweilige Element.
 - **Preisanfrage an Disposition senden** speichert und benachrichtigt die gewählten Disponenten.
@@ -37,10 +37,10 @@ verified_at: 2026-07-17
 ### Filter und Auswahlmöglichkeiten
 
 - Kundensuche findet Firma; danach wird der Kontakt auswählbar.
-- Transporttyp: LTL, Stückgut oder FTL. Ladezeit von/bis bildet das gewünschte Fenster.
+- Transporttyp: Teilladung, Stückgut oder Komplettladung. Ladezeit von/bis bildet das gewünschte Fenster.
 - ADR, B2C, Aviso, Ladebordwand und Lademitteltausch sind kombinierbare Merkmale.
 - Lademittel: Palette, Halbpalette, Einwegpalette, Gitterbox, Paket oder Sonderformat.
-- Ladeart FTL: seitlich, Heck, kombiniert oder Kran. Mehrere Disponenten können gewählt werden.
+- Ladeart Komplettladung: seitlich, Heck, kombiniert oder Kran. Mehrere Disponenten können gewählt werden.
 
 ### Querverweise
 

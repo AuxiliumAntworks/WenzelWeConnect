@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "instructions": "_manual/jahresofferte-deckblatt-positionen.md",
+  "scope": "Nur Jahresofferte; bestätigte 20/15-mm-Position und zwei freie 50-mm-Abstände; wartbare Vorlagenwerte",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "75023cec906d597a76813e480e8d21f435d27567f6597d9ca3a5c5cf0e70e3fd"
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "98e5f8154359fdc93a1755da339c49db50f3877b3571d68ab63ffe60695c0fb1"
+    },
+    {
+      "path": "app/Services/OfferPdfStackedCover.php",
+      "sha256": "55bd17bdcb8f51249b298a422aec1c6b22f9227e56100716b1d7ee4b76fd02c7"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-stacked.php",
+      "sha256": "8ed3e1f61ddc21d04f499ed00e3b38e9ff59b4cab501eb352344d26cd65de06f"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "1cd00efe62a916d2a2a438e97cb6a19963aa64fb8631f88041c6b45020127059"
+    },
+    {
+      "path": "app/Services/OfferPdfDataService.php",
+      "sha256": "53bd33c5a36ed0dec0960819b6a15998e22bd649200e702ea74f24c85a15aa4b"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "6627a3edbe29a7031c44e0de2d1fa2d7afd9c8819c8c6f1ae38adeadca764285"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "f5b29eebc6c08224215f67134f16ca9efb798a64cfef3e66a020e720bc6cfb1d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "9a510831a62f006e8b32508cd1584afb45bc7457f2a3e79b40577be7b1ffd5d7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "0214c903a824c79096e3c2f6ca4aafd2666ccb1064dad76fa124dd92de45329e"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "a262d2c8982e55d5a50f4de6c18ffac9ec76e227a70ed5dc3c92359f06279d85"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "c4da496fd78869271bd50a4d6706e68a3b81a7d74d7b6a7d5ef733cae743f396"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "dbb3e26923c8b4604b20c890a520f3ac98a5692e367081f64bb8ac91926ee268"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "88d3a29529563b1a85ec4cb8ce449ed69378084db90d117e2ffd6190c8efeef4"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "365b82a003c987a92c96f8c5a0c183d9a9edc9aa27f255902193c1ed429a77cb"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "8754b7157089fdc1a2f0d5c1a4a3a8220b56983f8fb8ecf9daa90b3edcb1cc35"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/419_offer_cover_position_layout.sql",
+    "after_complete_file_upload": true,
+    "requires": [
+      414,
+      417
+    ],
+    "preserve_parallel_letterhead_package": 418
+  },
+  "tests": [
+    "tests/offer_cover_layout_settings_mariadb_test.php",
+    "tests/offer_cover_position_pdf_test.php",
+    "tests/offer_cover_position_geometry_test.py",
+    "tests/offer_cover_position_native_test.php",
+    "tests/offer_cover_position_browser_test.cjs",
+    "tests/offer_cover_position_http_test.py",
+    "tests/setup_cover_position_http.php",
+    "tests/support/cover_position_http_router.php"
+  ],
+  "production_validation": "pending_user_upload_migration_and_authorized_target_pdf",
+  "evidence_directory": "/var/folders/32/mptqxzfs0zx69b9jl27r9vzh0000gn/T/weconnect-cover-position-pt_sc179/evidence"
+}

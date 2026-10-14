@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "instructions": "_manual/tagespreisofferte-deckblatt-schrift.md",
+  "requires_prior_package": "_manual/tagespreisofferte-deckblatt-positionen-upload.json",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "5256fbecd3ed5f339ff19499e9437ba83cf8ff1d3216a9400c4b36d823c779ee"
+    },
+    {
+      "path": "app/Services/OfferPdfCoverHeading.php",
+      "sha256": "9e4b4827514fe91b281bec5302b4c898f54683a409201ba37806bfaa3bc4cdc1"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-heading.php",
+      "sha256": "9fc36cd7de60af627076fd0b20e653ceff79867d4ceb3901ff04ba379ff03b17"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "70e7a35ef5224de3810591943a2cbd1f91fd2190901265957cdd4b567fb269be"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/424_daily_offer_cover_typography.sql",
+    "sha256": "d1ed2e8b7f78d4cad586a664b05f4e85bfcd4c65178b162cda081233feb7ac5b",
+    "after_complete_file_upload": true,
+    "requires": [
+      "_database/migrations/419_offer_cover_position_layout.sql",
+      "_database/migrations/423_daily_offer_cover_heading.sql"
+    ]
+  },
+  "tests": [
+    "tests/daily_offer_cover_heading_pdf_test.php",
+    "tests/daily_offer_cover_heading_native_test.php",
+    "tests/daily_offer_cover_heading_geometry_test.py",
+    "tests/daily_offer_cover_heading_settings_mariadb_test.php",
+    "tests/daily_offer_cover_heading_http_test.py",
+    "tests/daily_offer_cover_heading_browser_test.cjs"
+  ],
+  "production_validation": "pending_user_upload_migration_and_authorized_target_pdf"
+}

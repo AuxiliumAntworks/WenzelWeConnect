@@ -27,7 +27,8 @@ final class AiSettingsController extends AbstractController
             try {
                 $versionAction = isset($_POST['instruction_action']) ? $service->instructionVersion($_POST) : null;
                 if ($versionAction === null) { $service->save($_POST); }
-                try { Audit::log('settings.ai.updated', \current_user_id(), 'settings', 'contact_signature_ai'); }
+                // Record the effective processing region; it decides where recognition content is sent.
+                try { Audit::log('settings.ai.updated', \current_user_id(), 'settings', 'contact_signature_ai', ['api_region'=>(string)($service->data()['api_region'] ?? '')]); }
                 catch (Throwable) { error_log('KI-Einstellungen gespeichert; Audit-Eintrag nicht verfügbar.'); }
                 $uiRecognition = $_POST['ui_recognition'] ?? '';
                 $uiRecognition = is_string($uiRecognition) && isset(AiRecognitionCatalog::all()[$uiRecognition]) ? $uiRecognition : '';

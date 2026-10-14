@@ -397,7 +397,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 <?= Ui::textField('catalog_company', 'Unternehmen', 'Musterfirma GmbH', ['required' => true], 'Der Firmenname laut Stammdaten.') ?>
                 <?= Ui::textField('catalog_reference', 'Referenz', '', ['placeholder' => 'z. B. Ausschreibung 2026']) ?>
                 <?= Ui::textField('catalog_error', 'E-Mail-Adresse', 'unvollstaendig', ['type' => 'email'], '', 'Bitte eine gültige E-Mail-Adresse eingeben.') ?>
-                <div class="wc-field"><label class="wc-field__label" for="catalog-select">Auswahlfeld</label><select class="wc-select" id="catalog-select"><option>Bitte auswählen</option><option selected>Stückgut</option><option>LTL</option><option>FTL</option></select><div class="wc-field__help">Auswahllisten verwenden dieselbe Höhe und Fokusdarstellung.</div></div>
+                <div class="wc-field"><label class="wc-field__label" for="catalog-select">Auswahlfeld</label><select class="wc-select" id="catalog-select"><option>Bitte auswählen</option><option selected>Stückgut</option><option>Teilladung</option><option>Komplettladung</option></select><div class="wc-field__help">Auswahllisten verwenden dieselbe Höhe und Fokusdarstellung.</div></div>
             </div>
         </section>
 
@@ -438,7 +438,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 <?= Ui::checkbox('catalog_active', 'Zugang aktiv', true, '1', 'Der externe Anfragezugang kann verwendet werden.') ?>
                 <?= Ui::checkbox('catalog_notify', 'Benachrichtigung senden', false, '1', 'Der zuständige Benutzer erhält eine E-Mail.') ?>
                 <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport" checked><span class="wc-radio__text"><strong>Stückgut</strong><small>Standardauswahl mit erklärendem Hilfetext.</small></span></label>
-                <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport"><span class="wc-radio__text"><strong>FTL</strong><small>Alternative Transportart.</small></span></label>
+                <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport"><span class="wc-radio__text"><strong>Komplettladung</strong><small>Alternative Transportart.</small></span></label>
                 <label class="wc-switch"><input class="wc-switch__control" type="checkbox" checked><span><strong>Automatische Erinnerung</strong></span></label>
             </div>
         </section>

@@ -121,9 +121,9 @@ final class OfferTextTemplateService
     }
 
     /**
-     * Übernimmt abhängig vom Angebotsprofil einmalig die passende Einleitung.
-     * Solange das Profil gleich bleibt, werden spätere manuelle Änderungen nicht
-     * überschrieben. Bei einem Wechsel Standard <-> Tagespreis wird neu vorbelegt.
+     * Erhält den beim Laden übernommenen Bausteinstandard und individuelle Texte.
+     * Nur die bisherige Tagespreis-Statuspflege bleibt aktiv; separate Mustertexte
+     * dürfen weder bei Erstaufruf noch bei einem Profilwechsel Inhalte ersetzen.
      */
     public static function applyAutomaticIntro(PDO $pdo, int $offerId, ?int $userId): int {
         // Adding or deleting a service must not rewrite an existing offer-wide introduction.
@@ -168,53 +168,8 @@ final class OfferTextTemplateService
             }
         }
 
-        $template = self::automaticIntro($pdo, $profile);
-        if (!$template || trim((string)($template['content'] ?? '')) === '') { return 0; }
-
-        try {
-            $stmt = $pdo->prepare('SELECT obi.id, obi.data_json
-            FROM offer_block_instances obi
-            LEFT JOIN offer_blocks ob ON ob.id=obi.block_id
-            WHERE obi.offer_id=:offer_id
-              AND obi.is_enabled=1
-              AND (obi.block_code="intro.signature" OR ob.group_code="intro" OR ob.block_type="intro_text")
-            ORDER BY obi.sort_order, obi.id');
-            $stmt->execute([':offer_id'=>$offerId]);
-            $updated = 0;
-            foreach ($stmt->fetchAll() ?: [] as $intro) {
-                $data = json_decode((string)($intro['data_json'] ?? ''), true);
-                if (!is_array($data)) { $data = []; }
-                $appliedProfile = trim((string)($data['auto_intro_template_profile'] ?? ''));
-                if ($appliedProfile === '' && !empty($data['auto_daily_price_intro_template_applied'])) {
-                    $appliedProfile = 'daily_price';
-                }
-                if ($appliedProfile === $profile) { continue; }
-
-                unset($data['auto_daily_price_intro_template_applied']);
-                unset($data['auto_intro_template_manually_edited']);
-                $data['auto_intro_template_applied'] = true;
-                $data['auto_intro_template_profile'] = $profile;
-                $data['auto_text_template_id'] = (int)($template['id'] ?? 0);
-                $data['auto_text_template_title'] = (string)($template['title'] ?? ($profile === 'daily_price' ? 'Einleitung * Tagespreis' : 'Einleitung * Standard'));
-                if (trim((string)($template['text_align'] ?? '')) !== '') {
-                    $data['text_align'] = \App\Services\OfferTextAlignmentService::normalize((string)$template['text_align']);
-                }
-
-                $update = $pdo->prepare('UPDATE offer_block_instances
-                SET content=:content, data_json=:data_json, updated_by=:updated_by, updated_at=NOW()
-                WHERE id=:id');
-                $update->execute([
-                    ':content'=>(string)$template['content'],
-                    ':data_json'=>json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                    ':updated_by'=>$userId,
-                    ':id'=>(int)$intro['id'],
-                ]);
-                $updated++;
-            }
-            return $updated;
-        } catch (Throwable $e) {
-            error_log('Automatic intro template apply failed: '.$e->getMessage());
-            return 0;
-        }
+        // Creation and explicit reload already copy the library content and data.
+        // Never replace that snapshot (including an intentionally empty standard).
+        return 0;
     }
 }

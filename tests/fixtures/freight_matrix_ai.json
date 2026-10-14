@@ -1,0 +1,1716 @@
+{
+    "pallet_fp": [
+        "\tZone 1\tZone 2\nPLZ\t10-19\t20-29\n1 Pal.\t45,34\t52,00\n2 Pal.\t78,10\t90,40",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "pallet_quantity",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 4,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "10-19"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "20-29"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "1 Pal."
+                    },
+                    "quantity": 1,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "2 Pal."
+                    },
+                    "quantity": 2,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "45,34"
+                    },
+                    "state": "price",
+                    "value": 45.34,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "52,00"
+                    },
+                    "state": "price",
+                    "value": 52,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "78,10"
+                    },
+                    "state": "price",
+                    "value": 78.1,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "90,40"
+                    },
+                    "state": "price",
+                    "value": 90.4,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "FP"
+    ],
+    "pallet_vp": [
+        "Zone\tPLZ\t1 Pal.\t2 Pal.\nNord\t10-19\t45,34\t78,10\nSüd\t20-29\t52,00\t90,40",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_rows",
+            "matrix_type": "pallet_quantity",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 3,
+                "first_col": 1,
+                "last_col": 4
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "sequence",
+                    "header_cell": {
+                        "r": 2,
+                        "c": 1,
+                        "t": "Nord"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "10-19"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "sequence",
+                    "header_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "Süd"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 3,
+                            "c": 2,
+                            "t": "20-29"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "1 Pal."
+                    },
+                    "quantity": 1,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 1,
+                        "c": 4,
+                        "t": "2 Pal."
+                    },
+                    "quantity": 2,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 2,
+                        "c": 3,
+                        "t": "45,34"
+                    },
+                    "state": "price",
+                    "value": 45.34,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "52,00"
+                    },
+                    "state": "price",
+                    "value": 52,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 2,
+                        "c": 4,
+                        "t": "78,10"
+                    },
+                    "state": "price",
+                    "value": 78.1,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 4,
+                        "t": "90,40"
+                    },
+                    "state": "price",
+                    "value": 90.4,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "VP"
+    ],
+    "ldm": [
+        "\tZone 1\tZone 2\nPLZ\t10-19\t20-29\n0,5 LDM\t50,00\t60,00\n1,2 LDM\t90,00\t96,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "loading_meter",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 4,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "10-19"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "20-29"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "loading_meter",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "0,5 LDM"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": 0.5
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "loading_meter",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "1,2 LDM"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": 1.2
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "50,00"
+                    },
+                    "state": "price",
+                    "value": 50,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "60,00"
+                    },
+                    "state": "price",
+                    "value": 60,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "90,00"
+                    },
+                    "state": "price",
+                    "value": 90,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "96,00"
+                    },
+                    "state": "price",
+                    "value": 96,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "VP"
+    ],
+    "tier": [
+        "\tZone 1\tZone 2\nRegion\tWien\tSteiermark\n1 Pal.\t50,00\t60,00\nbis 3 Pal.\t90,00\t96,00\nKomplett\t500,00\t600,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "pallet_tier_up_to",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 5,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "region",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "Wien"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "region",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "Steiermark"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "1 Pal."
+                    },
+                    "quantity": 1,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "quantity_up_to",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "bis 3 Pal."
+                    },
+                    "quantity": 3,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 3,
+                    "kind": "full_load",
+                    "label_cell": {
+                        "r": 5,
+                        "c": 1,
+                        "t": "Komplett"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "50,00"
+                    },
+                    "state": "price",
+                    "value": 50,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "60,00"
+                    },
+                    "state": "price",
+                    "value": 60,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "90,00"
+                    },
+                    "state": "price",
+                    "value": 90,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "96,00"
+                    },
+                    "state": "price",
+                    "value": 96,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 3,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 5,
+                        "c": 2,
+                        "t": "500,00"
+                    },
+                    "state": "price",
+                    "value": 500,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 3,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 5,
+                        "c": 3,
+                        "t": "600,00"
+                    },
+                    "state": "price",
+                    "value": 600,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "VP"
+    ],
+    "weight": [
+        "\tZone 1\tZone 2\n\t10-19\t20-29\nbis 50 kg\t50,00\t60,00\nbis 100 kg\t90,00\t96,00\nje weitere 100 kg\t12,00\t15,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "weight_up_to_shipment",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 5,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "10-19"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "20-29"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "bis 50 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 50,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "bis 100 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 100,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 3,
+                    "kind": "additional_per_100kg",
+                    "label_cell": {
+                        "r": 5,
+                        "c": 1,
+                        "t": "je weitere 100 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "50,00"
+                    },
+                    "state": "price",
+                    "value": 50,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "60,00"
+                    },
+                    "state": "price",
+                    "value": 60,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "90,00"
+                    },
+                    "state": "price",
+                    "value": 90,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "96,00"
+                    },
+                    "state": "price",
+                    "value": 96,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 3,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 5,
+                        "c": 2,
+                        "t": "12,00"
+                    },
+                    "state": "price",
+                    "value": 12,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 3,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 5,
+                        "c": 3,
+                        "t": "15,00"
+                    },
+                    "state": "price",
+                    "value": 15,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "GW"
+    ],
+    "region_weight": [
+        "\tZone 1\tZone 2\nRegion\tWien\tSteiermark\nbis 50 kg\t50,00\t60,00\nbis 100 kg\t90,00\t96,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "weight_up_to_shipment",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 4,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "region",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "Wien"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "region",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "Steiermark"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "bis 50 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 50,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "bis 100 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 100,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "50,00"
+                    },
+                    "state": "price",
+                    "value": 50,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "60,00"
+                    },
+                    "state": "price",
+                    "value": 60,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "90,00"
+                    },
+                    "state": "price",
+                    "value": 90,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "96,00"
+                    },
+                    "state": "price",
+                    "value": 96,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "GW"
+    ],
+    "pallet_weight": [
+        "\tZone 1\tZone 2\nRegion\tWien\tSteiermark\nEWP - 100 kg\t50,00\t60,00\nEWP - 300 kg\t90,00\t96,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "pallet_weight_unit",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 4,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "region",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "Wien"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "region",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "Steiermark"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "EWP - 100 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 100,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "EWP - 300 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 300,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "50,00"
+                    },
+                    "state": "price",
+                    "value": 50,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "60,00"
+                    },
+                    "state": "price",
+                    "value": 60,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "90,00"
+                    },
+                    "state": "price",
+                    "value": 90,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "96,00"
+                    },
+                    "state": "price",
+                    "value": 96,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "FP"
+    ],
+    "parcel": [
+        "\tZone 1\tZone 2\nPLZ\t10xx-19xx\t20xx-29xx\nbis 5 kg\t5,00\t6,00\nbis 10 kg\t9,00\t9,60",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "parcel_weight",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 4,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "10xx-19xx"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "20xx-29xx"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "bis 5 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 5,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "bis 10 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 10,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "5,00"
+                    },
+                    "state": "price",
+                    "value": 5,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "6,00"
+                    },
+                    "state": "price",
+                    "value": 6,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "9,00"
+                    },
+                    "state": "price",
+                    "value": 9,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "9,60"
+                    },
+                    "state": "price",
+                    "value": 9.6,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "PP"
+    ],
+    "single": [
+        "\tZone 1\tZone 2\nPLZ\t10-19\t20-29\n\t50,00\t60,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zones_as_columns",
+            "matrix_type": "single_unit_price",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 3,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "Zone 1"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 2,
+                            "t": "10-19"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "Zone 2"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 3,
+                            "t": "20-29"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "single",
+                    "label_cell": null,
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "50,00"
+                    },
+                    "state": "price",
+                    "value": 50,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "60,00"
+                    },
+                    "state": "price",
+                    "value": 60,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "FP"
+    ],
+    "destination": [
+        "PLZ\t1 IBC\t2 IBC\nWien\t45,00\t80,00\nLinz\t55,00\t90,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "destinations_as_rows",
+            "matrix_type": "destination_quantity",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 3,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "sequence",
+                    "header_cell": {
+                        "r": 2,
+                        "c": 1,
+                        "t": "Wien"
+                    },
+                    "geography": "destination",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 1,
+                            "t": "Wien"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "sequence",
+                    "header_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "Linz"
+                    },
+                    "geography": "destination",
+                    "geo_cells": [
+                        {
+                            "r": 3,
+                            "c": 1,
+                            "t": "Linz"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 1,
+                        "c": 2,
+                        "t": "1 IBC"
+                    },
+                    "quantity": 1,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 1,
+                        "c": 3,
+                        "t": "2 IBC"
+                    },
+                    "quantity": 2,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 2,
+                        "c": 2,
+                        "t": "45,00"
+                    },
+                    "state": "price",
+                    "value": 45,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "55,00"
+                    },
+                    "state": "price",
+                    "value": 55,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 2,
+                        "c": 3,
+                        "t": "80,00"
+                    },
+                    "state": "price",
+                    "value": 80,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "90,00"
+                    },
+                    "state": "price",
+                    "value": 90,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "VP"
+    ],
+    "countries": [
+        "\t\t\tRückholer\nLand\tbis 5 kg\tbis 10 kg\tbis 5 kg\nÖsterreich\t5,00\t7,00\t8,00\nDeutschland\t6,00\t9,00\t10,00",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "countries_as_rows",
+            "matrix_type": "parcel_countries",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 4,
+                "first_col": 1,
+                "last_col": 4
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "sequence",
+                    "header_cell": {
+                        "r": 3,
+                        "c": 1,
+                        "t": "Österreich"
+                    },
+                    "geography": "country",
+                    "geo_cells": [
+                        {
+                            "r": 3,
+                            "c": 1,
+                            "t": "Österreich"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "sequence",
+                    "header_cell": {
+                        "r": 4,
+                        "c": 1,
+                        "t": "Deutschland"
+                    },
+                    "geography": "country",
+                    "geo_cells": [
+                        {
+                            "r": 4,
+                            "c": 1,
+                            "t": "Deutschland"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 2,
+                        "c": 2,
+                        "t": "bis 5 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 5,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "weight_up_to",
+                    "label_cell": {
+                        "r": 2,
+                        "c": 3,
+                        "t": "bis 10 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 10,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 3,
+                    "kind": "collection_weight_up_to",
+                    "label_cell": {
+                        "r": 2,
+                        "c": 4,
+                        "t": "bis 5 kg"
+                    },
+                    "quantity": null,
+                    "weight_from_kg": null,
+                    "weight_to_kg": 5,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "5,00"
+                    },
+                    "state": "price",
+                    "value": 5,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "6,00"
+                    },
+                    "state": "price",
+                    "value": 6,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "7,00"
+                    },
+                    "state": "price",
+                    "value": 7,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "9,00"
+                    },
+                    "state": "price",
+                    "value": 9,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 3,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 3,
+                        "c": 4,
+                        "t": "8,00"
+                    },
+                    "state": "price",
+                    "value": 8,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 3,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 4,
+                        "c": 4,
+                        "t": "10,00"
+                    },
+                    "state": "price",
+                    "value": 10,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "PP"
+    ],
+    "zone_blocks": [
+        "Zone 1\t\t\n10-19\t\t\n\t1 Pal.\t2 Pal.\n\t45,34\t78,10\nZone 2\t\t\n20-29\t\t\n\t1 Pal.\t2 Pal.\n\t52,00\t90,40",
+        {
+            "status": "ok",
+            "abort_reasons": [],
+            "orientation": "zone_blocks",
+            "matrix_type": "pallet_quantity",
+            "source_price_meaning": "unclear",
+            "price_unit": "absolute",
+            "currency": "EUR",
+            "table_range": {
+                "first_row": 1,
+                "last_row": 8,
+                "first_col": 1,
+                "last_col": 3
+            },
+            "zones": [
+                {
+                    "zone_number": 1,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 1,
+                        "c": 1,
+                        "t": "Zone 1"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 2,
+                            "c": 1,
+                            "t": "10-19"
+                        }
+                    ],
+                    "special": null
+                },
+                {
+                    "zone_number": 2,
+                    "zone_number_source": "source",
+                    "header_cell": {
+                        "r": 5,
+                        "c": 1,
+                        "t": "Zone 2"
+                    },
+                    "geography": "postal",
+                    "geo_cells": [
+                        {
+                            "r": 6,
+                            "c": 1,
+                            "t": "20-29"
+                        }
+                    ],
+                    "special": null
+                }
+            ],
+            "tiers": [
+                {
+                    "tier_index": 1,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 2,
+                        "t": "1 Pal."
+                    },
+                    "quantity": 1,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                },
+                {
+                    "tier_index": 2,
+                    "kind": "quantity",
+                    "label_cell": {
+                        "r": 3,
+                        "c": 3,
+                        "t": "2 Pal."
+                    },
+                    "quantity": 2,
+                    "weight_from_kg": null,
+                    "weight_to_kg": null,
+                    "loading_meter": null
+                }
+            ],
+            "prices": [
+                {
+                    "tier_index": 1,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 2,
+                        "t": "45,34"
+                    },
+                    "state": "price",
+                    "value": 45.34,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 1,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 8,
+                        "c": 2,
+                        "t": "52,00"
+                    },
+                    "state": "price",
+                    "value": 52,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 1,
+                    "cell": {
+                        "r": 4,
+                        "c": 3,
+                        "t": "78,10"
+                    },
+                    "state": "price",
+                    "value": 78.1,
+                    "ambiguous_number": false
+                },
+                {
+                    "tier_index": 2,
+                    "zone_number": 2,
+                    "cell": {
+                        "r": 8,
+                        "c": 3,
+                        "t": "90,40"
+                    },
+                    "state": "price",
+                    "value": 90.4,
+                    "ambiguous_number": false
+                }
+            ],
+            "unassigned_numeric_cells": [],
+            "notes": []
+        },
+        "VP"
+    ]
+}

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "instructions": "_manual/ansichtseinstellungen-angebotsart.md",
+  "migration": null,
+  "requires": "Existing user_preferences (299) and PDF template package (414) for offer default application",
+  "runtime_files": [
+    {
+      "path": "app/Services/UserViewPreferenceService.php",
+      "sha256": "20a0d04d6cadcafc3f1bbea927f3704193ae801a81b938d82b3a984a6a3531fe",
+      "server_before_sha256": "f4255529a7178c416da74f201e90c6f1c7db1c318874c13ec89917356aaff924"
+    },
+    {
+      "path": "app/Http/Controller/UserViewSettingsController.php",
+      "sha256": "7acc0b04699e10ffc0f0e3b01976ce36996f0456cc92b534d6001e661c16bc4b",
+      "server_before_sha256": "7d140aa39d5f2e857237cd93b4e036cb930271f60fa489930e4c5567596cb696"
+    },
+    {
+      "path": "app/Views/users/view-settings.php",
+      "sha256": "fdb8876cc3a9d4f151c13f6a36a978502093841152f10f9082059a28a1d18a43",
+      "server_before_sha256": "c594099eb6c48a39c698a860b5d9ac51c206bf8f1181962ac431e945c4d56ccc"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "3828da6660b3c4706a49d411011046dc24030df3182004b2b05955adaf926c60",
+      "server_before_sha256": "54545a82744a31c15ccdd70224676b5cbf881de3e2edfe3076a9857b1dafab38"
+    }
+  ]
+}

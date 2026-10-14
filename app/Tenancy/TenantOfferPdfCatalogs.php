@@ -60,6 +60,13 @@ final class TenantOfferPdfCatalogs
             $query=$this->pdo->prepare('SELECT * FROM '.$table.' WHERE id=?');$query->execute([$id]);
             $row=$query->fetch(PDO::FETCH_ASSOC);
             if(!$row)throw new DomainException('Katalogstand nicht verfügbar.');
+            // An additive NULL profile must not change historical PDF input fingerprints.
+            if($kind==='template' && empty($row['pdf_layout_key']))unset($row['pdf_layout_key']);
+            if($kind==='template' && ($row['pdf_cover_intro_mode']??null)===null)unset($row['pdf_cover_intro_mode']);
+            if($kind==='template' && ($row['pdf_cover_layout_json']??null)===null)unset($row['pdf_cover_layout_json']);
+            if($kind==='template' && ($row['pdf_intro_layout_json']??null)===null)unset($row['pdf_intro_layout_json']);
+            if($kind==='template' && ($row['pdf_company_section_enabled']??null)===null)unset($row['pdf_company_section_enabled']);
+            if($kind==='template' && ($row['pdf_contact_blocks_mode']??null)===null)unset($row['pdf_contact_blocks_mode']);
             $result[$kind][$id]=$row;$scan($row);
             if($kind==='tariff'){
                 $children=[];

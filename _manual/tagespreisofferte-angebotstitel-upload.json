@@ -1,0 +1,33 @@
+{
+  "status": "locally_verified_pending_user_upload",
+  "date": "2026-10-14",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "e0b6ad7287fdafbead69a95c2f6f4fc0df36dfa8efdb9a5c7506f194e2da7da0"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "67952909db8dbd16408afc03c752dabc90a258ce790f75af49c8fad869868363"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "72169cfc6ab7ae324eb61d6123319da0275fbc6afb24650d7b423d2552fda769"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "d8e4a0d09b2e0fa3f2b24c87ac3bd88f842a265b5564f3f52b922e50d03989df"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "c8f7a221473f2aaefe2813313cc6c1c706a98b1992fd4d3289c060faa82e4540"
+    }
+  ],
+  "migrations": [
+    {
+      "path": "_database/migrations/430_daily_cover_title_content_heading.sql",
+      "sha256": "6f80793df48a07c9636c9092c661d00e9dec41885d495f13d939e1700d45eee2"
+    }
+  ],
+  "activation": "Upload all five PHP files, then apply migration 430. Preserve already provided parallel contact/company changes. User performs upload. Target acceptance pending."
+}

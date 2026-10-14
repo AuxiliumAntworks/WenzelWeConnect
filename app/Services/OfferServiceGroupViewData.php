@@ -16,8 +16,8 @@ final class OfferServiceGroupViewData
     /** Display only: use the existing topology, never infer or persist new ownership. */
     public static function markers(array $blocks, array $units): array
     {
-        $prefixes = ['piece_goods'=>'SG', 'warehouse'=>'LL', 'ltl'=>'LTL', 'ftl'=>'FTL',
-            'ltl_ftl'=>'LTL/FTL', 'spot'=>'TP', 'intermodal'=>'IM', 'sea'=>'SF', 'air'=>'LF', 'custom'=>'WL'];
+        $prefixes = ['piece_goods'=>'SG', 'warehouse'=>'LL', 'ltl'=>'Teilladung ', 'ftl'=>'Komplettladung ',
+            'ltl_ftl'=>'Teil- und Komplettladung ', 'spot'=>'TP', 'intermodal'=>'IM', 'sea'=>'SF', 'air'=>'LF', 'custom'=>'WL'];
         $groups = []; $counts = []; $markers = [];
         foreach ($units as $unit) {
             $group = $unit['parent'];
@@ -28,6 +28,7 @@ final class OfferServiceGroupViewData
             $counts[$prefix] = ($counts[$prefix] ?? 0) + 1;
             $label = trim((string)($group['title'] ?? '')) ?: (OfferServiceGroupPolicy::KINDS[$kind] ?? 'Logistik-Leistungen');
             $marker = ['text'=>$prefix.$counts[$prefix], 'title'=>$label];
+            if (in_array($kind, ['ltl','ftl','ltl_ftl'], true)) $marker['full_label'] = true;
             $groups[(int)$group['id']] = $marker;
             $markers[(int)$group['id']] = $marker;
             foreach ($unit['children'] as $child) {

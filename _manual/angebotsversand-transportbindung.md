@@ -52,4 +52,4 @@ Die letzte Datenbankprüfung endet vor der externen Transportübergabe. Eine Än
 
 ## Ergänzung 06.10.2026 – bestehendes Versandformular
 
-Formulardaten, signierte Übernahme und Historie gemeinsam lokal geprüft und bereitgestellt. Die normale Bestandsausgabe bleibt unverändert; „ungeklärt“/Klärungslink wurden ausdrücklich genehmigt. HTTP-Anschluss ist wegen belegter Abweichungen der Außendienstinformation weiterhin offen. Aktuelle Nachweise und nächster Schritt: `angebotsversand-formularbindung.md`.
+Formulardaten, signierte Übernahme und Historie gemeinsam lokal geprüft und bereitgestellt. Die normale Bestandsausgabe bleibt unverändert; „ungeklärt“/Klärungslink wurden ausdrücklich genehmigt. HTTP-Anschluss ist wegen belegter Abweichungen der Kundenbetreuerinformation weiterhin offen. Aktuelle Nachweise und nächster Schritt: `angebotsversand-formularbindung.md`.

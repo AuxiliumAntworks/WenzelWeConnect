@@ -802,7 +802,7 @@ final class OfferValidationChecklistReference
                     }
                 }
                 if (!$rows && !$tours) {
-                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- oder FTL-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
+                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/Teilladung- oder Komplettladung-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
                 } else {
                     $rowsByArea = ['ltl' => [], 'ftl' => [], 'other' => []];
                     foreach ($rows as $row) {
@@ -815,19 +815,19 @@ final class OfferValidationChecklistReference
                     if ($rowsByArea['ltl']) {
                         $completeLtl = array_values(array_filter($rowsByArea['ltl'], [self::class, 'spotRowComplete']));
                         if (!$completeLtl) {
-                            self::addIssue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Stückgut-/Teilladung-Angebot unvollständig','Da Stückgut/Teilladung angeboten wird, benötigt mindestens eine Stückgut-/Teilladung-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Teilladung-Position vervollständigen',['module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeLtl);
-                            self::addIssue($result,'green','Stückgut-/LTL-Angebot vollständig','Verwertbare Stückgut-/LTL-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
+                            self::addIssue($result,'green','Stückgut-/Teilladung-Angebot vollständig','Verwertbare Stückgut-/Teilladung-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
                         }
                     }
                     if ($rowsByArea['ftl']) {
                         $completeFtl = array_values(array_filter($rowsByArea['ftl'], [self::class, 'spotRowComplete']));
                         if (!$completeFtl) {
-                            self::addIssue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Komplettladung-Angebot unvollständig','Da Komplettladung angeboten wird, benötigt mindestens eine Komplettladung-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Komplettladung-Relation vervollständigen',['module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeFtl);
-                            self::addIssue($result,'green','FTL-Angebot vollständig','Verwertbare FTL-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
+                            self::addIssue($result,'green','Komplettladung-Angebot vollständig','Verwertbare Komplettladung-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
                         }
                     }
                     if ($rowsByArea['other']) {

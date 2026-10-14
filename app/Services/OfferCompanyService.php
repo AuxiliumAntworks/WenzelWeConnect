@@ -228,7 +228,7 @@ final class OfferCompanyService
             }
         }
         if ($scope === 'intermodal' && $hasOtherService) {
-            throw new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit FTL, LTL, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
+            throw new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit Komplettladung, Teilladung, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
         }
         if ($scope !== 'intermodal' && $hasIntermodal) {
             throw new OfferCompanyRuleViolation('Intermodal-Leistungen dürfen ausschließlich über eine dafür konfigurierte Intermodal-Firma angeboten werden.');

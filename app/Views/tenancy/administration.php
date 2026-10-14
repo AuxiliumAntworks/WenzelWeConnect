@@ -12,7 +12,7 @@ page_start('Mandanten & Rechte','Rollen, persönliche Ausnahmen und Angebotsumfa
 <?= Ui::badge($panel['context']['name'],'neutral','world') ?>
 <nav class="wc-stack" aria-label="Rechtebereiche">
 <?= Ui::button('Datenstufen und Ausnahmen','/system/tenant-permissions?tenant='.$tenant.'&scope=offers','secondary','users') ?>
-<?php if($manageActions): ?><?= Ui::button('Außendienst: eigene oder alle','/system/tenant-offer-settings?tenant='.$tenant,'secondary','settings') ?><?= Ui::button('Rollenentwürfe','/system/tenant-role-actions?tenant='.$tenant,'secondary','file-edit') ?><?php endif; ?>
+<?php if($manageActions): ?><?= Ui::button('Kundenbetreuer: eigene oder alle','/system/tenant-offer-settings?tenant='.$tenant,'secondary','settings') ?><?= Ui::button('Rollenentwürfe','/system/tenant-role-actions?tenant='.$tenant,'secondary','file-edit') ?><?php endif; ?>
 </nav>
 <?php if(!$userId): ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Rollen · Angebote</h2></div></header><div class="wc-section__body">

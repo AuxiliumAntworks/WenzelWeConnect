@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-13",
+  "local": "passed",
+  "production_upload": false,
+  "production_acceptance": false,
+  "scope": "Service, echte lokale HTTP-Uploads, vollständiger XLSX-Download, Desktop/Mobil, gemeinsame Navigation, Fehlergrenzen",
+  "server_read_comparison": "Routes, NavigationCatalog, XLSX exporter, Layout, both common stylesheets match local baseline",
+  "known_baseline_failure": "router_declarative_permissions_test.php: GET /system/login/device-request must not be declared public; reproduced against fetched server routes",
+  "graphics_audit": "468 existing warnings, zero matches in new files",
+  "auth_limit": "Harness simulates access boundary. Production user/MFA/device acceptance remains open.",
+  "runtime": [
+    {
+      "path": "app/Services/ExcelComparisonService.php",
+      "sha256": "02b034b062760a5537185a672fccc3ba6513609d681968d379e7696a5cc69571"
+    },
+    {
+      "path": "app/Http/Controller/ExcelComparisonController.php",
+      "sha256": "a917482ed24104a5d77e78ab911a9a483bea1b07cc682994bfc294ef479b574f"
+    },
+    {
+      "path": "app/Views/tools/excel-compare-report.php",
+      "sha256": "8f107b3615b42d8aff85a21b12ae7f01ee7844db68c8ae622d089e689c64b7d9"
+    },
+    {
+      "path": "app/Views/tools/excel-compare.php",
+      "sha256": "d2307fa6fd8083c7aa394a567543b99f474a1c9d81943b1010fcb6b9cd966a49"
+    },
+    {
+      "path": "public/assets/admin/excel-compare.js",
+      "sha256": "4691a054483a26e8030a85a575ffff709597ead3f3f3e1397f5834a188b01d4d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "08844a3fa3098396a0df49b7e42b7917cb538e8aede05af606a7948f09325a59"
+    },
+    {
+      "path": "app/Admin/NavigationCatalog.php",
+      "sha256": "42830fc1494c51cd2ff88ec0cb704045516f2c417f9ff35aae904546313a17c8"
+    }
+  ]
+}

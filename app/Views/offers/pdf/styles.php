@@ -18,6 +18,7 @@
         h3 { font-size: '.max(12, ((float)($settings['font_size_heading'] ?? 16) - 2)).'pt; margin:8mm 0 3mm 0; }
         .muted { color:#666; font-size:9pt; }
         .pdf-text-small { font-size:8pt; }
+        td.spot-feature-line { border-top:0.2mm solid #999; padding:2mm 0; font-size:10pt; line-height:1.42; }
         .w-icon-list { width:100%; border-collapse:collapse; margin:2.5mm 0 3mm 0; }
         .w-icon-list td { border:0; padding:0.7mm 0 0.9mm 0; vertical-align:top; }
         .meta { width:100%; border-collapse:collapse; margin-top:5mm; }

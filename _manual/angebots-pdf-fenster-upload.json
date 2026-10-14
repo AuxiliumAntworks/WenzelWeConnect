@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    "app/Views/offers/show.php",
+    "app/Views/offers/index.php",
+    "app/Views/offers/block-edit.php",
+    "app/Views/offers/approval.php",
+    "app/Views/offers/download-log.php",
+    "app/Views/offers/pdf-archives.php",
+    "app/Views/offers/freight-pdf-check.php",
+    "app/Views/customers/show.php",
+    "app/Views/offers/freight/texts.php"
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "uploaded": false,
+  "production_acceptance": "pending",
+  "sha256": {
+    "app/Views/offers/show.php": "b35e093e84848bf45ad5d4e5f32bb712c15635d560482e0a022265a120490268",
+    "app/Views/offers/index.php": "6d501158abfaeeec0511b711cdcb080002940d4279cd2fe8746738ddb77a6f53",
+    "app/Views/offers/block-edit.php": "f3529c4e10faff532a9d5fdf0bff725a4304f86f229d18fcf680cd797d94accb",
+    "app/Views/offers/approval.php": "856e4369fc4fd09eb3282be552f4627dfffc52c1c6ad859312fb11eafb8c31be",
+    "app/Views/offers/download-log.php": "f0efa6aad8d19519415cc6b559fd792687751b15e3a5db5d99cdee0ed1b08cce",
+    "app/Views/offers/pdf-archives.php": "e70837a484b681addf843ec0787b3f1459b9eed978c7c71611edc8dcf6d306f1",
+    "app/Views/offers/freight-pdf-check.php": "ba43f15846cf8ddd6e4cc31ce8dd59be7196f6b743c0c7be5fa6a11b8d3b026c",
+    "app/Views/customers/show.php": "42d92f974e4cbd6e88ca78e69db6af2fcdaa68258be35c328790b10821f6f22c",
+    "app/Views/offers/freight/texts.php": "454f0dee98e25e3ef37223585587439fb92fef5018e4ddbf7a2275403dde897a"
+  }
+}

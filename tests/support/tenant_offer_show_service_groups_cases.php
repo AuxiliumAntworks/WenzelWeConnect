@@ -11,6 +11,13 @@ $setGroupEdit=static function(int $value) use($pdo,$w):void {
     $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.edit',$value) ON DUPLICATE KEY UPDATE is_allowed=$value");
 };
 $setGroupEdit(1);
+// The focused binding runner skips unrelated state cases that normally define this reset.
+$clearLock ??= static function()use($pdo):void{
+    $columns=App\Core\DatabaseSchema::cachedColumns($pdo,'offers');
+    $updates=["status='draft'"];
+    foreach(['approval_status'=>"'not_requested'",'sent_at'=>'NULL','delivered_at'=>'NULL','downloaded_at'=>'NULL','customer_response_at'=>'NULL','sent_edit_unlocked_at'=>'NULL'] as $field=>$value)if(isset($columns[$field]))$updates[]=$field.'='.$value;
+    $pdo->exec('UPDATE offers SET '.implode(',',$updates).' WHERE id=9940');
+};
 $clearLock();
 $groupSavedState=static function() use($pdo):string {
     $state=['tables'=>$pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN)];
@@ -36,9 +43,29 @@ $groupComparisons=0;
 $compareGroups=static function(string $case,bool $editable=true) use($pdo,$readGroups,$overview,$w,&$groupComparisons):array {
     $expected=App\Services\OfferServiceGroupShowReference::forOffer($pdo,9940,$editable);
     $actual=$readGroups();
-    repairAssert($actual===['serviceGroupUi'=>$expected],'Current server group projection differs: '.$case);
+    repairAssert($actual['serviceGroupUi']===$expected,'Current server group projection differs: '.$case);
+    $rows=(new App\Services\OfferServiceGroupService($pdo))->rows(9940);
+    repairAssert($actual['blockRemovalUi']===['revision'=>App\Services\OfferServiceGroupService::revision($rows),'instance_ids'=>array_map('intval',array_column($rows,'id'))],'Removal context differs from all own raw rows: '.$case);
     $page=$overview->data(1,$w,9940);
     repairAssert($page['serviceGroupUi']===$expected,'Group data missing from common snapshot: '.$case);
+    repairAssert($page['blockRemovalUi']===$actual['blockRemovalUi'],'Removal link data missing from same overview snapshot');
+    $bindingSession=[];
+    $bindings=App\Views\TenantOfferShowBindings::fromOverview($page,['actor'=>1,'tenant'=>$w,'workspace'=>'synthetic-workspace'],$bindingSession);
+    repairAssert(strlen($bindingSession['tenant_permission_form_key'])===64,'Shared binding did not create a session key');
+    repairAssert(($bindings['serviceGroupForms']!==null)===($editable && $page['serviceGroupUi']!==[]),'Group form binding ignored edit/feature state');
+    foreach($page['blockRemovalUi']['instance_ids'] as $instanceId){
+        $href=html_entity_decode(App\Views\OfferBlockRemovalLinks::href($bindings['blockRemovalLinks'],9940,$instanceId));
+        parse_str((string)parse_url($href,PHP_URL_QUERY),$linkInput);
+        $claims=App\Tenancy\TenantOfferBlockRemovalLink::verify($linkInput,$bindingSession['tenant_permission_form_key'],1);
+        repairAssert($claims['expected']===$page['blockRemovalUi']['revision']&&$claims['block']===$instanceId&&$claims['tenant']===$w&&$claims['workspace']==='synthetic-workspace','Bound removal link drifted from authorized snapshot');
+    }
+    if($bindings['serviceGroupForms']!==null){
+        $fields=App\Views\OfferServiceGroupForms::fields($bindings['serviceGroupForms'],9940,$page['serviceGroupUi']['revision']);
+        preg_match('/name="tenant_context" value="([^"]+)"/',$fields,$m);preg_match('/name="tenant_signature" value="([^"]+)"/',$fields,$n);
+        repairAssert(isset($m[1],$n[1]),'Signed group fields missing');
+        $formClaims=App\Tenancy\TenantOfferServiceGroupFormContext::verify(['tenant_context'=>$m[1],'tenant_signature'=>$n[1],'offer_id'=>'9940','revision'=>$page['serviceGroupUi']['revision'],'action'=>'create'],$bindingSession['tenant_permission_form_key'],1);
+        repairAssert($formClaims['expected']===$page['blockRemovalUi']['revision'],'Group form and removal link bound to different snapshots');
+    }
     $groupComparisons++;return $expected;
 };
 $compareGroups('legacy offer without explicit groups');

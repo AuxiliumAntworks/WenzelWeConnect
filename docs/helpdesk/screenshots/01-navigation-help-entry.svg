@@ -17,7 +17,7 @@
   <rect x="115" y="278" width="790" height="90" rx="16" fill="#f7f8fa" stroke="#e7e9ee"/>
   <text class="label" x="145" y="316">Kunde und Ansprechpartner</text><text class="small" x="145" y="343">Hauptkontakt und weitere Ansprechpartner für PDF und E-Mail festlegen</text>
   <rect x="115" y="392" width="790" height="90" rx="16" fill="#f7f8fa" stroke="#e7e9ee"/>
-  <text class="label" x="145" y="430">Interne Zuständigkeiten</text><text class="small" x="145" y="457">Außendienst, Innendienst, Disponenten und Bereichsleiter zuordnen</text>
+  <text class="label" x="145" y="430">Interne Zuständigkeiten</text><text class="small" x="145" y="457">Kundenbetreuer, Innendienst, Disponenten und Bereichsleiter zuordnen</text>
   <rect x="115" y="506" width="790" height="172" rx="16" fill="#f7f8fa" stroke="#e7e9ee"/>
   <text class="label" x="145" y="545">Angebotsbausteine</text><rect x="145" y="568" width="320" height="76" rx="12" fill="white" stroke="#dfe3e8"/><text x="168" y="600" font-size="16" font-weight="700">Frachtkosten LTL/FTL</text><text class="small" x="168" y="626">Baustein bearbeiten</text>
   <circle cx="1234" cy="185" r="24" fill="#111429"/><text class="call" x="1228" y="192">1</text><path d="M1258 185 L1275 185" stroke="#82BC21" stroke-width="5"/>

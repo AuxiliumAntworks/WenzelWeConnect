@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Services/OpenAiEndpoint.php",
+      "sha256": "1a317f765cc1ea8acae56fd96b73d5249b89bf99d2afb1794cb4293bcd3fec4d"
+    },
+    {
+      "path": "app/Services/AiSettingsService.php",
+      "sha256": "d37b2cc7cc72ab218057071c8168e3443b25db16e2fb77902f637004fbeea5b2"
+    },
+    {
+      "path": "app/Services/ContactSignatureAiService.php",
+      "sha256": "3d72e54862a88a242c1966ad2c12b54fd3c0768d6a41dfdef14a43230a03eb1c"
+    },
+    {
+      "path": "app/Services/OfferLoadingImportAiService.php",
+      "sha256": "9d694f82214bdccbe2dcc0e90a8572ee00c052e94a03e07875de6d052717118f"
+    },
+    {
+      "path": "app/Services/MailOfferAiService.php",
+      "sha256": "09309fbd256f34da64c51515682c1a2ed3ed379b7ca3e2fa4af0e4276b6cb83b"
+    },
+    {
+      "path": "app/Http/Controller/AiSettingsController.php",
+      "sha256": "5389adb0d9a8ebeae484453ceb8e8e671051132932262ceb74f8501da503980d"
+    },
+    {
+      "path": "app/Views/settings/ai.php",
+      "sha256": "ce7093b04235a0e825316944e9ec05fe057db2f23aa3d1e88efc0cf49225d648"
+    }
+  ],
+  "migration_required": false,
+  "activation_required": false,
+  "notes": "Upload in listed order. Default region stays global; switching to EU only after OpenAI approval (ZDR/MAM) and EU project key. Tests/docs are not runtime dependencies."
+}

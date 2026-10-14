@@ -1,0 +1,44 @@
+Approval persistence: tenant/contact/actor/action boundaries, all/any decisions, stale/replayed commands, revocations and atomic audit rollback passed.
+Sysadmin decisions: non-member all/any override, rejection, actual actor/audit, no invented consent, personal denial, Superadmin exclusion, lock/revocation, gates, stale input and atomic rollback passed.
+Archive reads: tenant/offer/action/hidden/immutable boundaries, byte integrity, path and symlink rejection, audit failure passed.
+PDF rule capture: Global catalog across tenants independent of legacy ownership/grants, read-only transaction and captured values passed.
+PDF design snapshots: explicit offer access, tenant/base inheritance, blank values, revisions, missing profiles and external-logo rejection passed.
+Saved-content snapshots: block/cell changes, foreign-offer exclusion, read-only capture, transaction ownership and stale calculation approval passed.
+Clone resource aliases and malformed block JSON fail closed.
+Calculation references: same-offer children, same-matrix rows, matching tariff zones/prices and explicit grant/revocation passed.
+PDF catalog snapshots: transitive ownership, exact tariff children, price changes, implicit parent references, revoked grants, corrupt prices/JSON and cyclic references passed.
+PDF asset capture: own-company path, immutable bytes/hash, inline logo, no fallback, URL/traversal/symlink/missing/invalid file rejection and explicit grants passed.
+PDF image capture: explicit contact selection, customer relation, revoked contact, MIME mismatch, symlink rejection, self-contained SVG and content changes passed.
+Load securing MariaDB: read-only capture, shared company/private offer split, foreign context denial and captured input drift passed.
+PDF maps: tenant/customer ownership, document access revocation, invalid JSON/PNG, symlink, missing reference and immutable captured values passed.
+Contact notification schema: old data, repeated online DDL, recipient keys and permissions preserved.
+Tenant offer sent notification needs review: 1/1 RuntimeException
+Tenant offer delivery needs reconciliation: 1/1 RuntimeException
+Tenant offer delivery needs reconciliation: 1/1 PDOException
+Tenant offer internal delivery needs reconciliation: 1/1 RuntimeException
+Tenant offer link delivery needs reconciliation: 1/1 RuntimeException
+Tenant offer link delivery needs reconciliation: 1/1 RuntimeException
+Offer customer links: approved immutable PDF, one-time fragment token, tenant mail delivery, replay suppression, evidenced reconciliation, recipient/domain gates, access log and revocation passed.
+Operational approval/delivery: immutable requested and approved bytes, durable approval/sales notifications, tenant lead follow-up, business drift, atomic archive rollback, rights recheck, own sender, accepted customer/internal delivery, replay, ambiguous-send suppression and evidenced reconciliation passed.
+Sysadmin operational approval: requested PDF integrity, atomic archive/outbox rollback, unchanged approved bytes, normal notification plan and retry protection passed.
+Offer approval exemption: live personal policy, prepared PDF binding, no fabricated approval, stale-content denial and retained sent bytes passed.
+Exempt customer-link download and frozen PDF output passed.
+Tenant offer approval notification needs review: 1/1 RuntimeException
+Contact notifications: no-account/shared contacts, deduplication, original mailbox, rights separation, preferences, live revocation, round binding, replay, drift, uncertain delivery and atomic rollback passed.
+Approval state parity: 60 requests/30 decisions, repeated round/PDF/mail, stale forms, business drift, immutable history, edit locks and atomic rollback passed.
+PASS: real page context -> request/editor/plain mail -> reload -> decision -> history/re-request and replay rejection.
+PASS: shared email/username identity, exact addresses, lowest pending row, page-to-signed-workflow, all/any, live revocation, no cross-tenant or action grants, actual actor and Sysadmin override.
+Historical approved delivery/PDF: explicit registration, fresh current bytes, replay, tenant/account checks, preserved old archives/decisions, binding integrity and render-time revocation passed.
+Historical offer approval archive failed: 1/9305 RuntimeException
+Historical offer approval archive failed: 1/9306 App\Tenancy\PermissionConflict
+Historical offer approval archive failed: 1/9313 PDOException
+Historical pending rounds: old partial decisions preserved, all/any continuation, Sysadmin, no PDF for partial/reject, post-commit archive failure, drift, missing/corrupt/new-round binding denial, atomic audit rollback, tenant/account checks and replay passed.
+PASS: 219 actual workflow audit records projected as 238 history rows, including 10 Sysadmin decisions.
+PASS: actual workflow mail reader over 62 stored deliveries/notifications, exact latest 20 and read-only preservation.
+PDF settings MariaDB: read-only repeatable capture, concurrent drift, active values, Wenzel-only ownership, other tenant separation and footer fallback passed.
+Payment terms MariaDB: read-only repeatable capture, concurrent customer/tier changes, same-customer tenant separation, defaults and daily/mixed offers passed.
+PDF list MariaDB: read-only repeatable capture, concurrent active-icon selection, next snapshot fallback and tenant isolation passed.
+Automatic intro: 7 exact native reference cases, profile/manual retention, own/explicit/revoked templates, no foreign/disabled writes, locked offers, account/action/Sysadmin/role boundaries and atomic rollback passed.
+Automatic structure: 9 native reference cases; read-only/foreign/account/Sysadmin/role/lock/grant boundaries and complete parent/number/order rollback passed.
+Offer show maintenance: 7 exact combined server comparisons and 6 current service-group references; read-only/locked/readiness skips, independent rollback/continuation, live two-connection revocation/lock, Sysadmin/account/tenant boundaries, no global PDO or catalog writes passed.
+Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.

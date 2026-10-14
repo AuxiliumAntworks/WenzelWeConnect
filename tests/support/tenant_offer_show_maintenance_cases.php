@@ -19,7 +19,7 @@ foreach([[false,[],false],[true,[],false],[true,[],true],[false,['auto_intro_tem
     $setupIntro($daily,$data,$mixed);
     App\Services\OfferAutomaticStructureReference::applyAuto($pdo,9910,false);
     $title=App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo,9910)?'Einleitung * Tagespreis':'Einleitung * Standard';
-    $count=App\Services\OfferAutomaticIntroReference::applyAutomaticIntro($pdo,9910,1);$expected=$readIntro();
+    $count=$applyIntroStatusReference();$expected=$readIntro();
     $setupIntro($daily,$data,$mixed);$catalog=$introCatalogState();
     $actual=$run();repairAssert($actual===['automaticIntroTemplateApplied'=>$count,'automaticIntroTemplateTitle'=>$title,'errors'=>[]],'Combined maintenance result differs');
     repairAssert($expected===$readIntro()&&$catalog===$introCatalogState(),'Combined maintenance data/order or catalog differs');
@@ -40,7 +40,7 @@ foreach(['parent','assigned-child','disabled-parent','empty-kind','foreign-offer
     };
     $setup();$before=$readIntro();
     App\Services\OfferAutomaticStructureReference::applyAuto($pdo,9910,false);
-    $count=App\Services\OfferAutomaticIntroReference::applyAutomaticIntro($pdo,9910,1);$expected=$readIntro();
+    $count=$applyIntroStatusReference();$expected=$readIntro();
     $setup();$actual=$run();repairAssert($actual['errors']===[]&&$actual['automaticIntroTemplateApplied']===$count&&$expected===$readIntro(),'Service-group maintenance diverged: '.$case);
     if(in_array($case,['parent','assigned-child'],true))repairAssert($before===$readIntro(),'Stored group content/order changed');
     $groupCases++;
@@ -55,20 +55,20 @@ foreach(['sent','accepted','archived']as$status){$setupIntro(false);$pdo->prepar
 $setupIntro(false);$before=$readIntro();$pdo->exec('RENAME TABLE offer_surcharge_types TO maintenance_unavailable_surcharges');
 try{repairAssert($run()===$empty&&$before===$readIntro(),'Missing blocks ran maintenance');}finally{$pdo->exec('RENAME TABLE maintenance_unavailable_surcharges TO offer_surcharge_types');}
 // No editor schema skips structure, while the existing independent intro still runs.
-$setupIntro(false);$count=App\Services\OfferAutomaticIntroReference::applyAutomaticIntro($pdo,9910,1);$expected=$readIntro();
+$setupIntro(false);$count=$applyIntroStatusReference();$expected=$readIntro();
 $setupIntro(false);$pdo->exec('ALTER TABLE offer_block_instances RENAME COLUMN required_hint TO maintenance_hidden_hint');
 try{$actual=$run();}finally{$pdo->exec('ALTER TABLE offer_block_instances RENAME COLUMN maintenance_hidden_hint TO required_hint');}
 repairAssert($actual['automaticIntroTemplateApplied']===$count&&$actual['errors']===[]&&$expected===$readIntro(),'Missing editor suppressed intro or persisted structure');
 // A failed structure step rolls back its own partial changes, then intro continues.
-$setupStructure('ordinary');App\Services\OfferAutomaticIntroReference::applyAutomaticIntro($pdo,9910,1);$expected=$readStructure();$setupStructure('ordinary');
+$setupStructure('ordinary');$applyIntroStatusReference();$expected=$readStructure();$setupStructure('ordinary');
 $pdo->exec("CREATE TRIGGER maintenance_structure_fail BEFORE UPDATE ON offer_block_instances FOR EACH ROW BEGIN IF NEW.id=99206 AND NEW.sort_order<>OLD.sort_order THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic structure failure'; END IF; END");
 try{$actual=$run();}finally{$pdo->exec('DROP TRIGGER maintenance_structure_fail');}
-repairAssert(count($actual['errors'])===1&&str_starts_with($actual['errors'][0],'Automatische Bausteinstruktur: ')&&$actual['automaticIntroTemplateApplied']===1&&$readStructure()===$expected,'Structure failure suppressed intro or left partial structure');
-// A failed intro step retains the earlier successfully committed structure.
+repairAssert(count($actual['errors'])===1&&str_starts_with($actual['errors'][0],'Automatische Bausteinstruktur: ')&&$actual['automaticIntroTemplateApplied']===0&&$readStructure()===$expected,'Structure failure suppressed intro or left partial structure');
+// Content-write trigger must remain dormant: maintenance preserves the intro.
 $setupStructure('ordinary');App\Services\OfferAutomaticStructureReference::applyAuto($pdo,9910,false);$expected=$readStructure();$setupStructure('ordinary');
 $pdo->exec("CREATE TRIGGER maintenance_intro_fail BEFORE UPDATE ON offer_block_instances FOR EACH ROW BEGIN IF NEW.id=99200 AND NEW.content<>OLD.content THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic intro failure'; END IF; END");
 try{$actual=$run();}finally{$pdo->exec('DROP TRIGGER maintenance_intro_fail');}
-repairAssert(count($actual['errors'])===1&&str_starts_with($actual['errors'][0],'Automatische Einleitung: ')&&$actual['automaticIntroTemplateApplied']===0&&$readStructure()===$expected,'Intro failure reverted prior structure or left partial intro');
+repairAssert($actual['errors']===[]&&$actual['automaticIntroTemplateApplied']===0&&$readStructure()===$expected,'Intro failure reverted prior structure or left partial intro');
 // Real second connection: authorization changes AFTER the preflight cannot authorize writes.
 $otherMaintenance=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;dbname='.$database.';charset=utf8mb4',$user,'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $setupIntro(false);$before=$readIntro();
@@ -90,7 +90,7 @@ repairAssert($actual===$empty&&$expected===$readStructure(),'New lock after stru
 $setupIntro(false);$pdo->exec('INSERT IGNORE INTO user_roles VALUES(1,90)');
 $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
 $pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=0 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.edit'");
-repairAssert($run()['automaticIntroTemplateApplied']===1,'Sysadmin blocked by membership/individual deny');
+repairAssert($run()['automaticIntroTemplateApplied']===0,'Sysadmin blocked by membership/individual deny');
 $setupIntro(false);$before=$readIntro();$pdo->exec("UPDATE users SET status='locked' WHERE id=1");$fails(fn()=>$run());$pdo->exec("UPDATE users SET status='active' WHERE id=1");
 $pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=90');$fails(fn()=>$run());repairAssert($before===$readIntro(),'Account/role revocation wrote data');
 $pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.edit'");

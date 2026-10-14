@@ -123,7 +123,7 @@ final class InternalTransportRequestService
         if ($mode === 'sea' && $text('sea_load') === 'fcl' && ($text('container_type') === '' || $text('container_count') === '')) { $errors[] = 'Bei FCL bitte Containertyp und Anzahl erfassen.'; }
         if ($mode === 'warehouse' && $text('storage_from') && $text('storage_until') && $text('storage_until') < $text('storage_from')) { $errors[] = 'Das Lagerende darf nicht vor dem Beginn liegen.'; }
         if ($mode === 'ftl') {
-            if ($data['goods_description'] === '') { $errors[] = 'Bei FTL bitte den Inhalt / die Ware beschreiben.'; }
+            if ($data['goods_description'] === '') { $errors[] = 'Bei Komplettladung bitte den Inhalt / die Ware beschreiben.'; }
             // Legacy NOT NULL columns remain empty totals; no fabricated cargo positions.
             $data += ['load_items'=>[], 'package_count'=>0, 'package_type'=>'', 'weight_kg'=>0,
                 'stackable'=>'unknown', 'dangerous_goods'=>0, 'length_cm'=>null, 'width_cm'=>null,

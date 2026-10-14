@@ -366,6 +366,10 @@ Moderne Detailseiten sind fokussierte Arbeitsoberflächen statt langer Datensamm
 
 ## PDF- und Grafikregeln
 
+### Geltungsbereich von Vorlagenänderungen
+
+Nutzerauftrag 13.10.2026: Vor jeder PDF-/Bausteinlayoutänderung ausdrücklich fragen, ob sie auch andere PDF-Vorlagen betrifft. Betroffene Vorlagen und Umfang nennen; gemeinsame Renderer nicht ohne diese Entscheidung vorlagenübergreifend ändern. Bereits erteilte konkrete Entscheidungen gelten weiter. Jahresofferte und Tagespreisofferte starten beide mit dem bisherigen Layout; Unterschiede werden anschließend je Vorlage festgelegt. Alle Bausteine sind in beiden Vorlagen zulässig.
+
 ### Allgemein
 
 - Die PDF-Musterreferenz liegt auf `/admin/settings/design-patterns#bereich-pdf`.

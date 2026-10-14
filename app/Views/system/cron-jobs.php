@@ -38,7 +38,7 @@ $jobs = [
     ['Globale 500-Fehlerberichte', $projectRoot.'/tools/process-system-errors.php', '* * * * *'],
     ['Shipping.net-Queue-Worker', $projectRoot.'/public/cron/shippingnet-companies-worker/index.php', '* * * * *'],
     ['BMD-UID-Import', $projectRoot.'/public/cron/address0-bmd-import/index.php', '*/5 * * * *'],
-    ['Außendienst-Reminder', $projectRoot.'/public/cron/sales-reminders/index.php', '0 7 * * *'],
+    ['Kundenbetreuer-Reminder', $projectRoot.'/public/cron/sales-reminders/index.php', '0 7 * * *'],
 ];
 ?>
 <div class="uk-card uk-card-default w-card w-table-card uk-margin-top">

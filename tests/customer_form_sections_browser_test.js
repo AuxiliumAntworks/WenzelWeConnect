@@ -92,7 +92,7 @@ const root = path.resolve(__dirname, '..');
         }
         if (['edit','restricted'].includes(scenario)) {
           await choose('offers');
-          const sales=page.getByRole('combobox',{name:'Außendienst Standard',exact:true});
+          const sales=page.getByRole('combobox',{name:'Kundenbetreuer Standard',exact:true});
           assert.equal(await sales.isEnabled(),scenario==='edit','Prepared assignment permission controls the shared contact picker');
           assert.equal(await page.getByRole('link',{name:'Änderung anfordern',exact:true}).count(),scenario==='restricted'?1:0);
           if (scenario==='edit') {

@@ -53,7 +53,7 @@ if (isset($_GET['approval_mail_error'])) { echo '<div class="uk-alert-danger" uk
 if (isset($_GET['approval_decision_saved'])) { echo '<div class="uk-alert-success" uk-alert>Ihre Entscheidung wurde gespeichert. Weitere Freigaben sind noch offen.</div>'; }
 if (isset($_GET['approval_already_decided'])) { echo '<div class="uk-alert-primary" uk-alert>Dieser Freigabeprozess ist bereits abgeschlossen.</div>'; }
 if (isset($_GET['approval_approved'])) { echo '<div class="uk-alert-success" uk-alert>Angebot wurde freigegeben.</div>'; }
-if (isset($_GET['approval_notice_sent'])) { echo '<div class="uk-alert-success" uk-alert>Der Anforderer und der zugeordnete Außendienst wurden – soweit mit gültiger E-Mail-Adresse vorhanden – automatisch informiert.</div>'; }
+if (isset($_GET['approval_notice_sent'])) { echo '<div class="uk-alert-success" uk-alert>Der Anforderer und der zugeordnete Kundenbetreuer wurden – soweit mit gültiger E-Mail-Adresse vorhanden – automatisch informiert.</div>'; }
 if (isset($_GET['approval_notice_error'])) { echo '<div class="uk-alert-danger" uk-alert>Das Angebot ist freigegeben, die automatische Benachrichtigung konnte jedoch nicht versendet werden. Details stehen im Versand- und Freigabeprotokoll.</div>'; }
 if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-alert>Freigabe wurde abgelehnt bzw. Änderungen wurden angefordert.</div>'; }
 ?>
@@ -64,7 +64,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
 <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-grid-small uk-margin-bottom" uk-grid>
     <div><a class="uk-button uk-button-default" href="<?= e($approvalUrls['show']) ?>"><span uk-icon="arrow-left"></span> Zur Angebotsseite</a></div>
     <div>
-        <?php if ($canViewApprovalPdf): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['pdf']) ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF prüfen</a><?php endif; echo "\n"; ?>
+        <?php if ($canViewApprovalPdf): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['pdf']) ?>" target="wc-offer-pdf-<?= (int)$id ?>"><span uk-icon="file-pdf"></span> PDF prüfen</a><?php endif; echo "\n"; ?>
         <?php if ($canSendApprovalInternally): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['internal']) ?>"><span uk-icon="mail"></span> intern senden</a><?php endif; echo "\n"; ?>
     </div>
 </div>

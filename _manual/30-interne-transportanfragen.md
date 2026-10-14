@@ -14,9 +14,9 @@ Die E-Mail geht ausschließlich an den ausgewählten internen Ansprechpartner ü
 
 - Kunde, Kunden-Ansprechpartner, Kontakt-E-Mail und Telefon, interner Empfänger.
 - Abhol- und Zustelladresse, Länder, Termine, Zeitfenster, Ausstattung, Empfängerart, Telefon und Aviso.
-- Außer bei FTL: bis zu 50 Ladungspositionen mit Colli-Anzahl, Lademittel, Gewicht je Colli, Abmessungen, Lademetern, Stapelbarkeit, Gefahrgut, UN-Nummer und Warenbeschreibung. Gesamtgewicht und Volumen werden serverseitig berechnet.
-- FTL: Warenbeschreibung verpflichtend, Warenwert optional. Keine Collizahl, Lademittel, Einzelgewichte, Maße oder Ladungspositionen; mitgesendete alte Positionsdaten werden ignoriert. Lead, E-Mail und Detailansicht zeigen keine künstlichen Ladungssummen. Beim Wechsel zu Stückgut/LTL stehen die Positionsfelder wieder zur Verfügung.
-- Stückgut/LTL/FTL: Fahrzeug, Anzahl Fahrzeuge, Beladung, Palettentausch und Sonderanforderungen.
+- Außer bei Komplettladung: bis zu 50 Ladungspositionen mit Colli-Anzahl, Lademittel, Gewicht je Colli, Abmessungen, Lademetern, Stapelbarkeit, Gefahrgut, UN-Nummer und Warenbeschreibung. Gesamtgewicht und Volumen werden serverseitig berechnet.
+- Komplettladung: Warenbeschreibung verpflichtend, Warenwert optional. Keine Collizahl, Lademittel, Einzelgewichte, Maße oder Ladungspositionen; mitgesendete alte Positionsdaten werden ignoriert. Lead, E-Mail und Detailansicht zeigen keine künstlichen Ladungssummen. Beim Wechsel zu Stückgut/Teilladung stehen die Positionsfelder wieder zur Verfügung.
+- Stückgut/Teil- und Komplettladung: Fahrzeug, Anzahl Fahrzeuge, Beladung, Palettentausch und Sonderanforderungen.
 - Seefracht: FCL/LCL, Häfen, Containertyp und -anzahl, Transportumfang, Bereitstellung, Vor-/Nachlauf und Besonderheiten.
 - Luftfracht: Flughäfen, Service, frachtpflichtiges Gewicht und Sicherheitsanforderungen.
 - Schiene/Intermodal: Terminals, Ladeeinheiten und Vor-/Nachlauf.

@@ -34,7 +34,7 @@ final class FtlPriceListRenderer
         if (!$data['rows']) return '';
         $lines = ['Ladeort: '.$data['loading_place']];
         foreach (self::groups($data['rows']) as $group) {
-            $lines[] = $group['name'].' – Verkaufspreis je FTL';
+            $lines[] = $group['name'].' – Verkaufspreis je Komplettladung';
             foreach ($group['rows'] as $row) $lines[] = $row['place'].' | '.self::money($row['price_cents']);
         }
         return implode("\n", $lines);

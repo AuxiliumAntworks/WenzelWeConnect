@@ -17,7 +17,7 @@ try {
         $options[$m[1]]=$m[2];
     }
     $mode=$options['external-scope']??'';
-    if (!in_array($mode,['own','all_read','all_write'],true)) throw new InvalidArgumentException('Bestätigten Außendienst-Startwert ausdrücklich angeben.');
+    if (!in_array($mode,['own','all_read','all_write'],true)) throw new InvalidArgumentException('Bestätigten Kundenbetreuer-Startwert ausdrücklich angeben.');
     if ($apply && (!preg_match('/^[1-9][0-9]*$/D',$options['actor']??'') || !preg_match('/^[a-f0-9]{64}$/D',$options['expected-snapshot']??'') || !isset($options['evidence-parent']))) {
         throw new InvalidArgumentException('Schreibmodus benötigt aktiven Sysadmin-Akteur, geprüften Vorschau-Hash und privates Nachweisverzeichnis.');
     }

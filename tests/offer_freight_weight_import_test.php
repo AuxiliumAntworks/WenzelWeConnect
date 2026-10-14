@@ -95,6 +95,42 @@ namespace {
             try{$service->import($pdo,$setId,str_replace('34,85','missing',$weightPost['excel_matrix_data']),$replace,true,'DE 10115 Synthetischer Ort','GW');throw new LogicException('Invalid central import accepted.');}
             catch(RuntimeException $e){check($snapshot()===$before,'Invalid central input changed data.');}
         }
+
+        $extraPost=array_replace($weightPost,['excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_weight_additional.tsv')]);
+        foreach([1,2] as $repeat){
+            $result=$request($extraPost);
+            check(str_contains($result['url'],'excel_imported=1'),'Additional offer import failed.');
+            $additional=$pdo->query("SELECT l.from_text,l.net_price,l.net_total,l.quantity,r.weight_from_kg,r.weight_to_kg,z.zone_number FROM offer_freight_tariff_lines l JOIN freight_tariff_price_rows r ON r.id=l.price_row_id JOIN freight_tariff_zones z ON z.id=l.zone_id WHERE l.offer_id=1 AND l.block_instance_id IS NULL ORDER BY r.sort_order,z.zone_number")->fetchAll();
+            check(count($additional)===110,'Additional offer cells missing.');
+            foreach(array_slice($additional,105) as $i=>$cell){
+                check($cell['from_text']==='je weitere 100 kg'&&$cell['weight_from_kg']===null&&$cell['weight_to_kg']===null,'Additional offer label/weight changed.');
+                check((float)$cell['net_price']===[10.25,0.0,12.35,14.5,20.99][$i]&&(float)$cell['net_total']===(float)$cell['net_price']&&(float)$cell['quantity']===1.0,'Additional offer price calculated.');
+            }
+            $matrixId=(int)$pdo->query('SELECT id FROM offer_freight_matrices WHERE offer_id=1 ORDER BY id DESC LIMIT 1')->fetchColumn();
+            $cells=$pdo->query('SELECT r.row_label,c.price FROM offer_freight_matrix_cells c JOIN offer_freight_matrix_rows r ON r.id=c.offer_matrix_row_id WHERE c.offer_matrix_id='.$matrixId.' ORDER BY r.sort_order,c.zone_no')->fetchAll();
+            check(count($cells)===110,'Additional snapshot cells missing.');
+            foreach($cells as $i=>$cell)check($cell['row_label']===$additional[$i]['from_text']&&(float)$cell['price']===(float)$additional[$i]['net_price'],'Additional snapshot changed.');
+            check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Additional import changed neighbors.');
+        }
+        $setId=(int)$pdo->query('SELECT id FROM freight_tariff_sets ORDER BY id DESC LIMIT 1')->fetchColumn();
+        foreach([false,true,false] as $replace){
+            $saved=$service->import($pdo,$setId,$extraPost['excel_matrix_data'],$replace,true,'DE 10115 Synthetischer Ort','GW');
+            check($saved['rows']===22&&$saved['prices']===110,'Additional central result differs.');
+            check((int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_price_rows WHERE tariff_set_id='.$setId)->fetchColumn()===22,'Additional row duplicated.');
+            $central=$pdo->query('SELECT r.row_label,r.weight_to_kg,p.net_price FROM freight_tariff_price_rows r JOIN freight_tariff_prices p ON p.price_row_id=r.id JOIN freight_tariff_zones z ON z.id=p.zone_id WHERE r.tariff_set_id='.$setId.' ORDER BY r.sort_order,z.zone_number')->fetchAll();
+            foreach(array_slice($central,105) as $i=>$cell)check($cell['row_label']==='je weitere 100 kg'&&$cell['weight_to_kg']===null&&(float)$cell['net_price']===[10.25,0.0,12.35,14.5,20.99][$i],'Additional central label or price changed.');
+        }
+        // An unrelated unbounded row must not be overwritten by update mode.
+        $pdo->exec("UPDATE freight_tariff_price_rows SET row_label='Andere Zeile' WHERE tariff_set_id=$setId AND weight_to_kg IS NULL");
+        $service->import($pdo,$setId,$extraPost['excel_matrix_data'],false,true,'DE 10115 Synthetischer Ort','GW');
+        check((int)$pdo->query("SELECT COUNT(*) FROM freight_tariff_price_rows WHERE tariff_set_id=$setId AND row_label='Andere Zeile'")->fetchColumn()===1,'Unbounded existing row overwritten.');
+        $before=$snapshot();
+        $badExtra=str_replace('10,25','missing',$extraPost['excel_matrix_data']);
+        $result=$request(array_replace($extraPost,['excel_matrix_data'=>$badExtra]));
+        check(str_contains($result['url'],'excel_import_error=')&&$snapshot()===$before,'Invalid additional offer input wrote data.');
+        try{$service->import($pdo,$setId,$badExtra,false,true,'DE 10115 Synthetischer Ort','GW');throw new LogicException('Invalid additional import accepted.');}
+        catch(RuntimeException $e){check($snapshot()===$before,'Invalid additional input changed data.');}
+        echo "Additional storage: unchanged 110 cells, snapshots, repeated imports, update/replace, unrelated unbounded row and invalid-input isolation passed\n";
         echo "Weight storage: offer requests, 105 totals, snapshots, repeat, neighbor isolation, draft, central update/replace, invalid input passed\n";
     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
 }

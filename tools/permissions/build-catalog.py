@@ -61,7 +61,7 @@ TenantOffer|Lokale mandantenbezogene Angebotsprüfung
 TenantOfferStatus|Mandantenbezogene Angebotsstatusänderung
 TenantOfferComment|Mandantenbezogene Angebotskommentare
 TenantOfferTrash|Mandantenbezogener Angebotspapierkorb
-OfferScopeSettings|Lokale Außendienst-Zugriffseinstellungen
+OfferScopeSettings|Lokale Kundenbetreuer-Zugriffseinstellungen
 OfferPortal|Öffentliches Angebotsportal
 OfferSettings|Angebots-, Tarif- und Kalkulationseinstellungen
 OfferTypeStatistics|Angebotsstatistik
@@ -71,7 +71,7 @@ PublicRequest|Öffentliches Anfrageformular
 ReferenceDataTools|Wechselkurse und Treibstofftabellen
 Revenue|Umsätze und Buchungszuordnungen
 RouteDistance|Routen und Entfernungen
-SalesAssignment|Außendienst-Zuordnungen und Anträge
+SalesAssignment|Kundenbetreuer-Zuordnungen und Anträge
 SeaFreightSettings|Seefracht-Einstellungen
 ShippingnetDecision|Shipping.net-Zuordnungsentscheidungen
 ShippingnetAddress|Shipping.net-Adressabgleich

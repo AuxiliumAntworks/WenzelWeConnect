@@ -272,7 +272,7 @@
         window.WenzelEditorVariables?.editorjs(editor, textarea, holder);
       });
       textarea._wenzelEditorJS = editor;
-      var form = textarea.closest('form');
+      var form = textarea.form || textarea.closest('form');
       if (form) {
         if (!editorsByForm.has(form)) editorsByForm.set(form, []);
         editorsByForm.get(form).push({ editor: editor, textarea: textarea });

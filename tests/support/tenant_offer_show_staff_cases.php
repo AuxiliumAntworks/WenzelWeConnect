@@ -8,7 +8,7 @@ $addOverviewColumns('wenzel_contact_departments',['sort_order'=>'INT']);
 $pdo->exec("INSERT INTO wenzel_contact_departments(id,name,sort_order) VALUES(9950,'Stammabteilung',10),(9951,'Angebotsabteilung',20)");
 $pdo->exec("INSERT INTO wenzel_contacts(id,is_active,name,email,sort_order,department_id,role_title,phone,mobile) VALUES
  (9950,1,'Ada Innendienst','ada@example.invalid',10,9950,'Sachbearbeitung','+43 1 100',''),
- (9951,1,'Berta Außendienst','berta@example.invalid',20,9950,'Vertrieb','', '+43 660 200'),
+ (9951,1,'Berta Kundenbetreuer','berta@example.invalid',20,9950,'Vertrieb','', '+43 660 200'),
  (9952,1,'Clara Disposition','clara@example.invalid',30,9950,'Disposition','+43 1 300',''),
  (9953,1,'Dora Disposition','dora@example.invalid',40,9950,'Disposition','+43 1 400',''),
  (9954,1,'Fremder Kontakt','foreign@example.invalid',1,9950,'SECRET','NO LEAK',''),
@@ -32,7 +32,7 @@ foreach(['empty','ordinary','not-on-pdf','legacy-visibility','department','delet
  $pdo->exec('SET TRANSACTION READ ONLY');$pdo->beginTransaction();
  try{$ref=['processorContact'=>App\Services\OfferContactAssignmentOverviewReference::contactByRole(9940,'processor',$pdo),'salesContact'=>App\Services\OfferContactAssignmentOverviewReference::contactByRole(9940,'sales',$pdo),'dispatcherContacts'=>App\Services\OfferContactAssignmentOverviewReference::contactsByRole(9940,'dispatcher',$pdo)];}finally{$pdo->rollBack();}
  $actual=$readStaff();repairAssert($ref===$actual,'Staff reference mismatch: '.$case);
- foreach(['processorContact'=>'Innendienst','salesContact'=>'Außendienst']as$key=>$label)repairAssert(App\Views\OfferContactCardRenderer::render($label,$ref[$key],9940)===App\Views\OfferContactCardRenderer::render($label,$actual[$key],9940),'Existing single contact markup changed');
+ foreach(['processorContact'=>'Innendienst','salesContact'=>'Kundenbetreuer']as$key=>$label)repairAssert(App\Views\OfferContactCardRenderer::render($label,$ref[$key],9940)===App\Views\OfferContactCardRenderer::render($label,$actual[$key],9940),'Existing single contact markup changed');
  repairAssert(App\Views\OfferContactCardRenderer::multiple('Disponenten',$ref['dispatcherContacts'],9940)===App\Views\OfferContactCardRenderer::multiple('Disponenten',$actual['dispatcherContacts'],9940),'Existing multiple contact markup changed');$staffCases++;
 }
 $setupStaff('ordinary');$expected=$readStaff();

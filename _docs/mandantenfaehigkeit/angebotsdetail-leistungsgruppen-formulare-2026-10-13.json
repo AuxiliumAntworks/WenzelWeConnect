@@ -1,0 +1,152 @@
+{
+  "date": "2026-10-13",
+  "stage": "/private/tmp/weconnect-offer-group-forms-20261013",
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupFormContext.php",
+      "sha256": "008f1bde8fc1813dfa172004ac54350fd55e40c11eee575dc41f7706bf2b17b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupForm.php",
+      "sha256": "5b58367e9d26564c905f5d715c9e99840da8922d379ca9d33c2521cd77bc7227"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferServiceGroupController.php",
+      "sha256": "3f2f61bfb6987ad7b69c165e92133a44ad2a50c8eb6a042a23c4e2e749ddcdea"
+    },
+    {
+      "path": "app/Views/offers/service-groups/action.php",
+      "sha256": "d667c3b82b22b4f5d10664224aa62af8e436ca8a91542fcd5af1c6a6d0c6f3c9"
+    },
+    {
+      "path": "app/Views/offers/service-groups/error.php",
+      "sha256": "21a30c873bb8fac9960afc1efc58884b0b171d585f283f1c6b5d33bddb26d28e"
+    }
+  ],
+  "validation": {
+    "controller_cases": 42,
+    "native_dialog_exact_comparisons": 7,
+    "native_signed_save_reload_replay": true,
+    "native_workflow_and_group_mutation_chain": true,
+    "legacy_view_states": 10,
+    "desktop_mobile_states": 20,
+    "pixel_equal_pairs": 20,
+    "php_syntax_files": 12,
+    "browser_target": "synthetic local pages; actual templates, shared header markup and existing assets",
+    "production_accepted": false
+  },
+  "initial_server_comparison": {
+    "app/Http/Controller/OfferServiceGroupController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+    },
+    "app/Views/offers/service-groups/action.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f79724e9ab62cf4d3ec884a4f1e56fea26c505e6ac95b7318dd9200af44f1538"
+    },
+    "app/Views/offers/service-groups/error.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f1a806d1331d7957e89345ea703ecdf76aad102d8f6749e0906e169830adb39d"
+    },
+    "app/Views/offers/service-groups/toolbar.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "bf187486405ba4644c71dccf252f1518e07af0b139ef9ec4d5bca24e83222f17"
+    },
+    "app/Services/OfferServiceGroupService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d947b4e2ebe31a5894b47ab47de5c0eed7faabadcd7054015f7578b3482c68b4"
+    },
+    "app/Tenancy/TenantCustomerRelation.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "32780478231037859d2a690f32e59c28a9d1c79fae891fb272c4db38e2c6c635"
+    },
+    "app/Tenancy/PermissionFormContext.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "00f7ed960cd8cf07e62a916396011f3701caa8d83c55c76df98a03e71ed3e435"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "9b91ee6e8780bc4c625faf3d61a281e1bcc9cffca953ae244c4e4c0af3b9fcb1"
+    },
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d02fd3cdc06abcfa8f3a2042b255d71d92aca465fcf3e576f1e420937650e37c"
+    }
+  },
+  "final_server_comparison": {
+    "app/Http/Controller/OfferServiceGroupController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+    },
+    "app/Views/offers/service-groups/action.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f79724e9ab62cf4d3ec884a4f1e56fea26c505e6ac95b7318dd9200af44f1538"
+    },
+    "app/Views/offers/service-groups/error.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "f1a806d1331d7957e89345ea703ecdf76aad102d8f6749e0906e169830adb39d"
+    },
+    "app/Views/offers/service-groups/toolbar.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "bf187486405ba4644c71dccf252f1518e07af0b139ef9ec4d5bca24e83222f17"
+    },
+    "app/Services/OfferServiceGroupService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d947b4e2ebe31a5894b47ab47de5c0eed7faabadcd7054015f7578b3482c68b4"
+    },
+    "app/Tenancy/TenantCustomerRelation.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "32780478231037859d2a690f32e59c28a9d1c79fae891fb272c4db38e2c6c635"
+    },
+    "app/Tenancy/PermissionFormContext.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "00f7ed960cd8cf07e62a916396011f3701caa8d83c55c76df98a03e71ed3e435"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "9b91ee6e8780bc4c625faf3d61a281e1bcc9cffca953ae244c4e4c0af3b9fcb1"
+    },
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d02fd3cdc06abcfa8f3a2042b255d71d92aca465fcf3e576f1e420937650e37c"
+    }
+  },
+  "logs": [
+    "evidence/controller.log",
+    "evidence/native.log",
+    "evidence/legacy-views.log",
+    "evidence/browser.log",
+    "evidence/syntax.log",
+    "evidence/visual/checks.json",
+    "evidence/visual/pixel-comparison.json"
+  ],
+  "limits": [
+    "All group action forms and links in the full offer view must be bound together.",
+    "Open legacy forms/sessions and signature expiry must preserve pending inputs before route switching.",
+    "Full view and target-system acceptance remain pending."
+  ],
+  "test_fixture_corrections": [
+    "Removed duplicate helper stubs from preview/controller harness.",
+    "Normalized invisible inter-tag whitespace and stabilized animated input focus for screenshot comparison."
+  ],
+  "uploaded": false,
+  "activated": false
+}

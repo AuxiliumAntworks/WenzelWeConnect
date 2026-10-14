@@ -36,7 +36,7 @@ final class OfferListPageService
         if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'hidden_at')) { $where[] = 'o.hidden_at IS NULL'; }
         if ($scope === 'mine' && $tenantId) {
             $where[] = \App\Tenancy\OfferReadFilter::own($user);
-            $offerListScope = ['label'=>'Ersteller oder zugeordneter Außendienst', 'description'=>'selbst erstellt oder als Außendienst zugeordnet'];
+            $offerListScope = ['label'=>'Ersteller oder zugeordneter Kundenbetreuer', 'description'=>'selbst erstellt oder als Kundenbetreuer zugeordnet'];
         } elseif ($scope === 'mine') {
             $offerListScope = \App\Services\DashboardOfferScopeService::scope($user, $pdo, $actor, 'o');
             $where[] = '('.implode(' OR ', $offerListScope['where']).')';

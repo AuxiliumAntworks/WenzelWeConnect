@@ -1,0 +1,1111 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_deployed",
+  "change": "Außendienst → Kundenbetreuer; ausschließlich Bezeichnungen, bestehendes Layout und Verhalten erhalten",
+  "migration": "_database/migrations/415_customer_advisor_labels.sql",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "group": "documentation",
+      "sha256": "7ee446aa17ec4c5a707d9cd8da41c5036d286888ee3b68c586038b3b457df4f2",
+      "before_sha256": "793cb2d65bb6ad5d0a72b3d1232f8f9dd91dfdfc2060be3b4fe95cffd4f214e4"
+    },
+    {
+      "path": "_database/migrations/415_customer_advisor_labels.sql",
+      "group": "migration",
+      "sha256": "736b1d39f48cf96ae46e72103728fc4f62db934a6d2bfab6f664d11831a0bb9c",
+      "before_sha256": null
+    },
+    {
+      "path": "_manual/01-systemueberblick.md",
+      "group": "documentation",
+      "sha256": "33a87e776c5203c928cb4edbad70cf663d6598602955ac8ea6b5066a8f553ceb",
+      "before_sha256": "82c22d808135ac8e7c968c8351843315a6970a2b18e71839d91409291bd56a7a"
+    },
+    {
+      "path": "_manual/03-microsoft-365.md",
+      "group": "documentation",
+      "sha256": "46b3007b22078c3a2ee1f1b1c1d355d82bba5c3e3c5ccdf2598b56fc19c9aa01",
+      "before_sha256": "d6cc643a6c1da9137cd55d2234503d6dc7cb1830e00d19a49ad8787489fb66ed"
+    },
+    {
+      "path": "_manual/04-betrieb-und-backup.md",
+      "group": "documentation",
+      "sha256": "02fa62c752cfa2b3fa198ca81289f72a839f76c7042f93c06016f5c13e41da14",
+      "before_sha256": "67053728f95a9e2243f36a3cd3e4d1b4c402f16d2eb7244e502c7bac5b7c7add"
+    },
+    {
+      "path": "_manual/05-deployment-und-updates.md",
+      "group": "documentation",
+      "sha256": "03ecc32c493615bbcaac9dfbad4cf579e2d3b578f9df7469d32c9abfd813572c",
+      "before_sha256": "ff906d2fa5e2652542b088e5e9993bf1e0da9234e6fb86e4d6ae0963b972b456"
+    },
+    {
+      "path": "_manual/06-integrationen.md",
+      "group": "documentation",
+      "sha256": "64b1c5d3c06faa288bd28a28061bac6b341733991876ee9d71e4c83d3b9b9e9d",
+      "before_sha256": "111f7df5f48db6069db67714e17100a83688ed3386a7aa0fdecac792d1b8d7d3"
+    },
+    {
+      "path": "_manual/07-sicherheit-und-notfall.md",
+      "group": "documentation",
+      "sha256": "ddabe0c7e2e89f5f3b6ac5cd9f789d77d64d45807a6ff617e219542364170373",
+      "before_sha256": "6f53f9061cbdda5d15ffb6c8d70aa4b3ebbe5b40088d67c413f8ee05a6a35f34"
+    },
+    {
+      "path": "_manual/19-ad-zuordnung-csv.md",
+      "group": "documentation",
+      "sha256": "3ffbd8ffbe570a214633f2d63db355727011df1a15084e56c420d8431aaddcc0",
+      "before_sha256": "08a79fb3f7e0395f9fd6ee684719f4b51bf4425299b2a5b6b5303fe4e8b038bc"
+    },
+    {
+      "path": "_manual/20-benutzer-benachrichtigungen.md",
+      "group": "documentation",
+      "sha256": "4e4b20c2d03e16f4e37bcf3f1c23f0fa0a6459c8d9cda1a4f7c4fa4960eee3bd",
+      "before_sha256": "6d243ef969c2e030e04f4b8fc7bbfd73b0f0faf4d1501d4332cba9f1469f24ea"
+    },
+    {
+      "path": "_manual/26-angebote-nach-typ.md",
+      "group": "documentation",
+      "sha256": "84eeb76f8b40fdb866af9ba080e22e5a200fa3e1f0bfd3fca51f0917f58eecf7",
+      "before_sha256": "6105b09a842cf7b72487a2a34160c8096271dd7b97b64131ba4c741fc0f5b8f6"
+    },
+    {
+      "path": "_manual/27-ausschreibungskategorien.md",
+      "group": "documentation",
+      "sha256": "0f4a910c820baa6d40146ce8b8986392f5051ccf71caef40dedd9e1f9d97b064",
+      "before_sha256": "9b367a264f4540ecdb7cbb94598b06e3ad76d1ba246c6422050c2dac29419a9d"
+    },
+    {
+      "path": "_manual/28-mandantenfaehigkeit-bestandsaufnahme.md",
+      "group": "documentation",
+      "sha256": "5dbd300e017205f29b6d6bb0cf4606c5150ec798a377648a6706558bcb5a2c23",
+      "before_sha256": "e234e1ffb7905ac8c7126e235a81ab64f75f3660ab84e600142e781324ecd771"
+    },
+    {
+      "path": "_manual/29-lokaler-testserver.md",
+      "group": "documentation",
+      "sha256": "cce5af2681b6e364af7c0616b72be70ddc7ea52b428687eff5417b7117fc96d3",
+      "before_sha256": "d0b07b404d32454d8841e3a0992cbc0e88c87818d9bc093e39105b4660acb4f5"
+    },
+    {
+      "path": "_manual/32-mandantendomains.md",
+      "group": "documentation",
+      "sha256": "ec327cb57f810a8a2a00dc81e81e6fe1a9499e285ea092e41ea70e089dc11a0b",
+      "before_sha256": "e3dbc12de52d71ff0b7be3eec178c3d0eb752350fe9737880c7b2575f32509ab"
+    },
+    {
+      "path": "_manual/33-persoenlicher-schreibtisch.md",
+      "group": "documentation",
+      "sha256": "54124865907c08ea2456f73c3efd2aa88a69f3226e168dd3d95a5d06f205e4ee",
+      "before_sha256": "46401bfb4922b72e16a493c1643f1f774595e0a17fee13560c4bb118c76089cf"
+    },
+    {
+      "path": "_manual/35-mandantenverwaltung-produktiv.md",
+      "group": "documentation",
+      "sha256": "612f8a690daf608022a6845449f35292da0fe9fcd2eef3b3baaf0f30fd5d53a5",
+      "before_sha256": "a4909d6ee71431e7ae57489992f37f619519646ca4b628a537d21724fb35b1a6"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "group": "documentation",
+      "sha256": "7712f973d1f7a6bff2b0d9e99ebddd9b09554b9f116be5a1c4a7bfdb5b658fdd",
+      "before_sha256": "18e5199642b041a8f91f8c45e540fc3c7cf2ae7ecf9db451b02815ece0bdccaf"
+    },
+    {
+      "path": "_manual/angebots-ansprechpartner-auswahl.md",
+      "group": "documentation",
+      "sha256": "7ccc2309e9612c9493cdaddcaec5720fe5bdd08e2c8b1e6b4457a2005f732f7d",
+      "before_sha256": "2b367d535e44156cb11e1c11aa0ed4af81b8f68e56e8614d4664829267ff1a4d"
+    },
+    {
+      "path": "_manual/angebots-basis.md",
+      "group": "documentation",
+      "sha256": "1ed2006548c06b207b7fae1c667a5cdb10423113e039b6ba542621e3d003309d",
+      "before_sha256": "e790c7a0d03c4077d615bd397f7066bf63a44c4360418e8725fb05d1a3a642ee"
+    },
+    {
+      "path": "_manual/angebots-leads-suche-klappbar.md",
+      "group": "documentation",
+      "sha256": "24a5048fa0391826df2029c28b31d6195d7968d193a03002c47fe41ee6074e7b",
+      "before_sha256": "bb001b179dba25776cfdf288afcfc5e3ad55c88a264c5dff3d60ab14e0311744"
+    },
+    {
+      "path": "_manual/angebots-pdf-laufzeit.md",
+      "group": "documentation",
+      "sha256": "17976c877fca99d6eeafc59c3680fb473f3bbf6a64fb9451f9155ff22286cf77",
+      "before_sha256": "aa4d4b7221257f372537ce5425e938d58720c4a374b931b98d8ebe1fafeac4c0"
+    },
+    {
+      "path": "_manual/angebotsansicht-leistungsgruppe-kontaktnamen.md",
+      "group": "documentation",
+      "sha256": "8929c832e9470cbbd850919f0dff90dd0161020607c0aab7da62abe453c4f8bc",
+      "before_sha256": "6f557200263a07307b5022490eeb57a05be2f58ddcb3d2a3d4caf756d6b27213"
+    },
+    {
+      "path": "_manual/angebotsdetail-interne-kontakte.md",
+      "group": "documentation",
+      "sha256": "667c6fe148fd1857697a712645b9a5ccf3b566191e74b8107cff608b0c7bb01b",
+      "before_sha256": "efc33f0d7867986b3123c7c831288d842fd63ac20a3dcce4156edd545343d378"
+    },
+    {
+      "path": "_manual/angebotsfilter-speichern.md",
+      "group": "documentation",
+      "sha256": "db91b692ba23de6113a2d162604c460b27ad5f8bd33f7e60cdc40818c8419031",
+      "before_sha256": "e00f0613782f1873c1db5b8dc571d62596a02c5d53bc8904e7772ebc5052c996"
+    },
+    {
+      "path": "_manual/angebotsportal-benachrichtigungen.md",
+      "group": "documentation",
+      "sha256": "d2f088cb7a74a40363dbb00fc2a3460683a75dd677f805fef1e30395f74e5589",
+      "before_sha256": "23f04d82dee68ddb1eb5237bc971192d3fd432924e46fe722c9059c71882816d"
+    },
+    {
+      "path": "_manual/angebotsportal-bestandsansicht.md",
+      "group": "documentation",
+      "sha256": "ad2e97a28197f63f6d2be39da713fa83edc5cbf2e2ccb0051089c2bf3895bef0",
+      "before_sha256": "00ef167a3fcb077e5dd2c925799ad694f8bee09c33f33cd5b7860f9a7f35fb01"
+    },
+    {
+      "path": "_manual/angebotsportal-kontaktbilder.md",
+      "group": "documentation",
+      "sha256": "527345349886c94b33c60366791794ad7b6d5988ecb4357d8b7b510f87d50dd4",
+      "before_sha256": "ef5ec01696ed4b2e9cf255c469ab5ea62b3b86b34f8498019d03409ef34a7c26"
+    },
+    {
+      "path": "_manual/angebotsversand-aussendienst-versand.md",
+      "group": "documentation",
+      "sha256": "4ad6615076201d900e28a7048e74791125964920de3000e5f9c245b0ec29c143",
+      "before_sha256": "d3cbd3a64da001e205d93442da311ec1f90f4ceafaf30593c84ea766289416e2"
+    },
+    {
+      "path": "_manual/angebotsversand-aussendienst-vorbereitung.md",
+      "group": "documentation",
+      "sha256": "d9d8d4a25dc30c6f700d275ba82751124dbf98222652b3f32f524b2734273115",
+      "before_sha256": "442a61651af5d6c3b14cb6fa1ec87e515d3ec859901a2029b744e89c91a39cf7"
+    },
+    {
+      "path": "_manual/angebotsversand-backend-pruefstand.md",
+      "group": "documentation",
+      "sha256": "826b0a598ca745dcaa29a50a22823edbf14070d9eed7560ffef4e1ea1d72fb4c",
+      "before_sha256": "717b7cbfde9999302dca8ef392cd403ca8ef56d3aa0044ad3897fd2ad5bc7cff"
+    },
+    {
+      "path": "_manual/angebotsversand-formularbindung.md",
+      "group": "documentation",
+      "sha256": "4ec22c42d48a3b9ab9588e0aec420162689313633323614ec5e71d7e9c602c96",
+      "before_sha256": "4faa957b233d053cb87991ebc217040c8ab0d4eae199d599b8365c54921e0d7e"
+    },
+    {
+      "path": "_manual/angebotsversand-formularvorbereitung.md",
+      "group": "documentation",
+      "sha256": "844c08b2a7cc9122978a35e27cfea47a9d8f88ba874a515bec8c74e614c7846e",
+      "before_sha256": "fcf9ca4731c9a1a07b5a4298c643b44a3ba9fd9d85e5c36393f17062709c28a8"
+    },
+    {
+      "path": "_manual/angebotsversand-http-formular.md",
+      "group": "documentation",
+      "sha256": "b7defdd9bc4098bceb2ae3882db986b16e41ae761efce0f9f7187b06a1ddce9f",
+      "before_sha256": "e0892a9e2e6cae34e5bf4a935a11ea1be9ccbc19a974f05ee7b9336345517d93"
+    },
+    {
+      "path": "_manual/angebotsversand-mailvorbereitung.md",
+      "group": "documentation",
+      "sha256": "2322154286d3c1dc6720336d09824fe7db9b91cc9d454813595c0193f0ea809d",
+      "before_sha256": "204f6465cd3e60f724a367061afb3718e98cb498b9557b06b4f3110da6d5035c"
+    },
+    {
+      "path": "_manual/angebotsversand-signaturen.md",
+      "group": "documentation",
+      "sha256": "06bee15cd3521e367f5daba9b66a9c5f565acb069c076bb4e79ccd7308ad8eb3",
+      "before_sha256": "fb6974bc6cb33e44c6c778571534282e2af1aeede4c91ccacb6a2cc371236c41"
+    },
+    {
+      "path": "_manual/angebotsversand-transportbindung.md",
+      "group": "documentation",
+      "sha256": "b6917c920e015f8ba446f2e35de6b7e230aeeef3bc561f3de440c0e5ff47fb34",
+      "before_sha256": "96e12ede3dd16b4dfc04c7cd1236f68fb686bcc9dc0a09b07c84e37f62cbc735"
+    },
+    {
+      "path": "_manual/angebotsversion-disponenten.md",
+      "group": "documentation",
+      "sha256": "07a81605b0d42ad6fd9d3b2b11bcb78404dfd7e6f9daab507c83411680bd79a9",
+      "before_sha256": "3a011b6b14f3011d3cbeaae3dce3321fb8ae2fbceffe3593c6270d6cb8f755fc"
+    },
+    {
+      "path": "_manual/aussendienst-email-variablenliste.md",
+      "group": "documentation",
+      "sha256": "da7e0c108b80b6a434bf3cadeb2770abd50bb6c8fc2ecce5ece34a53d13a2045",
+      "before_sha256": "72db59efe71c2c1ecaab3390eb7b13efe14850ab080d67fa31899cf732779be3"
+    },
+    {
+      "path": "_manual/aussendienst-unterschrift-variable.md",
+      "group": "documentation",
+      "sha256": "3bd708c2c081271dccce3d27a8b4b2d657c7c2feeb9675c4d7bd5aff7fb60124",
+      "before_sha256": "8d96056c8bd0cc2ebea522cf67dfeed425fb4820eac8e47850fa7f166f91e775"
+    },
+    {
+      "path": "_manual/kundensuche-klappbar.md",
+      "group": "documentation",
+      "sha256": "0f7e920f92fe6a9868c857e1004d4cfb20993dc0e2b4715ec8d90760cff440fd",
+      "before_sha256": "19e2059e9e752bce807e3f56bc8bf0a235b726f3e6db3573ff56b95c4b827978"
+    },
+    {
+      "path": "_manual/mandanten-kontaktpflege.md",
+      "group": "documentation",
+      "sha256": "27aab77801b1b5e2c36321567e8e1e478f31e3b1edbb00ae0bfbc5ab4f878c0a",
+      "before_sha256": "cf0273ce2491447372714b4aeac1665e39e36702e36d95558fbf04e565fb5b3a"
+    },
+    {
+      "path": "_manual/mandantenvariablen.md",
+      "group": "documentation",
+      "sha256": "449c973fdadacd01885074a0cff596576adc905e6f9082244f7e39c172aa32ad",
+      "before_sha256": "db28a6855c5ebb71d041ac42a573bbc739d4f858902d134f75d9dbab77baab93"
+    },
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "group": "runtime",
+      "sha256": "481ad23da3cf0e893c559920a2aed49f8220cacbd2fd2978c76e6805a18deeb4",
+      "before_sha256": "79d7ec5e244caa04b919a7539dd8bc99b82c3b4d292f976a5179704667e6043b"
+    },
+    {
+      "path": "app/Http/Controller/MailSettingsController.php",
+      "group": "runtime",
+      "sha256": "6e0c69973834e34e2347265de05e0889c9bfb02177eececcdd7ba09e8f02fb61",
+      "before_sha256": "7735f14e2e3178c23ef02a22781030b68e07e51e771a5a765d9c4a7ae8769098"
+    },
+    {
+      "path": "app/Services/CommercialStatusAnalysisService.php",
+      "group": "runtime",
+      "sha256": "33f722799041106e526691c23c115cbcffac781b80093f28814ff2916d9b69fd",
+      "before_sha256": "7d78f7b8a3fb1664280b3373d2f6f44f65a24a30208139ae63641bdbe04106b8"
+    },
+    {
+      "path": "app/Services/CustomerContactAddressBookService.php",
+      "group": "runtime",
+      "sha256": "a7f0aaa118f94dc3217ab2718d7a92d5772f5534d4df5fa144d08fbc4d87a44a",
+      "before_sha256": "400b23656d022ab043c92381052b00399714ffc3f5213aa02706ceb597d54ede"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "group": "runtime",
+      "sha256": "ef313caf8991713939bb9d1fde9424ff0c384c9f49ac064893b50337840932f8",
+      "before_sha256": "5ffe5907577ec1cbeb39890906465da75143d03b9ee1caa19ca3131e289400bb"
+    },
+    {
+      "path": "app/Services/CustomerListExportService.php",
+      "group": "runtime",
+      "sha256": "d7b62895cb59ce70ca8c915e56900b96c88a4cb5ca6ab8e4f35adc24ed9457ac",
+      "before_sha256": "53e74b38eb67c29e801e942955c23d17fffc00cf0c2f64e7716a268fdadff555"
+    },
+    {
+      "path": "app/Services/CustomerListService.php",
+      "group": "runtime",
+      "sha256": "8d178e114cd1fb249082c35f45810353abae34b2351406030333059804b2fd31",
+      "before_sha256": "a40af56800405c55fb32ac7f7a16f812d088857789ddaba2d62e1467988c7264"
+    },
+    {
+      "path": "app/Services/CustomerOfferContactService.php",
+      "group": "runtime",
+      "sha256": "97c72fa684b8fd490d7a28b56b8a71688265436ad89d4d315f416f6d2c44bec5",
+      "before_sha256": "d21b2c09f55637b9417ff019357fc0d20e359616fdae779515a65838b3832f10"
+    },
+    {
+      "path": "app/Services/DashboardOfferScopeService.php",
+      "group": "runtime",
+      "sha256": "fecec875d564fad7c13e8f441d4812cdcbe67aea47953c92769b7990a9f7ad90",
+      "before_sha256": "ec929f7545fd6bad12b11093054b72b44f75653f0d1e225a3d8914382ad6e659"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "group": "runtime",
+      "sha256": "f27e65ca1520f6f3094c573344f370f175e47369d25c39e91375bff276282558",
+      "before_sha256": "ab148ac444e149b9bc9052d7dad9d61a5564ea86a0c7ce0bdf96a3181e45b167"
+    },
+    {
+      "path": "app/Services/MailBadgeService.php",
+      "group": "runtime",
+      "sha256": "fc639109d4ddfb71bc458d60b3219356cb72ca7ece103f36bf5354d90435154d",
+      "before_sha256": "f9b0b9371b3ae8f6f351df433bcc0628db9ef7c005ebd557fbc0a0528331799e"
+    },
+    {
+      "path": "app/Services/MailTemplateSettingsService.php",
+      "group": "runtime",
+      "sha256": "3ae782fc3b4679b36117262fc00d76b22ac3eee2950a5190d80d9c4ac6af8aff",
+      "before_sha256": "2489899cc411506d0e71cc45d4805dcaeb57c12c6890372a16c4b07d0bc4cd3e"
+    },
+    {
+      "path": "app/Services/OfferApprovalNotificationService.php",
+      "group": "runtime",
+      "sha256": "8875aec6966f4398ab8bc2aef290889470a205ce403acd0cafbd3fba95d2a4a3",
+      "before_sha256": "ac359d38fe6013992b4ad0635bb38d60e7a44e97c5a3e92e351d95a8935a1aed"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "group": "runtime",
+      "sha256": "8e440e85448a6cc0dd157a69beb72ecfae1701103c2d3f727254bac2e3a9f45f",
+      "before_sha256": "7881b3eee329cd1bef3f20791f9ae08dd22af02d43928ecb1c06096d860e195d"
+    },
+    {
+      "path": "app/Services/OfferContactDefaultService.php",
+      "group": "runtime",
+      "sha256": "741f303d0dffb15871fe53bc5ec91ef57a8f7562b9f9988079c0d620e6631200",
+      "before_sha256": "687ab1e91385dbbef4ed5fc980332e90765c6b7f747f2f8dced192bbfef20444"
+    },
+    {
+      "path": "app/Services/OfferContactPdfService.php",
+      "group": "runtime",
+      "sha256": "cd7fe6b5603efaa943cc1f0ab2a6bc030fc6fba4f5b6c757ab06e39259c90f4d",
+      "before_sha256": "3c248682cbb4f0447352a5a032063920c65d747868ee0ad808de7fc15db786d5"
+    },
+    {
+      "path": "app/Services/OfferContactRoleService.php",
+      "group": "runtime",
+      "sha256": "1cca12905b8f65003be3f3be7d1a07fb94c9996ab5dc0196defb0bf4709fcc91",
+      "before_sha256": "1f7589f63e98f12cffcd260dcfd0a105fabb2e1885c9dc82769e424855ea9d2e"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "group": "runtime",
+      "sha256": "75cdad93c00e644a887349ebfe13b17d23d0281af6f905b0411f9a065a1a7464",
+      "before_sha256": "3828da6660b3c4706a49d411011046dc24030df3182004b2b05955adaf926c60"
+    },
+    {
+      "path": "app/Services/OfferListPageService.php",
+      "group": "runtime",
+      "sha256": "829a6a4c90c9c0044e77e38522c34eabbf79f55c336e99ab4d45bd6e7f79e2cd",
+      "before_sha256": "2971f4b235d2cf0048e6fda4f5d2218ca27915d6109c6996536a9e3f75ef7032"
+    },
+    {
+      "path": "app/Services/OfferListPersonFilterService.php",
+      "group": "runtime",
+      "sha256": "a67da13ba554072954815ec06263db913005d397b5cf0cd71713aeff587b6f14",
+      "before_sha256": "58b40cf58356776c7b12c3eb2cfdc28dc11df21dca54a6cebd0d7d2d19000524"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "group": "runtime",
+      "sha256": "3bfca5b51caa1da1ef77603f0e12360c533ac06750cbb3a0888aedb94c43a938",
+      "before_sha256": "cf3da14080d4c2a43feaf11f957318fb8c789efc18e75f04c249d858d87e73ac"
+    },
+    {
+      "path": "app/Services/OfferReminderDecisionService.php",
+      "group": "runtime",
+      "sha256": "ea8221043f52e4a31e9242be116fec0f367496c60b3d8d4755849c1d913ddf7b",
+      "before_sha256": "7bf6a7b9866f9bfcebc723a68bcf65251a42ef3f7f66268160467cf675634081"
+    },
+    {
+      "path": "app/Services/OfferReminderProcessor.php",
+      "group": "runtime",
+      "sha256": "ea9b79d38711468bd4d76535061c0ed19d741043c5e3876c0cf1fa686863a77c",
+      "before_sha256": "ea69850db9a50833fd58832531f2c7675d7b0314150af2891d2c86459249a121"
+    },
+    {
+      "path": "app/Services/OfferReminderScheduleService.php",
+      "group": "runtime",
+      "sha256": "53d8e523a4840ca8b610ba27dfa005a88c1f3a6fa645e200f1e3f0e8c5db8bc0",
+      "before_sha256": "246eb4fdb440f5fdc051a4fe119bba891fe28e0934b7a830df63f7d1ebf78902"
+    },
+    {
+      "path": "app/Services/OfferSalesNotificationService.php",
+      "group": "runtime",
+      "sha256": "5f8c5416c2bf3fd14dc4bf1042101ee471a109b4241dd07eb6048870ad504142",
+      "before_sha256": "b3f1bb64fba7e7eddde9e906976d13e42a2959b2472e4696b291baf4490e53cc"
+    },
+    {
+      "path": "app/Services/OfferSignatureService.php",
+      "group": "runtime",
+      "sha256": "ca2851b283e8ed32094e26048464f63a27a869a311788fa7309ba603c12fe046",
+      "before_sha256": "699b65f99824e45cde460288958ca97c455af3f4b7e0ae81dc9e9f2c43c9aa79"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "group": "runtime",
+      "sha256": "38765e9ea0387616c51e9a96c700e3381f3eeac25456aaa118ef8c4fc6bed5bf",
+      "before_sha256": "4781ee528b0674813538679c870c282fba89f9df0257588360a635b2c50bf53d"
+    },
+    {
+      "path": "app/Services/SalesAssignmentRequestService.php",
+      "group": "runtime",
+      "sha256": "480562a1750bd8008cd97d245a7f60b42d25b8626e35d7efeb605f3fcb0be8f1",
+      "before_sha256": "8c3c9b2b743ddd3222d8b7b131a093a2992d0acdf1b544c820c1a3798c5ee040"
+    },
+    {
+      "path": "app/Services/SalesAssignmentService.php",
+      "group": "runtime",
+      "sha256": "ffbf8c086e52e49194eb55edf1fa56d26424b5affe7232e13945c08b344f8daf",
+      "before_sha256": "17990a292c9e3943148ed3c534e41d9691148f4e339bf98d1a43b0f28df0b016"
+    },
+    {
+      "path": "app/Services/SalesAssignmentSettingsService.php",
+      "group": "runtime",
+      "sha256": "06d1dd8daa0178a4e4c4b9f8d5ccc04b95c6a483801d6387510c5b526978fa00",
+      "before_sha256": "ce63fa7e6a27396127263c0c8a9c40fe56748303b4a12e8c415a8527ae8206b8"
+    },
+    {
+      "path": "app/Services/TenderReminderService.php",
+      "group": "runtime",
+      "sha256": "8314448c68ff0f93549ac19495c982e4943501dbf1e5dec743cfba5639c5f8cb",
+      "before_sha256": "eff1c0812e9dc73df32045151f9a3a8b501ee495ec6d3cdb4c97a7460f50a9b8"
+    },
+    {
+      "path": "app/Services/UserNotificationPreferenceService.php",
+      "group": "runtime",
+      "sha256": "38a6d04b6de7deaf264bdec1acffefa7f674b6ec1f13da46d8f8a9dccbc1607c",
+      "before_sha256": "d70b3c46d2c098d0073777a9393c0a551ea5defb8e1cd97daabf30fcc0397b64"
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "group": "runtime",
+      "sha256": "e5bfb188f1681838126d1718bde56da960310d90c875027589c62a274ea9648f",
+      "before_sha256": "1d74417a12555fb5e34ca0bf7bd0bec81d15a1c0acb447ac29beb660f4c00e80"
+    },
+    {
+      "path": "app/Tenancy/OfferRoleDraftCatalog.php",
+      "group": "runtime",
+      "sha256": "10e0411c8924577783ddda73d2c37d9e1eed866cba8d61fcfc85310ba49a4e57",
+      "before_sha256": "84f8ab7258721bd2daae7660447003b689d3a96254e20a0322ab2b388a46689d"
+    },
+    {
+      "path": "app/Tenancy/OfferScopeSettings.php",
+      "group": "runtime",
+      "sha256": "15a2fdcf0ac1dff4c78c7d119b51f440a412b3113bb3386f5fc3d87b61dcbd6f",
+      "before_sha256": "8ddc7b6300001240eb4826a860d071321ecc9a95f24530ef4957aff9fa215d6d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailHistory.php",
+      "group": "runtime",
+      "sha256": "9966a620dacf60f8594381f17844c6bfdbf5de169f99f4bfdb861d988075bed2",
+      "before_sha256": "c24fbe6e08e73ff81ef6cd975094ec118f465519fa9a020f92d1f47a4051a9f2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferRoleStandardPreview.php",
+      "group": "runtime",
+      "sha256": "cc88bf059063ccaf6bcf7cd920993705915a2ed26a548213ae10b511a151386a",
+      "before_sha256": "162cd5d098dd58c1cdf6e0877d1c5789db3074f1892b10d26f92293305ba8f41"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticePreparation.php",
+      "group": "runtime",
+      "sha256": "fcdd5ba4d26c740619d728b39b70839ed09d28e23ea4d44a4d052ea408af110f",
+      "before_sha256": "a02c75b5230ff41edfad29afd1c2909b4dbbd6977914688e317526c591791dc2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticeQueue.php",
+      "group": "runtime",
+      "sha256": "9c3e00b507fad29a051b93bc602623647f415973308e22edabea1c30129d6f9e",
+      "before_sha256": "88f004be1f6beb184f7e8dde032be759403f6cdacc3ac0b819f650d330a05dbc"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSentNotification.php",
+      "group": "runtime",
+      "sha256": "21bbb05adf3b720c8cefe945782fd2aefd248b909af1743c0317ba9c8c7adc26",
+      "before_sha256": "1bb731b28c2ef2895b4fd6c119282f8f6c8bed935e188d18bd9cac5126851552"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderRoleStandardCatalog.php",
+      "group": "runtime",
+      "sha256": "22144f62934005bd56c76326bb064cf6b12959546329bf7c2a92489c5c36670f",
+      "before_sha256": "9af4b63a86b7dca7f7bd4f17ae09c00628ae6486bcb3a0277e728923595cf689"
+    },
+    {
+      "path": "app/Views/OfferContactRenderer.php",
+      "group": "runtime",
+      "sha256": "d3848809767fc69c9c60c8d48fed83be8f7c8704914f2e4f628a4d6c68015a8f",
+      "before_sha256": "9c3e95e2eac9bc341f7b8046b081c0c91b88b49502911706078112adad603226"
+    },
+    {
+      "path": "app/Views/OfferReminderRenderer.php",
+      "group": "runtime",
+      "sha256": "510a833e63ca4de595f524439914459480b5a3fd9560ed459db3329e31ac3ef2",
+      "before_sha256": "0a24e1720e2c584f03e6bff572fbd6925d54b708efb754388c160239a8e2933f"
+    },
+    {
+      "path": "app/Views/TenderRenderer.php",
+      "group": "runtime",
+      "sha256": "b5e267f2b2d84a959449d1f65da76d7eb62010c3e01b006bd679c2b23a0bcc54",
+      "before_sha256": "86a88da737f93b6aaab3b1352554c4b46f3fc056a8ced423845e0f92d747ec31"
+    },
+    {
+      "path": "app/Views/customer-contacts/address-book.php",
+      "group": "runtime",
+      "sha256": "cf0569cb34c3612de76a594c237ea902072176abb214b36881c850b1a4691c2e",
+      "before_sha256": "219404e296d8d127563d528e42bb83c9a85c9c5754701d1fb32fd4c7082b1877"
+    },
+    {
+      "path": "app/Views/customer-contacts/create.php",
+      "group": "runtime",
+      "sha256": "bada9f4fbf68c9b430e2b74ddf4b60ac8897ee6ec5f5d046f236d8f4328c317c",
+      "before_sha256": "fbcb14441b186ac7b31088a1c4a4413da7369f6426502caa9287e8c3d45c3276"
+    },
+    {
+      "path": "app/Views/customer-contacts/edit.php",
+      "group": "runtime",
+      "sha256": "5f02b504345b18a871232f9e6127bc70b1ca0759584fbe8e02d5a090f5be2ea0",
+      "before_sha256": "4d469b29463e1e137093d6eea35ae283b10699ef6c8b4b06e09e627d527c33b3"
+    },
+    {
+      "path": "app/Views/customer-contacts/index.php",
+      "group": "runtime",
+      "sha256": "307a964dabb9b859f81503a401411a9d2b0e55776469ae371236cdbdb25d2ef0",
+      "before_sha256": "b18f3731a8d3b293cfedf2fbb8b9328ba4e889fd254f1e7736e1975fa74b718a"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "group": "runtime",
+      "sha256": "4b889887e381c0ef95f55f3f6cdcb54abd4fb56e1db729b7297e51131eafc121",
+      "before_sha256": "64e2bcc0817c162d847f95d294f68f76693296fc1ba921788a6565618120d843"
+    },
+    {
+      "path": "app/Views/customers/index.php",
+      "group": "runtime",
+      "sha256": "d66fbf223411f608a6725a7f0d621842ba4db9d561b62d46b8e638a570e50fdb",
+      "before_sha256": "880479ab9ceece1de40f29d78c8e8b490448636959779a66aa53e0f74dbc2845"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "group": "runtime",
+      "sha256": "c861b64e0d7d1ee09870adc56a3c0cd8d95223d942ec5cb59c311d117c8686b7",
+      "before_sha256": "de439d4fc4b47862808e10fefadb4f77a1c920e80395f56cec18f338ce17f36f"
+    },
+    {
+      "path": "app/Views/offers/approval.php",
+      "group": "runtime",
+      "sha256": "d81d5de386f305c4add3e3d9165ac60d737684a759994ff79675dd757320b314",
+      "before_sha256": "2d619f94073682eaaa0115308ba8b7015a14145056eaabdf1a8198d4a36d4d12"
+    },
+    {
+      "path": "app/Views/offers/contact/customer-default-cards.php",
+      "group": "runtime",
+      "sha256": "64e1d1f94ce2c94f578ecf70331bbb7499d8fd4996a033578515ae60f4f77fb9",
+      "before_sha256": "81a6fab7d200581b4a30656e83a7077d76fe9262138fb8b7e575c1761eadd77d"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "group": "runtime",
+      "sha256": "d544e2384679414638dd9ccef28984b51982f2f710b7dfef2a13d6fe4c5d7cf2",
+      "before_sha256": "58efa07636e6b2d84479ea5fbc39eef900beb19cc70057458dde377b2ecf29bf"
+    },
+    {
+      "path": "app/Views/offers/customer-contact-create.php",
+      "group": "runtime",
+      "sha256": "bef736b57bd445069d175f820bf036fa3b9d248d48da7fa562cf33a6d84ca3a9",
+      "before_sha256": "2d59e6790d3176c59500be3e367bbc1d7aa1ae75f81215f1bd1ad5c11c2aa523"
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "group": "runtime",
+      "sha256": "c6a6ec4a99683c7b086eda1933bd0f065603907c06fe0e6b1b7ddf8b62d4016f",
+      "before_sha256": "0852aad3c91aecb39b6228916569527c603656843d0bb7aa2e7e406653bb46be"
+    },
+    {
+      "path": "app/Views/offers/index.php",
+      "group": "runtime",
+      "sha256": "e87aa18038d3be1d8f7738dccdcbae87d3b3113690791b9392c95a78d49dad43",
+      "before_sha256": "68b846caaec1e519c939c881866439e4404c91724549f0457e0f68bc0ffa1f77"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "group": "runtime",
+      "sha256": "63c0051541fff0b180d6d223fcd1b008bc24728c3a5fce79072c974bbff0ad0c",
+      "before_sha256": "4a0f317b3ccc0ee960b9bbef73c045640949a0afe1892652133d7a0dd0c480e9"
+    },
+    {
+      "path": "app/Views/offers/public-portal.php",
+      "group": "runtime",
+      "sha256": "2eada2efc0d683f23cffc796a9fa6d2250bcb3dca7e64bf348687d1a5a84a192",
+      "before_sha256": "53386b4ad6e2d6edaaffaa0f083edf260583c39953d8cccc69ffd1e72735e9e2"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "group": "runtime",
+      "sha256": "24b48d8e78daca0933535ff8395f43cae5830b5c667f21d0e556190a35afd416",
+      "before_sha256": "184b0ffa51308281e58286e4fefe01397fd03b3557b8c42c874f539200024e7d"
+    },
+    {
+      "path": "app/Views/reports/commercial-status.php",
+      "group": "runtime",
+      "sha256": "88e988434484e820760c3c80950d3e996eabe346656ac1076cc26f2d49a2d214",
+      "before_sha256": "e2043f788f8ffee01020def7243f9473cc14b48717a986f33e92f073d51a2b9f"
+    },
+    {
+      "path": "app/Views/sales-assignment/request.php",
+      "group": "runtime",
+      "sha256": "64ec7764b68f8b6ee90c0bfcdeabb8795cfe935df43f05dee2e28b9dff3ad77e",
+      "before_sha256": "bc27aacd7c223f2a1669c99d2161a0d365a575ea608dcbe36619c552a3e4f3e2"
+    },
+    {
+      "path": "app/Views/sales-assignment/review.php",
+      "group": "runtime",
+      "sha256": "3b7fb5dfae93b1512f34ea9cce6e8fefb8abf2961d42f79097689e612a84c9a4",
+      "before_sha256": "819cc445da91e5354284fdb25c5c59f44b7e62ba834bce1da5b6e136336f35d5"
+    },
+    {
+      "path": "app/Views/sales-assignment/settings.php",
+      "group": "runtime",
+      "sha256": "897f98e88b8cd2a63574d891791ea46cbfff4089dfe7240ea6c326587efe10b8",
+      "before_sha256": "09bb99f3b52cd51a0b56aa1c79af747f0fdd7f591a88df7e13d58f7e19bf396c"
+    },
+    {
+      "path": "app/Views/settings/contact-settings-editor.php",
+      "group": "runtime",
+      "sha256": "c18310f746403aebe3efa47b1b4977fd4e99dc79f28b3fb7d0e5d3a8352e7397",
+      "before_sha256": "836934ba8e32efcb19160bc7c460a93a72f0d4f937bd6e49d4003b44a108cb4f"
+    },
+    {
+      "path": "app/Views/settings/mail-context.php",
+      "group": "runtime",
+      "sha256": "62220158527d905d54d69b9c48512ff6f48e52b7b865b7254dd126342885104d",
+      "before_sha256": "ea2d56e64180cc2a9d634e9cddeb9c3b3b4984c6f20101fa985aed3e8e39f8fc"
+    },
+    {
+      "path": "app/Views/settings/mail.php",
+      "group": "runtime",
+      "sha256": "13ba7befa6a256079f41e1bcb0a8cf132701bb0bcaaf8cd849717225f93cae41",
+      "before_sha256": "71d3b034fc556be86a46e46c1420051367f40c1260eeceaab0c4f0605f972f5d"
+    },
+    {
+      "path": "app/Views/settings/offer-numbering.php",
+      "group": "runtime",
+      "sha256": "7ca33f04ec1b48cb1c6e734484e3a05ab3f23fb2c781a892a41ea0c46c4877c8",
+      "before_sha256": "c064e363978dfa54e6145b8353d4667e21e0f60ce6e445a40a9721e32aa50c3d"
+    },
+    {
+      "path": "app/Views/settings/offer-statuses.php",
+      "group": "runtime",
+      "sha256": "9046d1a89fa3460d4336e1e05a4eaa06a3ac22e8dc5d262925de63f4365a3b08",
+      "before_sha256": "015ddea68d6c8bf4b12cb5608406d9a7eba574c0c11bb776d010d9eee26a3144"
+    },
+    {
+      "path": "app/Views/settings/tenant-offer-numbering.php",
+      "group": "runtime",
+      "sha256": "95906e4b0f99ac100f04ad7a1f6cf8bdeae8092a0a8a8fbec477b9927404c418",
+      "before_sha256": "dcc77a1c1e6b9f818039854509fc212e70a10f8cd6310bbccfe6ddae8a831571"
+    },
+    {
+      "path": "app/Views/system/cron-jobs.php",
+      "group": "runtime",
+      "sha256": "957bc93d3659812dfbf9f8cffabf36d059e12a2bba0384843332f2f422970092",
+      "before_sha256": "a4c47c945e14061484177bc121b834c0a6ca6f7a6900c1a6f5d107b1484ed1f0"
+    },
+    {
+      "path": "app/Views/system/view-as-role.php",
+      "group": "runtime",
+      "sha256": "0b6119f01764cb349b73476bf1284eecdc8ba9c1add068c73b67751698232b24",
+      "before_sha256": "2aee102034b1fbc32ed3db8fad82ad001bb540e050ea29395d228a35e5c7f918"
+    },
+    {
+      "path": "app/Views/tenancy/administration.php",
+      "group": "runtime",
+      "sha256": "f5dc8816eb23289483b51235c0b1ce7a7d1f2861710f8bffde1c8bd215b2b187",
+      "before_sha256": "baac14d551f3f8a358c25686a353e97ecbbc3a0acb3280c1c9e8fdbef68b8ddf"
+    },
+    {
+      "path": "app/Views/tenancy/offer-operation.php",
+      "group": "runtime",
+      "sha256": "6aadd8ad36abcb4faba605b777d3ecb7aef45ae2d2c5973e384790d71afaf87d",
+      "before_sha256": "79d0d9eb148b497245cbe056c2cd41a4e06aa6f2c8191726c98d1eac4f1ca134"
+    },
+    {
+      "path": "app/Views/tenancy/offer-scope-settings.php",
+      "group": "runtime",
+      "sha256": "b0ad0722be3c6796e04083460e18e8d0b45b697f93e442e9d4ea668bea1967dc",
+      "before_sha256": "fcb1acdd7939378b939f7bd03ac793b47e7df7bc6e205f54c38267fe25577af2"
+    },
+    {
+      "path": "app/Views/tenancy/role-actions.php",
+      "group": "runtime",
+      "sha256": "ba0be067e6716118eedc407869132237fca5787d4f698d76579cebfde3583ec5",
+      "before_sha256": "08fd3c933930efc12cb914c6522bc4250b78eac97b2067c3e17dd361ee7b4202"
+    },
+    {
+      "path": "app/Views/tenders/detail-guide-readonly.php",
+      "group": "runtime",
+      "sha256": "92c4fcffb1bc227d0baf7a97f87fa7b4d8778143c9b525f99351a3e1ac748a21",
+      "before_sha256": "d54f1813497bb49ffd4e4e50c7f784bd1a0d2c241919ff1f49f3e4b6ba36fa4e"
+    },
+    {
+      "path": "app/Views/tenders/index.php",
+      "group": "runtime",
+      "sha256": "328e383c9dcdab8d0f294103d07d6205619db61ce92e4631b0db396b0bbc8231",
+      "before_sha256": "48f5d770b87557797d1177557f0c04ca8a201b31c55528ef9dd45a453a12cc80"
+    },
+    {
+      "path": "app/Views/users/sales-assignment-access.php",
+      "group": "runtime",
+      "sha256": "95a2125f0f5c46686b0e9a1d18b416a8715f077beb78f0516fe645bf2844cd73",
+      "before_sha256": "90e3e91a6f6452de15c22df77cec0eb069897b91d69509d0f906b73113404329"
+    },
+    {
+      "path": "docs/helpdesk/articles/customers/create-edit.md",
+      "group": "runtime",
+      "sha256": "37aa3ba8375e3978d54725cecaec1ff9cb1028a256dc1bf3e16128aa4fa59a44",
+      "before_sha256": "6d0d588cfe7cbafe96facbb551f7bae0dd97729949ffe0ad327119a83d6b5e77"
+    },
+    {
+      "path": "docs/helpdesk/articles/customers/detail.md",
+      "group": "runtime",
+      "sha256": "2d1840bdf8b231b7ce1952b3bd353bded4d5e5685ec9738310f9e5a011b2855d",
+      "before_sha256": "00c4de070a0f578a3e4b315522f976ebac17cfaccadf7f5b35182eb2e58e10a5"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/customer-response.md",
+      "group": "runtime",
+      "sha256": "b0dad76fe1014b9cda6286a744f00e1ddd2801b4a6e2d7e005c4aea239525ca5",
+      "before_sha256": "62971c455a51d54a289e3e752a446b7394c0a95e73209c2a71ce5cd7555b871f"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/edit.md",
+      "group": "runtime",
+      "sha256": "02843e5b13f5a8cd17484198437fc3737fda981a8d226d6020de6c30476d0f94",
+      "before_sha256": "9f91a3673f5b918875635f86698760823ca18d09c2da2ff996a85f6ad2383992"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/internal-assignments.md",
+      "group": "runtime",
+      "sha256": "99b23c33f8f02ff4b52d269bd35f054c6f4b494464a417a6c75388570e2822be",
+      "before_sha256": "d53c780d691d412a15446b735458140ece0c91df78b482a5c5f06d246903d509"
+    },
+    {
+      "path": "docs/helpdesk/articles/offers/spot-price.md",
+      "group": "runtime",
+      "sha256": "7d500e862d2ee2ed3fc23617c9f8f535741150aeacad1ef10f9d879bb20f8525",
+      "before_sha256": "f65d08e36b2a8798bf365feb78ed7065d52636787154d99803d72b57d35a25b3"
+    },
+    {
+      "path": "docs/helpdesk/articles/workflows/lead-to-offer.md",
+      "group": "runtime",
+      "sha256": "5516d7475d466109103b3a640a3f1ac8972aeda25062bf6e49ba9ae73fa61759",
+      "before_sha256": "eb6d53c7dd181479857009d7e4b3066d2213ef17cb536d1c1c7673c175288bad"
+    },
+    {
+      "path": "docs/helpdesk/articles/workflows/spot-to-order.md",
+      "group": "runtime",
+      "sha256": "e33a853a5dbbddfb922cef0082fb8271f90025af0bd15bd00f8e3a6b97a2ed55",
+      "before_sha256": "c234374c342f1f27b8d33844d7e46fe55d2b4108ae52dab9973415e395e3903d"
+    },
+    {
+      "path": "docs/helpdesk/screenshots/01-navigation-help-entry.svg",
+      "group": "runtime",
+      "sha256": "f4778ad7ed40865349455c978f70e2942b9017558589d38668d0fba146db5f80",
+      "before_sha256": "cea1ef43b5192dbed56eb23a534b4c221ce7837fe359f99ca19afeab8224359f"
+    },
+    {
+      "path": "helpdesk.md",
+      "group": "documentation",
+      "sha256": "b8f43df8856ad3e5d0ad9d5fde0d0bba791e164147ea98018ab8558f0f0c48c7",
+      "before_sha256": "e75a4fe1c97d671c8326d85a29d7795aea971de4c6246cb67a189eb190b80a63"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-signature-parser.js",
+      "group": "runtime",
+      "sha256": "a4d6098c1a736f882b50363336a11748c6a233450cc4de6165f3ae005b525c1e",
+      "before_sha256": "4ced68c96d7a67315c659f3a5507e8d1ab78e6a96595c309168aa150d309c23e"
+    },
+    {
+      "path": "tests/contact_picker_browser_test.js",
+      "group": "tests",
+      "sha256": "f08ebe570727226237548b569fe4cc8a48702d4c1634da8b2a348cdb383f8c7e",
+      "before_sha256": "6292b27bcaba39794ef5b91504536a1defaa9f3053306e54efad438e35ada7ce"
+    },
+    {
+      "path": "tests/customer_advisor_labels_mariadb_test.php",
+      "group": "tests",
+      "sha256": "352864770bc852b5eb52965d3550ae4efef365a0229306c3ab438765685fd8ae",
+      "before_sha256": null
+    },
+    {
+      "path": "tests/customer_creation_sales_required_test.php",
+      "group": "tests",
+      "sha256": "241f0f72e2f43bacce7919ad6965eb55a483fcd3ad3848fb620704099f0ba941",
+      "before_sha256": "bf87360fdeb6fc0660ea899eb41a8f7ba2fa6ad21f57ce2746201192cfd6ebe0"
+    },
+    {
+      "path": "tests/customer_form_sections_browser_test.js",
+      "group": "tests",
+      "sha256": "c863f26354dd333563805d8c0c5f84141a47fff2becdd0a9d1cc7b81e0acf8b7",
+      "before_sha256": "c3e08a7942639020c74b6b13a24534ddc166ee34331c90eb5cef118708aeb938"
+    },
+    {
+      "path": "tests/customer_list_export_test.php",
+      "group": "tests",
+      "sha256": "1307ca6e674cb43f0f21db45de97cfb1dedd4c944a2ecd026a65e7ee7ee80752",
+      "before_sha256": "a7adea10f24cc2e83677ae0196b517123ae96a517e7efbe870b4f960b3facd7f"
+    },
+    {
+      "path": "tests/mobile_offer_customer_lists_test.php",
+      "group": "tests",
+      "sha256": "e8dd87ee4254d9b38e993dfd08508f449cad6c36ab5d752152c3768c1ac3b1a4",
+      "before_sha256": "8f00f18296cf822c50b8f5662273417787cc1ccf900d324f5fb441ca7ebe983e"
+    },
+    {
+      "path": "tests/offer_acceptance_pdf_notification_test.php",
+      "group": "tests",
+      "sha256": "a76e43956aabcdb3b42318ffc088494386499ae32526f72db34d9a3533774619",
+      "before_sha256": "2971a95d4962a578b7f1325b3cd0046c9754e903138bc01fbd773b82c78d74ba"
+    },
+    {
+      "path": "tests/offer_approval_notification_service_test.php",
+      "group": "tests",
+      "sha256": "5cd6895b94ea0de6e945da9172a2f5abaabd7f7f555d939c990008a08501a8cc",
+      "before_sha256": "498feadf351abc0174d3a2b3e7911cb68836cb3dbd00176f6f852b2751805c72"
+    },
+    {
+      "path": "tests/offer_clone_service_test.php",
+      "group": "tests",
+      "sha256": "9a02cdd1b80196f464f36258da11e60dbf43a6a4ce99df469ea052ffd73b953a",
+      "before_sha256": "f1aee993096b004f3a6496100042df0db335c1948cb2ac8e26b1a5082bda6b7c"
+    },
+    {
+      "path": "tests/offer_contact_pdf_priority_test.php",
+      "group": "tests",
+      "sha256": "cbacf17d819148d107961e863c6e91b620d5269b24ae76aa43efc1e427d6ba65",
+      "before_sha256": "4ebb1546710bcc8abfb31df0d6960cfe232cc2c9ed09aec8bb10c8e6c67fc63e"
+    },
+    {
+      "path": "tests/offer_contact_renderer_test.php",
+      "group": "tests",
+      "sha256": "d97e6ecff2079dcd57f9d73acf2a4ef192cbb67828cc5aacc24ca514a63e4f7e",
+      "before_sha256": "27ab6bcd18b3a4150ba9807a197a3d33142a88fdec6f1ac7253b9132e9ba7a5e"
+    },
+    {
+      "path": "tests/offer_default_sales_backfill_test.php",
+      "group": "tests",
+      "sha256": "ed5c3f2f39e858e373672c5e2dd35dab7094da46653250146561cc8ad93a34c9",
+      "before_sha256": "eb63bf2ab1cefd8f138ff7cbd214bf25f75e16e68d1bb21ee4f9b4e0b19c26ec"
+    },
+    {
+      "path": "tests/offer_list_contacts_test.php",
+      "group": "tests",
+      "sha256": "737d948568c42d379ba58a710e9b1734df5f952bbbc0a973248e06dc3ac32dc8",
+      "before_sha256": "331d78734459f3599091b48084950990ac140aff0171fa00264e804328b79e2f"
+    },
+    {
+      "path": "tests/offer_sales_sent_notification_test.php",
+      "group": "tests",
+      "sha256": "4809563e358c7a17210711416d6384df813751b94abd7ff2b1b297e930bcdb36",
+      "before_sha256": "af45aead86009b459620a9c35c03ecc033555645da46e5f37c57c8b8f5fea355"
+    },
+    {
+      "path": "tests/offer_sales_signature_fallback_test.php",
+      "group": "tests",
+      "sha256": "ec18fd0ef892b90b35a7407bc2af22a68d3b165ea27633c86d64da8a0841cf50",
+      "before_sha256": "586b772bbbd528afed69730a47d40b2292c1796768fd012f02951cd800ab41f0"
+    },
+    {
+      "path": "tests/offer_show_contacts_test.php",
+      "group": "tests",
+      "sha256": "87798cf426cb9dee753a6834424be52b2c1a369609542f9e02342edfb0765b85",
+      "before_sha256": "60a704d5d64d5a5cec2ba3d2f6c3ffec1eb8b5c4706146a1cb2a61f0f3e2b705"
+    },
+    {
+      "path": "tests/offer_signature_image_variable_browser_test.cjs",
+      "group": "tests",
+      "sha256": "fb76b5c509656e1873bb2a776091e0b690ed2b8b76f59ac8ffa1b319fbb40d7b",
+      "before_sha256": "70f8819b53d09f624c6478ca00aa2f78d47583313b7b478952d7c1bba3c492d8"
+    },
+    {
+      "path": "tests/sales_assignment_request_service_test.php",
+      "group": "tests",
+      "sha256": "8f635b021bb37d0801c1eec55c683cf1b68fdaebae44afcf357303b3270972aa",
+      "before_sha256": "535983afab76bb41e3ace7e032451bd3b96e836c14aae3ebad056434f512fbf6"
+    },
+    {
+      "path": "tests/sales_assignment_views_structure_test.php",
+      "group": "tests",
+      "sha256": "db96dccec6a41ddbbfbbe6ebcbb4fbce4c3656ae906624ad02715f2d4f342548",
+      "before_sha256": "63e1bc4e24e7562009dff65af018b5faaac9271d92eacc3764a6836c3fd40b14"
+    },
+    {
+      "path": "tests/support/customer_list_bootstrap.php",
+      "group": "tests",
+      "sha256": "1f47ca4d7177b96e3b61911c936f99049c62349929e9d4f7b9189ea57020b75a",
+      "before_sha256": "a032494900455cc79f664e3a7bb26163ce65719a250b1ddb2e73fd9b838b4159"
+    },
+    {
+      "path": "tests/support/offer_contact_bootstrap.php",
+      "group": "tests",
+      "sha256": "d3443a63e2bea57f689cc62f5b34fbb948d104dbedbc99b3542e1913adb75062",
+      "before_sha256": "d949773093b7ffc61e508c2053f85ab578e8a2bb7fdf51250f3f7720bcb776b3"
+    },
+    {
+      "path": "tests/support/offer_contact_departments_page.php",
+      "group": "tests",
+      "sha256": "068f616e5d82d5a1dd1879f48eafcd7b44ad9982a617e1bdb29df2ff960f1aad",
+      "before_sha256": "34566534169c8c9b17aa62cac23c4ba650d6fb17e178b52bd0ec3bd422913f13"
+    },
+    {
+      "path": "tests/support/offer_contact_roles_bootstrap.php",
+      "group": "tests",
+      "sha256": "9e3abacdc946ba590fd9d667c90733fea976dbd3cb28f8f13a9542fdc33aa792",
+      "before_sha256": "9cbb248c9c15c83ab98f032e26d4956315b890809b6fb41799c9d909ad56e8a6"
+    },
+    {
+      "path": "tests/support/offer_creation_template_page.php",
+      "group": "tests",
+      "sha256": "48a061b27a9b4d0694b6027e81fbb741be2bddcc415e7eb724bd5faa3fee4992",
+      "before_sha256": "e765dc89fc5bd1caf1839978e8bcea8923b92f45b2d7b634cd093e8db5429a50"
+    },
+    {
+      "path": "tests/support/offer_order_mail_pdf_page.php",
+      "group": "tests",
+      "sha256": "a5cc21c84ca6f9d2a4e10a8fa30e0cac07047ce003f3be854b29a2ec4ac7c23f",
+      "before_sha256": "5505d89ec0631c0b60eb735cd145aae8ca7c13dfed2f72a424ea831daeebd06d"
+    },
+    {
+      "path": "tests/support/offer_sales_permission_fixture.php",
+      "group": "tests",
+      "sha256": "c3c68d1f2dea5f43f9de4c9a1e381fd05144be2a09b02005b54b85d0e21ac0c9",
+      "before_sha256": "09dcf8521455b7c2bc57d59b48d80a181febd07bf81f5aaaae1b29050e9fe06d"
+    },
+    {
+      "path": "tests/support/sales_assignment_request_page.php",
+      "group": "tests",
+      "sha256": "33d9db2a720e1b163099a2468c9554e4936b073d2ef702c9392a7e5d97eab978",
+      "before_sha256": "218463044804b036b6f0d2f6ebb965d67e6cbc21c2d7554c0c703baeb60c83b9"
+    },
+    {
+      "path": "tests/support/tenant_offer_sales_dispatch_cases.php",
+      "group": "tests",
+      "sha256": "2b1cd1831dadb0ca04dd1d47a0b79f53b1602fcde9833e6348e16319327d2aa4",
+      "before_sha256": "2e88a07c30729d433541388e987fd61f4cbc9eac0ef48eaf8295fa1d612fa40e"
+    },
+    {
+      "path": "tests/support/tenant_offer_sales_notice_cases.php",
+      "group": "tests",
+      "sha256": "b09bea6bb974ad77a2ae6bae736ab0bee01e9006821ca900bea679753710286f",
+      "before_sha256": "611e81db6f0955e2409dbcb7acdc4eb2061784d20e8bd22509ab33d4cf064b00"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_staff_cases.php",
+      "group": "tests",
+      "sha256": "45a6be8f395c93b8e56cc5be43693c54e95d8978e78e39e23dae755c5565e559",
+      "before_sha256": "d88d5fb9affc69aaff2cc613e2b827873cbb8df81dd68987a1230e4e87bd277f"
+    },
+    {
+      "path": "tests/support/tenant_public_offer_portal_cases.php",
+      "group": "tests",
+      "sha256": "f0097aaa08ed79e1c0be6849812bf75a2c276e515f798dbdf6bc82c8174f48c1",
+      "before_sha256": "bd6729f42a07cd65b099c7fb5a69f13bfe8698b61acae8774b8f6d6ee154dc0b"
+    },
+    {
+      "path": "tests/support/tender_sales_permission_fixture.php",
+      "group": "tests",
+      "sha256": "133fa44034a3b6d923a9f2967dd4c878c26bcb69da4c73b27257094b807e20e5",
+      "before_sha256": "e4c43578f5dc0cf45db62207a2e27baaf3ccb99951d989f9a22326d73d6f4a75"
+    },
+    {
+      "path": "tests/tenant_lead_write_browser_test.js",
+      "group": "tests",
+      "sha256": "ccc83e7f0037156569e6c18ff8caf25dcfd84fca766bab51c25b084768d5e1e8",
+      "before_sha256": "5467bb3507d4aad1bcc0a739c07ee2d64b70ffe0c5a51963b697f8d4262eaad0"
+    },
+    {
+      "path": "tests/tenant_membership_mariadb_test.php",
+      "group": "tests",
+      "sha256": "a5303c9c28d9cbbc2026fa743b67ec594e5fee3bd6a1185757fdd9b13eb7f152",
+      "before_sha256": "08d9ad58a3dad6069566827d16034c9025e78f0a184c4941511e53423286de15"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_persons_test.php",
+      "group": "tests",
+      "sha256": "437775a23e197648b3a54b7780f74bec63290e0939b69020be9cc785670bf1dd",
+      "before_sha256": "62ac314228edaf6c20e88350a5003df23aca4342395fc7f11b015a6bf7f5e4de"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_signature_test.php",
+      "group": "tests",
+      "sha256": "bbe9623ccef091a97cbb8c75f6de5af69725b3015898276128fc52a423d35123",
+      "before_sha256": "36c95b5125a1f4fe573f9780abf5638cc14e3602826840d59008e3d9f1e3ad57"
+    },
+    {
+      "path": "tests/tenant_offer_role_standard_installer_mariadb_test.php",
+      "group": "tests",
+      "sha256": "b025632f809d429bfeea322b3fac2bda4e5fb92c90e4eb9be0caf2a3e2d43c65",
+      "before_sha256": "2842c8b50913892fefdad98048675e55428d2c07be0f6a39c84fe2c82329c79a"
+    },
+    {
+      "path": "tests/tenant_offer_role_standard_preview_mariadb_test.php",
+      "group": "tests",
+      "sha256": "94f0beff4ca5ddcd5f05026e6d491f6b4033d9049f737c367c46b1c83df3e8fc",
+      "before_sha256": "4c705bbaf03c6d16204609e2bd0da2e2dfd367ac8b3414e26b6ae1d339b0a1de"
+    },
+    {
+      "path": "tests/tenant_tender_detail_view_test.php",
+      "group": "tests",
+      "sha256": "53ff0ac6ae828161e000ce0cfb76fc3e6ccc9eb2b226c841dea1349a40c35962",
+      "before_sha256": "4bcb3fd319f83ada413821455cd7c50c758f38174a3da10dcaa5b4ce2cc28ad1"
+    },
+    {
+      "path": "tests/tenant_tender_user_role_assignment_mariadb_test.php",
+      "group": "tests",
+      "sha256": "e91e673221a478ba3526d66a7016694f1fc9499faacf7a2914d8ef842d1ade0f",
+      "before_sha256": "b0068cfacca9542f846c552e037fec17666279e5dbf468edb2972da05bd299d6"
+    },
+    {
+      "path": "tests/user_primary_tenant_mariadb_test.php",
+      "group": "tests",
+      "sha256": "37c8300146a66425238272c2f05cdbbf9f6ea7bbf61f1a03a5141dd2775bf7a7",
+      "before_sha256": "dace79e0ea96056c0bbafa636604f90092ed177fd5daf46fa7749f22e2a22bdb"
+    },
+    {
+      "path": "tools/assign-wenzel-offer-actors.php",
+      "group": "runtime",
+      "sha256": "f2e4139ed19c6e9d739b0d826ade8a9c5b872aa351a2b2afeef5c4e3af13c485",
+      "before_sha256": "ca0e161074bf760ab97526ae50e491baf5dbf637f54042298858ba6113aefdf1"
+    },
+    {
+      "path": "tools/local-test/prepare-tenant-offer-pilot.php",
+      "group": "runtime",
+      "sha256": "d1215d0bdb7b54b3d698966a76aaa7dfc07354b585e08e0881385dcc953fb483",
+      "before_sha256": "d54c1c92160fb545c141606d9974c5c2697464078023d52bd0ebca6634c7d6fa"
+    },
+    {
+      "path": "tools/offer-sales-notice-schema.php",
+      "group": "runtime",
+      "sha256": "58a2e003babdb039ecd9faa0590089b7d8a1e6357493e7d018e9a6a8b94d2975",
+      "before_sha256": "03daeb7a1e920a319d707b97b62922273cf8709309a85f1bd5aeeef539a1c111"
+    },
+    {
+      "path": "tools/permissions/build-catalog.py",
+      "group": "runtime",
+      "sha256": "0fabb5e8aab1fbec9774da3541f10e8ed6f47eaf943cbe8c2fab9b98cb499b4c",
+      "before_sha256": "ef995caf716d8945eb26aee27af9daf0a5c3579ad26f8ecc03081ce14342438f"
+    },
+    {
+      "path": "tools/prepare-tenant-offer-role-standards.php",
+      "group": "runtime",
+      "sha256": "df57b76ed214d9652b6425f3322ec6a3a71bb5009d8214facfd8d35ffce00c36",
+      "before_sha256": "bc9ddf09862d31ba72590f0f5a788b022b6b771183dce21ea08bd364c25e6d68"
+    },
+    {
+      "path": "tools/preview-tenant-offer-role-standards.php",
+      "group": "runtime",
+      "sha256": "e29fcd4ff673e23dc9a4b345ce9d75c49306ab4b82fc166f3fe87433f855ca65",
+      "before_sha256": "b88d2794f2cf141ea4d51763029f8c8813146a227158a7392bb530ae15cca71a"
+    },
+    {
+      "path": "tools/process-tenant-offer-sent-notifications.php",
+      "group": "runtime",
+      "sha256": "c74a359eb3ba74dcb508690f9ce95725e7ee3adf38a7b45b4c98b25140a21463",
+      "before_sha256": "244ba46e899284cccefa663cba66a2e35b189888280c1e14456c01e0c32fbd2e"
+    }
+  ],
+  "checks": {
+    "server_files_equal_before_change": 80,
+    "views_before_after": 7,
+    "viewport_widths": [
+      1440,
+      390
+    ],
+    "pdf_pages_and_positions_unchanged": 3,
+    "migration_idempotency_and_rollback": "passed",
+    "target_system_acceptance": "pending_user_upload",
+    "known_baseline_test_failures": [
+      "sales_assignment_views_structure_test.php",
+      "mobile_offer_customer_lists_test.php",
+      "customer_contact_address_book_sync_test.php",
+      "tenant_tender_user_role_assignment_mariadb_test.php"
+    ]
+  }
+}

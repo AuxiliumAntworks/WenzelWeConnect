@@ -22,11 +22,12 @@ try {
         if (preg_match('/^CREATE TABLE IF NOT EXISTS freight_tariff_/i', ltrim($statement))) { $pdo->exec($statement); }
     }
     $pdo->exec('ALTER TABLE freight_tariff_sets ADD zone_model_id INT NULL, ADD pallet_type_code VARCHAR(30) NULL');
+    $pdo->exec('ALTER TABLE freight_tariff_sets ADD import_price_basis VARCHAR(2) NULL');
     $pdo->exec('ALTER TABLE freight_tariff_price_rows ADD weight_from_kg DECIMAL(12,3) NULL, ADD weight_to_kg DECIMAL(12,3) NULL, ADD info_text TEXT NULL');
     $pdo->exec('ALTER TABLE freight_tariff_price_rows ADD INDEX idx_tariff_price_rows_set_pallet (tariff_set_id,pallet_count)');
     foreach (App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/220_freight_matrix_weight_tiers.sql')) as $statement) { $pdo->exec($statement); }
     $pdo->exec('CREATE TABLE freight_countries (code CHAR(2) PRIMARY KEY)');
-    $pdo->exec('CREATE TABLE freight_pallet_types (code VARCHAR(30) PRIMARY KEY)');
+    $pdo->exec('CREATE TABLE freight_pallet_types (code VARCHAR(30) PRIMARY KEY,name VARCHAR(180))');
     $pdo->exec('CREATE TABLE freight_zone_models (id INT AUTO_INCREMENT PRIMARY KEY, country_code CHAR(2), name VARCHAR(180), sender_location_label VARCHAR(180), description TEXT, is_parcel_shipping INT DEFAULT 0, is_active INT, sort_order INT, created_by INT, updated_by INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_zones (id INT AUTO_INCREMENT PRIMARY KEY, zone_model_id INT, zone_number INT, zone_name VARCHAR(120), description TEXT, sort_order INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_plz_ranges (id INT AUTO_INCREMENT PRIMARY KEY, zone_id INT, plz_from VARCHAR(12), plz_to VARCHAR(12), label VARCHAR(120), sort_order INT, created_at DATETIME, updated_at DATETIME)');
@@ -39,7 +40,7 @@ try {
         $stored=$snapshot();
         foreach($stored as $i=>$cell){$tier=intdiv($i,5);$measure=($tier+1)/2;
             parcelAssert($cell['row_label']===str_replace('.',',',(string)$measure).' LDM','Stored decimal label lost.');
-            parcelAssert((float)$cell['net_price']===round(inlineLdmPrices()[$tier][(int)$cell['zone_number']-1]/($basis==='VP'?$measure:1),2),'Stored price differs.');
+            parcelAssert((float)$cell['net_price']===round(inlineLdmPrices()[$tier][(int)$cell['zone_number']-1],2),'Stored price differs.');
         }
         foreach([false,true] as $replace)foreach([inlineLdmInput(),str_replace("\t",';',inlineLdmInput())] as $variant){
             $repeat=$service->import($pdo,1,$variant,$replace,true,'Synthetic origin',$basis);

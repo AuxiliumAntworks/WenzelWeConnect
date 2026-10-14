@@ -1,0 +1,42 @@
+[
+  {
+    "width": 1440,
+    "case": "legacy-empty",
+    "geometry_equal": true
+  },
+  {
+    "width": 1440,
+    "case": "assigned-child",
+    "geometry_equal": true
+  },
+  {
+    "width": 1440,
+    "case": "contact-persons",
+    "geometry_equal": true
+  },
+  {
+    "width": 1440,
+    "case": "managed",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "legacy-empty",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "assigned-child",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "contact-persons",
+    "geometry_equal": true
+  },
+  {
+    "width": 390,
+    "case": "managed",
+    "geometry_equal": true
+  }
+]

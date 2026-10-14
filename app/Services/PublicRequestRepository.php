@@ -20,6 +20,7 @@ final class PublicRequestRepository
             'price_list_version' => 'INT UNSIGNED NULL',
             'selected_service_total' => 'DECIMAL(14,2) NULL',
             'selected_service_currency' => 'VARCHAR(3) NULL',
+            'goods_return' => 'TINYINT(1) NOT NULL DEFAULT 0',
             'request_kind' => "VARCHAR(20) NOT NULL DEFAULT 'request'",
             'pickup_equipment' => 'VARCHAR(80) NULL',
             'delivery_customer_type' => "VARCHAR(20) NOT NULL DEFAULT 'company'",
@@ -60,10 +61,17 @@ final class PublicRequestRepository
         int $accessContactId,
         ?array $attachments,
         ?int $internalActorId = null,
-        ?int $internalResponsibleId = null
+        ?int $internalResponsibleId = null,
+        array $driverPhotos = []
     ): array {
         $token = ($requestKind === 'order' ? 'ORD-' : 'REQ-').date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'public_lead_requests');
+        if (!empty($data['goods_return']) && !isset($columns['goods_return'])) {
+            throw new RuntimeException('Schema für Warenrückholung fehlt.');
+        }
+        if ($driverPhotos) { LeadSchemaService::ensureDocuments($pdo); }
+        $photoPaths = [];
+        $photosCommitted = false;
         $pdo->beginTransaction();
         try {
             $insertData = [];
@@ -139,15 +147,18 @@ final class PublicRequestRepository
 
             $pdo->prepare('UPDATE public_lead_requests SET lead_id=:lead_id WHERE id=:request_id')->execute([':lead_id' => $leadId, ':request_id' => $requestId]);
             $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $actorId ?: null, ':entry_text' => $internalActorId !== null ? 'Interne Transportanfrage erfasst.' : $requestKindLabel.' über öffentliches Formular eingegangen.']);
+            PublicRequestDriverPhotoService::store($pdo, $requestId, $leadId, $driverPhotos, $photoPaths);
             $files = self::storeFiles($pdo, $requestId, $leadId, $attachments);
             if ($files) {
                 $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $userId ?: null, ':entry_text' => 'Angehängte Dateien: '.implode(', ', $files)]);
             }
             $pdo->commit();
+            $photosCommitted = true;
             if ($internalActorId === null) { CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId); }
             return ['token' => $token, 'request_id' => $requestId, 'lead_id' => $leadId];
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            if (!$photosCommitted) { PublicRequestDriverPhotoService::remove($photoPaths); }
             throw $exception;
         }
     }

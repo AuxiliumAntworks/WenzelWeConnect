@@ -16,7 +16,7 @@ final class TenantOfferRoleStandardPreview
     public function run(string $externalMode): array
     {
         if (!in_array($externalMode, ['own', 'all_read', 'all_write'], true)) {
-            throw new InvalidArgumentException('Außendienst-Startwert ausdrücklich angeben.');
+            throw new InvalidArgumentException('Kundenbetreuer-Startwert ausdrücklich angeben.');
         }
         if ($this->pdo->inTransaction()) {
             throw new LogicException('Die Vorschau benötigt eine eigene Nur-Lese-Transaktion.');
@@ -35,7 +35,7 @@ final class TenantOfferRoleStandardPreview
     public function readInTransaction(string $externalMode): array
     {
         if (!in_array($externalMode, ['own', 'all_read', 'all_write'], true)) {
-            throw new InvalidArgumentException('Außendienst-Startwert ausdrücklich angeben.');
+            throw new InvalidArgumentException('Kundenbetreuer-Startwert ausdrücklich angeben.');
         }
         if (!$this->pdo->inTransaction()) throw new LogicException('Bestehende Transaktion erforderlich.');
         $tenants = $this->rows("SELECT id,code,access_enabled FROM app_tenants WHERE code='wenzel'");

@@ -50,8 +50,9 @@ final class MailOfferAiService
         $payload = ['model'=>$settings['model'],'store'=>false,'max_output_tokens'=>14000,'instructions'=>self::instructions($settings),
             'input'=>[['role'=>'user','content'=>json_encode(['mail_text'=>$text,'clarification'=>$clarification,'blocks'=>$catalog,'templates'=>array_map(static fn(array $t):array=>['id'=>(int)$t['id'],'name'=>$t['name'],'block_ids'=>array_map('intval',array_column($t['blocks'],'id'))],array_values(array_filter($templates,static fn(array $t):bool=>!empty($t['available'])))),'loading_units'=>$units], JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]],
             'text'=>['format'=>['type'=>'json_schema','name'=>'mail_offer','strict'=>true,'schema'=>$schema]]];
-        return ($this->log ?? new AiRequestLogService())->run('mail_offer', $settings['model'], function(AiRequestLogContext $attempt) use($payload,$settings,$text,$clarification,$blocks,$units): array {
-            $response = $this->transport ? ($this->transport)($payload,$settings['api_key']) : $this->request($payload,$settings['api_key'],$attempt);
+        $url = OpenAiEndpoint::responsesUrl($settings['api_region'] ?? OpenAiEndpoint::DEFAULT_REGION);
+        return ($this->log ?? new AiRequestLogService())->run('mail_offer', $settings['model'], function(AiRequestLogContext $attempt) use($payload,$settings,$text,$clarification,$blocks,$units,$url): array {
+            $response = $this->transport ? ($this->transport)($payload,$settings['api_key'],$url) : $this->request($payload,$settings['api_key'],$attempt,$url);
             $attempt->response($response);
             if (($response['status'] ?? '') !== 'completed') { throw new RuntimeException('Die Analyse ist unvollständig. Bitte erneut versuchen oder den Mailtext kürzen.', 502); }
             $output = '';
@@ -97,7 +98,7 @@ final class MailOfferAiService
         foreach ($data['relations'] as &$relation) {
             self::keys($relation,['type','sender','recipient','positions','note']);
             if (!in_array($relation['type'],['ltl','ftl','unknown'],true)) { self::invalid(); }
-            if ($relation['type'] === 'unknown') { $data['questions'][] = 'Handelt es sich bei der erkannten Relation um Stückgut/LTL oder eine FTL-Komplettladung?'; }
+            if ($relation['type'] === 'unknown') { $data['questions'][] = 'Handelt es sich bei der erkannten Relation um Stückgut/Teilladung oder eine Komplettladung?'; }
             $relation['note'] = self::clean($relation['note'],2000);
             foreach (['sender','recipient'] as $side) {
                 self::keys($relation[$side],['name','street','country','zip','city']);
@@ -136,10 +137,10 @@ final class MailOfferAiService
     }
     private static function invalid(): never { throw new RuntimeException('Die KI hat ungültige Analysedaten geliefert. Bitte erneut analysieren.',502); }
 
-    private function request(array $payload,string $key,AiRequestLogContext $attempt): array
+    private function request(array $payload,string $key,AiRequestLogContext $attempt,string $url): array
     {
         if (!function_exists('curl_init')) { throw new RuntimeException('Für die KI-Analyse wird PHP cURL benötigt.',503); }
-        $handle = curl_init('https://api.openai.com/v1/responses'); $body = '';
+        $handle = curl_init($url); $body = '';
         curl_setopt_array($handle,[CURLOPT_POST=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key,'Content-Type: application/json'],
             CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>45,
             CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,

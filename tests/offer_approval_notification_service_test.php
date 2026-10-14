@@ -21,7 +21,7 @@ $result=OfferApprovalNotificationService::request($pdo,21,11,"Grüße <script>al
 mailSame(true,$result['ok'],'Request notification delivered: '.($result['error'] ?? ''));mailSame('joerg@example.test',$transport->messages[0]->to,'Actor may also be approver');
 mailCheck(str_contains($transport->messages[0]->body,'&lt;script&gt;')&&!str_contains($transport->messages[0]->body,'<script>'),'Approval comment escaped in HTML');
 $pdo->exec('UPDATE offers SET approval_requested_by=7 WHERE id=21');
-OfferContactAssignmentService::$sales=['name'=>'Außendienst','email'=>'JOERG@example.test'];
+OfferContactAssignmentService::$sales=['name'=>'Kundenbetreuer','email'=>'JOERG@example.test'];
 $result=OfferApprovalNotificationService::granted($pdo,21,'Freigegeben – Grüße',$user,$transport);
 mailSame(true,$result['ok'],'Granted notice delivered');mailSame(1,count($result['recipients']),'Requester and sales deduplicated case-insensitively');mailSame(['requester','sales'],$result['recipients'][0]['roles'],'Both recipient roles retained');
 OfferContactAssignmentService::$sales=['name'=>'Özlem Groß','email'=>'ozlem@example.test'];

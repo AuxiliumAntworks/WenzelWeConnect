@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "upload_order": [
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "2c34d2fbc4ebd1c13b086f8835af7b39bddecca72e84dc02f1d05d6be26bb6ba",
+      "server_baseline_sha256": "a82ad71a4ef03825a7e144eb5c88bd43af719f7b48b0821bb0698c8911094844"
+    }
+  ],
+  "local_only": [
+    "tests/freight_matrix_weight_plz_test.php",
+    "tests/fixtures/freight_matrix_weight_plz.tsv",
+    "tests/offer_freight_weight_plz_storage_test.php",
+    "tools/local-test/weight-plz-mariadb.sh",
+    "_manual/matrix-gewichtsabhaengig.md",
+    "_manual/CHANGELOG.md",
+    "_manual/matrix-gewicht-plz-import-upload.json"
+  ]
+}

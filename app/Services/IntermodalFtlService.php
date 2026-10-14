@@ -56,10 +56,10 @@ final class IntermodalFtlService
         }
         foreach (['quantity','price'] as $key) {
             $value=trim(str_ireplace(['EUR','€'], '', $fields[$key]));
-            if ($value!=='' && !preg_match('/^-?[0-9][0-9.,\s]*$/u',$value)) { throw new DomainException('Bitte gültige Zahlen für FTL-Anzahl und Positionspreis angeben.'); }
+            if ($value!=='' && !preg_match('/^-?[0-9][0-9.,\s]*$/u',$value)) { throw new DomainException('Bitte gültige Zahlen für Komplettladung-Anzahl und Positionspreis angeben.'); }
         }
-        if (OfferFreightSpotService::decimalFloat($fields['quantity'])<=0) { throw new DomainException('Bitte eine positive Anzahl für die FTL-Ladung angeben.'); }
-        if ($fields['price']!=='' && (!preg_match('/\d/u',$fields['price']) || OfferFreightSpotService::priceFloat($fields['price'])<0)) { throw new DomainException('Bitte einen gültigen, nicht negativen FTL-Positionspreis angeben.'); }
+        if (OfferFreightSpotService::decimalFloat($fields['quantity'])<=0) { throw new DomainException('Bitte eine positive Anzahl für die Komplettladung angeben.'); }
+        if ($fields['price']!=='' && (!preg_match('/\d/u',$fields['price']) || OfferFreightSpotService::priceFloat($fields['price'])<0)) { throw new DomainException('Bitte einen gültigen, nicht negativen Komplettladung-Positionspreis angeben.'); }
         if ($fields['loading_type']==='other' && $fields['loading_type_other']==='') { throw new DomainException('Bitte die sonstige Beladungsart beschreiben.'); }
     }
 

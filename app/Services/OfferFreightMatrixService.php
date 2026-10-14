@@ -102,6 +102,7 @@ final class OfferFreightMatrixService
                 $matrixId = (int)$pdo->lastInsertId();
             }
             if ($matrixId <= 0) { return 0; }
+            FreightMatrixImportPriceBasis::snapshot($pdo,$matrixId,$set);
             if (!empty($set['parcel_country_layout'])) {
                 $pdo->prepare('UPDATE offer_freight_matrices SET parcel_country_layout=:layout WHERE id=:id AND offer_id=:offer')->execute([':layout'=>$set['parcel_country_layout'],':id'=>$matrixId,':offer'=>$offerId]);
             }

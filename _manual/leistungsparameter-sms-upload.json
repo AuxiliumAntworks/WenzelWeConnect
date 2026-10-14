@@ -1,0 +1,46 @@
+{
+  "status": "prepared-for-user-upload-not-deployed",
+  "files": [
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "08b6a18dff155c671ec6ca3e23845f8469cc0cd7e0a1b1525622b43501a40d6a",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceParameterTexts.php",
+      "sha256": "ecc457be489a099c3f8b7c7abf6a540a1a86eebbf1f12f3b58db9cf7cc8bb573",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceParameterSettings.php",
+      "sha256": "1eff2e843fcb8116e9305845de20f5decb5d6266b82a2e8e4c8f2c9cc56e9139",
+      "upload": true
+    },
+    {
+      "path": "app/Services/CustomerPriceListService.php",
+      "sha256": "d8bc867ac327b320e12ecc655c8975bb1dc429e8566d7b8975fc7b747dcf4492",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "4b908b52d5918e29c68cabbf643f2de27e7c55f528e711c267f28a7bc96115b0",
+      "upload": true
+    },
+    {
+      "path": "_database/migrations/412_offer_service_sms.sql",
+      "sha256": "c4bb0f79ddfe3903866fc3bbc96f0f0cee9a139b72d32c764807affd95e0f437",
+      "upload": true
+    }
+  ],
+  "server_comparison": {
+    "date": "2026-10-13",
+    "result": "All five production PHP files matched the tested local baseline; read-only comparison explicitly authorized.",
+    "sha256": {
+      "app/Services/CustomerPriceListService.php": "bcc98277515423fcebb1c92ab0e884ded1b89bfbff5e8133ca2946c75b772525",
+      "app/Services/OfferServiceCatalogService.php": "e84760869be13f285c80e90fa8724fa7ed5dcb61d3140048b72e0eaf161cb588",
+      "app/Services/OfferServiceOptionsService.php": "bdbcbeabf438b80371eabeabc46f61338111ff3945d09bc8c6819bfb19662867",
+      "app/Services/OfferServiceParameterSettings.php": "51e30b348a902d0cf12418297383c612de6a4b6eee8ccbd73b0c6c53eac17f6b",
+      "app/Services/OfferServiceParameterTexts.php": "17c7f940ad47e988e6ab1c56b6c39ea0de7e8cd1ed4f4d92e8d22eb9bc734407"
+    }
+  }
+}

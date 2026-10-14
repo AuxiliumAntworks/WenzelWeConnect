@@ -1,5 +1,27 @@
 # Gewichtsabhängige Frachtmatrix importieren
 
+## Korrektur 13.10.2026: kopierte PLZ-Beschriftungen und Gewichte ohne Einheit
+
+Status: lokal geprüft und im Projektordner zum Nutzerupload bereitgestellt; nicht durch den Agenten hochgeladen oder produktiv abgenommen.
+
+Bei ausdrücklich ausgewählter **Gewichtsabhängiger Frachtmatrix** werden jetzt auch reine Gewichtsobergrenzen wie `40`, `50` oder `1000` als kg gelesen. `40 kg` und `bis 40 kg` bleiben gültig. Das optionale Präfix `PLZ ` bzw. `PLZ. ` wird vor der bestehenden Bereichsprüfung entfernt. Bereiche, Anzahl und Nummern der Zonen, leere Zwischenzellen und Gewichtsgrenzen bleiben variabel und werden aus der jeweiligen Tabelle übernommen. Keine festen PLZ-Zuordnungen, keine erfundenen Bereiche; die bestehende zweistellige PLZ-Präfixsemantik bleibt erhalten. Alle Tabellenpreise bleiben Gesamtpreise je Sendung und Gewichtsstaffel. Andere Importarten werden nicht automatisch auf Gewicht umgestellt.
+
+Der Fehler wurde mit der vollständigen Nutzertabelle vor der Änderung reproduziert: PLZ-Beschriftungen wurden verworfen und alle 20 Preiszeilen ohne `kg` abgelehnt. Die produktive Parserdatei wurde vor Eingriff und unmittelbar vor Bereitstellung ausschließlich lesend per SFTP abgeglichen. Die parallel bereitgestellte Erweiterung „je weitere 100 kg“ ist im gemeinsamen Parser erhalten; der abschließende Serververgleich bestätigt denselben Ausgangsstand.
+
+Prüfnachweise:
+
+- `tests/freight_matrix_weight_plz_test.php`: alle 100 Preise und 20 Obergrenzen unabhängig abgeglichen, sämtliche 22 PLZ-Bereiche ihren fünf Zonen zugeordnet; zwölf Eingabevarianten einschließlich Excel-Tabs, Semikolon, Markdown, Anführungszeichen, BOM/CRLF und geschützten Leerzeichen. Gleiches Ergebnis wie bisher unterstützte Eingabe ohne PLZ-Präfix und mit kg. Zusätzliche variable Tabelle mit drei anders nummerierten Zonen, anderen Bereichen, führender Null und Dezimalgewicht. Ungültige Bereiche, Gewichte und Preise bleiben abgewiesen. Bestehende Gewichts- und Zusatzzeilenregression eingeschlossen.
+- `tests/offer_freight_weight_plz_storage_test.php`: echte Angebots-Speicherung und erneutes Laden sämtlicher 100 Preise, 20 Gewichte, PLZ-Bereiche und Snapshots; Wiederholung ohne doppelte Zonenmodelle, Nachbarangebote/-bausteine unverändert, Fehlerentwurf erhalten. Zentraler Import mit Aktualisieren/Ersetzen und Wiederholung; ungültige Eingabe schreibt keine Daten. Eigene lokale MariaDB mit Instanzmarker, Pfad-/Eigentümerprüfung, deaktiviertem Netzwerk und Event-Scheduler; ausschließlich temporäre synthetische Datenbanken, danach entfernt.
+- Bestehende Importauswahl-/FP-/VP-/EUP-/EWP-/LDM-Regressionsprüfungen sowie Fehlertransporttest bestanden; PHP-Syntax und Klassenimporte bestanden. Keine Änderung an Views, CSS, JavaScript, Rücksprung, Berechtigungen oder fachlicher Speicherung. Deshalb keine neue visuelle Abnahme durchgeführt; PDF-/Versand-/Kundenlinkabläufe nicht erneut geprüft.
+
+**Uploadumfang dieser Korrektur: nur `app/Services/FreightMatrixWeightParser.php`.** Datei liegt am vorgesehenen Pfad im normalen Projektordner. Manifest: `matrix-gewicht-plz-import-upload.json`. Die übrigen Dateien der ursprünglichen Einführung unten müssen für diese Korrektur nicht erneut hochgeladen werden. Keine Migration, Asset-Version, Einstellung oder Abmeldung notwendig. Entwicklung/Prüfung isoliert unter `/private/tmp/weconnect-weight-paste-20261013`; Übernahme mit erneutem Hashvergleich gegen parallele Änderungen.
+
+Testaufruf für die optionale lokale Speicherprüfung: `bash tools/local-test/weight-plz-mariadb.sh start`, anschließend `WC_WEIGHT_TEST_RUNTIME=/private/tmp/weconnect-mariadb-$(id -u)-weight-plz php tests/offer_freight_weight_plz_storage_test.php`; abschließend `bash tools/local-test/weight-plz-mariadb.sh stop`. Tests und Fixture sind keine Server-Laufzeitdateien.
+
+Rückweg: vor Upload aktuelle Serverdatei sichern, bei Bedarf ausschließlich diese Parserkorrektur unter Erhalt der parallelen Zusatzzeilenerweiterung zurücknehmen. Keine Datenbank zurückspielen; bereits gespeicherte Preise/Gewichte/Zonen bleiben gültig. Offen bleibt die Zielsystemabnahme nach Nutzerupload: tatsächlichen Parserstand und regulären Import prüfen; kein schreibender Test an operativen Angeboten ohne konkreten Testauftrag. Diese Korrektur ist kein produktiver Import der hier übermittelten Tabelle.
+
+Sicherheitsbezug/NIS2: Preis- und Zuordnungsintegrität, strikte Zahlen-/Spaltenvalidierung, sichere Wartung und nachgewiesener Rückweg. Keine neuen Abhängigkeiten, externen Runtime-URLs, Secrets oder Zugriffspfade. Authentifizierung/MFA, Live-Sysadmin-/Mandantenprüfung, CSRF, Transaktionen und Betriebsfreigaben unverändert. [NIS2 Art. 20/21/23](https://eur-lex.europa.eu/eli/dir/2022/2555/oj?locale=de) und [österreichisches NISG 2026, Fassung 13.10.2026](https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013065) erneut herangezogen: RIS §§ 24–28 (Betroffenheit), 31–35 (Pflichten) und 51 (Inkrafttreten/Übergänge) geprüft; EUR-Lex-Textabruf durch JavaScript-Prüfung begrenzt. Keine neue rechtliche Einstufung oder Konformitätsbehauptung. Betriebliche Zuständigkeiten und Vorfall-/Meldebewertung verbleiben im bestehenden Ablauf unter `07-sicherheit-und-notfall.md`.
+
 Stand: 12.10.2026. Lokal geprüft und zum Nutzerupload im Projektordner bereitgestellt. Kein Upload, keine produktive Schreibaktion und keine produktive Abnahme durch den Agenten.
 
 ## Bestätigtes Verhalten

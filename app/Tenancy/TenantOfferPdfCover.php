@@ -9,7 +9,7 @@ use DomainException;
 /** Renders only the cover from an internal, authorized capture; never queries live contacts or files. */
 final class TenantOfferPdfCover
 {
-    public function render(array $stand, string $introContentHtml = '', bool $introSeparate = false): string
+    public function render(array $stand, string $introContentHtml = '', bool $introSeparate = false, bool $repeatPageHeading = false): string
     {
         // Reuse the layout contract rather than introducing a second stand validation rule.
         TenantOfferPdfLayout::assertStand($stand);
@@ -52,14 +52,20 @@ final class TenantOfferPdfCover
             [$introContentHtml, $combinedSignatureHtml] = \App\Views\OfferSignatureRenderer::detachHtml($introContentHtml);
         }
         return (new ViewRenderer())->render('offers/pdf/cover',[
+            'introLayout'=>\App\Services\OfferPdfIntroLayout::fromStand($stand),
+            'introPageMargins'=>array_combine(['left','right','top','bottom'],array_map(static fn($key)=>(new TenantOfferPdfLayout())->build($stand)['settings']['margin_'.$key],['left','right','top','bottom'])),
+            'coverLayout'=>\App\Services\OfferPdfCoverLayout::fromStand($stand),
+            'coverRightMm'=>(float)((new TenantOfferPdfLayout())->build($stand)['settings']['margin_right']??15),
+            'addressParts'=>$addressParts,
             'customerLogoLimits'=>\App\Services\OfferCustomerLogoService::captured($stand),
-            'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
+            'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'customerName'=>trim((string)($recipient['name']??'')),'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
             'processorContact'=>$internal['processor'],'salesContact'=>$internal['sales'],
             'processorLines'=>OfferPdfDocumentService::coverContactLines($internal['processor']),
             'salesLines'=>OfferPdfDocumentService::coverContactLines($internal['sales']),
             'documentLabel'=>'Angebot','documentNumber'=>(string)$offer['offer_number'],'referenceOfferNumber'=>'',
             'introSeparate'=>$introSeparate,'introContentHtml'=>$introContentHtml,
             'combinedSignatureHtml'=>$combinedSignatureHtml,'pageBreak'=>\App\Views\OfferContentRenderer::pageBreakHtml(),
+            'repeatPageHeading'=>$repeatPageHeading,
             'offerDateDisplay'=>$this->date((string)($offer['offer_date']?:($stand['date_fallback']??''))),
             'validUntilDisplay'=>$offer['valid_until']?$this->date((string)$offer['valid_until']):'-',
         ]);

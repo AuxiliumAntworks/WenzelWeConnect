@@ -51,7 +51,7 @@ $compareNotice=static function(?MailMessage $customer=null)use($pdo,$w,$enrich,$
 };
 $initial=$compareNotice();repairAssert($initial['result']['assigned']===6&&$initial['result']['missing_email']===2&&count($initial['messages'])===3,'Accountless/invalid/duplicate/contact activity behavior');
 repairAssert(array_column($initial['messages'],'contact_id')===[701,702,707],'Original contact order/dedupe changed');
-repairAssert(str_contains($initial['messages'][2]['message']->body,'Außendienst'),'Missing name fallback lost');
+repairAssert(str_contains($initial['messages'][2]['message']->body,'Kundenbetreuer'),'Missing name fallback lost');
 foreach([['ONE@example.invalid','',''],['customer@example.invalid',' two@example.invalid;one@example.invalid ',''],['customer@example.invalid','','one@example.invalid,TWO@example.invalid'],['one@example.invalid','two@example.invalid','emptyname@example.invalid']]as[$to,$cc,$bcc])$compareNotice($customerMessage($to,$cc,$bcc));
 // Preference by explicit contact link takes precedence over different user email and needs no membership.
 $pdo->exec("INSERT INTO users(id,status,name,email,wenzel_contact_id) VALUES(701,'active','Linked preference','other@example.invalid',701)");

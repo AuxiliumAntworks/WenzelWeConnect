@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-14",
+  "status": "historical_package_superseded_for_price_semantics_do_not_upload_alone",
+  "runtime_file_count": 6,
+  "migration": null,
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixAiSchema.php",
+      "sha256": "175a67393ba5ed710ff46575388fbadcc5bae8edda74691eca9ffaf649357f5c",
+      "previous_local_sha256": "56b4f31fe24e8ad4ea13b3f2e79f6629f5ef13737c8573d84f80371a2065b461"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiReferences.php",
+      "sha256": "45dd1d97d95cfb9ae021a5ce01dea4b4f03a9f194683911e2928745290cadba9",
+      "previous_local_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "4e7dc44156b893d463c4e32464775e78ac5bc493533040419682e1aad59bcb2f",
+      "previous_local_sha256": "157bb583b04e06e2fe197464c44275af349ec55ce78d42f7e78469bec4f55e46"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiDraft.php",
+      "sha256": "d61480ffcfaf24c54663ac7ee52f986adc8f1fe6fc2453a4754ce3722896fb52",
+      "previous_local_sha256": "22ce51ffd2069a8fd735167490950f65da32ada61d2f86429b0b8592b2a02a52"
+    },
+    {
+      "path": "app/Resources/ai/freight-matrix-instructions.txt",
+      "sha256": "3a8ed6112ce0cef0d4839eed1c984bbf15e45dfe8a78e9de0ef7c1babdb8e849",
+      "previous_local_sha256": "f99492a7cb966eaf7c96e04ddb08e5877291828646a520c5de5c35c2e40e37c7"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "7445504d3998c609d9a435c4e3f20b1991127ad32fb8dc040807a413c84b6fc5",
+      "previous_local_sha256": "61ec829d3efa54a8c7a3ac19a45f5f5dbafeb595ccb6006cc35570ab7e19d62d"
+    }
+  ],
+  "server_baseline": "All five existing runtime files matched root immediately before handoff; new References class is additive. No agent upload.",
+  "settings": "Exact original prompt copy, normalized for CRLF, resolves to the simplified default. Custom prompts/versions preserved; no key/model/region changes.",
+  "open_checks": [
+    "User upload and target acceptance",
+    "Desktop/mobile visual check: CUA runtime cannot start; no view/CSS/JS changes",
+    "OCR can still misread or omit image cells; preview remains required"
+  ],
+  "local_only_files": [
+    "tests/freight_matrix_ai_references_test.php",
+    "tests/freight_matrix_ai_quantity_test.php",
+    "tests/freight_matrix_ai_image_test.php",
+    "tests/freight_matrix_ai_flexible_test.php",
+    "tests/freight_matrix_ai_settings_test.php",
+    "tests/freight_matrix_ai_storage_test.php",
+    "tests/fixtures/freight_matrix_ai_instructions_legacy.txt",
+    "tests/fixtures/freight_matrix_ai_multiline_clear.png",
+    "_manual/frachtmatrix-ki-zuordnung.md",
+    "_docs/frachtmatrix-ki-import-prompt.md",
+    "_docs/pruefnachweise/frachtmatrix-ki-import/zuordnung.json"
+  ],
+  "superseded_by": "_manual/frachtmatrix-ki-bedienung-preisbasis-upload.json",
+  "note": "Historical hashes retained. Current user rule removes implicit VP division; use latest follow-up or full current manifest."
+}

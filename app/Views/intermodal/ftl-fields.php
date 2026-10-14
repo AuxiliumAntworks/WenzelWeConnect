@@ -1,7 +1,7 @@
 <?php declare(strict_types=1); $ftl=\App\Services\IntermodalFtlService::fields($intermodalData); ?>
 <input type="hidden" name="intermodal_ftl_present" value="1">
 <section class="wc-section" aria-labelledby="intermodalFtlHeading">
-    <header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title" id="intermodalFtlHeading">FTL-Ladung</h3><p class="wc-section__subtitle">Komplettladung mit Vorlauf Straße, Bahnabschnitt und Nachlauf Straße</p></div></header>
+    <header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title" id="intermodalFtlHeading">Komplettladung</h3><p class="wc-section__subtitle">Komplettladung mit Vorlauf Straße, Bahnabschnitt und Nachlauf Straße</p></div></header>
     <div class="wc-section__body wc-stack wc-stack--vertical">
         <div class="wc-form-grid">
             <div class="wc-field"><label for="intermodalTitle">Titel</label><input class="uk-input" id="intermodalTitle" name="intermodal_title" value="<?= e($intermodalData['title']) ?>"></div>

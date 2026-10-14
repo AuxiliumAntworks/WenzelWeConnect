@@ -25,6 +25,8 @@ final class OfferPdfAttachmentService
         \App\Services\OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId);
         $rows = \App\Services\OfferPdfDataService::rows($pdo, $offerId, $actorId);
         $settings = [
+            'template_letterhead'=>true,
+            'use_letterhead'=>\App\Services\SettingsReader::offer($pdo, 'pdf_use_letterhead', '1') === '1',
             'margin_left'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_left_mm', '15'),
             'margin_right'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_right_mm', '15'),
             'margin_top'=>(float)\App\Services\SettingsReader::offer($pdo, 'pdf_margin_top_mm', '20'),

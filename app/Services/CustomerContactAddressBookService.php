@@ -107,7 +107,7 @@ final class CustomerContactAddressBookService
         $pdo = Database::pdo();
         $this->ensureSchema($pdo);
         if (!$this->isEligible($pdo, $contactId, $userId)) {
-            throw new RuntimeException('Der Ansprechpartner ist diesem Außendienst-Benutzer nicht zugeordnet.');
+            throw new RuntimeException('Der Ansprechpartner ist diesem Kundenbetreuer-Benutzer nicht zugeordnet.');
         }
         $contact = $this->loadContact($pdo, $contactId);
         $connection = $this->contactsConnection($pdo, $userId, $contactId);
@@ -230,7 +230,7 @@ final class CustomerContactAddressBookService
         $this->ensureQueueSchema($pdo);
         $status = $this->status($contactId, $userId);
         if (empty($status['eligible'])) {
-            throw new RuntimeException('Der Ansprechpartner ist diesem Außendienst-Benutzer nicht zugeordnet.');
+            throw new RuntimeException('Der Ansprechpartner ist diesem Kundenbetreuer-Benutzer nicht zugeordnet.');
         }
         if (empty($status['available'])) {
             throw new RuntimeException(
@@ -250,7 +250,7 @@ final class CustomerContactAddressBookService
         $this->ensureSchema($pdo);
         $this->ensureQueueSchema($pdo);
         if (!$this->isFieldSalesUser($pdo, $userId)) {
-            throw new RuntimeException('Die Sammelsynchronisierung ist nur für Außendienst-Benutzer verfügbar.');
+            throw new RuntimeException('Die Sammelsynchronisierung ist nur für Kundenbetreuer-Benutzer verfügbar.');
         }
 
         $context = $this->listContext([], $userId);
@@ -767,7 +767,7 @@ final class CustomerContactAddressBookService
                 $viewRoleName = mb_strtolower(trim((string)($viewRole['name'] ?? '')), 'UTF-8');
                 if (
                     in_array($viewRoleCode, ['sales_external', 'sales'], true)
-                    || in_array($viewRoleName, ['außendienst', 'aussendienst'], true)
+                    || in_array($viewRoleName, ['außendienst', 'aussendienst', 'kundenbetreuer'], true)
                 ) {
                     return true;
                 }
@@ -781,7 +781,7 @@ final class CustomerContactAddressBookService
                 WHERE ur.user_id=:user_id
                     AND (
                         LOWER(TRIM(r.code)) IN ("sales_external","sales")
-                        OR LOWER(TRIM(r.name)) IN ("außendienst","aussendienst")
+                        OR LOWER(TRIM(r.name)) IN ("außendienst","aussendienst","kundenbetreuer")
                     )
                 LIMIT 1');
             $stmt->execute([':user_id' => $userId]);

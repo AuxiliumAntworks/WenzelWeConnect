@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 tenant-bound finish-all offer blocks preparation",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferBlocksFinish.php",
+      "sha256": "b8bb9603bf8051bdb02c5b02a6eb53091b06ee7153339a6ebf71550277480d7c"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferBlocksFinishController.php",
+      "sha256": "92673a674a2c78a2af70a0e742ad8e4781e98b9c8370e3d8737f3fd70b66119e"
+    }
+  ],
+  "tests": [
+    "tests/tenant_offer_blocks_finish_mariadb_test.php",
+    "tests/support/tenant_offer_blocks_finish_cases.php",
+    "tests/tenant_offer_blocks_finish_controller_test.php",
+    "tests/tenant_offer_workflow_mariadb_test.php"
+  ],
+  "manual": "_manual/angebotsdetail-bausteine-fertig.md",
+  "worklist": "_docs/mandantenfaehigkeit/angebotsdetail-bestandsanbindung-2026-10-06.md",
+  "activation_blockers": [
+    "complete authorized original offer view and remaining actions",
+    "bind existing route declaratively with offers.edit and tenantReady",
+    "target-system operational and visual acceptance"
+  ]
+}

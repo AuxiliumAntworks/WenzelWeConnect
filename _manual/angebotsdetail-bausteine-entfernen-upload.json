@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 all existing remove-block branches, internal backend only",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferBlockRemovalEffects.php",
+      "sha256": "cca1fad0e92a3eafcac8bf0f10dc321890fb5d74571c877b470a6dffab5310b2"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "450a506b4bd6680f54fd760332271f08ad279fc9614af79efef17425f74efb07"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferBlockRemoval.php",
+      "sha256": "5bbc3ca3cf945a58835b7be0574146c2ad21239d9a1da287c7ffb9a75e4763e0"
+    }
+  ],
+  "manual": "_manual/angebotsdetail-bausteine-entfernen.md",
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/tenant_offer_block_removal_mariadb_test.php",
+    "tests/support/tenant_offer_block_removal_cases.php",
+    "tests/support/OfferBlockRemovalReference.php",
+    "tests/support/tenant_offer_block_removal_preview.php",
+    "tests/tenant_offer_block_removal_browser_test.js"
+  ],
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-bausteine-entfernen-2026-10-13.json",
+  "rollback": "Before activation restore prior group service, then remove the two new unused classes; no database restore."
+}

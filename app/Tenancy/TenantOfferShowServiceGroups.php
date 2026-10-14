@@ -22,6 +22,10 @@ final class TenantOfferShowServiceGroups
         // Block definitions are the expressly shared global catalog. Group instances and
         // the revision remain scoped to the authorized offer, including deleted groups.
         // canEdit is display context, never authorization for a subsequent write request.
-        return ['serviceGroupUi' => OfferServiceGroupViewData::forOffer($this->pdo, $id, $canEdit)];
+        $rows=\App\Services\OfferBlockReadinessService::blocks($this->pdo)
+            ? (new \App\Services\OfferServiceGroupService($this->pdo))->rows($id) : [];
+        return ['serviceGroupUi' => OfferServiceGroupViewData::forOffer($this->pdo, $id, $canEdit),
+            'blockRemovalUi'=>['revision'=>\App\Services\OfferServiceGroupService::revision($rows),
+                'instance_ids'=>array_map(static fn(array $row): int => (int)$row['id'],$rows)]];
     }
 }

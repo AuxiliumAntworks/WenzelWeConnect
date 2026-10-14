@@ -19,7 +19,7 @@ foreach(['FP','VP'] as $basis)foreach($ldmVariants as $variant){
     foreach($r['rows'] as $i=>$row){
         $measure=(float)(($i+1)/2);
         parcelAssert((float)$row['measure_value']===$measure&&$row['measure_unit']==='LDM'&&$row['label']===str_replace('.',',',(string)$measure).' LDM','Decimal LDM label/value lost.');
-        $expected=array_map(static fn(float $p):float=>round($p/($basis==='VP'?$measure:1),2),inlineLdmPrices()[$i]);
+        $expected=array_map(static fn(float $p):float=>round($p,2),inlineLdmPrices()[$i]);
         parcelAssert(array_values($row['prices'])===$expected,'Prices shifted or divided by row number.');
     }
     $context=$r;$context['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($context,'Synthetic origin');

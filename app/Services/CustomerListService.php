@@ -42,7 +42,7 @@ final class CustomerListService
         $revenueOnly = false;
         $revenueFilterAvailable = false;
         $salesContactId = trim((string)($input['sales_contact_id'] ?? ''));
-        if ($salesContactId !== '' && (!ctype_digit($salesContactId) || strlen($salesContactId) > 10)) { throw new InvalidArgumentException('Bitte einen gültigen Außendienst auswählen.'); }
+        if ($salesContactId !== '' && (!ctype_digit($salesContactId) || strlen($salesContactId) > 10)) { throw new InvalidArgumentException('Bitte einen gültigen Kundenbetreuer auswählen.'); }
         if ($salesContactId !== '') { $salesContactId = (string)(int)$salesContactId; }
         $createdSince = trim((string)($input['created_since'] ?? ''));
         if ($createdSince !== '') {

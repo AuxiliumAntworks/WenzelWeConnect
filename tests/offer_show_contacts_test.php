@@ -12,7 +12,7 @@ function contactViewRender(array $contacts):string {
     $o=['id'=>10,'customer_id'=>77,'customer_contact_id'=>3,'customer_name'=>'Synthetischer Kunde','main_customer_number'=>'TEST-1','contact_title'=>'Dr.','contact_first_name'=>'Anna','contact_last_name'=>'Müller','contact_position'=>'Einkauf','contact_email'=>'anna@example.invalid'];
     $offerCustomerContacts=$contacts;
     $processorContact=['name'=>'Carina Bauer','first_name'=>'Carina','last_name'=>'Bauer','department_name'=>'Innendienst','email'=>'carina@example.invalid','phone'=>'+43 1 234'];
-    $salesContact=['name'=>'Michael Pink','first_name'=>'Michael','last_name'=>'Pink','role_title'=>'Außendienst','email'=>'michael@example.invalid'];
+    $salesContact=['name'=>'Michael Pink','first_name'=>'Michael','last_name'=>'Pink','role_title'=>'Kundenbetreuer','email'=>'michael@example.invalid'];
     $dispatcherContacts=[
         ['id'=>1,'name'=>'Dominik Neumeister','first_name'=>'Dominik','last_name'=>'Neumeister','email'=>'dominik@example.invalid','role_title'=>'Disposition'],
         ['id'=>2,'name'=>'Eveline Graf','first_name'=>'Eveline','last_name'=>'Graf','email'=>'eveline@example.invalid','assignment_show_on_pdf'=>0],

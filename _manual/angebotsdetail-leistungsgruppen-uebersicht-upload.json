@@ -1,0 +1,134 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Optional shared signed context for existing service-group overview forms and dialog links; no caller/route activation.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/OfferServiceGroupForms.php",
+      "sha256": "2ff1f448058be3e2df5e780297579399ecc4df2a1cc09b84e0503d6b02573422"
+    },
+    {
+      "path": "app/Views/offers/service-groups/toolbar.php",
+      "sha256": "783eda41f3fc0ac4182b081060486f6a7479967e5c19642434141602e1fa4478"
+    },
+    {
+      "path": "app/Views/offers/service-groups/row-actions.php",
+      "sha256": "3fb391f38039851e75b17d80b56060bfbd2f69a2cdbb8ba434c665f9e268cdaa"
+    },
+    {
+      "path": "app/Views/offers/service-groups/arrows.php",
+      "sha256": "ef5903e4541bd86d8ca3be5fdbf9cd2a980902bcf7e47a7d99c979195771412d"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "7383bd87b6628a5405b31881f8bfef1040be499acba695bf1a781e5aa1feb593"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_group_overview_test.php",
+      "sha256": "a2c9ae8dec8722a1d6022e172083e3ed67cad3af5d4158e784d148b99afbddf5"
+    },
+    {
+      "path": "tests/tenant_offer_group_overview_browser_test.js",
+      "sha256": "b267324de8f9828e198d7f8c5033803797eef94056281f6c241f8ff7c7620ee8"
+    },
+    {
+      "path": "tests/support/tenant_offer_group_overview_preview.php",
+      "sha256": "2f18c321e6b3a029afd7af3395da65c9fdb0a851fbe261ef065644a515a7dd6e"
+    },
+    {
+      "path": "tests/tenant_offer_group_overview_mariadb_test.php",
+      "sha256": "251ed7e97a87fe356012975a8c86cd6dd2d0b57278232084d014873e914f9149"
+    },
+    {
+      "path": "tests/support/tenant_offer_group_overview_cases.php",
+      "sha256": "3c92862beb7377e2b11124cdbd6b9db6ab7a3b7cfaef1a201239bb7d8b37ebb7"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "4366964dd84dc2260d28d7fa6266885017138fc6f9ae980970932d4d77a9aa90"
+    }
+  ],
+  "migration_required": false,
+  "uploaded": false,
+  "activation_allowed": false,
+  "production_accepted": false,
+  "documentation": "_manual/angebotsdetail-leistungsgruppen-uebersicht.md",
+  "evidence_directory": "/private/tmp/weconnect-offer-group-overview-20261013/evidence",
+  "validation": {
+    "rendered_signed_forms": 35,
+    "legacy_byte_equal_states": 4,
+    "browser_states": 8,
+    "pixel_equal_image_pairs": 11,
+    "actual_pointer_keyboard_button_payloads": true,
+    "native_rendered_fields_save_reload_replay_revocation": true,
+    "native_existing_workflow_chain": true,
+    "php_syntax_files": 10,
+    "production_accepted": false
+  },
+  "production_read_comparison": {
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d02fd3cdc06abcfa8f3a2042b255d71d92aca465fcf3e576f1e420937650e37c"
+    },
+    "app/Views/offers/service-groups/toolbar.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "bf187486405ba4644c71dccf252f1518e07af0b139ef9ec4d5bca24e83222f17"
+    },
+    "app/Views/offers/service-groups/row-actions.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "205a3bdae09909b37275e7a69fd0253edb07c9e5926aea68caf423e44cd4590f"
+    },
+    "app/Views/offers/service-groups/arrows.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "b0d6b730802b3287eeda23d96dcbe2b06c263bd52e55eb0aac266f86c0789fa8"
+    },
+    "app/Http/Controller/OfferServiceGroupController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+    },
+    "app/Http/Controller/TenantOfferServiceGroupController.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Tenancy/TenantOfferServiceGroupFormContext.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "9b91ee6e8780bc4c625faf3d61a281e1bcc9cffca953ae244c4e4c0af3b9fcb1"
+    },
+    "public/assets/admin/offer-service-groups.js": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "59ba254ef2a2a7412dcffcc0846aac075af74459091c7d41af6c1515f82ca065"
+    }
+  },
+  "activation_blockers": [
+    "Full tenant offer controller must supply the prepared context; routes are unchanged.",
+    "Open unsigned legacy forms and expired signed forms require a proven transition preserving unsaved input.",
+    "Legacy group heading removal remains on the separate remove-block path.",
+    "Only the affected block overview and shared header were visually checked; full target-system acceptance remains open."
+  ],
+  "prerequisites": {
+    "form_controller_package": "_manual/angebotsdetail-leistungsgruppen-formulare-upload.json",
+    "unavailable_during_server_fetch": [
+      "app/Http/Controller/TenantOfferServiceGroupController.php",
+      "app/Tenancy/TenantOfferServiceGroupFormContext.php"
+    ],
+    "catalog_preparation": "Separate two-stage package unchanged; no replacement by this delta."
+  }
+}

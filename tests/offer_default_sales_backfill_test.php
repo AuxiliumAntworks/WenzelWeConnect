@@ -25,7 +25,7 @@ foreach (['assignDefaultSalesContacts','OfferSalesAssignmentService','offer.sale
 if (!str_contains($routes, "'/system/offers/assign-default-sales'") || !str_contains($routes, "[OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit'")) {
     throw new RuntimeException('sales backfill route must be declarative and superadmin-only');
 }
-foreach (['SalesAssignmentPolicy::canManage','Außendienst übernehmen','Bestehende aktive Zuordnungen bleiben unverändert'] as $needle) {
+foreach (['SalesAssignmentPolicy::canManage','Kundenbetreuer übernehmen','Bestehende aktive Zuordnungen bleiben unverändert'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('superadmin list action missing: '.$needle); }
 }
 foreach (['data-offer-id','data-offer-contact-role'] as $needle) {

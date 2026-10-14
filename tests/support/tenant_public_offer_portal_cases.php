@@ -10,7 +10,7 @@ $pdo->exec("UPDATE customers SET name='Musterunternehmen Internationale Transpor
 $pdo->exec("UPDATE customer_contacts SET title='Dr.',first_name='Maximilian',last_name='Mustermann',position='Leitung Internationale Logistik und Organisation',email='client@example.invalid',mobile='+43 111 222' WHERE id=21");
 $pdo->exec("UPDATE offers SET customer_contact_id=21,offer_date='2026-10-06',valid_until='2026-11-30',title='Langstreckentransporte – Musterangebot für die internationale Transportorganisation' WHERE id=9901");
 $pdo->exec("UPDATE wenzel_contacts SET name='Alexandra Beispiel – Internationale Transportkoordination',role_title='Innendienst',phone='+43 333 444' WHERE id=9911");
-$pdo->exec("UPDATE wenzel_contacts SET name='Sebastian Muster – Außendienst Österreich',role_title='Außendienst',mobile='+43 555 666' WHERE id=9912");
+$pdo->exec("UPDATE wenzel_contacts SET name='Sebastian Muster – Kundenbetreuer Österreich',role_title='Kundenbetreuer',mobile='+43 555 666' WHERE id=9912");
 $pdo->exec('UPDATE tenant_offer_public_links SET is_enabled=1');
 $_SESSION=['_csrf'=>str_repeat('c',64),'user_id'=>1,'tenant_id'=>$g];
 $portal=new TenantOfferPublicPortal($pdo);$view=new App\Views\ViewRenderer();

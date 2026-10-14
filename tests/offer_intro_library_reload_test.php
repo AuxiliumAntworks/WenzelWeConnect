@@ -28,13 +28,13 @@ foreach ([[10,101,'daily_price'],[11,201,'standard'],[12,301,'daily_price']] as 
     orderingAssertSame('justify',$data['text_align'],'Automatic template replaced library alignment.');
 }
 
-// An actual profile change must still apply the appropriate automatic intro.
+// Profile changes must retain the explicitly loaded library standard.
 $pdo->exec('UPDATE offer_block_instances SET is_enabled=0 WHERE id=103');
 textTemplateTestInstance(105,10,3,'freight.ftl');
-orderingAssertSame(1,Templates::applyAutomaticIntro($pdo,10,42),'Standard profile change was suppressed.');
-orderingAssertSame('Block standard',textTemplateTestInstanceRow(101)['content'],'Wrong standard intro after profile change.');
+orderingAssertSame(0,Templates::applyAutomaticIntro($pdo,10,42),'Standard profile change rewrote the intro.');
+orderingAssertSame($library['library_default_content'],textTemplateTestInstanceRow(101)['content'],'Wrong standard intro after profile change.');
 $pdo->exec('UPDATE offer_block_instances SET is_enabled=1 WHERE id=103');
 $pdo->exec('UPDATE offer_block_instances SET is_enabled=0 WHERE id=105');
-orderingAssertSame(1,Templates::applyAutomaticIntro($pdo,10,42),'Daily-price profile change was suppressed.');
-orderingAssertSame('Daily intro',textTemplateTestInstanceRow(101)['content'],'Wrong daily intro after profile change.');
+orderingAssertSame(0,Templates::applyAutomaticIntro($pdo,10,42),'Daily-price profile change rewrote the intro.');
+orderingAssertSame($library['library_default_content'],textTemplateTestInstanceRow(101)['content'],'Wrong daily intro after profile change.');
 echo "offer intro library reload test passed\n";

@@ -1,0 +1,291 @@
+{
+  "date": "2026-10-14",
+  "status": "isolated_verified_prepared_target_acceptance_open",
+  "regressions": {
+    "freight_matrix_ai_test": {
+      "exit": 0,
+      "output": "pallet_fp passed\npallet_vp passed\nldm passed\ntier passed\nweight passed\nregion_weight passed\npallet_weight passed\nparcel passed\nsingle passed\ndestination passed\ncountries passed\nzone_blocks passed\nAI matrix: cell identity, geometry, completeness, numbers, tiers, basis, limits, provider failures and metadata logging passed\n"
+    },
+    "freight_matrix_ai_image_test": {
+      "exit": 0,
+      "output": "Screenshot import: self-contained schema, PNG/JPG/WebP, metadata removal, limits, EU routing, separate transcription/mapping, bounded semantic review, shared deadline, OCR review, exact prices and invalid responses passed\n"
+    },
+    "freight_matrix_ai_flexible_test": {
+      "exit": 0,
+      "output": "Flexible matrix: 6 zones, 10 tiers, multiline postal areas, Euro Pal., ignored colli metadata, all 60 prices, bounded correction and safe rejection passed\n"
+    },
+    "freight_matrix_ai_references_test": {
+      "exit": 0,
+      "output": "Cell references: 13 layouts preserve exact source/mapping, invalid/empty/cross-zone references rejected, bounded enum and empty tariffs passed\n"
+    },
+    "freight_matrix_ai_quantity_test": {
+      "exit": 0,
+      "output": "Quantity semantics: free colli captions, ab/bis/exact, FP/VP prices, decimal quantities, kg before/after value, additional 100kg and kg/quantity separation passed\n"
+    },
+    "freight_matrix_ai_controller_test": {
+      "exit": 0,
+      "output": "AI controller: preview without writes, preserved source, invalid action/context/upload/token and rate limiting passed\n"
+    },
+    "freight_matrix_ai_draft_test": {
+      "exit": 0,
+      "output": "AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n"
+    },
+    "freight_matrix_ai_settings_test": {
+      "exit": 0,
+      "output": "Freight AI settings: supplied prompt, save/load, isolation, old forms, inactive version and activation passed\n"
+    },
+    "ai_environment_key_test": {
+      "exit": 0,
+      "output": "Shared AI environment key: OPENAI_APIKEY precedence, legacy fallback, independent profiles, stored/disabled access and secret-free view data passed\n"
+    },
+    "ai_settings_page_test": {
+      "exit": 0,
+      "output": "AI settings page: credit/failure display, form, escaping, billing link, accordion and route permissions passed.\n"
+    },
+    "ai_recognition_settings_test": {
+      "exit": 0,
+      "output": "Recognition profiles: legacy adoption, independent models/rules/switches, context privacy, validation and previews passed.\n"
+    },
+    "ai_instruction_editing_test": {
+      "exit": 0,
+      "output": "Editable instructions: automatic defaults, direct editing, real payload, snapshots, reset, activation and validation passed.\n"
+    },
+    "ai_instruction_versions_test": {
+      "exit": 0,
+      "output": "Instruction versions: inactive creation, immutable snapshots, activation/rollback, isolation, legacy baseline, validation and stale writes passed.\n"
+    },
+    "openai_region_test": {
+      "exit": 0,
+      "output": "OpenAI region: unchanged global default, EU selection for all recognitions, old forms, validation, fail-closed storage, no logging of endpoint, page selection passed.\n"
+    }
+  },
+  "syntax": {
+    "app/Services/FreightMatrixAiSchema.php": {
+      "exit": 0,
+      "output": "No syntax errors detected in app/Services/FreightMatrixAiSchema.php\n"
+    },
+    "app/Services/FreightMatrixAiReferences.php": {
+      "exit": 0,
+      "output": "No syntax errors detected in app/Services/FreightMatrixAiReferences.php\n"
+    },
+    "app/Services/FreightMatrixAiService.php": {
+      "exit": 0,
+      "output": "No syntax errors detected in app/Services/FreightMatrixAiService.php\n"
+    },
+    "app/Services/FreightMatrixAiValidation.php": {
+      "exit": 0,
+      "output": "No syntax errors detected in app/Services/FreightMatrixAiValidation.php\n"
+    },
+    "app/Services/FreightMatrixAiDraft.php": {
+      "exit": 0,
+      "output": "No syntax errors detected in app/Services/FreightMatrixAiDraft.php\n"
+    }
+  },
+  "class_imports": "passed",
+  "native_storage": "passed: captured real synthetic model response, 60 prices/19 postal ranges, prefixes, kg/additional100kg, atomic snapshot/audit, rollback, concurrent edits, revoked access",
+  "live_model": "gpt-5.4-mini-2026-03-17",
+  "live_synthetic_before_final_alias_fixes": {
+    "image_multiline_1": {
+      "passed": false,
+      "accepted": false,
+      "error": "Die Frachtmatrix konnte nicht sicher erkannt werden. Es wurden keine Daten importiert. Diese Währung oder Preisangabe je 100 kg wird derzeit nicht unterstützt.",
+      "code": 422,
+      "calls": 3,
+      "seconds": 70.85
+    },
+    "image_multiline_2": {
+      "passed": true,
+      "accepted": true,
+      "all_prices_exact": true,
+      "all_geography_exact": true,
+      "canonical_exact": true,
+      "prices": 60,
+      "calls": 2,
+      "seconds": 35.53
+    },
+    "image_multiline_vp": {
+      "passed": true,
+      "accepted": true,
+      "all_prices_exact": true,
+      "all_geography_exact": true,
+      "canonical_exact": true,
+      "prices": 60,
+      "calls": 2,
+      "seconds": 37.44
+    },
+    "image_clear": {
+      "passed": true,
+      "accepted": true,
+      "all_prices_exact": true,
+      "all_geography_exact": true,
+      "canonical_exact": false,
+      "prices": 4,
+      "calls": 2,
+      "seconds": 9.2
+    },
+    "text_weight": {
+      "passed": false,
+      "accepted": false,
+      "error": "Die Frachtmatrix konnte nicht sicher erkannt werden. Es wurden keine Daten importiert. Staffelwert weight_to_kg stimmt nicht mit der Quelle überein.",
+      "code": 422,
+      "calls": 2,
+      "seconds": 20.94
+    },
+    "text_countries": {
+      "passed": true,
+      "accepted": true,
+      "all_prices_exact": true,
+      "all_geography_exact": true,
+      "canonical_exact": true,
+      "prices": 6,
+      "calls": 1,
+      "seconds": 19.64
+    },
+    "image_blurred": {
+      "passed": true,
+      "accepted": false,
+      "error": "Die KI konnte folgende Bildstellen nicht sicher ablesen: Die sichtbaren Tabelleninhalte sind im Bild nicht lesbar; Kopfzeilen und Zelltexte sind nicht erkennbar. Bitte diese Stellen im Screenshot prüfen.",
+      "code": 422,
+      "calls": 1,
+      "seconds": 4.46
+    },
+    "image_cropped": {
+      "passed": true,
+      "accepted": false,
+      "error": "Die KI konnte folgende Bildstellen nicht sicher ablesen: Rechte Tabellenspalte rechts von '1 Pal.' im Bild abgeschnitten; Spaltenkopf nur teilweise sichtbar ('2'). Wert in derselben rechten Spalte in der Datenzeile nur teilweise sichtbar ('7'). Bitte diese Stellen im Screenshot prüfen.",
+      "code": 422,
+      "calls": 1,
+      "seconds": 9.57
+    }
+  },
+  "live_synthetic_extra": {
+    "text_free_quantities": {
+      "passed": true,
+      "accepted": true,
+      "all_prices_exact": true,
+      "all_geography_exact": true,
+      "canonical_exact": true,
+      "prices": 4,
+      "calls": 1,
+      "seconds": 13.02
+    },
+    "text_weight_kg_prefix": {
+      "passed": true,
+      "accepted": true,
+      "all_prices_exact": true,
+      "all_geography_exact": true,
+      "canonical_exact": true,
+      "prices": 6,
+      "calls": 2,
+      "seconds": 25.47
+    }
+  },
+  "final_code_replay_of_unchanged_live_responses": {
+    "image_multiline_1": {
+      "passed": true,
+      "prices": 60,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 2
+    },
+    "image_multiline_2": {
+      "passed": true,
+      "prices": 60,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 2
+    },
+    "image_multiline_vp": {
+      "passed": true,
+      "prices": 60,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 2
+    },
+    "image_clear": {
+      "passed": true,
+      "prices": 4,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 2
+    },
+    "text_weight": {
+      "passed": true,
+      "prices": 6,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 2
+    },
+    "text_countries": {
+      "passed": true,
+      "prices": 6,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 1
+    },
+    "image_blurred": {
+      "passed": true,
+      "rejected": true,
+      "error": "Die KI konnte folgende Bildstellen nicht sicher ablesen: Die sichtbaren Tabelleninhalte sind im Bild nicht lesbar; Kopfzeilen und Zelltexte sind nicht erkennbar. Bitte diese Stellen im Screenshot prüfen.",
+      "calls": 1
+    },
+    "image_cropped": {
+      "passed": true,
+      "rejected": true,
+      "error": "Die KI konnte folgende Bildstellen nicht sicher ablesen: Rechte Tabellenspalte rechts von '1 Pal.' im Bild abgeschnitten; Spaltenkopf nur teilweise sichtbar ('2'). Wert in derselben rechten Spalte in der Datenzeile nur teilweise sichtbar ('7'). Bitte diese Stellen im Screenshot prüfen.",
+      "calls": 1
+    },
+    "text_free_quantities": {
+      "passed": true,
+      "prices": 4,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 1
+    },
+    "text_weight_kg_prefix": {
+      "passed": true,
+      "prices": 6,
+      "all_rows_exact": true,
+      "all_geography_exact": true,
+      "calls": 2
+    }
+  },
+  "actual_user_image_sent": false,
+  "secrets_logged_or_packaged": false,
+  "production_writes_or_upload": false,
+  "server_baseline": "five existing runtime files match root; source prompts exact old standard after CRLF normalization",
+  "visual": "blocked: failed to start Node runtime; no view/CSS/JS changes",
+  "limits": [
+    "Earlier tiny-bitmap OCR varied and sometimes omitted postal cells; no universal OCR guarantee",
+    "Final replay is distinct from further provider requests",
+    "User upload and target acceptance outstanding"
+  ],
+  "existing_weight_schema_checked_on_server": [
+    {
+      "name": "PRIMARY",
+      "non_unique": 0
+    },
+    {
+      "name": "idx_tariff_price_rows_set_pallet",
+      "non_unique": 1
+    },
+    {
+      "name": "idx_tariff_price_rows_set_pallet",
+      "non_unique": 1
+    },
+    {
+      "name": "idx_tariff_price_rows_set_weight",
+      "non_unique": 1
+    },
+    {
+      "name": "idx_tariff_price_rows_set_weight",
+      "non_unique": 1
+    },
+    {
+      "name": "idx_tariff_price_rows_set_weight",
+      "non_unique": 1
+    }
+  ],
+  "design_system_audit": "passed for unchanged freight preview view",
+  "native_test_fixture": "008 baseline supplemented by existing weight schema 220 and FK support index; no runtime/schema patch"
+}

@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "instructions": "_manual/jahresofferte-briefpapier.md",
+  "required_migration": 418,
+  "prerequisite_package": "_manual/pdf-vorlagen-bausteinreiter-upload.json",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferTemplateLetterheadService.php",
+      "sha256": "94277e587aa3527e2a388bbb7bfaf237419b4fb09f30a6b92f6f20f2286c8a07",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/OfferTemplateLetterheadController.php",
+      "sha256": "f2d7c35885af69c41eaf182738f5b71a028ae4369f63251b3dbe7ae18236a6b8",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/settings/pdf-template-letterhead.php",
+      "sha256": "2019c90ac8d598d09dfebd74e4cd30185d9bb8a8e0e56c862da0a8bb8d04e1bc",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c9b548c39dfb607c3839903792e9ca100b0d0fdacf53772f4a9fbbf3dc299548",
+      "server_before_sha256": "c91acf24f080c31a4da4311a6f22eced1b459f306a495a3988594026e85006b1"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "b6677e0ab00ff6ef67d206e05fc0c6a07f16c4ac3d85ef9e3882b2409ff644ba",
+      "server_before_sha256": "0054917e3ff5d66efcdfa54286c54227a9313804f90d0b9b3faa7cc9196bea44"
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "d93e11a7b532df5c34c2c237ebfb538eac1b91e5897e958e964d6ac27629fcc6",
+      "server_before_sha256": "7861f90d94c5b16c411b1dec3c082173d948409aecee5389b347caf148273ef4"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "c27593905afa56577743457642fa07b616b7549579f51cf8bafa28c6e3c65726",
+      "server_before_sha256": "b8753a292a09205c07222fabc1d5eeb66cad530aaa369854f266fc9a6f496d9c"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "36276ace545ed69a3c046e336d680349504feafa6907dee753ae862e9f66e630",
+      "server_before_sha256": "11a326c0adfb7846ee86bb57f8bcac19fc41f6a5488c0a4bca48bb7a1b9ed928"
+    },
+    {
+      "path": "app/Services/OfferPdfAttachmentService.php",
+      "sha256": "4d489c779b264b3abd1b52e712c98b35bb2d5a94412a73e47699e621906bac04",
+      "server_before_sha256": "35d70f46c16ef7cb13b601e32c738e08a5517527b95e1597e85f0689c76cc7da"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfAssets.php",
+      "sha256": "098c423c3273a736e714900c1a579cc7b8c83ff91bd2c2bd8146c2846d341fdf",
+      "server_before_sha256": "88bfff4e73cba6b48324fa75f68b8ee22a7dc4c21190a77aebdc1a7115882b90"
+    },
+    {
+      "path": "_database/migrations/418_offer_template_letterheads.sql",
+      "sha256": "2cab5e5113f1bf0fe20e6197ad74a8611c3a67d234014a64b5251dd15d9d9aa3",
+      "server_before_sha256": null
+    }
+  ]
+}

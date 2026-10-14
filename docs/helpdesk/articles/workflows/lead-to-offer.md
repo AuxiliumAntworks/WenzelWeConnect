@@ -64,7 +64,7 @@ verified_at: 2026-07-17
 1. Erstellen Sie das Angebot aus dem qualifizierten Vorgang.
 2. Prüfen Sie den übernommenen Kunden und die Adresse.
 3. Wählen Sie Hauptkontakt und weitere Ansprechpartner.
-4. Legen Sie Außendienst, Innendienst und benötigte Disponenten fest.
+4. Legen Sie Kundenbetreuer, Innendienst und benötigte Disponenten fest.
 5. Wählen Sie die passende Angebotsvorlage.
 
 ## 4. Angebot kalkulieren

@@ -20,6 +20,7 @@ $date=(string)($news['news_date']??substr($news['news_at']??'',0,10));$time=(str
   <div class="wc-field"><label for="news-time">Uhrzeit · Wien</label><input class="uk-input" id="news-time" name="news_time" type="time" value="<?= e($time) ?>" required></div>
   <div class="wc-field"><label for="news-status">Status</label><select class="uk-select" id="news-status" name="status"><?php foreach(['draft'=>'Entwurf','published'=>'Veröffentlicht','archived'=>'Archiviert'] as $value=>$label): ?><option value="<?= $value ?>"<?= $news['status']===$value?' selected':'' ?>><?= $label ?></option><?php endforeach; ?></select></div>
   <div class="wc-field"><span class="wc-field__label">Autor</span><div class="wc-field__value uk-text-break"><?= e($news['author_name']) ?></div></div>
+  <div class="wc-field"><label for="news-link">Link (optional)</label><input class="uk-input" id="news-link" name="link_url" type="url" maxlength="2048" placeholder="https://" value="<?= e($news['link_url']??'') ?>"></div>
  </div>
 </section>
 <section class="wc-section uk-margin-top">

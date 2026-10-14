@@ -15,6 +15,7 @@ final class TenantOfferPdfDocument
     {
         $layout=(new TenantOfferPdfLayout())->build($stand);
         $structure=(new TenantOfferPdfStructure())->build($stand);
+        $structure['blocks']=\App\Services\OfferPdfContactVisibility::blocks($structure['blocks'],\App\Services\OfferPdfContactVisibility::fromStand($stand));
         $structureLayout=new \App\Services\OfferStructureLayout(array_column($stand['structure_rules'],null,'area_key'));
         $selected=(new TenantOfferPdfMatrixSelection())->select($stand,$structure['freight_block_ids']);
         $matrixHtml=(new TenantOfferPdfMatrices())->render($selected);$byBlock=[];
@@ -148,8 +149,9 @@ final class TenantOfferPdfDocument
                 }
             }elseif(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
         }
+        $introSeparate=\App\Services\OfferPdfTemplateLayout::separate(\App\Services\OfferPdfTemplateLayout::fromStand($stand),$introSeparate);
         $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
-        $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
+        $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate,$layout['repeat_page_heading']).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
         $legacyHtml=$legacyAdapter->render($stand,$legacy);$html.=$legacyHtml;
         if(trim($legacyHtml)!=='')$contactEndBreak=false;
         // No trailing explicit break: it would create an otherwise empty final page.

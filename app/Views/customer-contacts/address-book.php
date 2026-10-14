@@ -55,7 +55,7 @@ if (isset($_GET['queue_process_error'])) {
     <div class="w-section-heading">
         <div>
             <h2 class="uk-margin-remove">Microsoft-Adressbuch</h2>
-            <div class="w-small w-muted">Synchronisiert werden aktive Ansprechpartner von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.</div>
+            <div class="w-small w-muted">Synchronisiert werden aktive Ansprechpartner von Kunden, bei denen Sie als „Kundenbetreuer Standard“ zugeordnet sind.</div>
         </div>
         <?php if ($available): ?>
             <span class="uk-label uk-label-success">Zugriff freigegeben</span>
@@ -67,7 +67,7 @@ if (isset($_GET['queue_process_error'])) {
     </div>
 
     <?php if (!$isFieldSales): ?>
-        <div class="uk-alert-primary uk-margin-top" uk-alert>Die Kontaktsynchronisierung ist ausschließlich für Außendienst-Benutzer verfügbar.</div>
+        <div class="uk-alert-primary uk-margin-top" uk-alert>Die Kontaktsynchronisierung ist ausschließlich für Kundenbetreuer-Benutzer verfügbar.</div>
     <?php elseif (!$available): ?>
         <dl class="uk-description-list uk-margin-top">
             <dt>Microsoft-Konto</dt>
@@ -111,7 +111,7 @@ if (isset($_GET['queue_process_error'])) {
         <div class="w-section-heading">
             <div>
                 <h2 class="uk-margin-remove">Administrative Überwachung</h2>
-                <div class="w-small w-muted">Queue, Cron-Lebenszeichen und letzte Verarbeitung für alle Außendienst-Benutzer.</div>
+                <div class="w-small w-muted">Queue, Cron-Lebenszeichen und letzte Verarbeitung für alle Kundenbetreuer-Benutzer.</div>
             </div>
             <form method="post" action="/system/customer-contacts/address-book-process-queue" onsubmit="return confirm('Alle aktuell fälligen Adressbuch-Aufträge jetzt verarbeiten?');">
                 <?= csrf_field() ?>

@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-14",
+  "status": "historical_package_superseded_by_parallel_changes",
+  "runtime_files": [
+    "app/Services/OfferPdfCoverLayout.php",
+    "app/Services/OfferPdfIntroduction.php",
+    "app/Services/OfferPdfStackedCover.php",
+    "app/Services/OfferPdfTemplateSettings.php",
+    "app/Views/offers/pdf/cover-stacked.php",
+    "app/Views/offers/pdf/introduction.php",
+    "app/Views/settings/cover-layout-fields.php"
+  ],
+  "migration": "_database/migrations/421_offer_heading_typography.sql",
+  "upload_order": "Seven PHP files first (OfferPdfCoverLayout.php first), then migration 421",
+  "prerequisites": [
+    "414",
+    "419",
+    "420"
+  ],
+  "sha256": {
+    "app/Services/OfferPdfCoverLayout.php": "d871cdfe4b50383c9989d4c826c73d730c36d3da98d85a85c37012e1a16e2fbc",
+    "app/Services/OfferPdfIntroduction.php": "66141223c1eee81b02f9eff06bc09a1a505a2249ab2a4015c4b2b9c3a90fd58c",
+    "app/Services/OfferPdfStackedCover.php": "352367abfbfae02b44d6682cae9f69e80dcef142db699bf8a956668dd04cc09d",
+    "app/Services/OfferPdfTemplateSettings.php": "58aa4e90603180c69fd9469ccd67ec6a122d9f8508d29ce9193178a3521591b1",
+    "app/Views/offers/pdf/cover-stacked.php": "fcec5136073de44eb49d45006fd5e93e7f4bc3d4c73a05b7a1622fa285aaa2e7",
+    "app/Views/offers/pdf/introduction.php": "6bb9ff182085fae23d09cc047d49440aa4a8e35f78d66f2c059c8426440bbcda",
+    "app/Views/settings/cover-layout-fields.php": "ea99ca08802fe54b981ee03a1ef6421f5a72e46c1a7b1da1a781b18d8ab85e16",
+    "_database/migrations/421_offer_heading_typography.sql": "65e36d821234b3335dc26c1d9d04ef84d2b24070f0f01a5ba0772104fba5f179"
+  },
+  "tests": [
+    "tests/offer_heading_typography_pdf_test.php",
+    "tests/offer_heading_typography_native_test.php",
+    "tests/offer_heading_typography_settings_mariadb_test.php",
+    "tests/setup_heading_typography_http.php",
+    "tests/offer_heading_typography_browser_test.cjs",
+    "tests/offer_heading_typography_font_test.py"
+  ],
+  "production_acceptance": "pending_after_user_upload",
+  "note": "The earlier introduction service and view changed in parallel; use current server comparison and the separate customer-name package for this task."
+}

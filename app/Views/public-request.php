@@ -138,6 +138,7 @@
         echo '<button class="uk-button uk-button-default w-button-secondary" type="button" id="copyCustomerAddressToPickup"><span uk-icon="copy"></span> Kundenadresse übernehmen</button><div class="w-request-note uk-margin-small-top">Übernimmt Firma, Straße, PLZ, Ort und Land aus den Kontaktdaten als Absenderadresse.</div>';
     }
     echo '</div>';
+    echo '<div class="w-col-12"><label class="w-checkline"><input class="uk-checkbox" type="checkbox" name="goods_return" value="1"'.checked(!empty($old['goods_return'])).'> Es handelt sich um eine Warenrückholung.</label></div>';
     $field('pickup_company','Abholfirma / Standort',false,'text','w-col-6');
     $field('pickup_street','Straße',false,'text','w-col-6');
     $field('pickup_zip','PLZ',true,'text','w-col-3');
@@ -199,6 +200,7 @@
     $field('volume_m3','Volumen m³',false,'text','w-col-3');$field('goods_value','Warenwert EUR',false,'text','w-col-3');
     echo '<div class="w-col-12"><label for="req_goods_description">Beschreibung der Ware</label><textarea class="uk-textarea" id="req_goods_description" name="goods_description" rows="3">'.e((string)($old['goods_description']??'')).'</textarea></div>';
     echo '<div class="w-col-12"><div class="w-load-items-head"><div><h3>Weitere Ladungspositionen</h3><p class="w-request-note">Zum Beispiel 2 Kisten, 1 Bund oder ein Sonderformat – jeweils mit Größe und Gewicht je Colli.</p></div><button class="uk-button uk-button-default" type="button" id="addPublicLoadItem"><span uk-icon="plus"></span> Position hinzufügen</button></div><div id="publicLoadItems"></div></div>';
+    echo '<div class="w-col-12"><label for="req_driver_photos">Fotos für Fahrerinstruktionen (optional)</label><input class="uk-input" type="file" id="req_driver_photos" name="driver_photos[]" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="req_driver_photos_hint"><div class="w-request-note" id="req_driver_photos_hint">Maximal 5 Fotos · JPG, PNG oder WebP · maximal 12 MB je Foto und 24 Megapixel.</div><div id="req_driver_photos_selection" aria-live="polite"></div></div>';
     echo '</div></section>';
 
     echo '<section class="w-wizard-page" data-step="4"><div class="w-page-intro"><strong>Prüfen und absenden</strong><span>Zusatzinfos, Uploads und Zustimmung. Danach wird der Vorgang direkt als Lead im System angelegt.</span></div><div class="w-request-grid">';
@@ -210,6 +212,7 @@
 
     echo '<div class="w-request-actions"><button class="uk-button uk-button-default w-button-secondary" type="button" id="requestWizardPrev">Zurück</button><div class="w-request-note" id="requestWizardHint">Schritt 1 von 5</div><button class="uk-button w-request-submit" type="button" id="requestWizardNext">Weiter</button><button class="uk-button w-request-submit" type="submit" id="requestWizardSubmit" style="display:none" data-request-label="Anfrage senden" data-order-label="Bestellung senden">Anfrage senden</button></div></form>';
     echo '<script>window.WENZEL_PUBLIC_COUNTRIES='.json_encode($countryOptions, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';</script>';
+    echo '<script src="/assets/admin/public-request-driver-photos.js?v='.substr(hash_file('sha256', dirname(__DIR__, 2).'/public/assets/admin/public-request-driver-photos.js'), 0, 16).'" defer></script>';
     echo <<<'HTML'
 <script>
 (function(){
@@ -468,6 +471,11 @@
     var page=pages[index];
     clearPageFieldErrors(page);
     var invalid=[];
+    var photos=page.querySelector('[name="driver_photos[]"]');
+    if(photos && window.PublicRequestDriverPhotos){
+      var photoError=window.PublicRequestDriverPhotos.validate(photos);
+      if(photoError){markFieldError(photos,photoError);showError(photoError);focusInvalidField(photos);return false;}
+    }
     var aviso=form.querySelector('[name="delivery_aviso_type"]');
     var transitError=avisoTransitError();
     if(aviso&&page.contains(aviso)&&transitError){
@@ -565,8 +573,8 @@
     if(fieldValue('height_cm')){dims.push('H '+fieldValue('height_cm')+' cm');}
     return dims.join(' · ');
   }
-  function fileSummary(){
-    var input=form.querySelector('input[type="file"][name="attachments[]"]');
+  function fileSummary(name){
+    var input=form.querySelector('input[type="file"][name="'+(name||'attachments')+'[]"]');
     if(!input||!input.files||!input.files.length){return '';}
     return Array.prototype.slice.call(input.files).map(function(file){return file.name;}).join('\n');
   }
@@ -610,6 +618,7 @@
     ]);
     addSummaryBox(grid,'Absender',[
       ['Leistung',selectText('service_type')],
+      ['Warenrückholung',fieldValue('goods_return')],
       ['Firma / Standort',fieldValue('pickup_company')],
       ['Adresse',address('pickup_street','pickup_zip','pickup_city','pickup_country')],
       ['Termin',dateTime('pickup_date','pickup')],
@@ -625,6 +634,7 @@
       ['Ausstattung',selectText('delivery_equipment')]
     ]);
     addSummaryBox(grid,'Sendung',[
+      ['Fotos für Fahrerinstruktionen',fileSummary('driver_photos')],
       ['Lademittel',packageSummary()],
       ['Gewicht',fieldValue('weight_kg')?fieldValue('weight_kg')+' kg':''],
       ['Stapelbar',selectText('stackable')],

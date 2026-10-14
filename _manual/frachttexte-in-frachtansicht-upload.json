@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/OfferFreightTextService.php",
+      "sha256": "b4967303b99565cc14d50075cc3914776c74d6415f23f45ef8acb65de2ded4bc"
+    },
+    {
+      "path": "app/Views/offers/freight/texts.php",
+      "sha256": "981ece7ac65815d37223746fa0bbefb8a1a535974775c90fc5d54f4a78139cd7"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-texts.js",
+      "sha256": "68dd17117dbd44e52c514494b28a625579ac25bb2b1a4cdeb3cd551767807141"
+    },
+    {
+      "path": "public/assets/admin/editorjs-init.js",
+      "sha256": "2d12ab5860425c8ab1bda5a649ecd95cb1e290446287650707f08a38fd3db6e5"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "bac60f3dd4012d1988bc70b788dbe5e5790ac66dd19fad189120a7a203e7c30c"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "7c3c1590f271d21d22e5e4023b112dd26148f95a6c0abef7d8e254e8a26e98e0"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "9c840b5d9d4a1170f2ab0724239a7eae785e12606264b2527c6ea64bd6519f41"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "13f3d19333644f8d6ab2ccb9cca6ecd5eee6e38ac44ce1e9210fc46530bc106c"
+    }
+  ]
+}

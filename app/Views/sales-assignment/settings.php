@@ -1,11 +1,11 @@
-<?php \page_start('Außendienst-Zuordnungen','Berechtigte Benutzer und Benachrichtigungsempfänger festlegen.'); ?>
+<?php \page_start('Kundenbetreuer-Zuordnungen','Berechtigte Benutzer und Benachrichtigungsempfänger festlegen.'); ?>
 <?php if($saved): ?><div class="uk-alert-success" uk-alert>Gespeichert.</div><?php endif; ?>
 <?php if($error!==''): ?><div class="uk-alert-danger" uk-alert><?= e($error) ?></div><?php endif; ?>
 <form method="post" class="w-form-panel">
 <?= csrf_field() ?><input type="hidden" name="action" value="settings">
 <fieldset class="uk-fieldset"><legend class="uk-legend">Benutzer mit Änderungsrecht</legend>
-<p>Diese Einstellungen können auch unter <a href="/system/users">Benutzerverwaltung → Benutzer bearbeiten → Außendienst-Zuordnungen</a> je Benutzer gepflegt werden.</p>
-<p>Diese Benutzer dürfen Außendienst-Zuordnungen ändern und Änderungsanforderungen entscheiden. Auch Superadmins und Sysadmin benötigen hierfür eine ausdrückliche Auswahl.</p>
+<p>Diese Einstellungen können auch unter <a href="/system/users">Benutzerverwaltung → Benutzer bearbeiten → Kundenbetreuer-Zuordnungen</a> je Benutzer gepflegt werden.</p>
+<p>Diese Benutzer dürfen Kundenbetreuer-Zuordnungen ändern und Änderungsanforderungen entscheiden. Auch Superadmins und Sysadmin benötigen hierfür eine ausdrückliche Auswahl.</p>
 <?php foreach(\App\Services\PersonNameService::forList($users) as $user): ?>
 <label class="uk-display-block uk-margin-small"><input class="uk-checkbox" type="checkbox" name="user_ids[]" value="<?= (int)$user['id'] ?>"<?= in_array((int)$user['id'],$config['user_ids'],true)?' checked':'' ?>> <?= e($user['name'].' · '.$user['email']) ?></label>
 <?php endforeach; ?>

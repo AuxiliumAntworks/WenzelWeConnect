@@ -23,7 +23,7 @@ verified_at: 2026-07-17
 
 - Die Maske gliedert Stammdaten, Hauptadresse, Registerdaten, Unternehmensprofil, Zahlungsbedingungen, externe Nummern, Konzernstruktur, Angebotsvorgaben und Status.
 - Eine leere Hauptkundennummer wird aus dem Nummernkreis erzeugt.
-- Standard-Innen- und Außendienst werden bei neuen Angeboten dieses Kunden vorgeschlagen.
+- Standard-Innen- und Kundenbetreuer werden bei neuen Angeboten dieses Kunden vorgeschlagen.
 
 ### Funktionen und Schaltflächen
 

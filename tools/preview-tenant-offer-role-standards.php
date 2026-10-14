@@ -15,7 +15,7 @@ try {
         elseif (str_starts_with($arg, '--external-scope=') && $mode === null) $mode = substr($arg, 17);
         else throw new InvalidArgumentException('Unbekanntes Argument. Nur --external-scope=own|all_read|all_write und --json; kein Schreibmodus.');
     }
-    if ($mode === null) throw new InvalidArgumentException('Bestätigten Außendienst-Startwert mit --external-scope angeben.');
+    if ($mode === null) throw new InvalidArgumentException('Bestätigten Kundenbetreuer-Startwert mit --external-scope angeben.');
     Env::load($root.'/.env');
     $report = (new TenantOfferRoleStandardPreview(Database::pdo()))->run($mode);
     if ($json) echo json_encode($report, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR).PHP_EOL;

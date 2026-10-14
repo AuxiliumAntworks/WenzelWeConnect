@@ -56,6 +56,7 @@ final class NewsService
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request)||$id<0||$expected<0)throw new \InvalidArgumentException('Ungültiger Formularbezug.');
         foreach(['title','body_html','news_date','news_time','status','tenant_id'] as $f)if(!is_string($data[$f]??null))throw new \InvalidArgumentException('Ungültiges News-Feld: '.$f);
+        $hasLink=array_key_exists('link_url',$data);$link=$hasLink?NewsLinkService::normalize($data['link_url']):'';
         $title=trim($data['title']);$status=$data['status'];$html=$data['body_html'];
         if($title===''||mb_strlen($title)>200||!mb_check_encoding($title,'UTF-8')||!in_array($status,['draft','published','archived'],true))throw new \InvalidArgumentException('Bitte Titel (maximal 200 Zeichen) und gültigen Status angeben.');
         if(strlen($html)>1000000||!mb_check_encoding($html,'UTF-8'))throw new \InvalidArgumentException('Der News-Text ist zu groß oder ungültig.');
@@ -63,7 +64,7 @@ final class NewsService
         $date=\DateTimeImmutable::createFromFormat('!Y-m-d H:i',$data['news_date'].' '.$data['news_time'],new \DateTimeZone('Europe/Vienna'));
         if(!$date||$date->format('Y-m-d H:i')!==$data['news_date'].' '.$data['news_time'])throw new \InvalidArgumentException('Bitte ein gültiges Datum und eine gültige Uhrzeit angeben.');
         // Exclude transport credentials from the replay digest and all audit metadata.
-        $values=array_intersect_key($data,array_flip(['title','body_html','news_date','news_time','status','tenant_id']));ksort($values);
+        $values=array_intersect_key($data,array_flip(['title','body_html','news_date','news_time','status','tenant_id','link_url']));ksort($values);
         $payload=hash('sha256',json_encode([$id,$expected,$values],JSON_THROW_ON_ERROR));$this->pdo->beginTransaction();
         try{
             $this->requireManager($actor,true);
@@ -80,6 +81,8 @@ final class NewsService
                 $s=$this->pdo->prepare('SELECT name,username FROM users WHERE id=?');$s->execute([$actor]);$user=$s->fetch(PDO::FETCH_ASSOC);$author=mb_substr(trim((string)$user['name'])?:$user['username'],0,200);
                 $this->pdo->prepare('INSERT INTO system_news(tenant_id,title,body_html,author_id,author_name,news_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,NOW(6),NOW(6))')->execute([$tenant?:null,$title,$body,$actor,$author,$date->format('Y-m-d H:i:s'),$status]);$id=$this->insertId('system_news');
             }
+            // Missing field identifies an already open old form: preserve its stored link.
+            if($hasLink)$this->pdo->prepare('UPDATE system_news SET link_url=? WHERE id=?')->execute([$link!==''?$link:null,$id]);
             foreach($used as $image)$this->pdo->prepare('UPDATE system_news_images SET news_id=? WHERE id=?')->execute([$id,$image]);
             $this->audit($actor,$id,$request,$payload,$old?'news.updated':'news.created',['tenant'=>$tenant?:null,'status'=>$status,'revision'=>$expected+1,'sysadmin'=>true]);
             $this->pdo->commit();return $id;

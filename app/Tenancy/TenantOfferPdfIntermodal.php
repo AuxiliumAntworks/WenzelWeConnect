@@ -129,7 +129,7 @@ final class TenantOfferPdfIntermodal
         }
         if(isset($data['additional_stops']))$this->assertObject($data['additional_stops'],'Ungültige zusätzliche PDF-Intermodal-Stopps.');
         foreach(['pickup','delivery'] as $side)if(isset($data['additional_stops'][$side]))$this->assertStations($data['additional_stops'][$side],20);
-        if(isset($data['ftl']))$this->assertObject($data['ftl'],'Ungültige PDF-Intermodal-FTL-Daten.');
+        if(isset($data['ftl']))$this->assertObject($data['ftl'],'Ungültige PDF-Intermodal-Komplettladung-Daten.');
         if(isset($data['ftl_relations'])){
             if(!is_array($data['ftl_relations'])||!array_is_list($data['ftl_relations'])||count($data['ftl_relations'])>self::MAX_RELATIONS)throw new DomainException('Ungültige PDF-Intermodal-Relationen.');
             foreach($data['ftl_relations'] as $relation){

@@ -1,6 +1,8 @@
 <?php declare(strict_types=1);
+    page_back_action($offerReturnTo, 'Zurück zur Übersicht');
     page_start($id?'Angebot bearbeiten':'Angebot anlegen','Angebotsdaten, Kunde und Ansprechpartner sauber erfassen.');
     alert_saved();
+    if (!empty($offerFormMessage)) echo '<div class="uk-alert-danger" role="alert">'.e($offerFormMessage).'</div>';
     if ($offerMailImportNotice !== '') {
         echo '<div class="uk-alert-success" uk-alert><strong>Kundenmail übernommen.</strong><br>'.e($offerMailImportNotice).' Unternehmen, Ansprechpartner, Titel, KI-Auswertung und interne Notiz können vor dem Speichern geändert werden.</div>';
     }
@@ -14,7 +16,13 @@
         echo '<div class="uk-alert-danger" uk-alert><strong>Angebot wurde gespeichert, Ansprechpartner konnten jedoch nicht zugeordnet werden.</strong><br>Bitte Ansprechpartner erneut auswählen und speichern. Der technische Fehler wurde protokolliert.</div>';
     }
     $offerFormError = trim((string)($_GET['error'] ?? ''));
-    if ($offerFormError === 'ai_note_invalid') {
+    if ($offerFormError === 'valid_from_invalid') {
+        echo '<div class="uk-alert-danger" role="alert">Bitte ein gültiges Gültig-von-Datum eingeben.</div>';
+    } elseif ($offerFormError === 'valid_from_schema') {
+        echo '<div class="uk-alert-danger" role="alert">Das Feld „Gültig von“ ist noch nicht verfügbar. Bitte die Administration informieren. Es wurde nichts gespeichert.</div>';
+    } elseif ($offerFormError === 'valid_from_conflict') {
+        echo '<div class="uk-alert-danger" role="alert">Das Gültig-von-Datum wurde inzwischen geändert. Bitte den aktuellen Stand neu laden.</div>';
+    } elseif ($offerFormError === 'ai_note_invalid') {
         echo '<div class="uk-alert-danger" uk-alert>Die KI-Auswertung muss gültiger Text mit höchstens 100.000 Zeichen sein.</div>';
     } elseif ($offerFormError === 'ai_note_schema') {
         echo '<div class="uk-alert-danger" uk-alert>Das separate Feld für die KI-Auswertung fehlt. Bitte Migration 359 bereitstellen; es wurde nichts gespeichert.</div>';
@@ -123,17 +131,22 @@
     echo '</div></div><div class="wc-form-grid"><div class="wc-field"><label>Titel</label><input class="uk-input" name="title" value="'.e(\App\Views\TextDisplay::decode((string)$offer['title'])).'" required></div>';
     echo '<div class="wc-field"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(\App\Views\TextDisplay::decode((string)$offer['project_name'])).'"></div>';
     echo '</div><div class="wc-form-grid"><div class="wc-field"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
+    if (!empty($validFromEnabled)) {
+        echo '</div><div class="wc-form-grid"><div class="wc-field"><label>Gültig von</label><input class="uk-input" type="date" name="valid_from" value="'.e((string)($offer['valid_from']??'')).'"><input type="hidden" name="valid_from_previous" value="'.e((string)($offer['valid_from_previous']??$offer['valid_from']??'')).'"></div>';
+    }
     echo '<div class="wc-field"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
     echo '</div><div class="wc-form-grid">';
     if (isset($mailOfferTemplateName)) {
         echo '<div class="wc-field wc-form-grid__third"><label>Angebotsvorlage</label><div class="uk-input" style="height:auto;padding:8px">'.e($mailOfferTemplateName).'</div><p class="w-small w-muted">Vollständiger Bausteinsatz. Zum Ändern zurück zur Mailprüfung.</p></div>';
+    } elseif (isset($creationTemplateChoices)) {
+        require __DIR__.'/creation-template-field.php';
     } else {
         echo '<div class="wc-field wc-form-grid__third"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
         foreach($templates as $t) echo '<option value="'.(int)$t['id'].'"'.selected($offer['template_id'],$t['id']).'>'.e($t['name']).'</option>';
         echo '</select></div>';
     }
     echo '<div class="wc-field wc-form-grid__third"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? $customerReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
-    echo '<div class="wc-field wc-form-grid__third"><label>Reminder Außendienst nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? $salesReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
+    echo '<div class="wc-field wc-form-grid__third"><label>Reminder Kundenbetreuer nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? $salesReminderDefaultDays)).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
     echo '</div></div></div>';
 
     require __DIR__.'/sales-potential-fields.php';

@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 open service-group form transition",
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupDraft.php",
+      "sha256": "8d5b5bc60afdd058e92db34b175e65af6e1c511e68bef0da4463c7da98613304"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupFormContext.php",
+      "sha256": "b3cb2a36ca9cded7092769b90bad5d1abfe78968450b14386edeb2ffc52ecf5f"
+    },
+    {
+      "path": "app/Views/OfferServiceGroupForms.php",
+      "sha256": "58d3013d79a4c59d13a1cec65d31eb5ce517fedb3c12993b18e56e7156511b10"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferServiceGroupController.php",
+      "sha256": "88ce65e29969c7d612c90a5b9562dd448af9feb84a40022344064a7fe0dd8906"
+    },
+    {
+      "path": "app/Views/offers/service-groups/action.php",
+      "sha256": "f44dbd192a936c77e4b39fbfbd30dacc191551780e197bcd475865e11d7c87fb"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "184b0ffa51308281e58286e4fefe01397fd03b3557b8c42c874f539200024e7d"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_service_group_transition_test.php",
+      "sha256": "9c0f6d2a60c49161ca5adfec238e3672eb56d7fb2730e3e5b54db01677e9b4b6"
+    },
+    {
+      "path": "tests/tenant_offer_service_group_controller_test.php",
+      "sha256": "76f322725940e1d5f0aaab7742597be58d2219d2fe09bae8890cd6abc8b9d120"
+    },
+    {
+      "path": "tests/support/tenant_offer_service_group_form_cases.php",
+      "sha256": "b2df824987bcaac2e020b518b754ca9506df4025ee4e45ffe38b9d4bb69fbe4f"
+    },
+    {
+      "path": "tests/support/tenant_offer_service_group_preview.php",
+      "sha256": "2ac1e6d7c4fc5b17e34ba2d5cd284de7d742d41879e78f62c6bab9290b6208da"
+    },
+    {
+      "path": "tests/support/tenant_offer_group_overview_preview.php",
+      "sha256": "93297aadf4a2a3325a7d3d91db5ebd0ecea09fe50577ef63ffa0fe780a4bd775"
+    },
+    {
+      "path": "tests/tenant_offer_service_group_browser_test.js",
+      "sha256": "47178a1369bf23cbfab5367bd524d35769fff44648e577d223aef52cfdaae6af"
+    },
+    {
+      "path": "tests/tenant_offer_service_group_recovery_browser_test.js",
+      "sha256": "436d953216dfad0e059ca78285c1246d71dd905d2068885dc3feebd0dcd57bfa"
+    }
+  ],
+  "documentation": "_manual/angebotsdetail-leistungsgruppen-uebergang.md",
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-leistungsgruppen-uebergang-2026-10-13.json",
+  "validation": {
+    "controller_cases": 65,
+    "strict_transition_and_draft_scope": true,
+    "native_unsigned_expired_save_reload": true,
+    "native_unavailable_selection_denial": true,
+    "native_workflow_and_group_regressions": true,
+    "native_role_account_tenant_revision_atomicity": true,
+    "legacy_dialog_states_unchanged": 10,
+    "legacy_overview_states_byte_equal": 4,
+    "rendered_signed_forms_checked": 35,
+    "browser_unchanged_states": 20,
+    "browser_recovery_states": 10,
+    "pixel_exact_pairs": 23,
+    "remaining_pairs_max_channel_difference": 1,
+    "remaining_pairs_max_different_pixels": 67,
+    "syntax_files": 13,
+    "production_accepted": false
+  },
+  "prerequisites": [
+    "angebotsdetail-leistungsgruppen-schreiben.md",
+    "angebotsdetail-leistungsgruppen-formulare.md",
+    "angebotsdetail-leistungsgruppen-uebersicht.md"
+  ],
+  "limitations": [
+    "No full detail caller or route activation",
+    "No productive write, upload or acceptance",
+    "Draft recovery limited to same existing session and workspace",
+    "Separate legacy remove-block outer side effects remain open",
+    "No legal/compliance certification"
+  ]
+}

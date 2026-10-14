@@ -38,7 +38,7 @@ verified_at: 2026-07-17
 ### Querverweise
 
 - [Angebotsdetail](/admin/help/article?slug=offers%2Fdetail)
-- [LTL/FTL](/admin/help/article?slug=offers%2Fltl-ftl)
+- [Teil- und Komplettladung](/admin/help/article?slug=offers%2Fltl-ftl)
 - [Tagespreis](/admin/help/article?slug=offers%2Fspot-price)
 - [Bedingungen](/admin/help/article?slug=offers%2Fconditions)
 

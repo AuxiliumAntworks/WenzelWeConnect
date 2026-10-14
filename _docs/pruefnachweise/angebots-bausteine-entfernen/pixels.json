@@ -1,0 +1,42 @@
+[
+  {
+    "pair": "1440-assigned-child",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-contact-persons",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-legacy-empty",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-managed",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-assigned-child",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-contact-persons",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-legacy-empty",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-managed",
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  }
+]

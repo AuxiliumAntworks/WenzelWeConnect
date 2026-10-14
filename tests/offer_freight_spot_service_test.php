@@ -82,12 +82,12 @@ $data = [
 ];
 $html = Renderer::html($data);
 $assert(substr_count($html, '>Einzelpreis</th>') === 1, 'LTL/FTL unit-price visibility is not independent.');
-$assert(substr_count($html, 'Fracht FTL') === 1, 'Identical consecutive FTL routes must share their PDF header.');
-$assert(str_contains($html, 'Gesamtpreis FTL') && !str_contains($html, '1.250,50 EUR'), 'Total visibility ignored.');
+$assert(substr_count($html, 'Fracht Komplettladung') === 1, 'Identical consecutive FTL routes must share their PDF header.');
+$assert(str_contains($html, 'Gesamtpreis Komplettladung') && !str_contains($html, '1.250,50 EUR'), 'Total visibility ignored.');
 $assert(str_contains($html, 'Sonstiges: Mitnahmestapler'), 'FTL custom loading label missing in PDF.');
 $assert(strpos($html, 'Vorher &lt;Text&gt;') < strpos($html, '<!--WENZEL_PDF_PAGEBREAK-->') && strpos($html, '<!--WENZEL_PDF_PAGEBREAK-->') < strpos($html, 'Nachher'), 'PDF pagebreak lost surrounding text.');
 $plain = Renderer::plain($data);
-$assert(str_contains($plain, 'Gesamtpreis FTL: 2.000,00 EUR') && !str_contains($plain, 'Gesamtpreis Stückgut'), 'Plain-text totals changed.');
+$assert(str_contains($plain, 'Gesamtpreis Komplettladung: 2.000,00 EUR') && !str_contains($plain, 'Gesamtpreis Stückgut'), 'Plain-text totals changed.');
 $assert(!str_contains($plain, 'pdf_pagebreak') && str_contains($plain, 'Nachher'), 'Plain-text pagebreak cleanup failed.');
 $assert(Renderer::html([]) === '' && Renderer::plain([]) === '', 'Empty block produced content.');
 

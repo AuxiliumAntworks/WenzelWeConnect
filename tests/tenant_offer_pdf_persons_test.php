@@ -12,7 +12,7 @@ $block=['id'=>10,'offer_id'=>7,'block_code'=>'wenzel.contact_persons_placeholder
 $persons['content']['offer_block_instances'][]=['id'=>11,'offer_id'=>7,'block_code'=>'wenzel.contact_group','title'=>'Kontakt','sort_order'=>9,'data_json'=>'{"contact_child_ids":[10]}'];
 $persons['content']['offer_block_instances'][]=$block;
 $adapter=new App\Tenancy\TenantOfferPdfPersons();$html=$adapter->render($persons,$block,[]);
-documentAssert(substr_count($html,'Anna Test')===1&&!str_contains($html,'Max Muster')&&str_contains($html,'Außendienst')&&str_contains($html,'Transport'),'Contact visibility/deduplication/grouping failed');
+documentAssert(substr_count($html,'Anna Test')===1&&!str_contains($html,'Max Muster')&&str_contains($html,'Kundenbetreuer')&&str_contains($html,'Transport'),'Contact visibility/deduplication/grouping failed');
 $override=$persons;$override['content']['offer']['contact_pdf_roles_json']='{"processor":0,"sales":0,"dispatcher":1,"hidden_order_mails":["orders@example.invalid"]}';
 $html=$adapter->render($override,$block,[]);documentAssert(str_contains($html,'Max Muster')&&!str_contains($html,'Anna Test'),'Offer role overrides failed');
 $individual=$persons;$individual['content']['offer']['contact_pdf_roles_json']='[]';

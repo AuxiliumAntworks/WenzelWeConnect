@@ -4,7 +4,7 @@ Stand: 08.10.2026. Lokal geprüft und im Projektordner zum Nutzerupload bereitge
 
 ## Anzeige
 
-Kleine Kennzeichen stehen direkt nach der Positionsnummer. LO = Logistik (bestehende Logistikgruppen), SG = Stückgut, SF = Seefracht, LF = Luftfracht. Weitere Arten: LL = Lagerlogistik, LTL, FTL, LTL/FTL, TP = Tagespreis, IM = Intermodal, WL = Weitere Leistung. Jede Art zählt ab 1 in der bestehenden sichtbaren Gruppenreihenfolge, auch bei nur einer Gruppe. Unterpunkte und zugehörige Bedingungen am Angebotsende tragen dasselbe Kennzeichen. Deaktivierte Gruppen zählen nicht. Individuelle Gruppentitel bleiben erhalten und im Tooltip sichtbar.
+Kleine Kennzeichen stehen direkt nach der Positionsnummer. LO = Logistik (bestehende Logistikgruppen), SG = Stückgut, SF = Seefracht, LF = Luftfracht. Weitere Arten: LL = Lagerlogistik, Teilladung, Komplettladung, Teil- und Komplettladung, TP = Tagespreis, IM = Intermodal, WL = Weitere Leistung. Jede Art zählt ab 1 in der bestehenden sichtbaren Gruppenreihenfolge, auch bei nur einer Gruppe. Unterpunkte und zugehörige Bedingungen am Angebotsende tragen dasselbe Kennzeichen. Deaktivierte Gruppen zählen nicht. Individuelle Gruppentitel bleiben erhalten und im Tooltip sichtbar.
 
 Ohne Gruppenzuordnung zeigt der bestehende Zuordnungsgriff „–“. Vorhandene Logistikgruppen werden nicht anhand ihrer Inhalte in andere Leistungsarten umgedeutet. Keine Speicherung der Kennzeichen, keine Datenmigration, keine Änderung an Positionsnummern, PDF-Inhalten, Freigaben oder Gruppenzuordnungen.
 
@@ -27,3 +27,5 @@ PHP-Syntax, neue Regression für Gruppenkürzel/Zählung/Bestandsstruktur/Unterp
 Originalansicht mit synthetischen Daten lokal bei 1440 px und 390 px visuell geprüft, einschließlich wiederholter Arten, langen Namen und gesperrter Ansicht. Kennzeichen stehen nach der Nummer, Bedienflächen per Browser gemessen; Enter öffnet weiterhin die vorhandene Zuordnung. Rücksprung einmalig im gemeinsamen Seitenkopf. Keine produktiven Datensätze geändert und keine Versand-/Freigabeaktion ausgelöst.
 
 Nach Nutzerupload offen: normal neu laden, neue CSS-Hash-URL und initialisierte Griffe im Zielsystem prüfen; Desktop/Mobil einschließlich tatsächlicher Bestandsgruppen kontrollieren. Erst danach produktiv abgenommen. Der Nutzerupload ist die noch fehlende Voraussetzung für diese lesende Zielsystemprüfung.
+
+Nutzerfreigabe 14.10.2026: Teilladung, Komplettladung und Teil- und Komplettladung werden auch im Kennzeichen ausgeschrieben. Nur diese Texte umbrechen in begrenzter Breite; der bestehende Griff, seine Klickfläche und die Nummerierung bleiben erhalten. CSS mit Inhalts-Hash ausliefern; siehe `transportarten-ausgeschrieben.md`.

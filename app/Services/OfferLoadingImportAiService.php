@@ -51,8 +51,9 @@ final class OfferLoadingImportAiService
                 'sender'=>$object($stopProperties), 'recipient'=>$object($stopProperties), 'warning'=>['type'=>'string'],
             ])]],
         ];
-        return ($this->requestLog ?? new AiRequestLogService())->run('offer_loading', $settings['model'], function (AiRequestLogContext $attempt) use ($payload, $settings, $addresses, $text, $catalog): array {
-            $response = $this->transport ? ($this->transport)($payload, $settings['api_key']) : $this->request($payload, $settings['api_key'], $attempt);
+        $url = OpenAiEndpoint::responsesUrl($settings['api_region'] ?? OpenAiEndpoint::DEFAULT_REGION);
+        return ($this->requestLog ?? new AiRequestLogService())->run('offer_loading', $settings['model'], function (AiRequestLogContext $attempt) use ($payload, $settings, $addresses, $text, $catalog, $url): array {
+            $response = $this->transport ? ($this->transport)($payload, $settings['api_key'], $url) : $this->request($payload, $settings['api_key'], $attempt, $url);
             $attempt->response($response);
             if (($response['status'] ?? '') !== 'completed') { throw new RuntimeException('Die KI-Erkennung wurde nicht vollständig abgeschlossen. Bitte den Text kürzen oder erneut versuchen.', 502); }
             $output = '';
@@ -171,10 +172,10 @@ final class OfferLoadingImportAiService
     }
     private function invalid(): never { throw new RuntimeException('Die KI hat ungültige Importdaten geliefert. Bitte erneut versuchen oder manuell erfassen.', 502); }
 
-    private function request(array $payload, string $key, AiRequestLogContext $attempt): array
+    private function request(array $payload, string $key, AiRequestLogContext $attempt, string $url): array
     {
         if (!function_exists('curl_init')) { throw new RuntimeException('Die KI-Erkennung benötigt die PHP-Erweiterung cURL.', 503); }
-        $handle = curl_init('https://api.openai.com/v1/responses');
+        $handle = curl_init($url);
         $body = '';
         curl_setopt_array($handle, [
             CURLOPT_POST=>true, CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key,'Content-Type: application/json','Accept: application/json'],

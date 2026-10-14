@@ -38,5 +38,5 @@ $value = static fn(string $key): string => is_scalar($input[$key] ?? '') ? (stri
     <div class="uk-margin-top"><label><input class="uk-checkbox" type="checkbox" name="is_primary"<?= !empty($input['is_primary'])?' checked':'' ?>> Hauptansprechpartner</label></div>
     <button class="uk-button w-primary uk-margin-top" type="submit">Ansprechpartner speichern</button>
 </form>
-<script src="/assets/admin/offer-contact-signature-parser.js?v=3" defer></script>
+<script src="/assets/admin/offer-contact-signature-parser.js?v=a4d6098c1a73" defer></script>
 <?php page_end(); ?>

@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "runtime_files": [
+    "app/Pdf/SimplePdf.php",
+    "app/Services/OfferPdfCoverLayout.php",
+    "app/Services/OfferPdfStackedCover.php",
+    "app/Services/OfferPdfDataService.php",
+    "app/Tenancy/TenantOfferPdfCover.php",
+    "app/Views/offers/pdf/cover-stacked.php",
+    "app/Views/settings/cover-layout-fields.php"
+  ],
+  "migration": "_database/migrations/422_offer_cover_customer_name_weight.sql",
+  "prerequisites": [
+    "existing 414 and 419",
+    "421 before 422 if not already applied"
+  ],
+  "upload_order": "Upload seven PHP files, then apply migration 422 after prerequisite 421",
+  "sha256": {
+    "app/Pdf/SimplePdf.php": "5d3c57241e708ce16b5353ee1cc36d06801c1c59bddf6b0d7534527d47cac019",
+    "app/Services/OfferPdfCoverLayout.php": "d871cdfe4b50383c9989d4c826c73d730c36d3da98d85a85c37012e1a16e2fbc",
+    "app/Services/OfferPdfStackedCover.php": "352367abfbfae02b44d6682cae9f69e80dcef142db699bf8a956668dd04cc09d",
+    "app/Services/OfferPdfDataService.php": "a0f4d2d0af43b5f14febe0501f650a635b50269113e2f1df1f9f9cb845c2f9dd",
+    "app/Tenancy/TenantOfferPdfCover.php": "b0b395b2bc388ea03b62967b091cfe7632e053469a01c1a1400556c38ab32aa1",
+    "app/Views/offers/pdf/cover-stacked.php": "fcec5136073de44eb49d45006fd5e93e7f4bc3d4c73a05b7a1622fa285aaa2e7",
+    "app/Views/settings/cover-layout-fields.php": "ea99ca08802fe54b981ee03a1ef6421f5a72e46c1a7b1da1a781b18d8ab85e16",
+    "_database/migrations/422_offer_cover_customer_name_weight.sql": "57b44bdc3e6cc4e41623b911561bedc8fd7c7956a5ee532f66382161c3a4b1b7"
+  },
+  "tests": [
+    "tests/offer_heading_typography_pdf_test.php",
+    "tests/offer_heading_typography_native_test.php",
+    "tests/offer_heading_typography_settings_mariadb_test.php",
+    "tests/setup_heading_typography_http.php",
+    "tests/offer_heading_typography_browser_test.cjs",
+    "tests/offer_customer_name_bold_pdf_test.py"
+  ],
+  "production_acceptance": "pending_after_user_upload"
+}

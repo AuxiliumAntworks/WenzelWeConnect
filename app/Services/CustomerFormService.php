@@ -211,7 +211,7 @@ final class CustomerFormService
         }
         if ($tenantContext===null && !$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
         if ($id === 0 && !self::validCreationSalesSelection($pdo, $input['default_sales_contact_id'] ?? null)) {
-            $state['customer_upload_error'] = 'Bitte wählen Sie einen Außendienst oder ausdrücklich „Kein Standard-Außendienst“.';
+            $state['customer_upload_error'] = 'Bitte wählen Sie einen Kundenbetreuer oder ausdrücklich „Kein Standard-Kundenbetreuer“.';
             $customerData['default_sales_contact_id'] = '';
             $state['customer_form_recovery'] = [
                 'customer_id'=>0,

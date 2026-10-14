@@ -50,7 +50,7 @@ $customerUrl = '/system/customers/show?id='.(int)$customerId.'#customer-tab-pane
     $addressBookState = (string)($addressBook['sync_state'] ?? 'not_synced');
     $addressBookStateLabels = [
         'disconnected' => 'Nicht verbunden',
-        'not_eligible' => 'Nur zugeordneter Außendienst',
+        'not_eligible' => 'Nur zugeordneter Kundenbetreuer',
         'permission_missing' => 'Freigabe erforderlich',
         'not_synced' => 'Noch nicht synchronisiert',
         'queued' => 'Synchronisierung vorgemerkt',
@@ -201,7 +201,7 @@ endif; ?>
         <?php endif; ?>
         <div class="uk-margin-small-top">
             <?php if (empty($addressBook['eligible'])): ?>
-                <div class="uk-alert-primary" uk-alert>Die Kontaktsynchronisierung wird ausschließlich für den Außendienst ausgeführt, dem dieses Unternehmen als „Außendienst Standard“ zugeordnet ist.</div>
+                <div class="uk-alert-primary" uk-alert>Die Kontaktsynchronisierung wird ausschließlich für den Kundenbetreuer ausgeführt, dem dieses Unternehmen als „Kundenbetreuer Standard“ zugeordnet ist.</div>
             <?php elseif (!empty($addressBook['available'])): ?>
                 <form method="post" action="/system/customer-contact/address-book-sync">
                     <?= csrf_field() ?>
@@ -231,5 +231,5 @@ endif; ?>
 @media(max-width:640px){.w-address-book-definitions{grid-template-columns:1fr}}
 </style>
 
-<script src="/assets/admin/offer-contact-signature-parser.js?v=3" defer></script>
+<script src="/assets/admin/offer-contact-signature-parser.js?v=a4d6098c1a73" defer></script>
 <?php \page_end(); ?>

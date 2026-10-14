@@ -147,7 +147,7 @@ final class OfferPublicDownloadService
         }
     }
 
-    public static function rows(PDO $pdo, int $offerId, int $limit = 500): array {
+    public static function rows(PDO $pdo, int $offerId, int $limit = 500, ?int $contactCustomerId = null): array {
         if ($offerId <= 0 || !DatabaseSchema::tableExists($pdo, 'offer_public_pdf_access_log')) { return []; }
         $limit = max(1, min(1000, $limit));
         $stmt = $pdo->prepare('SELECT l.*,
@@ -156,11 +156,11 @@ final class OfferPublicDownloadService
                 cc.last_name AS contact_last_name,
                 cc.email AS contact_email
             FROM offer_public_pdf_access_log l
-            LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id
+            LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id'.($contactCustomerId === null ? '' : ' AND cc.customer_id=:contact_customer_id').'
             WHERE l.offer_id=:offer_id
             ORDER BY l.created_at DESC, l.id DESC
             LIMIT '.$limit);
-        $stmt->execute([':offer_id'=>$offerId]);
+        $stmt->execute([':offer_id'=>$offerId]+($contactCustomerId === null ? [] : [':contact_customer_id'=>$contactCustomerId]));
         return $stmt->fetchAll() ?: [];
     }
 

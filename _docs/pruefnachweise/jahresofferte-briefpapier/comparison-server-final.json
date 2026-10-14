@@ -1,0 +1,63 @@
+{
+  "app/Services/OfferTemplateLetterheadService.php": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Http/Controller/OfferTemplateLetterheadController.php": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Views/settings/pdf-template-letterhead.php": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Http/routes.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "c91acf24f080c31a4da4311a6f22eced1b459f306a495a3988594026e85006b1"
+  },
+  "app/Admin/SettingsNavigationCatalog.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "0054917e3ff5d66efcdfa54286c54227a9313804f90d0b9b3faa7cc9196bea44"
+  },
+  "app/Admin/SettingsNavigation.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "7861f90d94c5b16c411b1dec3c082173d948409aecee5389b347caf148273ef4"
+  },
+  "app/Services/OfferPdfGenerationService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "b8753a292a09205c07222fabc1d5eeb66cad530aaa369854f266fc9a6f496d9c"
+  },
+  "app/Services/OfferPdfService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "11a326c0adfb7846ee86bb57f8bcac19fc41f6a5488c0a4bca48bb7a1b9ed928"
+  },
+  "app/Services/OfferPdfAttachmentService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "35d70f46c16ef7cb13b601e32c738e08a5517527b95e1597e85f0689c76cc7da"
+  },
+  "app/Tenancy/TenantOfferPdfAssets.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "88bfff4e73cba6b48324fa75f68b8ee22a7dc4c21190a77aebdc1a7115882b90"
+  },
+  "_database/migrations/418_offer_template_letterheads.sql": {
+    "downloaded": false,
+    "project_equal": false
+  },
+  "app/Services/OfferPdfTemplateLayout.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "137d6c6df30caed74cb5097583e4ae27824e978121bfe895514de496ceeca212"
+  },
+  "app/Http/Controller/OfferPdfTemplateSettingsController.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "2fb21a0f4d559d5b5399c3ecfb516e95443e4084cf127a2d74b6eb3c21bf810c"
+  }
+}

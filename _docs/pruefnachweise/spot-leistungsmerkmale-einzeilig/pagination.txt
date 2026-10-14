@@ -1,0 +1,207 @@
+    RELATION 01
+                                                                                                             LTL
+    Fracht LTL
+    ABGANG / ABHOLUNG                                         ZIEL / ZUSTELLUNG
+    Österreich                                         →      Österreich
+
+ANZAH
+            LADEMITTEL                 GEWICHT / HÖHE                                              EINZELPREIS
+L
+
+1           Testposition 1             Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 2             Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 3             Gewicht: 400 kg                                               85,00 EUR
+            BESCHREIBUNG
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+            Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+            unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1           Testposition 4             Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 5             Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 6             Gewicht: 400 kg                                               85,00 EUR
+            BESCHREIBUNG
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+            Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+            unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1           Testposition 7             Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 8             Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 9             Gewicht: 400 kg                                               85,00 EUR
+            BESCHREIBUNG
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+            Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+            unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1           Testposition 10            Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 11            Gewicht: 400 kg                                               85,00 EUR
+
+1           Testposition 12            Gewicht: 400 kg                                               85,00 EUR
+            BESCHREIBUNG
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+            Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+            unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+            Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1           Testposition 13            Gewicht: 400 kg                                               85,00 EUR
+ANZAH
+        LADEMITTEL                 GEWICHT / HÖHE                                              EINZELPREIS
+L
+
+1       Testposition 14            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 15            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 16            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 17            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 18            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 19            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 20            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 21            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 22            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 23            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 24            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 25            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 26            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 27            Gewicht: 400 kg                                               85,00 EUR
+ANZAH
+        LADEMITTEL                 GEWICHT / HÖHE                                              EINZELPREIS
+L
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 28            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 29            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 30            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 31            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 32            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 33            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 34            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 35            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 36            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 37            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 38            Gewicht: 400 kg                                               85,00 EUR
+
+1       Testposition 39            Gewicht: 400 kg                                               85,00 EUR
+        BESCHREIBUNG
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+        Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+        unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+        Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1       Testposition 40            Gewicht: 400 kg                                               85,00 EUR
+ANZAH
+          LADEMITTEL                 GEWICHT / HÖHE                                              EINZELPREIS
+L
+
+1         Testposition 41            Gewicht: 400 kg                                               85,00 EUR
+
+1         Testposition 42            Gewicht: 400 kg                                               85,00 EUR
+          BESCHREIBUNG
+          Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+          Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+          unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+          Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1         Testposition 43            Gewicht: 400 kg                                               85,00 EUR
+
+1         Testposition 44            Gewicht: 400 kg                                               85,00 EUR
+
+1         Testposition 45            Gewicht: 400 kg                                               85,00 EUR
+          BESCHREIBUNG
+          Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+          Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+          unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+          Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1         Testposition 46            Gewicht: 400 kg                                               85,00 EUR
+
+1         Testposition 47            Gewicht: 400 kg                                               85,00 EUR
+
+1         Testposition 48            Gewicht: 400 kg                                               85,00 EUR
+          BESCHREIBUNG
+          Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter
+          Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer
+          unveränderter Hinweistext. Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+          Langer unveränderter Hinweistext. Langer unveränderter Hinweistext.
+
+1         Testposition 49            Gewicht: 400 kg                                               85,00 EUR
+
+1         Testposition 50            Gewicht: 400 kg                                               85,00 EUR
+
+Leistungsmerkmale
+kein Gefahrengut (ADR) · Zustellung B2B · kein Aviso · Kein Palettentausch · keine Ladebordwand
+
+
+                                                                                                GESAMTPREIS
+Stückgut / LTL
+                                                                                          4.250,00 EUR
+

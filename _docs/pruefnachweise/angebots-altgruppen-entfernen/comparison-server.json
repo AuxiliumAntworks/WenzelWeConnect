@@ -1,0 +1,37 @@
+{
+  "app/Services/OfferBlockActionService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+  },
+  "app/Services/OfferServiceGroupService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "01b34a1639c0b3656f598e8c7e8241e8b3ab94284d1c76937eaa48c96a967eae"
+  },
+  "app/Services/OfferStructureService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+  },
+  "app/Tenancy/TenantOfferAutomaticStructure.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "5357e3d34f996efcc98634b4c993a2b6edc39b103509012e810bc7bb4c70bb8f"
+  },
+  "app/Core/Audit.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "307367e5c7437874dbddb0d570b42621ca2f328a165ebb0498e97399a2d4464e"
+  },
+  "app/Core/Database.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "f7677497719acbc59b0bf5e5744287293d9799b2d11f48a7f53eae53c663a06a"
+  },
+  "app/Tenancy/TenantOfferServiceGroupAccess.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "917e0c169bcf98fef1206fdf9016e909751830b615cd685326479d586c44ac54"
+  }
+}

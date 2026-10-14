@@ -1,0 +1,66 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');const {execFileSync}=require('node:child_process');
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
+ const out=process.env.MATRIX_VISUAL_DIR;if(out)fs.mkdirSync(out,{recursive:true});
+ try{
+  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(url.pathname==='/system/settings/tariff-matrix'){
+    const post={};if(req.method()==='POST'){
+     const form=await new Response(req.postDataBuffer(),{headers:{'content-type':req.headers()['content-type']}}).formData();
+     let uploaded=null;for(const [key,val] of form.entries())if(typeof val==='string')post[key]=val;else if(val.size)uploaded=await val.text();if(uploaded!==null)post.matrix_import_text=uploaded;
+    }
+    const html=execFileSync('php',[path.join(__dirname,'support/freight_matrix_import_selection_page.php'),JSON.stringify(post)],{encoding:'utf8',env:{...process.env,MATRIX_VIEW_BASELINE:url.searchParams.has('baseline')?(process.env.MATRIX_BASELINE_ROOT||''):''}});
+    assert.ok(!html.includes('Fatal error')&&!html.includes('Warning:'),html.slice(0,500));
+    return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+   }
+   const file=path.join(__dirname,'../public',url.pathname);
+   return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
+  });
+  const input=fs.readFileSync(path.join(__dirname,'fixtures/freight_matrix_weight_regions.tsv'),'utf8');
+  const prices=[[10.36,13.09,20.91,24.14,26.98],[19.77,20.30,33.34,40.69,43.68]];
+  const regions=['Graz','Steiermark Rest','Kärnten / Burgenland / Wien','NÖ / OÖ / SBG','Tirol / Vorarlberg'];
+  const shot=async name=>out&&page.screenshot({path:path.join(out,name+'.png'),fullPage:true});
+  for(const width of [1440,390]){
+   await page.setViewportSize({width,height:1000});
+   let baseline;
+   if(process.env.MATRIX_BASELINE_ROOT){await page.goto('http://matrix.test/system/settings/tariff-matrix?set_id=1&baseline=1');baseline=await page.screenshot({fullPage:true});}
+   await page.goto('http://matrix.test/system/settings/tariff-matrix?set_id=1');
+   if(baseline)assert.deepEqual(await page.screenshot({fullPage:true}),baseline,'Existing empty form changed visually');
+   assert.equal(await page.locator('header .wc-page-header__back').count(),1);
+   const form=page.locator('#import-matrix form'),select=form.locator('[name=matrix_import_price_basis]'),sender=form.locator('[name=matrix_import_sender_location]');
+   assert.equal(await select.inputValue(),'');assert.equal(await select.evaluate(e=>e.checkValidity()),false);
+   await sender.fill('Standort Premstätten – sehr langer Standortname für die Feldprüfung');
+   const a=await sender.boundingBox(),b=await select.boundingBox();
+   if(width>800)assert.ok(Math.abs(a.y-b.y)<1&&Math.abs(a.height-b.height)<1,'Field edges/heights differ');else assert.ok(b.y>a.y+a.height,'Mobile fields not stacked');
+   for(const basis of ['PP','VP','GW'])await select.selectOption(basis);
+   await form.locator('textarea').fill(input);await form.scrollIntoViewIfNeeded();await shot(`form-${width}`);
+   await form.getByRole('button',{name:'Vorschau prüfen'}).click();
+   await page.locator('[name=matrix_import_price_basis][type=hidden]').waitFor({state:'attached'});
+   assert.equal(await page.locator('[name=matrix_import_price_basis]').inputValue(),'GW');
+   assert.equal(await page.locator('tbody tr').count(),2);assert.equal(await page.locator('thead th').count(),10);
+   for(let i=0;i<5;i++)assert.equal(await page.locator('thead th').nth(i+5).locator('.w-small').textContent(),regions[i]);
+   for(let row=0;row<2;row++)for(let zone=0;zone<5;zone++)assert.equal(await page.locator('tbody tr').nth(row).locator('td').nth(zone+5).innerText(),prices[row][zone].toFixed(2).replace('.',',')+' €');
+   assert.match(await page.locator('body').innerText(),/Textzonen-Struktur ist importfähig/);
+   assert.match(await page.locator('tbody tr').last().innerText(),/200,000 kg/);
+   assert.equal(await page.locator('header .wc-page-header__back').count(),1);
+   assert.equal(await page.locator('a[href="/system/settings/tariff-matrix?set_id=1"]').count(),2); // shared back + distinct cancel
+   await shot(`preview-${width}`);
+   await page.locator('.w-matrix-scroll').evaluate(e=>e.scrollLeft=e.scrollWidth);
+   const zone=await page.locator('thead th').last().boundingBox(),box=await page.locator('.w-matrix-scroll').boundingBox();
+   assert.ok(zone.x>=box.x&&zone.x+zone.width<=box.x+box.width+2,'Last zone unreachable');await shot(`preview-last-zone-${width}`);
+   await page.getByRole('button',{name:'Import jetzt durchführen'}).click();await page.waitForFunction(()=>document.body.textContent.trim().startsWith('{'));
+   const saved=JSON.parse(await page.locator('body').innerText());assert.equal(saved.price_basis,'GW');assert.equal(saved.prices[1],19.77);
+   for(const [basis,text,error] of [['GW',input.replace('10,36',''),'Fehlender oder ungültiger Frachtpreis']]){
+    await page.goto('http://matrix.test/system/settings/tariff-matrix?set_id=1');await page.locator('#import-matrix [name=matrix_import_price_basis]').selectOption(basis);await page.locator('#import-matrix textarea').fill(text);await page.getByRole('button',{name:'Vorschau prüfen'}).click();
+    await page.getByText('CSV ist nicht importfähig.',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Import jetzt durchführen'}).count(),0);assert.ok((await page.locator('body').innerText()).includes(error));await shot(`invalid-${width}-${basis}`);
+   }
+   await page.goto('http://matrix.test/system/settings/tariff-matrix?set_id=1');await page.locator('#import-matrix [name=matrix_import_price_basis]').selectOption('GW');await page.locator('#import-matrix [name=matrix_import_file]').setInputFiles({name:'ewp.tsv',mimeType:'text/plain',buffer:Buffer.from(input)});await page.getByRole('button',{name:'Direkt importieren'}).click();await page.waitForFunction(()=>document.body.textContent.trim().startsWith('{'));
+   const direct=JSON.parse(await page.locator('body').innerText());assert.equal(direct.price_basis,'GW');assert.equal(direct.prices[5],43.68);
+  }
+  assert.deepEqual(errors,[]);console.log('Region weight browser: desktop/mobile, baseline form parity, 10 prices, 5 regions, field geometry, preview, back navigation, errors and file input passed.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

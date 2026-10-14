@@ -58,8 +58,8 @@ final class OfferServiceCatalogService
             }
             foreach ([
                 ['piece_goods','Stückgut','Stückgut-Leistungen für Frachtkostentabellen',10],
-                ['ltl','LTL','Less-than-truckload / Teilladung',20],
-                ['ftl','FTL','Full-truckload / Komplettladung',30],
+                ['ltl','Teilladung','Less-than-truckload / Teilladung',20],
+                ['ftl','Komplettladung','Full-truckload / Komplettladung',30],
                 ['warehouse','Lager','Lager-, Umschlag- und Kommissionierleistungen',40],
             ] as $d) {
                 $check = $pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');
@@ -80,8 +80,8 @@ final class OfferServiceCatalogService
         if (isset($cache[$cacheKey])) { return $cache[$cacheKey]; }
         $fallback = [
             ['code'=>'piece_goods','name'=>'Stückgut','sort_order'=>10],
-            ['code'=>'ltl','name'=>'LTL','sort_order'=>20],
-            ['code'=>'ftl','name'=>'FTL','sort_order'=>30],
+            ['code'=>'ltl','name'=>'Teilladung','sort_order'=>20],
+            ['code'=>'ftl','name'=>'Komplettladung','sort_order'=>30],
             ['code'=>'warehouse','name'=>'Lager','sort_order'=>40],
         ];
         try {
@@ -151,7 +151,7 @@ final class OfferServiceCatalogService
             self::categoriesSchemaEnsure();
             // Alle angebotenen Aufpreisarten auch im bestehenden ENUM erhalten.
             try {
-                $pdo->exec("ALTER TABLE offer_service_options MODIFY price_mode ENUM('absolute','percent','percent_freight','man_15','man_30','man_hour','on_request','per_booking','per_aviso','per_time_slot_booking','percent_freight_surcharge') NOT NULL DEFAULT 'absolute', ALGORITHM=INPLACE, LOCK=NONE");
+                $pdo->exec("ALTER TABLE offer_service_options MODIFY price_mode ENUM('absolute','percent','percent_freight','man_15','man_30','man_hour','on_request','per_booking','per_aviso','per_time_slot_booking','percent_freight_surcharge','per_sms') NOT NULL DEFAULT 'absolute', ALGORITHM=INPLACE, LOCK=NONE");
             } catch (Throwable $enumError) {
                 error_log('offer services price_mode enum ensure failed: '.$enumError->getMessage());
             }
@@ -263,6 +263,7 @@ final class OfferServiceCatalogService
                     'service_type' => self::typeFromRow($row),
                     'category_code' => (string)($categoryCodes[0] ?? ''),
                     'category_codes' => $categoryCodes,
+                    ...(array_key_exists('piece_goods_scope', $row) ? ['piece_goods_scope'=>OfferServicePieceGoodsScope::normalize($row['piece_goods_scope'])] : []),
                     'price_mode' => \App\Services\OfferServiceOptionsService::priceModeAllowed($mode) ? $mode : 'absolute',
                     'price_value' => trim((string)($row['price_value'] ?? '')),
                     'minimum_value' => trim((string)($row['minimum_value'] ?? '')),

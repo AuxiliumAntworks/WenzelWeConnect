@@ -22,6 +22,7 @@ final class OfferPdfDataService
     public static function coverData(array $offer, ?array $processorContact, ?array $salesContact): array {
         $customerLogoPath = \App\Services\StoredAssetService::customerLogo(['customer_logo_path' => (string)($offer['customer_logo_path'] ?? '')]);
         $customerLines = OfferPdfDocumentService::coverCustomerLines($offer);
+        $customerName = trim((string)($offer['customer_name'] ?? ''));
         $countryName = OfferPdfDocumentService::coverCountryName($offer['country_code'] ?? '');
         $addressParts = array_filter([
             trim((string)($offer['street'] ?? '')),
@@ -33,7 +34,7 @@ final class OfferPdfDataService
         $processorLines = OfferPdfDocumentService::coverContactLines($processorContact);
         $salesLines = OfferPdfDocumentService::coverContactLines($salesContact);
         $customerLogoLimits = OfferCustomerLogoService::forOffer($offer);
-        return compact('customerLogoLimits', 'customerLogoPath', 'customerLines', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
+        return compact('customerLogoLimits', 'customerLogoPath', 'customerLines', 'customerName', 'addressParts', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
     }
 
     public static function loadSecuringHtml(PDO $pdo, array $offer): string {

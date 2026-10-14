@@ -15,7 +15,7 @@ mailSame($ids([]),$ids(['revenue_only'=>'1']),'Legacy revenue filter does not ex
 mailSame(6,Listing::data($pdo,[])['pagination']['total'],'Tag and external-number joins do not duplicate companies');
 mailCheck(in_array(13,array_column(Listing::data($pdo,[])['salesOptions'],'id'),true),'Assigned inactive contacts included in filter');
 foreach(['2026-02-30','09.09.2026','2026-9-9','bad'] as $date){mailThrows(fn()=>Listing::data($pdo,['created_since'=>$date]),'Stichtag');}
-mailThrows(fn()=>Listing::data($pdo,['sales_contact_id'=>'11 OR 1=1']),'Außendienst');
+mailThrows(fn()=>Listing::data($pdo,['sales_contact_id'=>'11 OR 1=1']),'Kundenbetreuer');
 for($i=100;$i<225;$i++){$pdo->exec("INSERT INTO customers(id,name,status,created_at,default_sales_contact_id) VALUES($i,'Firma $i','active','2026-09-09 12:00:00',11)");}
 $filter=['q'=>'Firma','sales_contact_id'=>'11','created_since'=>'2026-09-09','per_page'=>100,'page'=>1];
 $first=Listing::data($pdo,$filter);$second=Listing::data($pdo,array_replace($filter,['page'=>2]));$all=Listing::data($pdo,$filter,true);

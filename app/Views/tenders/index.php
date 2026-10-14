@@ -159,7 +159,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 <div class="w-tender-list-item__people" aria-label="Zugeordnete Personen">
                     <span class="w-tender-list-person"><small>Inhaber</small><?= $personAvatar($ownerName, '', 'Inhaber nicht hinterlegt') ?></span>
                     <span class="w-tender-list-person"><small title="Innendienst">ID</small><?= $personAvatar($processorName, 'wc-owner-avatar--processor', 'Innendienst nicht zugeordnet') ?></span>
-                    <span class="w-tender-list-person"><small title="Außendienst">AD</small><?= $personAvatar($salesName, 'wc-owner-avatar--sales', 'Außendienst nicht zugeordnet') ?></span>
+                    <span class="w-tender-list-person"><small title="Kundenbetreuer">KB</small><?= $personAvatar($salesName, 'wc-owner-avatar--sales', 'Kundenbetreuer nicht zugeordnet') ?></span>
                 </div>
             </div>
             <div class="w-tender-list-item__actions">

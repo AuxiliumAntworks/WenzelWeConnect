@@ -77,13 +77,14 @@ final class OfferPdfDocumentRenderer
             $introContentHtml = \App\Views\OfferContentRenderer::wrapHtmlBlock($introOverrideHtml, 'offer-intro-content', \App\Views\OfferContentRenderer::textAlignStyle('left'));
             $introOverrideUsed = true;
         }
+        $introSeparate = \App\Services\OfferPdfTemplateLayout::separate((string)($settings['cover_intro_mode'] ?? 'inherit'), $introSeparate);
         $combinedSignatureHtml = '';
         if (!$introSeparate && $introContentHtml !== '') {
             [$introContentHtml, $combinedSignatureHtml] = \App\Views\OfferSignatureRenderer::detachHtml($introContentHtml);
         }
 
         $coverData = \App\Services\OfferPdfDataService::coverData($offer, $processorContact, $salesContact);
-        $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml()]);
+        $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml(), 'coverLayout' => $settings['cover_layout'] ?? null, 'coverRightMm' => (float)($settings['margin_right'] ?? 15), 'introLayout'=>$settings['intro_layout']??null, 'introPageMargins'=>['left'=>$settings['margin_left']??15,'right'=>$settings['margin_right']??15,'top'=>$settings['margin_top']??20,'bottom'=>$settings['margin_bottom']??20], 'repeatPageHeading' => !empty($settings['repeat_page_heading'])]);
         $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
         $tocEnabled = \App\Services\OfferPdfSettingsService::tocEnabled();
         $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($rows['blocks'] ?? [])) : '';

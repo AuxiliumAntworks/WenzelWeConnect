@@ -1,0 +1,160 @@
+{
+  "date": "2026-10-13",
+  "stage": "/private/tmp/weconnect-offer-group-overview-20261013",
+  "runtime_files": [
+    {
+      "path": "app/Views/OfferServiceGroupForms.php",
+      "sha256": "2ff1f448058be3e2df5e780297579399ecc4df2a1cc09b84e0503d6b02573422"
+    },
+    {
+      "path": "app/Views/offers/service-groups/toolbar.php",
+      "sha256": "783eda41f3fc0ac4182b081060486f6a7479967e5c19642434141602e1fa4478"
+    },
+    {
+      "path": "app/Views/offers/service-groups/row-actions.php",
+      "sha256": "3fb391f38039851e75b17d80b56060bfbd2f69a2cdbb8ba434c665f9e268cdaa"
+    },
+    {
+      "path": "app/Views/offers/service-groups/arrows.php",
+      "sha256": "ef5903e4541bd86d8ca3be5fdbf9cd2a980902bcf7e47a7d99c979195771412d"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "7383bd87b6628a5405b31881f8bfef1040be499acba695bf1a781e5aa1feb593"
+    }
+  ],
+  "validation": {
+    "rendered_signed_forms": 35,
+    "legacy_byte_equal_states": 4,
+    "browser_states": 8,
+    "pixel_equal_image_pairs": 11,
+    "actual_pointer_keyboard_button_payloads": true,
+    "native_rendered_fields_save_reload_replay_revocation": true,
+    "native_existing_workflow_chain": true,
+    "php_syntax_files": 10,
+    "production_accepted": false
+  },
+  "initial_server_comparison": {
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d02fd3cdc06abcfa8f3a2042b255d71d92aca465fcf3e576f1e420937650e37c"
+    },
+    "app/Views/offers/service-groups/toolbar.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "bf187486405ba4644c71dccf252f1518e07af0b139ef9ec4d5bca24e83222f17"
+    },
+    "app/Views/offers/service-groups/row-actions.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "205a3bdae09909b37275e7a69fd0253edb07c9e5926aea68caf423e44cd4590f"
+    },
+    "app/Views/offers/service-groups/arrows.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "b0d6b730802b3287eeda23d96dcbe2b06c263bd52e55eb0aac266f86c0789fa8"
+    },
+    "app/Http/Controller/OfferServiceGroupController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+    },
+    "app/Http/Controller/TenantOfferServiceGroupController.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Tenancy/TenantOfferServiceGroupFormContext.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "9b91ee6e8780bc4c625faf3d61a281e1bcc9cffca953ae244c4e4c0af3b9fcb1"
+    },
+    "public/assets/admin/offer-service-groups.js": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "59ba254ef2a2a7412dcffcc0846aac075af74459091c7d41af6c1515f82ca065"
+    }
+  },
+  "final_server_comparison": {
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d02fd3cdc06abcfa8f3a2042b255d71d92aca465fcf3e576f1e420937650e37c"
+    },
+    "app/Views/offers/service-groups/toolbar.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "bf187486405ba4644c71dccf252f1518e07af0b139ef9ec4d5bca24e83222f17"
+    },
+    "app/Views/offers/service-groups/row-actions.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "205a3bdae09909b37275e7a69fd0253edb07c9e5926aea68caf423e44cd4590f"
+    },
+    "app/Views/offers/service-groups/arrows.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "b0d6b730802b3287eeda23d96dcbe2b06c263bd52e55eb0aac266f86c0789fa8"
+    },
+    "app/Http/Controller/OfferServiceGroupController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+    },
+    "app/Http/Controller/TenantOfferServiceGroupController.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Tenancy/TenantOfferServiceGroupFormContext.php": {
+      "downloaded": false,
+      "project_equal": false
+    },
+    "app/Services/OfferBlockActionService.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "9b91ee6e8780bc4c625faf3d61a281e1bcc9cffca953ae244c4e4c0af3b9fcb1"
+    },
+    "public/assets/admin/offer-service-groups.js": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "59ba254ef2a2a7412dcffcc0846aac075af74459091c7d41af6c1515f82ca065"
+    }
+  },
+  "logs": [
+    "evidence/forms.log",
+    "evidence/native.log",
+    "evidence/browser.log",
+    "evidence/syntax.log",
+    "evidence/visual/checks.json",
+    "evidence/visual/pixel-comparison.json"
+  ],
+  "test_setup_correction": "First native attempt lacked the _database fixture directory; complete schema test inputs copied, then the full test chain passed. No runtime logic changed for this fixture issue.",
+  "continuity_findings": {
+    "legacy_forms": "No tenant signature in deployed group forms.",
+    "route_boundary": "TenantOfferRouteBoundary rejects unprepared legacy offer routes in tenant mode.",
+    "new_controller": "Unsigned POST rejected; signed context expires after one hour via shared mechanism.",
+    "current_delta": "Existing callers/routes/settings unchanged; transition remains an activation prerequisite."
+  },
+  "limits": [
+    "Full tenant offer controller must supply the prepared context; routes are unchanged.",
+    "Open unsigned legacy forms and expired signed forms require a proven transition preserving unsaved input.",
+    "Legacy group heading removal remains on the separate remove-block path.",
+    "Only the affected block overview and shared header were visually checked; full target-system acceptance remains open."
+  ],
+  "uploaded": false,
+  "activated": false
+}

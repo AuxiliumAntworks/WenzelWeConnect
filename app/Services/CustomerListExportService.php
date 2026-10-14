@@ -10,7 +10,7 @@ final class CustomerListExportService
 {
     public static function rows(array $data): array
     {
-        $rows=[['Kunden-ID','Unternehmen','Kundennummer','UID','SN/TL','Straße','PLZ','Ort','Land','Telefon','E-Mail','Status','Außendienst','Angelegt am','Tags']];
+        $rows=[['Kunden-ID','Unternehmen','Kundennummer','UID','SN/TL','Straße','PLZ','Ort','Land','Telefon','E-Mail','Status','Kundenbetreuer','Angelegt am','Tags']];
         foreach($data['customers'] as $customer){
             $tags=[];
             foreach(array_filter(explode('|',(string)($customer['customer_tag_data']??''))) as $tag){$tags[]=explode('::',$tag)[1]??'';}

@@ -14,16 +14,16 @@ final class TenantOfferSalesNoticeQueue
     {
         if($this->pdo->inTransaction())throw new \LogicException('Notice staging owns its transaction.');
         $message=$prepared['message']??null;
-        if(!$message instanceof MailMessage||$message->tenantId!==$tenant)throw new \DomainException('Ungültiger Kundenversand für die Außendienstinformation.');
+        if(!$message instanceof MailMessage||$message->tenantId!==$tenant)throw new \DomainException('Ungültiger Kundenversand für die Kundenbetreuerinformation.');
         $hash=TenantOfferDispatchGuard::messageHash($message);
         $proof=$this->parent($actor,$tenant,$offer,$delivery,$hash);
-        if(($proof['sender']??null)!==($prepared['sender_evidence']??null))throw new PermissionConflict('Absenderbeleg der Außendienstinformation stimmt nicht überein.');
+        if(($proof['sender']??null)!==($prepared['sender_evidence']??null))throw new PermissionConflict('Absenderbeleg der Kundenbetreuerinformation stimmt nicht überein.');
         if($existing=$this->load($tenant,$offer,$delivery)){
-            if(!hash_equals($existing['parent_message_sha256'],$hash))throw new PermissionConflict('Außendienstinformation gehört zu einem anderen Versand.');
+            if(!hash_equals($existing['parent_message_sha256'],$hash))throw new PermissionConflict('Kundenbetreuerinformation gehört zu einem anderen Versand.');
             return;
         }
         $plan=(new TenantOfferSalesNoticePreparation($this->pdo))->prepare($actor,$tenant,$offer,$message);
-        if(!hash_equals($expected,$plan['content_hash']))throw new PermissionConflict('Angebotsstand während der Außendienstvorbereitung geändert.');
+        if(!hash_equals($expected,$plan['content_hash']))throw new PermissionConflict('Angebotsstand während der Kundenbetreuervorbereitung geändert.');
         foreach($plan['messages']as&$item)$item['message']=get_object_vars($item['message']);unset($item);
         $plan['source']=['profile_hash'=>$profile,'sender'=>$prepared['sender_evidence']??null,'transport'=>$prepared['transport']??'personal'];
         $json=json_encode($plan,JSON_THROW_ON_ERROR);$progress=array_fill(0,count($plan['messages']),['status'=>'pending']);
@@ -49,7 +49,7 @@ final class TenantOfferSalesNoticeQueue
         $proof=$row?json_decode($row['after_values'],true,512,JSON_THROW_ON_ERROR):[];
         if(!$row||$row['status']!=='sending'||($proof['sales_notice_mode']??'')!=='contacts_v1'
             ||!is_string($proof['message_sha256']??null)||!hash_equals($proof['message_sha256'],$hash)){
-            throw new PermissionConflict('Außendienstinformation benötigt den ursprünglichen vorbereiteten Kundenversand.');
+            throw new PermissionConflict('Kundenbetreuerinformation benötigt den ursprünglichen vorbereiteten Kundenversand.');
         }
         return $proof;
     }
@@ -62,7 +62,7 @@ final class TenantOfferSalesNoticeQueue
             WHERE b.tenant_id=? AND b.offer_id=? AND b.delivery_id=?'.($lock?' FOR UPDATE':''));
         $s->execute([$tenant,$offer,$delivery]);$row=$s->fetch(PDO::FETCH_ASSOC);
         if(!$row)return null;
-        if(!hash_equals($row['plan_sha256'],hash('sha256',$row['plan_json'])))throw new PermissionConflict('Gespeicherte Außendienstinformation wurde verändert.');
+        if(!hash_equals($row['plan_sha256'],hash('sha256',$row['plan_json'])))throw new PermissionConflict('Gespeicherte Kundenbetreuerinformation wurde verändert.');
         $row['plan']=json_decode($row['plan_json'],true,512,JSON_THROW_ON_ERROR);
         $row['progress']=json_decode($row['progress_json'],true,512,JSON_THROW_ON_ERROR);
         if(count($row['plan']['messages'])!==count($row['progress'])||(int)$row['plan']['actor_id']!==(int)$row['actor_id']
@@ -88,7 +88,7 @@ final class TenantOfferSalesNoticeQueue
     public static function message(array $item): MailMessage
     {
         $message=new MailMessage(...$item['message']);
-        if($message->attachments!==[]||$message->cc!==''||$message->bcc!==''||$message->format!=='text')throw new PermissionConflict('Ungültige Außendienstnachricht.');
+        if($message->attachments!==[]||$message->cc!==''||$message->bcc!==''||$message->format!=='text')throw new PermissionConflict('Ungültige Kundenbetreuernachricht.');
         return $message;
     }
 

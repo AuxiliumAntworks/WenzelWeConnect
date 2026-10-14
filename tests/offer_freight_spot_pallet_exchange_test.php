@@ -22,8 +22,8 @@ foreach (['piecegut', 'ltl', 'ftl'] as $type) {
         $rows = Spot::rowsFromPost([$key=>[$relation]], ['EUR'=>'Europalette']);
         $assert(count($rows) === 1, $type.': expected one saved position.');
         $rows = Spot::normalizeRows(json_decode(json_encode($rows), true));
-        $expected = $flag === '1' ? 'Lademitteltausch' : 'Kein Palettentausch';
-        $unexpected = $flag === '1' ? 'Kein Palettentausch' : 'Lademitteltausch';
+        $expected = $flag === '1' ? 'Lademitteltausch' : 'kein Palettentausch';
+        $unexpected = $flag === '1' ? 'kein Palettentausch' : 'Lademitteltausch';
         // Stored descriptions can still contain the previous checkbox state.
         $rows[0]['description'] .= "\n".$unexpected;
         $data = ['spot_rows'=>$rows];

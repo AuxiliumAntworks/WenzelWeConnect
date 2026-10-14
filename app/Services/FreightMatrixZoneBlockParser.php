@@ -56,8 +56,8 @@ final class FreightMatrixZoneBlockParser
                     $values[$pallets] = null;
                     continue;
                 }
-                // Same VP conversion and cent rounding as the established import.
-                $values[$pallets] = round((float)FreightMatrixParser::parsePrice($rawPrice) / ($priceBasis === 'FP' ? 1 : $pallets), 2);
+                // Preserve source values for every import; price conversion is an explicit separate action.
+                $values[$pallets] = round((float)FreightMatrixParser::parsePrice($rawPrice), 2);
             }
             if (!$values) { $errors[] = $label.' Keine Palettenpreise erkannt.'; }
             ksort($values, SORT_NUMERIC);
@@ -110,7 +110,7 @@ final class FreightMatrixZoneBlockParser
         if (!$rows) { $errors[] = 'Keine Preiszeilen erkannt.'; }
         if ($country === '') { $warnings[] = 'Land ist nicht in der Tabelle enthalten und wird aus den Importangaben übernommen.'; }
         $metadata['plz_rows'] = [$plz];
-        $metadata['preis'] = 'Sendungspreis; Import als Preis je Palette';
+        $metadata['preis'] = $priceBasis === 'FP' ? 'Palettenpreise; unverändert' : 'Sendungspreise; unverändert je Sendung';
         if ($country !== '') { $metadata['land'] = $country; }
         return [
             'ok'=>!$errors, 'errors'=>$errors, 'warnings'=>$warnings, 'delimiter'=>$delimiter,

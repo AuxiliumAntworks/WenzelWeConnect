@@ -11,7 +11,7 @@ use Throwable;
 final class AiRequestLogService
 {
     public const OPERATIONS = [
-        'contact_signature'=>'Kontaktsignatur', 'offer_loading'=>'Lademittelimport', 'mail_offer'=>'Angebot aus Mail',
+        'freight_matrix'=>'Frachtmatrizenimport', 'contact_signature'=>'Kontaktsignatur', 'offer_loading'=>'Lademittelimport', 'mail_offer'=>'Angebot aus Mail',
         'dashboard_greetings'=>'Dashboard-Sprüche', 'openai_costs'=>'OpenAI-Kostenabfrage',
     ];
 
@@ -19,6 +19,7 @@ final class AiRequestLogService
     public static function tokenPurpose(string $operation): string
     {
         return match ($operation) {
+            'freight_matrix' => 'Tabellenzellen einer Frachtmatrix zuordnen und anhand der Quelle prüfen.',
             'contact_signature' => 'Kontaktdaten aus Signatur oder Freitext erkennen und strukturieren.',
             'offer_loading' => 'Lademittel, Maße, Gewichte und Transportadressen aus Text erkennen.',
             'mail_offer' => 'Kundenmail für einen Angebotsentwurf analysieren: Leistungen, Transportdaten und Rückfragen ermitteln.',

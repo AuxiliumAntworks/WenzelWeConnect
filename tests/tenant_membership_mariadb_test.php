@@ -44,7 +44,7 @@ try {
         foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/'.$file)) as $sql)$pdo->exec($sql);
     }
     $pdo->exec('INSERT INTO tenant_registry_administrators VALUES(1),(3)');
-    $pdo->exec("INSERT INTO tenant_roles(id,tenant_id,code,name) VALUES(1,1,'viewer','Lesend'),(2,1,'sales','Außendienst'),(3,2,'viewer','Andere Rolle')");
+    $pdo->exec("INSERT INTO tenant_roles(id,tenant_id,code,name) VALUES(1,1,'viewer','Lesend'),(2,1,'sales','Kundenbetreuer'),(3,2,'viewer','Andere Rolle')");
     $service=new App\Tenancy\TenantMembershipAdministration($pdo);
     $fails=static function(callable $fn,string $class):void{try{$fn();}catch(Throwable $e){repairAssert($e instanceof $class,'Unexpected '.$e::class.': '.$e->getMessage());return;}throw new RuntimeException('Expected '.$class);};
     $version=fn($t,$u)=>$service::version($service->load(1,$t,$u)['state']);

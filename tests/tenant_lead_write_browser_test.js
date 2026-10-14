@@ -85,7 +85,7 @@ const {chromium}=require('playwright');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Form overflow');
   }
   await page.goto(base+'/system/tenant-permissions?tenant=1&scope=leads');
-  for(const role of ['Innendienst','Disponent','Außendienst']) {
+  for(const role of ['Innendienst','Disponent','Kundenbetreuer']) {
    const control=page.getByLabel('Berechtigung für '+role,{exact:true});
    assert.equal(await control.inputValue(),'3');
    assert.ok(await control.locator('option[value="2"]').count());

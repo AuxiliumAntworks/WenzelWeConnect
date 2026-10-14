@@ -1,0 +1,158 @@
+{
+  "date": "2026-10-13",
+  "scope": "OP-008 open service-group form transition",
+  "user_decision": "Automatisch nach erneuter Prüfung übernehmen",
+  "status": "locally_verified_prepared_for_user_upload",
+  "activation_allowed": false,
+  "validation": {
+    "controller_cases": 65,
+    "strict_transition_and_draft_scope": true,
+    "native_unsigned_expired_save_reload": true,
+    "native_unavailable_selection_denial": true,
+    "native_workflow_and_group_regressions": true,
+    "native_role_account_tenant_revision_atomicity": true,
+    "legacy_dialog_states_unchanged": 10,
+    "legacy_overview_states_byte_equal": 4,
+    "rendered_signed_forms_checked": 35,
+    "browser_unchanged_states": 20,
+    "browser_recovery_states": 10,
+    "pixel_exact_pairs": 23,
+    "remaining_pairs_max_channel_difference": 1,
+    "remaining_pairs_max_different_pixels": 67,
+    "syntax_files": 13,
+    "production_accepted": false
+  },
+  "server_pre_handoff": {
+    "app/Tenancy/TenantOfferServiceGroupFormContext.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "008f1bde8fc1813dfa172004ac54350fd55e40c11eee575dc41f7706bf2b17b7"
+    },
+    "app/Http/Controller/TenantOfferServiceGroupController.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "3f2f61bfb6987ad7b69c165e92133a44ad2a50c8eb6a042a23c4e2e749ddcdea"
+    },
+    "app/Views/OfferServiceGroupForms.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "2ff1f448058be3e2df5e780297579399ecc4df2a1cc09b84e0503d6b02573422"
+    },
+    "app/Views/offers/service-groups/action.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "d667c3b82b22b4f5d10664224aa62af8e436ca8a91542fcd5af1c6a6d0c6f3c9"
+    },
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "project_equal": true,
+      "sha256": "7383bd87b6628a5405b31881f8bfef1040be499acba695bf1a781e5aa1feb593"
+    }
+  },
+  "runtime": [
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupDraft.php",
+      "sha256": "8d5b5bc60afdd058e92db34b175e65af6e1c511e68bef0da4463c7da98613304"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupFormContext.php",
+      "sha256": "b3cb2a36ca9cded7092769b90bad5d1abfe78968450b14386edeb2ffc52ecf5f"
+    },
+    {
+      "path": "app/Views/OfferServiceGroupForms.php",
+      "sha256": "58d3013d79a4c59d13a1cec65d31eb5ce517fedb3c12993b18e56e7156511b10"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferServiceGroupController.php",
+      "sha256": "88ce65e29969c7d612c90a5b9562dd448af9feb84a40022344064a7fe0dd8906"
+    },
+    {
+      "path": "app/Views/offers/service-groups/action.php",
+      "sha256": "f44dbd192a936c77e4b39fbfbd30dacc191551780e197bcd475865e11d7c87fb"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "184b0ffa51308281e58286e4fefe01397fd03b3557b8c42c874f539200024e7d"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_service_group_transition_test.php",
+      "sha256": "9c0f6d2a60c49161ca5adfec238e3672eb56d7fb2730e3e5b54db01677e9b4b6"
+    },
+    {
+      "path": "tests/tenant_offer_service_group_controller_test.php",
+      "sha256": "76f322725940e1d5f0aaab7742597be58d2219d2fe09bae8890cd6abc8b9d120"
+    },
+    {
+      "path": "tests/support/tenant_offer_service_group_form_cases.php",
+      "sha256": "b2df824987bcaac2e020b518b754ca9506df4025ee4e45ffe38b9d4bb69fbe4f"
+    },
+    {
+      "path": "tests/support/tenant_offer_service_group_preview.php",
+      "sha256": "2ac1e6d7c4fc5b17e34ba2d5cd284de7d742d41879e78f62c6bab9290b6208da"
+    },
+    {
+      "path": "tests/support/tenant_offer_group_overview_preview.php",
+      "sha256": "93297aadf4a2a3325a7d3d91db5ebd0ecea09fe50577ef63ffa0fe780a4bd775"
+    },
+    {
+      "path": "tests/tenant_offer_service_group_browser_test.js",
+      "sha256": "47178a1369bf23cbfab5367bd524d35769fff44648e577d223aef52cfdaae6af"
+    },
+    {
+      "path": "tests/tenant_offer_service_group_recovery_browser_test.js",
+      "sha256": "436d953216dfad0e059ca78285c1246d71dd905d2068885dc3feebd0dcd57bfa"
+    }
+  ],
+  "proof": [
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/native-transition.log",
+      "sha256": "15377d06e456a5637e42f414687f1ee7332cd5f5bceb301f4825d12b533c2481"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/controller.log",
+      "sha256": "9ff3e1b2c517815b50fadaceec1ee544074393f2773672d182b481899eb968aa"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/transition.log",
+      "sha256": "d0d0a68be91ab06b3991623c1c88cbdffeccb5f5614cfc31e3789904e63a02f0"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/before-390-create.png",
+      "sha256": "7406b87a4f30c378381f9e2f0b84141f6e17ba232e8c0f20d987f1ce5c767c22"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/after-390-create.png",
+      "sha256": "ade0fb414027a45d8183517822dadae5d43682de1a59464a0f7ec90514efe5ca"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/before-1440-assign.png",
+      "sha256": "cdfa8a48b814b11757ccff2696950bd288d95f53c38f5f8f5e07e9a6da622564"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/after-1440-assign.png",
+      "sha256": "7e282c0dec8136456b181d6fdfc57e393d1a27a3301e2d32634b404aa894d9d3"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/before-390-load_block.png",
+      "sha256": "1e0b4c5f3a5ce0727f83a288465b5b674f0bc4de4863a2ed987bbf9485fdf67a"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/after-390-load_block.png",
+      "sha256": "1e0b4c5f3a5ce0727f83a288465b5b674f0bc4de4863a2ed987bbf9485fdf67a"
+    },
+    {
+      "path": "_docs/pruefnachweise/angebotsgruppen-uebergang/visual-comparisons.json",
+      "sha256": "11eed999c322450f3c86df45432ba5ea736d1d9b0ec86cfc495e0b86928f55ec"
+    }
+  ],
+  "source_stage": "/private/tmp/weconnect-offer-legacy-removal-20261013",
+  "limitations": [
+    "No full detail caller or route activation",
+    "No productive write, upload or acceptance",
+    "Draft recovery limited to same existing session and workspace",
+    "Separate legacy remove-block outer side effects remain open",
+    "No legal/compliance certification"
+  ]
+}

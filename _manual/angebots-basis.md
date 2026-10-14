@@ -48,7 +48,7 @@ Ausdrücklicher Layoutauftrag für den Abschnitt „Angebot“ in `app/Views/off
 - Erste Zeile: Angebotsnummer, bedingt sichtbarer Besitzer, Status, rechts Währung. Ohne Besitzerwahl nutzt die Angebotsnummer die linke Hälfte.
 - Zweite Zeile: Titel und Projektname.
 - Dritte Zeile: Angebotsdatum und Gültig bis.
-- Vierte Zeile: Vorlage, Reminder Kunde und Reminder Außendienst.
+- Vierte Zeile: Vorlage, Reminder Kunde und Reminder Kundenbetreuer.
 
 Gemeinsame `wc-stack--vertical`, `wc-form-grid` und `wc-field`; erste Zeile aus zwei gleichartigen Zweispaltenrastern, über vorhandenes `uk-flex-top` oben ausgerichtet. Mobil unter 50 rem eine Spalte. Die ausdrücklich gewünschten vier bzw. drei Felder sind die auf diesen Abschnitt begrenzte Ausnahme zur zweispaltigen Standardzeile. Keine neuen CSS-/JS-Dateien, daher keine neue Assetversion erforderlich. Bestehende Farb-, Feld-, Hilfetext- und Abschnittsgestaltung erhalten. Feldnamen, Werte, Auswahlmöglichkeiten, Validierungen, Berechtigungen, Mandantenbindung und Speicherlogik unverändert.
 

@@ -1,0 +1,26 @@
+[
+  {
+    "status": 303,
+    "refreshed": [
+      1,
+      1,
+      9,
+      31
+    ],
+    "saved": false,
+    "called": null,
+    "redirect": "/system/offers/show?tenant=1&id=9&remove_link_refreshed=1#offer-blocks"
+  },
+  {
+    "status": 303,
+    "refreshed": [
+      1,
+      1,
+      9,
+      31
+    ],
+    "saved": false,
+    "called": null,
+    "redirect": "/system/offers/show?tenant=1&id=9&remove_link_refreshed=1#offer-blocks"
+  }
+]

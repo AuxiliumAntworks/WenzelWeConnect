@@ -21,7 +21,7 @@ final class OfferSignatureService
             return (string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? ''));
         }
         if ($field === 'department') {
-            // v142: Abteilung/Rolle wie Innendienst/Außendienst bewusst nicht mehr ausgeben.
+            // v142: Abteilung/Rolle wie Innendienst/Kundenbetreuer bewusst nicht mehr ausgeben.
             return '';
         }
         return (string)($contact[$field] ?? '');
@@ -47,7 +47,7 @@ final class OfferSignatureService
             return $contact;
         }
 
-        // Die Außendienst-Signatur darf bei Angeboten ohne Außendienst nicht leer
+        // Die Kundenbetreuer-Signatur darf bei Angeboten ohne Kundenbetreuer nicht leer
         // bleiben. In diesem Fall wird dieselbe zentrale Innendienst-Auflösung samt
         // Verfasser-Fallback verwendet.
         if ($role === 'sales') {
@@ -222,7 +222,7 @@ final class OfferSignatureService
         $contacts = [];
         if ($processor) { $contacts[] = ['label' => 'Innendienst', 'contact' => $processor]; }
         if ($sales && (!$processor || (int)($sales['id'] ?? 0) !== (int)($processor['id'] ?? 0))) {
-            $contacts[] = ['label' => 'Außendienst', 'contact' => $sales];
+            $contacts[] = ['label' => 'Kundenbetreuer', 'contact' => $sales];
         }
         if (!$contacts) {
             $default = \App\Services\OfferContactDefaultService::defaultContact($offerId);

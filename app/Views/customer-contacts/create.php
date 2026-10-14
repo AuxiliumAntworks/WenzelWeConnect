@@ -70,7 +70,7 @@ echo <<<'HTML'
 })();
 </script>
 HTML;
-echo '<script src="/assets/admin/offer-contact-signature-parser.js?v=3" defer></script>';
+echo '<script src="/assets/admin/offer-contact-signature-parser.js?v=a4d6098c1a73" defer></script>';
 
 echo (new \App\Views\ViewRenderer())->render('shared/detail-pane', ['paneEntity'=>'customer-contacts', 'paneTitle'=>'Ansprechpartner bearbeiten']);
 \page_end();

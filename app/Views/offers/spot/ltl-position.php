@@ -3,6 +3,10 @@
     <td data-label="Anzahl"><input class="uk-input" aria-label="Anzahl" name="<?= e($prefix) ?>[quantity]" value="<?= e((string)($pos['quantity'] ?? '1')) ?>"></td>
     <td data-label="Lademittel">
         <?= $loadingUnitSelect($prefix.'[loading_unit_code]', (string)($pos['loading_unit_code'] ?? '')) ?>
+        <label class="w-small uk-display-block uk-margin-small-top js-ltl-custom-name"<?= \App\Services\OfferFreightSpotService::isCustomLoadingUnit($pos) ? '' : ' hidden' ?>>
+            Eigene Bezeichnung
+            <input class="uk-input" type="text" name="<?= e($prefix) ?>[loading_unit_custom_name]" maxlength="180" value="<?= e(\App\Services\OfferFreightSpotService::customLoadingName($pos)) ?>"<?= \App\Services\OfferFreightSpotService::isCustomLoadingUnit($pos) ? '' : ' disabled' ?>>
+        </label>
         <label class="w-small uk-margin-small-top w-ltl-price-option"><input class="uk-checkbox js-ltl-price-up-to" type="checkbox" name="<?= e($prefix) ?>[price_up_to_quantity]" value="1"<?= \App\Services\OfferFreightSpotService::priceUpToQuantity($pos) ? ' checked' : '' ?>><span>Preis bis x Lademittel</span></label>
     </td>
     <td data-label="Abmessungen"><input class="uk-input" aria-label="Abmessungen" name="<?= e($prefix) ?>[dimensions]" value="<?= e((string)($pos['dimensions'] ?? '')) ?>"></td>

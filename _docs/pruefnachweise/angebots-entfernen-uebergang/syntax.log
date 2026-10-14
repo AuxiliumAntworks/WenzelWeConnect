@@ -1,0 +1,10 @@
+app/Tenancy/TenantOfferBlockRemovalRefresh.php: OK
+app/Http/Controller/TenantOfferBlockRemovalController.php: OK
+app/Views/offers/show.php: OK
+tests/tenant_offer_removal_controller_test.php: OK
+tests/support/tenant_offer_removal_link_cases.php: OK
+tests/tenant_offer_removal_links_browser_test.js: OK
+tests/tenant_offer_removal_links_view_test.php: OK
+tests/tenant_offer_removal_link_test.php: OK
+tests/tenant_offer_removal_link_mariadb_test.php: OK
+tests/support/tenant_offer_removal_links_preview.php: OK

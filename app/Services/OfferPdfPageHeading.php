@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\DatabaseSchema;
+use PDO;
+
+
+/** Repeated annual-offer heading from the selected template and its cover typography. */
+final class OfferPdfPageHeading
+{
+    public static function forOffer(PDO $pdo, array $offer, array $cover, float $headingSize): ?array
+    {
+        $id = (int)($offer['template_id'] ?? 0);
+        if ($id < 1 || !DatabaseSchema::cachedHasColumn($pdo, 'offer_templates', 'pdf_layout_key')) return null;
+        $query = $pdo->prepare('SELECT pdf_layout_key FROM offer_templates WHERE id=?');
+        $query->execute([$id]);
+        if ($query->fetchColumn() !== 'annual') return null;
+        return self::fromCover($offer, $cover, $headingSize);
+    }
+
+    public static function fromStand(array $stand, array $cover, float $headingSize): ?array
+    {
+        $offer = $stand['content']['offer'];
+        $id = (int)($offer['template_id'] ?? 0);
+        if (($stand['catalogs']['template'][$id]['pdf_layout_key'] ?? null) !== 'annual') return null;
+        return self::fromCover($offer, $cover, $headingSize);
+    }
+
+    public static function fromCover(array $offer, array $cover, float $headingSize): ?array
+    {
+        $cover = OfferPdfCoverLayout::values($cover);
+        if (($cover['repeat_heading_pages'] ?? 'cover_only') !== 'all_pages') return null;
+        return [
+            'title' => 'ANGEBOT',
+            'number' => OfferPdfCoverLayout::headingText((string)($offer['offer_number'] ?? ''), $cover),
+            'left_mm' => $cover['left_mm'],
+            'top_mm' => $cover['top_mm'],
+            'title_size_pt' => $headingSize + 4,
+            'number_size_pt' => OfferPdfCoverLayout::numberFontSize($cover),
+        ];
+    }
+
+    public static function contentTopMm(array $heading, float $currentTop): float
+    {
+        $heightMm = ($heading['title_size_pt'] * 1.1 + $heading['number_size_pt'] * 1.2) * 25.4 / 72;
+        return max($currentTop, $heading['top_mm'] + $heightMm + 5);
+    }
+
+    public static function html(array $heading, float $pageLeft): string
+    {
+        $offset = number_format($heading['left_mm'] - $pageLeft, 2, '.', '');
+        $titleSize = number_format($heading['title_size_pt'], 2, '.', '');
+        $numberSize = number_format($heading['number_size_pt'], 2, '.', '');
+        $title = htmlspecialchars($heading['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $number = htmlspecialchars($heading['number'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return '<div style="margin-left:'.$offset.'mm;padding:0;">'
+            .'<div style="font-size:'.$titleSize.'pt;line-height:1.1;font-weight:bold;margin:0;padding:0;">'.$title.'</div>'
+            .'<div style="font-size:'.$numberSize.'pt;line-height:1.2;margin:0;padding:0;">'.$number.'</div>'
+            .'</div>';
+    }
+}

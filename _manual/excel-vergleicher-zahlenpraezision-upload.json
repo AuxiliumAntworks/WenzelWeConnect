@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-13",
+  "status": "lokal geprüft; Korrektur zum Nutzerupload; produktive Abnahme offen",
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/ExcelComparisonService.php",
+      "sha256": "1fb3c89f4dcabb0a7c2335e1809efad41acba39d152a8abb25b25bba2094619a"
+    }
+  ],
+  "migration": false,
+  "asset_changes": false,
+  "notes": "Nur diese eine PHP-Datei über den vorhandenen Excel-Vergleicher hochladen. Keine neuen Bibliotheken, keine Änderungen an Quelldateien. Details in excel-vergleicher.md, Nachtrag Zahlenpräzision."
+}

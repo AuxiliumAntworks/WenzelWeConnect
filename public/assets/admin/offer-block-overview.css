@@ -4,3 +4,7 @@
 .wc-design-system .w-offer-group-toggle{background:transparent}
 .w-offer-group-toggle[aria-expanded="false"] [uk-icon]{transform:rotate(-90deg)}
 [data-logistics-parent][hidden],.w-offer-group-toggle[hidden]{display:none!important}
+
+/* Approved 14.10.2026: wrap only the expanded transport group labels. */
+.wc-design-system .w-offer-block-group .w-service-group-full-label{flex:0 0 auto;inline-size:auto;block-size:auto;min-block-size:var(--wc-click-target-min)}
+.w-offer-block-group .w-service-group-label{display:block;flex:none;inline-size:9ch;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:auto;line-height:1.25}

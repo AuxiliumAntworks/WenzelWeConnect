@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-14",
+  "local_only": true,
+  "mariadb": "passed; repeatable migration; separate sources; replacements; isolation; live rights; CAS; atomic audit",
+  "browser": "passed actual controller HTTP with synthetic auth wrapper; desktop1440/mobile390/320; upload/download/replace/remove; CSRF/stale/invalid; long filenames; full form; aligned fields; one header back",
+  "pdf": {
+    "first_page_once": true,
+    "following_repeated_pages_2_3_4": true,
+    "native_following_repeated": true,
+    "tenant_snapshot_repeats_without_database": true,
+    "daily_cooperation_disabled_same_text": true,
+    "annual_same_content_and_page_count": true,
+    "four_pages_pixel_identical_below_background_header": true
+  },
+  "regressions": [
+    "offer_pdf_generation_renderer_test.php",
+    "offer_pdf_generation_service_test.php",
+    "offer_pdf_attachment_service_test.php",
+    "tenant_offer_pdf_document_test.php",
+    "settings_navigation_test.php",
+    "offer_pdf_template_layout_baseline_test.php"
+  ],
+  "syntax": "all changed runtime PHP passed",
+  "design_system_audit": "passed",
+  "class_imports": "passed",
+  "limits": [
+    "Target upload/migration/real paper and production acceptance pending",
+    "Existing SimplePdf nullable-parameter deprecation, not changed"
+  ]
+}

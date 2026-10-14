@@ -28,7 +28,7 @@ verified_at: 2026-07-17
 - **Angebot anlegen** und **Lead erfassen** übernehmen den Kunden in einen neuen Vorgang.
 - **Kundendaten bearbeiten** öffnet die Stammdaten; **Zur Liste** kehrt zur Kundensuche zurück.
 - **UID prüfen** startet die Stammdatenprüfung; **Entfernung** öffnet die Routenberechnung.
-- **Zuständigkeit speichern** übernimmt Standard-Innen- und Außendienst.
+- **Zuständigkeit speichern** übernimmt Standard-Innen- und Kundenbetreuer.
 
 ### Filter und Auswahlmöglichkeiten
 

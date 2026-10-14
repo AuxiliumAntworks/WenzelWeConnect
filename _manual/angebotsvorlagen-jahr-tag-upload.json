@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "corrects_deployed_migration": 413,
+  "required_migration": 414,
+  "instructions": "_manual/angebotsvorlagen-jahr-tag.md",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferCreationTemplateCatalog.php",
+      "sha256": "97f10d07cc46e91cbc227c0f3bab414a08d9eeb04c41962544fe283689fda59e",
+      "server_before_sha256": "edc7dc1a975f02361db281088ee7af0e5e03d3da5dcca0625166d62db270a83a"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplateWriter.php",
+      "sha256": "36d95ff7affdafd7ea1e0f2be95fddd23bd366a64899b39333ec14e49835dd33",
+      "server_before_sha256": "b5b35cdcb013a99e6d62ac7a328556b30f02692ba8e5ba4083355a1f060b1d19"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "90e339604968a32dc3c3d6585bd590fd8f2469d26860de2b92b07d92cae27701",
+      "server_before_sha256": "8cfec736f64b597576d0295d29e0eaf91cd6563da34bebff275906431a824bdc"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "54545a82744a31c15ccdd70224676b5cbf881de3e2edfe3076a9857b1dafab38",
+      "server_before_sha256": "3fbf4ecf8daa7b063dc14dcc521dfca15c6da53f6f2faba96b241df06d52f28c"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "fcd12b0a5b5c4aa2e0f41b85143706f7265dbbc7aede9a8ec23ae825b0046aa3",
+      "server_before_sha256": "d8628ddc58bbf584a00641746ce9a6fe4a436da06ea4b34af2ef89978f4b915b"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferFormController.php",
+      "sha256": "9f6cbb267eb14cb9fac3250d0916de213288768faa6f3bff4658acb79ef18c0a",
+      "server_before_sha256": "00b01335e4bd9eb175474d9ac566c2024984981b1c9f434c7180d20ad0e60d7f"
+    },
+    {
+      "path": "app/Views/offers/creation-template-field.php",
+      "sha256": "4e4376ab1d3c4f385122ac3fec8d703dd7045d09c2cf1b226fefbdc4986d73aa",
+      "server_before_sha256": "9bed80470a5842af8634a119dba7dddfc920c9dc31ddcb49a951ba3be3e1567a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "26c29af9215843150f6669b32b19c9eb87958b20fb3084f361449ac04b9895e4",
+      "server_before_sha256": "a38114c264a11e2311e5566471cc46816b3f554a7c524c267e7aa93750d1fc6f"
+    },
+    {
+      "path": "_database/migrations/414_offer_pdf_templates.sql",
+      "sha256": "f8f7f96c4c13c72bf6506cde4877a1b74904b1f3b9d249314489667a8714daf5",
+      "server_before_sha256": null
+    }
+  ]
+}

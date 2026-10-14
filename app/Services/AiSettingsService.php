@@ -13,13 +13,20 @@ final class AiSettingsService
 
     public function __construct(private readonly ?PDO $pdo) {}
 
+    /** Shared recognition key; retain the older signature-specific environment name. */
+    private static function environmentApiKey(): string
+    {
+        $shared = trim((string)Env::get('OPENAI_APIKEY', ''));
+        return $shared !== '' ? $shared : trim((string)Env::get('CONTACT_SIGNATURE_OPENAI_API_KEY', ''));
+    }
+
     public static function defaults(): array
     {
         return [
             'enabled'=>filter_var(Env::get('CONTACT_SIGNATURE_AI_ENABLED', '0'), FILTER_VALIDATE_BOOLEAN),
             'model'=>trim((string)Env::get('CONTACT_SIGNATURE_OPENAI_MODEL', 'gpt-4.1-mini')),
             'infer_salutation'=>true, 'normalize_phone'=>true, 'additional_instructions'=>'',
-            'key_source'=>'env', 'api_key_encrypted'=>'',
+            'key_source'=>'env', 'api_key_encrypted'=>'', 'api_region'=>OpenAiEndpoint::DEFAULT_REGION,
         ];
     }
 
@@ -65,10 +72,12 @@ final class AiSettingsService
         $apiKey = match ($settings['key_source']) {
             'stored' => AiSettingsSecret::decrypt($settings['api_key_encrypted']),
             'none' => '',
-            default => trim((string)Env::get('CONTACT_SIGNATURE_OPENAI_API_KEY', '')),
+            default => self::environmentApiKey(),
         };
         $profile['enabled'] = $settings['enabled'] && $profile['enabled'];
-        return $profile + ['api_key'=>$apiKey, 'key_source'=>$settings['key_source']];
+        // Resolve before any request; an invalid stored region must not reach another endpoint.
+        $region = OpenAiEndpoint::validRegion($settings['api_region']);
+        return $profile + ['api_key'=>$apiKey, 'key_source'=>$settings['key_source'], 'api_region'=>$region, 'responses_url'=>OpenAiEndpoint::responsesUrl($region)];
     }
 
     /** Public view data deliberately excludes plaintext and encrypted secrets. */
@@ -83,7 +92,7 @@ final class AiSettingsService
         return $settings + [
             'revision'=>hash('sha256', $raw), 'key_configured'=>$configured, 'key_error'=>$keyError,
             'configuration_source'=>$raw === '' ? 'env' : 'settings',
-            'env_key_present'=>trim((string)Env::get('CONTACT_SIGNATURE_OPENAI_API_KEY', '')) !== '',
+            'env_key_present'=>self::environmentApiKey() !== '',
         ];
     }
 
@@ -99,12 +108,16 @@ final class AiSettingsService
         $settings = self::expanded($stored);
         $previous = $settings;
         $settings['enabled'] = $read('enabled') === '1';
+        // Forms opened before the region field existed keep the stored region.
+        if (array_key_exists('api_region', $input)) { $settings['api_region'] = OpenAiEndpoint::validRegion($input['api_region']); }
         if (($input['recognition_settings_present'] ?? '') === '1') {
             $rawProfiles = $input['recognitions'] ?? null;
             if (!is_array($rawProfiles) || array_diff(array_keys($rawProfiles), array_keys(AiRecognitionCatalog::all()))) {
                 throw new RuntimeException('Ungültige Erkennungseinstellungen.');
             }
             foreach (AiRecognitionCatalog::all() as $id=>$definition) {
+                // Already open settings forms predate the new recognition: preserve it.
+                if ($id === 'freight_matrix' && !array_key_exists($id, $rawProfiles)) { continue; }
                 $rawProfile = $rawProfiles[$id] ?? null;
                 if (!is_array($rawProfile)) { throw new RuntimeException('Bitte alle Erkennungsbereiche übermitteln.'); }
                 $profile = [];
@@ -253,6 +266,8 @@ final class AiSettingsService
     public static function formValues(array $settings, array $input): array
     {
         $settings['enabled'] = ($input['enabled'] ?? '') === '1';
+        if (is_string($input['key_action'] ?? null) && in_array($input['key_action'], ['keep','replace','env','remove'], true)) { $settings['key_action'] = $input['key_action']; }
+        if (is_string($input['api_region'] ?? null) && isset(OpenAiEndpoint::regions()[$input['api_region']])) { $settings['api_region'] = $input['api_region']; }
         foreach (AiRecognitionCatalog::all() as $id=>$definition) {
             if (is_string($input['version_names'][$id] ?? null)) { $settings['version_form_names'][$id] = mb_substr($input['version_names'][$id], 0, 120); }
             $raw = $input['recognitions'][$id] ?? null;

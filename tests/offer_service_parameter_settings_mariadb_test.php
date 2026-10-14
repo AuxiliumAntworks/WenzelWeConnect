@@ -25,6 +25,16 @@ try {
     $service=new App\Services\OfferServiceParameterSettings($pdo);
     $class=App\Services\OfferServiceParameterTexts::class;
     $defaults=$class::defaults();$values=$defaults;$values['per_aviso']['text']='€ {betrag} je Avisierung';
+    $legacy = $defaults; unset($legacy['per_sms']);
+    $pdo->prepare('INSERT INTO offer_settings (setting_key,setting_value,is_active) VALUES (?,?,1)')->execute([$class::KEY,json_encode($legacy)]);
+    $legacyEdited = $legacy; $legacyEdited['per_aviso']['text']='€ {betrag} historisches Aviso';
+    $service->save(1,null,$legacyEdited,$class::revision($legacy));
+    if ($class::current($pdo) !== $class::validate($legacyEdited)) throw new RuntimeException('Open old form failed');
+    $smsEdited = $class::current($pdo); $smsEdited['per_sms']['text']='€ {betrag} pro SMS';
+    $service->save(1,null,$smsEdited,$class::revision($class::current($pdo)));
+    try {$service->save(1,null,$legacy,$class::revision($legacyEdited));throw new RuntimeException('Legacy form overwrote SMS');} catch(DomainException) {}
+    $service->save(1,null,$defaults,$class::revision($smsEdited));
+    $pdo->exec('DELETE FROM audit_logs');
     $service->save(1,null,$values,$class::revision($defaults));
     if($class::current($pdo)!==$values)throw new RuntimeException('Actual MySQL save/reload');
     $service->save(2,null,$defaults,$class::revision($values));

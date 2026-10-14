@@ -16,8 +16,13 @@ final class OfferPdfGenerationService
     private static function renderDocument(PDO $pdo, array $offer, array $rows, array $settings, ?string $letterheadPath, ?int $userId): string {
         $stageAt = microtime(true);
         $offer = OfferPdfDataService::recipientOffer($pdo, $offer);
+        $settings['intro_layout'] = OfferPdfIntroLayout::forOffer($pdo, $offer);
+        $settings['cover_intro_mode'] = OfferPdfTemplateLayout::forOffer($pdo, $offer);
+        $settings['cover_layout'] = OfferPdfCoverLayout::forOffer($pdo, $offer);
         $stageAt = self::debugStage((int)($offer['id'] ?? 0), 'recipient', $stageAt);
+        $rows['blocks'] = OfferPdfContactVisibility::blocks($rows['blocks'] ?? [], OfferPdfContactVisibility::forOffer($pdo, $offer));
         $rows = OfferPdfPresentationService::prepareRows($pdo, $rows, (int)($offer['id'] ?? 0));
+        $rows = OfferPdfCompanySection::rows($rows, OfferPdfCompanySection::forOffer($pdo, $offer));
         self::debugStage((int)($offer['id'] ?? 0), 'presentation', $stageAt);
         $renderStartedAt = microtime(true);
         self::debugLog('PDF render start offer '.(int)($offer['id'] ?? 0).'; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
@@ -27,6 +32,12 @@ final class OfferPdfGenerationService
         $marginBottom = (float)($settings['margin_bottom'] ?? 20);
         $fontFamily = (string)($settings['font_family'] ?? 'Helvetica');
         $fontSizeBase = (float)($settings['font_size_base'] ?? 10);
+        $pageHeading = OfferPdfPageHeading::forOffer($pdo, $offer, $settings['cover_layout'], (float)($settings['font_size_heading'] ?? 16));
+        if ($pageHeading !== null) {
+            $marginTop = OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
+            $settings['margin_top'] = $marginTop;
+            $settings['repeat_page_heading'] = true;
+        }
 
         // Komplexe Angebote mit vielen Bausteinen/Tabellen duerfen nicht an der Standard-30s-Grenze abbrechen.
         // Die HTML-Segmentierung unten reduziert die Last; das erweiterte Limit ist ein zusaetzlicher Schutz.
@@ -40,6 +51,7 @@ final class OfferPdfGenerationService
             'margin_left' => $marginLeft,
             'margin_right' => $marginRight,
             'margin_top' => $marginTop,
+            'margin_header' => $pageHeading['top_mm'] ?? 9,
             'margin_bottom' => $marginBottom,
             'default_font' => $fontFamily ?: 'Helvetica',
             'default_font_size' => $fontSizeBase,
@@ -58,7 +70,13 @@ final class OfferPdfGenerationService
         $mpdf->use_kwt = false;
         self::debugLog('PDF mPDF initialized offer '.(int)($offer['id'] ?? 0).': '.number_format(microtime(true) - $renderStartedAt, 3, '.', '').'s');
 
-        if ($letterheadPath && is_file($letterheadPath)) {
+        $templateLetterhead = (!empty($settings['template_letterhead']) && ($settings['use_letterhead'] ?? true))
+            ? (new OfferTemplateLetterheadService($pdo))->capture($offer) : null;
+        if ($templateLetterhead !== null) {
+            $stream = \setasign\Fpdi\PdfParser\StreamReader::createByString(base64_decode($templateLetterhead['content_base64'], true));
+            $mpdf->setSourceFile($stream);$mpdf->importPage(1);$mpdf->SetDocTemplate($stream, true);
+        }
+        if ($templateLetterhead === null && $letterheadPath && is_file($letterheadPath)) {
             $templateStartedAt = microtime(true);
             try {
                 // SetDocTemplate defers parsing until WriteHTML/AddPage. Validate
@@ -78,6 +96,9 @@ final class OfferPdfGenerationService
         if ($footerHtml !== '') {
             $mpdf->setAutoBottomMargin = 'stretch';
             $mpdf->SetHTMLFooter($footerHtml);
+        }
+        if ($pageHeading !== null) {
+            $mpdf->SetHTMLHeader(OfferPdfPageHeading::html($pageHeading, $marginLeft));
         }
 
         $css = \App\Views\OfferPdfDocumentRenderer::styles($settings);

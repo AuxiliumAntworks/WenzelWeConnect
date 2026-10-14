@@ -1,0 +1,8 @@
+<?php
+require __DIR__.'/tests/support/offer_freight_spot_bootstrap.php';
+$signatureTextFontSize=10;$fontFamily='Helvetica';$fontSizeBase=10;$settings=[];$freightMatrixRowPadding=1.5;$marginLeft=20;$marginRight=20;
+ob_start();require __DIR__.'/app/Views/offers/pdf/styles.php';$css=ob_get_clean();
+$pdf=new Mpdf\Mpdf(['tempDir'=>__DIR__.'/mpdf','margin_left'=>20,'margin_right'=>20,'default_font'=>'helvetica']);$pdf->WriteHTML($css,1);
+$rows=[];foreach(range(1,50) as $i)$rows[]=['spot_type'=>'ltl','quantity'=>'1','loading_unit_label'=>'Testposition '.$i,'weight_kg'=>'400','price'=>'85','relation_uid'=>'multi','description'=>$i%3===0?str_repeat('Langer unveränderter Hinweistext. ',10):''];
+$pdf->WriteHTML(App\Views\OfferFreightSpotRenderer::html(['spot_rows'=>$rows,'spot_show_unit_prices_pdf'=>true]));
+$pdf->Output(__DIR__.'/pagination.pdf','F');

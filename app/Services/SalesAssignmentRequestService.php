@@ -10,7 +10,7 @@ final class SalesAssignmentRequestService
 {
     public static function target(PDO $pdo,string $type,int $id,bool $lock=false): array
     {
-        if(!in_array($type,['customer','offer'],true)||$id<1)throw new RuntimeException('Ungültiger Bezug für die Außendienst-Änderung.');
+        if(!in_array($type,['customer','offer'],true)||$id<1)throw new RuntimeException('Ungültiger Bezug für die Kundenbetreuer-Änderung.');
         $sql=$type==='customer'?'SELECT id,name AS label FROM customers WHERE id=:id':'SELECT offers.*,offer_number AS label FROM offers WHERE id=:id';
         $stmt=$pdo->prepare($sql.($lock?' FOR UPDATE':''));$stmt->execute([':id'=>$id]);$row=$stmt->fetch(PDO::FETCH_ASSOC);
         if(!$row)throw new RuntimeException('Kunde oder Angebot wurde nicht gefunden.');
@@ -25,12 +25,12 @@ final class SalesAssignmentRequestService
     {
         if($actorId<1)throw new RuntimeException('Benutzer fehlt.');
         $reason=trim($reason);if($reason===''||mb_strlen($reason)>4000)throw new RuntimeException('Bitte eine Begründung mit höchstens 4.000 Zeichen eingeben.');
-        if($contactId<0)throw new RuntimeException('Ungültiger Außendienst.');
+        if($contactId<0)throw new RuntimeException('Ungültiger Kundenbetreuer.');
         SalesAssignmentService::validIds($pdo,[$contactId]);SalesAssignmentRequestSchema::ensure($pdo);
         $pdo->beginTransaction();
         try {
             self::target($pdo,$type,$id,true);$previous=self::current($pdo,$type,$id);
-            if($previous===($contactId>0?[$contactId]:[]))throw new RuntimeException('Diese Außendienst-Zuordnung besteht bereits.');
+            if($previous===($contactId>0?[$contactId]:[]))throw new RuntimeException('Diese Kundenbetreuer-Zuordnung besteht bereits.');
             $pending=$pdo->prepare("SELECT * FROM sales_assignment_requests WHERE entity_type=:type AND entity_id=:id AND requested_by=:actor AND status='pending' ORDER BY id DESC LIMIT 1");
             $pending->execute([':type'=>$type,':id'=>$id,':actor'=>$actorId]);
             if($row=$pending->fetch(PDO::FETCH_ASSOC)){$pdo->commit();return $row;}
@@ -50,11 +50,11 @@ final class SalesAssignmentRequestService
             $recipient=SalesAssignmentSettingsService::recipient($pdo,(int)($request['notify_user_id']??0));
             if(!$recipient)throw new RuntimeException('Kein aktiver berechtigter Benutzer als Benachrichtigungsempfänger konfiguriert.');
             $target=self::target($pdo,(string)$request['entity_type'],(int)$request['entity_id']);
-            $subject='Außendienst-Änderung angefordert: '.(string)$target['label'];
+            $subject='Kundenbetreuer-Änderung angefordert: '.(string)$target['label'];
             $requested=(int)($request['requested_contact_id']??0);
             $names=self::contactNames($pdo,[$requested]);
             $desired=$requested>0?($names[$requested]??('Kontakt #'.$requested)):'Zuordnung entfernen';
-            $body='<p>Gewünschter Außendienst: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Außendienst-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/system/sales-assignment-requests#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
+            $body='<p>Gewünschter Kundenbetreuer: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Kundenbetreuer-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\App\Services\ApplicationUrlService::publicBase($_SERVER),'/').'/system/sales-assignment-requests#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
             [$from,$name,$reply]=MailSenderService::context([]);
             if (!UserNotificationPreferenceService::enabled($pdo,(int)$recipient['id'],'sales_assignment_requested')) {
                 $pdo->prepare('UPDATE sales_assignment_requests SET notification_status=:status,notification_error=:error WHERE id=:id')->execute([':status'=>'pending',':error'=>'E-Mail vom Empfänger deaktiviert.',':id'=>(int)$request['id']]);

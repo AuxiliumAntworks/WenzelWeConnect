@@ -43,7 +43,7 @@ final class CustomerOfferContactService
             || SalesAssignmentService::customerSalesId($pdo, $customerId) !== 0) { return; }
         $selection = $input['default_sales_contact_id'];
         if (!CustomerFormService::validCreationSalesSelection($pdo, $selection)) {
-            throw new \RuntimeException('Bitte einen aktiven Außendienst auswählen.');
+            throw new \RuntimeException('Bitte einen aktiven Kundenbetreuer auswählen.');
         }
         $salesId = (int)$selection;
         if ($salesId === 0) { return; }

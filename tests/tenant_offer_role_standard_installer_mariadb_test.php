@@ -21,7 +21,7 @@ try {
  foreach(['tenant-foundation.sql','tenant-permissions.sql','tenant-action-permissions.sql'] as $f)foreach(MigrationRunner::splitStatements((string)file_get_contents(dirname(__DIR__).'/tools/local-test/'.$f)) as $sql)$pdo->exec($sql);
  $scopeSql=file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-offer-scopes.sql');
  foreach(MigrationRunner::splitStatements($scopeSql) as $sql)if(preg_match('/CREATE TABLE (tenant_role_offer_scopes|tenant_offer_scope_audit)\s*\(/',$sql))$pdo->exec($sql);
- $pdo->exec("INSERT INTO roles VALUES(1,'admin','Administrator'),(2,'sales_internal','Innendienst'),(3,'sales_external','Außendienst'),(4,'viewer','Lesend'),(5,'disponent','Disponent'),(6,'sysadmin','Sysadmin'),(7,'offer_sales_potential','Potential')");
+ $pdo->exec("INSERT INTO roles VALUES(1,'admin','Administrator'),(2,'sales_internal','Innendienst'),(3,'sales_external','Kundenbetreuer'),(4,'viewer','Lesend'),(5,'disponent','Disponent'),(6,'sysadmin','Sysadmin'),(7,'offer_sales_potential','Potential')");
  $pdo->exec("INSERT INTO user_roles VALUES(1,1),(2,2),(3,3),(3,4),(4,4),(5,5),(6,6),(7,6)");
  $pdo->exec("INSERT INTO permissions VALUES(1,'offers.view'),(2,'offers.mail'),(3,'offers.sales_potential'); INSERT INTO role_permissions VALUES(1,1),(2,1),(3,1),(4,1),(5,1),(5,2),(7,3)");
  foreach(['admin','sales_internal','sales_external','viewer','disponent'] as $i=>$code){$id=$i+1;$pdo->prepare('INSERT INTO tenant_roles(id,tenant_id,code,name) VALUES(?,1,?,?)')->execute([$id,$code,$code]);$pdo->exec("INSERT INTO user_tenant_memberships(user_id,tenant_id,status) VALUES($id,1,'active'); INSERT INTO tenant_user_roles VALUES($id,1,$id)");}

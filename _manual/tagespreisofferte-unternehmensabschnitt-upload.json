@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_pending_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfCompanySection.php",
+      "sha256": "c53332ff848547dff35cdb3c4f04e3989eb2c49f95d7d7abca02e095a2ca15f1"
+    },
+    {
+      "path": "app/Views/settings/contact-template-fields.php",
+      "sha256": "09204b04644b5bd2a70155df9cb2acf7646bf95d5c0ef61a988fb95b9cd2b8cf"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "a166d908ef4653c3713c926d513c60a494f2b24cc20533922a46b5eea769e259"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "4fabcd870de4e50ea5ef204b9af5da0ceb451ce11ff3f6d14cbaebfb6cad774a"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "31fc4f0d7717eeba891213dbb170cef7f48a3134aa50b8f34a6a2844f52625aa"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "893fae1c10ca0a26f3239e5ae208c921a27f00e043dd71a89391434299b54e5d"
+    },
+    {
+      "path": "app/Views/OfferContactRenderer.php",
+      "sha256": "802d3de2bc27b7eefab5370e1626f7d7904f83ec5f1468d2d8d247116b151b59"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactOutput.php",
+      "sha256": "344a8dc9515b9ff27d26c50104afebb12080746eeaa97f38d58dfcf17d880603"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "bcb76d50129477b0e01391c548fe79e5aea1677a71c07dec2599667f4ea495a1"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "69ed47b08abc624ccf9ba409b09d9362747683cdaae07a772c713c53d79d9f63"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "660d897e3606fce98a1153a650a985e46301988f685835e7ea6c4d4bf8e6ef98"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfStructure.php",
+      "sha256": "d2659f5df564e22a9e8ab1bd64af7b3f4402502795ebc5e07c993f75216eb1fa"
+    }
+  ],
+  "migrations": [
+    {
+      "path": "_database/migrations/428_daily_offer_company_section.sql",
+      "sha256": "b7c3273bb489a301bc2999590f28f31431ea720f830ec9997867bd7ae70acab0"
+    }
+  ],
+  "activation": "Upload all 12 PHP files, new class and view first; then execute migration 428 through the existing migration process. User performs upload. Target verification remains pending."
+}

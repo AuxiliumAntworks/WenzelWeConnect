@@ -119,7 +119,7 @@ final class OfferReminderScheduleService
     public static function salesContact(PDO $pdo, int $offerId): array {
         if ($offerId <= 0 || !DatabaseSchema::tableExists($pdo, 'wenzel_contacts')) { return []; }
         if (DatabaseSchema::tableExists($pdo, 'offer_contact_assignments')) {
-            // Primaer: explizit dem Angebot als Außendienst zugeordneter Ansprechpartner.
+            // Primaer: explizit dem Angebot als Kundenbetreuer zugeordneter Ansprechpartner.
             $stmt = $pdo->prepare('SELECT wc.id, wc.name, wc.email, wc.phone, wc.mobile
                 FROM offer_contact_assignments oca
                 JOIN wenzel_contacts wc ON wc.id=oca.contact_id
@@ -130,7 +130,7 @@ final class OfferReminderScheduleService
             $row = $stmt->fetch();
             if ($row) { return $row; }
     
-            // Fallback: zugeordneter Kontakt ist als Außendienst markiert, aber assignment_role wurde nicht sauber gesetzt.
+            // Fallback: zugeordneter Kontakt ist als Kundenbetreuer markiert, aber assignment_role wurde nicht sauber gesetzt.
             $stmt = $pdo->prepare('SELECT wc.id, wc.name, wc.email, wc.phone, wc.mobile
                 FROM offer_contact_assignments oca
                 JOIN wenzel_contacts wc ON wc.id=oca.contact_id

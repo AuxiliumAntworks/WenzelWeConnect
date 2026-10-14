@@ -28,13 +28,13 @@ try {
     } elseif ($apply) {
         echo 'Interne Kontakte neu zugeordnet: '.$result['inserted']['internal_contacts'].PHP_EOL;
         echo 'Angebotsersteller neu zugeordnet: '.$result['inserted']['creators'].PHP_EOL;
-        echo 'Außendienstzuordnungen neu angelegt: '.$result['inserted']['sales_assignments'].PHP_EOL;
+        echo 'Kundenbetreuerzuordnungen neu angelegt: '.$result['inserted']['sales_assignments'].PHP_EOL;
         echo 'Arbeitsbereiche aktiviert: '.$result['after']['ready_workspaces'].PHP_EOL;
     } else {
         echo 'Zielmandant: '.$result['tenant']['code'].' (#'.$result['tenant']['id'].')'.PHP_EOL;
         echo 'Interne Kontakte: '.$result['internal_contacts']['registered'].'/'.$result['internal_contacts']['source'].', fehlend '.$result['internal_contacts']['missing'].PHP_EOL;
         echo 'Angebotsersteller: '.$result['creators']['registered_correct'].'/'.$result['creators']['source_offers'].', fehlend '.$result['creators']['missing'].PHP_EOL;
-        echo 'Außendienstzuordnungen: '.($result['sales_assignments']['derived']-$result['sales_assignments']['missing']).'/'.$result['sales_assignments']['derived'].', fehlend '.$result['sales_assignments']['missing'].PHP_EOL;
+        echo 'Kundenbetreuerzuordnungen: '.($result['sales_assignments']['derived']-$result['sales_assignments']['missing']).'/'.$result['sales_assignments']['derived'].', fehlend '.$result['sales_assignments']['missing'].PHP_EOL;
         echo 'Arbeitsbereiche aktiviert: '.$result['ready_workspaces'].PHP_EOL;
         echo 'Übernahme möglich: '.($result['can_apply'] ? 'ja' : 'nein').PHP_EOL;
     }

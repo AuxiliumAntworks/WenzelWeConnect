@@ -25,7 +25,7 @@ Die CSS-URL wird aus dem Inhalts-Hash gebildet. Keine Migration oder Aktivierung
 - Verwaltungsbereich nur lesend geöffnet; keine Massenänderung, Anlage, Nachricht, Freigabe oder sonstige produktive Schreibaktion ausgelöst. Rechtefälle im gerenderten Fixture prüfen die erhaltenen View-Bedingungen, sind keine erneute Backend-Berechtigungsabnahme.
 - CSS nach normalem Neuladen mit passendem Inhalts-Hash geladen. Vorher/Nachher produktive Ausgangsansichten gegen isolierte Vorschauen verglichen; der spätere produktive Zielstand ist noch nicht abgenommen.
 - Bestehende Browser-Testdateien und Lead-Testfixture an das neue Layout angepasst; JavaScript-Syntax geprüft. Playwright-CLI-Suites in diesem Auftrag nicht gestartet; die genannten Browserabläufe wurden mit der Browsersteuerung durchgeführt.
-- Design-Audit: ein bestehender Inline-Style am unveränderten Formular der Außendienst-Massenaktion. Grafikcheck: Bestandswarnungen in unbeteiligten Dateien, keine Treffer in den drei Laufzeitdateien.
+- Design-Audit: ein bestehender Inline-Style am unveränderten Formular der Kundenbetreuer-Massenaktion. Grafikcheck: Bestandswarnungen in unbeteiligten Dateien, keine Treffer in den drei Laufzeitdateien.
 - Bekannte, bereits beim Kundenauftrag nachgewiesene Grenze: kombinierter statischer `mobile_offer_customer_lists_test.php` erwartet in der unveränderten Angebotsliste `date('d.m.y'` statt des Bestands `d.m.Y`. Nur die Accordion-Erwartung wurde an diesen Auftrag angepasst; der unbeteiligte Datumsstand wurde nicht geändert.
 
 ## Offener Abschluss

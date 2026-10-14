@@ -1,0 +1,141 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_target_and_visual_acceptance_open",
+  "runtime_file_count": 15,
+  "migration": {
+    "path": "_database/migrations/431_freight_matrix_price_basis.sql",
+    "sha256": "e2a01e2f86a6b8d6fab71c886b9590bf6f702d09ed7c92832ad6b48a8f538720",
+    "apply_before_runtime": true,
+    "data_rewrite": false,
+    "nullable_columns": [
+      "freight_tariff_sets.import_price_basis",
+      "offer_freight_matrices.import_price_basis"
+    ],
+    "tested_idempotent": true
+  },
+  "prerequisites": [
+    "Existing complete AI import package including separate image transcription and references",
+    "Migration 431 before runtime activation"
+  ],
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixImportPriceBasis.php",
+      "sha256": "cffa4e5f9d75ac109835c3d797f3f82a308bd9e9913ecb7520282e04b05fc891",
+      "previous_local_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixAiPricePreview.php",
+      "sha256": "4ace61870598553eb7e2801c6aa195b0e0855e081a688b5e9387463506dbecdf",
+      "previous_local_sha256": null
+    },
+    {
+      "path": "public/assets/admin/freight-matrix-ai-import.js",
+      "sha256": "57ab18ce80c55c321a74f70abedc85d2b2bcc5a2cb5279f9cd26829637705eef",
+      "previous_local_sha256": null
+    },
+    {
+      "path": "public/assets/admin/freight-matrix-ai-preview.js",
+      "sha256": "2a1d0904455e0f610fecac34f29a28ee67285ef26f7de5fe6c897c768fd40cce",
+      "previous_local_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "2e360252dee57df4e969dff0b9b6542eda900b9553e5101f423d0284554f7832",
+      "previous_local_sha256": "af525a9197e6726bf0b8f217e7e5b76c77b0a5a60e07e82c543daa1bb3e0cd56"
+    },
+    {
+      "path": "app/Services/FreightMatrixZoneBlockParser.php",
+      "sha256": "725c0f52a11763011d3a3d41e53c4226e327d371d45c096c592b7f8594bff75f",
+      "previous_local_sha256": "ffbad0623cbce8e89935c8123e05707a821a88dde29e01e04d5adf703e42689c"
+    },
+    {
+      "path": "app/Services/FreightMatrixEuropalletParser.php",
+      "sha256": "d693596c85120135f251c68783062397a2e30a38d74f42dff7182307b0d87425",
+      "previous_local_sha256": "6bd9ea28471f09188eebc92e700210e730660209749d08655c65831fb32c7aa4"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "02b421558d22d135b5b7c1ca110b30fe1266fbf9613d709a3dabff64d6076ff6",
+      "previous_local_sha256": "ee5dfe2b5542982143dcb4bcf1368af1ef80339a9fec6992237d0af6111ca310"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "fbf1fa47a8d2ec08afbb4e0564e45b5a96f57f94e289ce0ab9a71fa4f774c0e9",
+      "previous_local_sha256": "3308c94d4330a4c1778c7289988cd6a705424411ee06989016a2a98e653489f4"
+    },
+    {
+      "path": "app/Services/OfferFreightMatrixService.php",
+      "sha256": "f8d5d017bef03f325d71b9ae796706e97d03141efb1f387155cd806f3326942b",
+      "previous_local_sha256": "c4138cadbe6a8743fce5bd7c2761ee593d9a7c498d44f9933f05715ed3779e9e"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "fa8ffcd7623015728b86257d7d9e26686e1f59982dc916e846bea62e8660cbdc",
+      "previous_local_sha256": "4e7dc44156b893d463c4e32464775e78ac5bc493533040419682e1aad59bcb2f"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiDraft.php",
+      "sha256": "8b927d7cf492c44f5c7b823f1c5682d29219214533cd3e76ff9f64ff94c7ee7e",
+      "previous_local_sha256": "d61480ffcfaf24c54663ac7ee52f986adc8f1fe6fc2453a4754ce3722896fb52"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "f3d695b55b37e068fa89cc6dfd52b6593d1e97c9bba3ee1a864d593ece412c1f",
+      "previous_local_sha256": "111a80d4e5e310a4c1d9a851d22576603792dafc54e8e64bd9b942e4b5169091"
+    },
+    {
+      "path": "app/Views/offers/freight-ai-preview.php",
+      "sha256": "c028fee44a507c1a1a293cfedb287cbd27485b339045342c13545ee0caa57a08",
+      "previous_local_sha256": "eb015c9812f677c4779f313a495d709397f7c41bf7e27338acac5fc54cd99e4e"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "26df96fa3462a6344227f14e8149a0ebc1ba3797542733a7e819ba86c5e305db",
+      "previous_local_sha256": "c0f7041d47d8e6b1426be27ba5a7c9940e46419fb656db9b15c278c2cb3fc08b"
+    }
+  ],
+  "server_baseline": "All eleven existing runtime files MATCH read-only server comparison immediately before handoff. No agent upload.",
+  "user_rule": "No implicit price conversion in any import format. VP source prices and selected basis persist unchanged. Preview toggle never changes import values or basis.",
+  "open_checks": [
+    "User upload and migration execution",
+    "Desktop/mobile visual and native browser clipboard/navigation check: CUA Node runtime cannot start",
+    "Normal reload in target: verify hashed JS URLs, initialized controls and original matrix/offer workflows",
+    "Productive write acceptance only using separately authorized synthetic test case"
+  ],
+  "local_only_files": [
+    "tests/freight_matrix_ai_draft_test.php",
+    "tests/freight_matrix_ai_flexible_test.php",
+    "tests/freight_matrix_ai_image_test.php",
+    "tests/freight_matrix_ai_quantity_test.php",
+    "tests/freight_matrix_ai_storage_test.php",
+    "tests/freight_matrix_ai_test.php",
+    "tests/freight_matrix_ibc_ldm_import_test.php",
+    "tests/freight_matrix_ibc_ldm_storage_test.php",
+    "tests/freight_matrix_import_selection_storage_test.php",
+    "tests/freight_matrix_import_selection_test.php",
+    "tests/freight_matrix_inline_ldm_import_test.php",
+    "tests/freight_matrix_inline_ldm_storage_test.php",
+    "tests/freight_matrix_zone_block_import_test.php",
+    "tests/offer_freight_import_price_basis_test.php",
+    "tests/freight_matrix_ai_price_preview_test.php",
+    "tests/freight_matrix_ai_ui_test.js",
+    "tests/freight_matrix_price_identity_preview_test.php",
+    "_manual/frachtmatrix-ki-bedienung-preisbasis.md",
+    "_manual/frachtmatrix-ki-bedienung-preisbasis-upload.json",
+    "_manual/CHANGELOG.md",
+    "_manual/06-integrationen.md",
+    "_manual/frachtmatrix-ki-zuordnung.md",
+    "_manual/frachtmatrix-ki-zuordnung-upload.json",
+    "_manual/frachtmatrix-ki-import-upload.json",
+    "_docs/frachtmatrix-ki-import-prompt.md",
+    "_docs/pruefnachweise/frachtmatrix-ki-import/bedienung-preisbasis.json"
+  ],
+  "no_upload": [
+    ".env",
+    ".vscode/sftp.json",
+    "node_modules",
+    "synthetic database",
+    "temporary SFTP comparator",
+    "tests and docs unless independently needed"
+  ]
+}

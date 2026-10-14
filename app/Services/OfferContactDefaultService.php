@@ -109,7 +109,7 @@ final class OfferContactDefaultService
 
     public static function userHasOfferRole(PDO $pdo, string $offerRole, ?int $userId): bool {
         $roleValues = $offerRole === 'sales'
-            ? ['sales_external', 'sales', 'außendienst', 'aussendienst']
+            ? ['sales_external', 'sales', 'außendienst', 'aussendienst', 'kundenbetreuer']
             : ['sales_internal', 'processor', 'innendienst'];
         try {
             $viewRole = \App\Auth\Auth::viewAsRole();

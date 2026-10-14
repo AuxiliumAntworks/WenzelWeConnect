@@ -1,10 +1,10 @@
-# Außendienst-E-Mail in der Variablenliste – 12.10.2026
+# Kundenbetreuer-E-Mail in der Variablenliste – 12.10.2026
 
 Status: lokal geprüft und im Projektordner zum Nutzerupload bereitgestellt. Kein Upload; Zielsystemabnahme offen.
 
 ## Korrektur
 
-Der vorhandene Platzhalter `{mandant_aussendienst_email}` fehlte im zentralen Systemkatalog und damit in der Variablenauswahl für Angebotstexte/Bausteine. Der Eintrag „Außendienst – E-Mail“ wurde ergänzt. Die vom Nutzer verwendete Kombination `{mandant_aussendienst_name}`, `{mandant_aussendienst_funktion}`, `{mandant_aussendienst_email}` bleibt gültig. Die historische Schreibweise `{wenzel_aussendienst_email}` wird bereits unterstützt. Keine neue `_mail`-Variable, keine Änderung der Ersetzung, Kontaktzuordnung, Rechte, Vorlagen oder gespeicherter Bausteine.
+Der vorhandene Platzhalter `{mandant_aussendienst_email}` fehlte im zentralen Systemkatalog und damit in der Variablenauswahl für Angebotstexte/Bausteine. Der Eintrag „Kundenbetreuer – E-Mail“ wurde ergänzt. Die vom Nutzer verwendete Kombination `{mandant_aussendienst_name}`, `{mandant_aussendienst_funktion}`, `{mandant_aussendienst_email}` bleibt gültig. Die historische Schreibweise `{wenzel_aussendienst_email}` wird bereits unterstützt. Keine neue `_mail`-Variable, keine Änderung der Ersetzung, Kontaktzuordnung, Rechte, Vorlagen oder gespeicherter Bausteine.
 
 ## Bereitstellung und Rückweg
 
@@ -18,7 +18,7 @@ Einzige Laufzeitdatei: `app/Services/OfferTextVariableService.php`, siehe `ausse
 - Bestehende Jodit-/EditorVariableCatalogService-/editor-variables-Komponente mit echtem Katalog bei 1280 und 390 px geprüft: Suche, Anzeige, Einfügen und Dialoggrenzen; Screenshots visuell kontrolliert. Keine View-/Layout-/Header-/Rücksprungänderung. Vollständige produktive Seiten und Zielsystem nach Upload noch nicht geprüft.
 - Grafikcheck: 468 bestehende Risikosignale außerhalb dieser reinen Katalogänderung. Kein Anspruch pauschaler Designkonformität.
 - Zusätzlicher Bestandsfehler: `global_variables_tenant_catalog_test.php:28` erwartet einen Katalogeintrag `name`; gleicher Fehler vor der Korrektur. Separat offen, kein Bestandteil dieses Auftrags.
-- Abschluss nach Nutzerupload: normale Seite neu laden, „Außendienst – E-Mail“ in der Baustein-Variablenauswahl kontrollieren. Kein produktiver Schreib-/Versandtest ausgeführt.
+- Abschluss nach Nutzerupload: normale Seite neu laden, „Kundenbetreuer – E-Mail“ in der Baustein-Variablenauswahl kontrollieren. Kein produktiver Schreib-/Versandtest ausgeführt.
 
 ## Sicherheitsbezug
 

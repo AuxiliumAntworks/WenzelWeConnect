@@ -94,7 +94,7 @@ final class TenantOfferSalesNoticePreparation
             $signature=MailSignatureService::render($signatureText,MailLogoService::signatureUrl($logo),
                 max(20,min(180,(int)SettingsReader::offer($pdo,'offer_mail_signature_logo_height','52'))),MailStyleService::signature(),$values);
         }
-        $plainMap=['{sales.name}'=>trim((string)$contact['name'])?:'Außendienst','{sales.email}'=>trim((string)$contact['email']),
+        $plainMap=['{sales.name}'=>trim((string)$contact['name'])?:'Kundenbetreuer','{sales.email}'=>trim((string)$contact['email']),
             '{mail.to}'=>$customer->to,'{mail.subject}'=>$customer->subject];
         $subject=trim(strtr(MailEditorService::plainWithMap($subjectTemplate,$values,true),$plainMap));
         $body=strtr(MailSignatureService::append($bodyHtml,$signature),array_map(static fn(string $value):string=>e($value),$plainMap));

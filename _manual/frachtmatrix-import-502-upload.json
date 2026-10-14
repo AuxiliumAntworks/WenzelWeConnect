@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-13",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferFreightImportFeedback.php",
+      "sha256": "f9f312f01f2e4214bad20d2c535293ad8cdb13fb049a8ee781ed981a79cffae5",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "e239de12c87ab18f93e5ea3490ca6bca3df8a99a973234cd010f1bfd32a108b1",
+      "server_baseline_sha256": "4067502ef33deef61cb7f3ce27d41e0d5b1462db12ef34f575846cd69dd3176a"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "20f7d50f51dcfc76af8fe424672ffc4dd6e88e4428b62954361f6df9ec107984",
+      "server_baseline_sha256": "bac60f3dd4012d1988bc70b788dbe5e5790ac66dd19fad189120a7a203e7c30c"
+    }
+  ],
+  "local_only": [
+    "tests/offer_freight_import_feedback_test.php",
+    "tests/offer_freight_automatic_zone_test.php",
+    "_manual/frachtmatrix-import-502.md",
+    "_manual/CHANGELOG.md",
+    "_manual/frachtmatrix-import-502-upload.json"
+  ]
+}

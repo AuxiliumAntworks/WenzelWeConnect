@@ -91,6 +91,9 @@ try {
     foreach(['offer_templates','offer_blocks','offer_block_template_sets','offer_text_templates','freight_tariff_sets','freight_zone_models'] as $table){$pdo->exec("CREATE TABLE $table(id INT UNSIGNED PRIMARY KEY);INSERT INTO $table VALUES(1),(2)");}
     foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-offer-resources.sql')) as $sql)$pdo->exec($sql);
     foreach(['create','duplicate','version.create','pdf.open','pdf.download','pdf.send','approval.request','approval.approve','approval.reject','analytics.export','analytics.view'] as $action){$pdo->prepare("INSERT INTO tenant_role_action_permissions VALUES(?,1,'offers',?,1)")->execute([$w,'action.offers.'.$action]);}
+    if(defined('TENANT_OFFER_NOTE_TEST'))require __DIR__.'/support/tenant_offer_note_cases.php';
+    if(defined('TENANT_OFFER_BLOCKS_FINISH_TEST'))require __DIR__.'/support/tenant_offer_blocks_finish_cases.php';
+    if(defined('TENANT_OFFER_DOWNLOAD_LOG_TEST'))require __DIR__.'/support/tenant_offer_download_log_cases.php';
     $access=new App\Tenancy\TenantOfferAccess($pdo);
     $resources=new App\Tenancy\TenantOfferResources($pdo);
     $fails=static function(callable $fn):void{try{$fn();}catch(DomainException){return;}throw new RuntimeException('Expected access rejection');};
@@ -167,6 +170,12 @@ try {
     if(defined('TENANT_OFFER_SHOW_HISTORY_TEST'))require __DIR__.'/support/tenant_offer_show_history_cases.php';
     if(defined('TENANT_OFFER_SHOW_SERVICE_GROUPS_TEST'))require __DIR__.'/support/tenant_offer_show_service_groups_cases.php';
     if(defined('TENANT_OFFER_GROUP_MUTATION_TEST'))require __DIR__.'/support/tenant_offer_service_groups_cases.php';
+    if(defined('TENANT_OFFER_LEGACY_GROUP_REMOVAL_TEST'))require __DIR__.'/support/tenant_offer_legacy_group_removal_cases.php';
+    if(defined('TENANT_OFFER_BLOCK_REMOVAL_TEST'))require __DIR__.'/support/tenant_offer_block_removal_cases.php';
+    if(defined('TENANT_OFFER_REMOVAL_LINK_TEST'))require __DIR__.'/support/tenant_offer_removal_link_cases.php';
+    if(defined('TENANT_OFFER_CREATION_TEMPLATE_TEST'))require __DIR__.'/support/tenant_offer_creation_template_cases.php';
+    if(defined('TENANT_OFFER_GROUP_FORM_TEST'))require __DIR__.'/support/tenant_offer_service_group_form_cases.php';
+    if(defined('TENANT_OFFER_GROUP_OVERVIEW_TEST'))require __DIR__.'/support/tenant_offer_group_overview_cases.php';
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $fails(fn()=>$access->requireAction(1,$w,'create'));
     echo "Offer workflow boundary: actions, own/all scope, foreign child IDs, source family, delivery lock, resource ownership/grant/revocation and membership passed.\n";

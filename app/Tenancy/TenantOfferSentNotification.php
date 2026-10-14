@@ -48,7 +48,7 @@ final class TenantOfferSentNotification
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $s=$this->pdo->prepare('SELECT * FROM tenant_offer_sent_notifications WHERE id=? AND tenant_id=? AND offer_id=? FOR UPDATE');$s->execute([$id,$tenant,$offer]);$row=$s->fetch(PDO::FETCH_ASSOC);
-            if(!$row)throw new \DomainException('Außendienstinformation nicht vorhanden.');if($row['status']!=='pending'){$this->pdo->commit();return (string)$row['status'];}
+            if(!$row)throw new \DomainException('Kundenbetreuerinformation nicht vorhanden.');if($row['status']!=='pending'){$this->pdo->commit();return (string)$row['status'];}
             $data=$this->messageData($tenant,$offer,(int)$row['delivery_id'],(int)$row['recipient_user_id']);
             if(!$this->eligible($tenant,$offer,(int)$row['delivery_id'],(int)$row['recipient_user_id'],$data))return $this->finish($id,'skipped','Empfänger ist nicht mehr aktiv, zugeordnet oder berechtigt, hat die Benachrichtigung deaktiviert oder erhielt bereits die Kundenmail.');
             $message=$this->message($data);
@@ -58,7 +58,7 @@ final class TenantOfferSentNotification
             $this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='sending',started_at=NOW(6),error_message=NULL WHERE id=?")->execute([$id]);$this->pdo->commit();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();try{$this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='failed',error_message=?,completed_at=NOW(6) WHERE id=? AND tenant_id=? AND status='pending'")->execute([mb_substr($error->getMessage(),0,1000),$id,$tenant]);}catch(\Throwable){}return 'failed';}
         try{
-            $transport=$this->transport??TenantMailDelivery::transport($prepared);if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Außendienstinformation nicht bestätigt.');
+            $transport=$this->transport??TenantMailDelivery::transport($prepared);if(!$transport->send($prepared['message']))throw new \RuntimeException('Transport hat die Kundenbetreuerinformation nicht bestätigt.');
             $this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='sent',completed_at=NOW(6),error_message=NULL WHERE id=? AND tenant_id=? AND status='sending'")->execute([$id,$tenant]);return 'sent';
         }catch(\Throwable $error){try{$this->pdo->prepare("UPDATE tenant_offer_sent_notifications SET status='uncertain',error_message=? WHERE id=? AND tenant_id=? AND status='sending'")->execute([mb_substr($error->getMessage(),0,1000),$id,$tenant]);}catch(\Throwable){}error_log('Tenant offer sent notification needs review: '.$tenant.'/'.$offer.' '.get_class($error));return 'uncertain';}
     }
@@ -84,7 +84,7 @@ final class TenantOfferSentNotification
     private function messageData(int $tenant,int $offer,int $delivery,int $user): array
     {
         $s=$this->pdo->prepare("SELECT o.offer_number,o.title,c.name customer_name,d.recipient customer_recipient,d.subject customer_subject,u.name recipient_name,u.email recipient,u.status user_status,m.status membership_status,a.name actor_name FROM tenant_offer_deliveries d JOIN offers o ON o.tenant_id=d.tenant_id AND o.id=d.offer_id JOIN customers c ON c.id=o.customer_id JOIN users u ON u.id=? JOIN user_tenant_memberships m ON m.user_id=u.id AND m.tenant_id=o.tenant_id JOIN users a ON a.id=d.actor_id WHERE d.id=? AND d.tenant_id=? AND d.offer_id=? AND d.status='sent'");$s->execute([$user,$delivery,$tenant,$offer]);$data=$s->fetch(PDO::FETCH_ASSOC);
-        if(!$data)throw new \DomainException('Kontext der Außendienstinformation ist nicht mehr verfügbar.');$data['url']=TenantOfferUrl::internal($this->pdo,$offer);if($data['url']==='')throw new \DomainException('Für die Außendienstinformation ist keine aktive Mandantendomain verfügbar.');return $data;
+        if(!$data)throw new \DomainException('Kontext der Kundenbetreuerinformation ist nicht mehr verfügbar.');$data['url']=TenantOfferUrl::internal($this->pdo,$offer);if($data['url']==='')throw new \DomainException('Für die Kundenbetreuerinformation ist keine aktive Mandantendomain verfügbar.');return $data;
     }
 
     private function message(array $data): MailMessage

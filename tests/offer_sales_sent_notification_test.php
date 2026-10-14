@@ -32,7 +32,7 @@ foreach(['{offer.title}','Angebotstitel: {offer.title}'] as $needle){
 if(!str_contains($service,'$subjectParts=array_values(array_filter([')||!str_contains($service,'$bodyTemplate=$offerTitle!==\'\'?$defaultBodyTemplate:$legacyBodyTemplate')){
     throw new RuntimeException('sales notification must handle offers without a title cleanly');
 }
-if(!str_contains($legacy,'offer_sales_sent_notice_eyebrow')||!str_contains($view,'Der zugeordnete Außendienst wurde automatisch')){
+if(!str_contains($legacy,'offer_sales_sent_notice_eyebrow')||!str_contains($view,'Der zugeordnete Kundenbetreuer wurde automatisch')){
     throw new RuntimeException('sales notification presentation incomplete');
 }
 

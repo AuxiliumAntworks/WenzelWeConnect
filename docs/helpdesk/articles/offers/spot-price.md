@@ -35,7 +35,7 @@ verified_at: 2026-07-17
 ### Filter und Auswahlmöglichkeiten
 
 - Statusfilter zeigt nur beantwortete beziehungsweise übernahmefähige Anfragen.
-- Typfilter unterscheidet LTL, Stückgut und FTL; Kunde oder Relation grenzen Treffer weiter ein.
+- Typfilter unterscheidet Teilladung, Stückgut und Komplettladung; Kunde oder Relation grenzen Treffer weiter ein.
 
 ### Querverweise
 
@@ -59,4 +59,4 @@ Wenn keine konkrete Preisanfrage übernommen wird, suchen und wählen Sie im sel
 
 ## Folge bei Angebotsannahme
 
-Bei der Annahme durch den Kunden werden Verfasser beziehungsweise Innendienst, Außendienst und der gespeicherte Disponent automatisch informiert.
+Bei der Annahme durch den Kunden werden Verfasser beziehungsweise Innendienst, Kundenbetreuer und der gespeicherte Disponent automatisch informiert.

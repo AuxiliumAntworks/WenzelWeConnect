@@ -78,6 +78,7 @@ Diese Regel gilt projektweit für neue und bestehende Seiten, Formulare, Kompone
 
 ## Einheitliche Einstellungsnavigation
 
+- **Global bestätigt am 14.10.2026:** Alle Navigationspunkte der Einstellungsübersicht müssen auch im Einstellungsmenü auf Desktop und Mobil erscheinen, einschließlich KI-Einstellungen. Neue oder geänderte Einstellungseinträge immer in allen drei Darstellungen prüfen; kein Eintrag darf ausschließlich in der Übersicht ergänzt werden.
 - Die Einstellungsübersicht `/system/settings/offers` ist die verbindliche Referenz für das Einstellungsmenü auf Desktop und Mobilgeräten.
 - Menü und Übersicht müssen für denselben Benutzer und Mandanten dieselben Einträge, Ziele, Bezeichnungen, Gruppen und Reihenfolgen enthalten. Keine separaten Auslassungen oder Zusatzfilter im Menü.
 - Den gemeinsamen `SettingsNavigationCatalog` und dieselbe Mandantenaufbereitung verwenden. Änderungen durch einen Vergleich von Übersicht und beiden Menüvarianten absichern.
@@ -163,3 +164,26 @@ Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaub
 - Nutzerauftrag 09.10.2026: Bei automatischer Absenderwahl die zum Versandmandanten passende persönliche Microsoft-Adresse zuerst bevorzugen, danach dessen Systemadresse und weitere passende Postfächer. Erst ohne passenden zulässigen Kandidaten gilt die bisherige zulässige Auswahl.
 - Eine ausdrücklich gewählte andere zulässige Adresse bleibt für den jeweiligen Versand erhalten. Eine globale Letztverwendung darf beim nächsten automatischen Vorschlag keine besser passende Mandantenadresse verdrängen.
 - Die gemeinsame `App\Services\TenantSenderPreference` verwenden. Mandant aus dem Datensatz bzw. bestehenden Versandkontext beziehen; Postfachadresse gegen konfigurierte Mandanten-Maildomains prüfen, nicht gegen den Microsoft-Anmeldenamen. Vorhandene Zugriffs-/Microsoft-Senderechte und die Sysadmin-Regel bleiben erhalten.
+
+## Globale Wartbarkeit vorlagenspezifischer Einstellungen
+
+- **Wartbare Vorlageneinstellungen – Nutzerauftrag 13.10.2026:** Alle vorlagenspezifischen Einstellungen müssen in den Einstellungen je Vorlage wartbar sein. Keine fest im Programmcode hinterlegten Sonderwerte oder Layoutentscheidungen für einzelne Vorlagen. Vorhandene Funktionen wiederverwenden und über gespeicherte Vorlagenwerte steuern; neue Einstellmöglichkeiten jeweils mit dem konkreten Bedarf ergänzen. Diese Regel allein beauftragt keinen pauschalen Umbau bestehender Vorlagen oder Bausteine.
+
+## Globale Rückfrage bei Layoutänderungen an PDF-Vorlagen
+
+- Nutzerauftrag 13.10.2026: Vor jeder Änderung eines PDF- oder Bausteinlayouts immer ausdrücklich fragen, ob die Änderung auch andere PDF-Vorlagen betrifft. Betroffene Vorlage(n) und vorgeschlagenen Umfang benennen; eine gemeinsame technische Rendererbasis ist keine Erlaubnis zur Übernahme in andere Vorlagen. Bereits konkret erteilte Entscheidungen gelten weiter.
+- Jahresofferte und Tagespreisofferte sind PDF-Vorlagen. Alle Bausteine bleiben zulässig; keine Vorlagen-Vorauswahl von Bausteinen. Layoutunterschiede je PDF-Vorlage anschließend ausdrücklich festlegen. Ausgangsstand beider Vorlagen ist das bisherige Layout. Ein Vorlagenwechsel verändert keine gespeicherten Angebotsbausteine.
+
+
+## Globale Bezeichnung Kundenbetreuer
+
+- Nutzerauftrag 13.10.2026: Die bisherige sichtbare Bezeichnung „Außendienst“ heißt projektweit „Kundenbetreuer“, einschließlich passender Wortformen und der Kurzbezeichnung „KB“. Dies gilt für Oberflächen, Rollenanzeigen, E-Mails, PDF-Beschriftungen und aktuelle Hilfetexte.
+- Ausschließlich Bezeichnungen ändern. Layouts, Funktionen, fachliche Abläufe, Rechte, Zuordnungen und technische Kennungen (z. B. `sales`, `sales_external`, `aussendienst` in bestehenden Vorlagenvariablen) unverändert erhalten. Historische Dokumente, Versandnachweise und Auditdaten nicht umschreiben.
+
+
+## Globale ausgeschriebene Transportarten
+
+- Nutzerauftrag 13.10.2026: Sichtbare Bezeichnungen projektweit ausschreiben: „LTL“ → „Teilladung“, „FTL“ → „Komplettladung“, „LTL/FTL“ (auch mit Leerzeichen um den Schrägstrich) → „Teil- und Komplettladung“.
+- Ausdrücklich bestätigt: gilt überall, einschließlich aller PDF-Vorlagen und Bausteine, insbesondere Jahresofferte und Tagespreisofferte, sowie Oberflächen, E-Mails und aktuellen Hilfetexten.
+- Technische Kennungen wie `ltl`, `ftl`, `ltl_ftl`, Feldnamen, Routen, Vorlagenvariablen, Berechtigungen und Zuordnungen erhalten. Historische Dokumente, gespeicherte Angebotsinhalte, Versandnachweise und Auditdaten nicht pauschal umschreiben. Bestehende Bezeichnungen bei der technischen Erkennung weiterhin akzeptieren.
+- Nutzerfreigabe 14.10.2026: In der Angebotsbausteinliste dürfen ausschließlich die ausgeschriebenen Gruppenkennzeichen innerhalb begrenzter Breite umbrechen, damit die Bausteintitel lesbar bleiben. Bestehende Hilfsicon-/Griffgestaltung, Klickfläche, Zuordnung und Bedienung erhalten.

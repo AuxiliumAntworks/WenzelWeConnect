@@ -26,20 +26,20 @@ final class SalesAssignmentService
     {
         $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn(int $id): bool=>$id>0)));
         foreach ($ids as $id) {
-            if (!OfferContactRoleService::isValid($pdo,$id,'sales')) { throw new RuntimeException('Bitte einen aktiven Außendienst auswählen.'); }
+            if (!OfferContactRoleService::isValid($pdo,$id,'sales')) { throw new RuntimeException('Bitte einen aktiven Kundenbetreuer auswählen.'); }
         }
         sort($ids); return $ids;
     }
     public static function saveCustomer(PDO $pdo, int $customerId, int $salesId, bool $canManage): void
     {
-        if (!$canManage) { throw new RuntimeException('Keine Berechtigung zum Ändern des Außendienstes.'); }
+        if (!$canManage) { throw new RuntimeException('Keine Berechtigung zum Ändern des Kundenbetreuers.'); }
         self::validIds($pdo,[$salesId]);
         $stmt=$pdo->prepare('UPDATE customers SET default_sales_contact_id=:sales WHERE id=:id');
         $stmt->execute([':sales'=>$salesId>0?$salesId:null,':id'=>$customerId]);
     }
     public static function saveOffer(PDO $pdo, int $offerId, array $ids, bool $canManage): void
     {
-        if (!$canManage) { throw new RuntimeException('Keine Berechtigung zum Ändern des Außendienstes.'); }
+        if (!$canManage) { throw new RuntimeException('Keine Berechtigung zum Ändern des Kundenbetreuers.'); }
         $ids=self::validIds($pdo,$ids);
         if (!DatabaseSchema::tableExists($pdo,'offer_contact_assignments')) { throw new RuntimeException('Angebotszuordnungen sind noch nicht eingerichtet.'); }
         $owns=!$pdo->inTransaction();if($owns)$pdo->beginTransaction();

@@ -1,0 +1,45 @@
+{
+  "status": "locally_verified_pending_user_upload",
+  "date": "2026-10-14",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfCoverCompany.php",
+      "sha256": "db77e75d6eb4dd1ab3b55b8758b103299bc31ff8f9d69f485ab5e57ae7685003"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-company.php",
+      "sha256": "eb5e4ac7ac4e218e1711df5a1274ea860779b4eb03a7ab99467a071d931557a0"
+    },
+    {
+      "path": "app/Views/settings/cover-company-fields.php",
+      "sha256": "404a498e7d00701c80ec43cd8cafb650c2c4cefe91e85c39d04435318735f4aa"
+    },
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "4ffee89317bb1bae8ea0a5b576a5d2fa33c16530c3eca849ec28aa731dec8188"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "ccdc91b4a64cfe6acf40b7cd0c15604702415a6a9f1a31562b24870c59458ec1"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "95b0a89aac432778655284b265bc4c2107c7870b606c3c15bd70b29973fc0f18"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "0252a49fb67b1f3ff238aefcd7becb5cc0c66cd22f2a7aab33c292cd04dbeb90"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "0965d15a17ea9cd0ee834c2a4e81db8bab5f46859b369c5ceede4274ec1193de"
+    }
+  ],
+  "migrations": [
+    {
+      "path": "_database/migrations/425_daily_cover_company_lines.sql",
+      "sha256": "0e61d8c42326dc9601b5bb035298f7332967af39601bb191b3d1eead7332a3cb"
+    }
+  ],
+  "activation": "Upload the complete PHP package, then run migration 425 through the existing migration process. Verify target PDF and settings after normal reload. User performs upload."
+}

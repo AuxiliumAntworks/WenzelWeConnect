@@ -44,7 +44,7 @@ mailSame(12,Sales::customerSalesId($pdo,1),'Approval did not change customer def
 mailSame([11],Sales::offerSalesIds($pdo,21),'Customer approval changed an existing offer assignment.');
 mailThrows(fn()=>Requests::decide($pdo,$id,false,'',8,true),'bereits entschieden');
 mailThrows(fn()=>Requests::create($pdo,'customer',1,12,'Unverändert',8,$transport),'besteht bereits');
-mailThrows(fn()=>Requests::create($pdo,'customer',1,13,'Inaktiv',8,$transport),'aktiven Außendienst');
+mailThrows(fn()=>Requests::create($pdo,'customer',1,13,'Inaktiv',8,$transport),'aktiven Kundenbetreuer');
 mailThrows(fn()=>Requests::create($pdo,'customer',1,11,'',8,$transport),'Begründung');
 mailThrows(fn()=>Requests::create($pdo,'users',1,11,'Ungültiger Bezug',8,$transport),'Ungültiger Bezug');
 $r=Requests::create($pdo,'offer',21,12,'Angebot übernehmen',8,$transport);

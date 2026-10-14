@@ -5,7 +5,7 @@ function tenderSalesPermissionFixture(PDO $pdo): void
     $pdo->exec('CREATE TABLE users(id INTEGER PRIMARY KEY,status TEXT)');
     $pdo->exec("INSERT INTO users VALUES(7,'active'),(8,'active'),(9,'active'),(10,'active'),(11,'active')");
     $pdo->exec('CREATE TABLE roles(id INTEGER PRIMARY KEY,code TEXT UNIQUE,name TEXT,description TEXT,is_system INTEGER,created_at TEXT,updated_at TEXT)');
-    $pdo->exec("INSERT INTO roles(id,code,name) VALUES(1,'sales_external','Außendienst'),(2,'sales_internal','Innendienst'),(3,'superadmin','Superadmin'),(4,'sysadmin','Sysadmin')");
+    $pdo->exec("INSERT INTO roles(id,code,name) VALUES(1,'sales_external','Kundenbetreuer'),(2,'sales_internal','Innendienst'),(3,'superadmin','Superadmin'),(4,'sysadmin','Sysadmin')");
     $pdo->exec('CREATE TABLE permissions(id INTEGER PRIMARY KEY,code TEXT UNIQUE,name TEXT,description TEXT,category TEXT,created_at TEXT,updated_at TEXT)');
     $pdo->exec('CREATE TABLE role_permissions(role_id INTEGER,permission_id INTEGER,PRIMARY KEY(role_id,permission_id))');
     $pdo->exec('CREATE TABLE user_roles(user_id INTEGER,role_id INTEGER)');

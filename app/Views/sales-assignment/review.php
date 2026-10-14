@@ -1,4 +1,4 @@
-<?php \page_start('Außendienst-Änderungsanforderungen','Angeforderte Zuordnungen prüfen und entscheiden.'); ?>
+<?php \page_start('Kundenbetreuer-Änderungsanforderungen','Angeforderte Zuordnungen prüfen und entscheiden.'); ?>
 <?php if($saved): ?><div class="uk-alert-success" uk-alert data-w-toast-ignore="1">Entscheidung gespeichert.</div><?php endif; ?>
 <?php if($error!==''): ?><div class="uk-alert-danger" uk-alert data-w-toast-ignore="1"><?= e($error) ?></div><?php endif; ?>
 <h2>Änderungsanforderungen</h2>
@@ -8,8 +8,8 @@
 <h3>#<?= (int)$request['id'] ?> · <?= e((string)($request['customer_name']??$request['offer_number']??'Nicht mehr vorhanden')) ?></h3>
 <p><a href="/system/<?= $request['entity_type']==='customer'?'customers':'offers' ?>/show?id=<?= (int)$request['entity_id'] ?>">Kunde / Angebot öffnen</a></p>
 <p>Angefordert von <?= e((string)$request['requester_name']) ?> · <?= e((string)$request['created_at']) ?></p>
-<p>Bisheriger Außendienst: <?= e($request['previous_sales_label']) ?></p>
-<p>Gewünschter Außendienst: <strong><?= e((string)($request['requested_contact_name']??(!empty($request['requested_contact_id'])?'Kontakt #'.(int)$request['requested_contact_id'].' (nicht mehr vorhanden)':'Zuordnung entfernen'))) ?></strong></p>
+<p>Bisheriger Kundenbetreuer: <?= e($request['previous_sales_label']) ?></p>
+<p>Gewünschter Kundenbetreuer: <strong><?= e((string)($request['requested_contact_name']??(!empty($request['requested_contact_id'])?'Kontakt #'.(int)$request['requested_contact_id'].' (nicht mehr vorhanden)':'Zuordnung entfernen'))) ?></strong></p>
 <p><?= nl2br(e((string)$request['reason'])) ?></p>
 <p>Status: <?= e(['pending'=>'Offen','approved'=>'Freigegeben','rejected'=>'Abgelehnt'][$request['status']]??$request['status']) ?></p>
 <?php if($request['notification_status']!=='sent'): ?><p class="uk-text-warning">Benachrichtigung ausstehend/fehlgeschlagen: <?= e((string)$request['notification_error']) ?></p><?php endif; ?>

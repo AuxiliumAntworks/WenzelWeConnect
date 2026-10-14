@@ -1,0 +1,11 @@
+{
+  "status": "locally_verified_pending_user_upload",
+  "date": "2026-10-14",
+  "migrations": [
+    {
+      "path": "_database/migrations/426_daily_cover_company_separators.sql",
+      "sha256": "0fba1621c8b978ba0a9e6cd5e2a76e4f67733d188e8167146ca4d755679693ab"
+    }
+  ],
+  "activation": "After complete company-line package and migration 425, apply migration 426. User uploads; target PDF acceptance pending."
+}

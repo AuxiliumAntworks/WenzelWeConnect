@@ -19,6 +19,7 @@ $assert(str_contains($persons,'wenzel-contact-persons') && str_contains($persons
 $assert(!str_contains($persons,'Sales Two') && !str_contains($persons,'Dispatcher Three') && !str_contains($persons,'Inactive') && !str_contains($persons,'Other Offer'),'Hidden, inactive or foreign contacts leaked into PDF.');
 orderingAssertSame('',Renderer::personsPdfHtml(App\Services\OfferContactPresentationService::persons(App\Core\Database::pdo(), 1,['contact_output_roles'=>[]])),'Explicit empty output roles produced markup.');
 orderingAssertSame(['Name','Engineer','a@example.test','123'],Renderer::displayLines(['name'=>'Name','function_title'=>'Engineer','role_title'=>'Engineer','email'=>'a@example.test','phone'=>'123','mobile'=>'123','signature_text'=>'Private signature']),'Display lines leaked signature or duplicate contact values.');
+orderingAssertSame('Name· Team',Renderer::normalizeDisplayLine(' Innendienst | Name · Kundenbetreuer · Team '),'Contact display-line cleanup changed.');
 orderingAssertSame('Name· Team',Renderer::normalizeDisplayLine(' Innendienst | Name · Außendienst · Team '),'Contact display-line cleanup changed.');
 
 $booking = Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(null),['booking_headline'=>'Orders <Now>','booking_intro_text'=>"Line & one\nLine two",'booking_footer_text'=>'<b>Footer</b>']);

@@ -21,7 +21,7 @@ const base=path.join(__dirname,'../public');
    },data);
    await page.getByRole('button',{name:'{ } Variablen',exact:true}).click();
    await page.getByRole('searchbox').fill('Unterschrift');
-   const item=page.getByRole('button',{name:/Außendienst – Unterschrift/});await item.waitFor();
+   const item=page.getByRole('button',{name:/Kundenbetreuer – Unterschrift/});await item.waitFor();
    const bounds=await page.locator('dialog').boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1);
    if(process.env.SIGNATURE_IMAGE_SCREENSHOTS)await page.screenshot({path:process.env.SIGNATURE_IMAGE_SCREENSHOTS+'/picker-'+width+'.png',fullPage:true});
    await item.click();await page.waitForFunction(()=>document.querySelector('#text').value.includes('{mandant_aussendienst_unterschrift:120}'));assert.ok((await page.locator('#text').inputValue()).includes('{mandant_aussendienst_unterschrift:120}'));

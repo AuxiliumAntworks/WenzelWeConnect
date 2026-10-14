@@ -32,7 +32,7 @@ verified_at: 2026-07-17
 ### Filter und Auswahlmöglichkeiten
 
 - **Status**: Alle, Neu, In Bearbeitung, Beantwortet, Abgelehnt oder Storniert.
-- **Typ**: Alle, LTL, Stückgut oder FTL.
+- **Typ**: Alle, Teilladung, Stückgut oder Komplettladung.
 - Beide Filter sind kombinierbar; für die Übernahme ins Angebot ist regelmäßig **Beantwortet** relevant.
 
 ### Querverweise

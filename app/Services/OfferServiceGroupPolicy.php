@@ -10,8 +10,8 @@ use PDO;
 /** Catalog defaults are suggestions for new instances, never retroactive assignments. */
 final class OfferServiceGroupPolicy
 {
-    public const KINDS = ['piece_goods'=>'Stückgut', 'warehouse'=>'Lagerlogistik', 'ltl'=>'LTL', 'ftl'=>'FTL',
-        'ltl_ftl'=>'LTL/FTL', 'spot'=>'Tagespreis', 'intermodal'=>'Intermodal', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'custom'=>'Weitere Leistung'];
+    public const KINDS = ['piece_goods'=>'Stückgut', 'warehouse'=>'Lagerlogistik', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung',
+        'ltl_ftl'=>'Teil- und Komplettladung', 'spot'=>'Tagespreis', 'intermodal'=>'Intermodal', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'custom'=>'Weitere Leistung'];
 
     public static function ready(PDO $pdo): bool
     {

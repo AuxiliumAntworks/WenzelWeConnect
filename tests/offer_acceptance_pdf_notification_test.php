@@ -42,7 +42,7 @@ namespace {
     $_SESSION = [];
     $_SERVER = ['REQUEST_METHOD'=>'GET', 'REMOTE_ADDR'=>'192.0.2.1', 'HTTP_HOST'=>'example.test', 'HTTPS'=>'on'];
     // The sales contact deliberately has no corresponding WeConnect user.
-    $pdo->exec("INSERT INTO wenzel_contacts (id,name,email,is_active,sort_order) VALUES (14,'Externer Außendienst','extern@example.test',1,4)");
+    $pdo->exec("INSERT INTO wenzel_contacts (id,name,email,is_active,sort_order) VALUES (14,'Externer Kundenbetreuer','extern@example.test',1,4)");
     $pdo->exec("UPDATE offer_contact_assignments SET contact_id=14 WHERE offer_id=21 AND assignment_role='sales'");
     $pdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role) VALUES (21,11,'processor')");
     communicationSetting($pdo, 'system_mail_template_enabled', $mode === 'html' ? '1' : '0');

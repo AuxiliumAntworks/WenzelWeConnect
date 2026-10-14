@@ -30,7 +30,7 @@ verified_at: 2026-07-17
 
 ### Filter und Auswahlmöglichkeiten
 
-- Statusfilter sollte auf Beantwortet stehen; Typ grenzt LTL, Stückgut oder FTL ein.
+- Statusfilter sollte auf Beantwortet stehen; Typ grenzt Teilladung, Stückgut oder Komplettladung ein.
 - Kunde, Relation und Disponent helfen bei mehreren ähnlichen Antworten.
 - Nur fachlich passende und noch gültige Antworten verwenden.
 

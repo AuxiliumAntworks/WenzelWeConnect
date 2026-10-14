@@ -32,3 +32,5 @@ function page_start(string $title, string $subtitle = ''): void { echo '<main><h
 function page_end(): void { echo '</main>'; }
 function alert_saved(): void {}
 function checked(bool $value): string { return $value ? ' checked' : ''; }
+
+function page_back_action(string $href, string $label="Zurück"): void { $GLOBALS["fixture_back"] = [$href,$label]; }

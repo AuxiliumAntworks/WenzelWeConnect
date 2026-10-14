@@ -20,7 +20,8 @@ final class TenantOfferPdfAssets
         $path=$query->fetchColumn();
         if($path===false)throw new DomainException('Firmenkonfiguration fehlt.');
         $assets=['letterhead'=>null,'design_logo'=>null];
-        if($useLetterhead&&$path!==null&&$path!==''){
+        if($useLetterhead)$assets['letterhead']=(new \App\Services\OfferTemplateLetterheadService($this->pdo))->capture($offer,$tenant);
+        if($useLetterhead&&$assets['letterhead']===null&&$path!==null&&$path!==''){
             if(!is_string($path)||!preg_match('~\Astorage/offer-company-letterheads/company-'.$company.'-offer-[0-9]{14}\.pdf\z~D',$path))throw new DomainException('Briefpapierpfad gehört nicht zur freigegebenen Firmenkonfiguration.');
             $bytes=(new TenantOfferAssetFile($this->projectRoot))->read($path,20*1024*1024);
             if(!str_starts_with($bytes,'%PDF-'))throw new DomainException('Briefpapier besitzt keine PDF-Kennung.');

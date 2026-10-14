@@ -6,6 +6,7 @@ if ($metaHtml !== '') {
 if ($basisDescription !== '') {
     $html .= '<p class="muted" style="margin:0 0 6px 0;">'.nl2br(htmlspecialchars($basisDescription)).'</p>';
 }
+$weightColumnHeaders = ($group['tariff_basis'] ?? '') === 'IBC_DESTINATIONS' ? null : \App\Views\FreightMatrixPdfHeaders::weightColumns($group['zones']);
 $hasPlzRow = false;
 foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
 $zoneCount = max(1, count($group['zones']));
@@ -32,11 +33,12 @@ $html .= '<table class="data freight-matrix" style="width:100%;table-layout:fixe
 foreach ($group['zones'] as $_zone) {
     $html .= '<col style="'.$zoneColStyle.'">';
 }
-$html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$firstCellStyle.'">'.htmlspecialchars($firstColumnLabel).'</th>';
-foreach ($group['zones'] as $zone) {
+$html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$firstCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">'.htmlspecialchars($firstColumnLabel).'</th>';
+foreach ($group['zones'] as $zoneId => $zone) {
     $label = trim((string)($zone['label'] ?? ''));
     if (!in_array(($group['tariff_basis'] ?? ''), ['PARCEL_COUNTRIES','IBC_DESTINATIONS'], true) && $label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
-    $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'text-align:right;">'.htmlspecialchars($label).'</th>';
+    $headerHtml = $weightColumnHeaders !== null ? nl2br(htmlspecialchars($weightColumnHeaders[$zoneId]), false) : htmlspecialchars($label);
+    $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'text-align:right;'.($weightColumnHeaders !== null ? 'vertical-align:top;' : '').'">'.$headerHtml.'</th>';
 }
 $html .= '</tr>'.$matrixRuleRow;
 if ($hasPlzRow) {
@@ -61,7 +63,7 @@ if ($groupLegendItems) {
     $html .= '<p class="muted" style="margin:2px 0 6px 0;font-size:8.4pt;">Legende: '.htmlspecialchars(implode(', ', $groupLegendItems)).'</p>';
 }
 if (($group['tariff_basis'] ?? '') === 'PARCEL_COUNTRIES') {
-    $html .= '<p class="muted">– = nicht verfügbar. ** Inselzuschlag: auf Anfrage.</p>';
+    $html .= '<p class="muted">– = nicht verfügbar. ** Inselzuschlag (PLZ-Liste auf Anfrage).</p>';
 }
 $html .= \App\Views\OfferFreightBulkinessRenderer::html($group['bulkiness_rules_json']??null);
 echo $html;

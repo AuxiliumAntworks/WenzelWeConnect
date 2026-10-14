@@ -28,7 +28,7 @@ final class TenantOfferContentSnapshot
             $query->execute([$tenant,$offerId]);
             $offer = $query->fetch(PDO::FETCH_ASSOC);
             if (!$offer) { throw new DomainException('Angebot nicht verfügbar.'); }
-            $snapshot = ['offer'=>$offer];
+            $snapshot = ['offer'=>\App\Services\OfferCreationTemplateCatalog::snapshotOffer($offer)];
             foreach (self::DIRECT_TABLES as $table) {
                 $snapshot[$table] = null;
                 if (!DatabaseSchema::tableExists($this->pdo,$table)) { continue; }

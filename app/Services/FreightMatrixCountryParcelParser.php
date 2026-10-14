@@ -19,8 +19,13 @@ final class FreightMatrixCountryParcelParser
         $name = mb_strtolower(trim(preg_replace('/\*{2}$/u', '', $name) ?? $name));
         $aliases = ['bosnien'=>'BA', 'lichtenstein'=>'LI', 'großbritanien'=>'GB', 'großbritannien'=>'GB'];
         if (isset($aliases[$name])) return $aliases[$name];
-        foreach (['AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI','FR','GR','HR','HU','IE','IT','LT','LU','LV','MT','NL','PL','PT','RO','SE','SI','SK','BA','CH','IS','LI','NO','RS','GB'] as $code) {
-            if ($name === strtolower($code) || $name === mb_strtolower(CountryDisplayService::name($code))) return $code;
+        foreach (\App\Support\CountryNormalizer::definitions() as $code => $labels) {
+            foreach ($labels as $label) {
+                if ($name === mb_strtolower($label)) return $code;
+            }
+        }
+        foreach (ShippingnetAddressFormatService::COUNTRY_NAMES as $code => $label) {
+            if ($name === strtolower($code) || $name === mb_strtolower($label)) return $code;
         }
         return null;
     }
@@ -37,6 +42,7 @@ final class FreightMatrixCountryParcelParser
             $cells = FreightMatrixImportSelection::cells($line);
             while ($cells && end($cells) === '') array_pop($cells);
             if (!$cells || !array_filter($cells, static fn($c) => $c !== '' && !preg_match('/^:?-+:?$/D', $c))) continue;
+            if (count($cells) === 1 && preg_match('/^\*\*\s*(?:>|[:–-])?\s*Inselzuschlag\s*\(PLZ-Liste auf Anfrage\)\.?$/iuD', $cells[0])) continue;
             if (!$header) {
                 foreach ($cells as $column => $cell) {
                     if (mb_strtolower($cell) === 'rückholer') {
@@ -86,7 +92,7 @@ final class FreightMatrixCountryParcelParser
             if (!array_filter($prices, static fn($price) => $price !== null)) $errors[] = 'Zeile '.($index + 1).': Das Land enthält keinen verfügbaren Tarif; bitte separat als Hinweis führen.';
             $rows[] = ['line'=>$index+1, 'row_key'=>$code, 'country_code'=>$code, 'pallet_count'=>1,
                 'label'=>$label, 'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>'FP',
-                'weight_from_kg'=>null, 'weight_to_kg'=>null, 'info'=>$island ? '** Inselzuschlag: auf Anfrage' : '', 'prices'=>$prices];
+                'weight_from_kg'=>null, 'weight_to_kg'=>null, 'info'=>$island ? '** Inselzuschlag (PLZ-Liste auf Anfrage)' : '', 'prices'=>$prices];
         }
         if (!$header || !$columns || !$rows) $errors[] = 'Keine vollständige Paket-Ländertabelle erkannt.';
         $layout = ['version'=>1, 'columns'=>$columns, 'countries'=>$countries];

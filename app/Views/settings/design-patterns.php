@@ -244,7 +244,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                     <div class="wc-field">
                         <?= $nameTag('Auswahlfeld', 'field.select') ?>
                         <label class="wc-field__label" for="pattern-select">Auswahl</label>
-                        <?= Ui::dropdown('pattern_select', ['general_cargo'=>'Stueckgut', 'ltl'=>'LTL', 'ftl'=>'FTL'], 'general_cargo', 'pattern-select') ?>
+                        <?= Ui::dropdown('pattern_select', ['general_cargo'=>'Stueckgut', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung'], 'general_cargo', 'pattern-select') ?>
                         <div class="wc-field__help">Selects verwenden dieselbe Hoehe und denselben Fokus.</div>
                     </div>
                     <div class="wc-field">
@@ -374,7 +374,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 <thead><tr><th>Angebot</th><th>Kunde</th><th>Status</th><th class="uk-text-right">Aktionen</th></tr></thead>
                 <tbody>
                     <tr><td><?= $nameTag('Klickbare Tabellenzeile', 'table.row-link') ?><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00124</strong><div class="wc-field__help">Stueckgut Deutschland</div></td><td>Musterfirma GmbH</td><td><?= $nameTag('Statusbadge Warnung', 'badge.warning') ?><?= Ui::badge('Offen', 'warning', 'clock') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
-                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">FTL Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
+                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">Komplettladung Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
                 </tbody>
             </table>
         </div>

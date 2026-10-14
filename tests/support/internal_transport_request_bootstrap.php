@@ -16,7 +16,12 @@ namespace App\Services {
         public static int $calls=0;
         public static function notify(mixed ...$args): void { ++self::$calls; }
     }
-    final class LeadSchemaService { public static function ensure(\PDO $pdo): bool { return true; } }
+    final class LeadSchemaService {
+        public static function ensure(\PDO $pdo): bool { return true; }
+        public static function ensureDocuments(\PDO $pdo): void {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS lead_documents (id INTEGER PRIMARY KEY, lead_id INTEGER, uploaded_by INTEGER, original_name TEXT, stored_name TEXT, mime_type TEXT, file_size INTEGER, storage_path TEXT, created_at TEXT)');
+        }
+    }
 }
 namespace {
     require __DIR__.'/../../vendor/autoload.php';

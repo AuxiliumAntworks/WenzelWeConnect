@@ -4,7 +4,7 @@ Stand 06.10.2026: isoliert geprüft und im normalen Projektordner für den Nutze
 
 ## Verhalten
 
-`TenantOfferMailPreparation::data(actor, tenant, offerId, mode)` verbindet die vorhandenen Vorlagen, persönliche/Innendienst-/Außendienst-Signaturen, Unternehmensangaben, Kundenansprache und autorisierten Linkvariablen. Modi: `pdf`, `link`, `internal`. Rückgabe: bisherige Vorlagen, Kennzeichen für Portalvariablen, gegebenenfalls registrierte Portal-URL, vollständige zulässige Variablen sowie `subjectDefault` und `bodyDefault` als Klartext.
+`TenantOfferMailPreparation::data(actor, tenant, offerId, mode)` verbindet die vorhandenen Vorlagen, persönliche/Innendienst-/Kundenbetreuer-Signaturen, Unternehmensangaben, Kundenansprache und autorisierten Linkvariablen. Modi: `pdf`, `link`, `internal`. Rückgabe: bisherige Vorlagen, Kennzeichen für Portalvariablen, gegebenenfalls registrierte Portal-URL, vollständige zulässige Variablen sowie `subjectDefault` und `bodyDefault` als Klartext.
 
 Alle Daten und Berechtigungen werden innerhalb einer neu begonnenen `REPEATABLE READ, READ ONLY`-Transaktion erfasst. `TenantOfferMailReadSnapshot` verwaltet den Zusammenhang aus Verbindung, Akteur, Mandant, Angebot und Versandaktion. Die internen `inSnapshot`-Methoden nehmen weder beliebige Aufrufertransaktionen noch einen abweichenden Kontext an. Fehler räumen Transaktion und Kontext auf. Bestehende öffentliche Einstiege für Vorlagen, Portalvariablen und Signaturen verwenden dieselbe Grenze. Aktionsrechte, Kontosperren, globale Sysadmin-Regel und technische Betriebsschalter bleiben wirksam.
 

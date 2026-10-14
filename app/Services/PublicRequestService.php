@@ -127,6 +127,7 @@ final class PublicRequestService
         $deliveryDateMode = $isOrderAccess && in_array($v('delivery_date_mode'), ['regular','specific'], true) ? $v('delivery_date_mode') : ($isOrderAccess ? '' : 'specific');
         $data=[
             'request_kind'=>$requestKind,
+            'goods_return'=>(($_POST['goods_return'] ?? '') === '1') ? 1 : 0,
             'customer_id'=>$accessCustomerId > 0 ? $accessCustomerId : null,
             'customer_contact_id'=>$accessSelectedContactId > 0 ? $accessSelectedContactId : null,
             'company_name'=>$v('company_name'),'contact_name'=>$v('contact_name'),'email'=>$v('email'),'phone'=>$v('phone'),'street'=>$v('street'),'zip'=>$v('zip'),'city'=>$v('city'),'country_code'=>$v('country_code','AT'),'uid_number'=>$v('uid_number'),
@@ -190,9 +191,19 @@ final class PublicRequestService
             $data['selected_service_currency'] = (string)$customerPriceList['currency'];
         }
         $errors = array_merge($errors, $this->validation->validate($data, $isOrderAccess, $orderPickupAddress, $orderDeliveryAddress, $orderAllowedServiceCodes, $orderAllowedPackageCodes, $requestKind, $deliveryDateMode, $_POST));
+        $driverPhotos = [];
+        try {
+            $driverPhotos = PublicRequestDriverPhotoService::fromUploads($_FILES['driver_photos'] ?? []);
+            $data['driver_photo_names'] = array_column($driverPhotos, 'name');
+        } catch (\DomainException $exception) {
+            $errors[] = $exception->getMessage();
+        } catch (Throwable $exception) {
+            error_log('public request photo validation failed: '.$exception->getMessage());
+            $errors[] = 'Die Fotos konnten nicht verarbeitet werden. Bitte später erneut versuchen.';
+        }
         if(!$errors){
             try{
-                $created = PublicRequestRepository::create($pdo, $data, $requestKind, $requestKindLabel, $accessCustomerId, $accessSelectedContactId, $_FILES['attachments'] ?? null);
+                $created = PublicRequestRepository::create($pdo, $data, $requestKind, $requestKindLabel, $accessCustomerId, $accessSelectedContactId, $_FILES['attachments'] ?? null, driverPhotos: $driverPhotos);
                 $token = $created['token'];
                 $leadId = $created['lead_id'];
             }catch(Throwable $e){$errors[]='Die Anfrage konnte nicht gespeichert werden. Bitte später erneut versuchen.';error_log('public request failed: '.$e->getMessage());}
@@ -218,6 +229,9 @@ final class PublicRequestService
             }
         }
     }
+        if ($errors && !empty($_FILES['driver_photos']['name'][0])) {
+            $errors[] = 'Bitte die Fotos für Fahrerinstruktionen nach der Korrektur erneut auswählen.';
+        }
     $accessPrefill = [];
     if ($accessContext) {
         $accessPrefill = [

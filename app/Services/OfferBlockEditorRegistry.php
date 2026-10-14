@@ -15,12 +15,12 @@ final class OfferBlockEditorRegistry
             'destination' => 'Destinationen',
             'service_options' => 'Laufzeiten / Leistungen',
             'freight_spot' => 'Frachtkosten Spot',
-            'ftl_price_list' => 'FTL-Preisliste',
+            'ftl_price_list' => 'Komplettladung-Preisliste',
             'logistics_group' => 'Überbaustein Logistik-Leistungen',
             'contact_group' => 'Überbaustein Kontakt',
             'contact_placeholder' => 'Kontakt-Platzhalter',
             'warehouse_logistics' => 'Lagerlogistik',
-            'intermodal_route' => 'FTL intermodal',
+            'intermodal_route' => 'Komplettladung intermodal',
             'sea_freight' => 'Seefracht',
         ];
     }

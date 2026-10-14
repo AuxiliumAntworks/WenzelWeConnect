@@ -21,7 +21,8 @@ final class TenantOfferPdfRenderer
         $maps=(new TenantOfferPdfMapPages())->prepare($stand);
         $settings=$document['settings'];$font=strtolower(str_replace(' ','',$settings['font_family']));
         $config=['mode'=>'utf-8','format'=>'A4','tempDir'=>$this->tempDirectory,'default_font'=>$font,
-            'default_font_size'=>$settings['font_size_base'],'simpleTables'=>true,'packTableData'=>false];
+            'default_font_size'=>$settings['font_size_base'],'simpleTables'=>true,'packTableData'=>false,
+            'margin_header'=>$document['header_top_mm']];
         foreach(['left','right','top','bottom'] as $side)$config['margin_'.$side]=$settings['margin_'.$side];
         if($font==='montserrat'){
             $directory=dirname(__DIR__,2).'/storage/fonts/montserrat';

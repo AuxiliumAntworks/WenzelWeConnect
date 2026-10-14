@@ -24,7 +24,7 @@ final class FtlPriceListWriteService
             if (Auth::isViewAsActive() && !Auth::can('offers.edit')) throw new \DomainException('Die gewählte Rollenansicht darf keine Angebote bearbeiten.');
             $statement = $pdo->prepare('SELECT obi.*, ob.config_json, ob.code AS library_code FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.id=? AND obi.offer_id=? FOR UPDATE');
             $statement->execute([$blockId, $offer]); $row = $statement->fetch(PDO::FETCH_ASSOC);
-            if (!$row || !(int)($row['is_enabled'] ?? 1) || OfferBlockEditorRegistry::kind($row) !== 'ftl_price_list') throw new \DomainException('FTL-Baustein nicht verfügbar.');
+            if (!$row || !(int)($row['is_enabled'] ?? 1) || OfferBlockEditorRegistry::kind($row) !== 'ftl_price_list') throw new \DomainException('Komplettladung-Baustein nicht verfügbar.');
             if ($revision === '' || !hash_equals(self::revision($row), $revision)) {
                 throw new \DomainException('Der Baustein wurde inzwischen geändert. Ihre Eingaben wurden nicht gespeichert. Bitte mit dem aktuellen Stand vergleichen.');
             }

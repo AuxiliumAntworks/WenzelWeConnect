@@ -3,6 +3,15 @@ page_start('Leistungen', 'Zentrale Datenbasis für Laufzeiten und Zusatzleistung
 if (($_GET['error'] ?? '') === 'title') { echo '<div class="uk-alert-danger" uk-alert>Bitte eine Bezeichnung erfassen.</div>'; }
 if (($_GET['error'] ?? '') === 'service_type') { echo '<div class="uk-alert-danger" uk-alert>Bitte Laufzeit oder Zusatzleistung auswählen.</div>'; }
 echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Leistungen</h2><p class="w-card-subtitle">Jede Leistung wird als Laufzeit oder Zusatzleistung gepflegt und dadurch ausschließlich im passenden Angebotsbaustein angezeigt.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/blocks">Bausteine</a><a class="uk-button uk-button-default" href="/system/offers/price-adjustments">Preiswartung</a><a class="uk-button uk-button-default" href="/system/settings/sectors"><span uk-icon="thumbnails"></span> Sparten</a><a class="uk-button uk-button-default" href="/system/settings/service-parameters">Parametertexte</a><a class="uk-button uk-button-default" href="/system/settings/service-categories"><span uk-icon="tag"></span> Kategorien</a></div></div>';
+$pieceGoodsScopeError = ($_GET['error'] ?? '') === 'piece_goods_scope' ? '<div class="uk-alert-danger" role="alert" id="service-piece-goods-scope-help">Bitte einen gültigen Teilbereich für eine Stückgut-Zusatzleistung auswählen.</div>' : '';
+$pieceGoodsScopeField = '';
+if (!empty($pieceGoodsScopeReady)) {
+    $scopeOptions = '';
+    foreach (\App\Services\OfferServicePieceGoodsScope::options() as $value => $label) {
+        $scopeOptions .= '<option value="'.e($value).'"'.selected($edit['piece_goods_scope'] ?? 'standard', $value).'>'.e($label).'</option>';
+    }
+    $pieceGoodsScopeField = '<div class="wc-form-grid uk-margin-small-top"><div class="wc-field wc-form-grid__full"><label for="service-piece-goods-scope">Teilbereich Stückgut</label><select class="uk-select" id="service-piece-goods-scope" name="piece_goods_scope" aria-describedby="service-piece-goods-scope-help">'.$scopeOptions.'</select>'.($pieceGoodsScopeError ?: '<div class="w-small w-muted" id="service-piece-goods-scope-help">Gilt für Zusatzleistungen mit Frachtart Stückgut. Im Paketbereich gelten nur ausdrücklich zugeordnete Leistungen.</div>').'</div></div>';
+}
 $parameterTexts = \App\Services\OfferServiceParameterTexts::current();
 $linkOptions = '<option value="0">Keine Verknüpfung</option>';
 foreach ($allRows as $linkRow) {
@@ -52,7 +61,7 @@ foreach ($serviceSectors as $sector) {
 echo '</select></div>';
 echo '<div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="'.e($servicesReturnPath).'"><span uk-icon="refresh"></span> Zurücksetzen</a></div>';
 echo '</div></form>';
-echo '<div class="w-services-metrics"><div class="w-services-metric"><span>Gesamt</span><strong>'.(int)$serviceStats['total'].'</strong></div><div class="w-services-metric"><span>Aktiv</span><strong>'.(int)$serviceStats['active'].'</strong></div><div class="w-services-metric"><span>Laufzeiten</span><strong>'.(int)$serviceStats['transit_time'].'</strong></div><div class="w-services-metric"><span>Zusatzleistungen</span><strong>'.(int)$serviceStats['additional_service'].'</strong></div><div class="w-services-metric"><span>Stückgut</span><strong>'.(int)$serviceStats['piece_goods'].'</strong></div><div class="w-services-metric"><span>LTL / FTL</span><strong>'.((int)$serviceStats['ltl'] + (int)$serviceStats['ftl']).'</strong></div></div>';
+echo '<div class="w-services-metrics"><div class="w-services-metric"><span>Gesamt</span><strong>'.(int)$serviceStats['total'].'</strong></div><div class="w-services-metric"><span>Aktiv</span><strong>'.(int)$serviceStats['active'].'</strong></div><div class="w-services-metric"><span>Laufzeiten</span><strong>'.(int)$serviceStats['transit_time'].'</strong></div><div class="w-services-metric"><span>Zusatzleistungen</span><strong>'.(int)$serviceStats['additional_service'].'</strong></div><div class="w-services-metric"><span>Stückgut</span><strong>'.(int)$serviceStats['piece_goods'].'</strong></div><div class="w-services-metric"><span>Teil- und Komplettladung</span><strong>'.((int)$serviceStats['ltl'] + (int)$serviceStats['ftl']).'</strong></div></div>';
 if ($rows) {
     echo '<div class="w-services-table-wrap"><table class="uk-table uk-table-small w-services-table"><thead><tr><th style="width:46%">Leistung</th><th style="width:24%">Preislogik</th><th style="width:20%">Gültigkeit</th><th style="width:10%" class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($rows as $row) {
@@ -66,6 +75,9 @@ if ($rows) {
         $sectorBadges = '';
         if (!$sectorNames) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
         else { foreach ($sectorNames as $sectorName) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e($sectorName).'</span>'; } }
+        if ($serviceType === 'additional_service' && in_array('piece_goods', $categoryCodes, true) && array_key_exists('piece_goods_scope', $row)) {
+            $sectorBadges .= '<span class="w-services-badge">'.e(\App\Services\OfferServicePieceGoodsScope::options()[\App\Services\OfferServicePieceGoodsScope::normalize($row['piece_goods_scope'])]).'</span>';
+        }
         $categoryBadge = '';
         if (!$categoryCodes) { $categoryBadge = '<span class="w-services-badge is-muted">Keine Kategorie</span>'; }
         else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(\App\Services\OfferServiceCatalogService::categoryLabel($categoryCode)).'</span>'; } }
@@ -90,6 +102,9 @@ if ($rows) {
         $sectorBadges = '';
         if (!$sectorNames) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
         else { foreach ($sectorNames as $sectorName) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e($sectorName).'</span>'; } }
+        if ($serviceType === 'additional_service' && in_array('piece_goods', $categoryCodes, true) && array_key_exists('piece_goods_scope', $row)) {
+            $sectorBadges .= '<span class="w-services-badge">'.e(\App\Services\OfferServicePieceGoodsScope::options()[\App\Services\OfferServicePieceGoodsScope::normalize($row['piece_goods_scope'])]).'</span>';
+        }
         $categoryBadge = '';
         if (!$categoryCodes) { $categoryBadge = '<span class="w-services-badge is-muted">Keine Kategorie</span>'; }
         else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(\App\Services\OfferServiceCatalogService::categoryLabel($categoryCode)).'</span>'; } }
@@ -104,7 +119,7 @@ $serviceTypeOptions = '';
 foreach (\App\Services\OfferServiceCatalogService::typeOptions() as $serviceTypeCode => $serviceTypeLabel) {
     $serviceTypeOptions .= '<option value="'.e($serviceTypeCode).'"'.selected(\App\Services\OfferServiceCatalogService::typeFromRow($edit), $serviceTypeCode).'>'.e($serviceTypeLabel).'</option>';
 }
-echo '</div><div class="w-services-formcol"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="id" value="'.(int)($edit['id'] ?? 0).'"><div class="w-services-form-head"><h2 class="w-card-title">'.((int)($edit['id'] ?? 0) ? 'Leistung bearbeiten' : 'Leistung anlegen').'</h2><p class="w-card-subtitle">'.((int)($edit['id'] ?? 0) ? 'Änderungen gelten für die zentrale Leistungsdatenbank.' : 'Neue Leistung mit Kategorien, Preislogik und Gültigkeit erfassen.').'</p></div><div class="w-services-form-body"><div class="w-services-form-section"><div class="w-services-section-title">Basis</div><label>Bezeichnung *</label><input class="uk-input" name="title" required value="'.e((string)($edit['title'] ?? '')).'"><label class="uk-margin-small-top">Typkategorie *</label><select class="uk-select" name="service_type" required>'.$serviceTypeOptions.'</select><div class="w-small w-muted uk-margin-small-top">Steuert, ob die Leistung im Baustein Laufzeiten oder Zusatzleistungen angeboten wird.</div><label class="uk-margin-small-top">Beschreibung</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="description">'.e((string)($edit['description'] ?? '')).'</textarea><label class="uk-margin-small-top">Frachtarten</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>'.$categoryCheckboxes.'</div><div class="w-small w-muted uk-margin-small-top">Mehrfachauswahl möglich. Zusätzlich werden Leistungen nach Typkategorie, Frachtart und Empfängerland gefiltert.</div></div><div class="w-services-form-section"><div class="w-services-section-title">Sparten</div><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
+echo '</div><div class="w-services-formcol"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="id" value="'.(int)($edit['id'] ?? 0).'"><div class="w-services-form-head"><h2 class="w-card-title">'.((int)($edit['id'] ?? 0) ? 'Leistung bearbeiten' : 'Leistung anlegen').'</h2><p class="w-card-subtitle">'.((int)($edit['id'] ?? 0) ? 'Änderungen gelten für die zentrale Leistungsdatenbank.' : 'Neue Leistung mit Kategorien, Preislogik und Gültigkeit erfassen.').'</p></div><div class="w-services-form-body"><div class="w-services-form-section"><div class="w-services-section-title">Basis</div><label>Bezeichnung *</label><input class="uk-input" name="title" required value="'.e((string)($edit['title'] ?? '')).'"><label class="uk-margin-small-top">Typkategorie *</label><select class="uk-select" name="service_type" required>'.$serviceTypeOptions.'</select><div class="w-small w-muted uk-margin-small-top">Steuert, ob die Leistung im Baustein Laufzeiten oder Zusatzleistungen angeboten wird.</div><label class="uk-margin-small-top">Beschreibung</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="description">'.e((string)($edit['description'] ?? '')).'</textarea><label class="uk-margin-small-top">Frachtarten</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>'.$categoryCheckboxes.'</div><div class="w-small w-muted uk-margin-small-top">Mehrfachauswahl möglich. Zusätzlich werden Leistungen nach Typkategorie, Frachtart und Empfängerland gefiltert.</div>'.$pieceGoodsScopeField.'</div><div class="w-services-form-section"><div class="w-services-section-title">Sparten</div><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
 foreach ($serviceSectors as $sector) {
     $sectorCode = (string)($sector['code'] ?? '');
     if ($sectorCode === '') { continue; }

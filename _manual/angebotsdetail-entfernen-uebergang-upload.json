@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 approved unsigned removal link refresh transition",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferBlockRemovalRefresh.php",
+      "sha256": "1ad7674fd45acf45c676452542e07800a3c9827496c52cbdb99a09958698f9b0"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferBlockRemovalController.php",
+      "sha256": "23f47c5a8e136f710a84f285f24ccaaff51e7717a6a4d1601e92bf03740d6d5c"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "11703b9afffd3eb0a188ef00ff36359b648ee1794b58df01f3ec015e440bd51e"
+    }
+  ],
+  "prerequisite_manifest": "_manual/angebotsdetail-entfernen-links-upload.json",
+  "manual": "_manual/angebotsdetail-entfernen-uebergang.md",
+  "tests": [
+    "tests/tenant_offer_removal_controller_test.php",
+    "tests/support/tenant_offer_removal_link_cases.php",
+    "tests/tenant_offer_removal_links_browser_test.js"
+  ],
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-entfernen-uebergang-2026-10-14.json"
+}

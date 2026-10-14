@@ -32,7 +32,9 @@ namespace {
         $_POST = $post + $legacy;
         try { (new App\Services\OfferFreightSaveService())->handle($pdo,1,0,0); }
         catch (ZoneImportRedirect $e) {
-            if (!str_contains($e->getMessage(),'synthetic-storage-boundary')) { throw new RuntimeException('Import did not reach storage: '.$e->getMessage()); }
+            parse_str((string)parse_url($e->getMessage(), PHP_URL_QUERY), $query);
+            $message = App\Services\OfferFreightImportFeedback::resolve(1, 0, $query['excel_import_error'] ?? '');
+            if (!str_contains($message,'synthetic-storage-boundary')) { throw new RuntimeException('Import did not reach storage: '.$e->getMessage()); }
         }
         if ($pdo->inTransaction()) { throw new RuntimeException('Failed import was not rolled back'); }
         if (array_key_exists('create_missing_zone_model',$_SESSION['freight_import_draft_1_0'])) { throw new RuntimeException('Obsolete option retained in draft'); }

@@ -50,7 +50,7 @@ if ($addressBookIsFieldSales && $addressBookAvailable) {
 echo '<a class="wc-button wc-button--primary" href="/system/customer-contact/create"><span uk-icon="plus" aria-hidden="true"></span> Ansprechpartner anlegen</a></div></div>';
 
 if ($addressBookIsFieldSales && !$addressBookAvailable) {
-    echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
+    echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Kundenbetreuer Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
 }
 echo '<span id="customerContactCount" hidden>'.(int)$contactTotal.' Kontakte</span>';
 echo '<div id="customerContactPaginationTop">'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination).'</div>';

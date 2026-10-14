@@ -19,7 +19,7 @@ foreach(['FP','VP'] as $basis)foreach($variants as $variant){
  euroAssert($r['zone_numbers']===range(1,6)&&$r['row_count']===6&&$r['price_count']===36,'Dimensions differ.');
  foreach(['lm','gewicht','hoehe','land','source_title'] as $key)euroAssert(!isset($r['metadata'][$key]),'Ignored preamble leaked: '.$key);
  foreach($r['rows'] as $i=>$row){
-  $expected=array_map(static fn(float $p):float=>round($p/($basis==='VP'?$i+1:1),2),freeHeaderPrices()[$i]);
+  $expected=array_map(static fn(float $p):float=>round($p,2),freeHeaderPrices()[$i]);
   euroAssert(array_values($row['prices'])===$expected,'Price changed or shifted: '.$basis.' row '.$i);
  }
  $r['country_code']='AT';
@@ -34,17 +34,17 @@ foreach(['FP','VP'] as $basis){
  euroAssert(Selection::fromRequest(['matrix_import_price_basis'=>$basis])===$basis,'Request basis lost.');
  foreach(['FP','VP'] as $sourceMode){
   $r=Selection::validate("Zonen\tAT\t1\t2\n3\t$sourceMode\t100,00\t60,00",$basis);
-  euroAssert($r['ok']&&$r['rows'][0]['prices'][1]===($basis==='VP'?33.33:100.0),'Explicit basis not applied exactly once to legacy source.');
+  euroAssert($r['ok']&&$r['rows'][0]['prices'][1]===100.0,'Explicit basis not applied exactly once to legacy source.');
  }
  $r=Selection::validate("Ignored title\nDE\tZone 1\tZone 2\nPLZ\t80-85\t60-69\n2 EUP\t100,00\t60,00",$basis);
- euroAssert($r['ok']&&$r['country_code']===''&&$r['rows'][0]['prices'][1]===($basis==='VP'?50.0:100.0),'Simple schema selection differs.');
+ euroAssert($r['ok']&&$r['country_code']===''&&$r['rows'][0]['prices'][1]===100.0,'Simple schema selection differs.');
 }
 euroAssert(Selection::validate(euroInput())===App\Services\FreightMatrixParser::validate(euroInput()),'Legacy callers changed.');
 echo "freight_matrix_import_selection_test: explicit bases, 36 prices, preamble ignored, layouts, zones, old forms and invalid inputs passed\n";
 foreach(['FP','VP'] as $basis){
  $r=Selection::validate("Ignored title\nLDM\tZone 1\n0,4\t100,00\n0,8\t200,00",$basis);
- euroAssert($r['ok']&&$r['rows'][1]['prices'][1]===($basis==='VP'?250.0:200.0),'LDM shipment price divided by row number.');
+ euroAssert($r['ok']&&$r['rows'][1]['prices'][1]===200.0,'LDM shipment price divided by row number.');
  $r=Selection::validate("Ignored title\nAT\tGewicht\tGewicht\tZone 1\nAnzahl\tvon\tbis\tPreis\n2\t10\t20\t100,00",$basis);
- euroAssert($r['ok']&&$r['rows'][0]['weight_from_kg']===10.0&&$r['rows'][0]['weight_to_kg']===20.0&&$r['rows'][0]['prices'][1]===($basis==='VP'?50.0:100.0),'Technical weight columns changed.');
+ euroAssert($r['ok']&&$r['rows'][0]['weight_from_kg']===10.0&&$r['rows'][0]['weight_to_kg']===20.0&&$r['rows'][0]['prices'][1]===100.0,'Technical weight columns changed.');
 }
 echo "freight_matrix_import_selection_test: existing LDM and weight-column data preserved with explicit basis\n";

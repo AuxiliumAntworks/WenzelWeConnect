@@ -19,5 +19,5 @@ contactRoleAssert(str_contains($service,"\$customerData['default_sales_contact_i
 $view=file_get_contents(dirname(__DIR__).'/app/Views/customers/form.php');
 contactRoleAssert(str_contains($view,"(!\$id?' required':'')"), 'Browser validation must require a choice for creation.');
 contactRoleAssert(str_contains($view,"<option value=\"\"'.selected(\$salesSelection, '').'>Bitte wählen</option>"), 'Empty placeholder missing.');
-contactRoleAssert(str_contains($view,"<option value=\"0\"'.selected(\$salesSelection, '0').'>Kein Standard-Außendienst</option>"), 'Explicit no-sales choice must survive recovery.');
+contactRoleAssert(str_contains($view,"<option value=\"0\"'.selected(\$salesSelection, '0').'>Kein Standard-Kundenbetreuer</option>"), 'Explicit no-sales choice must survive recovery.');
 echo "customer creation sales required test passed\n";

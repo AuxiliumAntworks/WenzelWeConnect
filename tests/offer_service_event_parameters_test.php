@@ -9,10 +9,11 @@ use App\Views\OfferServiceOptionsRenderer as Renderer;
 $assert = static function (bool $ok, string $message): void {
     if (!$ok) { throw new RuntimeException($message); }
 };
-foreach (['per_aviso'=>'je Aviso','per_time_slot_booking'=>'je Zeitfensterbuchung'] as $mode=>$unit) {
-    $title = $mode === 'per_aviso' ? 'Telefonisches Aviso' : 'Zeitfensterbuchung';
+foreach (['per_booking'=>'je Buchung','per_sms'=>'je SMS','per_aviso'=>'je Aviso','per_time_slot_booking'=>'je Zeitfensterbuchung'] as $mode=>$unit) {
+    $title = match ($mode) { 'per_booking'=>'Buchung', 'per_sms'=>'SMS', 'per_aviso'=>'Telefonisches Aviso', default=>'Zeitfensterbuchung' };
+    $selectionLabel = $mode === 'per_sms' ? 'Je SMS' : $unit;
     $assert(Options::priceModeAllowed($mode), 'Event parameter rejected.');
-    $assert(str_contains(Renderer::priceModeOptionsHtml($mode), '<option value="'.$mode.'" selected>'.$unit.'</option>'), 'Settings parameter missing or not selected.');
+    $assert(str_contains(Renderer::priceModeOptionsHtml($mode), '<option value="'.$mode.'" selected>'.$selectionLabel.'</option>'), 'Settings parameter missing or not selected.');
     $serviceOptionsPdo->exec("UPDATE offer_service_options SET title='$title', price_mode='$mode', price_value='12.50' WHERE id=3");
     $assert(Catalog::byId(3)['price_mode'] === $mode, 'Catalog discarded event parameter.');
     $block = ['id'=>10, 'offer_id'=>1, 'block_code'=>'surcharge.additional_services'];
@@ -34,8 +35,14 @@ foreach (['per_aviso'=>'je Aviso','per_time_slot_booking'=>'je Zeitfensterbuchun
     $xpath = new DOMXPath($dom);
     $assert($xpath->query('//select[@name="service_price_mode[0]"]/option[@value="'.$mode.'" and @selected]')->length === 1, 'Offer editor lost selected parameter.');
     foreach ([Renderer::pdfHtml($block, $items), Renderer::plain($block, $items)] as $output) {
-        $assert(str_contains($output, $title) && str_contains($output, '€ 8,50 '.$unit), 'Event price missing from offer output.');
+        $output = preg_replace('/\s+/u', ' ', strip_tags(str_replace('</div>', ' </div>', $output)));
+        $assert(str_contains($output, $title) && str_contains($output, '€ 8,50 '.$unit), 'Event price missing from offer output: '.$mode.' '.$output);
     }
+    $adapter = new App\Tenancy\TenantOfferPdfServices();
+    $stand = ['tenant_id'=>1,'offer_id'=>1,'content'=>['offer'=>['id'=>1,'tenant_id'=>1,'customer_id'=>1]],'parties'=>['recipient'=>['id'=>1]],'design'=>['tenant_id'=>1,'values'=>App\Tenancy\TenantDesignCatalog::defaults()],'destination_countries'=>['AT'=>'Österreich']];
+    $tenantOutput = $adapter->render($stand, $block, $adapter->items($block, $data));
+    $tenantText = preg_replace('/\s+/u', ' ', strip_tags(str_replace('</div>', ' </div>', $tenantOutput)));
+    $assert(str_contains($tenantText, '€ 8,50 '.$unit), 'Tenant PDF lost price unit.');
     $assert(Renderer::priceLabel(['price_mode'=>$mode,'price_value'=>'0']) === '€ 0,00 '.$unit, 'Zero event price changed.');
     $assert(Renderer::priceLabel(['price_mode'=>'absolute','price_value'=>'8.5']) === '€ 8,50 je Lieferung', 'Existing delivery price changed.');
     logisticsTestData(10, $data);

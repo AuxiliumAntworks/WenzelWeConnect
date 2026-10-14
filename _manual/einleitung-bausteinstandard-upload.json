@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_verified_prepared_for_user_upload",
+  "runtime_files": [
+    "app/Services/OfferTextTemplateService.php",
+    "app/Tenancy/TenantOfferAutomaticIntro.php"
+  ],
+  "test_files": [
+    "tests/offer_automatic_intro_template_test.php",
+    "tests/offer_intro_library_reload_test.php",
+    "tests/support/tenant_offer_automatic_intro_cases.php",
+    "tests/support/tenant_offer_show_maintenance_cases.php"
+  ],
+  "documentation_files": [
+    "_manual/05-deployment-und-updates.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "migration": false,
+  "uploaded": false,
+  "production_acceptance": "pending after user upload and explicit intro reload for offer 702",
+  "runtime_sha256": {
+    "app/Services/OfferTextTemplateService.php": "8909e5280f3be2224bb502df802b8b303be42552433222a5de8bc06c5d2dcc9a",
+    "app/Tenancy/TenantOfferAutomaticIntro.php": "3c7ddcad4eb5cdae0a7d63ec162a26c5ed7af4da3b1e1e4b414e8515e2d008ec"
+  },
+  "tests_passed": [
+    "offer_automatic_intro_template_test.php",
+    "offer_intro_library_reload_test.php",
+    "offer_text_template_service_test.php",
+    "offer_block_instance_service_test.php",
+    "offer_show_maintenance_permission_test.php",
+    "tenant_offer_automatic_intro_mariadb_test.php",
+    "tenant_offer_show_maintenance_mariadb_test.php",
+    "tenant_offer_pdf_intro_parity_test.php",
+    "offer_show_new_structure_test.php"
+  ],
+  "known_preexisting_check_failure": {
+    "test": "monolith_growth_guard_test.php",
+    "message": "Die Angebotsansicht muss den vorbereiteten Kommentarbereich verwenden.",
+    "reproduced_on_unmodified_project": true
+  },
+  "server_comparison": "Four source files matched both before implementation and before staging; SFTP GET only with strict host key checking"
+}

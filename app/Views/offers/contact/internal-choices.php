@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
     if (!$canManageSales) {
-        echo '<p class="w-small w-muted">Der Kunden-Außendienst wird automatisch übernommen. Änderungen dürfen nur berechtigte Benutzer durchführen.</p>';
+        echo '<p class="w-small w-muted">Der Kunden-Kundenbetreuer wird automatisch übernommen. Änderungen dürfen nur berechtigte Benutzer durchführen.</p>';
     }
     echo '<input type="hidden" name="wenzel_contacts_present" value="1"><div class="w-form-section w-offer-internal-contacts"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title">Interne Ansprechpartner</h3><p class="w-card-subtitle">Die Zuordnung und der PDF-Andruck werden hier für das gesamte Angebot festgelegt.</p></div><a class="uk-button uk-button-default uk-button-small" href="/system/settings/contacts" target="_blank" rel="noopener"><span uk-icon="settings"></span> Ansprechpartner-Einstellungen</a></div>';
     $contactAssetRoot = dirname(__DIR__, 4).'/public/assets/admin/';

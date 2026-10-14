@@ -102,7 +102,7 @@ namespace {
             $group=array_values($prepared['groups'])[0];
             check($group['first_column_label']==='Land'&&count($group['zones'])===8&&count($group['rows'])===34,'PDF dimensions/heading incorrect.');
             $html=App\Views\OfferFreightPdfRenderer::html($prepared);
-            check(str_contains($html,'Rückholer')&&str_contains($html,'Deutschland**')&&str_contains($html,'Inselzuschlag: auf Anfrage')&&!str_contains($html,'Zone bis'),'PDF metadata lost.');
+            check(str_contains($html,'Rückholer')&&str_contains($html,'Deutschland**')&&str_contains($html,'Inselzuschlag (PLZ-Liste auf Anfrage)')&&str_contains($html,'Zone bis<br>'),'PDF metadata lost.');
             file_put_contents('/private/tmp/parcel-country-render.html',$html);
             file_put_contents('/private/tmp/parcel-country-prepared.json',json_encode($prepared,JSON_THROW_ON_ERROR));
             file_put_contents('/private/tmp/parcel-country-view.json',json_encode(['set'=>$set,'rows'=>$countries,'zones'=>$pdo->query('SELECT * FROM freight_tariff_zones WHERE tariff_set_id='.$setId.' ORDER BY zone_number')->fetchAll(),'lines'=>$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE offer_id=1 AND block_instance_id IS NULL ORDER BY id')->fetchAll()],JSON_THROW_ON_ERROR));
@@ -151,6 +151,28 @@ namespace {
         $copiedRowIds=$pdo->query('SELECT id FROM freight_tariff_price_rows WHERE tariff_set_id='.$copy.' ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
         check(array_map('intval',array_keys($copiedLayout['row_countries']))===array_map('intval',$copiedRowIds),'Copied country row references not remapped.');
         check((int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_prices WHERE tariff_set_id='.$copy)->fetchColumn()===238,'Copied unavailable prices changed.');
+        // Another source chooses its own countries, order and island markers.
+        $header=implode("\n",array_slice(explode("\n",rtrim($source)),0,2))."\n";
+        $values="\t1,25\t2,50\t3,75\t4,00\t5,25\t6,50\t7,75\t-\n";
+        $variableSource=$header.'Japan**'.$values.'Kanada'.$values.'Neuseeland**'.$values."** > Inselzuschlag (PLZ-Liste auf Anfrage)";
+        $result=$request(array_replace($post,['excel_matrix_data'=>$variableSource]));
+        check(str_contains($result['url'],'excel_imported=1'),'Variable countries rejected by offer save.');
+        $variableSet=(int)$pdo->query('SELECT MAX(id) FROM freight_tariff_sets')->fetchColumn();
+        $variableRows=$pdo->query('SELECT row_label,info_text FROM freight_tariff_price_rows WHERE tariff_set_id='.$variableSet.' ORDER BY sort_order,id')->fetchAll();
+        check(array_column($variableRows,'row_label')===['Japan**','Kanada','Neuseeland**'],'Country selection/order lost on save.');
+        check($variableRows[0]['info_text']==='** Inselzuschlag (PLZ-Liste auf Anfrage)'&&$variableRows[1]['info_text']==='','Postcode-list note lost on save.');
+        $variablePdf=App\Services\OfferFreightPdfDataService::prepare(App\Services\OfferFreightPdfDataService::customerMatrixRows($pdo,1,0,$variableSet),null,[],1);
+        $variableHtml=App\Views\OfferFreightPdfRenderer::html($variablePdf);
+        check(str_contains($variableHtml,'Japan**')&&str_contains($variableHtml,'Neuseeland**')&&!str_contains($variableHtml,'Österreich'),'PDF used original country list.');
+        // Updating an existing country via ISO alias does not add another row.
+        (new App\Services\FreightMatrixImportService())->import($pdo,$variableSet,$header.'JP'.$values,false,true,'','PP');
+        check((int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_price_rows WHERE tariff_set_id='.$variableSet)->fetchColumn()===3,'Country alias duplicated stored row.');
+        check($pdo->query('SELECT info_text FROM freight_tariff_price_rows WHERE tariff_set_id='.$variableSet.' ORDER BY sort_order,id LIMIT 1')->fetchColumn()==='','Removed island marker remained in stored row.');
+        $variableCopy=(new App\Services\FreightMatrixImportService())->copyTariffMatrix($pdo,$variableSet,[]);
+        $copyLabels=$pdo->query('SELECT row_label FROM freight_tariff_price_rows WHERE tariff_set_id='.$variableCopy.' ORDER BY sort_order,id')->fetchAll(PDO::FETCH_COLUMN);
+        check($copyLabels===['Japan','Kanada','Neuseeland**'],'Variable country copy lost rows or markings.');
+        check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Variable import changed another block/offer.');
+        echo "Variable countries: offer save/reload, alias update, source markers, PDF and copy passed\n";
         echo "Country parcel storage: 34 countries/263 exact prices, unavailable, snapshots, repeated import, rollback, country filters, edits, block isolation and on-request migration passed\n";
     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
 }

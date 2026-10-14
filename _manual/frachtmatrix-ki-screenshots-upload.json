@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-14",
+  "status": "uploaded_verified_by_readonly_comparison_followup_prepared",
+  "runtime_file_count": 8,
+  "migration": null,
+  "one_file_error_fix": "app/Services/FreightMatrixAiSchema.php",
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixAiSchema.php",
+      "sha256": "b43e7eb098e23713af500ae1e9cb78f94a9d46c49af4f5000d35bbdbd0554535",
+      "previous_local_sha256": "82e22ba5b348dd0cf367d4f715119aaa4cc7579dfd08353bed926f433abf7dde"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiImage.php",
+      "sha256": "40bd5526ff7e8033323c65387a6161c626c815bf08659c8fcfb32e494577f628",
+      "previous_local_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "0804ce8f6abca2ca1d003d4fcb2e9ffbd0bb43323b76d8a341de920d7ee73a67",
+      "previous_local_sha256": "64fc33051b871339196c3c292a8ee73c737db36c42c2a488a1d16c3bb7900986"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiDraft.php",
+      "sha256": "22ce51ffd2069a8fd735167490950f65da32ada61d2f86429b0b8592b2a02a52",
+      "previous_local_sha256": "ff1ac5bc57fde7aab63677345a43c04e59c59903057dd5b81c9c4746f6d29a20"
+    },
+    {
+      "path": "app/Http/Controller/FreightMatrixAiImportController.php",
+      "sha256": "c3ed7f762b4ca2316babd7f30242490f11bbf3ef7f5b3a19895b61284f9d1fc2",
+      "previous_local_sha256": "3f9b463a924c576d1271461c95c755654977eef69564b236c9134271ef6c47f1"
+    },
+    {
+      "path": "app/Services/AiRecognitionCatalog.php",
+      "sha256": "e8096deb5d29537e0a17143b2ed60d006ce6c602919941ebbe659fc4095b4af6",
+      "previous_local_sha256": "4618e9a24974e55109cdca715dbbc06b30b2156b0d534b458a798a65e645e1b3"
+    },
+    {
+      "path": "app/Views/offers/freight-ai-preview.php",
+      "sha256": "eb015c9812f677c4779f313a495d709397f7c41bf7e27338acac5fc54cd99e4e",
+      "previous_local_sha256": "9dee47ea1edb01013e5b258a3ae9c4b282a7f06794b2ce9780f46af73132fa30"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "c0f7041d47d8e6b1426be27ba5a7c9940e46419fb656db9b15c278c2cb3fc08b",
+      "previous_local_sha256": "1426a63dd112a289ac7781002b8400fe76a305635db46c5998ac5aed559e063c"
+    }
+  ],
+  "local_only_files": [
+    "tests/freight_matrix_ai_image_test.php",
+    "tests/freight_matrix_ai_storage_test.php",
+    "tests/fixtures/freight_matrix_ai.png",
+    "tests/support/freight_matrix_ai_upload_http.php",
+    "tests/support/freight_matrix_ai_page.php",
+    "_manual/frachtmatrix-ki-screenshots.md",
+    "_manual/frachtmatrix-ki-screenshots-upload.json",
+    "_manual/frachtmatrix-ki-import-upload.json",
+    "_manual/frachtmatrix-ki-import.md",
+    "_manual/CHANGELOG.md",
+    "_manual/06-integrationen.md",
+    "_docs/frachtmatrix-ki-import-prompt.md",
+    "_docs/externe-quellen.md",
+    "_docs/pruefnachweise/frachtmatrix-ki-import/screenshots.json"
+  ],
+  "open_checks": [
+    "Follow-up package upload",
+    "Desktop/mobile visual and target acceptance"
+  ],
+  "followup_package": "_manual/frachtmatrix-ki-flexibel-upload.json"
+}

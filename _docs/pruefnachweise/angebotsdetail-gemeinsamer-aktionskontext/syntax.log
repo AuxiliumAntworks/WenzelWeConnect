@@ -1,0 +1,6 @@
+app/Views/TenantOfferShowBindings.php: OK
+app/Tenancy/TenantOfferShowActionContext.php: OK
+tests/tenant_offer_show_bindings_test.php: OK
+tests/tenant_offer_show_action_context_test.php: OK
+tests/tenant_offer_show_bindings_mariadb_test.php: OK
+tests/support/tenant_offer_show_service_groups_cases.php: OK

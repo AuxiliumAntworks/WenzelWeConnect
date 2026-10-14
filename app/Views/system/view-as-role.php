@@ -17,7 +17,7 @@ page_start('Ansicht als Funktion', 'Superadmins können das Backend temporär mi
     if ($activeRole) {
         echo '<div class="uk-alert-warning" uk-alert><strong>Aktive Prüfansicht:</strong> Sie sehen das System aktuell als <strong>'.e((string)$activeRole['name']).'</strong>. Ihre echte Superadmin-Berechtigung bleibt nur für das Umschalten erhalten.</div>';
     }
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Berechtigungen prüfen</h2><p class="w-card-subtitle">Wählen Sie eine Rolle, z. B. Innendienst, Außendienst oder Benutzer. Danach greifen Menüs und Rechteprüfungen wie für diese Funktion.</p></div><div class="w-actions"><form method="post" style="display:inline">'.csrf_field().'<input type="hidden" name="role_id" value="0"><button class="uk-button uk-button-default"><span uk-icon="close"></span> Normale Superadmin-Ansicht</button></form></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Berechtigungen prüfen</h2><p class="w-card-subtitle">Wählen Sie eine Rolle, z. B. Innendienst, Kundenbetreuer oder Benutzer. Danach greifen Menüs und Rechteprüfungen wie für diese Funktion.</p></div><div class="w-actions"><form method="post" style="display:inline">'.csrf_field().'<input type="hidden" name="role_id" value="0"><button class="uk-button uk-button-default"><span uk-icon="close"></span> Normale Superadmin-Ansicht</button></form></div></div>';
     echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="uk-grid-small" uk-grid><div class="uk-width-expand@m"><label>Funktion/Rolle für Prüfansicht</label><select class="uk-select" name="role_id" required><option value="">Bitte auswählen</option>';
     foreach ($roles as $role) {
         $code = (string)($role['code'] ?? '');

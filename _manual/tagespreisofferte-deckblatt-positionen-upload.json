@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "instructions": "_manual/tagespreisofferte-deckblatt-positionen.md",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "8737ade004b0a7de82c3ae11820f065f465484035c5e032ae3eb36b7d6247938"
+    },
+    {
+      "path": "app/Services/OfferPdfCoverHeading.php",
+      "sha256": "93b5aed8d1f340ebc3bc72685e7328e5c6b90e923a96aae9304cf7a41cb35490"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-heading.php",
+      "sha256": "80cb09852624eab9c473a28ebec684c7eb3fc9447203ea997d6acc640c6fde82"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "d21ff11ac2f5105a063dbce12e8382cd9dd944636984fc91c19c1039c26db913"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "86c0fbbdf0ec7d4ec0c26c925fbda8a4bfe9d674532b3275a5fa05dc8176c28a"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "b534cf7345d1ceb5e8f1e02028686c8ff439d4f505386dae09dd6c2fc3724a3c"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/423_daily_offer_cover_heading.sql",
+    "sha256": "8d758ad2a04dbcf036ea8b7e4827b350f73947316a01a888082dd744f78f5328",
+    "after_complete_file_upload": true,
+    "requires": [
+      419
+    ]
+  },
+  "tests": [
+    "tests/daily_offer_cover_heading_pdf_test.php",
+    "tests/daily_offer_cover_heading_native_test.php",
+    "tests/daily_offer_cover_heading_geometry_test.py",
+    "tests/daily_offer_cover_heading_settings_mariadb_test.php",
+    "tests/daily_offer_cover_heading_http_test.py",
+    "tests/daily_offer_cover_heading_browser_test.cjs"
+  ],
+  "production_validation": "pending_user_upload_migration_and_authorized_target_pdf"
+}

@@ -5,13 +5,13 @@ function page_start(string $title,string $subtitle=''): void {echo '<h1>'.e($tit
 function page_end(): void {}
 $_SESSION=['_csrf'=>'isolated-csrf'];$_POST=[];
 $view=new App\Views\ViewRenderer();
-$request=['id'=>4,'entity_type'=>'customer','entity_id'=>1,'customer_name'=>'Müller <Söhne>','requester_name'=>'Jörg <Müller>','created_at'=>'2026-09-07','previous_sales_label'=>'Bisheriger <Außendienst>','requested_contact_name'=>'Özlem Groß','reason'=>'Bitte <ändern>','status'=>'pending','notification_status'=>'failed','notification_error'=>'Kein Empfänger'];
+$request=['id'=>4,'entity_type'=>'customer','entity_id'=>1,'customer_name'=>'Müller <Söhne>','requester_name'=>'Jörg <Müller>','created_at'=>'2026-09-07','previous_sales_label'=>'Bisheriger <Kundenbetreuer>','requested_contact_name'=>'Özlem Groß','reason'=>'Bitte <ändern>','status'=>'pending','notification_status'=>'failed','notification_error'=>'Kein Empfänger'];
 $html=$view->render('sales-assignment/settings',['saved'=>false,'error'=>'','config'=>['user_ids'=>[7],'recipient_id'=>7],'users'=>[['id'=>7,'name'=>'Jörg Müller','email'=>'joerg@example.test']]]);
 mailCheck(str_contains($html,'value="7" selected')&&str_contains($html,'value="7" checked'),'Configured user and recipient must be selected.');
 mailCheck(!str_contains($html,'value="approve"'),'Configuration must not offer decisions.');
 $html=$view->render('sales-assignment/review',['saved'=>false,'error'=>'','requests'=>[$request]]);
 mailCheck(!str_contains($html,'name="user_ids[]"')&&!str_contains($html,'name="recipient_id"'),'Review must not expose configuration.');
-foreach(['Müller &lt;Söhne&gt;','Bisheriger &lt;Außendienst&gt;','Özlem Groß','Bitte &lt;ändern&gt;','Kein Empfänger','value="approve"','value="reject"','name="_csrf"','id="request-4"'] as $text)mailCheck(str_contains($html,$text),'Request review missing escaped data/control: '.$text);
+foreach(['Müller &lt;Söhne&gt;','Bisheriger &lt;Kundenbetreuer&gt;','Özlem Groß','Bitte &lt;ändern&gt;','Kein Empfänger','value="approve"','value="reject"','name="_csrf"','id="request-4"'] as $text)mailCheck(str_contains($html,$text),'Request review missing escaped data/control: '.$text);
 $request['status']='approved';
 $html=$view->render('sales-assignment/review',['saved'=>true,'error'=>'','requests'=>[$request]]);
 mailCheck(!str_contains($html,'value="approve"')&&!str_contains($html,'value="reject"'),'Decided requests must not offer another decision.');

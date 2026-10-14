@@ -60,7 +60,7 @@ $guard=new class extends PDO {public int $calls=0;public function __construct(){
 
 $composer=new App\Tenancy\TenantOfferPdfDocument();
 $composed=$composer->compose($stand);
-foreach(['Frachtkosten FTL','Leistungszeitraum','Fracht FTL','Österreich 8402 Werndorf','Deutschland 80331 München','Planentrailer','600,00 EUR','Synthetische Verteiltour','160,00 EUR'] as $text){
+foreach(['Frachtkosten FTL','Leistungszeitraum','Fracht Komplettladung','Österreich 8402 Werndorf','Deutschland 80331 München','Planentrailer','600,00 EUR','Synthetische Verteiltour','160,00 EUR'] as $text){
     freightSpotDocumentAssert(str_contains($composed['body_html'],$text),'Spot-PDF-Inhalt fehlt: '.$text);
 }
 $sign=static function(array $value):array{unset($value['sha256']);$value['sha256']=hash('sha256',json_encode($value,JSON_THROW_ON_ERROR));return $value;};

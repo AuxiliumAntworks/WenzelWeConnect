@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+    page_back_action('/system/settings/offers', 'Zurück zu den Einstellungen');
     page_start('Angebotsbausteine','Zentrale Bausteine für Deckblatt, Einleitung, Frachtkosten, Zuschläge und Bedingungen.'); alert_saved();
     if (($_GET['error'] ?? '') === 'duplicate_code') {
         echo '<div class="uk-alert-danger" uk-alert><strong>Code bereits vorhanden.</strong><br>Der Baustein-Code muss eindeutig sein. Bitte einen anderen Code verwenden.</div>';
@@ -31,6 +32,8 @@
     echo '</div></div><div class="uk-width-1-6@m"><label>Typ</label><select class="uk-select" name="new_block_kind"><option value="free_text">Freitext</option><option value="scale">Staffel</option><option value="table">Tabelle</option><option value="destination">Destinationen</option><option value="service_options">Laufzeiten / Leistungen</option></select></div><div class="uk-width-1-4@m"><button class="uk-button w-primary"><span uk-icon="plus"></span> Baustein anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Neue Bausteine sind wiederholbar und können mehreren Sparten gleichzeitig zugeordnet werden.</div></form>';
 
     if ($editBlock) {
+        $pdfTemplatePanel ??= [];
+        if ($pdfTemplatePanel) require __DIR__.'/block-pdf-tabs-start.php';
         $defaults = \App\Services\OfferBlockDataService::defaultData($editBlock);
         if (\App\Services\OfferServiceGroupPolicy::ready(\App\Core\Database::pdo()) && !\App\Services\OfferServiceGroupPolicy::isGeneral($editBlock) && $editBlock['code']!=='logistics.services') echo '<p><a class="uk-button uk-button-default" href="/system/settings/block-service-group?id='.(int)$editBlock['id'].'">Leistungszuordnung und Bedingungen</a></p>';
         if (current_user_is_admin()) {
@@ -179,6 +182,7 @@
         echo '<div class="uk-width-1-1"><label>Standard-Zeitpunkt der Preisanpassung</label><input class="uk-input" name="default_adjustment_timing" value="'.e($defaults['adjustment_timing']).'" placeholder="z.B. monatlich gemäß Treibstofftabelle"></div>';
         echo '<div class="uk-width-1-2@m"><label>Standard-Freifeld 1</label><input class="uk-input" name="default_field_1" value="'.e($defaults['free_fields']['field_1']).'"></div><div class="uk-width-1-2@m"><label>Standard-Freifeld 2</label><input class="uk-input" name="default_field_2" value="'.e($defaults['free_fields']['field_2']).'"></div>';
         echo '</div></div><div class="uk-margin-top"><button class="uk-button w-primary" type="submit" name="action" value="save_block"><span uk-icon="check"></span> Standard-Werte speichern</button></div></form>';
+        if ($pdfTemplatePanel) require __DIR__.'/block-pdf-tabs-end.php';
     }
 
     echo '<div class="w-block-library-header uk-margin-top"><div><h3 class="w-card-title uk-margin-remove">Bausteine</h3><div class="w-card-subtitle">Reihung und Strukturnummern aus der <a href="/system/settings/offer-structure">Angebotsstruktur</a>. Unterbausteine stehen direkt nach ihrem Hauptbereich.</div></div><div class="w-block-chip dark">'.count($blocks).' Treffer</div></div>';

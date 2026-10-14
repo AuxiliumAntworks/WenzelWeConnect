@@ -54,7 +54,7 @@ Die Reaktion wird mit Name, E-Mail-Adresse, Zeitpunkt und Begründung beim Angeb
 Folgende Personen werden automatisch informiert, soweit sie im Angebot vorhanden sind:
 
 - Innendienst beziehungsweise Verfasser des Angebots
-- Außendienst
+- Kundenbetreuer
 - der für das Tagespreisangebot gespeicherte Disponent
 
 Doppelte E-Mail-Adressen werden nur einmal angeschrieben.

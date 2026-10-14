@@ -30,14 +30,14 @@ function customerListFixture():CustomerListTestPdo {
     $pdo->exec('CREATE TABLE customer_external_ids(customer_id INTEGER,source TEXT,is_active INTEGER,source_customer_number TEXT,external_address_id TEXT)');
     $pdo->exec('CREATE TABLE customer_tags(id INTEGER PRIMARY KEY,name TEXT,color TEXT,sort_order INTEGER,is_active INTEGER,description TEXT)');
     $pdo->exec('CREATE TABLE customer_tag_assignments(customer_id INTEGER,tag_id INTEGER)');
-    $pdo->exec("INSERT INTO wenzel_contacts VALUES(11,'Jörg Müller',1,1),(12,'Özlem Groß',1,1),(13,'Ehemaliger Außendienst',0,1)");
+    $pdo->exec("INSERT INTO wenzel_contacts VALUES(11,'Jörg Müller',1,1),(12,'Özlem Groß',1,1),(13,'Ehemaliger Kundenbetreuer',0,1)");
     $pdo->exec("INSERT INTO customer_tags VALUES(1,'Logistik','#82BC21',1,1,''),(2,'Neukunde','#123456',2,1,'')");
     $insert=$pdo->prepare('INSERT INTO customers(id,name,main_customer_number,uid_number,city,street,zip,country_code,phone,email,status,created_at,default_sales_contact_id) VALUES(:id,:name,:number,:uid,:city,:street,:zip,:country,:phone,:email,:status,:created,:sales)');
     foreach([
         [1,'Äpfel & Söhne','2026-09-09 00:00:00',11,'active'],
         [2,'Alt GmbH','2026-09-08 23:59:59',11,'active'],
         [3,'Özlem GmbH','2026-09-09 15:00:00',12,'active'],
-        [4,'Ohne Außendienst','2026-09-10 00:00:00',null,'active'],
+        [4,'Ohne Kundenbetreuer','2026-09-10 00:00:00',null,'active'],
         [5,'Historisch','2026-09-10 00:00:00',13,'inactive'],
         [6,'=HYPERLINK("https://example.test")','2026-09-10 00:00:00',11,'active'],
     ] as [$id,$name,$created,$sales,$status]){$insert->execute([':id'=>$id,':name'=>$name,':number'=>'000'.$id,':uid'=>'ATU000'.$id,':city'=>'Graz',':street'=>'Straße 1',':zip'=>'0100',':country'=>'AT',':phone'=>'+43 12345',':email'=>'office@example.test',':status'=>$status,':created'=>$created,':sales'=>$sales]);}

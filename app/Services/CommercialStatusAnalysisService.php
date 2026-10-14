@@ -42,7 +42,7 @@ final class CommercialStatusAnalysisService
         }
         $salesId = $input['sales_contact_id'] ?? '';
         if ((!is_string($salesId) && !is_int($salesId)) || ($salesId !== '' && (!ctype_digit((string)$salesId) || (int)$salesId < 1 || strlen((string)$salesId) > 10))) {
-            throw new InvalidArgumentException('Bitte einen gültigen Außendienst auswählen.');
+            throw new InvalidArgumentException('Bitte einen gültigen Kundenbetreuer auswählen.');
         }
         $category = $kind === 'tenders' ? ($input['category_code'] ?? '') : '';
         if ($category !== '_none') { TenderCategoryService::validate($category); }
@@ -60,7 +60,7 @@ final class CommercialStatusAnalysisService
         if ($selection['sales_contact_id'] !== '') {
             $salesId = (int)$selection['sales_contact_id'];
             $ids = array_map(static fn(array $row): int => (int)$row['id'], CustomerListService::salesOptions($pdo));
-            if (!in_array($salesId, $ids, true)) { throw new InvalidArgumentException('Der gewählte Außendienst ist nicht verfügbar.'); }
+            if (!in_array($salesId, $ids, true)) { throw new InvalidArgumentException('Der gewählte Kundenbetreuer ist nicht verfügbar.'); }
             $visible .= ' AND c.default_sales_contact_id=:analysis_sales_id';
             $scopeParams[':analysis_sales_id'] = $salesId;
         }

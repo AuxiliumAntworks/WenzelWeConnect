@@ -6,7 +6,7 @@ use PDO;
 /** Person predicates shared by offer result and count queries. */
 final class OfferListPersonFilterService
 {
-    public const ROLES = ['dispatcher'=>'Disponent', 'sales'=>'Außendienst', 'processor'=>'Innendienst'];
+    public const ROLES = ['dispatcher'=>'Disponent', 'sales'=>'Kundenbetreuer', 'processor'=>'Innendienst'];
 
     public static function input(array $query): array
     {

@@ -1,3 +1,17 @@
+## 14.10.2026 – Jahresofferte: Kundenfirmenname fett vorbereitet
+
+Ergänzung zum Schriftpaket: Nur der eigentliche Kundenfirmenname auf dem untereinander angeordneten Jahresdeckblatt wird fett ausgegeben. Vorlagenwert und Migration 422; isolierte PDF-/MariaDB-/HTTP-/Desktop-/Mobilprüfung bestanden. Abgegrenztes Paket aus sieben PHP-Dateien und Migration 422 im Projektordner; Migration 421 ist Voraussetzung. Nach Nutzerupload sind tatsächliche Zielansicht und Jahres-/Tages-PDF abzunehmen; kein Upload/keine produktive Migration/Abnahme durch den Agenten. Abschlusskriterium: [`_manual/jahresofferte-firmenname-fett.md`](../_manual/jahresofferte-firmenname-fett.md).
+
+## 14.10.2026 – Jahresofferte: Schriftänderung zum Nutzerupload bereit
+
+Nutzerauftrag für Deckblatt und Einleitungsblatt umgesetzt: „ANGEBOT“ und Nummer in Großbuchstaben, Nummer von 10 auf 12 pt. Bestätigte Begrenzung auf Jahresofferte; wartbare Werte im vorhandenen Vorlagenreiter. Sieben PHP-Dateien und Migration 421 im Projektordner, isolierte PDF-/MariaDB-/HTTP-/Desktop-/Mobilprüfung bestanden. **Offen:** nach Nutzerupload tatsächliche Zielansicht und neu erzeugtes PDF prüfen; kein Upload/keine produktive Migration/Abnahme durch den Agenten. Abschlusskriterium, Paket und Rückweg: [`_manual/jahresofferte-schrift.md`](../_manual/jahresofferte-schrift.md).
+
+## 14.10.2026 – Jahresofferten-Deckblatt: zum Nutzerupload bereit
+
+Genehmigte Layoutausnahme ausschließlich Jahresofferte: 20/15-mm-Ausgangspunkt, Nummer darunter, zwei freie 50-mm-Abstände, Titel/Projekttitel und Logo/Empfängeranschrift. Nur die aufgelisteten Bausteinangaben. Vier Maße/Anordnung im vorhandenen Vorlagenreiter wartbar; übrige Vorlagen und eingefrorene Dateien erhalten. 16 PHP-Dateien und Migration 419 lokal isoliert geprüft und bereitgestellt, zwischenzeitliche Briefpapier-Anbindung erhalten. Näheres: `_manual/jahresofferte-deckblatt-positionen.md`, exakte Uploadliste daneben.
+
+**Offen / Abschlusskriterium:** Nutzerupload und Migration 419, danach tatsächlich ausgelieferte Desktop-/Mobilfelder und konkret autorisierter Jahres-/Tages-PDF-Prüffall mit vorhandenem Briefpapier/Kundenlogo. Kein Agenten-Upload, keine Produktivtests oder Aktivierung weiterer Mandantenpfade. Native Notausgabe bleibt textbasiert ohne Kundenlogo; reguläre mPDF-Ausgabe einschließlich Logo geprüft.
+
 ## 06.10.2026 – Persönliches Microsoft-Postfach im Kunden-PDF-Versand
 
 Der vorbereitete Mandanten-PDF-Versand übernimmt jetzt ein ausdrücklich ausgewähltes eigenes Microsoft-Postfach. Gemeinsame Freigabeprüfung, Tokenvorbereitung vor der Transaktion, gesperrte erneute Prüfung nach PDF-Erzeugung und Bindung des Postfachs an den Wiederholungsschutz. Kein Wechsel auf ein anderes Postfach oder Systemkonto bei ungültiger Auswahl. Absender/Antwortadresse, CC/BCC, Mandanten-Archiv-BCC und PDF-Bytes nachgewiesen; gewähltes Postfach und ein tokenfreier Versandvorbereitungsbeleg werden atomar gespeichert. Die bestätigte Sysadmin-Ausnahme gilt nur für eigene Microsoft-Verbindungen.
@@ -1641,3 +1655,78 @@ Nutzerauftrag: Die zentrale Reihenfolge gilt auch innerhalb der Gruppe. Gemeinsa
 - Auftrag umgesetzt und lokal geprüft: passende persönliche Mandantenadresse zuerst, danach Mandanten-Systemadresse; explizite andere zulässige Auswahl erhalten. Gemeinsame Auswahlregel ohne zusätzliche Postfachfreigaben, Datenmigration oder UI-Umbau.
 - Bereitstellung: fünf PHP-Dateien im normalen Projektordner; begrenzter Umfang in `_manual/mandanten-postfach-vorbelegung-upload.json`, Prüfnachweise und Rückweg in `_manual/mandanten-postfach-vorbelegung.md`.
 - **Offen: Nutzerupload und produktive lesende Abnahme.** Abschlusskriterium: Nach Upload den normal neu geladenen Angebots-/Lead-Versanddialog im passenden Mandanten kontrollieren, mit persönlicher Adresse bzw. Systemfallback; manuelle zulässige Auswahl erhalten. Kein Echtversand allein zur Prüfung und keine Änderung bestehender Versandnachweise.
+
+
+## 13.10.2026 – OP-008: Leistungsgruppen-Dialoganbindung
+
+Lokal geprüfter neuer Mandantencontroller und autorisierte Formularmomentaufnahme für die bestehenden Leistungsgruppen-Dialoge bereitgestellt. Signierter Benutzer/Mandant/Arbeitsbereich/Angebot/Revision, CSRF, aktuelle Rechte und vorhandene Sperren; neun aktuelle Aktionen einschließlich Pfeilsortierung. 42 Controllerfälle, sieben native Dialogreferenzen, echte Speicherung mit erneutem Laden und Replay-/Rechteentzug, zehn unveränderte Legacy-Ausgaben sowie 20 pixelgleiche Desktop-/Mobilzustände bestanden. Fünf Laufzeitdateien, keine Routenumschaltung/Migration/Aktivierung durch dieses Paket.
+
+**Offener Abschluss:** sämtliche Formular-/Linkeinstiege der vollständigen Angebotsübersicht einschließlich Ziehen, Wiederherstellen, Vorlagen, Einzelbausteinen und Pfeilen signiert anbinden; offene alte Formulare/Sitzungen und Signaturablauf ohne Eingabeverlust prüfen; dann zusammenhängende deklarative Routenanbindung und Zielsystem-/Fachabnahme. Bestehender Legacy-Controller bleibt eingetragen. Übergabe: `_manual/angebotsdetail-leistungsgruppen-formulare.md`; Nachweise: `_docs/mandantenfaehigkeit/angebotsdetail-leistungsgruppen-formulare-2026-10-13.json`.
+
+
+## 13.10.2026 – OP-008: Leistungsgruppen-Einstiege der Übersicht
+
+Optionalen gemeinsamen Formularbezug in die vorhandene Angebotsübersicht eingebaut: Ziehen, Wiederherstellen, Sortierpfeile, Vorlagen- und Einzelbausteinladen sowie mandantengenaue Dialog-/Tastaturlinks. Vier Legacy-Zustände bytegleich; 35 gerenderte Formulare, tatsächliche Browserübermittlung, native Speicherung mit erneutem Laden und Rechte-/Replayprüfung bestanden. Acht Desktop-/Mobilzustände und drei mobile Aktionsflächen unverändert (elf pixelgleiche Bildpaare). Fünf Laufzeitdateien bereitgestellt, keine Routenumschaltung/Migration/Aktivierung.
+
+**Nächster offener Abschluss:** vollständiger Mandantenaufrufer muss den Kontext aus autorisierter Detailmomentaufnahme und verifiziertem Arbeitsbereich übergeben. Alte unsignierte und abgelaufene Formulare/Sitzungen benötigen vor Umschaltung einen geprüften Übergang ohne Eingabeverlust. Der separate Bestandspfad `/system/offers/remove-block` für alte Logistikgruppenüberschriften bleibt ebenfalls offen; keine stillschweigende Umdeutung oder zusätzliche Bestätigung eingebaut. Zwei vorausgehende Mandantenklassen waren beim lesenden Serverabruf nicht verfügbar: Vorgängerpaket weiterhin ausdrückliche Uploadvoraussetzung. Produktive Zielsystem-/Fachabnahme offen. Details: `_manual/angebotsdetail-leistungsgruppen-uebersicht.md`.
+
+
+## 13.10.2026 – OP-008: bestätigter Übergang offener Gruppenformulare
+
+Nutzerentscheidung „Automatisch nach erneuter Prüfung übernehmen“ umgesetzt: unsigned Altformulare und authentisch abgelaufene Gruppensignaturen im vorbereiteten Controller nach aktuellen Kontext-/Zugriffsprüfungen an den transaktionalen Schreibdienst übergeben; ursprüngliche Revision bleibt bindend. Keine Lockerung des allgemeinen Signaturprüfers. Fehlerhafte Eingaben in bestehendem Dialog bzw. vorhandener Übersichts-Auswahl erhalten, sitzungsbezogen und ohne automatischen Wiederholungsversuch; nicht mehr verfügbare Ziele ausdrücklich angezeigt und nativ abgewiesen.
+
+65 Controllerfälle, native Alt-/Ablaufformular-Speicherung mit erneutem Laden und Rechte-/Versionsgrenzen, unveränderte Legacy-Ausgaben sowie 30 Desktop-/Mobil-Bildpaare geprüft. Sechs Laufzeitdateien im Projektordner zum Nutzerupload; kein Upload, keine Migration, Route oder Aktivierung. Die fünf bisherigen Paketdateien waren beim erneuten Serverabruf vorhanden und unverändert. Offener Abschluss: vollständiger autorisierter Detailaufrufer, separater remove-block-Bestandspfad samt Struktur-/Protokollierungsnebenwirkungen, zusammenhängende Routenanbindung und Zielsystem-/Fachabnahme. Details: `_manual/angebotsdetail-leistungsgruppen-uebergang.md`.
+
+
+## 13.10.2026 – OP-008: alte Leistungsgruppen, vollständiger Backend-Entfernungszweig
+
+Bestehenden Zweig für alte Logistiküberschriften mit zugeordneten Kindern intern mandantenbezogen vorbereitet: Kinder lösen, Überschrift deaktivieren, bedingten Kontaktmarker erhalten, automatische Struktur und beide Ereignisse gemeinsam atomar speichern. Sieben exakte native Bestandsvergleiche, Rechte-/Versions-/Sysadmin-Grenzen, vier Fehlerfälle und echte AuditedPDO-Protokollierung mit Rollback bestanden. Sechs lokale Desktop-/Mobilpaare der Bausteinsektion pixelgleich; Darstellung unverändert. Zwei Laufzeitdateien im Projektordner bereitgestellt, kein Upload/keine Route/Aktivierung.
+
+**Offener Abschluss:** allgemeine Bausteinentfernung und Überschriften ohne zugeordnete Kinder, autorisierter HTTP-/Linkaufrufer mit Übergang offener Seiten, vollständige Detailansicht, deklarative Routenumschaltung und produktive Zielsystem-/Fachabnahme. Dieses Paket schließt ausschließlich den zugeordneten Altgruppen-Zweig auf Backendebene. Details: `_manual/angebotsdetail-altgruppen-entfernen.md`.
+
+
+## 13.10.2026 – OP-008: allgemeine Bausteinentfernung, drei Backendzweige
+
+Normalen Entfernen-Zweig einschließlich Kontaktmarker, automatischer Struktur und Entfernungsprotokoll intern mandantenbezogen ergänzt; Altgruppen mit Kindern an den geprüften Gruppendienst, verwaltete Gruppen unverändert an ihren Löschdialog. Gemeinsame Folgeschritte atomar, neue globale Katalog-/Schemaschreibzugriffe ausgeschlossen. 15 exakte native Bestandsvergleiche, fünf Fehlerfälle, drei Zweitverbindungsfälle, bestehende Altgruppen-/Angebotsregressionen und acht pixelgleiche Desktop-/Mobilpaare bestanden. Drei Laufzeitdateien im Projektordner bereitgestellt; kein Upload/keine Route/Aktivierung.
+
+**Nächster offener Abschluss:** autorisierter HTTP-/Linkaufrufer und Übergang bereits geöffneter Seiten, vollständige Detailansicht, deklarative Routenumschaltung und produktive Zielsystem-/Fachabnahme. Bestehende Entfernen-Links enthalten keine Revision/Signatur; die bestätigte Altformularregel allein klärt diesen Linkübergang noch nicht. Die allgemeine Entfernung ist jetzt auf Backendebene geprüft. Details: `_manual/angebotsdetail-bausteine-entfernen.md`.
+
+
+## 13.10.2026 – OP-008: signierte Entfernen-Links, Altlinkentscheidung offen
+
+Neuen signierten Linkeinstieg unabhängig vorbereitet und lokal geprüft: aktueller Sitzungs-/Arbeitsmandantenbezug, genaue Instanz und ursprüngliche Revision, bestehende drei Backendzweige, gleicher Gruppen-/Erfolgsrücksprung. Bestehende Tabellen-/Intermodal-Links bei optionaler Bindung unverändert dargestellt; Legacy-Ausgabe bytegleich. 27 Controllerfälle, vier native signierte Schreibrundläufe, Detail-/Entfernen-Regressionen sowie zehn pixelgleiche Desktop-/Mobilpaare bestanden. Sechs Laufzeitdateien bereitgestellt, parallele Kundenbetreuer-Beschriftungen erhalten; keine Route/Aktivierung.
+
+**Konkrete offene Entscheidung:** Alte unsignierte Links besitzen keine Revision. Angefragt: erster Klick aktualisiert die Ansicht, Hinweis und zweiter Klick zum Entfernen (empfohlen), oder direkt aktuellen Stand nach Prüfung entfernen, ohne Änderungen seit Öffnen erkennen zu können. Betroffenen Übergang nicht vorweggenommen; neuer Controller bleibt unregistriert. Danach vollständigen autorisierten Detailaufrufer anbinden, Route zusammenhängend umstellen und Zielsystem-/Fachabnahme. Vorheriges Backendpaket war beim Serverabgleich noch nicht vollständig vorhanden. Details: `_manual/angebotsdetail-entfernen-links.md`.
+
+
+## 14.10.2026 – PDF-Vorlagen: wartbare Trennung und Bausteinreiter
+
+Bestätigte Reiter Grunddaten/Jahresofferte/Tagespreisofferte für Deckblatt und Einleitung, persistierte Vorlagenwerte und verbindliche Jahres-Trennung lokal umgesetzt und geprüft. Bestehende Renderer verwenden den Wert; Mandantenrenderer ausschließlich aus dem eingefrorenen Katalogstand. Keine Aktivierung weiterer Mandantenpfade. 17 Laufzeitdateien und Migration 417 zum Nutzerupload bereitgestellt; [Übergabe](../_manual/pdf-vorlagen-bausteinreiter.md).
+
+**Offener Abschluss:** Nutzerupload des gesamten Pakets und Migration 417, danach normal geladene Asset-Version/Reiter/Anzeige im Zielsystem sowie ein konkret autorisierter PDF-Prüffall für Jahres- und Tagespreisofferte. Kein operatives Angebot zu Testzwecken verändert und kein Versand ausgelöst. Produktive Fach-/Darstellungsabnahme steht aus; Änderungen an anderen Bausteinlayouts bleiben separat abzustimmen.
+
+
+## 14.10.2026 – OP-008: bestätigter Übergang alter Entfernen-Links
+
+Nutzerfreigabe umgesetzt: vollständig unsignierte Altlinks prüfen aktuellen Arbeitsmandanten, Bearbeitungsrecht, Sperre und Objektzuordnung ausschließlich lesend und aktualisieren die Ansicht mit Hinweis. Erst der erneute signierte Klick kann entfernen; Teil-/Fehlsignaturen erhalten keinen Übergang. 41 Controllerfälle, fünf native erste-/zweite-Klick-Zweige einschließlich Sysadmin-/Kontogrenzen, Konkurrenz und echter AuditedPDO-Schreibfreiheit bestanden. Zehn bisherige Desktop-/Mobilpaare pixelgleich, acht Hinweiszustände und unveränderter gemeinsamer Rücksprung geprüft. Drei Laufzeitdateien zum Nutzerupload; keine Migration/Routenänderung/Aktivierung. Der Vorgängerbackendstand ist auf dem Server vorhanden. Offen bleiben vollständiger autorisierter Detailaufrufer, gemeinsame Routenanbindung und Zielsystem-/Gesamtabnahme. Details: `_manual/angebotsdetail-entfernen-uebergang.md`.
+
+## 14.10.2026 – Jahresofferte: Einleitungsseite und separates Gültig-von-Datum
+
+Bestätigter Umfang: nur die PDF-Vorlage Jahresofferte, mit derselben gespeicherten Position von „Angebot“ und Nummer wie auf dem Deckblatt, Angebotsname, 10 mm Abstand, bündig ausgerichteten Gültig-von-/Gültig-bis-Daten, weiteren 10 mm vor der fürs PDF ausgewählten zuständigen internen Kontaktperson und 50 mm Abstand vor dem Einleitungstext. Der Kundenbetreuer steht nicht auf dieser Einleitungsseite. Kontaktname und Folgezeile für E-Mail/Telefon sind bündig untereinander eingerückt; beide PDF-Engines und die unveränderten anderen Seiten wurden lokal verglichen. Der Vorlagenwert ist im bestehenden Bausteinreiter wartbar; Tagespreisofferte und bestehende Bausteintexte bleiben erhalten. Lokal isoliert umgesetzt und mit synthetischen Daten auf PDF-, Speicher-, Rechte-, HTTP- und Desktop-/Mobilpfaden geprüft. 23 Runtime-/Migrationsdateien stehen gemäß `_manual/jahresofferte-einleitung-layout-upload.json` im Projektordner.
+
+**Offener Abschluss:** Nutzerupload des abgegrenzten Pakets nach den Vorlagen-/Deckblattvoraussetzungen (Migrationen 417 und 419), anschließend Migration 420, Kontrolle des normal geladenen Zielsystems einschließlich Formular/Vorlagenreiter und ein konkret autorisierter synthetischer Jahres-/Tages-PDF-Prüffall. Keine operative Angebotsänderung oder produktive Abnahme durch die lokale Bereitstellung. Betriebsschritte, Rückweg und NIS2-Grenzen: `_manual/jahresofferte-einleitung-layout.md`.
+
+
+## 14.10.2026 – OP-008: gemeinsamer Aktionskontext der vollständigen Angebotsansicht
+
+Vorbereitete Bindung von Leistungsgruppenformularen und Entfernen-Links aus derselben autorisierten Detailmomentaufnahme nach der bestehenden automatischen Pflege. Acht native Gruppenreferenzen, Rechte-/Sperr-/Sysadmin-/Konkurrenzgrenzen und die ursprüngliche Angebots-Workflowgrenze bestanden; beide Signaturtypen gegen dieselbe Revision geprüft. Zwei neue Laufzeitdateien zum Nutzerupload, keine Route/Aktivierung. Die derzeitige Mandantenroute öffnet weiterhin die verkürzte Ansicht; vor einer Gesamtumstellung sind die vollständige Originalansicht und deren noch alten Aktionswege zu binden. Der breite Testverbund trifft außerdem vor diesen Fällen auf die unabhängige Prüflisten-Referenzabweichung `daily-empty`; fokussierter nativer Lauf bestanden. Abschlusskriterien: fachlich gleiche Gesamtseite/Aktionen, korrigierte Referenz nach Bestandsbeleg, Desktop-/Mobil- und Zielsystemprüfung. Details: `_manual/angebotsdetail-gemeinsamer-aktionskontext.md`.
+
+
+### 14.10.2026 – OP-008: Prüflistenreferenz für Tagespreisbezeichnungen
+
+Die zuvor blockierende `daily-empty`-Referenzabweichung ist testseitig behoben: nur sichtbare Texte in der eingefrorenen Prüflistenreferenz an die bereits aktuelle Bezeichnung Teilladung/Komplettladung angepasst. Der vollständige native Angebotsdetail-/Leistungsgruppenverbund besteht auf isolierter synthetischer MariaDB einschließlich 23 Prüflisten-, 21 Adapter- und acht Gruppenvergleichen sowie der Workflowgrenze. Keine Laufzeitdatei, Route, Darstellung, Migration oder Serverbereitstellung geändert. Noch offen: Original-Gesamtansicht mit sämtlichen Altaktionen mandantengebunden anbinden, Vorher-/Nachher- und Zielsystemabnahme. Nachweis: `_docs/mandantenfaehigkeit/angebotsdetail-prueflistenreferenz-2026-10-14.json`.
+
+
+### 14.10.2026 – OP-008: mandantengebundene Angebotsnotiz vorbereitet
+
+Der bisher ungebundene Notiz-POST ist als eigenständiger Controller/Schreibdienst für das bestehende Formular vorbereitet. Aktueller Arbeitsmandant, Angebotsobjekt, `view` und `notes.create` werden in der Schreibtransaktion erneut geprüft; globaler Sysadmin ohne Mitgliedschaft, Rechte-/Kontenentzug, Nach-Versand-Notizen und atomarer Audit-Rollback sind synthetisch geprüft. Nativer Workflow- und Controller-Test bestanden. Zwei neue Laufzeitdateien im Projektordner zum Nutzerupload; keine Route, View, Migration oder Aktivierung geändert. Bestehende Serverdateien lesend hashgleich, neue Klassen noch nicht dort. **Offen:** vollständige Originalansicht und alle weiteren Altaktionen, gemeinsame deklarative Routenanbindung, Desktop-/Mobil- und produktive Fachabnahme. Details: `_manual/angebotsdetail-notizen-schreibweg.md`.

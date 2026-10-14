@@ -112,7 +112,7 @@ $contactPdo->exec('CREATE TABLE wenzel_contacts (id INTEGER PRIMARY KEY, name TE
 $contactPdo->exec('CREATE TABLE offer_contact_assignments (offer_id INTEGER, contact_id INTEGER, assignment_role TEXT, show_on_pdf INTEGER, show_on_offer INTEGER DEFAULT 1, sort_order INTEGER DEFAULT 100, created_at TEXT)');
 $contactPdo->exec("INSERT INTO wenzel_contact_departments VALUES (10,'Transport',10)");
 $contactPdo->exec("INSERT INTO wenzel_contact_areas VALUES (1,'Straße',10),(2,'Lagerlogistik',20)");
-$contactPdo->exec("INSERT INTO wenzel_contact_roles VALUES (1,'Innendienst','processor',20),(2,'Außendienst','sales',10),(3,'Disposition','dispatcher',40),(4,'Bereichsleitung','area_lead',30),(5,'Auftragsmail','mailbox',50)");
+$contactPdo->exec("INSERT INTO wenzel_contact_roles VALUES (1,'Innendienst','processor',20),(2,'Kundenbetreuer','sales',10),(3,'Disposition','dispatcher',40),(4,'Bereichsleitung','area_lead',30),(5,'Auftragsmail','mailbox',50)");
 $insert = $contactPdo->prepare('INSERT INTO wenzel_contacts (id,name,email,role_id,department_id,area_id,is_active,show_on_pdf_default,sort_order,role_title) VALUES (?,?,?,?,10,1,?,?,10,?)');
 foreach ([[1,'Processor <One>',1,1,1],[2,'Sales Two',2,1,1],[3,'Dispatcher Three',3,1,0],[4,'Lead Four',4,1,0],[5,'Legacy Mail',5,1,0],[6,'Department Mail',5,1,0],[7,'Inactive',1,0,1],[8,'Unassigned',1,1,0],[9,'Other Offer',1,1,0]] as [$id,$name,$role,$active,$default]) {
     $insert->execute([$id,$name,'contact'.$id.'@example.test',$role,$active,$default,'Role '.$role]);

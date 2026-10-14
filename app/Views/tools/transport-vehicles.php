@@ -9,8 +9,8 @@ $value = static fn(string $key): string => is_scalar($form[$key] ?? null) ? (str
 <?php if (($_GET['saved'] ?? '') === '1' && $error === ''): ?><div class="uk-alert-success" role="status">Fahrzeug gespeichert.</div><?php endif; ?>
 <?php if (!$unavailable): ?>
 <section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">
-<h3>Standard-Trailer für FTL</h3>
-<p>Vorbelegung für neue Relationen und weitere Frachtpositionen im LTL/FTL-Angebotsbaustein. Bereits gespeicherte Trailer bleiben erhalten.</p>
+<h3>Standard-Trailer für Komplettladung</h3>
+<p>Vorbelegung für neue Relationen und weitere Frachtpositionen im Teil- und Komplettladung-Angebotsbaustein. Bereits gespeicherte Trailer bleiben erhalten.</p>
 <?php if (($_GET['default_saved'] ?? '') === '1' && $error === ''): ?><div class="uk-alert-success" role="status">Standard-Trailer gespeichert.</div><?php endif; ?>
 <form method="post" action="/system/tools/transport-vehicles">
 <?= \csrf_field() ?><input type="hidden" name="action" value="save_default_trailer">

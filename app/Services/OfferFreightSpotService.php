@@ -10,6 +10,19 @@ final class OfferFreightSpotService
         return is_string($value) && in_array($value, ['none', 'before', 'after', 'both'], true) ? $value : 'none';
     }
 
+    public static function isCustomLoadingUnit(array $row): bool {
+        $code = mb_strtolower(trim((string)($row['loading_unit_code'] ?? $row['lademittel_code'] ?? '')), 'UTF-8');
+        $label = mb_strtolower(trim((string)($row['loading_unit_label'] ?? $row['lademittel'] ?? '')), 'UTF-8');
+        return in_array($code, ['custom', 'sonderformat', 'special', 'special_format'], true)
+            || str_contains($label, 'sonderformat');
+    }
+
+    public static function customLoadingName(array $row): string {
+        if (!self::isCustomLoadingUnit($row) || !is_string($row['loading_unit_custom_name'] ?? null)) { return ''; }
+        $name = preg_replace('/[\\p{Z}\\s\\p{Cc}]+/u', ' ', $row['loading_unit_custom_name']) ?? '';
+        return mb_substr(trim($name), 0, 180, 'UTF-8');
+    }
+
     public static function emptyRow(): array {
         return [
             'spot_type'=>'ltl',
@@ -116,6 +129,7 @@ final class OfferFreightSpotService
                 'price_up_to_quantity' => self::priceUpToQuantity(array_replace($row, ['spot_type' => $spotType])) ? '1' : '0',
                 'loading_unit_code' => $loadingCode,
                 'loading_unit_label' => $loadingLabel,
+                ...(($customName = self::customLoadingName($row)) !== '' ? ['loading_unit_custom_name' => $customName] : []),
                 'dimensions' => $dimensions,
                 'weight_kg' => $weightKg,
                 'pallet_height_cm' => $palletHeightCm,
@@ -245,6 +259,7 @@ final class OfferFreightSpotService
                         'price_up_to_quantity' => self::boolValue($pos['price_up_to_quantity'] ?? '0') ? '1' : '0',
                         'loading_unit_code' => $code,
                         'loading_unit_label' => (string)($labelsByCode[$code] ?? $code),
+                        'loading_unit_custom_name' => $pos['loading_unit_custom_name'] ?? '',
                         'dimensions' => $dimensions,
                         'weight_kg' => $relationWeightMode === 'total' && $relationTotalWeightKg !== ''
                             ? rtrim(rtrim(number_format($relationWeightPerUnit * max(self::quantityFloat((string)($pos['quantity'] ?? '')), 1.0), 3, '.', ''), '0'), '.')
@@ -531,7 +546,7 @@ final class OfferFreightSpotService
         $lines[] = self::boolValue($row['adr'] ?? '0') ? 'Gefahrengut (ADR)' : 'kein Gefahrengut (ADR)';
         $lines[] = self::boolValue($row['b2c'] ?? '0') ? 'Zustellung B2C' : 'Zustellung B2B';
         $lines[] = self::boolValue($row['aviso'] ?? '0') ? 'Aviso' : 'kein Aviso';
-        $lines[] = self::boolValue($row['pallet_exchange'] ?? '0') ? 'Lademitteltausch' : 'Kein Palettentausch';
+        $lines[] = self::boolValue($row['pallet_exchange'] ?? '0') ? 'Lademitteltausch' : 'kein Palettentausch';
         if ($type !== 'ftl') {
             $lines[] = self::boolValue($row['tail_lift'] ?? '0') ? 'Ladebordwand' : 'keine Ladebordwand';
         }

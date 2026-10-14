@@ -1,0 +1,326 @@
+[
+  {
+    "phase": "before",
+    "name": "spot",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/show?id=486",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "spot",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/show?id=486",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "spot",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/show?id=486",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "spot",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/show?id=486",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "intermodal",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "intermodal",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "intermodal",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "intermodal",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "internal",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "internal",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "internal",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "internal",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "search",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/settings/offers",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "search",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/settings/offers",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "search",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/settings/offers",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "search",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/settings/offers",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "price-list",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/show?id=1",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "price-list",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/show?id=1",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "price-list",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/show?id=1",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "price-list",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/show?id=1",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "groups",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "groups",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "groups",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "groups",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "groups-locked",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "groups-locked",
+    "width": 1440,
+    "documentWidth": 1440,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "before",
+    "name": "groups-locked",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "name": "groups-locked",
+    "width": 390,
+    "documentWidth": 390,
+    "back": [
+      {
+        "href": "/system/offers/",
+        "header": true
+      }
+    ],
+    "errors": []
+  }
+]

@@ -1,0 +1,1 @@
+Group controller: 65 cases passed (nine actions, signed context, session/actor/tenant/workspace/version/type/expiry, CSRF, scalar inputs, locks, revocation, errors and 303 return).

@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 tenant-bound offer note write preparation",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferNote.php",
+      "sha256": "4227cecb88db60efac5d9f4a302fbf8f3e54b842f3dcc1fac19013f29a11d716"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferNoteController.php",
+      "sha256": "7bbc19ff93ca11a334e5408bb4aaf9ea2b8b540885cf0d41688cf273fc987a47"
+    }
+  ],
+  "tests": [
+    "tests/support/tenant_offer_note_cases.php",
+    "tests/tenant_offer_note_mariadb_test.php",
+    "tests/tenant_offer_note_controller_test.php",
+    "tests/tenant_offer_workflow_mariadb_test.php"
+  ],
+  "manual": "_manual/angebotsdetail-notizen-schreibweg.md",
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-notizen-schreibweg-2026-10-14.json",
+  "activation_blockers": [
+    "complete original offer view and remaining legacy actions",
+    "declarative route binding",
+    "target-system visual and operational acceptance"
+  ]
+}

@@ -50,8 +50,8 @@ final class OfferLogisticsContextService
     public static function freightTypeOptions(bool $includeGeneral = true): array {
         $options = [
             'piece_goods' => 'Stückgut',
-            'ltl' => 'LTL',
-            'ftl' => 'FTL',
+            'ltl' => 'Teilladung',
+            'ftl' => 'Komplettladung',
             'warehouse' => 'Lager',
         ];
         return $includeGeneral ? ['general' => 'Allgemeine Logistik'] + $options : $options;

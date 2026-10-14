@@ -56,12 +56,19 @@ final class OfferPdfService
     
         $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
     
-        $pdf = new SimplePdf($marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily);
+        $coverLayout = OfferPdfCoverLayout::forOffer($pdo, $offer);
+        $pageHeading = OfferPdfPageHeading::forOffer($pdo, $offer, $coverLayout, $pdfFontSizeHeading);
+        $nativeTop = $pageHeading === null ? $marginTop : OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
+        $pdf = new SimplePdf($marginLeft, $marginRight, $nativeTop, $marginBottom, $pdfFontFamily);
+        if ($pageHeading !== null) $pdf->setPageHeading($pageHeading);
+        OfferPdfCoverCompany::native($pdf, $coverLayout, $marginLeft, $marginRight);
             if (\App\Services\OfferPdfSettingsService::footerEnabled() && method_exists($pdf, 'setFooter')) {
                 $pdf->setFooter(\App\Views\OfferPdfDocumentRenderer::footerPlainLeft($offer), \App\Services\OfferPdfSettingsService::footerFontSize());
             }
     
             $rows = \App\Services\OfferPdfDataService::rows($pdo, $id, \current_user_id());
+            $rows['blocks'] = OfferPdfContactVisibility::blocks($rows['blocks'] ?? [], OfferPdfContactVisibility::forOffer($pdo, $offer));
+            $rows = OfferPdfCompanySection::rows($rows, OfferPdfCompanySection::forOffer($pdo, $offer));
             $nativeIntroSeparate = false;
             $nativeIntroParts = [];
             foreach (($rows['blocks'] ?? []) as $candidateBlock) {
@@ -75,6 +82,8 @@ final class OfferPdfService
                 $candidatePlain = trim($candidateContent."\n\n".$candidateStructured);
                 if ($candidatePlain !== '') { $nativeIntroParts[] = $candidatePlain; }
             }
+            $nativeIntroSeparate = OfferPdfTemplateLayout::separate(OfferPdfTemplateLayout::forOffer($pdo, $offer), $nativeIntroSeparate);
+            $nativeIntroLayout = OfferPdfIntroLayout::forOffer($pdo,$offer);
             $nativeIntroPlain = trim(implode("\n\n", $nativeIntroParts));
     
             // Seite 1 - Deckblatt
@@ -83,12 +92,31 @@ final class OfferPdfService
             $processorContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'processor');
             $salesContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'sales');
     
+            if ($coverLayout['layout'] === 'stacked') {
+                OfferPdfStackedCover::native($pdf, $offer, $coverLayout, $marginRight, $pdfFontSizeHeading, $pageHeading !== null);
+            } else {
             if (method_exists($pdf, 'setYFromTop')) {
                 $pdf->setYFromTop($nativeIntroSeparate ? 470 : 55);
             }
-            $pdf->heading('Angebot ' . (string)$offer['offer_number'], max(18, $pdfFontSizeHeading + 4));
+            if ($coverLayout['layout'] === 'heading_top' && $pageHeading === null) {
+                OfferPdfCoverHeading::native($pdf, $offer, $coverLayout, $marginRight, $pdfFontSizeHeading);
+                // Only the approved emergency output moves its following cover content.
+                $pdf->setYFromTop($pdf->getYFromTop() + $pdf->mmToPt(6));
+                $pdf->heading('', max(18, $pdfFontSizeHeading + 4));
+            } elseif ($pageHeading !== null) {
+                $pdf->setYFromTop($pdf->getYFromTop() + max(18, $pdfFontSizeHeading + 4) + 8);
+            } else {
+                $pdf->heading('Angebot ' . (string)$offer['offer_number'], max(18, $pdfFontSizeHeading + 4));
+            }
+            $titleAtContentStart = OfferPdfCoverLayout::titleAtContentStart($coverLayout);
+            if ($titleAtContentStart) $pdf->setYFromTop($pdf->mmToPt($nativeTop));
             if (trim((string)$offer['title']) !== '') {
-                $pdf->paragraph((string)$offer['title'], $pdfFontSizeBase + 3, $pdfFontSizeBase + 7);
+                if ($titleAtContentStart) {
+                    $titleSize = max(12, $pdfFontSizeHeading - 2);
+                    $pdf->paragraph((string)$offer['title'], $titleSize, $titleSize + 4);
+                } else {
+                    $pdf->paragraph((string)$offer['title'], $pdfFontSizeBase + 3, $pdfFontSizeBase + 7);
+                }
             }
             // Exakt 10 mm Abstand zwischen Überschriftblock und Linie sowie zwischen Linie und Detailblock.
             $coverSpacingPt = method_exists($pdf, 'mmToPt') ? $pdf->mmToPt(10) : (10 * 72 / 25.4);
@@ -136,15 +164,18 @@ final class OfferPdfService
             if ($salesContact) {
                 $lines = \App\Services\OfferPdfDocumentService::coverContactLines($salesContact);
                 if ($lines) {
-                    if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Außendienst', $lines, 8.8); }
-                    else { $pdf->labelValue('Außendienst', implode(' | ', $lines), 8.8); }
+                    if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Kundenbetreuer', $lines, 8.8); }
+                    else { $pdf->labelValue('Kundenbetreuer', implode(' | ', $lines), 8.8); }
                 }
             }
     
+            }
+
             if ($nativeIntroSeparate) {
                 $pdf->pageBreak();
                 if ($nativeIntroPlain !== '') {
-                    $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
+                    if($nativeIntroLayout['layout']==='metadata') OfferPdfIntroduction::native($pdf,$offer,$nativeIntroLayout,$coverLayout,$marginRight,$pdfFontSizeHeading,OfferPdfDocumentService::coverContactLines($processorContact),$nativeIntroPlain,$pageHeading !== null);
+                    else $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                     $pdf->pageBreak();
                 }
             } else {
@@ -198,15 +229,16 @@ final class OfferPdfService
                             $meta = array_merge($meta, \App\Services\FreightMatrixFormatService::basisMeta($blockData, $group));
                             if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
                             if ($meta) { foreach (\App\Views\OfferFreightPdfRenderer::metaLines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
-                            $headers = [\App\Services\OfferFreightPdfDataService::firstColumnLabel($group, $blockData)];
+                            $weightColumnHeaders = ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? null : \App\Views\FreightMatrixPdfHeaders::weightColumns($group['zones']);
+                            $headers = [\App\Views\FreightMatrixPdfHeaders::rowLabel(\App\Services\OfferFreightPdfDataService::firstColumnLabel($group, $blockData), $weightColumnHeaders)];
                             $zoneCount = max(1, count($group['zones']));
                             $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                             $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
                             $zoneWidth = max(28.0, ($usableWidth - $firstWidth) / $zoneCount);
                             $widths = [$firstWidth];
-                            foreach ($group['zones'] as $zone) {
+                            foreach ($group['zones'] as $zoneId => $zone) {
                                 // Kopfzeile bewusst nur mit Zonenname: PLZ-/Beschreibungstexte stehen ausschließlich in der separaten PLZ-Zeile.
-                                $headers[] = trim((string)($zone['label'] ?? ''));
+                                $headers[] = $weightColumnHeaders[$zoneId] ?? trim((string)($zone['label'] ?? ''));
                                 $widths[] = $zoneWidth;
                             }
                             $tableRows = [];
@@ -226,7 +258,7 @@ final class OfferPdfService
                                 }
                                 $tableRows[] = $tr;
                             }
-                            $pdf->table($headers, $tableRows, $widths, 7.2, 12, ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? range(1, count($group['zones'])) : [], true);
+                            $pdf->table($headers, $tableRows, $widths, 7.2, 12, (($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS || $weightColumnHeaders !== null) ? range(1, count($group['zones'])) : [], true);
                             \App\Views\OfferFreightBulkinessRenderer::simplePdf($pdf,$group['bulkiness_rules_json']??null);
                         }
                     } else {
@@ -296,13 +328,14 @@ final class OfferPdfService
                         // wenn sie als angebotsspezifische Matrix-Grunddaten vorhanden sind.
                         if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
                         if ($meta) { foreach (\App\Views\OfferFreightPdfRenderer::metaLines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
-                        $headers = [\App\Services\OfferFreightPdfDataService::firstColumnLabel($group)];
+                        $weightColumnHeaders = ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? null : \App\Views\FreightMatrixPdfHeaders::weightColumns($group['zones']);
+                        $headers = [\App\Views\FreightMatrixPdfHeaders::rowLabel(\App\Services\OfferFreightPdfDataService::firstColumnLabel($group), $weightColumnHeaders)];
                         $zoneCount = max(1, count($group['zones']));
                         $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                         $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
                         $zoneWidth = max(28.0, ($usableWidth - $firstWidth) / $zoneCount);
                         $widths = [$firstWidth];
-                        foreach ($group['zones'] as $zone) { $headers[] = trim((string)($zone['label'] ?? '')); $widths[] = $zoneWidth; }
+                        foreach ($group['zones'] as $zoneId => $zone) { $headers[] = $weightColumnHeaders[$zoneId] ?? trim((string)($zone['label'] ?? '')); $widths[] = $zoneWidth; }
                         $tableRows = [];
                         foreach ($group['rows'] as $rowId => $row) {
                             $tr = [$row['label']];
@@ -313,7 +346,7 @@ final class OfferPdfService
                             }
                             $tableRows[] = $tr;
                         }
-                        $pdf->table($headers, $tableRows, $widths, 7.2, 12, ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? range(1, count($group['zones'])) : [], true);
+                        $pdf->table($headers, $tableRows, $widths, 7.2, 12, (($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS || $weightColumnHeaders !== null) ? range(1, count($group['zones'])) : [], true);
                         \App\Views\OfferFreightBulkinessRenderer::simplePdf($pdf,$group['bulkiness_rules_json']??null);
                     }
                     $hasAnyDocumentBlock = true;
@@ -337,6 +370,7 @@ final class OfferPdfService
             try {
                 ob_start();
                 $binary = $renderNativePdf();
+                if ($useLetterhead) $binary = (new OfferTemplateLetterheadService($pdo))->applyToNative($binary, $offer);
                 $noise = ob_get_clean();
                 if (trim((string)$noise) !== '') {
                     error_log('PDF native pre-output offer '.$id.': '.substr((string)$noise, 0, 800));
@@ -367,6 +401,8 @@ final class OfferPdfService
             $rows = \App\Services\OfferPdfDataService::rows($pdo, $id, \current_user_id());
             OfferPdfGenerationService::debugStage($id, 'rows', $stageAt);
             $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, [
+                'template_letterhead'=>true,
+                'use_letterhead'=>$useLetterhead,
                 'margin_left'=>$marginLeft,
                 'margin_right'=>$marginRight,
                 'margin_top'=>$marginTop,

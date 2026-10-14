@@ -59,7 +59,7 @@ try {
     $pdo->exec('CREATE TABLE user_roles(user_id INT UNSIGNED,role_id INT UNSIGNED,PRIMARY KEY(user_id,role_id)) ENGINE=InnoDB');
     $pdo->exec("INSERT INTO roles VALUES
         (1,'sysadmin','Sysadmin'),(2,'superadmin','Superadmin'),(3,'sales_internal','Innendienst'),
-        (4,'sales_external','Außendienst'),(5,'disponent','Disponent'),(6,'viewer','Viewer')");
+        (4,'sales_external','Kundenbetreuer'),(5,'disponent','Disponent'),(6,'viewer','Viewer')");
     $pdo->exec('INSERT INTO user_roles VALUES(1,1),(2,2),(3,3),(3,5),(4,4),(5,5),(6,6)');
     foreach (['tenant-foundation.sql','tenant-permissions.sql','tenant-permission-administration.sql','tenant-membership-administration.sql'] as $file) {
         foreach (MigrationRunner::splitStatements((string)file_get_contents($root.'/tools/local-test/'.$file)) as $sql) $pdo->exec($sql);

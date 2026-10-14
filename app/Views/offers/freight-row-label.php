@@ -10,9 +10,9 @@ $baseQuantityLabel = \App\Services\OfferFreightRowLabelService::baseLabel($quant
     <?php if (!\App\Services\OfferFreightRowLabelService::isLegacyWp($quantityLabel) && !\App\Services\OfferFreightRowLabelService::isFullLoad($quantityLabel)): ?>
     <div class="w-actions">
     <input type="hidden" name="offer_row_from[<?= $rowIdForEdit ?>]" value="0">
-    <label class="wc-check w-matrix-row-from"><input class="uk-checkbox" type="checkbox" data-quantity-prefix="ab" name="offer_row_from[<?= $rowIdForEdit ?>]" value="1"<?= $fromQuantity ? ' checked' : '' ?> aria-label="ab Menge: <?= e($baseQuantityLabel) ?>"> ab Menge</label>
+    <label class="wc-check w-matrix-row-from"><input class="uk-checkbox" type="checkbox" data-quantity-prefix="ab" name="offer_row_from[<?= $rowIdForEdit ?>]" value="1"<?= $fromQuantity ? ' checked' : '' ?> aria-label="ab Menge: <?= e($baseQuantityLabel) ?>"> Ab</label>
     <input type="hidden" name="offer_row_until[<?= $rowIdForEdit ?>]" value="0">
-    <label class="wc-check w-matrix-row-from"><input class="uk-checkbox" type="checkbox" data-quantity-prefix="bis" name="offer_row_until[<?= $rowIdForEdit ?>]" value="1"<?= $untilQuantity ? ' checked' : '' ?> aria-label="bis Menge: <?= e($baseQuantityLabel) ?>"> bis Menge</label>
+    <label class="wc-check w-matrix-row-from"><input class="uk-checkbox" type="checkbox" data-quantity-prefix="bis" name="offer_row_until[<?= $rowIdForEdit ?>]" value="1"<?= $untilQuantity ? ' checked' : '' ?> aria-label="bis Menge: <?= e($baseQuantityLabel) ?>"> Bis</label>
     </div>
     <?php endif; ?>
 </div>

@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-13",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/FreightMatrixPdfHeaders.php",
+      "sha256": "056cacac08406978350db9a21472c316663e4287530defc9344382709c0a865e",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "3dd676f8561d1dfdf36b2fb6ea1ffbdfe8ce78357944830938c9ceb7800d5b9a",
+      "previous_sha256": "f640fe313e6484ffb6c2a934b4f944d18ec5d677870cd376c733dcab91ecbc03"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "4067502ef33deef61cb7f3ce27d41e0d5b1462db12ef34f575846cd69dd3176a",
+      "previous_sha256": "52eebb7ead9184a9faf2d5096d2153830ce40f692e1b83321e9534f7df55142f"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "ab9d83f9bd66edda286efb14a89d7c26283288246740ce3e3b80efb3fa4f3de9",
+      "previous_sha256": "63a3b8fa52a02f52c067c7c855a6b0ce2de97d2e3d7c86ca7612f6c327f1b96f"
+    },
+    {
+      "path": "app/Views/ParcelCountrySimplePdfRenderer.php",
+      "sha256": "513703a73ab888e4ece2d4e2b6ff815c2aea48471662125c738c932577144f62",
+      "previous_sha256": "097745d88f2c38b404ec434f96b6705d48c31da6f6b4f8b0815f9567596802f1"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "cf3da14080d4c2a43feaf11f957318fb8c789efc18e75f04c249d858d87e73ac",
+      "previous_sha256": "935fcc931ffd2fb0a907ba33c2bd8d05a1cb05abbf2c14aff42672178571c71c"
+    }
+  ],
+  "documentation": "_manual/matrix-kompakte-beschriftung.md",
+  "test_files": [
+    "tests/tenant_offer_pdf_country_parcel_test.php",
+    "tests/offer_freight_country_parcel_test.php",
+    "tests/matrix_compact_labels_browser_test.js",
+    "tests/freight_matrix_pdf_headers_test.php",
+    "tests/freight_weight_header_native_test.php"
+  ],
+  "notes": "New PDF helper first, then five existing files. No CSS/JS/migration. Parallel freight introduction/outro view additions preserved; their separate package remains responsible for its own dependencies/activation. These hashes supersede previous manifests for shared files."
+}

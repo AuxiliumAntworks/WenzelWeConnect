@@ -1,0 +1,9 @@
+No syntax errors detected in app/Tenancy/TenantOfferBlockRemovalEffects.php
+No syntax errors detected in app/Tenancy/TenantOfferBlockRemoval.php
+No syntax errors detected in app/Services/OfferServiceGroupService.php
+No syntax errors detected in tests/tenant_offer_workflow_mariadb_test.php
+No syntax errors detected in tests/tenant_offer_block_removal_mariadb_test.php
+No syntax errors detected in tests/support/tenant_offer_block_removal_cases.php
+No syntax errors detected in tests/support/OfferBlockRemovalReference.php
+No syntax errors detected in tests/support/tenant_offer_block_removal_preview.php
+Browser JavaScript syntax passed

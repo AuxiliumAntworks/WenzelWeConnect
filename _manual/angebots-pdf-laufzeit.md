@@ -4,7 +4,7 @@ Stand: 10.10.2026
 
 ## Ursache
 
-PDF-Diagnoseprotokoll Angebot 658 (23 Bausteine, 108 Frachtzeilen): 6,4 s bis „PDF HTML ready“, mPDF-Segmente und Ausgabe zusammen rund 1 s. Jeder Textbaustein (Inhalt und Nachtext) baute die vollständige Variablenliste neu auf – inklusive Innendienst/Außendienst, Signaturen, Abteilungsmetadaten, Mandantensignatur (seit 07.10.), Zahlungsbedingungen und globaler Variablen. Dabei fielen jedes Mal auch Schemaabfragen an.
+PDF-Diagnoseprotokoll Angebot 658 (23 Bausteine, 108 Frachtzeilen): 6,4 s bis „PDF HTML ready“, mPDF-Segmente und Ausgabe zusammen rund 1 s. Jeder Textbaustein (Inhalt und Nachtext) baute die vollständige Variablenliste neu auf – inklusive Innendienst/Kundenbetreuer, Signaturen, Abteilungsmetadaten, Mandantensignatur (seit 07.10.), Zahlungsbedingungen und globaler Variablen. Dabei fielen jedes Mal auch Schemaabfragen an.
 
 ## Änderung
 
@@ -41,3 +41,14 @@ Angebot 658: Aufbereitung vor „PDF render start“ 1,156 s, davon `rows-presen
 ## Rückweg
 
 Die vier Laufzeitdateien in den vorherigen Stand zurückspielen; keine Daten betroffen.
+
+
+## 14.10.2026 – Deckblatt und Einleitung je PDF-Vorlage
+
+Unter Bausteinverwaltung → Deckblatt oder Einleitung → Vorlagenreiter wird die Darstellung gespeichert. Grunddaten enthalten weiterhin die bisherigen Bausteinvorgaben. „Einstellung des Einleitungsbausteins“ übernimmt den bisherigen angebotsbezogenen Modus; die beiden „Immer“-Werte sind bei der PDF-Erzeugung verbindlich. Jahresofferte startet nach Migration 417 mit getrennter Ausgabe. Die Vorlageneinstellung gilt auch bei erneuter PDF-Erzeugung aus bestehenden bearbeitbaren Angeboten dieser Vorlage; fertige Dateien und eingefrorene PDF-Stände werden nicht umgeschrieben. Ein Vorlagenwechsel erhält die gespeicherten Bausteinwerte.
+
+[Administration, Upload und Rückweg](pdf-vorlagen-bausteinreiter.md). Migration 414 muss bereits vorhanden sein; 415/416 gehören zu anderen Arbeitspaketen.
+
+## 14.10.2026 – Jahresofferte: Titel und Nummer auf allen PDF-Seiten
+
+Beim Erzeugen einer Jahresofferte stehen „ANGEBOT“ und ihre Angebotsnummer auf jeder Seite an der in der Deckblatt-Vorlageneinstellung gespeicherten oberen und linken Position. Die Nummer übernimmt die dort eingestellte Groß-/Kleinschreibung und Schriftgröße; die Titelgröße folgt der bisherigen PDF-Überschrift. Die Wiederholung wird nur im Deckblatt-Vorlagenreiter der Jahresofferte gepflegt; Migration 423 initialisiert sie nur für Jahresvorlagen ohne Wert. Auch automatisch umgebrochene Seiten reservieren Platz vor dem Inhalt. Die Tagespreisofferte behält ihren bisherigen Aufbau. Bereits gespeicherte PDF-Dateien werden nicht neu geschrieben. Kein Schemawechsel; Bereitstellung der geänderten Rendererdateien und Migration als zusammengehöriges Paket. [Prüfstand und Uploadumfang](jahresofferte-kopfzeile-folgeseiten.md).

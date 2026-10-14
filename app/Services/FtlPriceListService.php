@@ -111,17 +111,17 @@ final class FtlPriceListService
 
     public static function normalize(mixed $data): array
     {
-        if (!is_array($data)) self::fail('Ungültige FTL-Preisliste.');
+        if (!is_array($data)) self::fail('Ungültige Komplettladung-Preisliste.');
         $loading = self::field($data['loading_place'] ?? '', 500);
         $source = self::field($data['source'] ?? '', self::MAX_SOURCE_BYTES);
         $rows = $data['rows'] ?? [];
-        if (!is_array($rows) || !array_is_list($rows) || count($rows) > self::MAX_ROWS) self::fail('Ungültige FTL-Preiszeilen.');
+        if (!is_array($rows) || !array_is_list($rows) || count($rows) > self::MAX_ROWS) self::fail('Ungültige Komplettladung-Preiszeilen.');
         $out = [];
         foreach ($rows as $row) {
             if (!is_array($row) || !is_string($row['country'] ?? null) || !preg_match('/^[A-Z]{2}$/D', $row['country'])
-                || !is_int($row['price_cents'] ?? null) || $row['price_cents'] < 0 || $row['price_cents'] > 999999999) self::fail('Ungültige FTL-Preiszeile.');
+                || !is_int($row['price_cents'] ?? null) || $row['price_cents'] < 0 || $row['price_cents'] > 999999999) self::fail('Ungültige Komplettladung-Preiszeile.');
             $name = self::field($row['country_name'] ?? '', 250); $place = self::field($row['place'] ?? '', 1000);
-            if (trim($name) === '' || trim($place) === '') self::fail('Land oder Entladeort fehlt in der FTL-Preisliste.');
+            if (trim($name) === '' || trim($place) === '') self::fail('Land oder Entladeort fehlt in der Komplettladung-Preisliste.');
             $out[] = ['country'=>$row['country'], 'country_name'=>$name, 'place'=>$place, 'price_cents'=>$row['price_cents']];
         }
         return ['loading_place'=>$loading, 'source'=>$source, 'rows'=>$out];
@@ -129,7 +129,7 @@ final class FtlPriceListService
 
     private static function field(mixed $value, int $limit): string
     {
-        if (!is_string($value) || strlen($value) > $limit || !mb_check_encoding($value, 'UTF-8')) self::fail('Ungültiges oder zu langes Feld in der FTL-Preisliste.');
+        if (!is_string($value) || strlen($value) > $limit || !mb_check_encoding($value, 'UTF-8')) self::fail('Ungültiges oder zu langes Feld in der Komplettladung-Preisliste.');
         return $value;
     }
 

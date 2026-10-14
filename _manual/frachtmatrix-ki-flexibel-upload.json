@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_target_visual_acceptance_open",
+  "runtime_file_count": 6,
+  "migration": null,
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/FreightMatrixAiSchema.php",
+      "sha256": "56b4f31fe24e8ad4ea13b3f2e79f6629f5ef13737c8573d84f80371a2065b461",
+      "previous_local_sha256": "b43e7eb098e23713af500ae1e9cb78f94a9d46c49af4f5000d35bbdbd0554535"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "157bb583b04e06e2fe197464c44275af349ec55ce78d42f7e78469bec4f55e46",
+      "previous_local_sha256": "4a6bd00c0760ff0c3b6742a5fafb39e28f79c8fd85e38eae7cf1fb4655e810a9"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "61ec829d3efa54a8c7a3ac19a45f5f5dbafeb595ccb6006cc35570ab7e19d62d",
+      "previous_local_sha256": "0804ce8f6abca2ca1d003d4fcb2e9ffbd0bb43323b76d8a341de920d7ee73a67"
+    },
+    {
+      "path": "app/Services/AiRecognitionCatalog.php",
+      "sha256": "91717f812e04ec265f84213e95c63706fc8514fcf6aa7905d2bc89c079478a33",
+      "previous_local_sha256": "e8096deb5d29537e0a17143b2ed60d006ce6c602919941ebbe659fc4095b4af6"
+    },
+    {
+      "path": "app/Services/AiSettingsService.php",
+      "sha256": "2be86120d064ce7604d1c152d85991ffbc90af8a876bf5656bc881e611b4d386",
+      "previous_local_sha256": "e400e8276359063c4147a0ceb4f1410c537c1ed5db5115ec96b465c2334679a2"
+    },
+    {
+      "path": "app/Views/settings/ai.php",
+      "sha256": "db7484f9e69c99f7efbac43b54cde3f660ce93804486e65d71c92e29f4fbea28",
+      "previous_local_sha256": "ce7093b04235a0e825316944e9ec05fe057db2f23aa3d1e88efc0cf49225d648"
+    }
+  ],
+  "settings": {
+    "freight_matrix.model": "gpt-5.4-mini (already observed in server settings)",
+    "key_source": "env (already observed in server settings)",
+    "environment_key_precedence": [
+      "OPENAI_APIKEY",
+      "CONTACT_SIGNATURE_OPENAI_API_KEY"
+    ],
+    "env_file_in_package": false
+  },
+  "open_checks": [
+    "User upload and target acceptance",
+    "Desktop/mobile visual check: browser tool unavailable",
+    "Further model evaluation for weight and country/collection layouts"
+  ],
+  "local_only_files": [
+    "tests/freight_matrix_ai_flexible_test.php",
+    "tests/fixtures/freight_matrix_ai_multiline.json",
+    "tests/fixtures/freight_matrix_ai_multiline.png",
+    "tests/freight_matrix_ai_storage_test.php",
+    "tests/freight_matrix_ai_settings_test.php",
+    "tests/ai_environment_key_test.php",
+    "tests/ai_settings_page_test.php",
+    "_manual/frachtmatrix-ki-flexibel.md",
+    "_manual/frachtmatrix-ki-flexibel-upload.json",
+    "_docs/pruefnachweise/frachtmatrix-ki-import/flexibel.json"
+  ],
+  "superseded_by": "_manual/frachtmatrix-ki-zuordnung-upload.json"
+}

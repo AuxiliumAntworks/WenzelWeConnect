@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-13",
+  "status": "lokal geprüft; zum Nutzerupload bereitgestellt; kein Upload",
+  "migration": "414_system_news_link.sql vor Laufzeitdateien ausführen",
+  "files": [
+    {
+      "path": "_database/migrations/414_system_news_link.sql",
+      "sha256": "3171f203e23eeaa72b7985f70065296eb9a7443d3b658dd97837ccd0fb8fa341"
+    },
+    {
+      "path": "app/Services/NewsLinkService.php",
+      "sha256": "d504a7cab73b82db412e6efead9529020e5aa84202c4aa50e59956ec96a65bbb"
+    },
+    {
+      "path": "app/Views/news/link.php",
+      "sha256": "7e5cc9d7e07dfe483dd75190f48e4b8ebab6fb545747fb488c5c980db1b4ef1e"
+    },
+    {
+      "path": "app/Services/NewsService.php",
+      "sha256": "1ad53b6b61282724d684b93eb34af44980dd9caee50d920cf8ccc04cb58b2c2f"
+    },
+    {
+      "path": "app/Http/Controller/NewsController.php",
+      "sha256": "dc4b6eb20f56ac16f42bc36dadae9e115d108dd7ea85ac46a62e0760460925f4"
+    },
+    {
+      "path": "app/Views/news/card.php",
+      "sha256": "7d1bcc3f86071c0d20405f0944eb0e62fe7eae5b1f858e95b677a08593f1013f"
+    },
+    {
+      "path": "app/Views/news/show.php",
+      "sha256": "fd7bf4b6c402c3995f398cc4fb74aa89da9d73293b31f5e7047fc127adbfb1d1"
+    },
+    {
+      "path": "app/Views/news/form.php",
+      "sha256": "c94b12911b25ebd874d9cbee70586c630bee2d9daec5a5b0fada73650155fa31"
+    }
+  ]
+}

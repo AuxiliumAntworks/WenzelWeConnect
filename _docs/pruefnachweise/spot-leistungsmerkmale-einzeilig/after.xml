@@ -1,0 +1,2320 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<title></title>
+<meta name="Producer" content="mPDF 8.3.1"/>
+<meta name="CreationDate" content="2026-10-13T13:47:07Z"/>
+<meta name="ModDate" content="2026-10-13T13:47:07Z"/>
+</head>
+<body>
+<doc>
+  <page width="595.280000" height="841.890000">
+    <flow>
+      <block xMin="56.693000" yMin="57.997000" xMax="222.645000" yMax="76.621000">
+        <line xMin="56.693000" yMin="57.997000" xMax="222.645000" yMax="76.621000">
+          <word xMin="56.693000" yMin="57.997000" xMax="84.853000" yMax="76.621000">LTL</word>
+          <word xMin="89.861000" yMin="57.997000" xMax="95.333000" yMax="76.621000">·</word>
+          <word xMin="100.341000" yMin="57.997000" xMax="189.093000" yMax="76.621000">Einzelpreis</word>
+          <word xMin="194.101000" yMin="57.997000" xMax="222.645000" yMax="76.621000">aus</word>
+        </line>
+      </block>
+      <block xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+        <line xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+          <word xMin="63.443000" yMin="100.035200" xMax="104.135800" yMax="108.881600">RELATION</word>
+          <word xMin="107.525000" yMin="100.035200" xMax="117.378200" yMax="108.881600">01</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="517.082000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+        <line xMin="517.082000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+          <word xMin="517.082000" yMin="106.523000" xMax="531.612000" yMax="115.835000">LTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="63.443000" yMin="109.220400" xMax="116.015800" yMax="122.257200">
+        <line xMin="63.443000" yMin="109.220400" xMax="116.015800" yMax="122.257200">
+          <word xMin="63.443000" yMin="109.220400" xMax="95.441400" yMax="122.257200">Fracht</word>
+          <word xMin="98.644600" yMin="109.220400" xMax="116.015800" yMax="122.257200">LTL</word>
+        </line>
+      </block>
+      <block xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+        <line xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+          <word xMin="64.152000" yMin="134.507800" xMax="97.338800" yMax="143.121400">ABGANG</word>
+          <word xMin="100.440000" yMin="134.507800" xMax="102.874600" yMax="143.121400">/</word>
+          <word xMin="105.975800" yMin="134.507800" xMax="149.952400" yMax="143.121400">ABHOLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="167.523400">
+        <line xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="155.241400">
+          <word xMin="64.152000" yMin="144.881800" xMax="119.429900" yMax="155.241400">Synthetischer</word>
+          <word xMin="121.975300" yMin="144.881800" xMax="165.701000" yMax="155.241400">Versender,</word>
+          <word xMin="168.246400" yMin="144.881800" xMax="210.868500" yMax="155.241400">Teststraße</word>
+          <word xMin="213.413900" yMin="144.881800" xMax="221.050100" yMax="155.241400">1,</word>
+          <word xMin="223.595500" yMin="144.881800" xMax="265.363200" yMax="155.241400">Österreich</word>
+        </line>
+        <line xMin="64.152000" yMin="157.163800" xMax="119.696900" yMax="167.523400">
+          <word xMin="64.152000" yMin="157.163800" xMax="84.515200" yMax="167.523400">8401</word>
+          <word xMin="87.060600" yMin="157.163800" xMax="119.696900" yMax="167.523400">Kalsdorf</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+        <line xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+          <word xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">→</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+        <line xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+          <word xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="184.339200" xMax="157.848700" yMax="193.767600">
+        <line xMin="105.313000" yMin="184.339200" xMax="157.848700" yMax="193.767600">
+          <word xMin="105.313000" yMin="184.339200" xMax="157.848700" yMax="193.767600">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="184.339200" xMax="321.937400" yMax="193.767600">
+        <line xMin="249.882000" yMin="184.339200" xMax="321.937400" yMax="193.767600">
+          <word xMin="249.882000" yMin="184.339200" xMax="289.136700" yMax="193.767600">GEWICHT</word>
+          <word xMin="292.234300" yMin="184.339200" xMax="294.899200" yMax="193.767600">/</word>
+          <word xMin="297.996800" yMin="184.339200" xMax="321.937400" yMax="193.767600">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+        <line xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+          <word xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="205.935000" xMax="157.753000" yMax="217.575000">
+        <line xMin="105.313000" yMin="205.935000" xMax="157.753000" yMax="217.575000">
+          <word xMin="105.313000" yMin="205.935000" xMax="157.753000" yMax="217.575000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="205.935000" xMax="323.262000" yMax="231.775000">
+        <line xMin="249.882000" yMin="205.935000" xMax="323.262000" yMax="217.575000">
+          <word xMin="249.882000" yMin="205.935000" xMax="289.462000" yMax="217.575000">Gewicht:</word>
+          <word xMin="292.322000" yMin="205.935000" xMax="309.482000" yMax="217.575000">400</word>
+          <word xMin="312.342000" yMin="205.935000" xMax="323.262000" yMax="217.575000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="220.135000" xMax="313.012000" yMax="231.775000">
+          <word xMin="249.882000" yMin="220.135000" xMax="276.422000" yMax="231.775000">Höhe:</word>
+          <word xMin="279.282000" yMin="220.135000" xMax="296.442000" yMax="231.775000">160</word>
+          <word xMin="299.302000" yMin="220.135000" xMax="313.012000" yMax="231.775000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="245.944000" xMax="62.413000" yMax="257.584000">
+        <line xMin="56.693000" yMin="245.944000" xMax="62.413000" yMax="257.584000">
+          <word xMin="56.693000" yMin="245.944000" xMax="62.413000" yMax="257.584000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="247.044000" xMax="176.893000" yMax="258.684000">
+        <line xMin="105.313000" yMin="247.044000" xMax="176.893000" yMax="258.684000">
+          <word xMin="105.313000" yMin="247.044000" xMax="176.893000" yMax="258.684000">Industriepalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="247.044000" xMax="323.262000" yMax="272.884000">
+        <line xMin="249.882000" yMin="247.044000" xMax="323.262000" yMax="258.684000">
+          <word xMin="249.882000" yMin="247.044000" xMax="289.462000" yMax="258.684000">Gewicht:</word>
+          <word xMin="292.322000" yMin="247.044000" xMax="309.482000" yMax="258.684000">400</word>
+          <word xMin="312.342000" yMin="247.044000" xMax="323.262000" yMax="258.684000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="261.244000" xMax="313.012000" yMax="272.884000">
+          <word xMin="249.882000" yMin="261.244000" xMax="276.422000" yMax="272.884000">Höhe:</word>
+          <word xMin="279.282000" yMin="261.244000" xMax="296.442000" yMax="272.884000">160</word>
+          <word xMin="299.302000" yMin="261.244000" xMax="313.012000" yMax="272.884000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+        <line xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+          <word xMin="323.609000" yMin="134.507800" xMax="340.485600" yMax="143.121400">ZIEL</word>
+          <word xMin="343.586800" yMin="134.507800" xMax="346.021400" yMax="143.121400">/</word>
+          <word xMin="349.122600" yMin="134.507800" xMax="400.522000" yMax="143.121400">ZUSTELLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="167.523400">
+        <line xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="155.241400">
+          <word xMin="323.609000" yMin="144.881800" xMax="378.886900" yMax="155.241400">Synthetischer</word>
+          <word xMin="381.432300" yMin="144.881800" xMax="428.006000" yMax="155.241400">Empfänger,</word>
+          <word xMin="430.551400" yMin="144.881800" xMax="473.173500" yMax="155.241400">Teststraße</word>
+          <word xMin="475.718900" yMin="144.881800" xMax="483.355100" yMax="155.241400">2,</word>
+        </line>
+        <line xMin="323.609000" yMin="157.163800" xMax="440.937700" yMax="167.523400">
+          <word xMin="323.609000" yMin="157.163800" xMax="373.858400" yMax="167.523400">Deutschland</word>
+          <word xMin="376.403800" yMin="157.163800" xMax="401.857800" yMax="167.523400">80331</word>
+          <word xMin="404.403200" yMin="157.163800" xMax="440.937700" yMax="167.523400">München</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="288.389000" xMax="496.593000" yMax="314.229000">
+        <line xMin="56.693000" yMin="288.389000" xMax="156.413000" yMax="300.029000">
+          <word xMin="56.693000" yMin="288.389000" xMax="156.413000" yMax="300.029000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="302.589000" xMax="496.593000" yMax="314.229000">
+          <word xMin="56.693000" yMin="302.589000" xMax="75.643000" yMax="314.229000">kein</word>
+          <word xMin="78.503000" yMin="302.589000" xMax="135.263000" yMax="314.229000">Gefahrengut</word>
+          <word xMin="138.123000" yMin="302.589000" xMax="164.473000" yMax="314.229000">(ADR)</word>
+          <word xMin="167.333000" yMin="302.589000" xMax="170.193000" yMax="314.229000">·</word>
+          <word xMin="173.053000" yMin="302.589000" xMax="220.783000" yMax="314.229000">Zustellung</word>
+          <word xMin="223.643000" yMin="302.589000" xMax="241.703000" yMax="314.229000">B2B</word>
+          <word xMin="244.563000" yMin="302.589000" xMax="247.423000" yMax="314.229000">·</word>
+          <word xMin="250.283000" yMin="302.589000" xMax="269.233000" yMax="314.229000">kein</word>
+          <word xMin="272.093000" yMin="302.589000" xMax="296.253000" yMax="314.229000">Aviso</word>
+          <word xMin="299.113000" yMin="302.589000" xMax="301.973000" yMax="314.229000">·</word>
+          <word xMin="304.833000" yMin="302.589000" xMax="323.783000" yMax="314.229000">kein</word>
+          <word xMin="326.643000" yMin="302.589000" xMax="393.993000" yMax="314.229000">Palettentausch</word>
+          <word xMin="396.853000" yMin="302.589000" xMax="399.713000" yMax="314.229000">·</word>
+          <word xMin="402.573000" yMin="302.589000" xMax="427.063000" yMax="314.229000">keine</word>
+          <word xMin="429.923000" yMin="302.589000" xMax="496.593000" yMax="314.229000">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="328.350000" xMax="186.093000" yMax="339.990000">
+        <line xMin="56.693000" yMin="328.350000" xMax="186.093000" yMax="339.990000">
+          <word xMin="56.693000" yMin="328.350000" xMax="120.703000" yMax="339.990000">Gesamtpreis</word>
+          <word xMin="123.833000" yMin="328.350000" xMax="140.813000" yMax="339.990000">der</word>
+          <word xMin="143.943000" yMin="328.350000" xMax="186.093000" yMax="339.990000">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.477000" yMin="328.350000" xMax="538.587000" yMax="339.990000">
+        <line xMin="494.477000" yMin="328.350000" xMax="538.587000" yMax="339.990000">
+          <word xMin="494.477000" yMin="328.350000" xMax="500.737000" yMax="339.990000">€</word>
+          <word xMin="503.867000" yMin="328.350000" xMax="538.587000" yMax="339.990000">340,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="350.816200" xMax="91.029300" yMax="360.244600">
+        <line xMin="56.693000" yMin="350.816200" xMax="91.029300" yMax="360.244600">
+          <word xMin="56.693000" yMin="350.816200" xMax="91.029300" yMax="360.244600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="350.816200" xMax="157.848700" yMax="360.244600">
+        <line xMin="105.313000" yMin="350.816200" xMax="157.848700" yMax="360.244600">
+          <word xMin="105.313000" yMin="350.816200" xMax="157.848700" yMax="360.244600">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="350.816200" xMax="321.937400" yMax="360.244600">
+        <line xMin="249.882000" yMin="350.816200" xMax="321.937400" yMax="360.244600">
+          <word xMin="249.882000" yMin="350.816200" xMax="289.136700" yMax="360.244600">GEWICHT</word>
+          <word xMin="292.234300" yMin="350.816200" xMax="294.899200" yMax="360.244600">/</word>
+          <word xMin="297.996800" yMin="350.816200" xMax="321.937400" yMax="360.244600">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="371.313000" xMax="62.413000" yMax="382.953000">
+        <line xMin="56.693000" yMin="371.313000" xMax="62.413000" yMax="382.953000">
+          <word xMin="56.693000" yMin="371.313000" xMax="62.413000" yMax="382.953000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="372.413000" xMax="157.753000" yMax="384.053000">
+        <line xMin="105.313000" yMin="372.413000" xMax="157.753000" yMax="384.053000">
+          <word xMin="105.313000" yMin="372.413000" xMax="157.753000" yMax="384.053000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="372.413000" xMax="323.262000" yMax="398.253000">
+        <line xMin="249.882000" yMin="372.413000" xMax="323.262000" yMax="384.053000">
+          <word xMin="249.882000" yMin="372.413000" xMax="289.462000" yMax="384.053000">Gewicht:</word>
+          <word xMin="292.322000" yMin="372.413000" xMax="309.482000" yMax="384.053000">400</word>
+          <word xMin="312.342000" yMin="372.413000" xMax="323.262000" yMax="384.053000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="386.613000" xMax="313.012000" yMax="398.253000">
+          <word xMin="249.882000" yMin="386.613000" xMax="276.422000" yMax="398.253000">Höhe:</word>
+          <word xMin="279.282000" yMin="386.613000" xMax="296.442000" yMax="398.253000">160</word>
+          <word xMin="299.302000" yMin="386.613000" xMax="313.012000" yMax="398.253000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="406.530600" xMax="169.911800" yMax="415.609800">
+        <line xMin="105.313000" yMin="406.530600" xMax="169.911800" yMax="415.609800">
+          <word xMin="105.313000" yMin="406.530600" xMax="169.911800" yMax="415.609800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="417.798600" xMax="479.572900" yMax="428.623800">
+        <line xMin="105.313000" yMin="417.798600" xMax="479.572900" yMax="428.623800">
+          <word xMin="105.313000" yMin="417.798600" xMax="160.406200" yMax="428.623800">Vollständiger</word>
+          <word xMin="163.066000" yMin="417.798600" xMax="195.671800" yMax="428.623800">Hinweis</word>
+          <word xMin="198.331600" yMin="417.798600" xMax="230.258500" yMax="428.623800">&lt;Test&gt;</word>
+          <word xMin="232.918300" yMin="417.798600" xMax="246.673000" yMax="428.623800">mit</word>
+          <word xMin="249.332800" yMin="417.798600" xMax="284.579800" yMax="428.623800">längerer</word>
+          <word xMin="287.239600" yMin="417.798600" xMax="344.536900" yMax="428.623800">Beschreibung</word>
+          <word xMin="347.196700" yMin="417.798600" xMax="360.328300" yMax="428.623800">zur</word>
+          <word xMin="362.988100" yMin="417.798600" xMax="425.195800" yMax="428.623800">unveränderten</word>
+          <word xMin="427.855600" yMin="417.798600" xMax="479.572900" yMax="428.623800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="442.703000" xMax="62.413000" yMax="454.343000">
+        <line xMin="56.693000" yMin="442.703000" xMax="62.413000" yMax="454.343000">
+          <word xMin="56.693000" yMin="442.703000" xMax="62.413000" yMax="454.343000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="443.803000" xMax="147.613000" yMax="455.443000">
+        <line xMin="105.313000" yMin="443.803000" xMax="147.613000" yMax="455.443000">
+          <word xMin="105.313000" yMin="443.803000" xMax="147.613000" yMax="455.443000">Gitterbox</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="443.803000" xMax="323.262000" yMax="469.643000">
+        <line xMin="249.882000" yMin="443.803000" xMax="323.262000" yMax="455.443000">
+          <word xMin="249.882000" yMin="443.803000" xMax="289.462000" yMax="455.443000">Gewicht:</word>
+          <word xMin="292.322000" yMin="443.803000" xMax="309.482000" yMax="455.443000">400</word>
+          <word xMin="312.342000" yMin="443.803000" xMax="323.262000" yMax="455.443000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="458.003000" xMax="313.012000" yMax="469.643000">
+          <word xMin="249.882000" yMin="458.003000" xMax="276.422000" yMax="469.643000">Höhe:</word>
+          <word xMin="279.282000" yMin="458.003000" xMax="296.442000" yMax="469.643000">160</word>
+          <word xMin="299.302000" yMin="458.003000" xMax="313.012000" yMax="469.643000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="477.921600" xMax="169.911800" yMax="487.000800">
+        <line xMin="105.313000" yMin="477.921600" xMax="169.911800" yMax="487.000800">
+          <word xMin="105.313000" yMin="477.921600" xMax="169.911800" yMax="487.000800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="489.189600" xMax="479.572900" yMax="500.014800">
+        <line xMin="105.313000" yMin="489.189600" xMax="479.572900" yMax="500.014800">
+          <word xMin="105.313000" yMin="489.189600" xMax="160.406200" yMax="500.014800">Vollständiger</word>
+          <word xMin="163.066000" yMin="489.189600" xMax="195.671800" yMax="500.014800">Hinweis</word>
+          <word xMin="198.331600" yMin="489.189600" xMax="230.258500" yMax="500.014800">&lt;Test&gt;</word>
+          <word xMin="232.918300" yMin="489.189600" xMax="246.673000" yMax="500.014800">mit</word>
+          <word xMin="249.332800" yMin="489.189600" xMax="284.579800" yMax="500.014800">längerer</word>
+          <word xMin="287.239600" yMin="489.189600" xMax="344.536900" yMax="500.014800">Beschreibung</word>
+          <word xMin="347.196700" yMin="489.189600" xMax="360.328300" yMax="500.014800">zur</word>
+          <word xMin="362.988100" yMin="489.189600" xMax="425.195800" yMax="500.014800">unveränderten</word>
+          <word xMin="427.855600" yMin="489.189600" xMax="479.572900" yMax="500.014800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="515.430000" xMax="414.783000" yMax="541.270000">
+        <line xMin="56.693000" yMin="515.430000" xMax="156.413000" yMax="527.070000">
+          <word xMin="56.693000" yMin="515.430000" xMax="156.413000" yMax="527.070000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="529.630000" xMax="414.783000" yMax="541.270000">
+          <word xMin="56.693000" yMin="529.630000" xMax="113.453000" yMax="541.270000">Gefahrengut</word>
+          <word xMin="116.313000" yMin="529.630000" xMax="142.663000" yMax="541.270000">(ADR)</word>
+          <word xMin="145.523000" yMin="529.630000" xMax="148.383000" yMax="541.270000">·</word>
+          <word xMin="151.243000" yMin="529.630000" xMax="198.973000" yMax="541.270000">Zustellung</word>
+          <word xMin="201.833000" yMin="529.630000" xMax="220.003000" yMax="541.270000">B2C</word>
+          <word xMin="222.863000" yMin="529.630000" xMax="225.723000" yMax="541.270000">·</word>
+          <word xMin="228.583000" yMin="529.630000" xMax="252.743000" yMax="541.270000">Aviso</word>
+          <word xMin="255.603000" yMin="529.630000" xMax="258.463000" yMax="541.270000">·</word>
+          <word xMin="261.323000" yMin="529.630000" xMax="339.533000" yMax="541.270000">Lademitteltausch</word>
+          <word xMin="342.393000" yMin="529.630000" xMax="345.253000" yMax="541.270000">·</word>
+          <word xMin="348.113000" yMin="529.630000" xMax="414.783000" yMax="541.270000">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="555.392000" xMax="186.093000" yMax="567.032000">
+        <line xMin="56.693000" yMin="555.392000" xMax="186.093000" yMax="567.032000">
+          <word xMin="56.693000" yMin="555.392000" xMax="120.703000" yMax="567.032000">Gesamtpreis</word>
+          <word xMin="123.833000" yMin="555.392000" xMax="140.813000" yMax="567.032000">der</word>
+          <word xMin="143.943000" yMin="555.392000" xMax="186.093000" yMax="567.032000">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="594.982000" xMax="117.778000" yMax="606.040000">
+        <line xMin="56.693000" yMin="594.982000" xMax="117.778000" yMax="606.040000">
+          <word xMin="56.693000" yMin="594.982000" xMax="94.731000" yMax="606.040000">Stückgut</word>
+          <word xMin="97.448000" yMin="594.982000" xMax="100.326500" yMax="606.040000">/</word>
+          <word xMin="103.043500" yMin="594.982000" xMax="117.778000" yMax="606.040000">LTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.477000" yMin="555.392000" xMax="538.587000" yMax="567.032000">
+        <line xMin="494.477000" yMin="555.392000" xMax="538.587000" yMax="567.032000">
+          <word xMin="494.477000" yMin="555.392000" xMax="500.737000" yMax="567.032000">€</word>
+          <word xMin="503.867000" yMin="555.392000" xMax="538.587000" yMax="567.032000">340,00</word>
+        </line>
+      </block>
+      <block xMin="480.598000" yMin="588.589400" xMax="538.329200" yMax="597.552200">
+        <line xMin="480.598000" yMin="588.589400" xMax="538.329200" yMax="597.552200">
+          <word xMin="480.598000" yMin="588.589400" xMax="538.329200" yMax="597.552200">GESAMTPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.891000" yMin="597.914800" xMax="538.587400" yMax="612.348400">
+        <line xMin="483.891000" yMin="597.914800" xMax="538.587400" yMax="612.348400">
+          <word xMin="483.891000" yMin="597.914800" xMax="491.653400" yMax="612.348400">€</word>
+          <word xMin="495.534600" yMin="597.914800" xMax="538.587400" yMax="612.348400">680,00</word>
+        </line>
+      </block>
+    </flow>
+  </page>
+  <page width="595.280000" height="841.890000">
+    <flow>
+      <block xMin="56.693000" yMin="57.997000" xMax="219.045000" yMax="76.621000">
+        <line xMin="56.693000" yMin="57.997000" xMax="219.045000" yMax="76.621000">
+          <word xMin="56.693000" yMin="57.997000" xMax="84.853000" yMax="76.621000">LTL</word>
+          <word xMin="89.861000" yMin="57.997000" xMax="95.333000" yMax="76.621000">·</word>
+          <word xMin="100.341000" yMin="57.997000" xMax="189.093000" yMax="76.621000">Einzelpreis</word>
+          <word xMin="194.101000" yMin="57.997000" xMax="219.045000" yMax="76.621000">ein</word>
+        </line>
+      </block>
+      <block xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+        <line xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+          <word xMin="63.443000" yMin="100.035200" xMax="104.135800" yMax="108.881600">RELATION</word>
+          <word xMin="107.525000" yMin="100.035200" xMax="117.378200" yMax="108.881600">01</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="517.082000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+        <line xMin="517.082000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+          <word xMin="517.082000" yMin="106.523000" xMax="531.612000" yMax="115.835000">LTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="63.443000" yMin="109.220400" xMax="116.015800" yMax="122.257200">
+        <line xMin="63.443000" yMin="109.220400" xMax="116.015800" yMax="122.257200">
+          <word xMin="63.443000" yMin="109.220400" xMax="95.441400" yMax="122.257200">Fracht</word>
+          <word xMin="98.644600" yMin="109.220400" xMax="116.015800" yMax="122.257200">LTL</word>
+        </line>
+      </block>
+      <block xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+        <line xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+          <word xMin="64.152000" yMin="134.507800" xMax="97.338800" yMax="143.121400">ABGANG</word>
+          <word xMin="100.440000" yMin="134.507800" xMax="102.874600" yMax="143.121400">/</word>
+          <word xMin="105.975800" yMin="134.507800" xMax="149.952400" yMax="143.121400">ABHOLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="167.523400">
+        <line xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="155.241400">
+          <word xMin="64.152000" yMin="144.881800" xMax="119.429900" yMax="155.241400">Synthetischer</word>
+          <word xMin="121.975300" yMin="144.881800" xMax="165.701000" yMax="155.241400">Versender,</word>
+          <word xMin="168.246400" yMin="144.881800" xMax="210.868500" yMax="155.241400">Teststraße</word>
+          <word xMin="213.413900" yMin="144.881800" xMax="221.050100" yMax="155.241400">1,</word>
+          <word xMin="223.595500" yMin="144.881800" xMax="265.363200" yMax="155.241400">Österreich</word>
+        </line>
+        <line xMin="64.152000" yMin="157.163800" xMax="119.696900" yMax="167.523400">
+          <word xMin="64.152000" yMin="157.163800" xMax="84.515200" yMax="167.523400">8401</word>
+          <word xMin="87.060600" yMin="157.163800" xMax="119.696900" yMax="167.523400">Kalsdorf</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+        <line xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+          <word xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">→</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+        <line xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+          <word xMin="323.609000" yMin="134.507800" xMax="340.485600" yMax="143.121400">ZIEL</word>
+          <word xMin="343.586800" yMin="134.507800" xMax="346.021400" yMax="143.121400">/</word>
+          <word xMin="349.122600" yMin="134.507800" xMax="400.522000" yMax="143.121400">ZUSTELLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="167.523400">
+        <line xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="155.241400">
+          <word xMin="323.609000" yMin="144.881800" xMax="378.886900" yMax="155.241400">Synthetischer</word>
+          <word xMin="381.432300" yMin="144.881800" xMax="428.006000" yMax="155.241400">Empfänger,</word>
+          <word xMin="430.551400" yMin="144.881800" xMax="473.173500" yMax="155.241400">Teststraße</word>
+          <word xMin="475.718900" yMin="144.881800" xMax="483.355100" yMax="155.241400">2,</word>
+        </line>
+        <line xMin="323.609000" yMin="157.163800" xMax="440.937700" yMax="167.523400">
+          <word xMin="323.609000" yMin="157.163800" xMax="373.858400" yMax="167.523400">Deutschland</word>
+          <word xMin="376.403800" yMin="157.163800" xMax="401.857800" yMax="167.523400">80331</word>
+          <word xMin="404.403200" yMin="157.163800" xMax="440.937700" yMax="167.523400">München</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="184.331048" xMax="90.958332" yMax="193.740824">
+        <line xMin="56.693000" yMin="184.331048" xMax="90.958332" yMax="193.740824">
+          <word xMin="56.693000" yMin="184.331048" xMax="90.958332" yMax="193.740824">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="184.331048" xMax="153.303268" yMax="193.740824">
+        <line xMin="100.877000" yMin="184.331048" xMax="153.303268" yMax="193.740824">
+          <word xMin="100.877000" yMin="184.331048" xMax="153.303268" yMax="193.740824">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="184.331048" xMax="293.017896" yMax="193.740824">
+        <line xMin="221.113000" yMin="184.331048" xMax="293.017896" yMax="193.740824">
+          <word xMin="221.113000" yMin="184.331048" xMax="260.286388" yMax="193.740824">GEWICHT</word>
+          <word xMin="263.376612" yMin="184.331048" xMax="266.036248" yMax="193.740824">/</word>
+          <word xMin="269.126472" yMin="184.331048" xMax="293.017896" yMax="193.740824">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.574000" yMin="184.331048" xMax="537.917244" yMax="193.740824">
+        <line xMin="483.574000" yMin="184.331048" xMax="537.917244" yMax="193.740824">
+          <word xMin="483.574000" yMin="184.331048" xMax="537.917244" yMax="193.740824">EINZELPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="204.787560" xMax="62.401560" yMax="216.404280">
+        <line xMin="56.693000" yMin="204.787560" xMax="62.401560" yMax="216.404280">
+          <word xMin="56.693000" yMin="204.787560" xMax="62.401560" yMax="216.404280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="205.885560" xMax="153.212120" yMax="217.502280">
+        <line xMin="100.877000" yMin="205.885560" xMax="153.212120" yMax="217.502280">
+          <word xMin="100.877000" yMin="205.885560" xMax="153.212120" yMax="217.502280">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="205.885560" xMax="294.346240" yMax="231.674280">
+        <line xMin="221.113000" yMin="205.885560" xMax="294.346240" yMax="217.502280">
+          <word xMin="221.113000" yMin="205.885560" xMax="260.613840" yMax="217.502280">Gewicht:</word>
+          <word xMin="263.468120" yMin="205.885560" xMax="280.593800" yMax="217.502280">400</word>
+          <word xMin="283.448080" yMin="205.885560" xMax="294.346240" yMax="217.502280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="220.057560" xMax="284.116740" yMax="231.674280">
+          <word xMin="221.113000" yMin="220.057560" xMax="247.599920" yMax="231.674280">Höhe:</word>
+          <word xMin="250.454200" yMin="220.057560" xMax="267.579880" yMax="231.674280">160</word>
+          <word xMin="270.434160" yMin="220.057560" xMax="284.116740" yMax="231.674280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="204.787560" xMax="538.105360" yMax="216.404280">
+        <line xMin="503.854000" yMin="204.787560" xMax="538.105360" yMax="216.404280">
+          <word xMin="503.854000" yMin="204.787560" xMax="509.562560" yMax="216.404280">€</word>
+          <word xMin="512.416840" yMin="204.787560" xMax="538.105360" yMax="216.404280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="245.815560" xMax="62.401560" yMax="257.432280">
+        <line xMin="56.693000" yMin="245.815560" xMax="62.401560" yMax="257.432280">
+          <word xMin="56.693000" yMin="245.815560" xMax="62.401560" yMax="257.432280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="246.913560" xMax="172.313840" yMax="258.530280">
+        <line xMin="100.877000" yMin="246.913560" xMax="172.313840" yMax="258.530280">
+          <word xMin="100.877000" yMin="246.913560" xMax="172.313840" yMax="258.530280">Industriepalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="246.913560" xMax="294.346240" yMax="272.702280">
+        <line xMin="221.113000" yMin="246.913560" xMax="294.346240" yMax="258.530280">
+          <word xMin="221.113000" yMin="246.913560" xMax="260.613840" yMax="258.530280">Gewicht:</word>
+          <word xMin="263.468120" yMin="246.913560" xMax="280.593800" yMax="258.530280">400</word>
+          <word xMin="283.448080" yMin="246.913560" xMax="294.346240" yMax="258.530280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="261.085560" xMax="284.116740" yMax="272.702280">
+          <word xMin="221.113000" yMin="261.085560" xMax="247.599920" yMax="272.702280">Höhe:</word>
+          <word xMin="250.454200" yMin="261.085560" xMax="267.579880" yMax="272.702280">160</word>
+          <word xMin="270.434160" yMin="261.085560" xMax="284.116740" yMax="272.702280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="245.815560" xMax="538.105360" yMax="257.432280">
+        <line xMin="503.854000" yMin="245.815560" xMax="538.105360" yMax="257.432280">
+          <word xMin="503.854000" yMin="245.815560" xMax="509.562560" yMax="257.432280">€</word>
+          <word xMin="512.416840" yMin="245.815560" xMax="538.105360" yMax="257.432280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="288.176560" xMax="495.713200" yMax="313.965280">
+        <line xMin="56.693000" yMin="288.176560" xMax="156.213560" yMax="299.793280">
+          <word xMin="56.693000" yMin="288.176560" xMax="156.213560" yMax="299.793280">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="302.348560" xMax="495.713200" yMax="313.965280">
+          <word xMin="56.693000" yMin="302.348560" xMax="75.605100" yMax="313.965280">kein</word>
+          <word xMin="78.459380" yMin="302.348560" xMax="135.105860" yMax="313.965280">Gefahrengut</word>
+          <word xMin="137.960140" yMin="302.348560" xMax="164.257440" yMax="313.965280">(ADR)</word>
+          <word xMin="167.111720" yMin="302.348560" xMax="169.966000" yMax="313.965280">·</word>
+          <word xMin="172.820280" yMin="302.348560" xMax="220.454820" yMax="313.965280">Zustellung</word>
+          <word xMin="223.309100" yMin="302.348560" xMax="241.332980" yMax="313.965280">B2B</word>
+          <word xMin="244.187260" yMin="302.348560" xMax="247.041540" yMax="313.965280">·</word>
+          <word xMin="249.895820" yMin="302.348560" xMax="268.807920" yMax="313.965280">kein</word>
+          <word xMin="271.662200" yMin="302.348560" xMax="295.773880" yMax="313.965280">Aviso</word>
+          <word xMin="298.628160" yMin="302.348560" xMax="301.482440" yMax="313.965280">·</word>
+          <word xMin="304.336720" yMin="302.348560" xMax="323.248820" yMax="313.965280">kein</word>
+          <word xMin="326.103100" yMin="302.348560" xMax="393.318400" yMax="313.965280">Palettentausch</word>
+          <word xMin="396.172680" yMin="302.348560" xMax="399.026960" yMax="313.965280">·</word>
+          <word xMin="401.881240" yMin="302.348560" xMax="426.322260" yMax="313.965280">keine</word>
+          <word xMin="429.176540" yMin="302.348560" xMax="495.713200" yMax="313.965280">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="328.059560" xMax="185.834200" yMax="339.676280">
+        <line xMin="56.693000" yMin="328.059560" xMax="185.834200" yMax="339.676280">
+          <word xMin="56.693000" yMin="328.059560" xMax="120.574980" yMax="339.676280">Gesamtpreis</word>
+          <word xMin="123.698720" yMin="328.059560" xMax="140.644760" yMax="339.676280">der</word>
+          <word xMin="143.768500" yMin="328.059560" xMax="185.834200" yMax="339.676280">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.083000" yMin="328.059560" xMax="538.104780" yMax="339.676280">
+        <line xMin="494.083000" yMin="328.059560" xMax="538.104780" yMax="339.676280">
+          <word xMin="494.083000" yMin="328.059560" xMax="500.330480" yMax="339.676280">€</word>
+          <word xMin="503.454220" yMin="328.059560" xMax="538.104780" yMax="339.676280">340,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="350.494048" xMax="90.958332" yMax="359.903824">
+        <line xMin="56.693000" yMin="350.494048" xMax="90.958332" yMax="359.903824">
+          <word xMin="56.693000" yMin="350.494048" xMax="90.958332" yMax="359.903824">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="350.494048" xMax="153.303268" yMax="359.903824">
+        <line xMin="100.877000" yMin="350.494048" xMax="153.303268" yMax="359.903824">
+          <word xMin="100.877000" yMin="350.494048" xMax="153.303268" yMax="359.903824">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="350.494048" xMax="293.017896" yMax="359.903824">
+        <line xMin="221.113000" yMin="350.494048" xMax="293.017896" yMax="359.903824">
+          <word xMin="221.113000" yMin="350.494048" xMax="260.286388" yMax="359.903824">GEWICHT</word>
+          <word xMin="263.376612" yMin="350.494048" xMax="266.036248" yMax="359.903824">/</word>
+          <word xMin="269.126472" yMin="350.494048" xMax="293.017896" yMax="359.903824">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.574000" yMin="350.494048" xMax="537.917244" yMax="359.903824">
+        <line xMin="483.574000" yMin="350.494048" xMax="537.917244" yMax="359.903824">
+          <word xMin="483.574000" yMin="350.494048" xMax="537.917244" yMax="359.903824">EINZELPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="370.949560" xMax="62.401560" yMax="382.566280">
+        <line xMin="56.693000" yMin="370.949560" xMax="62.401560" yMax="382.566280">
+          <word xMin="56.693000" yMin="370.949560" xMax="62.401560" yMax="382.566280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="372.047560" xMax="153.212120" yMax="383.664280">
+        <line xMin="100.877000" yMin="372.047560" xMax="153.212120" yMax="383.664280">
+          <word xMin="100.877000" yMin="372.047560" xMax="153.212120" yMax="383.664280">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="372.047560" xMax="294.346240" yMax="397.836280">
+        <line xMin="221.113000" yMin="372.047560" xMax="294.346240" yMax="383.664280">
+          <word xMin="221.113000" yMin="372.047560" xMax="260.613840" yMax="383.664280">Gewicht:</word>
+          <word xMin="263.468120" yMin="372.047560" xMax="280.593800" yMax="383.664280">400</word>
+          <word xMin="283.448080" yMin="372.047560" xMax="294.346240" yMax="383.664280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="386.219560" xMax="284.116740" yMax="397.836280">
+          <word xMin="221.113000" yMin="386.219560" xMax="247.599920" yMax="397.836280">Höhe:</word>
+          <word xMin="250.454200" yMin="386.219560" xMax="267.579880" yMax="397.836280">160</word>
+          <word xMin="270.434160" yMin="386.219560" xMax="284.116740" yMax="397.836280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="370.949560" xMax="538.105360" yMax="382.566280">
+        <line xMin="503.854000" yMin="370.949560" xMax="538.105360" yMax="382.566280">
+          <word xMin="503.854000" yMin="370.949560" xMax="509.562560" yMax="382.566280">€</word>
+          <word xMin="512.416840" yMin="370.949560" xMax="538.105360" yMax="382.566280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="406.098520" xMax="165.346135" yMax="415.160260">
+        <line xMin="100.877000" yMin="406.098520" xMax="165.346135" yMax="415.160260">
+          <word xMin="100.877000" yMin="406.098520" xMax="165.346135" yMax="415.160260">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="417.344304" xMax="474.412526" yMax="428.148552">
+        <line xMin="100.877000" yMin="417.344304" xMax="474.412526" yMax="428.148552">
+          <word xMin="100.877000" yMin="417.344304" xMax="155.863568" yMax="428.148552">Vollständiger</word>
+          <word xMin="158.518220" yMin="417.344304" xMax="191.060912" yMax="428.148552">Hinweis</word>
+          <word xMin="193.715564" yMin="417.344304" xMax="225.580670" yMax="428.148552">&lt;Test&gt;</word>
+          <word xMin="228.235322" yMin="417.344304" xMax="241.963400" yMax="428.148552">mit</word>
+          <word xMin="244.618052" yMin="417.344304" xMax="279.796832" yMax="428.148552">längerer</word>
+          <word xMin="282.451484" yMin="417.344304" xMax="339.637886" yMax="428.148552">Beschreibung</word>
+          <word xMin="342.292538" yMin="417.344304" xMax="355.398722" yMax="428.148552">zur</word>
+          <word xMin="358.053374" yMin="417.344304" xMax="420.140672" yMax="428.148552">unveränderten</word>
+          <word xMin="422.795324" yMin="417.344304" xMax="474.412526" yMax="428.148552">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="442.199560" xMax="62.401560" yMax="453.816280">
+        <line xMin="56.693000" yMin="442.199560" xMax="62.401560" yMax="453.816280">
+          <word xMin="56.693000" yMin="442.199560" xMax="62.401560" yMax="453.816280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="443.297560" xMax="143.092400" yMax="454.914280">
+        <line xMin="100.877000" yMin="443.297560" xMax="143.092400" yMax="454.914280">
+          <word xMin="100.877000" yMin="443.297560" xMax="143.092400" yMax="454.914280">Gitterbox</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="443.297560" xMax="294.346240" yMax="469.086280">
+        <line xMin="221.113000" yMin="443.297560" xMax="294.346240" yMax="454.914280">
+          <word xMin="221.113000" yMin="443.297560" xMax="260.613840" yMax="454.914280">Gewicht:</word>
+          <word xMin="263.468120" yMin="443.297560" xMax="280.593800" yMax="454.914280">400</word>
+          <word xMin="283.448080" yMin="443.297560" xMax="294.346240" yMax="454.914280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="457.469560" xMax="284.116740" yMax="469.086280">
+          <word xMin="221.113000" yMin="457.469560" xMax="247.599920" yMax="469.086280">Höhe:</word>
+          <word xMin="250.454200" yMin="457.469560" xMax="267.579880" yMax="469.086280">160</word>
+          <word xMin="270.434160" yMin="457.469560" xMax="284.116740" yMax="469.086280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="442.199560" xMax="538.105360" yMax="453.816280">
+        <line xMin="503.854000" yMin="442.199560" xMax="538.105360" yMax="453.816280">
+          <word xMin="503.854000" yMin="442.199560" xMax="509.562560" yMax="453.816280">€</word>
+          <word xMin="512.416840" yMin="442.199560" xMax="538.105360" yMax="453.816280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="477.348520" xMax="165.346135" yMax="486.410260">
+        <line xMin="100.877000" yMin="477.348520" xMax="165.346135" yMax="486.410260">
+          <word xMin="100.877000" yMin="477.348520" xMax="165.346135" yMax="486.410260">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="488.594304" xMax="474.412526" yMax="499.398552">
+        <line xMin="100.877000" yMin="488.594304" xMax="474.412526" yMax="499.398552">
+          <word xMin="100.877000" yMin="488.594304" xMax="155.863568" yMax="499.398552">Vollständiger</word>
+          <word xMin="158.518220" yMin="488.594304" xMax="191.060912" yMax="499.398552">Hinweis</word>
+          <word xMin="193.715564" yMin="488.594304" xMax="225.580670" yMax="499.398552">&lt;Test&gt;</word>
+          <word xMin="228.235322" yMin="488.594304" xMax="241.963400" yMax="499.398552">mit</word>
+          <word xMin="244.618052" yMin="488.594304" xMax="279.796832" yMax="499.398552">längerer</word>
+          <word xMin="282.451484" yMin="488.594304" xMax="339.637886" yMax="499.398552">Beschreibung</word>
+          <word xMin="342.292538" yMin="488.594304" xMax="355.398722" yMax="499.398552">zur</word>
+          <word xMin="358.053374" yMin="488.594304" xMax="420.140672" yMax="499.398552">unveränderten</word>
+          <word xMin="422.795324" yMin="488.594304" xMax="474.412526" yMax="499.398552">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="514.783560" xMax="414.066820" yMax="540.572280">
+        <line xMin="56.693000" yMin="514.783560" xMax="156.213560" yMax="526.400280">
+          <word xMin="56.693000" yMin="514.783560" xMax="156.213560" yMax="526.400280">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="528.955560" xMax="414.066820" yMax="540.572280">
+          <word xMin="56.693000" yMin="528.955560" xMax="113.339480" yMax="540.572280">Gefahrengut</word>
+          <word xMin="116.193760" yMin="528.955560" xMax="142.491060" yMax="540.572280">(ADR)</word>
+          <word xMin="145.345340" yMin="528.955560" xMax="148.199620" yMax="540.572280">·</word>
+          <word xMin="151.053900" yMin="528.955560" xMax="198.688440" yMax="540.572280">Zustellung</word>
+          <word xMin="201.542720" yMin="528.955560" xMax="219.676380" yMax="540.572280">B2C</word>
+          <word xMin="222.530660" yMin="528.955560" xMax="225.384940" yMax="540.572280">·</word>
+          <word xMin="228.239220" yMin="528.955560" xMax="252.350900" yMax="540.572280">Aviso</word>
+          <word xMin="255.205180" yMin="528.955560" xMax="258.059460" yMax="540.572280">·</word>
+          <word xMin="260.913740" yMin="528.955560" xMax="338.967320" yMax="540.572280">Lademitteltausch</word>
+          <word xMin="341.821600" yMin="528.955560" xMax="344.675880" yMax="540.572280">·</word>
+          <word xMin="347.530160" yMin="528.955560" xMax="414.066820" yMax="540.572280">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="554.666560" xMax="185.834200" yMax="566.283280">
+        <line xMin="56.693000" yMin="554.666560" xMax="185.834200" yMax="566.283280">
+          <word xMin="56.693000" yMin="554.666560" xMax="120.574980" yMax="566.283280">Gesamtpreis</word>
+          <word xMin="123.698720" yMin="554.666560" xMax="140.644760" yMax="566.283280">der</word>
+          <word xMin="143.768500" yMin="554.666560" xMax="185.834200" yMax="566.283280">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="594.233000" xMax="117.778000" yMax="605.291000">
+        <line xMin="56.693000" yMin="594.233000" xMax="117.778000" yMax="605.291000">
+          <word xMin="56.693000" yMin="594.233000" xMax="94.731000" yMax="605.291000">Stückgut</word>
+          <word xMin="97.448000" yMin="594.233000" xMax="100.326500" yMax="605.291000">/</word>
+          <word xMin="103.043500" yMin="594.233000" xMax="117.778000" yMax="605.291000">LTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.083000" yMin="554.666560" xMax="538.104780" yMax="566.283280">
+        <line xMin="494.083000" yMin="554.666560" xMax="538.104780" yMax="566.283280">
+          <word xMin="494.083000" yMin="554.666560" xMax="500.330480" yMax="566.283280">€</word>
+          <word xMin="503.454220" yMin="554.666560" xMax="538.104780" yMax="566.283280">340,00</word>
+        </line>
+      </block>
+      <block xMin="480.598000" yMin="587.840400" xMax="538.329200" yMax="596.803200">
+        <line xMin="480.598000" yMin="587.840400" xMax="538.329200" yMax="596.803200">
+          <word xMin="480.598000" yMin="587.840400" xMax="538.329200" yMax="596.803200">GESAMTPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.891000" yMin="597.165800" xMax="538.587400" yMax="611.599400">
+        <line xMin="483.891000" yMin="597.165800" xMax="538.587400" yMax="611.599400">
+          <word xMin="483.891000" yMin="597.165800" xMax="491.653400" yMax="611.599400">€</word>
+          <word xMin="495.534600" yMin="597.165800" xMax="538.587400" yMax="611.599400">680,00</word>
+        </line>
+      </block>
+    </flow>
+  </page>
+  <page width="595.280000" height="841.890000">
+    <flow>
+      <block xMin="56.693000" yMin="57.997000" xMax="273.925000" yMax="76.621000">
+        <line xMin="56.693000" yMin="57.997000" xMax="273.925000" yMax="76.621000">
+          <word xMin="56.693000" yMin="57.997000" xMax="136.133000" yMax="76.621000">PIECEGUT</word>
+          <word xMin="141.141000" yMin="57.997000" xMax="146.613000" yMax="76.621000">·</word>
+          <word xMin="151.621000" yMin="57.997000" xMax="240.373000" yMax="76.621000">Einzelpreis</word>
+          <word xMin="245.381000" yMin="57.997000" xMax="273.925000" yMax="76.621000">aus</word>
+        </line>
+      </block>
+      <block xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+        <line xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+          <word xMin="63.443000" yMin="100.035200" xMax="104.135800" yMax="108.881600">RELATION</word>
+          <word xMin="107.525000" yMin="100.035200" xMax="117.378200" yMax="108.881600">01</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="493.517000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+        <line xMin="493.517000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+          <word xMin="493.517000" yMin="106.523000" xMax="531.612000" yMax="115.835000">Stückgut</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="63.443000" yMin="109.220400" xMax="143.489400" yMax="122.257200">
+        <line xMin="63.443000" yMin="109.220400" xMax="143.489400" yMax="122.257200">
+          <word xMin="63.443000" yMin="109.220400" xMax="95.441400" yMax="122.257200">Fracht</word>
+          <word xMin="98.644600" yMin="109.220400" xMax="143.489400" yMax="122.257200">Stückgut</word>
+        </line>
+      </block>
+      <block xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+        <line xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+          <word xMin="64.152000" yMin="134.507800" xMax="97.338800" yMax="143.121400">ABGANG</word>
+          <word xMin="100.440000" yMin="134.507800" xMax="102.874600" yMax="143.121400">/</word>
+          <word xMin="105.975800" yMin="134.507800" xMax="149.952400" yMax="143.121400">ABHOLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="167.523400">
+        <line xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="155.241400">
+          <word xMin="64.152000" yMin="144.881800" xMax="119.429900" yMax="155.241400">Synthetischer</word>
+          <word xMin="121.975300" yMin="144.881800" xMax="165.701000" yMax="155.241400">Versender,</word>
+          <word xMin="168.246400" yMin="144.881800" xMax="210.868500" yMax="155.241400">Teststraße</word>
+          <word xMin="213.413900" yMin="144.881800" xMax="221.050100" yMax="155.241400">1,</word>
+          <word xMin="223.595500" yMin="144.881800" xMax="265.363200" yMax="155.241400">Österreich</word>
+        </line>
+        <line xMin="64.152000" yMin="157.163800" xMax="119.696900" yMax="167.523400">
+          <word xMin="64.152000" yMin="157.163800" xMax="84.515200" yMax="167.523400">8401</word>
+          <word xMin="87.060600" yMin="157.163800" xMax="119.696900" yMax="167.523400">Kalsdorf</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+        <line xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+          <word xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">→</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+        <line xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+          <word xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="184.339200" xMax="157.848700" yMax="193.767600">
+        <line xMin="105.313000" yMin="184.339200" xMax="157.848700" yMax="193.767600">
+          <word xMin="105.313000" yMin="184.339200" xMax="157.848700" yMax="193.767600">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="184.339200" xMax="321.937400" yMax="193.767600">
+        <line xMin="249.882000" yMin="184.339200" xMax="321.937400" yMax="193.767600">
+          <word xMin="249.882000" yMin="184.339200" xMax="289.136700" yMax="193.767600">GEWICHT</word>
+          <word xMin="292.234300" yMin="184.339200" xMax="294.899200" yMax="193.767600">/</word>
+          <word xMin="297.996800" yMin="184.339200" xMax="321.937400" yMax="193.767600">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+        <line xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+          <word xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="205.935000" xMax="157.753000" yMax="217.575000">
+        <line xMin="105.313000" yMin="205.935000" xMax="157.753000" yMax="217.575000">
+          <word xMin="105.313000" yMin="205.935000" xMax="157.753000" yMax="217.575000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="205.935000" xMax="323.262000" yMax="231.775000">
+        <line xMin="249.882000" yMin="205.935000" xMax="323.262000" yMax="217.575000">
+          <word xMin="249.882000" yMin="205.935000" xMax="289.462000" yMax="217.575000">Gewicht:</word>
+          <word xMin="292.322000" yMin="205.935000" xMax="309.482000" yMax="217.575000">400</word>
+          <word xMin="312.342000" yMin="205.935000" xMax="323.262000" yMax="217.575000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="220.135000" xMax="313.012000" yMax="231.775000">
+          <word xMin="249.882000" yMin="220.135000" xMax="276.422000" yMax="231.775000">Höhe:</word>
+          <word xMin="279.282000" yMin="220.135000" xMax="296.442000" yMax="231.775000">160</word>
+          <word xMin="299.302000" yMin="220.135000" xMax="313.012000" yMax="231.775000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="245.944000" xMax="62.413000" yMax="257.584000">
+        <line xMin="56.693000" yMin="245.944000" xMax="62.413000" yMax="257.584000">
+          <word xMin="56.693000" yMin="245.944000" xMax="62.413000" yMax="257.584000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="247.044000" xMax="176.893000" yMax="258.684000">
+        <line xMin="105.313000" yMin="247.044000" xMax="176.893000" yMax="258.684000">
+          <word xMin="105.313000" yMin="247.044000" xMax="176.893000" yMax="258.684000">Industriepalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="247.044000" xMax="323.262000" yMax="272.884000">
+        <line xMin="249.882000" yMin="247.044000" xMax="323.262000" yMax="258.684000">
+          <word xMin="249.882000" yMin="247.044000" xMax="289.462000" yMax="258.684000">Gewicht:</word>
+          <word xMin="292.322000" yMin="247.044000" xMax="309.482000" yMax="258.684000">400</word>
+          <word xMin="312.342000" yMin="247.044000" xMax="323.262000" yMax="258.684000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="261.244000" xMax="313.012000" yMax="272.884000">
+          <word xMin="249.882000" yMin="261.244000" xMax="276.422000" yMax="272.884000">Höhe:</word>
+          <word xMin="279.282000" yMin="261.244000" xMax="296.442000" yMax="272.884000">160</word>
+          <word xMin="299.302000" yMin="261.244000" xMax="313.012000" yMax="272.884000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+        <line xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+          <word xMin="323.609000" yMin="134.507800" xMax="340.485600" yMax="143.121400">ZIEL</word>
+          <word xMin="343.586800" yMin="134.507800" xMax="346.021400" yMax="143.121400">/</word>
+          <word xMin="349.122600" yMin="134.507800" xMax="400.522000" yMax="143.121400">ZUSTELLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="167.523400">
+        <line xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="155.241400">
+          <word xMin="323.609000" yMin="144.881800" xMax="378.886900" yMax="155.241400">Synthetischer</word>
+          <word xMin="381.432300" yMin="144.881800" xMax="428.006000" yMax="155.241400">Empfänger,</word>
+          <word xMin="430.551400" yMin="144.881800" xMax="473.173500" yMax="155.241400">Teststraße</word>
+          <word xMin="475.718900" yMin="144.881800" xMax="483.355100" yMax="155.241400">2,</word>
+        </line>
+        <line xMin="323.609000" yMin="157.163800" xMax="440.937700" yMax="167.523400">
+          <word xMin="323.609000" yMin="157.163800" xMax="373.858400" yMax="167.523400">Deutschland</word>
+          <word xMin="376.403800" yMin="157.163800" xMax="401.857800" yMax="167.523400">80331</word>
+          <word xMin="404.403200" yMin="157.163800" xMax="440.937700" yMax="167.523400">München</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="288.389000" xMax="496.593000" yMax="314.229000">
+        <line xMin="56.693000" yMin="288.389000" xMax="156.413000" yMax="300.029000">
+          <word xMin="56.693000" yMin="288.389000" xMax="156.413000" yMax="300.029000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="302.589000" xMax="496.593000" yMax="314.229000">
+          <word xMin="56.693000" yMin="302.589000" xMax="75.643000" yMax="314.229000">kein</word>
+          <word xMin="78.503000" yMin="302.589000" xMax="135.263000" yMax="314.229000">Gefahrengut</word>
+          <word xMin="138.123000" yMin="302.589000" xMax="164.473000" yMax="314.229000">(ADR)</word>
+          <word xMin="167.333000" yMin="302.589000" xMax="170.193000" yMax="314.229000">·</word>
+          <word xMin="173.053000" yMin="302.589000" xMax="220.783000" yMax="314.229000">Zustellung</word>
+          <word xMin="223.643000" yMin="302.589000" xMax="241.703000" yMax="314.229000">B2B</word>
+          <word xMin="244.563000" yMin="302.589000" xMax="247.423000" yMax="314.229000">·</word>
+          <word xMin="250.283000" yMin="302.589000" xMax="269.233000" yMax="314.229000">kein</word>
+          <word xMin="272.093000" yMin="302.589000" xMax="296.253000" yMax="314.229000">Aviso</word>
+          <word xMin="299.113000" yMin="302.589000" xMax="301.973000" yMax="314.229000">·</word>
+          <word xMin="304.833000" yMin="302.589000" xMax="323.783000" yMax="314.229000">kein</word>
+          <word xMin="326.643000" yMin="302.589000" xMax="393.993000" yMax="314.229000">Palettentausch</word>
+          <word xMin="396.853000" yMin="302.589000" xMax="399.713000" yMax="314.229000">·</word>
+          <word xMin="402.573000" yMin="302.589000" xMax="427.063000" yMax="314.229000">keine</word>
+          <word xMin="429.923000" yMin="302.589000" xMax="496.593000" yMax="314.229000">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="328.350000" xMax="186.093000" yMax="339.990000">
+        <line xMin="56.693000" yMin="328.350000" xMax="186.093000" yMax="339.990000">
+          <word xMin="56.693000" yMin="328.350000" xMax="120.703000" yMax="339.990000">Gesamtpreis</word>
+          <word xMin="123.833000" yMin="328.350000" xMax="140.813000" yMax="339.990000">der</word>
+          <word xMin="143.943000" yMin="328.350000" xMax="186.093000" yMax="339.990000">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.477000" yMin="328.350000" xMax="538.587000" yMax="339.990000">
+        <line xMin="494.477000" yMin="328.350000" xMax="538.587000" yMax="339.990000">
+          <word xMin="494.477000" yMin="328.350000" xMax="500.737000" yMax="339.990000">€</word>
+          <word xMin="503.867000" yMin="328.350000" xMax="538.587000" yMax="339.990000">340,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="350.816200" xMax="91.029300" yMax="360.244600">
+        <line xMin="56.693000" yMin="350.816200" xMax="91.029300" yMax="360.244600">
+          <word xMin="56.693000" yMin="350.816200" xMax="91.029300" yMax="360.244600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="350.816200" xMax="157.848700" yMax="360.244600">
+        <line xMin="105.313000" yMin="350.816200" xMax="157.848700" yMax="360.244600">
+          <word xMin="105.313000" yMin="350.816200" xMax="157.848700" yMax="360.244600">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="350.816200" xMax="321.937400" yMax="360.244600">
+        <line xMin="249.882000" yMin="350.816200" xMax="321.937400" yMax="360.244600">
+          <word xMin="249.882000" yMin="350.816200" xMax="289.136700" yMax="360.244600">GEWICHT</word>
+          <word xMin="292.234300" yMin="350.816200" xMax="294.899200" yMax="360.244600">/</word>
+          <word xMin="297.996800" yMin="350.816200" xMax="321.937400" yMax="360.244600">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="371.313000" xMax="62.413000" yMax="382.953000">
+        <line xMin="56.693000" yMin="371.313000" xMax="62.413000" yMax="382.953000">
+          <word xMin="56.693000" yMin="371.313000" xMax="62.413000" yMax="382.953000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="372.413000" xMax="157.753000" yMax="384.053000">
+        <line xMin="105.313000" yMin="372.413000" xMax="157.753000" yMax="384.053000">
+          <word xMin="105.313000" yMin="372.413000" xMax="157.753000" yMax="384.053000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="372.413000" xMax="323.262000" yMax="398.253000">
+        <line xMin="249.882000" yMin="372.413000" xMax="323.262000" yMax="384.053000">
+          <word xMin="249.882000" yMin="372.413000" xMax="289.462000" yMax="384.053000">Gewicht:</word>
+          <word xMin="292.322000" yMin="372.413000" xMax="309.482000" yMax="384.053000">400</word>
+          <word xMin="312.342000" yMin="372.413000" xMax="323.262000" yMax="384.053000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="386.613000" xMax="313.012000" yMax="398.253000">
+          <word xMin="249.882000" yMin="386.613000" xMax="276.422000" yMax="398.253000">Höhe:</word>
+          <word xMin="279.282000" yMin="386.613000" xMax="296.442000" yMax="398.253000">160</word>
+          <word xMin="299.302000" yMin="386.613000" xMax="313.012000" yMax="398.253000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="406.530600" xMax="169.911800" yMax="415.609800">
+        <line xMin="105.313000" yMin="406.530600" xMax="169.911800" yMax="415.609800">
+          <word xMin="105.313000" yMin="406.530600" xMax="169.911800" yMax="415.609800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="417.798600" xMax="479.572900" yMax="428.623800">
+        <line xMin="105.313000" yMin="417.798600" xMax="479.572900" yMax="428.623800">
+          <word xMin="105.313000" yMin="417.798600" xMax="160.406200" yMax="428.623800">Vollständiger</word>
+          <word xMin="163.066000" yMin="417.798600" xMax="195.671800" yMax="428.623800">Hinweis</word>
+          <word xMin="198.331600" yMin="417.798600" xMax="230.258500" yMax="428.623800">&lt;Test&gt;</word>
+          <word xMin="232.918300" yMin="417.798600" xMax="246.673000" yMax="428.623800">mit</word>
+          <word xMin="249.332800" yMin="417.798600" xMax="284.579800" yMax="428.623800">längerer</word>
+          <word xMin="287.239600" yMin="417.798600" xMax="344.536900" yMax="428.623800">Beschreibung</word>
+          <word xMin="347.196700" yMin="417.798600" xMax="360.328300" yMax="428.623800">zur</word>
+          <word xMin="362.988100" yMin="417.798600" xMax="425.195800" yMax="428.623800">unveränderten</word>
+          <word xMin="427.855600" yMin="417.798600" xMax="479.572900" yMax="428.623800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="442.703000" xMax="62.413000" yMax="454.343000">
+        <line xMin="56.693000" yMin="442.703000" xMax="62.413000" yMax="454.343000">
+          <word xMin="56.693000" yMin="442.703000" xMax="62.413000" yMax="454.343000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="443.803000" xMax="147.613000" yMax="455.443000">
+        <line xMin="105.313000" yMin="443.803000" xMax="147.613000" yMax="455.443000">
+          <word xMin="105.313000" yMin="443.803000" xMax="147.613000" yMax="455.443000">Gitterbox</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="249.882000" yMin="443.803000" xMax="323.262000" yMax="469.643000">
+        <line xMin="249.882000" yMin="443.803000" xMax="323.262000" yMax="455.443000">
+          <word xMin="249.882000" yMin="443.803000" xMax="289.462000" yMax="455.443000">Gewicht:</word>
+          <word xMin="292.322000" yMin="443.803000" xMax="309.482000" yMax="455.443000">400</word>
+          <word xMin="312.342000" yMin="443.803000" xMax="323.262000" yMax="455.443000">kg</word>
+        </line>
+        <line xMin="249.882000" yMin="458.003000" xMax="313.012000" yMax="469.643000">
+          <word xMin="249.882000" yMin="458.003000" xMax="276.422000" yMax="469.643000">Höhe:</word>
+          <word xMin="279.282000" yMin="458.003000" xMax="296.442000" yMax="469.643000">160</word>
+          <word xMin="299.302000" yMin="458.003000" xMax="313.012000" yMax="469.643000">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="477.921600" xMax="169.911800" yMax="487.000800">
+        <line xMin="105.313000" yMin="477.921600" xMax="169.911800" yMax="487.000800">
+          <word xMin="105.313000" yMin="477.921600" xMax="169.911800" yMax="487.000800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="105.313000" yMin="489.189600" xMax="479.572900" yMax="500.014800">
+        <line xMin="105.313000" yMin="489.189600" xMax="479.572900" yMax="500.014800">
+          <word xMin="105.313000" yMin="489.189600" xMax="160.406200" yMax="500.014800">Vollständiger</word>
+          <word xMin="163.066000" yMin="489.189600" xMax="195.671800" yMax="500.014800">Hinweis</word>
+          <word xMin="198.331600" yMin="489.189600" xMax="230.258500" yMax="500.014800">&lt;Test&gt;</word>
+          <word xMin="232.918300" yMin="489.189600" xMax="246.673000" yMax="500.014800">mit</word>
+          <word xMin="249.332800" yMin="489.189600" xMax="284.579800" yMax="500.014800">längerer</word>
+          <word xMin="287.239600" yMin="489.189600" xMax="344.536900" yMax="500.014800">Beschreibung</word>
+          <word xMin="347.196700" yMin="489.189600" xMax="360.328300" yMax="500.014800">zur</word>
+          <word xMin="362.988100" yMin="489.189600" xMax="425.195800" yMax="500.014800">unveränderten</word>
+          <word xMin="427.855600" yMin="489.189600" xMax="479.572900" yMax="500.014800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="515.430000" xMax="414.783000" yMax="541.270000">
+        <line xMin="56.693000" yMin="515.430000" xMax="156.413000" yMax="527.070000">
+          <word xMin="56.693000" yMin="515.430000" xMax="156.413000" yMax="527.070000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="529.630000" xMax="414.783000" yMax="541.270000">
+          <word xMin="56.693000" yMin="529.630000" xMax="113.453000" yMax="541.270000">Gefahrengut</word>
+          <word xMin="116.313000" yMin="529.630000" xMax="142.663000" yMax="541.270000">(ADR)</word>
+          <word xMin="145.523000" yMin="529.630000" xMax="148.383000" yMax="541.270000">·</word>
+          <word xMin="151.243000" yMin="529.630000" xMax="198.973000" yMax="541.270000">Zustellung</word>
+          <word xMin="201.833000" yMin="529.630000" xMax="220.003000" yMax="541.270000">B2C</word>
+          <word xMin="222.863000" yMin="529.630000" xMax="225.723000" yMax="541.270000">·</word>
+          <word xMin="228.583000" yMin="529.630000" xMax="252.743000" yMax="541.270000">Aviso</word>
+          <word xMin="255.603000" yMin="529.630000" xMax="258.463000" yMax="541.270000">·</word>
+          <word xMin="261.323000" yMin="529.630000" xMax="339.533000" yMax="541.270000">Lademitteltausch</word>
+          <word xMin="342.393000" yMin="529.630000" xMax="345.253000" yMax="541.270000">·</word>
+          <word xMin="348.113000" yMin="529.630000" xMax="414.783000" yMax="541.270000">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="555.392000" xMax="186.093000" yMax="567.032000">
+        <line xMin="56.693000" yMin="555.392000" xMax="186.093000" yMax="567.032000">
+          <word xMin="56.693000" yMin="555.392000" xMax="120.703000" yMax="567.032000">Gesamtpreis</word>
+          <word xMin="123.833000" yMin="555.392000" xMax="140.813000" yMax="567.032000">der</word>
+          <word xMin="143.943000" yMin="555.392000" xMax="186.093000" yMax="567.032000">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="594.982000" xMax="117.778000" yMax="606.040000">
+        <line xMin="56.693000" yMin="594.982000" xMax="117.778000" yMax="606.040000">
+          <word xMin="56.693000" yMin="594.982000" xMax="94.731000" yMax="606.040000">Stückgut</word>
+          <word xMin="97.448000" yMin="594.982000" xMax="100.326500" yMax="606.040000">/</word>
+          <word xMin="103.043500" yMin="594.982000" xMax="117.778000" yMax="606.040000">LTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.477000" yMin="555.392000" xMax="538.587000" yMax="567.032000">
+        <line xMin="494.477000" yMin="555.392000" xMax="538.587000" yMax="567.032000">
+          <word xMin="494.477000" yMin="555.392000" xMax="500.737000" yMax="567.032000">€</word>
+          <word xMin="503.867000" yMin="555.392000" xMax="538.587000" yMax="567.032000">340,00</word>
+        </line>
+      </block>
+      <block xMin="480.598000" yMin="588.589400" xMax="538.329200" yMax="597.552200">
+        <line xMin="480.598000" yMin="588.589400" xMax="538.329200" yMax="597.552200">
+          <word xMin="480.598000" yMin="588.589400" xMax="538.329200" yMax="597.552200">GESAMTPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.891000" yMin="597.914800" xMax="538.587400" yMax="612.348400">
+        <line xMin="483.891000" yMin="597.914800" xMax="538.587400" yMax="612.348400">
+          <word xMin="483.891000" yMin="597.914800" xMax="491.653400" yMax="612.348400">€</word>
+          <word xMin="495.534600" yMin="597.914800" xMax="538.587400" yMax="612.348400">680,00</word>
+        </line>
+      </block>
+    </flow>
+  </page>
+  <page width="595.280000" height="841.890000">
+    <flow>
+      <block xMin="56.693000" yMin="57.997000" xMax="270.325000" yMax="76.621000">
+        <line xMin="56.693000" yMin="57.997000" xMax="270.325000" yMax="76.621000">
+          <word xMin="56.693000" yMin="57.997000" xMax="136.133000" yMax="76.621000">PIECEGUT</word>
+          <word xMin="141.141000" yMin="57.997000" xMax="146.613000" yMax="76.621000">·</word>
+          <word xMin="151.621000" yMin="57.997000" xMax="240.373000" yMax="76.621000">Einzelpreis</word>
+          <word xMin="245.381000" yMin="57.997000" xMax="270.325000" yMax="76.621000">ein</word>
+        </line>
+      </block>
+      <block xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+        <line xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+          <word xMin="63.443000" yMin="100.035200" xMax="104.135800" yMax="108.881600">RELATION</word>
+          <word xMin="107.525000" yMin="100.035200" xMax="117.378200" yMax="108.881600">01</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="493.517000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+        <line xMin="493.517000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+          <word xMin="493.517000" yMin="106.523000" xMax="531.612000" yMax="115.835000">Stückgut</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="63.443000" yMin="109.220400" xMax="143.489400" yMax="122.257200">
+        <line xMin="63.443000" yMin="109.220400" xMax="143.489400" yMax="122.257200">
+          <word xMin="63.443000" yMin="109.220400" xMax="95.441400" yMax="122.257200">Fracht</word>
+          <word xMin="98.644600" yMin="109.220400" xMax="143.489400" yMax="122.257200">Stückgut</word>
+        </line>
+      </block>
+      <block xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+        <line xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+          <word xMin="64.152000" yMin="134.507800" xMax="97.338800" yMax="143.121400">ABGANG</word>
+          <word xMin="100.440000" yMin="134.507800" xMax="102.874600" yMax="143.121400">/</word>
+          <word xMin="105.975800" yMin="134.507800" xMax="149.952400" yMax="143.121400">ABHOLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="167.523400">
+        <line xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="155.241400">
+          <word xMin="64.152000" yMin="144.881800" xMax="119.429900" yMax="155.241400">Synthetischer</word>
+          <word xMin="121.975300" yMin="144.881800" xMax="165.701000" yMax="155.241400">Versender,</word>
+          <word xMin="168.246400" yMin="144.881800" xMax="210.868500" yMax="155.241400">Teststraße</word>
+          <word xMin="213.413900" yMin="144.881800" xMax="221.050100" yMax="155.241400">1,</word>
+          <word xMin="223.595500" yMin="144.881800" xMax="265.363200" yMax="155.241400">Österreich</word>
+        </line>
+        <line xMin="64.152000" yMin="157.163800" xMax="119.696900" yMax="167.523400">
+          <word xMin="64.152000" yMin="157.163800" xMax="84.515200" yMax="167.523400">8401</word>
+          <word xMin="87.060600" yMin="157.163800" xMax="119.696900" yMax="167.523400">Kalsdorf</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+        <line xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+          <word xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">→</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+        <line xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+          <word xMin="323.609000" yMin="134.507800" xMax="340.485600" yMax="143.121400">ZIEL</word>
+          <word xMin="343.586800" yMin="134.507800" xMax="346.021400" yMax="143.121400">/</word>
+          <word xMin="349.122600" yMin="134.507800" xMax="400.522000" yMax="143.121400">ZUSTELLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="167.523400">
+        <line xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="155.241400">
+          <word xMin="323.609000" yMin="144.881800" xMax="378.886900" yMax="155.241400">Synthetischer</word>
+          <word xMin="381.432300" yMin="144.881800" xMax="428.006000" yMax="155.241400">Empfänger,</word>
+          <word xMin="430.551400" yMin="144.881800" xMax="473.173500" yMax="155.241400">Teststraße</word>
+          <word xMin="475.718900" yMin="144.881800" xMax="483.355100" yMax="155.241400">2,</word>
+        </line>
+        <line xMin="323.609000" yMin="157.163800" xMax="440.937700" yMax="167.523400">
+          <word xMin="323.609000" yMin="157.163800" xMax="373.858400" yMax="167.523400">Deutschland</word>
+          <word xMin="376.403800" yMin="157.163800" xMax="401.857800" yMax="167.523400">80331</word>
+          <word xMin="404.403200" yMin="157.163800" xMax="440.937700" yMax="167.523400">München</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="184.331048" xMax="90.958332" yMax="193.740824">
+        <line xMin="56.693000" yMin="184.331048" xMax="90.958332" yMax="193.740824">
+          <word xMin="56.693000" yMin="184.331048" xMax="90.958332" yMax="193.740824">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="184.331048" xMax="153.303268" yMax="193.740824">
+        <line xMin="100.877000" yMin="184.331048" xMax="153.303268" yMax="193.740824">
+          <word xMin="100.877000" yMin="184.331048" xMax="153.303268" yMax="193.740824">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="184.331048" xMax="293.017896" yMax="193.740824">
+        <line xMin="221.113000" yMin="184.331048" xMax="293.017896" yMax="193.740824">
+          <word xMin="221.113000" yMin="184.331048" xMax="260.286388" yMax="193.740824">GEWICHT</word>
+          <word xMin="263.376612" yMin="184.331048" xMax="266.036248" yMax="193.740824">/</word>
+          <word xMin="269.126472" yMin="184.331048" xMax="293.017896" yMax="193.740824">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.574000" yMin="184.331048" xMax="537.917244" yMax="193.740824">
+        <line xMin="483.574000" yMin="184.331048" xMax="537.917244" yMax="193.740824">
+          <word xMin="483.574000" yMin="184.331048" xMax="537.917244" yMax="193.740824">EINZELPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="204.787560" xMax="62.401560" yMax="216.404280">
+        <line xMin="56.693000" yMin="204.787560" xMax="62.401560" yMax="216.404280">
+          <word xMin="56.693000" yMin="204.787560" xMax="62.401560" yMax="216.404280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="205.885560" xMax="153.212120" yMax="217.502280">
+        <line xMin="100.877000" yMin="205.885560" xMax="153.212120" yMax="217.502280">
+          <word xMin="100.877000" yMin="205.885560" xMax="153.212120" yMax="217.502280">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="205.885560" xMax="294.346240" yMax="231.674280">
+        <line xMin="221.113000" yMin="205.885560" xMax="294.346240" yMax="217.502280">
+          <word xMin="221.113000" yMin="205.885560" xMax="260.613840" yMax="217.502280">Gewicht:</word>
+          <word xMin="263.468120" yMin="205.885560" xMax="280.593800" yMax="217.502280">400</word>
+          <word xMin="283.448080" yMin="205.885560" xMax="294.346240" yMax="217.502280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="220.057560" xMax="284.116740" yMax="231.674280">
+          <word xMin="221.113000" yMin="220.057560" xMax="247.599920" yMax="231.674280">Höhe:</word>
+          <word xMin="250.454200" yMin="220.057560" xMax="267.579880" yMax="231.674280">160</word>
+          <word xMin="270.434160" yMin="220.057560" xMax="284.116740" yMax="231.674280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="204.787560" xMax="538.105360" yMax="216.404280">
+        <line xMin="503.854000" yMin="204.787560" xMax="538.105360" yMax="216.404280">
+          <word xMin="503.854000" yMin="204.787560" xMax="509.562560" yMax="216.404280">€</word>
+          <word xMin="512.416840" yMin="204.787560" xMax="538.105360" yMax="216.404280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="245.815560" xMax="62.401560" yMax="257.432280">
+        <line xMin="56.693000" yMin="245.815560" xMax="62.401560" yMax="257.432280">
+          <word xMin="56.693000" yMin="245.815560" xMax="62.401560" yMax="257.432280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="246.913560" xMax="172.313840" yMax="258.530280">
+        <line xMin="100.877000" yMin="246.913560" xMax="172.313840" yMax="258.530280">
+          <word xMin="100.877000" yMin="246.913560" xMax="172.313840" yMax="258.530280">Industriepalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="246.913560" xMax="294.346240" yMax="272.702280">
+        <line xMin="221.113000" yMin="246.913560" xMax="294.346240" yMax="258.530280">
+          <word xMin="221.113000" yMin="246.913560" xMax="260.613840" yMax="258.530280">Gewicht:</word>
+          <word xMin="263.468120" yMin="246.913560" xMax="280.593800" yMax="258.530280">400</word>
+          <word xMin="283.448080" yMin="246.913560" xMax="294.346240" yMax="258.530280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="261.085560" xMax="284.116740" yMax="272.702280">
+          <word xMin="221.113000" yMin="261.085560" xMax="247.599920" yMax="272.702280">Höhe:</word>
+          <word xMin="250.454200" yMin="261.085560" xMax="267.579880" yMax="272.702280">160</word>
+          <word xMin="270.434160" yMin="261.085560" xMax="284.116740" yMax="272.702280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="245.815560" xMax="538.105360" yMax="257.432280">
+        <line xMin="503.854000" yMin="245.815560" xMax="538.105360" yMax="257.432280">
+          <word xMin="503.854000" yMin="245.815560" xMax="509.562560" yMax="257.432280">€</word>
+          <word xMin="512.416840" yMin="245.815560" xMax="538.105360" yMax="257.432280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="288.176560" xMax="495.713200" yMax="313.965280">
+        <line xMin="56.693000" yMin="288.176560" xMax="156.213560" yMax="299.793280">
+          <word xMin="56.693000" yMin="288.176560" xMax="156.213560" yMax="299.793280">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="302.348560" xMax="495.713200" yMax="313.965280">
+          <word xMin="56.693000" yMin="302.348560" xMax="75.605100" yMax="313.965280">kein</word>
+          <word xMin="78.459380" yMin="302.348560" xMax="135.105860" yMax="313.965280">Gefahrengut</word>
+          <word xMin="137.960140" yMin="302.348560" xMax="164.257440" yMax="313.965280">(ADR)</word>
+          <word xMin="167.111720" yMin="302.348560" xMax="169.966000" yMax="313.965280">·</word>
+          <word xMin="172.820280" yMin="302.348560" xMax="220.454820" yMax="313.965280">Zustellung</word>
+          <word xMin="223.309100" yMin="302.348560" xMax="241.332980" yMax="313.965280">B2B</word>
+          <word xMin="244.187260" yMin="302.348560" xMax="247.041540" yMax="313.965280">·</word>
+          <word xMin="249.895820" yMin="302.348560" xMax="268.807920" yMax="313.965280">kein</word>
+          <word xMin="271.662200" yMin="302.348560" xMax="295.773880" yMax="313.965280">Aviso</word>
+          <word xMin="298.628160" yMin="302.348560" xMax="301.482440" yMax="313.965280">·</word>
+          <word xMin="304.336720" yMin="302.348560" xMax="323.248820" yMax="313.965280">kein</word>
+          <word xMin="326.103100" yMin="302.348560" xMax="393.318400" yMax="313.965280">Palettentausch</word>
+          <word xMin="396.172680" yMin="302.348560" xMax="399.026960" yMax="313.965280">·</word>
+          <word xMin="401.881240" yMin="302.348560" xMax="426.322260" yMax="313.965280">keine</word>
+          <word xMin="429.176540" yMin="302.348560" xMax="495.713200" yMax="313.965280">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="328.059560" xMax="185.834200" yMax="339.676280">
+        <line xMin="56.693000" yMin="328.059560" xMax="185.834200" yMax="339.676280">
+          <word xMin="56.693000" yMin="328.059560" xMax="120.574980" yMax="339.676280">Gesamtpreis</word>
+          <word xMin="123.698720" yMin="328.059560" xMax="140.644760" yMax="339.676280">der</word>
+          <word xMin="143.768500" yMin="328.059560" xMax="185.834200" yMax="339.676280">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.083000" yMin="328.059560" xMax="538.104780" yMax="339.676280">
+        <line xMin="494.083000" yMin="328.059560" xMax="538.104780" yMax="339.676280">
+          <word xMin="494.083000" yMin="328.059560" xMax="500.330480" yMax="339.676280">€</word>
+          <word xMin="503.454220" yMin="328.059560" xMax="538.104780" yMax="339.676280">340,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="350.494048" xMax="90.958332" yMax="359.903824">
+        <line xMin="56.693000" yMin="350.494048" xMax="90.958332" yMax="359.903824">
+          <word xMin="56.693000" yMin="350.494048" xMax="90.958332" yMax="359.903824">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="350.494048" xMax="153.303268" yMax="359.903824">
+        <line xMin="100.877000" yMin="350.494048" xMax="153.303268" yMax="359.903824">
+          <word xMin="100.877000" yMin="350.494048" xMax="153.303268" yMax="359.903824">LADEMITTEL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="350.494048" xMax="293.017896" yMax="359.903824">
+        <line xMin="221.113000" yMin="350.494048" xMax="293.017896" yMax="359.903824">
+          <word xMin="221.113000" yMin="350.494048" xMax="260.286388" yMax="359.903824">GEWICHT</word>
+          <word xMin="263.376612" yMin="350.494048" xMax="266.036248" yMax="359.903824">/</word>
+          <word xMin="269.126472" yMin="350.494048" xMax="293.017896" yMax="359.903824">HÖHE</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.574000" yMin="350.494048" xMax="537.917244" yMax="359.903824">
+        <line xMin="483.574000" yMin="350.494048" xMax="537.917244" yMax="359.903824">
+          <word xMin="483.574000" yMin="350.494048" xMax="537.917244" yMax="359.903824">EINZELPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="370.949560" xMax="62.401560" yMax="382.566280">
+        <line xMin="56.693000" yMin="370.949560" xMax="62.401560" yMax="382.566280">
+          <word xMin="56.693000" yMin="370.949560" xMax="62.401560" yMax="382.566280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="372.047560" xMax="153.212120" yMax="383.664280">
+        <line xMin="100.877000" yMin="372.047560" xMax="153.212120" yMax="383.664280">
+          <word xMin="100.877000" yMin="372.047560" xMax="153.212120" yMax="383.664280">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="372.047560" xMax="294.346240" yMax="397.836280">
+        <line xMin="221.113000" yMin="372.047560" xMax="294.346240" yMax="383.664280">
+          <word xMin="221.113000" yMin="372.047560" xMax="260.613840" yMax="383.664280">Gewicht:</word>
+          <word xMin="263.468120" yMin="372.047560" xMax="280.593800" yMax="383.664280">400</word>
+          <word xMin="283.448080" yMin="372.047560" xMax="294.346240" yMax="383.664280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="386.219560" xMax="284.116740" yMax="397.836280">
+          <word xMin="221.113000" yMin="386.219560" xMax="247.599920" yMax="397.836280">Höhe:</word>
+          <word xMin="250.454200" yMin="386.219560" xMax="267.579880" yMax="397.836280">160</word>
+          <word xMin="270.434160" yMin="386.219560" xMax="284.116740" yMax="397.836280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="370.949560" xMax="538.105360" yMax="382.566280">
+        <line xMin="503.854000" yMin="370.949560" xMax="538.105360" yMax="382.566280">
+          <word xMin="503.854000" yMin="370.949560" xMax="509.562560" yMax="382.566280">€</word>
+          <word xMin="512.416840" yMin="370.949560" xMax="538.105360" yMax="382.566280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="406.098520" xMax="165.346135" yMax="415.160260">
+        <line xMin="100.877000" yMin="406.098520" xMax="165.346135" yMax="415.160260">
+          <word xMin="100.877000" yMin="406.098520" xMax="165.346135" yMax="415.160260">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="417.344304" xMax="474.412526" yMax="428.148552">
+        <line xMin="100.877000" yMin="417.344304" xMax="474.412526" yMax="428.148552">
+          <word xMin="100.877000" yMin="417.344304" xMax="155.863568" yMax="428.148552">Vollständiger</word>
+          <word xMin="158.518220" yMin="417.344304" xMax="191.060912" yMax="428.148552">Hinweis</word>
+          <word xMin="193.715564" yMin="417.344304" xMax="225.580670" yMax="428.148552">&lt;Test&gt;</word>
+          <word xMin="228.235322" yMin="417.344304" xMax="241.963400" yMax="428.148552">mit</word>
+          <word xMin="244.618052" yMin="417.344304" xMax="279.796832" yMax="428.148552">längerer</word>
+          <word xMin="282.451484" yMin="417.344304" xMax="339.637886" yMax="428.148552">Beschreibung</word>
+          <word xMin="342.292538" yMin="417.344304" xMax="355.398722" yMax="428.148552">zur</word>
+          <word xMin="358.053374" yMin="417.344304" xMax="420.140672" yMax="428.148552">unveränderten</word>
+          <word xMin="422.795324" yMin="417.344304" xMax="474.412526" yMax="428.148552">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="442.199560" xMax="62.401560" yMax="453.816280">
+        <line xMin="56.693000" yMin="442.199560" xMax="62.401560" yMax="453.816280">
+          <word xMin="56.693000" yMin="442.199560" xMax="62.401560" yMax="453.816280">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="443.297560" xMax="143.092400" yMax="454.914280">
+        <line xMin="100.877000" yMin="443.297560" xMax="143.092400" yMax="454.914280">
+          <word xMin="100.877000" yMin="443.297560" xMax="143.092400" yMax="454.914280">Gitterbox</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="221.113000" yMin="443.297560" xMax="294.346240" yMax="469.086280">
+        <line xMin="221.113000" yMin="443.297560" xMax="294.346240" yMax="454.914280">
+          <word xMin="221.113000" yMin="443.297560" xMax="260.613840" yMax="454.914280">Gewicht:</word>
+          <word xMin="263.468120" yMin="443.297560" xMax="280.593800" yMax="454.914280">400</word>
+          <word xMin="283.448080" yMin="443.297560" xMax="294.346240" yMax="454.914280">kg</word>
+        </line>
+        <line xMin="221.113000" yMin="457.469560" xMax="284.116740" yMax="469.086280">
+          <word xMin="221.113000" yMin="457.469560" xMax="247.599920" yMax="469.086280">Höhe:</word>
+          <word xMin="250.454200" yMin="457.469560" xMax="267.579880" yMax="469.086280">160</word>
+          <word xMin="270.434160" yMin="457.469560" xMax="284.116740" yMax="469.086280">cm</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="503.854000" yMin="442.199560" xMax="538.105360" yMax="453.816280">
+        <line xMin="503.854000" yMin="442.199560" xMax="538.105360" yMax="453.816280">
+          <word xMin="503.854000" yMin="442.199560" xMax="509.562560" yMax="453.816280">€</word>
+          <word xMin="512.416840" yMin="442.199560" xMax="538.105360" yMax="453.816280">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="477.348520" xMax="165.346135" yMax="486.410260">
+        <line xMin="100.877000" yMin="477.348520" xMax="165.346135" yMax="486.410260">
+          <word xMin="100.877000" yMin="477.348520" xMax="165.346135" yMax="486.410260">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="100.877000" yMin="488.594304" xMax="474.412526" yMax="499.398552">
+        <line xMin="100.877000" yMin="488.594304" xMax="474.412526" yMax="499.398552">
+          <word xMin="100.877000" yMin="488.594304" xMax="155.863568" yMax="499.398552">Vollständiger</word>
+          <word xMin="158.518220" yMin="488.594304" xMax="191.060912" yMax="499.398552">Hinweis</word>
+          <word xMin="193.715564" yMin="488.594304" xMax="225.580670" yMax="499.398552">&lt;Test&gt;</word>
+          <word xMin="228.235322" yMin="488.594304" xMax="241.963400" yMax="499.398552">mit</word>
+          <word xMin="244.618052" yMin="488.594304" xMax="279.796832" yMax="499.398552">längerer</word>
+          <word xMin="282.451484" yMin="488.594304" xMax="339.637886" yMax="499.398552">Beschreibung</word>
+          <word xMin="342.292538" yMin="488.594304" xMax="355.398722" yMax="499.398552">zur</word>
+          <word xMin="358.053374" yMin="488.594304" xMax="420.140672" yMax="499.398552">unveränderten</word>
+          <word xMin="422.795324" yMin="488.594304" xMax="474.412526" yMax="499.398552">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="514.783560" xMax="414.066820" yMax="540.572280">
+        <line xMin="56.693000" yMin="514.783560" xMax="156.213560" yMax="526.400280">
+          <word xMin="56.693000" yMin="514.783560" xMax="156.213560" yMax="526.400280">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="528.955560" xMax="414.066820" yMax="540.572280">
+          <word xMin="56.693000" yMin="528.955560" xMax="113.339480" yMax="540.572280">Gefahrengut</word>
+          <word xMin="116.193760" yMin="528.955560" xMax="142.491060" yMax="540.572280">(ADR)</word>
+          <word xMin="145.345340" yMin="528.955560" xMax="148.199620" yMax="540.572280">·</word>
+          <word xMin="151.053900" yMin="528.955560" xMax="198.688440" yMax="540.572280">Zustellung</word>
+          <word xMin="201.542720" yMin="528.955560" xMax="219.676380" yMax="540.572280">B2C</word>
+          <word xMin="222.530660" yMin="528.955560" xMax="225.384940" yMax="540.572280">·</word>
+          <word xMin="228.239220" yMin="528.955560" xMax="252.350900" yMax="540.572280">Aviso</word>
+          <word xMin="255.205180" yMin="528.955560" xMax="258.059460" yMax="540.572280">·</word>
+          <word xMin="260.913740" yMin="528.955560" xMax="338.967320" yMax="540.572280">Lademitteltausch</word>
+          <word xMin="341.821600" yMin="528.955560" xMax="344.675880" yMax="540.572280">·</word>
+          <word xMin="347.530160" yMin="528.955560" xMax="414.066820" yMax="540.572280">Ladebordwand</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="554.666560" xMax="185.834200" yMax="566.283280">
+        <line xMin="56.693000" yMin="554.666560" xMax="185.834200" yMax="566.283280">
+          <word xMin="56.693000" yMin="554.666560" xMax="120.574980" yMax="566.283280">Gesamtpreis</word>
+          <word xMin="123.698720" yMin="554.666560" xMax="140.644760" yMax="566.283280">der</word>
+          <word xMin="143.768500" yMin="554.666560" xMax="185.834200" yMax="566.283280">Relation</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="594.233000" xMax="117.778000" yMax="605.291000">
+        <line xMin="56.693000" yMin="594.233000" xMax="117.778000" yMax="605.291000">
+          <word xMin="56.693000" yMin="594.233000" xMax="94.731000" yMax="605.291000">Stückgut</word>
+          <word xMin="97.448000" yMin="594.233000" xMax="100.326500" yMax="605.291000">/</word>
+          <word xMin="103.043500" yMin="594.233000" xMax="117.778000" yMax="605.291000">LTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="494.083000" yMin="554.666560" xMax="538.104780" yMax="566.283280">
+        <line xMin="494.083000" yMin="554.666560" xMax="538.104780" yMax="566.283280">
+          <word xMin="494.083000" yMin="554.666560" xMax="500.330480" yMax="566.283280">€</word>
+          <word xMin="503.454220" yMin="554.666560" xMax="538.104780" yMax="566.283280">340,00</word>
+        </line>
+      </block>
+      <block xMin="480.598000" yMin="587.840400" xMax="538.329200" yMax="596.803200">
+        <line xMin="480.598000" yMin="587.840400" xMax="538.329200" yMax="596.803200">
+          <word xMin="480.598000" yMin="587.840400" xMax="538.329200" yMax="596.803200">GESAMTPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.891000" yMin="597.165800" xMax="538.587400" yMax="611.599400">
+        <line xMin="483.891000" yMin="597.165800" xMax="538.587400" yMax="611.599400">
+          <word xMin="483.891000" yMin="597.165800" xMax="491.653400" yMax="611.599400">€</word>
+          <word xMin="495.534600" yMin="597.165800" xMax="538.587400" yMax="611.599400">680,00</word>
+        </line>
+      </block>
+    </flow>
+  </page>
+  <page width="595.280000" height="841.890000">
+    <flow>
+      <block xMin="56.693000" yMin="57.997000" xMax="223.317000" yMax="76.621000">
+        <line xMin="56.693000" yMin="57.997000" xMax="223.317000" yMax="76.621000">
+          <word xMin="56.693000" yMin="57.997000" xMax="85.525000" yMax="76.621000">FTL</word>
+          <word xMin="90.533000" yMin="57.997000" xMax="96.005000" yMax="76.621000">·</word>
+          <word xMin="101.013000" yMin="57.997000" xMax="189.765000" yMax="76.621000">Einzelpreis</word>
+          <word xMin="194.773000" yMin="57.997000" xMax="223.317000" yMax="76.621000">aus</word>
+        </line>
+      </block>
+      <block xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+        <line xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+          <word xMin="63.443000" yMin="100.035200" xMax="104.135800" yMax="108.881600">RELATION</word>
+          <word xMin="107.525000" yMin="100.035200" xMax="117.378200" yMax="108.881600">01</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="516.746000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+        <line xMin="516.746000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+          <word xMin="516.746000" yMin="106.523000" xMax="531.612000" yMax="115.835000">FTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="63.443000" yMin="109.220400" xMax="116.206200" yMax="122.257200">
+        <line xMin="63.443000" yMin="109.220400" xMax="116.206200" yMax="122.257200">
+          <word xMin="63.443000" yMin="109.220400" xMax="95.441400" yMax="122.257200">Fracht</word>
+          <word xMin="98.644600" yMin="109.220400" xMax="116.206200" yMax="122.257200">FTL</word>
+        </line>
+      </block>
+      <block xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+        <line xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+          <word xMin="64.152000" yMin="134.507800" xMax="97.338800" yMax="143.121400">ABGANG</word>
+          <word xMin="100.440000" yMin="134.507800" xMax="102.874600" yMax="143.121400">/</word>
+          <word xMin="105.975800" yMin="134.507800" xMax="149.952400" yMax="143.121400">ABHOLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="167.523400">
+        <line xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="155.241400">
+          <word xMin="64.152000" yMin="144.881800" xMax="119.429900" yMax="155.241400">Synthetischer</word>
+          <word xMin="121.975300" yMin="144.881800" xMax="165.701000" yMax="155.241400">Versender,</word>
+          <word xMin="168.246400" yMin="144.881800" xMax="210.868500" yMax="155.241400">Teststraße</word>
+          <word xMin="213.413900" yMin="144.881800" xMax="221.050100" yMax="155.241400">1,</word>
+          <word xMin="223.595500" yMin="144.881800" xMax="265.363200" yMax="155.241400">Österreich</word>
+        </line>
+        <line xMin="64.152000" yMin="157.163800" xMax="119.696900" yMax="167.523400">
+          <word xMin="64.152000" yMin="157.163800" xMax="84.515200" yMax="167.523400">8401</word>
+          <word xMin="87.060600" yMin="157.163800" xMax="119.696900" yMax="167.523400">Kalsdorf</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+        <line xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+          <word xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">→</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+        <line xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+          <word xMin="323.609000" yMin="134.507800" xMax="340.485600" yMax="143.121400">ZIEL</word>
+          <word xMin="343.586800" yMin="134.507800" xMax="346.021400" yMax="143.121400">/</word>
+          <word xMin="349.122600" yMin="134.507800" xMax="400.522000" yMax="143.121400">ZUSTELLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="167.523400">
+        <line xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="155.241400">
+          <word xMin="323.609000" yMin="144.881800" xMax="378.886900" yMax="155.241400">Synthetischer</word>
+          <word xMin="381.432300" yMin="144.881800" xMax="428.006000" yMax="155.241400">Empfänger,</word>
+          <word xMin="430.551400" yMin="144.881800" xMax="473.173500" yMax="155.241400">Teststraße</word>
+          <word xMin="475.718900" yMin="144.881800" xMax="483.355100" yMax="155.241400">2,</word>
+        </line>
+        <line xMin="323.609000" yMin="157.163800" xMax="440.937700" yMax="167.523400">
+          <word xMin="323.609000" yMin="157.163800" xMax="373.858400" yMax="167.523400">Deutschland</word>
+          <word xMin="376.403800" yMin="157.163800" xMax="401.857800" yMax="167.523400">80331</word>
+          <word xMin="404.403200" yMin="157.163800" xMax="440.937700" yMax="167.523400">München</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+        <line xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+          <word xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="184.339200" xMax="200.087100" yMax="193.767600">
+        <line xMin="110.132000" yMin="184.339200" xMax="200.087100" yMax="193.767600">
+          <word xMin="110.132000" yMin="184.339200" xMax="155.933200" yMax="193.767600">FAHRZEUG</word>
+          <word xMin="159.030800" yMin="184.339200" xMax="161.695700" yMax="193.767600">/</word>
+          <word xMin="164.793300" yMin="184.339200" xMax="200.087100" yMax="193.767600">TRAILER</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="254.701000" yMin="184.339200" xMax="323.099900" yMax="193.767600">
+        <line xMin="254.701000" yMin="184.339200" xMax="323.099900" yMax="193.767600">
+          <word xMin="254.701000" yMin="184.339200" xMax="323.099900" yMax="193.767600">BELADUNGSART</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+        <line xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+          <word xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="205.935000" xMax="162.572000" yMax="217.575000">
+        <line xMin="110.132000" yMin="205.935000" xMax="162.572000" yMax="217.575000">
+          <word xMin="110.132000" yMin="205.935000" xMax="162.572000" yMax="217.575000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="254.701000" yMin="205.935000" xMax="337.551000" yMax="217.575000">
+        <line xMin="254.701000" yMin="205.935000" xMax="337.551000" yMax="217.575000">
+          <word xMin="254.701000" yMin="205.935000" xMax="292.151000" yMax="217.575000">seitliche</word>
+          <word xMin="295.011000" yMin="205.935000" xMax="337.551000" yMax="217.575000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="231.744000" xMax="62.413000" yMax="243.384000">
+        <line xMin="56.693000" yMin="231.744000" xMax="62.413000" yMax="243.384000">
+          <word xMin="56.693000" yMin="231.744000" xMax="62.413000" yMax="243.384000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="232.844000" xMax="181.712000" yMax="244.484000">
+        <line xMin="110.132000" yMin="232.844000" xMax="181.712000" yMax="244.484000">
+          <word xMin="110.132000" yMin="232.844000" xMax="181.712000" yMax="244.484000">Industriepalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="254.701000" yMin="232.844000" xMax="337.551000" yMax="244.484000">
+        <line xMin="254.701000" yMin="232.844000" xMax="337.551000" yMax="244.484000">
+          <word xMin="254.701000" yMin="232.844000" xMax="292.151000" yMax="244.484000">seitliche</word>
+          <word xMin="295.011000" yMin="232.844000" xMax="337.551000" yMax="244.484000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="259.989000" xMax="393.993000" yMax="285.829000">
+        <line xMin="56.693000" yMin="259.989000" xMax="156.413000" yMax="271.629000">
+          <word xMin="56.693000" yMin="259.989000" xMax="156.413000" yMax="271.629000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="274.189000" xMax="393.993000" yMax="285.829000">
+          <word xMin="56.693000" yMin="274.189000" xMax="75.643000" yMax="285.829000">kein</word>
+          <word xMin="78.503000" yMin="274.189000" xMax="135.263000" yMax="285.829000">Gefahrengut</word>
+          <word xMin="138.123000" yMin="274.189000" xMax="164.473000" yMax="285.829000">(ADR)</word>
+          <word xMin="167.333000" yMin="274.189000" xMax="170.193000" yMax="285.829000">·</word>
+          <word xMin="173.053000" yMin="274.189000" xMax="220.783000" yMax="285.829000">Zustellung</word>
+          <word xMin="223.643000" yMin="274.189000" xMax="241.703000" yMax="285.829000">B2B</word>
+          <word xMin="244.563000" yMin="274.189000" xMax="247.423000" yMax="285.829000">·</word>
+          <word xMin="250.283000" yMin="274.189000" xMax="269.233000" yMax="285.829000">kein</word>
+          <word xMin="272.093000" yMin="274.189000" xMax="296.253000" yMax="285.829000">Aviso</word>
+          <word xMin="299.113000" yMin="274.189000" xMax="301.973000" yMax="285.829000">·</word>
+          <word xMin="304.833000" yMin="274.189000" xMax="323.783000" yMax="285.829000">kein</word>
+          <word xMin="326.643000" yMin="274.189000" xMax="393.993000" yMax="285.829000">Palettentausch</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="303.424200" xMax="91.029300" yMax="312.852600">
+        <line xMin="56.693000" yMin="303.424200" xMax="91.029300" yMax="312.852600">
+          <word xMin="56.693000" yMin="303.424200" xMax="91.029300" yMax="312.852600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="303.424200" xMax="200.087100" yMax="312.852600">
+        <line xMin="110.132000" yMin="303.424200" xMax="200.087100" yMax="312.852600">
+          <word xMin="110.132000" yMin="303.424200" xMax="155.933200" yMax="312.852600">FAHRZEUG</word>
+          <word xMin="159.030800" yMin="303.424200" xMax="161.695700" yMax="312.852600">/</word>
+          <word xMin="164.793300" yMin="303.424200" xMax="200.087100" yMax="312.852600">TRAILER</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="254.701000" yMin="303.424200" xMax="323.099900" yMax="312.852600">
+        <line xMin="254.701000" yMin="303.424200" xMax="323.099900" yMax="312.852600">
+          <word xMin="254.701000" yMin="303.424200" xMax="323.099900" yMax="312.852600">BELADUNGSART</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="323.920000" xMax="62.413000" yMax="335.560000">
+        <line xMin="56.693000" yMin="323.920000" xMax="62.413000" yMax="335.560000">
+          <word xMin="56.693000" yMin="323.920000" xMax="62.413000" yMax="335.560000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="325.020000" xMax="162.572000" yMax="336.660000">
+        <line xMin="110.132000" yMin="325.020000" xMax="162.572000" yMax="336.660000">
+          <word xMin="110.132000" yMin="325.020000" xMax="162.572000" yMax="336.660000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="254.701000" yMin="325.020000" xMax="337.551000" yMax="336.660000">
+        <line xMin="254.701000" yMin="325.020000" xMax="337.551000" yMax="336.660000">
+          <word xMin="254.701000" yMin="325.020000" xMax="292.151000" yMax="336.660000">seitliche</word>
+          <word xMin="295.011000" yMin="325.020000" xMax="337.551000" yMax="336.660000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="344.938600" xMax="174.730800" yMax="354.017800">
+        <line xMin="110.132000" yMin="344.938600" xMax="174.730800" yMax="354.017800">
+          <word xMin="110.132000" yMin="344.938600" xMax="174.730800" yMax="354.017800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="356.206600" xMax="484.391900" yMax="367.031800">
+        <line xMin="110.132000" yMin="356.206600" xMax="484.391900" yMax="367.031800">
+          <word xMin="110.132000" yMin="356.206600" xMax="165.225200" yMax="367.031800">Vollständiger</word>
+          <word xMin="167.885000" yMin="356.206600" xMax="200.490800" yMax="367.031800">Hinweis</word>
+          <word xMin="203.150600" yMin="356.206600" xMax="235.077500" yMax="367.031800">&lt;Test&gt;</word>
+          <word xMin="237.737300" yMin="356.206600" xMax="251.492000" yMax="367.031800">mit</word>
+          <word xMin="254.151800" yMin="356.206600" xMax="289.398800" yMax="367.031800">längerer</word>
+          <word xMin="292.058600" yMin="356.206600" xMax="349.355900" yMax="367.031800">Beschreibung</word>
+          <word xMin="352.015700" yMin="356.206600" xMax="365.147300" yMax="367.031800">zur</word>
+          <word xMin="367.807100" yMin="356.206600" xMax="430.014800" yMax="367.031800">unveränderten</word>
+          <word xMin="432.674600" yMin="356.206600" xMax="484.391900" yMax="367.031800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="381.111000" xMax="62.413000" yMax="392.751000">
+        <line xMin="56.693000" yMin="381.111000" xMax="62.413000" yMax="392.751000">
+          <word xMin="56.693000" yMin="381.111000" xMax="62.413000" yMax="392.751000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="382.211000" xMax="152.432000" yMax="393.851000">
+        <line xMin="110.132000" yMin="382.211000" xMax="152.432000" yMax="393.851000">
+          <word xMin="110.132000" yMin="382.211000" xMax="152.432000" yMax="393.851000">Gitterbox</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="254.701000" yMin="382.211000" xMax="337.551000" yMax="393.851000">
+        <line xMin="254.701000" yMin="382.211000" xMax="337.551000" yMax="393.851000">
+          <word xMin="254.701000" yMin="382.211000" xMax="292.151000" yMax="393.851000">seitliche</word>
+          <word xMin="295.011000" yMin="382.211000" xMax="337.551000" yMax="393.851000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="402.129600" xMax="174.730800" yMax="411.208800">
+        <line xMin="110.132000" yMin="402.129600" xMax="174.730800" yMax="411.208800">
+          <word xMin="110.132000" yMin="402.129600" xMax="174.730800" yMax="411.208800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="413.397600" xMax="484.391900" yMax="424.222800">
+        <line xMin="110.132000" yMin="413.397600" xMax="484.391900" yMax="424.222800">
+          <word xMin="110.132000" yMin="413.397600" xMax="165.225200" yMax="424.222800">Vollständiger</word>
+          <word xMin="167.885000" yMin="413.397600" xMax="200.490800" yMax="424.222800">Hinweis</word>
+          <word xMin="203.150600" yMin="413.397600" xMax="235.077500" yMax="424.222800">&lt;Test&gt;</word>
+          <word xMin="237.737300" yMin="413.397600" xMax="251.492000" yMax="424.222800">mit</word>
+          <word xMin="254.151800" yMin="413.397600" xMax="289.398800" yMax="424.222800">längerer</word>
+          <word xMin="292.058600" yMin="413.397600" xMax="349.355900" yMax="424.222800">Beschreibung</word>
+          <word xMin="352.015700" yMin="413.397600" xMax="365.147300" yMax="424.222800">zur</word>
+          <word xMin="367.807100" yMin="413.397600" xMax="430.014800" yMax="424.222800">unveränderten</word>
+          <word xMin="432.674600" yMin="413.397600" xMax="484.391900" yMax="424.222800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="439.638000" xMax="339.533000" yMax="465.478000">
+        <line xMin="56.693000" yMin="439.638000" xMax="156.413000" yMax="451.278000">
+          <word xMin="56.693000" yMin="439.638000" xMax="156.413000" yMax="451.278000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="453.838000" xMax="339.533000" yMax="465.478000">
+          <word xMin="56.693000" yMin="453.838000" xMax="113.453000" yMax="465.478000">Gefahrengut</word>
+          <word xMin="116.313000" yMin="453.838000" xMax="142.663000" yMax="465.478000">(ADR)</word>
+          <word xMin="145.523000" yMin="453.838000" xMax="148.383000" yMax="465.478000">·</word>
+          <word xMin="151.243000" yMin="453.838000" xMax="198.973000" yMax="465.478000">Zustellung</word>
+          <word xMin="201.833000" yMin="453.838000" xMax="220.003000" yMax="465.478000">B2C</word>
+          <word xMin="222.863000" yMin="453.838000" xMax="225.723000" yMax="465.478000">·</word>
+          <word xMin="228.583000" yMin="453.838000" xMax="252.743000" yMax="465.478000">Aviso</word>
+          <word xMin="255.603000" yMin="453.838000" xMax="258.463000" yMax="465.478000">·</word>
+          <word xMin="261.323000" yMin="453.838000" xMax="339.533000" yMax="465.478000">Lademitteltausch</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="495.578000" xMax="128.589000" yMax="506.636000">
+        <line xMin="56.693000" yMin="495.578000" xMax="128.589000" yMax="506.636000">
+          <word xMin="56.693000" yMin="495.578000" xMax="110.976000" yMax="506.636000">Gesamtpreis</word>
+          <word xMin="113.693000" yMin="495.578000" xMax="128.589000" yMax="506.636000">FTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="488.937000" yMin="493.889800" xMax="538.586600" yMax="508.323400">
+        <line xMin="488.937000" yMin="493.889800" xMax="538.586600" yMax="508.323400">
+          <word xMin="488.937000" yMin="493.889800" xMax="496.029800" yMax="508.323400">€</word>
+          <word xMin="499.576200" yMin="493.889800" xMax="538.586600" yMax="508.323400">680,00</word>
+        </line>
+      </block>
+    </flow>
+  </page>
+  <page width="595.280000" height="841.890000">
+    <flow>
+      <block xMin="56.693000" yMin="57.997000" xMax="219.717000" yMax="76.621000">
+        <line xMin="56.693000" yMin="57.997000" xMax="219.717000" yMax="76.621000">
+          <word xMin="56.693000" yMin="57.997000" xMax="85.525000" yMax="76.621000">FTL</word>
+          <word xMin="90.533000" yMin="57.997000" xMax="96.005000" yMax="76.621000">·</word>
+          <word xMin="101.013000" yMin="57.997000" xMax="189.765000" yMax="76.621000">Einzelpreis</word>
+          <word xMin="194.773000" yMin="57.997000" xMax="219.717000" yMax="76.621000">ein</word>
+        </line>
+      </block>
+      <block xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+        <line xMin="63.443000" yMin="100.035200" xMax="117.378200" yMax="108.881600">
+          <word xMin="63.443000" yMin="100.035200" xMax="104.135800" yMax="108.881600">RELATION</word>
+          <word xMin="107.525000" yMin="100.035200" xMax="117.378200" yMax="108.881600">01</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="516.746000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+        <line xMin="516.746000" yMin="106.523000" xMax="531.612000" yMax="115.835000">
+          <word xMin="516.746000" yMin="106.523000" xMax="531.612000" yMax="115.835000">FTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="63.443000" yMin="109.220400" xMax="116.206200" yMax="122.257200">
+        <line xMin="63.443000" yMin="109.220400" xMax="116.206200" yMax="122.257200">
+          <word xMin="63.443000" yMin="109.220400" xMax="95.441400" yMax="122.257200">Fracht</word>
+          <word xMin="98.644600" yMin="109.220400" xMax="116.206200" yMax="122.257200">FTL</word>
+        </line>
+      </block>
+      <block xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+        <line xMin="64.152000" yMin="134.507800" xMax="149.952400" yMax="143.121400">
+          <word xMin="64.152000" yMin="134.507800" xMax="97.338800" yMax="143.121400">ABGANG</word>
+          <word xMin="100.440000" yMin="134.507800" xMax="102.874600" yMax="143.121400">/</word>
+          <word xMin="105.975800" yMin="134.507800" xMax="149.952400" yMax="143.121400">ABHOLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="167.523400">
+        <line xMin="64.152000" yMin="144.881800" xMax="265.363200" yMax="155.241400">
+          <word xMin="64.152000" yMin="144.881800" xMax="119.429900" yMax="155.241400">Synthetischer</word>
+          <word xMin="121.975300" yMin="144.881800" xMax="165.701000" yMax="155.241400">Versender,</word>
+          <word xMin="168.246400" yMin="144.881800" xMax="210.868500" yMax="155.241400">Teststraße</word>
+          <word xMin="213.413900" yMin="144.881800" xMax="221.050100" yMax="155.241400">1,</word>
+          <word xMin="223.595500" yMin="144.881800" xMax="265.363200" yMax="155.241400">Österreich</word>
+        </line>
+        <line xMin="64.152000" yMin="157.163800" xMax="119.696900" yMax="167.523400">
+          <word xMin="64.152000" yMin="157.163800" xMax="84.515200" yMax="167.523400">8401</word>
+          <word xMin="87.060600" yMin="157.163800" xMax="119.696900" yMax="167.523400">Kalsdorf</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+        <line xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">
+          <word xMin="291.985000" yMin="142.367000" xMax="303.295000" yMax="159.827000">→</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+        <line xMin="323.609000" yMin="134.507800" xMax="400.522000" yMax="143.121400">
+          <word xMin="323.609000" yMin="134.507800" xMax="340.485600" yMax="143.121400">ZIEL</word>
+          <word xMin="343.586800" yMin="134.507800" xMax="346.021400" yMax="143.121400">/</word>
+          <word xMin="349.122600" yMin="134.507800" xMax="400.522000" yMax="143.121400">ZUSTELLUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="167.523400">
+        <line xMin="323.609000" yMin="144.881800" xMax="483.355100" yMax="155.241400">
+          <word xMin="323.609000" yMin="144.881800" xMax="378.886900" yMax="155.241400">Synthetischer</word>
+          <word xMin="381.432300" yMin="144.881800" xMax="428.006000" yMax="155.241400">Empfänger,</word>
+          <word xMin="430.551400" yMin="144.881800" xMax="473.173500" yMax="155.241400">Teststraße</word>
+          <word xMin="475.718900" yMin="144.881800" xMax="483.355100" yMax="155.241400">2,</word>
+        </line>
+        <line xMin="323.609000" yMin="157.163800" xMax="440.937700" yMax="167.523400">
+          <word xMin="323.609000" yMin="157.163800" xMax="373.858400" yMax="167.523400">Deutschland</word>
+          <word xMin="376.403800" yMin="157.163800" xMax="401.857800" yMax="167.523400">80331</word>
+          <word xMin="404.403200" yMin="157.163800" xMax="440.937700" yMax="167.523400">München</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+        <line xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">
+          <word xMin="56.693000" yMin="184.339200" xMax="91.029300" yMax="193.767600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="184.339200" xMax="200.087100" yMax="193.767600">
+        <line xMin="110.132000" yMin="184.339200" xMax="200.087100" yMax="193.767600">
+          <word xMin="110.132000" yMin="184.339200" xMax="155.933200" yMax="193.767600">FAHRZEUG</word>
+          <word xMin="159.030800" yMin="184.339200" xMax="161.695700" yMax="193.767600">/</word>
+          <word xMin="164.793300" yMin="184.339200" xMax="200.087100" yMax="193.767600">TRAILER</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="225.787000" yMin="184.339200" xMax="294.185900" yMax="193.767600">
+        <line xMin="225.787000" yMin="184.339200" xMax="294.185900" yMax="193.767600">
+          <word xMin="225.787000" yMin="184.339200" xMax="294.185900" yMax="193.767600">BELADUNGSART</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.947000" yMin="184.339200" xMax="538.404100" yMax="193.767600">
+        <line xMin="483.947000" yMin="184.339200" xMax="538.404100" yMax="193.767600">
+          <word xMin="483.947000" yMin="184.339200" xMax="538.404100" yMax="193.767600">EINZELPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+        <line xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">
+          <word xMin="56.693000" yMin="204.835000" xMax="62.413000" yMax="216.475000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="205.935000" xMax="162.572000" yMax="217.575000">
+        <line xMin="110.132000" yMin="205.935000" xMax="162.572000" yMax="217.575000">
+          <word xMin="110.132000" yMin="205.935000" xMax="162.572000" yMax="217.575000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="225.787000" yMin="205.935000" xMax="308.637000" yMax="217.575000">
+        <line xMin="225.787000" yMin="205.935000" xMax="308.637000" yMax="217.575000">
+          <word xMin="225.787000" yMin="205.935000" xMax="263.237000" yMax="217.575000">seitliche</word>
+          <word xMin="266.097000" yMin="205.935000" xMax="308.637000" yMax="217.575000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="504.267000" yMin="204.835000" xMax="538.587000" yMax="216.475000">
+        <line xMin="504.267000" yMin="204.835000" xMax="538.587000" yMax="216.475000">
+          <word xMin="504.267000" yMin="204.835000" xMax="509.987000" yMax="216.475000">€</word>
+          <word xMin="512.847000" yMin="204.835000" xMax="538.587000" yMax="216.475000">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="231.744000" xMax="62.413000" yMax="243.384000">
+        <line xMin="56.693000" yMin="231.744000" xMax="62.413000" yMax="243.384000">
+          <word xMin="56.693000" yMin="231.744000" xMax="62.413000" yMax="243.384000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="232.844000" xMax="181.712000" yMax="244.484000">
+        <line xMin="110.132000" yMin="232.844000" xMax="181.712000" yMax="244.484000">
+          <word xMin="110.132000" yMin="232.844000" xMax="181.712000" yMax="244.484000">Industriepalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="225.787000" yMin="232.844000" xMax="308.637000" yMax="244.484000">
+        <line xMin="225.787000" yMin="232.844000" xMax="308.637000" yMax="244.484000">
+          <word xMin="225.787000" yMin="232.844000" xMax="263.237000" yMax="244.484000">seitliche</word>
+          <word xMin="266.097000" yMin="232.844000" xMax="308.637000" yMax="244.484000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="504.267000" yMin="231.744000" xMax="538.587000" yMax="243.384000">
+        <line xMin="504.267000" yMin="231.744000" xMax="538.587000" yMax="243.384000">
+          <word xMin="504.267000" yMin="231.744000" xMax="509.987000" yMax="243.384000">€</word>
+          <word xMin="512.847000" yMin="231.744000" xMax="538.587000" yMax="243.384000">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="259.989000" xMax="393.993000" yMax="285.829000">
+        <line xMin="56.693000" yMin="259.989000" xMax="156.413000" yMax="271.629000">
+          <word xMin="56.693000" yMin="259.989000" xMax="156.413000" yMax="271.629000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="274.189000" xMax="393.993000" yMax="285.829000">
+          <word xMin="56.693000" yMin="274.189000" xMax="75.643000" yMax="285.829000">kein</word>
+          <word xMin="78.503000" yMin="274.189000" xMax="135.263000" yMax="285.829000">Gefahrengut</word>
+          <word xMin="138.123000" yMin="274.189000" xMax="164.473000" yMax="285.829000">(ADR)</word>
+          <word xMin="167.333000" yMin="274.189000" xMax="170.193000" yMax="285.829000">·</word>
+          <word xMin="173.053000" yMin="274.189000" xMax="220.783000" yMax="285.829000">Zustellung</word>
+          <word xMin="223.643000" yMin="274.189000" xMax="241.703000" yMax="285.829000">B2B</word>
+          <word xMin="244.563000" yMin="274.189000" xMax="247.423000" yMax="285.829000">·</word>
+          <word xMin="250.283000" yMin="274.189000" xMax="269.233000" yMax="285.829000">kein</word>
+          <word xMin="272.093000" yMin="274.189000" xMax="296.253000" yMax="285.829000">Aviso</word>
+          <word xMin="299.113000" yMin="274.189000" xMax="301.973000" yMax="285.829000">·</word>
+          <word xMin="304.833000" yMin="274.189000" xMax="323.783000" yMax="285.829000">kein</word>
+          <word xMin="326.643000" yMin="274.189000" xMax="393.993000" yMax="285.829000">Palettentausch</word>
+        </line>
+      </block>
+      <block xMin="56.693000" yMin="303.424200" xMax="91.029300" yMax="312.852600">
+        <line xMin="56.693000" yMin="303.424200" xMax="91.029300" yMax="312.852600">
+          <word xMin="56.693000" yMin="303.424200" xMax="91.029300" yMax="312.852600">ANZAHL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="303.424200" xMax="200.087100" yMax="312.852600">
+        <line xMin="110.132000" yMin="303.424200" xMax="200.087100" yMax="312.852600">
+          <word xMin="110.132000" yMin="303.424200" xMax="155.933200" yMax="312.852600">FAHRZEUG</word>
+          <word xMin="159.030800" yMin="303.424200" xMax="161.695700" yMax="312.852600">/</word>
+          <word xMin="164.793300" yMin="303.424200" xMax="200.087100" yMax="312.852600">TRAILER</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="225.787000" yMin="303.424200" xMax="294.185900" yMax="312.852600">
+        <line xMin="225.787000" yMin="303.424200" xMax="294.185900" yMax="312.852600">
+          <word xMin="225.787000" yMin="303.424200" xMax="294.185900" yMax="312.852600">BELADUNGSART</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="323.920000" xMax="62.413000" yMax="335.560000">
+        <line xMin="56.693000" yMin="323.920000" xMax="62.413000" yMax="335.560000">
+          <word xMin="56.693000" yMin="323.920000" xMax="62.413000" yMax="335.560000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="325.020000" xMax="162.572000" yMax="336.660000">
+        <line xMin="110.132000" yMin="325.020000" xMax="162.572000" yMax="336.660000">
+          <word xMin="110.132000" yMin="325.020000" xMax="162.572000" yMax="336.660000">Europalette</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="225.787000" yMin="325.020000" xMax="308.637000" yMax="336.660000">
+        <line xMin="225.787000" yMin="325.020000" xMax="308.637000" yMax="336.660000">
+          <word xMin="225.787000" yMin="325.020000" xMax="263.237000" yMax="336.660000">seitliche</word>
+          <word xMin="266.097000" yMin="325.020000" xMax="308.637000" yMax="336.660000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="483.947000" yMin="303.424200" xMax="538.404100" yMax="312.852600">
+        <line xMin="483.947000" yMin="303.424200" xMax="538.404100" yMax="312.852600">
+          <word xMin="483.947000" yMin="303.424200" xMax="538.404100" yMax="312.852600">EINZELPREIS</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="504.267000" yMin="323.920000" xMax="538.587000" yMax="335.560000">
+        <line xMin="504.267000" yMin="323.920000" xMax="538.587000" yMax="335.560000">
+          <word xMin="504.267000" yMin="323.920000" xMax="509.987000" yMax="335.560000">€</word>
+          <word xMin="512.847000" yMin="323.920000" xMax="538.587000" yMax="335.560000">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="344.938600" xMax="174.730800" yMax="354.017800">
+        <line xMin="110.132000" yMin="344.938600" xMax="174.730800" yMax="354.017800">
+          <word xMin="110.132000" yMin="344.938600" xMax="174.730800" yMax="354.017800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="356.206600" xMax="484.391900" yMax="367.031800">
+        <line xMin="110.132000" yMin="356.206600" xMax="484.391900" yMax="367.031800">
+          <word xMin="110.132000" yMin="356.206600" xMax="165.225200" yMax="367.031800">Vollständiger</word>
+          <word xMin="167.885000" yMin="356.206600" xMax="200.490800" yMax="367.031800">Hinweis</word>
+          <word xMin="203.150600" yMin="356.206600" xMax="235.077500" yMax="367.031800">&lt;Test&gt;</word>
+          <word xMin="237.737300" yMin="356.206600" xMax="251.492000" yMax="367.031800">mit</word>
+          <word xMin="254.151800" yMin="356.206600" xMax="289.398800" yMax="367.031800">längerer</word>
+          <word xMin="292.058600" yMin="356.206600" xMax="349.355900" yMax="367.031800">Beschreibung</word>
+          <word xMin="352.015700" yMin="356.206600" xMax="365.147300" yMax="367.031800">zur</word>
+          <word xMin="367.807100" yMin="356.206600" xMax="430.014800" yMax="367.031800">unveränderten</word>
+          <word xMin="432.674600" yMin="356.206600" xMax="484.391900" yMax="367.031800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="381.111000" xMax="62.413000" yMax="392.751000">
+        <line xMin="56.693000" yMin="381.111000" xMax="62.413000" yMax="392.751000">
+          <word xMin="56.693000" yMin="381.111000" xMax="62.413000" yMax="392.751000">2</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="382.211000" xMax="152.432000" yMax="393.851000">
+        <line xMin="110.132000" yMin="382.211000" xMax="152.432000" yMax="393.851000">
+          <word xMin="110.132000" yMin="382.211000" xMax="152.432000" yMax="393.851000">Gitterbox</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="225.787000" yMin="382.211000" xMax="308.637000" yMax="393.851000">
+        <line xMin="225.787000" yMin="382.211000" xMax="308.637000" yMax="393.851000">
+          <word xMin="225.787000" yMin="382.211000" xMax="263.237000" yMax="393.851000">seitliche</word>
+          <word xMin="266.097000" yMin="382.211000" xMax="308.637000" yMax="393.851000">Beladung</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="504.267000" yMin="381.111000" xMax="538.587000" yMax="392.751000">
+        <line xMin="504.267000" yMin="381.111000" xMax="538.587000" yMax="392.751000">
+          <word xMin="504.267000" yMin="381.111000" xMax="509.987000" yMax="392.751000">€</word>
+          <word xMin="512.847000" yMin="381.111000" xMax="538.587000" yMax="392.751000">85,00</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="402.129600" xMax="174.730800" yMax="411.208800">
+        <line xMin="110.132000" yMin="402.129600" xMax="174.730800" yMax="411.208800">
+          <word xMin="110.132000" yMin="402.129600" xMax="174.730800" yMax="411.208800">BESCHREIBUNG</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="110.132000" yMin="413.397600" xMax="484.391900" yMax="424.222800">
+        <line xMin="110.132000" yMin="413.397600" xMax="484.391900" yMax="424.222800">
+          <word xMin="110.132000" yMin="413.397600" xMax="165.225200" yMax="424.222800">Vollständiger</word>
+          <word xMin="167.885000" yMin="413.397600" xMax="200.490800" yMax="424.222800">Hinweis</word>
+          <word xMin="203.150600" yMin="413.397600" xMax="235.077500" yMax="424.222800">&lt;Test&gt;</word>
+          <word xMin="237.737300" yMin="413.397600" xMax="251.492000" yMax="424.222800">mit</word>
+          <word xMin="254.151800" yMin="413.397600" xMax="289.398800" yMax="424.222800">längerer</word>
+          <word xMin="292.058600" yMin="413.397600" xMax="349.355900" yMax="424.222800">Beschreibung</word>
+          <word xMin="352.015700" yMin="413.397600" xMax="365.147300" yMax="424.222800">zur</word>
+          <word xMin="367.807100" yMin="413.397600" xMax="430.014800" yMax="424.222800">unveränderten</word>
+          <word xMin="432.674600" yMin="413.397600" xMax="484.391900" yMax="424.222800">Übernahme.</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="439.638000" xMax="339.533000" yMax="465.478000">
+        <line xMin="56.693000" yMin="439.638000" xMax="156.413000" yMax="451.278000">
+          <word xMin="56.693000" yMin="439.638000" xMax="156.413000" yMax="451.278000">Leistungsmerkmale</word>
+        </line>
+        <line xMin="56.693000" yMin="453.838000" xMax="339.533000" yMax="465.478000">
+          <word xMin="56.693000" yMin="453.838000" xMax="113.453000" yMax="465.478000">Gefahrengut</word>
+          <word xMin="116.313000" yMin="453.838000" xMax="142.663000" yMax="465.478000">(ADR)</word>
+          <word xMin="145.523000" yMin="453.838000" xMax="148.383000" yMax="465.478000">·</word>
+          <word xMin="151.243000" yMin="453.838000" xMax="198.973000" yMax="465.478000">Zustellung</word>
+          <word xMin="201.833000" yMin="453.838000" xMax="220.003000" yMax="465.478000">B2C</word>
+          <word xMin="222.863000" yMin="453.838000" xMax="225.723000" yMax="465.478000">·</word>
+          <word xMin="228.583000" yMin="453.838000" xMax="252.743000" yMax="465.478000">Aviso</word>
+          <word xMin="255.603000" yMin="453.838000" xMax="258.463000" yMax="465.478000">·</word>
+          <word xMin="261.323000" yMin="453.838000" xMax="339.533000" yMax="465.478000">Lademitteltausch</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="56.693000" yMin="495.578000" xMax="128.589000" yMax="506.636000">
+        <line xMin="56.693000" yMin="495.578000" xMax="128.589000" yMax="506.636000">
+          <word xMin="56.693000" yMin="495.578000" xMax="110.976000" yMax="506.636000">Gesamtpreis</word>
+          <word xMin="113.693000" yMin="495.578000" xMax="128.589000" yMax="506.636000">FTL</word>
+        </line>
+      </block>
+    </flow>
+    <flow>
+      <block xMin="488.937000" yMin="493.889800" xMax="538.586600" yMax="508.323400">
+        <line xMin="488.937000" yMin="493.889800" xMax="538.586600" yMax="508.323400">
+          <word xMin="488.937000" yMin="493.889800" xMax="496.029800" yMax="508.323400">€</word>
+          <word xMin="499.576200" yMin="493.889800" xMax="538.586600" yMax="508.323400">680,00</word>
+        </line>
+      </block>
+    </flow>
+  </page>
+</doc>
+</body>
+</html>

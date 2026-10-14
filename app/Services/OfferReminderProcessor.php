@@ -50,9 +50,9 @@ final class OfferReminderProcessor
             $to = trim((string)(($sales['email'] ?? '') ?: ($offer['sales_email'] ?? '')));
             try {
                 if ($offerId <= 0) { throw new RuntimeException('Angebots-ID fehlt.'); }
-                if (!$sales && $to === '') { throw new RuntimeException('Kein Außendienst-Ansprechpartner dem Angebot zugeordnet.'); }
-                if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Außendienst-E-Mail fehlt oder ist ungültig.'); }
-                if (!$sales) { $sales = ['name'=>'Außendienst','email'=>$to]; }
+                if (!$sales && $to === '') { throw new RuntimeException('Kein Kundenbetreuer-Ansprechpartner dem Angebot zugeordnet.'); }
+                if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Kundenbetreuer-E-Mail fehlt oder ist ungültig.'); }
+                if (!$sales) { $sales = ['name'=>'Kundenbetreuer','email'=>$to]; }
                 $subject = \App\Services\OfferReminderTemplateService::sales($subjectTemplate, $offer, [], $sales, $pdo, $server);
                 $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::sales($bodyTemplate, $offer, [], $sales, $pdo, $server), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow', '', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo));
                 $body = MailFooterService::attach($body, 'offer_sales_reminder', TenantMailTemplateStore::forRecord($pdo, $offer), $pdo);

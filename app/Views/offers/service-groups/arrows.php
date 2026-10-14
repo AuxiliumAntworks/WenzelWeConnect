@@ -5,7 +5,7 @@ foreach (['up'=>['↑','nach oben'], 'down'=>['↓','nach unten']] as $direction
     $title=trim((string)$b['title']).' '.$label;
 ?>
 <form method="post" action="/system/offers/service-groups">
-    <?= csrf_field() ?>
+    <?= csrf_field() ?><?= \App\Views\OfferServiceGroupForms::fields($serviceGroupForms ?? null, (int)$o['id'], (string)$serviceGroupUi['revision']) ?>
     <input type="hidden" name="offer_id" value="<?= (int)$o['id'] ?>">
     <input type="hidden" name="action" value="move_arrow">
     <input type="hidden" name="revision" value="<?= e($serviceGroupUi['revision']) ?>">

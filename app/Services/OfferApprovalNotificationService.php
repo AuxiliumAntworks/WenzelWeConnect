@@ -107,7 +107,7 @@ final class OfferApprovalNotificationService
             $addRecipient($salesEmail, $salesName, 'sales');
 
             if (!$recipients) {
-                throw new RuntimeException('Weder der Anforderer noch der zugeordnete Außendienst hat eine gültige E-Mail-Adresse.');
+                throw new RuntimeException('Weder der Anforderer noch der zugeordnete Kundenbetreuer hat eine gültige E-Mail-Adresse.');
             }
 
             $recipients=array_filter($recipients,static fn(array $recipient): bool=>UserNotificationPreferenceService::allowsEmail($pdo,(string)$recipient['email'],'offer_approval_granted'));

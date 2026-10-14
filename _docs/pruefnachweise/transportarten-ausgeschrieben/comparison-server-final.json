@@ -1,0 +1,257 @@
+{
+  "app/Http/Controller/ContactSettingsController.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "481ad23da3cf0e893c559920a2aed49f8220cacbd2fd2978c76e6805a18deeb4"
+  },
+  "app/Http/Controller/OfferSettingsController.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "7c3c1590f271d21d22e5e4023b112dd26148f95a6c0abef7d8e254e8a26e98e0"
+  },
+  "app/Services/FreightMatrixPalletTierParser.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3ffd7d8059ca8a440fb334e9dfd925ece031efe38cf03b9db5aaf69296b40416"
+  },
+  "app/Services/FreightMatrixShipmentTierService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "594262416eeb82c911ae7999c114d6ea53c8e6befd22f0ba4fed77a2f21f487d"
+  },
+  "app/Services/FtlPriceListService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3c1e75434d21daa693954a4383a0c1f468c5fb2f8e08ab4da316ba280321642f"
+  },
+  "app/Services/FtlPriceListWriteService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "a7080b6d2841c646d23853f0d5f8892946d7b6b2ecae7dc20286edc789d542f2"
+  },
+  "app/Services/IntermodalFtlService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "38ca91336aa5601812ed1129d402c81b7cde9ab755d525dd75307937c2749448"
+  },
+  "app/Services/IntermodalOfferService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "9ec4baeb5e62e8e34df7f10db0315c3572b20a4e7ee8720fa6ef137f7f3eb454"
+  },
+  "app/Services/IntermodalQuickEntryService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "fa3bbb915b5e7447ca1c99a829270a84e03fb4375bb643bb1a74a55850515610"
+  },
+  "app/Services/IntermodalRenderer.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "ae8865cd9aba6d460c41655388380b72e1e8070125d73cd309637dc31e1b2ade"
+  },
+  "app/Services/InternalTransportRequestFields.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "7eef4655537b7188c1d8b2f728a87e09d6e01b58e968b1e4bd49e401c98947c8"
+  },
+  "app/Services/InternalTransportRequestService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3c007370d592d444755927ed01d03eafd57f032253daf1f901fbf381fa5cf724"
+  },
+  "app/Services/MailOfferAiService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "5ef415885ee0ee6b336ca4f752636239290978fa8c7fd1746485319d1183ab69"
+  },
+  "app/Services/MailOfferDefinitionService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "a237588502d4e46d87fb7afe1e5f8cf19e28e589421fe5e6da44ca99af40d219"
+  },
+  "app/Services/OfferBlockDataService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "76c41b4a0b45f143a4ca6684ff6c14445ac56cf2535c3c21740c293d14824c2e"
+  },
+  "app/Services/OfferBlockEditorRegistry.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "17f470a36d1a1de14db15cc87761f1ea25cd1c437f53980f04aa7477c5dff1c3"
+  },
+  "app/Services/OfferCompanyService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "4996e06dc6f688f66bb642c5bddb18705cbb6d3e850a71029569d8bb0eac2fba"
+  },
+  "app/Services/OfferFreightSpotService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "240d7f79ff8e24987ee3857eaebbe4257cafb13da87aa937fb0e32a4c8a8af93"
+  },
+  "app/Services/OfferLogisticsContextService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "fb5caa63ab897452a42693a1e000a86ec0cdd145e18be962fbf6ef4b78054133"
+  },
+  "app/Services/OfferPriceRequestService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "bf474eb45bc08c266b1da11774807b16dbb9f2285a0c097dd76a739c76070bb7"
+  },
+  "app/Services/OfferServiceCatalogService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "08b6a18dff155c671ec6ca3e23845f8469cc0cd7e0a1b1525622b43501a40d6a"
+  },
+  "app/Services/OfferServiceGroupPolicy.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "2dc1e485b03adcb9ff34783107f3a19833f8f79aaae4d9bbaca560a29ef7a55a"
+  },
+  "app/Services/OfferServiceGroupViewData.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "4d0027989e357efd265453fee29d7fc612c10904d7f8b9e94c9cf47552691bc2"
+  },
+  "app/Services/OfferValidationService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "4bf142b452335f679725c08899632cd2f3e6a535fe70977b12d48d50f4f86e4f"
+  },
+  "app/Services/SpotPriceRequestRenderer.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "bd4d918efab08d922a6740089243f663f10430e33528c10f5d1afd8f94def49e"
+  },
+  "app/Services/SpotPriceRequestService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "54c99b1e21c67fb993d409d8cd4159e8b0fc31e65e5bc58bb386b00996c1cf2e"
+  },
+  "app/Services/SpotPriceResponseService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "ccb38c08e2b34b03797e3e1fadea7397cd9250ef3f7a7755661f13f222f9d819"
+  },
+  "app/Services/TransportVehicleService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "14c5dfcbaa4ecb994056e60ff6394252d2fd38cdf6b997a02a15a16b8bdf5dc1"
+  },
+  "app/Tenancy/TenantOfferPdfFreightSpot.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "e28d60d5194d60a063780e9ceb3b9e87c70e8066428e3211b81710f89a473b82"
+  },
+  "app/Tenancy/TenantOfferPdfIntermodal.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "7d15a7206b173dec3a92142fc8fb988fe8e503bc86bc06b5b42bf12a903a478e"
+  },
+  "app/Views/FtlPriceListRenderer.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "668055f081252bc0c2c9916103eec9bf28d4b36452bdd357b55536cc18d12105"
+  },
+  "app/Views/OfferFreightSpotRenderer.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "d3c4d8f57730e237d865aeafdd9a797d5a37bcb4493d53384d3d0eb9347a9149"
+  },
+  "app/Views/intermodal/ftl-fields.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "755bbff708d42625dd7eef32d816cf8bf5040d5bea63c34c37c9e79b0ee68a5f"
+  },
+  "app/Views/mail/offer-created.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "d16dac460de3478d284d33894401806f8b506a8596074e3bb623b2b2a9660e09"
+  },
+  "app/Views/offers/block-edit.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "0de334f454bdbb204526a7fb85c56e2b431abb6bc5cd25261b4f73ffaf426095"
+  },
+  "app/Views/offers/ftl-price-list/form.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "97cbf922a09b0e0e0de8ec4e7dbc8985ef58400266a8e47dc94af66039afcb85"
+  },
+  "app/Views/offers/ftl-price-list/pdf.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "aa8007a2fdd66b492a420cc78497c438bf4ce53cc213117ec60e0e63e94c4284"
+  },
+  "app/Views/offers/price-request-search.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "e2c136e35e2d517a09e5533719e1b6de62146365e7e41ea0d4f51cd634c31a87"
+  },
+  "app/Views/offers/price-requests.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "75e5dc7218f247b22b512e0a4b13399c0cf841e63f58db3f8d1eb8a138247eef"
+  },
+  "app/Views/offers/show.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "acb50102c214ad7536eac382a65973a0d1af3579c94b779c38f01b0dc181a8fc"
+  },
+  "app/Views/offers/spot/ftl-relation.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "197b460f35bc3201c81bb4a8d53ba086a51509768bb8a7559c6366094e7b73db"
+  },
+  "app/Views/offers/spot/ltl-total.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "2778259cc784dd17f885ff6f21fa978770f2a1f0edf6e9b6bb9cc5f3d89c9eee"
+  },
+  "app/Views/settings/design-patterns.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "de283761466b05dc5738cd08f9808839f99490fb199832c0dc15f1aee4429a09"
+  },
+  "app/Views/settings/design-system.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "53ecd6030eb472b01048bb6ecccb085db76bb1f832fe9531261fe42833e60ff1"
+  },
+  "app/Views/settings/services.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "ab26a0c65c3ef30b009f5eb97c44b0404194ba1a2b100b700ef1be8ceb5f98c4"
+  },
+  "app/Views/tools/transport-vehicles.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "118d16e24e71102d6e020cdaaa3d82ffea4720df451cef2b7cd71694d87e8b22"
+  },
+  "public/assets/admin/admin-pro.css": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3e669b844d4bba1e6bebc24527ddd5aad9c67482bb0262164b450263cd7bd6ae"
+  },
+  "public/assets/admin/ftl-price-list.js": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "28715630bf7eb0c243d41276db7f850ad5c2b49fafce44c48b41c68f357f532a"
+  },
+  "public/assets/admin/intermodal-form.js": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "7563edc6b370de6466f8bb775419325891d137c7ab93df87f5bfefc2dbcd6ee5"
+  },
+  "public/assets/admin/offer-ltl-positions.css": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "b5835e7394ff41dae29f4a7290d96a4cf1ed48862161d5e90c67408d36882f22"
+  },
+  "public/assets/admin/offer-tours.css": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "58b503b3a03efe690f627cb46cfef8317c669fb3dcf48cdb4ef5a6d73953a7a6"
+  }
+}

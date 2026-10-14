@@ -1,0 +1,42 @@
+[
+  {
+    "pair": "before-1440-empty.png",
+    "equal": true
+  },
+  {
+    "pair": "before-1440-intermodal.png",
+    "equal": true
+  },
+  {
+    "pair": "before-1440-locked.png",
+    "equal": true
+  },
+  {
+    "pair": "before-1440-long.png",
+    "equal": true
+  },
+  {
+    "pair": "before-1440-normal.png",
+    "equal": true
+  },
+  {
+    "pair": "before-390-empty.png",
+    "equal": true
+  },
+  {
+    "pair": "before-390-intermodal.png",
+    "equal": true
+  },
+  {
+    "pair": "before-390-locked.png",
+    "equal": true
+  },
+  {
+    "pair": "before-390-long.png",
+    "equal": true
+  },
+  {
+    "pair": "before-390-normal.png",
+    "equal": true
+  }
+]

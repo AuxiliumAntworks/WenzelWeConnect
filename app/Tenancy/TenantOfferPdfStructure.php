@@ -62,6 +62,7 @@ final class TenantOfferPdfStructure
             $parentArea=$layout->parentAreaForChild($area);
             if($parentArea!==''&&!isset($indexed[$parentArea]))throw new DomainException('PDF-Überbereich ist nicht freigegeben.');
         }
+        $blocks=\App\Services\OfferPdfCompanySection::blocks($blocks,\App\Services\OfferPdfCompanySection::fromStand($stand));
         $numbers=OfferBlockNumberingService::visibleNumbers($blocks,$layout);
         foreach($blocks as &$block)$block['display_number']=$numbers[(int)$block['id']]??'';
         unset($block);

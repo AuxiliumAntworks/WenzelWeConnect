@@ -184,7 +184,7 @@ final class OfferSettingsController extends AbstractController
             redirect('/system/settings/service-categories?saved=1');
         }
         $edit=['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];$editCode=trim((string)($_GET['edit'] ?? ''));if($editCode!==''){$stmt=$pdo->prepare('SELECT * FROM offer_service_categories WHERE code=:code LIMIT 1');$stmt->execute([':code'=>$editCode]);$edit=$stmt->fetch() ?: $edit;}
-        echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, LTL und FTL.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/system/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
+        echo $this->render('settings/code-catalog',['pageTitle'=>'Leistungskategorien','subtitle'=>'Kategorien für zentrale Leistungen wie Stückgut, Teilladung und Komplettladung.','description'=>'Kategorien steuern die Sichtbarkeit zentraler Leistungen in speziellen Baustein-Kontexten.','basePath'=>'/system/settings/service-categories','entityLabel'=>'Kategorie','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC,sort_order,name')->fetchAll(),'deleteAction'=>'delete_category']);
     }
 
     public function offerRejectionReasons(): void
@@ -466,6 +466,10 @@ final class OfferSettingsController extends AbstractController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
+            if (isset($_POST['freight_ai_action'])) {
+                echo (new FreightMatrixAiImportController())->handle($pdo, $offerId, $blockInstanceId);
+                return;
+            }
             (new \App\Services\OfferFreightSaveService())->handle($pdo, $offerId, $blockInstanceId, $lineId);
         }
 
@@ -665,6 +669,7 @@ final class OfferSettingsController extends AbstractController
             ? \App\Services\OfferBlockNavigationService::nextUrl($offerId, $blockInstanceId, \App\Services\OfferStructureService::nextBlockId($pdo, $offerId, $blockInstanceId))
             : '';
         $bulkiness=\App\Services\OfferFreightBulkinessService::formData($pdo,$offerId,$blockInstanceId,$selectedSetId);
+        $freightTexts = $blockInstanceId > 0 ? \App\Services\OfferFreightTextService::formData($pdo, $offerId, $blockInstanceId) : null;
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {
@@ -711,6 +716,7 @@ final class OfferSettingsController extends AbstractController
 
         $data = (new OfferBlockCatalogDataService())->load($pdo);
         $editBlock = $data['editBlock'] ?? null;
+        $data['pdfTemplatePanel'] = \App\Services\OfferBlockPdfTemplatePanel::load($pdo, $editBlock);
         $freightMatrixEditorReady = $editBlock && \App\Services\OfferBlockEditorRegistry::isFreightMatrix($editBlock) && \App\Services\FreightMatrixCatalogService::tariffReady();
         $defaults = $editBlock ? \App\Services\OfferBlockDataService::defaultData($editBlock) : [];
         $serviceOptionsForm = $editBlock && \App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'service_options'

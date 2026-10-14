@@ -48,8 +48,9 @@ final class ContactSignatureAiService
             ]],
         ];
         $key = $settings['api_key'];
-        return ($this->requestLog ?? new AiRequestLogService())->run('contact_signature', $settings['model'], function (AiRequestLogContext $attempt) use ($payload, $key, $settings): array {
-            $response = $this->transport ? ($this->transport)($payload, $key) : $this->request($payload, $key, $attempt);
+        $url = OpenAiEndpoint::responsesUrl($settings['api_region'] ?? OpenAiEndpoint::DEFAULT_REGION);
+        return ($this->requestLog ?? new AiRequestLogService())->run('contact_signature', $settings['model'], function (AiRequestLogContext $attempt) use ($payload, $key, $settings, $url): array {
+            $response = $this->transport ? ($this->transport)($payload, $key, $url) : $this->request($payload, $key, $attempt, $url);
             $attempt->response($response);
             if (($response['status'] ?? '') !== 'completed') {
                 throw new RuntimeException('OpenAI konnte die Erkennung nicht abschließen. Bitte erneut versuchen oder lokal auslesen.', 502);
@@ -137,12 +138,12 @@ final class ContactSignatureAiService
         return $value;
     }
 
-    private function request(array $payload, string $key, AiRequestLogContext $attempt): array
+    private function request(array $payload, string $key, AiRequestLogContext $attempt, string $url): array
     {
         if (!function_exists('curl_init')) {
             throw new RuntimeException('Die OpenAI-Erkennung benötigt die PHP-Erweiterung cURL. Bitte die Administration kontaktieren.', 503);
         }
-        $handle = curl_init('https://api.openai.com/v1/responses');
+        $handle = curl_init($url);
         $body = '';
         curl_setopt_array($handle, [
             CURLOPT_POST => true,

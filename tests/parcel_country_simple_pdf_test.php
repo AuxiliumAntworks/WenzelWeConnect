@@ -8,6 +8,6 @@ foreach($source['rows'] as $id=>$row){$group['rows'][$id]=['id'=>$id,'label'=>$r
 $pdf=new App\Pdf\SimplePdf(15,15,20,20,'Helvetica');
 App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-30*72/25.4);
 $bytes=$pdf->output();
-if(!str_starts_with($bytes,'%PDF-')||!str_contains($bytes,'Inselzuschlag: auf Anfrage'))throw new RuntimeException('Native country PDF lost note/output');
+if(!str_starts_with($bytes,'%PDF-')||!str_contains($bytes,'Inselzuschlag \\(PLZ-Liste auf Anfrage\\)'))throw new RuntimeException('Native country PDF lost note/output');
 if($path=getenv('PARCEL_NATIVE_PDF'))file_put_contents($path,$bytes);
 echo "Country native PDF: actual renderer and on-request note passed\n";

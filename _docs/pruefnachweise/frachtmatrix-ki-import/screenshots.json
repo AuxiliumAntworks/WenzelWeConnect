@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-14",
+  "root_cause": "Missing deployed freight-matrix-schema.json reproduces TypeError; schema now embedded unchanged",
+  "tests": [
+    {
+      "test": "freight_matrix_ai_image_test",
+      "exit": 0,
+      "output": "Screenshot import: self-contained schema, PNG/JPG/WebP, metadata removal, limits, EU routing, single request, OCR review, exact prices and invalid responses passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_test",
+      "exit": 0,
+      "output": "pallet_fp passed\npallet_vp passed\nldm passed\ntier passed\nweight passed\nregion_weight passed\npallet_weight passed\nparcel passed\nsingle passed\ndestination passed\ncountries passed\nzone_blocks passed\nAI matrix: cell identity, geometry, completeness, numbers, tiers, basis, limits, provider failures and metadata logging passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_controller_test",
+      "exit": 0,
+      "output": "AI controller: preview without writes, preserved source, invalid action/context/upload/token and rate limiting passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_draft_test",
+      "exit": 0,
+      "output": "AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n"
+    },
+    {
+      "test": "freight_matrix_ai_settings_test",
+      "exit": 0,
+      "output": "Freight AI settings: supplied prompt, save/load, isolation, old forms, inactive version and activation passed\n"
+    },
+    {
+      "test": "ai_recognition_settings_test",
+      "exit": 0,
+      "output": "Recognition profiles: legacy adoption, independent models/rules/switches, context privacy, validation and previews passed.\n"
+    },
+    {
+      "test": "ai_instruction_editing_test",
+      "exit": 0,
+      "output": "Editable instructions: automatic defaults, direct editing, real payload, snapshots, reset, activation and validation passed.\n"
+    },
+    {
+      "test": "ai_instruction_versions_test",
+      "exit": 0,
+      "output": "Instruction versions: inactive creation, immutable snapshots, activation/rollback, isolation, legacy baseline, validation and stale writes passed.\n"
+    },
+    {
+      "test": "ai_settings_page_test",
+      "exit": 0,
+      "output": "AI settings page: credit/failure display, form, escaping, billing link, accordion and route permissions passed.\n"
+    }
+  ],
+  "http_uploads": "Local multipart: PNG succeeds, text plus image rejected, JSON disguised as PNG rejected; mocked provider only",
+  "mariadb": "Isolated native test passed, including screenshot hash audit, prices, rollback, revoked permissions and concurrent changes",
+  "syntax": "All changed PHP files passed",
+  "design_audit": "Both views passed",
+  "class_imports": "passed",
+  "visual": "Blocked: browser tool cannot start Node runtime; actual rendered HTML checked, no desktop/mobile visual claim",
+  "real_model": "Not tested; no authorized test key",
+  "final_server_comparison": "All original package files match. Initially missing JSON schema was uploaded in the meantime. Screenshot patch prepared locally only."
+}

@@ -26,8 +26,9 @@ foreach (["\t", ';'] as $delimiter) {
     blockAssert($result['ok'], implode('; ', $result['errors']));
     blockAssert($result['zone_numbers'] === range(1,8) && $result['row_count'] === 3 && $result['price_count'] === 24, 'Matrix dimensions or zone correction lost.');
     blockAssert(array_column($result['rows'], 'pallet_count') === [1,2,33], 'Pallet counts became columns.');
-    blockAssert($result['rows'][1]['prices'][1] === 48.0 && $result['rows'][2]['prices'][8] === 43.94, 'VP conversion differs from existing cent rounding.');
+    blockAssert($result['rows'][1]['prices'][1] === 96.0 && $result['rows'][2]['prices'][8] === 1450.0, 'Shipment source prices were recalculated.');
     blockAssert($result['rows'][0]['weight_to_kg'] === null && $result['metadata']['gewicht'] === '680 kg pro Palette', 'Per-pallet weight became a shipment weight tier.');
+    blockAssert($result['metadata']['preis'] === 'Sendungspreise; unverändert je Sendung', 'Misleading conversion metadata.');
     blockAssert($result === Parser::validate($result['raw']), 'Preview-to-save roundtrip changed or divided prices twice.');
     $result['country_code'] = 'AT';
     $payload = ZoneModelService::payloadFromValidation($result, 'Teststandort');
@@ -54,5 +55,5 @@ blockAssert($zero['ok'] && $zero['rows'][1]['prices'][1] === 0.0, 'Zero price lo
 $normal = Parser::validate("AT\tZone 1\tZone 2\nPLZ\t10-19\t20-29\n1\t85\t88\n2\t48\t50,5");
 blockAssert($normal['ok'] && $normal['schema'] === 'simple_country_zones' && $normal['rows'][1]['prices'][1] === 48.0, 'Existing matrix changed.');
 $legacy = Parser::validate("Zonen\tAT\t1\t2\n1\tVP\t85\t88\n2\tVP\t96\t101");
-blockAssert($legacy['ok'] && $legacy['rows'][1]['prices'][1] === 48.0, 'Legacy VP changed.');
+blockAssert($legacy['ok'] && $legacy['rows'][1]['prices'][1] === 96.0, 'Legacy source VP was implicitly divided.');
 echo "freight_matrix_zone_block_import_test: ok\n";

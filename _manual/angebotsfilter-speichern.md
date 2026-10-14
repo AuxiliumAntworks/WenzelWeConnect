@@ -4,7 +4,7 @@ Stand: 13.10.2026. Lokal geprüft und im Projektordner zum Nutzerupload bereitge
 
 ## Verhalten und Umfang
 
-In „Alle Angebote“ bleiben auch Innendienst, Außendienst und Disponent beim Wechsel auf andere Seiten und bei der Rückkehr erhalten. Ursache: `processor_id`, `sales_id` und `dispatcher_id` fehlten in der erlaubten Parameterliste von `AdminFilterRouteService`. Die bestehende serverseitige Sitzungsspeicherung und die Bereinigung von Rückkehrlinks verwenden dieselbe Liste. Nur diese drei Parameter für `/system/offers` ergänzt; keine neue Speicherung im Browser oder in der Datenbank.
+In „Alle Angebote“ bleiben auch Innendienst, Kundenbetreuer und Disponent beim Wechsel auf andere Seiten und bei der Rückkehr erhalten. Ursache: `processor_id`, `sales_id` und `dispatcher_id` fehlten in der erlaubten Parameterliste von `AdminFilterRouteService`. Die bestehende serverseitige Sitzungsspeicherung und die Bereinigung von Rückkehrlinks verwenden dieselbe Liste. Nur diese drei Parameter für `/system/offers` ergänzt; keine neue Speicherung im Browser oder in der Datenbank.
 
 Bestehende Suchbegriffe, Status, Anbieter, Seitengröße, Sortierung und Seitenzahl bleiben erhalten. Die Zustände von „Alle Angebote“, „Meine Angebote“ und „Meine Freigaben“ bleiben getrennt. Leere Auswahl und „Zurücksetzen“ löschen die entsprechenden Filter weiterhin. Speicherung gilt für die laufende Sitzung, kein neues geräteübergreifendes Benutzerprofil.
 

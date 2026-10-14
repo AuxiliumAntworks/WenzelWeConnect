@@ -1,0 +1,38 @@
+[
+  {
+    "pair": "1440-contact-marker",
+    "size_equal": true,
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-last-heading",
+    "size_equal": true,
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "1440-managed-remains",
+    "size_equal": true,
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-contact-marker",
+    "size_equal": true,
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-last-heading",
+    "size_equal": true,
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  },
+  {
+    "pair": "390-managed-remains",
+    "size_equal": true,
+    "max_channel_delta": 0,
+    "changed_pixels": 0
+  }
+]

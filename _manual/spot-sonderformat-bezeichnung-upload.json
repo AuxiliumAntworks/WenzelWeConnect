@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-13",
+  "status": "lokal geprüft; zum Nutzerupload bereitgestellt; nicht hochgeladen",
+  "upload_order": [
+    {
+      "path": "app/Services/OfferFreightSpotService.php",
+      "sha256": "240d7f79ff8e24987ee3857eaebbe4257cafb13da87aa937fb0e32a4c8a8af93"
+    },
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "d3c4d8f57730e237d865aeafdd9a797d5a37bcb4493d53384d3d0eb9347a9149"
+    },
+    {
+      "path": "public/assets/admin/offer-spot-options.js",
+      "sha256": "1198995f9e3835aed1dfdf36b1abcafb06549299a1dadb364d53dbe424e9f0dc"
+    },
+    {
+      "path": "app/Views/offers/spot/ltl-position.php",
+      "sha256": "71e1776cbf3353c7d192f324cc881448f38f1bf728dbeb89c8f124142145aa6b"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "0de334f454bdbb204526a7fb85c56e2b431abb6bc5cd25261b4f73ffaf426095"
+    }
+  ],
+  "migration": null,
+  "open": [
+    "Nutzerupload",
+    "Zielsystem-Abnahme Formular, Asset und PDF"
+  ],
+  "server_comparison": "Alle fünf Laufzeitdateien vor Bereitstellung erneut identisch zum Projekt-Ausgangsstand gelesen."
+}

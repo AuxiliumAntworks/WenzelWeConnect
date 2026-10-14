@@ -16,12 +16,12 @@ final class UserNotificationPreferenceService
             'customer_lead_created'=>'Neuer Lead für meinen Kunden',
             'customer_lead_changed'=>'Änderungen an Leads meiner Kunden',
             'lead_responsible_changed'=>'Neue oder geänderte Leads, für die ich verantwortlich bin',
-            'offer_sent'=>'Angebot an den Kunden versendet (Außendienstinformation)',
+            'offer_sent'=>'Angebot an den Kunden versendet (Kundenbetreuerinformation)',
             'offer_mail_copy'=>'Kopie meiner versendeten Angebotsmails',
             'offer_approval_requested'=>'Angebotsfreigabe angefordert',
             'offer_approval_granted'=>'Angebotsfreigabe erteilt',
             'offer_customer_response'=>'Kundenreaktionen im Angebotsportal',
-            'offer_reminder'=>'Erinnerungen an offene Angebote (Außendienst)',
+            'offer_reminder'=>'Erinnerungen an offene Angebote (Kundenbetreuer)',
             'tender_portal_login'=>'Login-Erinnerungen für meine Ausschreibungsportale',
             'tender_reminder'=>'Erinnerungen an Ausschreibungen und Fristen',
             'tender_price_request'=>'Ausschreibungen: Preisanfragen und Informationen',
@@ -29,7 +29,7 @@ final class UserNotificationPreferenceService
             'tender_approval'=>'Ausschreibungen: Freigabeanforderungen',
             'spot_price_request'=>'Neue oder aktualisierte Spot-Preisanfragen',
             'spot_price_changed'=>'Statusänderungen meiner Spot-Preisanfragen',
-            'sales_assignment_requested'=>'Änderung einer Außendienst-Zuordnung angefordert',
+            'sales_assignment_requested'=>'Änderung einer Kundenbetreuer-Zuordnung angefordert',
             'improvement_received'=>'Neue Verbesserungsvorschläge (Systemadministration)',
             'improvement_confirmation'=>'Eingangsbestätigung meiner Verbesserungsvorschläge',
             'newsletter_status'=>'Statusmeldungen zum Newsletter-Versand',
@@ -45,10 +45,10 @@ final class UserNotificationPreferenceService
             ];
         }
         foreach (['customer_offer_created','customer_lead_created','customer_lead_changed'] as $event) {
-            $definitions['notifications.'.$event]['description']='Meine Kunden sind Unternehmen, bei denen mein verknüpfter Wenzel-Kontakt als Standard-Außendienst hinterlegt ist.';
+            $definitions['notifications.'.$event]['description']='Meine Kunden sind Unternehmen, bei denen mein verknüpfter Wenzel-Kontakt als Standard-Kundenbetreuer hinterlegt ist.';
         }
         $definitions['notifications.customer_offer_created']['description'] .= ' Zusätzliche E-Mail bereits beim Anlegen, vor dem Kundenversand. Standardmäßig ausgeschaltet; für reine Versandinformationen ausgeschaltet lassen.';
-        $definitions['notifications.offer_sent']['description'] = 'E-Mail nach erfolgreichem Kundenversand, wenn ich dem Angebot als Außendienst zugeordnet bin. Standardmäßig eingeschaltet; eine eigene Kopie als An/CC/BCC-Empfänger ersetzt diese Information.';
+        $definitions['notifications.offer_sent']['description'] = 'E-Mail nach erfolgreichem Kundenversand, wenn ich dem Angebot als Kundenbetreuer zugeordnet bin. Standardmäßig eingeschaltet; eine eigene Kopie als An/CC/BCC-Empfänger ersetzt diese Information.';
         $definitions[self::PDF_VISIBLE]=[
             'input_name'=>'offer_contact_pdf_visible', 'type'=>'boolean', 'default'=>true,
             'label'=>'Meinen Ansprechpartner standardmäßig im Angebots-PDF anzeigen',
