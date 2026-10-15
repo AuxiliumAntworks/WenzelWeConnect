@@ -2,6 +2,8 @@
 
 Stand 14.10.2026. Zwei neue Laufzeitklassen sind für den Nutzerupload vorbereitet. Das bestehende Formular, die Angebotsansicht und die Route `POST /system/offers/blocks-finish-all` bleiben unverändert. Der neue Controller ist deshalb noch nicht erreichbar; kein produktiver Schreibtest, Upload oder Aktivierung durch den Agenten.
 
+**Fortschreibung 15.10.2026:** Der POST ist im Projektordner inzwischen deklarativ an den vorbereiteten Controller gebunden; der ausgeschaltete Mandantenmodus nutzt weiter den Bestandscontroller. [Routenpaket und offene Aktivierungsgrenze](angebotsdetail-aktionsrouten.md). Kein Upload.
+
 ## Bestandsverhalten und neuer Pfad
 
 Der ausgelieferte Handler prüft CSRF, lädt das Angebot, weist Status-/Versandsperren zurück und setzt alle **aktiven** Bausteine mit `COALESCE(edit_status,"open")<>"complete"` auf „complete“. Ein erneuter Klick ändert null Zeilen, erzeugt aber ebenfalls `offer.blocks.finished_all`. Das Formular enthält nur `offer_id`, CSRF und die bestehende Bestätigung; es hat keine ungespeicherten Textfelder oder eigene Revision. Die beiden großen Bestandsdateien `app/Http/routes.php` und `app/Views/offers/show.php` wurden per fortgesetztem lesenden SFTP vollständig mit dem Projekt verglichen; ebenso der bisherige Handler und die benötigten Zugriffs-/Sperrklassen.

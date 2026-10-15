@@ -1,0 +1,40 @@
+{
+  "sftp_exit": 0,
+  "files": {
+    "app/Http/Controller/OfferSalesPotentialController.php": {
+      "downloaded": true,
+      "bytes": 1950,
+      "project_equal": true
+    },
+    "app/Services/OfferSalesPotentialEditService.php": {
+      "downloaded": true,
+      "bytes": 2083,
+      "project_equal": true
+    },
+    "app/Services/OfferSalesPotentialAccess.php": {
+      "downloaded": true,
+      "bytes": 400,
+      "project_equal": true
+    },
+    "app/Services/OfferSalesPotentialService.php": {
+      "downloaded": true,
+      "bytes": 2024,
+      "project_equal": true
+    },
+    "app/Views/offers/sales-potential-edit.php": {
+      "downloaded": true,
+      "bytes": 843,
+      "project_equal": true
+    },
+    "app/Views/offers/sales-potential-summary.php": {
+      "downloaded": true,
+      "bytes": 1327,
+      "project_equal": true
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "bytes": 110223,
+      "project_equal": true
+    }
+  }
+}

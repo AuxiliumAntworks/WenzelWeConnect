@@ -168,12 +168,12 @@ final class OfferCompanyService
         return $id > 0 ? self::find($pdo, $id) : self::find($pdo, self::defaultId($pdo));
     }
 
-    public static function documentLetterheadPath(PDO $pdo, array $document, bool $followingPage = false): ?string
+    public static function documentLetterheadPath(PDO $pdo, array $document, bool $followingPage = false, bool $includeOfferFallback = true): ?string
     {
         $company = self::companyForDocument($pdo, $document);
         $column = $followingPage ? 'document_following_letterhead_path' : 'document_letterhead_path';
         $path = trim((string)($company[$column] ?? ''));
-        if ($path === '' && !$followingPage) $path = trim((string)($company['letterhead_path'] ?? ''));
+        if ($path === '' && !$followingPage && $includeOfferFallback) $path = trim((string)($company['letterhead_path'] ?? ''));
         if ($path === '') return null;
         $absolute = str_starts_with($path, '/') ? $path : dirname(__DIR__, 2).'/'.ltrim($path, '/');
         return is_file($absolute) ? $absolute : null;

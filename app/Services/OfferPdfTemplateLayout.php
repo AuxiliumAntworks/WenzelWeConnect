@@ -32,6 +32,23 @@ final class OfferPdfTemplateLayout
         return self::mode($stand['catalogs']['template'][$id] ?? []);
     }
 
+    public static function kindForOffer(PDO $pdo, array $offer): ?string
+    {
+        $id = (int)($offer['template_id'] ?? 0);
+        if ($id < 1 || !DatabaseSchema::cachedHasColumn($pdo, 'offer_templates', 'pdf_layout_key')) return null;
+        $q = $pdo->prepare('SELECT pdf_layout_key FROM offer_templates WHERE id=?');
+        $q->execute([$id]);
+        $kind = $q->fetchColumn();
+        return in_array($kind, ['annual', 'daily'], true) ? $kind : null;
+    }
+
+    public static function kindFromStand(array $stand): ?string
+    {
+        $id = (int)($stand['content']['offer']['template_id'] ?? 0);
+        $kind = $stand['catalogs']['template'][$id]['pdf_layout_key'] ?? null;
+        return in_array($kind, ['annual', 'daily'], true) ? $kind : null;
+    }
+
     public static function separate(string $mode, bool $blockSeparate): bool
     {
         return match ($mode) {

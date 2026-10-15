@@ -25,8 +25,9 @@ final class TenantOfferPdfText
         TenantOfferPdfLayout::assertStand($stand);
         require_once dirname(__DIR__).'/Helpers/helpers.php';
         if(strlen($content)>2*1024*1024)throw new DomainException('PDF-Text überschreitet die erlaubte Größe.');
+        [$content,$contactColumnMarker]=\App\Views\OfferMiniTableRenderer::prepareContactColumns($content);
         [$content,$signatureImages]=\App\Services\OfferSignatureImageVariable::prepare($content,
-            static fn(): string => (new TenantOfferPdfSignature())->salesGraphicSource($stand));
+            static fn(string $role): string => (new TenantOfferPdfSignature())->roleGraphicSource($stand, $role));
         $offer=$stand['content']['offer'];$recipient=$stand['parties']['recipient'];
         $values=['offer.number'=>$offer['offer_number']??'','offer.title'=>$offer['title']??'',
             'offer.project_name'=>$offer['project_name']??'','offer.date'=>$offer['offer_date']??'',
@@ -58,7 +59,7 @@ final class TenantOfferPdfText
             $text=static function(mixed $value)use($replace):string{
                 if(!is_string($value))throw new DomainException('Ungültiger PDF-Editorwert.');
                 if(preg_match('~<\s*/?\s*(?:script|style|img|svg|iframe|object|embed|link|video|audio)\b~i',$value))throw new DomainException('Medien oder aktive Inhalte sind im PDF-Text nicht freigegeben.');
-                return $replace($value,true);
+                return $replace(\App\Services\EditorVariableTokenService::joinFormattingRuns($value),true);
             };
             // Separate recursive list handler; bound nesting prevents pathological editor input.
             $list=function(array $entries,int $depth=0)use(&$list,$text):array{
@@ -88,7 +89,7 @@ final class TenantOfferPdfText
         // Match the existing plain-text paragraph conversion before the shared mini-table renderer.
         if(!$isEditor&&str_contains($html,'|'))$html='<p>'.$html.'</p>';
         $html=OfferContentRenderer::applyPageBreakTokensToHtml($html);
-        $html=\App\Views\OfferMiniTableRenderer::html($html);
+        $html=\App\Views\OfferMiniTableRenderer::html($html, $contactColumnMarker);
         return strtr(OfferContentRenderer::normalizePageBreakHtml($html),$signatureImages);
     }
 }

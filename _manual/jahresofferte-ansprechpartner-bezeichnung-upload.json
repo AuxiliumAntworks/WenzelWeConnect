@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_tested_ready_for_user_upload",
+  "scope": "Nur Rollenüberschrift im Ansprechpartner-Baustein der Jahresofferte; wartbare Vorlagenbeschriftung",
+  "migration_required": true,
+  "migration": "440_annual_offer_processor_label.sql",
+  "requires_migration": "433_offer_contact_pdf_defaults.sql",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferContactPdfDefaults.php",
+      "sha256": "f46143d98d1191f2cce304bfe7ddccb45c4b5728a020002b66a36b941dec4dfb"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "f27bff008f004029d3e570373c212196a7fc29ece2d620b78f58e15a01b0d2b7"
+    },
+    {
+      "path": "app/Services/OfferContactPresentationService.php",
+      "sha256": "088eca6f44811875949c59a8fea6e3c27fe045ba18b2bce4562cb1fbf5c24791"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "sha256": "b9e5d50e3ce3d4e5cd160dfe9fbc87ae7f8e18629763bd04b82dcf13d8bacf11"
+    },
+    {
+      "path": "app/Views/OfferContactRenderer.php",
+      "sha256": "f7937466979ed574f6c9d94063d5267d8009ff436131338a11059b4df356f19b"
+    },
+    {
+      "path": "app/Views/settings/contact-template-fields.php",
+      "sha256": "0df8ec1f69e21862fcb1241281bbe5eeb9d7031348d82780d5f120b52957bbc1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactOutput.php",
+      "sha256": "81f39f81bb18082d6d53ae7dd9bcfdb70f88076b0ba02e8fe0ed5b4bc783b003"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "sha256": "98373f51eaa85600413f5aa788bb77408680ad89dacf01e3a854dd8ec2f528fb"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "dc930ab15e3fc1c3340cdd9f70e5e6366baeb681ac6b4545fd3899e2ca810a1f"
+    },
+    {
+      "path": "_database/migrations/440_annual_offer_processor_label.sql",
+      "sha256": "fb29255d081db70747fccca216dfb6daf9144288422bae6e3f313a39ac7f6eac"
+    }
+  ],
+  "notes": "PHP-Paket vollständig vor Migration bereitstellen. Nutzer führt Upload aus; Zielsystemabnahme offen. Tests nicht hochladen."
+}

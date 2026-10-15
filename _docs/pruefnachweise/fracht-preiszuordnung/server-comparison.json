@@ -1,0 +1,22 @@
+[
+  {
+    "file": "app/Views/OfferFreightSpotRenderer.php",
+    "server_sha256": "6a0ea3c4c23aedfa017e9d637008c729795ad4c1445ad0f689ae57957ca47bd0",
+    "matches_local": true
+  },
+  {
+    "file": "app/Services/OfferFreightSpotService.php",
+    "server_sha256": "240d7f79ff8e24987ee3857eaebbe4257cafb13da87aa937fb0e32a4c8a8af93",
+    "matches_local": true
+  },
+  {
+    "file": "app/Views/offers/spot/ltl-total.php",
+    "server_sha256": "7ed030dc2ccd0444112570b3c46fa9b1bb8aa76b4d0e84cbfd65211fa685173a",
+    "matches_local": true
+  },
+  {
+    "file": "app/Views/offers/pdf/styles.php",
+    "server_sha256": "4f490e4c112424367908c91fbb94ff43431eccbc0653d18a4554c91647c97563",
+    "matches_local": true
+  }
+]

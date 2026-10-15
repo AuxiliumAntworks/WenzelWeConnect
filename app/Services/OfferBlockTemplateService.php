@@ -75,6 +75,11 @@ final class OfferBlockTemplateService
             $data['auto_intro_template_manually_edited'] = true;
         }
         $content = (string)($block['library_default_content'] ?? '');
+        if (($block['library_code'] ?? $block['block_code'] ?? '') === 'intro.signature'
+            || ($block['library_group_code'] ?? '') === 'intro'
+            || ($block['block_type'] ?? '') === 'intro_text') {
+            $content = OfferIntroTemplateContent::forOffer($pdo, $offerId) ?? $content;
+        }
         if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
             $data = array_replace($data, [
                 'editor'=>'free_text',

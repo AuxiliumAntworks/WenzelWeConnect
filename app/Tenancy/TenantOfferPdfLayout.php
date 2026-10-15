@@ -57,6 +57,11 @@ final class TenantOfferPdfLayout
             'fontSize'=>$legacy!==null?max(5.0,min(12.0,(float)str_replace(',','.',$legacy['pdf_font_size_footer']))):(float)$values['pdf_font_size_footer']]);
         $signatureSize=$legacy!==null?max(6.0,min(18.0,($size=(float)str_replace(',','.',$legacy['pdf_font_size_base']))>0?$size:10.0)):$settings['font_size_base'];
         $padding=$legacy!==null?number_format(max(0.0,min(10.0,(float)str_replace(',','.',$legacy['pdf_freight_matrix_row_padding_mm']))),2,'.',''):'2.00';
+        $settings['cover_layout']=\App\Services\OfferPdfCoverLayout::fromStand($stand);
+        $settings['pdf_template_kind']=\App\Services\OfferPdfTemplateLayout::kindFromStand($stand);
+        $settings['block_lines_subheadings_only']=($stand['pdf_settings']['block_lines_subheadings_only']??false)===true;
+        $settings['block_lines_all']=($stand['pdf_settings']['block_lines_all']??false)===true;
+        $settings['line_styles']=\App\Services\PdfLineStyleService::captured($stand);
         $css=$views->render('offers/pdf/styles',['settings'=>$settings,'marginLeft'=>$settings['margin_left'],
             'marginRight'=>$settings['margin_right'],'fontFamily'=>$settings['font_family'],'fontSizeBase'=>$settings['font_size_base'],
             'signatureTextFontSize'=>$signatureSize,'freightMatrixRowPadding'=>$padding]);

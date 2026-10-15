@@ -22,9 +22,10 @@ final class OfferApprovalService
     public static function customerSendAllowed(array $offer, ?\PDO $pdo=null, ?int $actor=null, bool $lock=true): bool {
         // Die Bearbeitungssperre schützt ausschließlich den Angebotsinhalt und darf den Versand nicht blockieren.
         // Fachlich freigegebene Angebote dürfen gesendet werden. Ein bereits auf "Gesendet" stehendes Angebot
-        // darf ebenfalls erneut versendet werden, auch wenn historische Datensätze keinen Approval-Status enthalten.
+        // und ein bereits angenommenes Angebot dürfen erneut versendet werden, auch ohne eigenen Approval-Status.
         $status = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
         if(self::status($offer)==='approved'||in_array($status,['approved','sent'],true))return true;
+        if($status==='accepted'&&!in_array(self::status($offer),['requested','rejected'],true))return true;
         if(in_array(self::status($offer),['requested','rejected'],true)||!in_array($status,['draft','created','calculation','review','ready','change_requested'],true))return false;
         if($actor===null){
             if(!class_exists(\App\Auth\Auth::class))return false;

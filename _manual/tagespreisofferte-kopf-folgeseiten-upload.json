@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "instructions": "_manual/tagespreisofferte-kopf-folgeseiten.md",
+  "scope": "Wenzel PDF-Tagespreisvorlage mit Anordnung heading_top; keine Änderung der Jahresvorlage",
+  "prerequisites": [
+    "Tagespreis-Deckblattanordnung heading_top einschließlich der bestehenden Vorlagenwerte",
+    "Wiederholte PDF-Kopfzeilenbasis aus dem Jahresofferten-Paket in OfferPdfGenerationService, TenantOfferPdfLayout und SimplePdf",
+    "Vor Upload den tatsächlichen Serverstand und die parallel vorbereiteten Änderungen in den gemeinsam genutzten PHP-Dateien abgleichen"
+  ],
+  "runtime_upload_order": [
+    {"path": "app/Services/OfferPdfPageHeading.php", "sha256": "c1e0a7724315950bdb8b13d9ae81754a90178168f0025dff68529b01a958582c"},
+    {"path": "app/Services/OfferPdfIntroduction.php", "sha256": "9a773589401affc4beee8a0db57896a7f25492b8038af907b8227d70db8fac49"},
+    {"path": "app/Services/OfferPdfService.php", "sha256": "a778c699bcfbc76eafbb5587c8d0da44e068dfa1c0ef62f0f0674afe0ae52f05"},
+    {"path": "app/Services/OfferPdfTemplateSettings.php", "sha256": "525b0bea63004b062bb8461ffe6999f062a4666c67f3953f6276856f664b281e"},
+    {"path": "app/Views/settings/cover-layout-fields.php", "sha256": "ef02db4777511d3937480bbf8a4447e0dad74345a1bcc9f6c6fca21b046c557b"}
+  ],
+  "migration": {
+    "path": "_database/migrations/436_daily_offer_repeat_page_heading.sql",
+    "sha256": "79605c4fb9f0ae77a12dcd9c61a6c665cf55cccea4e64080685c71d146ee761f",
+    "after_complete_file_upload": true,
+    "idempotent": true,
+    "ddl": false
+  },
+  "local_verification": [
+    "tests/daily_offer_repeat_heading_pdf_test.php",
+    "tests/daily_offer_repeat_heading_native_test.php",
+    "tests/daily_offer_repeat_heading_font_test.py",
+    "tests/offer_heading_typography_settings_mariadb_test.php",
+    "tests/offer_heading_typography_pdf_test.php",
+    "tests/offer_heading_typography_native_test.php",
+    "tests/offer_heading_typography_font_test.py"
+  ],
+  "production_validation": "pending_user_upload_migration_and_authorized_target_pdf"
+}

@@ -6,14 +6,14 @@ namespace App\Views;
 
 final class OfferContactCardRenderer
 {
-    public static function multiple(string $label, array $contacts, int $offerId): string
+    public static function multiple(string $label, array $contacts, int $offerId, bool $canEdit = true): string
     {
         $contacts = array_values(\App\Services\PersonNameService::sorted(array_filter($contacts, static fn(mixed $contact): bool => is_array($contact))));
         if ($contacts === []) {
             return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card">'
                 .'<div class="w-kpi-label">'.\e($label).'</div>'
                 .'<div class="w-card-title">Nicht ausgewählt</div>'
-                .'<div class="w-small w-muted"><a href="/system/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div>'
+                .($canEdit ? '<div class="w-small w-muted"><a href="/system/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div>' : '')
                 .'</div>';
         }
 
@@ -38,7 +38,7 @@ final class OfferContactCardRenderer
 
         return $html;
     }
-    public static function render(string $label, ?array $contact, int $offerId): string {
+    public static function render(string $label, ?array $contact, int $offerId, bool $canEdit = true): string {
     if ($contact) {
         $showOnPdf = ((int)($contact['assignment_show_on_pdf'] ?? 1) === 1);
         $roleLine = trim((string)(($contact['role_title'] ?? '') ?: ($contact['department_name'] ?? '')));
@@ -54,7 +54,7 @@ final class OfferContactCardRenderer
         $html .= '</div>';
         return $html;
     }
-    return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">'.e($label).'</div><div class="w-card-title">Nicht ausgewählt</div><div class="w-small w-muted"><a href="/system/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div></div>';
+    return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">'.e($label).'</div><div class="w-card-title">Nicht ausgewählt</div>'.($canEdit ? '<div class="w-small w-muted"><a href="/system/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div>' : '').'</div>';
 }
 
 }

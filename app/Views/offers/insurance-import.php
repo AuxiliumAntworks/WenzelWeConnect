@@ -1,11 +1,13 @@
 <?php declare(strict_types=1);
-// User-approved plain table input (08.10.2026); prose editors remain unchanged.
+// Shared scale import: LVS/SVS (08.10.2026), fuel (14.10.2026). Prose editors remain unchanged.
+$isFuelImport = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block ?? []);
+$scaleImportId = $isFuelImport ? 'fuel' : 'insurance';
 ?>
-<div class="uk-width-1-1" data-insurance-import <?= $isSvsBlock ? 'data-svs-standard' : 'data-lvs-standard' ?><?= ($svsProhibited || $lvsProhibited) ? ' hidden' : '' ?>>
+<div class="uk-width-1-1" <?= $isFuelImport ? 'data-fuel-import' : 'data-insurance-import' ?> <?= $isFuelImport ? '' : ($isSvsBlock ? 'data-svs-standard' : 'data-lvs-standard') ?><?= ($svsProhibited || $lvsProhibited) ? ' hidden' : '' ?>>
     <div class="wc-stack wc-stack--vertical">
         <div>
-            <label for="insuranceScaleHeaders">Überschriften der Staffel-Tabelle</label>
-            <input class="uk-input" id="insuranceScaleHeaders" name="scale_headers_text" value="<?= e(implode(' | ', $scaleHeadersForEdit)) ?>" placeholder="Versicherungssumme | Prämie SP | Prämie LP">
+            <label for="<?= e($scaleImportId) ?>ScaleHeaders">Überschriften der Staffel-Tabelle</label>
+            <input class="uk-input" id="<?= e($scaleImportId) ?>ScaleHeaders" name="scale_headers_text" value="<?= e(implode(' | ', $scaleHeadersForEdit)) ?>" placeholder="<?= $isFuelImport ? 'Dieselpreise von | bis | Aufschlag' : 'Versicherungssumme | Prämie SP | Prämie LP' ?>">
             <div class="w-small w-muted">Die Spaltenüberschriften gelten für diesen Angebotsbaustein und werden im PDF übernommen.</div>
         </div>
         <div class="w-actions" data-insurance-import-controls hidden>
@@ -13,9 +15,9 @@
             <label class="wc-switch"><input type="checkbox" class="wc-switch__control" data-insurance-has-headers><span>Erste Excel-Zeile enthält Überschriften</span></label>
         </div>
         <div>
-            <label for="insuranceScaleRows">Staffel-Zeilen</label>
-            <textarea class="uk-textarea" id="insuranceScaleRows" data-editorjs="off" rows="6" name="scale_rows_text" placeholder="€ 2.500,00 | € 2,84 | € 5,69"><?= e(\App\Services\OfferBlockTextParser::rowsToText($scaleRowsForEdit)) ?></textarea>
-            <div class="w-small w-muted">Eine Zeile je Staffel. Spalten mit | trennen: Bezeichnung | Wert | Hinweis. Leer speichern bedeutet: keine Staffel im PDF.</div>
+            <label for="<?= e($scaleImportId) ?>ScaleRows">Staffel-Zeilen</label>
+            <textarea class="uk-textarea" id="<?= e($scaleImportId) ?>ScaleRows" data-editorjs="off" rows="6" name="scale_rows_text" placeholder="<?= $isFuelImport ? '1,925 € | 1,965 € | 0%' : '€ 2.500,00 | € 2,84 | € 5,69' ?>"><?= e(\App\Services\OfferBlockTextParser::rowsToText($scaleRowsForEdit)) ?></textarea>
+            <div class="w-small w-muted">Eine Zeile je Staffel. Spalten mit | trennen: <?= $isFuelImport ? 'Dieselpreis von | bis | Zuschlag. Eine Schlusszeile „je weitere …“ bleibt als Hinweis erhalten.' : 'Bezeichnung | Wert | Hinweis.' ?> Leer speichern bedeutet: keine Staffel im PDF.</div>
         </div>
         <div class="w-small" role="status" aria-live="polite" data-insurance-import-status hidden></div>
         <section class="wc-section" data-insurance-import-preview hidden aria-label="Excel-Importvorschau">
@@ -32,3 +34,7 @@
     </div>
 </div>
 <script src="/assets/admin/offer-insurance-import.js?v=<?= e(substr(hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-insurance-import.js'), 0, 12)) ?>" defer></script>
+
+<?php if ($isFuelImport): ?>
+<script src="/assets/admin/offer-fuel-import.js?v=<?= e(substr(hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-fuel-import.js'), 0, 12)) ?>" defer></script>
+<?php endif; ?>

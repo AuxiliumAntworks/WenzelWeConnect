@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 approved offer document page back action only",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/offers/documents.php",
+      "sha256": "57081f2b6e007f4c1ab871ecd05404c9856b0aa4f50b8ca75522b78de5282561"
+    }
+  ],
+  "server_baseline_sha256": "552f6bba2ca17992078cd7eb221dc4fe16f38839bc2708cd8ecbc1046c37eff5",
+  "local_tests": [
+    "tests/tenant_offer_documents_back_browser_test.js",
+    "tests/support/tenant_offer_documents_preview.php",
+    "tests/offer_documents_new_structure_test.php",
+    "tools/design-system-audit.php"
+  ],
+  "manual": "_manual/angebotsdetail-dokumente-ruecksprung.md",
+  "activation_blockers": [
+    "Tenant-safe document list, linked downloads, upload, delete, mail inbox and address map actions",
+    "Declarative document route and full offer action parity",
+    "Actual target-system desktop/mobile and workflow acceptance"
+  ],
+  "cumulative_revision_2026_10_15": {
+    "reason": "The later offer customer-document route and unchanged-layout document link require the cumulative current project files for upload.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Views/offers/documents.php",
+        "sha256": "1656cfa08f9004d86cc4e8018eda76b99e77ede73333d3b1c43ab99cfaa4e503"
+      }
+    ]
+  }
+}

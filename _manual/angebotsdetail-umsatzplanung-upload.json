@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 offer sales-potential tenant endpoint preparation",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferSalesPotential.php",
+      "sha256": "db1c24fde526efd26153d07711359a0ffb2cf5daca9fd62780cf9a55a13147ad"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferSalesPotentialController.php",
+      "sha256": "4203eef598c9c2d545088f6a8c793f915573a78285c551b1a3fdf6fc2504efe0"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferFullPageData.php",
+      "sha256": "1d56715ffe1e37cb17a799ac9ba59d61f982ab5b64cc7bbce831516d7fa60f29"
+    }
+  ],
+  "prerequisite_manifest": "_manual/angebotsdetail-vollansicht-upload.json",
+  "manual": "_manual/angebotsdetail-umsatzplanung.md",
+  "worklist": "_docs/mandantenfaehigkeit/angebotsdetail-bestandsanbindung-2026-10-06.md",
+  "evidence": "_docs/pruefnachweise/angebotsdetail-umsatzplanung/server-comparison.json",
+  "local_tests": [
+    "tests/tenant_offer_sales_potential_mariadb_test.php",
+    "tests/tenant_offer_sales_potential_controller_test.php",
+    "tests/offer_sales_potential_test.php",
+    "tests/offer_sales_potential_locked_test.php"
+  ],
+  "activation_blockers": [
+    "remaining legacy offer action endpoints",
+    "coordinated declarative route switch and open-form transition",
+    "desktop/mobile and functional target-system acceptance"
+  ]
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "test": "offer_warehouse_multiple_test.php",
+    "exit": 0,
+    "output": "PASS: two independent multi-selections, same-name categories, save/reload, both mail switches, clearing, old forms, template defaults, tenant isolation and captured PDF.\n"
+  },
+  {
+    "test": "offer_warehouse_service_test.php",
+    "exit": 0,
+    "output": "offer warehouse service test passed\n"
+  },
+  {
+    "test": "offer_warehouse_renderer_test.php",
+    "exit": 0,
+    "output": "offer warehouse renderer test passed\n"
+  },
+  {
+    "test": "offer_block_data_service_test.php",
+    "exit": 0,
+    "output": "offer block data service test passed\n"
+  },
+  {
+    "test": "offer_contact_data_service_test.php",
+    "exit": 0,
+    "output": "offer contact data service test passed\n"
+  },
+  {
+    "test": "offer_warehouse_delivery_hours_test.php",
+    "exit": 0,
+    "output": "PASS: tenant selection, captured hours, immutable historical/empty output, escaping, state distinctions and unchanged surrounding markup.\n"
+  },
+  {
+    "test": "tenant_offer_pdf_warehouse_test.php",
+    "exit": 0,
+    "output": "Captured tenant Lagerlogistik PDF: isolated catalog, modules, locations, limits and zero live reads passed.\n"
+  },
+  {
+    "test": "warehouse_catalog_runtime_test.php",
+    "exit": 0,
+    "output": "Warehouse runtime: tenant source, form/new-module catalog, save/reload, PDF, isolation and legacy compatibility passed.\n"
+  }
+]

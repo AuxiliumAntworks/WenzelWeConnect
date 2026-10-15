@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "5e66441a7f4be2522968ac10ebf2b9c89344a2176ac36195b50141e978914a8b"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "ed81e34337d6bc40ddef840de24ffa2735d94062df10b4129c0fef410cddc7b0"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "06c68c878fbf04087597dd603e1a94774e4c7358fbaf314bf7ad652071f4cc88"
+    },
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "68bfa37ff0c464e81293ff45bedf480caef0e2755a74d83b802675a678c47b7f"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "cdcf5da145f142834aed297b5c816c393ad061ba2b16315a0d0e35de95a9d28b"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "b6e840e0849c2ec467be5cf2b04b1c11fa14ea5ed55dd87778efd11ef05783f8"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "97bce248cf1e2f1c2ba5d9bae262366e481eb75c9f1e021dd6221d425145dd02"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfFreightSpot.php",
+      "sha256": "142d1d4b637ff6382b466a01b74d701eecc3de11f1b3d9da9e304f75cad2e1dc"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/437_daily_offer_compact_colli_layout.sql",
+    "sha256": "bc9dba035bd17b091c3368e902ba99db3713bf4ee77468d066c000c76721526b"
+  },
+  "order": [
+    "Upload OfferPdfCoverLayout.php first, then the other seven PHP files as one package",
+    "Run migration 437 through the normal migration process",
+    "Reload and verify the daily PDF, annual PDF and template setting in the target system"
+  ],
+  "scope": "Wenzel daily offer Colli PDF rows only; existing annual output and historical PDFs unchanged",
+  "documentation": "_manual/tagespreis-colli-kompakt.md",
+  "tests": [
+    "tests/offer_daily_colli_layout_test.php",
+    "tests/offer_daily_colli_migration_mariadb_test.php"
+  ]
+}

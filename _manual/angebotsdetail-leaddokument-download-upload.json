@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant-bound linked lead document download route",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferLeadDocument.php",
+      "sha256": "d47f106ed2e5a70062906b600437ac8dcb9694694cd56744eed8f6a3354e53eb"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferLeadDocumentController.php",
+      "sha256": "6f39c6843a8841b769bbd6a382fcc0756bd7114b3fecaae73f5ae0c2bc6dcaed"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "928dd1078233edd5a56c90c9229adbf66a4041910dca70fe02c9a365794be49c"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-originalmail-download-upload.json"
+  ],
+  "local_tests": [
+    "tests/tenant_offer_lead_document_mariadb_test.php",
+    "tests/support/tenant_offer_lead_document_cases.php",
+    "tests/tenant_offer_lead_document_controller_test.php",
+    "tests/tenant_offer_lead_document_route_test.php",
+    "tests/offer_documents_new_structure_test.php"
+  ],
+  "manual": "_manual/angebotsdetail-leaddokument-download.md",
+  "server_baseline_sha256": "0e05f939f268aed96b8f09997a624acb20fc0c3179418163d0b99c0192329086",
+  "activation_blockers": [
+    "Remaining document list and linked upload, deletion, address-map and customer-document actions",
+    "77 remaining offer declarations without tenantReady and full workflow parity",
+    "Actual HTTP/session/header and target-system acceptance"
+  ],
+  "cumulative_route_manifest": "_manual/angebotsdetail-kontaktbild-asset-upload.json",
+  "cumulative_revision_2026_10_15": {
+    "reason": "The subsequent tenant contact asset route updated the shared route file; upload only the cumulative project version.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Http/routes.php",
+        "sha256": "4d32866ec95437f801ca91d88c6c2b8b15affa69b9d1572d6777ef8e424f5503"
+      },
+      {
+        "path": "app/Http/routes.php",
+        "sha256": "276782d9c8775a84820e1275467d577273119e4d0f3dfdd849950e974ff7fc53"
+      }
+    ]
+  }
+}

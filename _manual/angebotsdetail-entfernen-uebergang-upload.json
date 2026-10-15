@@ -16,7 +16,7 @@
     },
     {
       "path": "app/Views/offers/show.php",
-      "sha256": "11703b9afffd3eb0a188ef00ff36359b648ee1794b58df01f3ec015e440bd51e"
+      "sha256": "444e6cf9b42ac3182138cfc508907472ccd18e656f9287550670db31e4cf9308"
     }
   ],
   "prerequisite_manifest": "_manual/angebotsdetail-entfernen-links-upload.json",
@@ -26,5 +26,15 @@
     "tests/support/tenant_offer_removal_link_cases.php",
     "tests/tenant_offer_removal_links_browser_test.js"
   ],
-  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-entfernen-uebergang-2026-10-14.json"
+  "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-entfernen-uebergang-2026-10-14.json",
+  "cumulative_revision_2026_10_15": {
+    "reason": "Later prepared OP-008 packages updated shared files; upload only the cumulative project version. Earlier hashes are intermediate history, not separate upload targets.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Views/offers/show.php",
+        "intermediate_sha256": "11703b9afffd3eb0a188ef00ff36359b648ee1794b58df01f3ec015e440bd51e",
+        "cumulative_sha256": "444e6cf9b42ac3182138cfc508907472ccd18e656f9287550670db31e4cf9308"
+      }
+    ]
+  }
 }

@@ -13,6 +13,14 @@ final class TenantOfferPdfDocument
 {
     public function compose(array $stand): array
     {
+        $cooperation=$stand['cooperation']??null;
+        if($cooperation!==null && (!is_array($cooperation)||!is_array($cooperation['agreement']??null)
+            ||(int)($cooperation['agreement']['offer_id']??0)!==(int)($stand['offer_id']??0)
+            ||!is_string($cooperation['company_name']??null)||trim($cooperation['company_name'])==='')){
+            throw new DomainException('Inkonsistenter Kooperationsstand.');
+        }
+        $agreementIntro=$cooperation===null?'':trim((string)($cooperation['agreement']['intro_text']??''));
+        $introOverrideUsed=false;
         $layout=(new TenantOfferPdfLayout())->build($stand);
         $structure=(new TenantOfferPdfStructure())->build($stand);
         $structure['blocks']=\App\Services\OfferPdfContactVisibility::blocks($structure['blocks'],\App\Services\OfferPdfContactVisibility::fromStand($stand));
@@ -69,13 +77,16 @@ final class TenantOfferPdfDocument
             $contactEndBreak=false;
             $mode=OfferBlockPageFlowService::mode($block,$data);
             $isIntro=OfferPdfDocumentService::isIntroBlock($block);
+            if($isIntro && $agreementIntro!=='' && !$introOverrideUsed){
+                $content=$agreementIntro;$introOverrideUsed=true;
+            }
             $isGrouped=isset($groupChildren[$id]);
             if($isIntro && $mode!=='none')$introSeparate=true;
             $blockStart=strlen($html);
             if(!$isIntro && !$isGrouped && in_array($mode,['before','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
             if(!$isIntro && !$isGrouped && OfferPdfDocumentService::showBlockTitle($block)){
                 $title=OfferPdfDocumentService::blockTitle($block);
-                if($title!=='')$html.='<h3>'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h3>';
+                if($title!=='')$html.='<h3 class="pdf-block-title">'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h3>';
             }
             if($kind==='contact_group'){
                 $html.=$contacts->group($contactRows,$block,$structureLayout);
@@ -149,6 +160,10 @@ final class TenantOfferPdfDocument
                 }
             }elseif(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
         }
+        if($agreementIntro!=='' && !$introOverrideUsed){
+            $introContentHtml=OfferContentRenderer::wrapHtmlBlock($text->render($agreementIntro,$stand),
+                'offer-intro-content',OfferContentRenderer::textAlignStyle('left')).$introContentHtml;
+        }
         $introSeparate=\App\Services\OfferPdfTemplateLayout::separate(\App\Services\OfferPdfTemplateLayout::fromStand($stand),$introSeparate);
         $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
         $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate,$layout['repeat_page_heading']).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
@@ -159,6 +174,12 @@ final class TenantOfferPdfDocument
         $html=preg_replace('~(?:\s*<!--WENZEL_PDF_PAGEBREAK-->\s*)+$~','',$html)??$html;
         $loadSecuring=(new TenantOfferPdfLoadSecuring())->render($stand);
         if($loadSecuring!=='')$html.=OfferContentRenderer::pageBreakHtml().$loadSecuring;
-        return $layout+['body_html'=>$html,'contact_end_page_break'=>$contactEndBreak&&$loadSecuring===''];
+        if($cooperation!==null){
+            $html.=\App\Views\CooperationPdfRenderer::signature($cooperation['agreement'],
+                ['customer_name'=>(string)($stand['parties']['customer']['name']??'')],
+                $cooperation['company_name']);
+            $html=OfferContentRenderer::normalizePageBreakHtml($html);
+        }
+        return $layout+['body_html'=>$html,'contact_end_page_break'=>$cooperation===null&&$contactEndBreak&&$loadSecuring===''];
     }
 }

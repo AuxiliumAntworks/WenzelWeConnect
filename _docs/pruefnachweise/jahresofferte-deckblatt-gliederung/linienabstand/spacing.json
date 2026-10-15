@@ -1,0 +1,14 @@
+[
+  {
+    "section": "offer_title",
+    "above_pixels": 14,
+    "below_pixels": 17,
+    "dpi": 150
+  },
+  {
+    "section": "customer_name",
+    "above_pixels": 17,
+    "below_pixels": 15,
+    "dpi": 150
+  }
+]

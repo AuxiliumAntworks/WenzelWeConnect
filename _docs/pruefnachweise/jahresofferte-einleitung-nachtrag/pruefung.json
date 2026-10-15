@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-14",
+  "local_passed": true,
+  "baseline_server_files_verified": 5,
+  "unchanged_control_pages": 44,
+  "additional_unchanged_annual_pages": 4,
+  "live_capture_pages_equal": 3,
+  "viewports": [
+    1440,
+    390
+  ],
+  "user_uploaded": false,
+  "migration_442_executed_in_production": false,
+  "production_accepted": false
+}

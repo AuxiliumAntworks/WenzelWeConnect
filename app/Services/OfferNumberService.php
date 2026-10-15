@@ -12,7 +12,7 @@ use App\Core\DatabaseSchema;
 final class OfferNumberService
 {
     public static function preview(PDO $pdo, string $format = '', ?int $next = null, ?DateTimeInterface $date = null, ?string $prefixOverride = null): string {
-        $date = $date ?: new DateTimeImmutable('now');
+        $date = AnnualNumberSequence::date($date);
         $defaultPrefix = trim((string)OfferSettingStore::get($pdo, 'offer_number_prefix', 'AN'));
         $prefix = trim((string)($prefixOverride ?? $defaultPrefix));
         if ($format === '') {
@@ -24,7 +24,7 @@ final class OfferNumberService
             $format = preg_replace('/^[A-Za-z]+/', $prefix, $format, 1) ?? $format;
         }
         if ($next === null) {
-            $next = max(1, (int)OfferSettingStore::get($pdo, 'offer_number_next', '1'));
+            $next = AnnualNumberSequence::next($pdo, null, 'offers', max(1, (int)OfferSettingStore::get($pdo, 'offer_number_next', '1')), $date);
         }
         $defaultDigits = max(1, min(10, (int)OfferSettingStore::get($pdo, 'offer_number_digits', '5')));
 
@@ -91,8 +91,8 @@ final class OfferNumberService
         return \App\Services\OfferNumberService::preview($pdo, $format, $next, $date, $prefixOverride);
     }
 
-    public static function reserve(PDO $pdo, ?string $companyPrefix = null, ?int $tenantId = null): string {
-        if ($tenantId !== null) { return \App\Tenancy\TenantNumberService::reserve($pdo, $tenantId, 'offers'); }
+    public static function reserve(PDO $pdo, ?string $companyPrefix = null, ?int $tenantId = null, ?DateTimeInterface $date = null): string {
+        if ($tenantId !== null) { return \App\Tenancy\TenantNumberService::reserve($pdo, $tenantId, 'offers', $date); }
         \App\Services\OfferNumberService::ensureDefaults($pdo);
         if (!DatabaseSchema::tableExists($pdo, 'offer_settings')) {
             // Sicherheitsfallback, falls die Einstellungen noch nicht migriert sind.
@@ -105,6 +105,7 @@ final class OfferNumberService
             $pdo->beginTransaction();
             $startedTransaction = true;
         }
+        if (!$startedTransaction) { $pdo->exec('SAVEPOINT annual_offer_number'); }
         try {
             $rowStmt = $pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key="offer_number_next" LIMIT 1 FOR UPDATE');
             $rowStmt->execute();
@@ -117,20 +118,26 @@ final class OfferNumberService
             }
 
             $format = OfferSettingStore::get($pdo, 'offer_number_format', 'AN{yy}-{number:5}');
+            $date = AnnualNumberSequence::date($date);
+            if (AnnualNumberSequence::enabled($pdo)) AnnualNumberSequence::assertFormat('offers', $format, true);
+            $next = AnnualNumberSequence::next($pdo, null, 'offers', $next, $date, true);
+            AnnualNumberSequence::save($pdo, null, 'offers', $next, $date);
             $candidate = '';
             $existsStmt = $pdo->prepare('SELECT COUNT(*) FROM offers WHERE offer_number=:offer_number');
             do {
-                $candidate = \App\Services\OfferNumberService::format($pdo, $format, $next, null, $companyPrefix);
+                $candidate = \App\Services\OfferNumberService::format($pdo, $format, $next, $date, $companyPrefix);
                 $existsStmt->execute([':offer_number'=>$candidate]);
                 $exists = (int)$existsStmt->fetchColumn() > 0;
                 if ($exists) { $next++; }
             } while ($exists);
 
             $pdo->prepare('UPDATE offer_settings SET setting_value=:next_value, updated_at=NOW() WHERE setting_key="offer_number_next"')->execute([':next_value'=>(string)($next + 1)]);
-            if ($startedTransaction) { $pdo->commit(); }
+            AnnualNumberSequence::save($pdo, null, 'offers', $next + 1, $date);
+            if ($startedTransaction) { $pdo->commit(); } else { $pdo->exec('RELEASE SAVEPOINT annual_offer_number'); }
             return $candidate;
         } catch (Throwable $e) {
             if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
+            elseif (!$startedTransaction && $pdo->inTransaction()) { $pdo->exec('ROLLBACK TO SAVEPOINT annual_offer_number'); }
             throw $e;
         }
     }

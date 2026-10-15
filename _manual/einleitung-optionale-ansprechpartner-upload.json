@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-15",
+  "status": "lokal geprüft; Nutzerupload und Zielsystemabnahme offen",
+  "optional": true,
+  "templates": [
+    "Jahresofferte",
+    "Tagespreisofferte"
+  ],
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferSignatureImageVariable.php",
+      "sha256": "2fc35e3bbc2398c0ae4d60760df14b50ec805b9fa1ff246bf5296b1af22ff8f2",
+      "baseline_sha256": "6b6df174103076863a62f2dcc9372051cca438e362cf662a96bf4f571542d91d"
+    },
+    {
+      "path": "app/Views/OfferMiniTableRenderer.php",
+      "sha256": "e0fcb323cdc471f3ced4df240e377dfb0858f9bff67b65c8366d0fa541671de2",
+      "baseline_sha256": "e3798c0fd076d65beed1c0622d5d8768577a446d1d0eb9a42a3bfa3ef2f72b97"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSignature.php",
+      "sha256": "115756fdc1654c89798bc4c211a116f77ffc90c5620262ef9f94b5b581393873",
+      "baseline_sha256": "6d771b098660e1512c9b42b3c4858fa5dc51215ac6daceb1e34e59b433e572d1"
+    },
+    {
+      "path": "app/Views/OfferContentRenderer.php",
+      "sha256": "9e8d4e998680f29c6634a0fa6f01dafbfbb7dced84876324902a0aea2fae7d89",
+      "baseline_sha256": "1c42f80ea1efe831cc9c7b008a814a2956c8d0b176252c28a5cc87771f63f51a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "c242c18331d5ac9abcc3b61d131e7b593a85cd82debbabe0e998ceb355936dcc",
+      "baseline_sha256": "ef7204451f969ffd975ce7a38d9943d0b063b793a9d61d8166bc39e17313c451"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "5e33215f0f2fe4b291486b0153f662f20dba529220b7660da19ba03eedf7fd58",
+      "baseline_sha256": "b8e2b4dbfc6b0aa1484149564ee3d45376ae699d5a0592907786d5a5cca910e3"
+    }
+  ]
+}

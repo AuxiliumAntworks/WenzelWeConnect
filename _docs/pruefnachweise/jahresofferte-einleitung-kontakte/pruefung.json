@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-14",
+  "scope": "annual introduction only",
+  "unchanged_pages_pixel_equal": 44,
+  "live_capture_pages_equal": 3,
+  "ui_widths": [
+    1440,
+    390
+  ],
+  "database": "isolated synthetic socket-only MariaDB",
+  "production_uploaded": false,
+  "production_accepted": false
+}

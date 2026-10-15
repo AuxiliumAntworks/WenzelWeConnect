@@ -661,7 +661,7 @@ final class OfferSettingsController extends AbstractController
         try { $freightPalletTypes = \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo, true); }
         catch (Throwable) { $freightPalletTypes = []; }
         $basisPalletTypes = $lines && $zones && $customerRows
-            ? \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo) : [];
+            ? \App\Services\LoadEquipmentCatalogService::activePalletRows($pdo) : [];
         $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         $zoneModelsByCountry = \App\Services\FreightMatrixPageDataService::zoneModels($pdo);
         $legendShort = $selectedSet ? \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $selectedSet) : '';
@@ -709,13 +709,77 @@ final class OfferSettingsController extends AbstractController
             return;
         }
 
+        $tenantIntroError = '';
+        $tenantIntroDraft = null;
+        $tenantIntroSubmittedVersion = null;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
-            (new OfferBlockCatalogActionService())->handle($pdo);
+            if (($_POST['action'] ?? '') === 'save_tenant_cooperation_intro') {
+                if (!\App\Tenancy\OfferReadMode::enabled() || Auth::isViewAsActive() || Auth::isImpersonating()) {
+                    http_response_code(403); echo 'Mandanteneinstellungen sind im Ansichtswechsel gesperrt.'; return;
+                }
+                $tenant = filter_var($_POST['tenant_id'] ?? null, FILTER_VALIDATE_INT);
+                $blockId = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+                $version = $_POST['tenant_cooperation_intro_version'] ?? null;
+                $template = $_POST['tenant_cooperation_intro_template'] ?? null;
+                if (!$tenant || !$blockId || !is_string($version) || !is_string($template)) {
+                    http_response_code(422); echo 'Ungültige KV-Einleitungseingabe.'; return;
+                }
+                $blockStatement = $pdo->prepare('SELECT * FROM offer_blocks WHERE id=?');
+                $blockStatement->execute([$blockId]);
+                $block = $blockStatement->fetch(PDO::FETCH_ASSOC);
+                if (!$block || !\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
+                    http_response_code(404); echo 'Einleitungsbaustein nicht gefunden.'; return;
+                }
+                try {
+                    (new \App\Tenancy\TenantCooperationIntroSettings($pdo))->save((int)Auth::user()['id'],(int)$tenant,$version,$template);
+                    \redirect('/system/settings/blocks?edit='.$blockId.'&tenant='.$tenant.'&saved=1#cooperation-intro');
+                } catch (\App\Tenancy\PermissionConflict $error) {
+                    http_response_code(409); $tenantIntroError=$error->getMessage(); $tenantIntroDraft=$template; $tenantIntroSubmittedVersion=$version;
+                } catch (\InvalidArgumentException $error) {
+                    http_response_code(422); $tenantIntroError=$error->getMessage(); $tenantIntroDraft=$template; $tenantIntroSubmittedVersion=$version;
+                } catch (\DomainException $error) {
+                    http_response_code(403); echo 'Keine Berechtigung für diese Mandanteneinstellung.'; return;
+                }
+                $_GET['edit']=$blockId;
+                $_GET['tenant']=$tenant;
+            } else {
+                (new OfferBlockCatalogActionService())->handle($pdo);
+            }
         }
 
         $data = (new OfferBlockCatalogDataService())->load($pdo);
         $editBlock = $data['editBlock'] ?? null;
+        if ($editBlock && \App\Services\OfferPdfDocumentService::isIntroBlock($editBlock) && \App\Tenancy\OfferReadMode::enabled()) {
+            header('Cache-Control: no-store');
+            $data['tenantCooperationIntroMode']=true;
+            if (Auth::isViewAsActive() || Auth::isImpersonating()) {
+                $data['tenantCooperationIntroUnavailable']='Mandanteneinstellungen sind im Ansichtswechsel gesperrt.';
+            } elseif (!\App\Core\DatabaseSchema::tableExists($pdo,'tenant_cooperation_intro_settings') || !\App\Core\DatabaseSchema::tableExists($pdo,'tenant_cooperation_intro_audit')) {
+                $data['tenantCooperationIntroUnavailable']='Die mandantenbezogene KV-Einleitung benötigt das vorbereitete Datenbankupdate.';
+            } else {
+                $service=new \App\Tenancy\TenantCooperationIntroSettings($pdo);
+                $contexts=$service->contexts((int)Auth::user()['id']);
+                $data['tenantCooperationIntroContexts']=$contexts;
+                if ($contexts) {
+                    $tenant=filter_var($_GET['tenant']??$contexts[0]['tenant_id'],FILTER_VALIDATE_INT);
+                    if (!$tenant) { http_response_code(400); echo 'Ungültiger Mandant.'; return; }
+                    try {
+                        $panel=$service->load((int)Auth::user()['id'],(int)$tenant);
+                    } catch (\DomainException $error) {
+                        http_response_code(403); echo 'Keine Verwaltungsberechtigung für diesen Mandanten.'; return;
+                    }
+                    if ($tenantIntroDraft !== null) {
+                        $panel['template']=$tenantIntroDraft;
+                        $panel['version']=$tenantIntroSubmittedVersion;
+                    }
+                    $data['tenantCooperationIntroPanel']=$panel;
+                    $data['tenantCooperationIntroError']=$tenantIntroError;
+                } else {
+                    $data['tenantCooperationIntroUnavailable']='Keine Verwaltungsberechtigung für einen Angebotsmandanten.';
+                }
+            }
+        }
         $data['pdfTemplatePanel'] = \App\Services\OfferBlockPdfTemplatePanel::load($pdo, $editBlock);
         $freightMatrixEditorReady = $editBlock && \App\Services\OfferBlockEditorRegistry::isFreightMatrix($editBlock) && \App\Services\FreightMatrixCatalogService::tariffReady();
         $defaults = $editBlock ? \App\Services\OfferBlockDataService::defaultData($editBlock) : [];

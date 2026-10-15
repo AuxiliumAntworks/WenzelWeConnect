@@ -8,6 +8,8 @@ use InvalidArgumentException;
 /** Delivery windows belong to the location catalog, without changing historical offers. */
 final class WarehouseDeliveryHours
 {
+    public const ADDRESS_FIELDS = ['street', 'postal_code', 'city', 'country_code'];
+
     public const DAYS = ['mon'=>'Montag', 'tue'=>'Dienstag', 'wed'=>'Mittwoch', 'thu'=>'Donnerstag', 'fri'=>'Freitag'];
 
     /** null = not specified, [] = closed, otherwise ordered non-overlapping windows. */
@@ -57,23 +59,25 @@ final class WarehouseDeliveryHours
                     'name'=>(string)($row['name'] ?? $row['label'] ?? $row['location'] ?? ''),
                     'order_email'=>(string)($row['order_email'] ?? $row['email'] ?? $row['mail'] ?? ''),
                     'order_email_name'=>(string)($row['order_email_name'] ?? $row['display_name'] ?? $row['title'] ?? ''),
+                    ...self::addressFields($row),
                     'delivery_hours'=>self::normalize($row['delivery_hours'] ?? null),
                 ];
             } else {
                 $parsed = OfferWarehouseCatalogService::locationRowsFromText((string)$row);
-                if ($parsed) $result[] = $parsed[0] + ['delivery_hours'=>self::normalize(null)];
+                if ($parsed) $result[] = $parsed[0] + self::addressFields([]) + ['delivery_hours'=>self::normalize(null)];
             }
         }
         return $result;
     }
 
-    public static function fromPayload(string $payload): array
+    public static function fromPayload(string $payload, array $previous = []): array
     {
         if (strlen($payload) > 200_000) throw new InvalidArgumentException('Zu viele Lagerstandortdaten.');
         try { $rows = json_decode($payload, true, 32, JSON_THROW_ON_ERROR); }
         catch (\JsonException $error) { throw new InvalidArgumentException('Ungültige Lagerstandortdaten.', 0, $error); }
         if (!is_array($rows) || !array_is_list($rows) || count($rows) > 250) throw new InvalidArgumentException('Höchstens 250 Lagerstandorte sind zulässig.');
-        $result = []; $seen = [];
+        $result = []; $seen = []; $previousByName = [];
+        foreach ($previous as $location) $previousByName[mb_strtolower(trim($location['name']), 'UTF-8')] = $location;
         foreach ($rows as $row) {
             if (!is_array($row) || array_is_list($row)) throw new InvalidArgumentException('Ungültiger Lagerstandort.');
             foreach (['name','order_email','order_email_name'] as $field) {
@@ -85,8 +89,28 @@ final class WarehouseDeliveryHours
             if (isset($seen[$key])) throw new InvalidArgumentException('Der Lagerstandort „'.$name.'“ ist doppelt vorhanden.');
             $seen[$key] = true;
             if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Ungültige Auftragsmail beim Lagerstandort '.$name.'.');
-            $result[] = ['name'=>$name,'order_email'=>$email,'order_email_name'=>$emailName,'delivery_hours'=>self::normalize($row['delivery_hours'] ?? null)];
+            $result[] = ['name'=>$name,'order_email'=>$email,'order_email_name'=>$emailName,...self::addressFields($row, $previousByName[$key] ?? []),'delivery_hours'=>self::normalize($row['delivery_hours'] ?? null)];
         }
         return $result;
     }
+
+    /** Missing fields from an already open form preserve saved address parts; empty strings clear them. */
+    public static function addressFields(array $row, array $previous = []): array
+    {
+        $address = [];
+        foreach (self::ADDRESS_FIELDS as $field) {
+            $value = array_key_exists($field, $row) ? $row[$field] : ($previous[$field] ?? '');
+            if (!is_string($value) || strlen($value) > 1000 || preg_match('/[\x00-\x1F\x7F]/', $value)) {
+                throw new InvalidArgumentException('Ungültige Adresse beim Lagerstandort.');
+            }
+            $value = trim($value);
+            if ($field === 'country_code') {
+                $value = strtoupper($value);
+                if ($value !== '' && !preg_match('/^[A-Z]{2}$/D', $value)) throw new InvalidArgumentException('Ungültiges Land beim Lagerstandort.');
+            }
+            $address[$field] = $value;
+        }
+        return $address;
+    }
+
 }

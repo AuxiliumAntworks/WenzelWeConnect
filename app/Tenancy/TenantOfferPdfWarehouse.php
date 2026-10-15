@@ -63,7 +63,8 @@ final class TenantOfferPdfWarehouse
 
     private function hasWarehouseData(array $data): bool
     {
-        foreach (['warehouse_location','warehouse_order_email','warehouse_available_from','warehouse_notes','warehouse_modules','warehouse_area_type','warehouse_services','warehouse_cost_value'] as $key) {
+        foreach(['warehouse_locations','warehouse_external_locations'] as $key)if(array_key_exists($key,$data))return true;
+        foreach (['warehouse_locations','warehouse_external_locations','warehouse_location','warehouse_order_email','warehouse_available_from','warehouse_notes','warehouse_modules','warehouse_area_type','warehouse_services','warehouse_cost_value'] as $key) {
             if (array_key_exists($key, $data) && $data[$key] !== '' && $data[$key] !== null && $data[$key] !== []) return true;
         }
         foreach (['warehouse','warehouse_data','lagerlogistik'] as $key) if (isset($data[$key]) && is_array($data[$key]) && $this->hasWarehouseData($data[$key])) return true;

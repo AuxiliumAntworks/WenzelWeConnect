@@ -40,9 +40,9 @@ $assert($prices->length === 3 && $prices->item(0)->firstChild->textContent === '
 $assert($xpath->query('//tbody/tr/td[3]')->length === 0, 'Old detail/unit columns remain.');
 $assert($xpath->query('//tbody/tr/td[2]/br/following-sibling::span[@class="pdf-text-small"]')->length === 3, 'Every price needs its smaller unit below.');
 $assert($xpath->query('//tbody/tr/td[2]/span[@class="pdf-text-small"]')->item(0)->textContent === 'je Monat je m²', 'Unit no longer belongs to its price.');
-$detail = $xpath->query('//tbody/tr/td[1]/div[@class="pdf-text-small"]');
+$detail = $xpath->query('//tbody/tr/td[1]/div[contains(concat(" ",normalize-space(@class)," ")," pdf-text-small ")]');
 $assert($detail->length === 1, 'Missing details or unnecessary empty detail placeholder.');
-foreach (['Trocken', 'Stapeln', 'Lagerung: Regallager', 'Lademittel: Palette <A>', 'Lagerbereich: Halle & Hof', 'Basis: 40'] as $text) {
+foreach (['Trocken', 'Stapeln', 'Lagerung:Regallager', 'Lademittel:Palette <A>', 'Lagerbereich:Halle & Hof', 'Basis:40'] as $text) {
     $assert(str_contains($detail->item(0)->textContent, $text), 'Details lost from service cell: '.$text);
 }
 $assert($xpath->query('//tbody/tr/td[@colspan="2"]/hr[@class="pdf-row-divider"]')->length === 2, 'Row dividers must span both columns.');

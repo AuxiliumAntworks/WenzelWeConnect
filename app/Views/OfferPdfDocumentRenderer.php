@@ -43,6 +43,7 @@ final class OfferPdfDocumentRenderer
     }
 
     public static function bodyHtml(array $offer, array $rows, array $settings, ?int $userId): string {
+        $pdfLayout = (array)($settings['cover_layout'] ?? []);
         $documentLabel = trim((string)($settings['document_label'] ?? 'Angebot')) ?: 'Angebot';
         $documentNumber = trim((string)($settings['document_number'] ?? ($offer['offer_number'] ?? '')));
         $referenceOfferNumber = trim((string)($settings['reference_offer_number'] ?? ''));
@@ -64,7 +65,7 @@ final class OfferPdfDocumentRenderer
             $introPartHtml = \App\Views\OfferBlockRenderer::contentShouldRenderInPdf($introBlockForCover, $introBlockData)
                 ? \App\Views\OfferContentRenderer::htmlForPdf($introContent, $offer, (int)$offer['id'], null, null, $userId)
                 : '';
-            $introPartHtml .= \App\Views\OfferBlockRenderer::structuredHtml($introBlockForCover, $introBlockData);
+            $introPartHtml .= \App\Views\OfferBlockRenderer::structuredHtml($introBlockForCover, $introBlockData, $pdfLayout);
             if ($introOverrideHtml !== '' && !$introOverrideUsed) {
                 $introPartHtml = $introOverrideHtml;
                 $introOverrideUsed = true;
@@ -84,7 +85,7 @@ final class OfferPdfDocumentRenderer
         }
 
         $coverData = \App\Services\OfferPdfDataService::coverData($offer, $processorContact, $salesContact);
-        $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml(), 'coverLayout' => $settings['cover_layout'] ?? null, 'coverRightMm' => (float)($settings['margin_right'] ?? 15), 'introLayout'=>$settings['intro_layout']??null, 'introPageMargins'=>['left'=>$settings['margin_left']??15,'right'=>$settings['margin_right']??15,'top'=>$settings['margin_top']??20,'bottom'=>$settings['margin_bottom']??20], 'repeatPageHeading' => !empty($settings['repeat_page_heading'])]);
+        $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml(), 'coverLayout' => $settings['cover_layout'] ?? null, 'coverRightMm' => (float)($settings['margin_right'] ?? 15), 'introLayout'=>$settings['intro_layout']??null, 'introPaymentTerms'=>$settings['intro_payment_terms']??'', 'introPageMargins'=>['left'=>$settings['margin_left']??15,'right'=>$settings['margin_right']??15,'top'=>$settings['margin_top']??20,'bottom'=>$settings['margin_bottom']??20], 'repeatPageHeading' => !empty($settings['repeat_page_heading']), 'pdfTemplateKind'=>$settings['pdf_template_kind']??null]);
         $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
         $tocEnabled = \App\Services\OfferPdfSettingsService::tocEnabled();
         $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($rows['blocks'] ?? [])) : '';
@@ -137,10 +138,10 @@ final class OfferPdfDocumentRenderer
             $hasAnyDocumentBlock = true;
             $title = \App\Services\OfferPdfDocumentService::blockTitle($b);
             if ($title !== '' && \App\Services\OfferPdfDocumentService::showBlockTitle($b)) {
-                $html .= '<h3>'.htmlspecialchars($title).'</h3>';
+                $html .= '<h3 class="pdf-block-title">'.htmlspecialchars($title).'</h3>';
             }
             if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($b)) {
-                $html .= \App\Views\OfferLogisticsPdfRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b, $userId);
+                $html .= \App\Views\OfferLogisticsPdfRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b, $userId, $pdfLayout);
                 if (in_array($pageFlowMode, ['after','before_after'], true)) {
                     $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                     $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
@@ -189,7 +190,7 @@ final class OfferPdfDocumentRenderer
                 : '';
             $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));
             $b = \App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, $userId);
-            $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData);
+            $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData, $pdfLayout);
             if (\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
                 $introHtml = $contentHtml . $structuredHtml;
                 if ($introOverrideHtml !== '' && !$introOverrideUsed) {

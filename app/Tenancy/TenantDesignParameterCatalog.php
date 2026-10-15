@@ -148,7 +148,7 @@ final class TenantDesignParameterCatalog
     {
         static $fields;
         if ($fields !== null) return $fields;
-        $fields=[];
+        $fields=\App\Services\PdfLineStyleService::fields();
         foreach (self::DESIGN_KEYS as $key) {
             if ($key==='seo_noindex_nofollow') continue;
             $fields[$key]=['table'=>'design_settings','page'=>'design','type'=>'text','max'=>1000];

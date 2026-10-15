@@ -1,0 +1,30 @@
+{
+  "sftp_exit": 0,
+  "files": {
+    "app/Http/Controller/OfferController.php": {
+      "downloaded": true,
+      "bytes": 78702,
+      "project_equal": true
+    },
+    "app/Services/CooperationAgreementService.php": {
+      "downloaded": true,
+      "bytes": 10270,
+      "project_equal": true
+    },
+    "app/Views/offers/cooperations.php": {
+      "downloaded": true,
+      "bytes": 4378,
+      "project_equal": true
+    },
+    "app/Views/offers/cooperation-delete-error.php": {
+      "downloaded": true,
+      "bytes": 491,
+      "project_equal": true
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "bytes": 110223,
+      "project_equal": true
+    }
+  }
+}

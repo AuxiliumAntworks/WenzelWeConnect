@@ -23,7 +23,7 @@ final class TenantOfferShowMaintenance
         $this->pdo->beginTransaction();
         try {
             $row=(new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'view');
-            $eligible=OfferBlockReadinessService::blocks($this->pdo)
+            $eligible=empty($row['hidden_at']) && OfferBlockReadinessService::blocks($this->pdo)
                 && !OfferEditLockService::isLocked($row)
                 && (new OfferObjectPermission($this->pdo))->permits($actor,$tenant,$offer,'action.offers.edit');
             $editor=$eligible && OfferBlockReadinessService::editor($this->pdo);

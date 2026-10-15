@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_for_user_upload",
+  "files": [
+    {
+      "path": "app/Services/OfferDailyOrderMailService.php",
+      "sha256": "d9ac15badd05dfd1a9f0925609f4d1d7896357fba155aacf0e4ddec1f3accc13",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/contact/daily-order-mail.php",
+      "sha256": "f3d32bbf0044b8b52cdb27b0184987c62f4d353894ab4b8168f5b6f2454d3028",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferSalesOrderMailService.php",
+      "sha256": "34652823d0b80e1f3022926b2bdef21a0bf8c5a9254e2b5e093b11fe9b969558",
+      "baseline_sha256": "576c91a15cd5c5195d7d92171028809b8829cc348da7ab1d80767ae02f927c44"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "sha256": "bcc4cb6c42bd20ac1b7f7304563c16d47a6f71ca860c0b276b00680df7f81fd3",
+      "baseline_sha256": "b9e5d50e3ce3d4e5cd160dfe9fbc87ae7f8e18629763bd04b82dcf13d8bacf11"
+    },
+    {
+      "path": "app/Services/OfferContactPdfService.php",
+      "sha256": "277c5ec771fd34bcbb1b629be49878b39c594f4e90034dfffefe0a3925361287",
+      "baseline_sha256": "6030f52a738d391d4e8354efc8c4ceb59f2afba59f97bf99f25483364c05e436"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactPresentation.php",
+      "sha256": "6cfec9b8a1d47fe9a1b41eaa09c8f062f6c8d0f1ac5c30f2bf8fc2820718c47c",
+      "baseline_sha256": "44e8787a301da02aec541085b7aa986c6f6cc4ccdafbe3d31f8ede5fdb7e5ec7"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "7264b9ee79358477b308b09b9e3fe1ada13ef6d5ade9d00b6ccb12ec60427413",
+      "baseline_sha256": "911e3c13fa1f94cfdc5bae46d37463c29b3e7ad9a160d4eda662b13f9fd1cdc8"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "d48948660c8fe286822a7c095887ec23987694e97cbe021e7b6902802ab5c841",
+      "baseline_sha256": "d3d8ca775e6ae913abc6bd561c3ee42217210579eee78b6dd69b51402db7aead"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-departments.js",
+      "sha256": "9fd1fbcf50424a64be033a8d88f4e244598c34e09c93f057b99b98168c208a61",
+      "baseline_sha256": "5d363c8eef93d3265d287cb9ec8873734f400969abdacfc220fa2d40520245f1"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "1404c0b20ecc37f17bfae9e41763e4655c049c7a1c41f1f37b92253d4314704a",
+      "baseline_sha256": "6ab2a6247161e2e709338b572649512b4429fa5dbc017f05f67ce5e070dc2d3b"
+    }
+  ],
+  "migration_required": false,
+  "production_verified": false,
+  "notes": "Upload only these 10 runtime files, in listed order, as complete files. No schema or configuration changes. Existing content-hash asset versioning. Tests and test routers are local only. See tagespreis-auftragsmail-schalter.md for validation, prerequisites and rollback."
+}

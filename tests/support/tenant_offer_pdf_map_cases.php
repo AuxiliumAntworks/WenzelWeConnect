@@ -13,9 +13,14 @@ $pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'documents',2)");
 $pdo->prepare('INSERT INTO customer_address_maps VALUES(1,?,1,?,?,?)')->execute([$w,'Synthetic map',$rows,$name]);
 $pdo->exec('INSERT INTO offer_address_maps VALUES(1,1,NOW())');
 $service=new App\Tenancy\TenantOfferPdfMaps($pdo,$root);
+$pdo->exec("INSERT INTO tenant_role_action_permissions VALUES($w,1,'offers','action.offers.cooperation.open',1)");
 $capture=static function()use($pdo,$service,$w):array{
  $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
  try{return $service->capture(1,$w,1);}finally{$pdo->rollBack();}
+};
+$captureKv=static function()use($pdo,$service,$w):array{
+ $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
+ try{return $service->capture(1,$w,1,'cooperation.open');}finally{$pdo->rollBack();}
 };
  $first=$capture();repairAssert(count($first)===1&&base64_decode($first[0]['image']['content_base64'])===$png,'Map bytes missing');
  repairAssert(!isset($first[0]['image_name'])&&!isset($first[0]['rows_json']),'Storage metadata leaked');
@@ -23,6 +28,7 @@ $capture=static function()use($pdo,$service,$w):array{
  $pdo->exec("UPDATE customer_address_maps SET tenant_id=$w,customer_id=2 WHERE id=1");$fails($capture);
  $pdo->exec('UPDATE customer_address_maps SET customer_id=1 WHERE id=1');
  $pdo->exec("UPDATE tenant_role_permissions SET access_level=1 WHERE tenant_id=$w AND scope_code='documents'");$fails($capture);
+ repairAssert(count($captureKv())===1,'Existing KV map gained an extra documents permission');
  $pdo->exec("UPDATE tenant_role_permissions SET access_level=2 WHERE tenant_id=$w AND scope_code='documents'");
  $pdo->exec("UPDATE customer_address_maps SET rows_json='broken' WHERE id=1");$fails($capture);
  $pdo->prepare('UPDATE customer_address_maps SET rows_json=? WHERE id=1')->execute([$rows]);
@@ -38,6 +44,7 @@ $capture=static function()use($pdo,$service,$w):array{
  $pdo->exec('DELETE FROM offer_address_maps');repairAssert($capture()===[],'Unassigned map included');
  echo "PDF maps: tenant/customer ownership, document access revocation, invalid JSON/PNG, symlink, missing reference and immutable captured values passed.\n";
 }finally{
+$pdo->exec("DELETE FROM tenant_role_action_permissions WHERE tenant_id=$w AND action_code='action.offers.cooperation.open'");
  $pdo->exec('DELETE FROM offer_address_maps');$pdo->exec('DELETE FROM customer_address_maps');
  if(is_file($path)||is_link($path))unlink($path);
  rmdir($root.'/storage/customer_address_maps');rmdir($root.'/storage');rmdir($root);

@@ -1,0 +1,12 @@
+{
+  "annual": {
+    "pages": 3,
+    "all_pages_pixel_equal": true,
+    "values_present": true
+  },
+  "daily": {
+    "pages": 2,
+    "all_pages_pixel_equal": true,
+    "values_present": true
+  }
+}

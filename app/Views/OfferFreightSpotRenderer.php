@@ -172,7 +172,9 @@ final class OfferFreightSpotRenderer
         return false;
     }
 
-    public static function html(array $data, ?array $countryOptions = null): string {
+    public static function html(array $data, ?array $countryOptions = null, string $colliLayout = 'legacy'): string {
+        if (!isset(\App\Services\OfferPdfCoverLayout::COLLI_LAYOUTS[$colliLayout])) throw new \InvalidArgumentException('Ungültige Colliaufstellung.');
+        $compactColli = $colliLayout === 'compact';
         $currencyPrefix=!empty($data['pdf_currency_prefix']);
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []);
         if (!empty($data['spot_tours'])) $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows, $countryOptions);
@@ -282,14 +284,17 @@ final class OfferFreightSpotRenderer
             $categoryHasPrice[$bucket] = true;
         }
 
+        $renderedGroups = [];
+        $lastGroupByCategory = [];
         $relationNumber = 0;
         $previousRelationHeader = null;
         $previousBreakAfter = false;
         foreach ($groups as $group) {
+            $groupHtml = '';
             $headRow = (array)($group['head'] ?? []);
             $pageBreak = \App\Services\OfferFreightSpotService::relationPageBreak($headRow['relation_page_break'] ?? null);
             $breakBefore = in_array($pageBreak, ['before', 'both'], true);
-            if ($breakBefore && !$previousBreakAfter) { $html .= OfferContentRenderer::pageBreakHtml(); }
+            if ($breakBefore && !$previousBreakAfter) { $groupHtml .= OfferContentRenderer::pageBreakHtml(); }
             if ($breakBefore || $previousBreakAfter) { $previousRelationHeader = null; }
             $groupType = strtolower(trim((string)($headRow['spot_type'] ?? 'ltl')));
             if (in_array($groupType, ['stueckgut','stückgut','sg'], true)) { $groupType = 'piecegut'; }
@@ -323,46 +328,46 @@ final class OfferFreightSpotRenderer
             // Ein gemeinsamer Kopf für aufeinanderfolgende identische Relationen.
             // Ausschließlich der kleine Kopf aus Titel und Route wird zusammengehalten. Die
             // nachfolgende Positions-/FTL-Tabelle bleibt mehrseitig und frei umbrechbar.
-            $html .= '<div style="margin:'.($showRelationHeader ? '14' : '4').'px 0 9px 0;">';
+            $groupHtml .= '<div style="margin:'.($showRelationHeader ? '14' : '4').'px 0 9px 0;">';
             if ($showRelationHeader) {
-                $html .= '<div style="page-break-inside:avoid;">';
+                $groupHtml .= '<div style="page-break-inside:avoid;">';
                 // Die grüne Linie gehört zum kompakten Kopfblock und kann daher nicht allein
                 // am unteren Seitenrand zurückbleiben.
-                $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid #82BC21;">';
-                $html .= '<tr>';
-                $html .= '<td style="width:72%;padding:7px 9px;vertical-align:middle;">';
-                $html .= '<span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.$ePdf($relationLabel).'</span><br>';
-                $html .= '<span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;">'.$ePdf($freightTypeLabel).'</span>';
-                $html .= '</td>';
-                $html .= '<td style="width:28%;padding:7px 9px;text-align:right;vertical-align:middle;">';
-                $html .= '<span style="display:inline-block;padding:3px 8px;background:#111429;color:#ffffff;font-size:8pt;font-weight:bold;letter-spacing:.3px;">'.$ePdf($typeLabel).'</span>';
-                $html .= '</td>';
-                $html .= '</tr></table>';
-                $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:8.9pt;line-height:1.38;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;">';
-                $html .= '<tr>';
-                $html .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
-                $html .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Abgang / Abholung</span><br>';
-                $html .= '<span style="color:#111429;font-weight:600;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
-                $html .= '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
-                $html .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
-                $html .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Ziel / Zustellung</span><br>';
-                $html .= '<span style="color:#111429;font-weight:600;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
-                $html .= '</tr></table>';
-                $html .= '</div>';
+                $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid #82BC21;">';
+                $groupHtml .= '<tr>';
+                $groupHtml .= '<td style="width:72%;padding:7px 9px;vertical-align:middle;">';
+                $groupHtml .= '<span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.$ePdf($relationLabel).'</span><br>';
+                $groupHtml .= '<span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;">'.$ePdf($freightTypeLabel).'</span>';
+                $groupHtml .= '</td>';
+                $groupHtml .= '<td style="width:28%;padding:7px 9px;text-align:right;vertical-align:middle;">';
+                $groupHtml .= '<span style="display:inline-block;padding:3px 8px;background:#111429;color:#ffffff;font-size:8pt;font-weight:bold;letter-spacing:.3px;">'.$ePdf($typeLabel).'</span>';
+                $groupHtml .= '</td>';
+                $groupHtml .= '</tr></table>';
+                $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:8.9pt;line-height:1.38;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;">';
+                $groupHtml .= '<tr>';
+                $groupHtml .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
+                $groupHtml .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Abgang / Abholung</span><br>';
+                $groupHtml .= '<span style="color:#111429;font-weight:600;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
+                $groupHtml .= '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
+                $groupHtml .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
+                $groupHtml .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Ziel / Zustellung</span><br>';
+                $groupHtml .= '<span style="color:#111429;font-weight:600;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
+                $groupHtml .= '</tr></table>';
+                $groupHtml .= '</div>';
             }
 
             $inlineFeatures = in_array($groupType, ['ltl', 'piecegut', 'ftl'], true);
             if ($groupType === 'ftl') {
                 // FTL ist relationsbezogen: kein künstlicher Lademittel-/Gewichtsaufbau.
-                $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
-                $html .= '<thead><tr>';
-                $html .= '<th style="width:10%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Anzahl</th>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? '24' : '30').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Fahrzeug / Trailer</th>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? '48' : '60').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Beladungsart</th>';
+                $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
+                $groupHtml .= '<thead><tr>';
+                $groupHtml .= '<th style="width:10%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Anzahl</th>';
+                $groupHtml .= '<th style="width:'.($showGroupUnitPrice ? '24' : '30').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Fahrzeug / Trailer</th>';
+                $groupHtml .= '<th style="width:'.($showGroupUnitPrice ? '48' : '60').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Beladungsart</th>';
                 if ($showGroupUnitPrice) {
-                    $html .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Einzelpreis</th>';
+                    $groupHtml .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Einzelpreis</th>';
                 }
-                $html .= '</tr></thead><tbody>';
+                $groupHtml .= '</tr></thead><tbody>';
                 foreach ((array)($group['rows'] ?? []) as $row) {
                     if (!is_array($row)) { continue; }
                     $loadingLines = self::loadingLines($row);
@@ -373,55 +378,57 @@ final class OfferFreightSpotRenderer
                     if ($quantityText === '') { $quantityText = '—'; }
                     $hasDescription = !empty($descriptionLines);
                     $rowBorder = $hasDescription ? 'border-bottom:0;' : 'border-bottom:0.25mm solid #f0f3f6;';
-                    $html .= '<tr>';
-                    $html .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
-                    $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;line-height:1.42;">'.nl2br($ePdf($vehicleText)).'</td>';
-                    $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$ePdf($loadingTypeText).'</td>';
+                    $groupHtml .= '<tr>';
+                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
+                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;line-height:1.42;">'.nl2br($ePdf($vehicleText)).'</td>';
+                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$ePdf($loadingTypeText).'</td>';
                     if ($showGroupUnitPrice) {
                         $rowPriceText = self::rowPriceText($row, $currencyPrefix);
                         $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
-                        $html .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:700;white-space:nowrap;">'.$rowPriceHtml.'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:700;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                     }
-                    $html .= '</tr>';
+                    $groupHtml .= '</tr>';
                     if ($hasDescription) {
                         $descriptionColspan = $showGroupUnitPrice ? 3 : 2;
-                        $html .= '<tr>';
-                        $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:0 6px 8px 0;"></td>';
-                        $html .= '<td colspan="'.$descriptionColspan.'" style="border-bottom:0.25mm solid #f0f3f6;padding:0 7px 8px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;">';
-                        $html .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
-                        $html .= '</td></tr>';
+                        $groupHtml .= '<tr>';
+                        $groupHtml .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:0 6px 8px 0;"></td>';
+                        $groupHtml .= '<td colspan="'.$descriptionColspan.'" style="border-bottom:0.25mm solid #f0f3f6;padding:0 7px 8px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;">';
+                        $groupHtml .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
+                        $groupHtml .= '</td></tr>';
                     }
                 }
                 if ($inlineFeatures) {
-                    $html .= (new ViewRenderer())->render('offers/spot/feature-line', [
+                    $groupHtml .= (new ViewRenderer())->render('offers/spot/feature-line', [
                         'columnCount' => $showGroupUnitPrice ? 4 : 3,
                         'features' => \App\Services\OfferFreightSpotService::relationOptionLines($headRow),
                     ]);
                 }
-                $html .= '</tbody></table>';
+                $groupHtml .= '</tbody></table>';
             } else {
                 // Stückgut/LTL bleibt positionsbezogen und kann mehrere Lademittelzeilen je Relation enthalten.
                 // Lange Freitextnamen dürfen die Überschrift Anzahl nicht auseinanderziehen.
                 $hasCustomName = (bool)array_filter((array)($group['rows'] ?? []), static fn(array $row): bool => \App\Services\OfferFreightSpotService::customLoadingName($row) !== '');
                 $hasUpToPrice = (bool)array_filter((array)($group['rows'] ?? []), [\App\Services\OfferFreightSpotService::class, 'priceUpToQuantity']);
-                $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
-                $html .= '<thead><tr>';
-                $html .= '<th style="width:'.($showGroupUnitPrice && !$hasCustomName ? '8' : '9').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Anzahl</th>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? ($hasCustomName ? '24' : '25') : '30').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Lademittel</th>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? ($inlineFeatures ? '49' : '24') : ($inlineFeatures ? '61' : '28')).'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">'.($showRelationTotalWeight ? 'Höhe' : 'Gewicht / Höhe').'</th>';
+                $quantityWidth = $compactColli && $showGroupUnitPrice && !$hasCustomName ? '10' : ($showGroupUnitPrice && !$hasCustomName ? '8' : '9');
+                $loadingWidth = $compactColli && $showGroupUnitPrice && !$hasCustomName ? '23' : ($showGroupUnitPrice ? ($hasCustomName ? '24' : '25') : '30');
+                $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
+                $groupHtml .= '<thead><tr>';
+                $groupHtml .= '<th style="width:'.$quantityWidth.'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Anzahl</th>';
+                $groupHtml .= '<th style="width:'.$loadingWidth.'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Lademittel</th>';
+                $groupHtml .= '<th style="width:'.($showGroupUnitPrice ? ($inlineFeatures ? '49' : '24') : ($inlineFeatures ? '61' : '28')).'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">'.($showRelationTotalWeight ? 'Höhe' : ($compactColli ? 'Gewicht / Abmessungen' : 'Gewicht / Höhe')).'</th>';
                 if (!$inlineFeatures) {
-                    $html .= '<th style="width:'.($showGroupUnitPrice ? '25' : '33').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
+                    $groupHtml .= '<th style="width:'.($showGroupUnitPrice ? '25' : '33').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
                 }
                 if ($showGroupUnitPrice) {
-                    $html .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">'.($hasUpToPrice ? 'Preis' : 'Einzelpreis').'</th>';
+                    $groupHtml .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">'.($hasUpToPrice ? 'Preis' : 'Einzelpreis').'</th>';
                 }
-                $html .= '</tr></thead><tbody>';
+                $groupHtml .= '</tr></thead><tbody>';
                 foreach ((array)($group['rows'] ?? []) as $row) {
                     if (!is_array($row)) { continue; }
                     $loadingLines = self::loadingLines($row);
                     $positionDimensions = trim((string)($row['dimensions'] ?? ''));
                     if ($positionDimensions !== '') {
-                        // Abmessungen gehören im PDF in die Spalte Gewicht / Höhe und
+                        // Abmessungen gehören im PDF in die Gewichts-/Abmessungsspalte und
                         // dürfen nicht zusätzlich unter dem Lademittel erscheinen.
                         $loadingLines = array_values(array_filter($loadingLines, static fn($line) => mb_strtolower(trim((string)$line), 'UTF-8') !== mb_strtolower($positionDimensions, 'UTF-8')));
                     }
@@ -439,7 +446,8 @@ final class OfferFreightSpotRenderer
                     if (!$showRelationTotalWeight && $weightKg !== '') { $weightHeight[] = 'Gewicht: '.($priceUpTo ? 'bis ' : '').$weightKg.' kg'; }
                     if ($palletHeightCm !== '') { $weightHeight[] = 'Höhe: '.$palletHeightCm.' cm'; }
                     if ($positionDimensions !== '') { $weightHeight[] = 'Größe: '.$positionDimensions; }
-                    $weightHeightHtml = $weightHeight ? nl2br($ePdf(implode("\n", $weightHeight))) : '<span style="color:#8a94a3;">—</span>';
+                    $weightHeightHtml = $weightHeight ? $ePdf(implode($compactColli ? ' · ' : "\n", $weightHeight)) : '<span style="color:#8a94a3;">—</span>';
+                    if (!$compactColli && $weightHeight) $weightHeightHtml = nl2br($weightHeightHtml);
                     $hintLines = array_values(array_unique(\App\Services\OfferFreightSpotService::relationOptionLines($row)));
                     $descriptionLines = self::cleanDescriptionLines($row, $countryOptions);
                     $featuresHtml = $hintLines ? nl2br($ePdf(implode("\n", $hintLines))) : '';
@@ -448,54 +456,58 @@ final class OfferFreightSpotRenderer
                     if ($quantityText === '') { $quantityText = '—'; }
                     $hasDescription = !empty($descriptionLines);
                     $rowBorder = $hasDescription ? 'border-bottom:0;' : 'border-bottom:0.25mm solid #f0f3f6;';
-                    $html .= '<tr>';
+                    $colliCellPadding = $compactColli ? 'padding-top:0.7mm;padding-bottom:0.7mm;' : '';
+                    $groupHtml .= '<tr>';
                     if ($priceUpTo) {
-                        $html .= '<td colspan="2" style="'.$rowBorder.'padding:8px 7px 8px 0;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
+                        $groupHtml .= '<td colspan="2" style="'.$rowBorder.'padding:8px 7px 8px 0;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
                     } else {
-                        $html .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
-                        $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;'.$colliCellPadding.'vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
                     }
-                    $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$weightHeightHtml.'</td>';
+                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$weightHeightHtml.'</td>';
                     if (!$inlineFeatures) {
-                        $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
                     }
                     if ($showGroupUnitPrice) {
                         $rowPriceText = self::rowPriceText($row, $currencyPrefix);
                         $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
                         if ($hasUpToPrice && $rowPriceText !== '') { $rowPriceHtml .= '<br><span style="font-size:8pt;font-weight:normal;">'.($priceUpTo ? 'pauschal' : 'je Lademittel').'</span>'; }
-                        $html .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:600;white-space:nowrap;">'.$rowPriceHtml.'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;'.$colliCellPadding.'vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:600;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                     }
-                    $html .= '</tr>';
+                    $groupHtml .= '</tr>';
                     if ($hasDescription) {
                         $descriptionColspan = ($showGroupUnitPrice ? 4 : 3) - (int)$inlineFeatures;
-                        $html .= '<tr>';
-                        $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:0 6px 8px 0;"></td>';
-                        $html .= '<td colspan="'.$descriptionColspan.'" style="border-bottom:0.25mm solid #f0f3f6;padding:0 7px 8px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;">';
-                        $html .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
-                        $html .= '</td></tr>';
+                        $groupHtml .= '<tr>';
+                        $groupHtml .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:0 6px 8px 0;"></td>';
+                        $groupHtml .= '<td colspan="'.$descriptionColspan.'" style="border-bottom:0.25mm solid #f0f3f6;padding:0 7px 8px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;">';
+                        $groupHtml .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
+                        $groupHtml .= '</td></tr>';
                     }
                 }
                 if ($inlineFeatures) {
-                    $html .= (new ViewRenderer())->render('offers/spot/feature-line', [
+                    $groupHtml .= (new ViewRenderer())->render('offers/spot/feature-line', [
                         'columnCount' => $showGroupUnitPrice ? 4 : 3,
                         'features' => \App\Services\OfferFreightSpotService::relationOptionLines($headRow),
                     ]);
                 }
                 $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
                 if (in_array($groupType, ['ltl', 'piecegut'], true) && empty($headRow['price_package']) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
-                    $html .= '<tr><td colspan="'.($showGroupUnitPrice ? 3 : 2).'" style="border-top:0.35mm solid #111429;padding:8px 7px 0 0;color:#111429;font-weight:bold;">Gesamtpreis der Relation</td>';
-                    $html .= '<td style="border-top:0.35mm solid #111429;padding:8px 0 0 7px;text-align:right;color:#111429;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($relationTotal, $currencyPrefix)).'</td></tr>';
+                    $groupHtml .= '<tr><td colspan="'.($showGroupUnitPrice ? 3 : 2).'" style="border-top:0.35mm solid #111429;padding:8px 7px 0 0;color:#111429;font-weight:bold;">Gesamtpreis der Relation</td>';
+                    $groupHtml .= '<td style="border-top:0.35mm solid #111429;padding:8px 0 0 7px;text-align:right;color:#111429;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($relationTotal, $currencyPrefix)).'</td></tr>';
                 }
-                $html .= '</tbody></table>';
+                $groupHtml .= '</tbody></table>';
             }
             if (!empty($headRow['price_package'])) {
-                $html .= '<p style="font-size:9pt;">Teil der Gesamtleistung '.(int)$packages[$headRow['price_package']]['number'].' – nur gemeinsam beauftragbar.</p>';
+                $groupHtml .= '<p style="font-size:9pt;">Teil der Gesamtleistung '.(int)$packages[$headRow['price_package']]['number'].' – nur gemeinsam beauftragbar.</p>';
             }
-            $html .= '</div>';
+            $groupHtml .= '</div>';
             $previousBreakAfter = in_array($pageBreak, ['after', 'both'], true);
-            if ($previousBreakAfter) { $html .= OfferContentRenderer::pageBreakHtml(); }
+            $category = $groupType === 'ftl' ? 'ftl' : 'ltl';
+            $lastGroupByCategory[$category] = count($renderedGroups);
+            $renderedGroups[] = ['html' => $groupHtml, 'category' => $category, 'break_after' => $previousBreakAfter];
         }
 
+        $totalHtmlByCategory = [];
         $visibleTotals = [];
         if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) {
             $visibleTotals[] = ['type' => 'ltl', 'label' => 'Stückgut / Teilladung', 'amount' => $categoryTotals['ltl']];
@@ -504,13 +516,20 @@ final class OfferFreightSpotRenderer
             $visibleTotals[] = ['type' => 'ftl', 'label' => 'Gesamtpreis Komplettladung', 'amount' => $categoryTotals['ftl']];
         }
         if ($visibleTotals) {
-            $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:12px 0 2px 0;font-size:10pt;border-top:0.45mm solid #111429;">';
-            foreach ($visibleTotals as $totalIndex => $totalRow) {
-                $topPadding = $totalIndex === 0 ? '8px' : '5px';
-                $html .= '<tr>';
+            // Mixed transport types need their labels even in the compact Colli layout.
+            $showLtlTotalTypeLabel = !$compactColli || (bool)array_filter($rows, static fn(array $row): bool => $row['spot_type'] === 'ftl');
+            foreach ($visibleTotals as $totalRow) {
+                $totalHtml = '';
+                $topPadding = '8px';
+                // Each summary has its own column grid (quantity/weight/price versus label/price).
+                // Sharing a table shifts the price into an intermediate column in mPDF.
+                $totalTableStyle = 'margin:12px 0 2px 0;font-size:10pt;border-top:0.45mm solid #111429;';
+                $totalHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;'.$totalTableStyle.'">';
+                $totalHtml .= '<tr>';
                 if ((string)($totalRow['type'] ?? '') === 'ltl' && $hasLtlUpToPrice) {
-                    $html .= (new ViewRenderer())->render('offers/spot/ltl-total', [
+                    $totalHtml .= (new ViewRenderer())->render('offers/spot/ltl-total', [
                         'topPadding' => $topPadding,
+                        'showTypeLabel' => $showLtlTotalTypeLabel,
                         'quantityLabels' => $ltlQuantityLabels,
                         'weightText' => $categoryHasTotalWeight['ltl']
                             ? 'Bis '.rtrim(rtrim(number_format($categoryTotalWeights['ltl'], 2, ',', '.'), '0'), ',').' kg'
@@ -520,21 +539,30 @@ final class OfferFreightSpotRenderer
                 } elseif ((string)($totalRow['type'] ?? '') === 'ltl' && !empty($categoryHasTotalWeight['ltl'])) {
                     $totalWeightText = rtrim(rtrim(number_format($categoryTotalWeights['ltl'], 2, ',', '.'), '0'), ',').' kg';
                     $ltlHasUnitPriceColumn = !empty($pdfPriceSettings['ltl']);
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '37' : '44').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '20' : '23').'%;padding:'.$topPadding.' 7px 0 7px;text-align:left;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtgewicht</span><br><strong style="font-size:12.4pt;">'.$ePdf($totalWeightText).'</strong></td>';
-                    if ($ltlHasUnitPriceColumn) { $html .= '<td style="width:25%;padding:'.$topPadding.' 7px 0 7px;"></td>'; }
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
+                    if ($showLtlTotalTypeLabel) { $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '37' : '44').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>'; }
+                    $totalHtml .= '<td style="width:'.(!$showLtlTotalTypeLabel ? ($ltlHasUnitPriceColumn ? '82' : '67') : ($ltlHasUnitPriceColumn ? '20' : '23')).'%;padding:'.$topPadding.' 7px 0 7px;text-align:left;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtgewicht</span><br><strong style="font-size:12.4pt;">'.$ePdf($totalWeightText).'</strong></td>';
+                    if ($ltlHasUnitPriceColumn && $showLtlTotalTypeLabel) { $totalHtml .= '<td style="width:25%;padding:'.$topPadding.' 7px 0 7px;"></td>'; }
+                    $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 } elseif ((string)($totalRow['type'] ?? '') === 'ltl') {
                     $ltlHasUnitPriceColumn = !empty($pdfPriceSettings['ltl']);
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '82' : '67').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
+                    if ($showLtlTotalTypeLabel) { $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '82' : '67').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>'; }
+                    $totalHtml .= '<td style="width:'.(!$showLtlTotalTypeLabel ? '100' : ($ltlHasUnitPriceColumn ? '18' : '33')).'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 } else {
-                    $html .= '<td style="width:65%;padding:'.$topPadding.' 0 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-                    $html .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;font-size:12.4pt;font-weight:700;white-space:nowrap;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</td>';
+                    $totalHtml .= '<td style="width:65%;padding:'.$topPadding.' 0 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
+                    $totalHtml .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 }
-                $html .= '</tr>';
+                $totalHtml .= '</tr></table>';
+                $totalHtmlByCategory[$totalRow['type']] = $totalHtml;
             }
-            $html .= '</table>';
+        }
+        // Keep checkbox semantics: one category total after its last relation, before its page break.
+        foreach ($renderedGroups as $groupIndex => $renderedGroup) {
+            $html .= $renderedGroup['html'];
+            $category = $renderedGroup['category'];
+            if ($lastGroupByCategory[$category] === $groupIndex) {
+                $html .= $totalHtmlByCategory[$category] ?? '';
+            }
+            if ($renderedGroup['break_after']) { $html .= OfferContentRenderer::pageBreakHtml(); }
         }
         $html .= (new ViewRenderer())->render('offers/spot/price-package-totals', compact('packages'));
         return $html.OfferFreightTourRenderer::html($data['spot_tours'] ?? [], $currencyPrefix, $countryOptions ?? []);
@@ -566,8 +594,14 @@ final class OfferFreightSpotRenderer
         }
         $categoryTotals = ['ltl' => 0.0, 'ftl' => 0.0];
         $categoryHasPrice = ['ltl' => false, 'ftl' => false];
+        $groups = array_values($groups);
+        $lastGroupByCategory = [];
+        foreach ($groups as $groupIndex => $group) {
+            $category = ($group['head']['spot_type'] ?? 'ltl') === 'ftl' ? 'ftl' : 'ltl';
+            $lastGroupByCategory[$category] = $groupIndex;
+        }
         $plainRelationNumber = 0;
-        foreach ($groups as $group) {
+        foreach ($groups as $groupIndex => $group) {
             $plainRelationNumber++;
             $head = (array)($group['head'] ?? []);
             $lines[] = 'Relation '.str_pad((string)$plainRelationNumber, 2, '0', STR_PAD_LEFT).' · '.self::pdfHeading($head, $countryOptions);
@@ -598,9 +632,12 @@ final class OfferFreightSpotRenderer
             if (in_array((string)($head['spot_type'] ?? 'ltl'), ['ltl', 'piecegut'], true) && empty($head['price_package']) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
                 $lines[] = 'Gesamtpreis der Relation: '.self::moneyText($relationTotal, $currencyPrefix);
             }
+            $category = ($head['spot_type'] ?? 'ltl') === 'ftl' ? 'ftl' : 'ltl';
+            if ($lastGroupByCategory[$category] === $groupIndex && $categoryHasPrice[$category] && !empty($pdfTotalSettings[$category])) {
+                $label = $category === 'ftl' ? 'Gesamtpreis Komplettladung' : 'Gesamtpreis Stückgut / Teilladung';
+                $lines[] = $label.': '.self::moneyText($categoryTotals[$category], $currencyPrefix);
+            }
         }
-        if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / Teilladung: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }
-        if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis Komplettladung: '.self::moneyText($categoryTotals['ftl'], $currencyPrefix); }
         foreach ($packages as $package) { $lines[] = $package['label']; }
         $lines[] = OfferFreightTourRenderer::plain($data['spot_tours'] ?? [], $currencyPrefix, $countryOptions ?? []);
         return implode("\n", array_filter($lines));

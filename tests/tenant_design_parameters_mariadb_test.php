@@ -26,7 +26,8 @@ function repairAssert(bool $condition, string $message): void {
     if (!$condition) { throw new RuntimeException($message); }
 }
 $uid = posix_geteuid();
-$runtime = '/private/tmp/weconnect-design-mariadb-'.$uid;
+$runtime = getenv('WECONNECT_TEST_RUNTIME') ?: '/private/tmp/weconnect-design-mariadb-'.$uid;
+repairAssert(in_array($runtime,['/private/tmp/weconnect-design-mariadb-'.$uid,'/private/tmp/weconnect-mariadb-'.$uid.'-offerprice'],true),'Unexpected synthetic runtime');
 repairAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$uid, 'Local runtime ownership mismatch');
 repairAssert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];
@@ -164,6 +165,7 @@ try {
     $fails(fn()=>App\Services\TenantPdfFooterTemplateReader::read($pdo,999),DomainException::class);
     $save(4,1,'design',$footerPost('Alle Angaben netto zzgl. USt.<br>{{offer_number}} / {{offer_date}} / {{customer_name}}'));
     require __DIR__.'/support/tenant_customer_logo_cases.php';
+    require __DIR__.'/support/pdf_line_style_cases.php';
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');
     repairAssert($circle->forWorkspace(4,$session)==='#82BC21','Revoked sysadmin retained workspace colour');
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');$fails(fn()=>$service->load(4,2),DomainException::class);$fails(fn()=>$service->save(4,2,$before['version'],'design',[]),DomainException::class);

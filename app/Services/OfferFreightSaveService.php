@@ -11,6 +11,7 @@ final class OfferFreightSaveService
 {
     public function handle(PDO $pdo, int $offerId, int $blockInstanceId, int $lineId): never
     {
+            $_POST = OfferFreightBasisScope::preparePost($pdo, $_POST);
             $action = (string)($_POST['action'] ?? 'save_line');
             $matrixSubmitAction = (string)($_POST['matrix_submit_action'] ?? '');
             if (in_array($matrixSubmitAction, ['save_offer_matrix', 'save_offer_matrix_and_previous', 'save_offer_matrix_and_next', 'save_offer_matrix_and_close', 'finish_offer_matrix_and_next', 'sort_offer_matrix_rows_by_label', 'delete_offer_matrix'], true)) {

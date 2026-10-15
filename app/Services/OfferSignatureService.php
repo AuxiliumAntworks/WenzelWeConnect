@@ -20,11 +20,25 @@ final class OfferSignatureService
         if ($field === 'phone') {
             return (string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? ''));
         }
+        if ($field === 'role_title') {
+            // Funktionsvariablen verwenden das gepflegte Funktionsfeld; Altstände
+            // ohne dieses Feld behalten ihren bisherigen Wert. Bewusst leer bleibt leer.
+            return (string)($contact['function_title'] ?? $contact['role_title'] ?? '');
+        }
         if ($field === 'department') {
             // v142: Abteilung/Rolle wie Innendienst/Kundenbetreuer bewusst nicht mehr ausgeben.
             return '';
         }
         return (string)($contact[$field] ?? '');
+    }
+
+    public static function contactMobileOrPhone(?array $contact): string {
+        $mobile = (string)($contact['mobile'] ?? '');
+        if (trim($mobile) !== '') {
+            return $mobile;
+        }
+        $phone = (string)($contact['phone'] ?? '');
+        return trim($phone) !== '' ? $phone : '';
     }
 
     public static function contactForRole(?int $offerId, string $role, ?int $userId): ?array {

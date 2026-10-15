@@ -66,6 +66,9 @@ final class TenantOfferPdfCatalogs
             if($kind==='template' && ($row['pdf_cover_layout_json']??null)===null)unset($row['pdf_cover_layout_json']);
             if($kind==='template' && ($row['pdf_intro_layout_json']??null)===null)unset($row['pdf_intro_layout_json']);
             if($kind==='template' && ($row['pdf_company_section_enabled']??null)===null)unset($row['pdf_company_section_enabled']);
+            if($kind==='template' && ($row['pdf_contact_defaults_json']??null)===null)unset($row['pdf_contact_defaults_json']);
+            if($kind==='template' && ($row['pdf_sales_order_mail_position']??null)===null)unset($row['pdf_sales_order_mail_position']);
+            if($kind==='template' && ($row['pdf_sales_order_mail_default']??null)===null)unset($row['pdf_sales_order_mail_default']);
             if($kind==='template' && ($row['pdf_contact_blocks_mode']??null)===null)unset($row['pdf_contact_blocks_mode']);
             $result[$kind][$id]=$row;$scan($row);
             if($kind==='tariff'){

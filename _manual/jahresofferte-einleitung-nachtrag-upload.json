@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-14",
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; Upload, Migration 442 und Zielsystemabnahme dieses Nachtrags offen",
+  "files": [
+    {
+      "path": "app/Services/OfferPdfIntroLayout.php",
+      "sha256": "4a4f425001b39ed659029ea450d6a51e8af82b993f1e12462771d1318cf4c1e6",
+      "baseline_sha256": "f8244852249ec5ffa5764c0a156ddd9c714b2cc03d4a25bb3e9a7f1e12431862"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroduction.php",
+      "sha256": "22596925202dfcaa11bf9f08fdcf52e71aa9cd9cb460d93903666d9659230e8c",
+      "baseline_sha256": "60e2cb0a848c2c8105082bb44faffcced1da697a3c8dd1cd8c7ce4e3f19132b9"
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction.php",
+      "sha256": "e4706d2996ed92465f9f97aa633206abc5c1c7e92d2f8a3ec003b8bc54322f49",
+      "baseline_sha256": "2b6662c67c1cb65b6cb72d5568b9be5acfb6f31c00b187b2b8065a2ccfd24335"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "816bc42bba3b159f3c9b85c76345847acff0ecc846502f1b459be994d1ef12b0",
+      "baseline_sha256": "f302ca0797fcaf2d79b77c8dd4b817c23becdf29607bd7290cc0b4b9ca5c8f06"
+    },
+    {
+      "path": "app/Views/settings/intro-layout-fields.php",
+      "sha256": "bc37c15ee62d2de3bd0b089a0b891ecaffec2fc4fb02d0d82c3661f5799a3339",
+      "baseline_sha256": "325e41d15fefa2b94e5ac943bdb619ebc823cd8bc66bd2d42302b174e8ba3580"
+    },
+    {
+      "path": "_database/migrations/442_annual_intro_title_divider.sql",
+      "sha256": "b6d2c2513f860bcaf7101b2884e47de17291802ea1701f98192a4f413772ce99",
+      "baseline_sha256": null
+    }
+  ],
+  "migration_after_runtime": "_database/migrations/442_annual_intro_title_divider.sql",
+  "scope": "Jahresofferte: Titel und Kundenbetreuer in Einleitung ausblenden, Trennlinie vor Text",
+  "documentation": "_manual/jahresofferte-einleitung-nachtrag.md"
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "file": "app/Services/OfferPdfCoverLayout.php",
+    "equalsLocal": true,
+    "sha256": "6ca1b52770fcd2b3c21b1bb806f6b6a8ef03bd68345548279d4bc57cac09328c"
+  },
+  {
+    "file": "app/Services/OfferPdfStackedCover.php",
+    "equalsLocal": true,
+    "sha256": "b1dd05eaa142197696e224276dd759563918e4fcda72c7311d53c5b1912f66e7"
+  },
+  {
+    "file": "app/Services/OfferPdfTemplateSettings.php",
+    "equalsLocal": true,
+    "sha256": "ed81e34337d6bc40ddef840de24ffa2735d94062df10b4129c0fef410cddc7b0"
+  },
+  {
+    "file": "app/Views/settings/cover-layout-fields.php",
+    "equalsLocal": true,
+    "sha256": "06c68c878fbf04087597dd603e1a94774e4c7358fbaf314bf7ad652071f4cc88"
+  },
+  {
+    "file": "app/Views/offers/pdf/cover-stacked.php",
+    "equalsLocal": true,
+    "sha256": "7fa9fbed45cedbb7b42800ff20a7444fe90346020de8d5f15838765beeb49dc7"
+  }
+]

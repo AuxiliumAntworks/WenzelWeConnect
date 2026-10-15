@@ -1,0 +1,56 @@
+{
+  "standard": {
+    "pages": 1,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "page-end": {
+    "pages": 2,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "empty": {
+    "pages": 1,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "large-font": {
+    "pages": 1,
+    "expected_body_pt": 12,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "long": {
+    "pages": 1,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "many": {
+    "pages": 2,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "group-many": {
+    "pages": 2,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "group-page-end": {
+    "pages": 2,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  },
+  "long-notes": {
+    "pages": 3,
+    "expected_body_pt": 10,
+    "body_not_reduced": true,
+    "content_and_bounds": true
+  }
+}

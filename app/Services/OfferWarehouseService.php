@@ -93,6 +93,7 @@ final class OfferWarehouseService
     }
 
     public static function dataFromPost(array $post, array $existing = []): array {
+        $selection = OfferWarehouseLocations::fromPost($post, $existing);
         $warehouseLocation = trim((string)($post['warehouse_location'] ?? ($existing['warehouse_location'] ?? '')));
         $warehouseLocationMeta = \App\Services\OfferWarehouseCatalogService::locationByName($warehouseLocation);
         $warehouseOrderEmail = trim((string)($warehouseLocationMeta['order_email'] ?? ($existing['warehouse_order_email'] ?? '')));
@@ -137,7 +138,13 @@ final class OfferWarehouseService
 
         if (!$modules) { $modules = [self::emptyModule((string)(array_key_first(\App\Services\OfferWarehouseCatalogService::moduleDefinitions()) ?: 'storage'))]; }
 
-        return [
+        if(array_key_exists('warehouse_locations',$selection)){
+            $first=$selection['warehouse_locations'][0]??[];
+            $warehouseLocation=(string)($first['name']??'');
+            $warehouseOrderEmail=(string)($first['order_email']??'');
+            $warehouseOrderEmailName=(string)($first['order_email_name']??'');
+        }
+        return $selection + [
             'warehouse_location' => $warehouseLocation,
             'warehouse_order_email' => $warehouseOrderEmail,
             'warehouse_order_email_name' => $warehouseOrderEmailName,
@@ -159,6 +166,9 @@ final class OfferWarehouseService
         }
 
         $out = [];
+        foreach($sources as $source)foreach(['warehouse_locations'=>'internal','warehouse_external_locations'=>'external'] as $key=>$group){
+            if(!array_key_exists($key,$out)&&array_key_exists($key,$source))$out[$key]=OfferWarehouseLocations::normalize($source[$key],$group);
+        }
         foreach ($sources as $source) {
             if (isset($source['warehouse_location']) && trim((string)$source['warehouse_location']) !== '' && !isset($out['warehouse_location'])) { $out['warehouse_location'] = trim((string)$source['warehouse_location']); }
             if (isset($source['warehouse_order_email']) && trim((string)$source['warehouse_order_email']) !== '' && !isset($out['warehouse_order_email'])) { $out['warehouse_order_email'] = trim((string)$source['warehouse_order_email']); }

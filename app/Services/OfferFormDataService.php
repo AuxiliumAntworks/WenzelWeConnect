@@ -46,12 +46,22 @@ final class OfferFormDataService
             $derivedAreaLeadContexts=[];$derivedOrderMailContexts=[];
             $range=$pdo->prepare("SELECT prefix,format,next_value FROM tenant_number_ranges WHERE tenant_id=? AND kind='offers'");$range->execute([$tenantId]);$range=$range->fetch();
             if(!$range)throw new \DomainException('Angebotsnummernkreis des Mandanten fehlt.');
-            foreach($offerCompanies as &$company)$company['number_preview']=$offerId?$offer['offer_number']:\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value']);unset($company);
-            if(!$offerId)$offer['offer_number']=\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value']);
+            $numberDate=AnnualNumberSequence::date();
+            if(!$offerId)$range['next_value']=AnnualNumberSequence::next($pdo,$tenantId,'offers',(int)$range['next_value'],$numberDate);
+            foreach($offerCompanies as &$company)$company['number_preview']=$offerId?$offer['offer_number']:\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value'],$numberDate);unset($company);
+            if(!$offerId)$offer['offer_number']=\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value'],$numberDate);
         }
         $creationTemplateChoices=OfferCreationTemplateCatalog::enabled($pdo)?OfferCreationTemplateCatalog::choices($pdo,$tenantId,$offerId?(int)($offer['template_id']??0):0):null;
         if($creationTemplateChoices!==null)UserViewPreferenceService::applyOfferDefault($pdo,(int)(\current_user_id()?:0),$offerId,(string)($_SERVER['REQUEST_METHOD']??'GET'),$offer,$creationTemplateChoices);
-        return ['validFromEnabled'=>\App\Core\DatabaseSchema::hasColumn($pdo,'offers','valid_from'),'creationTemplateChoices'=>$creationTemplateChoices,'orderMailPdfEnabled'=>$tenantId===null,'hiddenOrderMails'=>OfferOrderMailPdfService::stored($pdo,$offerId),'offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'contactPdfRoles'=>OfferContactPdfService::forForm($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
+        $contactDefaults=OfferContactPdfDefaults::form($pdo,$offerId,$offer,$derivedOrderMailContexts);
+        $contactTemplateDefaults=[];
+        foreach ($creationTemplateChoices ?? $templates as $choice) $contactTemplateDefaults[(int)$choice['id']]=OfferContactPdfDefaults::forTemplate($pdo,(int)$choice['id']);
+        $salesOrderMailDefaults=[];
+        foreach ($creationTemplateChoices ?? $templates as $choice) $salesOrderMailDefaults[(int)$choice['id']]=OfferSalesOrderMailService::defaultSelected($pdo,(int)$choice['id']);
+        $dailyOrderMail=$tenantId===null ? OfferDailyOrderMailService::form($pdo,$offerId,$offer,$creationTemplateChoices??$templates) : [];
+        // The daily switch controls suppression; normal automatic choices remain available when off.
+        if (!empty($dailyOrderMail['visible'])) $contactDefaults['hiddenOrderMails']=OfferOrderMailPdfService::stored($pdo,$offerId);
+        return $contactDefaults + ['dailyOrderMail'=>$dailyOrderMail,'contactTemplateDefaults'=>$contactTemplateDefaults,'salesOrderMailDefaults'=>$salesOrderMailDefaults,'validFromEnabled'=>\App\Core\DatabaseSchema::hasColumn($pdo,'offers','valid_from'),'creationTemplateChoices'=>$creationTemplateChoices,'orderMailPdfEnabled'=>$tenantId===null,'salesOrderMailChoices'=>$tenantId===null?OfferSalesOrderMailService::forForm($pdo,$offerId,$offer):[],'offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
     }
 
     private function ownerUsers(PDO $pdo,int $offerId,array $offer): array

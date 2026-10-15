@@ -40,9 +40,13 @@ final class OfferBlockPdfTemplatePanel
         if (!is_array($flash) || ($flash['actor'] ?? null) !== $actor || ($flash['block'] ?? null) !== (int)$block['id']) $flash = null;
         if ($flash) foreach ($templates as &$template) {
             if ((int)$template['id'] !== ($flash['template'] ?? 0)) continue;
+            if(is_array($flash['contactDefaults']??null)) $template['pdf_contact_defaults_json']=json_encode($flash['contactDefaults'],JSON_THROW_ON_ERROR);
+            if(isset($flash['salesPosition'])) $template['pdf_sales_order_mail_position']=$flash['salesPosition'];
+            if(isset($flash['salesMail'])) $template['pdf_sales_order_mail_default']=$flash['salesMail'];
             $template['error'] = $flash['error'];
             if (is_string($flash['contacts']??null) && array_key_exists($flash['contacts'],OfferPdfContactVisibility::OPTIONS)) $template['pdf_contact_blocks_mode']=$flash['contacts'];
             $template['intro_input'] = $flash['intro']??null;
+            if (array_key_exists('introContent',$flash) && $flash['introContent']!==null) $template['pdf_intro_content']=$flash['introContent'];
             $template['cover_input'] = $flash['cover']??null;
             if(isset($flash['company']))$template['pdf_company_section_enabled']=$flash['company'];
             $template['form'] = $flash['form'];
@@ -50,9 +54,12 @@ final class OfferBlockPdfTemplatePanel
         }
         unset($template);
         $coverReady=$service->coverReady();$introReady=$service->introReady();
+        $introContentReady=$service->introContentReady();
         $contactsReady=$service->contactsReady();
+        $salesMailReady=$service->salesMailReady();
+        $contactDefaultsReady=$service->contactDefaultsReady();
         $companyReady=$service->companyReady();
-        return compact('templates','selected','coverReady','introReady','contactsReady','companyReady');
+        return compact('templates','selected','coverReady','introReady','introContentReady','contactsReady','companyReady','salesMailReady','contactDefaultsReady');
     }
 
     public static function form(int $actor, int $tenant, int $block, array $template, string $secret): array

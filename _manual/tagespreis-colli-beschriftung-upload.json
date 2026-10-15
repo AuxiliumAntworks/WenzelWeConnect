@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_for_user_upload_not_deployed",
+  "scope": "Tagespreisofferte with compact Colli layout only; annual and legacy output unchanged",
+  "requires": "Initial compact Colli package and migration 437 already installed or uploaded together",
+  "runtime_files": [
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "6a0ea3c4c23aedfa017e9d637008c729795ad4c1445ad0f689ae57957ca47bd0"
+    },
+    {
+      "path": "app/Views/offers/spot/ltl-total.php",
+      "sha256": "7ed030dc2ccd0444112570b3c46fa9b1bb8aa76b4d0e84cbfd65211fa685173a"
+    }
+  ],
+  "migration": null,
+  "documentation": "_manual/tagespreis-colli-kompakt.md",
+  "tests": ["tests/offer_daily_colli_layout_test.php"],
+  "verification": "After upload, regenerate a daily PDF with standard and up-to prices and compare an annual PDF; production verification remains open"
+}

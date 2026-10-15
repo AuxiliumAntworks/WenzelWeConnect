@@ -1,0 +1,157 @@
+{
+  "date": "2026-10-15",
+  "status": "provided_in_project_not_uploaded",
+  "scope": "Mehrfachauswahl interne/externe Lagerorte, externe Adresse/Anlieferzeiten, zwei Mail-Anzeigen je internem Lager, regulaeres mPDF alle Vorlagen",
+  "database_migration": null,
+  "activation": "After complete ordered upload; no extra feature flag",
+  "upload_by": "user",
+  "runtime_files": [
+    {
+      "path": "app/Services/ExternalWarehouseLocations.php",
+      "phase": 1,
+      "sha256": "7de6dd02d2f7da360f2d58b70d8cc55c4911f0429b172aed610b6cd36e2131a1",
+      "baseline_sha256": null,
+      "new": true
+    },
+    {
+      "path": "app/Services/OfferWarehouseLocations.php",
+      "phase": 1,
+      "sha256": "16e0368342acf04505f3fefde694a8dead3859ab5475ef6df914e5cc840abbbc",
+      "baseline_sha256": null,
+      "new": true
+    },
+    {
+      "path": "app/Services/TenantWarehouseCatalogReader.php",
+      "phase": 1,
+      "sha256": "74c816b6ebe1bc587066cecc2c546629425e30193a3b8c0bda1f518745c1fce4",
+      "baseline_sha256": "ce04f027d61d17b55a1cd220717f838a6e542469b42126ba787313c000ce38f4",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfWarehouseCatalog.php",
+      "phase": 1,
+      "sha256": "8b118b8eab0e42e8a12998ad0f165fe179aa1400f60506b2a326580fab56a21f",
+      "baseline_sha256": "6681b753abb68c9f48d4778d0e849d4d29ecb2a8533231916b25948d01bc3ac3",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantWarehouseCatalogSettings.php",
+      "phase": 1,
+      "sha256": "2c5878140da3a9d1f3f85067c900cd87e933d81e7f790534942df106d7aa3956",
+      "baseline_sha256": "8dcb96e80b70e4a6c58975095ef4a23a9187ca849390d37d7a1d527bd18d099e",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferWarehouseDeliveryHours.php",
+      "phase": 2,
+      "sha256": "5ee1e14935cc68af8abf865843fff4ee1eba187a0cf3c922acfd8c1e94e26dde",
+      "baseline_sha256": "f10fbfcc5e0e310d52ca4c62b457c74dd694c8794cc2059be8d06c94d3188e09",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferWarehouseService.php",
+      "phase": 2,
+      "sha256": "c408a80301745d6cc23f59f38c828a5ef5c67b75565dfe6f93138609cf5c4b21",
+      "baseline_sha256": "f6b19969264ff8f9a23242251ccd919282eb30ceb7c30f5854eb9f7da1cf06ba",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "phase": 2,
+      "sha256": "471003195288a6cf552e6214bcd37d2f45b9876513b7cd63efec77e46d22ba54",
+      "baseline_sha256": "76c41b4a0b45f143a4ca6684ff6c14445ac56cf2535c3c21740c293d14824c2e",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "phase": 2,
+      "sha256": "aeb8453075bda21354fd4b83f23e37be611562c05fd6ef311ee483cfbadef686",
+      "baseline_sha256": "bcc4cb6c42bd20ac1b7f7304563c16d47a6f71ca860c0b276b00680df7f81fd3",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfWarehouse.php",
+      "phase": 2,
+      "sha256": "ca28d631650f3310782705173a45fce41ee644b00e813cc95fdbcfbe376d660b",
+      "baseline_sha256": "c57847b3a975527d76a012f9eff702754014d49ea6720bd51619cf47a6f333b6",
+      "new": false
+    },
+    {
+      "path": "app/Views/OfferWarehouseRenderer.php",
+      "phase": 2,
+      "sha256": "185dc36c7ea28511dd6df69ab5d16cef86ac47bb632775d53898c9583bc09a1b",
+      "baseline_sha256": "dad1391b578e87490d1ec95eea20e12556f10edbf31007807fa9fc0921dddd96",
+      "new": false
+    },
+    {
+      "path": "app/Views/offers/warehouse/location-selection.php",
+      "phase": 3,
+      "sha256": "99a51a9f10129fb45c56413b2b5274aa444be1877e8cbc0d638ca92a7d1cf8cc",
+      "baseline_sha256": null,
+      "new": true
+    },
+    {
+      "path": "app/Views/settings/warehouse-location-card.php",
+      "phase": 3,
+      "sha256": "f396c042fc89d9bcf8c10e1d50c517aff2c69994ccb0fb40738bae7215bc8e86",
+      "baseline_sha256": "4e00536bc551506dd71e6a64771122313b49f2f58af1d17fe1427b5e780ab6c7",
+      "new": false
+    },
+    {
+      "path": "public/assets/admin/offer-warehouse.js",
+      "phase": 3,
+      "sha256": "e4ea31e44fc1a524eb6562edd2991236a04383e3edfcfb108ad9f242528efca7",
+      "baseline_sha256": "23ef925f04d75d545aab9faeca8c83a682d1f522aed3e3f20fcfdd8398362b62",
+      "new": false
+    },
+    {
+      "path": "public/assets/admin/warehouse-location-settings.js",
+      "phase": 3,
+      "sha256": "37d34e9593d9be1e08fdc3e1a1218855126da2dcf25c4b75752310aafd309b42",
+      "baseline_sha256": "aecce240ebeaf4e28e8ceb19313aae9e77b9ab4f272e02427ba501c076cac0e3",
+      "new": false
+    },
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "phase": 3,
+      "sha256": "53c702a524bcea4a1300d3aa34e5cdff71742825c6f34d553ffe6f29d8bfce4a",
+      "baseline_sha256": "8ec141db22608ac0c9f11bd054e7efb804d5e35f0102890761443b7e3c38bce7",
+      "new": false
+    },
+    {
+      "path": "app/Views/offers/warehouse/form.php",
+      "phase": 3,
+      "sha256": "491316ef259ec1d4c844688b0283fac82a3cb746efc03096e544449e923018bc",
+      "baseline_sha256": "e26930c5e53f79940b25aa0195e2d3f26619bcbb8239fffad04dcf81133116f4",
+      "new": false,
+      "followup": "Lagerformular-Feldbindung, siehe lagerlogistik-formularfelder.md"
+    },
+    {
+      "path": "app/Views/settings/warehouse-logistics.php",
+      "phase": 3,
+      "sha256": "1ef5613e7fafa5a41ba26762cbe536e824e6757ab27c32983bc9bd108cb17b08",
+      "baseline_sha256": "c4ea38d7875088979aa79ac9a3723a2e4dab0322f19e392d7c9759608765fb78",
+      "new": false
+    }
+  ],
+  "do_not_upload": [
+    "tests/offer_warehouse_multiple_test.php",
+    "tests/offer_warehouse_multiple_pdf_test.php",
+    "tests/offer_warehouse_delivery_hours_test.php",
+    "tests/tenant_warehouse_catalog_mariadb_test.php",
+    "tests/warehouse_multiple_browser_test.cjs",
+    "tests/warehouse_multiple_transition_browser_test.cjs",
+    "tests/support/warehouse_multiple_page.php",
+    "tests/support/warehouse_multiple_router.php",
+    "_manual/lagerorte-mehrfachauswahl.md",
+    "_manual/lagerorte-mehrfachauswahl-upload.json",
+    "_docs/pruefnachweise/lagerorte-mehrfachauswahl/"
+  ],
+  "supersedes_runtime_hashes_from": "_manual/lager-anlieferzeiten-pdf-upload.json",
+  "rollback": "After new data exists retain phase 1/2 compatible readers and writers; see manual. No DB restore.",
+  "pending": [
+    "user upload",
+    "actual asset URLs after normal reload",
+    "authenticated desktop/mobile and regular PDF acceptance in production"
+  ]
+}

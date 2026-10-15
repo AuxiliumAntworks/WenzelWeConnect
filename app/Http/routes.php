@@ -90,6 +90,9 @@ $router->get('/signatur/robots.txt', [\App\Http\Controller\SignatureContactContr
 $router->get('/signatur', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 $router->get('/signatur/*', [\App\Http\Controller\SignatureContactController::class, 'showMounted'], Router::PUBLIC);
 
+// Read-only imprint for the current authorized workspace; no arbitrary tenant parameter.
+$router->get('/system/impressum', [\App\Http\Controller\ImprintController::class, 'index'], Router::LOGIN, true);
+
 // News: login/device middleware plus live Sysadmin/tenant checks in controller and services.
 $router->get('/system/news', [\App\Http\Controller\NewsController::class, 'index'], Router::LOGIN);
 $router->get('/system/news/manage', [\App\Http\Controller\NewsController::class, 'manage'], Router::LOGIN);
@@ -685,7 +688,7 @@ $router->get('/system/offers/approval', [\App\Http\Controller\TenantOfferOperati
 $router->get('/system/offers/approval/pdf', [\App\Http\Controller\TenantOfferPdfController::class, 'approval'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/pdf', [\App\Http\Controller\TenantOfferPdfController::class, 'open'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/pdf-archives', [\App\Http\Controller\TenantOfferArchiveController::class, 'index'], 'offers.view', tenantReady: true);
-$router->get('/system/offers/download-log', [OfferController::class, 'downloadLog'], 'offers.view');
+$router->get('/system/offers/download-log', [\App\Http\Controller\TenantOfferDownloadLogController::class, 'index'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/documents', [OfferController::class, 'documents'], 'offers.view');
 $router->get('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
@@ -697,16 +700,16 @@ $router->post('/system/offers/send-link-mail/reconcile', [\App\Http\Controller\T
 $router->get('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
 $router->post('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
 $router->get('/system/offers/load-block-check', [OfferController::class, 'loadBlockCheck'], 'offers.edit');
-$router->get('/system/offers/contact-asset', [OfferController::class, 'contactAsset'], 'offers.view');
+$router->get('/system/offers/contact-asset', [\App\Http\Controller\TenantOfferContactAssetController::class, 'open'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/customer-search', [\App\Http\Controller\TenantOfferLookupController::class, 'customers'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/contact-search', [\App\Http\Controller\TenantOfferLookupController::class, 'contacts'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/address-search', [\App\Http\Controller\TenantOfferLookupController::class, 'addresses'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/status-update', [\App\Http\Controller\TenantOfferStatusController::class, 'update'], Router::LOGIN, tenantReady: true);
 $router->get('/system/tenders/sales-potential', [\App\Http\Controller\TenderSalesPotentialController::class, 'edit'], ['tenders.view','tenders.edit','tenders.sales_potential']);
 $router->post('/system/tenders/sales-potential', [\App\Http\Controller\TenderSalesPotentialController::class, 'edit'], ['tenders.view','tenders.edit','tenders.sales_potential']);
-$router->get('/system/offers/sales-potential', [\App\Http\Controller\OfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential']);
-$router->post('/system/offers/sales-potential', [\App\Http\Controller\OfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential']);
-$router->post('/system/offers/operational-data', [OfferController::class, 'operationalDataUpdate'], 'offers.edit');
+$router->get('/system/offers/sales-potential', [\App\Http\Controller\TenantOfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential'], tenantReady: true);
+$router->post('/system/offers/sales-potential', [\App\Http\Controller\TenantOfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential'], tenantReady: true);
+$router->post('/system/offers/operational-data', [\App\Http\Controller\TenantOfferOperationalDataController::class, 'update'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/approval/request', [\App\Http\Controller\TenantOfferOperationController::class, 'request'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/approval/approve', [\App\Http\Controller\TenantOfferOperationController::class, 'approve'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/approval/reject', [\App\Http\Controller\TenantOfferOperationController::class, 'reject'], 'offers.edit', tenantReady: true);
@@ -719,13 +722,13 @@ $router->get('/system/offers/create-version', [\App\Http\Controller\TenantOfferC
 $router->post('/system/offers/create-version', [\App\Http\Controller\TenantOfferCloneController::class, 'version'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/hide', [\App\Http\Controller\TenantOfferTrashController::class, 'hide'], Router::LOGIN, tenantReady: true);
 $router->post('/system/offers/restore', [\App\Http\Controller\TenantOfferTrashController::class, 'restore'], Router::LOGIN, tenantReady: true);
-$router->post('/system/offers/blocks-finish-all', [OfferController::class, 'blocksFinishAll'], 'offers.edit');
+$router->post('/system/offers/blocks-finish-all', [\App\Http\Controller\TenantOfferBlocksFinishController::class, 'finish'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->post('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->post('/system/offers/customer-contact/signature-extract', [\App\Http\Controller\ContactSignatureController::class, 'offer'], 'offers.edit');
 $router->get('/system/offers/customer-internal-note', [\App\Http\Controller\TenantOfferLookupController::class, 'note'], 'customers.view', tenantReady: true);
 $router->post('/system/offers/comment-create', [\App\Http\Controller\TenantOfferCommentController::class, 'create'], Router::LOGIN, tenantReady: true);
-$router->post('/system/offers/note-create', [OfferController::class, 'noteCreate'], 'offers.edit');
+$router->post('/system/offers/note-create', [\App\Http\Controller\TenantOfferNoteController::class, 'create'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/load-block-group', [OfferController::class, 'loadBlockGroup'], 'offers.edit');
 $router->get('/system/offers/load-block', [OfferController::class, 'loadBlock'], 'offers.edit');
 $router->post('/system/offers/load-block', [OfferController::class, 'loadBlock'], 'offers.edit');
@@ -740,15 +743,16 @@ $router->get('/system/offers/service-groups', [\App\Http\Controller\OfferService
 $router->post('/system/offers/service-groups', [\App\Http\Controller\OfferServiceGroupController::class, 'index'], 'offers.edit');
 $router->post('/system/offers/load-block-template', [OfferController::class, 'loadBlockTemplate'], 'offers.edit');
 $router->get('/system/offers/source-mail-attach', [OfferController::class, 'sourceMailAttach'], 'offers.edit');
-$router->get('/system/offers/source-mail-download', [OfferController::class, 'sourceMailDownload'], 'offers.view');
-$router->get('/system/offers/lead-document-download', [OfferController::class, 'leadDocumentDownload'], 'offers.view');
-$router->post('/system/offers/related-document-delete', [OfferController::class, 'relatedDocumentDelete'], 'offers.edit');
+$router->get('/system/offers/source-mail-download', [\App\Http\Controller\TenantOfferSourceMailController::class, 'download'], 'offers.view', tenantReady: true);
+$router->get('/system/offers/lead-document-download', [\App\Http\Controller\TenantOfferLeadDocumentController::class, 'download'], 'offers.view', tenantReady: true);
+$router->get('/system/offers/customer-document-download', [\App\Http\Controller\TenantOfferCustomerDocumentController::class, 'download'], 'offers.view', tenantReady: true);
+$router->post('/system/offers/related-document-delete', [\App\Http\Controller\TenantOfferRelatedDocumentDeleteController::class, 'delete'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/pdf-download', [\App\Http\Controller\TenantOfferPdfController::class, 'download'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/pdf-archive-download', [\App\Http\Controller\TenantOfferArchiveController::class, 'download'], 'offers.view', tenantReady: true);
-$router->get('/system/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');
-$router->post('/system/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');
-$router->get('/system/offers/cooperation-pdf', [OfferController::class, 'cooperationPdf'], 'offers.view');
-$router->post('/system/offers/cooperation-delete', [OfferController::class, 'cooperationDelete'], 'offers.edit');
+$router->get('/system/offers/cooperation-create', [\App\Http\Controller\TenantOfferCooperationCreateController::class, 'create'], 'offers.edit', tenantReady: true);
+$router->post('/system/offers/cooperation-create', [\App\Http\Controller\TenantOfferCooperationCreateController::class, 'create'], 'offers.edit', tenantReady: true);
+$router->get('/system/offers/cooperation-pdf', [\App\Http\Controller\TenantOfferCooperationPdfController::class, 'open'], 'offers.view', tenantReady: true);
+$router->post('/system/offers/cooperation-delete', [\App\Http\Controller\TenantOfferCooperationController::class, 'delete'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/send-internal-mail', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-internal-mail', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-internal-mail/reconcile', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'reconcile'], 'offers.mail', tenantReady: true);
@@ -778,8 +782,9 @@ $router->get('/system/offers/edit', [\App\Http\Controller\TenantOfferFormControl
 $router->post('/system/offers/edit', [\App\Http\Controller\TenantOfferFormController::class, 'edit'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/block-edit', [OfferController::class, 'blockEdit'], 'offers.edit');
 $router->post('/system/offers/block-edit', [OfferController::class, 'blockEdit'], 'offers.edit');
+$router->post('/system/offers/address-ai/extract', [\App\Http\Controller\OfferAddressAiController::class, 'extract'], 'offers.edit');
 $router->post('/system/offers/loading-import/extract', [\App\Http\Controller\OfferLoadingImportController::class, 'extract'], 'offers.edit');
-$router->get('/system/offers/cooperations', [OfferController::class, 'cooperations'], 'offers.view');
+$router->get('/system/offers/cooperations', [\App\Http\Controller\TenantOfferCooperationController::class, 'index'], 'offers.view', tenantReady: true);
 $router->get('/system/settings/offers', [OfferSettingsController::class, 'index'], 'offers.templates');
 $router->get('/system/settings/pdf-templates', [\App\Http\Controller\OfferTemplateLetterheadController::class, 'index'], 'offers.templates');
 $router->post('/system/settings/pdf-templates', [\App\Http\Controller\OfferTemplateLetterheadController::class, 'index'], 'offers.templates');

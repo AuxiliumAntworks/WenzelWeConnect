@@ -66,3 +66,5 @@ $edit=$form;$templates=[['id'=>4,'name'=>'Standard LTL/FTL','code'=>'standard_tl
 $mandatoryCodes=[];$serviceGroupsReady=!isset($_GET['legacy']);
 if(isset($_GET['empty']))$blocks=[];
 require dirname(__DIR__,2).'/app/Views/settings/block-templates.php';
+
+if (isset($_GET["assignment_test"])) echo '<script src="/assignment-test.js" defer></script>';

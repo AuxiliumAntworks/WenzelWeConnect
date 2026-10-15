@@ -34,6 +34,7 @@ if (PHP_SAPI !== 'cli') {
 $mode=PHP_SAPI==='cli'?($argv[1]??'normal'):($_GET['mode']??'normal');
 $blocksReady=$blockEditorReady=true;$blockTemplatesReady=false;
 $offerBlocksLocked=$mode==='locked';$offerBlockLockWarningHtml='';$serviceGroupUi=[];
+$canOfferAction=static fn(string $action):bool => $mode!=='readonly' || $action!=='edit';
 $o=['id'=>10];$availableBlocks=[];$blockInstances=[];
 $serviceGroupUi=$mode==='no-ui'?[]:['canEdit'=>!in_array($mode,['locked','readonly'],true),'revision'=>'synthetic','catalog'=>[],'groups'=>[],'deleted'=>[]];
 $make=static function(int $id,string $code,string $title,int $parent=0,array $extra=[]):array{

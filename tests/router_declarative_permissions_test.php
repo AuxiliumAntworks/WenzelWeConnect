@@ -136,7 +136,6 @@ foreach (['GET', 'POST'] as $method) {
 
 $offerRouteExpectations = [
     ['GET', '/system/offers/documents', 'documents', 'offers.view'],
-    ['GET', '/system/offers/lead-document-download', 'leadDocumentDownload', 'offers.view'],
     ['GET', '/system/offers/send-mail', 'sendMail', 'offers.mail'],
     ['POST', '/system/offers/send-mail', 'sendMail', 'offers.mail'],
     ['GET', '/system/offers/send-link-mail', 'sendLinkMail', 'offers.mail'],
@@ -163,7 +162,6 @@ $offerRouteExpectations = [
     ['POST', '/system/offers/hide', 'hide', 'offers.view'],
     ['POST', '/system/offers/restore', 'restore', 'offers.view'],
     ['POST', '/system/offers/comment-create', 'commentCreate', 'offers.edit'],
-    ['POST', '/system/offers/note-create', 'noteCreate', 'offers.edit'],
     ['POST', '/system/offers/load-block-group', 'loadBlockGroup', 'offers.edit'],
     ['GET', '/system/offers/load-block', 'loadBlock', 'offers.edit'],
     ['POST', '/system/offers/load-block', 'loadBlock', 'offers.edit'],
@@ -176,7 +174,6 @@ $offerRouteExpectations = [
     ['POST', '/system/offers/move-block', 'moveBlock', 'offers.edit'],
     ['POST', '/system/offers/load-block-template', 'loadBlockTemplate', 'offers.edit'],
     ['GET', '/system/offers/source-mail-attach', 'sourceMailAttach', 'offers.edit'],
-    ['GET', '/system/offers/source-mail-download', 'sourceMailDownload', 'offers.view'],
     ['GET', '/system/offers/pdf-download', 'pdfDownload', 'offers.view'],
     ['GET', '/system/offers/pdf-archive-download', 'pdfArchiveDownload', 'offers.view'],
     ['POST', '/system/offers/price-requests/create-save', 'priceRequestCreateSave', 'offers.edit'],
@@ -362,8 +359,9 @@ if (($pdfArchives['access'] ?? null) !== 'offers.view') {
 
 $downloadLog = $routes['GET']['/system/offers/download-log'] ?? null;
 if (!is_array($downloadLog)) { $fail('GET /system/offers/download-log must be declaratively registered'); }
-if (($downloadLog['handler'] ?? null) !== [OfferController::class, 'downloadLog']) {
-    $fail('GET /system/offers/download-log must use OfferController::downloadLog');
+if (($downloadLog['handler'] ?? null) !== [\App\Http\Controller\TenantOfferDownloadLogController::class, 'index']
+    || ($downloadLog['tenantReady'] ?? false) !== true) {
+    $fail('GET /system/offers/download-log must use TenantOfferDownloadLogController::index');
 }
 if (($downloadLog['access'] ?? null) !== 'offers.view') {
     $fail('GET /system/offers/download-log must require offers.view');
@@ -372,11 +370,23 @@ if (($downloadLog['access'] ?? null) !== 'offers.view') {
 foreach (['GET', 'POST'] as $method) {
     $cooperationCreate = $routes[$method]['/system/offers/cooperation-create'] ?? null;
     if (!is_array($cooperationCreate)) { $fail($method.' /system/offers/cooperation-create must be declaratively registered'); }
-    if (($cooperationCreate['handler'] ?? null) !== [OfferController::class, 'cooperationCreate']) {
-        $fail($method.' /system/offers/cooperation-create must use OfferController::cooperationCreate');
+    if (($cooperationCreate['handler'] ?? null) !== [\App\Http\Controller\TenantOfferCooperationCreateController::class, 'create']
+        || ($cooperationCreate['tenantReady'] ?? false) !== true) {
+        $fail($method.' /system/offers/cooperation-create must use the tenant controller');
     }
     if (($cooperationCreate['access'] ?? null) !== 'offers.edit') {
         $fail($method.' /system/offers/cooperation-create must require offers.edit');
+    }
+}
+foreach ([
+    ['GET','/system/offers/cooperation-pdf',\App\Http\Controller\TenantOfferCooperationPdfController::class,'open','offers.view'],
+    ['POST','/system/offers/cooperation-delete',\App\Http\Controller\TenantOfferCooperationController::class,'delete','offers.edit'],
+    ['GET','/system/offers/cooperations',\App\Http\Controller\TenantOfferCooperationController::class,'index','offers.view'],
+] as [$method,$path,$class,$action,$permission]) {
+    $route=$routes[$method][$path]??null;
+    if(!is_array($route)||($route['handler']??null)!==[$class,$action]
+        ||($route['access']??null)!==$permission||($route['tenantReady']??false)!==true) {
+        $fail($method.' '.$path.' lost tenant handler, access or boundary release');
     }
 }
 

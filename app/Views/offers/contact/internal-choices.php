@@ -41,7 +41,9 @@
     echo '</div><div class="w-offer-derived-grid"><section class="w-offer-derived-card"><h4>Bereichsleitung <span class="uk-label">automatisch</span></h4><div class="w-offer-derived-list" data-derived-area-leads>';
     foreach ($derivedAreaLeadContexts as $leadContext) { $areas=array_values(array_filter(array_map(static fn(array $area): string=>trim((string)($area['name']??'')),(array)($leadContext['areas']??[])))); echo '<div class="w-offer-derived-item">'.e(trim((string)($leadContext['name']??'Bereichsleitung')).($areas?' · '.implode(', ',$areas):'')).'</div>'; }
     if (!$derivedAreaLeadContexts) { echo '<div class="w-offer-derived-empty">Wird aus den gewählten Disponenten und deren Bereichen ermittelt.</div>'; }
-    echo '</div></section><section class="w-offer-derived-card"><h4>Auftragsmail <span class="uk-label">automatisch</span></h4>'.(($orderMailPdfEnabled ?? true) ? '<input type="hidden" name="offer_order_mail_pdf_present" value="1">' : '').'<div class="w-offer-derived-list" data-derived-order-mails>';
+    echo '</div></section><section class="w-offer-derived-card"><h4>Auftragsmail <span class="uk-label" data-order-mail-automatic'.(!empty($dailyOrderMail['visible']) && !empty($dailyOrderMail['checked'])?' hidden':'').'>automatisch</span></h4>';
+    require __DIR__.'/daily-order-mail.php';
+    echo (($orderMailPdfEnabled ?? true) ? '<input type="hidden" name="offer_order_mail_pdf_present" value="1">' : '').'<div class="w-offer-derived-list" data-derived-order-mails'.(!empty($dailyOrderMail['visible']) && !empty($dailyOrderMail['checked'])?' hidden':'').'>';
     foreach ($derivedOrderMailContexts as $mailContext) {
         $mailEmail = strtolower(trim((string)($mailContext['email'] ?? '')));
         $mailLabel = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
@@ -49,6 +51,15 @@
     }
     if (!$derivedOrderMailContexts) { echo '<div class="w-offer-derived-empty">Wird aus den Abteilungen der gewählten Disponenten ermittelt.</div>'; }
     echo '</div>';
+    if (($orderMailPdfEnabled ?? true) && !empty($salesOrderMailChoices)) {
+        echo '<input type="hidden" name="offer_sales_order_mail_present" value="1"><div class="w-offer-derived-list" data-sales-order-mails'.(!empty($dailyOrderMail['visible'])?' hidden':'').'>';
+        foreach ($salesOrderMailChoices as $salesMail) {
+            $mailId=(int)$salesMail['id']; $mailEmail=(string)$salesMail['email'];
+            $mailLabel=(string)$salesMail['department_name'].' · '.$mailEmail;
+            echo '<input type="hidden" name="offer_sales_order_mail_seen['.$mailId.']" value="'.e($mailEmail).'"><label class="w-offer-derived-item wc-check"><input class="uk-checkbox" type="checkbox" name="offer_sales_order_mail['.$mailId.']" value="'.e($mailEmail).'" data-sales-order-mail data-explicit="'.(!empty($salesMail['explicit'])?'1':'0').'" aria-label="'.e($mailLabel.' im PDF anzeigen').'"'.(!empty($salesMail['selected'])?' checked':'').'><span class="uk-width-expand uk-text-break uk-text-normal">'.e($mailLabel).'</span><span class="w-small uk-flex-none uk-text-nowrap">PDF</span></label>';
+        }
+        echo '</div>';
+    }
     echo (new \App\Views\ViewRenderer())->render('offers/contact/booking-fallback', ['bookingFallbackText'=>$bookingFallbackText ?? \App\Services\OfferBookingFallbackService::DEFAULT_TEXT]);
-    echo '</section></div><script type="application/json" id="offer-contact-derivations">'.json_encode(['hiddenOrderMails'=>$hiddenOrderMails??[], 'legacy'=>$dispatcherDerivations??[], 'departments'=>$offerContactDepartments['derivations']??[]],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script><script src="/assets/admin/offer-contact-departments.js?v='.e($contactScriptVersion).'" defer></script></div>';
+    echo '</section></div><script type="application/json" id="offer-contact-derivations">'.json_encode(['dailyOrderMail'=>$dailyOrderMail??[], 'contactTemplateDefaults'=>$contactTemplateDefaults??[], 'contactPdfBaseRoles'=>$contactPdfBaseRoles??[], 'contactDefaultsExplicit'=>$contactDefaultsExplicit??true, 'salesOrderMailDefaults'=>$salesOrderMailDefaults??[], 'hiddenOrderMails'=>$hiddenOrderMails??[], 'legacy'=>$dispatcherDerivations??[], 'departments'=>$offerContactDepartments['derivations']??[]],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script><script src="/assets/admin/offer-contact-departments.js?v='.e($contactScriptVersion).'" defer></script></div>';
 

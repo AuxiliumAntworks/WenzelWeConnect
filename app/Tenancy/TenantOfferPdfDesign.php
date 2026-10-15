@@ -12,7 +12,7 @@ final class TenantOfferPdfDesign
 
     public function forOffer(int $actor, int $tenant, int $offerId, string $action = 'pdf.open'): array
     {
-        if (!in_array($action, ['pdf.open','pdf.download','pdf.send','link.send','approval.request','approval.approve','internal.send'], true)) {
+        if (!in_array($action, ['pdf.open','pdf.download','pdf.send','link.send','approval.request','approval.approve','internal.send','cooperation.open'], true)) {
             throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         }
         (new TenantOfferAccess($this->pdo))->offer($actor, $tenant, $offerId, $action);

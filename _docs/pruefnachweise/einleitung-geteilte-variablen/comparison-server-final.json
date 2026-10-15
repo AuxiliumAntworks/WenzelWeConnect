@@ -1,0 +1,27 @@
+{
+  "app/Services/OfferTextVariableService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "9360b6eaffc80e316c41dcc62081a50afbd87ce348bdb6d8db84a10eb2ec1f5c"
+  },
+  "app/Services/OfferSignatureService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "3805d38f649e03f754209f36404b3cb3300311acc755d7186fc127f1c2471d30"
+  },
+  "app/Services/OfferPdfDataService.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "37e73eaa23c6667004293a03a9d60ac09a351a45bef5df7cd7f8ff75859851ef"
+  },
+  "app/Views/OfferContentRenderer.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "1c42f80ea1efe831cc9c7b008a814a2956c8d0b176252c28a5cc87771f63f51a"
+  },
+  "app/Tenancy/TenantOfferPdfText.php": {
+    "downloaded": true,
+    "project_equal": true,
+    "sha256": "71ccde283d55225aa91e97d3e899a392871aa418cf355485c3093cd3dc28ad4c"
+  }
+}

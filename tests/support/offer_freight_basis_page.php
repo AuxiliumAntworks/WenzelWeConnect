@@ -7,11 +7,11 @@ function page_start(string $title,string $subtitle=''):void{
  echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matrixgrunddaten – isolierte Prüfung</title>';
  foreach(['vendor/uikit/uikit.min.css','assets/admin/admin-pro.css','assets/design-system/wc-design-system.css'] as $a)echo '<link rel="stylesheet" href="/'.$a.'">';
  echo '</head><body class="wc-design-system"><main class="uk-container w-container uk-margin-top">';
- $compact=false;$kicker='Angebote';$subtitleBadge=null;$subtitleAsBadge=false;$subtitleStatus='neutral';$headerAsideHtml='';
+ $hasHeaderLogo=false;$compact=false;$kicker='Angebote';$subtitleBadge=null;$subtitleAsBadge=false;$subtitleStatus='neutral';$headerAsideHtml='';
  if(isset($GLOBALS['fixture_back']))$headerAsideHtml=\App\Admin\Ui::button($GLOBALS['fixture_back'][1],$GLOBALS['fixture_back'][0],'secondary','arrow-left',['class'=>'wc-page-header__back']);
  $layout=file_get_contents(dirname(__DIR__,2).'/app/Admin/Layout.php');$start=strpos($layout,"echo '<header class=\"w-page-hero");$end=strpos($layout,"echo '</header>';",$start)+strlen("echo '</header>';");eval(substr($layout,$start,$end-$start));
 }
-function page_end():void{echo '</main><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script></body></html>';}
+function page_end():void{echo '</main><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><script src="/assets/admin/country-select.js"></script></body></html>';}
 session_start();
 $state=$argv[1]??'filled';
 $v=['set'=>['id'=>50,'tariff_basis'=>'PAL','country_code'=>'AT','name'=>'Gewichtsmatrix','pallet_type_code'=>'IBC','pallet_type_name'=>'IBC Container'],
@@ -30,6 +30,8 @@ $countryOptions=['AT'=>'Österreich','DE'=>'Deutschland'];$basisPalletTypes=$fre
 $zonePlzMap=$zoneModelOptions=$zoneModelsByCountry=$weightOptions=$prices=$offerLineByRowZone=[];
 foreach($lines as $line){$key=$line['price_row_id'].'_'.$line['zone_id'];$offerLineByRowZone[$key]=$line;$prices[$key]=$line['net_price'];}
 if ($state==='stored') { $freightBlockData=array_merge($freightBlockData,json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR)); }
+$basisPalletTypes[]=['code'=>'EUP','name'=>'Europalette','short_label'=>'EUP','length_cm'=>'120','width_cm'=>'80'];
+$basisPalletTypes[]=['code'=>'LONG','name'=>str_repeat('Langer Lademittelname ',8),'short_label'=>'Lang','length_cm'=>'180','width_cm'=>'100'];
 $basisPalletTypes[]=['code'=>'KG','name'=>'Gewicht in kg','short_label'=>'kg'];
 $path=(getenv('BASIS_VIEW_ROOT') ?: dirname(__DIR__,2)).'/app/Views/offers/freight.php';
 if($state==='before'){if ($state==='stored') { $freightBlockData=array_merge($freightBlockData,json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR)); }

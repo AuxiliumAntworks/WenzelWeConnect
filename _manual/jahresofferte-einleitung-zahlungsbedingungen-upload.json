@@ -1,0 +1,102 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_prepared_for_user_upload_not_uploaded",
+  "scope": "Jahresofferte: Zahlungsbedingungen rechts neben Gültigkeit, Kundenwerte mit Standard-Rückfall",
+  "files": [
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "8b53e7a6beab43e5c85dc1db38a91602d6ff56751e03aa13825f7ea9877c454e",
+      "baseline_sha256": "e0830abccc12189c99f48d97f5396fcc0a9364d2724100b7d44d2eeda91dce03"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "84df922a4a08fd4eb4e4b6ba40c7e04097417611163e2fa1422eba4db10b8eb7",
+      "baseline_sha256": "3a68e9b509f85d2491493823c157f0c394407191c7133313fabca08ad32be167"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroLayout.php",
+      "sha256": "8595266e67288d3eddf0f7d944f674eacd5171cff454aae0791b24421908bec0",
+      "baseline_sha256": "4a4f425001b39ed659029ea450d6a51e8af82b993f1e12462771d1318cf4c1e6"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroPayment.php",
+      "sha256": "2bbd4caef72af96bbb987c36fb477c8595453914d41d0c5145501b8869bc8ac3",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction-payment.php",
+      "sha256": "9f771c6750b7f9684377c738a55567e5fb88c8997c56124bc79a77d6bfda6294",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferPdfIntroContacts.php",
+      "sha256": "c00277c2ba3b3105248ff77ae43ca5393abdd8b217c91e09c4c471b505bb726f",
+      "baseline_sha256": "a04fb1b8f03588a70500be19ef124833dd703d88f992ae041ebd9610e9f70481"
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction-contacts.php",
+      "sha256": "be434960d9c783cc1ee3a2f221a4fad4c1d5314ac1490f446bd4742979a13270",
+      "baseline_sha256": "dae6fc3617074b1bf1423359076e121d92a0c6c49f866d03fa59aff2be500ce9"
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction.php",
+      "sha256": "aa70f23484620b0c6bced8237964750c80c2fcdcc128eae9e11d64e020b4acbf",
+      "baseline_sha256": "e4706d2996ed92465f9f97aa633206abc5c1c7e92d2f8a3ec003b8bc54322f49"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroduction.php",
+      "sha256": "2112aba8fb8ec3d99bbcaee034402be0c276ea67211b3aa983fabbc5b6b231d0",
+      "baseline_sha256": "22596925202dfcaa11bf9f08fdcf52e71aa9cd9cb460d93903666d9659230e8c"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "ccffdbba54f84089e170983473d682b5f9ab9d1effcedddccdcdadb8baadb8cb",
+      "baseline_sha256": "b87796da5c218a44eeda7a2e651e661c760776c87752aaab80e0d5296186a681"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "9d9afb2a586307c09c4e4a652857877c74b9749e30f7bd062ec452e3000c9763",
+      "baseline_sha256": "bebd5fad638d1bcb1635944482e76e89f105e2813d8e42992883f3c43c280c56"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "bfc03e5784f2cbc597cc4273ad71609eee57e626fd0c9db2e5ea5cb571fc21a3",
+      "baseline_sha256": "1e3a00d282a2fe26752af4ddae74d8d0b8943209a62598195a3309ba49f04a82"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "d5fe2720252a2583faadf4d4b31430d9d3afae1305e08a0cb9a98972125979ac",
+      "baseline_sha256": "e930f7f21fc484283c0d860c85b3b4c235ac34b806db96b4344a93c6d9633f77"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "53d79bdc89bf86b1c8e2848d259f23cf36268db91e841062adf2dd624738fb86",
+      "baseline_sha256": "6ff4d43792907baaefe35a00cd820b779ec623b424f3814f80f2e0fb8c1f0d90"
+    },
+    {
+      "path": "app/Views/settings/intro-layout-fields.php",
+      "sha256": "80f10d0d6958fc049b283eb6cd47df5ee81a718d42ddf6851a45064a627c8779",
+      "baseline_sha256": "bc37c15ee62d2de3bd0b089a0b891ecaffec2fc4fb02d0d82c3661f5799a3339"
+    },
+    {
+      "path": "_database/migrations/451_annual_intro_payment_terms.sql",
+      "sha256": "c93be53d85b61e2c97bdfe7e381b83897db2ae55b48ed437b31b517e33d376a6",
+      "baseline_sha256": null
+    }
+  ],
+  "activation": "Nach vollständigem PHP-Upload ausschließlich Migration 451 ausführen. Keine Einleitungseinstellungen zwischen Upload und Migration speichern.",
+  "target_acceptance": "Nach Nutzerupload offen",
+  "rollback": "Aktuellen PHP-Stand behalten und payment_terms_position=none wählen; historische Snapshots nicht verändern.",
+  "followup": {
+    "scope": "Zahlungsziel und Fakturenlauf auf jeder Jahres-Einleitung, auch bei ausschließlich Tagespreis-Bausteinen",
+    "files": [
+      "app/Services/OfferPaymentTermsService.php",
+      "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "app/Services/OfferPdfIntroPayment.php",
+      "app/Views/offers/pdf/introduction-payment.php"
+    ],
+    "additional_migration": false,
+    "status": "locally_verified_prepared_for_user_upload_not_uploaded",
+    "historical_captures": "Unverändert; kein Nachladen oder Rekonstruieren zuvor nicht erfasster Werte."
+  }
+}

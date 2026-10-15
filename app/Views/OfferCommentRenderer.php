@@ -20,7 +20,7 @@ final class OfferCommentRenderer
         return $plain !== '' ? '<div class="w-editor-content">'.nl2br(e($plain)).'</div>' : $emptyHtml;
     }
 
-    public static function render(int $offerId, array $offerNotes, array $offerCommentLeads, string $csrfField): string
+    public static function render(int $offerId, array $offerNotes, array $offerCommentLeads, string $csrfField, bool $canNote = true, bool $canLead = true): string
     {
         foreach ($offerNotes as &$note) {
             $note['content_html'] = self::contentHtml((string)($note['note_text'] ?? ''), '<span class="w-muted">Kein Notiztext gespeichert.</span>');
@@ -32,7 +32,7 @@ final class OfferCommentRenderer
             $lead['created_label'] = self::dateTime($lead['created_at'] ?? '');
         }
         unset($lead);
-        return (new ViewRenderer())->render('offers/comments', compact('offerId', 'offerNotes', 'offerCommentLeads', 'csrfField'));
+        return (new ViewRenderer())->render('offers/comments', compact('offerId', 'offerNotes', 'offerCommentLeads', 'csrfField', 'canNote', 'canLead'));
     }
 
     private static function dateTime(mixed $value): string

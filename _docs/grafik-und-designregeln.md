@@ -320,10 +320,13 @@ Farbsemantik der Bausteinbearbeitung:
 - Formulare werden in klare Arbeitsschritte gegliedert, wenn der Prozess mehr als eine fachliche Entscheidung enthält.
 - Direkte visuelle Auswahlkarten sind einem schwer erfassbaren Dropdown vorzuziehen, wenn die Anzahl der Optionen überschaubar ist.
 - Eingabeflächen, Abstände und Gruppen müssen konsistent bleiben.
+- Eingabefelder, Auswahllisten und Textareas verwenden im gemeinsamen Grundstil einen weißen Hintergrund über `--wc-color-surface`, damit sie auch auf grauen Formularflächen klar erkennbar sind. Deaktivierte Felder und Fehlerzustände behalten ihre eigene Kennzeichnung.
 - Inline-Validierung muss verständlich und in der Nähe des betroffenen Feldes erscheinen.
 - Optionale Zusatzdaten können einklappbar sein, dürfen den Hauptprozess aber nicht verdecken.
 
 ### Textarea-Felder: Editor und Variablenauswahl
+
+- Nutzerentscheidung 14.10.2026: Auch das strukturierte Feld „Staffel-Zeilen“ der Treibstoffzuschläge darf für den Tabellenimport mit Vorschau und Übernahme ein reines Einfügefeld ohne Texteditor und Variablenauswahl bleiben (wie LVS/SVS). Ausschließlich dieser Importbereich; Einleit-/Ausleittext und andere Textfelder behalten ihre Editoren. Siehe `_manual/treibstoff-excelimport.md`.
 
 - Nutzerentscheidung 08.10.2026: Das vorhandene Feld „Staffel-Zeilen“ in der LVS-/SVS-Angebotsbausteinbearbeitung bleibt für den Excel-Import ein reines Tabellen-Einfügefeld ohne Texteditor und Variablenauswahl. Gilt ausschließlich für dieses strukturierte Importfeld; Einleit-/Ausleittext und andere Textarea-Felder bleiben von der Ausnahme unberührt.
 
@@ -392,6 +395,7 @@ Fehlerbeschreibung:
 - `pdf.headline-2`: Headline 2, 13 pt, fett
 - `pdf.meta`: kompakter Metadatenblock, zum Beispiel Kunde, Datum, Nummer
 - `pdf.divider`: fachliche Trennlinie, bevorzugt in der Primaerfarbe
+- Nutzerauftrag 15.10.2026: Präzisierung für Jahresofferte und Tagespreisofferte ausdrücklich bestätigt: Hauptüberschriften (1., 2. usw.) ohne Linie; „Trennlinie 02 – Baustein“ nur unter den untergeordneten Logistik-/Kontaktbausteinüberschriften (1.1, 1.2, 2.3 usw.) verwenden. Farbe/Stärke zentral unter Design & PDF → Linienarten, Zuordnung je PDF-Vorlage wartbar. Eingefrorene frühere PDF-Stände erhalten ihre ursprüngliche Darstellung. Die Kundendatenlinie 01 bleibt separat zugeordnet.
 - `pdf.section`: inhaltlicher Abschnitt
 - `pdf.section-title`: Abschnittsueberschrift
 - `pdf.body-text`: normaler Fliesstext

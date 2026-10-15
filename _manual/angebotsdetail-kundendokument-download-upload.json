@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant-bound download of a directly linked uploaded customer document",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {"path": "app/Tenancy/TenantOfferCustomerDocument.php", "sha256": "35aedf1a05cf1d1dfc0c4d9a3405a7fcf6bfd94023d16e29ff0e9b0a315c5c57"},
+    {"path": "app/Http/Controller/TenantOfferCustomerDocumentController.php", "sha256": "623f47aa80058e3c687a5f11972573f74f41da3861b1adcbcec7c2e114d8dcc3"},
+    {"path": "app/Http/routes.php", "sha256": "928dd1078233edd5a56c90c9229adbf66a4041910dca70fe02c9a365794be49c"},
+    {"path": "app/Views/offers/documents.php", "sha256": "57081f2b6e007f4c1ab871ecd05404c9856b0aa4f50b8ca75522b78de5282561"}
+  ],
+  "prerequisite_manifests": ["_manual/angebotsdetail-verknuepftes-dokument-loeschen-upload.json"],
+  "local_tests": [
+    "tests/tenant_offer_customer_document_mariadb_test.php",
+    "tests/tenant_offer_customer_document_controller_test.php",
+    "tests/tenant_offer_customer_document_route_test.php",
+    "tests/tenant_offer_customer_document_view_browser_test.js",
+    "tests/offer_documents_new_structure_test.php"
+  ],
+  "manual": "_manual/angebotsdetail-kundendokument-download.md",
+  "server_baseline_sha256": "0e05f939f268aed96b8f09997a624acb20fc0c3179418163d0b99c0192329086",
+  "activation_blockers": [
+    "Historical customer_documents.tenant_id must be fully backfilled and verified before this path is activated",
+    "76 remaining offer declarations without tenantReady, including documents page, details, letter PDF, upload, mail inbox and address maps",
+    "Authenticated target HTTP and complete business/design acceptance"
+  ],
+  "cumulative_prerequisite_migrations": ["450_daily_cover_processor_label.sql", "451_annual_intro_payment_terms.sql"],
+  "cumulative_verification": {
+    "manifests": 29,
+    "runtime_and_migration_hash_references": 118,
+    "mismatches": 0
+  }
+}

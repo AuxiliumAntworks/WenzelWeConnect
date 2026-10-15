@@ -111,6 +111,16 @@ final class SimplePdf
         $this->current .= $this->num($x1) . ' ' . $this->num($this->height-$y1) . ' m ' . $this->num($x2) . ' ' . $this->num($this->height-$y2) . " l S\n";
     }
 
+    /** Isolated stroke state: subsequent tables and text keep their previous appearance. */
+    public function styledLine(float $x1,float $y1,float $x2,float $y2,float $width,string $color): void
+    {
+        if (!is_finite($width)||$width<=0||!preg_match('/^#[0-9a-fA-F]{6}$/D',$color)) throw new \InvalidArgumentException('Invalid line style');
+        $rgb=array_map(static fn($part)=>hexdec($part)/255,str_split(substr($color,1),2));
+        $this->current.='q '.$this->num($width).' w '.implode(' ',array_map(fn($v)=>$this->num($v),$rgb))." RG\n";
+        $this->line($x1,$y1,$x2,$y2);
+        $this->current.="Q\n";
+    }
+
     public function rect(float $x, float $y, float $w, float $h): void
     {
         $this->current .= $this->num($x) . ' ' . $this->num($this->height-$y-$h) . ' ' . $this->num($w) . ' ' . $this->num($h) . " re S\n";

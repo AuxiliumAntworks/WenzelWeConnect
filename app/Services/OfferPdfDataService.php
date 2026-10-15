@@ -13,10 +13,7 @@ final class OfferPdfDataService
     }
 
     public static function coverContacts(array $offer): array {
-        return [
-            OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'processor'),
-            OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'sales'),
-        ];
+        return OfferContactPdfDefaults::coverContacts(\App\Core\Database::pdo(),$offer);
     }
 
     public static function coverData(array $offer, ?array $processorContact, ?array $salesContact): array {
@@ -34,7 +31,10 @@ final class OfferPdfDataService
         $processorLines = OfferPdfDocumentService::coverContactLines($processorContact);
         $salesLines = OfferPdfDocumentService::coverContactLines($salesContact);
         $customerLogoLimits = OfferCustomerLogoService::forOffer($offer);
-        return compact('customerLogoLimits', 'customerLogoPath', 'customerLines', 'customerName', 'addressParts', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
+        $pdo=\App\Core\Database::optionalPdo();
+        $salesOrderMailEmails=$pdo && !empty($offer['id'])?OfferSalesOrderMailService::coverEmails($pdo,(int)$offer['id']):[];
+        $coverProcessorLabel=OfferContactPdfDefaults::coverProcessorLabel($pdo ? OfferContactPdfDefaults::forTemplate($pdo,(int)($offer['template_id']??0)) : []);
+        return compact('coverProcessorLabel','salesOrderMailEmails','customerLogoLimits', 'customerLogoPath', 'customerLines', 'customerName', 'addressParts', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
     }
 
     public static function loadSecuringHtml(PDO $pdo, array $offer): string {

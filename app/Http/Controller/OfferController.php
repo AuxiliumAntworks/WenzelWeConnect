@@ -791,6 +791,14 @@ final class OfferController extends AbstractController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
+            if (\App\Services\OfferBlockEditorRegistry::kind($block) === 'freight_spot') {
+                $selectionError = \App\Services\OfferFreightSpotService::relationTypeSelectionError($_POST);
+                if ($selectionError !== null) {
+                    http_response_code(422);
+                    echo e($selectionError);
+                    return;
+                }
+            }
             try {
             (new \App\Services\OfferBlockEditSaveService())->handle($pdo, $offerId, $blockInstanceId, $block, $offerCustomerIdForBlock);
             } catch (\App\Services\FtlPriceListValidationException $exception) {

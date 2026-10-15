@@ -132,7 +132,7 @@ final class TenantOfferDelivery
             $this->pdo->beginTransaction();
             $s=$this->pdo->prepare('SELECT id FROM tenant_offer_deliveries WHERE tenant_id=? AND request_key=? FOR UPDATE');$s->execute([$tenant,$request]);
             $delivery=(int)$s->fetchColumn();if($delivery<1)throw new \RuntimeException('Versandnachweis ist nach dem Transport nicht verfügbar.');
-            $this->pdo->prepare("UPDATE offers SET status='sent',sent_at=NOW(),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=?")->execute([$actor,$tenant,$offer]);
+            $this->pdo->prepare("UPDATE offers SET status=IF(status='accepted','accepted','sent'),sent_at=NOW(),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=?")->execute([$actor,$tenant,$offer]);
             $document=$archive->append($actor,$tenant,$offer,'sent',$pdf);
             $this->pdo->prepare("UPDATE tenant_offer_deliveries SET status='sent',completed_at=NOW(),document_id=? WHERE tenant_id=? AND request_key=?")->execute([$document,$tenant,$request]);
             $lead=$leads->record($actor,$tenant,$offer,$delivery);$notifications->plan($actor,$tenant,$offer,$delivery);
@@ -188,7 +188,7 @@ final class TenantOfferDelivery
                 $pdf=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,$document,'pdf.send');$sha256=hash('sha256',$pdf);
                 if(!$contactNotices){
                 $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);$document=$archive->append($actor,$tenant,$offer,'sent',$pdf);
-                $s=$this->pdo->prepare("UPDATE offers SET status='sent',sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status NOT IN ('requested','rejected') AND status IN ('draft','created','calculation','review','ready','change_requested','approved','sent')");
+                $s=$this->pdo->prepare("UPDATE offers SET status=IF(status='accepted','accepted','sent'),sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status NOT IN ('requested','rejected') AND status IN ('draft','created','calculation','review','ready','change_requested','approved','sent','accepted')");
                 $s->execute([$actor,$tenant,$offer]);if($s->rowCount()!==1)throw new PermissionConflict('Der Angebotsstand wurde inzwischen geändert.');
                 }
             }

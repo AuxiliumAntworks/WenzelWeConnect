@@ -1,0 +1,5 @@
+PASS: real legacy/tenant PDFs preserve combined and separate cover/intro, all four flow modes, page counts, single text/signature and no live tenant reads.
+PHP Deprecated:  App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-annual-payment-20261015/work/app/Pdf/SimplePdf.php on line 99
+
+Deprecated: App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-annual-payment-20261015/work/app/Pdf/SimplePdf.php on line 99
+PASS: customer/default/zero/discount-only/multiple-discount PDFs, captured identity boundaries, no live reads, escaping and historical/daily isolation.

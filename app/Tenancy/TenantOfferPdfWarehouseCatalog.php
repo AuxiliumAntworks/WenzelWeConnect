@@ -39,7 +39,7 @@ final class TenantOfferPdfWarehouseCatalog
         catch (\JsonException $error) { throw new DomainException('Ungültiger Lagerlogistik-Katalogstand.', 0, $error); }
         if (!is_array($values) || array_is_list($values)) { throw new DomainException('Ungültiger Lagerlogistik-Katalogstand.'); }
         $allowed = ['locations_json','services_json','module_types_text','unit_options_text','storage_types_text'];
-        if (array_diff(array_keys($values), $allowed)) { throw new DomainException('Unbekannte Lagerlogistik-Katalogwerte.'); }
+        if (array_diff(array_keys($values), [...$allowed, 'external_locations_json'])) { throw new DomainException('Unbekannte Lagerlogistik-Katalogwerte.'); }
         foreach ($allowed as $key) {
             if (!is_string($values[$key] ?? null) || strlen($values[$key]) > self::MAX_TEXT_BYTES) {
                 throw new DomainException('Unvollständiger Lagerlogistik-Katalogstand.');
@@ -69,6 +69,10 @@ final class TenantOfferPdfWarehouseCatalog
             'definitions'=>OfferWarehouseCatalogService::moduleDefinitionsFromText($values['module_types_text'], $values['unit_options_text']),
             'storage_types'=>OfferWarehouseCatalogService::storageTypeOptionsFromText($values['storage_types_text']),
         ];
+        if(array_key_exists('external_locations_json',$values)){
+            if(!is_string($values['external_locations_json']))throw new DomainException('Ungültige externe Lagerorte.');
+            $catalog['external_locations']=\App\Services\ExternalWarehouseLocations::fromJson($values['external_locations_json']);
+        }
         $this->validateResolved($catalog);
         return $catalog;
     }
@@ -85,9 +89,14 @@ final class TenantOfferPdfWarehouseCatalog
         foreach ($catalog['storage_types'] as $value=>$label) if (!is_string($value) || strlen($value) > 1000 || !is_string($label) || trim($label) === '' || strlen($label) > 1000) throw new DomainException('Ungültige Lagerart im Katalogstand.');
         foreach ($catalog['locations'] as $location) {
             if (!is_array($location) || array_is_list($location)) throw new DomainException('Ungültiger Lagerstandort im Katalogstand.');
+            if (array_key_exists('delivery_hours', $location)) {
+                try { \App\Services\WarehouseDeliveryHours::normalize($location['delivery_hours']); }
+                catch (\InvalidArgumentException $error) { throw new DomainException('Ungültige Anlieferzeiten im Katalogstand.', 0, $error); }
+            }
             foreach (['name','order_email','order_email_name'] as $key) if (!is_string($location[$key] ?? null) || ($key === 'name' && trim($location[$key]) === '') || strlen($location[$key]) > 1000) throw new DomainException('Ungültiger Lagerstandort im Katalogstand.');
         }
         foreach ($catalog['services'] as $service) if (!is_string($service) || trim($service) === '' || strlen($service) > 2000) throw new DomainException('Ungültige Lagerleistung im Katalogstand.');
+        if(array_key_exists('external_locations',$catalog))\App\Services\ExternalWarehouseLocations::fromJson(json_encode($catalog['external_locations'],JSON_THROW_ON_ERROR));
         return $catalog;
     }
 }

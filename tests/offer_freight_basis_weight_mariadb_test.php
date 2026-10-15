@@ -46,6 +46,11 @@ namespace {
         $pdo->exec('CREATE TABLE freight_countries (code CHAR(2) PRIMARY KEY)');
         $pdo->exec('CREATE TABLE freight_pallet_types (code VARCHAR(30) PRIMARY KEY,name VARCHAR(180),short_label VARCHAR(80),is_active INT)');
         $pdo->exec("INSERT INTO freight_pallet_types VALUES('IBC','IBC Container','IBC',1),('EUP','Europalette','EUP',1),('KG','Gewicht in kg','kg',1)");
+        $pdo->exec('ALTER TABLE freight_pallet_types ADD length_cm DECIMAL(12,2), ADD width_cm DECIMAL(12,2), ADD sort_order INT DEFAULT 100');
+        $pdo->exec("UPDATE freight_pallet_types SET length_cm=120,width_cm=80 WHERE code='EUP'");
+        $catalog=App\Services\LoadEquipmentCatalogService::activePalletRows($pdo);
+        $eup=array_values(array_filter($catalog,static fn($row)=>$row['code']==='EUP'))[0];
+        check((float)$eup['length_cm']===120.0 && (float)$eup['width_cm']===80.0,'Stored catalog dimensions absent');
         $pdo->exec('CREATE TABLE freight_zone_models (id INT AUTO_INCREMENT PRIMARY KEY,country_code CHAR(2),name VARCHAR(180),sender_location_label VARCHAR(180),description TEXT,is_active INT,sort_order INT,created_by INT,updated_by INT,created_at DATETIME,updated_at DATETIME)');
         $pdo->exec('CREATE TABLE freight_zone_model_zones (id INT AUTO_INCREMENT PRIMARY KEY,zone_model_id INT,zone_number INT,zone_name VARCHAR(120),description TEXT,sort_order INT,created_at DATETIME,updated_at DATETIME)');
         $pdo->exec('CREATE TABLE freight_zone_model_plz_ranges (id INT AUTO_INCREMENT PRIMARY KEY,zone_id INT,plz_from VARCHAR(12),plz_to VARCHAR(12),label VARCHAR(120),sort_order INT,created_at DATETIME,updated_at DATETIME)');
@@ -96,6 +101,24 @@ namespace {
             $input=$xpath->query('//input[@name="matrix_basis_weight_'.$suffix.'"]')->item(0);
             check($input && $input->getAttribute('value')===$expected,'Saved weight missing from form');
         }
+        $scopePost=array_replace($weightPost, ['matrix_basis_scope_mode'=>'composed_v1',
+            'matrix_basis_country_code'=>'AT','matrix_basis_pallet_type_code'=>'EUP',
+            'matrix_basis_pallet_length_cm'=>'120','matrix_basis_pallet_width_cm'=>'80','matrix_basis_pallet_height_cm'=>'200',
+            'matrix_basis_weight_from'=>'','matrix_basis_weight_to'=>'600','matrix_basis_country_scope'=>'Tampered scope']);
+        $request($scopePost);
+        $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+        $expectedScope='Österreich · 120 × 80 × 200 cm · bis 600 kg · Europalette (EUP)';
+        check($data['freight_matrix_basis_country_scope']===$expectedScope,'Composed scope not saved authoritatively');
+        $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+        check($saved['destination_label']===$expectedScope,'Snapshot scope missing');
+        $render=proc_open([PHP_BINARY,__DIR__.'/support/offer_freight_basis_page.php','stored'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
+        fwrite($pipes[0],json_encode($data,JSON_THROW_ON_ERROR));fclose($pipes[0]);
+        $html=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+        check(proc_close($render)===0 && $err==='', 'Composed scope reload failed');
+        check(str_contains($html,htmlspecialchars($expectedScope,ENT_QUOTES,'UTF-8')),'Reloaded form loses composed scope');
+        $request(array_replace($scopePost,['matrix_basis_scope_mode'=>'','matrix_basis_country_scope'=>'Legacy open form']));
+        check(App\Services\OfferBlockInstanceService::data($pdo,11)['freight_matrix_basis_country_scope']==='Legacy open form','Older open form contract changed');
+        check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer modified');
         echo "Matrix basis save, snapshot and rendered values passed\n";
     }finally{$pdo->exec('DROP DATABASE IF EXISTS `'.$database.'`');}
 }

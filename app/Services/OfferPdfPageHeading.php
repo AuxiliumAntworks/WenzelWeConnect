@@ -7,7 +7,7 @@ use App\Core\DatabaseSchema;
 use PDO;
 
 
-/** Repeated annual-offer heading from the selected template and its cover typography. */
+/** Repeated offer heading from the selected template and its cover typography. */
 final class OfferPdfPageHeading
 {
     public static function forOffer(PDO $pdo, array $offer, array $cover, float $headingSize): ?array
@@ -16,29 +16,37 @@ final class OfferPdfPageHeading
         if ($id < 1 || !DatabaseSchema::cachedHasColumn($pdo, 'offer_templates', 'pdf_layout_key')) return null;
         $query = $pdo->prepare('SELECT pdf_layout_key FROM offer_templates WHERE id=?');
         $query->execute([$id]);
-        if ($query->fetchColumn() !== 'annual') return null;
-        return self::fromCover($offer, $cover, $headingSize);
+        $templateKind = $query->fetchColumn();
+        if (!in_array($templateKind, ['annual', 'daily'], true)) return null;
+        return self::fromCover($offer, $cover, $headingSize, $templateKind);
     }
 
     public static function fromStand(array $stand, array $cover, float $headingSize): ?array
     {
         $offer = $stand['content']['offer'];
         $id = (int)($offer['template_id'] ?? 0);
-        if (($stand['catalogs']['template'][$id]['pdf_layout_key'] ?? null) !== 'annual') return null;
-        return self::fromCover($offer, $cover, $headingSize);
+        $templateKind = $stand['catalogs']['template'][$id]['pdf_layout_key'] ?? null;
+        if (!in_array($templateKind, ['annual', 'daily'], true)) return null;
+        return self::fromCover($offer, $cover, $headingSize, $templateKind);
     }
 
-    public static function fromCover(array $offer, array $cover, float $headingSize): ?array
+    public static function fromCover(array $offer, array $cover, float $headingSize, string $templateKind = 'annual'): ?array
     {
         $cover = OfferPdfCoverLayout::values($cover);
         if (($cover['repeat_heading_pages'] ?? 'cover_only') !== 'all_pages') return null;
+        if ($templateKind === 'daily' && $cover['layout'] !== 'heading_top') return null;
+        $daily = $templateKind === 'daily';
         return [
-            'title' => 'ANGEBOT',
-            'number' => OfferPdfCoverLayout::headingText((string)($offer['offer_number'] ?? ''), $cover),
+            'title' => $daily ? OfferPdfCoverLayout::headingTopText('Angebot', $cover) : 'ANGEBOT',
+            'number' => $daily
+                ? OfferPdfCoverLayout::headingTopText((string)($offer['offer_number'] ?? ''), $cover)
+                : OfferPdfCoverLayout::headingText((string)($offer['offer_number'] ?? ''), $cover),
             'left_mm' => $cover['left_mm'],
             'top_mm' => $cover['top_mm'],
             'title_size_pt' => $headingSize + 4,
-            'number_size_pt' => OfferPdfCoverLayout::numberFontSize($cover),
+            'number_size_pt' => $daily
+                ? OfferPdfCoverLayout::headingTopNumberFontSize($cover)
+                : OfferPdfCoverLayout::numberFontSize($cover),
         ];
     }
 

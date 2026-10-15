@@ -1,0 +1,15 @@
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-company-block-layout-20261015/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /private/tmp/weconnect-company-block-layout-20261015/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /private/tmp/weconnect-company-block-layout-20261015/tests/tenant_offer_pdf_contact_group_parity_test.php(3): require('/private/tmp/we...')
+#2 /private/tmp/weconnect-company-block-layout-20261015/tests/daily_offer_company_section_pdf_test.php(3): require('/private/tmp/we...')
+#3 {main}
+  thrown in /private/tmp/weconnect-company-block-layout-20261015/tests/support/offer_contact_roles_bootstrap.php on line 25
+PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-company-block-layout-20261015/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /private/tmp/weconnect-company-block-layout-20261015/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /private/tmp/weconnect-company-block-layout-20261015/tests/tenant_offer_pdf_contact_group_parity_test.php(3): require('/private/tmp/we...')
+#2 /private/tmp/weconnect-company-block-layout-20261015/tests/daily_offer_company_section_pdf_test.php(3): require('/private/tmp/we...')
+#3 {main}
+  thrown in /private/tmp/weconnect-company-block-layout-20261015/tests/support/offer_contact_roles_bootstrap.php on line 25

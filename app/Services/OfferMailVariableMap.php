@@ -99,6 +99,7 @@ final class OfferMailVariableMap
             '{mandant_innendienst_funktion}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'role_title'),
             '{mandant_innendienst_email}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'email'),
             '{mandant_innendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'phone'),
+            '{mandant_innendienst_mobil}' => \App\Services\OfferSignatureService::contactMobileOrPhone($processorContact),
             '{mandant_aussendienst_name}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'name'),
             '{mandant_aussendienst_funktion}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'role_title'),
             '{mandant_aussendienst_anrede}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'salutation'),
@@ -106,6 +107,7 @@ final class OfferMailVariableMap
             '{mandant_aussendienst_vorname}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'first_name'),
             '{mandant_aussendienst_email}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'email'),
             '{mandant_aussendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'phone'),
+            '{mandant_aussendienst_mobil}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'mobile'),
         ];
         return \App\Services\OfferTextVariableService::withBraceAliases($map) + $companyVariables;
     }

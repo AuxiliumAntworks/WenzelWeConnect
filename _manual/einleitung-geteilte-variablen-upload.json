@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_ready_for_user_upload",
+  "upload_order": [
+    {
+      "path": "app/Services/EditorVariableTokenService.php",
+      "sha256": "5faf47f9cd8b4d222df39b1c2e37dfce94acaac121abf9532bad3615ab2dcea6",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "b8e2b4dbfc6b0aa1484149564ee3d45376ae699d5a0592907786d5a5cca910e3",
+      "server_baseline_sha256": "9360b6eaffc80e316c41dcc62081a50afbd87ce348bdb6d8db84a10eb2ec1f5c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "ef7204451f969ffd975ce7a38d9943d0b063b793a9d61d8166bc39e17313c451",
+      "server_baseline_sha256": "71ccde283d55225aa91e97d3e899a392871aa418cf355485c3093cd3dc28ad4c"
+    }
+  ],
+  "migration": null,
+  "production_validation": "pending_after_user_upload"
+}

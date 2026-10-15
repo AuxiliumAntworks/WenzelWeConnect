@@ -9,7 +9,7 @@ $addOverviewColumns=static function(string $table,array $columns)use($pdo):void{
 };
 $addOverviewColumns('customers',['street'=>'VARCHAR(180)','zip'=>'VARCHAR(40)','city'=>'VARCHAR(100)','country_code'=>'VARCHAR(5)','email'=>'VARCHAR(180)','phone'=>'VARCHAR(80)']);
 $addOverviewColumns('customer_contacts',['salutation'=>'VARCHAR(40)','title'=>'VARCHAR(80)','position'=>'VARCHAR(100)','department'=>'VARCHAR(100)','phone'=>'VARCHAR(80)','mobile'=>'VARCHAR(80)']);
-$addOverviewColumns('offers',['created_by'=>'INT','customer_address_id'=>'INT','version_root_id'=>'INT','version_number'=>'INT','email'=>'VARCHAR(180)','phone'=>'VARCHAR(80)']);
+$addOverviewColumns('offers',['created_by'=>'INT','customer_address_id'=>'INT','version_root_id'=>'INT','version_number'=>'INT','email'=>'VARCHAR(180)','phone'=>'VARCHAR(80)','public_access_token'=>'CHAR(48) NULL','public_access_enabled'=>'TINYINT DEFAULT 0']);
 $pdo->exec('CREATE TABLE IF NOT EXISTS offer_customer_contacts(id INT PRIMARY KEY,offer_id INT,customer_contact_id INT,is_primary INT,receive_email INT,sort_order INT)');
 $pdo->exec('CREATE TABLE IF NOT EXISTS customer_addresses(id INT PRIMARY KEY,customer_id INT,address_type VARCHAR(30),label VARCHAR(100),name VARCHAR(100),street VARCHAR(100),zip VARCHAR(20),city VARCHAR(100),country_code VARCHAR(5),is_active INT)');
 $addOverviewColumns('customer_addresses',['is_active'=>'INT DEFAULT 1']);
@@ -37,6 +37,75 @@ $overviewState=static function()use($pdo):string{
  return serialize($state);
 };
 $readOverview=static function()use($overview,$w,$overviewState):array{$before=$overviewState();$r=$overview->data(1,$w,9940);repairAssert($before===$overviewState(),'Overview performed schema/backfill/data writes');return $r;};
+$actionRights=$readOverview()['offerActionRights'];
+repairAssert(count($actionRights)===count(App\Tenancy\TenantOfferShowRights::ACTIONS)
+    && $actionRights['edit']===true && $actionRights['pdf.open']===true
+    && $actionRights['customer_link.open']===false,
+    'Full-view action grants do not match the current object permissions');
+$pdo->exec("INSERT INTO tenant_user_action_overrides(user_id,tenant_id,scope_code,action_code,is_allowed) VALUES(1,$w,'offers','action.offers.edit',0) ON DUPLICATE KEY UPDATE is_allowed=0");
+repairAssert($readOverview()['offerActionRights']['edit']===false,
+    'Full-view edit control ignored a live action revocation');
+$pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.edit'");
+$pdo->exec("INSERT INTO tenant_user_action_overrides(user_id,tenant_id,scope_code,action_code,is_allowed) VALUES(1,$w,'offers','action.offers.link.send',0) ON DUPLICATE KEY UPDATE is_allowed=0");
+repairAssert($readOverview()['offerPortalMode']==='unavailable',
+    'Unregistered customer link was revealed after link-action denial');
+$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.link.send'");
+$portal=$readOverview();
+repairAssert($portal['offerPortalMode']==='manage'
+    && $portal['offerPortalUrl']==='/system/offers/send-link-mail?id=9940',
+    'Missing reusable link did not retain the approved management fallback');
+$pdo->exec('CREATE TABLE tenant_offer_public_links(token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,tenant_id INT NOT NULL,offer_id INT NOT NULL,is_enabled TINYINT NOT NULL)');
+$legacyToken=str_repeat('a',48);
+$pdo->prepare('UPDATE offers SET public_access_token=?,public_access_enabled=1 WHERE id=9940')->execute([$legacyToken]);
+$pdo->prepare('INSERT INTO tenant_offer_public_links VALUES(?,?,?,1)')->execute([hash('sha256',$legacyToken),$w,9940]);
+$_ENV['TENANT_PUBLIC_OFFER_LINKS']='1';
+$pdo->exec("INSERT INTO tenant_user_action_overrides(user_id,tenant_id,scope_code,action_code,is_allowed) VALUES(1,$w,'offers','action.offers.customer_link.open',1) ON DUPLICATE KEY UPDATE is_allowed=1");
+$existing=$readOverview();
+repairAssert($existing['offerPortalMode']==='existing'
+    && str_contains($existing['offerPortalUrl'],'/angebot?token='.$legacyToken),
+    'Active registered legacy customer link was not opened read-only');
+$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=0 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.link.send'");
+repairAssert($readOverview()['offerPortalMode']==='existing',
+    'Existing customer link incorrectly requires the separate send right');
+$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.link.send'");
+$pdo->exec('UPDATE tenant_offer_public_links SET is_enabled=0');
+repairAssert($readOverview()['offerPortalMode']==='manage',
+    'Revoked legacy customer link was exposed');
+$pdo->exec('DELETE FROM tenant_offer_public_links');
+$pdo->exec('UPDATE offers SET public_access_token=NULL,public_access_enabled=0 WHERE id=9940');
+$pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.customer_link.open'");
+unset($_ENV['TENANT_PUBLIC_OFFER_LINKS']);
+$pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.link.send'");
+$_ENV['TENANT_WORKSPACE_UI']='1';
+$fullSession=[];
+$full=(new App\Tenancy\TenantOfferFullPageData($pdo))->data(1,$w,9940,
+    ['actor'=>1,'tenant'=>$w,'workspace'=>'synthetic-overview'],
+    $fullSession,'<input name="_csrf" value="synthetic">',[],
+    '/system/offers/show?id=9940');
+repairAssert((int)$full['id']===9940 && (int)$full['o']['id']===9940
+    && isset($full['blockRemovalLinks'],$full['offerActionRights'])
+    && $full['offerPortalMode']==='manage' && !$pdo->inTransaction(),
+    'Full-page data contract lost authorized overview, actions or transaction boundary');
+$_GET=[];
+$_SESSION=$fullSession;
+require_once dirname(__DIR__,2).'/app/Helpers/admin.php';
+$fullHtml=(new App\Views\ViewRenderer())->render('offers/show',$full);
+repairAssert(str_contains($fullHtml,'Angebot TEST-9940')
+    && str_contains($fullHtml,'Angebotsaktionen')
+    && str_contains($fullHtml,'Kundenlink'),
+    'Authorized complete original offer view did not render from tenant data');
+$readOnly=$full;
+$readOnly['offerActionRights']['edit']=false;
+$readOnly['offerActionRights']['comments.view']=false;
+$readOnly['o']['internal_note']='synthetic private note';
+$readOnly['processorContact']=$readOnly['salesContact']=null;
+$readOnly['dispatcherContacts']=[];
+$readOnlyHtml=(new App\Views\ViewRenderer())->render('offers/show',$readOnly);
+repairAssert(!str_contains($readOnlyHtml,'synthetic private note')
+    && !str_contains($readOnlyHtml,'Jetzt festlegen')
+    && !str_contains($readOnlyHtml,'id="offer-comments"'),
+    'Read-only full view disclosed internal note or edit controls');
+unset($_ENV['TENANT_WORKSPACE_UI']);
 $comparisons=0;
 foreach(['main','branch','inactive-branch','foreign-address-fallback','missing-address','missing-owner','no-contact','no-company','explicit-channels']as$case){
  $pdo->exec("UPDATE offers SET offer_company_id=1,customer_contact_id=9940,customer_address_id=NULL,created_by=1,email='',phone='' WHERE id=9940");
@@ -77,6 +146,15 @@ repairAssert(array_column($readOverview()['offerPreviousVersions'],'id')===[9941
 $pdo->exec("UPDATE offers SET version_root_id=9943 WHERE id=9940");$broken=$readOverview();repairAssert($broken['offerPreviousVersionsError']&&$broken['offerPreviousVersions']===[]&&(int)$broken['o']['id']===9940,'Broken foreign family leaked or suppressed independent header');$pdo->exec('UPDATE offers SET version_root_id=9940 WHERE id=9940');
 $deniedOverview=static function(callable $call,string $type=DomainException::class)use($overviewState):void{$before=$overviewState();try{$call();throw new LogicException('Expected denial');}catch(Throwable $e){repairAssert($e instanceof $type,'Unexpected denial: '.get_class($e).' '.$e->getMessage());}repairAssert($before===$overviewState(),'Denied overview wrote data');};
 foreach([fn()=>$overview->data(1,$g,9940),fn()=>$overview->data(1,$w,9943),fn()=>$overview->data(1,$w,9944)]as$call)$deniedOverview($call);
+$pdo->exec("INSERT INTO tenant_offer_assignments VALUES($w,9944,1)");
+$deniedOverview(fn()=>$overview->data(1,$w,9944));
+$pdo->exec("INSERT INTO tenant_user_action_overrides(user_id,tenant_id,scope_code,action_code,is_allowed) VALUES(1,$w,'offers','action.offers.trash.view',1) ON DUPLICATE KEY UPDATE is_allowed=1");
+$hidden=$overview->data(1,$w,9944);
+repairAssert((int)$hidden['o']['id']===9944 && !empty($hidden['o']['hidden_at'])
+    && $hidden['offerPortalMode']==='unavailable',
+    'Authorized historical trash offer did not retain its full read-only detail');
+$pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.trash.view'");
+$pdo->exec("DELETE FROM tenant_offer_assignments WHERE tenant_id=$w AND offer_id=9944 AND user_id=1");
 $pdo->exec('UPDATE offers SET customer_contact_id=9942 WHERE id=9940');$deniedOverview(fn()=>$overview->data(1,$w,9940));$pdo->exec('UPDATE offers SET customer_contact_id=9940 WHERE id=9940');
 $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$g WHERE resource_kind='company' AND resource_id=1");
 try{$deniedOverview(fn()=>$overview->data(1,$w,9940));$pdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('company',1,$w,1,NOW())");$readOverview();$pdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='company' AND resource_id=1 AND tenant_id=$w");$deniedOverview(fn()=>$overview->data(1,$w,9940));}finally{$pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=$w WHERE resource_kind='company' AND resource_id=1");}

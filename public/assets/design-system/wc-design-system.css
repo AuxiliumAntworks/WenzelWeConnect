@@ -456,7 +456,7 @@
   padding-inline: var(--wc-space-3);
   border: 1px solid var(--wc-color-border);
   border-radius: var(--wc-radius-md);
-  background: var(--wc-color-surface-subtle);
+  background: var(--wc-color-surface);
   color: var(--wc-color-text);
   font-family: var(--wc-font-family);
   font-size: var(--wc-font-size-sm);
@@ -4132,5 +4132,63 @@ body > main.w-container > header.wc-page-header--compact {
 @media (max-width: 960px), (pointer: coarse) {
   .wc-design-system .w-customer-matrix-table .w-matrix-price-input {
     min-height: var(--wc-click-target-min) !important;
+  }
+}
+
+/* Optional identity logo stays outside the page action group. */
+body > main.w-container > header.wc-page-header--with-logo > .wc-page-header__content {
+  flex: 1 1 0;
+}
+body > main.w-container > header.wc-page-header--with-logo > .wc-page-header__logo {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(10 * var(--wc-space-5));
+  min-height: 0;
+  padding: var(--wc-space-3);
+  border-radius: var(--wc-radius-surface);
+  box-shadow: none;
+}
+.wc-page-header__logo img {
+  max-width: 100%;
+  max-height: calc(3 * var(--wc-space-6));
+}
+body > main.w-container > header.wc-page-header--with-logo > .wc-page-header__actions {
+  flex: 0 0 auto;
+  max-width: max-content;
+}
+@media (max-width: 960px) {
+  .wc-design-system > main.w-container > header.wc-page-header.wc-page-header--with-logo {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .wc-design-system .wc-page-header--with-logo .wc-page-header__kicker {
+    min-height: var(--wc-click-target-min);
+    max-height: var(--wc-click-target-min);
+  }
+  body > main.w-container > header.wc-page-header--with-logo > .wc-page-header__content {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  body > main.w-container > header.wc-page-header--with-logo > .wc-page-header__logo {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    align-self: center;
+    box-sizing: border-box;
+    height: var(--wc-click-target-min);
+    max-width: 100%;
+    padding: var(--wc-space-1) var(--wc-space-2);
+  }
+  .wc-page-header__logo img { max-height: 100%; }
+  body > main.w-container > header.wc-page-header--with-logo > .wc-page-header__actions {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+  }
+}
+
+@media (max-width: 960px) {
+  .wc-design-system > main.w-container > header.wc-page-header--with-logo .wc-page-header__actions > :is(.wc-pin-action, .w-help-context-button) {
+    margin: 0;
   }
 }

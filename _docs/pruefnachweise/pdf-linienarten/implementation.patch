@@ -1,0 +1,368 @@
+--- a/app/Tenancy/TenantDesignParameterCatalog.php
++++ b/app/Tenancy/TenantDesignParameterCatalog.php
+@@ -148,7 +148,7 @@
+     {
+         static $fields;
+         if ($fields !== null) return $fields;
+-        $fields=[];
++        $fields=\App\Services\PdfLineStyleService::fields();
+         foreach (self::DESIGN_KEYS as $key) {
+             if ($key==='seo_noindex_nofollow') continue;
+             $fields[$key]=['table'=>'design_settings','page'=>'design','type'=>'text','max'=>1000];
+--- a/app/Tenancy/TenantOfferPdfLayout.php
++++ b/app/Tenancy/TenantOfferPdfLayout.php
+@@ -57,6 +57,9 @@
+             'fontSize'=>$legacy!==null?max(5.0,min(12.0,(float)str_replace(',','.',$legacy['pdf_font_size_footer']))):(float)$values['pdf_font_size_footer']]);
+         $signatureSize=$legacy!==null?max(6.0,min(18.0,($size=(float)str_replace(',','.',$legacy['pdf_font_size_base']))>0?$size:10.0)):$settings['font_size_base'];
+         $padding=$legacy!==null?number_format(max(0.0,min(10.0,(float)str_replace(',','.',$legacy['pdf_freight_matrix_row_padding_mm']))),2,'.',''):'2.00';
++        $settings['cover_layout']=\App\Services\OfferPdfCoverLayout::fromStand($stand);
++        $settings['pdf_template_kind']=\App\Services\OfferPdfTemplateLayout::kindFromStand($stand);
++        $settings['line_styles']=\App\Services\PdfLineStyleService::captured($stand);
+         $css=$views->render('offers/pdf/styles',['settings'=>$settings,'marginLeft'=>$settings['margin_left'],
+             'marginRight'=>$settings['margin_right'],'fontFamily'=>$settings['font_family'],'fontSizeBase'=>$settings['font_size_base'],
+             'signatureTextFontSize'=>$signatureSize,'freightMatrixRowPadding'=>$padding]);
+--- a/app/Tenancy/TenantOfferPdfSettings.php
++++ b/app/Tenancy/TenantOfferPdfSettings.php
+@@ -27,6 +27,7 @@
+         if ($code===false) throw new DomainException('PDF-Mandant fehlt.');
+         $footer = \App\Services\TenantPdfFooterTemplateReader::read($pdo,$tenant);
+         $extra = $footer === null ? [] : ['footer_template'=>$footer];
++        $extra['line_styles']=\App\Services\PdfLineStyleService::read($pdo,$tenant,$code==='wenzel');
+         if ($code === 'wenzel' || \App\Services\TenantPdfFooterTemplateReader::active($pdo)) {
+             $extra['customer_logo_limits'] = \App\Services\OfferCustomerLogoService::read($pdo, $tenant, $code === 'wenzel');
+         }
+--- a/app/Pdf/SimplePdf.php
++++ b/app/Pdf/SimplePdf.php
+@@ -111,6 +111,16 @@
+         $this->current .= $this->num($x1) . ' ' . $this->num($this->height-$y1) . ' m ' . $this->num($x2) . ' ' . $this->num($this->height-$y2) . " l S\n";
+     }
+ 
++    /** Isolated stroke state: subsequent tables and text keep their previous appearance. */
++    public function styledLine(float $x1,float $y1,float $x2,float $y2,float $width,string $color): void
++    {
++        if (!is_finite($width)||$width<=0||!preg_match('/^#[0-9a-fA-F]{6}$/D',$color)) throw new \InvalidArgumentException('Invalid line style');
++        $rgb=array_map(static fn($part)=>hexdec($part)/255,str_split(substr($color,1),2));
++        $this->current.='q '.$this->num($width).' w '.implode(' ',array_map(fn($v)=>$this->num($v),$rgb))." RG\n";
++        $this->line($x1,$y1,$x2,$y2);
++        $this->current.="Q\n";
++    }
++
+     public function rect(float $x, float $y, float $w, float $h): void
+     {
+         $this->current .= $this->num($x) . ' ' . $this->num($this->height-$y-$h) . ' ' . $this->num($w) . ' ' . $this->num($h) . " re S\n";
+--- a/app/Http/Controller/DesignSettingsController.php
++++ b/app/Http/Controller/DesignSettingsController.php
+@@ -130,7 +130,7 @@
+         return $this->render('settings/design', [
+             'settings' => $this->loadSettings($pdo, 'design_settings', self::DESIGN_KEYS),
+             'leadReportDesign' => \App\Services\LeadPdfDesignService::load($pdo),
+-            'offerSettings' => $this->loadSettings($pdo, 'offer_settings', self::OFFER_KEYS),
++            'offerSettings' => $this->loadSettings($pdo, 'offer_settings', [...self::OFFER_KEYS,...array_keys(\App\Services\PdfLineStyleService::fields())]),
+             'assets' => $this->loadAssets($pdo),
+             'errors' => is_array($errors) ? $errors : [],
+             'savedPdfValues' => is_array($savedPdfValues) ? $savedPdfValues : [],
+@@ -191,9 +191,12 @@
+         $customerDocumentSectionRequested = $customerDocumentLetterheadRequested || $customerDocumentPasswordRequested;
+ 
+         try {
++            $lineInput=array_intersect_key($_POST,\App\Services\PdfLineStyleService::fields());
++            \App\Services\PdfLineStyleService::values($lineInput);
+             $this->saveCustomerDocumentPdfPassword($pdo);
+             $this->saveDesignSettings($pdo);
+             $this->saveOfferSettings($pdo);
++            \App\Services\PdfLineStyleService::saveLegacy($pdo,(int)\current_user_id(),$lineInput);
+             \App\Services\LeadPdfDesignService::save($pdo,$_POST);
+             $this->saveBrandingUploads($pdo, $errors);
+             $this->savePdfIcons($pdo, $errors);
+--- a/app/Views/settings/design.php
++++ b/app/Views/settings/design.php
+@@ -454,6 +454,7 @@
+                 </div>
+                 <hr>
+                 <?php require __DIR__.'/pdf-customer-logo.php'; ?>
++                <?php require __DIR__.'/pdf-line-styles.php'; ?>
+                 <hr>
+                 <h3 class="wc-card__title">PDF-Schrift</h3>
+                 <div class="wc-design-grid wc-design-grid--three">
+--- a/app/Views/settings/cover-layout-fields.php
++++ b/app/Views/settings/cover-layout-fields.php
+@@ -43,6 +43,11 @@
+     echo '</select><p class="wc-field__help">Bei Wiederholung stehen Überschrift und Nummer an der gespeicherten Deckblattposition. Der obere Inhaltsrand wird entsprechend freigehalten.</p></div>';
+ }
+ if (($pdfTemplate['pdf_layout_key'] ?? null) === 'daily') {
++    foreach (['metadata_line_style'=>'Linien oberhalb und unterhalb der Kundendaten','block_line_style'=>'Linie zwischen Bausteinüberschrift und Inhalt'] as $lineKey=>$lineLabel) {
++        echo '<div class="wc-field"><label for="cover-'.$lineKey.'-'.$pdfId.'">'.e($lineLabel).'</label><select class="uk-select" id="cover-'.$lineKey.'-'.$pdfId.'" name="cover['.$lineKey.']">';
++        foreach (\App\Services\PdfLineStyleService::SELECTIONS as $key=>$label) echo '<option value="'.e($key).'"'.selected(is_string($values[$lineKey]??null)?$values[$lineKey]:'legacy',$key).'>'.e($label).'</option>';
++        echo '</select></div>';
++    }
+     echo '<div class="wc-field"><label for="cover-colli-layout-'.$pdfId.'">Colliaufstellung im Tagespreis-PDF</label><select class="uk-select" id="cover-colli-layout-'.$pdfId.'" name="cover[colli_layout]">';
+     foreach (\App\Services\OfferPdfCoverLayout::COLLI_LAYOUTS as $key=>$label) echo '<option value="'.e($key).'"'.selected(is_string($values['colli_layout']??null)?$values['colli_layout']:'legacy',$key).'>'.e($label).'</option>';
+     echo '</select><p class="wc-field__help">Die kompakte Darstellung fasst Gewicht, Höhe und Größe je Colli in einer Zeile zusammen und verkleinert den Zeilenabstand. Alle Angaben bleiben erhalten.</p></div>';
+--- a/app/Views/offers/pdf/styles.php
++++ b/app/Views/offers/pdf/styles.php
+@@ -82,6 +82,7 @@
+         .cover-subtitle{font-size:'.((float)($settings['font_size_heading'] ?? 16)).'pt;line-height:1.15;font-weight:bold;color:#111429;margin:2.5mm 0 0 0;}
+         .cover-heading-block{margin:0;}
+         .cover-spacer{height:10mm;line-height:10mm;font-size:0;}
++        .pdf-block-heading-divider{border-bottom:0.25mm solid #d8dde6;}
+         .cover-divider{height:0;border-top:0.35mm solid #82BC21;margin:0;}
+         .cover-meta{width:100%;border-collapse:collapse;margin:0;table-layout:fixed;}
+         .cover-meta th{width:34mm;text-align:left;vertical-align:top;padding:0 3mm 1.35mm 0;font-size:8.2pt;line-height:1.18;color:#555;font-weight:bold;}
+@@ -100,4 +101,13 @@
+         .cover-combined-signature .offer-signature{margin:0 !important;page-break-inside:avoid;}
+     ';
+ 
++$lineId=$settings['cover_layout']['metadata_line_style']??'legacy';
++if (($settings['pdf_template_kind']??null)==='daily' && $lineId!=='legacy') {
++    $border=\App\Services\PdfLineStyleService::border($settings['line_styles']??[], $lineId);
++    $css.='.cover-combined .cover-divider,.cover-combined-intro{border-top:'.$border.';}';
++}
++$blockLineId=$settings['cover_layout']['block_line_style']??'legacy';
++if (($settings['pdf_template_kind']??null)==='daily' && $blockLineId!=='legacy') {
++    $css.='.pdf-block-heading-divider{border-bottom:'.\App\Services\PdfLineStyleService::border($settings['line_styles']??[], $blockLineId).' !important;}';
++}
+ echo $css;
+--- a/app/Views/offers/logistics/section-pdf.php
++++ b/app/Views/offers/logistics/section-pdf.php
+@@ -4,6 +4,6 @@
+     : 'margin:0 0 7mm 0;page-break-inside:auto;';
+ $out = '<div class="logistics-services-section" style="'.$sectionStyle.'">';
+ if ($showTitle && trim($sectionTitle) !== '') {
+-    $out .= '<div style="font-size:10.8pt;line-height:1.25;font-weight:bold;color:#111429;margin:0 0 3mm 0;padding:0 0 1.2mm 0;border-bottom:0.25mm solid #d8dde6;">'.htmlspecialchars($sectionTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
++    $out .= '<div class="pdf-block-heading-divider" style="font-size:10.8pt;line-height:1.25;font-weight:bold;color:#111429;margin:0 0 3mm 0;padding:0 0 1.2mm 0;">'.htmlspecialchars($sectionTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+ }
+ echo $out.$inner.'</div>';
+--- a/app/Services/OfferPdfGenerationService.php
++++ b/app/Services/OfferPdfGenerationService.php
+@@ -19,6 +19,7 @@
+         $settings['intro_layout'] = OfferPdfIntroLayout::forOffer($pdo, $offer);
+         $settings['cover_intro_mode'] = OfferPdfTemplateLayout::forOffer($pdo, $offer);
+         $settings['cover_layout'] = OfferPdfCoverLayout::forOffer($pdo, $offer);
++        if (($settings['cover_layout']['metadata_line_style']??'legacy')!=='legacy'||($settings['cover_layout']['block_line_style']??'legacy')!=='legacy') $settings['line_styles']=PdfLineStyleService::forOffer($pdo,$offer);
+         $settings['pdf_template_kind'] = OfferPdfTemplateLayout::kindForOffer($pdo, $offer);
+         $stageAt = self::debugStage((int)($offer['id'] ?? 0), 'recipient', $stageAt);
+         $rows['blocks'] = OfferPdfContactVisibility::blocks($rows['blocks'] ?? [], OfferPdfContactVisibility::forOffer($pdo, $offer));
+--- a/app/Services/OfferPdfService.php
++++ b/app/Services/OfferPdfService.php
+@@ -57,6 +57,8 @@
+         $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
+     
+         $coverLayout = OfferPdfCoverLayout::forOffer($pdo, $offer);
++        $metadataLine=OfferPdfTemplateLayout::kindForOffer($pdo,$offer)==='daily'?($coverLayout['metadata_line_style']??'legacy'):'legacy';
++        $lineStyles=$metadataLine==='legacy'?[]:PdfLineStyleService::forOffer($pdo,$offer);
+         $pageHeading = OfferPdfPageHeading::forOffer($pdo, $offer, $coverLayout, $pdfFontSizeHeading);
+         $nativeTop = $pageHeading === null ? $marginTop : OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
+         $pdf = new SimplePdf($marginLeft, $marginRight, $nativeTop, $marginBottom, $pdfFontFamily);
+@@ -124,7 +126,8 @@
+                 $pdf->setYFromTop($coverLineY);
+             }
+             if (method_exists($pdf, 'line')) {
+-                $pdf->line($marginLeft * 72 / 25.4, $coverLineY, 595.28 - ($marginRight * 72 / 25.4), $coverLineY);
++                if (!$nativeIntroSeparate && $metadataLine!=='legacy') PdfLineStyleService::native($pdf,$lineStyles,$metadataLine,$marginLeft,$marginRight,$coverLineY);
++                else $pdf->line($marginLeft * 72 / 25.4, $coverLineY, 595.28 - ($marginRight * 72 / 25.4), $coverLineY);
+             }
+             if (method_exists($pdf, 'setYFromTop')) {
+                 $pdf->setYFromTop($coverLineY + $coverSpacingPt);
+@@ -182,6 +185,11 @@
+                 }
+             } else {
+                 if ($nativeIntroPlain !== '') {
++                    if ($metadataLine!=='legacy' && $coverLayout['layout']!=='stacked') {
++                        $lineY=$pdf->getYFromTop()+$pdf->mmToPt(5);
++                        PdfLineStyleService::native($pdf,$lineStyles,$metadataLine,$marginLeft,$marginRight,$lineY);
++                        $pdf->setYFromTop($lineY+$pdf->mmToPt(4));
++                    }
+                     $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
+                 }
+                 $pdf->pageBreak();
+--- a/app/Services/OfferPdfTemplateSettings.php
++++ b/app/Services/OfferPdfTemplateSettings.php
+@@ -94,6 +94,7 @@
+             if(($before['pdf_layout_key']??null)!=='annual' && ($cover['section_style']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die Deckblattgliederung gilt nur für die Jahresofferte.');
+             if(($before['pdf_layout_key']??null)!=='daily' && ($cover['validity_display']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die Gültigkeitszeile gilt nur für die Tagespreisofferte.');
+             if(($before['pdf_layout_key']??null)!=='daily' && ($cover['title_presentation']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die Titelausrichtung gilt nur für die Tagespreisofferte.');
++            if (($before['pdf_layout_key']??null)!=='daily' && (($cover['metadata_line_style']??'legacy')!=='legacy'||($cover['block_line_style']??'legacy')!=='legacy')) throw new \InvalidArgumentException('Die Linienzuordnung gilt nur für die Tagespreisofferte.');
+             if(($before['pdf_layout_key']??null)!=='daily' && ($cover['colli_layout']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die kompakte Colliaufstellung gilt nur für die Tagespreisofferte.');
+             if(($cover['repeat_heading_pages']??null)==='all_pages'
+                 && ($before['pdf_layout_key']??null)!=='annual'
+--- a/app/Services/OfferPdfCoverLayout.php
++++ b/app/Services/OfferPdfCoverLayout.php
+@@ -15,7 +15,7 @@
+     public const VALIDITY_DISPLAYS = ['legacy'=>'Gültig bis: Enddatum', 'range'=>'Gültigkeit: Startdatum bis Enddatum'];
+     public const COLLI_LAYOUTS = ['legacy'=>'Bisherige Colliaufstellung', 'compact'=>'Kompakte Colliaufstellung'];
+     public const SECTION_STYLES = ['legacy'=>'Bisherige Darstellung', 'labeled'=>'Beschriftungen und Linien'];
+-    public const TYPOGRAPHY_KEYS = ['section_style','validity_display','title_presentation','heading_case','number_font_size_pt','customer_name_weight','heading_top_number_font_size_pt','heading_top_case'];
++    public const TYPOGRAPHY_KEYS = ['metadata_line_style','block_line_style','section_style','validity_display','title_presentation','heading_case','number_font_size_pt','customer_name_weight','heading_top_number_font_size_pt','heading_top_case'];
+     public const REPEAT_MODES = ['cover_only'=>'Nur auf Deckblatt und Einleitung', 'all_pages'=>'Auf jeder PDF-Seite'];
+     public const OPTIONAL_FIELDS = [
+         'customer_logo_gap_mm'=>['Abstand Kundenlogo (mm)',0,0,50],
+@@ -93,6 +93,11 @@
+             if (!is_string($raw['section_style']) || !isset(self::SECTION_STYLES[$raw['section_style']])) throw new \InvalidArgumentException('Ungültige Deckblattgliederung.');
+             $result['section_style']=$raw['section_style'];
+         }
++        foreach (['metadata_line_style','block_line_style'] as $lineKey) {
++            if (!array_key_exists($lineKey,$raw)) continue;
++            if (!is_string($raw[$lineKey]) || !isset(PdfLineStyleService::SELECTIONS[$raw[$lineKey]])) throw new \InvalidArgumentException('Ungültige Linienart.');
++            $result[$lineKey]=$raw[$lineKey];
++        }
+         return $result + OfferPdfCoverCompany::values($raw);
+     }
+ 
+--- a/app/Services/PdfLineStyleService.php
++++ b/app/Services/PdfLineStyleService.php
+@@ -0,0 +1,116 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Pdf\SimplePdf;
++use App\Tenancy\TenantCustomerDefaults;
++use DomainException;
++use PDO;
++
++/** Named PDF strokes. Consumers explicitly opt in; captured documents never read live settings. */
++final class PdfLineStyleService
++{
++    public const NAMES = ['01'=>'Trennlinie 01 – GRÜN', '02'=>'Trennlinie 02 – Baustein'];
++    public const SELECTIONS = ['legacy'=>'Bisherige Linien', '01'=>'Trennlinie 01 – GRÜN', '02'=>'Trennlinie 02 – Baustein'];
++
++    public static function fields(): array
++    {
++        $fields=[];
++        foreach (self::NAMES as $id=>$name) {
++            $fields['pdf_line_'.$id.'_color']=['table'=>'offer_settings','page'=>'design','type'=>'color','default'=>'#82BC21','label'=>$name.' · Farbe'];
++            $fields['pdf_line_'.$id.'_width_mm']=['table'=>'offer_settings','page'=>'design','type'=>'number','min'=>0.05,'max'=>3,'default'=>'0.35','label'=>$name.' · Stärke (mm)'];
++        }
++        return $fields;
++    }
++
++    public static function values(array $raw=[]): array
++    {
++        $values=[];
++        foreach (self::fields() as $key=>$field) {
++            $value=$raw[$key]??$field['default'];
++            if (!is_string($value) && !is_float($value) && !is_int($value)) throw new DomainException('Ungültige PDF-Linienart.');
++            $value=trim((string)$value);
++            if ($field['type']==='color') {
++                if (!preg_match('/^#[0-9a-fA-F]{6}$/D',$value)) throw new DomainException('Ungültige Linienfarbe.');
++                $value=strtoupper($value);
++            } else {
++                $value=str_replace(',','.',$value);
++                if (!is_numeric($value)||!is_finite((float)$value)||(float)$value<$field['min']||(float)$value>$field['max']) throw new DomainException('Linienstärke: 0,05 bis 3 mm erforderlich.');
++                $value=number_format((float)$value,2,'.','');
++            }
++            $values[$key]=$value;
++        }
++        return $values;
++    }
++
++    /** Legacy settings installations retain their existing design permission and superadmin role. */
++    public static function saveLegacy(PDO $pdo,int $actor,array $input): void
++    {
++        $input=array_intersect_key($input,self::fields());
++        if (!$input) return; // An older open form must not reset newly configured lines.
++        $values=self::values($input);
++        if ($pdo->inTransaction()) throw new \LogicException('Line settings require their own atomic write');
++        $pdo->beginTransaction();
++        try {
++            $global=\App\Auth\SysadminAccess::allows($pdo,$actor,true);
++            if (!$global) {
++                $q=$pdo->prepare("SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id LEFT JOIN role_permissions rp ON rp.role_id=r.id LEFT JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.status='active' AND (p.code='settings.design' OR LOWER(r.code)='superadmin' OR LOWER(r.name)='superadmin') FOR UPDATE");
++                $q->execute([$actor]);
++                if (!$q->fetchColumn()) throw new DomainException('Keine Berechtigung für Linienarten.');
++            }
++            foreach ($input as $key=>$unused) {
++                $field=self::fields()[$key];
++                OfferSettingStore::save($pdo,$key,$values[$key],$field['type']==='number'?'number':'text',$field['label']);
++            }
++            $q=$pdo->prepare("INSERT INTO audit_logs(user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES(?,'design.pdf_lines.updated','settings','pdf_lines',?,NOW())");
++            $q->execute([$actor,json_encode(array_intersect_key($values,$input),JSON_THROW_ON_ERROR)]);
++            $pdo->commit();
++        } catch (\Throwable $e) {if($pdo->inTransaction())$pdo->rollBack();throw $e;}
++    }
++
++    public static function read(PDO $pdo,int $tenant,bool $legacy=false): array
++    {
++        if (TenantPdfFooterTemplateReader::active($pdo)) {
++            $q=$pdo->prepare('SELECT b.values_json base_values,p.values_json own_values FROM app_tenants t JOIN tenant_design_parameter_profiles b ON b.scope_id=0 LEFT JOIN tenant_design_parameter_profiles p ON p.scope_id=t.id WHERE t.id=?');
++            $q->execute([$tenant]);$row=$q->fetch(PDO::FETCH_ASSOC);
++            if (!$row) throw new DomainException('PDF-Linienprofil fehlt.');
++            $base=json_decode($row['base_values'],true,512,JSON_THROW_ON_ERROR);
++            $own=json_decode($row['own_values']??'{}',true,512,JSON_THROW_ON_ERROR);
++            if (!is_array($base)||!is_array($own)) throw new DomainException('Ungültiges PDF-Linienprofil.');
++            return self::values(array_replace($base,$own));
++        }
++        if (!$legacy) return self::values();
++        $keys=array_keys(self::fields());
++        $q=$pdo->prepare('SELECT setting_key,setting_value FROM offer_settings WHERE is_active=1 AND setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');
++        $q->execute($keys);
++        return self::values($q->fetchAll(PDO::FETCH_KEY_PAIR));
++    }
++
++    public static function forOffer(PDO $pdo,array $offer): array
++    {
++        $tenant=(int)($offer['tenant_id']??0);
++        if ($tenant<1 && TenantPdfFooterTemplateReader::active($pdo)) $tenant=(new TenantCustomerDefaults($pdo))->currentTenant();
++        return self::read($pdo,$tenant,true);
++    }
++
++    public static function captured(array $stand): array
++    {
++        $settings=$stand['pdf_settings']??[];
++        if (isset($settings['line_styles']) && (int)($settings['tenant_id']??0)!==(int)($stand['tenant_id']??0)) throw new DomainException('Fremder PDF-Linienstand.');
++        return self::values($settings['line_styles']??[]);
++    }
++
++    public static function border(array $values,string $id): string
++    {
++        if (!isset(self::NAMES[$id])) throw new DomainException('Unbekannte Linienart.');
++        $values=self::values($values);
++        return $values['pdf_line_'.$id.'_width_mm'].'mm solid '.$values['pdf_line_'.$id.'_color'];
++    }
++
++    public static function native(SimplePdf $pdf,array $values,string $id,float $left,float $right,float $y): void
++    {
++        if (!isset(self::NAMES[$id])) throw new DomainException('Unbekannte Linienart.');
++        $values=self::values($values);
++        $pdf->styledLine($left*72/25.4,$y,595.28-$right*72/25.4,$y,(float)$values['pdf_line_'.$id.'_width_mm']*72/25.4,$values['pdf_line_'.$id.'_color']);
++    }
++}
+--- a/app/Views/settings/pdf-line-styles.php
++++ b/app/Views/settings/pdf-line-styles.php
+@@ -0,0 +1,16 @@
++<?php /** Named strokes in the existing Design & PDF settings form. */ ?>
++<h3 class="wc-card__title">Linienarten</h3>
++<?php foreach (\App\Services\PdfLineStyleService::NAMES as $lineId=>$lineName): ?>
++<h4><?= e($lineName) ?></h4>
++<div class="wc-form-grid">
++    <?php foreach (['color'=>'Farbe','width_mm'=>'Stärke (mm)'] as $suffix=>$label):
++        $key='pdf_line_'.$lineId.'_'.$suffix;
++        $field=\App\Services\PdfLineStyleService::fields()[$key]; ?>
++    <div class="wc-field">
++        <label class="wc-field__label" for="design-parameter-<?= e($key) ?>"><?= e($label) ?></label>
++        <div><input class="wc-input<?= $suffix==='color'?' wc-color-input':'' ?>" id="design-parameter-<?= e($key) ?>" name="<?= e($key) ?>" type="<?= $suffix==='color'?'color':'text' ?>"<?= $suffix==='color'?'':' inputmode="decimal"' ?> value="<?= e($offerValue($key,$field['default'])) ?>"></div>
++        <div data-design-source-container><?php if ($suffix==='width_mm'): ?><small class="wc-field__help">0,05 bis 3 mm</small><?php else: ?><small class="wc-field__help">Durchgezogene Linie</small><?php endif; ?></div>
++    </div>
++    <?php endforeach; ?>
++</div>
++<?php endforeach; ?>
+--- a/_database/migrations/445_daily_offer_line_styles.sql
++++ b/_database/migrations/445_daily_offer_line_styles.sql
+@@ -0,0 +1,17 @@
++-- Opt in only the existing Wenzel daily template. Explicit choices survive reruns.
++-- Upload the complete runtime package first. No archived PDF or offer is rewritten.
++UPDATE offer_templates t
++JOIN tenant_offer_resources r ON r.resource_kind='template' AND r.resource_id=t.id
++JOIN app_tenants a ON a.id=r.owner_tenant_id AND a.code='wenzel'
++SET t.pdf_cover_layout_json=JSON_SET(COALESCE(NULLIF(t.pdf_cover_layout_json,''),'{}'),'$.metadata_line_style','01'),t.updated_at=CURRENT_TIMESTAMP
++WHERE t.pdf_layout_key='daily'
++AND JSON_VALID(COALESCE(NULLIF(t.pdf_cover_layout_json,''),'{}'))
++AND JSON_CONTAINS_PATH(COALESCE(NULLIF(t.pdf_cover_layout_json,''),'{}'),'one','$.metadata_line_style')=0;
++
++UPDATE offer_templates t
++JOIN tenant_offer_resources r ON r.resource_kind='template' AND r.resource_id=t.id
++JOIN app_tenants a ON a.id=r.owner_tenant_id AND a.code='wenzel'
++SET t.pdf_cover_layout_json=JSON_SET(COALESCE(NULLIF(t.pdf_cover_layout_json,''),'{}'),'$.block_line_style','02'),t.updated_at=CURRENT_TIMESTAMP
++WHERE t.pdf_layout_key='daily'
++AND JSON_VALID(COALESCE(NULLIF(t.pdf_cover_layout_json,''),'{}'))
++AND JSON_CONTAINS_PATH(COALESCE(NULLIF(t.pdf_cover_layout_json,''),'{}'),'one','$.block_line_style')=0;

@@ -9,18 +9,35 @@ if(empty($repeatPageHeading)) {
     echo '<div class="cover-title">'.$e($headingText($documentLabel)).'</div>';
     echo '<div style="font-size:'.$numberSize.'pt;line-height:1.2;margin:0;padding:0;">'.$e($headingText($documentNumber)).'</div>';
 }
-echo '<div style="font-size:10pt;line-height:1.2;font-weight:normal;margin:0;padding:0;">'.$e($title).'</div>';
+if (($layout['title_display']??'show')==='show') echo '<div style="font-size:10pt;line-height:1.2;font-weight:normal;margin:0;padding:0;">'.$e($title).'</div>';
 echo '<div style="height:'.number_format($layout['title_date_gap_mm'],2,'.','').'mm;font-size:0;line-height:0;margin:0;padding:0;"></div>';
+$paymentTerms=$paymentTerms??'';
+$skipDates=$paymentTerms!=='';
+if ($skipDates) echo (new \App\Views\ViewRenderer())->render('offers/pdf/introduction-payment',compact('dateRows','paymentTerms'));
+if (($layout['contact_layout']??'inline')==='grouped') {
+    echo (new \App\Views\ViewRenderer())->render('offers/pdf/introduction-contacts',compact('dateRows','contactGroups','layout','skipDates'));
+} else {
+if (!$skipDates) {
 echo '<table style="width:100%;border-collapse:collapse;border-spacing:0;margin:0;padding:0;font-size:10pt;line-height:1.2;font-weight:normal;">';
-foreach([['Gültig von:',$validFrom],['Gültig bis:',$validUntil]] as [$label,$value])echo '<tr><td style="width:'.$valueIndent.'mm;padding:0;border:0;vertical-align:top;">'.$e($label).'</td><td style="padding:0;border:0;vertical-align:top;">'.$e($value).'</td></tr>';
+foreach($dateRows as [$label,$value])echo '<tr><td style="width:'.$valueIndent.'mm;padding:0;border:0;vertical-align:top;">'.$e($label).'</td><td style="padding:0;border:0;vertical-align:top;">'.$e($value).'</td></tr>';
 echo '</table>';
+}
 if($contactLines){
     echo '<div style="height:'.number_format($layout['date_contact_gap_mm'],2,'.','').'mm;font-size:0;line-height:0;margin:0;padding:0;"></div>';
     echo '<table style="width:100%;border-collapse:collapse;border-spacing:0;margin:0;padding:0;font-size:10pt;line-height:1.2;font-weight:normal;"><tr><td style="width:'.$valueIndent.'mm;padding:0;border:0;vertical-align:top;">Kontaktperson:</td><td style="padding:0;border:0;vertical-align:top;">';
     foreach($contactLines as $line)echo '<div style="margin:0;padding:0;">'.$e($line).'</div>';
     echo '</td></tr></table>';
 }
+}
+if (($layout['text_divider']??'none')==='line') {
+    // Reuse pdf.divider; keep the stored free space, split equally around the rule.
+    $halfGap=number_format($layout['text_gap_mm']/2,2,'.','');
+    echo '<div style="height:'.$halfGap.'mm;font-size:0;line-height:0;margin:0;padding:0;"></div>';
+    echo '<div class="cover-divider"></div>';
+    echo '<div style="height:'.$halfGap.'mm;font-size:0;line-height:0;margin:0;padding:0;"></div>';
+} else {
 echo '<div style="height:'.number_format($layout['text_gap_mm'],2,'.','').'mm;font-size:0;line-height:0;margin:0;padding:0;"></div>';
+}
 // Remove only the leading block's top margin so the stored free space stays exact.
 $content=preg_replace_callback('~<(p|h[1-6]|ul|ol|table|blockquote)\b([^>]*)>~i',static function($m){
     $attrs=$m[2];

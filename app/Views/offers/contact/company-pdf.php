@@ -1,70 +1,104 @@
 <?php
-    $line = static function(string $label, string $value) use ($baseFont): string {
+    // Shared pdf.label-value presentation for every template that shows this block.
+    $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $labelFont = $baseFont;
+    $text = static function(string $value) use ($escape): string {
+        // Invisible break opportunities prevent mPDF from shrinking the whole table.
+        // The original value remains the target of email and web links.
+        $display = preg_replace_callback('/\S{25,}/u', static fn(array $match): string => implode("\u{200B}", mb_str_split($match[0], 16, 'UTF-8')), $value) ?? $value;
+        $display = nl2br($escape($display));
+        $target = filter_var($value, FILTER_VALIDATE_EMAIL) ? 'mailto:'.$value
+            : (preg_match('~^https?://~i', $value) && filter_var($value, FILTER_VALIDATE_URL) ? $value : null);
+        return $target === null ? $display : '<a href="'.$escape($target).'" style="color:#111429;text-decoration:none;">'.$display.'</a>';
+    };
+    $line = static function(string $label, string $value) use ($baseFont, $labelFont, $escape, $text): string {
         $value = trim($value);
         if ($value === '') { return ''; }
         return '<tr>'
-            .'<th style="width:30mm;text-align:left;vertical-align:top;padding:1.1mm 3mm 1.1mm 0;color:#555;font-size:'.$baseFont.';line-height:1.28;font-weight:600;">'.htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</th>'
-            .'<td style="vertical-align:top;padding:1.1mm 0;color:#111429;font-size:'.$baseFont.';line-height:1.28;">'.nl2br(htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')).'</td>'
+            .'<td style="width:18mm;text-align:left;vertical-align:top;padding:0.7mm 3mm 0.7mm 0;color:#555;font-size:'.$labelFont.';line-height:1.28;">'.$escape($label).'</td>'
+            .'<td style="vertical-align:top;padding:0.7mm 0;color:#111429;font-size:'.$baseFont.';line-height:1.28;">'.$text($value).'</td>'
             .'</tr>';
     };
+    $groups = static function(string $label, string $value) use ($baseFont, $labelFont, $escape, $text): array {
+        if (trim($value) === '') return [];
+        // Bound individual rows, including very long free-text notes/certifications.
+        // Split at whitespace where possible; keep every original character.
+        $chunks = []; $current = '';
+        $tokens = [];
+        foreach (preg_split('/(?<=\n)/u', $value) as $sourceLine) {
+            $tokens = array_merge($tokens, mb_strlen($sourceLine, 'UTF-8') <= 300 ? [$sourceLine] : preg_split('/(\s+)/u', $sourceLine, -1, PREG_SPLIT_DELIM_CAPTURE));
+        }
+        foreach ($tokens as $token) {
+            foreach (mb_str_split($token, 300, 'UTF-8') as $part) {
+                if ($current !== '' && mb_strlen($current.$part, 'UTF-8') > 300) {
+                    $chunks[] = $current; $current = '';
+                }
+                $current .= $part;
+            }
+        }
+        if ($current !== '') $chunks[] = $current;
+        $rows = [];
+        foreach ($chunks as $index => $chunk) {
+            $heading = $index === 0 ? '<tr><td style="padding:0 0 0.8mm;color:#555;font-size:'.$labelFont.';line-height:1.28;">'.$escape($label).'</td></tr>' : '';
+            $rows[] = '<table style="width:100%;border-collapse:collapse;">'.$heading
+                .'<tr><td style="padding:0;color:#111429;font-size:'.$baseFont.';line-height:1.28;">'.$text($chunk).'</td></tr></table>';
+        }
+        return $rows;
+    };
     $place = trim(trim((string)($central['zip'] ?? '')).' '.trim((string)($central['city'] ?? '')));
-    $address = implode('<br>', array_filter([
-        htmlspecialchars((string)($central['street'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        htmlspecialchars($place . (trim((string)($central['country'] ?? '')) !== '' ? ', '.\App\Services\CountryDisplayService::name((string)$central['country']) : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-    ], static fn($v) => trim(strip_tags($v)) !== ''));
+    $address = array_filter([
+        trim((string)($central['street'] ?? '')),
+        trim($place . (trim((string)($central['country'] ?? '')) !== '' ? ', '.\App\Services\CountryDisplayService::name((string)$central['country']) : ''), ', '),
+    ], static fn($value) => $value !== '');
     $legalParts = array_filter([
         trim((string)($central['uid'] ?? '')) !== '' ? 'UID: '.trim((string)$central['uid']) : '',
         trim((string)($central['company_register'] ?? '')) !== '' ? 'Firmenbuch: '.trim((string)$central['company_register']) : '',
         trim((string)($central['court'] ?? '')) !== '' ? 'Gericht: '.trim((string)$central['court']) : '',
         editorjs_has_visible_content((string)($central['legal_notes'] ?? '')) ? editorjs_plain_text((string)($central['legal_notes'] ?? '')) : '',
-    ], static fn($v) => trim((string)$v) !== '');
+    ], static fn($value) => trim((string)$value) !== '');
 
-    // Der generische PDF-Blockkopf liefert bereits Nummer und Überschrift.
-    // Hauptsitz und erste Niederlassung beginnen bewusst auf identischer vertikaler Höhe.
-    $html = '<div class="wenzel-company-contact" style="page-break-inside:avoid;margin-top:1.5mm;font-size:'.$baseFont.';line-height:1.28;">';
-    $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><tr>';
-    $html .= '<td style="width:50%;vertical-align:top;padding:0 8mm 0 0;">';
-    $html .= '<div style="font-weight:700;color:#111429;font-size:'.$baseFont.';line-height:1.28;margin:0 0 2mm 0;">'.htmlspecialchars((string)($central['company_name'] ?: 'Wenzel Logistics GmbH'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
-    $html .= '<table style="width:100%;border-collapse:collapse;font-size:'.$baseFont.';">';
-    if ($address !== '') {
-        $html .= '<tr><th style="width:30mm;text-align:left;vertical-align:top;padding:1.1mm 3mm 1.1mm 0;color:#555;font-size:'.$baseFont.';line-height:1.28;font-weight:600;">Adresse</th><td style="vertical-align:top;padding:1.1mm 0;color:#111429;font-size:'.$baseFont.';line-height:1.28;">'.$address.'</td></tr>';
-    }
-    $html .= $line('Telefon', (string)($central['phone'] ?? ''));
-    $html .= $line('E-Mail', (string)($central['email'] ?? ''));
-    $html .= $line('Web', (string)($central['website'] ?? ''));
-    if ($legalParts) { $html .= $line('Rechtliches', implode("\n", $legalParts)); }
-    if (editorjs_has_visible_content((string)($central['certifications'] ?? ''))) {
-        $html .= $line('Zertifizierungen', editorjs_plain_text((string)$central['certifications']));
-    }
-    $html .= '</table></td>';
-
-    $html .= '<td style="width:50%;vertical-align:top;padding:0 0 0 8mm;border-left:0.1mm solid #e4e8ef;">';
-    if ($branches) {
-        // mPDF behandelt vertikale Margins auf verschachtelten DIVs nicht in allen Fällen zuverlässig.
-        // Daher werden Niederlassungen als eigene Tabellenzeilen mit expliziter Abstandzeile gerendert.
-        $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:'.$baseFont.';">';
-        $branchCount = count($branches);
-        foreach ($branches as $branchIndex => $branch) {
-            $bPlace = trim(trim((string)($branch['zip'] ?? '')).' '.trim((string)($branch['city'] ?? '')));
-            $bits = array_filter([
-                trim((string)($branch['street'] ?? '')),
-                trim($bPlace . (trim((string)($branch['country'] ?? '')) !== '' ? ', '.\App\Services\CountryDisplayService::name((string)$branch['country']) : '')),
-                trim((string)($branch['phone'] ?? '')),
-                trim((string)($branch['email'] ?? '')),
-            ], static fn($v) => $v !== '');
-
-            $html .= '<tr><td style="vertical-align:top;padding:0;page-break-inside:avoid;font-size:'.$baseFont.';line-height:1.28;">';
-            $html .= '<div style="font-weight:700;color:#111429;font-size:'.$baseFont.';line-height:1.28;margin:0 0 2mm 0;">'.htmlspecialchars((string)($branch['name'] ?: 'Niederlassung'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
-            if ($bits) {
-                $html .= '<div style="color:#111429;font-size:'.$baseFont.';line-height:1.28;margin:0;">'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $bits)).'</div>';
-            }
-            $html .= '</td></tr>';
-
-            if ($branchIndex < $branchCount - 1) {
-                $html .= '<tr><td style="height:5mm;line-height:5mm;font-size:1pt;padding:0;">&nbsp;</td></tr>';
-            }
+    // Each semantic group is an independent table row. A large list of branches
+    // must continue on another page rather than shrink one oversized outer row.
+    $left = [];
+    $right = [];
+    $continuations = [];
+    $appendGroups = static function(array $groups) use (&$left, &$continuations): void {
+        foreach ($groups as $index => $group) {
+            $continuations[count($left)] = $index > 0;
+            $left[] = $group;
         }
-        $html .= '</table>';
+    };
+    $cell = static fn(string $content, string $padding = '0'): string => '<tr><td style="padding:'.$padding.';color:#111429;font-size:'.$baseFont.';line-height:1.28;">'.$content.'</td></tr>';
+    $left[] = '<table style="width:100%;border-collapse:collapse;">'
+        .$cell('<b>'.$text((string)($central['company_name'] ?: 'Wenzel Logistics GmbH')).'</b>', '0 0 1mm')
+        .($address ? $cell(implode('<br>', array_map($text, $address))) : '')
+        .'</table>';
+    $contacts = $line('Telefon', (string)($central['phone'] ?? ''))
+        .$line('E-Mail', (string)($central['email'] ?? ''))
+        .$line('Web', (string)($central['website'] ?? ''));
+    if ($contacts !== '') $left[] = '<table style="width:100%;border-collapse:collapse;">'.$contacts.'</table>';
+    if ($legalParts) $appendGroups($groups('Rechtliches', implode("\n", $legalParts)));
+    if (editorjs_has_visible_content((string)($central['certifications'] ?? ''))) {
+        $appendGroups($groups('Zertifizierungen', editorjs_plain_text((string)$central['certifications'])));
     }
-    $html .= '</td></tr></table></div>';
-    echo $html;
+    foreach ($branches as $branch) {
+        $bPlace = trim(trim((string)($branch['zip'] ?? '')).' '.trim((string)($branch['city'] ?? '')));
+        $bits = array_filter([
+            trim((string)($branch['street'] ?? '')),
+            trim($bPlace . (trim((string)($branch['country'] ?? '')) !== '' ? ', '.\App\Services\CountryDisplayService::name((string)$branch['country']) : ''), ', '),
+            trim((string)($branch['phone'] ?? '')),
+            trim((string)($branch['email'] ?? '')),
+        ], static fn($value) => $value !== '');
+        $right[] = '<table style="width:100%;border-collapse:collapse;">'
+            .$cell('<b>'.$text((string)($branch['name'] ?: 'Niederlassung')).'</b>', '0 0 1mm')
+            .($bits ? $cell(implode('<br>', array_map($text, $bits))) : '').'</table>';
+    }
+    $html = '<div class="wenzel-company-contact" style="margin-top:1.5mm;font-size:'.$baseFont.';line-height:1.28;">';
+    $html .= '<table autosize="1" style="width:100%;border-collapse:collapse;table-layout:fixed;overflow:visible;">';
+    for ($index = 0; $index < max(count($left), count($right)); $index++) {
+        $top = $index === 0 ? '0' : '4mm';
+        $leftTop = !empty($continuations[$index]) ? '0' : $top;
+        $html .= '<tr><td style="width:50%;vertical-align:top;padding:'.$leftTop.' 8mm 0 0;">'.($left[$index] ?? '').'</td>'
+            .'<td style="width:50%;vertical-align:top;padding:'.$top.' 0 0 8mm;border-left:0.1mm solid #e4e8ef;">'.($right[$index] ?? '').'</td></tr>';
+    }
+    echo $html.'</table></div>';

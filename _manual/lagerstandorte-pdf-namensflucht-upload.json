@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-15",
+  "status": "provided_in_project_not_uploaded",
+  "scope": "Lagernamen mit Auftragsmail, Adresse und Wochentagen buendig; beide PDF-Vorlagen",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "137fc9484e577e155f0790d4a352664a9fd343153ff00b470a48f3f6ad421143",
+      "baseline_sha256": "fc80d663ff86b51a1fc30aee090a8fb09e16ab3d2836a7d273b2439431daccdd"
+    }
+  ],
+  "database_migration": null,
+  "upload_by": "user",
+  "target_verification": "pending_user_upload"
+}

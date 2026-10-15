@@ -56,8 +56,16 @@ final class TenantOfferPdfSignature
     /** Optional graphic from the captured sales assignment; no live contact or asset lookups. */
     public function salesGraphicSource(array $stand): string
     {
+        return $this->roleGraphicSource($stand, 'sales');
+    }
+
+    /** Optional image using the same captured role as its name and contact variables. */
+    public function roleGraphicSource(array $stand, string $role): string
+    {
         TenantOfferPdfLayout::assertStand($stand);
-        $contact=$this->contact($stand,'sales') ?? $this->contact($stand,'processor');
+        if (!in_array($role, ['processor', 'sales'], true)) throw new DomainException('Unbekannte Signaturrolle.');
+        $contact=$this->contact($stand,$role);
+        if (!$contact && $role === 'sales') $contact=$this->contact($stand,'processor');
         if (!$contact) return '';
         if (isset($contact['tenant_id']) && (int)$contact['tenant_id'] !== (int)$stand['tenant_id']) throw new DomainException('Fremder Unterschriftskontakt.');
         foreach ($stand['content']['offer_contact_assignments'] ?? [] as $assignment) {

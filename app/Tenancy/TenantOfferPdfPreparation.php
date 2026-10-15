@@ -16,12 +16,27 @@ final class TenantOfferPdfPreparation
         return $this->captureAuthorized($actor,$tenant,$offerId,$action,null,'');
     }
 
+    /** Resolve the legacy ID/number URL, then bind the agreement inside the PDF snapshot. */
+    public function captureCooperation(int $actor,int $tenant,int $id,string $number=''): array
+    {
+        if($id<1 && $number==='')throw new DomainException('Kooperationsvereinbarung fehlt.');
+        if(strlen($number)>190)throw new DomainException('Ungültige Kooperationsnummer.');
+        $query=$this->pdo->prepare($number!==''
+            ? 'SELECT offer_id FROM cooperation_agreements WHERE agreement_number=? LIMIT 1'
+            : 'SELECT offer_id FROM cooperation_agreements WHERE id=? LIMIT 1');
+        $query->execute([$number!==''?$number:$id]);
+        $offerId=(int)$query->fetchColumn();
+        if($offerId<1)throw new DomainException('Kooperationsvereinbarung nicht verfügbar.');
+        return $this->captureAuthorized($actor,$tenant,$offerId,'cooperation.open',null,'',
+            ['id'=>$id,'number'=>$number]);
+    }
+
     public function capturePublic(string $token,string $host):array
     {
         return $this->captureAuthorized(null,null,null,'pdf.download',$token,$host);
     }
 
-    private function captureAuthorized(?int $actor,?int $tenant,?int $offerId,string $action,?string $token,string $host):array
+    private function captureAuthorized(?int $actor,?int $tenant,?int $offerId,string $action,?string $token,string $host,?array $cooperationRef=null):array
     {
         if($this->pdo->inTransaction())throw new \LogicException('PDF preparation owns its read-only transaction');
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
@@ -30,6 +45,21 @@ final class TenantOfferPdfPreparation
             $access=new TenantOfferAccess($this->pdo);
             $offer=$token===null?$access->offer($actor,$tenant,$offerId,$action):TenantPublicOfferAccess::offer($this->pdo,$token,$host);
             $tenant=(int)$offer['tenant_id'];$offerId=(int)$offer['id'];
+            if($cooperationRef!==null){
+                $access->offer($actor,$tenant,$offerId,'view');
+                $access->customer($tenant,(int)$offer['customer_id']);
+                $query=$this->pdo->prepare($cooperationRef['number']!==''
+                    ? 'SELECT * FROM cooperation_agreements WHERE agreement_number=? LIMIT 1'
+                    : 'SELECT * FROM cooperation_agreements WHERE id=? LIMIT 1');
+                $query->execute([$cooperationRef['number']!==''?$cooperationRef['number']:$cooperationRef['id']]);
+                $agreement=$query->fetch(PDO::FETCH_ASSOC);
+                if(!$agreement || (int)$agreement['offer_id']!==$offerId)throw new DomainException('Kooperationsvereinbarung nicht verfügbar.');
+                $query=$this->pdo->prepare('SELECT code FROM app_tenants WHERE id=?');$query->execute([$tenant]);
+                $code=$query->fetchColumn();
+                if(!is_string($code))throw new DomainException('Angebotsmandant fehlt.');
+                $companyName=$code==='wenzel'?'Wenzel Logistics GmbH':trim((string)(new TenantCompanyContacts($this->pdo))->load($tenant)['central']['company_name']);
+                if($companyName==='')throw new DomainException('Rechtlicher Firmenname des Angebotsmandanten fehlt.');
+            }
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offerId);
             foreach($snapshot as $table=>$rows)if($rows===null)throw new DomainException('PDF-Datenschema ist unvollständig: '.$table);
             (new TenantOfferCalculationAccess($this->pdo))->validate($tenant,$snapshot);
@@ -47,12 +77,16 @@ final class TenantOfferPdfPreparation
             $parties=(new TenantOfferPdfParties($this->pdo))->capture($tenant,$snapshot);
             $catalogs=(new TenantOfferPdfCatalogs($this->pdo))->capture($tenant,$snapshot);
             $pdfSettings=(new TenantOfferPdfSettings())->capture($this->pdo,$tenant);
+            if($cooperationRef!==null && $code!=='wenzel' && ($pdfSettings['source']??'')!=='tenant_design'){
+                throw new DomainException('Fremde PDF-Einstellungen im Kooperationsstand.');
+            }
             $useLetterhead=($pdfSettings['source']??'')!=='wenzel_offer_settings'||$pdfSettings['values']['pdf_use_letterhead']==='1';
             $assets=(new TenantOfferPdfAssets($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$offer,$design,$useLetterhead);
             $assets['images']=(new TenantOfferPdfImages($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$snapshot);
             $mapService=new TenantOfferPdfMaps($this->pdo,$this->projectRoot??dirname(__DIR__,2));
             $assets['maps']=$token===null?$mapService->capture($actor,$tenant,$offerId,$action):$mapService->capturePublic($token,$host);
             $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
+            if($cooperationRef!==null)$result['cooperation']=['agreement'=>$agreement,'company_name'=>$companyName,'tenant_code'=>$code];
             $result['pdf_settings']=$pdfSettings;
             if(empty($snapshot['offer']['offer_date']))$result['date_fallback']=date('Y-m-d');
             $result['load_securing']=(new TenantOfferPdfLoadSecuring())->capture($this->pdo,$tenant,$snapshot['offer'],$this->projectRoot??dirname(__DIR__,2));

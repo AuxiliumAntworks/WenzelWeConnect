@@ -145,6 +145,8 @@ final class OfferPaymentTermsService
             'content'=>implode("\n", $lines),
             'payment_terms_text'=>$paymentTermsText,
             'invoice_cycle_text'=>$isDailyPrice ? '' : $invoiceCycleText,
+            // Keep the resolved value for annual introductions without changing daily terms/variables.
+            'invoice_cycle_resolved_text'=>$invoiceCycleText,
             'payment_terms_source'=>$hasCustomerPaymentTerms ? 'customer' : 'settings',
             'invoice_cycle_source'=>$customerInvoiceCycle !== '' ? 'customer' : 'settings',
             'daily_price'=>$isDailyPrice,

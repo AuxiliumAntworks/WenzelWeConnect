@@ -1,0 +1,642 @@
+{
+    "standard": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "",
+            "certifications": "ISO 9001:2015\nAEO-Bewilligung\nGLA Golden Membership"
+        },
+        [
+            {
+                "name": "Logistikstandort Premstätten",
+                "street": "Ziegelstraße 1",
+                "zip": "8141",
+                "city": "Premstätten",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort Peggau",
+                "street": "Wilhelm Jentsch-Straße 14",
+                "zip": "8120",
+                "city": "Peggau",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort St. Michael",
+                "street": "Kärntnerstraße 6",
+                "zip": "8770",
+                "city": "St. Michael",
+                "country": "AT"
+            }
+        ],
+        10,
+        0
+    ],
+    "page-end": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "",
+            "certifications": "ISO 9001:2015\nAEO-Bewilligung\nGLA Golden Membership"
+        },
+        [
+            {
+                "name": "Logistikstandort Premstätten",
+                "street": "Ziegelstraße 1",
+                "zip": "8141",
+                "city": "Premstätten",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort Peggau",
+                "street": "Wilhelm Jentsch-Straße 14",
+                "zip": "8120",
+                "city": "Peggau",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort St. Michael",
+                "street": "Kärntnerstraße 6",
+                "zip": "8770",
+                "city": "St. Michael",
+                "country": "AT"
+            }
+        ],
+        10,
+        175
+    ],
+    "empty": [
+        {
+            "company_name": "Beispiel GmbH"
+        },
+        [],
+        10,
+        0
+    ],
+    "large-font": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "",
+            "certifications": "ISO 9001:2015\nAEO-Bewilligung\nGLA Golden Membership"
+        },
+        [
+            {
+                "name": "Logistikstandort Premstätten",
+                "street": "Ziegelstraße 1",
+                "zip": "8141",
+                "city": "Premstätten",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort Peggau",
+                "street": "Wilhelm Jentsch-Straße 14",
+                "zip": "8120",
+                "city": "Peggau",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort St. Michael",
+                "street": "Kärntnerstraße 6",
+                "zip": "8770",
+                "city": "St. Michael",
+                "country": "AT"
+            }
+        ],
+        12,
+        0
+    ],
+    "long": [
+        {
+            "company_name": "Beispiel & Partner Internationale Transport- und Lagerlogistik Gesellschaft mbH",
+            "street": "Lange Musterstraße 123, Gebäude Nord, Eingang 4",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "internationale.transportkoordination@example.invalid",
+            "website": "https:\/\/www.beispiel-internationale-transportlogistik.invalid\/kontakt",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "Weitere rechtliche Angaben mit <script>Text<\/script> & Sonderzeichen.",
+            "certifications": "ISO 9001:2015\nZertifizierung für internationale Lieferketten und temperaturgeführte Transporte"
+        },
+        [
+            {
+                "name": "Internationaler Logistikstandort Premstätten und regionale Transportkoordination",
+                "street": "Ziegelstraße 1",
+                "zip": "8141",
+                "city": "Premstätten",
+                "country": "AT",
+                "email": "standort.koordination@example.invalid",
+                "phone": "+43 000 00 00-123"
+            },
+            {
+                "name": "Logistikstandort Peggau",
+                "street": "Wilhelm Jentsch-Straße 14",
+                "zip": "8120",
+                "city": "Peggau",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort St. Michael",
+                "street": "Kärntnerstraße 6",
+                "zip": "8770",
+                "city": "St. Michael",
+                "country": "AT"
+            }
+        ],
+        10,
+        0
+    ],
+    "many": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "",
+            "certifications": "ISO 9001:2015\nAEO-Bewilligung\nGLA Golden Membership"
+        },
+        [
+            {
+                "name": "Standort 01",
+                "street": "Musterstraße 1",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 02",
+                "street": "Musterstraße 2",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 03",
+                "street": "Musterstraße 3",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 04",
+                "street": "Musterstraße 4",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 05",
+                "street": "Musterstraße 5",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 06",
+                "street": "Musterstraße 6",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 07",
+                "street": "Musterstraße 7",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 08",
+                "street": "Musterstraße 8",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 09",
+                "street": "Musterstraße 9",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 10",
+                "street": "Musterstraße 10",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 11",
+                "street": "Musterstraße 11",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 12",
+                "street": "Musterstraße 12",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 13",
+                "street": "Musterstraße 13",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 14",
+                "street": "Musterstraße 14",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 15",
+                "street": "Musterstraße 15",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 16",
+                "street": "Musterstraße 16",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 17",
+                "street": "Musterstraße 17",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 18",
+                "street": "Musterstraße 18",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 19",
+                "street": "Musterstraße 19",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 20",
+                "street": "Musterstraße 20",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 21",
+                "street": "Musterstraße 21",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 22",
+                "street": "Musterstraße 22",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 23",
+                "street": "Musterstraße 23",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 24",
+                "street": "Musterstraße 24",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            }
+        ],
+        10,
+        0
+    ],
+    "group-many": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "",
+            "certifications": "ISO 9001:2015\nAEO-Bewilligung\nGLA Golden Membership"
+        },
+        [
+            {
+                "name": "Standort 01",
+                "street": "Musterstraße 1",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 02",
+                "street": "Musterstraße 2",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 03",
+                "street": "Musterstraße 3",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 04",
+                "street": "Musterstraße 4",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 05",
+                "street": "Musterstraße 5",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 06",
+                "street": "Musterstraße 6",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 07",
+                "street": "Musterstraße 7",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 08",
+                "street": "Musterstraße 8",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 09",
+                "street": "Musterstraße 9",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 10",
+                "street": "Musterstraße 10",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 11",
+                "street": "Musterstraße 11",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 12",
+                "street": "Musterstraße 12",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 13",
+                "street": "Musterstraße 13",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 14",
+                "street": "Musterstraße 14",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 15",
+                "street": "Musterstraße 15",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 16",
+                "street": "Musterstraße 16",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 17",
+                "street": "Musterstraße 17",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 18",
+                "street": "Musterstraße 18",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 19",
+                "street": "Musterstraße 19",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 20",
+                "street": "Musterstraße 20",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 21",
+                "street": "Musterstraße 21",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 22",
+                "street": "Musterstraße 22",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 23",
+                "street": "Musterstraße 23",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            },
+            {
+                "name": "Standort 24",
+                "street": "Musterstraße 24",
+                "zip": "1010",
+                "city": "Wien",
+                "country": "AT"
+            }
+        ],
+        10,
+        0
+    ],
+    "group-page-end": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "",
+            "certifications": "ISO 9001:2015\nAEO-Bewilligung\nGLA Golden Membership"
+        },
+        [
+            {
+                "name": "Logistikstandort Premstätten",
+                "street": "Ziegelstraße 1",
+                "zip": "8141",
+                "city": "Premstätten",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort Peggau",
+                "street": "Wilhelm Jentsch-Straße 14",
+                "zip": "8120",
+                "city": "Peggau",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort St. Michael",
+                "street": "Kärntnerstraße 6",
+                "zip": "8770",
+                "city": "St. Michael",
+                "country": "AT"
+            }
+        ],
+        10,
+        175
+    ],
+    "long-notes": [
+        {
+            "company_name": "Wenzel Logistics GmbH",
+            "street": "Am Terminal 5A",
+            "zip": "8402",
+            "city": "Werndorf",
+            "country": "AT",
+            "phone": "+43 3136 60 60 - 0",
+            "email": "office@wenzel-logistics.com",
+            "website": "https:\/\/wenzel-logistics.com",
+            "uid": "ATU 46153102",
+            "company_register": "FN 169060v",
+            "court": "LG für ZRS Graz",
+            "legal_notes": "Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. Langer rechtlicher Hinweis bleibt vollständig erhalten. ",
+            "certifications": "Zertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\nZertifikat für internationale Transporte\n"
+        },
+        [
+            {
+                "name": "Logistikstandort Premstätten",
+                "street": "Ziegelstraße 1",
+                "zip": "8141",
+                "city": "Premstätten",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort Peggau",
+                "street": "Wilhelm Jentsch-Straße 14",
+                "zip": "8120",
+                "city": "Peggau",
+                "country": "AT"
+            },
+            {
+                "name": "Logistikstandort St. Michael",
+                "street": "Kärntnerstraße 6",
+                "zip": "8770",
+                "city": "St. Michael",
+                "country": "AT"
+            }
+        ],
+        10,
+        0
+    ]
+}

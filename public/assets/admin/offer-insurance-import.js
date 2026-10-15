@@ -2,7 +2,7 @@
   'use strict';
 
   // Excel's text/plain clipboard is TSV, including quoted cells with line breaks.
-  function parse(text, hasHeaders, existingHeaders) {
+  function readRows(text) {
     text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     if (text.length > 1000000) throw new Error('Die Excel-Tabelle ist zu groß (maximal 1 Million Zeichen).');
     var rows = [], row = [], cell = '', quoted = false, closed = false;
@@ -35,6 +35,11 @@
     if (quoted) throw new Error('Die Excel-Tabelle enthält eine nicht abgeschlossene Zelle in Anführungszeichen.');
     addRow();
     if (!rows.length) throw new Error('Die Excel-Tabelle enthält keine Daten.');
+    return rows;
+  }
+
+  function parse(text, hasHeaders, existingHeaders) {
+    var rows = readRows(text);
     var columns = rows[0].length;
     if (columns !== 2 && columns !== 3) throw new Error('Bitte eine Versicherungstabelle mit genau zwei oder drei Spalten einfügen.');
     rows.forEach(function (values, index) {
@@ -60,7 +65,9 @@
     return { headers: headers, rows: rows, columns: columns, text: rows.map(function (values) { return values.join(' | '); }).join('\n') };
   }
 
-  function attach(container) {
+  function attach(container, options) {
+    options = options || {};
+    var parseImport = options.parse || parse;
     if (container.dataset.insuranceImportReady) return;
     container.dataset.insuranceImportReady = '1';
     var field = container.querySelector('[name="scale_rows_text"]');
@@ -83,7 +90,7 @@
     function stage(text) {
       discard(); source = text;
       try {
-        pending = parse(text, hasHeaders.checked, headerField.value.split('|').map(function (value) { return value.trim(); }).filter(Boolean));
+        pending = parseImport(text, hasHeaders.checked, headerField.value.split('|').map(function (value) { return value.trim(); }).filter(Boolean));
         var head = document.createElement('thead'), body = document.createElement('tbody');
         var headerRow = document.createElement('tr');
         pending.headers.forEach(function (value) {
@@ -92,9 +99,12 @@
         head.appendChild(headerRow);
         pending.rows.forEach(function (values) {
           var tr = document.createElement('tr');
-          values.forEach(function (value, index) {
+          var note = options.isNoteRow && options.isNoteRow(values);
+          (note ? values.slice(0, 1) : values).forEach(function (value, index) {
             var td = document.createElement('td'); td.textContent = value;
-            td.dataset.label = pending.headers[index]; tr.appendChild(td);
+            td.dataset.label = note ? 'Hinweis' : pending.headers[index];
+            if (note) td.colSpan = pending.columns;
+            tr.appendChild(td);
           });
           body.appendChild(tr);
         });
@@ -104,7 +114,7 @@
     }
     field.addEventListener('paste', function (event) {
       var text = event.clipboardData && event.clipboardData.getData('text/plain');
-      if (!text || text.indexOf('\t') === -1) return;
+      if (!text || !(options.acceptPaste ? options.acceptPaste(text) : text.indexOf('\t') !== -1)) return;
       event.preventDefault(); stage(text);
     });
     pasteButton.addEventListener('click', async function () {
@@ -148,11 +158,11 @@
   }
 
   if (typeof document !== 'undefined') {
-    var initialize = function () { document.querySelectorAll('[data-insurance-import]').forEach(attach); };
+    var initialize = function () { document.querySelectorAll('[data-insurance-import]').forEach(function (container) { attach(container); }); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
     else initialize();
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { parse: parse };
-  root.WenzelInsuranceImport = { parse: parse };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { parse: parse, readRows: readRows, attach: attach };
+  root.WenzelInsuranceImport = { parse: parse, readRows: readRows, attach: attach };
 })(typeof window !== 'undefined' ? window : globalThis);

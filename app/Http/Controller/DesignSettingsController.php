@@ -130,7 +130,7 @@ final class DesignSettingsController extends AbstractController
         return $this->render('settings/design', [
             'settings' => $this->loadSettings($pdo, 'design_settings', self::DESIGN_KEYS),
             'leadReportDesign' => \App\Services\LeadPdfDesignService::load($pdo),
-            'offerSettings' => $this->loadSettings($pdo, 'offer_settings', self::OFFER_KEYS),
+            'offerSettings' => $this->loadSettings($pdo, 'offer_settings', [...self::OFFER_KEYS,...array_keys(\App\Services\PdfLineStyleService::fields())]),
             'assets' => $this->loadAssets($pdo),
             'errors' => is_array($errors) ? $errors : [],
             'savedPdfValues' => is_array($savedPdfValues) ? $savedPdfValues : [],
@@ -191,9 +191,12 @@ final class DesignSettingsController extends AbstractController
         $customerDocumentSectionRequested = $customerDocumentLetterheadRequested || $customerDocumentPasswordRequested;
 
         try {
+            $lineInput=array_intersect_key($_POST,\App\Services\PdfLineStyleService::fields());
+            \App\Services\PdfLineStyleService::values($lineInput);
             $this->saveCustomerDocumentPdfPassword($pdo);
             $this->saveDesignSettings($pdo);
             $this->saveOfferSettings($pdo);
+            \App\Services\PdfLineStyleService::saveLegacy($pdo,(int)\current_user_id(),$lineInput);
             \App\Services\LeadPdfDesignService::save($pdo,$_POST);
             $this->saveBrandingUploads($pdo, $errors);
             $this->savePdfIcons($pdo, $errors);

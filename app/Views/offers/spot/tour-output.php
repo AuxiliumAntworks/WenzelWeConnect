@@ -53,6 +53,6 @@ $header = 'padding:5px 7px;vertical-align:bottom;text-align:left;color:#7a8491;f
         </tbody>
     </table>
     <?php if ($quote && $quote['total_cents'] !== null): ?>
-    <table style="width:100%;border-collapse:separate;border-spacing:0;margin:12px 0 2px 0;font-size:10pt;border-top:0.45mm solid #111429;"><tr><td style="width:65%;padding:8px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">Gesamtpreis Tour</td><td style="width:35%;padding:8px 0 0;text-align:right;color:#111429;font-size:12.4pt;font-weight:700;white-space:nowrap;"><?= $escape(Freight::moneyText($quote['total_cents']/100, $currencyPrefix)) ?></td></tr></table>
+    <table style="width:100%;border-collapse:separate;border-spacing:0;margin:12px 0 2px 0;font-size:10pt;border-top:0.45mm solid #111429;"><tr><td style="width:65%;padding:8px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">Gesamtpreis Tour</td><td style="width:35%;padding:8px 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;"><?= $escape(Freight::moneyText($quote['total_cents']/100, $currencyPrefix)) ?></strong></td></tr></table>
     <?php endif; ?>
 </div>

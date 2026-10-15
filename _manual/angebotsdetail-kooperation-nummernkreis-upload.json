@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 Wenzel cooperation tenant number range preparation",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "data_preparation_required_before_activation": true,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantCooperationNumberRangePreparation.php",
+      "sha256": "abe5c301882a5af593c17496ff4a8f9e65c7d8f87e688a4632c384c98db169d3"
+    },
+    {
+      "path": "tools/prepare-wenzel-kv-number-range.php",
+      "sha256": "a5bd8c2f75f7e68d7af2608608ebd28710eb6bafc1b962758f513e5e08ce9953"
+    }
+  ],
+  "prerequisite_manifest": "_manual/angebotsdetail-kooperation-anlage-upload.json",
+  "manual": "_manual/angebotsdetail-kooperation-nummernkreis.md",
+  "local_tests": [
+    "tests/tenant_cooperation_number_range_preparation_mariadb_test.php",
+    "tests/tenant_offer_cooperation_create_mariadb_test.php"
+  ],
+  "activation_blockers": [
+    "live range preview, backup, controlled apply and postcheck",
+    "tenant cooperation intro and GET/POST adapter",
+    "cooperation PDF tenant data/render parity",
+    "coordinated offer route switch and target-system acceptance"
+  ]
+}

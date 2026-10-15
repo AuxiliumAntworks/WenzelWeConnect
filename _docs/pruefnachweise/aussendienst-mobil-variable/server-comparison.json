@@ -1,0 +1,22 @@
+[
+  {
+    "file": "app/Services/OfferTextVariableService.php",
+    "server_sha256": "38765e9ea0387616c51e9a96c700e3381f3eeac25456aaa118ef8c4fc6bed5bf",
+    "matches_baseline": true
+  },
+  {
+    "file": "app/Services/OfferMailVariableMap.php",
+    "server_sha256": "a8d86933b6674c9d60f92c3744ad248cef408c252eb58f512ee006ad71ec4f9d",
+    "matches_baseline": true
+  },
+  {
+    "file": "app/Tenancy/TenantOfferPdfContactVariables.php",
+    "server_sha256": "6bebd7d729c789d314843248620052af9acfeafdb554020809c4ee0bb6978761",
+    "matches_baseline": true
+  },
+  {
+    "file": "app/Services/EditorVariableCatalogService.php",
+    "server_sha256": "f27e65ca1520f6f3094c573344f370f175e47369d25c39e91375bff276282558",
+    "matches_baseline": true
+  }
+]

@@ -20,15 +20,15 @@
     },
     {
       "path": "app/Tenancy/TenantOfferShowServiceGroups.php",
-      "sha256": "f63ec436899cfb84fad8c16be608bd01e996d04a13e38dcd94f7092db5798d93"
+      "sha256": "4083d0fa4563a26868e60102e00a61da579551b9e960268e559df1f70981c95e"
     },
     {
       "path": "app/Http/Controller/TenantOfferBlockRemovalController.php",
-      "sha256": "7cc94174c946f052fc797201c9e2ce08880b589395b39e52e1ec96f23ee7fa23"
+      "sha256": "23f47c5a8e136f710a84f285f24ccaaff51e7717a6a4d1601e92bf03740d6d5c"
     },
     {
       "path": "app/Views/offers/show.php",
-      "sha256": "acb50102c214ad7536eac382a65973a0d1af3579c94b779c38f01b0dc181a8fc"
+      "sha256": "444e6cf9b42ac3182138cfc508907472ccd18e656f9287550670db31e4cf9308"
     }
   ],
   "prerequisite_manifest": "_manual/angebotsdetail-bausteine-entfernen-upload.json",
@@ -45,5 +45,25 @@
     "tests/tenant_offer_removal_links_browser_test.js"
   ],
   "evidence": "_docs/mandantenfaehigkeit/angebotsdetail-entfernen-links-2026-10-13.json",
-  "followup_manifest": "_manual/angebotsdetail-entfernen-uebergang-upload.json"
+  "followup_manifest": "_manual/angebotsdetail-entfernen-uebergang-upload.json",
+  "cumulative_revision_2026_10_15": {
+    "reason": "Later prepared OP-008 packages updated shared files; upload only the cumulative project version. Earlier hashes are intermediate history, not separate upload targets.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Tenancy/TenantOfferShowServiceGroups.php",
+        "intermediate_sha256": "f63ec436899cfb84fad8c16be608bd01e996d04a13e38dcd94f7092db5798d93",
+        "cumulative_sha256": "4083d0fa4563a26868e60102e00a61da579551b9e960268e559df1f70981c95e"
+      },
+      {
+        "path": "app/Http/Controller/TenantOfferBlockRemovalController.php",
+        "intermediate_sha256": "7cc94174c946f052fc797201c9e2ce08880b589395b39e52e1ec96f23ee7fa23",
+        "cumulative_sha256": "23f47c5a8e136f710a84f285f24ccaaff51e7717a6a4d1601e92bf03740d6d5c"
+      },
+      {
+        "path": "app/Views/offers/show.php",
+        "intermediate_sha256": "acb50102c214ad7536eac382a65973a0d1af3579c94b779c38f01b0dc181a8fc",
+        "cumulative_sha256": "444e6cf9b42ac3182138cfc508907472ccd18e656f9287550670db31e4cf9308"
+      }
+    ]
+  }
 }

@@ -5,7 +5,7 @@ namespace App\Views;
 
 final class OfferLogisticsPdfRenderer
 {
-    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $logisticsBlock, ?int $userId): string {
+    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $logisticsBlock, ?int $userId, array $pdfLayout = []): string {
         $children = \App\Services\OfferLogisticsContextService::pdfChildren($blocks, $logisticsBlock);
 
         $html = '';
@@ -22,7 +22,7 @@ final class OfferLogisticsPdfRenderer
                 $childTitle = \App\Services\OfferStructureService::childAreaLabel(\App\Services\OfferStructureService::area($child));
             }
             $sectionTitle = trim(($childNumber !== '' ? $childNumber.' ' : '').$childTitle);
-            $inner = self::childPdfHtml($child, $childData, $offer, $rows, $userId);
+            $inner = self::childPdfHtml($child, $childData, $offer, $rows, $userId, $pdfLayout);
 
             if (trim(strip_tags($inner)) === '' && !str_contains($inner, '<table')) {
                 $inner = (new ViewRenderer())->render('offers/logistics/empty-child-pdf');
@@ -77,7 +77,7 @@ final class OfferLogisticsPdfRenderer
         return $html;
     }
 
-    public static function childPdfHtml(array $b, array $blockData, array $offer, array $rows, ?int $userId): string {
+    public static function childPdfHtml(array $b, array $blockData, array $offer, array $rows, ?int $userId, array $pdfLayout = []): string {
         $html = '';
         if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
             $content = trim((string)($b['content'] ?? ''));
@@ -104,7 +104,7 @@ final class OfferLogisticsPdfRenderer
             $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'offer-text-block', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
         }
         $b = \App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, $userId);
-        $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData);
+        $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData, $pdfLayout);
         if ($structuredHtml !== '') { $html .= $structuredHtml; }
         $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, $userId);
         $postContentHtml = \App\Views\OfferContentRenderer::applyTextAlign($postContentHtml, (string)($blockData['text_align'] ?? 'left'));

@@ -43,6 +43,13 @@ final class AiRecognitionCatalog
                 'options'=>[],
                 'text_fields'=>MailOfferDefinitionService::fields(),
             ],
+            'offer_address'=>[
+                'title'=>'Adresserkennung', 'icon'=>'location', 'service'=>OfferAddressAiService::class,
+                'description'=>'Firma, Straße, Land, PLZ und Ort für einzelne Absender und Empfänger im Tagespreisbaustein.',
+                'context'=>'Nur der ausdrücklich eingefügte Adresstext wird übergeben. Keine Kundenadressen, Angebotsdaten oder Preise aus der Datenbank.',
+                'example'=>'Zum Beispiel: Hausnummernzusätze unverändert in das Straßenfeld übernehmen.',
+                'options'=>[],
+            ],
         ];
     }
 

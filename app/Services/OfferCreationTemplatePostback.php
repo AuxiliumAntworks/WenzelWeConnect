@@ -39,9 +39,14 @@ final class OfferCreationTemplatePostback
             $value=$post['wenzel_contact_departments'][$role][$id]??null;
             if (is_scalar($value) && in_array((int)$value,array_map('intval',array_column($options,'id')),true)) $data['offerContactDepartments']['selected'][$role][$id]=(int)$value;
         }
+        if (isset($post['offer_contact_pdf_present']) || isset($post['offer_order_mail_pdf_present'])) $data['contactDefaultsExplicit']=true;
         if (isset($post['offer_contact_pdf_present'])) foreach (OfferContactPdfService::LABELS as $role=>$label) $data['contactPdfRoles'][$role]=empty($post['offer_contact_pdf'][$role])?0:1;
         if (isset($post['booking_fallback_text']) && is_string($post['booking_fallback_text'])) $data['bookingFallbackText']=$post['booking_fallback_text'];
         if (isset($post['offer_order_mail_pdf_present'])) $data['hiddenOrderMails']=array_values(array_diff((array)($post['offer_order_mail_pdf_seen']??[]),(array)($post['offer_order_mail_pdf']??[])));
+        if (isset($post['offer_daily_order_mail_present']) && !empty($data['dailyOrderMail'])) {
+            $data['dailyOrderMail']['checked']=($post['offer_daily_order_mail']??'0')==='1';
+            $data['dailyOrderMail']['explicit']=true;
+        }
         return $data;
     }
 }

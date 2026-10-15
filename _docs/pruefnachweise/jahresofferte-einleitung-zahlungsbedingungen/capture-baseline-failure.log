@@ -1,0 +1,13 @@
+PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/tenant_offer_pdf_payment_terms_test.php(3): require('/Volumes/Daten ...')
+#2 {main}
+  thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/support/offer_contact_roles_bootstrap.php on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/tenant_offer_pdf_payment_terms_test.php(3): require('/Volumes/Daten ...')
+#2 {main}
+  thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/support/offer_contact_roles_bootstrap.php on line 25

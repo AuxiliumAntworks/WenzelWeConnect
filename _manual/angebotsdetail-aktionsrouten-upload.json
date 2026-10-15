@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 six declarative offer detail action route bindings",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "928dd1078233edd5a56c90c9229adbf66a4041910dca70fe02c9a365794be49c"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-kooperation-routen-upload.json",
+    "_manual/angebotsdetail-download-protokoll-upload.json",
+    "_manual/angebotsdetail-notizen-schreibweg-upload.json",
+    "_manual/angebotsdetail-bausteine-fertig-upload.json",
+    "_manual/angebotsdetail-operative-auftragsnummern-upload.json",
+    "_manual/angebotsdetail-umsatzplanung-upload.json"
+  ],
+  "local_tests": [
+    "tests/tenant_offer_detail_action_routes_test.php",
+    "tests/offer_remaining_direct_routes_test.php",
+    "tests/tenant_offer_download_log_mariadb_test.php",
+    "tests/tenant_offer_note_mariadb_test.php",
+    "tests/tenant_offer_blocks_finish_mariadb_test.php",
+    "tests/tenant_offer_operational_mariadb_test.php",
+    "tests/tenant_offer_sales_potential_mariadb_test.php",
+    "tests/tenant_offer_download_log_browser_test.js",
+    "tests/offer_sales_potential_browser_test.js"
+  ],
+  "manual": "_manual/angebotsdetail-aktionsrouten.md",
+  "known_test_blocker": "tests/router_declarative_permissions_test.php: unrelated stale login/device-request, offer-numbering and approval expectations",
+  "server_baseline_sha256": "0e05f939f268aed96b8f09997a624acb20fc0c3179418163d0b99c0192329086",
+  "cumulative_route_manifest": "_manual/angebotsdetail-kontaktbild-asset-upload.json",
+  "activation_blockers": [
+    "77 remaining offer route declarations without tenantReady and full action parity",
+    "Production-safe offer mode release and coordinated route switch",
+    "Actual HTTP/session/header and target-system acceptance"
+  ],
+  "cumulative_revision_2026_10_15": {
+    "reason": "The later offer customer-document route and unchanged-layout document link require the cumulative current project files for upload.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Http/routes.php",
+        "sha256": "276782d9c8775a84820e1275467d577273119e4d0f3dfdd849950e974ff7fc53"
+      }
+    ]
+  }
+}

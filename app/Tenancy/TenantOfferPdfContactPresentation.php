@@ -21,7 +21,7 @@ final class TenantOfferPdfContactPresentation
         TenantOfferPdfLayout::assertStand($stand);
         $blocks=$stand['structure']['blocks'];$needed=false;
         foreach($blocks as $block)if(OfferContactBlockService::isGroup($block)||OfferBlockEditorRegistry::isContactPlaceholder($block)){$needed=true;break;}
-        if(!$needed)return null;
+        if(!$needed && !\App\Services\OfferSalesOrderMailService::stored($pdo,(int)$stand['offer_id']) && \App\Services\OfferDailyOrderMailService::forOffer($pdo,(int)$stand['offer_id'])===null)return null;
         $tenant=(int)$stand['tenant_id'];$offer=(int)$stand['offer_id'];
         $check=$pdo->prepare('SELECT id FROM offers WHERE id=? AND tenant_id=?');$check->execute([$offer,$tenant]);
         if(!$check->fetchColumn())throw new DomainException('Fremder PDF-Kontaktstand.');
@@ -46,6 +46,8 @@ final class TenantOfferPdfContactPresentation
             if(!OfferBlockEditorRegistry::isContactPlaceholder($block))continue;
             $result['blocks'][(int)$block['id']]=['persons'=>$persons(OfferContactBlockService::pdfData($block)),'booking'=>$booking];
         }
+        $coverEmails=\App\Services\OfferSalesOrderMailService::coverEmails($pdo,$offer,$authorize,$booking);
+        if ($coverEmails) $result['cover_order_mails']=$coverEmails;
         return $result;
     }
 }

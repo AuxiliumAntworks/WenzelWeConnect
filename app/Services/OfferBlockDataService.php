@@ -342,7 +342,13 @@ final class OfferBlockDataService
             $data = $mergeMissing($data, $defaults, ['service_options', 'selected_service_id']);
             $data['service_options'] = \App\Services\OfferServiceOptionsService::normalizeOptions($data);
         } elseif ($kind === 'warehouse_logistics') {
-            $warehouse = \App\Services\OfferWarehouseService::effectiveData(array_replace_recursive($defaults, $data));
+            $merged = array_replace_recursive($defaults, $data);
+            foreach (['warehouse_locations','warehouse_external_locations'] as $selectionKey) {
+                foreach ([$data, $data['warehouse'] ?? [], $data['warehouse_data'] ?? [], $data['lagerlogistik'] ?? []] as $source) {
+                    if (is_array($source) && array_key_exists($selectionKey, $source)) { $merged[$selectionKey] = $source[$selectionKey]; break; }
+                }
+            }
+            $warehouse = \App\Services\OfferWarehouseService::effectiveData($merged);
             $data['editor'] = 'warehouse_logistics';
             $data['warehouse'] = $warehouse;
         } elseif ($kind === 'intermodal_route') {

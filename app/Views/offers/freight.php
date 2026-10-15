@@ -315,8 +315,21 @@
         );
         if (!in_array($basisFreightType, ['piece_goods', 'ltl', 'ftl'], true)) { $basisFreightType = 'piece_goods'; }
         echo '<div id="customer-matrix-basis" class="uk-card-body uk-padding-small-top"><details class="w-soft uk-padding-small w-matrix-basis-panel" open><summary><strong>Gewicht, Lademittel und Matrixdaten</strong></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom uk-margin-top"><div><strong>Grunddaten dieser Matrix</strong><div class="w-small w-muted">Diese Daten gelten nur für dieses Angebot.</div></div></div>';
-        echo '<div class="uk-grid-small" uk-grid><input type="hidden" name="matrix_basis_present" value="1" form="customerMatrixForm">';
-        echo '<div class="uk-width-1-2@m"><label>Frachtart</label>';
+        $basisPalletLabel = '';
+        foreach ($basisPalletTypes as $basisPalletRow) {
+            if ((string)$basisPalletRow['code'] !== $basisPalletCode) continue;
+            $basisPalletLabel = \App\Services\OfferFreightBasisScope::loadUnitLabel($basisPalletRow);
+            if (!array_key_exists('freight_matrix_basis_pallet_length_cm', $basisBlockData) && $basisPalletLength === '') $basisPalletLength = (string)($basisPalletRow['length_cm'] ?? '');
+            if (!array_key_exists('freight_matrix_basis_pallet_width_cm', $basisBlockData) && $basisPalletWidth === '') $basisPalletWidth = (string)($basisPalletRow['width_cm'] ?? '');
+            break;
+        }
+        $basisScope = \App\Services\OfferFreightBasisScope::compose([
+            'matrix_basis_pallet_length_cm'=>$basisPalletLength, 'matrix_basis_pallet_width_cm'=>$basisPalletWidth,
+            'matrix_basis_pallet_height_cm'=>$basisPalletHeight, 'matrix_basis_weight_from'=>$basisWeightFrom,
+            'matrix_basis_weight_to'=>$basisWeightTo,
+        ], \App\Services\CountryDisplayService::name($basisCountry, $countryOptions), $basisPalletLabel);
+        echo '<div class="wc-form-grid"><input type="hidden" name="matrix_basis_present" value="1" form="customerMatrixForm"><input type="hidden" name="matrix_basis_scope_mode" value="composed_v1" form="customerMatrixForm">';
+        echo '<div class="wc-field"><label>Frachtart</label>';
         if ($assistantFreightBlockType !== null) {
             echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'" form="customerMatrixForm"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
         } else {
@@ -328,24 +341,22 @@
             echo '</select>';
         }
         echo '<div class="w-small w-muted">Steuert Laufzeiten und Zusatzleistungen dieser Logistik-Gruppe.</div></div>';
-        echo '<div class="uk-width-1-4@m"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'form="customerMatrixForm"').'</div>';
-        echo '<div class="uk-width-1-4@m"><label>Zonenmodell</label><select class="uk-select" name="matrix_basis_zone_model_id" form="customerMatrixForm"><option value="0">Ohne Zuordnung</option>';
-        foreach ($basisZoneModels as $bzm) { echo '<option value="'.(int)$bzm['id'].'"'.selected($basisZoneModelId,(int)$bzm['id']).'>'.e($bzm['name'].(($bzm['sender_location_label'] ?? '') ? ' · '.$bzm['sender_location_label'] : '')).'</option>'; }
-        echo '</select></div>';
-        echo '<div class="uk-width-1-3@m"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="matrix_basis_pallet_type_code" form="customerMatrixForm"><option value="">Manuell / unverändert</option>';
-        foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($bpt)).'</option>'; }
+        echo '<div class="wc-field"><label for="matrix_basis_country_code">Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'id="matrix_basis_country_code" form="customerMatrixForm"').'</div>';
+        echo '<input type="hidden" name="matrix_basis_zone_model_id" value="'.(int)$basisZoneModelId.'" form="customerMatrixForm">';
+        echo '<div class="wc-field"><label for="matrix_basis_pallet_type_code">Lademittel</label><select class="uk-select js-packmittel-select" name="matrix_basis_pallet_type_code" id="matrix_basis_pallet_type_code" form="customerMatrixForm"><option value="">Manuell / unverändert</option>';
+        foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'" data-length="'.e((string)($bpt['length_cm'] ?? '')).'" data-width="'.e((string)($bpt['width_cm'] ?? '')).'" data-scope-label="'.e(\App\Services\OfferFreightBasisScope::loadUnitLabel($bpt)).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(\App\Services\OfferFreightBasisScope::loadUnitLabel($bpt)).'</option>'; }
         echo '</select></div>';
         echo '<input type="hidden" class="js-packmittel-name" name="matrix_basis_pallet_type_name" value="'.e($basisPalletName).'" form="customerMatrixForm">';
-        echo '<div class="uk-width-1-5@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_length_cm" value="'.e($basisPalletLength).'" placeholder="z. B. 120" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-5@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_width_cm" value="'.e($basisPalletWidth).'" placeholder="z. B. 80" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-5@m"><label>Palettenhöhe cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_height_cm" value="'.e($basisPalletHeight).'" placeholder="z. B. 180" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-5@m"><label>Paletten stapelbar</label><select class="uk-select" name="matrix_basis_stackable" form="customerMatrixForm"><option value="">Keine Angabe</option><option value="ja"'.selected($basisStackable,'ja').'>Ja</option><option value="nein"'.selected($basisStackable,'nein').'>Nein</option></select></div>';
-        echo '<div class="uk-width-1-2@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_from" value="'.e($basisWeightFrom).'" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-2@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_to" value="'.e($basisWeightTo).'" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-2@m"><label>Geltungsbereich</label><input class="uk-input" name="matrix_basis_country_scope" value="'.e($basisScope).'" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-4@m"><label>Gültig ab</label><input class="uk-input" type="date" name="matrix_basis_valid_from" value="'.e($basisValidFrom).'" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-4@m"><label>Gültig bis</label><input class="uk-input" type="date" name="matrix_basis_valid_to" value="'.e($basisValidTo).'" form="customerMatrixForm"></div>';
-        echo '<div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="matrix_basis_description" value="'.e($basisDescription).'" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field"><label for="matrix_basis_stackable">Paletten stapelbar</label><select class="uk-select" name="matrix_basis_stackable" id="matrix_basis_stackable" form="customerMatrixForm"><option value="">Keine Angabe</option><option value="ja"'.selected($basisStackable,'ja').'>Ja</option><option value="nein"'.selected($basisStackable,'nein').'>Nein</option></select></div>';
+        echo '<div class="wc-field wc-form-grid__third"><label for="matrix_basis_pallet_length_cm">Länge cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_length_cm" id="matrix_basis_pallet_length_cm" value="'.e($basisPalletLength).'" placeholder="z. B. 120" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field wc-form-grid__third"><label for="matrix_basis_pallet_width_cm">Breite cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_width_cm" id="matrix_basis_pallet_width_cm" value="'.e($basisPalletWidth).'" placeholder="z. B. 80" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field wc-form-grid__third"><label for="matrix_basis_pallet_height_cm">Palettenhöhe cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_height_cm" id="matrix_basis_pallet_height_cm" value="'.e($basisPalletHeight).'" placeholder="z. B. 180" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field"><label for="matrix_basis_weight_from">Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_from" id="matrix_basis_weight_from" value="'.e($basisWeightFrom).'" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field"><label for="matrix_basis_weight_to">Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_to" id="matrix_basis_weight_to" value="'.e($basisWeightTo).'" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field wc-form-grid__full"><label for="matrix_basis_country_scope_display">Geltungsbereich</label><output class="wc-field__value" id="matrix_basis_country_scope_display">'.e($basisScope).'</output><input type="hidden" name="matrix_basis_country_scope" value="'.e($basisScope).'" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field"><label for="matrix_basis_valid_from">Gültig ab</label><input class="uk-input" type="date" name="matrix_basis_valid_from" id="matrix_basis_valid_from" value="'.e($basisValidFrom).'" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field"><label for="matrix_basis_valid_to">Gültig bis</label><input class="uk-input" type="date" name="matrix_basis_valid_to" id="matrix_basis_valid_to" value="'.e($basisValidTo).'" form="customerMatrixForm"></div>';
+        echo '<div class="wc-field wc-form-grid__full"><label for="matrix_basis_description">Beschreibung</label><input class="uk-input" name="matrix_basis_description" id="matrix_basis_description" value="'.e($basisDescription).'" form="customerMatrixForm"></div>';
         echo '</div></details></div>';
         echo '<div id="customer-matrix-import" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><strong>Excel erneut importieren</strong><div class="w-small w-muted">Der Excel-Import steht oben auf der Seite und ersetzt die Angebotsmatrix dieses Bausteins.</div></div><a class="uk-button uk-button-default uk-button-small" href="#freight-excel-import" onclick="var d=document.getElementById(\'freight-excel-import\');if(d){d.open=true;}"><span uk-icon="upload"></span> Zum Excel-Import</a></div></div>';
 
@@ -420,6 +431,7 @@
 
     if ($isCountryParcel) echo '<link rel="stylesheet" href="/assets/admin/parcel-country-matrix.css?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/parcel-country-matrix.css').'">';
     if (is_array($bulkiness??null)) echo '<script src="/assets/admin/offer-freight-bulkiness.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-bulkiness.js').'" defer></script>';
+    echo '<script src="/assets/admin/offer-freight-basis.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-basis.js').'" defer></script>';
     echo '<script src="/assets/admin/offer-freight-row-label.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-row-label.js').'" defer></script>';
 
     echo '<script>window.WENZEL_FREIGHT_PRICES = '.json_encode($prices, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';

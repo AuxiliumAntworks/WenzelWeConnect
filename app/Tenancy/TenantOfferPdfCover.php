@@ -14,6 +14,10 @@ final class TenantOfferPdfCover
         // Reuse the layout contract rather than introducing a second stand validation rule.
         TenantOfferPdfLayout::assertStand($stand);
         $offer=$stand['content']['offer'];$parties=$stand['parties'];$recipient=$parties['recipient'];
+        $cooperation=$stand['cooperation']['agreement']??null;
+        if($cooperation!==null && (!is_array($cooperation)||(int)($cooperation['offer_id']??0)!==(int)$stand['offer_id'])){
+            throw new DomainException('Fremder Kooperationsstand.');
+        }
         $customer=(int)$offer['customer_id'];
         $lines=[];
         foreach(['name','name_addition'] as $field)if(trim((string)($recipient[$field]??''))!=='')$lines[]=trim($recipient[$field]);
@@ -25,10 +29,11 @@ final class TenantOfferPdfCover
             if($id===$primary)$email=(string)($contact['email']??'');
         }
         $internal=[];
+        $coverRoles=\App\Services\OfferContactPdfDefaults::capturedCoverRoles($stand);
         foreach(['processor','sales'] as $role){
             $candidates=[];
             foreach($stand['content']['offer_contact_assignments']??[] as $assignment){
-                if(($assignment['assignment_role']??'')!==$role || (int)($assignment['show_on_pdf']??$assignment['show_on_offer']??0)!==1)continue;
+                if(($assignment['assignment_role']??'')!==$role || (int)($coverRoles[$role]??$assignment['show_on_pdf']??$assignment['show_on_offer']??0)!==1)continue;
                 $id=(int)$assignment['contact_id'];$contact=$parties['internal_contacts'][$id]??null;
                 if(!$contact || (int)$contact['id']!==$id)throw new DomainException('PDF-Kontaktstand fehlt.');
                 $candidates[$id]=$contact;
@@ -51,8 +56,21 @@ final class TenantOfferPdfCover
         if (!$introSeparate && $introContentHtml !== '') {
             [$introContentHtml, $combinedSignatureHtml] = \App\Views\OfferSignatureRenderer::detachHtml($introContentHtml);
         }
+        $captured=$stand['contact_presentation']??null;
+        $salesOrderMailEmails=[];
+        if (isset($captured['cover_order_mails'])) {
+            if (($captured['tenant_id']??null)!==(int)$stand['tenant_id'] || ($captured['offer_id']??null)!==(int)$stand['offer_id'] || !is_array($captured['cover_order_mails'])) throw new DomainException('Fremder Deckblatt-Auftragskontakt.');
+            foreach ($captured['cover_order_mails'] as $address) {
+                if (!is_string($address) || !filter_var($address,FILTER_VALIDATE_EMAIL)) throw new DomainException('Ungültige Deckblatt-Auftragsmail.');
+                $salesOrderMailEmails[]=$address;
+            }
+        }
         return (new ViewRenderer())->render('offers/pdf/cover',[
+            'coverProcessorLabel'=>\App\Services\OfferContactPdfDefaults::coverProcessorLabel(\App\Services\OfferContactPdfDefaults::values($stand['catalogs']['template'][(int)($offer['template_id']??0)]['pdf_contact_defaults_json']??null)),
+            'salesOrderMailEmails'=>$salesOrderMailEmails,
             'introLayout'=>\App\Services\OfferPdfIntroLayout::fromStand($stand),
+            'introPaymentTerms'=>\App\Services\OfferPdfIntroPayment::fromStand($stand),
+            'pdfTemplateKind'=>\App\Services\OfferPdfTemplateLayout::kindFromStand($stand),
             'introPageMargins'=>array_combine(['left','right','top','bottom'],array_map(static fn($key)=>(new TenantOfferPdfLayout())->build($stand)['settings']['margin_'.$key],['left','right','top','bottom'])),
             'coverLayout'=>\App\Services\OfferPdfCoverLayout::fromStand($stand),
             'coverRightMm'=>(float)((new TenantOfferPdfLayout())->build($stand)['settings']['margin_right']??15),
@@ -62,7 +80,9 @@ final class TenantOfferPdfCover
             'processorContact'=>$internal['processor'],'salesContact'=>$internal['sales'],
             'processorLines'=>OfferPdfDocumentService::coverContactLines($internal['processor']),
             'salesLines'=>OfferPdfDocumentService::coverContactLines($internal['sales']),
-            'documentLabel'=>'Angebot','documentNumber'=>(string)$offer['offer_number'],'referenceOfferNumber'=>'',
+            'documentLabel'=>$cooperation===null?'Angebot':'Kooperationsvereinbarung',
+            'documentNumber'=>$cooperation===null?(string)$offer['offer_number']:(string)$cooperation['agreement_number'],
+            'referenceOfferNumber'=>$cooperation===null?'':(string)$cooperation['original_offer_number'],
             'introSeparate'=>$introSeparate,'introContentHtml'=>$introContentHtml,
             'combinedSignatureHtml'=>$combinedSignatureHtml,'pageBreak'=>\App\Views\OfferContentRenderer::pageBreakHtml(),
             'repeatPageHeading'=>$repeatPageHeading,

@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration_required": false,
+  "upload_order": [
+    {
+      "path": "public/assets/admin/offer-insurance-import.js",
+      "sha256": "2aa2bd12f46fc6a4dbe1e87062a74e3a53053c5e9bbb152fa271708506416af6"
+    },
+    {
+      "path": "public/assets/admin/offer-fuel-import.js",
+      "sha256": "50f3900145e8a0c3817eadd06adbd4584377d62bd950cfb90a9e46bd7c468ea6"
+    },
+    {
+      "path": "app/Views/offers/insurance-import.php",
+      "sha256": "ba1c3b14da3432795220018aafd7fc037e8c377bf426d66b0cb0e73bad7d9f59"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "cdf0ac763f84eae920de2b973e78494bbc3abf851926d9e04bb80ad092ac1faf"
+    }
+  ],
+  "server_comparison": [
+    {
+      "path": "public/assets/admin/offer-insurance-import.js",
+      "server_sha256": "5380f10fb0c3cd02042f585af58c7b61928c78c6b613f1ef7c8fefe1b38ed9dc",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/insurance-import.php",
+      "server_sha256": "036866a752454a10db46c59bb0cf4e5f034f57e8bf36ceab6fe05ecc81ba73da",
+      "matches_baseline": true
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "server_sha256": "f3529c4e10faff532a9d5fdf0bff725a4304f86f229d18fcf680cd797d94accb",
+      "matches_baseline": true
+    }
+  ],
+  "pending": [
+    "Nutzerupload",
+    "Normales Neuladen und tatsächliche Desktop-/Mobilprüfung",
+    "Speichern/Wiederladen/PDF nur an ausdrücklich autorisiertem Testangebot"
+  ],
+  "notes": "Beide JavaScript-Dateien zuerst, Import-View danach, block-edit.php zuletzt. Keine Datenbankmigration. Tests nicht hochladen."
+}

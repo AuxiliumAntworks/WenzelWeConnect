@@ -1,0 +1,12 @@
+{
+  "app/Views/offers/pdf/styles.php": {
+    "server_matches_baseline": true,
+    "project_matches_baseline": true,
+    "server_sha256": "fc80d663ff86b51a1fc30aee090a8fb09e16ab3d2836a7d273b2439431daccdd"
+  },
+  "app/Views/offers/warehouse/pdf.php": {
+    "server_matches_baseline": true,
+    "project_matches_baseline": true,
+    "server_sha256": "b514f7089653fa161fae808d8fac9a76e5e0492cc68169f9ec247a15e3d9e4b2"
+  }
+}

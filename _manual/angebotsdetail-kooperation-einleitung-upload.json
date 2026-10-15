@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant cooperation introduction settings",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "migration_applied": false,
+  "seed_applied": false,
+  "activation_allowed": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantCooperationIntroSettings.php",
+      "sha256": "b6c1a998e21c886afd3aac455804313ecf4d6fe6356748a055212cbefdc11fa7"
+    },
+    {
+      "path": "_database/migrations/449_tenant_cooperation_intro_settings.sql",
+      "sha256": "65251fe6cc00717a37725c6af9b48dc87fece477c6455e49fac050396f6a13c5"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "c0e3357df60dd7976d39364182e97a5de4afcf6e742919e3f0b04ee7c617e6e6"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "41624adaf6b30104e4dcb67eeeb2c40f17a8987f2b35c2493468b5a95a6f5e12"
+    },
+    {
+      "path": "tools/prepare-tenant-cooperation-intro.php",
+      "sha256": "6d29f6c1eaad2a14307b5d9a4548f596ea7d01bbf3191af3a1b0496064a1b1ce"
+    }
+  ],
+  "manual": "_manual/angebotsdetail-kooperation-einleitung.md",
+  "local_tests": [
+    "tests/tenant_cooperation_intro_settings_mariadb_test.php",
+    "tests/tenant_cooperation_intro_view_test.php"
+  ],
+  "activation_blockers": [
+    "recompare changed runtime files with current server state before upload",
+    "controlled schema preview, backup, apply and Wenzel seed",
+    "legacy open blocks forms transition",
+    "cooperation creation GET/POST and PDF tenant parity",
+    "coordinated offer route switch and target-system acceptance"
+  ],
+  "prerequisite_manifests": [
+    "_manual/fracht-grunddaten-geltungsbereich-upload.json"
+  ],
+  "cumulative_revision_2026_10_15": {
+    "reason": "Later freight scope package updated the shared settings controller; KV intro view and synthetic MariaDB settings tests pass on the current file. Upload only the cumulative version.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Http/Controller/OfferSettingsController.php",
+        "sha256": "e2c0869aa2d65488a3c659a1e3876eb2f8b17f8152c73ab9d6f091265b7dae81"
+      }
+    ]
+  }
+}

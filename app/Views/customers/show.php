@@ -12,7 +12,17 @@ $customerUidDisplay = trim((string)($c['uid_number'] ?? '')) ?: ($customerUidAbs
 
 page_back_action('/system/customers', 'Zur Übersicht');
 
-Layout::pageStart(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.', Auth::user(), 'Unternehmen'); alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
+Layout::pageStart(
+    ($c['name'] ?? 'Kunde'),
+    'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.',
+    Auth::user(),
+    'Unternehmen',
+    headerLogo: !empty($c['customer_logo_path']) ? [
+        'src' => \App\Services\StoredAssetService::customerLogoUrl((int)$c['id']),
+        'alt' => (string)($c['name'] ?? 'Firmenlogo'),
+    ] : null,
+);
+alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
 require __DIR__.'/../customer-addresses/delete-flash.php';
 $customerPresentationFlash=$_SESSION['customer_presentation_flash'] ?? null;
 foreach ($shippingnetAddressStatus ?? [] as $shippingnetStatus) {
@@ -63,7 +73,7 @@ echo '<div><span>Anfragezugang</span><strong>'.e($customerRequestAccessText).'</
 echo '<div><span>UID</span><strong>'.e($customerUidDisplay).'</strong></div>';
 echo '</div>';
 echo '<div class="w-offer-action-groups-compact">';
-echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="pencil"></span><span>Stammdaten</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/system/customers/edit?id='.$id.'"><span uk-icon="pencil"></span><span>Kundendaten bearbeiten</span></a><a class="w-offer-action-button" href="/system/customers"><span uk-icon="list"></span><span>Zur Liste</span></a></div></div>';
+echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="pencil"></span><span>Stammdaten</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/system/customers/edit?id='.$id.'"><span uk-icon="pencil"></span><span>Kundendaten bearbeiten</span></a></div></div>';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="plus-circle"></span><span>Erfassen</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button is-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span>Angebot anlegen</span></a>'.(Auth::can('tenders.edit') ? '<a class="w-offer-action-button" href="/system/tenders/create?customer_id='.$id.'"><span uk-icon="plus-circle"></span><span>Ausschreibung anlegen</span></a>' : '').'<a class="w-offer-action-button" href="/system/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span>Lead erfassen</span></a></div></div>';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="search"></span><span>Prüfen &amp; Tools</span></div><div class="w-offer-action-cluster__buttons">'.($customerUidAvailable ? '<button class="w-offer-action-button" type="button" id="customerShowVatCheckBtn"><span uk-icon="search"></span><span>UID prüfen</span></button>' : '<span class="w-offer-action-button is-disabled" title="Keine UID beim Kunden hinterlegt"><span uk-icon="lock"></span><span>UID prüfen</span></span>').'<a class="w-offer-action-button" href="/system/tools/route-distance?customer_id='.$id.'"><span uk-icon="world"></span><span>Entfernung</span></a></div></div>';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/system/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote &amp; Ausschreibungen</span><b>'.(int)$customerCommercialCount.'</b></a><a class="w-offer-action-button" href="#customer-tab-documents"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$customerDocumentCount.'</b></a></div></div>';

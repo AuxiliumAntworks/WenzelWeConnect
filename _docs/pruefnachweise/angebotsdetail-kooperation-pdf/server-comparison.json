@@ -1,0 +1,48 @@
+{
+  "sftp_exit": 0,
+  "files": {
+    "app/Tenancy/TenantOfferPdfPreparation.php": {
+      "downloaded": true,
+      "bytes": 6733,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferPdfDesign.php": {
+      "downloaded": true,
+      "bytes": 2381,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferPdfMaps.php": {
+      "downloaded": true,
+      "bytes": 4078,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferPdfDocument.php": {
+      "downloaded": true,
+      "bytes": 12737,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferPdfCover.php": {
+      "downloaded": true,
+      "bytes": 6540,
+      "project_equal": true
+    },
+    "app/Views/CooperationPdfRenderer.php": {
+      "downloaded": true,
+      "bytes": 2466,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCooperationPdf.php": {
+      "server_absent": true,
+      "check": "read-only SFTP ls: not found"
+    },
+    "app/Http/Controller/TenantOfferCooperationPdfController.php": {
+      "server_absent": true,
+      "check": "read-only SFTP ls: not found"
+    },
+    "app/Views/offers/tenant-cooperation-pdf-error.php": {
+      "server_absent": true,
+      "check": "read-only SFTP ls: not found"
+    }
+  },
+  "note": "Six existing server files equaled the local pre-change baseline; three new server paths were absent. Checked before isolated package transfer into the project directory on 2026-10-15."
+}

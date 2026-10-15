@@ -1,0 +1,81 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant cooperation PDF and contextual error page",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "route_registered_in_project": true,
+  "route_package": "_manual/angebotsdetail-kooperation-routen-upload.json",
+  "migration_in_this_package": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "540c543c486e7bc029d23e15a8928a372624c1fd70f09ccc7d14681296a7d0d2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDesign.php",
+      "sha256": "884303ff13e1f5c0474981aa6e897a337e90ceeb43946f104a0758ec268896c9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMaps.php",
+      "sha256": "94c5a6f413a158b81af782e39d6cf1f627a5f33aa1b28ba6da01082e2c023a77"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "d5fe2720252a2583faadf4d4b31430d9d3afae1305e08a0cb9a98972125979ac"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "240ccafd57e56ec0c4ff6a8934fa765d4d3c02f1e884e5dc0c692df36f0a7ead"
+    },
+    {
+      "path": "app/Views/CooperationPdfRenderer.php",
+      "sha256": "ab24c909d22ba8512fc06ab4cc2ec23f79516b16f01132b6f1c5107785aa1649"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCooperationPdf.php",
+      "sha256": "0ef7489805652e5a20d38f91bc2b20d27a9bfe7c8695e1a6640c6a810e87238a"
+    },
+    {
+      "path": "app/Views/offers/tenant-cooperation-pdf-error.php",
+      "sha256": "2ef139a8b81064123fd391af9eeaba5dfe47e2c5b4dd47504deeb2ee90b7958f"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCooperationPdfController.php",
+      "sha256": "6f47c4bbfb395186147a9a9797417a4d76316599e483f64ce32d30ec86c82d86"
+    }
+  ],
+  "local_tests": [
+    "tests/tenant_offer_cooperation_pdf_parity_test.php",
+    "tests/tenant_offer_cooperation_pdf_output_test.php",
+    "tests/tenant_offer_cooperation_pdf_error_view_test.php",
+    "tests/tenant_offer_cooperation_pdf_capture_mariadb_test.php",
+    "tests/support/tenant_offer_cooperation_pdf_capture_cases.php",
+    "tests/support/tenant_offer_cooperation_pdf_http_child.php",
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "tests/support/tenant_offer_pdf_map_cases.php",
+    "tests/support/tenant_offer_cooperation_create_preview.php",
+    "tests/support/tenant_offer_pdf_settings_cases.php"
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-kooperation-anlage-upload.json",
+    "_manual/angebotsdetail-kooperation-nummernkreis-upload.json",
+    "_manual/angebotsdetail-kooperation-einleitung-upload.json",
+    "_manual/angebotsdetail-kooperation-formular-upload.json",
+    "_manual/tagespreis-verantwortliche-upload.json",
+    "_manual/jahresofferte-einleitung-zahlungsbedingungen-upload.json"
+  ],
+  "manual": "_manual/angebotsdetail-kooperation-pdf.md",
+  "server_baseline": "_docs/pruefnachweise/angebotsdetail-kooperation-pdf/server-comparison.json",
+  "cumulative_revision_2026_10_15": {
+    "reason": "The later annual-introduction payment package changed shared TenantOfferPdfCover.php; both KV PDF parity/output and annual payment PDF tests passed on the current project file. Upload the cumulative version and include that package with migration 451.",
+    "intermediate_hashes": [
+      {"path": "app/Tenancy/TenantOfferPdfCover.php", "sha256": "e930f7f21fc484283c0d860c85b3b4c235ac34b806db96b4344a93c6d9633f77"}
+    ]
+  },
+  "activation_blockers": [
+    "Full HTTP route and error-path parity on final offer schema; native database capture and both PDF service outputs passed in isolation",
+    "Coordinated offer route switch and open-form transition",
+    "Target-system PDF and desktop/mobile error-view acceptance after user upload"
+  ]
+}

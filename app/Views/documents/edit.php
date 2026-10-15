@@ -96,7 +96,22 @@ $selectedOfferLabel = $selectedOffer
             </div>
             <div class="uk-width-1-2@m"><label>Betreff im Brief *</label><input class="wc-input" id="customerDocumentSubject" name="subject" required value="<?= e((string)$document['subject']) ?>" placeholder="Ihre Logistiklösung für Österreich"></div>
             <div class="uk-width-1-2@m"><label>Interner Titel *</label><input class="wc-input" id="customerDocumentTitle" name="title" required value="<?= e((string)$document['title']) ?>" data-title-autofill="<?= trim((string)$document['title']) === '' ? '1' : '0' ?>" placeholder="Wird zunächst aus dem Briefbetreff übernommen"><div class="w-small w-muted uk-margin-small-top">Wird automatisch aus dem Briefbetreff übernommen, solange Sie den Titel nicht selbst ändern.</div></div>
-            <div class="uk-width-1-3@m"><label>Dokumentdatum *</label><input class="wc-input" type="date" name="document_date" required value="<?= e((string)$document['document_date']) ?>"><div class="w-small w-muted uk-margin-small-top">Wird für Ort/Datum und <code>{document.date}</code> im PDF verwendet.</div></div>
+            <div class="uk-width-1-1"><div class="wc-form-grid wc-form-grid--pickers">
+                <div><div class="wc-field"><label class="wc-field__label" for="documentDate">Dokumentdatum *</label><input class="wc-input" id="documentDate" type="date" name="document_date" required value="<?= e((string)$document['document_date']) ?>"><div class="w-small w-muted">Wird für Ort/Datum und <code>{document.date}</code> im PDF verwendet.</div></div></div>
+                <?php if ($documentResponsibleReady): ?>
+                <div>
+                    <label for="documentResponsible">Ansprechpartner (Wenzel)</label>
+                    <select class="wc-select" id="documentResponsible" name="responsible_user_id">
+                        <option value="">Ersteller verwenden<?= !empty($document['created_by_name']) ? ' · '.e((string)$document['created_by_name']) : '' ?></option>
+                        <?php foreach ($responsibleUsers as $person): ?>
+                        <option value="<?= (int)$person['id'] ?>" data-email="<?= e((string)$person['email']) ?>"<?= selected((int)($document['responsible_user_id'] ?? 0), (int)$person['id']) ?>><?= e((string)$person['name']) ?><?= $person['status'] !== 'active' ? ' (inaktiv)' : '' ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <input type="hidden" name="responsible_user_original" value="<?= e($responsibleOriginal) ?>">
+                    <div class="w-small w-muted">Bestimmt Name und Signatur im PDF. Ohne Auswahl wird der Ersteller verwendet.</div>
+                </div>
+                <?php endif; ?>
+            </div></div>
             <div class="uk-width-1-1">
                 <label>Brieftext *</label>
                 <textarea class="uk-textarea" id="customerDocumentBody"<?= \App\Services\EditorVariableCatalogService::attributes('document') ?> name="body_html" rows="22" data-editorjs="off"><?= e((string)$document['body_html']) ?></textarea>

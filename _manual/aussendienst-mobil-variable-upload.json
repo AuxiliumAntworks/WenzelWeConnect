@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "migration": false,
+  "activation_required": false,
+  "files": [
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "80fb7a9bc8ad1385e70b49e6f827452a4db310d76051bcb0d4f5c5fcea0ded70",
+      "baseline_sha256": "38765e9ea0387616c51e9a96c700e3381f3eeac25456aaa118ef8c4fc6bed5bf"
+    },
+    {
+      "path": "app/Services/OfferMailVariableMap.php",
+      "sha256": "57166d0b288bb90ef7df43e6d8d5495dc7584fddc75adee7f2adb7dc532c2ed8",
+      "baseline_sha256": "a8d86933b6674c9d60f92c3744ad248cef408c252eb58f512ee006ad71ec4f9d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactVariables.php",
+      "sha256": "8a01d0568ba1f9c482e89a20720663000e02aa7a72a577a709bb56b6dc8137d0",
+      "baseline_sha256": "6bebd7d729c789d314843248620052af9acfeafdb554020809c4ee0bb6978761"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "7e622a871fcda60aa5483e002b62f4a7c3584fe1d204072e8f0141103cd2b479",
+      "baseline_sha256": "f27e65ca1520f6f3094c573344f370f175e47369d25c39e91375bff276282558"
+    }
+  ]
+}

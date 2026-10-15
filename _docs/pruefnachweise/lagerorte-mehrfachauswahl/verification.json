@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_not_uploaded",
+  "runtime_files": 18,
+  "syntax_files": 26,
+  "php_regressions": "8 PASS; see test-results.json",
+  "native_mariadb": "PASS including external catalog, actor permissions, active global sysadmin, role view, account/role revocation and atomic audit failure",
+  "mpdf": "PASS annual/daily 2-page multiple and 5-page long schedules; all unique raster pages visually inspected",
+  "browser": "PASS 1440/390 px, selection, flags, search, removal, save/reload, address, windows, errors, aligned fields, no overflow",
+  "rolling_upload": "PASS old views with final services/assets and old PDF view contract",
+  "design_audit": "Final views/settings JS PASS; unchanged offer-warehouse.js entity &#039; false positive",
+  "graphics_audit": "No findings in changed Web files; baseline warnings retained",
+  "server_comparison": "18 existing files read via SFTP GET matched project baseline before package handoff",
+  "live_qa": "Pending user upload; authenticated production browser unavailable",
+  "known_existing_issue": "tenant_offer_pdf_settings_parity_test.php:62 Page/font settings differ from existing path (baseline reproduction in predecessor work package)",
+  "existing_visual_limits": [
+    "mobile module-add button wrapping unchanged",
+    "duplicate settings title and unrelated structured textareas unchanged"
+  ]
+}

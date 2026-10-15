@@ -707,7 +707,8 @@ final class Layout
         echo '</ul></div></div>';
     }
 
-    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false, ?array $subtitleBadge = null, bool $subtitleAsBadge = false, string $subtitleStatus = 'neutral'): void
+    /** @param array{src: string, alt?: string}|null $headerLogo */
+    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, ?string $kicker = null, bool $compact = false, ?array $subtitleBadge = null, bool $subtitleAsBadge = false, string $subtitleStatus = 'neutral', ?array $headerLogo = null): void
     {
         $kicker = PageHeaderContext::kicker((string)($_SERVER['REQUEST_URI'] ?? '/system'), $kicker);
         self::htmlStart($title);
@@ -747,7 +748,8 @@ final class Layout
             $headerAsideHtml = trim($headerAsideHtml . ' ' . $helpButton);
         }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
-        echo '<header class="w-page-hero wc-page-header'.($compact ? ' wc-page-header--compact' : '').'"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
+        $hasHeaderLogo = trim((string)($headerLogo['src'] ?? '')) !== '';
+        echo '<header class="w-page-hero wc-page-header'.($compact ? ' wc-page-header--compact' : '').($hasHeaderLogo ? ' wc-page-header--with-logo' : '').'"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
         if ($subtitle !== '' || $subtitleBadge !== null) {
             echo '<p class="w-page-subtitle wc-page-header__subtitle">' . ($subtitleAsBadge ? Ui::badge($subtitle, $subtitleStatus) : e($subtitle));
             if ($subtitleBadge !== null) {
@@ -756,6 +758,9 @@ final class Layout
             echo '</p>';
         }
         echo '</div>';
+        if ($hasHeaderLogo) {
+            echo '<div class="w-page-header-logo wc-page-header__logo"><img src="'.e((string)$headerLogo['src']).'" alt="'.e((string)($headerLogo['alt'] ?? '')).'"></div>';
+        }
         if ($headerAsideHtml !== '') {
             echo '<div class="wc-page-header__actions w-page-header-aside">'.$headerAsideHtml.'</div>';
         }
@@ -890,7 +895,7 @@ final class Layout
         $footerTextHtml = self::adminFooterTextHtml(self::settings(), is_array($user) ? $user : null);
         $csrf = htmlspecialchars(\csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $returnPath = htmlspecialchars((string)($_SERVER['REQUEST_URI'] ?? '/system'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        echo '<div class="uk-margin-large-top w-footer-note"><span>'.$footerTextHtml.$architectureStatus.'</span><div class="w-actions">';
+        echo '<div class="uk-margin-large-top w-footer-note"><span>'.$footerTextHtml.$architectureStatus.' · <a href="/system/impressum">Impressum</a></span><div class="w-actions">';
         if ($isSysadmin) {
             echo '<form method="post" action="/system/system/debug-mode" class="uk-display-inline"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="enabled" value="'.($debugActive ? '0' : '1').'"><input type="hidden" name="return_path" value="'.$returnPath.'"><button class="uk-button uk-button-small '.($debugActive ? 'uk-button-danger' : 'uk-button-default').'" type="submit"><span uk-icon="'.($debugActive ? 'close' : 'bug').'"></span> Debug-Modus '.($debugActive ? 'beenden' : 'aktivieren').'</button></form>';
         }

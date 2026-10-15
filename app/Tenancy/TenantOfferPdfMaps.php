@@ -14,9 +14,11 @@ final class TenantOfferPdfMaps
     public function capture(int $actor, int $tenant, int $offerId, string $action='pdf.open'): array
     {
         if (!$this->pdo->inTransaction()) throw new \LogicException('PDF maps require snapshot transaction');
-        if (!in_array($action,['pdf.open','pdf.download','pdf.send','link.send','approval.request','approval.approve','internal.send'],true)) throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
+        if (!in_array($action,['pdf.open','pdf.download','pdf.send','link.send','approval.request','approval.approve','internal.send','cooperation.open'],true)) throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
         $offer = (new TenantOfferAccess($this->pdo))->offer($actor, $tenant, $offerId, $action);
-        return $this->forOffer($offer,$actor);
+        // A map already contained in the existing KV PDF is part of that offer;
+        // cooperation.open must not acquire an additional documents permission.
+        return $this->forOffer($offer,$action==='cooperation.open'?null:$actor);
     }
 
     public function capturePublic(string $token,string $host):array

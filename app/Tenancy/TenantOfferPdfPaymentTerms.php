@@ -40,6 +40,17 @@ final class TenantOfferPdfPaymentTerms
         return ['tenant_id'=>$tenant,'offer_id'=>$offer,'customer_id'=>$customer,'values'=>OfferPaymentTermsService::formatSnapshot($net,$cycle,$tiers,$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],$daily&&!$other)];
     }
 
+    /** Annual introduction only; older captures keep their original stored value. */
+    public function introductionInvoiceCycle(array $stand): string
+    {
+        $values = $this->values($stand);
+        if (!array_key_exists('customer.invoice_cycle', $values)) throw new DomainException('Zahlungsbedingungsstand für die Einleitung fehlt.');
+        $captured = $stand['payment_terms']['values'];
+        if (!array_key_exists('invoice_cycle_resolved_text', $captured)) return $values['customer.invoice_cycle'];
+        if (!is_string($captured['invoice_cycle_resolved_text'])) throw new DomainException('Ungültiger Fakturenlauf für die Einleitung.');
+        return $captured['invoice_cycle_resolved_text'];
+    }
+
     public function values(array $stand): array
     {
         // Older synthetic/unused stands stay compatible until a payment variable is requested.

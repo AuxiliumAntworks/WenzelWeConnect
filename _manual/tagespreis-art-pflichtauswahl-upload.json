@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime": [
+    {
+      "path": "app/Services/OfferFreightSpotService.php",
+      "sha256": "cfb94a8a3750cf1bf6697196074e6ef109c5c61f3e8365060b3273bea5079437",
+      "baseline_sha256": "240d7f79ff8e24987ee3857eaebbe4257cafb13da87aa937fb0e32a4c8a8af93"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "efdb02a1b2630f84a6d57dfd857e5b149c9f133d0eaf03e461ff53a9563ebc4b",
+      "baseline_sha256": "fcd12b0a5b5c4aa2e0f41b85143706f7265dbbc7aede9a8ec23ae825b0046aa3"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "f1b807a92f8c23666d07cdd89242b8c1f8e7756f2df0a552c77135c0fd28337c",
+      "baseline_sha256": "cdf0ac763f84eae920de2b973e78494bbc3abf851926d9e04bb80ad092ac1faf"
+    }
+  ],
+  "migration": null,
+  "tests": [
+    "tests/offer_spot_type_choice_test.php",
+    "tests/offer_spot_type_choice_dom_test.cjs"
+  ],
+  "documentation": [
+    "_manual/tagespreis-art-pflichtauswahl.md",
+    "_manual/CHANGELOG.md"
+  ]
+}

@@ -49,10 +49,13 @@ try {
  App\Services\OfferCompanyService::ensureSchema($pdo);App\Services\LoadSecuringService::ensureSchema($pdo);
  $pdo->exec("CREATE TABLE offer_templates(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(180),description TEXT,template_type VARCHAR(20),intro_text TEXT,footer_text TEXT,terms_text TEXT,is_default INT,is_active INT,created_at DATETIME,updated_at DATETIME); INSERT INTO offer_templates(id,name,template_type,is_default,is_active) VALUES(1,'Standardangebot','standard',1,1)");
  foreach(['398_offer_service_groups.sql','413_offer_creation_templates.sql','414_offer_pdf_templates.sql'] as $file)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/'.$file)) as $sql)$pdo->exec($sql);
+ foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/435_offer_pdf_intro_content.sql')) as $sql)$pdo->exec($sql);
  $libraries=[[1,'logistics.services','Logistik','logistics_container'],[2,'freight.table','Jahrestarif','freight'],[3,'freight.spot','Tagespreis','freight'],[4,'terms.conditions','Bedingungen','terms'],[5,'cover.customer','Deckblatt','front'],[6,'intro.signature','Einleitung','front']];
  $s=$pdo->prepare('INSERT INTO offer_blocks(id,code,name,default_title,default_content,default_data_json,config_json,group_code,is_active,block_type) VALUES(?,?,?,?,?,?,?, ?,1,?)');
  foreach($libraries as [$bid,$code,$name,$area])$s->execute([$bid,$code,$name,$name,'Vorlage '.$name,'{}','{}',$area,'text']);
  $ids=array_column(OfferCreationTemplateCatalog::choices($pdo),'id','pdf_layout_key');$annual=(int)$ids['annual'];$daily=(int)$ids['daily'];
+ $pdo->prepare('UPDATE offer_templates SET pdf_intro_content=? WHERE id=?')->execute(['Jahrestext & Prüfung',$annual]);
+ $pdo->prepare('UPDATE offer_templates SET pdf_intro_content=? WHERE id=?')->execute(['Tagestext & Prüfung',$daily]);
  $form=new OfferFormSaveService();$post=['offer_company_id'=>1,'customer_id'=>1,'customer_contact_id'=>1,'title'=>'Synthetic PDF offer','status'=>'draft'];
  $all=fn()=>$pdo->query('SELECT * FROM offer_block_instances ORDER BY id')->fetchAll();$offers=fn()=>(int)$pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn();
  foreach([[],['template_id'=>0],['template_id'=>1],['template_id'=>999],['template_id'=>[]],['creation_template_id'=>$annual]] as $bad){rejects(fn()=>$form->saveWithCreationTemplate($pdo,0,[],$bad+$post,1));check($offers()===0,'Invalid PDF choice created offer');}
@@ -60,6 +63,7 @@ try {
  $offer=fn()=>$pdo->query('SELECT * FROM offers WHERE id='.$id)->fetch();
  check((int)$offer()['template_id']===$annual&&$offer()['creation_template_id']===null,'Must store actual PDF template only');
  $initial=$all();check(count($initial)===2,'PDF choice must not add service groups or preset blocks');
+ check((string)$pdo->query("SELECT content FROM offer_block_instances WHERE offer_id=$id AND block_code='intro.signature'")->fetchColumn()==='Jahrestext & Prüfung','Annual template introduction not copied');
  check(App\Services\CustomerActivityNotificationService::$calls===[$id],'Notify once after commit');
  $pdo->exec("UPDATE offer_block_instances SET content='Individuell 47,91',data_json='{\"price\":47.91}',edit_status='complete' WHERE offer_id=$id");$before=$all();
  $form->saveWithCreationTemplate($pdo,$id,$offer(),$post+['template_id'=>$daily,'pdf_template_previous'=>$annual],2);
@@ -83,6 +87,9 @@ try {
  $pdo->exec('UPDATE offers SET template_id=1 WHERE id='.$id);$form->saveWithCreationTemplate($pdo,$id,$offer(),$post+['template_id'=>1],1);check($all()===$before,'Historical edit changes blocks');
  $form->saveWithCreationTemplate($pdo,$id,$offer(),$post+['template_id'=>$annual],1);check($all()===$before,'Historical PDF switch applies defaults');
  $pdo->exec("UPDATE offers SET status='archived' WHERE id=$id");rejects(fn()=>$form->saveWithCreationTemplate($pdo,$id,$offer(),$post+['template_id'=>$daily],1),'gesperrt');
+ $pdo->prepare('UPDATE offer_templates SET is_active=1 WHERE id=?')->execute([$daily]);
+ $dailyId=(int)$form->saveWithCreationTemplate($pdo,0,[],$post+['template_id'=>$daily],1)['id'];
+ check((string)$pdo->query("SELECT content FROM offer_block_instances WHERE offer_id=$dailyId AND block_code='intro.signature'")->fetchColumn()==='Tagestext & Prüfung','Daily template introduction not copied');
  echo "PASS: PDF template_id required/create/switch; no block preset or service groups; byte-identical existing blocks; old forms/history/inactive; Sysadmin/editor/locked/revoked; atomic audit+number rollback; no external delivery.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$db.'`');}
 }

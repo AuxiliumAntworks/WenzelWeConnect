@@ -70,7 +70,12 @@ final class OfferWarehouseCatalogService
             $key = mb_strtolower($name, 'UTF-8');
             if (isset($seen[$key])) { continue; }
             $seen[$key] = true;
-            $rows[] = ['name'=>$name, 'order_email'=>$email, 'order_email_name'=>$label];
+            $resolved = ['name'=>$name, 'order_email'=>$email, 'order_email_name'=>$label];
+            if (is_array($row) && array_key_exists('delivery_hours', $row)) {
+                $resolved['delivery_hours'] = WarehouseDeliveryHours::normalize($row['delivery_hours']);
+            }
+            if (is_array($row) && array_intersect(WarehouseDeliveryHours::ADDRESS_FIELDS, array_keys($row))) $resolved += WarehouseDeliveryHours::addressFields($row);
+            $rows[] = $resolved;
         }
         return $rows ?: $fallback;
     }
@@ -98,7 +103,12 @@ final class OfferWarehouseCatalogService
                 $key = mb_strtolower($name, 'UTF-8');
                 if (isset($seen[$key])) { continue; }
                 $seen[$key] = true;
-                $rows[] = ['name'=>$name, 'order_email'=>$email, 'order_email_name'=>$label];
+                $resolved = ['name'=>$name, 'order_email'=>$email, 'order_email_name'=>$label];
+                if (array_key_exists('delivery_hours', $row)) {
+                    $resolved['delivery_hours'] = WarehouseDeliveryHours::normalize($row['delivery_hours']);
+                }
+                if (array_intersect(WarehouseDeliveryHours::ADDRESS_FIELDS, array_keys($row))) $resolved += WarehouseDeliveryHours::addressFields($row);
+                $rows[] = $resolved;
             }
         }
         if (!$rows) { $rows = [['name'=>'Lager Werndorf', 'order_email'=>'', 'order_email_name'=>'']]; }

@@ -17,9 +17,10 @@ final class TenantOfferPdfContactVariables
         $values = [];
         foreach (['innendienst'=>$processor, 'aussendienst'=>$sales] as $role=>$person) {
             $fields = ['name'=>'name', 'funktion'=>'role_title', 'abteilung'=>'department', 'email'=>'email', 'telefon'=>'phone'];
-            if ($role === 'aussendienst') $fields += ['anrede'=>'salutation', 'nachname'=>'last_name', 'vorname'=>'first_name'];
+            if ($role === 'aussendienst') $fields += ['anrede'=>'salutation', 'nachname'=>'last_name', 'vorname'=>'first_name', 'mobil'=>'mobile'];
             foreach ($fields as $suffix=>$field) $values['mandant_'.$role.'_'.$suffix] = OfferSignatureService::contactValue($person, $field);
         }
+        $values['mandant_innendienst_mobil'] = OfferSignatureService::contactMobileOrPhone($processor);
         foreach (['contact_name'=>'name', 'ansprechpartner'=>'name', 'contact_email'=>'email', 'contact_phone'=>'phone'] as $suffix=>$field) {
             $values['mandant_'.$suffix] = OfferSignatureService::contactValue($contact, $field);
         }

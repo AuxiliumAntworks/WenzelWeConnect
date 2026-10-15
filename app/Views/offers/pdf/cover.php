@@ -30,10 +30,17 @@ if (!empty($offer['contact_email'])) $coverMetaHtml .= '<tr><th>E-Mail:</th><td>
 if (!empty($offer['project_name'])) $coverMetaHtml .= '<tr><th>Projekt:</th><td>'.htmlspecialchars((string)$offer['project_name']).'</td></tr>';
 if ($referenceOfferNumber !== '') $coverMetaHtml .= '<tr><th>Referenz-Angebot:</th><td>'.htmlspecialchars($referenceOfferNumber).'</td></tr>';
 $coverMetaHtml .= '<tr><th>Angebotsdatum:</th><td>'.htmlspecialchars((string)($offerDateDisplay ?? ($offer['offer_date'] ?: date('Y-m-d')))).'</td></tr>';
-$coverMetaHtml .= '<tr><th>Gültig bis:</th><td>'.htmlspecialchars((string)($validUntilDisplay ?? ($offer['valid_until'] ?: '-'))).'</td></tr>';
+$validityRow = \App\Services\OfferPdfCoverLayout::validityRow($offer, $coverLayout, $validUntilDisplay ?? null);
+if ($validityRow !== null) {
+    [$validityLabel, $validityValue] = $validityRow;
+    $coverMetaHtml .= '<tr><th>'.htmlspecialchars($validityLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').':</th><td>'.htmlspecialchars($validityValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
+}
 if ($processorContact) {
     $lines = $processorLines;
-    if ($lines) { $coverMetaHtml .= '<tr><th>Innendienst:</th><td>'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines)).'</td></tr>'; }
+    if ($lines) { $coverMetaHtml .= '<tr><th>'.htmlspecialchars($coverProcessorLabel ?? 'Innendienst', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').':</th><td>'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines)).'</td></tr>'; }
+}
+if (!empty($salesOrderMailEmails)) {
+    $coverMetaHtml .= '<tr><th>Auftragsmail:</th><td>'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $salesOrderMailEmails)).'</td></tr>';
 }
 if ($salesContact) {
     $lines = $salesLines;

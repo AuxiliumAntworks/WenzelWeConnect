@@ -31,6 +31,7 @@ try{
  INSERT INTO offer_templates VALUES(11,'Jahresofferte',1,0,'annual',NOW()),(12,'Tagespreisofferte',1,0,'daily',NOW()),(13,'Standardangebot',1,1,NULL,NOW()),(14,'Fremde Vorlage',1,0,'foreign',NOW());
  INSERT INTO tenant_offer_resources VALUES('template',11,1),('template',12,1),('template',13,1),('template',14,2)");
  $migration=file_get_contents(dirname(__DIR__).'/_database/migrations/417_offer_pdf_template_layout.sql');$pdo->exec($migration);$pdo->exec($migration);
+ $introMigration=file_get_contents(dirname(__DIR__).'/_database/migrations/435_offer_pdf_intro_content.sql');$pdo->exec($introMigration);$pdo->exec($introMigration);
  $settings=new App\Services\OfferPdfTemplateSettings($pdo);$layout=App\Services\OfferPdfTemplateLayout::class;
  $get=fn(int $id)=>$pdo->query('SELECT * FROM offer_templates WHERE id='.$id)->fetch();
  check($layout::forOffer($pdo,['template_id'=>11])==='separate','Annual migration configuration');
@@ -46,12 +47,19 @@ try{
  rejects(fn()=>$settings->save(1,1,13,'separate',$settings::revision($get(13))),'Legacy template unexpectedly editable');
  rejects(fn()=>$settings->save(2,1,11,'separate',$settings::revision($get(11)),3),'Unrelated block accepted');
  $settings->save(2,1,11,'inherit',$settings::revision($get(11)),1);
+ $settings->save(2,1,11,'inherit',$settings::revision($get(11)),2,null,null,null,null,null,null,null,'Einleitung Jahresofferte');
+ $dailyRevision=$settings::revision($get(12));
+ $settings->save(2,1,12,'inherit',$dailyRevision,2,null,null,null,null,null,null,null,'Einleitung Tagespreisofferte');
+ check($get(11)['pdf_intro_content']==='Einleitung Jahresofferte' && $get(12)['pdf_intro_content']==='Einleitung Tagespreisofferte','Template contents mixed');
+ rejects(fn()=>$settings->save(2,1,12,'inherit',$dailyRevision,2,null,null,null,null,null,null,null,'Verlorener Text'),'Stale editor accepted');
+ rejects(fn()=>$settings->save(2,1,12,'inherit',$settings::revision($get(12)),1,null,null,null,null,null,null,null,'Fremder Baustein'),'Cover edited introduction');
  rejects(fn()=>$settings->save(2,1,11,'bogus',$settings::revision($get(11))),'Invalid mode');
  $settings->save(1,1,14,'separate',$settings::revision($get(14)));check($layout::forOffer($pdo,['template_id'=>14])==='separate','Sysadmin foreign without grant');
  $pdo->exec('DELETE FROM user_roles WHERE user_id=1');rejects(fn()=>$settings->save(1,1,11,'separate',$settings::revision($get(11))),'Revoked global role');
  $pdo->exec('DELETE FROM role_permissions');rejects(fn()=>$settings->save(2,1,11,'separate',$settings::revision($get(11))),'Revoked normal permission');$pdo->exec('INSERT INTO role_permissions VALUES(2,1)');
  $pdo->exec("UPDATE user_tenant_memberships SET status='inactive' WHERE user_id=2");rejects(fn()=>$settings->save(2,1,11,'separate',$settings::revision($get(11))),'Revoked membership');$pdo->exec("UPDATE user_tenant_memberships SET status='active'");
- check((int)$pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn()===3,'Audit count');
+ check((int)$pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn()===5,'Audit count');
+ require __DIR__.'/support/pdf_line_template_cases.php';
  $pdo->exec('DROP TABLE audit_logs');try{$settings->save(2,1,11,'separate',$settings::revision($get(11)));throw new RuntimeException('Audit failure ignored');}catch(PDOException){}
  check($layout::forOffer($pdo,['template_id'=>11])==='inherit','Audit rollback failed');
  echo "PASS: native MariaDB migration/repetition, saved configurable values, template/tenant boundaries, global Sysadmin, blocked/revoked accounts/roles/membership, stale forms and atomic audit rollback.\n";

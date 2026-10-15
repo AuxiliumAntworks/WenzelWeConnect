@@ -1,0 +1,211 @@
+{
+  "placement": [
+    {
+      "page": 1,
+      "ltl_price_y": "290.692400",
+      "ftl_heading_y": "315.841000",
+      "ftl_price_y": "493.608800",
+      "price_right_edges": [
+        "538.587200",
+        "538.587200"
+      ]
+    },
+    {
+      "page": 2,
+      "ltl_price_y": "290.692400",
+      "ftl_heading_y": "315.841000",
+      "ftl_price_y": "493.608800",
+      "price_right_edges": [
+        "538.587200",
+        "538.587200"
+      ]
+    },
+    {
+      "page": 3,
+      "ltl_price_y": "290.692400",
+      "ftl_heading_y": "315.841000",
+      "ftl_price_y": "493.608800",
+      "price_right_edges": [
+        "538.587200",
+        "538.587200"
+      ]
+    },
+    {
+      "page": 4,
+      "ltl_price_y": "327.124400",
+      "ftl_heading_y": "352.272000",
+      "ftl_price_y": "530.039800",
+      "price_right_edges": [
+        "538.587200",
+        "538.587200"
+      ]
+    },
+    {
+      "page": 5,
+      "ltl_price_y": "312.924400",
+      "ftl_heading_y": "338.072000",
+      "ftl_price_y": "515.839800",
+      "price_right_edges": [
+        "538.587200",
+        "538.587200"
+      ]
+    },
+    {
+      "page": 6,
+      "ltl_price_y": "312.924400",
+      "ftl_heading_y": "338.072000",
+      "ftl_price_y": "515.839800",
+      "price_right_edges": [
+        "538.587200",
+        "538.587200"
+      ]
+    },
+    {
+      "page": 8,
+      "ltl_price_y": "235.855400",
+      "ftl_heading_y": "261.004000",
+      "ftl_price_y": "438.771800",
+      "price_right_edges": [
+        "538.587400",
+        "538.587200"
+      ]
+    }
+  ],
+  "rendered_price_fonts": [
+    {
+      "text": "200,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "200,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "200,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "200,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "200,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "200,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "500,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "160,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    },
+    {
+      "text": "180,00 EUR",
+      "font": {
+        "id": "13",
+        "size": "19",
+        "family": "MPDFAA+DejaVuSansCondensed",
+        "color": "#111329"
+      }
+    }
+  ]
+}

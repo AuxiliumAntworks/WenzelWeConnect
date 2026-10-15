@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/tenant_offer_pdf_intro_parity_test.php';
+$out=getenv('SALES_MAIL_TEST_OUTPUT');if(!$out)throw new RuntimeException('Output directory required');
+$pdo=$contactPdo;
+$pdo->exec('CREATE TABLE offer_templates(id INTEGER PRIMARY KEY,pdf_contact_defaults_json TEXT)');
+$pdo->exec('INSERT INTO offer_templates VALUES(201,NULL),(202,NULL)');
+$pdo->query('ALTER TABLE offers ADD template_id INTEGER');
+$offer['template_id']=202;
+$pdo->exec('UPDATE offers SET template_id=202 WHERE id=10');
+$rows=pdfGenerationTestRows();
+$frozen=$stand;unset($frozen['sha256']);
+$frozen['content']['offer']['template_id']=201;
+$frozen['catalogs']['template'][201]=['id'=>201];
+
+use App\Services\OfferContactPdfDefaults as Labels;
+use App\Services\OfferPdfGenerationService as Generation;
+use App\Views\OfferPdfDocumentRenderer as Document;
+
+$sourceRows=$rows;unset($sourceRows['_contactPresentation']);
+foreach($sourceRows['blocks'] as &$b)unset($b['_contactPresentation']);unset($b);
+$render=static function()use($pdo,$sourceRows,&$offer,$settings):string{return Document::bodyHtml($offer,App\Services\OfferPdfPresentationService::prepareRows($pdo,$sourceRows,10),$settings,null);};
+$annualBefore=$render();
+$offer['template_id']=201;$pdo->exec('UPDATE offers SET template_id=201 WHERE id=10');
+$before=$render();
+file_put_contents($out.'/daily-label-before.pdf',Generation::render($pdo,$offer,$sourceRows,$settings,null,null));
+$q=$pdo->prepare('UPDATE offer_templates SET pdf_contact_defaults_json=? WHERE id=201');
+$label='Verantwortliche(r)';$q->execute([json_encode(['cover_processor_label'=>$label])]);
+$after=$render();
+contactRoleAssert(str_contains($after,'Verantwortliche(r):'),'Live label missing');
+contactRoleAssert(str_replace($label,'Innendienst',$after)===$before,'Change exceeds cover label');
+file_put_contents($out.'/daily-label-after.pdf',Generation::render($pdo,$offer,$sourceRows,$settings,null,null));
+$daily=$frozen;unset($daily['sha256']);
+$old=(new App\Tenancy\TenantOfferPdfDocument())->compose($daily)['body_html'];
+$daily['catalogs']['template'][201]['pdf_contact_defaults_json']=json_encode(['cover_processor_label'=>$label]);
+$count=$pdo->queryCount;
+$html=(new App\Tenancy\TenantOfferPdfDocument())->compose($daily)['body_html'];
+contactRoleAssert($pdo->queryCount===$count,'Captured label performed live query');
+contactRoleAssert(str_replace($label,'Innendienst',$html)===$old && $html!==$old,'Captured cover change exceeds label');
+$daily['sha256']=hash('sha256',json_encode($daily,JSON_THROW_ON_ERROR));
+file_put_contents($out.'/daily-label-captured.pdf',(new App\Tenancy\TenantOfferPdfRenderer($out.'/mpdf'))->render($daily));
+$q->execute([json_encode(['cover_processor_label'=>'New setting'])]);
+contactRoleAssert((new App\Tenancy\TenantOfferPdfDocument())->compose($daily)['body_html']===$html,'Frozen label changed');
+contactRoleAssert((new App\Tenancy\TenantOfferPdfDocument())->compose($frozen)['body_html']===$old,'Historical stand changed');
+$offer['template_id']=202;$pdo->exec('UPDATE offers SET template_id=202 WHERE id=10');
+contactRoleAssert($render()===$annualBefore,'Annual output changed');
+file_put_contents($out.'/annual-label-control.pdf',Generation::render($pdo,$offer,$sourceRows,$settings,null,null));
+contactRoleAssert(Labels::coverProcessorLabel(Labels::values(['cover_processor_label'=>'  ']))==='Innendienst','Empty fallback');
+foreach([[],str_repeat('a',161),"bad\nline",12] as $invalid){try{Labels::values(['cover_processor_label'=>$invalid]);throw new RuntimeException('Invalid label accepted');}catch(InvalidArgumentException){}}
+$daily['catalogs']['template'][201]['pdf_contact_defaults_json']=json_encode(['cover_processor_label'=>'<b>Label</b>']);unset($daily['sha256']);
+$escaped=(new App\Tenancy\TenantOfferPdfCover())->render($daily);
+contactRoleAssert(str_contains($escaped,'&lt;b&gt;Label&lt;/b&gt;')&&!str_contains($escaped,'<b>Label</b>'),'Unsafe label output');
+echo "PASS: daily cover label only, unchanged annual, immutable capture, no live reads, validation and escaping.\n";

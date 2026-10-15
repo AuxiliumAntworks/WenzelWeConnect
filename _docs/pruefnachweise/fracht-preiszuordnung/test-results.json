@@ -1,0 +1,52 @@
+[
+  {
+    "test": "offer_freight_spot_mixed_totals_test",
+    "exit": 0,
+    "output": "Mixed freight totals: 64 layout/price/visibility combinations passed.\n"
+  },
+  {
+    "test": "offer_daily_colli_layout_test",
+    "exit": 0,
+    "output": "daily Colli PDF layout test passed\n"
+  },
+  {
+    "test": "offer_freight_spot_relation_total_test",
+    "exit": 0,
+    "output": "offer freight spot relation total test passed\n"
+  },
+  {
+    "test": "offer_freight_spot_feature_line_test",
+    "exit": 0,
+    "output": "SPOT feature line: 192 multi-position relation/option/price combinations passed.\nIndependent same-route and legacy FTL relation boundaries passed.\n"
+  },
+  {
+    "test": "offer_freight_spot_pdf_dimensions_position_test",
+    "exit": 0,
+    "output": "offer freight SPOT PDF dimension position test passed\n"
+  },
+  {
+    "test": "offer_freight_spot_pdf_relation_header_test",
+    "exit": 0,
+    "output": "offer freight SPOT PDF relation header test passed\n"
+  },
+  {
+    "test": "offer_freight_spot_service_test",
+    "exit": 0,
+    "output": "offer freight spot service test passed\n"
+  },
+  {
+    "test": "offer_freight_spot_pallet_exchange_test",
+    "exit": 0,
+    "output": "offer freight spot pallet exchange test passed\n"
+  },
+  {
+    "test": "tenant_offer_pdf_freight_spot_test",
+    "exit": 0,
+    "output": "Captured tenant Spot PDF: FTL rows, tours, country snapshot, limits and zero live reads passed.\n"
+  },
+  {
+    "test": "offer_pdf_price_alignment_test",
+    "exit": 0,
+    "output": "PASS: Final PDF price/tariff columns, headers, both editors/paths, zero/text values, unrelated text columns and fuel note.\n"
+  }
+]

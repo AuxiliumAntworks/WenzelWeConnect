@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/WarehouseDeliveryHours.php",
+      "sha256": "61adcc70d8c9011b013c849b2e55938a14e931f28c2477e211934701fb170a5c"
+    },
+    {
+      "path": "app/Tenancy/TenantWarehouseCatalogSettings.php",
+      "sha256": "6705cccc9665e55892d5025fe558165d6a4ec94a48170752138cffdfa7fea346"
+    },
+    {
+      "path": "app/Views/settings/warehouse-location-card.php",
+      "sha256": "73d70f81ae83085e40dd08cbc8a8d1882f7118019dd2bc58390ee30413aaa734"
+    },
+    {
+      "path": "public/assets/admin/warehouse-location-settings.js",
+      "sha256": "bef3ec50891bd36bc0fb40f6affb50e7063f7aebb10175098670634d7f8b5099"
+    }
+  ],
+  "documentation": [
+    "_manual/lagerstandorte-adresse-kompakt.md",
+    "_manual/lagerstandorte-adresse-kompakt-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "local_tests": [
+    "tests/warehouse_delivery_hours_test.php",
+    "tests/tenant_warehouse_catalog_mariadb_test.php",
+    "tests/warehouse_address_settings_browser_test.cjs"
+  ],
+  "production_acceptance": "pending_after_user_upload"
+}

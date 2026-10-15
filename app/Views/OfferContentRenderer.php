@@ -174,8 +174,9 @@ final class OfferContentRenderer
             return '';
         }
 
+        [$content, $contactColumnMarker] = OfferMiniTableRenderer::prepareContactColumns($content);
         [$content, $signatureImages] = \App\Services\OfferSignatureImageVariable::prepare($content,
-            static fn(): string => \App\Services\OfferSignatureImageVariable::source($offerId, $userId));
+            static fn(string $role): string => \App\Services\OfferSignatureImageVariable::source($offerId, $userId, $role));
         $content = self::markPageBreakPlaceholders($content);
 
         $signatureTokens = [
@@ -203,7 +204,7 @@ final class OfferContentRenderer
             $html = '<p>'.$html.'</p>';
         }
         $html = self::applyPageBreakTokensToHtml($html);
-        $html = OfferMiniTableRenderer::html($html);
+        $html = OfferMiniTableRenderer::html($html, $contactColumnMarker);
 
         $signatureHtmlByToken = [
             '__WENZEL_SIGNATURE_HTML__' => \App\Views\OfferSignatureRenderer::html($offerId),

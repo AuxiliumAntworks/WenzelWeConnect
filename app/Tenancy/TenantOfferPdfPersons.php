@@ -27,7 +27,7 @@ final class TenantOfferPdfPersons
         }
         $roles??=[];
         // Mail visibility is a separate output preference, not a person role.
-        unset($roles[\App\Services\OfferOrderMailPdfService::KEY]);
+        unset($roles[\App\Services\OfferOrderMailPdfService::KEY],$roles[\App\Services\OfferSalesOrderMailService::KEY]);
         foreach($roles as $role=>$value)if(!isset(OfferContactPdfService::LABELS[$role])||!in_array($value,[0,1,'0','1',false,true],true))throw new DomainException('Ungültige PDF-Kontaktrolle.');
         $rows=[];
         foreach($stand['content']['offer_contact_assignments']??[] as $assignment){
@@ -48,7 +48,7 @@ final class TenantOfferPdfPersons
             $contact['assignment_role']=$role;$rows[]=$contact;
         }
         if(!$rows)return '';
-        $groups=OfferContactDataService::groupPersons($rows);
+        $groups=OfferContactDataService::groupPersons($rows, \App\Services\OfferContactPdfDefaults::processorLabelFromStand($stand));
         $capturedContactFontSize=TenantOfferPdfSettings::typography($stand)['base'];
         return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups','capturedContactFontSize'));
     }

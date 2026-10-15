@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-15",
+  "status": "lokal geprüft; zum Nutzerupload bereitgestellt; nicht hochgeladen; Zielsystemabnahme offen",
+  "migration": null,
+  "files": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "bca57d4fe6e1821d0442289fe9cca0a104907a151cd201b7e4e573b14fc91263",
+      "server_before_sha256": "eada7cd63ce1a6ba467bdb471b0bae8def0f33a80099a151be27431a469fcb29"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "4dc6f7fd8f1e7ee07769c40e01376d638e5221341c35996127e4ff9f1e3fc414",
+      "server_before_sha256": "ce1d7052cf705e59cb95d9db17e7fea17807050b3f33985ae3011219b3ad0eaf"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "cd5a6c9b7db387f172e4681938a71e6d0f49fb29a15d7a3067a4e50992ef0ac9",
+      "server_before_sha256": "d7119c6c40cbb98b34e1a02f5995df3055ae86276533a87e2792f2f7f6729199"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "2b6699daf17d20337f9ada0787fb9fff152bdd99b4f999aedd8f3c6a1d7a6231",
+      "server_before_sha256": "42d92f974e4cbd6e88ca78e69db6af2fcdaa68258be35c328790b10821f6f22c"
+    }
+  ]
+}

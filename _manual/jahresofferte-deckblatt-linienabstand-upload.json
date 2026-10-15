@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "scope": "Nur Jahresofferte: symmetrischer 2-mm-Layoutabstand um die beiden Abschnittslinien",
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/offers/pdf/cover-stacked.php",
+      "sha256": "f72163cf455b674855e5663f915c85ec74eeb382adc5d9076bcb6fff5009364e"
+    }
+  ],
+  "migration": null,
+  "requires": "Vorheriges Deckblattgliederungspaket einschließlich Aktivierung für die Jahresofferte",
+  "tests": [
+    "tests/annual_offer_cover_divider_spacing_test.py",
+    "tests/annual_offer_cover_sections_pdf_test.php",
+    "tests/offer_cover_position_pdf_test.php"
+  ],
+  "evidence_directory": "_docs/pruefnachweise/jahresofferte-deckblatt-gliederung/linienabstand",
+  "production_validation": "pending_user_upload_and_target_pdf"
+}

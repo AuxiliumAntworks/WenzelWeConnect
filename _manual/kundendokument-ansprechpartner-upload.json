@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "instructions": "_manual/kundendokument-ansprechpartner.md",
+  "required_migration": "_database/migrations/438_customer_document_responsible_user.sql",
+  "runtime_files": [
+    {
+      "path": "app/Services/CustomerDocumentContactService.php",
+      "sha256": "064ee9e523b36149cfab854da48625c06c4f6ee37f2bbae24efeb2038070374d",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "f6c912171da024cc21f6550002c1ca6159bd31dd63f4f86d25967a3e64b46d81",
+      "server_before_sha256": "f9770086d03d0c94873a7e0e5d9924b5376c227f41708c387167ed4b93fb7a8d"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentController.php",
+      "sha256": "04bb8983ba263dccb0e0071fbc3d6205c15f4ba3199a46e787b31728588c3052",
+      "server_before_sha256": "8820820c4c6bbd66cecceb2d0b2a030fd7ba8e05c7043a868a9a5d421dd2725f"
+    },
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "9c0478c33a1302a3da3c2f3f1518742c60bfe8c734eb56919d2186c98f1b56a0",
+      "server_before_sha256": "d85f4309247ec20453bc1d562e68f625b2f1d26b97d41380381ff080a229b547"
+    }
+  ],
+  "migration_files": [
+    {
+      "path": "_database/migrations/438_customer_document_responsible_user.sql",
+      "sha256": "d2c52b55d8057823ff7389506945a03f006bedcf9d468e633c3e51ebf2db0f85"
+    }
+  ],
+  "local_verification_files": [
+    "tests/customer_document_contact_mariadb_test.php",
+    "tests/support/customer_document_contact_request.php",
+    "tests/support/customer_document_contact_page.php",
+    "tests/support/customer_document_contact_router.php"
+  ],
+  "documentation_files": [
+    "_manual/kundendokument-ansprechpartner.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "server_comparison": "Read-only SFTP immediately before handoff; existing files equal local baseline. Concurrent letterhead correction retained."
+}

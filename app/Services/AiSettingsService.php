@@ -117,7 +117,7 @@ final class AiSettingsService
             }
             foreach (AiRecognitionCatalog::all() as $id=>$definition) {
                 // Already open settings forms predate the new recognition: preserve it.
-                if ($id === 'freight_matrix' && !array_key_exists($id, $rawProfiles)) { continue; }
+                if (in_array($id, ['freight_matrix', 'offer_address'], true) && !array_key_exists($id, $rawProfiles)) { continue; }
                 $rawProfile = $rawProfiles[$id] ?? null;
                 if (!is_array($rawProfile)) { throw new RuntimeException('Bitte alle Erkennungsbereiche übermitteln.'); }
                 $profile = [];

@@ -30,7 +30,7 @@ final class TenantWarehouseCatalogReader
 
     public static function read(PDO $pdo, string $key, string $default = '', ?int $tenant = null): string
     {
-        if (!self::contains($key)) { throw new \InvalidArgumentException('Unbekannte Lagerlogistik-Einstellung.'); }
+        if (!self::contains($key) && !in_array($key, ['warehouse_logistics_locations_json','warehouse_logistics_external_locations_json'], true)) { throw new \InvalidArgumentException('Unbekannte Lagerlogistik-Einstellung.'); }
         // The operational legacy path belongs to Wenzel. Pilot callers resolve their
         // verified context, and explicitly captured PDF catalogs remain independent.
         $tenant ??= (new TenantCustomerDefaults($pdo))->currentTenant();
@@ -45,7 +45,7 @@ final class TenantWarehouseCatalogReader
             if (!is_string($raw) || $raw === '' || strlen($raw) > 500_000) { throw new DomainException('Ungültiger Lagerlogistik-Katalogstand.'); }
             try { $values = json_decode($raw, true, 16, JSON_THROW_ON_ERROR); }
             catch (\JsonException $error) { throw new DomainException('Ungültiger Lagerlogistik-Katalogstand.', 0, $error); }
-            if (!is_array($values) || array_is_list($values) || array_diff(array_keys($values), self::KEYS)) {
+            if (!is_array($values) || array_is_list($values) || array_diff(array_keys($values), [...self::KEYS, 'external_locations_json'])) {
                 throw new DomainException('Ungültiger Lagerlogistik-Katalogstand.');
             }
             foreach (self::KEYS as $field) {
@@ -53,6 +53,8 @@ final class TenantWarehouseCatalogReader
                     throw new DomainException('Unvollständiger Lagerlogistik-Katalogstand.');
                 }
             }
+            $values['external_locations_json'] ??= '[]';
+            if (!is_string($values['external_locations_json']) || strlen($values['external_locations_json']) > 200_000) throw new DomainException('Ungültige externe Lagerorte.');
             $connection[$tenant] = $values;
             self::$cache[$pdo] = $connection;
         }

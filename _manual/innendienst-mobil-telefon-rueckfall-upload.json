@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferSignatureService.php",
+      "sha256": "3805d38f649e03f754209f36404b3cb3300311acc755d7186fc127f1c2471d30"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "9360b6eaffc80e316c41dcc62081a50afbd87ce348bdb6d8db84a10eb2ec1f5c"
+    },
+    {
+      "path": "app/Services/OfferMailVariableMap.php",
+      "sha256": "287e6812a488745ba478930412f2aaef42fb4c91db541c0090133fb5ed75eaf6"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "dae201a9ac2577b5679648b1fb9f1cbab4920b7d06b353df127c4babe73c680d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactVariables.php",
+      "sha256": "a2fcadc316dcc27533175bae4b1a2c1bb2def0fe3c6060a55f881173702248ab"
+    }
+  ],
+  "migration_required": false,
+  "uploaded": false,
+  "production_verified": false
+}

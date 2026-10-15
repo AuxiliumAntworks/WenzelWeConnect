@@ -1,0 +1,2 @@
+PASS: unchanged PDF content in both templates, availability date and location names aligned with details; aligned weekdays/windows with >=8pt gap, four separate content-height side lines, 2/5 pages without forced extra pages.
+PHP-Syntax, echtes mPDF-Gruppierungsrendering und Anlieferzeiten-Regression bestanden. Visuell: normale PDF-Seite und 390-px-A4-Ansicht.

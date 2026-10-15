@@ -57,6 +57,8 @@ final class OfferPdfService
         $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
     
         $coverLayout = OfferPdfCoverLayout::forOffer($pdo, $offer);
+        $metadataLine=OfferPdfTemplateLayout::kindForOffer($pdo,$offer)==='daily'?($coverLayout['metadata_line_style']??'legacy'):'legacy';
+        $lineStyles=$metadataLine==='legacy'?[]:PdfLineStyleService::forOffer($pdo,$offer);
         $pageHeading = OfferPdfPageHeading::forOffer($pdo, $offer, $coverLayout, $pdfFontSizeHeading);
         $nativeTop = $pageHeading === null ? $marginTop : OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
         $pdf = new SimplePdf($marginLeft, $marginRight, $nativeTop, $marginBottom, $pdfFontFamily);
@@ -89,8 +91,8 @@ final class OfferPdfService
             // Seite 1 - Deckblatt
             // In der Standarddarstellung folgen Titel, Metadaten und Einleitung im Fluss.
             // Die bisherige untere Deckblattposition bleibt für die getrennte Variante erhalten.
-            $processorContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'processor');
-            $salesContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'sales');
+            [$processorContact,$salesContact] = OfferContactPdfDefaults::coverContacts($pdo,$offer);
+            $coverProcessorLabel=OfferContactPdfDefaults::coverProcessorLabel(OfferContactPdfDefaults::forTemplate($pdo,(int)($offer['template_id']??0)));
     
             if ($coverLayout['layout'] === 'stacked') {
                 OfferPdfStackedCover::native($pdf, $offer, $coverLayout, $marginRight, $pdfFontSizeHeading, $pageHeading !== null);
@@ -125,7 +127,8 @@ final class OfferPdfService
                 $pdf->setYFromTop($coverLineY);
             }
             if (method_exists($pdf, 'line')) {
-                $pdf->line($marginLeft * 72 / 25.4, $coverLineY, 595.28 - ($marginRight * 72 / 25.4), $coverLineY);
+                if (!$nativeIntroSeparate && $metadataLine!=='legacy') PdfLineStyleService::native($pdf,$lineStyles,$metadataLine,$marginLeft,$marginRight,$coverLineY);
+                else $pdf->line($marginLeft * 72 / 25.4, $coverLineY, 595.28 - ($marginRight * 72 / 25.4), $coverLineY);
             }
             if (method_exists($pdf, 'setYFromTop')) {
                 $pdf->setYFromTop($coverLineY + $coverSpacingPt);
@@ -153,14 +156,17 @@ final class OfferPdfService
                 $pdf->labelValue('E-Mail', (string)$offer['contact_email'], 8.8);
             }
             $pdf->labelValue('Angebotsdatum', (string)($offer['offer_date'] ?: date('Y-m-d')), 8.8);
-            $pdf->labelValue('Gültig bis', (string)($offer['valid_until'] ?: '-'), 8.8);
+            $validityRow = OfferPdfCoverLayout::validityRow($offer, $coverLayout);
+            if ($validityRow !== null) $pdf->labelValue($validityRow[0], $validityRow[1], 8.8);
             if ($processorContact) {
                 $lines = \App\Services\OfferPdfDocumentService::coverContactLines($processorContact);
                 if ($lines) {
-                    if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Innendienst', $lines, 8.8); }
-                    else { $pdf->labelValue('Innendienst', implode(' | ', $lines), 8.8); }
+                    if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines($coverProcessorLabel, $lines, 8.8); }
+                    else { $pdf->labelValue($coverProcessorLabel, implode(' | ', $lines), 8.8); }
                 }
             }
+            $salesOrderMailEmails=OfferSalesOrderMailService::coverEmails($pdo,(int)$offer['id']);
+            if ($salesOrderMailEmails) $pdf->labelValueLines('Auftragsmail',$salesOrderMailEmails,8.8);
             if ($salesContact) {
                 $lines = \App\Services\OfferPdfDocumentService::coverContactLines($salesContact);
                 if ($lines) {
@@ -174,12 +180,17 @@ final class OfferPdfService
             if ($nativeIntroSeparate) {
                 $pdf->pageBreak();
                 if ($nativeIntroPlain !== '') {
-                    if($nativeIntroLayout['layout']==='metadata') OfferPdfIntroduction::native($pdf,$offer,$nativeIntroLayout,$coverLayout,$marginRight,$pdfFontSizeHeading,OfferPdfDocumentService::coverContactLines($processorContact),$nativeIntroPlain,$pageHeading !== null);
+                    if($nativeIntroLayout['layout']==='metadata') OfferPdfIntroduction::native($pdf,$offer,$nativeIntroLayout,$coverLayout,$marginRight,$pdfFontSizeHeading,OfferPdfDocumentService::coverContactLines($processorContact),$nativeIntroPlain,$pageHeading !== null,$pageHeading['number_size_pt']??null,OfferPdfTemplateLayout::kindForOffer($pdo,$offer),$salesContact,$processorContact,OfferPdfIntroPayment::forOffer($pdo,$offer,$nativeIntroLayout,OfferPdfTemplateLayout::kindForOffer($pdo,$offer)));
                     else $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                     $pdf->pageBreak();
                 }
             } else {
                 if ($nativeIntroPlain !== '') {
+                    if ($metadataLine!=='legacy' && $coverLayout['layout']!=='stacked') {
+                        $lineY=$pdf->getYFromTop()+$pdf->mmToPt(5);
+                        PdfLineStyleService::native($pdf,$lineStyles,$metadataLine,$marginLeft,$marginRight,$lineY);
+                        $pdf->setYFromTop($lineY+$pdf->mmToPt(4));
+                    }
                     $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                 }
                 $pdf->pageBreak();

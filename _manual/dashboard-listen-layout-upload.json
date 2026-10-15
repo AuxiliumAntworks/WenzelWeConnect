@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_not_uploaded",
+  "files": [
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "4b57af3c5acf10819455912b0cd5d716da2572171f41541a201bd4f138e2911c",
+      "server_baseline_sha256": "3e669b844d4bba1e6bebc24527ddd5aad9c67482bb0262164b450263cd7bd6ae"
+    }
+  ],
+  "migration": false,
+  "activation": false
+}

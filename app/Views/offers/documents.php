@@ -5,6 +5,8 @@ use App\Admin\Ui;
 use App\Auth\Auth;
 use App\Services\CustomerDocumentService;
 
+$offerReturnUrl = '/system/offers/show?id='.(int)$offerId.(isset($tenantId) ? '&tenant='.(int)$tenantId : '');
+page_back_action($offerReturnUrl, 'Zum Angebot');
 page_start('Dokumente zum Angebot', 'Originalmails und weitere Angebotsdokumente zentral verwalten.');
 if (isset($_GET['mail_saved'])) {
     Ui::toast('Originalmail einschließlich Anhängen wurde als .eml gespeichert.', 'success', 'Originalmail gespeichert');
@@ -35,7 +37,6 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
     </div>
     <div class="wc-actions">
         <a class="uk-button w-primary" href="/system/leads/mail-inbox?target=offer_document&amp;offer_id=<?= (int)$offerId ?>"><span uk-icon="mail"></span> Kundenmail hinzufügen</a>
-        <a class="uk-button uk-button-default" href="/system/offers/show?id=<?= (int)$offerId ?>"><span uk-icon="arrow-left"></span> Zum Angebot</a>
     </div>
 </div>
 
@@ -135,7 +136,11 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                         : ($isLetter ? (string)($doc['document_number'] ?: $doc['title']) : (string)($doc['original_name'] ?: $doc['title']));
                     $openUrl = $isLeadDocument
                         ? '/system/offers/lead-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
-                        : ($isLetter ? '/system/documents/pdf?id='.(int)$doc['id'].'&disposition=inline' : '/system/documents/download?id='.(int)$doc['id'].'&disposition=inline');
+                        : ($isLetter
+                            ? '/system/documents/pdf?id='.(int)$doc['id'].'&disposition=inline'
+                            : (isset($tenantId)
+                                ? '/system/offers/customer-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
+                                : '/system/documents/download?id='.(int)$doc['id'].'&disposition=inline'));
                     $creatorName = (string)($isLeadDocument ? ($doc['uploaded_by_name'] ?? '') : ($doc['created_by_name'] ?? ''));
                 ?>
                     <tr>

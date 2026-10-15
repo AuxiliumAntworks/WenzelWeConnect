@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_ready_for_user_upload",
+  "runtime_upload": [
+    {
+      "path": "app/Views/offers/contact/company-pdf.php",
+      "sha256": "25787483100d29bc75148f96d7c76ab9ebaf58cc97ef777a4c89e7677f7c9509"
+    }
+  ],
+  "migrations": [],
+  "tests_and_documentation": [
+    {
+      "path": "tests/offer_contact_renderer_test.php",
+      "sha256": "98130d25c5dc25d8c25d57b45e719e7061480b88533ccb2a251f6ab3e84b50dd"
+    },
+    {
+      "path": "tests/offer_company_block_layout_pdf_test.php",
+      "sha256": "808a4249b9462e77ef130daf1f514b6bc19a5d863aa85ccb3cc3b4fa4dd8de2e"
+    },
+    {
+      "path": "tests/offer_company_block_layout_geometry_test.py",
+      "sha256": "34589ad51728b9de794d81d70556930a5b04ade3ebb59828868a40052c8eba34"
+    },
+    {
+      "path": "tests/offer_company_block_layout_templates_test.php",
+      "sha256": "87027e5ef55b0134995f37727feb79b9d575528809e41a87b1f1ba065397ac0f"
+    },
+    {
+      "path": "_manual/unternehmensbaustein-pdf-darstellung.md",
+      "sha256": "ef6d9a220ee35aad69c56fae934ac147615688c1fbcc88dd28c9c4f9ba27e4b1"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "26fba7567d407449bf5df3652436d65c139f501c8be4193f1098b464198040d1"
+    }
+  ],
+  "evidence_directory": "_docs/pruefnachweise/unternehmensbaustein-pdf-darstellung",
+  "production_uploaded": false,
+  "production_acceptance": "pending",
+  "font_policy": "Preserve supplied base font size for labels and values; wrap or paginate, never shrink."
+}

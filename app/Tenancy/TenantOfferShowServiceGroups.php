@@ -17,7 +17,7 @@ final class TenantOfferShowServiceGroups
         if (!OfferReadMode::enabled()) { throw new DomainException('Mandanten-Angebotsbetrieb ist nicht freigegeben.'); }
         if (!$this->pdo->inTransaction()) { throw new \LogicException('Offer service groups require a snapshot transaction.'); }
         $offer = (new TenantOfferAccess($this->pdo))->offer($actor, $tenant, $id, 'view');
-        $canEdit = !OfferEditLockService::isLocked($offer)
+        $canEdit = empty($offer['hidden_at']) && !OfferEditLockService::isLocked($offer)
             && (new OfferObjectPermission($this->pdo))->permits($actor, $tenant, $id, 'action.offers.edit');
         // Block definitions are the expressly shared global catalog. Group instances and
         // the revision remain scoped to the authorized offer, including deleted groups.

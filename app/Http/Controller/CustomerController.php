@@ -38,10 +38,6 @@ final class CustomerController extends AbstractController
         $data['customerTenderOriginalsPanel'] = (new CustomerTenderOriginalController())->panel($id,$originalCount);
         $data['customerGeneralDocumentCount']=$data['customerDocumentCount'];
         $data['customerDocumentCount']+=$originalCount;
-        $c = $data['c'];
-        if (!empty($c['customer_logo_path'])) {
-            $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.\e(\App\Services\StoredAssetService::customerLogoUrl((int)$c['id'])).'" alt="'.\e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
-        }
         return $this->render('customers/show', $data);
     }
 

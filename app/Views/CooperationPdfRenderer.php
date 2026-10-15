@@ -6,11 +6,12 @@ namespace App\Views;
 
 final class CooperationPdfRenderer
 {
-    public static function signature(array $agreement, array $offer = []): string {
+    public static function signature(array $agreement, array $offer = [], string $offeringCompany = 'Wenzel Logistics GmbH'): string {
         $customer = trim((string)($agreement['customer_signatory_name'] ?? ''));
         $wenzel = trim((string)($agreement['wenzel_signatory_name'] ?? ''));
         $customerCompany = trim((string)($offer['customer_name'] ?? '')) ?: 'Kunde';
-        $wenzelCompany = 'Wenzel Logistics GmbH';
+        $wenzelCompany = trim($offeringCompany);
+        if ($wenzelCompany === '') { throw new \DomainException('Anbietendes Unternehmen fehlt.'); }
         $esc = static fn(string $value): string => htmlspecialchars($value !== '' ? $value : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<pagebreak /><h3>Unterschriften</h3>';
         $leftCell = 'width:50%;vertical-align:top;padding:0 10mm 0 0;';

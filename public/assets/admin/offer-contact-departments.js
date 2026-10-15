@@ -3,6 +3,31 @@
     const source = document.getElementById('offer-contact-derivations');
     if (!source) return;
     const data = JSON.parse(source.textContent);
+    const template = document.querySelector('[name="template_id"]');
+    const defaults = () => data.contactTemplateDefaults?.[template?.value] || {};
+    const dailyInput = document.querySelector('[data-daily-order-mail]');
+    let dailyTouched = dailyInput?.dataset.explicit === '1';
+    const dailyTemplate = () => !!dailyInput && (data.dailyOrderMail?.templates || []).includes(Number(template?.value));
+    const dailyActive = () => dailyTemplate() && dailyInput.checked;
+    const syncDaily = () => {
+        if (!dailyInput) return;
+        const visible = dailyTemplate();
+        const control = dailyInput.closest('[data-daily-order-mail-control]');
+        control.hidden = !visible;
+        control.querySelectorAll('input').forEach(input => { input.disabled = !visible; });
+        control.querySelector('[data-daily-order-mail-source]').hidden = !dailyActive();
+        const automatic = document.querySelector('[data-order-mail-automatic]');
+        if (automatic) automatic.hidden = dailyActive();
+        const derived = document.querySelector('[data-derived-order-mails]');
+        if (derived) derived.hidden = dailyActive();
+        const sales = document.querySelector('[data-sales-order-mails]');
+        if (sales) {
+            sales.hidden = visible;
+            sales.querySelectorAll('input').forEach(input => { input.disabled = visible; });
+        }
+    };
+    const explicitDefaults = data.contactDefaultsExplicit !== false;
+    const touchedMails = new Map();
     const initialHidden = new Set(data.hiddenOrderMails || []);
     const hiddenMails = new Set(initialHidden);
     const mailControlsEnabled = !!document.querySelector('[name=offer_order_mail_pdf_present]');
@@ -34,9 +59,11 @@
             const checkbox = document.createElement('input');
             checkbox.className = 'uk-checkbox'; checkbox.type = 'checkbox';
             checkbox.name = 'offer_order_mail_pdf[]'; checkbox.value = email;
-            checkbox.checked = !hiddenMails.has(email);
+            checkbox.checked = touchedMails.has(email) ? touchedMails.get(email)
+                : explicitDefaults ? !hiddenMails.has(email) : (dailyTemplate() ? true : (defaults().dispatcher_mail ?? 1) === 1);
             checkbox.setAttribute('aria-label', choice.label + ' im PDF anzeigen');
             checkbox.addEventListener('change', () => {
+                touchedMails.set(email, checkbox.checked);
                 if (checkbox.checked) hiddenMails.delete(email); else hiddenMails.add(email);
             });
             const label = document.createElement('span');
@@ -67,7 +94,9 @@
         render('[data-derived-area-leads]', leads, 'Wird aus den gewählten Disponenten und deren Abteilungen ermittelt.');
         if (mailControlsEnabled) renderMails(mailChoices, pending);
         else render('[data-derived-order-mails]', mails, 'Keine Auftragsmail für die gewählten Abteilungen hinterlegt.');
+        syncDaily();
     };
+    dailyInput?.addEventListener('change', () => { dailyTouched = true; sync(); });
     inputs.forEach(input => input.addEventListener('change', sync));
     document.querySelectorAll('[data-offer-department]').forEach(select => select.addEventListener('change', sync));
     // Keep already-open forms usable while assets are uploaded before the view.
@@ -139,8 +168,34 @@
         refresh();
     });
     document.querySelector('[name=offer_order_mail_pdf_present]')?.form?.addEventListener('reset', () => {
+        touchedMails.clear();
         hiddenMails.clear(); initialHidden.forEach(email => hiddenMails.add(email));
         setTimeout(sync, 0);
+    });
+    const salesInputs = [...document.querySelectorAll('[data-sales-order-mail]')];
+    const touchedSales = new Set(salesInputs.filter(input => input.dataset.explicit === '1'));
+    salesInputs.forEach(input => input.addEventListener('change', () => touchedSales.add(input)));
+    const roleInputs = [...document.querySelectorAll('[name^="offer_contact_pdf["]')];
+    const touchedRoles = new Set(explicitDefaults ? roleInputs : []);
+    roleInputs.forEach(input => input.addEventListener('change', () => touchedRoles.add(input)));
+    template?.addEventListener('change', () => {
+        if (dailyInput && !dailyTouched) dailyInput.checked = dailyTemplate() && data.salesOrderMailDefaults?.[template.value] === true;
+        roleInputs.forEach(input => {
+            const role = input.name.slice('offer_contact_pdf['.length, -1);
+            if (!touchedRoles.has(input)) input.checked = (defaults()[role] ?? data.contactPdfBaseRoles?.[role] ?? 1) === 1;
+        });
+        sync();
+        salesInputs.forEach(input => {
+            if (!touchedSales.has(input)) input.checked = data.salesOrderMailDefaults?.[template.value] === true;
+        });
+    });
+    template?.form?.addEventListener('reset', () => {
+        dailyTouched = dailyInput?.dataset.explicit === '1';
+        setTimeout(syncDaily, 0);
+        touchedRoles.clear();
+        if (explicitDefaults) roleInputs.forEach(input => touchedRoles.add(input));
+        touchedSales.clear();
+        salesInputs.filter(input => input.dataset.explicit === '1').forEach(input => touchedSales.add(input));
     });
     sync();
 })();

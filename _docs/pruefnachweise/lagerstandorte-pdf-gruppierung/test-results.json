@@ -1,0 +1,59 @@
+[
+  {
+    "command": [
+      "php",
+      "tests/offer_warehouse_renderer_test.php"
+    ],
+    "exit_code": 0,
+    "output": "offer warehouse renderer test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_warehouse_delivery_hours_test.php"
+    ],
+    "exit_code": 0,
+    "output": "PASS: tenant selection, captured hours, immutable historical/empty output, escaping, state distinctions and unchanged surrounding markup.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_logistics_pdf_renderer_test.php"
+    ],
+    "exit_code": 0,
+    "output": "offer logistics PDF renderer test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_logistics_pdf_context_test.php"
+    ],
+    "exit_code": 0,
+    "output": "offer logistics PDF context test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_warehouse_service_test.php"
+    ],
+    "exit_code": 0,
+    "output": "offer warehouse service test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/offer_warehouse_multiple_test.php"
+    ],
+    "exit_code": 0,
+    "output": "PASS: two independent multi-selections, same-name categories, save/reload, both mail switches, clearing, old forms, template defaults, tenant isolation and captured PDF.\n"
+  },
+  {
+    "command": [
+      "python3",
+      "tests/offer_warehouse_grouping_geometry_test.py",
+      "/private/tmp/weconnect-warehouse-grouping-20261015"
+    ],
+    "exit_code": 0,
+    "output": "PASS: unchanged PDF content in both templates, aligned weekdays/windows with >=8pt gap, four separate content-height side lines, 2/5 pages without forced extra pages.\n"
+  }
+]

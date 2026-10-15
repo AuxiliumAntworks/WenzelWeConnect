@@ -5,10 +5,12 @@ namespace App\Auth {
 }
 namespace {
 if(PHP_SAPI!=='cli'&&isset($_GET['before']))require dirname(__DIR__,2).'/baseline/app/Views/OfferContactCardRenderer.php';
+else require_once dirname(__DIR__).'/app/Views/OfferContactCardRenderer.php';
 require dirname(__DIR__).'/app/bootstrap.php';
 use App\Views\OfferContactCardRenderer;
 function contactViewAssert(bool $ok,string $message):void { if(!$ok)throw new RuntimeException($message); }
 function contactViewRender(array $contacts):string {
+    $canOfferAction=static fn(string $action):bool => empty($_GET['no_edit']) || $action!=='edit';
     $o=['id'=>10,'customer_id'=>77,'customer_contact_id'=>3,'customer_name'=>'Synthetischer Kunde','main_customer_number'=>'TEST-1','contact_title'=>'Dr.','contact_first_name'=>'Anna','contact_last_name'=>'Müller','contact_position'=>'Einkauf','contact_email'=>'anna@example.invalid'];
     $offerCustomerContacts=$contacts;
     $processorContact=['name'=>'Carina Bauer','first_name'=>'Carina','last_name'=>'Bauer','department_name'=>'Innendienst','email'=>'carina@example.invalid','phone'=>'+43 1 234'];
@@ -47,6 +49,7 @@ contactViewAssert(strpos($html,'Garbauer, Thomas')<strpos($html,'Graf, Eveline')
 contactViewAssert(str_contains(contactViewRender([]),'Müller, Anna (Dr.)'),'Primary fallback name order incorrect');
 $_GET['no_links']='1';$withoutLinks=contactViewRender($contacts);unset($_GET['no_links']);contactViewAssert(!str_contains($withoutLinks,'#customer-contact-'),'Customer view permission lost');
 $empty=OfferContactCardRenderer::multiple('Disponenten',[],10);contactViewAssert(str_contains($empty,'Nicht ausgewählt')&&str_contains($empty,'/system/offers/edit?id=10'),'Empty state changed');
+contactViewAssert(!str_contains(OfferContactCardRenderer::multiple('Disponenten',[],10,false),'/system/offers/edit?id=10'),'Read-only empty contact exposed edit link');
 $single=OfferContactCardRenderer::render('Innendienst',['first_name'=>'<Eva>','last_name'=>'Muster','title'=>'Dr.'],10);contactViewAssert(str_contains($single,'Muster, &lt;Eva&gt; (Dr.)')&&!str_contains($single,'<Eva>'),'Name not escaped');
 echo "Offer show contacts: surname/first name, Austrian alphabetical order, fallback, titles, links, primary/PDF flags, empty state and escaping passed.\n";
 }

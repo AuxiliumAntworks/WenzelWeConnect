@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-15",
+  "status": "Folgekorrektur bereitgestellt; Upload und produktive Abnahme offen",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/spot/tour-output.php",
+      "sha256": "7869c345a13566b0c61f38bc9b6a30f5a362aa975b1873f3daa639c86029ab5f",
+      "server_baseline_sha256": "0ae340a3a6b867dc6540faf5a97bc045fc5f7938c9e5ce68c06693c8a2a977de"
+    },
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "d3dd54d70e0311c3fb94fd6cb160c1c25fc3d2654dc3baded6e04795837d7278",
+      "server_baseline_sha256": "d952d5d66a279b5f04431aceb9dff7cd79f9a2349c6fa20c7e3dc238370f52c9"
+    }
+  ],
+  "migration": null,
+  "activation": "Nächste reguläre PDF-Erzeugung nach Nutzerupload",
+  "scope": "Alle PDF-Vorlagen mit diesem Baustein; vorhandene Preischeckboxen bleiben maßgeblich",
+  "manual": "_manual/fracht-preiszuordnung.md"
+}

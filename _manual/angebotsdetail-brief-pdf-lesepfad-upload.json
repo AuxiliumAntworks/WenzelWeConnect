@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 existing customer letter PDF read-only transaction preparation",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {"path": "app/Services/CustomerDocumentService.php", "sha256": "7b8525ade8b1b1d54d47d3c4696e550d693625ac9b253ad79091a8902c42a7da"}
+  ],
+  "prerequisite_manifests": ["_manual/angebotsdetail-briefanlage-lesesnapshot-upload.json"],
+  "supersedes_runtime_entries_for_same_path": [
+    "_manual/anschreiben-briefpapier-korrektur-upload.json",
+    "_manual/kundendokument-ansprechpartner-upload.json"
+  ],
+  "local_tests": ["tests/customer_document_contact_mariadb_test.php"],
+  "manual": "_manual/angebotsdetail-brief-pdf-lesepfad.md",
+  "server_comparison": "Pending: compare current server file and the complete upload set immediately before user upload",
+  "activation_blockers": [
+    "Renderer still reloads the letter and attachment records without the verified snapshot",
+    "Attachment file paths and actual output with attachments need tenant-safe verification and PDF parity",
+    "Documents page, remaining 76 offer route declarations, full HTTP/business/design and target-system acceptance"
+  ]
+}

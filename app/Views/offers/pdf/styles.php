@@ -18,7 +18,7 @@
         h3 { font-size: '.max(12, ((float)($settings['font_size_heading'] ?? 16) - 2)).'pt; margin:8mm 0 3mm 0; }
         .muted { color:#666; font-size:9pt; }
         .pdf-text-small { font-size:8pt; }
-        td.spot-feature-line { border-top:0.2mm solid #999; padding:2mm 0; font-size:10pt; line-height:1.42; }
+        td.spot-feature-line { border-top:0.2mm solid; padding:2mm 0; font-size:10pt; line-height:1.42; }
         .w-icon-list { width:100%; border-collapse:collapse; margin:2.5mm 0 3mm 0; }
         .w-icon-list td { border:0; padding:0.7mm 0 0.9mm 0; vertical-align:top; }
         .meta { width:100%; border-collapse:collapse; margin-top:5mm; }
@@ -30,6 +30,23 @@
         table.data th.data-cell-flush-left, table.data td.data-cell-flush-left { padding-left:0; }
         table.data th.pdf-table-numeric, table.data td.pdf-table-numeric { text-align:right; }
         table.data.insurance-scale-compact td, table.data.data-rows-compact td { padding-top:0.7mm; padding-bottom:0.7mm; }
+        .warehouse-module-facts { line-height:1.42; }
+        .warehouse-module-facts .warehouse-meta-label, .warehouse-module-facts .warehouse-meta-value { color:#667085; }
+        .warehouse-module-facts td { padding-top:0; padding-bottom:0; }
+        .warehouse-module-facts .warehouse-module-info-start td { padding-top:2mm; }
+        .warehouse-module-description { padding-left:0; padding-right:1.85mm; }
+        .warehouse-location-group { page-break-inside:avoid; }
+        .warehouse-location-metadata { margin:0 0 4.23mm; }
+        table.warehouse-location-heading, table.warehouse-meta-table { width:100%; border-collapse:collapse; table-layout:fixed; margin:0; }
+        .warehouse-meta-label { width:25%; padding:1.06mm 1.85mm 1.06mm 0; border:0; vertical-align:top; }
+        .warehouse-meta-value { width:75%; padding:1.06mm 1.85mm; border:0; vertical-align:top; }
+        /* 1.85mm cell inset + 75% of the details inset (4mm + 0.2mm border). */
+        .warehouse-location-heading .warehouse-meta-value, .warehouse-meta-value-aligned { padding-left:5mm; }
+        .warehouse-location-details { border-left:0.2mm solid; padding:0 0 0 4mm; margin:0 0 2mm; page-break-inside:auto; }
+        td.spot-feature-line, .warehouse-location-details { border-color:#999; }
+        table.warehouse-delivery-hours { width:100%; border-collapse:collapse; table-layout:fixed; margin:0; }
+        .warehouse-delivery-day { width:24mm; padding:0 3mm 0 0; border:0; vertical-align:top; white-space:nowrap; }
+        .warehouse-delivery-windows { padding:0; border:0; vertical-align:top; }
         .pdf-row-divider-cell { padding:0; border:0; font-size:0; line-height:0; }
         hr.pdf-row-divider { margin:0; height:0.1mm; color:#ddd; }
         table.data.freight-matrix th, table.data.freight-matrix td { padding-top:'.$freightMatrixRowPadding.'mm; padding-bottom:'.$freightMatrixRowPadding.'mm; }
@@ -82,6 +99,7 @@
         .cover-subtitle{font-size:'.((float)($settings['font_size_heading'] ?? 16)).'pt;line-height:1.15;font-weight:bold;color:#111429;margin:2.5mm 0 0 0;}
         .cover-heading-block{margin:0;}
         .cover-spacer{height:10mm;line-height:10mm;font-size:0;}
+        .pdf-block-heading-divider,.pdf-contact-block-heading{border-bottom:0.25mm solid #d8dde6;}
         .cover-divider{height:0;border-top:0.35mm solid #82BC21;margin:0;}
         .cover-meta{width:100%;border-collapse:collapse;margin:0;table-layout:fixed;}
         .cover-meta th{width:34mm;text-align:left;vertical-align:top;padding:0 3mm 1.35mm 0;font-size:8.2pt;line-height:1.18;color:#555;font-weight:bold;}
@@ -100,4 +118,16 @@
         .cover-combined-signature .offer-signature{margin:0 !important;page-break-inside:avoid;}
     ';
 
+$lineId=$settings['cover_layout']['metadata_line_style']??'legacy';
+if (($settings['pdf_template_kind']??null)==='daily' && $lineId!=='legacy') {
+    $border=\App\Services\PdfLineStyleService::border($settings['line_styles']??[], $lineId);
+    $css.='.cover-combined .cover-divider,.cover-combined-intro{border-top:'.$border.';}';
+}
+$allBlockHeadings=($settings['block_lines_all']??false)===true;
+$blockLineId=$settings['cover_layout']['block_line_style']??($allBlockHeadings?'02':'legacy');
+if (($allBlockHeadings || ($settings['pdf_template_kind']??null)==='daily') && $blockLineId!=='legacy') {
+    // Previously captured stands retain their main-heading lines; new stands underline subheadings only.
+    $mainHeadingSelector=($settings['block_lines_subheadings_only']??false)===true?'':',.pdf-block-title';
+    $css.='.pdf-block-heading-divider'.($allBlockHeadings?$mainHeadingSelector.',.pdf-contact-block-heading':'').'{border-bottom:'.\App\Services\PdfLineStyleService::border($settings['line_styles']??[], $blockLineId).' !important;}';
+}
 echo $css;

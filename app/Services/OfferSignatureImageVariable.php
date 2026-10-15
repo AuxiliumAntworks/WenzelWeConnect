@@ -8,7 +8,7 @@ use DomainException;
 /** A graphic-only offer variable. Markers survive text sanitization; images enter afterwards. */
 final class OfferSignatureImageVariable
 {
-    private const PATTERN = '/\{\{((?:mandant|wenzel)_aussendienst_unterschrift):([0-9]+)\}\}|\{((?:mandant|wenzel)_aussendienst_unterschrift):([0-9]+)\}/';
+    private const PATTERN = '/\{\{((?:mandant|wenzel)_(?:innen|aussen)dienst_unterschrift):([0-9]+)\}\}|\{((?:mandant|wenzel)_(?:innen|aussen)dienst_unterschrift):([0-9]+)\}/';
 
     /** @return array{0:string,1:array<string,string>} */
     public static function prepare(string $content, callable $source): array
@@ -19,11 +19,14 @@ final class OfferSignatureImageVariable
                 throw new DomainException('Unterschriftsvariable nur im Text platzieren, nicht in HTML-Attributen.');
             }
         }
-        $src = $source();
+        $sources = [];
         $tokens = []; $images = []; $empty = [];
         foreach ($matches as $match) {
             $width = (int)($match[2] !== '' ? $match[2] : $match[4]);
             if ($width < 1 || $width > 1000) throw new DomainException('Unterschriftsbreite muss zwischen 1 und 1000 mm liegen.');
+            $name = $match[1] !== '' ? $match[1] : $match[3];
+            $role = str_contains($name, '_innendienst_') ? 'processor' : 'sales';
+            $src = $sources[$role] ??= $source($role);
             if ($src === '') { $empty[] = $match[0]; continue; }
             if (isset($tokens[$match[0]])) continue;
             $marker = 'WC_SIGNATURE_IMAGE_'.bin2hex(random_bytes(16));
@@ -35,13 +38,20 @@ final class OfferSignatureImageVariable
 
     public static function plain(string $content): string
     {
+        $plain = self::prepare($content, static fn(): string => '')[0];
+        // The text-only fallback omits both graphics, including their column separator.
+        // Validate all image variables above before removing a complete graphic pair.
+        $pair = '/\{\{?(?:mandant|wenzel)_innendienst_unterschrift:[0-9]+\}\}?[ \t]*\|[ \t]*\{\{?(?:mandant|wenzel)_aussendienst_unterschrift:[0-9]+\}\}?/';
+        if (!preg_match_all($pair, $content, $matches)) return $plain;
+        $content = PhoneClearLineService::removeEmptyTokens($content, $matches[0], true);
         return self::prepare($content, static fn(): string => '')[0];
     }
 
-    /** Uses the same authorized role resolution as the existing sales variables. */
-    public static function source(?int $offerId, ?int $userId): string
+    /** Uses the same authorized role resolution as the existing contact variables. */
+    public static function source(?int $offerId, ?int $userId, string $role = 'sales'): string
     {
-        $contact = OfferSignatureService::contactForRole($offerId, 'sales', $userId);
+        if (!in_array($role, ['processor', 'sales'], true)) throw new DomainException('Unbekannte Signaturrolle.');
+        $contact = OfferSignatureService::contactForRole($offerId, $role, $userId);
         $file = StoredAssetService::contact($contact, 'signature_svg_path');
         if (!$file) return '';
         $root = realpath(dirname(__DIR__, 2).'/storage/contacts');

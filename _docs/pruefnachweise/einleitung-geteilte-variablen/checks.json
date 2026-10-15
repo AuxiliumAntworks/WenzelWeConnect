@@ -1,0 +1,20 @@
+{
+  "syntax": {
+    "app/Services/EditorVariableTokenService.php": "No syntax errors detected in /private/tmp/weconnect-intro-variables-20261015/work/app/Services/EditorVariableTokenService.php",
+    "app/Services/OfferTextVariableService.php": "No syntax errors detected in /private/tmp/weconnect-intro-variables-20261015/work/app/Services/OfferTextVariableService.php",
+    "app/Tenancy/TenantOfferPdfText.php": "No syntax errors detected in /private/tmp/weconnect-intro-variables-20261015/work/app/Tenancy/TenantOfferPdfText.php"
+  },
+  "passed_tests": [
+    "editor_variable_token_test.php",
+    "offer_split_inline_variables_test.php",
+    "tenant_offer_split_inline_variables_test.php",
+    "offer_split_inline_variables_pdf_test.php",
+    "offer_contact_function_variable_test.php",
+    "offer_processor_mobile_fallback_test.php",
+    "editor_variable_links_test.php",
+    "offer_text_variable_service_test.php",
+    "offer_text_variable_render_cache_test.php"
+  ],
+  "imports": "Alle App-Klassenimporte sind auflösbar.",
+  "production": "read-only baseline; no upload, write or PDF regeneration"
+}

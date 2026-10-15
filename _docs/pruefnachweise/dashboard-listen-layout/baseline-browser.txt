@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: 1200-news-pins: readable text width (39.1875)
+    at /private/tmp/weconnect-dashboard-layout-20261015/tests/dashboard_lists_browser_test.cjs:50:18 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

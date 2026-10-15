@@ -6,6 +6,7 @@ namespace App\Http\Controller;
 use App\Core\Audit;
 use App\Core\Database;
 use App\Services\CustomerDocumentService;
+use App\Services\CustomerDocumentContactService;
 use App\Services\OfferCompanyService;
 use App\Views\ViewRenderer;
 use PDO;
@@ -140,6 +141,9 @@ final class CustomerDocumentController extends AbstractController
         if ($id > 0 && empty($document['document_date'])) {
             $document['document_date'] = date('Y-m-d', strtotime((string)$document['created_at']));
         }
+        $documentResponsibleReady = CustomerDocumentContactService::ready($pdo);
+        $responsibleOriginal = (string)($document['responsible_user_id'] ?? '');
+        $storedResponsibleId = (int)($document['responsible_user_id'] ?? 0) ?: null;
         $selectedOfferCompanyId=(int)($document['offer_company_id']??0);
         if($selectedOfferCompanyId>0&&!array_filter($offerCompanies,static fn(array $company):bool=>(int)$company['id']===$selectedOfferCompanyId)){
             $inactiveCompany=OfferCompanyService::find($pdo,$selectedOfferCompanyId);if($inactiveCompany)$offerCompanies[]=$inactiveCompany;
@@ -195,6 +199,7 @@ final class CustomerDocumentController extends AbstractController
             if (!$errors) {
                 $pdo->beginTransaction();
                 try {
+                    CustomerDocumentContactService::assertWriter($pdo);
                     if ($id > 0) {
                         $lockDocument = $pdo->prepare('SELECT id FROM customer_documents WHERE id=:id AND document_type="letter" FOR UPDATE');
                         $lockDocument->execute([':id'=>$id]);
@@ -226,6 +231,7 @@ final class CustomerDocumentController extends AbstractController
                     foreach ($attachmentIds as $sort => $attachmentId) {
                         $insertAttachment->execute([':document_id'=>$id,':attachment_id'=>$attachmentId,':customer_id'=>$customerId,':sort_order'=>($sort + 1) * 10]);
                     }
+                    CustomerDocumentContactService::save($pdo, $id, $_POST, (int)current_user_id());
                     CustomerDocumentService::createVersion($pdo, $id, (int)current_user_id());
                     $pdo->commit();
                     if ($saveAction === 'save_close') {
@@ -239,6 +245,10 @@ final class CustomerDocumentController extends AbstractController
             }
             $document = array_merge($document, ['id'=>$id,'customer_id'=>$customerId,'customer_contact_id'=>$contactId,'offer_id'=>$offerId,'offer_company_id'=>$offerCompanyId,'title'=>$title,'subject'=>$subject,'body_html'=>$bodyHtml,'document_date'=>$documentDate]);
         }
+        if (isset($_POST['responsible_user_id']) && is_scalar($_POST['responsible_user_id'])) {
+            $document['responsible_user_id'] = (int)$_POST['responsible_user_id'] ?: null;
+        }
+        $responsibleUsers = $documentResponsibleReady ? CustomerDocumentContactService::choices($pdo, $storedResponsibleId) : [];
         $selectedCustomer = null;
         $selectedContact = null;
         $selectedOffer = null;
@@ -477,6 +487,7 @@ final class CustomerDocumentController extends AbstractController
                     throw new RuntimeException('Die gewählte Dokumentversion ist ungültig.');
                 }
                 $pdo->beginTransaction();
+                CustomerDocumentContactService::assertWriter($pdo);
                 $lockedDocument = $pdo->prepare('SELECT id FROM customer_documents WHERE id=:id AND document_type="letter" FOR UPDATE');
                 $lockedDocument->execute([':id'=>$id]);
                 if (!$lockedDocument->fetchColumn()) { throw new RuntimeException('Das Anschreiben wurde nicht gefunden.'); }
@@ -523,6 +534,9 @@ final class CustomerDocumentController extends AbstractController
                     SELECT :document_id,id,:sort_order,NOW() FROM customer_documents WHERE id=:attachment_id AND customer_id=:customer_id AND document_type="upload"');
                 foreach (array_values(array_unique(array_filter(array_map('intval', (array)($snapshot['attachment_ids'] ?? []))))) as $sort => $attachmentId) {
                     $insertAttachment->execute([':document_id'=>$id,':attachment_id'=>$attachmentId,':customer_id'=>$customerId,':sort_order'=>($sort + 1) * 10]);
+                }
+                if (CustomerDocumentContactService::ready($pdo)) {
+                    CustomerDocumentContactService::save($pdo, $id, ['responsible_user_id'=>$snapshot['responsible_user_id'] ?? null], $uid, true);
                 }
                 $newVersionNumber = CustomerDocumentService::createVersion($pdo, $id, $uid, 'restore', (int)$version['version_number']);
                 CustomerDocumentService::event($pdo, $id, 'version_restored', $uid, '', '', [

@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-15",
+  "status": "lokal geprüft; zum Nutzerupload bereitgestellt; Zielabnahme offen",
+  "migration_required": false,
+  "files": [
+    {
+      "path": "app/Services/WarehouseDeliveryHours.php",
+      "sha256": "d969f9578b43ce661b8a4de4808aba9192d64ae2d5b3c2acd73ba064be6581eb"
+    },
+    {
+      "path": "app/Tenancy/TenantWarehouseCatalogSettings.php",
+      "sha256": "a67552a02cfdb23eabc5b803e2c449fb4bbd6c58f413a946f2a73d0d94157d73"
+    },
+    {
+      "path": "app/Views/settings/warehouse-location-card.php",
+      "sha256": "d4ff6d3ff6e9ca50420da56cd25a5f60a4d0c41eb20740cdd53fe17b4bd9baef"
+    },
+    {
+      "path": "public/assets/admin/warehouse-location-settings.js",
+      "sha256": "ab9b0fa3171ad5189772d91a0e605c692f7a753bcbe416b16b529a21a589f3cf"
+    },
+    {
+      "path": "app/Services/OfferWarehouseCatalogService.php",
+      "sha256": "c4f24b1ee1f4be69bd0da291d0c9008a326dd2c011b15adf94a2e9b9ddd31fe0"
+    },
+    {
+      "path": "app/Services/OfferWarehouseAddress.php",
+      "sha256": "a78f8d09e8bd28ca2d0ca320762f8f7fe6067676a777b1c627a63815c53a5f82"
+    },
+    {
+      "path": "app/Views/OfferWarehouseRenderer.php",
+      "sha256": "04b9b11267c7f9853705179c2581df670605c5033f61fd935eddb94f2835cb89"
+    },
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "39848587124051ae03e17165e009175c6c64032a7c3cb79b39d8a33e633bb83a"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "8f231c0349ccf40703e5451db42a70979352b064c78ac7c8306e504d45320109"
+    }
+  ]
+}

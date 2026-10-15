@@ -1,0 +1,32 @@
+[
+  {
+    "file": "app/Views/OfferFreightSpotRenderer.php",
+    "server_sha256": "d952d5d66a279b5f04431aceb9dff7cd79f9a2349c6fa20c7e3dc238370f52c9",
+    "matches_local": true
+  },
+  {
+    "file": "app/Services/OfferFreightSpotService.php",
+    "server_sha256": "cfb94a8a3750cf1bf6697196074e6ef109c5c61f3e8365060b3273bea5079437",
+    "matches_local": true
+  },
+  {
+    "file": "app/Views/OfferFreightTourRenderer.php",
+    "server_sha256": "5e1f0866d76ccb8d14bc62765a8718dbd54d81b7e59b7024790e461680beadd4",
+    "matches_local": true
+  },
+  {
+    "file": "app/Views/offers/spot/tour-output.php",
+    "server_sha256": "0ae340a3a6b867dc6540faf5a97bc045fc5f7938c9e5ce68c06693c8a2a977de",
+    "matches_local": true
+  },
+  {
+    "file": "app/Views/offers/spot/ltl-total.php",
+    "server_sha256": "7ed030dc2ccd0444112570b3c46fa9b1bb8aa76b4d0e84cbfd65211fa685173a",
+    "matches_local": true
+  },
+  {
+    "file": "app/Views/offers/pdf/styles.php",
+    "server_sha256": "4f490e4c112424367908c91fbb94ff43431eccbc0653d18a4554c91647c97563",
+    "matches_local": true
+  }
+]

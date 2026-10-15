@@ -1,0 +1,12 @@
+{
+  "before": {
+    "above_px": 14,
+    "below_px": 18,
+    "raster_height_px": 2400
+  },
+  "after": {
+    "above_px": 18,
+    "below_px": 18,
+    "raster_height_px": 2400
+  }
+}

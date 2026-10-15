@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 offer cooperation overview and delete HTTP preparation",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Http/Controller/TenantOfferCooperationController.php",
+      "sha256": "e6311c11ce0478c6f6bdf2d8e19588ab6179028152fe77f5f02126a1e45a456f"
+    },
+    {
+      "path": "app/Views/offers/cooperations.php",
+      "sha256": "fbf1f4aff764b54e6dc919327b8c655c6ea3978da73203d7f0b23f649c7430ea"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-kooperationsuebersicht-upload.json",
+    "_manual/angebotsdetail-kooperation-loeschen-upload.json"
+  ],
+  "manual": "_manual/angebotsdetail-kooperation-http.md",
+  "worklist": "_docs/mandantenfaehigkeit/angebotsdetail-bestandsanbindung-2026-10-06.md",
+  "evidence": "_docs/pruefnachweise/angebotsdetail-kooperation-http/server-comparison.json",
+  "local_tests": [
+    "tests/tenant_offer_cooperation_controller_test.php",
+    "tests/tenant_offer_cooperation_view_test.php",
+    "tests/tenant_offer_cooperation_delete_mariadb_test.php",
+    "tests/tenant_offer_cooperation_list_mariadb_test.php",
+    "tests/cooperation_agreement_service_test.php"
+  ],
+  "activation_blockers": [
+    "cooperation creation and PDF, remaining offer action endpoints",
+    "coordinated declarative route switch and open-form transition",
+    "desktop/mobile and functional target-system acceptance"
+  ],
+  "deployment_note": "Shared legacy view moves approved Angebote back link to common header upon user upload, before tenant route activation."
+}

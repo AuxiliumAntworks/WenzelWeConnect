@@ -1,0 +1,49 @@
+# Tagespreisofferte: Auftragsmail-Schalter
+
+Stand 15.10.2026: isoliert lokal geprüft und als abgegrenztes Paket für den Nutzerupload vorbereitet. Kein Agenten-Upload, keine produktive Speicherung und keine Zielsystemabnahme.
+
+## Verhalten und Wartung
+
+Die ausdrücklich beauftragte Checkbox **Auftragsmail Tagespreis** steht in der bestehenden Auftragsmail-Karte. Bei Anlage einer Tagespreisofferte im bestehenden Angebotsformular ist sie gemäß der vorhandenen Tagespreis-Vorlagenvorauswahl aktiviert. Aktiviert ersetzt sie sämtliche automatisch abgeleiteten Auftragsmails durch genau die konfigurierte Auftragsmail der Abteilung **Vertrieb** (beauftragter Wert: `sales@wenzel-logistics.com`). Abwählen stellt die normale Ableitung aus Disponenten/Abteilungen wieder her, einschließlich individueller PDF-Abwahlen. Die bisherige zusätzliche Vertriebs-Mailauswahl wird bei Tagespreisofferten durch diesen Schalter ersetzt.
+
+Die Mailadresse bleibt unter „Auftragsmail je Abteilung“ für Vertrieb wartbar; im Code stehen weder Mailadresse noch Kontakt-/Vorlagen-ID. Die bestehende Vorlageneinstellung `pdf_sales_order_mail_default` steuert weiterhin die Vorauswahl, `pdf_sales_order_mail_position` die vorhandene Ausgabeposition. Kein zusätzliches Einstellungsfeld für eine Abteilung, kein PDF-Layoutumbau. Der zuvor gestoppte Ansatz mit einem neuen Vorlagen-Abteilungsfeld ist nicht Bestandteil dieses Pakets.
+
+Gespeichert wird die explizite Auswahl einschließlich geprüfter Kontakt-ID/Adresse unter `daily_order_mail` im vorhandenen `offers.contact_pdf_roles_json`. Bestehende Angebote ohne diesen Schlüssel werden nicht automatisch umgestellt; ihr bisheriger PDF-Pfad bleibt bis zur expliziten Speicherung erhalten. Alte bereits offene Formulare ohne neuen Präsenzmarker erhalten vorhandene Auswahlwerte. Beim Wechsel zur Jahresvorlage ist die Auswahl wirkungslos; beim Rückwechsel bleibt eine bewusst getroffene Auswahl erhalten. Jahresofferten und historische PDF-Snapshots werden nicht neu interpretiert.
+
+Die Zuordnung des Vertriebs-Postfachs wird unabhängig von einer ausgewählten Kundenbetreuer-Person geprüft. Fehlende, inaktive, gelöschte, fremde oder inzwischen geänderte Quellen führen nicht zu einer Ersatzadresse aus Intermodal. Eine veraltete aktivierte Formulardatenquelle wird beim Speichern über den bestehenden Kontakt-Fehlerweg abgewiesen. Bei geänderter Quelle muss die Auswahl neu geladen und bewusst neu gespeichert werden. Die Kontakt-Auswahl wird gemeinsam in einem JSON-Update gespeichert; es wird keine neue Gesamttransaktion über das gesamte Angebotsformular eingeführt.
+
+## Upload und Rückweg
+
+Das [Uploadmanifest](tagespreis-auftragsmail-schalter-upload.json) listet genau **10 Laufzeitdateien** mit Ausgangs- und Zielhashes. Keine Migration, keine neue Einstellung, kein Job. Voraussetzungen sind die bereits vorhandenen Vorlagen-/Kontaktstrukturen einschließlich der früheren Migration 432; deren Schema und Einstellungen werden hier nicht verändert. Tests und Test-Router nicht auf den Webserver übertragen.
+
+1. Unmittelbar vor dem Nutzerupload betroffene Serverdateien sichern und gegen die Ausgangshashes prüfen. Am 15.10.2026 stimmten alle acht bestehenden Laufzeitdateien bei zwei lesenden SFTP-Vergleichen mit dem isolierten Ausgangsstand überein. Der Projektordner wurde vor der Übernahme ebenfalls auf parallele Änderungen dieser Dateien geprüft.
+2. Neue Serviceklasse und neue Teilansicht zuerst hochladen, dann die zusammengehörigen Service-/Datenaufbereitungsdateien, zuletzt JavaScript und `internal-choices.php`, jeweils vollständig/atomar ersetzen. Kein pauschaler Ordnerupload; parallele Arbeitspakete erhalten.
+3. Normal neu laden und die neue Inhalts-Hash-URL von `offer-contact-departments.js` kontrollieren. Die bestehende Checkbox-Vorauswahl der Tagespreisvorlage und die Vertriebs-Auftragsmail im Zielsystem prüfen.
+4. In einem ausdrücklich autorisierten synthetischen Zielangebot: Anlage, Abwahl/Anwahl, Speichern/Neuladen, Disponentenwechsel, Jahres-/Tagesvorlagenwechsel und PDF-Ausgabe prüfen. Keine operativen Datensätze für Testzwecke verändern; Versand/Freigabe/Kundenlinks nicht allein zur Kontrolle auslösen.
+
+Rückweg: ausschließlich dieses abgegrenzte Dateipaket gegen den gesicherten Stand zurücknehmen, nach Prüfung inzwischen entstandener Dateiänderungen. Kein Datenbank-Restore und keine Entfernung gespeicherter JSON-Auswahlwerte. Alte Leser kennen die neue Übersteuerung nicht und verwenden wieder den früheren PDF-Pfad; vor einer PDF-Neuerzeugung oder einem Versand ist dieser Unterschied zu berücksichtigen. Vorhandene versendete Dokumente und Snapshots bleiben erhalten.
+
+## Nachweise
+
+Arbeitskopie, Ausgangsdateien und visuelle Nachweise: `/private/tmp/weconnect-daily-mail-override-20261015`.
+
+- `tests/offer_daily_order_mail_test.php`: echte Speicherung/Neuladen, neue Vorauswahl, bestehende/andere Vorlagen, Übersteuerung, exakt wiederhergestellte automatische Ableitung, alte Formulare, Rollback, Autorisierungs-Callback, veraltete/inaktive/gelöschte/fremde Quellen, unveränderte Kontaktzuordnungen, Formularfehler-Postback.
+- `tests/offer_daily_order_mail_mariadb_test.php`: ausschließlich isolierte lokale Socket-Datenbank mit Schutzmarker; Speicherung, Neuladen, Rücknahme, alte Formulare, Transaktionsrollback, getrennte Mandantenquellen und unzulässige Querverweise. Testdatenbank im Anschluss entfernt.
+- `tests/offer_daily_order_mail_pdf_test.php`: tatsächliche mPDF-Ausgabe, erfasste und direkte Ausgabe, beide Schalterzustände, Erfassung auch ohne Kontaktbausteine, keine Live-Abfragen beim Rendern erfasster Stände, unveränderte historische Ausgabe und identisches Jahresofferten-HTML.
+- `tests/offer_daily_order_mail_native_test.php`: tatsächlicher SimplePdf-Fallback mit Vertriebsadresse bei Anwahl und normaler automatischer Adresse bei Abwahl. Exportierte PDF-Texte zusätzlich extrahiert und geprüft. mPDF- und native Deckblätter gerendert und visuell kontrolliert; keine Layoutänderung.
+- Bestehende Regressionen bestanden: `offer_sales_order_mail_test`, `offer_contact_pdf_defaults_test`, `offer_form_data_service_test`, `offer_form_save_service_test`, `offer_order_mail_pdf_test`, `tenant_offer_order_mail_pdf_test`, `offer_contact_pdf_selection_test`, `offer_contact_pdf_controls_test`, `offer_pdf_contact_visibility_snapshot_test`; die PDF-Tests schließen bestehende Elternregressionen ein.
+- `tests/offer_daily_order_mail_browser_test.cjs`: reales POST/Speichern/Neuladen der synthetischen Ansicht, An-/Abwahl, automatische Ableitung und individuelle Abwahlen, Vorlagenwechsel/Reset, Tastatur, Abteilungswechsel, vorhandene Angebote, lange/leere/gesperrte Felder und fehlende Quelle. 1440/390/320 px, kein horizontaler Überlauf, mindestens 44 px Bedienfläche, keine JavaScript-Fehler, korrekter Inhalts-Hash nach normalem Laden.
+- Bestehendes gemeinsames `wc-check`-/`uk-checkbox`-Muster innerhalb der vorhandenen zweispaltigen Karte, mobil eine Spalte. Ganze Kontaktfläche sowie lange Zustände visuell verglichen. `page_back_action()` in der unveränderten produktiven Form bleibt im gemeinsamen Kopf; tatsächliches gemeinsames Header-Markup in der lokalen Vorschau auf Desktop/Mobil geprüft. Kein neuer Rücksprung in einer Aktionsfläche.
+- Syntax aller Paket-PHP-/JavaScript-Dateien bestanden. Grafikrichtlinien-Checker: unverändert 468 Hinweise im Gesamtbestand; keine neuen Styles. Bestehende Ersatztext-Textarea und unbeteiligte Gestaltung nicht nebenläufig umgebaut. Bekannte PHP-8.5-Deprecation von `SimplePdf::text()` unverändert.
+
+## Offene Abnahme und Grenzen
+
+Lokal geprüft, zum Nutzerupload bereitgestellt; **nicht hochgeladen, nicht produktiv abgenommen**. Abschlusskriterium: nach Nutzerupload tatsächlich geladene Checkbox/Asset-Version und beide gespeicherten PDF-Zustände im autorisierten Zieltest bestätigt. Der aktuelle produktive Wert der Vertriebs-Auftragsmail ist dabei zu kontrollieren. Eine vollständige produktive Prüfung von Freigabe, Versand, Kundenlink und Archiv wurde nicht ausgelöst; deren Codepfade und Empfängerregeln werden nicht geändert.
+
+Die bestehende Abschaltung abgeleiteter Mailauswahl im nativen Mandantenformular bleibt erhalten; kein zusätzlicher Mandanten-Rollout. Der Auftrag betrifft die bisherige Angebotsoberfläche. Alternative `stacked`-Deckblätter ohne bestehende Auftragsmail-Metadatenzeile erhalten keine neue Zeile. Allgemeine Berechtigungs-/Login-/MFA-Pfade wurden nicht erweitert; kein neuer vollständiger Rollen-/Sitzungstest dieses unveränderten Bestands. Vorhandene spezielle Einschränkungen des nativen Kontaktbaustein-Renderers bleiben außerhalb dieses Pakets.
+
+## NIS2 im betroffenen Umfang
+
+Offizielle Grundlagen: [Richtlinie (EU) 2022/2555](https://eur-lex.europa.eu/eli/dir/2022/2555/oj?locale=de), [österreichisches NISG 2026](https://ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013065) und [§ 51 zum Inkrafttreten](https://ris.bka.gv.at/Dokumente/Bundesnormen/NOR40273912/NOR40273912.html). Der zeitliche Rechtsstand wurde am 15.10.2026 anhand der offiziellen RIS-Quelle geprüft; EUR-Lex war im Webabruf technisch gesperrt. Betrieblicher Anwendungsbereich und organisatorische Pflichten bleiben gemäß [Betriebshandbuch](07-sicherheit-und-notfall.md) zu behandeln; keine Konformitätsbehauptung.
+
+Maßnahmen dieses begrenzten Pakets: isolierte synthetische Daten, getrennte Mandanten- und Kontaktquelle ohne fremden/globalen Ersatz, serverseitige Validierung gegen manipulierte/veraltete Formularwerte, bestehende CSRF-/Anmelde-/Angebotsrechte, kompatible Altformularbehandlung, historische Snapshots, Dateisicherung und dokumentierter Rückweg. Keine neuen Abhängigkeiten, externen Dienste, Secrets, Rollen oder Versandwege. Zuständigkeiten für Sicherheitsprotokollierung, Vorfälle, Sicherung und Wiederherstellung unverändert; keine Änderung von Meldeprozessen.

@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant-bound original offer mail download route",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferSourceMail.php",
+      "sha256": "4d261eba7ad041bf40accaad0f508d79ec3c0a354b65dea7df9ea483b7b40185"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferSourceMailController.php",
+      "sha256": "b784af78bf4ac415c4d4ff0f3633345c73a33b1721a828f33fe93f3542b1cbce"
+    },
+    {
+      "path": "app/Views/offers/source-mail-error.php",
+      "sha256": "ce4665168a2c18e8fb643de89e5d1704073f572dbee17511ac049df62b130582"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "928dd1078233edd5a56c90c9229adbf66a4041910dca70fe02c9a365794be49c"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-aktionsrouten-upload.json",
+    "_manual/angebotsdetail-dokumente-ruecksprung-upload.json"
+  ],
+  "local_tests": [
+    "tests/tenant_offer_source_mail_mariadb_test.php",
+    "tests/support/tenant_offer_source_mail_cases.php",
+    "tests/tenant_offer_source_mail_controller_test.php",
+    "tests/tenant_offer_source_mail_error_view_test.php",
+    "tests/tenant_offer_source_mail_route_test.php",
+    "tests/offer_remaining_direct_routes_test.php"
+  ],
+  "manual": "_manual/angebotsdetail-originalmail-download.md",
+  "server_baseline_sha256": "0e05f939f268aed96b8f09997a624acb20fc0c3179418163d0b99c0192329086",
+  "activation_blockers": [
+    "Remaining document page and linked actions",
+    "77 remaining offer declarations without tenantReady and full workflow parity",
+    "Actual HTTP/session/header and target-system acceptance"
+  ],
+  "cumulative_route_manifest": "_manual/angebotsdetail-kontaktbild-asset-upload.json",
+  "cumulative_revision_2026_10_15": {
+    "reason": "The subsequent linked lead-document download updated the shared route file; upload only the cumulative project version.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Http/routes.php",
+        "sha256": "8bdb48f11c1f55a14536cbd79ea089c58a5eec05c2edb6c64299d935b2325bd8"
+      },
+      {
+        "path": "app/Http/routes.php",
+        "sha256": "276782d9c8775a84820e1275467d577273119e4d0f3dfdd849950e974ff7fc53"
+      }
+    ]
+  }
+}

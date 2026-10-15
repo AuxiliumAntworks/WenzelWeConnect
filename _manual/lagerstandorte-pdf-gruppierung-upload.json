@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-15",
+  "status": "provided_in_project_not_uploaded",
+  "scope": "Lagerstandortinfos gruppieren und Anlieferzeiten ausrichten; Jahresofferte und Tagespreisofferte; regulaeres mPDF",
+  "upload_by": "user",
+  "database_migration": null,
+  "upload_order": "styles.php zuerst, danach warehouse/pdf.php; jede Datei vollstaendig temporaer uebertragen und atomar ersetzen",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "7ad997ddac56d3ab12f1f7aa4eb5a851def54a27807b3b21de678f75a89081ea",
+      "baseline_sha256": "cc5df9208a06684259d8ddfaa60a13ec5c18de8c9f54782bb13ba8ef8dd7ee7d"
+    },
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "303972bf8cacc062aff961c309eb5ea89882037303eb9f59163e56923adf224b",
+      "baseline_sha256": "53c702a524bcea4a1300d3aa34e5cdff71742825c6f34d553ffe6f29d8bfce4a"
+    }
+  ],
+  "tests": [
+    "tests/offer_warehouse_delivery_hours_test.php",
+    "tests/offer_warehouse_grouping_test.php",
+    "tests/offer_warehouse_grouping_geometry_test.py"
+  ],
+  "evidence": "_docs/pruefnachweise/lagerstandorte-pdf-gruppierung",
+  "target_verification": "pending_user_upload",
+  "follow_up": "Datumsflucht: lagerstandorte-pdf-datumsflucht-upload.json"
+}

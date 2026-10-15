@@ -5,7 +5,7 @@ $valueStyle = 'font-size:12.4pt;';
 $cellStyle = 'padding:'.$topPadding.' 7px 0 7px;vertical-align:top;color:#111429;';
 ?>
 <td style="width:37%;<?= e($cellStyle) ?>padding-left:0;text-align:left;">
-    <span style="<?= e($headingStyle) ?>">Stückgut / Teilladung</span><br>
+    <?php if ($showTypeLabel ?? true): ?><span style="<?= e($headingStyle) ?>">Stückgut / Teilladung</span><br><?php endif; ?>
     <strong style="<?= e($valueStyle) ?>"><?= nl2br(e(implode("\n", $quantityLabels))) ?></strong>
 </td>
 <td style="width:30%;<?= e($cellStyle) ?>text-align:left;white-space:nowrap;">

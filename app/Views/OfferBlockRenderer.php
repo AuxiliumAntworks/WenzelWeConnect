@@ -5,7 +5,7 @@ namespace App\Views;
 
 final class OfferBlockRenderer
 {
-    public static function structuredHtml(array $block, array $data): string {
+    public static function structuredHtml(array $block, array $data, array $pdfLayout = []): string {
         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
         if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::html($data['ftl_price_list'] ?? []); }
         if ($kind === 'warehouse_logistics') { return \App\Views\OfferWarehouseRenderer::pdfHtml($data); }
@@ -25,7 +25,7 @@ final class OfferBlockRenderer
             return '';
         }
         if ($kind === 'freight_spot') {
-            return \App\Views\OfferFreightSpotRenderer::html($data);
+            return \App\Views\OfferFreightSpotRenderer::html($data, null, (string)($pdfLayout['colli_layout'] ?? 'legacy'));
         }
         if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::pdfHtml($data, $block['_destinationPresentation'] ?? []); }
         if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::pdfHtml($block, $block['_serviceItems'] ?? \App\Services\OfferServiceOptionsService::normalizeOptions($data), $block['_serviceCountryOptions'] ?? []); }

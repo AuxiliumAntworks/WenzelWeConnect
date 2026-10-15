@@ -1,0 +1,2 @@
+public/assets/admin/offer-warehouse.js:11 Direkte Hex-Farbe außerhalb der Token-Datei
+1 Abweichung(en) gefunden.

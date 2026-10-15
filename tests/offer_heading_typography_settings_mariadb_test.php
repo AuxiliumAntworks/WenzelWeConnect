@@ -83,6 +83,25 @@ try{
  $typography=App\Services\OfferPdfCoverLayout::forOffer($pdo,['template_id'=>11]);
  check($typography['repeat_heading_pages']==='all_pages','Annual repeated heading migration');
  check($get(12)['pdf_cover_layout_json']===null,'Repeat migration changes daily profile');
+ $pdo->exec("ALTER TABLE app_tenants ADD code VARCHAR(60) NULL; UPDATE app_tenants SET code='wenzel' WHERE id=1; UPDATE app_tenants SET code='other' WHERE id=2");
+ $dailyCover=['layout'=>'heading_top','left_mm'=>20,'top_mm'=>15,'heading_top_number_font_size_pt'=>20];
+ $pdo->prepare('UPDATE offer_templates SET pdf_cover_layout_json=? WHERE id=12')->execute([json_encode($dailyCover)]);
+ $pdo->prepare("INSERT INTO offer_templates(id,name,is_active,is_default,pdf_layout_key,updated_at,pdf_cover_layout_json) VALUES(15,'Eigene Tagesschrift',1,0,'daily',NOW(),?),(16,'Fremde Tagesvorlage',1,0,'daily',NOW(),?)")
+    ->execute([json_encode(array_replace($dailyCover,['heading_top_number_font_size_pt'=>18,'heading_top_case'=>'original'])),json_encode($dailyCover)]);
+ $pdo->exec("INSERT INTO tenant_offer_resources VALUES('template',15,1),('template',16,2)");
+ $dailyRepeatMigration=file_get_contents(dirname(__DIR__).'/_database/migrations/436_daily_offer_repeat_page_heading.sql');
+ $pdo->exec($dailyRepeatMigration);$pdo->exec($dailyRepeatMigration);
+ $dailyStored=App\Services\OfferPdfCoverLayout::forOffer($pdo,['template_id'=>12]);
+ check($dailyStored['repeat_heading_pages']==='all_pages'&&$dailyStored['heading_top_number_font_size_pt']===12.0&&$dailyStored['heading_top_case']==='upper','Daily repeat and default typography migration');
+ check(App\Services\OfferPdfCoverLayout::forOffer($pdo,['template_id'=>15])['heading_top_number_font_size_pt']===18.0,'Custom daily typography overwritten');
+ check(!array_key_exists('repeat_heading_pages',App\Services\OfferPdfCoverLayout::forOffer($pdo,['template_id'=>16])),'Foreign tenant changed');
+ $settings->save(2,1,12,'inherit',$settings::revision($get(12)),1,array_replace($dailyStored,['repeat_heading_pages'=>'cover_only']));
+ $pdo->exec($dailyRepeatMigration);
+ check(App\Services\OfferPdfCoverLayout::forOffer($pdo,['template_id'=>12])['repeat_heading_pages']==='cover_only','Explicit daily opt-out overwritten');
+ $settings->save(2,1,12,'inherit',$settings::revision($get(12)),1,array_replace($dailyStored,['repeat_heading_pages'=>'all_pages']));
+ check(App\Services\OfferPdfCoverLayout::forOffer($pdo,['template_id'=>12])['repeat_heading_pages']==='all_pages','Daily repeat setting not persisted');
+ $oldDailyForm=array_replace($dailyStored,['layout'=>'legacy']);unset($oldDailyForm['repeat_heading_pages']);
+ rejects(fn()=>$settings->save(2,1,12,'inherit',$settings::revision($get(12)),1,$oldDailyForm),'Old daily form retained repetition with incompatible layout');
  rejects(fn()=>$settings->save(2,1,12,'inherit',$settings::revision($get(12)),1,array_replace($cover,['repeat_heading_pages'=>'all_pages'])),'Daily template accepts repeated annual heading');
  $oldRevision=$settings::revision($get(11));
  $settings->save(2,1,11,'inherit',$oldRevision,1,array_replace($typography,['heading_case'=>'original','number_font_size_pt'=>14.5,'customer_name_weight'=>'regular','repeat_heading_pages'=>'cover_only']));

@@ -40,7 +40,20 @@
     });
   };
   root.addEventListener('input', refresh);
-  document.addEventListener('change',event=>{if(event.target.matches('[data-template-membership] input[type=checkbox]'))refresh();});
+  document.addEventListener('change', event => {
+    const check = event.target;
+    if (!check.matches('[data-template-membership] input[type=checkbox]')) return;
+    // A new group assignment must also be submitted in the template's active list.
+    // Only synchronize an explicit selection; keep deliberate deactivation intact.
+    if (check.checked && !check.disabled) {
+      const selected = check.closest('tr')?.querySelector('input[type=checkbox][name="block_ids[]"]');
+      if (selected && !selected.disabled && !selected.checked) {
+        selected.checked = true;
+        selected.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    refresh();
+  });
   root.addEventListener('click', event => {
     if (event.target.closest('[data-add-template-group]')) {
       const group = root.querySelector('template').content.firstElementChild.cloneNode(true), key = String(next++);

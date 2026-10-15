@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferSignatureService.php",
+      "sha256": "d658d485ce9f9202ae6e9645bba251ada6072985aea43dbee9dedcda5823f3ac"
+    }
+  ],
+  "migrations": [],
+  "activation": "Keine; neues PDF nach Nutzerupload prüfen.",
+  "local_tests": [
+    "tests/offer_contact_function_variable_test.php",
+    "tests/tenant_offer_pdf_function_variable_test.php"
+  ],
+  "documentation": [
+    "_manual/kontakt-funktionsvariable.md",
+    "_manual/CHANGELOG.md"
+  ]
+}

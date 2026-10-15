@@ -3,7 +3,16 @@ $values=\App\Services\OfferPdfCoverLayout::values($pdfTemplate['pdf_cover_layout
 $values=array_replace($values,is_array($pdfTemplate['cover_input']??null)?$pdfTemplate['cover_input']:[]);
 echo '<div class="wc-form-grid uk-margin-top"><div class="wc-field wc-form-grid__full"><label for="cover-layout-'.$pdfId.'">Deckblattanordnung</label><select class="uk-select" id="cover-layout-'.$pdfId.'" name="cover[layout]">';
 foreach(\App\Services\OfferPdfCoverLayout::MODES as $key=>$label)echo '<option value="'.e($key).'"'.selected(is_string($values['layout'])?$values['layout']:'',$key).'>'.e($label).'</option>';
-echo '</select><p class="wc-field__help">Angebot und Nummer oben: Diese beiden Angaben werden positioniert; die Titeldarstellung ist für Tagespreisofferten separat wählbar. Untereinander: Angebot, Nummer, Titel, optionaler Projekttitel, optionales Kundenlogo und Empfängeranschrift. Die Abstände sind freie Räume unter dem vorherigen Bereich. Werte gelten ab der linken oberen Seitenecke.</p></div>';
+echo '</select><p class="wc-field__help">Angebot und Nummer oben: Diese beiden Angaben werden positioniert; die Titeldarstellung ist für Tagespreisofferten separat wählbar. Untereinander: Angebot, Nummer, Titel, optionaler Projekttitel'.(($pdfTemplate['pdf_layout_key']??null)==='annual'?' und Kundenbereich mit optionalem Logo und Empfängeranschrift.':', optionales Kundenlogo und Empfängeranschrift.').' Die Abstände sind freie Räume unter dem vorherigen Bereich. Werte gelten ab der linken oberen Seitenecke.</p></div>';
+if(($pdfTemplate['pdf_layout_key']??null)==='annual') {
+    echo '<div class="wc-field"><label for="cover-section-style-'.$pdfId.'">Deckblattgliederung</label><select class="uk-select" id="cover-section-style-'.$pdfId.'" name="cover[section_style]">';
+    foreach(\App\Services\OfferPdfCoverLayout::SECTION_STYLES as $key=>$label)echo '<option value="'.e($key).'"'.selected(is_string($values['section_style']??null)?$values['section_style']:'legacy',$key).'>'.e($label).'</option>';
+    echo '</select><p class="wc-field__help">Bei „Titel und Empfänger untereinander“: kleine Beschriftungen „Angebotstitel“ und „Kunde“, jeweils mit Trennlinie. Ein vorhandener Projekttitel folgt mit „Projekttitel:“. Das Kundenlogo steht unter der Anschrift. Die gespeicherten Freiräume bleiben erhalten.</p></div>';
+    foreach(\App\Services\OfferPdfCoverLayout::OPTIONAL_FIELDS as $key=>[$label,$default,$min,$max]) {
+        $value=$values[$key]??$default;
+        echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="number" step="0.01" min="'.$min.'" max="'.$max.'" required name="cover['.$key.']" value="'.e(is_scalar($value)?(string)$value:'').'"><p class="wc-field__help">Freiraum zwischen vollständiger Anschrift und Kundenlogo bei „Beschriftungen und Linien“. 15 mm entsprechen 1,5 cm. Ohne Logo entfällt der Abstand.</p></div>';
+    }
+}
 foreach(\App\Services\OfferPdfCoverLayout::FIELDS as $key=>[$label,$default,$min,$max]) {
     echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="number" step="0.01" min="'.$min.'" max="'.$max.'" required name="cover['.$key.']" value="'.e(is_scalar($values[$key])?(string)$values[$key]:'').'"></div>';
 }
@@ -20,13 +29,30 @@ foreach(\App\Services\OfferPdfCoverLayout::HEADING_CASES as $key=>$label)echo '<
 echo '</select></div>';
 echo '<div class="wc-field"><label for="cover-heading-top-number-size-'.$pdfId.'">Schriftgröße Nummer bei „Angebot und Nummer oben“ (pt)</label><input class="uk-input" id="cover-heading-top-number-size-'.$pdfId.'" type="number" min="6" max="30" step="0.01" required name="cover[heading_top_number_font_size_pt]" value="'.e(is_scalar($values['heading_top_number_font_size_pt']??12)?(string)($values['heading_top_number_font_size_pt']??12):'').'"></div>';
 }
+if(($pdfTemplate['pdf_layout_key']??null)==='daily') {
+    echo '<div class="wc-field"><label for="cover-validity-display-'.$pdfId.'">Gültigkeitszeile</label><select class="uk-select" id="cover-validity-display-'.$pdfId.'" name="cover[validity_display]">';
+    foreach(\App\Services\OfferPdfCoverLayout::VALIDITY_DISPLAYS as $key=>$label)echo '<option value="'.e($key).'"'.selected(is_string($values['validity_display']??null)?$values['validity_display']:'legacy',$key).'>'.e($label).'</option>';
+    echo '</select><p class="wc-field__help">Im Metadatenblock des Deckblatts. Datumsformat: JJJJ-MM-TT; fehlende Datumswerte erscheinen als „-“.</p></div>';
+}
 echo '<div class="wc-field"><label for="cover-customer-weight-'.$pdfId.'">Firmenname des Kunden</label><select class="uk-select" id="cover-customer-weight-'.$pdfId.'" name="cover[customer_name_weight]">';
 foreach(\App\Services\OfferPdfCoverLayout::CUSTOMER_NAME_WEIGHTS as $key=>$label)echo '<option value="'.e($key).'"'.selected(is_string($values['customer_name_weight']??null)?$values['customer_name_weight']:'regular',$key).'>'.e($label).'</option>';
 echo '</select><p class="wc-field__help">Die Schriftstärke gilt nur für den Firmennamen im Adressblock des Deckblatts mit untereinanderstehenden Angaben dieser Vorlage. Namenszusatz, Ansprechpartner und Anschrift bleiben normal.</p></div>';
-if(($pdfTemplate['pdf_layout_key']??null)==='annual') {
+if(in_array($pdfTemplate['pdf_layout_key']??null,['annual','daily'],true)) {
     echo '<div class="wc-field"><label for="cover-repeat-heading-'.$pdfId.'">Angebotsüberschrift und Nummer</label><select class="uk-select" id="cover-repeat-heading-'.$pdfId.'" name="cover[repeat_heading_pages]">';
     foreach(\App\Services\OfferPdfCoverLayout::REPEAT_MODES as $key=>$label)echo '<option value="'.e($key).'"'.selected(is_string($values['repeat_heading_pages']??null)?$values['repeat_heading_pages']:'cover_only',$key).'>'.e($label).'</option>';
     echo '</select><p class="wc-field__help">Bei Wiederholung stehen Überschrift und Nummer an der gespeicherten Deckblattposition. Der obere Inhaltsrand wird entsprechend freigehalten.</p></div>';
+}
+$lineFields=['block_line_style'=>'Linie unter Baustein-Unterüberschriften'];
+if (($pdfTemplate['pdf_layout_key']??null)==='daily') $lineFields=['metadata_line_style'=>'Linien oberhalb und unterhalb der Kundendaten']+$lineFields;
+    foreach ($lineFields as $lineKey=>$lineLabel) {
+        echo '<div class="wc-field"><label for="cover-'.$lineKey.'-'.$pdfId.'">'.e($lineLabel).'</label><select class="uk-select" id="cover-'.$lineKey.'-'.$pdfId.'" name="cover['.$lineKey.']">';
+        foreach (\App\Services\PdfLineStyleService::SELECTIONS as $key=>$label) echo '<option value="'.e($key).'"'.selected(is_string($values[$lineKey]??null)?$values[$lineKey]:($lineKey==='block_line_style'?'02':'legacy'),$key).'>'.e($label).'</option>';
+        echo '</select></div>';
+    }
+if (($pdfTemplate['pdf_layout_key'] ?? null) === 'daily') {
+    echo '<div class="wc-field"><label for="cover-colli-layout-'.$pdfId.'">Colliaufstellung im Tagespreis-PDF</label><select class="uk-select" id="cover-colli-layout-'.$pdfId.'" name="cover[colli_layout]">';
+    foreach (\App\Services\OfferPdfCoverLayout::COLLI_LAYOUTS as $key=>$label) echo '<option value="'.e($key).'"'.selected(is_string($values['colli_layout']??null)?$values['colli_layout']:'legacy',$key).'>'.e($label).'</option>';
+    echo '</select><p class="wc-field__help">Die kompakte Darstellung fasst Gewicht, Höhe und Größe je Colli in einer Zeile zusammen und verkleinert den Zeilenabstand. Alle Angaben bleiben erhalten.</p></div>';
 }
 if(($pdfTemplate['pdf_layout_key']??null)==='daily') echo '<p class="wc-form-grid__full w-small w-muted">Die obere Schreibweise und Nummerngröße gelten nur für „Angebot und Nummer oben“; die bisherigen Schriftwerte der Einleitung bleiben eigenständig.</p>';
 echo '</div>';

@@ -76,11 +76,15 @@
             } else if (mode === 'percent_freight_surcharge') {
                 label = amount + ' % Aufschlag auf die Frachtkosten';
                 if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
+            } else if (mode === 'percent_collection') {
+                label = amount + ' % des einzuhebenden Betrags';
+                if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
             } else if (mode === 'percent') {
                 label = amount + ' % je Lieferung';
                 if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
             } else {
                 var units = {
+                    absolute_collection: 'des einzuhebenden Betrags',
                     absolute: 'je Lieferung', per_booking: 'je Buchung',
                     per_aviso: 'je Aviso', per_time_slot_booking: 'je Zeitfensterbuchung',
                     man_15: 'pro Mann und angefangenen 15 Minuten',
@@ -96,7 +100,7 @@
             var template = texts[mode] || texts.absolute;
             if (mode === 'on_request' || amount !== '') {
                 label = template.text.replace('{betrag}', amount);
-                if (amount !== '' && ['percent_freight', 'percent_freight_surcharge', 'percent'].indexOf(mode) >= 0 && price('minimum_value') !== '') {
+                if (amount !== '' && ['percent_freight', 'percent_freight_surcharge', 'percent', 'percent_collection'].indexOf(mode) >= 0 && price('minimum_value') !== '') {
                     label += ', mind. € ' + price('minimum_value');
                 }
             }

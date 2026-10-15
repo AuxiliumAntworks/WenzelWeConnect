@@ -1,0 +1,2 @@
+PASS: unchanged PDF content in both templates, location names aligned with details; aligned weekdays/windows with >=8pt gap, four separate content-height side lines, 2/5 pages without forced extra pages.
+Visuell geprüft: normale Standortgruppen, lange Namen, schmale A4-Ansicht (390 px).

@@ -454,6 +454,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 </div>
                 <hr>
                 <?php require __DIR__.'/pdf-customer-logo.php'; ?>
+                <?php require __DIR__.'/pdf-line-styles.php'; ?>
                 <hr>
                 <h3 class="wc-card__title">PDF-Schrift</h3>
                 <div class="wc-design-grid wc-design-grid--three">

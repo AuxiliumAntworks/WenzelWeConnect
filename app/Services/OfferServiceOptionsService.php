@@ -36,6 +36,8 @@ final class OfferServiceOptionsService
             'percent' => 'Aufpreis je Lieferung in %',
             'percent_freight' => '% der Frachtkosten',
             'percent_freight_surcharge' => '% Aufschlag auf die Frachtkosten',
+            'percent_collection' => '% des einzuhebenden Betrags',
+            'absolute_collection' => '€ des einzuhebenden Betrags',
             'man_15' => '€ pro Mann und angefangenen 15 Minuten',
             'man_30' => '€ pro Mann und angefangenen 30 Minuten',
             'man_hour' => '€ pro Mann und angefangener Stunde',

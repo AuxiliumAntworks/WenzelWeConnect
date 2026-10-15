@@ -1,0 +1,83 @@
+--- a/app/Views/offers/pdf/styles.php
++++ b/app/Views/offers/pdf/styles.php
+@@ -109,6 +109,8 @@
+ $allBlockHeadings=($settings['block_lines_all']??false)===true;
+ $blockLineId=$settings['cover_layout']['block_line_style']??($allBlockHeadings?'02':'legacy');
+ if (($allBlockHeadings || ($settings['pdf_template_kind']??null)==='daily') && $blockLineId!=='legacy') {
+-    $css.='.pdf-block-heading-divider'.($allBlockHeadings?',.pdf-block-title,.pdf-contact-block-heading':'').'{border-bottom:'.\App\Services\PdfLineStyleService::border($settings['line_styles']??[], $blockLineId).' !important;}';
++    // Previously captured stands retain their main-heading lines; new stands underline subheadings only.
++    $mainHeadingSelector=($settings['block_lines_subheadings_only']??false)===true?'':',.pdf-block-title';
++    $css.='.pdf-block-heading-divider'.($allBlockHeadings?$mainHeadingSelector.',.pdf-contact-block-heading':'').'{border-bottom:'.\App\Services\PdfLineStyleService::border($settings['line_styles']??[], $blockLineId).' !important;}';
+ }
+ echo $css;
+--- a/app/Services/OfferPdfGenerationService.php
++++ b/app/Services/OfferPdfGenerationService.php
+@@ -20,6 +20,7 @@
+         $settings['cover_intro_mode'] = OfferPdfTemplateLayout::forOffer($pdo, $offer);
+         $settings['cover_layout'] = OfferPdfCoverLayout::forOffer($pdo, $offer);
+         $settings['block_lines_all']=true;
++        $settings['block_lines_subheadings_only']=true;
+         if (($settings['cover_layout']['metadata_line_style']??'legacy')!=='legacy'||($settings['cover_layout']['block_line_style']??'02')!=='legacy') $settings['line_styles']=PdfLineStyleService::forOffer($pdo,$offer);
+         $settings['pdf_template_kind'] = OfferPdfTemplateLayout::kindForOffer($pdo, $offer);
+         $stageAt = self::debugStage((int)($offer['id'] ?? 0), 'recipient', $stageAt);
+--- a/app/Tenancy/TenantOfferPdfSettings.php
++++ b/app/Tenancy/TenantOfferPdfSettings.php
+@@ -27,6 +27,7 @@
+         if ($code===false) throw new DomainException('PDF-Mandant fehlt.');
+         $footer = \App\Services\TenantPdfFooterTemplateReader::read($pdo,$tenant);
+         $extra = $footer === null ? [] : ['footer_template'=>$footer];
++        $extra['block_lines_subheadings_only']=true;
+         $extra['block_lines_all']=true; // Capture rollout version; historical stands keep their original headings.
+         $extra['line_styles']=\App\Services\PdfLineStyleService::read($pdo,$tenant,$code==='wenzel');
+         if ($code === 'wenzel' || \App\Services\TenantPdfFooterTemplateReader::active($pdo)) {
+--- a/app/Tenancy/TenantOfferPdfLayout.php
++++ b/app/Tenancy/TenantOfferPdfLayout.php
+@@ -59,6 +59,7 @@
+         $padding=$legacy!==null?number_format(max(0.0,min(10.0,(float)str_replace(',','.',$legacy['pdf_freight_matrix_row_padding_mm']))),2,'.',''):'2.00';
+         $settings['cover_layout']=\App\Services\OfferPdfCoverLayout::fromStand($stand);
+         $settings['pdf_template_kind']=\App\Services\OfferPdfTemplateLayout::kindFromStand($stand);
++        $settings['block_lines_subheadings_only']=($stand['pdf_settings']['block_lines_subheadings_only']??false)===true;
+         $settings['block_lines_all']=($stand['pdf_settings']['block_lines_all']??false)===true;
+         $settings['line_styles']=\App\Services\PdfLineStyleService::captured($stand);
+         $css=$views->render('offers/pdf/styles',['settings'=>$settings,'marginLeft'=>$settings['margin_left'],
+--- a/app/Services/OfferPdfService.php
++++ b/app/Services/OfferPdfService.php
+@@ -58,8 +58,7 @@
+     
+         $coverLayout = OfferPdfCoverLayout::forOffer($pdo, $offer);
+         $metadataLine=OfferPdfTemplateLayout::kindForOffer($pdo,$offer)==='daily'?($coverLayout['metadata_line_style']??'legacy'):'legacy';
+-        $blockLine=$coverLayout['block_line_style']??'02';
+-        $lineStyles=$metadataLine==='legacy'&&$blockLine==='legacy'?[]:PdfLineStyleService::forOffer($pdo,$offer);
++        $lineStyles=$metadataLine==='legacy'?[]:PdfLineStyleService::forOffer($pdo,$offer);
+         $pageHeading = OfferPdfPageHeading::forOffer($pdo, $offer, $coverLayout, $pdfFontSizeHeading);
+         $nativeTop = $pageHeading === null ? $marginTop : OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
+         $pdf = new SimplePdf($marginLeft, $marginRight, $nativeTop, $marginBottom, $pdfFontFamily);
+@@ -223,7 +222,7 @@
+                 $hasAnyDocumentBlock = true;
+                 $title = \App\Services\OfferPdfDocumentService::blockTitle($b);
+                 if ($title !== '' && \App\Services\OfferPdfDocumentService::showBlockTitle($b)) {
+-                    PdfLineStyleService::blockHeading($pdf,$title,max(12,$pdfFontSizeHeading-2),$lineStyles,$blockLine,$marginLeft,$marginRight);
++                    $pdf->heading($title, max(12, $pdfFontSizeHeading - 2));
+                 }
+                 if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
+                     $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
+@@ -325,7 +324,7 @@
+                 $fallbackFreightRows = \App\Services\OfferFreightPdfDataService::anyRowsForOffer($rows, $rows['blocks'] ?? [], (int)$offer['id']);
+                 $groups = \App\Services\OfferFreightPdfDataService::matrixGroups($fallbackFreightRows, null);
+                 if ($groups) {
+-                    PdfLineStyleService::blockHeading($pdf,'Frachtkosten',max(12,$pdfFontSizeHeading-2),$lineStyles,$blockLine,$marginLeft,$marginRight);
++                    $pdf->heading('Frachtkosten', max(12, $pdfFontSizeHeading - 2));
+                     foreach ($groups as $group) {
+                             if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
+                                 \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4);
+--- a/app/Views/settings/cover-layout-fields.php
++++ b/app/Views/settings/cover-layout-fields.php
+@@ -42,7 +42,7 @@
+     foreach(\App\Services\OfferPdfCoverLayout::REPEAT_MODES as $key=>$label)echo '<option value="'.e($key).'"'.selected(is_string($values['repeat_heading_pages']??null)?$values['repeat_heading_pages']:'cover_only',$key).'>'.e($label).'</option>';
+     echo '</select><p class="wc-field__help">Bei Wiederholung stehen Überschrift und Nummer an der gespeicherten Deckblattposition. Der obere Inhaltsrand wird entsprechend freigehalten.</p></div>';
+ }
+-$lineFields=['block_line_style'=>'Linie unter allen Bausteinüberschriften'];
++$lineFields=['block_line_style'=>'Linie unter Baustein-Unterüberschriften'];
+ if (($pdfTemplate['pdf_layout_key']??null)==='daily') $lineFields=['metadata_line_style'=>'Linien oberhalb und unterhalb der Kundendaten']+$lineFields;
+     foreach ($lineFields as $lineKey=>$lineLabel) {
+         echo '<div class="wc-field"><label for="cover-'.$lineKey.'-'.$pdfId.'">'.e($lineLabel).'</label><select class="uk-select" id="cover-'.$lineKey.'-'.$pdfId.'" name="cover['.$lineKey.']">';

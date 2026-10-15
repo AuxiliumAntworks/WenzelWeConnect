@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_not_uploaded",
+  "supersedes": "dashboard-listen-layout-upload.json",
+  "files": [
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "7e66baa88f9cc44e54a1434148035569a61984a6aabf4d028930ec44e2bfcb40",
+      "server_baseline_sha256": "7e66baa88f9cc44e54a1434148035569a61984a6aabf4d028930ec44e2bfcb40",
+      "upload_required": false
+    },
+    {
+      "path": "app/Views/dashboard/index.php",
+      "sha256": "122469b5de9797213dc34092d9868f025086563b8334bc577260f2d2ee4d7c33",
+      "server_baseline_sha256": "cc9c2b4bc39b98f2b03d41cc8ceeb030c508170d3cd7406cec12d1543744460c",
+      "upload_required": true
+    }
+  ],
+  "migration": false,
+  "activation": false,
+  "revision": "Unterzeilen entfernt",
+  "upload_required": [
+    "app/Views/dashboard/index.php"
+  ]
+}

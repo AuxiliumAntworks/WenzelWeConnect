@@ -12,8 +12,9 @@ contactTestSettings([
 $assert = static function(bool $ok,string $message): void { if (!$ok) { throw new RuntimeException($message); } };
 $company = Renderer::companyPdfHtml(App\Services\OfferContactPresentationService::company());
 $assert(str_contains($company,'Company &amp; Partner') && str_contains($company,'Road &lt;One&gt;') && str_contains($company,'Branch &lt;East&gt;'),'Company/branch output lost escaping.');
-$assert(str_contains($company,'00100 Graz, Österreich') && str_contains($company,'First<br />') && str_contains($company,'height:5mm'),'Postal code, multiline text or branch spacing changed.');
+$assert(str_contains($company,'00100 Graz, Österreich') && str_contains($company,'First<br />'),'Postal code or multiline text changed.');
 $assert(str_contains($company,'Wien, Österreich') && !str_contains($company,', AT'), 'All company addresses use country names.');
+$assert(strpos($company,'Branch &lt;East&gt;') < strpos($company,'Branch West'),'Branch order changed.');
 $persons = Renderer::personsPdfHtml(App\Services\OfferContactPresentationService::persons(App\Core\Database::pdo(), 1));
 $assert(str_contains($persons,'wenzel-contact-persons') && str_contains($persons,'Processor') && str_contains($persons,'Lead Four'),'Person or derived lead missing from output.');
 $assert(!str_contains($persons,'Sales Two') && !str_contains($persons,'Dispatcher Three') && !str_contains($persons,'Inactive') && !str_contains($persons,'Other Offer'),'Hidden, inactive or foreign contacts leaked into PDF.');

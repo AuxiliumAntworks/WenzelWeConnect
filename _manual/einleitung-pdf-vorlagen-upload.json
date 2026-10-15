@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "prerequisite": "Parallel bereitgestellte Angebots-Pakete einschließlich Migrationen 432, 433 und 434 beim Paketvergleich berücksichtigen; die gemeinsamen Einstellungsdateien enthalten deren aktuellen Stand.",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferIntroTemplateContent.php",
+      "sha256": "4beb583848435b48adba2a2e2c1b0d8a053e22b7b28dbb1a32852b3bd9407c5e"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "5536289060e5cb48f8b9b77d39b2a56131c790e606e74591f33f07f050b15e11"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "d51c8d6007ad1037bae493e8f334e41d71ad222f7e6a92952b35d82258a55fca"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "69726e89554020cd91c0bdc8e81f56d92ca412c6e24bdcf6a4f87de90f49f735"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "56f1c31e61e5bb7cece6be0d90d9d70d0366e43a2e4327b4495b73a28a72e47f"
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "f3d13c6502b50a3c346028dff2f8a04250909a41ae6145152fd4914a1b673d9c"
+    },
+    {
+      "path": "app/Services/OfferBlockTemplateService.php",
+      "sha256": "7ed80a4604890a9d5b47193d9d04d1f485546550c4ae59077f12d343b468a8b8"
+    },
+    {
+      "path": "public/assets/admin/offer-block-pdf-tabs.js",
+      "sha256": "4b2c43c09132aecc0360700ae46a1d34bdc14b73828ab79305e41b0497867e50"
+    },
+    {
+      "path": "public/assets/admin/editorjs-init.js",
+      "sha256": "9cecb14814e8101c48eba7cfc8b76d0bdbed8edd954aa2ec1cc9a013922e9652"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/435_offer_pdf_intro_content.sql",
+    "sha256": "11547f20317e43fd18e0c5e0e9ea0bf9505af88a3435ef1cdcb0792c50c02df0"
+  },
+  "local_only_tests": [
+    "tests/offer_pdf_template_settings_mariadb_test.php",
+    "tests/offer_creation_template_writer_mariadb_test.php",
+    "tests/support/offer_pdf_template_settings_page.php",
+    "tests/offer_intro_template_browser_test.js"
+  ],
+  "documentation": [
+    "_manual/einleitung-pdf-vorlagen.md",
+    "_manual/CHANGELOG.md",
+    "_manual/einleitung-pdf-vorlagen-upload.json"
+  ]
+}

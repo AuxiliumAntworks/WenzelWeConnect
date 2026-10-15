@@ -67,11 +67,11 @@ foreach([
 ] as $relatedLeadDocumentFeature){
     if(!str_contains($view,$relatedLeadDocumentFeature)){throw new RuntimeException('related lead document UI missing: '.$relatedLeadDocumentFeature);}
 }
-$routes=file_get_contents($root.'/app/Http/routes.php');
-if(!is_string($routes)||!str_contains($routes,'->get(\'/system/offers/lead-document-download\', [OfferController::class, \'leadDocumentDownload\'], \'offers.view\')')){
+$routes=file_get_contents(getenv('TENANT_OFFER_RELATED_DOCUMENT_DELETE_ROUTES_PATH') ?: (getenv('TENANT_OFFER_LEAD_DOCUMENT_ROUTES_PATH') ?: $root.'/app/Http/routes.php'));
+if(!is_string($routes)||!str_contains($routes,'->get(\'/system/offers/lead-document-download\', [\\App\\Http\\Controller\\TenantOfferLeadDocumentController::class, \'download\'], \'offers.view\', tenantReady: true)')){
     throw new RuntimeException('offer lead document download route missing or insufficiently protected');
 }
-if(!str_contains($routes,'->post(\'/system/offers/related-document-delete\', [OfferController::class, \'relatedDocumentDelete\'], \'offers.edit\')')){
+if(!str_contains($routes,'->post(\'/system/offers/related-document-delete\', [\\App\\Http\\Controller\\TenantOfferRelatedDocumentDeleteController::class, \'delete\'], \'offers.edit\', tenantReady: true)')){
     throw new RuntimeException('offer related document delete route missing or insufficiently protected');
 }
 foreach([

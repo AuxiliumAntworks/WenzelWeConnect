@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_prepared_for_user_upload_not_uploaded",
+  "runtime": [
+    {
+      "path": "app/Services/OfferWarehouseDeliveryHours.php",
+      "sha256": "f10fbfcc5e0e310d52ca4c62b457c74dd694c8794cc2059be8d06c94d3188e09"
+    },
+    {
+      "path": "app/Services/OfferWarehouseCatalogService.php",
+      "sha256": "ce54f8cfbabaf2c7791ce364efbeae7b8b435f4cdae163e9143aa51cd2840434"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfWarehouseCatalog.php",
+      "sha256": "6681b753abb68c9f48d4778d0e849d4d29ecb2a8533231916b25948d01bc3ac3"
+    },
+    {
+      "path": "app/Views/OfferWarehouseRenderer.php",
+      "sha256": "dad1391b578e87490d1ec95eea20e12556f10edbf31007807fa9fc0921dddd96"
+    },
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "8ec141db22608ac0c9f11bd054e7efb804d5e35f0102890761443b7e3c38bce7"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/offer_warehouse_delivery_hours_test.php",
+      "sha256": "6f973db205aed4d19605e345d51467af9672172899d84bd4077bcb148f8e6d28"
+    },
+    {
+      "path": "tests/offer_warehouse_delivery_hours_pdf_test.php",
+      "sha256": "d8ce37bbcf276fc0d7651f6385c76dfa058806e5b0fdb796924c68732348ec60"
+    }
+  ],
+  "documentation_and_evidence": [
+    {
+      "path": "_manual/lager-anlieferzeiten-pdf.md",
+      "sha256": "86028065891d1d64c0d2fa8fb0f1cb13f700e3080120d81c46f8c7ce0fa353cd"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "57e2b129aa383d44e24131bc18b39f6ae3099cf04c14719324672e00bc8c931c"
+    },
+    {
+      "path": "_docs/pruefnachweise/lager-anlieferzeiten-pdf/synthetische-vorschau.pdf",
+      "sha256": "bd8a4a4cfb6fe37d3802b894537f0274546feee5dc24b5c4b2c70ec4f73c37f2"
+    },
+    {
+      "path": "_docs/pruefnachweise/lager-anlieferzeiten-pdf/bestehender-paritaetstestfehler.txt",
+      "sha256": "cdc951fe958958ec396ef437018b66263f301a3081fd945aacc410626515dd8a"
+    }
+  ],
+  "migration": null,
+  "production_acceptance": "pending",
+  "simple_pdf": "unchanged_by_explicit_user_decision"
+}

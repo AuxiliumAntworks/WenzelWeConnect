@@ -1,0 +1,16 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_not_uploaded",
+  "upload_files": [
+    {
+      "path": "_database/migrations/444_offer_company_footer_spacing.sql",
+      "sha256": "acc866623b1108b3235d61e1c870ce507341580ee05249191b4daf8e289be5a9"
+    }
+  ],
+  "activation": "Apply migration 444 via existing migration runner.",
+  "tests": [
+    "tests/company_footer_gap_pdf_test.php",
+    "tests/company_footer_gap_geometry_test.py",
+    "tests/company_footer_gap_mariadb_test.php"
+  ]
+}

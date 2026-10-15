@@ -35,7 +35,7 @@ final class OfferNumberingController extends AbstractController
             foreach($panel['defaults'] as $key=>$value)$settings[$key]=['setting_value'=>$value];
             $numberFormat=$settings['offer_number_format']['setting_value'];$customerNumberFormat=$settings['customer_number_format']['setting_value'];
             $cooperationNumberFormat=str_replace('{prefix}',$panel['ranges']['cooperations']['prefix'],$settings['cooperation_number_format']['setting_value']);
-            $preview=static fn($r)=>\App\Tenancy\TenantNumberService::preview($r['prefix'],$r['format'],(int)$r['next_value']);
+            $preview=static fn($r)=>\App\Tenancy\TenantNumberService::preview($r['prefix'],$r['format'],(int)$r['next_value'],$panel['date']);
             $numberPreview=$preview($panel['ranges']['offers']);$customerNumberPreview=$preview($panel['ranges']['customers']);$cooperationNumberPreview=$preview($panel['ranges']['cooperations']);
             $wenzelContacts=$service->contacts($tenant);
             $counters=[];foreach($panel['ranges'] as $kind=>$r)$counters[$kind]=(int)$r['next_value'];

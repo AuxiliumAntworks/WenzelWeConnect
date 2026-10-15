@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-15",
+  "status": "provided_in_project_not_uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/warehouse/form.php",
+      "sha256": "491316ef259ec1d4c844688b0283fac82a3cb746efc03096e544449e923018bc"
+    }
+  ],
+  "prerequisite_package": "_manual/lagerorte-mehrfachauswahl-upload.json",
+  "migration": null,
+  "test_files": [
+    "tests/offer_warehouse_fields_save_test.php",
+    "tests/warehouse_fields_browser_test.cjs",
+    "tests/support/warehouse_fields_page.php",
+    "tests/support/warehouse_fields_router.php"
+  ],
+  "documentation": [
+    "_manual/lagerlogistik-formularfelder.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "production_acceptance": "pending user upload"
+}

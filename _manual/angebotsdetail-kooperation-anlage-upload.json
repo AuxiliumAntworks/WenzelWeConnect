@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant cooperation creation backend preparation",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCooperationCreate.php",
+      "sha256": "f3bf9e35c2c790e23973991dd4fc8120e0ed463c9ca2290d86a09ca80d54b6ec"
+    }
+  ],
+  "prerequisite_manifest": "_manual/angebotsdetail-kooperation-http-upload.json",
+  "manual": "_manual/angebotsdetail-kooperation-anlage.md",
+  "evidence": "_docs/pruefnachweise/angebotsdetail-kooperation-anlage-pdf/server-comparison.json",
+  "local_tests": [
+    "tests/tenant_offer_cooperation_create_mariadb_test.php"
+  ],
+  "activation_blockers": [
+    "tenant cooperation creation GET/POST adapter and editor default without cross-tenant fallback",
+    "cooperation PDF tenant data/render parity",
+    "coordinated offer route switch, open-form compatibility, and target-system acceptance"
+  ],
+  "cumulative_revision_2026_10_15": {
+    "reason": "Later prepared OP-008 packages updated shared files; upload only the cumulative project version. Earlier hashes are intermediate history, not separate upload targets.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Tenancy/TenantOfferCooperationCreate.php",
+        "intermediate_sha256": "089f1d00eed65e02e9c9bf1b4dcea358964a2385b34b8e84099c57555dfe86d6",
+        "cumulative_sha256": "f3bf9e35c2c790e23973991dd4fc8120e0ed463c9ca2290d86a09ca80d54b6ec"
+      }
+    ]
+  }
+}

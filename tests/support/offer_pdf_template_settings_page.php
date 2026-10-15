@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Synthetic full library: real data service, view, editor assets and shared header.
 require __DIR__.'/offer_block_catalog_category_bootstrap.php';
+if (PHP_SAPI === 'cli') parse_str((string)(getenv('QUERY_STRING') ?: ''), $_GET);
 $fixturePdo = categoryCatalogPdo();
 $fixturePdo->exec("INSERT INTO offer_block_groups VALUES(5,'intro','Einleitung','',5,1),(6,'cover','Deckblatt','',6,1)");
 categoryTestBlock($fixturePdo,['id'=>2,'code'=>'intro.signature','group_code'=>'intro','name'=>'Einleitung','default_content'=>isset($_GET['empty'])?'':'Guten Tag {customer.name}, wir freuen uns auf die Zusammenarbeit.','default_title'=>'Einleitung']);
@@ -9,10 +10,10 @@ categoryTestBlock($fixturePdo,['id'=>1,'code'=>'cover.customer','group_code'=>'c
 $_GET['edit'] = isset($_GET['cover']) ? 1 : 2;
 $data = (new App\Services\OfferBlockCatalogDataService())->load($fixturePdo);
 if (!isset($pdfTemplatePanel)) {
-    $templates=[['id'=>11,'name'=>'Jahresofferte','owner_name'=>'Muster Logistics GmbH','is_active'=>1,'pdf_cover_intro_mode'=>'separate','form'=>['context'=>'fixture','signature'=>'fixture']],['id'=>12,'name'=>'Tagespreisofferte','owner_name'=>'Muster Logistics GmbH','is_active'=>1,'pdf_cover_intro_mode'=>null,'form'=>['context'=>'fixture','signature'=>'fixture']]];
+    $templates=[['id'=>11,'name'=>'Jahresofferte','owner_name'=>'Muster Logistics GmbH','is_active'=>1,'pdf_cover_intro_mode'=>'separate','pdf_intro_content'=>'Jahrestext für {customer.name}','form'=>['context'=>'fixture','signature'=>'fixture']],['id'=>12,'name'=>'Tagespreisofferte','owner_name'=>'Muster Logistics GmbH','is_active'=>1,'pdf_cover_intro_mode'=>null,'pdf_intro_content'=>'Tagestext für {customer.name}','form'=>['context'=>'fixture','signature'=>'fixture']]];
     if(isset($_GET['long']))$templates[0]['name']='Jahresofferte für europaweite Transport- und Logistikdienstleistungen mit ausführlicher Vorlagenbezeichnung';
     if(isset($_GET['error']))$templates[0]['error']='Die PDF-Vorlage wurde inzwischen geändert. Bitte den aktuellen Stand neu laden.';
-    $pdfTemplatePanel=['templates'=>$templates,'selected'=>(int)($_GET['pdf_template']??0)];
+    $pdfTemplatePanel=['templates'=>$templates,'selected'=>(int)($_GET['pdf_template']??0),'introReady'=>true,'introContentReady'=>true];
 }
 $data += ['pdfTemplatePanel'=>isset($_GET['baseline'])?[]:$pdfTemplatePanel,'blocksSupportDeletion'=>true,'matrixOptions'=>[],'freightMatrixEditorReady'=>false,'serviceOptionsForm'=>[]];
 $html=(new App\Views\ViewRenderer())->render('settings/blocks',$data);

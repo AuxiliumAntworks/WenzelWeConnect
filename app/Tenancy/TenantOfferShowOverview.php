@@ -68,8 +68,10 @@ final class TenantOfferShowOverview
             $relations=(new TenantOfferShowRelations($this->pdo))->data($actor,$tenant,$id);
             $comments=(new TenantOfferShowComments($this->pdo))->data($actor,$tenant,$id);
             $serviceGroups=(new TenantOfferShowServiceGroups($this->pdo))->data($actor,$tenant,$id);
+            $offerActionRights=(new TenantOfferShowRights($this->pdo))->data($actor,$tenant,$id);
+            $portalLink=(new TenantOfferShowPortalLink($this->pdo))->data($actor,$tenant,$offer,$offerActionRights);
             $this->pdo->commit();
-            return $serviceGroups+$comments+$relations+$state+$blocks+$positions+$supplement+compact('check','issueGroupCandidates','validationErrors','availableBlocks','catalogErrors','o','offerCustomerContacts','offerPreviousVersions','offerPreviousVersionsError','processorContact','salesContact','dispatcherContacts');
+            return $portalLink+$serviceGroups+$comments+$relations+$state+$blocks+$positions+$supplement+compact('check','issueGroupCandidates','validationErrors','availableBlocks','catalogErrors','o','offerCustomerContacts','offerPreviousVersions','offerPreviousVersionsError','processorContact','salesContact','dispatcherContacts','offerActionRights');
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
 

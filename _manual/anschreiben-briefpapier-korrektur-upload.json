@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_uploaded",
+  "instructions": "_manual/anschreiben-briefpapier-korrektur.md",
+  "required_migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferCompanyService.php",
+      "sha256": "b1d63a389372d2cf5a7b44227fee6744334607eae9eaf9d7ec631f5253930c9e",
+      "local_before_sha256": "5da0a55c8051ed4d98989d18e3b1e13adcb97d49d65d227dcb492969471a1a1d",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "f9770086d03d0c94873a7e0e5d9924b5376c227f41708c387167ed4b93fb7a8d",
+      "local_before_sha256": "f171d50263d5e264188b23a09f1a8543354fb04654f8ed90888641a8e52fae5a",
+      "server_before_sha256": null
+    }
+  ]
+}

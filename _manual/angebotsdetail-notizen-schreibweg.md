@@ -2,6 +2,8 @@
 
 Stand 14.10.2026. Zwei neue Laufzeitklassen sind im Projektordner zum Nutzerupload bereitgestellt. Die bestehende Route `/system/offers/note-create`, das gemeinsame Kommentar-/Notizformular und die vollständige Angebotsansicht werden durch dieses Paket nicht geändert. Die Klassen sind daher noch nicht erreichbar. Kein Upload, keine Aktivierung, keine produktive Abnahme durch den Agenten.
 
+**Fortschreibung 15.10.2026:** Der Notiz-POST ist im Projektordner inzwischen deklarativ an den vorbereiteten Controller gebunden; bei ausgeschaltetem Mandantenmodus gilt weiterhin der bisherige Handler. [Routenpaket und offene Aktivierungsgrenze](angebotsdetail-aktionsrouten.md). Kein Upload.
+
 ## Bestand und Verhalten
 
 Der ausgelieferte Notiz-POST nimmt `offer_id` und `comment_text` aus dem bestehenden Formular, normalisiert den Text und speichert eine `offer_notes`-Zeile mit `offer.note.created`-Ereignis. Er prüft bislang nur das globale `offers.edit`-Recht und eine Angebots-ID, nicht den Mandanten am Schreibpunkt. `TenantOfferNoteController` behält die vorhandenen Feldnamen und Rücksprünge bei, bestimmt den Mandanten aus dem aktuell verifizierten Arbeitsbereich und übergibt ihn an `TenantOfferNote`. Im nicht aktivierten Modus bleibt der Legacy-Aufruf erhalten. Der Controller ist noch nicht als Route eingetragen.

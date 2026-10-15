@@ -2,6 +2,8 @@
 
 Stand 14.10.2026. Die bestehende Route und `OfferController::downloadLog` bleiben aktiv. Der neue Controller ist noch nicht registriert. Der Rücksprung „Zum Angebot“ steht jetzt im gemeinsamen Seitenkopf; dieser sichtbaren Verschiebung hat der Nutzer ausdrücklich zugestimmt. Die übrigen Beschriftungen, Informationen, Reihenfolge und PDF-Aktion bleiben erhalten. Kein Upload und keine produktive Abnahme.
 
+**Fortschreibung 15.10.2026:** Der Controller ist im Projektordner inzwischen deklarativ geroutet; der abgeschaltete Mandantenmodus fällt weiterhin auf den Bestandscontroller zurück. Browser-Nachprüfung bei 1440/390 px bestanden; auch der schmale mobile Umbruch von „Technische Daten“ ist bereits im Bestandsbild vorhanden. Paket und unveränderte Produktivgrenze: [angebotsdetail-aktionsrouten.md](angebotsdetail-aktionsrouten.md).
+
 ## Lesepfad
 
 `TenantOfferDownloadLog` prüft den aktuellen Benutzer, Arbeitsmandanten, das aktive Angebot sowie `view` und `download_log.view` in einer wiederholbaren, datenbankseitig schreibgeschützten Momentaufnahme. `pdf.open` steuert unabhängig die PDF-Aktion. Der globale Sysadminzugriff verwendet die gemeinsame Live-Berechtigung; Konto- und Rollenentzug bleiben wirksam. `TenantOfferDownloadLogController` verwendet den bestehenden View und fällt im nicht aktivierten Modus auf den Legacy-Controller zurück.

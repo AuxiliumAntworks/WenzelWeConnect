@@ -184,6 +184,31 @@ final class OfferFreightSpotService
         return $out;
     }
 
+    /** Validate explicit choices in the direct-entry form without changing legacy data normalization. */
+    public static function relationTypeSelectionError(array $post): ?string
+    {
+        // These actions have their own existing template/price-response payload.
+        if (isset($post['load_current_block_template'])
+            || ($post['w_save_action'] ?? '') === 'load_current_block_template'
+            || isset($post['spot_takeover_action'])
+            || ($post['w_save_action'] ?? '') === 'apply_spot_request'
+            || ($post['save_action'] ?? '') === 'apply_spot_request') {
+            return null;
+        }
+        if (!array_key_exists('spot_ltl_relations', $post)) { return null; }
+        if (!is_array($post['spot_ltl_relations'])) {
+            return 'Bitte wählen Sie für jede Stückgut-/Teilladung-Relation die Art aus.';
+        }
+        $position = 0;
+        foreach ($post['spot_ltl_relations'] as $relation) {
+            ++$position;
+            if (!is_array($relation) || !in_array($relation['spot_type'] ?? null, ['ltl', 'piecegut'], true)) {
+                return 'Bitte wählen Sie bei Relation '.$position.' die Art aus (Teilladung oder Stückgut).';
+            }
+        }
+        return null;
+    }
+
     public static function rowsFromPost(array $post, array $labelsByCode): array {
         $rows = [];
 

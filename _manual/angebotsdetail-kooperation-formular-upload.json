@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-15",
+  "scope": "OP-008 tenant cooperation creation form and introduction",
+  "status": "locally_verified_prepared_for_user_upload",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required_before_activation": true,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCooperationCreate.php",
+      "sha256": "f3bf9e35c2c790e23973991dd4fc8120e0ed463c9ca2290d86a09ca80d54b6ec"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCooperationPage.php",
+      "sha256": "f3361074bd86f4dd7168232f9cfef63533a25c082536bb51fcbdf2aa1d296078"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCooperationCreateController.php",
+      "sha256": "160d529ddb39cf15ef880c7c391e79307b70f7a7db7f4613ec902821361e913d"
+    },
+    {
+      "path": "app/Views/offers/tenant-cooperation-create.php",
+      "sha256": "d95d0e72ea4503fbe9b57786fdf13011fb3ef7df07f959a027207dd16caf06b6"
+    },
+    {
+      "path": "app/Views/offers/tenant-cooperation-existing.php",
+      "sha256": "9cd6256e766f1ac2219d1b0c0a258184b44a2eb3a84a026765bf064dd4ad6c7c"
+    },
+    {
+      "path": "app/Views/offers/tenant-cooperation-unavailable.php",
+      "sha256": "fb78c67b3985fc18d98f3da6c86a9eca59aa8c7d069b61454604bdd09b5d6fb7"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-kooperation-anlage-upload.json",
+    "_manual/angebotsdetail-kooperation-nummernkreis-upload.json",
+    "_manual/angebotsdetail-kooperation-einleitung-upload.json"
+  ],
+  "manual": "_manual/angebotsdetail-kooperation-formular.md",
+  "local_tests": [
+    "tests/tenant_offer_cooperation_create_mariadb_test.php",
+    "tests/tenant_offer_cooperation_create_controller_test.php",
+    "tests/tenant_offer_cooperation_create_view_test.php"
+  ],
+  "activation_blockers": [
+    "compare current server state before upload",
+    "apply and verify cooperation intro schema and Wenzel seed",
+    "prepare Wenzel tenant KV number range",
+    "retain open form input after workspace change or expired signature",
+    "tenant-scoped cooperation PDF and parity, including error page decision",
+    "coordinated offer route switch and target-system acceptance"
+  ]
+}

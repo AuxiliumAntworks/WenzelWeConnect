@@ -1,0 +1,143 @@
+[
+  {
+    "width": 1440,
+    "boxes": [
+      {
+        "id": "cover-section-style-11",
+        "x": 65,
+        "y": 305.71875,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-customer_logo_gap_mm-11",
+        "x": 686,
+        "y": 305.71875,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-left_mm-11",
+        "x": 65,
+        "y": 488.515625,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 686,
+        "y": 488.515625,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 65,
+        "y": 579.3125,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 686,
+        "y": 579.3125,
+        "width": 609,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "boxes": [
+      {
+        "id": "cover-section-style-11",
+        "x": 23,
+        "y": 103.515625,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-customer_logo_gap_mm-11",
+        "x": 23,
+        "y": 322.3125,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-left_mm-11",
+        "x": 23,
+        "y": 505.109375,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 23,
+        "y": 595.90625,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 23,
+        "y": 686.703125,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 23,
+        "y": 777.5,
+        "width": 344,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "boxes": [
+      {
+        "id": "cover-section-style-11",
+        "x": 23,
+        "y": 122.203125,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-customer_logo_gap_mm-11",
+        "x": 23,
+        "y": 377,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-left_mm-11",
+        "x": 23,
+        "y": 577.796875,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 23,
+        "y": 668.59375,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 23,
+        "y": 759.390625,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 23,
+        "y": 866.984375,
+        "width": 274,
+        "height": 44
+      }
+    ]
+  }
+]

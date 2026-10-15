@@ -33,7 +33,11 @@ final class CustomerDocumentService
         if (!\App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_documents', 'offer_id')) {
             throw new RuntimeException('Die Migration 244_customer_document_offer.sql wurde noch nicht ausgeführt.');
         }
-        self::ensureCompanySchema($pdo);
+        // Tenant-bound PDF capture uses a read-only transaction. Schema changes
+        // and the legacy company backfill run during deployment, never on read.
+        if (!($pdo->inTransaction() && \App\Tenancy\OfferReadMode::enabled())) {
+            self::ensureCompanySchema($pdo);
+        }
     }
 
     public static function ensureCompanySchema(PDO $pdo): void
@@ -155,7 +159,16 @@ final class CustomerDocumentService
 
     public static function letterheadPath(?PDO $pdo = null, array $document = []): string
     {
-        if($pdo){$companyPath=OfferCompanyService::documentLetterheadPath($pdo,$document,false);if($companyPath!==null)return $companyPath;}
+        if ($pdo) {
+            $companyPath = OfferCompanyService::documentLetterheadPath($pdo, $document, false, false);
+            if ($companyPath !== null) return $companyPath;
+            $company = OfferCompanyService::companyForDocument($pdo, $document);
+            // The standard company's dedicated DIN letterhead precedes its offer letterhead.
+            if ($company && empty($company['is_default'])) {
+                $offerPath = OfferCompanyService::documentLetterheadPath($pdo, $document);
+                if ($offerPath !== null) return $offerPath;
+            }
+        }
         $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_letterhead_path', ''));
         $fallback = self::templateRoot().'/Wenzel_Briefpapier.pdf';
         $candidate = $configured !== '' ? $configured : $fallback;
@@ -171,11 +184,14 @@ final class CustomerDocumentService
 
     public static function followingPageLetterheadPath(?PDO $pdo = null, array $document = []): ?string
     {
-        if($pdo){
-            $companyFirst=OfferCompanyService::documentLetterheadPath($pdo,$document,false);
-            $companyFollowing=OfferCompanyService::documentLetterheadPath($pdo,$document,true);
-            if($companyFollowing!==null)return $companyFollowing;
-            if($companyFirst!==null)return null;
+        if ($pdo) {
+            $companyFirst = OfferCompanyService::documentLetterheadPath($pdo, $document, false, false);
+            $companyFollowing = OfferCompanyService::documentLetterheadPath($pdo, $document, true, false);
+            if ($companyFollowing !== null) return $companyFollowing;
+            if ($companyFirst !== null) return null;
+            $company = OfferCompanyService::companyForDocument($pdo, $document);
+            if ($company && empty($company['is_default'])
+                && OfferCompanyService::documentLetterheadPath($pdo, $document) !== null) return null;
         }
         $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_following_letterhead_path', ''));
         $candidate = $configured !== '' ? $configured : self::templateRoot().'/Wenzel_Briefpapier_Folgeseite.pdf';
@@ -198,11 +214,15 @@ final class CustomerDocumentService
         }
 
         $companyId=(int)($document['offer_company_id']??0);
-        $target = self::templateRoot().'/Briefpapier_Anschreiben_'.($companyId>0?'Firma_'.$companyId:'Standard').'.pdf';
-        $targetMtime = is_file($target) ? (int)filemtime($target) : 0;
-        if ($targetMtime >= max((int)filemtime($firstPage), (int)filemtime($followingPage))) {
-            return $target;
+        $firstHash = hash_file('sha256', $firstPage);
+        $followingHash = hash_file('sha256', $followingPage);
+        if ($firstHash === false || $followingHash === false) {
+            throw new RuntimeException('Die Briefpapierdateien konnten nicht gelesen werden.');
         }
+        // Source files can be replaced with older timestamps; cache by bytes instead of mtime.
+        $sourceHash = hash('sha256', $firstHash.':'.$followingHash);
+        $target = self::templateRoot().'/Briefpapier_Anschreiben_'.($companyId>0?'Firma_'.$companyId:'Standard').'_'.substr($sourceHash, 0, 24).'.pdf';
+        if (is_file($target)) return $target;
         if (!class_exists(Mpdf::class)) {
             throw new RuntimeException('mPDF ist für das Briefpapier der Folgeseiten nicht verfügbar.');
         }
@@ -300,6 +320,11 @@ final class CustomerDocumentService
         $document = $stmt->fetch();
         if (!$document) {
             throw new RuntimeException('Dokument nicht gefunden.');
+        }
+        if (!empty($document['responsible_user_id'])) {
+            $person = $pdo->prepare('SELECT name FROM users WHERE id=:id LIMIT 1');
+            $person->execute([':id'=>(int)$document['responsible_user_id']]);
+            $document['responsible_user_name'] = (string)($person->fetchColumn() ?: '');
         }
         return $document;
     }
@@ -586,7 +611,8 @@ final class CustomerDocumentService
         if (!in_array($changeType, ['baseline', 'save', 'restore'], true)) {
             throw new RuntimeException('Ungültiger Typ der Dokumentversion.');
         }
-        $documentStmt = $pdo->prepare('SELECT customer_id,customer_contact_id,offer_id,offer_company_id,title,subject,body_html,document_date
+        $contactColumn = CustomerDocumentContactService::ready($pdo) ? ',responsible_user_id' : '';
+        $documentStmt = $pdo->prepare('SELECT customer_id,customer_contact_id,offer_id,offer_company_id,title,subject,body_html,document_date'.$contactColumn.'
             FROM customer_documents WHERE id=:id AND document_type="letter" LIMIT 1');
         $documentStmt->execute([':id'=>$documentId]);
         $snapshot = $documentStmt->fetch();
@@ -690,7 +716,7 @@ final class CustomerDocumentService
 
     private static function documentUserSignatureHtml(PDO $pdo, array $document): string
     {
-        $userId = (int)($document['created_by'] ?? 0);
+        $userId = CustomerDocumentContactService::effectiveUserId($document);
         if ($userId < 1 && function_exists('current_user_id')) {
             $userId = (int)current_user_id();
         }
@@ -771,7 +797,7 @@ final class CustomerDocumentService
             '{company.name}' => (string)($document['offer_company_name'] ?? ''),
             '{company.sender_name}' => (string)($document['offer_company_sender_name'] ?? ''),
             '{company.sender_address}' => (string)($document['offer_company_sender_address'] ?? ''),
-            '{user.name}' => (string)($document['created_by_name'] ?? ''),
+            '{user.name}' => (string)(!empty($document['responsible_user_id']) ? ($document['responsible_user_name'] ?? '') : ($document['created_by_name'] ?? '')),
             '{user.signature}' => (string)($document['_user_signature_html'] ?? ''),
             '{user.signatur}' => (string)($document['_user_signature_html'] ?? ''),
         ];

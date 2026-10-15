@@ -1,0 +1,69 @@
+{
+  "stand": "2026-10-15",
+  "status": "Nutzerupload und technische Aktivierung am 15.10.2026 bestätigt; Serverdateien, Jahresstände, Vorschau und reguläre Angebotsvergabe lesend geprüft",
+  "activation": "Zuerst neue Hilfsklasse, dann sechs vorhandene PHP-Dateien; danach ausschließlich Migration 446 über vorhandenen Migrationsweg.",
+  "upload_files": [
+    {
+      "path": "app/Services/AnnualNumberSequence.php",
+      "sha256": "af69de7a927896f143fa015f1a56839fb252e8c767ccc0b28c873422994ef0f5"
+    },
+    {
+      "path": "app/Services/OfferNumberService.php",
+      "sha256": "569c27af6390399a803a696c6bceea9d30fbac75b8a14d8f43c85b03fe15a1a4",
+      "server_before_sha256": "ddf28c0586812b37dd3fb0337cb6c56401cbf7e9f3e59b2ef82242bc2d709770"
+    },
+    {
+      "path": "app/Services/CooperationNumberService.php",
+      "sha256": "288cf2b3e8536ec10c756897659ee35698efafba3c55b18b4b6aa61e1daa64d4",
+      "server_before_sha256": "0207b14b21c37197fe388797db6962937693beb972702cc76038022171e5b40d"
+    },
+    {
+      "path": "app/Tenancy/TenantNumberService.php",
+      "sha256": "fc9f829f00288a178e02cbcb375952d569be3ac92d05bd2b40a30ad336da9be6",
+      "server_before_sha256": "cfb28357a924f07cde555a92ed163fe9127c93178d42e037a06cc41d122aa9f6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferNumberingSettings.php",
+      "sha256": "5aa76b09830b1350d19d3c2b6cf7849502b9c974413250c8532b7da8d6205d3c",
+      "server_before_sha256": "73c832f787fc454a26ed29e93811c19ea125b419175b33ac5833a4e8251a4c31"
+    },
+    {
+      "path": "app/Http/Controller/OfferNumberingController.php",
+      "sha256": "e2a54e9b06f62265f635fe72b1bb36cec6a3c8da6c0654807026aff290a80420",
+      "server_before_sha256": "d9f9cc3426c16dcb01500f0b2c82644c2334702762c4d1a2541b9f2c017690d0"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "895933247b6d27a9c60f493cc69c30a55bdde6b8c9eeebbfe652404c5bc56d31",
+      "server_before_sha256": "7264b9ee79358477b308b09b9e3fe1ada13ef6d5ade9d00b6ccb12ec60427413"
+    },
+    {
+      "path": "_database/migrations/446_annual_number_sequences.sql",
+      "sha256": "ae268166446fc123b6c0610d4c9abdfc9842dea9cd63b99aa9cb168149277fdd"
+    }
+  ],
+  "documentation": [
+    "_manual/nummernkreise-jahreswechsel.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "developer_tests_not_for_production": [
+    "tests/annual_number_sequence_mariadb_test.php",
+    "tests/annual_number_http_test.py",
+    "tests/support/annual_number_worker.php",
+    "tests/support/annual_number_preview.php"
+  ],
+  "pending": [
+    "Produktive Kooperationsvergabe nach Aktivierung noch nicht beobachtet; isoliert geprüft",
+    "Realer Jahreswechsel noch nicht eingetreten; isolierte Mitternachtstests bestanden"
+  ],
+  "deployed_verification": {
+    "checked_at": "2026-10-15T12:14:00+02:00",
+    "all_eight_file_hashes_match": true,
+    "annual_table_present": true,
+    "annual_rows_2026": 8,
+    "offer_next": 700,
+    "cooperation_next": 3,
+    "customer_next": 15758,
+    "read_only": true
+  }
+}

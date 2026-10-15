@@ -71,7 +71,8 @@ final class TenantOfferPdfFreightSpot
         $countries=$stand['destination_countries']??null;
         if(!is_array($countries))throw new DomainException('Erfasste PDF-Ländernamen fehlen.');
         foreach($this->countryCodes($data) as $code)if(!isset($countries[$code])||!is_string($countries[$code])||trim($countries[$code])==='')throw new DomainException('Erfasster Ländername für Spot-Fracht fehlt.');
-        return OfferFreightSpotRenderer::html($data,$countries);
+        $layout=\App\Services\OfferPdfCoverLayout::fromStand($stand);
+        return OfferFreightSpotRenderer::html($data,$countries,(string)($layout['colli_layout']??'legacy'));
     }
 
     private function decode(string $raw, string $message): array

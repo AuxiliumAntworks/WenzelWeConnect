@@ -1,0 +1,57 @@
+{
+  "status": "prepared_for_user_upload_not_deployed",
+  "date": "2026-10-15",
+  "migration_after_php_upload": "_database/migrations/450_daily_cover_processor_label.sql",
+  "files": [
+    {
+      "path": "app/Services/OfferContactPdfDefaults.php",
+      "sha256": "2e93450891fba1147fd7da6ce1db354db815b2f5605bf8be9ea0e904dbdfc3d8"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "53d79bdc89bf86b1c8e2848d259f23cf36268db91e841062adf2dd624738fb86"
+    },
+    {
+      "path": "app/Services/OfferPdfDataService.php",
+      "sha256": "038b08c20fd71f056ec0d4da58ef7794b3f5b3b3b1b1fcd46e6cc7bcd69c69ef"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "bfc03e5784f2cbc597cc4273ad71609eee57e626fd0c9db2e5ea5cb571fc21a3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "d5fe2720252a2583faadf4d4b31430d9d3afae1305e08a0cb9a98972125979ac"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "c3ce9c86895ed04f8f29d429426c11f22999980553b8225ff60e9603dd25c291"
+    },
+    {
+      "path": "app/Views/settings/contact-template-fields.php",
+      "sha256": "93768acfb65dd6fd7fbce12b34ed9128ff76dfdf55a4544cedffc5c22a24aaa9"
+    },
+    {
+      "path": "_database/migrations/450_daily_cover_processor_label.sql",
+      "sha256": "1bd579185c0ef46c279a1e048b2ea2fac3c3660ece718e92f8013c3d32a17e98"
+    }
+  ],
+  "cumulative_revision_2026_10_15": {
+    "reason": "Later annual-introduction payment package changed three shared runtime files; upload cumulative versions and apply migrations 450 then 451.",
+    "successor_manifest": "_manual/jahresofferte-einleitung-zahlungsbedingungen-upload.json",
+    "intermediate_hashes": [
+      {
+        "path": "app/Services/OfferPdfTemplateSettings.php",
+        "sha256": "6ff4d43792907baaefe35a00cd820b779ec623b424f3814f80f2e0fb8c1f0d90"
+      },
+      {
+        "path": "app/Services/OfferPdfService.php",
+        "sha256": "1e3a00d282a2fe26752af4ddae74d8d0b8943209a62598195a3309ba49f04a82"
+      },
+      {
+        "path": "app/Tenancy/TenantOfferPdfCover.php",
+        "sha256": "e930f7f21fc484283c0d860c85b3b4c235ac34b806db96b4344a93c6d9633f77"
+      }
+    ]
+  }
+}

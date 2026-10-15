@@ -14,15 +14,24 @@ final class OfferPdfStackedCover
         $line=static function(string $text,float $size,float $height)use($pdf,$left,$width,&$top):void {
             $pdf->positionedParagraph($left,$width,$top,$text,$size,$height);
         };
+        $labeledSections=OfferPdfCoverLayout::labeledSections($layout);
+        $sectionLabel=static function(string $label)use($pdf,$left,$width,$line,&$top):void {
+            $line($label,8,9.6);
+            $top+=$pdf->mmToPt(2);
+            $pdf->line($pdf->mmToPt($left),$top,$pdf->mmToPt($left+$width),$top);
+            $top+=$pdf->mmToPt(2.35);
+        };
         if($repeatPageHeading)$top+=($heading+4)*1.1;
         else $line(OfferPdfCoverLayout::headingText('Angebot',$layout),$heading+4,($heading+4)*1.1);
         $numberSize=OfferPdfCoverLayout::numberFontSize($layout);
         if($repeatPageHeading)$top+=$numberSize*1.2;
         else $line(OfferPdfCoverLayout::headingText((string)$offer['offer_number'],$layout),$numberSize,$numberSize*1.2);
         $top+=$pdf->mmToPt($layout['title_gap_mm']);
+        if($labeledSections)$sectionLabel('Angebotstitel');
         if(trim((string)($offer['title']??''))!=='')$line((string)$offer['title'],$heading,$heading*1.15);
-        if(trim((string)($offer['project_name']??''))!=='')$line((string)$offer['project_name'],10,12);
+        if(trim((string)($offer['project_name']??''))!=='')$line(($labeledSections?'Projekttitel: ':'').(string)$offer['project_name'],10,12);
         $top+=$pdf->mmToPt($layout['recipient_gap_mm']);
+        if($labeledSections)$sectionLabel('Kunde');
         $customerName=trim((string)($offer['customer_name']??''));
         foreach(OfferPdfDocumentService::coverCustomerLines($offer) as $index=>$text) {
             if($index===0 && $customerName!=='' && trim((string)$text)===$customerName && OfferPdfCoverLayout::customerNameBold($layout)) {

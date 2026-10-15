@@ -3,6 +3,10 @@ declare(strict_types=1);
 require __DIR__.'/support/offer_communication_bootstrap.php';
 use App\Services\{OfferApprovalActionService, OfferApprovalSchemaService, OfferApprovalService, OfferApprovalDataService, OfferStatusTransitionService};
 $pdo=communicationFixture();$events=[];
+mailCheck(OfferApprovalService::customerSendAllowed(['status'=>'accepted','approval_status'=>'not_requested']), 'Accepted offer can be resent without an approval round');
+mailCheck(!OfferApprovalService::customerSendAllowed(['status'=>'accepted','approval_status'=>'requested']), 'Pending approval still blocks accepted offer');
+mailCheck(!OfferApprovalService::customerSendAllowed(['status'=>'accepted','approval_status'=>'rejected']), 'Rejected approval still blocks accepted offer');
+
 $service=new OfferApprovalActionService(
     static function(PDO $db,int $id,string $event,?int $actor)use(&$events):void {mailCheck(!$db->inTransaction(),'Archive runs after commit');$events[]=['archive',$id,$event,$actor];},
     static function(PDO $db,int $id,int $contact,string $note,array $user)use(&$events):array {mailCheck(!$db->inTransaction(),'Request mails run after commit');$events[]=['request',$id,$contact,$note];return ['ok'=>true];},

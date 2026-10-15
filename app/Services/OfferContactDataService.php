@@ -196,23 +196,17 @@ final class OfferContactDataService
                 if (!is_array($decoded)) { continue; }
                 if ($strict && !$warehouseCatalog) { throw new \DomainException('Erfasster Lagerkatalog für Auftragskontakte fehlt.'); }
                 $warehouse = \App\Services\OfferWarehouseService::effectiveData($decoded, $warehouseCatalog);
-                $email = trim((string)($warehouse['warehouse_order_email'] ?? ''));
-                $location = trim((string)($warehouse['warehouse_location'] ?? ''));
-                if ($email === '') { continue; }
-                $key = mb_strtolower($location.'|'.$email, 'UTF-8');
-                if (isset($seen[$key])) { continue; }
-                $seen[$key] = true;
-                $rows[] = [
-                    'area_id' => -80,
-                    'area_name' => 'Lagerlogistik',
-                    'title' => 'Beauftragung',
-                    'phone' => '',
-                    'email' => $email,
-                    'note' => '',
-                    'qr_value' => 'mailto:'.$email,
-                    'is_active' => 1,
-                    'sort_order' => 5,
-                ];
+                $bookingLocations=\App\Services\OfferWarehouseLocations::selected($warehouse);
+                if(!$bookingLocations&&!array_key_exists('warehouse_locations',$warehouse)&&trim((string)($warehouse['warehouse_order_email']??''))!=='')$bookingLocations=[['name'=>'','order_email'=>$warehouse['warehouse_order_email'],'show_booking_email'=>true]];
+                foreach($bookingLocations as $selectedWarehouse){
+                    if(!$selectedWarehouse['show_booking_email'])continue;
+                    $email=trim((string)$selectedWarehouse['order_email']);
+                    $location=(string)$selectedWarehouse['name'];
+                    if($email==='')continue;
+                    $key=mb_strtolower($location.'|'.$email,'UTF-8');
+                    if(isset($seen[$key]))continue;$seen[$key]=true;
+                    $rows[]=['area_id'=>-80,'area_name'=>'Lagerlogistik','title'=>'Beauftragung','phone'=>'','email'=>$email,'note'=>'','qr_value'=>'mailto:'.$email,'is_active'=>1,'sort_order'=>5];
+                }
             }
             return $rows;
         } catch (Throwable $e) {
@@ -222,11 +216,11 @@ final class OfferContactDataService
         }
     }
 
-    public static function groupPersons(array $rows): array {
+    public static function groupPersons(array $rows, string $processorLabel = 'Innendienst'): array {
         $assignmentRoleLabels = [
             'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 10],
             'sales' => ['label' => 'Kundenbetreuer', 'sort' => 20],
-            'processor' => ['label' => 'Innendienst', 'sort' => 30],
+            'processor' => ['label' => $processorLabel, 'sort' => 30],
             'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
         ];
         // The caller has already applied PDF visibility and offer/profile filters.
@@ -304,6 +298,18 @@ final class OfferContactDataService
     }
 
     public static function bookingRowsForPdf(?int $offerId = null, ?PDO $connection = null, ?callable $authorizeContact = null, bool $allowGlobalDefaults = true, ?array $warehouseCatalog = null): array {
+        $daily=$offerId!==null && $offerId>0 ? OfferDailyOrderMailService::forOffer($connection??Database::pdo(),$offerId) : null;
+        if ($daily!==null && $daily['enabled']) {
+            return OfferSalesOrderMailService::position($connection??Database::pdo(),$offerId)==='booking'
+                ? OfferDailyOrderMailService::rows($connection??Database::pdo(),$offerId,$authorizeContact) : [];
+        }
+        $rows=self::baseBookingRowsForPdf($offerId,$connection,$authorizeContact,$allowGlobalDefaults,$warehouseCatalog);
+        if ($daily!==null) return $rows; // Explicitly off: only the normal automatic derivation.
+        return $offerId !== null && $offerId > 0
+            ? OfferSalesOrderMailService::appendForPdf($connection ?? Database::pdo(),$offerId,$rows,$authorizeContact) : $rows;
+    }
+
+    private static function baseBookingRowsForPdf(?int $offerId, ?PDO $connection, ?callable $authorizeContact, bool $allowGlobalDefaults, ?array $warehouseCatalog): array {
         $pdo = $connection ?? ($offerId !== null && $offerId > 0 ? Database::pdo() : null);
         $warehouseBookingRows = ($offerId !== null && $offerId > 0) ? self::warehouseBookingContacts((int)$offerId, $pdo, $authorizeContact !== null, $warehouseCatalog) : [];
         if ($offerId !== null && $offerId > 0) {

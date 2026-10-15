@@ -98,7 +98,7 @@ final class OfferServiceOptionsRenderer
         $texts = \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null);
         $template = $texts[$mode]['text'] ?? $texts['absolute']['text'];
         $label = $mode !== 'on_request' && $value === '' ? 'kein Aufpreis' : str_replace('{betrag}', $displayValue, $template);
-        if ($value !== '' && in_array($mode, ['percent_freight', 'percent_freight_surcharge', 'percent'], true)) {
+        if ($value !== '' && in_array($mode, ['percent_freight', 'percent_freight_surcharge', 'percent', 'percent_collection'], true)) {
             $minimum = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['minimum_value'] ?? '');
             if ($minimum !== '') { $label .= ', mind. € ' . self::priceDisplay($minimum); }
         }

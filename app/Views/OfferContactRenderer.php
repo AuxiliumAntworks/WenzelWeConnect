@@ -12,9 +12,9 @@ final class OfferContactRenderer
         return (new ViewRenderer())->render('offers/contact/company-pdf',compact('central','branches','baseFont'));
     }
 
-    public static function personsPdfHtml(array $rows, ?float $capturedContactFontSize = null): string {
+    public static function personsPdfHtml(array $rows, ?float $capturedContactFontSize = null, string $processorLabel = 'Innendienst'): string {
         if (!$rows) { return ''; }
-        $groups=\App\Services\OfferContactDataService::groupPersons($rows);
+        $groups=\App\Services\OfferContactDataService::groupPersons($rows, $processorLabel);
         return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups','capturedContactFontSize'));
     }
 
@@ -83,7 +83,7 @@ final class OfferContactRenderer
     public static function childPdfHtml(array $b, array $blockData, array $offer, array $rows): string {
         if (!\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($b)) { return ''; }
         $source = \App\Services\OfferContactBlockService::placeholderSource($b, $blockData);
-        if ($source === 'contact_persons') { return self::personsPdfHtml($b['_contactPresentation']['persons'] ?? [], $b['_contactPresentation']['baseFontSize'] ?? null); }
+        if ($source === 'contact_persons') { return self::personsPdfHtml($b['_contactPresentation']['persons'] ?? [], $b['_contactPresentation']['baseFontSize'] ?? null, $b['_contactPresentation']['processorLabel'] ?? 'Innendienst'); }
         if ($source === 'booking_contact') { return self::bookingPdfHtml($b['_contactPresentation']['booking'] ?? [], $blockData, $b['_contactPresentation']['baseFontSize'] ?? null, $b['_contactPresentation']['bookingTextOptions'] ?? []); }
         return self::companyPdfHtml($b['_contactPresentation']['company']);
     }
@@ -128,7 +128,7 @@ final class OfferContactRenderer
                     if ($key === 'company') {
                         $inner = self::companyPdfHtml($rows['_contactPresentation']['company']);
                     } elseif ($key === 'persons') {
-                        $inner = self::personsPdfHtml($rows['_contactPresentation']['persons'] ?? [], $rows['_contactPresentation']['baseFontSize'] ?? null);
+                        $inner = self::personsPdfHtml($rows['_contactPresentation']['persons'] ?? [], $rows['_contactPresentation']['baseFontSize'] ?? null, $rows['_contactPresentation']['processorLabel'] ?? 'Innendienst');
                     } elseif ($key === 'booking') {
                         $inner = self::bookingPdfHtml($rows['_contactPresentation']['booking'] ?? [], [], $rows['_contactPresentation']['baseFontSize'] ?? null, $rows['_contactPresentation']['bookingTextOptions'] ?? []);
                     }

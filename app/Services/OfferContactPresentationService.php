@@ -27,7 +27,7 @@ final class OfferContactPresentationService
         foreach (['company','persons','booking'] as $key) {
             $suppressed[$key] = OfferContactBlockService::childDeletedOrSuppressed($pdo, $offerId, $key);
         }
-        return ['company'=>self::company($offerId), 'persons'=>self::persons($pdo,$offerId,$outputData),
+        return ['processorLabel'=>OfferContactPdfDefaults::processorLabelForOffer($pdo,$offerId), 'company'=>self::company($offerId), 'persons'=>self::persons($pdo,$offerId,$outputData),
             'booking'=>self::booking($offerId), 'suppressed'=>$suppressed];
     }
 

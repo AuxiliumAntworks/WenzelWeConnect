@@ -227,4 +227,19 @@
     warehouseLocationSelect.addEventListener('change', updateWarehouseOrderMail);
     updateWarehouseOrderMail();
   }
+  document.querySelectorAll('[data-warehouse-location-picker]').forEach(function(picker){
+    var search=picker.querySelector('[data-location-search]');
+    var choices=Array.from(picker.querySelectorAll('[data-location-choice]'));
+    function filter(){
+      var query=search.value.trim().toLocaleLowerCase('de');
+      choices.forEach(function(row){row.hidden=query!=='' && !row.textContent.toLocaleLowerCase('de').includes(query);});
+      picker.querySelector('[data-location-no-results]').hidden=choices.length===0 || choices.some(function(row){return !row.hidden;});
+    }
+    picker.addEventListener('change',function(event){
+      if(!event.target.matches('[data-location-check]'))return;
+      var options=event.target.closest('[data-location-choice]').querySelector('[data-location-mail-options]');
+      if(options){options.hidden=!event.target.checked;options.querySelectorAll('input').forEach(function(input){input.disabled=!event.target.checked;});}
+    });
+    search.addEventListener('input',filter);
+  });
 })();

@@ -1,0 +1,41 @@
+# Anschreiben: Ansprechpartner (Wenzel) auswählen
+
+Stand: 14.10.2026. Lokal geprüft und zum Nutzerupload bereitgestellt; noch nicht durch dieses Arbeitspaket hochgeladen, migriert oder produktiv abgenommen.
+
+## Bedienung und Umfang
+
+Im bestehenden Anschreiben-Editor steht neben dem Dokumentdatum die Livesuche „Ansprechpartner (Wenzel)“. Nach Namen oder E-Mail suchen, Person auswählen und wie bisher speichern. Die Auswahl bestimmt die vorhandenen PDF-Variablen für Benutzername und Signatur. Der ursprüngliche Ersteller und der tatsächliche Bearbeiter im Verlauf bleiben erhalten. Entfernen der Auswahl verwendet wieder den Ersteller. Die Nutzerentscheidung „Ansprechpartner für PDF und Signatur auswählen“ ist damit umgesetzt; PDF-Layouts und Angebotsvorlagen werden nicht verändert.
+
+Zulässig sind die aktiven internen Benutzer des bestehenden Kundendokument-Ablaufs. Ein bereits gespeicherter inaktiver Ansprechpartner bleibt sichtbar und unverändert speicherbar, kann aber nicht neu gewählt werden. Versionen enthalten die Auswahl; Wiederherstellen einer alten Version ohne Auswahl verwendet wieder deren ursprünglichen Ersteller. Historische PDF-Dateien werden nicht umgeschrieben. Der vorhandene Speichervorgang setzt Freigaben und öffentlichen Zugriff wie bisher zurück.
+
+## Bereitstellung
+
+Genauer Umfang und SHA-256-Prüfsummen: `kundendokument-ansprechpartner-upload.json`. Hochzuladen sind vier PHP-Dateien und Migration `438_customer_document_responsible_user.sql`. Tests und Dokumentation bleiben als Prüfnachweis im Projektordner.
+
+1. Vor dem Upload aktuelle Serverdateien sichern und auf zwischenzeitliche Änderungen abgleichen. Die drei geänderten Bestandsdateien wurden vor Bereitstellung lesend per SFTP mit dem lokalen Ausgangsstand verglichen. Die parallel ausgelieferte Briefpapierkorrektur in `CustomerDocumentService.php` ist erhalten; `OfferCompanyService.php` wurde nur als bereits übereinstimmende Abhängigkeit geprüft und gehört nicht zu diesem Upload.
+2. Ausschließlich Migration 438 über den bestehenden kontrollierten Migrationsweg ausführen. Keine pauschale Ausführung anderer offener Migrationen. Die wiederholbare Änderung ergänzt eine nullable Spalte ohne Datenübernahme und mit `ALGORITHM=INSTANT`; die lokale MariaDB unterstützt sie. Kurze Metadatensperren und Unterstützung der produktiven MariaDB-Version vor Ausführung berücksichtigen. Nicht eigenmächtig auf einen Tabellenneuaufbau ausweichen.
+3. Den neuen `CustomerDocumentContactService.php` zuerst bereitstellen, dann `CustomerDocumentService.php` und `CustomerDocumentController.php`, zuletzt `app/Views/documents/edit.php`. Bis zur Migration bleibt die Auswahl ausgeblendet. Alte bereits offene Formulare ohne das neue Feld behalten einen inzwischen gespeicherten Ansprechpartner. Keine Frontend-Assets geändert; die vorhandene gemeinsame Livesuche und Asset-Versionierung werden verwendet.
+4. Nach normalem Neuladen im Zielsystem Desktop und Mobil einschließlich Livesuche, Entfernen, langem Namen, Fehlermeldung und Kopf-Rücksprung prüfen. Einen ausdrücklich autorisierten Testdatensatz verwenden, Auswahl speichern/neu laden und erzeugtes PDF mit Name/Signatur kontrollieren. Dokument 24 nicht als Wegwerftest ändern. Kein Versand ist für diese Abnahme erforderlich.
+
+Der Nutzer startet den Upload. Es wurde keine produktive Migration, Änderung eines Dokuments oder Nachricht ausgelöst.
+
+## Prüfungen
+
+- Produktive Detail-/Bearbeitungsansicht von Dokument 24 lesend aufgenommen. Bestehenden Controller und Darstellung erweitert; keine neue Route und keine Monolith-Erweiterung.
+- Isolierter MariaDB-Test `php tests/customer_document_contact_mariadb_test.php`: wiederholbare Migration, Speichern/Neuladen, unveränderter Ersteller, Versionsdaten, Wiederherstellen alter/neuer Versionen, alte offene Formulare, gleichzeitige Kontaktänderung, ungültige/inaktive Personen und vollständiger Rollback bei Auditfehlern bestanden. Echte Controller-POSTs für Auswahl, Entfernen und Wiederherstellung geprüft.
+- Zugriffstests: normaler Bearbeiter, Leser ohne Schreibrecht, aktiver globaler Sysadmin ohne Einzelgrant, Rollen-/Rechteentzug und gesperrtes Konto. Rechte werden beim Schreiben innerhalb der Transaktion erneut geprüft; bestehendes CSRF und vorhandene fachliche Prüfungen bleiben wirksam.
+- Tatsächliche Signaturauflösung und mPDF-Ausgabe mit synthetischen Daten geprüft: ausgewählter Name und dessen Signatur vorhanden, ursprünglicher Ersteller nicht als Unterzeichner enthalten. Keine Änderung von PDF-Positionierung oder Briefpapier durch dieses Paket.
+- Gesamte lokale Formularfläche in synthetischer Browser-Vorschau auf Desktop (1440 px) und Mobil (390 px) visuell geprüft. Leere/befüllte Auswahl, lange Namen und E-Mail, Suche nach Name/E-Mail, Entfernen und erneute Auswahl geprüft. Gemeinsame `company-picker`-Komponente und `wc-form-grid--pickers`; Datum und Auswahl fluchten auf Desktop, Mobil einspaltig. Bestehendes `page_back_action()` im Kopf bleibt erhalten. Keine vollständige produktive Layoutabnahme daraus abgeleitet; Tastaturbedienung der gemeinsamen Komponente nicht gesondert vollständig abgenommen.
+- PHP-Syntax, Klassenimporte und `customer_document_send_action_test.php` bestanden. Grafikrichtlinien-Checker ausgeführt; keine Meldung zur geänderten Dokumentansicht. `customer_document_tool_test.php` scheitert bereits im unveränderten Ausgangsstand an der veralteten Erwartung `Missing Leads document submenu`; keine Änderung der Navigation in diesem Paket.
+
+Der Datenbanktest verwendet ausschließlich die markierte lokale synthetische MariaDB-Instanz mit deaktiviertem Netzwerk/Event-Scheduler, einen zufälligen eigenen Datenbanknamen und synthetische Konten; nur diese eigene Testdatenbank wird anschließend entfernt. Für den PDF-Nachweis werden die vorhandenen Composer-Abhängigkeiten und Poppler benötigt. Browser-Fixture: `php -S 127.0.0.1:8856 -t public tests/support/customer_document_contact_router.php`, dann `/document-contact` (optional `?selected=1&long=1`). Kein produktiver Bootstrap und keine produktiven Zugangsdaten in der Fixture.
+
+## Rückweg und Sicherheit
+
+Vor erster Verwendung können die gesicherten PHP-Dateien zurückgenommen werden; die additive Spalte darf bestehen bleiben. Sobald Ansprechpartner gespeichert wurden, keinen unkommentierten Rücksprung auf den alten PDF-Service vornehmen: Dieser würde erneut den Ersteller unterschreiben lassen. Stattdessen Fehler vorwärts korrigieren oder nur das neue Auswahlfeld vorübergehend ausblenden und die kompatible Lese-/Versions-/Signaturlogik erhalten. Keine Datenbank oder historischen Versionen zurückspielen.
+
+Kontaktänderung und Ereignis werden atomar gespeichert. Gespeicherte Originalauswahl verhindert stilles Überschreiben durch parallel geöffnete neue Formulare. Es werden keine Fremdpostfächer freigegeben, Benutzerrollen erweitert oder Mandantengrenzen verändert; der vorhandene interne Kandidaten- und Dokumentzugriff bleibt maßgeblich. Anmeldung, Geräteprüfung/MFA, Versandprüfung, Secrets, Kryptografie und Abhängigkeiten bleiben unverändert. Keine externe Runtime-URL hinzugefügt.
+
+Risikobezug: falscher Unterzeichner, verlorene konkurrierende Änderung, unberechtigter Schreibzugriff und fehlender Änderungsnachweis werden durch Validierung, Transaktion, Versions-/Auditdaten und die genannten Regressionen adressiert. Grundlage sind [Art. 21 der NIS2-Richtlinie](https://eur-lex.europa.eu/eli/dir/2022/2555/oj/eng) und [§ 32 NISG 2026](https://ris.bka.gv.at/Dokumente/Bundesnormen/NOR40273893/NOR40273893.html). Nach den [offiziellen österreichischen Gesetzgebungs-FAQ](https://www.bundesamt-cybersicherheit.gv.at/faq/gesetzgebung.html) gilt NISG 2026 vollständig seit 01.10.2026 ohne allgemeine Übergangsfrist. Rechtliche Betroffenheit, Betriebsverantwortung und Meldungen bleiben organisatorisch gemäß `07-sicherheit-und-notfall.md` zu klären; dieses Paket behauptet keine NIS2-Konformität.
+
+Offen bis Abschluss: Nutzerupload, begrenzte produktive Migration 438 und Zielsystemabnahme einschließlich tatsächlicher PDF-Signatur. Abschlusskriterium ist der erfolgreich nachgelesene Kontakt und dessen korrektes PDF im autorisierten Testfall sowie unveränderte übrige Bedienung auf Desktop/Mobil.

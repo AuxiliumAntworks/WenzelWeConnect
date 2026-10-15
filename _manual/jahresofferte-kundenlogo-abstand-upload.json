@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "scope": "Nur Jahresofferte: 15 mm Abstand zwischen Kundenanschrift und Kundenlogo, je Vorlage wartbar",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "a3478a0c3f4e5999814a0c9de4f4dd8df1eed0679217ea6f73900e698f1de89e"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "2ce938870ee37a7b6ea930b7e06c6e88f3b659d9d430193cd0f4a22d7f5d569d"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-stacked.php",
+      "sha256": "6f561ddc4dc8baf906a7ee22ff25da5b79cfcfa2bd43ba069f1863cd6b10819f"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "8b34c3ebdc85421f63e36901f454451caf128420c5d47ebdafd843cd3a19fb7a"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/443_annual_cover_customer_logo_gap.sql",
+    "sha256": "270f4357b8e6e72e52d3a051d983143e64c4390aedf3e0fc2d90e6bc02aa5fd8",
+    "run_after_php_upload": true
+  },
+  "requires": "Deckblattpositionen und Gliederung aus 419/439; aktueller gemeinsamer Vorlagenspeicherdienst",
+  "tests": [
+    "tests/annual_offer_customer_logo_gap_pdf_test.php",
+    "tests/annual_offer_customer_logo_gap_geometry_test.py",
+    "tests/annual_offer_customer_logo_gap_settings_mariadb_test.php",
+    "tests/annual_offer_customer_logo_gap_migration_test.php",
+    "tests/annual_offer_customer_logo_gap_browser_test.cjs"
+  ],
+  "evidence_directory": "_docs/pruefnachweise/jahresofferte-kundenlogo-abstand",
+  "production_validation": "pending_user_upload_migration_and_target_pdf"
+}

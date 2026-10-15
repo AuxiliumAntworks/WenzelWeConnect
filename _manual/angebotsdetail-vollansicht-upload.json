@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-14",
+  "status": "locally_verified_prepared_for_user_upload",
+  "scope": "OP-008 complete original offer view preparation",
+  "activation_allowed": false,
+  "upload_performed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferAccess.php",
+      "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowMaintenance.php",
+      "sha256": "794cc38278ddc30fc416db2d4af6bc7c7a3cee64ff3c659c353e5b0ff3020c4c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowServiceGroups.php",
+      "sha256": "4083d0fa4563a26868e60102e00a61da579551b9e960268e559df1f70981c95e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowRights.php",
+      "sha256": "21833f4f18da3150af845905b6733ace604bd035ee06d3fca375bf57e106d010"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowPortalLink.php",
+      "sha256": "4c4239da6017ca23febacf9257a6537ed4bc4d6c52682d9d612cf43155ba0aad"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowOverview.php",
+      "sha256": "c2c85dd4b0003756cb5d375738b85f646ef2b67a0f9b25129bf95aabe8533ede"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferFullPageData.php",
+      "sha256": "1d56715ffe1e37cb17a799ac9ba59d61f982ab5b64cc7bbce831516d7fa60f29"
+    },
+    {
+      "path": "app/Views/OfferContactCardRenderer.php",
+      "sha256": "a0d2e01131adf2b6df0f8268979d1eeb111360a7b3a4414598b0055d82ff652a"
+    },
+    {
+      "path": "app/Views/OfferCommentRenderer.php",
+      "sha256": "7dafa4ed830a97a5bb6074a2038e69db855df7265f2f2c9ec744be734a897288"
+    },
+    {
+      "path": "app/Views/OfferEditLockRenderer.php",
+      "sha256": "4541e7b7ac0084ed6cedecac827b18fa88d588c21a62161edf7eee0ade8cc709"
+    },
+    {
+      "path": "app/Views/offers/comments.php",
+      "sha256": "1c6eff96ef676f95a3d6f725b02fdf7af96266912ef6760dffd7481e47f2fcc6"
+    },
+    {
+      "path": "app/Views/offers/edit-lock-warning.php",
+      "sha256": "66d47bac10103b526023b4b7ae8ddb0fedff82b9426ff75c6f5ae0aa14396497"
+    },
+    {
+      "path": "app/Views/offers/customer-delivery-actions.php",
+      "sha256": "217a98ccb35fdda5d8f9753c9c0f283995e54101df0b80d53291389a399b0689"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "444e6cf9b42ac3182138cfc508907472ccd18e656f9287550670db31e4cf9308"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferFullPageController.php",
+      "sha256": "086a221626585d44b48dd291d89f321d5714e6a731ffa56ae7a1280e7e5bb137"
+    }
+  ],
+  "prerequisite_manifest": "_manual/angebotsdetail-gemeinsamer-aktionskontext-upload.json",
+  "manual": "_manual/angebotsdetail-vollansicht.md",
+  "worklist": "_docs/mandantenfaehigkeit/angebotsdetail-bestandsanbindung-2026-10-06.md",
+  "evidence": "_docs/pruefnachweise/angebotsdetail-vollansicht/server-comparison.json",
+  "local_tests": [
+    "tests/tenant_offer_show_overview_mariadb_test.php",
+    "tests/support/tenant_offer_show_overview_cases.php",
+    "tests/offer_show_contacts_test.php",
+    "tests/offer_comment_renderer_test.php",
+    "tests/offer_block_overview_test.php",
+    "tests/support/offer_block_overview_page.php"
+  ],
+  "activation_blockers": [
+    "tenant-bind remaining legacy offer action endpoints including sales-potential editing",
+    "declarative shared route switch and open-form transition",
+    "target-system functional and desktop/mobile visual acceptance"
+  ],
+  "cumulative_revision_2026_10_15": {
+    "reason": "Later prepared OP-008 packages updated shared files; upload only the cumulative project version. Earlier hashes are intermediate history, not separate upload targets.",
+    "intermediate_hashes": [
+      {
+        "path": "app/Tenancy/TenantOfferFullPageData.php",
+        "intermediate_sha256": "21714c64f50627a7aea296460fee72450ab56408a6a5b1e20948280da6bb2132",
+        "cumulative_sha256": "1d56715ffe1e37cb17a799ac9ba59d61f982ab5b64cc7bbce831516d7fa60f29"
+      }
+    ]
+  }
+}

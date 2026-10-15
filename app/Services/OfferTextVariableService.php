@@ -197,6 +197,7 @@ final class OfferTextVariableService
             '{{mandant_innendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'department'),
             '{{mandant_innendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'email'),
             '{{mandant_innendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'phone'),
+            '{{mandant_innendienst_mobil}}' => \App\Services\OfferSignatureService::contactMobileOrPhone($wenzelProcessor),
             '{{mandant_aussendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'name'),
             '{{mandant_aussendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'role_title'),
             '{{mandant_aussendienst_anrede}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'salutation'),
@@ -205,6 +206,7 @@ final class OfferTextVariableService
             '{{mandant_aussendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'department'),
             '{{mandant_aussendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'email'),
             '{{mandant_aussendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'phone'),
+            '{{mandant_aussendienst_mobil}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'mobile'),
             '{customer.name}' => (string)($offer['customer_name'] ?? ''),
             '{customer.contact_name}' => $contactName,
             '{customer.briefanrede}' => self::letterSalutation($offer),
@@ -315,11 +317,14 @@ final class OfferTextVariableService
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_nachname', 'display'=>'{mandant_aussendienst_nachname}', 'label'=>'Kundenbetreuer – Nachname', 'example'=>'Muster', 'description'=>'Nachname des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_vorname', 'display'=>'{mandant_aussendienst_vorname}', 'label'=>'Kundenbetreuer – Vorname', 'example'=>'Maria', 'description'=>'Vorname des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_email', 'display'=>'{mandant_aussendienst_email}', 'label'=>'Kundenbetreuer – E-Mail', 'example'=>'maria.muster@example.at', 'description'=>'E-Mail-Adresse des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
+            ['category'=>'Mandant', 'key'=>'mandant_aussendienst_mobil', 'display'=>'{mandant_aussendienst_mobil}', 'label'=>'Kundenbetreuer – Mobiltelefon', 'example'=>'+43 664 000000', 'description'=>'Separate Mobilnummer des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; eine fehlende Mobilnummer bleibt leer.'],
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_unterschrift:120', 'display'=>'{mandant_aussendienst_unterschrift:120}', 'label'=>'Kundenbetreuer – Unterschrift (Breite in mm)', 'example'=>'Unterschriftsgrafik, 120 mm breit', 'description'=>'Nur die gespeicherte Unterschriftsgrafik des Kundenbetreuers im Angebotstext/PDF. Die Zahl gibt die Breite in Millimetern an (1 bis 1000); die Höhe bleibt proportional. Ohne Kundenbetreuer gilt die bestehende Innendienst-Zuordnung. Ohne Grafik bleibt die Variable leer; eine sonst leere Zeile entfällt.'],
+            ['category'=>'Mandant', 'key'=>'mandant_innendienst_unterschrift:60', 'display'=>'{mandant_innendienst_unterschrift:60}', 'label'=>'Innendienst – Unterschrift (Breite in mm)', 'example'=>'Unterschriftsgrafik, 60 mm breit', 'description'=>'Nur die gespeicherte Unterschriftsgrafik des zugeordneten Innendienstes im Angebotstext/PDF. Die Zahl gibt die Breite in Millimetern an (1 bis 1000); die Höhe bleibt proportional. Es gilt dieselbe Zuordnung wie beim Innendienst-Namen. Ohne Grafik bleibt die Variable leer.'],
             ['category'=>'Mandant', 'key'=>'mandant_innendienst_name', 'display'=>'{mandant_innendienst_name}', 'label'=>'Innendienst – Name', 'example'=>'Max Muster', 'description'=>'Name des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
             ['category'=>'Mandant', 'key'=>'mandant_innendienst_funktion', 'display'=>'{mandant_innendienst_funktion}', 'label'=>'Innendienst – Funktion', 'example'=>'Kundenbetreuung', 'description'=>'Funktion des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
             ['category'=>'Mandant', 'key'=>'mandant_innendienst_email', 'display'=>'{mandant_innendienst_email}', 'label'=>'Innendienst – E-Mail', 'example'=>'max.muster@example.at', 'description'=>'E-Mail des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
             ['category'=>'Mandant', 'key'=>'mandant_innendienst_telefon', 'display'=>'{mandant_innendienst_telefon}', 'label'=>'Innendienst – Telefon', 'example'=>'+43 000 000000', 'description'=>'Telefon des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Mandant', 'key'=>'mandant_innendienst_mobil', 'display'=>'{mandant_innendienst_mobil}', 'label'=>'Innendienst – Mobiltelefon', 'example'=>'+43 664 000000', 'description'=>'Mobilnummer des zugeordneten Innendienstes, bei leerer Mobilnummer dessen Telefonnummer. Ohne Zuordnung gilt wie bei der Innendienst-Telefonvariable der Verfasser. Sind beide Nummern leer, bleibt die Ausgabe leer.'],
             ['category'=>'Mandant', 'key'=>'mandant.signatur.innendienst', 'display'=>'{mandant_signatur_innendienst}', 'label'=>'Signatur Innendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
             ['category'=>'Mandant', 'key'=>'mandant.signatur.aussendienst', 'display'=>'{mandant_signatur_aussendienst}', 'label'=>'Signatur Kundenbetreuer', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Kundenbetreuer-Ansprechpartners; ohne Kundenbetreuer wird der Innendienst verwendet.'],
             ['category'=>'PDF', 'key'=>'pdf_pagebreak', 'display'=>'{pdf_pagebreak}', 'label'=>'Manueller Seitenumbruch', 'example'=>'–', 'description'=>'Erzeugt im Angebots-PDF einen Seitenumbruch und wird nicht sichtbar angedruckt.'],
@@ -353,7 +358,7 @@ final class OfferTextVariableService
             $data = json_decode($text, true);
             $replaceRecursive = function ($value) use (&$replaceRecursive, $replacements) {
                 if (is_string($value)) {
-                    return strtr($value, $replacements);
+                    return strtr(EditorVariableTokenService::joinFormattingRuns($value), $replacements);
                 }
                 if (is_array($value)) {
                     foreach ($value as $k => $v) {

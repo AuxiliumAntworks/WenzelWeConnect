@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared-not-uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "1a65a9055b818c0f701bc0d5670f980160d4f32cfc35d0a5addf4f4d67327977"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397"
+    },
+    {
+      "path": "app/Http/Controller/ImprintController.php",
+      "sha256": "1393d58559b4877283cd1e56b1191b9753758a9367d36ffabe74b787523bb3c4"
+    },
+    {
+      "path": "app/Services/TenantImprintService.php",
+      "sha256": "af316d8338a9f3b8772eb24b2937aec41420b5458da82f3fa515b5f80326e6da"
+    },
+    {
+      "path": "app/Views/legal/imprint.php",
+      "sha256": "ad0e96c0945ea7c4804909d08bee74b79a38aa299d8c64cd83e8dae9827c29af"
+    }
+  ],
+  "migrations": [],
+  "activation_flags": [],
+  "manual": "_manual/impressum.md"
+}

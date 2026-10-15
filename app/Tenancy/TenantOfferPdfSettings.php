@@ -27,6 +27,9 @@ final class TenantOfferPdfSettings
         if ($code===false) throw new DomainException('PDF-Mandant fehlt.');
         $footer = \App\Services\TenantPdfFooterTemplateReader::read($pdo,$tenant);
         $extra = $footer === null ? [] : ['footer_template'=>$footer];
+        $extra['block_lines_subheadings_only']=true;
+        $extra['block_lines_all']=true; // Capture rollout version; historical stands keep their original headings.
+        $extra['line_styles']=\App\Services\PdfLineStyleService::read($pdo,$tenant,$code==='wenzel');
         if ($code === 'wenzel' || \App\Services\TenantPdfFooterTemplateReader::active($pdo)) {
             $extra['customer_logo_limits'] = \App\Services\OfferCustomerLogoService::read($pdo, $tenant, $code === 'wenzel');
         }

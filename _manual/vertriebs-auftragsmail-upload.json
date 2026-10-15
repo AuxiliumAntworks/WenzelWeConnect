@@ -1,0 +1,110 @@
+{
+  "date": "2026-10-14",
+  "status": "historical_package_followup_required",
+  "migration_before_final_ui": {
+    "path": "_database/migrations/432_offer_sales_order_mail_default.sql",
+    "sha256": "55e0b07986066d86aa7eff9b702a3219f0d8a4c7e545bd423eca3f8cd11c6c5c"
+  },
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferSalesOrderMailService.php",
+      "sha256": "576c91a15cd5c5195d7d92171028809b8829cc348da7ab1d80767ae02f927c44"
+    },
+    {
+      "path": "app/Services/OfferContactPdfService.php",
+      "sha256": "6030f52a738d391d4e8354efc8c4ceb59f2afba59f97bf99f25483364c05e436",
+      "baseline_sha256": "cd7fe6b5603efaa943cc1f0ab2a6bc030fc6fba4f5b6c757ab06e39259c90f4d"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "sha256": "1bfb518def3fed8539634541fdba4ad085134c05085170333064fcadd957d915",
+      "baseline_sha256": "8e440e85448a6cc0dd157a69beb72ecfae1701103c2d3f727254bac2e3a9f45f"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "96ddd5b269795fce8ea17c6cefefab8019d778ba1337fc7e358d064f75ef87f6",
+      "baseline_sha256": "224031f3427a1c55130289243299d55291ca6c111d1cf689ec7333e5ce326d17"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "cb09998a74ef88fd80eff416203e41668b13b70650328bfa6d6e9a67793aced9",
+      "baseline_sha256": "67952909db8dbd16408afc03c752dabc90a258ce790f75af49c8fad869868363"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "aae42b68b4e30d17e0c96d32796fedd424040245475bf27ddb24d238c4542d29",
+      "baseline_sha256": "25663f0bbf12d9b7e17abea61aa57f36f809b1d56ab04356cd7166a8abd09c15"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "082e6f3143eaa7a693a530da8a520f553cbc1401b93649bff16f5e38f9ae6225",
+      "baseline_sha256": "32d19b6afe838447edb3d69b6a1215a14d90284c9094c585cd063beeeb9beaf3"
+    },
+    {
+      "path": "app/Views/settings/contact-template-fields.php",
+      "sha256": "facefa0b6021938f8962bef73a39b859e752a96d2f9f8ed730d384b7c0ce0b5d",
+      "baseline_sha256": "a6a9e66c3f9bf029510b5c4a647a1ff00a2a5b0073d75c9d5b7e5c3cbbe64b58"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPersons.php",
+      "sha256": "c19cfb786a5097dec32f13dc1f128c9d90a5f9148ba8307299e3601b02a4b435",
+      "baseline_sha256": "5a88179bcb276fb4ae4704d89c7a580257dcb2cd054b3c5f7bd8776bf0485ba3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "a72de44d614cec2384793a5c92c2cf6f39da70ba97cbad5040b0c0f1d3a73dd5",
+      "baseline_sha256": "f51b99307a8e5d0cbea8c18542ca3befd6a2c12099f2babed58ade236de8d40c"
+    },
+    {
+      "path": "app/Services/OfferPdfDataService.php",
+      "sha256": "2b56abcfe4910df26a55381f59f546631a2c5b4aaa424525259379fa3905bf2f",
+      "baseline_sha256": "a0f4d2d0af43b5f14febe0501f650a635b50269113e2f1df1f9f9cb845c2f9dd"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "b28fd50f4fafe83862a953d05579fb43043bf66946b9da3addd4834ef0fce4e1",
+      "baseline_sha256": "72169cfc6ab7ae324eb61d6123319da0275fbc6afb24650d7b423d2552fda769"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "433a20bf96dfa29eefcd6c88608a9b28bc7081acb3dd1aeef652066065a47aa6",
+      "baseline_sha256": "d8e4a0d09b2e0fa3f2b24c87ac3bd88f842a265b5564f3f52b922e50d03989df"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "db22e2d967a2330cd6e4555241261265ca73da43bd9a23ce9f520cdf16c432e8",
+      "baseline_sha256": "d20deb16a12c313c279f34022e63cbb4a097d5eeac7bbc0ab2fcb0c8ac8de470"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactPresentation.php",
+      "sha256": "44e8787a301da02aec541085b7aa986c6f6cc4ccdafbe3d31f8ede5fdb7e5ec7",
+      "baseline_sha256": "d87efb1fea39409baef23ff779928b31baca70b5dd98ea2dfbc6e0904b736c4f"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-departments.js",
+      "sha256": "9aad6421bc50339ee80c0b9cb0ed032ec71a8bfec71dcb8770a22453064426e1",
+      "baseline_sha256": "cfb0d55242e294aa88385c8da9f2096683bc71de9c48f2e26eddd4281c06f3e5"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "227dbd981ff46aeb3ccacdf68823ca592c3bcbe3cd2a1c026e75afc90f98383d",
+      "baseline_sha256": "d544e2384679414638dd9ccef28984b51982f2f710b7dfef2a13d6fe4c5d7cf2"
+    }
+  ],
+  "local_only_tests": [
+    "tests/offer_sales_order_mail_test.php",
+    "tests/offer_sales_order_mail_pdf_test.php",
+    "tests/offer_sales_order_mail_native_test.php",
+    "tests/offer_sales_order_mail_settings_mariadb_test.php",
+    "tests/offer_sales_order_mail_browser_test.cjs",
+    "tests/support/offer_sales_order_mail_page.php",
+    "tests/support/offer_sales_order_mail_router.php"
+  ],
+  "documentation": [
+    "_manual/vertriebs-auftragsmail.md",
+    "_manual/vertriebs-auftragsmail-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "followup_manifest": "_manual/tagespreis-kontakt-vorauswahl-upload.json",
+  "note": "Historische Hashes des Erstpakets; aktuelle Folgeänderungen und zusätzliche Abhängigkeit/Migration laut Folgepaket ausliefern."
+}

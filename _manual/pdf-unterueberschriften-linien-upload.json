@@ -1,0 +1,34 @@
+{
+  "status": "provided_in_project_user_upload_pending",
+  "date": "2026-10-15",
+  "scope": "Jahresofferte und Tagespreisofferte: Hauptüberschriften ohne Linie, Unterüberschriften mit bestehender Linienzuordnung",
+  "migration": null,
+  "prerequisite": "Vorheriges Linienartenpaket; gemeinsame Liste pdf-linienarten-upload.json, bestehende Migrationen nicht erneut ausführen.",
+  "server_comparison": "Bereits erteilte Ausnahme für dieses Linienpaket beibehalten; kein erneuter SFTP-Abgleich.",
+  "files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "cc5df9208a06684259d8ddfaa60a13ec5c18de8c9f54782bb13ba8ef8dd7ee7d"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "bebd5fad638d1bcb1635944482e76e89f105e2813d8e42992883f3c43c280c56"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "78ec1fffcfbd11726074dd2c36990a37b326bd02cd412c4fe67e4d58c7b233e5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "033f5fca4545aa966a7d05529d34477570d06f35393c7c4a471267036d50ad43"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "3ece2e709e1c9044a4382f2bad057e14cadd472efa1e8f183eddc866057781cd"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "ed5f356e5830f8af751ac1f47497a1b3fbcc5199a6acab1d945ace5a2d8bfdd0"
+    }
+  ]
+}

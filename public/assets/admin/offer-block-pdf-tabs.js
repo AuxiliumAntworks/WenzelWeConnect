@@ -38,6 +38,11 @@
                 const status = form.querySelector('[data-pdf-template-status]');
                 button.disabled = true;
                 try {
+                    const intro = form.elements.namedItem('intro_content');
+                    if (intro && intro._wenzelEditorJS) {
+                        await intro._wenzelEditorJS.isReady;
+                        intro.value = JSON.stringify(await intro._wenzelEditorJS.save());
+                    }
                     const response = await fetch(form.action, {
                         method: 'POST', body: new FormData(form), credentials: 'same-origin',
                         headers: { Accept: 'application/json' }

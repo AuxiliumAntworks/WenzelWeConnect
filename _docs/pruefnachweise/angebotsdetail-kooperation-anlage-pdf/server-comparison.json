@@ -1,0 +1,55 @@
+{
+  "sftp_exit": 0,
+  "files": {
+    "app/Http/Controller/OfferController.php": {
+      "downloaded": true,
+      "bytes": 78702,
+      "project_equal": true
+    },
+    "app/Services/CooperationAgreementService.php": {
+      "downloaded": true,
+      "bytes": 10270,
+      "project_equal": true
+    },
+    "app/Services/CooperationNumberService.php": {
+      "downloaded": true,
+      "bytes": 2857,
+      "project_equal": true
+    },
+    "app/Services/CooperationPdfService.php": {
+      "downloaded": true,
+      "bytes": 2487,
+      "project_equal": true
+    },
+    "app/Services/OfferCooperationPageService.php": {
+      "downloaded": true,
+      "bytes": 1983,
+      "project_equal": true
+    },
+    "app/Views/offers/cooperation-create.php": {
+      "downloaded": true,
+      "bytes": 3014,
+      "project_equal": true
+    },
+    "app/Views/offers/cooperation-existing.php": {
+      "downloaded": true,
+      "bytes": 889,
+      "project_equal": true
+    },
+    "app/Views/offers/cooperation-unavailable.php": {
+      "downloaded": true,
+      "bytes": 493,
+      "project_equal": true
+    },
+    "app/Views/offers/cooperation-pdf-error.php": {
+      "downloaded": true,
+      "bytes": 695,
+      "project_equal": true
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "bytes": 110223,
+      "project_equal": true
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-14",
+  "sftp_exit": 0,
+  "read_only": true,
+  "files": {
+    "app/Http/Controller/OfferController.php": {
+      "downloaded": true,
+      "bytes": 78702,
+      "project_equal": true
+    },
+    "app/Http/Controller/OfferReadController.php": {
+      "downloaded": true,
+      "bytes": 3076,
+      "project_equal": true
+    },
+    "app/Http/Controller/TenantOfferController.php": {
+      "downloaded": true,
+      "bytes": 6678,
+      "project_equal": true
+    },
+    "app/Services/OfferShowDataService.php": {
+      "downloaded": true,
+      "bytes": 6913,
+      "project_equal": true
+    },
+    "app/Services/OfferShowMaintenanceService.php": {
+      "downloaded": true,
+      "bytes": 1398,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "bytes": 4609,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferShowOverview.php": {
+      "downloaded": true,
+      "bytes": 16098,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferShowMaintenance.php": {
+      "downloaded": true,
+      "bytes": 2533,
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferShowServiceGroups.php": {
+      "downloaded": true,
+      "bytes": 1691,
+      "project_equal": true
+    },
+    "app/Views/offers/show.php": {
+      "downloaded": true,
+      "bytes": 75356,
+      "project_equal": true
+    },
+    "app/Views/offers/customer-delivery-actions.php": {
+      "downloaded": true,
+      "bytes": 1999,
+      "project_equal": true
+    },
+    "app/Views/OfferContactCardRenderer.php": {
+      "downloaded": true,
+      "bytes": 3491,
+      "project_equal": true
+    },
+    "app/Views/OfferCommentRenderer.php": {
+      "downloaded": true,
+      "bytes": 2150,
+      "project_equal": true
+    },
+    "app/Views/OfferEditLockRenderer.php": {
+      "downloaded": true,
+      "bytes": 1128,
+      "project_equal": true
+    },
+    "app/Views/offers/comments.php": {
+      "downloaded": true,
+      "bytes": 7996,
+      "project_equal": true
+    },
+    "app/Views/offers/edit-lock-warning.php": {
+      "downloaded": true,
+      "bytes": 2063,
+      "project_equal": true
+    },
+    "app/Views/tenancy/offer-detail.php": {
+      "downloaded": true,
+      "bytes": 8334,
+      "project_equal": true
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "bytes": 110223,
+      "project_equal": true
+    }
+  }
+}

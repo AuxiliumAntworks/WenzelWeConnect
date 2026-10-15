@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Strukturcheck</title>
     <link rel="stylesheet" href="/vendor/uikit/uikit.min.css">
-    <link rel="stylesheet" href="/assets/design-system/wc-design-system.css">
+    <link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=eada7cd63ce1">
     <link rel="stylesheet" href="/assets/admin/admin-pro.css">
 </head>
 <body class="wc-design-system">

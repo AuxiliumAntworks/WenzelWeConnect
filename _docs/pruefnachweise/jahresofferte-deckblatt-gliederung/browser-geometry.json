@@ -1,0 +1,122 @@
+[
+  {
+    "width": 1440,
+    "boxes": [
+      {
+        "id": "cover-left_mm-11",
+        "x": 65,
+        "y": 542.515625,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 686,
+        "y": 542.515625,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 65,
+        "y": 633.3125,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 686,
+        "y": 633.3125,
+        "width": 609,
+        "height": 44
+      },
+      {
+        "id": "cover-number-size-11",
+        "x": 686,
+        "y": 724.109375,
+        "width": 609,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "boxes": [
+      {
+        "id": "cover-left_mm-11",
+        "x": 23,
+        "y": 440.3125,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 23,
+        "y": 531.109375,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 23,
+        "y": 621.90625,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 23,
+        "y": 712.703125,
+        "width": 344,
+        "height": 44
+      },
+      {
+        "id": "cover-number-size-11",
+        "x": 23,
+        "y": 894.296875,
+        "width": 344,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "boxes": [
+      {
+        "id": "cover-left_mm-11",
+        "x": 23,
+        "y": 495,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-top_mm-11",
+        "x": 23,
+        "y": 585.796875,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-title_gap_mm-11",
+        "x": 23,
+        "y": 676.59375,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-recipient_gap_mm-11",
+        "x": 23,
+        "y": 784.1875,
+        "width": 274,
+        "height": 44
+      },
+      {
+        "id": "cover-number-size-11",
+        "x": 23,
+        "y": 965.78125,
+        "width": 274,
+        "height": 44
+      }
+    ]
+  }
+]

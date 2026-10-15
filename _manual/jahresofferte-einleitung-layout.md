@@ -1,5 +1,7 @@
 # Einleitungsseite der Jahresofferte – 14.10.2026
 
+**Nachfolgeauftrag 14.10.2026:** Der Nutzer hat die Kontaktanordnung für die Jahresofferte erneut geändert. Der neue Aufbau mit Gültigkeit, Kundenbetreuer und Innendienst steht in [Einleitung mit Kontaktgruppen](jahresofferte-einleitung-kontakte.md). Die folgende Beschreibung dokumentiert den vorherigen Stand; dessen Titel-/Abstands- und Datumsfunktionen bleiben Grundlage.
+
 ## Auftrag und Geltungsbereich
 
 Auf Nutzerentscheidung betrifft das Layout nur den Baustein „Einleitung“ der Jahresofferte. „Angebot“ und Angebotsnummer beginnen auf der getrennten Einleitungsseite an der gespeicherten Deckblattposition. Darunter steht der Angebotsname in normaler Schrift. Nach 10 mm Freiraum folgen „Gültig von“ und „Gültig bis“ mit bündig ausgerichteten Datumswerten; weitere 10 mm darunter steht ausschließlich die für das Offert zuständige, fürs PDF ausgewählte interne Kontaktperson (processor). Der Kundenbetreuer (sales) erscheint auf der Einleitungsseite nicht. Der Kontaktname und jede folgende Zeile mit E-Mail oder Telefonnummer beginnen bündig in derselben Wertspalte, 30 mm rechts von „Kontaktperson:“. Nach der letzten Kontaktzeile folgen weiterhin 50 mm Freiraum und der unveränderte Einleitungstext. Das neue Gültig-von-Datum ist optional und unabhängig vom Angebotsdatum. Bei älteren Angeboten ohne Wert zeigt die neue PDF-Darstellung „–“.

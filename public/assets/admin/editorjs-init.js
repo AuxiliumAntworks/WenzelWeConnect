@@ -280,6 +280,7 @@
     });
 
     editorsByForm.forEach(function (items, form) {
+      if (form.hasAttribute('data-pdf-template-form')) return;
       form.addEventListener('submit', function (ev) {
         if (form.dataset.editorjsSubmitting === '1') return;
         if (ev.defaultPrevented) return;

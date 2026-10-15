@@ -12,8 +12,14 @@ final class OfferPdfCoverLayout
     public const HEADING_CASES = ['original'=>'Wie gespeichert', 'upper'=>'Großbuchstaben'];
     public const CUSTOMER_NAME_WEIGHTS = ['regular'=>'Normal', 'bold'=>'Fett'];
     public const TITLE_PRESENTATIONS = ['legacy'=>'Bisherige Darstellung', 'content_heading'=>'Wie Hauptüberschriften am Inhaltsbeginn'];
-    public const TYPOGRAPHY_KEYS = ['title_presentation','heading_case','number_font_size_pt','customer_name_weight','heading_top_number_font_size_pt','heading_top_case'];
+    public const VALIDITY_DISPLAYS = ['legacy'=>'Gültig bis: Enddatum', 'range'=>'Gültigkeit: Startdatum bis Enddatum'];
+    public const COLLI_LAYOUTS = ['legacy'=>'Bisherige Colliaufstellung', 'compact'=>'Kompakte Colliaufstellung'];
+    public const SECTION_STYLES = ['legacy'=>'Bisherige Darstellung', 'labeled'=>'Beschriftungen und Linien'];
+    public const TYPOGRAPHY_KEYS = ['metadata_line_style','block_line_style','section_style','validity_display','title_presentation','heading_case','number_font_size_pt','customer_name_weight','heading_top_number_font_size_pt','heading_top_case'];
     public const REPEAT_MODES = ['cover_only'=>'Nur auf Deckblatt und Einleitung', 'all_pages'=>'Auf jeder PDF-Seite'];
+    public const OPTIONAL_FIELDS = [
+        'customer_logo_gap_mm'=>['Abstand Kundenlogo (mm)',0,0,50],
+    ];
     public const FIELDS = [
         'left_mm'=>['Abstand links (mm)',20,5,80],
         'top_mm'=>['Abstand oben (mm)',15,5,60],
@@ -28,12 +34,13 @@ final class OfferPdfCoverLayout
             try { $raw = json_decode($raw,true,16,JSON_THROW_ON_ERROR); }
             catch (\JsonException $e) { throw new \InvalidArgumentException('Ungültige Deckblatteinstellungen.',0,$e); }
         }
-        if (!is_array($raw) || array_diff(array_keys($raw),['layout',...array_keys(self::FIELDS),...self::TYPOGRAPHY_KEYS,...OfferPdfCoverCompany::KEYS,'repeat_heading_pages'])) throw new \InvalidArgumentException('Ungültige Deckblatteinstellungen.');
+        if (!is_array($raw) || array_diff(array_keys($raw),['layout',...array_keys(self::FIELDS),...array_keys(self::OPTIONAL_FIELDS),...self::TYPOGRAPHY_KEYS,...OfferPdfCoverCompany::KEYS,'repeat_heading_pages','colli_layout'])) throw new \InvalidArgumentException('Ungültige Deckblatteinstellungen.');
         $mode=$raw['layout']??'legacy';
         if (!is_string($mode) || !isset(self::MODES[$mode])) throw new \InvalidArgumentException('Bitte eine gültige Deckblattanordnung wählen.');
         $result=['layout'=>$mode];
-        foreach(self::FIELDS as $key=>[$label,$default,$min,$max]) {
-            $v=$raw[$key]??$default;
+        foreach(self::FIELDS + self::OPTIONAL_FIELDS as $key=>[$label,$default,$min,$max]) {
+            if (isset(self::OPTIONAL_FIELDS[$key]) && !array_key_exists($key,$raw)) continue;
+            $v=isset(self::OPTIONAL_FIELDS[$key])?$raw[$key]:($raw[$key]??$default);
             if (!is_int($v) && !is_float($v) && !is_string($v)) throw new \InvalidArgumentException($label.': Bitte eine Zahl eingeben.');
             $v=str_replace(',','.',(string)$v);
             if (!is_numeric($v) || !is_finite((float)$v) || (float)$v<$min || (float)$v>$max) throw new \InvalidArgumentException($label.': Zulässig sind '.$min.' bis '.$max.'.');
@@ -74,7 +81,43 @@ final class OfferPdfCoverLayout
             if (!is_string($raw['title_presentation']) || !isset(self::TITLE_PRESENTATIONS[$raw['title_presentation']])) throw new \InvalidArgumentException('Ungültige Darstellung des Angebotstitels.');
             $result['title_presentation']=$raw['title_presentation'];
         }
+        if (array_key_exists('validity_display',$raw)) {
+            if (!is_string($raw['validity_display']) || !isset(self::VALIDITY_DISPLAYS[$raw['validity_display']])) throw new \InvalidArgumentException('Ungültige Darstellung der Gültigkeit.');
+            $result['validity_display']=$raw['validity_display'];
+        }
+        if (array_key_exists('colli_layout',$raw)) {
+            if (!is_string($raw['colli_layout']) || !isset(self::COLLI_LAYOUTS[$raw['colli_layout']])) throw new \InvalidArgumentException('Ungültige Colliaufstellung.');
+            $result['colli_layout']=$raw['colli_layout'];
+        }
+        if (array_key_exists('section_style',$raw)) {
+            if (!is_string($raw['section_style']) || !isset(self::SECTION_STYLES[$raw['section_style']])) throw new \InvalidArgumentException('Ungültige Deckblattgliederung.');
+            $result['section_style']=$raw['section_style'];
+        }
+        foreach (['metadata_line_style','block_line_style'] as $lineKey) {
+            if (!array_key_exists($lineKey,$raw)) continue;
+            if (!is_string($raw[$lineKey]) || !isset(PdfLineStyleService::SELECTIONS[$raw[$lineKey]])) throw new \InvalidArgumentException('Ungültige Linienart.');
+            $result[$lineKey]=$raw[$lineKey];
+        }
         return $result + OfferPdfCoverCompany::values($raw);
+    }
+
+    /** Existing metadata row; absent template settings preserve old documents. */
+    public static function validityRow(array $offer, array $layout, ?string $untilDisplay = null): ?array
+    {
+        if (($layout['validity_display'] ?? 'legacy') !== 'range') {
+            return ['Gültig bis', $untilDisplay ?? (string)(($offer['valid_until'] ?? '') ?: '-')];
+        }
+        $date = static function(mixed $value): string {
+            if ($value === null || $value === '') return '-';
+            if (!is_string($value)) throw new \DomainException('Ungültiges Gültigkeitsdatum.');
+            $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            if (!$parsed || $parsed->format('Y-m-d') !== $value) throw new \DomainException('Ungültiges Gültigkeitsdatum.');
+            return $value;
+        };
+        $from = $date($offer['valid_from'] ?? null);
+        $until = $date($offer['valid_until'] ?? null);
+        if ($from === '-') return $until === '-' ? null : ['Gültig bis', $until];
+        return ['Gültigkeit', $from.' bis '.$until];
     }
 
     public static function titleAtContentStart(array $layout): bool
@@ -100,6 +143,11 @@ final class OfferPdfCoverLayout
     public static function headingTopNumberFontSize(array $layout): float
     {
         return (float)($layout['heading_top_number_font_size_pt']??20);
+    }
+
+    public static function labeledSections(array $layout): bool
+    {
+        return ($layout['layout']??'legacy')==='stacked' && ($layout['section_style']??'legacy')==='labeled';
     }
 
     public static function customerNameBold(array $layout): bool

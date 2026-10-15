@@ -1,0 +1,102 @@
+{
+  "date": "2026-10-15",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration_required": false,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferFreightSpotService.php",
+      "sha256": "cfb94a8a3750cf1bf6697196074e6ef109c5c61f3e8365060b3273bea5079437",
+      "scope": "existing_transport_type_prerequisite"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "efdb02a1b2630f84a6d57dfd857e5b149c9f133d0eaf03e461ff53a9563ebc4b",
+      "scope": "existing_transport_type_prerequisite"
+    },
+    {
+      "path": "app/Services/OfferAddressAiService.php",
+      "sha256": "5b4837eff0542f9e859b6d0c5e7834b6c59781919629587a1aa0fdb1e6091343",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Services/OfferAddressAiContext.php",
+      "sha256": "faa4a5a8ac824f5e3fb0b05f17ce2e4f37288b3fc7ce8ca480b43665bf4ddf9b",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Http/Controller/OfferAddressAiController.php",
+      "sha256": "3c99514a176bb58833c76b0d4783bf2ee33484abbe4346a850b2b08cea68d6a6",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Services/AiRequestLogService.php",
+      "sha256": "6ce88e8f17de63c021dc29ccae20c42f86368c2e3af10dbc20b4b1b5d6ba775b",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Services/AiSettingsService.php",
+      "sha256": "9038cc9b7bf1042bd75b1db3eb5cd753f35a606ac92da8b199e93480b6591672",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Services/AiRecognitionCatalog.php",
+      "sha256": "3d24795cf91835e0664703ac963fb5c51b62c146de11e119e123d31a8354c127",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "0e05f939f268aed96b8f09997a624acb20fc0c3179418163d0b99c0192329086",
+      "scope": "address_ai"
+    },
+    {
+      "path": "public/assets/admin/offer-address-ai.js",
+      "sha256": "d527f2ef827a3dec7dfb5470a9c977ab961209e8749413e32af72c0715e856ee",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Views/offers/spot/address-ai.php",
+      "sha256": "4925b40d9bcbf598c998db13f6a281509c06c565c6564a991dd5436a1ba8bf49",
+      "scope": "address_ai"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "7731d78297f3bb27e02bada4cd238b6e99290ba4208943081418296ef274968b",
+      "scope": "address_ai"
+    }
+  ],
+  "own_runtime_files": 10,
+  "prerequisite_runtime_files": 2,
+  "server_comparison": [
+    {
+      "path": "app/Services/AiRequestLogService.php",
+      "server_sha256": "88c38377fffb103b042f957e585fde7fd87ffbcd800ba3eb1d4a70d64b97a70e"
+    },
+    {
+      "path": "app/Services/AiSettingsService.php",
+      "server_sha256": "2be86120d064ce7604d1c152d85991ffbc90af8a876bf5656bc881e611b4d386"
+    },
+    {
+      "path": "app/Services/AiRecognitionCatalog.php",
+      "server_sha256": "91717f812e04ec265f84213e95c63706fc8514fcf6aa7905d2bc89c079478a33"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "server_sha256": "c9b548c39dfb607c3839903792e9ca100b0d0fdacf53772f4a9fbbf3dc299548"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "server_sha256": "cdf0ac763f84eae920de2b973e78494bbc3abf851926d9e04bb80ad092ac1faf"
+    }
+  ],
+  "notes": [
+    "Preserves the parallel tagespreis-art-pflichtauswahl package. This manifest contains the newer combined block-edit.php hash.",
+    "Upload block-edit.php last. No database migration. Do not upload tests or evidence images.",
+    "No upload, live AI request or production acceptance performed."
+  ],
+  "pending": [
+    "Nutzerupload",
+    "Normales Neuladen und Asset-Hash im Zielsystem",
+    "Desktop/Mobil und echte KI mit synthetischer Adresse",
+    "Produktives Speichern nur in ausdrücklich autorisiertem Testangebot"
+  ]
+}

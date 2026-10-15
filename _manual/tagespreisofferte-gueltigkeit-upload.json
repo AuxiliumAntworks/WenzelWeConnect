@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "35c081df8f0a369a7f44d4fa1420f5f4c8bb96142737573137fbe604fa61dc89"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "e4fefc7e382aa7a1de86937f8dd0ba52b9157a58942266c27490561f6388318a"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "3f460d52ab9780ac4fa737b93bd52dc5d4fb6229194193e9650879808a3ad685"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "8be8db31a5bcc4eca306ec46ba322cdb55028e3067c94fd543a28ca84e4815c2"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover.php",
+      "sha256": "2600c64859812da83478937a66042a58a218b3b62e859a2fe5f8b5b5952399f0"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/434_daily_offer_validity_range.sql",
+    "sha256": "d9520cec9d93e2b53abab08da40830d45f9429b1da35c54a0d967c24cdf45c1d"
+  },
+  "order": [
+    "Upload all five PHP files, OfferPdfCoverLayout.php first",
+    "Run migration 434 via normal migration process",
+    "Reload and verify daily PDF and settings on target system"
+  ],
+  "scope": "Daily offer only; annual template and historical PDFs unchanged"
+}

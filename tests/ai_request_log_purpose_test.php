@@ -32,7 +32,7 @@ try {
 } catch (RuntimeException) {}
 $log->run('unrecognized-purpose', '', static fn()=>null);
 checkPurpose(end($rows)['operation'] === 'unknown', 'Unknown operation must remain unknown');
-checkPurpose($rows[5]['status'] === 'error' && $rows[5]['total_tokens'] === 28, 'Failed response usage lost');
+checkPurpose($rows[count($operations)]['status'] === 'error' && $rows[count($operations)]['total_tokens'] === 28, 'Failed response usage lost');
 
 $data = ['error'=>'', 'operations'=>$operations, 'rows'=>$rows, 'operation'=>'', 'status'=>'',
     'summary'=>['user_count'=>0, 'request_count'=>7, 'average_tokens'=>15.2],
@@ -42,7 +42,7 @@ $doc = new DOMDocument();
 @$doc->loadHTML('<?xml encoding="UTF-8">'.$html);
 $xpath = new DOMXPath($doc);
 $tableRows = $xpath->query('//tbody/tr');
-checkPurpose($tableRows->length === 7, 'Every request needs a row');
+checkPurpose($tableRows->length === count($rows), 'Every request needs a row');
 foreach ($rows as $index=>$row) {
     $cells = $xpath->query('./td', $tableRows->item($index));
     $purpose = AiRequestLogService::tokenPurpose($row['operation']);
@@ -51,9 +51,9 @@ foreach ($rows as $index=>$row) {
         checkPurpose($purpose !== 'Verwendungszweck nicht bekannt.', 'Known operation missing a purpose');
     }
 }
-checkPurpose(str_contains($tableRows->item(4)->textContent, 'kein Tokenverbrauch'), 'Costs need an explicit no-token explanation');
+checkPurpose(str_contains($tableRows->item(array_search('openai_costs', array_keys($operations), true))->textContent, 'kein Tokenverbrauch'), 'Costs need an explicit no-token explanation');
 checkPurpose(str_contains($tableRows->item(0)->textContent, '12 / 0 / 12'), 'Zero output tokens must remain zero');
-checkPurpose(str_contains($tableRows->item(6)->textContent, '— / — / —'), 'Unknown usage must remain unknown');
+checkPurpose(str_contains($tableRows->item(count($rows) - 1)->textContent, '— / — / —'), 'Unknown usage must remain unknown');
 checkPurpose(!str_contains($html, 'Sensitive rejected output'), 'Rejected content leaked');
 checkPurpose(str_contains($html, 'gesamte Anfrage, nicht für einzelne Felder'), 'Token granularity missing');
 checkPurpose(str_contains($html, 'Frei vergebene Zwecke sind keine unterstützte Gruppierung'), 'Usage limit missing');

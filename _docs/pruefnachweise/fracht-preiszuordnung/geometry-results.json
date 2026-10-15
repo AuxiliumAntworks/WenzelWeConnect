@@ -1,0 +1,118 @@
+{
+  "before": [
+    {
+      "page": 1,
+      "price_right_edges_pt": [
+        413.385494,
+        538.228552
+      ],
+      "difference_pt": 124.843
+    },
+    {
+      "page": 2,
+      "price_right_edges_pt": [
+        538.115335,
+        538.11518
+      ],
+      "difference_pt": 0.0
+    },
+    {
+      "page": 3,
+      "price_right_edges_pt": [
+        538.223068,
+        418.745744
+      ],
+      "difference_pt": 119.477
+    },
+    {
+      "page": 4,
+      "price_right_edges_pt": [
+        538.115335,
+        538.11518
+      ],
+      "difference_pt": 0.0
+    },
+    {
+      "page": 5,
+      "price_right_edges_pt": [
+        538.223068,
+        418.745744
+      ],
+      "difference_pt": 119.477
+    },
+    {
+      "page": 6,
+      "price_right_edges_pt": [
+        538.223068,
+        418.745744
+      ],
+      "difference_pt": 119.477
+    },
+    {
+      "page": 8,
+      "price_right_edges_pt": [
+        413.384798,
+        538.228552
+      ],
+      "difference_pt": 124.844
+    }
+  ],
+  "after": [
+    {
+      "page": 1,
+      "price_right_edges_pt": [
+        538.5872,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    },
+    {
+      "page": 2,
+      "price_right_edges_pt": [
+        538.5872,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    },
+    {
+      "page": 3,
+      "price_right_edges_pt": [
+        538.5872,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    },
+    {
+      "page": 4,
+      "price_right_edges_pt": [
+        538.5872,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    },
+    {
+      "page": 5,
+      "price_right_edges_pt": [
+        538.5872,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    },
+    {
+      "page": 6,
+      "price_right_edges_pt": [
+        538.5872,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    },
+    {
+      "page": 8,
+      "price_right_edges_pt": [
+        538.5874,
+        538.5866
+      ],
+      "difference_pt": 0.001
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "scope": "Nur Jahresofferte: kleine Abschnittsbeschriftungen, Linien, optionaler Projekttitel-Präfix, Kundenlogo unter Anschrift",
+  "instructions": "_manual/jahresofferte-deckblatt-gliederung.md",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferPdfCoverLayout.php",
+      "sha256": "f29ca147323c5827731bac7a7bd24967cb3bea548fac3d35e5ee7baabc3ec628"
+    },
+    {
+      "path": "app/Services/OfferPdfStackedCover.php",
+      "sha256": "fbe33c2ff8cf80412f5a25132084b3798d8e2b9173e92276b56988b313312f4d"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "7125e2c838de77f6d8b834c2d5933b3518945262f5a4c4a3e9860bd54be068df"
+    },
+    {
+      "path": "app/Views/offers/pdf/cover-stacked.php",
+      "sha256": "f72163cf455b674855e5663f915c85ec74eeb382adc5d9076bcb6fff5009364e"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "e1531499ea143711807ca0e20b6b930522909fc1ae01dc2d6766955befbb08e6"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/439_annual_offer_cover_sections.sql",
+    "sha256": "dc8641edb0be92ae735978435135610cba4a7b23650ab557a70ff6fd6e768f3a",
+    "after_complete_file_upload": true,
+    "requires": [
+      419
+    ],
+    "scope": "Wenzel annual stacked templates with missing section_style only"
+  },
+  "tests": [
+    "tests/annual_offer_cover_sections_browser_test.cjs",
+    "tests/annual_offer_cover_sections_geometry_test.py",
+    "tests/annual_offer_cover_sections_migration_test.php",
+    "tests/annual_offer_cover_sections_native_test.php",
+    "tests/annual_offer_cover_sections_pdf_test.php",
+    "tests/annual_offer_cover_sections_settings_mariadb_test.php"
+  ],
+  "evidence_directory": "_docs/pruefnachweise/jahresofferte-deckblatt-gliederung",
+  "production_validation": "pending_user_upload_migration_and_authorized_target_pdf",
+  "followup_manifest": "_manual/jahresofferte-deckblatt-linienabstand-upload.json"
+}

@@ -1,0 +1,31 @@
+# Tagespreisofferte: Gültigkeitszeitraum
+
+Stand 14.10.2026: isoliert umgesetzt, lokal geprüft und im normalen Projektordner zum Nutzerupload bereitgestellt. Nicht hochgeladen, aktiviert oder produktiv abgenommen.
+
+## Umfang und Bedienung
+
+Ausdrücklich bestätigt: ausschließlich Tagespreisofferte. Im bestehenden Deckblatt-Metadatenblock ersetzt „Gültigkeit: [Startdatum] bis [Enddatum]“ die bisherige Enddatumzeile. Format JJJJ-MM-TT; gespeicherte Angebotswerte `valid_from` und `valid_until`. Die Folgekorrektur vom 14.10.2026 unter [Tagespreisofferte: fehlendes „gültig von“](tagespreisofferte-fehlender-gueltig-von.md) zeigt bei fehlendem Start nur „Gültig bis: [Enddatum]“ und bei zwei fehlenden Daten keine Zeile; die Einleitungsseite ist dort ebenfalls eingeschlossen. Keine Ableitung vom Angebotsdatum. Keine Änderung der Angebotsdaten, Jahresofferte, Preise, Freigaben, Versand oder historischer PDF-Dateien.
+
+Wartbar unter Einstellungen → Bausteine → Deckblatt → Tagespreisofferte → Gültigkeitszeile. Gespeicherter Schlüssel `validity_display` in `pdf_cover_layout_json`, Auswahl `legacy` / `range`. Die Auswahl betrifft den vorhandenen Metadatenblock; das alternative Stapellayout besitzt weiterhin keinen solchen Block. Fehlende Einstellung erhält die bisherige Ausgabe, auch in alten eingefrorenen Ständen. Beide PDF-Ausgabewege nutzen dieselbe Aufbereitung; die Jahresvorlage kann den Zeitraum über den Speicherweg nicht einschalten.
+
+Gemeinsame Muster: bestehende PDF-Metadatentabelle und Label-Wert-Ausgabe, vorhandene Schrift und Abstände; `wc-form-grid` / `wc-field` für die Auswahl. Keine CSS-/JavaScript-Dateien, externen URLs oder neuen Abhängigkeiten. Bestehende Rücksprunganbindung über `page_back_action()` bleibt erhalten.
+
+## Upload, Aktivierung und Rückweg
+
+Der ursprüngliche Umfang ist im [ersten Uploadmanifest](tagespreisofferte-gueltigkeit-upload.json) festgehalten. Für den nun aktuellen Stand der geänderten PDF-Dateien gilt das [Folgemanifest](tagespreisofferte-fehlender-gueltig-von-upload.json). **Für die ursprüngliche Funktion müssen die fünf PHP-Dateien und danach Migration 434_daily_offer_validity_range.sql** über den normalen Migrationsweg übertragen werden. `OfferPdfCoverLayout.php` vor seinen Aufrufern übertragen. Bestehende Vorlagenstruktur inklusive Migration 419 erforderlich. Die aktuellen parallelen Kontakt-/Auftragsmailänderungen sind erhalten; Migration 433 ist durch die Kontaktvorgaben belegt, deshalb 434 für dieses Paket.
+
+Migration 434 ergänzt ausschließlich fehlende Entscheidungen bei Wenzel-eigenen Tagesvorlagen. Keine DDL oder Änderung operativer Angebote. Explizite Entscheidungen, andere Vorlagen/Mandanten und historische PDFs bleiben erhalten; Wiederholung geprüft. Keine pauschale Schreibsperre. Vor Upload Dateien und Vorlagenwerte sichern und zwischenzeitliche Änderungen vergleichen. Die fünf Serverdateien stimmten beim letzten ausschließlich lesenden Vergleich mit der aktualisierten lokalen Ausgangsbasis überein. Nur das Manifestpaket übertragen, keine Gesamtordnersynchronisierung.
+
+Rückweg: im Tagesreiter „Gültig bis: Enddatum“ speichern. Bei PHP-Rückbau zuerst gezielt den neuen JSON-Schlüssel aus betroffenen Vorlagen entfernen und sonstige zwischenzeitliche Werte erhalten; alte Parser weisen unbekannte Schlüssel zurück. Bereits eingefrorene Stände mit dem neuen Schlüssel benötigen den passenden Parser: daher den funktionalen Rückweg über `legacy` bevorzugen. Kein Datenbank-Gesamtrestore. Betreiber/Nutzer verantwortet Sicherung, Übertragung und Migration.
+
+## Nachweise und Grenzen
+
+- Produktives Tages-PDF WEL26-00682 ausschließlich lesend aufgenommen: vorhandene Enddatumzeile und Deckblattposition geprüft. Keine operativen Änderungen oder Versandtests.
+- Synthetische echte mPDF-/Native-Ausgaben: vollständiger Zeitraum, fehlender Start/Ende/beide, Schaltjahr, lange Inhalte, kombinierte/getrennte Einleitung und eingefrorene Mandantenstände ohne Live-Abfragen. Zehn Vorher-/Nachher-Paare mit Poppler vermessen: nur die Datumszeile verändert, gleiche Seitenzahl, Zeilenposition und übrige Deckblatt-/Folgeseitengeometrie. Reguläres und Native-Deckblatt als PNG visuell geprüft. Bestehende Vorlagen-, Deckblatt-, Daten- und Routenregressionen bestanden.
+- Isolierte MariaDB: Migration/Wiederholung, expliziter Rückweg, Jahres-/Fremdvorlage, Speichern/Neuladen, alte Formulare, Konflikte, globaler Sysadmin ohne Mitgliedschaft, normaler Benutzer, gesperrtes Konto, Rollenentzug und Audit-Rollback bestanden.
+- Lokaler HTTP-Test: beide Auswahlwerte, Speichern/Neuladen, CSRF, Signatur, ungültige Werte, Konflikte und Rollenansicht bestanden. Firefox-Sichtprüfung bei 1440/390 px über die gesamte betroffene Vorlagenfläche: Desktop-Feldpaar fluchtet, Mobilansicht einspaltig, Hilfetexte und Speicheraktion lesbar. Rücksprung auf Desktop im gemeinsamen Kopf sichtbar; mobile Kopfposition nicht erneut visuell abgenommen. Keine automatische Browser-Pixelvermessung. Auswahl nur im Tagesreiter vorhanden.
+- Nach paralleler Kontaktänderung: finale gemeinsame Services erneut mit PDF-/Geometrie-, MariaDB-, HTTP- und Kontaktvorgaben-Regressionen geprüft. PHP-Syntax und strikte Design-System-Prüfung der Einstellungsview bestanden. Vorbestehende PHP-8.5-Deprecation in `SimplePdf::text()` unverändert.
+
+NIS2 im betroffenen Umfang: validierte Einstellung/Datumswerte, HTML-Maskierung, bestehende Zugriffs- und Mandantenprüfungen, Konfliktschutz, atomare Protokollierung, isolierte Tests und datenerhaltender Rückweg. Offizielle Quellenprüfung am 14.10.2026 versucht: [EU-Richtlinie 2022/2555](https://eur-lex.europa.eu/eli/dir/2022/2555/oj?locale=de) durch Schutzseite und [NISG 2026 im RIS](https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013065) durch HTTP 503 nicht abrufbar. Rechtliche Einordnung nicht erneut bestätigt, keine NIS2-Konformitätsbehauptung. Betreiberbezogene Einstufung, Zuständigkeiten und Meldewege bleiben in [07-sicherheit-und-notfall.md](07-sicherheit-und-notfall.md).
+
+**Offen / Abschlusskriterium:** Nutzerupload, Migration 434 und tatsächlich ausgeliefertes Tages-PDF sowie Vorlagenreiter nach normalem Neuladen auf Desktop/Mobil prüfen. Erwartet: korrekter gespeicherter Zeitraum in einer Zeile, Jahresofferte und übriger Inhalt unverändert. Lokale Prüfung ersetzt diese Zielsystemabnahme nicht.

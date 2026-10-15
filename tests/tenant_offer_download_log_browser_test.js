@@ -18,14 +18,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      assert.equal(await page.locator('header .wc-page-header__back').getAttribute('href'),'/system/offers/show?id=9&tenant=1');
      assert.equal(await page.locator('.w-actionbar a').count(),1);
      assert.equal(await page.locator('.w-actionbar a').getAttribute('href'),'/system/offers/pdf?id=9&tenant=1');
-     if(width===390&&state!=='empty'){
-      const table=page.locator('.uk-overflow-auto');
-      assert.ok(await table.evaluate(e=>e.scrollWidth>e.clientWidth),'Mobile protocol table must remain horizontally scrollable');
-      await table.evaluate(e=>e.scrollLeft=e.scrollWidth);
-      assert.ok(await page.locator('summary:has-text("Technische Daten")').isVisible(),'Details must remain reachable on mobile');
-     }
     }else assert.equal(await page.locator('.w-actionbar a').count(),2);
     await page.screenshot({path:path.join(out,`${variant}-${width}-${state}.png`),fullPage:true,animations:'disabled',caret:'hide'});
+    if(width===390&&state!=='empty'){
+     const table=page.locator('.uk-overflow-auto');
+     if(variant==='tenant')assert.ok(await table.evaluate(e=>e.scrollWidth>e.clientWidth),'Mobile protocol table must remain horizontally scrollable');
+     await table.evaluate(e=>e.scrollLeft=e.scrollWidth);
+     if(variant==='tenant')assert.ok(await page.locator('summary:has-text("Technische Daten")').isVisible(),'Details must remain reachable on mobile');
+     await page.screenshot({path:path.join(out,`${variant}-${width}-${state}-scrolled.png`),fullPage:true,animations:'disabled',caret:'hide'});
+    }
    }
   }
   await page.goto('http://offers.test/system/offers/download-log?tenant=1&no_pdf=1');assert.equal(await page.locator('.w-actionbar a').count(),0);

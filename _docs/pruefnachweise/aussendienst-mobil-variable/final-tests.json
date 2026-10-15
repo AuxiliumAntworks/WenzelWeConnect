@@ -1,0 +1,42 @@
+[
+  {
+    "test": "offer_sales_mobile_variables_test.php",
+    "exit": 0,
+    "output": "Sales mobile: text, mail, legacy PDF, four aliases, separate/empty values, escaping, role fallback and five editor contexts passed.\n"
+  },
+  {
+    "test": "tenant_offer_pdf_sales_mobile_test.php",
+    "exit": 0,
+    "output": "Captured PDF document: cover/text/matrix order, page breaks, real letterhead import, fingerprint and complete rejection of unsupported content passed.\nCaptured role signatures: explicit assignments, hidden contact block, fallback, text escaping, SVG integrity, Editor paragraphs and zero reads passed.\nCombined signatures: linked-user precedence, visibility, deduplication, shared graphic baseline and foreign provenance rejection passed.\nCaptured contact variables: two tenants, invalid references, aliases, mobile/sales fallback, escaping, PDF signatures and zero live reads passed.\nCaptured sales mobile: aliases, explicit contact, empty values, role fallback, escaping, two tenants, foreign rejection and real PDF without live reads passed.\n"
+  },
+  {
+    "test": "offer_sales_variables_test.php",
+    "exit": 0,
+    "output": "offer sales variables test passed\n"
+  },
+  {
+    "test": "offer_text_variable_service_test.php",
+    "exit": 0,
+    "output": "offer text variable service test passed\n"
+  },
+  {
+    "test": "editor_variable_catalog_test.php",
+    "exit": 0,
+    "output": "editor_variable_catalog_test: ok\n"
+  },
+  {
+    "test": "mandant_variable_aliases_test.php",
+    "exit": 0,
+    "output": "Tenant variable aliases: text/mail, both braces, all signatures, offer isolation, sales fallback and insertion catalogs passed.\n"
+  },
+  {
+    "test": "user_phone_offer_variables_test.php",
+    "exit": 0,
+    "output": "Captured PDF document: cover/text/matrix order, page breaks, real letterhead import, fingerprint and complete rejection of unsupported content passed.\nCaptured role signatures: explicit assignments, hidden contact block, fallback, text escaping, SVG integrity, Editor paragraphs and zero reads passed.\nCombined signatures: linked-user precedence, visibility, deduplication, shared graphic baseline and foreign provenance rejection passed.\nCaptured contact variables: two tenants, invalid references, aliases, mobile/sales fallback, escaping, PDF signatures and zero live reads passed.\nOffer phone and mobile variables: passed\nOffer clear-line output and existing mobile fallback: passed\n"
+  },
+  {
+    "test": "offer_text_variable_render_cache_test.php",
+    "exit": 0,
+    "output": "offer text variable render cache test passed\n"
+  }
+]

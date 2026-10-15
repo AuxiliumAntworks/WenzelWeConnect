@@ -1,0 +1,59 @@
+{
+  "status": "provided_in_project_user_upload_pending",
+  "date": "2026-10-15",
+  "scope": "01 daily metadata; 02 subheadings only in annual and daily offers; main headings unlined",
+  "migration": "447_offer_all_block_heading_lines.sql",
+  "prerequisite": "Named line styles package; cumulative pdf-linienarten-upload.json contains complete package",
+  "server_comparison": "Existing user authorization to provide this line-style work without final SFTP comparison retained.",
+  "files": [
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "b87796da5c218a44eeda7a2e651e661c760776c87752aaab80e0d5296186a681"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "eca1b3877280d66d0b11b88c680b7751c972aebeaa81479b16d2a4dfdd07df9f"
+    },
+    {
+      "path": "app/Views/offers/contact/group-pdf.php",
+      "sha256": "e925cf29ddff75fee9c045994b61769ef52e85a0842fe9aa6150fb8166768c81"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "cc5df9208a06684259d8ddfaa60a13ec5c18de8c9f54782bb13ba8ef8dd7ee7d"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "bebd5fad638d1bcb1635944482e76e89f105e2813d8e42992883f3c43c280c56"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "78ec1fffcfbd11726074dd2c36990a37b326bd02cd412c4fe67e4d58c7b233e5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "033f5fca4545aa966a7d05529d34477570d06f35393c7c4a471267036d50ad43"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "6ab460ebbe283caec09d50b85764a4d29d46445cd2a1f5b94079089d5f2323e7"
+    },
+    {
+      "path": "app/Views/settings/cover-layout-fields.php",
+      "sha256": "ed5f356e5830f8af751ac1f47497a1b3fbcc5199a6acab1d945ace5a2d8bfdd0"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "3ece2e709e1c9044a4382f2bad057e14cadd472efa1e8f183eddc866057781cd"
+    },
+    {
+      "path": "app/Services/PdfLineStyleService.php",
+      "sha256": "faf6d910bb26d0879814e6a3daa9f859bd057e53d876c0a3095e3404409afa7a"
+    },
+    {
+      "path": "_database/migrations/447_offer_all_block_heading_lines.sql",
+      "sha256": "edca4f504a0600a4d772149a10aab4954194f8cd1c75a569ac85db2486d940a7"
+    }
+  ],
+  "correction": "pdf-unterueberschriften-linien-upload.json; no additional migration"
+}

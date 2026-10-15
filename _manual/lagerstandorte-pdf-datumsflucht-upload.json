@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-15",
+  "status": "provided_in_project_not_uploaded",
+  "scope": "Verfuegbar-ab-Datum mit Lagername und Standortinfos buendig; beide PDF-Vorlagen",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "7ad997ddac56d3ab12f1f7aa4eb5a851def54a27807b3b21de678f75a89081ea",
+      "baseline_sha256": "137fc9484e577e155f0790d4a352664a9fd343153ff00b470a48f3f6ad421143"
+    },
+    {
+      "path": "app/Views/offers/warehouse/pdf.php",
+      "sha256": "303972bf8cacc062aff961c309eb5ea89882037303eb9f59163e56923adf224b",
+      "baseline_sha256": "b514f7089653fa161fae808d8fac9a76e5e0492cc68169f9ec247a15e3d9e4b2"
+    }
+  ],
+  "upload_order": [
+    "app/Views/offers/pdf/styles.php",
+    "app/Views/offers/warehouse/pdf.php"
+  ],
+  "database_migration": null,
+  "upload_by": "user",
+  "target_verification": "pending_user_upload"
+}

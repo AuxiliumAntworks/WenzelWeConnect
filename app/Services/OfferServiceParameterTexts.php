@@ -10,6 +10,7 @@ use PDO;
 final class OfferServiceParameterTexts
 {
     public const KEY = 'offer_service_parameter_texts';
+    public const OPTIONAL_LEGACY_MODES = ['per_sms', 'percent_collection', 'absolute_collection'];
 
     public static function defaults(): array
     {
@@ -20,6 +21,8 @@ final class OfferServiceParameterTexts
             'per_sms'=>'€ {betrag} je SMS',
             'percent'=>'{betrag} % je Lieferung', 'percent_freight'=>'{betrag} % der Frachtkosten',
             'percent_freight_surcharge'=>'{betrag} % Aufschlag auf die Frachtkosten',
+            'percent_collection'=>'{betrag} % des einzuhebenden Betrags',
+            'absolute_collection'=>'€ {betrag} des einzuhebenden Betrags',
             'man_15'=>'€ {betrag} pro Mann und angefangenen 15 Minuten',
             'man_30'=>'€ {betrag} pro Mann und angefangenen 30 Minuten',
             'man_hour'=>'€ {betrag} pro Mann und angefangener Stunde', 'on_request'=>'auf Anfrage möglich',
@@ -32,9 +35,11 @@ final class OfferServiceParameterTexts
     public static function validate(mixed $input): array
     {
         $defaults = self::defaults();
-        // Pre-SMS settings, snapshots and open forms retain every existing text.
-        if (isset($defaults['per_sms']) && is_array($input) && !array_key_exists('per_sms', $input)) {
-            $input['per_sms'] = $defaults['per_sms'];
+        // Extend older settings, snapshots and open forms without changing existing texts.
+        foreach (self::OPTIONAL_LEGACY_MODES as $mode) {
+            if (is_array($input) && !array_key_exists($mode, $input)) {
+                $input[$mode] = $defaults[$mode];
+            }
         }
         if (!is_array($input) || count($input) !== count($defaults) || array_diff_key($input, $defaults)) {
             throw new DomainException('Bitte alle vorhandenen Parameter übermitteln.');

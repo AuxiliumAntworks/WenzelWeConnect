@@ -6,23 +6,65 @@ namespace App\Views;
 /** Converts sanitized text paragraphs to small, borderless offer tables. */
 final class OfferMiniTableRenderer
 {
-    public static function html(string $html): string
+    /** Mark only explicit paired contact-variable rows, before values/images are resolved.
+     * The random marker is render-local and never persisted in editor content.
+     * @return array{0:string,1:string}
+     */
+    public static function prepareContactColumns(string $content): array
+    {
+        if (!str_contains($content, '|')) return [$content, ''];
+        $marker = 'WC_CONTACT_COLUMNS_'.bin2hex(random_bytes(16));
+        $field = '(?:unterschrift:[0-9]+|name|funktion|mobil|email)';
+        $left = '\\{\\{?(?:mandant|wenzel)_innendienst_'.$field.'\\}\\}?';
+        $right = '\\{\\{?(?:mandant|wenzel)_aussendienst_'.$field.'\\}\\}?';
+        $format = '(?:\\s|</?(?:b|strong|i|em|u|span)\\b[^>]*>)*';
+        $pattern = '~('.$left.$format.'\\|'.$format.$right.')~u';
+        $mark = static function (string $text) use ($pattern, $marker): string {
+            $text = \App\Services\EditorVariableTokenService::joinFormattingRuns($text);
+            return preg_replace($pattern, $marker.'$1', $text) ?? $text;
+        };
+        $document = json_decode($content, true);
+        if (is_array($document) && is_array($document['blocks'] ?? null)) {
+            foreach ($document['blocks'] as &$block) {
+                if (($block['type'] ?? '') === 'paragraph' && is_string($block['data']['text'] ?? null)) {
+                    $block['data']['text'] = $mark($block['data']['text']);
+                }
+            }
+            unset($block);
+            $prepared = json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: $content;
+        } else {
+            $prepared = $mark($content);
+        }
+        return str_contains($prepared, $marker) ? [$prepared, $marker] : [$content, ''];
+    }
+
+    public static function html(string $html, string $contactColumnMarker = ''): string
     {
         if (!str_contains($html, '|')) { return $html; }
-        return preg_replace_callback('/(?:<p>.*?<\/p>\s*)+/isu', static function (array $match): string {
+        return preg_replace_callback('/(?:<p>.*?<\/p>\s*)+/isu', static function (array $match) use ($contactColumnMarker): string {
             if (!str_contains($match[0], '|')) { return $match[0]; }
             preg_match_all('/<p>(.*?)<\/p>/isu', $match[0], $paragraphs);
             $out = ''; $pending = [];
-            $flush = static function () use (&$out, &$pending): void {
+            $flush = static function () use (&$out, &$pending, $contactColumnMarker): void {
                 if (!$pending) { return; }
                 $columns = max(array_map('count', $pending));
+                $contacts = $columns === 2 && $contactColumnMarker !== ''
+                    && str_contains(implode('', array_merge(...$pending)), $contactColumnMarker);
+                if ($contactColumnMarker !== '') {
+                    foreach ($pending as &$cells) {
+                        foreach ($cells as &$cell) $cell = str_replace($contactColumnMarker, '', $cell);
+                        unset($cell);
+                    }
+                    unset($cells);
+                }
                 $out .= '<table class="w-mini-table" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:2mm 0;">';
                 foreach ($pending as $cells) {
+                    if ($contacts && trim(html_entity_decode(strip_tags(implode('', $cells)), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === '') continue;
                     $out .= '<tr>';
                     foreach (array_pad($cells, $columns, '') as $index => $cell) {
                         // Explicit cell widths also work in mPDF, which does not
                         // implement browser CSS table-layout:fixed.
-                        $width = $columns === 2 ? ($index === 0 ? 25 : 75) : 100 / $columns;
+                        $width = $columns === 2 && !$contacts ? ($index === 0 ? 25 : 75) : 100 / $columns;
                         $widthCss = number_format($width, 4, '.', '').'%';
                         $out .= '<td width="'.$widthCss.'" style="width:'.$widthCss.';vertical-align:top;padding:1mm 3mm 1mm 0;">'.trim($cell).'</td>';
                     }
@@ -35,7 +77,15 @@ final class OfferMiniTableRenderer
                     $flush(); $out .= '<p>'.$paragraph.'</p>'; continue;
                 }
                 foreach (self::rows($paragraph) as $cells) {
-                    if (count($cells) > 1) { $pending[] = $cells; }
+                    if (count($cells) > 1) {
+                        // Keep an adjoining label/value table at its existing 25/75 widths.
+                        if ($pending && $contactColumnMarker !== '') {
+                            $previousContact = str_contains(implode('', $pending[0]), $contactColumnMarker);
+                            $currentContact = str_contains(implode('', $cells), $contactColumnMarker);
+                            if ($previousContact !== $currentContact) $flush();
+                        }
+                        $pending[] = $cells;
+                    }
                     else { $flush(); $out .= '<p>'.$cells[0].'</p>'; }
                 }
             }

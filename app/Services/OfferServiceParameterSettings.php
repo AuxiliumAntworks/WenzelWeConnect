@@ -40,12 +40,16 @@ final class OfferServiceParameterSettings
             $q->execute([OfferServiceParameterTexts::KEY]);
             $row = $q->fetch(PDO::FETCH_ASSOC);
             $before = (int)$row['is_active'] === 1 && $row['setting_value'] !== '' ? OfferServiceParameterTexts::validate(json_decode($row['setting_value'], true)) : OfferServiceParameterTexts::defaults();
-            // Accept an unchanged pre-deployment form only while SMS still has its default.
+            // An older open form can omit newly added modes only while their texts are unchanged.
             $revisionMatches = hash_equals(OfferServiceParameterTexts::revision($before), $revision);
-            if (!$revisionMatches && isset($before['per_sms']) && is_array($input) && !array_key_exists('per_sms', $input)
-                && $before['per_sms'] === OfferServiceParameterTexts::defaults()['per_sms']) {
+            if (!$revisionMatches && is_array($input)) {
                 $legacyBefore = $before;
-                unset($legacyBefore['per_sms']);
+                $defaults = OfferServiceParameterTexts::defaults();
+                foreach (OfferServiceParameterTexts::OPTIONAL_LEGACY_MODES as $mode) {
+                    if (!array_key_exists($mode, $input) && $before[$mode] === $defaults[$mode]) {
+                        unset($legacyBefore[$mode]);
+                    }
+                }
                 $revisionMatches = hash_equals(OfferServiceParameterTexts::revision($legacyBefore), $revision);
             }
             if (!$revisionMatches) throw new DomainException('Die Parametertexte wurden inzwischen geändert. Bitte neu laden und die Änderungen abgleichen.');

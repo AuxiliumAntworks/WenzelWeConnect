@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "prerequisite": "Vertriebs-Auftragsmail-Paket einschließlich Migration 432",
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/OfferContactPdfDefaults.php",
+      "sha256": "d6c94cd0e33b9e78b8ef55eabd3c4fed14fba60155d99208349a122fb4291ce1"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "911e3c13fa1f94cfdc5bae46d37463c29b3e7ad9a160d4eda662b13f9fd1cdc8",
+      "baseline_sha256": "96ddd5b269795fce8ea17c6cefefab8019d778ba1337fc7e358d064f75ef87f6"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "04262bfdecc9a48c4fa587e94464456688d81ba4678b2608d1a093d0ce5bbf48",
+      "baseline_sha256": "cb09998a74ef88fd80eff416203e41668b13b70650328bfa6d6e9a67793aced9"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "1c001662d7a726652232b3eb8479a26d901a2e969fda762f1bf6e7a27da28e87",
+      "baseline_sha256": "aae42b68b4e30d17e0c96d32796fedd424040245475bf27ddb24d238c4542d29"
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "12d46135cc8277f62880fda811510db4d623c9e2c9ac86f0b750e7957529619e",
+      "baseline_sha256": "082e6f3143eaa7a693a530da8a520f553cbc1401b93649bff16f5e38f9ae6225"
+    },
+    {
+      "path": "app/Views/settings/contact-template-fields.php",
+      "sha256": "9eeec6b54478153bab8e9fc4be3d1214d05875eb9810601d03001964c238cd28",
+      "baseline_sha256": "facefa0b6021938f8962bef73a39b859e752a96d2f9f8ed730d384b7c0ce0b5d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "adccc9d77ce711064a4a969a8cc944a602def811e539a749351f8a0dfc29939d",
+      "baseline_sha256": "a72de44d614cec2384793a5c92c2cf6f39da70ba97cbad5040b0c0f1d3a73dd5"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "d3d8ca775e6ae913abc6bd561c3ee42217210579eee78b6dd69b51402db7aead",
+      "baseline_sha256": "6af79076fd2d8bda0745a8abf241846e9a92a915756bf92bf65798b2b661ddb4"
+    },
+    {
+      "path": "app/Services/OfferPdfDataService.php",
+      "sha256": "37e73eaa23c6667004293a03a9d60ac09a351a45bef5df7cd7f8ff75859851ef",
+      "baseline_sha256": "2b56abcfe4910df26a55381f59f546631a2c5b4aaa424525259379fa3905bf2f"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "f3e456174a2ee0bfe9b7b8e78455e5c7d0d973fbac67097160319b38e15a3209",
+      "baseline_sha256": "b28fd50f4fafe83862a953d05579fb43043bf66946b9da3addd4834ef0fce4e1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCover.php",
+      "sha256": "35c9ce2e6b0bb632aee2c67c9c8a0da0b998ff8c8ab78d4701dcec85277f0419",
+      "baseline_sha256": "db22e2d967a2330cd6e4555241261265ca73da43bd9a23ce9f520cdf16c432e8"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "6ab2a6247161e2e709338b572649512b4429fa5dbc017f05f67ce5e070dc2d3b",
+      "baseline_sha256": "227dbd981ff46aeb3ccacdf68823ca592c3bcbe3cd2a1c026e75afc90f98383d"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-departments.js",
+      "sha256": "5d363c8eef93d3265d287cb9ec8873734f400969abdacfc220fa2d40520245f1",
+      "baseline_sha256": "9aad6421bc50339ee80c0b9cb0ed032ec71a8bfec71dcb8770a22453064426e1"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/433_offer_contact_pdf_defaults.sql",
+    "sha256": "985f4afb8f2f8c5da7a50b26831a9d23e509c4a40fa59f20cf0d06fdaf1dc805"
+  },
+  "local_only_tests": [
+    "tests/offer_contact_pdf_defaults_browser_test.cjs",
+    "tests/offer_contact_pdf_defaults_mariadb_test.php",
+    "tests/offer_contact_pdf_defaults_native_test.php",
+    "tests/offer_contact_pdf_defaults_pdf_test.php",
+    "tests/offer_contact_pdf_defaults_test.php",
+    "tests/support/offer_contact_pdf_defaults_page.php",
+    "tests/support/offer_contact_pdf_defaults_router.php"
+  ],
+  "documentation": [
+    "_manual/tagespreis-kontakt-vorauswahl.md",
+    "_manual/tagespreis-kontakt-vorauswahl-upload.json"
+  ]
+}

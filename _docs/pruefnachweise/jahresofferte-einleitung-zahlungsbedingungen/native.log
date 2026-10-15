@@ -1,0 +1,4 @@
+PHP Deprecated:  App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-annual-payment-20261015/work/app/Pdf/SimplePdf.php on line 99
+
+Deprecated: App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-annual-payment-20261015/work/app/Pdf/SimplePdf.php on line 99
+PASS: actual native fallback closure uses stored template layout and preserves page count/content.

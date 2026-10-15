@@ -19,6 +19,11 @@ final class OfferPdfGenerationService
         $settings['intro_layout'] = OfferPdfIntroLayout::forOffer($pdo, $offer);
         $settings['cover_intro_mode'] = OfferPdfTemplateLayout::forOffer($pdo, $offer);
         $settings['cover_layout'] = OfferPdfCoverLayout::forOffer($pdo, $offer);
+        $settings['block_lines_all']=true;
+        $settings['block_lines_subheadings_only']=true;
+        if (($settings['cover_layout']['metadata_line_style']??'legacy')!=='legacy'||($settings['cover_layout']['block_line_style']??'02')!=='legacy') $settings['line_styles']=PdfLineStyleService::forOffer($pdo,$offer);
+        $settings['pdf_template_kind'] = OfferPdfTemplateLayout::kindForOffer($pdo, $offer);
+        $settings['intro_payment_terms'] = OfferPdfIntroPayment::forOffer($pdo, $offer, $settings['intro_layout'], $settings['pdf_template_kind']);
         $stageAt = self::debugStage((int)($offer['id'] ?? 0), 'recipient', $stageAt);
         $rows['blocks'] = OfferPdfContactVisibility::blocks($rows['blocks'] ?? [], OfferPdfContactVisibility::forOffer($pdo, $offer));
         $rows = OfferPdfPresentationService::prepareRows($pdo, $rows, (int)($offer['id'] ?? 0));

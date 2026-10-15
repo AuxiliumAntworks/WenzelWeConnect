@@ -1,0 +1,22 @@
+[
+  {
+    "renderer": "tenant",
+    "gap_mm": 15,
+    "measured_movement_mm": 14.9
+  },
+  {
+    "renderer": "tenant",
+    "gap_mm": 7.5,
+    "measured_movement_mm": 7.45
+  },
+  {
+    "renderer": "legacy-",
+    "gap_mm": 15,
+    "measured_movement_mm": 14.9
+  },
+  {
+    "renderer": "legacy-",
+    "gap_mm": 7.5,
+    "measured_movement_mm": 7.45
+  }
+]

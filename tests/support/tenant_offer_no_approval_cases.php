@@ -41,3 +41,18 @@ $expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
 $link=$links->create(1,$w,1,$expected,bin2hex(random_bytes(16)),21,14);
 repairAssert($links->publicGrantAccess($link['id'],hash('sha256',$link['token']),'127.0.0.1:8088','127.0.0.1','Synthetic')['bytes']===$candidate['binary'],'Exempt customer link changed PDF');
 echo "Exempt customer-link download and frozen PDF output passed.\n";
+
+// A customer may request another copy after acceptance; the accepted state and frozen bytes survive both delivery paths.
+$pdo->exec("UPDATE offers SET status='accepted',approval_status='not_requested' WHERE id=1");
+$acceptedExpected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
+$priorMessages=count($exemptTransport->messages);
+repairAssert($exemptDelivery->send(1,$w,1,$acceptedExpected,bin2hex(random_bytes(16)),$exemptInput)==='sent', 'Accepted PDF resend failed');
+repairAssert(count($exemptTransport->messages)===$priorMessages+1 && $exemptTransport->messages[$priorMessages]->attachments[0]['content']===$candidate['binary'], 'Accepted PDF resend changed the original bytes');
+repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='accepted', 'PDF resend replaced accepted status');
+$acceptedExpected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);
+$acceptedLink=$links->create(1,$w,1,$acceptedExpected,bin2hex(random_bytes(16)),21,14);
+$linkTransport=new class implements App\Services\MailTransport {public array $messages=[];public function send(App\Services\MailMessage $message):bool{$this->messages[]=$message;return true;}};
+$linkDelivery=new App\Tenancy\TenantOfferPublicLinkDelivery($pdo,$root,$linkTransport);
+repairAssert($linkDelivery->send(1,$w,1,$acceptedLink['id'],$acceptedLink['token'],$acceptedExpected,bin2hex(random_bytes(16)),'Accepted offer link','Synthetic accepted offer link.')==='sent', 'Accepted link resend failed');
+repairAssert(count($linkTransport->messages)===1 && $pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='accepted', 'Link resend replaced accepted status');
+echo "Accepted PDF and link resend retain accepted status and verified PDF bytes.\n";

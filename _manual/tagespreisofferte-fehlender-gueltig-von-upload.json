@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-14",
+  "status": "prepared_for_user_upload_not_deployed",
+  "scope": "Daily offer cover and introduction when valid_from is absent; annual offer unchanged",
+  "runtime_files": [
+    {"path": "app/Services/OfferPdfCoverLayout.php", "sha256": "6ca1b52770fcd2b3c21b1bb806f6b6a8ef03bd68345548279d4bc57cac09328c"},
+    {"path": "app/Services/OfferPdfTemplateLayout.php", "sha256": "0e5c601a02d87a971d8203199bd86c8748ba70681a27e4dce070b837094dbec6"},
+    {"path": "app/Services/OfferPdfIntroduction.php", "sha256": "850258013d6aeaaa7d92ae561978616df060f7cae04aa2f388efb311722d3958"},
+    {"path": "app/Services/OfferPdfGenerationService.php", "sha256": "17b3a07cca8b1446a91b58f0c37c7561e09c2f688b23e9782e77f50bc584c24d"},
+    {"path": "app/Services/OfferPdfService.php", "sha256": "76751cd7a4c96b972f9525310efd22b8bc05e46cadca9ccc40632324eb5e6bfe"},
+    {"path": "app/Views/OfferPdfDocumentRenderer.php", "sha256": "4eb060e564041e440989a00cc16f7befd524dd9ca59466db01d1e23b0cba4a09"},
+    {"path": "app/Views/offers/pdf/cover.php", "sha256": "715fcd1a4e2c64a0a9196a7989755050ae7bec60761c62ee7a05d9ca2a2aa9c4"},
+    {"path": "app/Views/offers/pdf/introduction.php", "sha256": "0301ce937132151cc3a22d950f832c089a767646d545b89a52f408e67cff7fe9"},
+    {"path": "app/Tenancy/TenantOfferPdfCover.php", "sha256": "e02af5b7bde730857cad03669450ac60f528cc72283e2cd414aee3bf191af182"}
+  ],
+  "migration": null,
+  "order": [
+    "Compare the nine runtime files with the current server versions and preserve parallel changes",
+    "Upload the nine runtime files as one bounded package",
+    "Open daily offer PDFs with absent and present start dates and compare an annual PDF"
+  ]
+}

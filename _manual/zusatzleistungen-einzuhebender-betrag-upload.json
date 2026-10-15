@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_prepared_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": "pending",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "89e9cc4479b15279321a7fa60ef34cabd7ef72c6604f97b8322bcac8a2c7d42c",
+      "baseline_sha256": "4b908b52d5918e29c68cabbf643f2de27e7c55f528e711c267f28a7bc96115b0"
+    },
+    {
+      "path": "app/Services/OfferServiceParameterTexts.php",
+      "sha256": "0eef44a116b28b46b30c1f9389c8cc8a95105704434cc79ff5f3bb39ecbbd2e9",
+      "baseline_sha256": "ecc457be489a099c3f8b7c7abf6a540a1a86eebbf1f12f3b58db9cf7cc8bb573"
+    },
+    {
+      "path": "app/Services/OfferServiceParameterSettings.php",
+      "sha256": "08649b808e676ee9bf5cea4b410718fcdb68cecf336da60e5624ace9c96ccc93",
+      "baseline_sha256": "1eff2e843fcb8116e9305845de20f5decb5d6266b82a2e8e4c8f2c9cc56e9139"
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "c5089e5ea8d8a169570e5573f8fd75e4060652f0914c97b875c8928b4b5a547f",
+      "baseline_sha256": "be68d0b18a98902fd23709d18c2da1d52a081717c0379da03f957efcb3ec6e10"
+    },
+    {
+      "path": "app/Services/CustomerPriceListService.php",
+      "sha256": "5a3cf0ad560c42e6f99d378db4b8aa352b2d56cf09392ab0207df8d8754c85a3",
+      "baseline_sha256": "d8bc867ac327b320e12ecc655c8975bb1dc429e8566d7b8975fc7b747dcf4492"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "7d618dca4de7dd9ca8b3b22b963087e30ce0b104f4f6824f0d141e284ef6f432",
+      "baseline_sha256": "37a126827028d77831a40f94757231b44247e9ca7f1df1467bafe3ab8b317aef"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "7be6a557a8835d5052fa2e663f5fa0aeb9c0a06b02d0c97e7aeaaf94370d6c11",
+      "baseline_sha256": "030b24777c22a0091960b0de6889cd0b9c8c7967c786950a449a37542f1c0c1b"
+    },
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "236916445c6104d49299f7e4cc32d1f6867e9fb0b198b43a26acbb91de14adce",
+      "baseline_sha256": "3bf017bfa475dee09d67774c9a2ae12694b4873a7ec232a31577013e17c4c988"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "365681d3cd9bac39453a43be94488310b6df0ae34323d09fca0464d040cd5c2c",
+      "baseline_sha256": "4f60cf78ea646927423382b8e69f9f13bb22ba279a52f54363f8775e885afe4d"
+    },
+    {
+      "path": "_database/migrations/448_offer_service_collection_amount.sql",
+      "sha256": "8a56f809bb6efa404e5a56ee49a00066813e8e6f6ada34343b6c2808825bf653",
+      "baseline_sha256": null
+    }
+  ],
+  "instructions": "_manual/zusatzleistungen-einzuhebender-betrag.md"
+}

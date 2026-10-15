@@ -19,20 +19,21 @@ final class TenantOfferPdfContactOutput
         TenantOfferPdfLayout::assertStand($stand);
         if(!is_array($captured)||(int)($captured['tenant_id']??0)!==(int)$stand['tenant_id']||(int)($captured['offer_id']??0)!==(int)$stand['offer_id'])throw new DomainException('Fremder PDF-Kontaktstand.');
         $font=TenantOfferPdfSettings::typography($stand)['base'];
+        $processorLabel=\App\Services\OfferContactPdfDefaults::processorLabelFromStand($stand);
         $company=$stand['company_contact']??null;
         if($company!==null){
             // Reuse the existing company validation before passing the same values to shared views.
             (new TenantOfferPdfCompanyContact())->render($stand,['block_code'=>'wenzel.contact_placeholder'],[]);
             $company=['central'=>$company['central'],'branches'=>$company['branches'],'baseFontSize'=>$font];
         }
-        $defaults=$this->context($captured['default']??null,$stand)+['company'=>$company,'baseFontSize'=>$font];
+        $defaults=$this->context($captured['default']??null,$stand)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font];
         $defaults['company_hidden']=!\App\Services\OfferPdfCompanySection::fromStand($stand);
         $options=$this->textOptions($stand);
         $defaults['bookingTextOptions']=$options;
         foreach($blocks as $block)if($company===null&&(OfferContactBlockService::isCompany($block)||(OfferContactBlockService::isGroup($block)&&empty($defaults['suppressed']['company'])&&empty($defaults['company_hidden']))))throw new DomainException('Erfasste Firmenkontaktdaten fehlen.');
         foreach($blocks as &$block){
             if(!OfferBlockEditorRegistry::isContactPlaceholder($block))continue;
-            $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand)+['company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];
+            $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];
             $data=OfferContactBlockService::pdfData($block);
             $block['_contactPresentation']['blockData']=$data;
             foreach(['booking_intro_text','booking_footer_text'] as $field)$this->assertText((string)($data[$field]??''),$options);

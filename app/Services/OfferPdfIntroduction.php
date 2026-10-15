@@ -29,6 +29,14 @@ final class OfferPdfIntroduction
         if(!$date||$date->format('Y-m-d')!==$value)throw new \DomainException('Ungültiges Gültigkeitsdatum.');
         return $date->format('d.m.Y');
     }
+    public static function dateRows(array $offer, ?string $templateKind): array
+    {
+        $from = self::date($offer['valid_from'] ?? null);
+        $rows = [];
+        if ($templateKind !== 'daily' || $from !== '-') $rows[] = ['Gültig von:', $from];
+        $rows[] = ['Gültig bis:', self::date($offer['valid_until'] ?? null)];
+        return $rows;
+    }
     public static function afterCover(array $data): string
     {
         $break=$data['pageBreak'];$content=$data['introContentHtml']??'';
@@ -44,20 +52,38 @@ final class OfferPdfIntroduction
         };
         $offer=$data['offer'];
         return $page(array_replace($margins,['top'=>!empty($data['repeatPageHeading']) ? $margins['top'] : $cover['top_mm']]))
-            .(new ViewRenderer())->render('offers/pdf/introduction',['headingLayout'=>$cover,'title'=>(string)($offer['title']??''),'validFrom'=>self::date($offer['valid_from']??null),'validUntil'=>self::date($offer['valid_until']??null),'contactLines'=>self::contactLines($data['processorLines']??[]),'documentLabel'=>$data['documentLabel'],'documentNumber'=>$data['documentNumber'],'content'=>$content,'layout'=>$layout,'leftOffsetMm'=>$cover['left_mm']-$margins['left'],'repeatPageHeading'=>!empty($data['repeatPageHeading'])])
+            .(new ViewRenderer())->render('offers/pdf/introduction',['headingLayout'=>$cover,'title'=>(string)($offer['title']??''),'dateRows'=>self::dateRows($offer,$data['pdfTemplateKind']??null),'paymentTerms'=>OfferPdfIntroPayment::enabled($layout,$data['pdfTemplateKind']??null)?(string)($data['introPaymentTerms']??''):'','contactLines'=>self::contactLines($data['processorLines']??[]),'contactGroups'=>OfferPdfIntroContacts::groups(($layout['sales_contact_display']??'show')==='show'?($data['salesContact']??null):null,$data['processorContact']??null),'documentLabel'=>$data['documentLabel'],'documentNumber'=>$data['documentNumber'],'content'=>$content,'layout'=>$layout,'leftOffsetMm'=>$cover['left_mm']-$margins['left'],'repeatPageHeading'=>!empty($data['repeatPageHeading'])])
             .$page($margins);
     }
-    public static function native(SimplePdf $pdf,array $offer,array $layout,array $cover,float $right,float $heading,array $processor,string $content,bool $repeatPageHeading=false): void
+    private static function nativeTextGap(SimplePdf $pdf,float $left,float $width,float &$top,array $layout): void
+    {
+        $gap=$pdf->mmToPt($layout['text_gap_mm']);
+        if (($layout['text_divider']??'none')==='line') {
+            $top+=$gap/2;
+            $pdf->line($pdf->mmToPt($left),$top,$pdf->mmToPt($left+$width),$top);
+            $top+=$gap/2+$pdf->mmToPt(0.35);
+        } else $top+=$gap;
+    }
+    public static function native(SimplePdf $pdf,array $offer,array $layout,array $cover,float $right,float $heading,array $processor,string $content,bool $repeatPageHeading=false, ?float $repeatHeadingNumberSize=null, ?string $templateKind=null, ?array $salesContact=null, ?array $processorContact=null, string $paymentTerms=''): void
     {
         $top=$pdf->mmToPt($cover['top_mm']);$left=$cover['left_mm'];$width=210-$left-max(5,min(80,$right));
         if($repeatPageHeading)$top+=($heading+4)*1.1;
         else $pdf->positionedParagraph($left,$width,$top,self::headingText('Angebot',$cover),$heading+4,($heading+4)*1.1);
-        $numberSize=self::numberFontSize($cover);
+        $numberSize=$repeatPageHeading && $repeatHeadingNumberSize!==null
+            ? $repeatHeadingNumberSize : self::numberFontSize($cover);
         if($repeatPageHeading)$top+=$numberSize*1.2;
         else $pdf->positionedParagraph($left,$width,$top,self::headingText((string)$offer['offer_number'],$cover),$numberSize,$numberSize*1.2);
-        $pdf->positionedParagraph($left,$width,$top,(string)($offer['title']??''),10,12);
+        if (($layout['title_display']??'show')==='show') $pdf->positionedParagraph($left,$width,$top,(string)($offer['title']??''),10,12);
         $top+=$pdf->mmToPt($layout['title_date_gap_mm']);
-        foreach([['Gültig von:',self::date($offer['valid_from']??null)],['Gültig bis:',self::date($offer['valid_until']??null)]] as [$label,$date]){
+        $hasPayment=OfferPdfIntroPayment::enabled($layout,$templateKind) && $paymentTerms!=='';
+        if ($hasPayment) OfferPdfIntroPayment::native($pdf,$left,$width,$top,$offer,$paymentTerms);
+        if (($layout['contact_layout']??'inline')==='grouped') {
+            OfferPdfIntroContacts::native($pdf,$left,$width,$top,$offer,$layout,($layout['sales_contact_display']??'show')==='show'?$salesContact:null,$processorContact,$hasPayment);
+            self::nativeTextGap($pdf,$left,$width,$top,$layout);
+            $pdf->positionedParagraph($left,$width,$top,$content,10,14);
+            return;
+        }
+        foreach($hasPayment?[]:self::dateRows($offer,$templateKind) as [$label,$date]){
             $labelTop=$top;$dateTop=$top;
             $pdf->positionedParagraph($left,self::VALUE_INDENT_MM,$labelTop,$label,10,12);
             $pdf->positionedParagraph($left+self::VALUE_INDENT_MM,$width-self::VALUE_INDENT_MM,$dateTop,$date,10,12);
@@ -72,7 +98,7 @@ final class OfferPdfIntroduction
             $top=max($labelTop,$valueTop);
             foreach($contactLines as $line)$pdf->positionedParagraph($left+self::VALUE_INDENT_MM,$width-self::VALUE_INDENT_MM,$top,$line,10,12);
         }
-        $top+=$pdf->mmToPt($layout['text_gap_mm']);
+        self::nativeTextGap($pdf,$left,$width,$top,$layout);
         $pdf->positionedParagraph($left,$width,$top,$content,10,14);
     }
 }

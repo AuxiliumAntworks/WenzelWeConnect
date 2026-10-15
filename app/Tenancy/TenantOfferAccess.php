@@ -28,9 +28,14 @@ final class TenantOfferAccess
         if(!(new OfferObjectPermission($this->pdo))->permits($actor,$tenant,$id,'action.offers.'.$action)) {
             throw new DomainException('Angebot für diese Aktion nicht verfügbar.');
         }
-        $s=$this->pdo->prepare('SELECT * FROM offers WHERE tenant_id=? AND id=? AND hidden_at IS NULL'.($lock?' FOR UPDATE':''));
+        $s=$this->pdo->prepare('SELECT * FROM offers WHERE tenant_id=? AND id=?'.($action==='view'?'':' AND hidden_at IS NULL').($lock?' FOR UPDATE':''));
         $s->execute([$tenant,$id]);$offer=$s->fetch(PDO::FETCH_ASSOC);
         if(!$offer)throw new DomainException('Angebot nicht verfügbar.');
+        if ($action === 'view' && !empty($offer['hidden_at'])) {
+            if (!(new OfferObjectPermission($this->pdo))->permits($actor,$tenant,$id,'action.offers.trash.view')) {
+                throw new DomainException('Angebot im Papierkorb nicht verfügbar.');
+            }
+        }
         return $offer;
     }
 

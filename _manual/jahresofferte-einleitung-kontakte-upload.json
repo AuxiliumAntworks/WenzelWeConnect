@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-14",
+  "status": "lokal geprüft; Nutzerupload/Migration/Zielsystemabnahme offen",
+  "files": [
+    {
+      "path": "app/Services/OfferPdfIntroLayout.php",
+      "sha256": "f8244852249ec5ffa5764c0a156ddd9c714b2cc03d4a25bb3e9a7f1e12431862",
+      "baseline_sha256": "e696e7650cf14e5c4caa20a7ed36d1316581f7c922b4783ea9eb60932b58853c"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroContacts.php",
+      "sha256": "a04fb1b8f03588a70500be19ef124833dd703d88f992ae041ebd9610e9f70481",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction-contacts.php",
+      "sha256": "dae6fc3617074b1bf1423359076e121d92a0c6c49f866d03fa59aff2be500ce9",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferPdfIntroduction.php",
+      "sha256": "60e2cb0a848c2c8105082bb44faffcced1da697a3c8dd1cd8c7ce4e3f19132b9",
+      "baseline_sha256": "850258013d6aeaaa7d92ae561978616df060f7cae04aa2f388efb311722d3958"
+    },
+    {
+      "path": "app/Views/offers/pdf/introduction.php",
+      "sha256": "2b6662c67c1cb65b6cb72d5568b9be5acfb6f31c00b187b2b8065a2ccfd24335",
+      "baseline_sha256": "0301ce937132151cc3a22d950f832c089a767646d545b89a52f408e67cff7fe9"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "503b606f04e3484dda5b4ce69e15b66d1ca02107476bfe839054840fa3da7d9b",
+      "baseline_sha256": "76751cd7a4c96b972f9525310efd22b8bc05e46cadca9ccc40632324eb5e6bfe"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "f302ca0797fcaf2d79b77c8dd4b817c23becdf29607bd7290cc0b4b9ca5c8f06",
+      "baseline_sha256": "f27bff008f004029d3e570373c212196a7fc29ece2d620b78f58e15a01b0d2b7",
+      "preserved_parallel_change": "Jahres-Deckblattgliederung sowie Erhaltung der gespeicherten Innendienstbezeichnung bei älteren Formularen"
+    },
+    {
+      "path": "app/Views/settings/intro-layout-fields.php",
+      "sha256": "325e41d15fefa2b94e5ac943bdb619ebc823cd8bc66bd2d42302b174e8ba3580",
+      "baseline_sha256": "e92cb456d5462a8872651422189f6124d2dc2d74f26508d5e9c3749fa94f2b47"
+    },
+    {
+      "path": "_database/migrations/441_annual_intro_contact_layout.sql",
+      "sha256": "58148ab69ab54a32acce9194de8ec63d8baf73f1d6f9bf40aa1d1730b56798c7",
+      "baseline_sha256": null
+    }
+  ],
+  "migration_after_runtime": "_database/migrations/441_annual_intro_contact_layout.sql",
+  "scope": "Nur Wenzel-Jahresofferte; keine Tagespreisänderung",
+  "documentation": "_manual/jahresofferte-einleitung-kontakte.md"
+}
