@@ -1,0 +1,80 @@
+{
+  "date": "2026-10-15",
+  "status": "locally_verified_not_uploaded_not_activated",
+  "route_counts": {
+    "total": 134,
+    "tenant_ready": 67,
+    "remaining": 67,
+    "settings_catalogues": 19,
+    "tenders": 16,
+    "other_offer_routes": 32
+  },
+  "runtime_delta": [
+    "app/Http/routes.php"
+  ],
+  "cumulative_controller_prerequisite": "app/Http/Controller/ContactSettingsController.php",
+  "http_counts": {
+    "tenant": 45,
+    "local_off": 44,
+    "production": 44
+  },
+  "sql_counts": {
+    "tenant": 886,
+    "local_off": 879,
+    "production": 879
+  },
+  "read_only_transactions": true,
+  "no_offer_catalog_row_queries": true,
+  "per_request_database_checksums_unchanged": true,
+  "before_block_reproduced": true,
+  "browser_pairs": 10,
+  "browser_viewports": [
+    1400,
+    390
+  ],
+  "browser_result": "stable screenshot pairs byte identical; representative desktop and mobile visually inspected",
+  "browser_scope": "captured HTTP content plus existing local styles; synthetic common frame",
+  "known_visual_limitations": [
+    "Unchanged mobile clipping of long technical path",
+    "Unchanged back link in content rather than common header"
+  ],
+  "server_reads": {
+    "before": 13,
+    "final": 14,
+    "changed_between_reads": []
+  },
+  "runtime_hashes": {
+    "app/Http/Controller/ContactSettingsController.php": "59368a18fbeecc3b318637615c272f4448b1a2c379c2bcfc1d1d5a442aac29d8",
+    "app/Http/routes.php": "4eace599030516090c79c6ba2054d56b26e7ddf57ddbf09b7f2a7f7d84480155"
+  },
+  "test_hashes": {
+    "tests/tenant_offer_block_diagnostic_http_test.py": "489c696e7bd4f729f1a9316a351d2e83776884a64119ab0703bf7fd6c8e51c7c",
+    "tests/tenant_offer_block_diagnostic_browser_test.js": "2c78ca952e28e67b84c37291c899e1d06da1a7b0c0dc2e6c1a9c560127a0476b",
+    "tests/support/tenant_offer_block_diagnostic_router.php": "d3177a8ce5c58e41a37258393d5c5ac2e912e64b1a27b6b5053c9418934a6371"
+  },
+  "screenshots": {
+    "390-missing-1-alias.png": "37c5277c83bb7f2dc08da6fc41724c978594e1e3f8a46e26905107816b71e31f",
+    "1400-missing-3-alias.png": "acab308e69ee090ee15ac4361da86273aef6ee5bc86ffca2b23de2fb8d0bfcc0",
+    "1400-ready-reference.png": "fe62cb96e1df22e5c2c2beab308ed164434406f125e199f50cd1f3d55c126af0",
+    "1400-missing-2-reference.png": "cd8ea02e691927e0ecf8d1f7f02388f29da5e67e246b0429b482a27d6f6a3fc8",
+    "390-missing-2-reference.png": "35883cdc0cdef5ebe125645dd51e965f7e84bebe80167c1da17639df3e08a7fd",
+    "390-ready-alias.png": "ce30f8c14f1df1b6a0144e34fc6cdf98ed8feaefd72a0d492b87fba8404e87d5",
+    "390-missing-0-alias.png": "37c5277c83bb7f2dc08da6fc41724c978594e1e3f8a46e26905107816b71e31f",
+    "1400-missing-2-alias.png": "cd8ea02e691927e0ecf8d1f7f02388f29da5e67e246b0429b482a27d6f6a3fc8",
+    "1400-ready-alias.png": "fe62cb96e1df22e5c2c2beab308ed164434406f125e199f50cd1f3d55c126af0",
+    "390-missing-1-reference.png": "37c5277c83bb7f2dc08da6fc41724c978594e1e3f8a46e26905107816b71e31f",
+    "1400-missing-1-reference.png": "ffcee22d6edf8dc85c719ee38de82e6af5b60bf475eac45716a1a9aaa7432055",
+    "390-ready-reference.png": "ce30f8c14f1df1b6a0144e34fc6cdf98ed8feaefd72a0d492b87fba8404e87d5",
+    "390-missing-3-alias.png": "b78361c81cf5aa85a79f7c508f4da8bee5f2eb611500e83df3cfa6a703439949",
+    "1400-missing-0-reference.png": "ffcee22d6edf8dc85c719ee38de82e6af5b60bf475eac45716a1a9aaa7432055",
+    "390-missing-0-reference.png": "37c5277c83bb7f2dc08da6fc41724c978594e1e3f8a46e26905107816b71e31f",
+    "1400-missing-1-alias.png": "ffcee22d6edf8dc85c719ee38de82e6af5b60bf475eac45716a1a9aaa7432055",
+    "390-missing-3-reference.png": "b78361c81cf5aa85a79f7c508f4da8bee5f2eb611500e83df3cfa6a703439949",
+    "1400-missing-3-reference.png": "acab308e69ee090ee15ac4361da86273aef6ee5bc86ffca2b23de2fb8d0bfcc0",
+    "390-missing-2-alias.png": "35883cdc0cdef5ebe125645dd51e965f7e84bebe80167c1da17639df3e08a7fd",
+    "1400-missing-0-alias.png": "ffcee22d6edf8dc85c719ee38de82e6af5b60bf475eac45716a1a9aaa7432055"
+  },
+  "production_upload": false,
+  "activation": false,
+  "target_acceptance": false
+}

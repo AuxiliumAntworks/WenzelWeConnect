@@ -1,0 +1,807 @@
+{
+  "date": "2026-10-19",
+  "status": "server_verified_resumed_production_acceptance_in_progress",
+  "agent_uploaded": false,
+  "activated": true,
+  "production_accepted": false,
+  "runtime_file_count": 60,
+  "sql_file_count": 3,
+  "new_migration": "455_customer_document_completion.sql",
+  "unchanged_prerequisite_migrations": [
+    "453_tenant_document_action_permission_audit.sql",
+    "454_customer_document_review_notifications.sql"
+  ],
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/CustomerDocumentInsertId.php",
+      "sha256": "3d2fabdc7e1084bdde396ac3d65fc88df9818604978ac553b396792d116db66a"
+    },
+    {
+      "path": "app/Services/CustomerTenderOriginals.php",
+      "sha256": "2f9a7dcc2e83fc3a47d78ab8231f5433e37f4c4628cb682030d4c61164959006"
+    },
+    {
+      "path": "tools/tenant-customer-documents.php",
+      "sha256": "5acc3c8d0788804d4e388358fcd36b3488de76832ee3443e835258fd51ae9d59"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "d9eb031ca6621599f8d1cd1951b20e3aad89936b401aca009f35f47debe379ba"
+    },
+    {
+      "path": "app/Services/CustomerDocumentActionText.php",
+      "sha256": "932b4c74b790a2dd3dd3a6dd187f012a78a879ed3079ee5f70b0e7b72fb6dcee"
+    },
+    {
+      "path": "app/Services/CustomerDocumentContactService.php",
+      "sha256": "8a6fab9b38bebef267cf158c18fa7b6302a32be1ff4abb5b40535ee0ff45cdfe"
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "6ea0e1373b1225fb1bf251cdbee4a64843065f51d9cdbe07e1778b311836a7ab"
+    },
+    {
+      "path": "app/Services/OfferDocumentService.php",
+      "sha256": "45cc5b77f99ddfbe53d745a4803c593c5f7a75a5334bddc6e502d475bbc41bcb"
+    },
+    {
+      "path": "app/Services/WeMailAssignmentService.php",
+      "sha256": "618e8c740f8daea1440e765d630a97f97796b1488b16bfa16f57343b35d1f4cc"
+    },
+    {
+      "path": "app/Tenancy/OfferActionPermissionResolver.php",
+      "sha256": "1e511c889464698bfb23e806561f0b404ce504639ff122ee196ae977875ed026"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentAccess.php",
+      "sha256": "2d800b85213cc7afd2f153cba4b96c729d57be4f810dbb42f9e442cd374ec7d3"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentCutover.php",
+      "sha256": "40d83610b870ff3a76f569c7c55590a21e54262cbc4fc5da8b987209a005ef4c"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentDelivery.php",
+      "sha256": "e956d85c30637d41f46c2a3125225f05d7ae2737ba0aff04175cc5a28340e936"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentForm.php",
+      "sha256": "f725ed1627feb31b89b243307eee87d4d4c42b803bbac2829fbb0eff0a88af3d"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentLegacyForm.php",
+      "sha256": "788e5386bb585ea7f24524ef6b34f77656aadb53ad76c00c57d15e8bc86eae13"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentLookup.php",
+      "sha256": "28ae76ff4109a0cab13129d5a266ca1b68fbe5375f89c6d53b5c89956765f200"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentMailImport.php",
+      "sha256": "f9db887d717afbcab02faaeeea94d08f59fa249f3cf0f88a6bb3b882bbff81b9"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentMode.php",
+      "sha256": "f5ac03ed4fabb3d4b609a9f064c10acac9988824f8ce7dec6ce187eb7528cc7c"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentMutation.php",
+      "sha256": "c15c78f06001376349d7e6c00a6d169ab7471b7164c4f14500f5bb090d079097"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentOutput.php",
+      "sha256": "ec25eee7203efb2761e0860ebdea37894bd048c00e3feab8ab66fec909007141"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPages.php",
+      "sha256": "00466fa4ba5c8a91451a1a9b8f482f66d0edb46e53f4117a5ca81346aea0dded"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPanels.php",
+      "sha256": "bf80d90b9653ec1a82a928847fe87bee88190ae4cc3cb7135a81e773432530da"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReadFilter.php",
+      "sha256": "73fd530468a5433d7fe13f41709319dd04b9533ef336ae4bba57ec07e86455ac"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReadiness.php",
+      "sha256": "679cbf9bcc852858eb3ffbea38297b9e8cbb935ecbfa0a7f0632ff4df2fa4b84"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReconciliation.php",
+      "sha256": "b8a28f6d612a60d7664a1a873b8166a5a0da281eefd6afe2c8f753589feb47eb"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentRecovery.php",
+      "sha256": "97c200c3e8c016455db8a7f013a0f2e7729e5ac3973ae92a9ba69c68b1081505"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentRequest.php",
+      "sha256": "85069efe4551fb6aae7baa7c0a437c9ea22d5ff4c3e71611673ba9188d6cecf8"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewNotification.php",
+      "sha256": "15cd4b10bb4346cc3c46cf04d21e9af588c13fa7c8e89e9eb5c5fffbce51c03c"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewReceipt.php",
+      "sha256": "ee35bb54cf5eef01ce60bf6402537bc29f78fd471f8d1179841979f4198f2c8b"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentRollout.php",
+      "sha256": "f8882f6f69e8ac7b330184e5f9109592ca6e22a415d2a852175c47d08baedbfa"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentState.php",
+      "sha256": "bc48e751d9f6bed90824fcd2d809cbdc1013d7fb02fbb54948723bd3da0cae03"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentTransitionForms.php",
+      "sha256": "2f2f9e0f6452e1bff2c4f5296193492307e16dec50b298369df13679e34af2dc"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentUpload.php",
+      "sha256": "c06d4a15af0b4188b6b3968dfc78d5b10fc0ec9cb8b31776bb03f5b3e5052857"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentUrl.php",
+      "sha256": "bf6431cf1db64ad55e8ab348c3d9a24777831333798a57233394863ba6cca3a3"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerRelation.php",
+      "sha256": "6194582deef590c17a223f5503e4cf33aec0a03c460b22ea20d491e8ce77fdd8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "sha256": "a5a368cbcfaa9fb1f179f42f768a168a6677214cac264a8dd9fabf08c35dea71"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "sha256": "b675c245ccd50f697dafe0703ccd140e62b8292652d6fc283ee1373f414f33d7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+      "sha256": "6409f1fe95a24993bfee2c559e2434fbfa81d5459366895c7e35f7c9feaca1bd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+      "sha256": "1b2629940d7707341dcdb543443ce59f050ea450fbd534a33473229187745db3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentForm.php",
+      "sha256": "86ce5f0cb5a9ee3dad411acaac6fe309b3d69bc147b615cbc7a50fc0e78b2ef6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+      "sha256": "df4414dcb329681421808550c44a54abc1679833c3140f69f5162b2b66cc4697"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+      "sha256": "88d8555895054f37c8605ea2111879b8abb8cf2223c9249a104e3b51d741a02b"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+      "sha256": "74823e9c783d454f483f708b115ea54d4b47f6026cedb271c051d7d04ccadf6f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentSubmission.php",
+      "sha256": "0a705c25a25be6a48feac9d432a26e4cd29b2ea02b94dc27ca6521f38bac3d7b"
+    },
+    {
+      "path": "public/assets/admin/customer-document-livesearch.js",
+      "sha256": "b88c926bd009c79a3ff3593dc8c10f676ecddff3ce109829dac43daa69db0100"
+    },
+    {
+      "path": "app/Views/CustomerDocumentRecoveryInput.php",
+      "sha256": "ade2f663a222e1deeb7ed7bf357ed6267bb44244a65583c9a7968bdf7f14d2fc"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "bdd5b9ce64e0553ca73ae6c800fde6c316df29e78026a91f10d72f3ee7ef87b8"
+    },
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "9a2af289711df42a8dd81f1e318145a2a126e29325b69855905b757731b44517"
+    },
+    {
+      "path": "app/Views/documents/index.php",
+      "sha256": "318707003c2760d69863d79a6572d051f0a39d2b8593800f4c994f9267afba0d"
+    },
+    {
+      "path": "app/Views/documents/reconciliation.php",
+      "sha256": "880fdf432160b9569dbe228a41f0a030a8f82987ef5f370224ea9556ec787084"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "21909a057ac7342cd1bf269f4d24645934838355f8c364597e215055e0103da0"
+    },
+    {
+      "path": "app/Views/mail/assign.php",
+      "sha256": "ee75d286f977bfdedd0d20beb72e10699705d3db2780278d31158a22d625d827"
+    },
+    {
+      "path": "app/Views/offers/documents.php",
+      "sha256": "9285f7cf1d1f631eb19747d346094bca888fd852709cf401deb862b0a98a51ca"
+    },
+    {
+      "path": "app/Views/tenancy/document-actions.php",
+      "sha256": "6ee1c9c6723035c7300cde80552e071be7be834891c2c79d6f935a0b537a38c7"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentController.php",
+      "sha256": "47728dcfdc7591b399ba3cbdd763467fae441b7bf637d2d9def94dc26346ca22"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentCutoverController.php",
+      "sha256": "e67cbfb8eb22609d96c6939eddd65212c0db8d0e88d93fa5624a4ae780ce774a"
+    },
+    {
+      "path": "app/Http/Controller/LeadMailInboxController.php",
+      "sha256": "6ed2c728bec0cbfaafd1e871cb48328a941784c72854d8e6162a7f251548d0b6"
+    },
+    {
+      "path": "app/Http/Controller/TenantCustomerDocumentController.php",
+      "sha256": "3f5c3fc46127430b03488d68645dfff334376b3619860ecdd98ecc2102917e39"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCustomerDocumentActionController.php",
+      "sha256": "a22abedef324eb9ef3eda1558f29f5d85f398cc800181b3bf5234babd9d6f383"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "cf7d29f90006bb17dff4788f679ab2c379ff69035b6fb8d33452999c9cd60f54",
+      "previous_sha256_before_cooperation_edit": "c7dcac4065bac29379a6510eeccb84ae7a339bc8d3da31a5b03bf12c0ccc4ad5",
+      "cumulative_note": "Ergänzt um zwei KV-Bearbeitungsrouten; zugehörige Dateien siehe kooperationsvereinbarung-bearbeiten-upload.json."
+    }
+  ],
+  "sql_files": [
+    {
+      "path": "_database/migrations/453_tenant_document_action_permission_audit.sql",
+      "sha256": "69a994c498172721409f1884935b74ba118430ba0e9b2469788ff34534335b04",
+      "execute_only_if_missing": true
+    },
+    {
+      "path": "_database/migrations/454_customer_document_review_notifications.sql",
+      "sha256": "1b377c40f2b2577e23384fbd8d6ac50f15d9b14890891275fe48b49e06e55689",
+      "execute_only_if_missing": true
+    },
+    {
+      "path": "_database/migrations/455_customer_document_completion.sql",
+      "sha256": "6aa7905a5c1268d9d118998074241a3785e5bd68c39eee3081e65973ec46600e",
+      "execute_only_if_missing": false
+    }
+  ],
+  "local_tests_and_reference_files": [
+    {
+      "path": "tests/customer_document_action_text_test.php",
+      "sha256": "a759060ebc224fc803c84184b9a299329cd420dcf73dcfbc979d1eb8f6c0febd"
+    },
+    {
+      "path": "tests/customer_document_completion_browser_test.cjs",
+      "sha256": "976e2a20170693e96ee7875553c7c9fde04a17a2a49f28e4ededaf538c1d725b"
+    },
+    {
+      "path": "tests/customer_document_completion_pdf_compare.py",
+      "sha256": "56e008f55e28e22de8a454617ca9472899fe129ae50fc8da7c28aa9642d8222a"
+    },
+    {
+      "path": "tests/customer_document_rights_completion_browser_test.cjs",
+      "sha256": "18616ab30d1aba312ccc78cd198c250cef1b815cfae84fe354d2e477d75ee708"
+    },
+    {
+      "path": "tests/support/customer_document_completion_reference/customers/show.php.fixture",
+      "sha256": "2b6699daf17d20337f9ada0787fb9fff152bdd99b4f999aedd8f3c6a1d7a6231"
+    },
+    {
+      "path": "tests/support/customer_document_completion_reference/documents/edit.php.fixture",
+      "sha256": "9c0478c33a1302a3da3c2f3f1518742c60bfe8c734eb56919d2186c98f1b56a0"
+    },
+    {
+      "path": "tests/support/customer_document_completion_reference/documents/index.php.fixture",
+      "sha256": "a2eaf35e4402979438629f53c482e46d963a0acf7cd778577637a12863db691d"
+    },
+    {
+      "path": "tests/support/customer_document_completion_reference/documents/show.php.fixture",
+      "sha256": "1c8cd148f412bdbf89d92972b03d39dc16b08a8de969e1767b4800d85b79162c"
+    },
+    {
+      "path": "tests/support/customer_document_completion_reference/mail/assign.php.fixture",
+      "sha256": "a5c5c8031b067ef19eaed63ebdefac236a2a2f5c331da3440c3e5d58dba3f230"
+    },
+    {
+      "path": "tests/support/customer_document_completion_reference/offers/documents.php.fixture",
+      "sha256": "461783b17180c0df728bdd86838a69ceec62d3dfab687ad94aec1b7a7334d6ea"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_completion_cases.php",
+      "sha256": "d6336df5cef78262693d6ed4d59e60839900508fce29a34c147006d37c0e0794"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_completion_http_cases.php",
+      "sha256": "906fc7e17d3327f9dcf0ec6c10f688423594df4dd23b2b6b5f626e3e5b3d2a24"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_delivery_cases.php",
+      "sha256": "8d5563928f3407380d863179166fab189359712cacc846ce3d03b1c1da7440b1"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_mail_import_cases.php",
+      "sha256": "220ffa5950f0e2bbe3fbc288daef21c8454c22e2ca29ae84bb216fce54d16588"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_migration_load_cases.php",
+      "sha256": "709699fdd84f806947bbb057b5efbab926ae1d38a0fa48c2cf78205b38f3011d"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_output_cases.php",
+      "sha256": "76137ae6e85d38f38f5329ebdbbaaddeeaa75d375c98a43ae526d84b7e948e32"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_pdf_completion_cases.php",
+      "sha256": "7578ec5d136cb81f707f086b7aa95629d7ba4e0bb4fe0547892719c96c9a64f5"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_recovery_http_cases.py",
+      "sha256": "50bafc4ed044f4235b6b4ca249bbc7ae963ea919d21c89833a8035a2328c7490"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_rollout_cases.php",
+      "sha256": "7c9a53db0ce38344dcf0461244ad3a6ed4f75202d0d6d28efbac6de9989effc6"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_detail_cases.php",
+      "sha256": "89f425f6cc8fd0ca4e8a98e884af191f85f63d2347a394cab9a68ad0fd2f2ee7"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_http_router.php",
+      "sha256": "8924a3eba58888defc02da11af6531ffa9b5e698088062508acade031eaa1f23"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_notification_cases.php",
+      "sha256": "87db9dee90d6bcc0cd98e49a5537f72c785a42ab2e531ab517a3e813fe1214a0"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_page_cases.php",
+      "sha256": "7210c5464895181ead82b9916d69b7cc5d4a2805b06f5e638fe5c67217232c49"
+    },
+    {
+      "path": "tests/tenant_customer_document_completion_http_test.py",
+      "sha256": "bf3e0a0ee65fa1d24d670c1351d3c368e2f65af198fd7a180b0dde2063081312"
+    },
+    {
+      "path": "tests/tenant_customer_document_completion_mariadb_test.php",
+      "sha256": "2628668d31adcb60c91f1576d5d28fbe08c1dfb4585664e01d5cccf0d5a79b50"
+    },
+    {
+      "path": "tests/tenant_document_rights_http_test.py",
+      "sha256": "2976f9e516b23221495a6d2a841f8569fa82910a0d68c6ca97aabe5064092d80"
+    },
+    {
+      "path": "tests/tenant_offer_document_rights_administration_mariadb_test.php",
+      "sha256": "1feff9722bd9a20d993d4bd5d6e5073f0031245442ba4c718695a2afaa95d700"
+    },
+    {
+      "path": "tests/tenant_offer_document_rights_form_test.php",
+      "sha256": "54f23b8ce9581521a46be79f6c3bd772de94e9b1bec3bf6d6b24516e9f6d9b0b"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_http_database.php",
+      "sha256": "c20e4c7707eb21a1e9862d5477c33e953fa683534e74824868289253044b549f"
+    },
+    {
+      "path": "tests/tenant_customer_document_offer_read_mariadb_test.php",
+      "sha256": "8790fb386d3771438417eedf739d67930a9d5e8e469307511f5cad4b44b8a813"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_offer_read_cases.php",
+      "sha256": "ee6a5583f077c75f408409ac0c5011402f2d20c87a8335f4602c3ca160fc9384"
+    }
+  ],
+  "documentation_and_evidence": [
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/completion-final-20261017.json",
+      "sha256": "abeda9c337e06580924ee4179294cd9e8bb6841895a5c8bc2f28d61f25042e13"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/http-portable-fixtures.json",
+      "sha256": "1cb099b5942d6f19e659713cf330b9329a593a32ee5be6a2309a236dfb6ca6e2"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/notification-20261017.json",
+      "sha256": "a39f54eb297331c645f3b3b32cd1ae75b70d323fbe4ebceab96c2703459b61a1"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/page-20261017.json",
+      "sha256": "e73015b9aa4e352462c9e29b6f417ac7947ba10c5d174c9ffdb737886254c715"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/text-recovery.json",
+      "sha256": "f0e56997b4a5a17aa803748c821ba728fafdb32e95a87e254fb7ba2b898e189d"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/browser-recovery.json",
+      "sha256": "2ed33902168a5dafc2bb84a8266c42f8a2a71a752084f089c5a671f66937ae22"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/pdf-final-comparison.json",
+      "sha256": "af5947239d51bb1a78914242005ed71e79b8a5fa53148f65f6f1c67082c89397"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/syntax-20261017.json",
+      "sha256": "13d391faf932c3de7bcdddee9cf7c886cb7bf6e68345d3e6bd040201ec2f8512"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/server-final.json",
+      "sha256": "73cc97fbf9c3d29e38f88a10a537815169301857678b42a540c107ff97339891"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/dependency-drift.json",
+      "sha256": "3c6f0cebd60a11b06d8304ddb78fbb59e33dec8dc5b7e34e03ae841f1b0925f2"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/design-baseline-comparison.json",
+      "sha256": "b12ff9df2d024e89f6385f2eb37169646f3ad6adc7c03d1e32d4d4a4703a96f6"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/rights-http-final.json",
+      "sha256": "6cad4f568acebbb9c1468c6945f746d3f52bb7a7939eb774b72834e65f52ef17"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/rights-completion.json",
+      "sha256": "56b0aa0709affc45f6fcc6f6e19894237ae97bffb53975ff9a1cb3df7ee330fc"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/rights-form-completion.json",
+      "sha256": "7e551133e8f0cc95ac53a1130ecefce40052c6a59ea30066fd8bf7360e745d0c"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/actions-regression-final.json",
+      "sha256": "6c310e3571412d00d458a6b8d14898397c2a055ca0859d7876cf3ae216350de0"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/mail-customer-1440.png",
+      "sha256": "c35274d9d20c170308df33ddfc7bc7d1c5fe2c7e19e954d05a68df0efdae5f50"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/mail-customer-390.png",
+      "sha256": "223228d3ca86875f01778ff7846843d3be0ea5e094805394183833bfb88ea50f"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/mail-lead-390.png",
+      "sha256": "10eaa90ae3c8e742b3125ac95c6e7c3c401cc2394aec196a6400fb130417901c"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/before-mail-customer-1440.png",
+      "sha256": "27bd214563ebf9b26af99ba42b129eb766ea05116670a1d2468f240e95ebd65b"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/before-mail-customer-390.png",
+      "sha256": "4d6274b3016fc09de06fc721e6bc015e0bed14232efb253169f96d60394068e0"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/recovery-internal-action-1440.png",
+      "sha256": "c2a492637198338f9313e57c9632a3aa9e93a177811cc387646ec27d985f0706"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/recovery-internal-action-390.png",
+      "sha256": "6a9b90af303bc86070ef5a2afb3e3b3cb4d3392d3d50294261d22d8bb78cf26c"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/recovery-external-action-1440.png",
+      "sha256": "b1211b110392d39b8365daf56b8c8be5071f802c21cbbac3422dcfb9dcc2e451"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/recovery-external-action-390.png",
+      "sha256": "64bd02e253b3d12688a89193e30ade2f254bd316796a43c796b8a728eb78fe3b"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/reconciliation-1440.png",
+      "sha256": "46452f805a944d67609d0e5ac89ac62b0351fb26cc333c2686ff2d685ad1be31"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-vollanschluss-2026-10-17/reconciliation-390.png",
+      "sha256": "0c4cbc0b5acefd1c2e257c6f532a13b4e709f8231609d54a44cbcbebe9d03385"
+    },
+    {
+      "path": "_manual/kundendokumente-vollanschluss.md",
+      "sha256": "5f1fd5f95bae263f0528789eb281b9c2e80047d8743305e711bc8dc77c014b1e"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "1f8360a13fdcdff744c2a6fc09fca4cdaffd172d550a33abfc90b3552bc309a2"
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "67376fdb1e8cd3362ed8158f0f1cc34671392aa52171a2a3d13fbe5a99c68ecb"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/funktionsrechte.md",
+      "sha256": "649dd3725ac53a5e706e48c326e33dd5ee0b6066429773f7a0baed20413c91db"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/processes-result.json",
+      "sha256": "20ae750fc6203e4e0ecbf3dc1d8e73c5b29e70ef22ad4b62de81648636dd1dc1"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/status-result.json",
+      "sha256": "ea27890a922dc1ddea3268a28e8eddadfb4d466545bc178dbff58df990fff53e"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/ui-observations.json",
+      "sha256": "ab5ca933443b8a849880fbe6c6e8da561673325ca902d2033a6750ef331ef0dd"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/verify-result.json",
+      "sha256": "2f95e2ca8a848eaf7ef512d2f2bd3275d784a2f0de868db3a937fc150cc8f90a"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/access_difference-result.json",
+      "sha256": "3b9ca63604992bb501ce629076c3f04d288b979df9bc60d0b997d7a603fae9fd"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/access_projection-result.json",
+      "sha256": "9b922da47a184579b60a1491d89258e2b3d3ee7d6c877001ddf1c4e34daa6813"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/access_projection.php",
+      "sha256": "5263e8a7136d63d1c80f9a2077cb75eb23f860da47a62c1ec2951e41187e0a6c"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/cgi_observation-result.json",
+      "sha256": "5d9cac1b2e2e0b711e4b61532844a18c2574df59459bde00c07a85ddc7e2b492"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/cgi_observation.php",
+      "sha256": "dba205b75fbebe9db910dcb8ce36802dbde88276c5da6b3a62ffb0547d3595d4"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/file_readiness-result.json",
+      "sha256": "2f625f7be03af48c1bd6bd741640dc1762ade1a0679b6f16e6b92b14a701061d"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/file_readiness.php",
+      "sha256": "7c2c9638cddf096e72bfb3bc54cd7b8c05101b9de4bf22ecaeed1364fcecf392"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/ui-followup-observations.json",
+      "sha256": "b4ecaa7ff3d0f4725eb23674d6036ad0c324caef89b660b29b39fdaf129b1900"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19/webhandler-result.json",
+      "sha256": "e0c1a4c94f71c0f5e6532af94f61d2e3a668fdd98390c519072046e0ac4d6bc1"
+    },
+    {
+      "path": "_manual/kundendokumente-angebotslesezugriff-upload.json",
+      "sha256": "8880a645b0e23aa7ade950c241ce44cb36d508ed8494e68a4799af726de3586a"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/access_projection-result.json",
+      "sha256": "7acb18bdaca2d3a1b61fd7de853b2cd306a292df0c79c3b2e1d16e1317ae36c9"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/access_projection.php",
+      "sha256": "97a8bc6f485b0beadd360a2070732d6e11179dc81bbdcd61051b999277178765"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/completion-http-test.json",
+      "sha256": "66cea5bdbff3bc46b93ccf7afce2f11a44ed7ffadc5e228141484c57da72eb09"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/offer-read-test.json",
+      "sha256": "dc31b474c65ec2bc8a71c778a2719cc8a6a14ee4c1c0516cd5eb7598e20c9438"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/runtime.patch",
+      "sha256": "e8fdb9b86c76545884b35d54e5b9a6e676feba4f40b3e80d8f1301b0c1a4d9b4"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/server-before.json",
+      "sha256": "99d63b318ac2c2b5f2983dc8baf89a0c5e570ffe74923ccafadf63d6af6a4812"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/server-final.json",
+      "sha256": "99d63b318ac2c2b5f2983dc8baf89a0c5e570ffe74923ccafadf63d6af6a4812"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/syntax.json",
+      "sha256": "f8928048dc1512d9dd8b316f2f931c4f186bda0503ab379fbe693d6fb800a1c4"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/tenant_offer_customer_document_notification_mariadb_test.json",
+      "sha256": "5660950e60f366bab1e8e84a03372e7db6d54dda4d62488660aa84cf220286cd"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/tenant_offer_customer_document_page_mariadb_test.json",
+      "sha256": "9e600b9bfb4f25e9f424b11208f0161dfd5d9f7e75de21323f4d5b350e977d98"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/tenant_offer_document_rights_administration_mariadb_test.json",
+      "sha256": "8d36da2e7a03b8fd00cc1d563108e2b4f1204550b3b7aeac2a00fa1ed363678b"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/unpatched-regression.json",
+      "sha256": "cc4b5faff43e58490404d28a0c8634e001c96e3f9cad691e0923904c2356a0cf"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/validation-summary.json",
+      "sha256": "83f4de6b5c15725ab809167ca364039ea4ffa9d29f8bc7c734c2509494f7c85b"
+    }
+  ],
+  "checks": {
+    "document_http": 103,
+    "native_completion_pdf_and_migration": 173,
+    "notification": 128,
+    "page_snapshot": 151,
+    "action_regression": 31,
+    "rights_http": 68,
+    "rights_native": 65,
+    "rights_forms": 38,
+    "text": 22,
+    "document_browser": 34,
+    "rights_browser": 12,
+    "syntax_including_reference_views": 86,
+    "pdf_pixel_and_embedded_byte_parity": true,
+    "server_read_only_comparison": true,
+    "parallel_runtime_dependency_drift": false
+  },
+  "activation_prerequisites": [
+    "Upload complete runtime package; routes last; no active document release during upload",
+    "Schema 453/454/455/456 verified; no blanket execution of unrelated migrations",
+    "Unknown and newly NULL document ownership explicitly reviewed and additively assigned; prepare does not infer ownership",
+    "Current document/customer/offer rights and active tenant domains verified",
+    "Old predeployment PHP workers without lease drained; prepare rerun after new records",
+    "Actual Desktop/Mobile components and old links accepted read-only in target environment",
+    "Separate operator activation after compatibility acceptance"
+  ],
+  "limits": [
+    "Synthetic local data and transport only; no real mail",
+    "Synthetic outer browser frame; actual deployed UI acceptance remains pending",
+    "Existing mobile history/reviewer/offer table clipping or overflow retained",
+    "Synthetic migration timing is not evidence for production load or locks"
+  ],
+  "instructions": "Aktuell nur die acht Laufzeitdateien des Audit-ID-Nachtrags gezielt hochladen. Dokumentbetrieb bis vollständigem Serverabgleich und kontrollierter Wiederaufnahme ausgesetzt. Keine alten ungebundenen Pfade reaktivieren. Frühere Paketbeschreibung: _manual/kundendokumente-vollanschluss.md",
+  "server_verification": {
+    "date": "2026-10-17",
+    "combined_document_kv_files": 65,
+    "all_equal": true,
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17/server-files.json",
+    "new_migration_456_uploaded": true
+  },
+  "additional_schema_package": "_manual/kundendokumente-schema-ergaenzung-upload.json",
+  "additional_ownership_package": "_manual/kundendokumente-bestandszuordnung-upload.json",
+  "ownership_confirmation": {
+    "date": "2026-10-17",
+    "documents": 24,
+    "tenant_code": "wenzel",
+    "applied": true,
+    "plan": "_database/operations/20261017_wenzel_customer_document_ownership.json",
+    "verified_count": 24,
+    "actor_id": 15
+  },
+  "ownership_actor_confirmation_pending": false,
+  "compatibility_preparation": {
+    "production_prepared": true,
+    "baseline_count": 24,
+    "verified_unchanged_documents": 24,
+    "audit_id": 3070955,
+    "actor_id": 15,
+    "enabled": false,
+    "activated_at": null,
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17/compatibility-verify-result.json"
+  },
+  "activation_readiness_evidence": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17/activation-readiness-result.json",
+  "document_role_assignment": {
+    "confirmed": true,
+    "production_applied": true,
+    "verified": true,
+    "role_count": 5,
+    "decision_count": 55,
+    "allow_count": 41,
+    "deny_count": 14,
+    "actor_id": 15,
+    "role_audit_ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "membership_audit_id": 22,
+    "technical_gates_unchanged": true,
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-rechtebelegung-2026-10-18/verify-result.json"
+  },
+  "document_data_and_read_permissions": {
+    "confirmed": true,
+    "production_prepared": true,
+    "verified": true,
+    "data_grants": 10,
+    "existing_action_changes": 3,
+    "new_disabled_scopes": [
+      "customers",
+      "documents"
+    ],
+    "actor_id": 15,
+    "data_audit_ids": [
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72
+    ],
+    "action_audit_ids": [
+      6,
+      7
+    ],
+    "scope_audit_id": 3070964,
+    "activation_performed": false,
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-datenrechte-2026-10-18/verify-result.json"
+  },
+  "activation_preflight_20261019": {
+    "read_only": true,
+    "evidence_directory": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19",
+    "verified_files": 79,
+    "verification_checks_passed": 17,
+    "unchanged_documents": 24,
+    "original_library_inclusion_approved": true,
+    "legacy_ui_desktop_and_mobile_inspected": true,
+    "browser_restored": true,
+    "viewport_reset": true,
+    "old_request_drain_proven": false,
+    "activation_performed": false,
+    "production_acceptance_complete": false
+  },
+  "activation_followup_20261019": {
+    "evidence_directory": "_docs/mandantenfaehigkeit/kundendokumente-aktivierungspruefung-2026-10-19",
+    "runtime_changes": false,
+    "activation_performed": false,
+    "cgi_sapi_observed": true,
+    "new_cgi_process_correlated_with_web_read": true,
+    "no_old_cgi_in_observed_processes": true,
+    "all_backend_configuration_verified": false,
+    "preactivation_process_recheck_required": true,
+    "upload_snapshots_passed": 20,
+    "permission_projection_users": 21,
+    "permission_projection_documents": 24,
+    "offer_object_write_coupling_decision_pending": false,
+    "affected_customer_adviser_count": 2,
+    "affected_bound_documents_per_user": 8,
+    "public_landing_read_only_checked": true,
+    "public_download_triggered": false
+  },
+  "offer_read_document_write_patch": {
+    "approved": true,
+    "manifest": "_manual/kundendokumente-angebotslesezugriff-upload.json",
+    "prepared": true,
+    "uploaded": false,
+    "production_accepted": false,
+    "projected_adviser_document_edit_count": 24,
+    "projection_only": true,
+    "uploaded_verified": true
+  },
+  "production_enabled": true,
+  "audit_id_correction": {
+    "manifest": "_manual/kundendokumente-audit-id-upload.json",
+    "runtime_files": 8,
+    "checks_passed": 485,
+    "uploaded": true,
+    "accepted": false
+  },
+  "production_activation_20261019": {
+    "activated_at_local": "2026-10-19 11:51:55.862294",
+    "suspended_at_local": "2026-10-19 11:58:16",
+    "tenant_boundary_selected": true,
+    "documents_scope_enabled": true,
+    "offer_read_mode_enabled": false,
+    "test_records_committed": 0,
+    "test_messages_sent": 0,
+    "unchanged_original_documents": 24,
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19",
+    "resumed_at_local": "2026-10-19 12:09:27"
+  }
+}

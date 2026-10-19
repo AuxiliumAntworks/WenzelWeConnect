@@ -1,0 +1,122 @@
+{
+  "date": "2026-10-16",
+  "status": "provided_in_project",
+  "uploaded_by_agent": false,
+  "activated": false,
+  "runtime_files": 4,
+  "php_syntax_files": 8,
+  "tests_rerun_after_identical_copy": false,
+  "baseline_checks_passed": true,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "sha256": "f30ceb19a0c6972f8f7d2ba1bbcda4d8cb93cbe5f7e072e704ab0cf0447e3b37",
+      "stage_equal": true
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "5b6d167db3f2f23d84955b5eae874ce9f70c2ff1eee894e1d49eecf07505ce06",
+      "stage_equal": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+      "sha256": "5c7bd046b5ae641f54a6673c3960431c343223f776a19f9fed91e4e74b0ef55c",
+      "stage_equal": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentForm.php",
+      "sha256": "4eee16ac4db200d69bc4d4580cb36afbca0196d7fccc6600e4d851666f6cd376",
+      "stage_equal": true
+    },
+    {
+      "path": "tests/tenant_offer_customer_document_form_test.php",
+      "sha256": "27b6b749caac7f599dd2bf265467a0f989c7c530756c806b66325ff52cc8c23b",
+      "stage_equal": true
+    },
+    {
+      "path": "tests/tenant_offer_customer_document_actions_mariadb_test.php",
+      "sha256": "4f32145eb74f97114e85689779490ef32f3bac5273e3ae4f8c70c2ad1ee86740",
+      "stage_equal": true
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_action_cases.php",
+      "sha256": "7c55753b11f2c198850a391b34f6cbb0fd8cced1021b3d295366f5fcbb51c973",
+      "stage_equal": true
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_detail_cases.php",
+      "sha256": "6ae11b68b23788bbc966a5daf566f6147c7ddfa9a50f8f4af124b72b3efe9226",
+      "stage_equal": true
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentaktionen-vorbereitung.md",
+      "sha256": "11e1ab1cec4a56ee3048177d34f1929daa19ddd215f76cb7ee55efec654b449a",
+      "stage_equal": true
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentaktionen-vorbereitung-upload.json",
+      "sha256": "e94447298d16f052b0edd0e973eadf700b2d5738f5aeac7f61bf4aff6a46a039",
+      "stage_equal": true
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "338cac0eb25f17d895b83b0846338ae599702e55157ad106a5836afb3d7e6d9d",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "2588d2db730d158257fe90677f85faeffa601b1aa0b73b4db60135c1130d3ff9",
+      "stage_equal": true
+    },
+    {
+      "path": "_manual/angebotsumschaltung-2026-10-16.md",
+      "sha256": "a72242e1ea9acba35a08e6fe6e4c9b050fc463e6a172d2ece67ac6dc98a67231",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/funktionsrechte.md",
+      "sha256": "25f1408de355cc0da13bf33ec8ed7663db73993691c1727701e9008452b23038",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/actions-test.json",
+      "sha256": "3574140577e8c84d10b841f0f0e078ff64d07913010bbe8b895c59150d9db7c3",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/existing-action-permissions.log",
+      "sha256": "bd43138024085bc4a391e34308f70b52c8bd0cb10e04eda0afd0a501fc4c880b",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/existing-role-drafts.log",
+      "sha256": "06bd02633c67d5074190c8d76dd04010feef7bbf34c28f875b565227fdcdc04c",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/form-test.json",
+      "sha256": "7dc9b9ff3432c89fd198753093edf35dc99e4c9cf0db39d653fb512a54869613",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/runtime.patch",
+      "sha256": "7af93459444d936435cb3358f966e7275291380468e110f15da0e6e7b569801f",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/server-before.json",
+      "sha256": "7f7ada6fdc8b573aed66537bb2ab8f11c8f1447b0eb576042680240f77e6b0a5",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/server-final.json",
+      "sha256": "7f7ada6fdc8b573aed66537bb2ab8f11c8f1447b0eb576042680240f77e6b0a5",
+      "stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/syntax.json",
+      "sha256": "93c13e06926c4fbd8746e6ac1054f4c1ed56e9e72478f6083ddc6fc5f3bc91ec",
+      "stage_equal": true
+    }
+  ]
+}

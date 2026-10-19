@@ -1,0 +1,153 @@
+{
+  "ok": true,
+  "read_only_source": true,
+  "read_only_database": true,
+  "checked_at_utc": "2026-10-19T05:51:06+00:00",
+  "upload_count": 20,
+  "total_bytes": 29172479,
+  "files": [
+    {
+      "document_id": 3,
+      "snapshot_valid": true,
+      "size": 17274368,
+      "private_mode": true,
+      "sha256": "9ea57a20ab351e49ae5994285063b20eae5b8944c16dfcfe9fac38e2286120d7"
+    },
+    {
+      "document_id": 5,
+      "snapshot_valid": true,
+      "size": 309708,
+      "private_mode": true,
+      "sha256": "4afc53164ada21633afda1e4de82216b915acaf97092b9e7fc9eb523094481a0"
+    },
+    {
+      "document_id": 6,
+      "snapshot_valid": true,
+      "size": 95744,
+      "private_mode": true,
+      "sha256": "b3cb3474e8f6fdf42b778b64124f41b151d94edfa39b2425849be43e70894a33"
+    },
+    {
+      "document_id": 7,
+      "snapshot_valid": true,
+      "size": 95232,
+      "private_mode": true,
+      "sha256": "e60b8d98fea143acea7efd1d8a6af835030fab42b6d88a317664c047d21cf3d7"
+    },
+    {
+      "document_id": 8,
+      "snapshot_valid": true,
+      "size": 95232,
+      "private_mode": true,
+      "sha256": "4c01ff1d8a0c1018c093ec4f78162e41688bd769bf18171a1a1fb4e3e9c62982"
+    },
+    {
+      "document_id": 9,
+      "snapshot_valid": true,
+      "size": 591360,
+      "private_mode": true,
+      "sha256": "8b88db9dd1f70fe118162594fb3f87981c47b298d5012fa642de1e9f97c191c8"
+    },
+    {
+      "document_id": 10,
+      "snapshot_valid": true,
+      "size": 61259,
+      "private_mode": true,
+      "sha256": "84403a0b8b6a780d9aa119866ebba26d7329a41911d548c5bd5f670bd97a8020"
+    },
+    {
+      "document_id": 11,
+      "snapshot_valid": true,
+      "size": 3471832,
+      "private_mode": true,
+      "sha256": "766d7a5145cf8486dafa802ac775228e37026a44ac305a3c1856dce12b120d48"
+    },
+    {
+      "document_id": 12,
+      "snapshot_valid": true,
+      "size": 2287951,
+      "private_mode": true,
+      "sha256": "1833fe5007684d379fdb004586c6bd7cb6709370a57c69ada7d32a048f517c87"
+    },
+    {
+      "document_id": 13,
+      "snapshot_valid": true,
+      "size": 187312,
+      "private_mode": true,
+      "sha256": "f69946f7fa68577392850f277b227b91d1af03149f774a8836667e97c1679cf6"
+    },
+    {
+      "document_id": 14,
+      "snapshot_valid": true,
+      "size": 138919,
+      "private_mode": true,
+      "sha256": "6cc42c39983e33641b8db661d7d529da60e623befcd0844778641ab6296abc5d"
+    },
+    {
+      "document_id": 15,
+      "snapshot_valid": true,
+      "size": 186655,
+      "private_mode": true,
+      "sha256": "689a53c760534e2e5558c9dd55fa423a3fce6636888a8219e9c5561dc59f8d51"
+    },
+    {
+      "document_id": 16,
+      "snapshot_valid": true,
+      "size": 206336,
+      "private_mode": true,
+      "sha256": "8184de14ad1ef543608ff9d1169be4848b0cc1b47464b7162e3acccecabd97ca"
+    },
+    {
+      "document_id": 17,
+      "snapshot_valid": true,
+      "size": 59950,
+      "private_mode": true,
+      "sha256": "9efb89f4011ceafac86618681b5b2620cd94209dc691315ca4da7060b58ea8b6"
+    },
+    {
+      "document_id": 18,
+      "snapshot_valid": true,
+      "size": 491961,
+      "private_mode": true,
+      "sha256": "0c326f0f1c2535e24c45b1a0983d667d104fd77b2ab741bbeb13fbcc9eb072b1"
+    },
+    {
+      "document_id": 19,
+      "snapshot_valid": true,
+      "size": 813710,
+      "private_mode": true,
+      "sha256": "740360b423d4e5ea1a86b79662784b9b81bff79c0bc2dace55c5e894e050c1b0"
+    },
+    {
+      "document_id": 20,
+      "snapshot_valid": true,
+      "size": 822266,
+      "private_mode": true,
+      "sha256": "aa141dc0ab549ae4840e16c2e2856b70f7e203dd7adf7fffc8d809a383517eb8"
+    },
+    {
+      "document_id": 21,
+      "snapshot_valid": true,
+      "size": 809678,
+      "private_mode": true,
+      "sha256": "af198567ffa4cbe1a4417c5a05d79d90aa52c599bf9baece244d32d44af96ae3"
+    },
+    {
+      "document_id": 22,
+      "snapshot_valid": true,
+      "size": 813085,
+      "private_mode": true,
+      "sha256": "d0e6e2ec1cfe69f92c38964843c43956d3acf554535be1aad01912a620f1f1ce"
+    },
+    {
+      "document_id": 23,
+      "snapshot_valid": true,
+      "size": 359921,
+      "private_mode": true,
+      "sha256": "1d33c992c5863961063e92b6c912215896da8cf65cc1218dfb85a68ad78bda40"
+    }
+  ],
+  "temporary_private_copies_closed_by_service": true,
+  "original_files_modified": false,
+  "public_download_triggered": false
+}

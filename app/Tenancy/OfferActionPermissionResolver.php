@@ -29,11 +29,36 @@ final class OfferActionPermissionResolver
     public function __construct(private readonly PDO $pdo) {}
     public function resolve(int $userId,int $tenantId,string $action): ActionPermissionDecision
     {
+        return $this->resolveWithDataScope($userId,$tenantId,$action,false);
+    }
+
+    /** Document actions use document data grants; concrete offer access is checked separately. */
+    public function resolveDocument(int $userId,int $tenantId,string $action): ActionPermissionDecision
+    {
+        if ($action!=='action.offers.documents.download') TenantOfferCustomerDocumentActionCatalog::requiredLevel($action);
+        return $this->resolveWithDataScope($userId,$tenantId,$action,true);
+    }
+
+    /** Compatibility for callers handling documents without an offer. */
+    public function resolveUnboundDocument(int $userId,int $tenantId,string $action): ActionPermissionDecision
+    {
+        return $this->resolveDocument($userId,$tenantId,$action);
+    }
+
+    private function resolveWithDataScope(int $userId,int $tenantId,string $action,bool $documentData): ActionPermissionDecision
+    {
         $required=OfferActionCatalog::requiredLevel($action);
         $denied=static fn()=>new ActionPermissionDecision($action,false,$required,AccessLevel::None,false,null,[],false,'scope_unavailable');
         if($userId<=0||$tenantId<=0)return $denied();
         // Read data grants, action grants and every activation/membership gate in one snapshot.
-        $stmt=$this->pdo->prepare(self::DECISION_SQL);
+        $sql=self::DECISION_SQL;
+        if ($documentData) {
+            // Action storage and policy remain in the established catalogue. Data access is documents.
+            $sql=str_replace(["dp.scope_code=s.scope_code","du.scope_code=s.scope_code"],
+                ["dp.scope_code='documents'","du.scope_code='documents'"],$sql);
+            $sql=str_replace('WHERE u.id=:user_id',"JOIN tenant_permission_scopes ds ON ds.tenant_id=t.id AND ds.scope_code='documents' AND ds.is_enabled=1 WHERE u.id=:user_id",$sql);
+        }
+        $stmt=$this->pdo->prepare($sql);
         $stmt->execute(['role_action'=>$action,'user_action'=>$action,'user_id'=>$userId,'tenant_id'=>$tenantId]);
         $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
         if(!$rows)return $denied();

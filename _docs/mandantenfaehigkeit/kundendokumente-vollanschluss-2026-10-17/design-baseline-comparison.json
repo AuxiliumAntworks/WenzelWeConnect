@@ -1,0 +1,104 @@
+[
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkter Designwert statt Design-Token",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkte Hex-Farbe außerhalb der Token-Datei",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkter Designwert statt Design-Token",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": false,
+    "style_attributes_unchanged": true,
+    "difference": "Only document-action permission expression changed on the same source line; both gap styles retained."
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkter Designwert statt Design-Token",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkte Hex-Farbe außerhalb der Token-Datei",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkte Hex-Farbe außerhalb der Token-Datei",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkte Hex-Farbe außerhalb der Token-Datei",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkte Hex-Farbe außerhalb der Token-Datei",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Direkter Designwert statt Design-Token",
+    "unchanged_source_in_baseline": true
+  },
+  {
+    "file": "app/Views/customers/show.php",
+    "reason": "Inline-Style gefunden",
+    "unchanged_source_in_baseline": true
+  }
+]

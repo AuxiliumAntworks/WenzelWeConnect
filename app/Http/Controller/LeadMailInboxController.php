@@ -191,9 +191,9 @@ final class LeadMailInboxController extends AbstractController
                 $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'customer_contact_id'=>(int)($_POST['customer_contact_id']??0), 'customer_id'=>(int)($_POST['customer_id']??0), 'error'=>'Bitte ein Ziel auswählen.']));
             }
             try {
-                $result = \App\Services\WeMailAssignmentService::assign($context, $messageId, $target, $targetId, $content, (int)($_POST['customer_id'] ?? 0), (int)($_POST['customer_contact_id'] ?? 0));
+                $result = \App\Services\WeMailAssignmentService::assign($context, $messageId, $target, $targetId, $content, (int)($_POST['customer_id'] ?? 0), (int)($_POST['customer_contact_id'] ?? 0), $_POST);
                 if ($target === 'lead') { $this->redirect('/system/leads/show?id='.$targetId.'&mail_imported=1&documents_uploaded='.$result['count'].(!empty($result['tenant_id'])?'&tenant='.(int)$result['tenant_id']:'').'#lead-documents'); }
-                $this->redirect('/system/customers/show?id='.$targetId.'&documents_uploaded='.$result['count'].'#customer-tab-documents');
+                $this->redirect('/system/customers/show?id='.$targetId.'&documents_uploaded='.$result['count'].(!empty($result['tenant_id'])?'&tenant='.(int)$result['tenant_id']:'').'#customer-tab-documents');
             } catch (Throwable $exception) {
                 $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'customer_contact_id'=>(int)($_POST['customer_contact_id']??0), 'customer_id'=>(int)($_POST['customer_id']??0),'target_id'=>$targetId,'error'=>$exception->getMessage()]));
             }

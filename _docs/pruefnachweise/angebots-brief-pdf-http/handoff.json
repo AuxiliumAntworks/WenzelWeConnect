@@ -1,0 +1,82 @@
+{
+  "prepared_in_project": true,
+  "upload_performed": false,
+  "activated": false,
+  "runtime_files": [
+    {
+      "path": "app/Services/UserSignatureService.php",
+      "sha256": "b7321a1746a873a4de325883c9425c1e971a8f89eca087d9be1d242720a09ce2"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentFileSnapshot.php",
+      "sha256": "b4c9f7b6e470776977eff647c52f89086880f2b0415736ba121bc342aa2e14b0"
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCustomerLetterController.php",
+      "sha256": "93bf34fd87c382602605e8fcb52e713fc53b6bb668ed90b559d64215e6916a7d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c17ee3c780be2415c17c9aad6ece309bc8080d31108d1c00da0809952d0a6c3f"
+    },
+    {
+      "path": "app/Views/offers/documents.php",
+      "sha256": "461783b17180c0df728bdd86838a69ceec62d3dfab687ad94aec1b7a7334d6ea"
+    }
+  ],
+  "handoff_files": [
+    "app/Services/UserSignatureService.php",
+    "app/Tenancy/TenantCustomerDocumentFileSnapshot.php",
+    "app/Services/CustomerDocumentService.php",
+    "app/Http/Controller/TenantOfferCustomerLetterController.php",
+    "app/Http/routes.php",
+    "app/Views/offers/documents.php",
+    "_manual/angebotsdetail-brief-pdf-http.md",
+    "_manual/angebotsdetail-brief-pdf-http-upload.json",
+    "_manual/CHANGELOG.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md",
+    "_manual/angebotsumschaltung-2026-10-16.md",
+    "_manual/angebotsdetail-brief-pdf-snapshot.md",
+    "tests/support/tenant_offer_customer_letter_pdf_cases.php",
+    "tests/support/tenant_offer_customer_letter_http_fixture.php",
+    "tests/support/tenant_offer_customer_letter_http_router.php",
+    "tests/tenant_offer_customer_letter_http_fixture.php",
+    "tests/tenant_offer_customer_letter_http_test.py",
+    "tests/tenant_offer_customer_letter_view_browser_test.js",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/fixture-error.log",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/http-2.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/result.json",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/http-1.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/server-before.json",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/requests.jsonl",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/http.pdf",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/reference.pdf",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/server-final.json",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/reference-2.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/validation.json",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/reference-1.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/server.log",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-1440-empty.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-390-long.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-390-normal.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-390-long-actions.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-390-long-actions.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-390-normal-actions.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-390-empty.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-390-normal.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-390-empty.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-1440-empty.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-390-long.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-1440-normal.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-390-normal-actions.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-1440-normal.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/baseline-1440-long.png",
+    "_docs/pruefnachweise/angebots-brief-pdf-http/browser/tenant-1440-long.png"
+  ],
+  "all_hashes_equal_to_isolated_tested_package": true,
+  "backups": "/private/tmp/weconnect-offer-letter-http-20261016/handoff-before"
+}

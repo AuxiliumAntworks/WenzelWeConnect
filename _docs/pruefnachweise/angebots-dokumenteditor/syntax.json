@@ -1,0 +1,42 @@
+[
+  {
+    "file": "app/Services/CustomerDocumentActionText.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "app/Views/documents/show.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "app/Http/Controller/CustomerDocumentController.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/customer_document_action_text_test.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/customer_document_editor_mariadb_test.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/customer_document_editor_cases.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/customer_document_editor_action_child.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/customer_document_editor_preview.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/customer_document_text_preview.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_detail_cases.php",
+    "syntax": "passed"
+  }
+]

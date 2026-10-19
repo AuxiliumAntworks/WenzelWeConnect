@@ -1,0 +1,71 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "server_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397",
+      "project_equal": false
+    },
+    "app/Http/Controller/ContactSettingsController.php": {
+      "downloaded": true,
+      "server_sha256": "16f1c3e0b8ac5d5579f7ba05a66665a1edd061645b54eacc3e114502a9fb4965",
+      "project_equal": true
+    },
+    "app/Http/Controller/TenantContactSettingsController.php": {
+      "downloaded": true,
+      "server_sha256": "c730282603533eed495da67279223c98fc5cce7ea70937aed9e8e730f8cf86da",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantContactScope.php": {
+      "downloaded": true,
+      "server_sha256": "d32e65e38b24625e02f45904c420162d072e758fa947f96f2325b3edced4bf8b",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantContactAuthority.php": {
+      "downloaded": true,
+      "server_sha256": "d43ddd86e9b191e4ec21d6653e36ca2bae60c8c4b461bed9535d652ec7cd805b",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantContactEditor.php": {
+      "downloaded": true,
+      "server_sha256": "97e9ff36d265010dbbbc20af44196a843c6363672afff55f9aa341e8a8f1a2ca",
+      "project_equal": true
+    },
+    "app/Services/TenantContactSettingsPageData.php": {
+      "downloaded": true,
+      "server_sha256": "40b632ee6f462ebc18191ddfb01a7ac1b702962f0a4db3399c364573621af556",
+      "project_equal": true
+    },
+    "app/Views/settings/contacts.php": {
+      "downloaded": true,
+      "server_sha256": "654c2b5da32995b093930e58ae8090776ee84480f9a540723fba1f28f976c219",
+      "project_equal": true
+    },
+    "app/Views/settings/contact-settings-editor.php": {
+      "downloaded": true,
+      "server_sha256": "c18310f746403aebe3efa47b1b4977fd4e99dc79f28b3fb7d0e5d3a8352e7397",
+      "project_equal": true
+    },
+    "app/Views/settings/contact-settings-list.php": {
+      "downloaded": true,
+      "server_sha256": "e7c5601a299cf35e347b1b0bea63bb4ab5751df1f509293e655051ea5ba2bd0a",
+      "project_equal": true
+    },
+    "app/Views/settings/contact-settings-person-responsibilities.php": {
+      "downloaded": true,
+      "server_sha256": "b64f4583d1e93878adda1e6b8122ca43b77948eaef3e2623704f8766d7aca15c",
+      "project_equal": true
+    },
+    "app/Http/TenantOfferRouteBoundary.php": {
+      "downloaded": true,
+      "server_sha256": "f1bcb501868ec9a7fee38da4a7c5a461d9cdbb4d179593b6618072c4423554e9",
+      "project_equal": true
+    },
+    "app/Tenancy/OfferReadMode.php": {
+      "downloaded": true,
+      "server_sha256": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4",
+      "project_equal": true
+    }
+  }
+}

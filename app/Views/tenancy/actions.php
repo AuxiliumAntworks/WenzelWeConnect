@@ -2,11 +2,12 @@
 use App\Admin\Ui;
 use App\Tenancy\OfferActionCatalog;
 $labels=['inherit'=>$type==='user'?'Rollenstandard verwenden':'Nicht festgelegt','allow'=>'Erlauben','deny'=>'Verweigern'];
+page_back_action('/system/settings/tenant-rights?tenant='.$tenant,'Mandanten & Rechte');
 page_start('Angebotsrechte · '.$panel['target']['name'],$type==='role'?'Wirksame Rollenstandards':'Persönliche Ausnahmen und Berechtigungsergebnis');
 ?>
 <div class="wc-stack wc-stack--vertical">
 <?= Ui::alert('Speichern ändert die wirksamen Aktionswerte im Mandantenmodell. Datenstufen, Objektumfang und fachliche Prüfungen gelten zusätzlich. Noch nicht angeschlossene Systemwege verwenden weiterhin ihre bisherigen Regeln.','info','Wirksame Aktionsrechte') ?>
-<div class="wc-stack"><?= Ui::badge($panel['context']['name'],'neutral','world') ?><?= Ui::button('Mandanten & Rechte','/system/settings/tenant-rights?tenant='.$tenant,'secondary','arrow-left') ?></div>
+<div class="wc-stack"><?= Ui::badge($panel['context']['name'],'neutral','world') ?></div>
 <?php if($error): ?><?= Ui::alert($error,'danger','Nicht gespeichert') ?><?php elseif(isset($_GET['saved'])): Ui::alertSaved(); endif; ?>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">39 Angebotsfunktionen</h2></div></header><div class="wc-section__body wc-stack wc-stack--vertical">
 <?php if($panel['target']['own']): ?><?= Ui::alert('Eigene Rechte und zugewiesene eigene Rollen können hier nur angesehen werden.','info','Eigene Rechte geschützt') ?><?php endif; ?>
@@ -24,4 +25,5 @@ page_start('Angebotsrechte · '.$panel['target']['name'],$type==='role'?'Wirksam
 <?php foreach($panel['history'] as $event): $before=json_decode($event['before_decisions'],true);$after=json_decode($event['after_decisions'],true); ?>
 <details><summary><?= e($event['occurred_at']) ?> · Benutzer #<?= (int)$event['actor_id'] ?></summary><ul><?php foreach(OfferActionCatalog::LABELS as $key=>$label): if($before[$key]===$after[$key])continue; ?><li><?= e($label.': '.$labels[$before[$key]].' → '.$labels[$after[$key]]) ?></li><?php endforeach; ?></ul></details>
 <?php endforeach; ?><?php endif; ?></div></section>
+<?php if (!empty($documentPanel)): require __DIR__.'/document-actions.php'; endif; ?>
 </div><?php page_end(); ?>

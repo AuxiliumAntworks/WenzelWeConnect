@@ -1,0 +1,134 @@
+{
+  "transport": "SFTP configured host, strict existing SSH host key",
+  "user_confirmed_host": "hopeful-turing.54-36-238-149.plesk.page",
+  "server_address": "54.36.238.149",
+  "date": "2026-10-16",
+  "upload_by_agent": false,
+  "files": [
+    {
+      "path": "_database/migrations/452_cooperation_mail_deliveries.sql",
+      "server_sha256": "79eb0f30630a5cea65195c9a0c829001808e814243adb8712e94f5f92b0a9787",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Auth/SysadminAccess.php",
+      "server_sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Core/AuditedPDO.php",
+      "server_sha256": "707c15ec1a3fc3aee75006def4b75431dc2f11b315fd269f0165285008ae66f5",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Http/Controller/CooperationMailController.php",
+      "server_sha256": "14b853912176791d9c2b70866e72ab5ec693fd19823b2137b3a25fcd97b499ff",
+      "matches_final_package": false
+    },
+    {
+      "path": "app/Http/OfferModuleAccess.php",
+      "server_sha256": "a8027e3d7b951895d6a386187d65def0542feb82fb01c2e53d45d08e85eddf21",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Http/routes.php",
+      "server_sha256": "b5739c1d7cd7e3d825823f09376c46068702f4230975635a252cf56912397318",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/CooperationMailAccess.php",
+      "server_sha256": "6a81da8cfcda7dc427e873bb3c2e9f00db5c9863a678af2e4d53feb542c4df81",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/CooperationMailSender.php",
+      "server_sha256": "0b9ea2f6c6d81a1e8add8770b41a1d71319dabf13944632266e417c35046fe8e",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/CooperationMailService.php",
+      "server_sha256": "848ea4f931c5603df2a895a21f953364708e8db310181f791991f8fe0a510871",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/CooperationMailTemplateService.php",
+      "server_sha256": "9c10fe7de09a214996310fce6ad87d7f81423cc021a3ec4a22dda8683c9ae959",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/CooperationPdfService.php",
+      "server_sha256": "d0eb5f8674c9f78e9c9423a230660ef036a8ace01f474cf0ede3c7abc82d2e09",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "server_sha256": "24849aac4eb8fed83f79f8c99a04d17bf9ecf4da8e44dbb51eaffd6295095bf6",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/MailFooterService.php",
+      "server_sha256": "ded978a8cd64f0beac85ec21ac526420bce39f0be6acde5cc81d4b5cd9aaa5b4",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/MailTemplateSettingsService.php",
+      "server_sha256": "d496c0518afe587d75deb5650de5c54777dbdd76726fd15eb77bbde842d51f18",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/SystemMailTemplateService.php",
+      "server_sha256": "83ca09781fa9bc7e8968aeda7943d06bc92fb7f17a8ed40be2d9d83e7b81858e",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/TenantMailConfiguration.php",
+      "server_sha256": "be46b5f70fdbf7a8d8aa0c058f639994a14603f87c764028dba30a880d760a10",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/TenantMailTemplateAdministration.php",
+      "server_sha256": "ff2ed84ac40fb93da2c754af3fb40c097c2110092d73ae4bbaa7f71f36a5ff66",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/TenantMailTemplateStore.php",
+      "server_sha256": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Services/TenantSenderPreference.php",
+      "server_sha256": "f6ed6df70bb349b72f2aa16e21666825edb394db4df531c5c5d2747c5e524d21",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Tenancy/TenantM365SenderAccess.php",
+      "server_sha256": "51bb6bde879c5a76691f67907df4d822e7226c506b67018d113ebf086f831062",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Tenancy/TenantMailDelivery.php",
+      "server_sha256": "3c66badd87ffbacfea1dc29fd9471d349ab97b3e1dbd9ecaeebbdefba8128448",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Tenancy/TenantMailRelease.php",
+      "server_sha256": "cc8576f4ddd6b166c80ccdeecacba91794f4fc4c23a2eb1b993d06cc58974b81",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCooperationPdf.php",
+      "server_sha256": "0ef7489805652e5a20d38f91bc2b20d27a9bfe7c8695e1a6640c6a810e87238a",
+      "matches_final_package": true
+    },
+    {
+      "path": "app/Views/offers/cooperation-mail.php",
+      "server_sha256": "f98c11267061974ab56f192ed14a90d976fc83fac8d9daa5e79994943d490aa5",
+      "matches_final_package": false
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "server_sha256": "3b21a913efe14f7e409b3b1d5c530bc8adb9cf5d2bfe2b8358487a1e81b40c65",
+      "matches_final_package": true
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-16",
+  "status": "Lokal geprüft und bereitgestellt; Upload und Produktivabnahme offen",
+  "upload_order": [
+    "app/Services/LoginBranding.php",
+    "app/Services/BrandAssetService.php",
+    "app/Admin/Layout.php",
+    "public/admin/login/index.php",
+    "public/admin/login/password/index.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/LoginBranding.php",
+      "sha256": "057031fd88c8c5f3d2e605807d85116a0091c7a874ead0dad02922ff02bb49b9"
+    },
+    {
+      "path": "app/Services/BrandAssetService.php",
+      "sha256": "24895246527a2be871db6f2d1c2eec9fa9ed6d9f4d5a157482817423a03aefcf"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "5e9158683c9fa85285121904e3acbb3310c0f391555bd29591ef42f3779e7994"
+    },
+    {
+      "path": "public/admin/login/index.php",
+      "sha256": "4f098c2dbca7158c584ffd4041e6cc4c212d2bb90bca76819ac44c539af39377"
+    },
+    {
+      "path": "public/admin/login/password/index.php",
+      "sha256": "51ffd58dbe504754e3ec79b758063e3335354be6ba606dcb3027e7b39b95d830"
+    }
+  ],
+  "migration": false,
+  "tests_do_not_upload": [
+    "tests/login_branding_test.php",
+    "tests/login_branding_http_test.py",
+    "tests/support/login_branding_fixture.php",
+    "tests/support/login_branding_router.php"
+  ]
+}

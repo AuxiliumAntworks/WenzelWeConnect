@@ -32,6 +32,8 @@ final class OfferServiceGroupPolicy
     /** Keep pre-migration approval fingerprints stable for untouched legacy instances. */
     public static function snapshotRow(array $block): array
     {
+        // Additive insertion metadata must not invalidate historical content fingerprints.
+        if (($block['structure_fixed_area_key'] ?? null) === null) { unset($block['structure_fixed_area_key']); }
         if(!self::isGroup($block) && (int)($block['service_group_id']??0)===0 && (int)($block['service_group_order']??0)===0
             && empty($block['service_group_terms']) && empty($block['service_group_deleted_token'])) {
             foreach(['service_group_kind','service_group_id','service_group_order','service_group_terms','service_group_deleted_token'] as $key)unset($block[$key]);

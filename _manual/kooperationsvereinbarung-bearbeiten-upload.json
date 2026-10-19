@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-17",
+  "status": "locally_verified_prepared_for_user_upload",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "runtime_file_count": 5,
+  "database_migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/CooperationIntroEditor.php",
+      "sha256": "1c52dc87a49bf660ac02e60328c0e4925497a359079536cfd86201e82a79d7cd",
+      "baseline_sha256": null,
+      "server_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/CooperationEditController.php",
+      "sha256": "a6e792f0accd9198a8ffd07ba58a4b2b936cc9020ce611e915b6dcbf7822ad4d",
+      "baseline_sha256": null,
+      "server_sha256": null
+    },
+    {
+      "path": "app/Views/offers/cooperation-edit.php",
+      "sha256": "5c67d124b2d501716090946d75353e606187ed4310f6ee6535baab48eda1745e",
+      "baseline_sha256": null,
+      "server_sha256": null
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "cf7d29f90006bb17dff4788f679ab2c379ff69035b6fb8d33452999c9cd60f54",
+      "baseline_sha256": "c7dcac4065bac29379a6510eeccb84ae7a339bc8d3da31a5b03bf12c0ccc4ad5",
+      "server_sha256": "b5739c1d7cd7e3d825823f09376c46068702f4230975635a252cf56912397318"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "8cdaea27060e698ddb347cd5efb55099f609ccae405f089c31922c9d9b3a4a4b",
+      "baseline_sha256": "3b21a913efe14f7e409b3b1d5c530bc8adb9cf5d2bfe2b8358487a1e81b40c65",
+      "server_sha256": "3b21a913efe14f7e409b3b1d5c530bc8adb9cf5d2bfe2b8358487a1e81b40c65"
+    }
+  ],
+  "prerequisite_runtime_manifest": "_manual/kundendokumente-vollanschluss-upload.json",
+  "shared_route_notice": "app/Http/routes.php enthält erhaltene parallele Kundendokumentrouten, die zuletzt noch nicht auf dem Server waren. Vor ihrem Upload alle Laufzeitdateien des zugehörigen Kundendokumentpakets übertragen. Dessen Migration/Aktivierung gesondert nach dessen Anleitung; KV selbst braucht keine Migration/Aktivierung.",
+  "open_acceptance": [
+    "Nutzerupload einschließlich gemeinsamer Routenvoraussetzungen",
+    "Desktop/Mobil im Zielsystem nach normalem Reload inklusive Editorinitialisierung",
+    "Produktiver Schreib-/Wiederladetest nur mit ausdrücklich autorisiertem Datensatz"
+  ],
+  "test_report": "_docs/pruefnachweise/kooperationsbearbeitung/checks.json"
+}

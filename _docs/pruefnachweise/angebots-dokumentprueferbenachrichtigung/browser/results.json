@@ -1,0 +1,358 @@
+{
+  "count": 24,
+  "passed": [
+    "content, details, link target, escaping and button 1440/normal/all",
+    "content, details, link target, escaping and button 1440/normal/any",
+    "content, details, link target, escaping and button 1440/empty/all",
+    "content, details, link target, escaping and button 1440/empty/any",
+    "content, details, link target, escaping and button 1440/long/all",
+    "content, details, link target, escaping and button 1440/long/any",
+    "content, details, link target, escaping and button 390/normal/all",
+    "content, details, link target, escaping and button 390/normal/any",
+    "content, details, link target, escaping and button 390/empty/all",
+    "content, details, link target, escaping and button 390/empty/any",
+    "content, details, link target, escaping and button 390/long/all",
+    "content, details, link target, escaping and button 390/long/any",
+    "full system frame 1440/normal/all",
+    "full system frame 1440/normal/any",
+    "full system frame 1440/empty/all",
+    "full system frame 1440/empty/any",
+    "full system frame 1440/long/all",
+    "full system frame 1440/long/any",
+    "full system frame 390/normal/all",
+    "full system frame 390/normal/any",
+    "full system frame 390/empty/all",
+    "full system frame 390/empty/any",
+    "full system frame 390/long/all",
+    "full system frame 390/long/any"
+  ],
+  "metrics": [
+    {
+      "width": 1440,
+      "kind": "normal",
+      "mode": "all",
+      "beforeOverflow": 1440,
+      "afterOverflow": 1440,
+      "button": {
+        "x": 8,
+        "y": 321,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 1440,
+      "kind": "normal",
+      "mode": "any",
+      "beforeOverflow": 1440,
+      "afterOverflow": 1440,
+      "button": {
+        "x": 8,
+        "y": 321,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 1440,
+      "kind": "empty",
+      "mode": "all",
+      "beforeOverflow": 1440,
+      "afterOverflow": 1440,
+      "button": {
+        "x": 8,
+        "y": 321,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 1440,
+      "kind": "empty",
+      "mode": "any",
+      "beforeOverflow": 1440,
+      "afterOverflow": 1440,
+      "button": {
+        "x": 8,
+        "y": 321,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 1440,
+      "kind": "long",
+      "mode": "all",
+      "beforeOverflow": 1440,
+      "afterOverflow": 1440,
+      "button": {
+        "x": 8,
+        "y": 417,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 1440,
+      "kind": "long",
+      "mode": "any",
+      "beforeOverflow": 1440,
+      "afterOverflow": 1440,
+      "button": {
+        "x": 8,
+        "y": 417,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 390,
+      "kind": "normal",
+      "mode": "all",
+      "beforeOverflow": 390,
+      "afterOverflow": 390,
+      "button": {
+        "x": 8,
+        "y": 436,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 390,
+      "kind": "normal",
+      "mode": "any",
+      "beforeOverflow": 390,
+      "afterOverflow": 390,
+      "button": {
+        "x": 8,
+        "y": 436,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 390,
+      "kind": "empty",
+      "mode": "all",
+      "beforeOverflow": 390,
+      "afterOverflow": 390,
+      "button": {
+        "x": 8,
+        "y": 372,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 390,
+      "kind": "empty",
+      "mode": "any",
+      "beforeOverflow": 390,
+      "afterOverflow": 390,
+      "button": {
+        "x": 8,
+        "y": 372,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 390,
+      "kind": "long",
+      "mode": "all",
+      "beforeOverflow": 390,
+      "afterOverflow": 390,
+      "button": {
+        "x": 8,
+        "y": 884,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "width": 390,
+      "kind": "long",
+      "mode": "any",
+      "beforeOverflow": 390,
+      "afterOverflow": 390,
+      "button": {
+        "x": 8,
+        "y": 884,
+        "width": 280.109375,
+        "height": 45,
+        "right": 288.109375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 1440,
+      "kind": "normal",
+      "mode": "all",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 1440,
+      "button": {
+        "height": 49.09375,
+        "x": 369,
+        "right": 618.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 1440,
+      "kind": "normal",
+      "mode": "any",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 1440,
+      "button": {
+        "height": 49.09375,
+        "x": 369,
+        "right": 618.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 1440,
+      "kind": "empty",
+      "mode": "all",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 1440,
+      "button": {
+        "height": 49.09375,
+        "x": 369,
+        "right": 618.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 1440,
+      "kind": "empty",
+      "mode": "any",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 1440,
+      "button": {
+        "height": 49.09375,
+        "x": 369,
+        "right": 618.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 1440,
+      "kind": "long",
+      "mode": "all",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 1440,
+      "button": {
+        "height": 49.09375,
+        "x": 369,
+        "right": 618.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 1440,
+      "kind": "long",
+      "mode": "any",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 1440,
+      "button": {
+        "height": 49.09375,
+        "x": 369,
+        "right": 618.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 390,
+      "kind": "normal",
+      "mode": "all",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 390,
+      "button": {
+        "height": 49.09375,
+        "x": 37,
+        "right": 286.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 390,
+      "kind": "normal",
+      "mode": "any",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 390,
+      "button": {
+        "height": 49.09375,
+        "x": 37,
+        "right": 286.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 390,
+      "kind": "empty",
+      "mode": "all",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 390,
+      "button": {
+        "height": 49.09375,
+        "x": 37,
+        "right": 286.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 390,
+      "kind": "empty",
+      "mode": "any",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 390,
+      "button": {
+        "height": 49.09375,
+        "x": 37,
+        "right": 286.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 390,
+      "kind": "long",
+      "mode": "all",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 390,
+      "button": {
+        "height": 49.09375,
+        "x": 37,
+        "right": 286.34375
+      }
+    },
+    {
+      "fullFrame": true,
+      "width": 390,
+      "kind": "long",
+      "mode": "any",
+      "href": "http://127.0.0.1:8088/system/documents/show?id=21",
+      "overflow": 390,
+      "button": {
+        "height": 49.09375,
+        "x": 37,
+        "right": 286.34375
+      }
+    }
+  ],
+  "browser_errors": [],
+  "mail_client_rendering_tested": false,
+  "production_tested": false
+}

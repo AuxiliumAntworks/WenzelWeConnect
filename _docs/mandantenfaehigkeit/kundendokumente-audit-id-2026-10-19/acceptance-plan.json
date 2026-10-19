@@ -1,0 +1,45 @@
+{
+  "status": "explicitly_authorized_pending_activation_prerequisites",
+  "tenant_id": 1,
+  "actor_id": 15,
+  "actor_label": "WeConnect Admin",
+  "customer_id": 1424,
+  "customer_label": "Wenzel logistics GmbH",
+  "offer_id": 732,
+  "existing_offer_mutation": false,
+  "document_prefix": "WEConnect Abnahme 2026-10-19 – synthetisch",
+  "synthetic_only": true,
+  "steps": [
+    "Create one new synthetic letter for the own Wenzel customer, bound to offer 732; preserve existing documents and offer data",
+    "Save two versions and restore first version; verify displayed/persisted state",
+    "Upload one synthetic attachment and inspect download; generate/open synthetic letter PDF",
+    "Request internal review with only WeConnect Admin; approve as actual actor",
+    "Send internal notification only to WeConnect Admin",
+    "Release and send via external-send path only to weconnect@wenzel-logistics.com; inspect generated synthetic public link/download and revoke link afterwards",
+    "Create one synthetic original-library PDF for own Wenzel customer, assign usage year 2026; no existing tender modified"
+  ],
+  "maximum_outbound_messages": 3,
+  "only_mail_recipient": "weconnect@wenzel-logistics.com",
+  "mail_purposes": [
+    "review request",
+    "internal document notification",
+    "release and external-send route"
+  ],
+  "no_automatic_retries": true,
+  "no_forced_delivery_failure": true,
+  "retention": "Synthetic document records, numbered history, original-library entry and audits remain clearly labelled; no purge. Public release revoked after verification.",
+  "prerequisites": [
+    "Current complete file/schema/ownership/domain/permission checks pass",
+    "Independent technical activation prerequisites pass; no general offer route switch",
+    "No live uninstrumented requests; current cutover mutex/leases checked",
+    "Fresh scoped backup and reviewed compatible recovery path available"
+  ],
+  "uncovered": [
+    "No normal-user impersonation or permission change",
+    "No edit of an operational offer/tender/document",
+    "Administrative uncertain-delivery scenario remains synthetic-local only; no forced transport error"
+  ],
+  "approval_reason": "AGENTS.md: Produktive Schreib-/Versandtests benötigen einen konkret autorisierten Testfall und bei Nachrichten festgelegte Empfänger.",
+  "approval_answer": "Ja, diesen Testfall freigeben",
+  "approval_date": "2026-10-19"
+}

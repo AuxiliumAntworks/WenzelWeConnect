@@ -1,0 +1,6 @@
+{
+  "app/Tenancy/TenantOfferCustomerDocumentAdministration.php": "No syntax errors detected in app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+  "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php": "No syntax errors detected in app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+  "tests/tenant_offer_document_rights_administration_mariadb_test.php": "No syntax errors detected in tests/tenant_offer_document_rights_administration_mariadb_test.php",
+  "tests/tenant_offer_document_rights_form_test.php": "No syntax errors detected in tests/tenant_offer_document_rights_form_test.php"
+}

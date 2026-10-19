@@ -1,0 +1,1 @@
+PASS: repeated additive migration; existing offers preserved; insert/reload/freeze/reset; live authority, role view/revocation; conflict/deleted/inactive input; atomic audit rollback.

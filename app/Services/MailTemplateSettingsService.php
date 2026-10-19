@@ -32,7 +32,7 @@ final class MailTemplateSettingsService
                     $save = $pdo->prepare('INSERT INTO offer_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) VALUES (:key,:value,:type,:label,:description,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),setting_type=VALUES(setting_type),label=VALUES(label),description=VALUES(description),is_active=1,updated_at=NOW()');
             foreach ($fields as $group) foreach ($group['fields'] as $key=>$meta) {
                 if (MailFooterService::isSelection($key) && !array_key_exists($key, $input)) continue;
-                if (str_starts_with($key, 'tender_package_') && !array_key_exists($key, $input)) continue;
+                if ((str_starts_with($key, 'tender_package_') || str_starts_with($key, 'cooperation_mail_')) && !array_key_exists($key, $input)) continue;
                 $value = (string)($input[$key] ?? $meta['default']);
                 if (($meta['kind'] ?? 'text') === 'textarea') { $value = \App\Services\MailEditorService::textareaValue($value);
                     if (in_array($key, ['tender_package_body','tender_package_notice'], true) && $value === '') $value = '{"blocks":[]}'; }
@@ -51,6 +51,7 @@ final class MailTemplateSettingsService
     {
         $values=[];
         foreach(self::fields() as $group)foreach($group['fields'] as $key=>$meta){
+            if(str_starts_with($key,'cooperation_mail_')&&!array_key_exists($key,$input))continue;
             if(MailFooterService::isSelection($key)&&!array_key_exists($key,$input))continue;
             if(!is_string($input[$key]??null))throw new InvalidArgumentException('Unvollständige Mailvorlagen. Bitte alle Eingaben prüfen.');
             $value=$input[$key];
@@ -93,6 +94,10 @@ final class MailTemplateSettingsService
                 'offer_mail_link_subject'=>$text('Link-Mail · Betreff','Ihr Angebot {offer.number}'), 'offer_mail_link_body'=>$area('Link-Mail · Nachricht',"{{customer_salutation_formal}},\n\nIhr Angebot {offer.number} finden Sie unter {offer.portal_url}.\n\nFreundliche Grüße\n{user.name}"),
                 'offer_mail_internal_subject'=>$text('Interne Angebotsmail · Betreff','Angebot {offer.number} intern prüfen'), 'offer_mail_internal_body'=>$area('Interne Angebotsmail · Nachricht',"Hallo,\n\nbitte das Angebot {offer.number} intern prüfen.\n\n{offer.admin_url}"),
                 'offer_sales_sent_notice_subject'=>$text('Kundenbetreuer nach Versand · Betreff','Angebot versendet: {offer.number} · {offer.title} · {customer.name}'), 'offer_sales_sent_notice_body'=>$area('Kundenbetreuer nach Versand · Nachricht',"Hallo {sales.name},\n\ndas Angebot {offer.number} – {offer.title} wurde soeben an den Kunden versendet.\n\nAngebotstitel: {offer.title}\nKunde: {customer.name}\nEmpfänger: {mail.to}\nVersendet von: {user.name}\n\nAngebot öffnen:\n{offer.admin_url}\n\nFreundliche Grüße\nWenzel WeConnect"),
+            ]],
+            ['title'=>'Kooperationsvereinbarungen','id'=>'cooperation-mail-settings','fields'=>[
+                'cooperation_mail_subject'=>$text('Kooperationsvereinbarung · Betreff',CooperationMailTemplateService::SUBJECT),
+                'cooperation_mail_body'=>$area('Kooperationsvereinbarung · Nachricht',CooperationMailTemplateService::BODY,'Textvorschlag für den PDF-Versand; vor jedem Versand bearbeitbar.'),
             ]],
             ['title'=>'Benutzer & Leads','fields'=>[
                 'user_invitation_mail_subject'=>$text('Benutzer-Einladung · Betreff','Ihr Zugang zu Wenzel WeConnect'), 'user_invitation_mail_body'=>$area('Benutzer-Einladung · Nachricht',UserInvitationTemplateService::defaultBody()), 'user_invitation_expires_days'=>$text('Einladungslink gültig (Tage)','3')+['type'=>'number'],

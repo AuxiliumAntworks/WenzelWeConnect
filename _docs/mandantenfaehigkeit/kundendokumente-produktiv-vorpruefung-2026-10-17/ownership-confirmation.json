@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-17",
+  "confirmed": true,
+  "tenant_code": "wenzel",
+  "count": 24,
+  "plan": "_database/operations/20261017_wenzel_customer_document_ownership.json",
+  "plan_file_sha256": "cb8f578f6e51c812b2e8f20ebfe818a48590091b08f7e5b41da75c3334b8e1cd",
+  "current_snapshot_equal": true,
+  "production_applied": false,
+  "schema_456_present_on_server": false,
+  "later_documents_included": false
+}

@@ -1,0 +1,1 @@
+PASS before: existing diagnostic works; tenant Router GET/HEAD blocks it.

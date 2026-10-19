@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-16",
+  "isolated_root": "/private/tmp/weconnect-offer-letter-snapshot-20261016",
+  "runtime": [
+    {
+      "path": "app/Services/UserSignatureService.php",
+      "sha256": "b7321a1746a873a4de325883c9425c1e971a8f89eca087d9be1d242720a09ce2"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentFileSnapshot.php",
+      "sha256": "b4c9f7b6e470776977eff647c52f89086880f2b0415736ba121bc342aa2e14b0"
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4"
+    }
+  ],
+  "legacy_reference_source": {
+    "downloaded": true,
+    "server_sha256": "7b8525ade8b1b1d54d47d3c4696e550d693625ac9b253ad79091a8902c42a7da",
+    "project_equal": true
+  },
+  "legacy_reference_transformation": "Only class name changed to CustomerDocumentServiceReference; kept under same isolated app/Services directory for identical relative assets.",
+  "pdf_sql_only_reads": true,
+  "native_pdf_and_permission_tests": "passed",
+  "visual_comparison": {
+    "pages": [
+      {
+        "reference": "letter-legacy-1.png",
+        "candidate": "letter-tenant-1.png",
+        "pixel_equal": true
+      },
+      {
+        "reference": "attachments-legacy-1.png",
+        "candidate": "attachments-tenant-1.png",
+        "pixel_equal": true
+      },
+      {
+        "reference": "attachments-legacy-2.png",
+        "candidate": "attachments-tenant-2.png",
+        "pixel_equal": true
+      }
+    ],
+    "embedded_files": {
+      "legacy": {
+        "Anlage.pdf": "2252fee335d190009365b12c28938699ad8dcef8ccff837ea899dd98c6954136",
+        "Historie.txt": "a74efcf14f25244577bf2ac036d663abcfb7ed928b95bd69dace2452ceef6a58"
+      },
+      "tenant": {
+        "Anlage.pdf": "2252fee335d190009365b12c28938699ad8dcef8ccff837ea899dd98c6954136",
+        "Historie.txt": "a74efcf14f25244577bf2ac036d663abcfb7ed928b95bd69dace2452ceef6a58"
+      }
+    },
+    "embedded_bytes_equal": true
+  },
+  "target_system_tested": false,
+  "route_changed": false,
+  "upload_performed": false,
+  "known_baseline_failures": [
+    "Broad workflow after successful capture cases: missing recipient_contact_id fixture",
+    "customer_document_tool_test.php: obsolete navigation expectation"
+  ]
+}

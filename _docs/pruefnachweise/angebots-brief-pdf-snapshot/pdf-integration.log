@@ -1,0 +1,1 @@
+PASS: read-only SQL, signature without schema maintenance, full PDF renderer parity with/without PDF and non-PDF attachments; live permissions, Sysadmin revocation, offer/tenant/hidden boundaries, exact storage ownership, symlink/size/corrupt-PDF denial, private immutable copies and failure cleanup.

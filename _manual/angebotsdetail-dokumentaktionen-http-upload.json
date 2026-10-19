@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-16",
+  "status": "locally_verified_prepared_for_user_upload",
+  "uploaded_by_agent": false,
+  "activated": false,
+  "production_accepted": false,
+  "production_routes_connected": false,
+  "migration": null,
+  "prerequisite": "angebotsdetail-dokumentpruefungsrueckmeldung-upload.json and previous document packages including migration 454",
+  "order": [
+    "app/Tenancy/TenantOfferCustomerDocumentSubmission.php",
+    "app/Http/Controller/TenantOfferCustomerDocumentActionController.php",
+    "app/Views/documents/show.php"
+  ],
+  "files": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentSubmission.php",
+      "sha256": "740f9ec45145f262eda1141d5d6ec30451b627d1992b19af5a4026e03a47a821"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCustomerDocumentActionController.php",
+      "sha256": "4c4d0394937060ba643ad4a0825bb83a19ee33e8753d679435bcb528c31e3a28"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "5aab5d6504bdb3d3d73359df8aa16dad3ccada8d9643c1580a7de0cfc88694fc"
+    }
+  ],
+  "checks": {
+    "new_http": 79,
+    "native_notification_regression": 128,
+    "new_browser": 18,
+    "browser_regression": 30,
+    "php_syntax": 9
+  },
+  "limits": [
+    "Controller is not registered in production routes; only guarded synthetic HTTP mapping tested",
+    "Remaining document actions, compatibility of links and old forms, public file/PDF integrity and delivery reconciliation are open",
+    "Existing mobile reviewer table clipping/overflow retained",
+    "No real mail or authenticated target-system acceptance"
+  ]
+}

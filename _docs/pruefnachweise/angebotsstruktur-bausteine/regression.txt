@@ -1,0 +1,52 @@
+$ php -l app/Services/OfferStructureBlockSettings.php
+No syntax errors detected in app/Services/OfferStructureBlockSettings.php
+
+$ php -l app/Http/Controller/OfferSettingsController.php
+No syntax errors detected in app/Http/Controller/OfferSettingsController.php
+
+$ php -l app/Views/settings/offer-structure.php
+No syntax errors detected in app/Views/settings/offer-structure.php
+
+$ php -l app/Views/settings/offer-structure-blocks.php
+No syntax errors detected in app/Views/settings/offer-structure-blocks.php
+
+$ php -l app/Services/OfferBlockInstanceService.php
+No syntax errors detected in app/Services/OfferBlockInstanceService.php
+
+$ php -l app/Services/OfferStructureLayout.php
+No syntax errors detected in app/Services/OfferStructureLayout.php
+
+$ php -l app/Services/OfferCloneService.php
+No syntax errors detected in app/Services/OfferCloneService.php
+
+$ php -l app/Services/OfferServiceGroupPolicy.php
+No syntax errors detected in app/Services/OfferServiceGroupPolicy.php
+
+$ php tests/offer_structure_block_snapshot_pdf_test.php
+Captured PDF document: cover/text/matrix order, page breaks, real letterhead import, fingerprint and complete rejection of unsupported content passed.
+PASS: unchanged old PDF composition and stored insertion area preserved in captured PDF without live reads.
+
+$ php tests/offer_structure_block_clone_test.php
+offer clone service test passed
+PASS: version/copy preserves insertion snapshot and legacy null.
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: wc.email
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: wc.email
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: wc.email
+
+$ php tests/offer_structure_hierarchical_numbering_test.php
+offer structure hierarchical numbering test passed
+
+$ php tests/offer_structure_offer_numbering_test.php
+offer structure offer numbering test passed
+
+$ php tests/offer_structure_nested_charges_order_test.php
+offer structure nested charges order test passed
+
+$ php tests/tenant_offer_pdf_structure_test.php
+Captured PDF structure: canonical hierarchy/numbering, explicit rule isolation, catalog hydration, invalid stands and zero reads/writes passed.
+
+$ php tests/offer_service_group_structure_order_test.php
+PASS: Central structure inside new and legacy groups; numbering, PDF children, captured rules, terms and stable repeated blocks.
+
+$ php tools/check-class-imports.php
+Alle App-Klassenimporte sind auflösbar.

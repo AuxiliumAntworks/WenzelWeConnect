@@ -131,7 +131,7 @@ final class OfferCloneService
                 $rows->execute([':id'=>$sourceId]);
                 foreach($rows->fetchAll() as $r){
                     $copy=[];
-                    foreach(['block_id','block_code','group_code','display_number','document_sort_order','title','content','data_json','page_hint','sort_order','is_enabled','edit_status','required_hint','sector_code','text_align','page_break_mode','service_group_kind','service_group_id','service_group_order','service_group_terms','service_group_deleted_token'] as $c){ if(isset($biCols[$c])){ $copy[$c]=$r[$c] ?? null; } }
+                    foreach(['structure_fixed_area_key','block_id','block_code','group_code','display_number','document_sort_order','title','content','data_json','page_hint','sort_order','is_enabled','edit_status','required_hint','sector_code','text_align','page_break_mode','service_group_kind','service_group_id','service_group_order','service_group_terms','service_group_deleted_token'] as $c){ if(isset($biCols[$c])){ $copy[$c]=$r[$c] ?? null; } }
                     if($tenantId!==null){$copy=$r;unset($copy['id']);}
                     $copy['offer_id']=$newId;
                     if(isset($biCols['created_by'])){ $copy['created_by']=$actorId; }

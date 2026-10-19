@@ -1,0 +1,10 @@
+{
+  "before": {
+    "exit": 0,
+    "output": "[OK] Keine Grafikrichtlinien-Risikosignale gefunden.\n"
+  },
+  "after": {
+    "exit": 0,
+    "output": "[OK] Keine Grafikrichtlinien-Risikosignale gefunden.\n"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-17",
+  "authentication": "user completed login; no agent Microsoft login",
+  "scope": "existing Wenzel routes, tenant document mode not activated",
+  "read_only": true,
+  "writes_or_messages_sent": false,
+  "observed": [
+    "Document overview and existing ID detail link load in signed-in session",
+    "Detail header has one back action; duplicate content action absent",
+    "Detail mail Editor.js initialized with variables",
+    "Edit page has header back action, populated company/customer/contact/date/subject/title, initialized Jodit and variables",
+    "Desktop and narrow mobile detail inspected through lower actions and history",
+    "Edit page inspected through lower editor, attachments and version table at desktop and 390 CSS px",
+    "Edit form left without save; viewport restored"
+  ],
+  "measured_css_widths": {
+    "desktop": 1600,
+    "detail_mobile": 433,
+    "edit_mobile": 390
+  },
+  "desktop_customer_contact_top_delta_px": 11.4583,
+  "remaining": [
+    "Desktop customer/contact field tops differ by about 11.46 CSS px; no layout fix in this package",
+    "Known mobile version table clipping remains",
+    "No target acceptance of inactive tenant-only pages or reconciliation states",
+    "No productive write, restore, upload, download, PDF or mail test",
+    "No full role/host matrix or WeMail import acceptance"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "server_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397",
+      "project_equal": true
+    },
+    "app/Http/Controller/OfferNumberingController.php": {
+      "downloaded": true,
+      "server_sha256": "e2a54e9b06f62265f635fe72b1bb36cec6a3c8da6c0654807026aff290a80420",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferNumberingSettings.php": {
+      "downloaded": true,
+      "server_sha256": "5aa76b09830b1350d19d3c2b6cf7849502b9c974413250c8532b7da8d6205d3c",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOperationSettings.php": {
+      "downloaded": true,
+      "server_sha256": "e9fa1992c8adf6ca05032dac45c228a08a63c0d0c538a77fa6816cddf4a5344d",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantAdministrationAuthority.php": {
+      "downloaded": true,
+      "server_sha256": "804c4b4bb946c742b9ebc691deb9bc0dc818c499b0d6116214c0d28a73e81dd7",
+      "project_equal": true
+    },
+    "app/Auth/SysadminAccess.php": {
+      "downloaded": true,
+      "server_sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+      "project_equal": true
+    },
+    "app/Views/settings/tenant-offer-numbering.php": {
+      "downloaded": true,
+      "server_sha256": "95906e4b0f99ac100f04ad7a1f6cf8bdeae8092a0a8a8fbec477b9927404c418",
+      "project_equal": true
+    },
+    "app/Services/AnnualNumberSequence.php": {
+      "downloaded": true,
+      "server_sha256": "af69de7a927896f143fa015f1a56839fb252e8c767ccc0b28c873422994ef0f5",
+      "project_equal": true
+    },
+    "app/Tenancy/OfferReadMode.php": {
+      "downloaded": true,
+      "server_sha256": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4",
+      "project_equal": true
+    }
+  }
+}

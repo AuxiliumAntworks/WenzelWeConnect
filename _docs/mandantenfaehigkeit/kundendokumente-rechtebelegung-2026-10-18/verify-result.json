@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-18T06:54:50+00:00",
+  "checks": {
+    "actor_still_active_global_sysadmin": true,
+    "other_action_rows_unchanged": true,
+    "exact_55_decisions": true,
+    "tenant_user_action_overrides_unchanged": true,
+    "tenant_role_permissions_unchanged": true,
+    "tenant_user_permission_overrides_unchanged": true,
+    "tenant_permission_scopes_unchanged": true,
+    "tenant_action_policies_unchanged": true,
+    "tenant_document_legacy_binding_unchanged": true,
+    "tenant_document_legacy_versions_unchanged": true,
+    "tenant_user_roles_other_rows_unchanged": true,
+    "user_tenant_memberships_other_rows_unchanged": true,
+    "membership_exact": true,
+    "five_exact_role_audits": true,
+    "one_exact_membership_audit": true,
+    "document_states_unchanged": true,
+    "mode_still_unselected": true
+  },
+  "decision_count": 55,
+  "allowed_count": 41,
+  "denied_count": 14,
+  "membership_user_id": 25,
+  "membership": {
+    "status": "active",
+    "revision": 2,
+    "roles": [
+      7
+    ]
+  },
+  "role_audit_ids": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "membership_audit_ids": [
+    22
+  ],
+  "unchanged_document_count": 24,
+  "verified_file_count": 76
+}

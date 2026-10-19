@@ -1,0 +1,3 @@
+PASS: customer original selection/year, source and tender conflicts, replay, customer/tenant rights, protected statuses, historical snapshots, atomic audit, existing content guard
+Checks: 58; audited adapter: yes
+PASS: customer original upload/reload, multiple/later years, downloads, replay, conflicts, tenant/customer/role boundaries, live Sysadmin, audit rollback, integrity, repeat migration

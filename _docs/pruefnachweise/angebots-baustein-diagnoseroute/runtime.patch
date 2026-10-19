@@ -1,0 +1,11 @@
+--- a/app/Http/routes.php
++++ b/app/Http/routes.php
+@@ -699,7 +699,7 @@
+ $router->post('/system/offers/send-link-mail/reconcile', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'reconcile'], 'offers.mail', tenantReady: true);
+ $router->get('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
+ $router->post('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');
+-$router->get('/system/offers/load-block-check', [OfferController::class, 'loadBlockCheck'], 'offers.edit');
++$router->get('/system/offers/load-block-check', [OfferController::class, 'loadBlockCheck'], 'offers.edit', tenantReady: true);
+ $router->get('/system/offers/contact-asset', [\App\Http\Controller\TenantOfferContactAssetController::class, 'open'], 'offers.view', tenantReady: true);
+ $router->get('/system/offers/customer-search', [\App\Http\Controller\TenantOfferLookupController::class, 'customers'], 'offers.edit', tenantReady: true);
+ $router->get('/system/offers/contact-search', [\App\Http\Controller\TenantOfferLookupController::class, 'contacts'], 'offers.edit', tenantReady: true);

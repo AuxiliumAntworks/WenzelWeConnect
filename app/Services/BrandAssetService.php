@@ -12,6 +12,7 @@ final class BrandAssetService
 {
     public function loginLogo(): never
     {
+        if (LoginBranding::applies($_SERVER)) LoginBranding::outputMedia('main_logo');
         $file=$this->brandingFile('logos/wenzel-logo.svg');
         $svg=(string)file_get_contents($file);
         $cropped=preg_replace('/<svg\b([^>]*)viewBox="[^"]*"/i','<svg$1viewBox="450 556 300 78"',$svg,1);
@@ -38,6 +39,7 @@ final class BrandAssetService
 
     public function favicon(): never
     {
+        if (LoginBranding::applies($_SERVER)) LoginBranding::outputMedia('site_favicon');
         $asset=$this->asset('site_favicon');
         $allowed=['image/x-icon','image/vnd.microsoft.icon','image/png','image/svg+xml'];
         if($asset===null||!in_array((string)($asset['mime_type']??''),$allowed,true)){$this->notFound();}
@@ -75,6 +77,7 @@ final class BrandAssetService
 
     public function loginBackground(): never
     {
+        if (LoginBranding::applies($_SERVER)) LoginBranding::outputMedia('login_background_image');
         $asset=$this->asset('login_background_image');
         $allowed=['image/svg+xml','image/png','image/jpeg','image/webp'];
         if($asset===null||!in_array((string)($asset['mime_type']??''),$allowed,true)){$this->notFound();}

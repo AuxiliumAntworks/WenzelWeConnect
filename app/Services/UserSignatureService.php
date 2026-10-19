@@ -37,10 +37,12 @@ final class UserSignatureService
         ];
     }
 
-    public static function values(PDO $pdo, int $userId): array {
-        \App\Services\UserSignatureSchemaService::ensure($pdo);
+    /** Read-only consumers skip schema maintenance and need only stored field values. */
+    public static function values(PDO $pdo, int $userId, bool $prepareSchema = true): array {
+        if ($prepareSchema) \App\Services\UserSignatureSchemaService::ensure($pdo);
         if ($userId < 1 || !DatabaseSchema::tableExists($pdo, 'user_signature_values')) { return []; }
-        $stmt = $pdo->prepare('SELECT field_key,value_text,pending_ad_value,ad_status,ad_error_text FROM user_signature_values WHERE user_id=:user_id');
+        $fields = $prepareSchema ? 'field_key,value_text,pending_ad_value,ad_status,ad_error_text' : 'field_key,value_text';
+        $stmt = $pdo->prepare('SELECT '.$fields.' FROM user_signature_values WHERE user_id=:user_id');
         $stmt->execute([':user_id'=>$userId]);
         $rows = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
@@ -49,9 +51,9 @@ final class UserSignatureService
         return $rows;
     }
 
-    public static function effectiveValues(PDO $pdo, int $userId): array {
+    public static function effectiveValues(PDO $pdo, int $userId, bool $prepareSchema = true): array {
         $values = \App\Services\UserSignatureService::defaults($pdo, $userId);
-        foreach (\App\Services\UserSignatureService::values($pdo, $userId) as $key => $row) {
+        foreach (\App\Services\UserSignatureService::values($pdo, $userId, $prepareSchema) as $key => $row) {
             $value = (string)($row['value_text'] ?? '');
             if ($value !== '') { $values[$key] = $value; }
         }

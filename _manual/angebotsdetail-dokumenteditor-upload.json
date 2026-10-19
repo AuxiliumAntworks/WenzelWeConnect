@@ -1,0 +1,33 @@
+{
+  "package": "angebotsdetail-dokumenteditor",
+  "date": "2026-10-16",
+  "status": "prepared-for-user-upload-not-production-accepted",
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/CustomerDocumentActionText.php",
+      "sha256": "95382d1636a01f4037311cc0354f87c967f6d87930c530f71bd3cd202994d20c"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentController.php",
+      "sha256": "68c71bd5d99f3de8060283feebdcd008d80e4d596a81ee94a98d246346291e2d"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "57bcb2a7b14038e404970c5e9a91a6dd42a33baad802e87ef352a2e9e4c6452e"
+    }
+  ],
+  "migration_required": false,
+  "agent_uploaded": false,
+  "tenant_mode_activated": false,
+  "browser_checks": 24,
+  "controller_database_checks": 34,
+  "text_checks": 19,
+  "syntax_checks": 10,
+  "rollback": "Restore previous view only; retain new controller and text service for still-open editor forms.",
+  "open_items": [
+    "Actual deployed Desktop/Mobile acceptance",
+    "Existing clipped mobile approval table; separate layout approval",
+    "Complete tenant document HTTP/actions integration"
+  ],
+  "instructions": "_manual/angebotsdetail-dokumenteditor.md"
+}

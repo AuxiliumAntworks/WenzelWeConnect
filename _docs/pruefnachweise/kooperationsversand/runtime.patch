@@ -1,0 +1,542 @@
+--- /dev/null
++++ b/_database/migrations/452_cooperation_mail_deliveries.sql
+@@ -0,0 +1,24 @@
++CREATE TABLE IF NOT EXISTS cooperation_mail_deliveries (
++    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
++    tenant_id BIGINT UNSIGNED NOT NULL,
++    offer_id BIGINT UNSIGNED NOT NULL,
++    agreement_id BIGINT UNSIGNED NOT NULL,
++    actor_id BIGINT UNSIGNED NOT NULL,
++    request_key CHAR(64) NOT NULL,
++    payload_hash CHAR(64) NOT NULL,
++    status VARCHAR(20) NOT NULL,
++    to_email VARCHAR(254) NOT NULL,
++    cc_email TEXT NOT NULL,
++    bcc_email TEXT NOT NULL,
++    reply_to_email VARCHAR(254) NOT NULL,
++    from_email VARCHAR(254) NOT NULL,
++    subject VARCHAR(998) NOT NULL,
++    body LONGTEXT NOT NULL,
++    filename VARCHAR(255) NOT NULL,
++    pdf_sha256 CHAR(64) NOT NULL,
++    pdf_content LONGBLOB NOT NULL,
++    created_at DATETIME NOT NULL,
++    completed_at DATETIME NULL,
++    UNIQUE KEY uq_cooperation_mail_request (request_key),
++    KEY idx_cooperation_mail_history (tenant_id, agreement_id, id)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+--- /dev/null
++++ b/app/Services/CooperationMailAccess.php
+@@ -0,0 +1,53 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Auth\Auth;
++use App\Auth\SysadminAccess;
++use App\Tenancy\{OfferReadMode,TenantCustomerRelation,TenantOfferAccess};
++use DomainException;
++use PDO;
++
++/** Live authorization shared by form, direct request and transactional dispatch. */
++final class CooperationMailAccess
++{
++    public function __construct(private readonly PDO $pdo) {}
++
++    public function load(int $actor, int $offerId, int $agreementId, bool $lock=false): array
++    {
++        if ($lock && !$this->pdo->inTransaction()) throw new \LogicException('Transaction required.');
++        if (Auth::isViewAsActive() || Auth::isImpersonating()) throw new DomainException('Versand im Ansichtswechsel gesperrt.');
++        $s=$this->pdo->prepare("SELECT * FROM users WHERE id=? AND status='active'".($lock?' FOR UPDATE':''));
++        $s->execute([$actor]); $user=$s->fetch(PDO::FETCH_ASSOC);
++        // Recheck and use global authority in the same transaction; no helper grants.
++        $sysadmin=SysadminAccess::allows($this->pdo,$actor,$lock);
++        if (!$user || (int)(Auth::user()['id']??0)!==$actor || (!$sysadmin && !Auth::can('offers.mail'))) throw new DomainException('Keine Versandberechtigung.');
++        $s=$this->pdo->prepare('SELECT * FROM offers WHERE id=?'.($lock?' FOR UPDATE':''));
++        $s->execute([$offerId]); $offer=$s->fetch(PDO::FETCH_ASSOC);
++        if (!$offer || !empty($offer['hidden_at'])) throw new DomainException('Angebot nicht verfügbar.');
++        $tenant=TenantMailTemplateStore::forRecord($this->pdo,$offer) ?? TenantMailTemplateStore::legacyTenantId($this->pdo);
++        if ($tenant<=0) throw new DomainException('Mandant der Kooperationsvereinbarung fehlt.');
++        $workspace='legacy';
++        if (OfferReadMode::enabled()) {
++            $context=TenantCustomerRelation::context($this->pdo);
++            if ($tenant!==(int)$context['tenant']) throw new DomainException('Kooperationsvereinbarung gehört zu einem anderen Arbeitsmandanten.');
++            $workspace=$context['workspace'];
++            $access=new TenantOfferAccess($this->pdo);
++            $access->offer($actor,$tenant,$offerId,'cooperation.open',$lock);
++            $access->offer($actor,$tenant,$offerId,'pdf.send',$lock);
++        } elseif ($tenant!==TenantMailTemplateStore::legacyTenantId($this->pdo)) {
++            throw new DomainException('Dieser Angebotsmandant ist noch nicht für den Versand freigegeben.');
++        }
++        if (!CooperationAgreementService::isAccepted($offer)) throw new DomainException('Das Angebot muss angenommen sein.');
++        $s=$this->pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=? AND offer_id=?'.($lock?' FOR UPDATE':''));
++        $s->execute([$agreementId,$offerId]); $agreement=$s->fetch(PDO::FETCH_ASSOC);
++        if (!$agreement) throw new DomainException('Kooperationsvereinbarung nicht verfügbar.');
++        $fingerprint=hash('sha256',json_encode([$offer,$agreement],JSON_THROW_ON_ERROR));
++        $s=$this->pdo->prepare('SELECT c.name AS customer_name,c.email AS customer_email,cc.email AS contact_email,cc.salutation AS contact_salutation,cc.title AS contact_title,cc.first_name AS contact_first_name,cc.last_name AS contact_last_name FROM customers c LEFT JOIN customer_contacts cc ON cc.id=? AND cc.customer_id=c.id WHERE c.id=?');
++        $s->execute([$offer['customer_contact_id']??null,$offer['customer_id']]);
++        $customer=$s->fetch(PDO::FETCH_ASSOC);
++        if (!$customer) throw new DomainException('Kunde nicht verfügbar.');
++        $offer=array_merge($offer,$customer);
++        return compact('actor','tenant','workspace','user','offer','agreement','fingerprint');
++    }
++}
+--- /dev/null
++++ b/app/Services/CooperationMailTemplateService.php
+@@ -0,0 +1,41 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++use PDO;
++
++final class CooperationMailTemplateService
++{
++    public const SUBJECT='Ihre Kooperationsvereinbarung {cooperation.number}';
++    public const BODY="{customer.salutation_formal},\n\nanbei erhalten Sie die Kooperationsvereinbarung {cooperation.number} zu unserem Angebot {offer.number}.\n\nFür Rückfragen stehen wir Ihnen gerne zur Verfügung.\n\nFreundliche Grüße\n{user.name}";
++
++    public static function values(array $data): array
++    {
++        $o=$data['offer']; $a=$data['agreement']; $u=$data['user'];
++        return OfferTextVariableService::withBraceAliases([
++            '{cooperation.number}'=>(string)$a['agreement_number'],
++            '{offer.number}'=>(string)$a['original_offer_number'],
++            '{offer.title}'=>(string)($o['title']??''),
++            '{customer.name}'=>(string)$o['customer_name'],
++            '{customer.salutation_formal}'=>OfferTextVariableService::salutationFormal($o,false),
++            '{user.name}'=>(string)($u['name']??''),'{user.email}'=>(string)($u['email']??''),
++        ]);
++    }
++
++    public static function defaults(PDO $pdo,array $data): array
++    {
++        $tenant=$data['tenant']; $map=self::values($data);
++        return [
++            'subject'=>MailEditorService::plainWithMap(TenantMailTemplateStore::read($pdo,'cooperation_mail_subject',self::SUBJECT,$tenant),$map),
++            // Keep formatting and Editor.js structure when inserting the saved proposal.
++            'body'=>MailEditorService::applyMap(TenantMailTemplateStore::read($pdo,'cooperation_mail_body',self::BODY,$tenant),$map),
++        ];
++    }
++
++    public static function html(PDO $pdo,array $data,string $body): string
++    {
++        return TenantMailTemplateStore::within($pdo,$data['tenant'],static function()use($pdo,$data,$body):string {
++            $html=OfferMailTemplateService::renderHtml($body,self::values($data));
++            return MailFooterService::attach($html,'cooperation_mail',$data['tenant'],$pdo);
++        });
++    }
++}
+--- /dev/null
++++ b/app/Services/CooperationMailSender.php
+@@ -0,0 +1,78 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++use App\Core\Env;
++use App\Tenancy\{TenantM365SenderAccess,TenantMailDelivery,TenantMailRelease};
++use PDO;
++use DomainException;
++
++/** Reuses the tenant sender grant, preference and existing MIME/transport implementations. */
++final class CooperationMailSender
++{
++    public function __construct(private readonly PDO $pdo) {}
++    public function options(array $data): array
++    {
++        return (new TenantM365SenderAccess($this->pdo))->options($data['actor'],$data['tenant']);
++    }
++    public function selection(array $data,array $options): ?array
++    {
++        return TenantSenderPreference::select($this->pdo,$data['tenant'],$options,M365SelectionService::preferences($this->pdo,$data['actor']));
++    }
++    public function prepare(array $data,MailMessage $message,int $mailbox): array
++    {
++        if (Env::get('APP_ENV')==='local') throw new DomainException('Externer Versand ist in der lokalen Testinstallation gesperrt.');
++        $pdo=$this->pdo; $tenant=$data['tenant']; $actor=$data['actor'];
++        return TenantMailTemplateStore::within($pdo,$tenant,function()use($pdo,$tenant,$actor,$data,$message,$mailbox):array {
++            $sender=$mailbox>0?(new TenantM365SenderAccess($pdo))->withToken($actor,$tenant,$mailbox):null;
++            [$body,$html]=SystemMailTemplateService::prepare($message->subject,$message->body,true);
++            $input=new MailMessage($message->to,$message->subject,$body,'','',$message->replyTo,$message->cc,$message->bcc,$html,$message->attachments,'pdf',$tenant);
++            $scoped=TenantMailConfiguration::active($pdo) || \App\Tenancy\OfferReadMode::enabled();
++            $profileFingerprint=$scoped?$this->profileFingerprint($tenant):null;
++            if ($scoped && $sender) {
++                (new TenantMailRelease($pdo))->requireEnabled($tenant);
++                $q=$pdo->prepare('SELECT values_json FROM tenant_mail_settings WHERE tenant_id=?'); $q->execute([$tenant]);
++                $raw=$q->fetchColumn();
++                if ($raw===false) throw new DomainException('Mailprofil des Mandanten fehlt.');
++                $profile=\App\Tenancy\TenantMailCatalog::validate(json_decode($raw,true,512,JSON_THROW_ON_ERROR));
++                if ($profile['transport']==='disabled') throw new DomainException('Mailversand des Mandanten ist deaktiviert.');
++                $m=new MailMessage($input->to,$input->subject,$input->body,'','',$input->replyTo,$input->cc,MailAddressService::merge($input->bcc,$profile['archive_bcc']),$input->html,$input->attachments,'pdf',$tenant);
++                $prepared=['message'=>$m];
++            } elseif ($scoped) {
++                $prepared=TenantMailDelivery::prepare($pdo,$tenant,$input,true);
++                $m=$prepared['message'];
++            } else {
++                if ($tenant!==TenantMailTemplateStore::legacyTenantId($pdo)) throw new DomainException('Versandmandant nicht freigegeben.');
++                [$email,$name,$reply]=MailSenderService::context($data['user']);
++                $m=new MailMessage($input->to,$input->subject,$input->body,$email,$name,$input->replyTo,$input->cc,
++                    MailAddressService::merge($input->bcc,SettingsReader::offer($pdo,'offer_mail_archive_bcc','')),$input->html,$input->attachments,'pdf',$tenant);
++                $prepared=['message'=>$m];
++            }
++            if ($sender) {
++                $m=new MailMessage($m->to,$m->subject,$m->body,$sender['mailbox_address'],trim($sender['display_name'])?:$sender['mailbox_address'],
++                    $m->replyTo,$m->cc,$m->bcc,$m->html,$m->attachments,'pdf',$tenant);
++                $transport=new GraphMailTransport($sender);
++            } else {
++                $transport=$scoped?TenantMailDelivery::transport($prepared):MailTransportFactory::create(SettingsReader::offer($pdo,'offer_mail_transport','php_mail'));
++            }
++            return ['message'=>$m,'transport'=>$transport,'verify'=>function()use($pdo,$tenant,$actor,$sender,$scoped,$profileFingerprint):void {
++                if ($scoped!==(TenantMailConfiguration::active($pdo) || \App\Tenancy\OfferReadMode::enabled())) throw new DomainException('Die Mailkonfiguration wurde inzwischen umgestellt. Bitte neu öffnen.');
++                if ($scoped) {
++                    (new TenantMailRelease($pdo))->requireEnabled($tenant,$pdo->inTransaction());
++                    if (!hash_equals($profileFingerprint,$this->profileFingerprint($tenant,$pdo->inTransaction()))) throw new DomainException('Das Mailprofil wurde inzwischen geändert. Bitte neu öffnen.');
++                }
++                if ($sender) {
++                    $current=(new TenantM365SenderAccess($pdo))->requireSender($actor,$tenant,(int)$sender['id'],$pdo->inTransaction());
++                    if (!hash_equals(TenantM365SenderAccess::identity($sender),TenantM365SenderAccess::identity($current))) throw new DomainException('Absender wurde inzwischen geändert.');
++                }
++            }];
++        });
++    }
++    private function profileFingerprint(int $tenant,bool $lock=false): string
++    {
++        $s=$this->pdo->prepare('SELECT values_json,smtp_password_encrypted FROM tenant_mail_settings WHERE tenant_id=?'.($lock?' FOR UPDATE':''));
++        $s->execute([$tenant]);$row=$s->fetch(PDO::FETCH_ASSOC);
++        if (!$row) throw new DomainException('Mailprofil des Mandanten fehlt.');
++        return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));
++    }
++
++}
+--- /dev/null
++++ b/app/Services/CooperationMailService.php
+@@ -0,0 +1,133 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Core\DatabaseSchema;
++use App\Tenancy\{OfferReadMode,TenantOfferCooperationPdf,PermissionConflict};
++use Closure;
++use InvalidArgumentException;
++use PDO;
++use Throwable;
++
++/** Explicit send only. Durable attempt before transport; no offer workflow side effects. */
++final class CooperationMailService
++{
++    public function __construct(private readonly PDO $pdo,private readonly ?Closure $pdf=null,private readonly ?Closure $sender=null,private readonly ?Closure $render=null) {}
++    public function ready(): bool { return DatabaseSchema::tableExists($this->pdo,'cooperation_mail_deliveries'); }
++    public function history(array $data): array
++    {
++        if (!$this->ready()) return [];
++        $s=$this->pdo->prepare('SELECT id,status,to_email,subject,from_email,created_at FROM cooperation_mail_deliveries WHERE tenant_id=? AND agreement_id=? AND offer_id=? ORDER BY id DESC LIMIT 50');
++        $s->execute([$data['tenant'],$data['agreement']['id'],$data['offer']['id']]); return $s->fetchAll(PDO::FETCH_ASSOC);
++    }
++    public static function input(array $input): array
++    {
++        $out=[];
++        foreach (['to_email','cc_email','bcc_email','reply_to_email','subject','body'] as $key) {
++            if (!is_string($input[$key]??'')) throw new InvalidArgumentException('Ungültige Formulareingabe.');
++            $out[$key]=trim($input[$key]??'');
++            if (strlen($out[$key])>($key==='body'?1000000:($key==='subject'?998:4000))) throw new InvalidArgumentException('Eingabe zu lang.');
++            if ($key!=='body' && preg_match('/[\r\n\x00]/',$out[$key])) throw new InvalidArgumentException('Zeilenumbruch in Mailkopf nicht erlaubt.');
++        }
++        if (!filter_var($out['to_email'],FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Bitte eine gültige Empfängeradresse angeben.');
++        if ($out['reply_to_email']!=='' && !filter_var($out['reply_to_email'],FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Antwortadresse ist ungültig.');
++        foreach (['cc_email','bcc_email'] as $key) foreach (preg_split('/[,;]/',$out[$key]) as $email) {
++            if (trim($email)!=='' && !filter_var(trim($email),FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('CC- oder BCC-Adresse ist ungültig.');
++        }
++        if ($out['subject']==='') throw new InvalidArgumentException('Bitte einen Betreff angeben.');
++        if (trim(strip_tags(MailEditorService::plain($out['body'])))==='') throw new InvalidArgumentException('Bitte einen Nachrichtentext angeben.');
++        $mailbox=filter_var($input['sender_mailbox_id']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
++        if ($mailbox===false) throw new InvalidArgumentException('Ungültiger Absender.');
++        $out['sender_mailbox_id']=$mailbox;
++        return $out;
++    }
++    public function send(int $actor,int $offer,int $agreement,array $binding,array $input): string
++    {
++        if ($this->pdo->inTransaction()) throw new \LogicException('Dispatch owns its transactions.');
++        if (!$this->ready()) throw new \RuntimeException('Die Migration für den Kooperationsversand fehlt.');
++        $access=new CooperationMailAccess($this->pdo);
++        $data=$access->load($actor,$offer,$agreement);
++        $input=self::input($input);
++        $key=$binding['request']??'';
++        if (!is_string($key)||!preg_match('/^[a-f0-9]{64}$/D',$key)) throw new InvalidArgumentException('Ungültiger Versandbezug.');
++        $payload=hash('sha256',json_encode([$actor,$offer,$agreement,$binding,$input],JSON_THROW_ON_ERROR));
++        $previous=$this->previous($key,$payload,$data);
++        if ($previous!==null) return $previous;
++        $this->checkBinding($binding,$data);
++        [$filename,$binary]=$this->pdf ? ($this->pdf)($data) : $this->pdf($data);
++        if (!str_starts_with($binary,'%PDF-') || strlen($binary)>20*1024*1024) throw new \RuntimeException('Kooperations-PDF ist ungültig oder zu groß.');
++        $body=$this->render ? ($this->render)($data,$input['body']) : CooperationMailTemplateService::html($this->pdo,$data,$input['body']);
++        $subject=MailEditorService::plainWithMap($input['subject'],CooperationMailTemplateService::values($data));
++        if (preg_match('/[\r\n\x00]/',$subject) || strlen($subject)>998) throw new InvalidArgumentException('Ungültiger Betreff nach Variablenauflösung.');
++        $message=new MailMessage($input['to_email'],$subject,$body,'','',$input['reply_to_email'],$input['cc_email'],$input['bcc_email'],true,[['name'=>$filename,'mime'=>'application/pdf','content'=>$binary]],'pdf',$data['tenant']);
++        $prepared=$this->sender ? ($this->sender)($data,$message,$input['sender_mailbox_id']) : (new CooperationMailSender($this->pdo))->prepare($data,$message,$input['sender_mailbox_id']);
++        $message=$prepared['message'];
++        $this->pdo->beginTransaction();
++        try {
++            $current=$access->load($actor,$offer,$agreement,true);
++            $this->checkBinding($binding,$current);
++            // The offer row serializes concurrent requests, including the same token.
++            $previous=$this->previous($key,$payload,$current);
++            if ($previous!==null) { $this->pdo->commit(); return $previous; }
++            ($prepared['verify'])();
++            $this->evidenceWrite('INSERT INTO cooperation_mail_deliveries (tenant_id,offer_id,agreement_id,actor_id,request_key,payload_hash,status,to_email,cc_email,bcc_email,reply_to_email,from_email,subject,body,filename,pdf_sha256,pdf_content,created_at) VALUES (?,?,?,?,?,?,\'sending\',?,?,?,?,?,?,?,?,?,?,NOW())',[$data['tenant'],$offer,$agreement,$actor,$key,$payload,$message->to,$message->cc,$message->bcc,$message->replyTo,$message->fromEmail,$message->subject,$message->body,$filename,hash('sha256',$binary),$binary]);
++            $this->audit($data,'prepared',$key);
++            $this->pdo->commit();
++        } catch (Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
++        $started=false;
++        try {
++            $this->checkBinding($binding,$access->load($actor,$offer,$agreement));
++            ($prepared['verify'])();
++            $started=true;
++            if (!$prepared['transport']->send($message)) throw new \RuntimeException('Transportbestätigung fehlt.');
++            // A confirmed transport cannot be rolled back. Keep 'sending' if recording fails.
++            $this->complete($data,$key,'sent');
++            return 'sent';
++        } catch (Throwable $e) {
++            error_log('Cooperation mail attempt '.$key.': '.get_class($e));
++            $status=$started?'uncertain':'failed';
++            try { $this->complete($data,$key,$status); } catch (Throwable) {}
++            return $status;
++        }
++    }
++    private function previous(string $key,string $payload,array $data): ?string
++    {
++        $s=$this->pdo->prepare('SELECT tenant_id,actor_id,agreement_id,payload_hash,status FROM cooperation_mail_deliveries WHERE request_key=?'.($this->pdo->inTransaction()?' FOR UPDATE':'')); $s->execute([$key]); $row=$s->fetch(PDO::FETCH_ASSOC);
++        if (!$row) return null;
++        if ((int)$row['tenant_id']!==$data['tenant']||(int)$row['actor_id']!==$data['actor']||(int)$row['agreement_id']!==(int)$data['agreement']['id']||!hash_equals($payload,$row['payload_hash'])) throw new PermissionConflict('Diese Versandanfrage wurde bereits mit anderem Inhalt verwendet. Bitte neu öffnen.');
++        return $row['status'];
++    }
++    private function checkBinding(array $binding,array $data): void
++    {
++        if (($binding['tenant']??null)!==$data['tenant']||($binding['workspace']??null)!==$data['workspace']||!hash_equals($data['fingerprint'],(string)($binding['expected']??''))) throw new PermissionConflict('Kooperationsvereinbarung, Angebot oder Arbeitsmandant wurde geändert. Bitte neu öffnen; Ihre Eingaben bleiben erhalten.');
++    }
++    private function pdf(array $data): array
++    {
++        if (OfferReadMode::enabled()) {
++            $r=(new TenantOfferCooperationPdf($this->pdo,dirname(__DIR__,2)))->create($data['actor'],$data['tenant'],(int)$data['agreement']['id']);
++            return [$r['filename'],$r['binary']];
++        }
++        return CooperationPdfService::create($this->pdo,$data['agreement'],$data['actor']);
++    }
++    private function audit(array $data,string $event,string $key): void
++    {
++        $s=$this->pdo->prepare('INSERT INTO audit_logs (user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES (?,?,?,?,?,NOW())');
++        $s->execute([$data['actor'],'offer.cooperation.mail.'.$event,'offer',(string)$data['offer']['id'],json_encode(['tenant_id'=>$data['tenant'],'agreement_id'=>$data['agreement']['id'],'request_key'=>$key],JSON_THROW_ON_ERROR)]);
++    }
++    private function evidenceWrite(string $sql,array $parameters): void
++    {
++        // The immutable content stays only in this private ledger. The explicit audit
++        // below participates in the same transaction and must succeed before dispatch.
++        $write=function()use($sql,$parameters):void { $this->pdo->prepare($sql)->execute($parameters); };
++        if ($this->pdo instanceof \App\Core\AuditedPDO) $this->pdo->withoutAudit($write);
++        else $write();
++    }
++    private function complete(array $data,string $key,string $status): void
++    {
++        $this->pdo->beginTransaction();
++        try {
++            $this->evidenceWrite('UPDATE cooperation_mail_deliveries SET status=?,completed_at=NOW() WHERE request_key=? AND status=\'sending\'',[$status,$key]);
++            $this->audit($data,$status,$key); $this->pdo->commit();
++        } catch (Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
++    }
++}
+--- /dev/null
++++ b/app/Http/Controller/CooperationMailController.php
+@@ -0,0 +1,68 @@
++<?php
++declare(strict_types=1);
++namespace App\Http\Controller;
++
++use App\Auth\Auth;
++use App\Core\Database;
++use App\Http\OfferModuleAccess;
++use App\Services\{CooperationMailAccess,CooperationMailService,CooperationMailSender,CooperationMailTemplateService,MailSenderService,TenantMailTemplateStore};
++use App\Tenancy\{PermissionFormContext,PermissionConflict};
++use DomainException;
++use InvalidArgumentException;
++use Throwable;
++
++final class CooperationMailController extends AbstractController
++{
++    public function send(): string
++    {
++        Auth::requireLogin(); Auth::requirePermission('offers.mail'); OfferModuleAccess::requireReady();
++        header('Cache-Control: private, no-store');
++        $post=($_SERVER['REQUEST_METHOD']??'GET')==='POST';
++        if ($post) \csrf_check();
++        $source=$post?$_POST:$_GET;
++        $offerId=filter_var($source['offer_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
++        $agreementId=filter_var($source['agreement_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
++        $pdo=Database::pdo(); $actor=(int)(Auth::user()['id']??0);
++        try { $data=(new CooperationMailAccess($pdo))->load($actor,$offerId,$agreementId); }
++        catch (DomainException $e) { http_response_code(403); return \e($e->getMessage()); }
++        $service=new CooperationMailService($pdo); $sender=new CooperationMailSender($pdo);
++        $error=''; $result=''; $blocked=$post;
++        $values=[]; $senderOptions=[]; $senderSelected=null;
++        $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
++        $secret=$_SESSION['tenant_permission_form_key'];
++        $binding=['type'=>'cooperation_mail','actor'=>$actor,'subject'=>$offerId,'agreement'=>$agreementId,'tenant'=>$data['tenant'],'workspace'=>$data['workspace'],'expected'=>$data['fingerprint'],'request'=>bin2hex(random_bytes(32))];
++        $fields=$post?['context'=>is_string($_POST['context']??null)?$_POST['context']:'','signature'=>is_string($_POST['signature']??null)?$_POST['signature']:'']:PermissionFormContext::sign($binding,$secret);
++        try {
++            $values=CooperationMailTemplateService::defaults($pdo,$data)+[
++                'to_email'=>(string)(($data['offer']['contact_email']??'')?:($data['offer']['customer_email']??'')),
++                'cc_email'=>'','bcc_email'=>'',
++                'reply_to_email'=>TenantMailTemplateStore::within($pdo,$data['tenant'],fn()=>MailSenderService::replyTo($data['user'])),
++            ];
++            $senderOptions=$sender->options($data); $senderSelected=$sender->selection($data,$senderOptions);
++            $values['sender_mailbox_id']=(string)($senderSelected['id']??0);
++            if ($post) {
++                foreach (['to_email','cc_email','bcc_email','reply_to_email','subject','body','sender_mailbox_id'] as $key) {
++                    if (is_string($_POST[$key]??null)) $values[$key]=$_POST[$key];
++                }
++                // Do not grant a new signature to stale/tampered posted content.
++                $blocked=true;
++                if (!is_string($_POST['context']??null)||!is_string($_POST['signature']??null)) throw new DomainException('Formularbezug fehlt. Bitte neu öffnen.');
++                $fields=['context'=>$_POST['context'],'signature'=>$_POST['signature']];
++                $binding=PermissionFormContext::verify($fields['context'],$fields['signature'],$secret,$actor);
++                if (($binding['type']??null)!=='cooperation_mail'||($binding['subject']??null)!==$offerId||($binding['agreement']??null)!==$agreementId) throw new DomainException('Ungültiger Formularbezug.');
++                $blocked=false;
++                $result=$service->send($actor,$offerId,$agreementId,$binding,$_POST);
++                $blocked=true;
++            }
++        } catch (PermissionConflict|DomainException $e) { $blocked=true; $error=$e->getMessage(); http_response_code(409); }
++        catch (InvalidArgumentException $e) { $error=$e->getMessage(); http_response_code(422); }
++        catch (Throwable $e) { $error='Der Versand konnte nicht vorbereitet werden. Bitte die Einrichtung prüfen.'; http_response_code(503); error_log('Cooperation mail preparation: '.get_class($e)); }
++        // Preserve typed content even when loading the template or sender list fails.
++        if ($post) foreach (['to_email','cc_email','bcc_email','reply_to_email','subject','body','sender_mailbox_id'] as $key) {
++            if (is_string($_POST[$key]??null)) $values[$key]=$_POST[$key];
++        }
++        $ready=$service->ready(); $history=$service->history($data);
++        $mailContext=$data;
++        return $this->render('offers/cooperation-mail',compact('mailContext','offerId','agreementId','values','senderOptions','fields','error','result','blocked','ready','history'));
++    }
++}
+--- /dev/null
++++ b/app/Views/offers/cooperation-mail.php
+@@ -0,0 +1,33 @@
++<?php declare(strict_types=1);
++// Accept the first deployed controller contract during the file transition.
++$mailContext ??= $data['data'] ?? [];
++page_back_action('/system/offers/show?id='.$offerId,'Zurück zum Angebot');
++page_start('Kooperationsvereinbarung senden',(string)$mailContext['agreement']['agreement_number'].' · '.(string)$mailContext['offer']['customer_name']);
++$value=static fn(string $key):string=>e((string)($values[$key]??''));
++?>
++<?php if($error!==''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
++<?php if(!$ready): ?><div class="uk-alert-warning" role="alert">Der Kooperationsversand ist noch nicht eingerichtet. Bitte die Administration kontaktieren.</div><?php endif; ?>
++<?php if($result==='sent'): ?><div class="uk-alert-success" role="status">Die Kooperationsvereinbarung wurde an den Maildienst übergeben.</div>
++<?php elseif(in_array($result,['sending','uncertain'],true)): ?><div class="uk-alert-warning" role="alert">Der Versand ist noch nicht eindeutig bestätigt. Bitte zuerst den Versand im Postfach prüfen und nicht ungeprüft erneut senden.</div>
++<?php elseif($result==='failed'): ?><div class="uk-alert-danger" role="alert">Der Versand wurde vor der Übergabe an den Maildienst abgebrochen.</div><?php endif; ?>
++<form method="post" class="w-form-panel">
++<?= csrf_field() ?>
++<input type="hidden" name="offer_id" value="<?= $offerId ?>"><input type="hidden" name="agreement_id" value="<?= $agreementId ?>">
++<input type="hidden" name="context" value="<?= e($fields['context']) ?>"><input type="hidden" name="signature" value="<?= e($fields['signature']) ?>">
++<section class="w-form-section"><h2 class="w-section-title">E-Mail</h2>
++<div class="wc-form-grid">
++<div class="wc-field"><label for="cooperationSender">Absender / Microsoft-Postfach</label><select class="uk-select" name="sender_mailbox_id" id="cooperationSender">
++<option value="0"<?= (int)($values['sender_mailbox_id']??0)===0?' selected':'' ?>>Systemabsender des Mandanten</option>
++<?php foreach($senderOptions as $option): ?><option value="<?= (int)$option['id'] ?>"<?= (int)($values['sender_mailbox_id']??0)===(int)$option['id']?' selected':'' ?>><?= e(($option['display_name']??'').' <'.$option['mailbox_address'].'>') ?></option><?php endforeach; ?></select></div>
++<div class="wc-field"><label for="cooperationTo">Empfänger *</label><input class="uk-input" id="cooperationTo" name="to_email" type="email" required value="<?= $value('to_email') ?>"></div>
++<div class="wc-field"><label for="cooperationCc">CC</label><input class="uk-input" id="cooperationCc" name="cc_email" value="<?= $value('cc_email') ?>"></div>
++<div class="wc-field"><label for="cooperationBcc">Manuelles BCC</label><input class="uk-input" id="cooperationBcc" name="bcc_email" value="<?= $value('bcc_email') ?>"><div class="w-small w-muted">Die konfigurierte Archivadresse wird zusätzlich berücksichtigt.</div></div>
++<div class="wc-field"><label for="cooperationReply">Reply-To / Antwortadresse</label><input class="uk-input" id="cooperationReply" type="email" name="reply_to_email" value="<?= $value('reply_to_email') ?>"></div>
++<div class="wc-field"><label for="cooperationSubject">Betreff *</label><input class="uk-input" id="cooperationSubject" name="subject" required value="<?= $value('subject') ?>"></div>
++<div class="wc-field wc-form-grid__full"><label for="cooperationBody">Nachricht *</label><textarea id="cooperationBody" class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="body" rows="12" data-editorjs="on" data-editor-type="mail"<?= \App\Services\EditorVariableCatalogService::attributes('cooperation-mail') ?>><?= $value('body') ?></textarea></div>
++</div></section>
++<section class="w-form-section"><h2 class="w-section-title">Anhang</h2><p><a class="uk-button uk-button-default" href="/system/offers/cooperation-pdf?id=<?= $agreementId ?>" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span> <?= e($mailContext['agreement']['agreement_number']) ?> · PDF öffnen</a></p><p class="w-small w-muted">Die Kooperationsvereinbarung wird als PDF angehängt. Der Angebotsstatus bleibt erhalten.</p></section>
++<div class="w-actions"><button class="uk-button w-primary" type="submit"<?= (!$ready||$blocked)?' disabled':'' ?>><span uk-icon="mail"></span> Kooperationsvereinbarung senden</button><?php if($blocked): ?><a class="uk-button uk-button-default" href="?offer_id=<?= $offerId ?>&amp;agreement_id=<?= $agreementId ?>">Neue Nachricht öffnen</a><?php endif; ?></div>
++</form>
++<?php if($history): ?><section class="w-form-section"><h2 class="w-section-title">Versandverlauf</h2><div class="uk-overflow-auto"><table class="uk-table uk-table-divider"><thead><tr><th>Zeitpunkt</th><th>Empfänger / Betreff</th><th>Absender</th><th>Status</th></tr></thead><tbody><?php foreach($history as $row): ?><tr><td><?= e($row['created_at']) ?></td><td><?= e($row['to_email']) ?><div class="w-small"><?= e($row['subject']) ?></div></td><td><?= e($row['from_email']) ?></td><td><?= e(['sent'=>'Übergeben','failed'=>'Abgebrochen','sending'=>'Wird gesendet / ungeklärt','uncertain'=>'Ungeklärt'][$row['status']]??'Ungeklärt') ?></td></tr><?php endforeach; ?></tbody></table></div></section><?php endif; ?>
++<?php page_end(); ?>
+--- a/app/Services/EditorVariableCatalogService.php
++++ b/app/Services/EditorVariableCatalogService.php
+@@ -14,6 +14,7 @@
+         'document' => 'customer_briefanrede customer.briefanrede customer.name customer.name_addition customer.number customer.street customer.street_addition customer.zip customer.city customer.contact customer.contact_name customer.ansprechpartner contact.briefanrede contact.salutation_formal contact.name contact.title contact.first_name contact.last_name contact.email document.number document.title document.subject document.date document.place document.page_break page.break offer.number offer.title offer.project company.name company.sender_name company.sender_address user.name user.signature user.signatur',
+         'tender-documents' => 'tender.id tender.title tender.name tender.status tender.deadline tender.admin_url customer.name customer.number customer.email customer.contact_name customer.salutation customer.salutation_formal contact.salutation_formal contact.salutation contact.title contact.first_name contact.last_name contact.name contact.email download.url download.expires_at documents.count documents.list user.name user.email user.phone user.mobile user.signature',
+         'tender-request' => 'name ausschreibung kunde frist',
++        'cooperation-mail' => 'cooperation.number offer.number offer.title customer.name customer.salutation_formal user.name user.email',
+         'cooperation' => 'offer_number customer_name offer_title',
+         'public-request' => 'request.token request.kind customer.name customer.contact_name customer.email customer.phone request.service',
+         'newsletter' => 'vorname nachname firma email land sprache abteilung jahr absender absender_email absender_telefon absender_signatur user.phone user.mobile',
+@@ -22,6 +23,7 @@
+     public static function forMailField(string $field): array
+     {
+         $context = match ($field) {
++            'cooperation_mail_body' => 'cooperation-mail',
+             'offer_mail_default_body', 'offer_mail_link_body', 'offer_mail_internal_body', 'offer_mail_signature_text' => 'offer-mail',
+             'offer_sales_sent_notice_body' => 'offer-sales',
+             'lead_mail_internal_body', 'lead_mail_external_body', 'lead_responsible_update_body' => 'lead',
+@@ -171,7 +173,7 @@
+ 
+     private static function item(string $key, string $label = '', string $group = ''): array
+     {
+-        $groups = ['customer'=>'Kunde','contact'=>'Ansprechpartner','offer'=>'Angebot','lead'=>'Lead','user'=>'Benutzer','responsible'=>'Verantwortliche','sales'=>'Kundenbetreuer','company'=>'Unternehmen','invite'=>'Einladung','system'=>'System','price_request'=>'Preisanfrage','request'=>'Anfrage','tender'=>'Ausschreibung','download'=>'Download','documents'=>'Dokumente','document'=>'Dokument','approval'=>'Freigabe','mail'=>'Mail','created_by'=>'Ersteller'];
++        $groups = ['cooperation'=>'Kooperationsvereinbarung','customer'=>'Kunde','contact'=>'Ansprechpartner','offer'=>'Angebot','lead'=>'Lead','user'=>'Benutzer','responsible'=>'Verantwortliche','sales'=>'Kundenbetreuer','company'=>'Unternehmen','invite'=>'Einladung','system'=>'System','price_request'=>'Preisanfrage','request'=>'Anfrage','tender'=>'Ausschreibung','download'=>'Download','documents'=>'Dokumente','document'=>'Dokument','approval'=>'Freigabe','mail'=>'Mail','created_by'=>'Ersteller'];
+         $labels = ['id'=>'ID','name'=>'Name','number'=>'Nummer','title'=>'Titel','subject'=>'Betreff','type'=>'Art','status'=>'Status','url'=>'Link','admin_url'=>'Interner Link','portal_url'=>'Kundenlink','comment'=>'Kommentar','change'=>'Änderung','email'=>'E-Mail-Adresse','phone'=>'Telefon','signature'=>'Signatur','signatur'=>'Signatur','username'=>'Benutzername','first_name'=>'Vorname','last_name'=>'Nachname','position'=>'Position','department'=>'Abteilung','salutation'=>'Anrede','salutation_formal'=>'Formelle Anrede','salutation_formal_comma'=>'Formelle Anrede mit Komma','salutation_short'=>'Kurzanrede','briefanrede'=>'Briefanrede','letter_salutation'=>'Briefanrede','lastname'=>'Nachname','contact_name'=>'Ansprechpartner','contact'=>'Ansprechpartner','ansprechpartner'=>'Ansprechpartner','expires_days'=>'Gültigkeitsdauer in Tagen','link'=>'Link','city'=>'Ort','street'=>'Straße','zip'=>'Postleitzahl','street_addition'=>'Adresszusatz','name_addition'=>'Namenszusatz','token'=>'Referenz','kind'=>'Art','service'=>'Leistung','summary'=>'Zusammenfassung','route'=>'Strecke','reject_url'=>'Ablehnungslink','label'=>'Bezeichnung','deadline'=>'Frist','expires_at'=>'Gültig bis','count'=>'Anzahl','list'=>'Liste','date'=>'Datum','place'=>'Ort','page_break'=>'Seitenumbruch','break'=>'Seitenumbruch','project'=>'Projekt','sender_name'=>'Absendername','sender_address'=>'Absenderadresse','sent_at'=>'Versanddatum','reminder_days'=>'Erinnerungsfrist in Tagen','note'=>'Anmerkung','to'=>'Empfänger','vorname'=>'Vorname','nachname'=>'Nachname','firma'=>'Firma','land'=>'Land','sprache'=>'Sprache','abteilung'=>'Abteilung','jahr'=>'Aktuelles Jahr','absender'=>'Absendername','absender_email'=>'Absender-E-Mail','absender_telefon'=>'Absendertelefon','absender_signatur'=>'Absendersignatur','ausschreibung'=>'Ausschreibung','kunde'=>'Kunde','frist'=>'Antwortfrist','offer_number'=>'Angebotsnummer','customer_name'=>'Firmenname','offer_title'=>'Angebotstitel','customer_salutation_formal'=>'Formelle Anrede','customer_salutation_formal_comma'=>'Formelle Anrede mit Komma','customer_briefanrede'=>'Briefanrede','company'=>'Firmenname','processor'=>'Innendienst-Signatur','sales'=>'Kundenbetreuer-Signatur','innendienst'=>'Innendienst-Signatur','aussendienst'=>'Kundenbetreuer-Signatur'];
+         $parts = explode('.', $key);
+         $last = end($parts);
+--- a/app/Services/MailTemplateSettingsService.php
++++ b/app/Services/MailTemplateSettingsService.php
+@@ -32,7 +32,7 @@
+                     $save = $pdo->prepare('INSERT INTO offer_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) VALUES (:key,:value,:type,:label,:description,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),setting_type=VALUES(setting_type),label=VALUES(label),description=VALUES(description),is_active=1,updated_at=NOW()');
+             foreach ($fields as $group) foreach ($group['fields'] as $key=>$meta) {
+                 if (MailFooterService::isSelection($key) && !array_key_exists($key, $input)) continue;
+-                if (str_starts_with($key, 'tender_package_') && !array_key_exists($key, $input)) continue;
++                if ((str_starts_with($key, 'tender_package_') || str_starts_with($key, 'cooperation_mail_')) && !array_key_exists($key, $input)) continue;
+                 $value = (string)($input[$key] ?? $meta['default']);
+                 if (($meta['kind'] ?? 'text') === 'textarea') { $value = \App\Services\MailEditorService::textareaValue($value);
+                     if (in_array($key, ['tender_package_body','tender_package_notice'], true) && $value === '') $value = '{"blocks":[]}'; }
+@@ -51,6 +51,7 @@
+     {
+         $values=[];
+         foreach(self::fields() as $group)foreach($group['fields'] as $key=>$meta){
++            if(str_starts_with($key,'cooperation_mail_')&&!array_key_exists($key,$input))continue;
+             if(MailFooterService::isSelection($key)&&!array_key_exists($key,$input))continue;
+             if(!is_string($input[$key]??null))throw new InvalidArgumentException('Unvollständige Mailvorlagen. Bitte alle Eingaben prüfen.');
+             $value=$input[$key];
+@@ -94,6 +95,10 @@
+                 'offer_mail_internal_subject'=>$text('Interne Angebotsmail · Betreff','Angebot {offer.number} intern prüfen'), 'offer_mail_internal_body'=>$area('Interne Angebotsmail · Nachricht',"Hallo,\n\nbitte das Angebot {offer.number} intern prüfen.\n\n{offer.admin_url}"),
+                 'offer_sales_sent_notice_subject'=>$text('Kundenbetreuer nach Versand · Betreff','Angebot versendet: {offer.number} · {offer.title} · {customer.name}'), 'offer_sales_sent_notice_body'=>$area('Kundenbetreuer nach Versand · Nachricht',"Hallo {sales.name},\n\ndas Angebot {offer.number} – {offer.title} wurde soeben an den Kunden versendet.\n\nAngebotstitel: {offer.title}\nKunde: {customer.name}\nEmpfänger: {mail.to}\nVersendet von: {user.name}\n\nAngebot öffnen:\n{offer.admin_url}\n\nFreundliche Grüße\nWenzel WeConnect"),
+             ]],
++            ['title'=>'Kooperationsvereinbarungen','id'=>'cooperation-mail-settings','fields'=>[
++                'cooperation_mail_subject'=>$text('Kooperationsvereinbarung · Betreff',CooperationMailTemplateService::SUBJECT),
++                'cooperation_mail_body'=>$area('Kooperationsvereinbarung · Nachricht',CooperationMailTemplateService::BODY,'Textvorschlag für den PDF-Versand; vor jedem Versand bearbeitbar.'),
++            ]],
+             ['title'=>'Benutzer & Leads','fields'=>[
+                 'user_invitation_mail_subject'=>$text('Benutzer-Einladung · Betreff','Ihr Zugang zu Wenzel WeConnect'), 'user_invitation_mail_body'=>$area('Benutzer-Einladung · Nachricht',UserInvitationTemplateService::defaultBody()), 'user_invitation_expires_days'=>$text('Einladungslink gültig (Tage)','3')+['type'=>'number'],
+                 'lead_mail_internal_subject'=>$text('Lead intern · Betreff','Lead {lead.subject}'), 'lead_mail_internal_body'=>$area('Lead intern · Nachricht',"Hallo,\n\nbitte den Lead {lead.subject} bearbeiten.\n{lead.url}"),
+--- a/app/Services/TenantMailTemplateAdministration.php
++++ b/app/Services/TenantMailTemplateAdministration.php
+@@ -76,7 +76,7 @@
+             $own=TenantMailTemplateStore::set($this->pdo,$tenant,true);$base=TenantMailTemplateStore::set($this->pdo,0,true);
+             if($own['revision']!==$expected || $base['revision']!==$baseExpected)throw new PermissionConflict('Die Vorlagen wurden inzwischen geändert. Ihre Eingaben wurden nicht überschrieben. Bitte den aktuellen Stand in einem weiteren Tab vergleichen.');
+             (new MailFooterCatalog($this->pdo))->validateSelections($values);
+-            foreach($own['values'] as $key=>$value)if(MailFooterService::isSelection($key)&&!array_key_exists($key,$input))$values[$key]=$value;
++            foreach($own['values'] as $key=>$value)if((MailFooterService::isSelection($key)||str_starts_with($key,'cooperation_mail_'))&&!array_key_exists($key,$input))$values[$key]=$value;
+             $json=json_encode($values,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+             $s=$this->pdo->prepare('INSERT INTO tenant_mail_templates(tenant_id,values_json,revision,updated_by) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE values_json=VALUES(values_json),revision=revision+1,updated_by=VALUES(updated_by),updated_at=NOW(6)');$s->execute([$tenant,$json,$actor]);
+             $s=$this->pdo->prepare('INSERT INTO tenant_mail_template_audit(tenant_id,actor_id,before_values,after_values) VALUES(?,?,?,?)');$s->execute([$tenant,$actor,json_encode($own['values'],JSON_THROW_ON_ERROR),$json]);
+--- a/app/Http/routes.php
++++ b/app/Http/routes.php
+@@ -750,6 +750,8 @@
+ $router->post('/system/offers/related-document-delete', [\App\Http\Controller\TenantOfferRelatedDocumentDeleteController::class, 'delete'], 'offers.edit', tenantReady: true);
+ $router->get('/system/offers/pdf-download', [\App\Http\Controller\TenantOfferPdfController::class, 'download'], 'offers.view', tenantReady: true);
+ $router->get('/system/offers/pdf-archive-download', [\App\Http\Controller\TenantOfferArchiveController::class, 'download'], 'offers.view', tenantReady: true);
++$router->get('/system/offers/cooperation-mail', [\App\Http\Controller\CooperationMailController::class, 'send'], 'offers.mail', tenantReady: true);
++$router->post('/system/offers/cooperation-mail', [\App\Http\Controller\CooperationMailController::class, 'send'], 'offers.mail', tenantReady: true);
+ $router->get('/system/offers/cooperation-create', [\App\Http\Controller\TenantOfferCooperationCreateController::class, 'create'], 'offers.edit', tenantReady: true);
+ $router->post('/system/offers/cooperation-create', [\App\Http\Controller\TenantOfferCooperationCreateController::class, 'create'], 'offers.edit', tenantReady: true);
+ $router->get('/system/offers/cooperation-pdf', [\App\Http\Controller\TenantOfferCooperationPdfController::class, 'open'], 'offers.view', tenantReady: true);
+--- a/app/Views/offers/show.php
++++ b/app/Views/offers/show.php
+@@ -289,6 +289,9 @@
+     if ($offerCanCreateCooperation && ($canOfferAction('cooperation.create') || $canOfferAction('cooperation.open'))) {
+         if ($cooperationAgreementNumber !== '' && $canOfferAction('cooperation.open')) {
+             echo '<a class="w-offer-action-button is-primary" href="/system/offers/cooperation-pdf?number='.rawurlencode($cooperationAgreementNumber).'&v='.time().'" target="_blank" rel="noopener noreferrer" title="Kooperationsvereinbarung '.e($cooperationAgreementNumber).' öffnen"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span><b>'.e($cooperationAgreementNumber).'</b></a>';
++            if (Auth::can('offers.mail') && $canOfferAction('pdf.send')) {
++                echo '<a class="w-offer-action-button" href="/system/offers/cooperation-mail?offer_id='.(int)$o['id'].'&amp;agreement_id='.(int)$cooperationAgreementId.'"><span uk-icon="mail"></span><span>Kooperationsvereinbarung senden</span></a>';
++            }
+             if ($offerCanDeleteCooperation) {
+                 echo '<form method="post" action="/system/offers/cooperation-delete" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($cooperationAgreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)$cooperationAgreementId.'"><input type="hidden" name="return_to" value="offer"><button class="w-offer-action-button is-danger" type="submit"><span uk-icon="trash"></span><span>KV löschen</span></button></form>';
+             }

@@ -1,0 +1,25 @@
+{
+  "count": 18,
+  "passed": [
+    "unchanged complete fields layout and header 1440/draft",
+    "unchanged complete fields layout and header 1440/internal_review",
+    "unchanged complete fields layout and header 1440/approved",
+    "unchanged complete fields layout and header 1440/released",
+    "unchanged complete fields layout and header 1440/rejected",
+    "unchanged complete fields layout and header 1440/revoked",
+    "global Sysadmin decision without own reviewer 1440",
+    "actual editor and decision button submission 1440/approve",
+    "actual editor and decision button submission 1440/reject",
+    "unchanged complete fields layout and header 390/draft",
+    "unchanged complete fields layout and header 390/internal_review",
+    "unchanged complete fields layout and header 390/approved",
+    "unchanged complete fields layout and header 390/released",
+    "unchanged complete fields layout and header 390/rejected",
+    "unchanged complete fields layout and header 390/revoked",
+    "global Sysadmin decision without own reviewer 390",
+    "actual editor and decision button submission 390/approve",
+    "actual editor and decision button submission 390/reject"
+  ],
+  "ui_errors": [],
+  "production_tested": false
+}

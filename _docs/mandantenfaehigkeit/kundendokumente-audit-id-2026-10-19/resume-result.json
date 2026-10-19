@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "checked_at_utc": "2026-10-19T10:09:27+00:00",
+  "actor_id": 15,
+  "backup": {
+    "private_relative_path": "../private/customer-document-resume-20261019-100927-ba090d5f/before.json",
+    "sha256": "46ccef45b7553c0b45f94cc4f2883bf1be6243a04eccc5dac38ac39ed239b05e",
+    "directory_mode": "0700",
+    "file_mode": "0600"
+  },
+  "scope_audit_id": 3071012,
+  "checked_files": 81,
+  "document_mode_selected": true,
+  "document_mode_enabled": true,
+  "offer_read_mode_enabled": false,
+  "inspection": {
+    "binding": {
+      "tenant_id": 1,
+      "is_active": 1,
+      "is_enabled": 1,
+      "activated_at": "2026-10-19 11:51:55.862294"
+    },
+    "documents": 24,
+    "violations": {
+      "unknown_tenant": 0,
+      "missing_customer": 0,
+      "invalid_offer": 0,
+      "invalid_contact": 0,
+      "invalid_attachment": 0,
+      "invalid_company": 0
+    },
+    "missing_baselines": 0,
+    "relations_valid": true
+  }
+}

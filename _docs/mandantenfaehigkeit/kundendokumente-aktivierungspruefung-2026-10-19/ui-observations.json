@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-19",
+  "read_only": true,
+  "actor": "WeConnect Admin",
+  "routes": [
+    "/system/documents",
+    "/system/documents/show?id=26",
+    "/system/documents/edit?id=26"
+  ],
+  "desktop_detail_visually_inspected": true,
+  "desktop_css_width": 2000,
+  "mobile_detail_and_edit_full_page_visually_inspected": true,
+  "requested_viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "measured_mobile_css_width": 433,
+  "detail_body_scroll_width": 433,
+  "edit_body_scroll_width": 640,
+  "edit_version_table_width": 613.046875,
+  "edit_version_table_parent_width": 380.2257080078125,
+  "edit_version_table_parent_overflow_x": "visible",
+  "single_header_back_link": true,
+  "document_action_and_edit_forms_have_csrf_context_signature": true,
+  "editor_and_variable_picker_initialized": true,
+  "browser_connection_restored_after_user_reply": true,
+  "viewport_reset_confirmed_css_width": 2000,
+  "forms_submitted": false,
+  "mail_sent": false,
+  "pdf_generated": false,
+  "tenant_document_mode_accepted": false,
+  "screenshot_files_saved": false,
+  "limits": [
+    "Legacy route only; tenant document mode remains disabled",
+    "Existing mobile version table overflow remains",
+    "Roles, hosts, public links, PDF outputs and delivery reconciliation states not fully accepted",
+    "Screenshots visually inspected in tool output; no screenshot artifact saved"
+  ]
+}

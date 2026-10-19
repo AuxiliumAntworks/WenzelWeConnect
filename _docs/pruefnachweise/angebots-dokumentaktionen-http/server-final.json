@@ -1,0 +1,126 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "server_sha256": "b5739c1d7cd7e3d825823f09376c46068702f4230975635a252cf56912397318",
+      "project_equal": true
+    },
+    "app/Http/Controller/CustomerDocumentController.php": {
+      "downloaded": true,
+      "server_sha256": "68c71bd5d99f3de8060283feebdcd008d80e4d596a81ee94a98d246346291e2d",
+      "project_equal": true
+    },
+    "app/Views/documents/show.php": {
+      "downloaded": true,
+      "server_sha256": "1c8cd148f412bdbf89d92972b03d39dc16b08a8de969e1767b4800d85b79162c",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentPage.php": {
+      "downloaded": true,
+      "server_sha256": "fed79e222a786c978197a0cbb06b37620a9da37982a1ec3ea85d877b66bf54f3",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php": {
+      "downloaded": true,
+      "server_sha256": "f20705fc39c7c427fdf411c5f48c9884fb7ac8503ae1294acc1ae22c78a200c3",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentReview.php": {
+      "downloaded": true,
+      "server_sha256": "2a821b0c3fe8ddd7c268e79f3226d71e7f0ddb87fab75c5fb78fac081585328d",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantCustomerDocumentReviewReceipt.php": {
+      "downloaded": true,
+      "server_sha256": "9dd23c1944a927546e0a4221eb5060e159a64b2c11aab16e81730c0fe2c10a62",
+      "project_equal": true
+    },
+    "app/Http/Router.php": {
+      "downloaded": true,
+      "server_sha256": "bb9f422e1a8c8fc3ad35410193220b663e2243266a71c26fd0cede6ba0363989",
+      "project_equal": true
+    },
+    "app/Auth/Auth.php": {
+      "downloaded": true,
+      "server_sha256": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantCustomerRelation.php": {
+      "downloaded": true,
+      "server_sha256": "32780478231037859d2a690f32e59c28a9d1c79fae891fb272c4db38e2c6c635",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantWorkspace.php": {
+      "downloaded": true,
+      "server_sha256": "8feac5930046d3494d5fe23bbc77b01a783691c0eac23f7742d635ee63868cf3",
+      "project_equal": true
+    },
+    "app/Security/Csrf.php": {
+      "downloaded": true,
+      "server_sha256": "f7cf43a1ec1a3f9966a305e9768a85c9de0ec00960f6308b50937f3f098c0d1b",
+      "project_equal": true
+    },
+    "app/Http/Controller/TenantOfferCustomerDocumentActionController.php": {
+      "downloaded": false,
+      "server_sha256": null,
+      "project_equal": false
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentSubmission.php": {
+      "downloaded": false,
+      "server_sha256": null,
+      "project_equal": false
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentForm.php": {
+      "downloaded": true,
+      "server_sha256": "4eee16ac4db200d69bc4d4580cb36afbca0196d7fccc6600e4d851666f6cd376",
+      "project_equal": true
+    },
+    "app/Services/CustomerDocumentActionText.php": {
+      "downloaded": true,
+      "server_sha256": "95382d1636a01f4037311cc0354f87c967f6d87930c530f71bd3cd202994d20c",
+      "project_equal": true
+    },
+    "app/Auth/SysadminAccess.php": {
+      "downloaded": true,
+      "server_sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+      "project_equal": true
+    },
+    "public/assets/admin/global-toast.js": {
+      "downloaded": true,
+      "server_sha256": "896f00d3cea5a21be576afd65721413879b4c736835b14264dd3a33143f20aec",
+      "project_equal": true
+    },
+    "public/assets/admin/admin-pro.css": {
+      "downloaded": true,
+      "server_sha256": "7e66baa88f9cc44e54a1434148035569a61984a6aabf4d028930ec44e2bfcb40",
+      "project_equal": true
+    },
+    "public/assets/design-system/wc-design-system.css": {
+      "downloaded": true,
+      "server_sha256": "bca57d4fe6e1821d0442289fe9cca0a104907a151cd201b7e4e573b14fc91263",
+      "project_equal": true
+    },
+    "public/assets/admin/editorjs-init.js": {
+      "downloaded": true,
+      "server_sha256": "9cecb14814e8101c48eba7cfc8b76d0bdbed8edd954aa2ec1cc9a013922e9652",
+      "project_equal": true
+    },
+    "public/assets/admin/editor-variables.js": {
+      "downloaded": true,
+      "server_sha256": "77abfe4f567db8fea7eaca1c35af0f02121f24547a48cc0b0a010546ab65f9ec",
+      "project_equal": true
+    },
+    "public/assets/admin/editor-variables.css": {
+      "downloaded": true,
+      "server_sha256": "07f31f2d130311e25878fd4377bc6846430768c0a997bdd7c67d6368cfb7391a",
+      "project_equal": true
+    },
+    "public/vendor/uikit/uikit.min.css": {
+      "downloaded": true,
+      "server_sha256": "dd1097e219413d40b38fc5918793aeca903ad1bf7de478fcebca33ae60e085a2",
+      "project_equal": true
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "count": 24,
+  "passed": [
+    "full view and shared header 1440/draft",
+    "full view and shared header 1440/internal_review",
+    "full view and shared header 1440/approved",
+    "full view and shared header 1440/released",
+    "full view and shared header 1440/rejected",
+    "full view and shared header 1440/revoked",
+    "full view and shared header 390/draft",
+    "full view and shared header 390/internal_review",
+    "full view and shared header 390/approved",
+    "full view and shared header 390/released",
+    "full view and shared header 390/rejected",
+    "full view and shared header 390/revoked",
+    "variable and clicked approve 1440",
+    "variable and clicked reject 1440",
+    "empty required message 1440",
+    "external plaintext 1440",
+    "internal plaintext 1440",
+    "variable and clicked approve 390",
+    "variable and clicked reject 390",
+    "empty required message 390",
+    "external plaintext 390",
+    "internal plaintext 390",
+    "upload document 1440",
+    "upload document 390"
+  ],
+  "ui_errors": [],
+  "overflow": [
+    {
+      "width": 1440,
+      "status": "draft",
+      "before": 1440,
+      "after": 1440
+    },
+    {
+      "width": 1440,
+      "status": "internal_review",
+      "before": 1440,
+      "after": 1440
+    },
+    {
+      "width": 1440,
+      "status": "approved",
+      "before": 1440,
+      "after": 1440
+    },
+    {
+      "width": 1440,
+      "status": "released",
+      "before": 1440,
+      "after": 1440
+    },
+    {
+      "width": 1440,
+      "status": "rejected",
+      "before": 1440,
+      "after": 1440
+    },
+    {
+      "width": 1440,
+      "status": "revoked",
+      "before": 1440,
+      "after": 1440
+    },
+    {
+      "width": 390,
+      "status": "draft",
+      "before": 390,
+      "after": 390
+    },
+    {
+      "width": 390,
+      "status": "internal_review",
+      "before": 390,
+      "after": 390
+    },
+    {
+      "width": 390,
+      "status": "approved",
+      "before": 390,
+      "after": 390
+    },
+    {
+      "width": 390,
+      "status": "released",
+      "before": 390,
+      "after": 390
+    },
+    {
+      "width": 390,
+      "status": "rejected",
+      "before": 390,
+      "after": 390
+    },
+    {
+      "width": 390,
+      "status": "revoked",
+      "before": 390,
+      "after": 390
+    }
+  ],
+  "production_tested": false
+}

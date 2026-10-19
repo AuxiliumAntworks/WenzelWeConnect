@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-15",
+  "scope": "Existing offer contacts GET/POST through locked tenant contact dispatch",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "sha256": "59368a18fbeecc3b318637615c272f4448b1a2c379c2bcfc1d1d5a442aac29d8",
+      "server_before_sha256": "16f1c3e0b8ac5d5579f7ba05a66665a1edd061645b54eacc3e114502a9fb4965"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "6707bde64059cd6e662411ddf6d3386213c6d4dc1b6de86144fcfff98db4c42a",
+      "server_before_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebots-frachtmatrix-hinweisrouten-upload.json"
+  ],
+  "supersedes_runtime_entries_for_same_path": [
+    "_manual/angebots-nummernkreis-routen-upload.json",
+    "_manual/angebots-frachtmatrix-hinweisrouten-upload.json"
+  ],
+  "unchanged_server_verified_dependencies": {
+    "app/Http/Controller/TenantContactSettingsController.php": "c730282603533eed495da67279223c98fc5cce7ea70937aed9e8e730f8cf86da",
+    "app/Tenancy/TenantContactScope.php": "d32e65e38b24625e02f45904c420162d072e758fa947f96f2325b3edced4bf8b",
+    "app/Tenancy/TenantContactAuthority.php": "d43ddd86e9b191e4ec21d6653e36ca2bae60c8c4b461bed9535d652ec7cd805b",
+    "app/Tenancy/TenantContactEditor.php": "97e9ff36d265010dbbbc20af44196a843c6363672afff55f9aa341e8a8f1a2ca",
+    "app/Services/TenantContactSettingsPageData.php": "40b632ee6f462ebc18191ddfb01a7ac1b702962f0a4db3399c364573621af556",
+    "app/Views/settings/contacts.php": "654c2b5da32995b093930e58ae8090776ee84480f9a540723fba1f28f976c219",
+    "app/Views/settings/contact-settings-editor.php": "c18310f746403aebe3efa47b1b4977fd4e99dc79f28b3fb7d0e5d3a8352e7397",
+    "app/Views/settings/contact-settings-list.php": "e7c5601a299cf35e347b1b0bea63bb4ab5751df1f509293e655051ea5ba2bd0a",
+    "app/Views/settings/contact-settings-person-responsibilities.php": "b64f4583d1e93878adda1e6b8122ca43b77948eaef3e2623704f8766d7aca15c",
+    "app/Http/TenantOfferRouteBoundary.php": "f1bcb501868ec9a7fee38da4a7c5a461d9cdbb4d179593b6618072c4423554e9",
+    "app/Tenancy/OfferReadMode.php": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4"
+  },
+  "existing_contact_activation_prerequisites": "Existing contact schema including migration 395, prepared tenant ownership and separately authorized contact rollout; no flag change by this package",
+  "evidence": "_docs/pruefnachweise/angebots-ansprechpartner-routen/verification.json",
+  "tests_not_for_upload": [
+    "tests/tenant_offer_contacts_http_test.py",
+    "tests/tenant_offer_contacts_browser_test.js",
+    "tests/support/tenant_offer_contacts_database.php",
+    "tests/support/tenant_offer_contacts_fixture.php",
+    "tests/support/tenant_offer_contacts_router.php"
+  ],
+  "remaining_offer_routes": 68,
+  "pending": [
+    "User upload: controller before routes",
+    "Target-system acceptance; complete tenant offer mode remains disabled"
+  ],
+  "superseded_runtime_paths": {
+    "app/Http/routes.php": "_manual/angebots-baustein-diagnoseroute-upload.json"
+  }
+}

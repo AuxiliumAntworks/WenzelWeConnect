@@ -1,0 +1,11 @@
+{
+  "runtime_files": [
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+    "app/Tenancy/TenantOfferCustomerDocumentPage.php"
+  ],
+  "files_copied": 18,
+  "hash_verified": true,
+  "parallel_changes_preserved": true,
+  "agent_uploaded": false,
+  "activated": false
+}

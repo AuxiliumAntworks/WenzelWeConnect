@@ -1,0 +1,30 @@
+{
+  "package": "angebotsdetail-dokumentpruefung-anfordern",
+  "date": "2026-10-16",
+  "status": "prepared-in-project-database-phase-only",
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "sha256": "de5dcb935a0a8af7b98d4a09ea9107c8cfec495617d44a4236ed06d2fd0ac63c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+      "sha256": "028479df850b670b13eacadf128835c61bfffd9cf4a11ba10355bb9f4e7bf40d"
+    }
+  ],
+  "native_checks": 508,
+  "syntax_checks": 7,
+  "migration_required": false,
+  "agent_uploaded": false,
+  "activated": false,
+  "production_accepted": false,
+  "notifications_connected": false,
+  "http_connected": false,
+  "instructions": "_manual/angebotsdetail-dokumentpruefung-anfordern.md",
+  "open": [
+    "Required reviewer notifications with durable send handling",
+    "Full tenant document HTTP integration",
+    "Remaining editing/restoring/sending actions",
+    "Public file/PDF integrity and complete target acceptance"
+  ]
+}

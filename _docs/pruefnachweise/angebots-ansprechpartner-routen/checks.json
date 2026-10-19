@@ -1,0 +1,72 @@
+[
+  {
+    "command": [
+      "php",
+      "tests/offer_contact_structure_test.php"
+    ],
+    "exit": 0,
+    "output": "offer contact structure test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/contact_settings_delete_test.php"
+    ],
+    "exit": 0,
+    "output": "contact settings delete test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Http/routes.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/routes.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Http/Controller/ContactSettingsController.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/Controller/ContactSettingsController.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/support/tenant_offer_contacts_database.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/tenant_offer_contacts_database.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/support/tenant_offer_contacts_fixture.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/tenant_offer_contacts_fixture.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/support/tenant_offer_contacts_router.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/tenant_offer_contacts_router.php\n"
+  },
+  {
+    "command": [
+      "node",
+      "--check",
+      "tests/tenant_offer_contacts_browser_test.js"
+    ],
+    "exit": 0,
+    "output": ""
+  }
+]

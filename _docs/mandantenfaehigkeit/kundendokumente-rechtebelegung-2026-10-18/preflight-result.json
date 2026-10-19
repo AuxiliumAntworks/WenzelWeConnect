@@ -1,0 +1,275 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-18T06:53:20+00:00",
+  "verified_files": 76,
+  "actor_id": 15,
+  "tenant_id": 1,
+  "roles": {
+    "admin": {
+      "role_id": 6,
+      "before": {
+        "documents.upload": "inherit",
+        "documents.edit": "inherit",
+        "documents.version.restore": "inherit",
+        "documents.approval.request": "inherit",
+        "documents.approval.approve": "inherit",
+        "documents.approval.reject": "inherit",
+        "documents.release": "inherit",
+        "documents.revoke": "inherit",
+        "documents.send.external": "inherit",
+        "documents.send.internal": "inherit",
+        "documents.delivery.reconcile": "inherit"
+      },
+      "version": "e761a2bc83413c571f29f3a37ec214f3a7c6146047cdcf12bd1d59f2a522870d",
+      "after": {
+        "documents.upload": "allow",
+        "documents.edit": "allow",
+        "documents.version.restore": "allow",
+        "documents.approval.request": "allow",
+        "documents.approval.approve": "allow",
+        "documents.approval.reject": "allow",
+        "documents.release": "allow",
+        "documents.revoke": "allow",
+        "documents.send.external": "allow",
+        "documents.send.internal": "allow",
+        "documents.delivery.reconcile": "allow"
+      },
+      "own": 0
+    },
+    "sales_internal": {
+      "role_id": 7,
+      "before": {
+        "documents.upload": "inherit",
+        "documents.edit": "inherit",
+        "documents.version.restore": "inherit",
+        "documents.approval.request": "inherit",
+        "documents.approval.approve": "inherit",
+        "documents.approval.reject": "inherit",
+        "documents.release": "inherit",
+        "documents.revoke": "inherit",
+        "documents.send.external": "inherit",
+        "documents.send.internal": "inherit",
+        "documents.delivery.reconcile": "inherit"
+      },
+      "version": "e761a2bc83413c571f29f3a37ec214f3a7c6146047cdcf12bd1d59f2a522870d",
+      "after": {
+        "documents.upload": "allow",
+        "documents.edit": "allow",
+        "documents.version.restore": "allow",
+        "documents.approval.request": "allow",
+        "documents.approval.approve": "allow",
+        "documents.approval.reject": "allow",
+        "documents.release": "allow",
+        "documents.revoke": "allow",
+        "documents.send.external": "allow",
+        "documents.send.internal": "allow",
+        "documents.delivery.reconcile": "deny"
+      },
+      "own": 0
+    },
+    "sales_external": {
+      "role_id": 8,
+      "before": {
+        "documents.upload": "inherit",
+        "documents.edit": "inherit",
+        "documents.version.restore": "inherit",
+        "documents.approval.request": "inherit",
+        "documents.approval.approve": "inherit",
+        "documents.approval.reject": "inherit",
+        "documents.release": "inherit",
+        "documents.revoke": "inherit",
+        "documents.send.external": "inherit",
+        "documents.send.internal": "inherit",
+        "documents.delivery.reconcile": "inherit"
+      },
+      "version": "e761a2bc83413c571f29f3a37ec214f3a7c6146047cdcf12bd1d59f2a522870d",
+      "after": {
+        "documents.upload": "allow",
+        "documents.edit": "allow",
+        "documents.version.restore": "allow",
+        "documents.approval.request": "allow",
+        "documents.approval.approve": "allow",
+        "documents.approval.reject": "allow",
+        "documents.release": "allow",
+        "documents.revoke": "allow",
+        "documents.send.external": "allow",
+        "documents.send.internal": "allow",
+        "documents.delivery.reconcile": "deny"
+      },
+      "own": 0
+    },
+    "disponent": {
+      "role_id": 10,
+      "before": {
+        "documents.upload": "inherit",
+        "documents.edit": "inherit",
+        "documents.version.restore": "inherit",
+        "documents.approval.request": "inherit",
+        "documents.approval.approve": "inherit",
+        "documents.approval.reject": "inherit",
+        "documents.release": "inherit",
+        "documents.revoke": "inherit",
+        "documents.send.external": "inherit",
+        "documents.send.internal": "inherit",
+        "documents.delivery.reconcile": "inherit"
+      },
+      "version": "e761a2bc83413c571f29f3a37ec214f3a7c6146047cdcf12bd1d59f2a522870d",
+      "after": {
+        "documents.upload": "allow",
+        "documents.edit": "allow",
+        "documents.version.restore": "allow",
+        "documents.approval.request": "allow",
+        "documents.approval.approve": "allow",
+        "documents.approval.reject": "allow",
+        "documents.release": "allow",
+        "documents.revoke": "allow",
+        "documents.send.external": "allow",
+        "documents.send.internal": "allow",
+        "documents.delivery.reconcile": "deny"
+      },
+      "own": 0
+    },
+    "viewer": {
+      "role_id": 9,
+      "before": {
+        "documents.upload": "inherit",
+        "documents.edit": "inherit",
+        "documents.version.restore": "inherit",
+        "documents.approval.request": "inherit",
+        "documents.approval.approve": "inherit",
+        "documents.approval.reject": "inherit",
+        "documents.release": "inherit",
+        "documents.revoke": "inherit",
+        "documents.send.external": "inherit",
+        "documents.send.internal": "inherit",
+        "documents.delivery.reconcile": "inherit"
+      },
+      "version": "e761a2bc83413c571f29f3a37ec214f3a7c6146047cdcf12bd1d59f2a522870d",
+      "after": {
+        "documents.upload": "deny",
+        "documents.edit": "deny",
+        "documents.version.restore": "deny",
+        "documents.approval.request": "deny",
+        "documents.approval.approve": "deny",
+        "documents.approval.reject": "deny",
+        "documents.release": "deny",
+        "documents.revoke": "deny",
+        "documents.send.external": "deny",
+        "documents.send.internal": "deny",
+        "documents.delivery.reconcile": "deny"
+      },
+      "own": 0
+    }
+  },
+  "membership": {
+    "user_id": 25,
+    "before": {
+      "status": "active",
+      "revision": 1,
+      "roles": []
+    },
+    "version": "c51bbfd23495b0d2a583732d1f3b2e6b6a0f916d7dd701425c79bfa64b8f6b4d",
+    "after": {
+      "status": "active",
+      "roles": [
+        7
+      ]
+    }
+  },
+  "scopes": [
+    {
+      "tenant_id": 1,
+      "scope_code": "offers",
+      "is_enabled": 0
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "offers.delivery.reconcile",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.approval",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.archive",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.delivery",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.delivery.reconcile",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.documents",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.public_link",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.result",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.result.correction",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.submission",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.submission.correction",
+      "is_enabled": 1
+    }
+  ],
+  "policies": [
+    {
+      "tenant_id": 1,
+      "scope_code": "offers",
+      "is_enabled": 0
+    }
+  ],
+  "existing_document_user_overrides": 0,
+  "rollout": {
+    "binding": {
+      "tenant_id": 1,
+      "is_active": 1,
+      "is_enabled": 0,
+      "activated_at": null
+    },
+    "documents": 24,
+    "violations": {
+      "unknown_tenant": 0,
+      "missing_customer": 0,
+      "invalid_offer": 0,
+      "invalid_contact": 0,
+      "invalid_attachment": 0,
+      "invalid_company": 0
+    },
+    "missing_baselines": 0,
+    "relations_valid": true
+  },
+  "mode_selected": false
+}

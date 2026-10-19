@@ -38,6 +38,9 @@ final class OfferStructureLayout
     }
 
     public function area(array $block): string {
+        // A future-insertion default is frozen on the new instance, never read from its library.
+        $fixed = trim((string)($block['structure_fixed_area_key'] ?? ''));
+        if ($fixed !== '') { return $fixed; }
         $existing = trim((string)($block['structure_area'] ?? ''));
         $explicitLibraryArea = trim((string)($block['library_structure_area_key'] ?? $block['structure_area_key'] ?? ''));
         if ($explicitLibraryArea !== '') {

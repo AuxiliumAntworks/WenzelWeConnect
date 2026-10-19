@@ -1,0 +1,29 @@
+{
+  "prepared_in_project": true,
+  "upload_performed": false,
+  "activated": false,
+  "files": [
+    "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+    "tests/tenant_offer_customer_document_detail_mariadb_test.php",
+    "tests/support/tenant_offer_customer_document_detail_cases.php",
+    "tests/support/document_detail_reference_views/documents/show.php",
+    "tests/tenant_offer_workflow_mariadb_test.php",
+    "_manual/angebotsdetail-dokumentdetails-lesesnapshot.md",
+    "_manual/angebotsdetail-dokumentdetails-lesesnapshot-upload.json",
+    "_manual/CHANGELOG.md",
+    "_manual/angebotsumschaltung-2026-10-16.md",
+    "_docs/projektauftrag-mandantenfaehigkeit.md",
+    "_docs/pruefnachweise/angebots-dokumentdetails-lesesnapshot/server-before.json",
+    "_docs/pruefnachweise/angebots-dokumentdetails-lesesnapshot/server-final.json",
+    "_docs/pruefnachweise/angebots-dokumentdetails-lesesnapshot/detail-test.json",
+    "_docs/pruefnachweise/angebots-dokumentdetails-lesesnapshot/syntax.json"
+  ],
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+      "sha256": "666dad10fba57bdac7ce6d0e2577f4ad2f5cb2f5b0a1efb38907f94e316e57b5"
+    }
+  ],
+  "all_hashes_equal_to_tested_copy": true,
+  "baseline_backup": "/private/tmp/weconnect-document-detail-snapshot-20261016/handoff-before"
+}

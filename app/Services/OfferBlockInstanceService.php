@@ -39,6 +39,7 @@ final class OfferBlockInstanceService
     }
 
     public static function create(PDO $pdo, array $block, int $offerId, int $sort, ?int $actorId, ?string $pageHint = null, ?string $structureArea = null): void {
+        $insertArea = OfferStructureBlockSettings::insertionArea($pdo, (int)$block['id']);
         $baseColumns = [
             'offer_id' => ':offer_id',
             'block_id' => ':block_id',
@@ -125,7 +126,11 @@ final class OfferBlockInstanceService
         $instanceColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_instances');
         if (isset($instanceColumns['structure_area'])) {
             $baseColumns['structure_area'] = ':structure_area';
-            $params[':structure_area'] = $structureArea ?? \App\Services\OfferStructureService::area($block);
+            $params[':structure_area'] = $insertArea ?? $structureArea ?? \App\Services\OfferStructureService::area($block);
+        }
+        if ($insertArea !== null && isset($instanceColumns['structure_fixed_area_key'])) {
+            $baseColumns['structure_fixed_area_key'] = ':structure_fixed_area_key';
+            $params[':structure_fixed_area_key'] = $insertArea;
         }
         if (isset($instanceColumns['group_code'])) {
             $baseColumns['group_code'] = ':group_code';

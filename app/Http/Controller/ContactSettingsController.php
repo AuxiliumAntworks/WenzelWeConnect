@@ -10,6 +10,8 @@ use Throwable;
 
 final class ContactSettingsController extends AbstractController
 {
+    public function offerContacts(): void { $this->dispatch('contacts', true); }
+
     public function orderMail(): void { $this->index('order-mail'); }
     public function departments(): void { $this->index('departments'); }
     public function responsibilities(): void { $this->index('responsibilities'); }
@@ -17,14 +19,23 @@ final class ContactSettingsController extends AbstractController
 
     public function index(string $contactSection = 'contacts'): void
     {
+        $this->dispatch($contactSection, false);
+    }
+
+    private function dispatch(string $contactSection, bool $offerRoute): void
+    {
         require_login();
         $pdo=Database::pdo();
         \App\Tenancy\TenantContactScope::lockRollout($pdo);
         // Redirects terminate PHP; shutdown also releases the connection-owned lock.
         register_shutdown_function(static fn()=>\App\Tenancy\TenantContactScope::unlockRollout($pdo));
         try {
+            // Decide under the rollout lock: tenant offer routes must never fall back
+            // to global contact writes when contact tenancy is disabled.
             if (\App\Tenancy\TenantContactScope::enabled($pdo)) (new TenantContactSettingsController())->index($contactSection);
-            else $this->legacyIndex($contactSection);
+            elseif (!$offerRoute || \App\Http\TenantOfferRouteBoundary::enforce(
+                (string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), '/system/offers/contacts'
+            )) $this->legacyIndex($contactSection);
         } finally { \App\Tenancy\TenantContactScope::unlockRollout($pdo); }
     }
 

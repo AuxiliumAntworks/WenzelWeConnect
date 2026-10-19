@@ -1,0 +1,38 @@
+[
+  {
+    "file": "app/Http/Controller/TenantOfferCustomerDocumentActionController.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Tenancy/TenantOfferCustomerDocumentSubmission.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Views/documents/show.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/tenant_offer_customer_document_http_mariadb_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_http_cases.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_http_database.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_http_sql.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_http_router.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_notification_cases.php",
+    "exit": 0
+  }
+]

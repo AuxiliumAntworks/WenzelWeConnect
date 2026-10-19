@@ -52,7 +52,7 @@ page_start('Impressum', (string)($imprint['tenant_name'] ?? ''), kicker: 'Rechtl
 <section class="wc-section uk-margin-top" aria-labelledby="imprint-project">
     <div class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title" id="imprint-project">Projekt WeConnect</h2></div></div>
     <div class="wc-section__body">
-        <p>WeConnect umgesetzt von Werner Moritz</p>
+        <p>Projektidee und Umsetzung<br>Werner Moritz</p>
         <dl class="uk-description-list">
             <dt>Projektstart</dt><dd><time datetime="2026-06-01">01.06.2026</time></dd>
             <dt>Werkzeuge</dt><dd>Visual Studio, ChatGPT, Claude</dd>

@@ -1,0 +1,324 @@
+{
+  "date": "2026-10-15",
+  "scope": "Four existing static freight matrix notice aliases",
+  "total_offer_declarations": 134,
+  "tenant_ready": 64,
+  "remaining_without_tenant_ready": 70,
+  "remaining_categories": {
+    "settings_catalogs": 21,
+    "price_requests": 16,
+    "offer_object_other": 33
+  },
+  "runtime_sha256": "edad344d7e778883b5c94b0d057582c9672187ebcb359f9e85d81c93837458fa",
+  "before": "Actual router HTTP 403 reproduced on old route declarations",
+  "tests": {
+    "http_requests": 214,
+    "modes": [
+      "tenant",
+      "local-off",
+      "production"
+    ],
+    "real_components": [
+      "Auth",
+      "SysadminAccess",
+      "MFA/device/session checks",
+      "Router",
+      "CSRF",
+      "OfferSettingsController",
+      "ViewRenderer",
+      "Ui"
+    ],
+    "synthetic_components": [
+      "session establishment",
+      "page frame",
+      "read-only SQLite auth fixtures with workspace UI disabled"
+    ],
+    "existing_structure_test": "passed",
+    "syntax": "PHP and Python passed"
+  },
+  "surface": "No view/assets/navigation change; byte-identical response to canonical notice; no new screenshot or production UI acceptance",
+  "uploaded": false,
+  "activated": false,
+  "remaining_routes": [
+    {
+      "method": "GET",
+      "path": "/system/offers/contacts"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/contacts"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/freight"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/freight"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/freight-template"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/block-groups"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/block-groups"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/services"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/services"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/blocks"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/blocks"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/svs-insurance"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/svs-insurance"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/surcharges"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/surcharges"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/tariff-countries"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/tariff-countries"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-adjustments"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-adjustments"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/block-templates"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/block-templates"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/address-map"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/from-mail/create"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/from-mail/create"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/analysis"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/assign-default-sales"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/documents"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/freight-pdf-check"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/freight-pdf-check"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/load-block-check"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/reuse-logistics"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/reuse-logistics"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/reuse-logistics-targets"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/customer-contact/create"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/customer-contact/create"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/customer-contact/signature-extract"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/load-block-group"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/load-block"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/load-block"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/ensure-default-blocks"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/remove-block"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/clear-blocks"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/renumber-blocks"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/renumber-blocks"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/move-block"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/move-block"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/service-groups"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/service-groups"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/load-block-template"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/source-mail-attach"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/create"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/edit"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/show"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/messages"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/conversation-status"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/reject"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/reject"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/search-for-spot"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/create-save"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/customer-master-address"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/update"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/respond"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/delete"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/apply-to-spot-block"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/unlock"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/block-edit"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/block-edit"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/address-ai/extract"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/loading-import/extract"
+    }
+  ]
+}

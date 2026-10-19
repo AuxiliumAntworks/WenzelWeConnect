@@ -1,0 +1,3 @@
+PASS: tenant, 72 HTTP requests; all four aliases, unchanged output/links, real login/MFA/device checks, CSRF, grants, role/account/device revocation, no database writes.
+PASS: local-off, 71 HTTP requests; all four aliases, unchanged output/links, real login/MFA/device checks, CSRF, grants, role/account/device revocation, no database writes.
+PASS: production, 71 HTTP requests; all four aliases, unchanged output/links, real login/MFA/device checks, CSRF, grants, role/account/device revocation, no database writes.

@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T09:54:18+00:00",
+  "access_checks": {
+    "customer": {
+      "ok": true
+    },
+    "bound_edit": {
+      "ok": true
+    },
+    "unbound_edit": {
+      "ok": true
+    }
+  },
+  "new_documents": [],
+  "recent_operations": []
+}

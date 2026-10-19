@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "checked_at_utc": "2026-10-19T09:51:55+00:00",
+  "actor_id": 15,
+  "tenant_id": 1,
+  "backup": {
+    "private_relative_path": "../private/customer-document-activation-20261019-095155-29f5f74e/before.json",
+    "sha256": "bbbccfb5b778d28744c8a58766ba881be0d016c4f1b7ff5acc78715b3cf2f0b4",
+    "directory_mode": "0700",
+    "file_mode": "0600"
+  },
+  "checked_files": 79,
+  "current_uid_php_workers": 0,
+  "scope_audit_id": 3071004,
+  "activation_audits": [
+    {
+      "id": 3071004,
+      "user_id": 15,
+      "event_type": "customer_document.operational_gates_enabled",
+      "entity_id": "1",
+      "created_at": "2026-10-19 11:51:55"
+    },
+    {
+      "id": 3071005,
+      "user_id": 15,
+      "event_type": "customer_document.rollout_activated",
+      "entity_id": "1",
+      "created_at": "2026-10-19 11:51:55"
+    }
+  ],
+  "document_mode_selected": true,
+  "document_mode_enabled": true,
+  "offer_read_mode_enabled": false,
+  "inspection": {
+    "binding": {
+      "tenant_id": 1,
+      "is_active": 1,
+      "is_enabled": 1,
+      "activated_at": "2026-10-19 11:51:55.862294"
+    },
+    "documents": 24,
+    "violations": {
+      "unknown_tenant": 0,
+      "missing_customer": 0,
+      "invalid_offer": 0,
+      "invalid_contact": 0,
+      "invalid_attachment": 0,
+      "invalid_company": 0
+    },
+    "missing_baselines": 0,
+    "relations_valid": true
+  },
+  "test_messages_sent": 0,
+  "synthetic_test_records_created": 0
+}

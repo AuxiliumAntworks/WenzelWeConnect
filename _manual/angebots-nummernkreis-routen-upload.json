@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-15",
+  "scope": "Existing GET/POST offer numbering aliases through unchanged tenant controller",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "a39590d644dcf5c2b76a24e734faf08146f9361f7fef9af81fd0c2cf3b1d110c",
+      "server_before_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397"
+    }
+  ],
+  "unchanged_server_verified_dependencies": {
+    "app/Http/Controller/OfferNumberingController.php": "e2a54e9b06f62265f635fe72b1bb36cec6a3c8da6c0654807026aff290a80420",
+    "app/Tenancy/TenantOfferNumberingSettings.php": "5aa76b09830b1350d19d3c2b6cf7849502b9c974413250c8532b7da8d6205d3c",
+    "app/Tenancy/TenantOperationSettings.php": "e9fa1992c8adf6ca05032dac45c228a08a63c0d0c538a77fa6816cddf4a5344d",
+    "app/Tenancy/TenantAdministrationAuthority.php": "804c4b4bb946c742b9ebc691deb9bc0dc818c499b0d6116214c0d28a73e81dd7",
+    "app/Auth/SysadminAccess.php": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+    "app/Views/settings/tenant-offer-numbering.php": "95906e4b0f99ac100f04ad7a1f6cf8bdeae8092a0a8a8fbec477b9927404c418",
+    "app/Services/AnnualNumberSequence.php": "af69de7a927896f143fa015f1a56839fb252e8c767ccc0b28c873422994ef0f5",
+    "app/Tenancy/OfferReadMode.php": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4"
+  },
+  "preserved_parallel_change": "Imprint route already present in the final freshly fetched server routes; no imprint change in this package.",
+  "supersedes_same_path_hashes": "Earlier route manifest hashes are intermediate versions; preserve subsequent project and server edits.",
+  "tests_not_for_upload": [
+    "tests/tenant_offer_numbering_routes_http_test.py",
+    "tests/support/tenant_offer_numbering_route_router.php"
+  ],
+  "manual": "_manual/angebots-nummernkreis-routen.md",
+  "evidence": "_docs/pruefnachweise/angebots-nummernkreis-routen/verification.json",
+  "remaining_offer_routes": 74,
+  "pending": [
+    "User upload after checking intervening server changes",
+    "Target-system acceptance; production tenant offer mode remains disabled"
+  ],
+  "superseded_runtime_paths": {
+    "app/Http/routes.php": "_manual/angebots-baustein-diagnoseroute-upload.json"
+  }
+}

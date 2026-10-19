@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "files": [
+    "app/Services/CustomerDocumentInsertId.php",
+    "app/Tenancy/TenantCustomerDocumentMutation.php",
+    "app/Tenancy/TenantCustomerDocumentUpload.php",
+    "app/Tenancy/TenantCustomerDocumentMailImport.php",
+    "app/Tenancy/TenantCustomerDocumentDelivery.php",
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+    "app/Tenancy/TenantCustomerDocumentReconciliation.php",
+    "app/Services/CustomerTenderOriginals.php",
+    "tests/support/tenant_customer_document_completion_cases.php",
+    "tests/support/tenant_offer_customer_document_http_database.php",
+    "tests/customer_tender_originals_mariadb_test.php",
+    "tests/tenant_customer_document_audited_mariadb_test.php",
+    "tests/support/tenant_customer_document_audited_cases.php",
+    "tests/support/tenant_customer_document_audited_result_cases.php"
+  ],
+  "count": 14
+}

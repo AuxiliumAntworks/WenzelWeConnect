@@ -22,7 +22,7 @@ const root=path.resolve(__dirname,'..');
     await page.setViewportSize({width,height:1000});await page.goto('http://imprint.test/system/impressum');
     assert.equal(await page.locator('h1').count(),1);
     const project=page.locator('section[aria-labelledby="imprint-project"]');
-    assert.match(await project.innerText(),/WeConnect umgesetzt von Werner Moritz/);
+    assert.match(await project.innerText(),/Projektidee und Umsetzung\nWerner Moritz/);
     assert.match(await project.innerText(),/Visual Studio, ChatGPT, Claude/);
     assert.equal(await project.locator('time').getAttribute('datetime'),'2026-06-01');
     assert.equal(await project.locator('time').innerText(),'01.06.2026');

@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-16",
+  "scope": "OP-008 tenant-bound customer letter PDF and immutable attachment copies",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Services/UserSignatureService.php",
+      "sha256": "b7321a1746a873a4de325883c9425c1e971a8f89eca087d9be1d242720a09ce2"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentFileSnapshot.php",
+      "sha256": "b4c9f7b6e470776977eff647c52f89086880f2b0415736ba121bc342aa2e14b0"
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebotsdetail-brief-pdf-lesepfad-upload.json"
+  ],
+  "supersedes_runtime_entries_for_same_path": [
+    "_manual/angebotsdetail-brief-pdf-lesepfad-upload.json",
+    "_manual/anschreiben-briefpapier-korrektur-upload.json",
+    "_manual/kundendokument-ansprechpartner-upload.json",
+    "_manual/angebotsversand-backend-upload.json"
+  ],
+  "manual": "_manual/angebotsdetail-brief-pdf-snapshot.md",
+  "evidence": "_docs/pruefnachweise/angebots-brief-pdf-snapshot/",
+  "activation_blockers": [
+    "HTTP/controller/session/headers and document links not connected",
+    "Complete document workflow and all offer actions not accepted",
+    "Tenant-specific company/letterhead/signature configuration parity before second-tenant activation",
+    "Target-system functional and visual acceptance pending"
+  ],
+  "local_tests": [
+    "tests/tenant_offer_customer_letter_pdf_mariadb_test.php",
+    "tests/tenant_offer_customer_letter_pdf_compare.py",
+    "tests/customer_document_contact_mariadb_test.php",
+    "tests/customer_document_send_action_test.php",
+    "tests/customer_document_letterhead_selection_test.php"
+  ],
+  "known_baseline_failures": [
+    "Broad workflow after successful capture cases: missing recipient_contact_id fixture",
+    "customer_document_tool_test.php: obsolete navigation expectation"
+  ]
+}

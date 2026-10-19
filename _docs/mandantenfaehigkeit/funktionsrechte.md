@@ -168,3 +168,83 @@ Die Erhebung lädt ausschließlich den Router und seine deklarativen Registrieru
 ## Folgeaktionen nach Angebots-PDF-Versand, 28.09.2026
 
 Der bestätigte Kundenversand legt das Lead-Ereignis als Bestandteil des bereits berechtigten `action.offers.pdf.send`-Ablaufs an. Dafür entsteht kein neues Rollenrecht. Die automatische Außendienstinformation erweitert ebenfalls keine Sichtbarkeit: Vorgesehene Empfänger sind nur aktuelle `tenant_offer_assignments`; unmittelbar vor dem Transport müssen aktive Mandantenmitgliedschaft und `action.offers.view` am konkreten Angebot bestehen. Die persönliche Präferenz `offer_sent` kann die Nachricht unterdrücken, gewährt aber nie Zugriff. Die manuelle Bestätigung eines ungewissen Versands benötigt weiterhin zusätzlich `offers.delivery.reconcile` Stufe 3.
+
+## Kundendokumente am Angebot – Nutzerentscheidungen 16.10.2026
+
+Für neue Prüfer und interne Empfänger sind aktive Benutzer mit Zugriff auf das konkrete Angebot zulässig, einschließlich aktiver globaler Sysadmins ohne zusätzliche Mitgliedschaft oder Einzelgrant. Die Auswahl allein verleiht keine Prüf-/Entscheidungs-/Versandrechte. Übermittelte Benutzer unmittelbar beim Schreiben erneut prüfen. Historische Prüfer, Entscheider und Empfänger unverändert anzeigen; die neue Kandidatenauswahl filtert keine Historie. Externe Empfängerregeln bleiben unberührt.
+
+Dokumentaktionen erhalten eigene Rechte je Aktion, keine automatische Ableitung aus `customers.edit` oder normalen Angebots-Schreibrechten. Der separate `TenantOfferCustomerDocumentActionCatalog` definiert folgende Rechte mit Präfix `action.offers.` und Datenstufe Schreiben:
+
+| Schlüssel | Aktion |
+| --- | --- |
+| `documents.upload` | Hochladen |
+| `documents.edit` | Bearbeiten |
+| `documents.version.restore` | Version wiederherstellen |
+| `documents.approval.request` | Prüfung anfordern |
+| `documents.approval.approve` | Freigeben |
+| `documents.approval.reject` | Ablehnen |
+| `documents.release` | Öffentlich freigeben |
+| `documents.revoke` | Öffentliche Freigabe widerrufen |
+| `documents.send.external` | Extern senden |
+| `documents.send.internal` | Intern senden |
+
+Die kombinierte bestehende Aktion `release_and_send` benötigt beide Rechte für öffentliche Freigabe und externen Versand. Vorhandene `documents.view`, `documents.download` und `documents.remove` bleiben bestehen. Technische Betriebsfreigaben, fachliche Zustände, PDF-/Versionsintegrität und die bestätigte globale Sysadmin-Regel gelten weiter.
+
+**Umsetzungsstand:** Backendkatalog, gemeinsame Auflösung, lesende Kandidatenliste und Formularbindung lokal geprüft/bereitgestellt. Keine neuen Grants oder Rollenstandards angelegt. Der bestätigte ursprüngliche 39-Aktionen-Katalog und seine Verwaltung bleiben unverändert. Die wartbare Vergabe der zehn neuen Rechte sowie HTTP-/Schreib-/Versandanschluss sind noch offen; vor deren Abschluss keine Aktivierung oder manuelle Datenbankgrants als Einführungsweg. Die Kandidatenprüfung und Formularsignatur ersetzen keine aktuelle Schreibberechtigung, CSRF-Prüfung oder dauerhafte Wiederholungsbehandlung. [Paket, Nachweise und Abschlusskriterien](../../_manual/angebotsdetail-dokumentaktionen-vorbereitung.md).
+
+### Fortschritt 16.10.2026: separater Verwaltungsdienst
+
+Die serverseitige Vergabe der zehn Dokumentrechte je Rolle/persönlicher Ausnahme ist jetzt lokal geprüft und bereitgestellt. Bestehende Verwaltungsdelegation Stufe 3 und globale Sysadmin-Regel; eigene Dokumentversionierung und atomarer Audit in neuer Tabelle (Migration 453). Die bisherigen 39 Aktionsrechte, offene Formulare und Historie bleiben unabhängig. Kein automatisches Grant, keine Betriebsaktivierung. Oberfläche/HTTP für die wartbare Vergabe sowie tatsächliche Dokumentaktionen bleiben offen. [Paket und Abschlusskriterien](../../_manual/angebotsdetail-dokumentrechte-verwaltung.md).
+
+
+## 16.10.2026 – OP-008: Dokumentrechteverwaltung mit Oberfläche und HTTP verbunden
+
+Die bestehende Rechte-Seite behält ihre 39 Angebotsrechte und ergänzt zehn Dokumentrechte mit eigenem Speichern und eigener Historie. Der ausdrücklich genehmigte Rücksprung „Mandanten & Rechte“ steht mit gleichem Ziel und Text im gemeinsamen Seitenkopf. Aktuelle Anmeldung/MFA/Geräteprüfung, eigene Rollenansicht, Delegation/Sysadmin, CSRF, signierter Kontext, Versionskonflikte und atomarer Audit integriert. Ohne Migration 453 bleibt das bisherige Formular nutzbar; keine automatische Rechtevergabe oder Aktivierung.
+
+68 echte HTTP-/MariaDB-Prüfungen und zehn PHP-Syntaxprüfungen bestanden. Desktop (1440 px) und Mobil (390 px), lange Namen, vollständige Formularfläche, Speichern/Neuladen, Fehler-/Erfolgsmeldung und Historie geprüft. Die 39 bisherigen Zeilen sind in Text, Werten und Maßen unverändert. Gemeinsamer Kopf, Dropdown, responsive Tabelle, Toast und Accordion; Grafikprüfung vorher/nachher identisch mit 468 bestehenden Signalen. Äußere Navigation im lokalen Test synthetisch; authentifizierte Zielabnahme offen.
+
+Vier Laufzeitdateien geändert/neu, mit Voraussetzungen acht Uploaddateien einschließlich Migration 453 im Projektordner bereitgestellt. Sechs Serverreferenzen erneut unverändert gelesen. Kein Upload, keine produktive Migration, Rechtevergabe oder Aktivierung durch den Agenten. Tatsächliche Dokument-Schreib-/Versandwege und Gesamtumschaltung bleiben offen. [Uploadumfang, Nachweise und Rückweg](../../_manual/angebotsdetail-dokumentrechte-oberflaeche.md).
+
+
+## 16.10.2026 – OP-008: vier Dokumentstatusaktionen transaktional vorbereitet
+
+Neuer Backenddienst für interne Freigabe/Ablehnung sowie öffentliche Freigabe/Widerruf. Nutzerentscheidung ausdrücklich bestätigt: Aktive globale Sysadmins dürfen auch Kundendokumente ohne eigene Prüferzuordnung unabhängig von „1 von X“/„X von X“ unmittelbar entscheiden. Tatsächlichen Akteur und Sysadmin-Ausnahme protokollieren; keine fremden Zustimmungen oder neuen Prüfer fingieren. Normale Prüfer behalten die bisherigen Regeln und benötigen das jeweilige eigene Dokumentrecht.
+
+Aktuelle Mandanten-/Objekt-/Aktionsprüfung innerhalb der SERIALIZABLE-Transaktion, Versionsbindung für Dokument, Anlagenmetadaten und Prüferstand, dauerhafte Anfragekennung im vorhandenen Dokumentereignis und atomarer zentraler Audit. Wiederholungen erzeugen keine zweite Änderung und öffnen keinen später widerrufenen Link. Keine neue Tabelle, automatische Rechtevergabe, Schema-/Firmennachpflege oder Nachricht.
+
+253 native synthetische Prüfungen einschließlich 32 Entscheidungsvergleichen gegen die frischen Serverzweige, Sysadmin-Fällen, konkurrierenden Verbindungen, Replay und Rollback bestanden. 48 bestehende Detailsnapshot-Regressionen und sechs Syntaxprüfungen bestanden. Neun Serverreferenzen vorher/nachher unverändert; gemeinsamer Katalog und Sysadmin-Prüfung abschließend ebenfalls projektgleich. Eine neue Laufzeitdatei im Projektordner zum Nutzerupload bereitgestellt; keine Migration, kein Upload und keine Aktivierung/Zielabnahme. Controller, Formulare, Routen, Design und PDF-Ausgaben unverändert. [Umfang, Nachweise und Rückweg](../../_manual/angebotsdetail-dokumentfreigabe-widerruf.md).
+
+Offene Abschlusskriterien: vier Aktionen über die bestehende vollständige Detailansicht, signierte Formulare und echten HTTP-/Anmeldungs-/CSRF-Pfad anschließen; öffentlichen Abruf und Datei-/PDF-Integrität zusammenhängend abnehmen. Prüfanforderung/Empfängerauswahl und interner/externer Versand brauchen transaktionale Personenprüfung und dauerhaften Versandschutz; Bearbeitung und Wiederherstellung bleiben ebenfalls offen. Die Sysadmin-Entscheidung ist geklärt und nicht erneut abzufragen. Keine allgemeine Angebotsumschaltung freigegeben; weiterhin 67 offene Angebots-Routendeklarationen.
+
+
+## Ergänzende Dokumententscheidungen 16.10.2026 – Vollanschluss
+
+Ausdrücklich bestätigt: Dokumente ohne Angebotsbezug verwenden den mandantenbezogenen Kundenzugriff, die Datenstufe für Dokumente und eigene Dokumentaktionsrechte. Angebotsgebundene Dokumente benötigen zusätzlich Zugriff auf das konkrete Angebot. Entfernen des Angebotsbezugs bleibt zulässig; Ausgangs- und Zielkontext werden innerhalb derselben Schreibtransaktion geprüft. Keine automatische Vergabe neuer Rechte.
+
+Zusätzliches elftes Aktionsrecht `action.offers.documents.delivery.reconcile` („Dokumentversand klären“): nur im aktuellen Dokumentkontext oder als aktiver globaler Sysadmin. Unklare Zustellung mit Beleg und Pflichtbegründung als versendet/nicht versendet bestätigen, ohne erneuten Transport. Der globale Sysadmin benötigt weder Mitgliedschaft noch Einzelgrant; gesperrte Konten/Rollenentzug werden live geprüft. Das Recht wirkt auch auf die Anzeige des genehmigten Klärungsbereichs.
+
+Alte signierte Zehn-Rechte-Formulare bleiben gebunden und erhalten das neue Recht unverändert. Sie dürfen es nicht hinzufügen; neue Elf-Rechte-Formulare dürfen keine Entscheidung weglassen. Die 39 bisherigen Angebotsaktionen und ihre Versionskontrolle bleiben unabhängig. Die Erweiterung ist am 17.10.2026 lokal geprüft zum Nutzerupload bereitgestellt; keine produktive Vergabe oder Aktivierung erfolgt. Alte unsignierte und authentisch abgelaufene Dokumentformulare werden nur wiederangezeigt und müssen erneut mit aktuellem Signaturstand bestätigt werden. Entzogene Rechte werden dadurch nicht erneuert. Details: [Gesamtpaket und offene Abschlusskriterien](../../_manual/kundendokumente-vollanschluss.md).
+
+
+### Produktive Erstbelegung Wenzel – Nutzerentscheidung und Nachweis 18.10.2026
+
+Bestätigt und über den vorhandenen auditierten Dienst gespeichert: Administrator, Innendienst, Kundenbetreuer und Disponent erhalten alle zehn bestehenden eigenen Dokumentaktionen; Lesender Zugriff keine Schreibaktion. `documents.delivery.reconcile` ausschließlich für Administrator; globale aktive Sysadmins unverändert vollständig berechtigt. 55 explizite Rollenentscheidungen (41 erlaubt/14 nicht erlaubt), fünf korrekte Audits. Keine automatische Ableitung aus `customers.edit`, keine Änderung der bestehenden 39 Angebotsaktionen oder persönlichen Ausnahmen. Bestätigte Innendienst-Zuordnung für das einzelne bisher rollenlose Wenzel-Konto ebenfalls gespeichert und separat auditiert.
+
+Datenrechte und technische Freigaben bleiben eigenständige Voraussetzungen. Für Kunden lesen, Dokument-Datenstufen und drei vorhandene Anzeige-/Downloadmöglichkeiten ist die konkrete Belegung angefragt; keine stillschweigende Rollenänderung. [Matrix, Sicherung, Nachprüfung und offene Aktivierungsvoraussetzungen](../../_manual/kundendokumente-vollanschluss.md).
+
+
+### Ergänzende Daten- und Leserechte Wenzel – bestätigt und vorbereitet am 18.10.2026
+
+Kunden lesen (Stufe 2) für Administrator, Innendienst, Kundenbetreuer, Disponent und Lesender Zugriff. Dokumente schreiben (Stufe 3) für die ersten vier Rollen, Dokumente lesen (Stufe 2) für Lesender Zugriff. Zusätzlich Disponent `documents.view`/`documents.download`, Lesender Zugriff `documents.download` erlaubt. Exakt zehn Datenrechte und drei Aktionsänderungen unabhängig verifiziert; persönliche Ausnahmen und übrige Entscheidungen unverändert.
+
+Bereiche `customers` und `documents` ausschließlich ausgeschaltet angelegt. Technische Freigaben und Angebotszuordnungen bleiben eigenständig; vorbereitete Rechte bedeuten noch keine Aktivierung. Die vorherige offene Belegungsfrage ist erledigt. [Matrix, Audits und Nachweisgrenzen](../../_manual/kundendokumente-vollanschluss.md).
+
+
+### Originalablage Wenzel – Umfang bestätigt am 19.10.2026
+
+Die bereits ausgelieferte Originaldokumente-Ablage im Kunden-Dokumenttab und die Jahresauswahl zur Übernahme in Ausschreibungen dürfen bei der späteren Dokumentaktivierung mit freigegeben werden (Nutzer: „Originalablage ebenfalls freigeben“). Bestehende Kunden-/Ausschreibungsrechte und bestätigte Dokument-Datenstufen bleiben maßgeblich; keine neuen Rollenentscheidungen. Tabellen derzeit leer, technische Dokumentfreigabe weiterhin aus. [Aktivierungsvoraussetzungen](../../_manual/kundendokumente-vollanschluss.md).
+
+
+### Angebotsgebundene Dokumentaktionen – ausdrücklich bestätigt am 19.10.2026
+
+Eigenes Dokumentaktionsrecht und Dokument-Datenstufe Schreiben plus Kundenzugriff und Lesezugriff auf das konkrete Angebot genügen. Die vorhandene Dokumentanzeigeberechtigung und sämtliche technischen/fachlichen Prüfungen bleiben bestehen. Kein zusätzliches Angebots-Schreibrecht, keine schreibende Objektzuordnung. Dieselbe Prüfung gilt für Aktionsanzeige und Speichern; „Freigeben und senden“ benötigt beide eigenen Aktionsrechte. Der globale aktive Sysadmin behält Vollzugriff bei wirksamen Betriebs-/Integritätsprüfungen. Angebotsrechte und Zuordnungen bleiben unverändert. Drei-Dateien-Nachtrag lokal geprüft zum Nutzerupload bereitgestellt; neue Prüfung noch nicht produktiv ausgeliefert/aktiviert. [Prüfnachweise](../../_manual/kundendokumente-vollanschluss.md).

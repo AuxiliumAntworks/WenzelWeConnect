@@ -31,6 +31,8 @@ repairAssert(!is_link($runtime) && is_dir($runtime) && fileowner($runtime)===$ui
 repairAssert(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1', 'Local instance marker missing');
 $user = posix_getpwuid($uid)['name'];
 $pdoClass=defined('TENANT_OFFER_GROUP_MUTATION_TEST')?GroupMutationTestPdo::class:(defined('TENANT_OFFER_SHOW_MAINTENANCE_TEST')?ShowMaintenanceTestPdo::class:(defined('TENANT_OFFER_DISPATCH_TEST')?OfferDispatchTestPdo::class:(defined('TENANT_OFFER_SHOW_OVERVIEW_TEST')?OfferOverviewTestPdo::class:PDO::class)));
+if(defined('TENANT_OFFER_CUSTOMER_LETTER_PDF_TEST'))$pdoClass=LetterPdfTestPdo::class;
+if(defined('TENANT_OFFER_CUSTOMER_DOCUMENT_DETAIL_TEST'))$pdoClass=DocumentDetailTestPdo::class;
 $pdo = new $pdoClass('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4', $user, '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES=>false]);
 $server = $pdo->query('SELECT VERSION() version, @@datadir datadir, @@skip_networking socket_only, @@event_scheduler events, @@sql_mode sql_mode')->fetch();
 repairAssert(realpath($server['datadir'])===realpath($runtime.'/data') && (int)$server['socket_only']===1 && $server['events']==='OFF', 'Server is not the isolated local instance');
@@ -102,6 +104,8 @@ try {
     if(defined('TENANT_OFFER_SOURCE_MAIL_TEST'))require __DIR__.'/support/tenant_offer_source_mail_cases.php';
     if(defined('TENANT_OFFER_LEAD_DOCUMENT_TEST'))require __DIR__.'/support/tenant_offer_lead_document_cases.php';
     if(defined('TENANT_OFFER_CUSTOMER_DOCUMENT_TEST'))require __DIR__.'/support/tenant_offer_customer_document_cases.php';
+    if(defined('TENANT_OFFER_CUSTOMER_DOCUMENT_DETAIL_TEST')){require __DIR__.'/support/tenant_offer_customer_document_detail_cases.php';return;}
+    if(defined('TENANT_OFFER_CUSTOMER_LETTER_PDF_TEST')){require __DIR__.'/support/tenant_offer_customer_letter_pdf_cases.php';return;}
     if(defined('TENANT_OFFER_CUSTOMER_LETTER_CAPTURE_TEST'))require __DIR__.'/support/tenant_offer_customer_letter_capture_cases.php';
     if(defined('TENANT_OFFER_CONTACT_ASSET_TEST'))require __DIR__.'/support/tenant_offer_contact_asset_cases.php';
     if(defined('TENANT_OFFER_RELATED_DOCUMENT_DELETE_TEST'))require getenv('TENANT_OFFER_RELATED_DOCUMENT_DELETE_CASES_PATH') ?: __DIR__.'/support/tenant_offer_related_document_delete_cases.php';

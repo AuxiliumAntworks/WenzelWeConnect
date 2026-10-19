@@ -1,0 +1,30 @@
+{
+  "pages": [
+    {
+      "reference": "letter-legacy-1.png",
+      "candidate": "letter-tenant-1.png",
+      "pixel_equal": true
+    },
+    {
+      "reference": "attachments-legacy-1.png",
+      "candidate": "attachments-tenant-1.png",
+      "pixel_equal": true
+    },
+    {
+      "reference": "attachments-legacy-2.png",
+      "candidate": "attachments-tenant-2.png",
+      "pixel_equal": true
+    }
+  ],
+  "embedded_files": {
+    "legacy": {
+      "Anlage.pdf": "2252fee335d190009365b12c28938699ad8dcef8ccff837ea899dd98c6954136",
+      "Historie.txt": "a74efcf14f25244577bf2ac036d663abcfb7ed928b95bd69dace2452ceef6a58"
+    },
+    "tenant": {
+      "Anlage.pdf": "2252fee335d190009365b12c28938699ad8dcef8ccff837ea899dd98c6954136",
+      "Historie.txt": "a74efcf14f25244577bf2ac036d663abcfb7ed928b95bd69dace2452ceef6a58"
+    }
+  },
+  "embedded_bytes_equal": true
+}

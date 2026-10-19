@@ -89,6 +89,16 @@ final class CustomerDetailSections
     public function documents(int $id,array $query,array $permissions): array
     {
         $pdo=$this->pdo;$offerContext=$this->context;
+        if (\App\Tenancy\TenantCustomerDocumentMode::selected()) {
+            \App\Tenancy\TenantCustomerDocumentReadiness::requireReady($pdo);
+            $context=\App\Tenancy\TenantCustomerRelation::documentContext($pdo);
+            $secret=$_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+            $panel=(new \App\Tenancy\TenantCustomerDocumentPanels($pdo))->data($context,$id,null,$secret);
+            $maps=(new AddressMapSnapshotService())->forCustomer($pdo,$id);
+            if ($maps) {$q=$pdo->prepare('SELECT id FROM customer_address_maps WHERE customer_id=? AND tenant_id=?');$q->execute([$id,$context['tenant']]);$allowed=array_fill_keys($q->fetchAll(PDO::FETCH_COLUMN),true);$maps=array_values(array_filter($maps,static fn(array $row):bool=>isset($allowed[$row['id']])));}
+            return ['customerDocumentsReady'=>true,'customerDocumentCount'=>$panel['count']+count($maps),'customerDocuments'=>$panel['rows'],'customerAddressMaps'=>$maps,
+                'customerDocumentTenantMode'=>true,'customerDocumentTenant'=>$context['tenant'],'canCreateCustomerDocument'=>$panel['create'],'canUploadCustomerDocument'=>$panel['upload'],'customerDocumentUploadForm'=>$panel['form']];
+        }
     $customerDocumentsReady = false;
     $customerDocumentCount = 0;
     $customerDocuments = [];

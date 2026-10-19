@@ -28,7 +28,7 @@ if (!empty($_GET['document_upload_error'])) {
     Ui::toast((string)$_GET['document_upload_error'], 'danger', 'Upload fehlgeschlagen');
 }
 $canDeleteRelatedDocuments = Auth::can('offers.edit');
-$canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocumentsReady;
+$canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edit') && $relatedCustomerDocumentsReady);
 ?>
 <div class="wc-actionbar">
     <div>
@@ -97,7 +97,7 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
     <?php if ($canUploadOfferDocuments): ?>
         <div class="wc-card__body">
             <form method="post" action="/system/documents/upload" enctype="multipart/form-data">
-                <?= csrf_field() ?>
+                <?= csrf_field() ?><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentUploadForm??null) ?>
                 <input type="hidden" name="customer_id" value="<?= (int)$documentOffer['customer_id'] ?>">
                 <input type="hidden" name="offer_id" value="<?= (int)$offerId ?>">
                 <input type="hidden" name="return_to_offer" value="1">
@@ -137,10 +137,13 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                     $openUrl = $isLeadDocument
                         ? '/system/offers/lead-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
                         : ($isLetter
-                            ? '/system/documents/pdf?id='.(int)$doc['id'].'&disposition=inline'
+                            ? (isset($tenantId)
+                                ? '/system/offers/customer-letter-pdf?tenant='.(int)$tenantId.'&offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
+                                : '/system/documents/pdf?id='.(int)$doc['id'].'&disposition=inline')
                             : (isset($tenantId)
                                 ? '/system/offers/customer-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
                                 : '/system/documents/download?id='.(int)$doc['id'].'&disposition=inline'));
+                    if (!$isLeadDocument && isset($documentContext)) $openUrl='/system/documents/'.($isLetter?'pdf':'download').'?id='.(int)$doc['id'].'&tenant='.(int)$tenantId.'&disposition=inline';
                     $creatorName = (string)($isLeadDocument ? ($doc['uploaded_by_name'] ?? '') : ($doc['created_by_name'] ?? ''));
                 ?>
                     <tr>
@@ -170,7 +173,7 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
                         <td class="uk-text-right">
                             <div class="wc-actions uk-flex-right">
                                 <?php if (!$isLeadDocument): ?><a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php endif; ?>
-                                <a class="uk-button uk-button-default uk-button-small" href="<?= e($openUrl) ?>" target="_blank" rel="noopener"><span uk-icon="<?= $isLetter ? 'file-pdf' : 'external-link' ?>"></span> <?= $isLetter ? 'PDF öffnen' : 'Datei öffnen' ?></a>
+                                <?php if ($isLeadDocument || ($doc['_can_download']??true)): ?><a class="uk-button uk-button-default uk-button-small" href="<?= e($openUrl) ?>" target="_blank" rel="noopener"><span uk-icon="<?= $isLetter ? 'file-pdf' : 'external-link' ?>"></span> <?= $isLetter ? 'PDF öffnen' : 'Datei öffnen' ?></a><?php endif; ?>
                                 <?php if ($canDeleteRelatedDocuments): ?>
                                     <form method="post" action="/system/offers/related-document-delete" class="uk-display-inline" onsubmit="return confirm('Dieses Dokument wird dauerhaft gelöscht. Fortfahren?');">
                                         <?= csrf_field() ?>

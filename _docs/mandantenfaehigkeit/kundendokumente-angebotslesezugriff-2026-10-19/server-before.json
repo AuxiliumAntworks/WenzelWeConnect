@@ -1,0 +1,21 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Tenancy/TenantCustomerDocumentAccess.php": {
+      "downloaded": true,
+      "server_sha256": "400f7fac75689a85e08290b0f954c0c1e94306d025eec58f57a8383414848fbf",
+      "project_equal": true
+    },
+    "app/Tenancy/OfferActionPermissionResolver.php": {
+      "downloaded": true,
+      "server_sha256": "87fc42c22dff9e4de40e20bbc51113c604676af7020a3980cd31c6afbddd02c7",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantCustomerDocumentPages.php": {
+      "downloaded": true,
+      "server_sha256": "93eacccfdbda0a41f97be71a4b6e565925fed44abc511809af6aac0288514c55",
+      "project_equal": true
+    }
+  }
+}

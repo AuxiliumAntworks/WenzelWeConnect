@@ -1,0 +1,27 @@
+{
+  "count": 22,
+  "passed": [
+    "unmarked legacy input Text\\nweitere Zeile",
+    "unmarked legacy input   Text  ",
+    "unmarked legacy input {\"blocks\":[{\"type\":\"paragraph\",\"data\":{\"text\":\"wörtliches JSON\"}}]}",
+    "unmarked legacy input {customer.name}",
+    "inline text, explicit line break and paragraph",
+    "resolved values literal and single pass; unknown unchanged",
+    "ordered nested list and starting number",
+    "checklist state",
+    "legacy list data",
+    "malformed or unsupported blocks rejected",
+    "malformed or unsupported blocks rejected",
+    "malformed or unsupported blocks rejected",
+    "empty required message release_and_send",
+    "empty required message send_contact",
+    "optional comment can remain empty",
+    "no-JS fallback",
+    "recovered literal editor roundtrip {\"blocks\":[]}",
+    "recovered literal editor roundtrip {customer.name}",
+    "recovered literal editor roundtrip <b>Wörtlicher Text</b> & Zeile\nZwei",
+    "document variable selection",
+    "unsupported context values excluded",
+    "every offered variable has resolver"
+  ]
+}

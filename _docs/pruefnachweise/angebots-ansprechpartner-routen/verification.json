@@ -1,0 +1,71 @@
+{
+  "date": "2026-10-15",
+  "stage": "/private/tmp/weconnect-offer-contact-routes-20261015",
+  "status": "locally_verified_not_uploaded_not_activated",
+  "route_counts": {
+    "total": 134,
+    "tenant_ready": 66,
+    "remaining": 68,
+    "remaining_settings_catalogues": 19,
+    "remaining_tenders": 16,
+    "remaining_other_offer_routes": 33
+  },
+  "http_modes": {
+    "tenant": 72,
+    "local_off": 67,
+    "production": 67
+  },
+  "before_reproduced": true,
+  "native_contact_mariadb_regression": "passed; isolated copy socket path adjusted only",
+  "structural_tests": [
+    "offer_contact_structure_test.php",
+    "contact_settings_delete_test.php"
+  ],
+  "syntax": "PHP, Python, JavaScript passed",
+  "browser_comparisons": 8,
+  "browser_viewports": [
+    1400,
+    390
+  ],
+  "browser_result": "All eight stabilized reference/alias screenshot pairs byte-identical; desktop/mobile visually inspected",
+  "browser_limit": "Synthetic common frame; existing CSS/UIkit and actual contact views; shared editor/bootstrap and production header not accepted",
+  "legacy_controller_body_unchanged": true,
+  "server_files_verified": 13,
+  "runtime_files": {
+    "app/Http/Controller/ContactSettingsController.php": "59368a18fbeecc3b318637615c272f4448b1a2c379c2bcfc1d1d5a442aac29d8",
+    "app/Http/routes.php": "6707bde64059cd6e662411ddf6d3386213c6d4dc1b6de86144fcfff98db4c42a"
+  },
+  "test_files": {
+    "tests/tenant_offer_contacts_http_test.py": "861f605246bf656ab1e92f1283f7338d9e7c88655a733697fd61ba89b0658f28",
+    "tests/tenant_offer_contacts_browser_test.js": "98b321785daa1e5bd6dd692fd2229abc254235941b5c297249c8c6d3c3fe6a64",
+    "tests/support/tenant_offer_contacts_database.php": "f83067f655f1eb2ccc6555e93ba0aeb776e8ffff1b0ae7a655746dcf37818960",
+    "tests/support/tenant_offer_contacts_fixture.php": "c6f6c51045de81f3720426e49536662cb878fefce4bd1b1fe343048a8e59b6b3",
+    "tests/support/tenant_offer_contacts_router.php": "1cd1df29d1365cf973a542892fc3c1c4e4103e1a9dd3212cafcc192cc76a50d4"
+  },
+  "screenshot_files": {
+    "1400-edit-reference.png": "39569041b79766f0b083ba527943e6b52c200a36d303d28e96cabab40336aef7",
+    "390-new-reference.png": "1771aea7bcb6448ab9d5e8aa662dd512242be8809d3b1008fce6257b8d06fc1b",
+    "390-signature-alias.png": "eab7830a23ce13e43c6bce57bbae1e6f13143b9ba31a4f812a4427e80b3cf501",
+    "390-list-alias.png": "d88214f818c2271b06824bd0487661e90362e0a39a3b930eb2da7fc6aff3f38f",
+    "390-list-reference.png": "d88214f818c2271b06824bd0487661e90362e0a39a3b930eb2da7fc6aff3f38f",
+    "1400-edit-alias.png": "39569041b79766f0b083ba527943e6b52c200a36d303d28e96cabab40336aef7",
+    "390-new-alias.png": "1771aea7bcb6448ab9d5e8aa662dd512242be8809d3b1008fce6257b8d06fc1b",
+    "1400-new-alias.png": "40c90342d9e71da42a66fec0edcae77e1e2906187e9748da95f9a17f17a421c0",
+    "1400-list-reference.png": "3245d1b43661cff71186a9c6e27c8029382e01d69a7dcd3ca0def5f23bb47845",
+    "1400-signature-alias.png": "e6b5112487b167a1d34a23ef80fb08d7d36ee65ff708b4e4a4a6f2588e635af8",
+    "1400-new-reference.png": "40c90342d9e71da42a66fec0edcae77e1e2906187e9748da95f9a17f17a421c0",
+    "1400-signature-reference.png": "e6b5112487b167a1d34a23ef80fb08d7d36ee65ff708b4e4a4a6f2588e635af8",
+    "390-signature-reference.png": "eab7830a23ce13e43c6bce57bbae1e6f13143b9ba31a4f812a4427e80b3cf501",
+    "1400-list-alias.png": "3245d1b43661cff71186a9c6e27c8029382e01d69a7dcd3ca0def5f23bb47845",
+    "390-edit-reference.png": "e522f24389c10c774d0fa0384becd8aac40675706d6f80fe4f02e567758f08da",
+    "390-edit-alias.png": "e522f24389c10c774d0fa0384becd8aac40675706d6f80fe4f02e567758f08da"
+  },
+  "production_upload": false,
+  "activation": false,
+  "target_acceptance": false,
+  "pending": [
+    "User upload and target acceptance",
+    "Unchanged back-link placement outside common header needs separately authorized layout correction",
+    "Full tenant offer activation remains blocked"
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "read_only": true,
+  "checked_at_utc": "2026-10-17T16:56:11+00:00",
+  "legacy_role_customer_permissions": [
+    {
+      "code": "superadmin",
+      "name": "Superadmin",
+      "can_view": 1,
+      "can_edit": 1
+    },
+    {
+      "code": "admin",
+      "name": "Administrator",
+      "can_view": 1,
+      "can_edit": 1
+    },
+    {
+      "code": "sales_internal",
+      "name": "Innendienst",
+      "can_view": 1,
+      "can_edit": 1
+    },
+    {
+      "code": "sales_external",
+      "name": "Kundenbetreuer",
+      "can_view": 1,
+      "can_edit": 1
+    },
+    {
+      "code": "viewer",
+      "name": "Lesender Zugriff",
+      "can_view": 1,
+      "can_edit": 0
+    },
+    {
+      "code": "disponent",
+      "name": "Disponent",
+      "can_view": 1,
+      "can_edit": 1
+    },
+    {
+      "code": "sysadmin",
+      "name": "Sysadmin",
+      "can_view": 1,
+      "can_edit": 1
+    },
+    {
+      "code": "offer_sales_potential",
+      "name": "Angebots-Umsatzplanung",
+      "can_view": 0,
+      "can_edit": 0
+    },
+    {
+      "code": "tender_sales_potential",
+      "name": "Ausschreibungs-Umsatzplanung",
+      "can_view": 0,
+      "can_edit": 0
+    }
+  ],
+  "tenant_roles": [
+    {
+      "code": "admin",
+      "name": "Administrator",
+      "active_users": 6
+    },
+    {
+      "code": "sales_internal",
+      "name": "Innendienst",
+      "active_users": 3
+    },
+    {
+      "code": "sales_external",
+      "name": "Kundenbetreuer",
+      "active_users": 2
+    },
+    {
+      "code": "viewer",
+      "name": "Lesender Zugriff",
+      "active_users": 1
+    },
+    {
+      "code": "disponent",
+      "name": "Disponent",
+      "active_users": 7
+    }
+  ],
+  "role_mapping": [
+    {
+      "tenant_role": "admin",
+      "legacy_role": "disponent",
+      "active_users": 2
+    },
+    {
+      "tenant_role": "admin",
+      "legacy_role": "sales_external",
+      "active_users": 1
+    },
+    {
+      "tenant_role": "admin",
+      "legacy_role": "superadmin",
+      "active_users": 5
+    },
+    {
+      "tenant_role": "admin",
+      "legacy_role": "sysadmin",
+      "active_users": 1
+    },
+    {
+      "tenant_role": "disponent",
+      "legacy_role": "disponent",
+      "active_users": 7
+    },
+    {
+      "tenant_role": "sales_external",
+      "legacy_role": "disponent",
+      "active_users": 1
+    },
+    {
+      "tenant_role": "sales_external",
+      "legacy_role": "sales_external",
+      "active_users": 2
+    },
+    {
+      "tenant_role": "sales_internal",
+      "legacy_role": "disponent",
+      "active_users": 1
+    },
+    {
+      "tenant_role": "sales_internal",
+      "legacy_role": "sales_internal",
+      "active_users": 3
+    },
+    {
+      "tenant_role": "viewer",
+      "legacy_role": "viewer",
+      "active_users": 1
+    }
+  ],
+  "active_legacy_edit_users_without_wenzel_role": 1,
+  "unmapped_global_sysadmins": 0,
+  "document_action_policies": [
+    {
+      "tenant_id": 1,
+      "scope_code": "offers",
+      "is_enabled": 0
+    }
+  ],
+  "auth_sha256": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17"
+}

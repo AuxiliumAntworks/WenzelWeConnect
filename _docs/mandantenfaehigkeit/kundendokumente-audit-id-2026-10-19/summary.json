@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-19",
+  "checks": {
+    "native_audited": 162,
+    "http_audited": 111,
+    "originals_audited": 58,
+    "native_plain_pdo": 154
+  },
+  "total_behavior_checks": 485,
+  "syntax_files": 14,
+  "real_test_mail_sent": 0,
+  "production_test_records_committed": 0,
+  "existing_documents_unchanged": 24,
+  "runtime_files": 8,
+  "production_status": "tenant_boundary_selected_document_mode_and_original_scope_suspended",
+  "production_acceptance": "blocked_pending_user_upload_of_audit_id_correction"
+}

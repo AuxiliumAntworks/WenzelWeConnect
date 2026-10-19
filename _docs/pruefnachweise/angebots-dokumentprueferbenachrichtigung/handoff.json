@@ -1,0 +1,66 @@
+{
+  "prepared_in_project": true,
+  "no_server_write": true,
+  "files": [
+    {
+      "path": "_database/migrations/454_customer_document_review_notifications.sql",
+      "sha256": "1b377c40f2b2577e23384fbd8d6ac50f15d9b14890891275fe48b49e06e55689"
+    },
+    {
+      "path": "app/Views/CustomerDocumentReviewMail.php",
+      "sha256": "e08f533978ec963d2c7280ae045e258df2bd0c16fd170758515bea00d22f764e"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewNotification.php",
+      "sha256": "96433516f9b12596c4e50aad61f50dd121aa81df350df0584b2e10c1f2bf64e1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "sha256": "f20705fc39c7c427fdf411c5f48c9884fb7ac8503ae1294acc1ae22c78a200c3"
+    },
+    {
+      "path": "tests/tenant_offer_customer_document_notification_mariadb_test.php",
+      "sha256": "d48e2cdce2adf9a213c21dd40cc5d68cc400c0aeeb5ea42cfae9d19c34be9fe8"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_notification_cases.php",
+      "sha256": "d1c23573a74a728dbb064eade1018d5b807fc423053b6d02308cc2b200c5f6da"
+    },
+    {
+      "path": "tests/support/CustomerDocumentReviewNotificationReference.php",
+      "sha256": "985d3a47df02fc964451187eed7b6c1df88048304e5a7e0c571112de82e4612d"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_detail_cases.php",
+      "sha256": "0a066610df15cc55fc0f7d832be2d23331742a203e04f1ab1819b9e4eadb57a5"
+    },
+    {
+      "path": "tests/support/customer_document_review_mail_preview.php",
+      "sha256": "76e7ad2f3a05a448921366340f8ca3d269876b15390fbb55b8b174fa870eb91a"
+    },
+    {
+      "path": "tests/customer_document_review_mail_browser_test.cjs",
+      "sha256": "0bc2d00f56259848dfa68d7aa99e639f8ffe6d537f687992c21eef0740e16b5a"
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentprueferbenachrichtigung.md",
+      "sha256": "1c70618531378531da8c54a1cfde944d28e778b6ebd1d4ca4f978493631225c1"
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentprueferbenachrichtigung-upload.json",
+      "sha256": "78e1ab65db969642081b2bfddf402a18f39c1afeec06ff2cd66be80bfd45ea9e"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "dbd47b252caa595cc556228150e38064afb75c7184b72f5c72391a13310e7e7c"
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "641f44559b44554c1c85ee723ca503ecddd68e5e4d91fa3098e65e83c1253fe1"
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentpruefung-anfordern.md",
+      "sha256": "fa1408617bb9c57a0aa05b3c9aac08510a83283214a32e09fcfde2a341eb36b5"
+    }
+  ]
+}

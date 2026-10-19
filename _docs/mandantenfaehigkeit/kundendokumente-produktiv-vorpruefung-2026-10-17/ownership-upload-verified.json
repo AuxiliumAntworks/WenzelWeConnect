@@ -1,0 +1,26 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Tenancy/TenantCustomerDocumentOwnership.php": {
+      "downloaded": true,
+      "server_sha256": "65c671fd1e4403c2ca1239b1eb259e002a2ac9a3540f10ffee3015104ba62ac4",
+      "project_equal": true
+    },
+    "tools/assign-customer-document-ownership.php": {
+      "downloaded": true,
+      "server_sha256": "17368ce3b5fa0157f06102adf709b71391b1ff3078663a546e8cfa2840aa1c84",
+      "project_equal": true
+    },
+    "_database/operations/20261017_wenzel_customer_document_ownership.json": {
+      "downloaded": true,
+      "server_sha256": "cb8f578f6e51c812b2e8f20ebfe818a48590091b08f7e5b41da75c3334b8e1cd",
+      "project_equal": true
+    },
+    "_database/migrations/456_customer_document_tenant_ownership.sql": {
+      "downloaded": true,
+      "server_sha256": "ca513d7307b80ce9edef2712687cb06ca7a095636a08ecd5e4cfd7d71ec17d2d",
+      "project_equal": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-16",
+  "runtime_files": [
+    "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+    "app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+    "app/Tenancy/TenantOfferCustomerDocumentPage.php"
+  ],
+  "files_copied": 20,
+  "hash_verified": true,
+  "parallel_changes_preserved": true,
+  "agent_uploaded": false,
+  "activated": false
+}

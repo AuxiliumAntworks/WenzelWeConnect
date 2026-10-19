@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-19",
+  "runtime_files": 3,
+  "targeted_checks": 114,
+  "completion_native_checks": 154,
+  "completion_http_checks": 111,
+  "notification_checks": 128,
+  "page_checks": 151,
+  "rights_administration_checks": 65,
+  "rights_administration_adapter": "Private test copy changes only fixed synthetic runtime path to existing document456 socket. Production/test guard predicates unchanged.",
+  "sql_version": "MariaDB 10.11.18",
+  "php_version": "8.5.7",
+  "real_mail_sent": false,
+  "productive_mutations": false,
+  "activation": false,
+  "visual_target_acceptance": "pending user upload; no view, CSS, JS or PDF changes",
+  "unchanged_server_before_after": true
+}

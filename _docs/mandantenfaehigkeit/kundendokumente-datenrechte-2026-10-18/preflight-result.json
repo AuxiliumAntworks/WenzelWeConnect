@@ -1,0 +1,329 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-18T08:47:46+00:00",
+  "verified_file_count": 79,
+  "actor_id": 15,
+  "tenant_id": 1,
+  "data_plan": [
+    {
+      "role_code": "admin",
+      "role_id": 6,
+      "scope": "customers",
+      "before": null,
+      "after": 2
+    },
+    {
+      "role_code": "admin",
+      "role_id": 6,
+      "scope": "documents",
+      "before": null,
+      "after": 3
+    },
+    {
+      "role_code": "sales_internal",
+      "role_id": 7,
+      "scope": "customers",
+      "before": null,
+      "after": 2
+    },
+    {
+      "role_code": "sales_internal",
+      "role_id": 7,
+      "scope": "documents",
+      "before": null,
+      "after": 3
+    },
+    {
+      "role_code": "sales_external",
+      "role_id": 8,
+      "scope": "customers",
+      "before": null,
+      "after": 2
+    },
+    {
+      "role_code": "sales_external",
+      "role_id": 8,
+      "scope": "documents",
+      "before": null,
+      "after": 3
+    },
+    {
+      "role_code": "disponent",
+      "role_id": 10,
+      "scope": "customers",
+      "before": null,
+      "after": 2
+    },
+    {
+      "role_code": "disponent",
+      "role_id": 10,
+      "scope": "documents",
+      "before": null,
+      "after": 3
+    },
+    {
+      "role_code": "viewer",
+      "role_id": 9,
+      "scope": "customers",
+      "before": null,
+      "after": 2
+    },
+    {
+      "role_code": "viewer",
+      "role_id": 9,
+      "scope": "documents",
+      "before": null,
+      "after": 2
+    }
+  ],
+  "action_plan": {
+    "disponent": {
+      "role_id": 10,
+      "before": {
+        "view": "allow",
+        "create": "deny",
+        "edit": "allow",
+        "link.send": "deny",
+        "pdf.send": "deny",
+        "customer_link.open": "deny",
+        "pdf.open": "allow",
+        "pdf.download": "deny",
+        "comments.view": "allow",
+        "comment.create": "allow",
+        "internal.send": "allow",
+        "version.create": "deny",
+        "duplicate": "deny",
+        "trash.move": "deny",
+        "trash.view": "deny",
+        "trash.restore": "deny",
+        "status.change": "deny",
+        "approval.view": "deny",
+        "approval.request": "deny",
+        "approval.approve": "deny",
+        "approval.reject": "deny",
+        "sent_edit.unlock": "deny",
+        "operational_data.edit": "deny",
+        "notes.create": "deny",
+        "customer_note.view": "deny",
+        "documents.view": "deny",
+        "documents.download": "deny",
+        "documents.remove": "deny",
+        "source_mail.attach": "deny",
+        "download_log.view": "deny",
+        "archives.view": "deny",
+        "archives.download": "deny",
+        "logistics.reuse": "deny",
+        "sales_defaults.apply": "deny",
+        "cooperation.create": "deny",
+        "cooperation.open": "deny",
+        "cooperation.delete": "deny",
+        "analytics.view": "deny",
+        "analytics.export": "deny"
+      },
+      "version": "c762cd8cd19b1b7ce6541788a21c36413831403acd53fd19b6fc6a91447b1495",
+      "after": {
+        "view": "allow",
+        "create": "deny",
+        "edit": "allow",
+        "link.send": "deny",
+        "pdf.send": "deny",
+        "customer_link.open": "deny",
+        "pdf.open": "allow",
+        "pdf.download": "deny",
+        "comments.view": "allow",
+        "comment.create": "allow",
+        "internal.send": "allow",
+        "version.create": "deny",
+        "duplicate": "deny",
+        "trash.move": "deny",
+        "trash.view": "deny",
+        "trash.restore": "deny",
+        "status.change": "deny",
+        "approval.view": "deny",
+        "approval.request": "deny",
+        "approval.approve": "deny",
+        "approval.reject": "deny",
+        "sent_edit.unlock": "deny",
+        "operational_data.edit": "deny",
+        "notes.create": "deny",
+        "customer_note.view": "deny",
+        "documents.view": "allow",
+        "documents.download": "allow",
+        "documents.remove": "deny",
+        "source_mail.attach": "deny",
+        "download_log.view": "deny",
+        "archives.view": "deny",
+        "archives.download": "deny",
+        "logistics.reuse": "deny",
+        "sales_defaults.apply": "deny",
+        "cooperation.create": "deny",
+        "cooperation.open": "deny",
+        "cooperation.delete": "deny",
+        "analytics.view": "deny",
+        "analytics.export": "deny"
+      }
+    },
+    "viewer": {
+      "role_id": 9,
+      "before": {
+        "view": "allow",
+        "create": "deny",
+        "edit": "deny",
+        "link.send": "deny",
+        "pdf.send": "deny",
+        "customer_link.open": "deny",
+        "pdf.open": "allow",
+        "pdf.download": "deny",
+        "comments.view": "allow",
+        "comment.create": "deny",
+        "internal.send": "deny",
+        "version.create": "deny",
+        "duplicate": "deny",
+        "trash.move": "deny",
+        "trash.view": "deny",
+        "trash.restore": "deny",
+        "status.change": "deny",
+        "approval.view": "deny",
+        "approval.request": "deny",
+        "approval.approve": "deny",
+        "approval.reject": "deny",
+        "sent_edit.unlock": "deny",
+        "operational_data.edit": "deny",
+        "notes.create": "deny",
+        "customer_note.view": "deny",
+        "documents.view": "allow",
+        "documents.download": "deny",
+        "documents.remove": "deny",
+        "source_mail.attach": "deny",
+        "download_log.view": "deny",
+        "archives.view": "deny",
+        "archives.download": "deny",
+        "logistics.reuse": "deny",
+        "sales_defaults.apply": "deny",
+        "cooperation.create": "deny",
+        "cooperation.open": "allow",
+        "cooperation.delete": "deny",
+        "analytics.view": "deny",
+        "analytics.export": "deny"
+      },
+      "version": "ff4c0d912d67cbcb2a97b5b377191f2e2702b3e2dd5528b1f929f2edc047aa03",
+      "after": {
+        "view": "allow",
+        "create": "deny",
+        "edit": "deny",
+        "link.send": "deny",
+        "pdf.send": "deny",
+        "customer_link.open": "deny",
+        "pdf.open": "allow",
+        "pdf.download": "deny",
+        "comments.view": "allow",
+        "comment.create": "deny",
+        "internal.send": "deny",
+        "version.create": "deny",
+        "duplicate": "deny",
+        "trash.move": "deny",
+        "trash.view": "deny",
+        "trash.restore": "deny",
+        "status.change": "deny",
+        "approval.view": "deny",
+        "approval.request": "deny",
+        "approval.approve": "deny",
+        "approval.reject": "deny",
+        "sent_edit.unlock": "deny",
+        "operational_data.edit": "deny",
+        "notes.create": "deny",
+        "customer_note.view": "deny",
+        "documents.view": "allow",
+        "documents.download": "allow",
+        "documents.remove": "deny",
+        "source_mail.attach": "deny",
+        "download_log.view": "deny",
+        "archives.view": "deny",
+        "archives.download": "deny",
+        "logistics.reuse": "deny",
+        "sales_defaults.apply": "deny",
+        "cooperation.create": "deny",
+        "cooperation.open": "allow",
+        "cooperation.delete": "deny",
+        "analytics.view": "deny",
+        "analytics.export": "deny"
+      }
+    }
+  },
+  "scopes": [
+    {
+      "tenant_id": 1,
+      "scope_code": "offers",
+      "is_enabled": 0
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "offers.delivery.reconcile",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.approval",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.archive",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.delivery",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.delivery.reconcile",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.documents",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.public_link",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.result",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.result.correction",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.submission",
+      "is_enabled": 1
+    },
+    {
+      "tenant_id": 1,
+      "scope_code": "tenders.submission.correction",
+      "is_enabled": 1
+    }
+  ],
+  "policies": [
+    {
+      "tenant_id": 1,
+      "scope_code": "offers",
+      "is_enabled": 0
+    }
+  ],
+  "mode_selected": false
+}

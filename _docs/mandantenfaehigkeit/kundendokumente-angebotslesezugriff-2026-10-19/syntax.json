@@ -1,0 +1,42 @@
+[
+  {
+    "path": "app/Tenancy/OfferActionPermissionResolver.php",
+    "syntax_passed": true,
+    "sha256": "1e511c889464698bfb23e806561f0b404ce504639ff122ee196ae977875ed026"
+  },
+  {
+    "path": "app/Tenancy/TenantCustomerDocumentAccess.php",
+    "syntax_passed": true,
+    "sha256": "2d800b85213cc7afd2f153cba4b96c729d57be4f810dbb42f9e442cd374ec7d3"
+  },
+  {
+    "path": "app/Tenancy/TenantCustomerDocumentPages.php",
+    "syntax_passed": true,
+    "sha256": "00466fa4ba5c8a91451a1a9b8f482f66d0edb46e53f4117a5ca81346aea0dded"
+  },
+  {
+    "path": "tests/support/tenant_customer_document_completion_cases.php",
+    "syntax_passed": true,
+    "sha256": "80f3f44c16c0b6c2b90d9e9b68d7fcd9ef6e74bf4da786be078b760129cd831e"
+  },
+  {
+    "path": "tests/tenant_customer_document_completion_http_test.py",
+    "syntax_passed": true,
+    "sha256": "bf3e0a0ee65fa1d24d670c1351d3c368e2f65af198fd7a180b0dde2063081312"
+  },
+  {
+    "path": "tests/support/tenant_offer_customer_document_http_database.php",
+    "syntax_passed": true,
+    "sha256": "64cc64372b57acc94e38e190000a4cfc2f8890ed2e98660d467def99197a180f"
+  },
+  {
+    "path": "tests/tenant_customer_document_offer_read_mariadb_test.php",
+    "syntax_passed": true,
+    "sha256": "8790fb386d3771438417eedf739d67930a9d5e8e469307511f5cad4b44b8a813"
+  },
+  {
+    "path": "tests/support/tenant_customer_document_offer_read_cases.php",
+    "syntax_passed": true,
+    "sha256": "ee6a5583f077c75f408409ac0c5011402f2d20c87a8335f4602c3ca160fc9384"
+  }
+]

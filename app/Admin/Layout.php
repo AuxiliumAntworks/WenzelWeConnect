@@ -80,7 +80,7 @@ final class Layout
         $cacheKey=\App\Tenancy\TenantDesignParameterContext::active()?'design-preview':'operative';
         $settings=$settingsCache[$cacheKey]??null;
         if ($settings !== null) {
-            return \App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? []));
+            return \App\Services\LoginBranding::settings(\App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? [])));
         }
 
         $settings = [
@@ -187,7 +187,7 @@ final class Layout
         }
 
         $settingsCache[$cacheKey]=$settings;
-        return \App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? []));
+        return \App\Services\LoginBranding::settings(\App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? [])));
     }
 
     public static function assetUrl(string $key, string $fallback = '/asset/public-logo'): string
@@ -393,7 +393,7 @@ final class Layout
         if (($s['seo_noindex_nofollow'] ?? '1') === '1') {
             echo '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">';
         }
-        echo '<link rel="icon" href="/asset/favicon">';
+        echo '<link rel="icon" href="' . e(\App\Services\LoginBranding::assetUrl('site_favicon', '/asset/favicon')) . '">';
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{'
@@ -922,7 +922,7 @@ final class Layout
     public static function authBrand(): void
     {
         echo '<div class="w-auth-brand">';
-        echo '<img class="w-login-logo" src="/asset/login-logo?v=336" alt="Wenzel" style="height:var(--w-login-logo-height,92px) !important;max-height:none !important;width:auto !important;max-width:none !important;object-fit:contain;">';
+        echo '<img class="w-login-logo" src="' . e(\App\Services\LoginBranding::assetUrl('main_logo', '/asset/login-logo?v=336')) . '" alt="' . e(\App\Services\LoginBranding::authPage($_SERVER) ? (self::settings()['admin_brand_title'] ?? 'Global Mind') : 'Wenzel') . '" style="height:var(--w-login-logo-height,92px) !important;max-height:none !important;width:auto !important;max-width:none !important;object-fit:contain;">';
         $brandSettings = self::settings();
         $brandTitle = trim((string)($brandSettings['admin_brand_title'] ?? 'Wenzel Admin')) ?: 'Wenzel Admin';
         $loginSubtitle = trim((string)($brandSettings['login_brand_subtitle'] ?? 'Einheitlicher Backend-Zugang')) ?: 'Einheitlicher Backend-Zugang';

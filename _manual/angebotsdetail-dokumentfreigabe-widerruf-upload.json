@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-16",
+  "status": "provided_in_project_backend_only",
+  "uploaded_by_agent": false,
+  "production_migration": false,
+  "activated": false,
+  "production_acceptance": false,
+  "manual": "_manual/angebotsdetail-dokumentfreigabe-widerruf.md",
+  "new_package_files": [
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php"
+  ],
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "sha256": "d54007fce6002fc2db9e4a5172c2b3a7fe360ec8dc361b4e465ce3279299f9ac"
+    }
+  ],
+  "verified_existing_dependencies": [
+    {
+      "path": "app/Tenancy/TenantOfferAccess.php",
+      "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132"
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "5b6d167db3f2f23d84955b5eae874ce9f70c2ff1eee894e1d49eecf07505ce06"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "sha256": "f30ceb19a0c6972f8f7d2ba1bbcda4d8cb93cbe5f7e072e704ab0cf0447e3b37"
+    },
+    {
+      "path": "app/Auth/SysadminAccess.php",
+      "sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952"
+    },
+    {
+      "path": "app/Tenancy/OfferReadMode.php",
+      "sha256": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4"
+    },
+    {
+      "path": "app/Tenancy/TenantWorkspace.php",
+      "sha256": "8feac5930046d3494d5fe23bbc77b01a783691c0eac23f7742d635ee63868cf3"
+    }
+  ],
+  "migration": null,
+  "actions": [
+    "approve",
+    "reject",
+    "release",
+    "revoke"
+  ],
+  "confirmed_decisions": [
+    "Global active Sysadmin may decide an open customer-document review immediately without assignment, regardless of any/all; record actual actor, no invented approvals."
+  ],
+  "tests": [
+    "tests/tenant_offer_customer_document_publication_mariadb_test.php",
+    "tests/support/tenant_offer_customer_document_publication_cases.php",
+    "tests/support/tenant_offer_customer_document_decision_cases.php",
+    "tests/support/tenant_offer_customer_document_detail_cases.php",
+    "tests/support/CustomerDocumentPublicationReference.php"
+  ],
+  "checks": {
+    "native_mariadb": 253,
+    "existing_detail_regression": 48,
+    "php_syntax": 6
+  },
+  "evidence": "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/",
+  "open": [
+    "Full unchanged detail page and signed HTTP/form integration",
+    "Public access/file/PDF integrity acceptance",
+    "Review request and recipient enforcement, durable send handling",
+    "Editing and version restore",
+    "Desktop/mobile/target acceptance and overall tenant activation"
+  ],
+  "rollback": "Before integration remove unused new service. Retain all document status, public tokens, events and audits; no database snapshot restore."
+}

@@ -1,0 +1,126 @@
+{
+  "date": "2026-10-19",
+  "status": "server_verified_resumed_production_acceptance_in_progress",
+  "agent_uploaded": false,
+  "activated": true,
+  "production_accepted": false,
+  "migration_required": false,
+  "rights_changes_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/OfferActionPermissionResolver.php",
+      "sha256": "1e511c889464698bfb23e806561f0b404ce504639ff122ee196ae977875ed026"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentAccess.php",
+      "sha256": "2d800b85213cc7afd2f153cba4b96c729d57be4f810dbb42f9e442cd374ec7d3"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPages.php",
+      "sha256": "00466fa4ba5c8a91451a1a9b8f482f66d0edb46e53f4117a5ca81346aea0dded"
+    }
+  ],
+  "server_before_sha256": {
+    "app/Tenancy/OfferActionPermissionResolver.php": "87fc42c22dff9e4de40e20bbc51113c604676af7020a3980cd31c6afbddd02c7",
+    "app/Tenancy/TenantCustomerDocumentAccess.php": "400f7fac75689a85e08290b0f954c0c1e94306d025eec58f57a8383414848fbf",
+    "app/Tenancy/TenantCustomerDocumentPages.php": "93eacccfdbda0a41f97be71a4b6e565925fed44abc511809af6aac0288514c55"
+  },
+  "local_tests": [
+    {
+      "path": "tests/support/tenant_customer_document_completion_cases.php",
+      "sha256": "d6336df5cef78262693d6ed4d59e60839900508fce29a34c147006d37c0e0794"
+    },
+    {
+      "path": "tests/tenant_customer_document_completion_http_test.py",
+      "sha256": "bf3e0a0ee65fa1d24d670c1351d3c368e2f65af198fd7a180b0dde2063081312"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_http_database.php",
+      "sha256": "c20e4c7707eb21a1e9862d5477c33e953fa683534e74824868289253044b549f"
+    },
+    {
+      "path": "tests/tenant_customer_document_offer_read_mariadb_test.php",
+      "sha256": "8790fb386d3771438417eedf739d67930a9d5e8e469307511f5cad4b44b8a813"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_offer_read_cases.php",
+      "sha256": "ee6a5583f077c75f408409ac0c5011402f2d20c87a8335f4602c3ca160fc9384"
+    }
+  ],
+  "documentation_and_evidence": [
+    {
+      "path": "_manual/kundendokumente-vollanschluss.md",
+      "sha256": "5f1fd5f95bae263f0528789eb281b9c2e80047d8743305e711bc8dc77c014b1e"
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "67376fdb1e8cd3362ed8158f0f1cc34671392aa52171a2a3d13fbe5a99c68ecb"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/funktionsrechte.md",
+      "sha256": "649dd3725ac53a5e706e48c326e33dd5ee0b6066429773f7a0baed20413c91db"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "1f8360a13fdcdff744c2a6fc09fca4cdaffd172d550a33abfc90b3552bc309a2"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/access_projection-result.json",
+      "sha256": "7acb18bdaca2d3a1b61fd7de853b2cd306a292df0c79c3b2e1d16e1317ae36c9"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/access_projection.php",
+      "sha256": "97a8bc6f485b0beadd360a2070732d6e11179dc81bbdcd61051b999277178765"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/completion-http-test.json",
+      "sha256": "66cea5bdbff3bc46b93ccf7afce2f11a44ed7ffadc5e228141484c57da72eb09"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/offer-read-test.json",
+      "sha256": "dc31b474c65ec2bc8a71c778a2719cc8a6a14ee4c1c0516cd5eb7598e20c9438"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/runtime.patch",
+      "sha256": "e8fdb9b86c76545884b35d54e5b9a6e676feba4f40b3e80d8f1301b0c1a4d9b4"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/server-before.json",
+      "sha256": "99d63b318ac2c2b5f2983dc8baf89a0c5e570ffe74923ccafadf63d6af6a4812"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/server-final.json",
+      "sha256": "99d63b318ac2c2b5f2983dc8baf89a0c5e570ffe74923ccafadf63d6af6a4812"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/syntax.json",
+      "sha256": "f8928048dc1512d9dd8b316f2f931c4f186bda0503ab379fbe693d6fb800a1c4"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/tenant_offer_customer_document_notification_mariadb_test.json",
+      "sha256": "5660950e60f366bab1e8e84a03372e7db6d54dda4d62488660aa84cf220286cd"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/tenant_offer_customer_document_page_mariadb_test.json",
+      "sha256": "9e600b9bfb4f25e9f424b11208f0161dfd5d9f7e75de21323f4d5b350e977d98"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/tenant_offer_document_rights_administration_mariadb_test.json",
+      "sha256": "8d36da2e7a03b8fd00cc1d563108e2b4f1204550b3b7aeac2a00fa1ed363678b"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/unpatched-regression.json",
+      "sha256": "cc4b5faff43e58490404d28a0c8634e001c96e3f9cad691e0923904c2356a0cf"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-angebotslesezugriff-2026-10-19/validation-summary.json",
+      "sha256": "83f4de6b5c15725ab809167ca364039ea4ffa9d29f8bc7c734c2509494f7c85b"
+    }
+  ],
+  "instructions": [
+    "Der Drei-Dateien-Nachtrag ist serverseitig verifiziert. Aktuell zusätzlich acht Dateien aus kundendokumente-audit-id-upload.json erforderlich. Dokumentbetrieb und Originalablage bleiben bis zum geprüften Upload ausgesetzt."
+  ],
+  "uploaded_verified": true,
+  "production_enabled": true,
+  "next_package": "_manual/kundendokumente-audit-id-upload.json"
+}

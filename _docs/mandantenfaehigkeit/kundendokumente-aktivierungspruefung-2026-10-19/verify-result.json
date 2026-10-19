@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T05:19:09+00:00",
+  "checks": {
+    "actor_active_global_sysadmin": true,
+    "tenant_user_action_overrides_unchanged": true,
+    "tenant_user_permission_overrides_unchanged": true,
+    "tenant_action_policies_unchanged": true,
+    "tenant_user_roles_unchanged": true,
+    "user_tenant_memberships_unchanged": true,
+    "tenant_document_legacy_binding_unchanged": true,
+    "tenant_document_legacy_versions_unchanged": true,
+    "exact_ten_data_grants_only": true,
+    "exact_three_action_changes_only": true,
+    "only_two_new_disabled_scopes": true,
+    "ten_exact_data_audits": true,
+    "two_exact_action_audits": true,
+    "one_exact_scope_audit": true,
+    "all_document_states_unchanged": true,
+    "document_mode_still_unselected": true,
+    "offer_read_mode_still_disabled": true
+  },
+  "data_audit_ids": [
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72
+  ],
+  "action_audit_ids": [
+    6,
+    7
+  ],
+  "scope_audit_ids": [
+    3070964
+  ],
+  "unchanged_document_count": 24,
+  "verified_file_count": 79
+}

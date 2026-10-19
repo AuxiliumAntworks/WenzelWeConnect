@@ -19,12 +19,21 @@ final class OfferDocumentService
         $offerStmt=$pdo->prepare('SELECT o.id,o.customer_id,o.offer_number,o.title,c.name customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);$documentOffer=$offerStmt->fetch();
         if(!$documentOffer){http_response_code(404);exit('Angebot nicht gefunden');}
+        $documentPanel=null;
+        if (\App\Tenancy\TenantCustomerDocumentMode::selected()) {
+            \App\Tenancy\TenantCustomerDocumentReadiness::requireReady($pdo);
+            $documentContext=\App\Tenancy\TenantCustomerRelation::documentContext($pdo);$tenantId=$documentContext['tenant'];
+            $secret=$_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+            $documentPanel=(new \App\Tenancy\TenantCustomerDocumentPanels($pdo))->data($documentContext,(int)$documentOffer['customer_id'],$offerId,$secret);
+            $canUploadOfferDocuments=$documentPanel['upload'];$documentUploadForm=$documentPanel['form'];
+        }
         $documentStmt=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:offer_id ORDER BY created_at DESC,id DESC');
         $documentStmt->execute([':offer_id'=>$offerId]);$offerDocuments=$documentStmt->fetchAll() ?: [];
         $relatedCustomerDocumentsReady=CustomerDocumentService::ready($pdo)
             && \App\Core\DatabaseSchema::cachedHasColumn($pdo,'customer_documents','offer_id');
         $relatedCustomerDocuments=[];
-        if($relatedCustomerDocumentsReady){
+        if($documentPanel!==null){$relatedCustomerDocuments=$documentPanel['rows'];}
+        elseif($relatedCustomerDocumentsReady){
             $relatedStmt=$pdo->prepare('SELECT d.*,u.name created_by_name
                 FROM customer_documents d
                 LEFT JOIN users u ON u.id=d.created_by
@@ -68,6 +77,11 @@ final class OfferDocumentService
         $addressMapsReady=AddressMapSnapshotService::ready($pdo);
         $customerAddressMaps=Auth::can('customers.view')?$mapStorage->forCustomer($pdo,(int)$documentOffer['customer_id']):[];
         $offerAddressMaps=$mapStorage->forOffer($pdo,$offerId);
+        if($documentPanel!==null && ($customerAddressMaps || $offerAddressMaps)) {
+            $q=$pdo->prepare('SELECT id FROM customer_address_maps WHERE customer_id=? AND tenant_id=?');$q->execute([(int)$documentOffer['customer_id'],$tenantId]);$allowed=array_fill_keys($q->fetchAll(\PDO::FETCH_COLUMN),true);
+            $customerAddressMaps=array_values(array_filter($customerAddressMaps,static fn(array $row):bool=>isset($allowed[$row['id']])));
+            $offerAddressMaps=array_values(array_filter($offerAddressMaps,static fn(array $row):bool=>isset($allowed[$row['id']])));
+        }
         echo (new ViewRenderer())->render('offers/documents',get_defined_vars());
     }
 

@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-16",
+  "scope": "OP-008 historical document detail read snapshot",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+      "sha256": "666dad10fba57bdac7ce6d0e2577f4ad2f5cb2f5b0a1efb38907f94e316e57b5"
+    }
+  ],
+  "existing_prerequisites": [
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAccess.php",
+      "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132"
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "e5bfb188f1681838126d1718bde56da960310d90c875027589c62a274ea9648f"
+    }
+  ],
+  "manual": "_manual/angebotsdetail-dokumentdetails-lesesnapshot.md",
+  "evidence": "_docs/pruefnachweise/angebots-dokumentdetails-lesesnapshot/",
+  "local_tests": [
+    "tests/tenant_offer_customer_document_detail_mariadb_test.php"
+  ],
+  "activation_blockers": [
+    "Eligible new reviewers/recipients and all document action handlers",
+    "Full unchanged detail view and HTTP/auth/session integration",
+    "Desktop/mobile and target-system acceptance",
+    "Complete document/offer workflow and second-tenant acceptance"
+  ]
+}

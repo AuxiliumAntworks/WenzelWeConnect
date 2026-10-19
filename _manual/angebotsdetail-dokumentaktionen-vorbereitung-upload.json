@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-16",
+  "status": "prepared_for_user_upload_not_activated",
+  "uploaded_by_agent": false,
+  "production_acceptance": false,
+  "migration": null,
+  "activation": false,
+  "manual": "_manual/angebotsdetail-dokumentaktionen-vorbereitung.md",
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "sha256": "f30ceb19a0c6972f8f7d2ba1bbcda4d8cb93cbe5f7e072e704ab0cf0447e3b37"
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "5b6d167db3f2f23d84955b5eae874ce9f70c2ff1eee894e1d49eecf07505ce06"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+      "sha256": "5c7bd046b5ae641f54a6673c3960431c343223f776a19f9fed91e4e74b0ef55c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentForm.php",
+      "sha256": "4eee16ac4db200d69bc4d4580cb36afbca0196d7fccc6600e4d851666f6cd376"
+    }
+  ],
+  "prerequisites": [
+    "Existing App\\Tenancy shared permission and tenant access services, including PermissionFormContext",
+    "Upload new TenantOfferCustomerDocumentActionCatalog before modified OfferActionCatalog",
+    "No grant creation or settings changes in this package"
+  ],
+  "tests": [
+    "tests/tenant_offer_customer_document_form_test.php",
+    "tests/tenant_offer_customer_document_actions_mariadb_test.php",
+    "tests/support/tenant_offer_customer_document_action_cases.php",
+    "tests/support/tenant_offer_customer_document_detail_cases.php"
+  ],
+  "evidence": "_docs/pruefnachweise/angebots-dokumentaktionen-vorbereitung/",
+  "checks": {
+    "document_rights_and_people": 30,
+    "document_forms": 40,
+    "existing_role_action_combinations": 195,
+    "existing_role_drafts": "passed",
+    "php_syntax_files": 8,
+    "unchanged_server_references": 9
+  },
+  "open": [
+    "Document permission administration",
+    "Actual HTTP/action integration with current in-transaction rights and recipient checks",
+    "Live document version comparison, CSRF, durable idempotency and atomic audit",
+    "Full unchanged detail view, desktop/mobile and target-system acceptance"
+  ],
+  "rollback": "Before later integration: restore previous OfferActionCatalog and remove unused new classes; no database restore."
+}

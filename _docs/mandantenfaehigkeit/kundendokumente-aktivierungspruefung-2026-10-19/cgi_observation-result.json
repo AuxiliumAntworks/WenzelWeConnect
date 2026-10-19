@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "read_only": true,
+  "started_at_utc": "2026-10-19T05:46:44+00:00",
+  "finished_at_utc": "2026-10-19T05:46:56+00:00",
+  "samples": 117,
+  "matching_metadata_failures": 0,
+  "processes": [
+    {
+      "pid": 1108119,
+      "name": "php-fpm8.3",
+      "uid": 0,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_package": false,
+      "first_seen_utc": "2026-10-19T05:46:44+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T05:46:56+00:00"
+    },
+    {
+      "pid": 1108128,
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_package": false,
+      "first_seen_utc": "2026-10-19T05:46:44+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T05:46:56+00:00"
+    },
+    {
+      "pid": 1108129,
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_package": false,
+      "first_seen_utc": "2026-10-19T05:46:44+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T05:46:56+00:00"
+    },
+    {
+      "pid": 764554,
+      "name": "php-fpm",
+      "uid": 0,
+      "started_at_utc": "2026-10-15T06:37:43+00:00",
+      "started_after_package": false,
+      "first_seen_utc": "2026-10-19T05:46:44+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T05:46:56+00:00"
+    },
+    {
+      "pid": 1467710,
+      "name": "php-cgi",
+      "uid": 10000,
+      "started_at_utc": "2026-10-19T05:46:48+00:00",
+      "started_after_package": true,
+      "first_seen_utc": "2026-10-19T05:46:49+00:00",
+      "observations": 70,
+      "executable_argument_zero": "/opt/plesk/php/8.5/bin/php-cgi",
+      "cwd_matches_project": false,
+      "cwd_readable": true,
+      "last_seen_utc": "2026-10-19T05:46:56+00:00"
+    }
+  ],
+  "no_environment_or_request_arguments_read": true,
+  "processes_terminated": false
+}

@@ -1,0 +1,31 @@
+{
+  "package": "angebotsdetail-dokumentseitenkontext",
+  "date": "2026-10-16",
+  "status": "prepared-for-user-upload",
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+      "sha256": "97abeb8332714375739790c0bd28a982b3321643e3328dbee131628fe6f47b7e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+      "sha256": "162ff9c784f08dc128a7251660c9f8d37c105fcc16ed97764925593922d08cee"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "sha256": "79c93bac1d7a502f8d2e9694515827ff3e88a810a86d164e73be83996dd686f3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+      "sha256": "df27a169864d029e27b013e5084da64dd3ccf44f41a89951765a614b1f6bc977"
+    }
+  ],
+  "migration_required": false,
+  "activation_authorized": false,
+  "agent_uploaded": false,
+  "http_connected": false,
+  "ui_changed": false,
+  "native_checks": 450,
+  "syntax_checks": 7,
+  "instructions": "_manual/angebotsdetail-dokumentseitenkontext.md"
+}

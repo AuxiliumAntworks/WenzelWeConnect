@@ -1,0 +1,29 @@
+{
+  "php_syntax_files": 7,
+  "syntax_passed": true,
+  "design_audit": "php tools/design-system-audit.php --strict app/Views/offers/documents.php",
+  "design_audit_passed": true,
+  "browser_pairs_pixel_equal": 6,
+  "viewports": [
+    1440,
+    390
+  ],
+  "states": [
+    "normal",
+    "long",
+    "empty"
+  ],
+  "header_back_action": true,
+  "mobile_actions_reachable_after_horizontal_scroll": true,
+  "baseline_mobile_horizontal_table_overflow_preserved": true,
+  "runtime_delta": [
+    "one new PDF controller",
+    "one declarative GET route",
+    "conditional letter href only"
+  ],
+  "routes": {
+    "total": 135,
+    "tenantReady": 68,
+    "open": 67
+  }
+}

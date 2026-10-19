@@ -1,0 +1,64 @@
+{
+  "status": "prepared_for_user_upload_not_uploaded",
+  "date": "2026-10-19",
+  "scope": "Bausteinzuordnung ausschließlich für künftige Einfügungen",
+  "migration": "457_offer_structure_block_insert_defaults.sql",
+  "upload_order": [
+    "app/Services/OfferStructureBlockSettings.php",
+    "app/Services/OfferStructureLayout.php",
+    "app/Services/OfferServiceGroupPolicy.php",
+    "app/Services/OfferCloneService.php",
+    "app/Services/OfferBlockInstanceService.php",
+    "app/Views/settings/offer-structure-blocks.php",
+    "app/Views/settings/offer-structure.php",
+    "app/Http/Controller/OfferSettingsController.php",
+    "_database/migrations/457_offer_structure_block_insert_defaults.sql"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferStructureBlockSettings.php",
+      "sha256": "7a0ea52da73d119a1451209d337ee4b7c6c671e803c535c54806f8b4a0aefea7",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Services/OfferStructureLayout.php",
+      "sha256": "09909210eb94efc1ce03eec4c44d982f72b57ec8e3ecff93dabfe31e0ee7f1f9",
+      "server_before_sha256": "74b4bab8e54572ed11bc87eeb8f1c36e487099733518dcc525805daa60344fab"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "5c34fb864e6d75c5c4892b9b1fd52cee1c0fb9d1cb0e2b649e57522cbc0d7912",
+      "server_before_sha256": "7c45225db47d08257cdeea227fb1539ec3c784772490484ce6da66619aad377f"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "457a5058681ca410b29dbd1c1ab68cf9557d4a0bd7b83ffeb3101b33ecf91e39",
+      "server_before_sha256": "cbd9293cd60b49e99e0fae5fa58095ebb1837059602dd800fd7693b9e07f0c1d"
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "606f0f15c68d9e92105e1367193d675df61fa6fb5b7e5bde7a5eb0e5cab515fa",
+      "server_before_sha256": "f3d13c6502b50a3c346028dff2f8a04250909a41ae6145152fd4914a1b673d9c"
+    },
+    {
+      "path": "app/Views/settings/offer-structure-blocks.php",
+      "sha256": "996590734b30415171968e5a0971540c5aea51a3c8364f773b7180cfa31fff6e",
+      "server_before_sha256": null
+    },
+    {
+      "path": "app/Views/settings/offer-structure.php",
+      "sha256": "421e033ad2251097ac874d1de884f43deb2da78e6d4ec7caa202fbe0acea853b",
+      "server_before_sha256": "e161fed2604a8df249bb0dab8c88d8972198cf8a0e6736b4e82e23f3210967af"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "c6aac7c7faf3408fc52f1b0d5c5e28268443c7065bfd78f033d486bdea7955df",
+      "server_before_sha256": "c0e3357df60dd7976d39364182e97a5de4afcf6e742919e3f0b04ee7c617e6e6"
+    },
+    {
+      "path": "_database/migrations/457_offer_structure_block_insert_defaults.sql",
+      "sha256": "bdf64dc6b6e99e0af6d1757f609570f41dfff12a34f19e58da07f1e6a8bfac1a",
+      "server_before_sha256": null
+    }
+  ]
+}

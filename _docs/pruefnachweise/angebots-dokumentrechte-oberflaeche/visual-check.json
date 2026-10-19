@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-16",
+  "method": "CUA Chrome; screenshots visually reviewed in session; DOM geometry compared",
+  "viewports": [
+    [
+      1440,
+      1000
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "reference": "fresh read-only SFTP controller/view plus shared header fragment",
+  "legacy_39_rows_text_choices_geometry_equal": {
+    "desktop": true,
+    "mobile": true
+  },
+  "checks": [
+    "approved single header return, unchanged target and label",
+    "long role and user names",
+    "all ten document rows at both viewports",
+    "inherit, allow, deny choices and open dropdown",
+    "mobile one-column cells, no horizontal overflow",
+    "save via custom dropdown and reload stored value",
+    "shared success toast visible",
+    "stale form conflict visible at document anchor with fresh values",
+    "own user readonly and no save button",
+    "empty and populated document history",
+    "native accordion opened with Enter"
+  ],
+  "mobile_scroll_width": 390,
+  "minimum_control_height": 44,
+  "outer_navigation_synthetic": true,
+  "production_attempt": "redirected to login; no authenticated acceptance",
+  "exported_screenshots": false,
+  "viewport_reset": true
+}

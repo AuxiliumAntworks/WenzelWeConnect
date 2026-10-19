@@ -1,0 +1,44 @@
+{
+  "date": "2026-10-17",
+  "status": "server_schema_structure_verified",
+  "agent_uploaded": false,
+  "production_applied": true,
+  "ownership_assigned": true,
+  "activated": false,
+  "production_accepted": false,
+  "upload_files": [
+    {
+      "path": "_database/migrations/456_customer_document_tenant_ownership.sql",
+      "sha256": "ca513d7307b80ce9edef2712687cb06ca7a095636a08ecd5e4cfd7d71ec17d2d"
+    }
+  ],
+  "local_only_tests": [
+    {
+      "path": "tests/customer_document_ownership_schema_mariadb_test.php",
+      "sha256": "12ac7374850d37fb55f9ce164168593f730b2ea42990d4761f116c309c8061e8"
+    },
+    {
+      "path": "tests/support/tenant_offer_customer_document_detail_cases.php",
+      "sha256": "89f425f6cc8fd0ca4e8a98e884af191f85f63d2347a394cab9a68ad0fd2f2ee7"
+    }
+  ],
+  "checks": {
+    "schema_mariadb": 12,
+    "native_document_mariadb": 154,
+    "php_syntax": 2
+  },
+  "evidence_directory": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17",
+  "instructions": [
+    "Upload only the listed SQL file; no runtime/UI files changed.",
+    "Check backup and actual schema; execute migration 456 only, not unrelated migrations.",
+    "On metadata lock timeout preserve running requests and retry in a new database session.",
+    "Confirm ownership separately; migration leaves tenant_id NULL.",
+    "Do not activate before current data, rights and target UI acceptance are complete."
+  ],
+  "ownership_confirmed_for_reviewed_24": true,
+  "additional_ownership_package": "_manual/kundendokumente-bestandszuordnung-upload.json",
+  "production_schema_verified": true,
+  "applied_by_agent": false,
+  "migration_history_registration_verified": false,
+  "ownership_assignment_evidence": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17/ownership-verify-result.json"
+}

@@ -1,0 +1,2 @@
+PASS: tenant GET/HEAD/POST alias, canonical form, same HTML, save/reload, scoped counters, CSRF/signatures/conflicts, tenant separation, read-only/delegated/sysadmin access, account and role revocation, no writes on denial, neighboring boundary retained.
+PASS: production GET/HEAD/POST alias, canonical form, same HTML, save/reload, scoped counters, CSRF/signatures/conflicts, tenant separation, read-only/delegated/sysadmin access, account and role revocation, no writes on denial, neighboring boundary retained.

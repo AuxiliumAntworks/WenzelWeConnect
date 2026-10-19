@@ -1,0 +1,22 @@
+{
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentSubmission.php",
+      "sha256": "740f9ec45145f262eda1141d5d6ec30451b627d1992b19af5a4026e03a47a821"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCustomerDocumentActionController.php",
+      "sha256": "4c4d0394937060ba643ad4a0825bb83a19ee33e8753d679435bcb528c31e3a28"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "5aab5d6504bdb3d3d73359df8aa16dad3ccada8d9643c1580a7de0cfc88694fc"
+    }
+  ],
+  "all_source_bytes_verified": true,
+  "production_routes_unchanged": true,
+  "legacy_controller_unchanged": true,
+  "agent_uploaded": false,
+  "activated": false,
+  "production_accepted": false
+}

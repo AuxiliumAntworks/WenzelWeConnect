@@ -1,0 +1,169 @@
+--- a/app/Services/CustomerDocumentInsertId.php
++++ b/app/Services/CustomerDocumentInsertId.php
+@@ -0,0 +1,20 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Core\AuditedPDO;
++use PDO;
++use RuntimeException;
++
++/** Automatic change-log inserts must never become document, operation or event identifiers. */
++final class CustomerDocumentInsertId
++{
++    public static function last(PDO $pdo,string $table): int
++    {
++        $id=$pdo instanceof AuditedPDO?$pdo->lastInsertIdForTable($table):$pdo->lastInsertId();
++        if(!is_string($id)||!preg_match('/^[1-9][0-9]*$/D',$id)||filter_var($id,FILTER_VALIDATE_INT)===false) {
++            throw new RuntimeException('Die Dokument-ID konnte nicht sicher ermittelt werden.');
++        }
++        return (int)$id;
++    }
++}
+--- a/app/Tenancy/TenantCustomerDocumentMutation.php
++++ b/app/Tenancy/TenantCustomerDocumentMutation.php
+@@ -1,6 +1,7 @@
+ <?php
+ declare(strict_types=1);
+ namespace App\Tenancy;
++use App\Services\CustomerDocumentInsertId;
+ 
+ use App\Services\{CustomerDocumentService,CustomerDocumentContactService,OfferCompanyService};
+ use DomainException;
+@@ -52,9 +53,9 @@
+                 (new TenantCustomerDocumentAccess($this->pdo))->document($actor,$tenant,(int)$old['document_id'],'documents.edit');
+                 $this->pdo->commit();return ['document_id'=>(int)$old['document_id'],'already_applied'=>true];
+             }
+-            $q=$this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256) VALUES(?,?,?,"create",?)');$q->execute([$tenant,$actor,$request,$hash]);$operation=(int)$this->pdo->lastInsertId();
++            $q=$this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256) VALUES(?,?,?,"create",?)');$q->execute([$tenant,$actor,$request,$hash]);$operation=CustomerDocumentInsertId::last($this->pdo,'tenant_document_operations');
+             $q=$this->pdo->prepare('INSERT INTO customer_documents(tenant_id,customer_id,customer_contact_id,offer_id,offer_company_id,document_type,title,subject,body_html,document_date,status,public_token,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,"letter",?,?,?,?,"draft",?,?,?,NOW(),NOW())');
+-            $q->execute([$tenant,$values['customer'],$values['contact']?:null,$values['offer']?:null,$company,$values['title'],$values['subject'],$values['body'],$values['date'],bin2hex(random_bytes(32)),$actor,$actor]);$document=(int)$this->pdo->lastInsertId();
++            $q->execute([$tenant,$values['customer'],$values['contact']?:null,$values['offer']?:null,$company,$values['title'],$values['subject'],$values['body'],$values['date'],bin2hex(random_bytes(32)),$actor,$actor]);$document=CustomerDocumentInsertId::last($this->pdo,'customer_documents');
+             CustomerDocumentService::reserveDocumentNumber($this->pdo,$values['customer'],$document);
+             $this->attachments($actor,$tenant,$document,$values['customer'],$input['attachment_ids']??[]);
+             CustomerDocumentContactService::saveTenant($this->pdo,$tenant,$document,$input,$actor);
+@@ -119,7 +120,7 @@
+             if ($restoring) $metadata+=['source_version_number'=>$source,'new_version_number'=>$number];
+             $q=$this->pdo->prepare('INSERT INTO customer_document_events(document_id,event_type,user_id,metadata_json,created_at) VALUES(?,?,?,?,NOW())');
+             $q->execute([$document,$restoring?'version_restored':'updated',$actor,json_encode($metadata,JSON_THROW_ON_ERROR)]);
+-            $event=(int)$this->pdo->lastInsertId();
++            $event=CustomerDocumentInsertId::last($this->pdo,'customer_document_events');
+             $this->pdo->prepare('INSERT INTO audit_logs(user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES(?, ?,"customer_document",?,?,NOW())')->execute([$actor,'customer_document.'.$action,(string)$document,json_encode(['tenant_id'=>$tenant,'event_id'=>$event,'request'=>$request,'version'=>$number],JSON_THROW_ON_ERROR)]);
+             $this->pdo->commit();return ['document_id'=>$document,'version'=>$number,'already_applied'=>false];
+         } catch (Throwable $error) { $this->rollback();throw $error; }
+--- a/app/Tenancy/TenantCustomerDocumentUpload.php
++++ b/app/Tenancy/TenantCustomerDocumentUpload.php
+@@ -1,6 +1,7 @@
+ <?php
+ declare(strict_types=1);
+ namespace App\Tenancy;
++use App\Services\CustomerDocumentInsertId;
+ use App\Services\CustomerDocumentService;
+ use DomainException;
+ use LogicException;
+@@ -28,7 +29,7 @@
+                 (new TenantCustomerDocumentAccess($this->pdo))->document($actor,$tenant,(int)$old['document_id'],'documents.upload');
+                 $this->pdo->commit();return (int)$old['document_id'];
+             }
+-            $q=$this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256) VALUES(?,?,?,"upload",?)');$q->execute([$tenant,$actor,$request,$hash]);$operation=(int)$this->pdo->lastInsertId();
++            $q=$this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256) VALUES(?,?,?,"upload",?)');$q->execute([$tenant,$actor,$request,$hash]);$operation=CustomerDocumentInsertId::last($this->pdo,'tenant_document_operations');
+             $id=CustomerDocumentService::storeUpload($this->pdo,$customer,$contact?:null,$offer?:null,$file,$actor,$tenant);
+             $q=$this->pdo->prepare('SELECT storage_path FROM customer_documents WHERE id=? AND tenant_id=?');$q->execute([$id,$tenant]);$path=CustomerDocumentService::storageRoot().'/'.$q->fetchColumn();
+             $this->pdo->prepare('UPDATE tenant_document_operations SET document_id=? WHERE id=?')->execute([$id,$operation]);
+--- a/app/Tenancy/TenantCustomerDocumentMailImport.php
++++ b/app/Tenancy/TenantCustomerDocumentMailImport.php
+@@ -1,6 +1,7 @@
+ <?php
+ declare(strict_types=1);
+ namespace App\Tenancy;
++use App\Services\CustomerDocumentInsertId;
+ use App\Auth\Auth;
+ use App\Services\CustomerDocumentService;
+ use DomainException;
+@@ -47,7 +48,7 @@
+             $access=new TenantCustomerDocumentAccess($this->pdo);$access->context($actor,$tenant,$customer,0,'documents.upload');
+             $q=$this->pdo->prepare('SELECT * FROM tenant_document_operations WHERE tenant_id=? AND actor_id=? AND request_key=? FOR UPDATE');$q->execute([$tenant,$actor,$request]);$old=$q->fetch(PDO::FETCH_ASSOC);
+             if($old){if($old['action_code']!=='mail_attachment'||!hash_equals($old['payload_sha256'],$hash))throw new PermissionConflict('Importauftrag wurde bereits anders verwendet.');$access->document($actor,$tenant,(int)$old['document_id'],'documents.upload');$this->pdo->commit();return (int)$old['document_id'];}
+-            $this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256) VALUES(?,?,?,"mail_attachment",?)')->execute([$tenant,$actor,$request,$hash]);$op=(int)$this->pdo->lastInsertId();
++            $this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256) VALUES(?,?,?,"mail_attachment",?)')->execute([$tenant,$actor,$request,$hash]);$op=CustomerDocumentInsertId::last($this->pdo,'tenant_document_operations');
+             $id=CustomerDocumentService::storeExternalBytes($this->pdo,$customer,$file['name'],$file['mime'],$file['binary'],$actor,$tenant);
+             $q=$this->pdo->prepare('SELECT storage_path FROM customer_documents WHERE id=? AND tenant_id=?');$q->execute([$id,$tenant]);$path=CustomerDocumentService::storageRoot().'/'.$q->fetchColumn();
+             $this->pdo->prepare('UPDATE tenant_document_operations SET document_id=? WHERE id=?')->execute([$id,$op]);
+--- a/app/Tenancy/TenantCustomerDocumentDelivery.php
++++ b/app/Tenancy/TenantCustomerDocumentDelivery.php
+@@ -1,6 +1,7 @@
+ <?php
+ declare(strict_types=1);
+ namespace App\Tenancy;
++use App\Services\CustomerDocumentInsertId;
+ use App\Core\{Database,Env};
+ use App\Services\{CustomerDocumentService,MailMessage,MailTransport,MailMimeBuilder,SystemMailTemplateService,TenantMailConfiguration,TenantMailTemplateStore};
+ use DomainException;
+@@ -57,7 +58,7 @@
+             $body=$this->body($tenant,$document,$action,$data,$subject,$message);
+             $documentHash=$this->documentHash($captured);
+             $q=$this->pdo->prepare('INSERT INTO tenant_document_operations(tenant_id,actor_id,request_key,action_code,payload_sha256,document_id,result_json) VALUES(?,?,?,?,?,?,?)');
+-            $q->execute([$tenant,$actor,$request,$action,$hash,$document,json_encode(['expected'=>$expected,'message'=>$message],JSON_THROW_ON_ERROR)]);$operation=(int)$this->pdo->lastInsertId();
++            $q->execute([$tenant,$actor,$request,$action,$hash,$document,json_encode(['expected'=>$expected,'message'=>$message],JSON_THROW_ON_ERROR)]);$operation=CustomerDocumentInsertId::last($this->pdo,'tenant_document_operations');
+             foreach ($recipients as [$user,$to]) {
+                 $valid=(bool)filter_var($to,FILTER_VALIDATE_EMAIL);$status=$valid?'pending':'skipped';
+                 $payloadHash=$this->mailHash($to,$subject,$body);
+@@ -161,7 +162,7 @@
+             $q=$this->pdo->prepare('SELECT status,recipient_user_id FROM tenant_document_deliveries WHERE operation_id=? ORDER BY id');$q->execute([$operation]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+             if (isset($result['event_id']) || !$rows || array_filter($rows,static fn(array $r):bool=>!in_array($r['status'],['sent','skipped'],true))) {$this->pdo->commit();return;}
+             $ids=array_map('intval',array_column($rows,'recipient_user_id'));
+-            $this->pdo->prepare('INSERT INTO customer_document_events(document_id,event_type,user_id,metadata_json,created_at) VALUES(?,"sent_internal",?,?,NOW())')->execute([$document,$actor,json_encode(['user_ids'=>$ids,'tenant_id'=>$tenant,'operation_id'=>$operation],JSON_THROW_ON_ERROR)]);$result['event_id']=(int)$this->pdo->lastInsertId();
++            $this->pdo->prepare('INSERT INTO customer_document_events(document_id,event_type,user_id,metadata_json,created_at) VALUES(?,"sent_internal",?,?,NOW())')->execute([$document,$actor,json_encode(['user_ids'=>$ids,'tenant_id'=>$tenant,'operation_id'=>$operation],JSON_THROW_ON_ERROR)]);$result['event_id']=CustomerDocumentInsertId::last($this->pdo,'customer_document_events');
+             $this->pdo->prepare('UPDATE tenant_document_operations SET result_json=? WHERE id=?')->execute([json_encode($result,JSON_THROW_ON_ERROR),$operation]);
+             $this->audit($actor,$document,['tenant_id'=>$tenant,'operation_id'=>$operation,'status'=>'completed','event_id'=>$result['event_id']]);$this->pdo->commit();
+         } catch (Throwable $error) {$this->rollback();throw $error;}
+--- a/app/Tenancy/TenantOfferCustomerDocumentActions.php
++++ b/app/Tenancy/TenantOfferCustomerDocumentActions.php
+@@ -1,6 +1,7 @@
+ <?php
+ declare(strict_types=1);
+ namespace App\Tenancy;
++use App\Services\CustomerDocumentInsertId;
+ 
+ use DomainException;
+ use InvalidArgumentException;
+@@ -145,7 +146,7 @@
+             $metadata=$decisionMetadata+['tenant_action'=>['request'=>$request,'expected'=>$expected,'tenant'=>$tenant,'offer'=>$offer,'action'=>$action,'payload_hash'=>$payloadHash]];
+             $event=$this->pdo->prepare('INSERT INTO customer_document_events(document_id,event_type,user_id,comment,metadata_json,created_at) VALUES(?,?,?,?,?,NOW())');
+             $event->execute([$document,$this->eventType($action),$actor,$comment!==''?$comment:null,json_encode($metadata,JSON_THROW_ON_ERROR)]);
+-            $eventId=(int)$this->pdo->lastInsertId();
++            $eventId=CustomerDocumentInsertId::last($this->pdo,'customer_document_events');
+             if ($action==='request_review') {
+                 (new TenantCustomerDocumentReviewNotification($this->pdo))->plan($actor,$tenant,$offer,$document,$eventId);
+             }
+--- a/app/Tenancy/TenantCustomerDocumentReconciliation.php
++++ b/app/Tenancy/TenantCustomerDocumentReconciliation.php
+@@ -1,6 +1,7 @@
+ <?php
+ declare(strict_types=1);
+ namespace App\Tenancy;
++use App\Services\CustomerDocumentInsertId;
+ use DomainException;
+ use InvalidArgumentException;
+ use LogicException;
+@@ -51,7 +52,7 @@
+             }
+             $q=$this->pdo->prepare('SELECT id FROM '.$table.' WHERE id=? AND (status="uncertain" OR (status="sending" AND started_at<=DATE_SUB(NOW(6),INTERVAL 15 MINUTE)))');$q->execute([$id]);
+             if (!$q->fetchColumn()) throw new PermissionConflict('Nur ungeklärte oder seit mindestens 15 Minuten unbeantwortete Versandversuche können geklärt werden.');
+-            $q=$this->pdo->prepare('INSERT INTO tenant_document_delivery_resolutions(tenant_id,document_id,delivery_kind,delivery_id,actor_id,request_key,resolution,proof,reason,payload_sha256) VALUES(?,?,?,?,?,?,?,?,?,?)');$q->execute([$tenant,$document,$kind,$id,$actor,$request,$resolution,$proof,$reason,$hash]);$resolutionId=(int)$this->pdo->lastInsertId();
++            $q=$this->pdo->prepare('INSERT INTO tenant_document_delivery_resolutions(tenant_id,document_id,delivery_kind,delivery_id,actor_id,request_key,resolution,proof,reason,payload_sha256) VALUES(?,?,?,?,?,?,?,?,?,?)');$q->execute([$tenant,$document,$kind,$id,$actor,$request,$resolution,$proof,$reason,$hash]);$resolutionId=CustomerDocumentInsertId::last($this->pdo,'tenant_document_delivery_resolutions');
+             $status=$resolution==='confirmed_sent'?'sent':'failed';
+             $this->pdo->prepare('UPDATE '.$table.' SET status=?,reason=?,completed_at=NOW(6) WHERE id=?')->execute([$status,'admin_'.$resolution,$id]);
+             $metadata=['tenant_id'=>$tenant,'kind'=>$kind,'delivery_id'=>$id,'resolution_id'=>$resolutionId,'resolution'=>$resolution,'previous_status'=>$row['status'],'request'=>$request];
+--- a/app/Services/CustomerTenderOriginals.php
++++ b/app/Services/CustomerTenderOriginals.php
+@@ -108,7 +108,7 @@
+                 try {if (fwrite($h,$file['bytes'])!==strlen($file['bytes'])||!fflush($h)) throw new \RuntimeException('Originaldatei unvollständig gespeichert.');} finally {fclose($h);}
+                 if (!chmod($path,0440)) throw new \RuntimeException('Dateischutz konnte nicht gesetzt werden.');
+                 $s=$this->pdo->prepare('INSERT INTO customer_tender_originals(tenant_id,customer_id,original_name,storage_key,mime_type,size_bytes,sha256,created_by) VALUES(?,?,?,?,?,?,?,?)');
+-                $s->execute([$tenant,$customer,$file['name'],$key,$file['mime'],strlen($file['bytes']),$file['hash'],$actor]);$id=(int)$this->pdo->lastInsertId();$ids[]=$id;
++                $s->execute([$tenant,$customer,$file['name'],$key,$file['mime'],strlen($file['bytes']),$file['hash'],$actor]);$id=CustomerDocumentInsertId::last($this->pdo,'customer_tender_originals');$ids[]=$id;
+                 $this->writeYears($id,$years);
+             }
+             $this->event($actor,$tenant,$customer,$request,$payload,'uploaded',['document_ids'=>$ids,'years'=>$years,'files'=>$manifest]);

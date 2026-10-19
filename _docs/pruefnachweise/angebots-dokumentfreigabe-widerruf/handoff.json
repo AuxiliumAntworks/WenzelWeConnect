@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-16",
+  "provided_in_project": true,
+  "files": {
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php": "d54007fce6002fc2db9e4a5172c2b3a7fe360ec8dc361b4e465ce3279299f9ac",
+    "tests/tenant_offer_customer_document_publication_mariadb_test.php": "67c0e03bc4b1e8c02623ea7509882d994e94b98b4f138d4def45d15e4300970d",
+    "tests/support/tenant_offer_customer_document_publication_cases.php": "7611c5375c95aaeeaddbd6cf54f47300246f5f8141ead621c0e1ebb926912743",
+    "tests/support/tenant_offer_customer_document_decision_cases.php": "e0c65b106728eaee3e0cb1dd1f9701c40fa4cda22d1e05e820fb18927f7bbc38",
+    "tests/support/tenant_offer_customer_document_detail_cases.php": "6e01497995201f0e344c66bcaf5a5ebbf86c2882f5b8ef66a4f0ea27c8709c15",
+    "tests/support/CustomerDocumentPublicationReference.php": "ba3228a10267a26e541fa80ed1219712c438915ee7f70b16b99d19b0c9f89f64",
+    "_manual/CHANGELOG.md": "b1a127913b62cc336a3aa88a800815b1ee88418e85fc17e091ab1f74ca86300c",
+    "_manual/angebotsumschaltung-2026-10-16.md": "09cd633939c279597e35efb3aba2d14b0be026452f153967172cd69be0973672",
+    "_docs/projektauftrag-mandantenfaehigkeit.md": "16d8ad8d86d68ee87027dce0a340a7fd5abc540f9df76c9bef27cafe84778605",
+    "_docs/mandantenfaehigkeit/funktionsrechte.md": "b96d79cb65406af45186ad070f5dec9c078a0c2fb7cda1977877a27266ea6780",
+    "_manual/angebotsdetail-dokumentfreigabe-widerruf.md": "94d15894f24398e3f770590e62417a30da22397120ecb36c0167080c9583566c",
+    "_manual/angebotsdetail-dokumentfreigabe-widerruf-upload.json": "b8640556731bafdb147da024de7dbf0a85091fc5bfa2a970569606edf5e69733",
+    "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/detail-regression.json": "3553c1384f774f558054a98ad22e6fb62802e68b36f51488ea2668b56cca541c",
+    "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/server-before.json": "98fe13e8c6edb5d2866a213bebd3f69a3f35a1892e629a2bc88a046218e8c418",
+    "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/publication-test.json": "a83f1d42d7bfc7cf6fe2da848804bf2d3e13b47151c5eb3d10bd7e25ae187998",
+    "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/runtime.patch": "05901e268ba185d53d478a04a17dfa6cb8603dbd617134d7bd137962b2f57d47",
+    "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/server-final.json": "6a5523e36dc5e625302dfffd2e9ce9fa44c4cf3b447a404b5f149ccc2a842c05",
+    "_docs/pruefnachweise/angebots-dokumentfreigabe-widerruf/syntax.json": "9410b5157ef09673b1247c03da6245aa282ea8104d3e023512879dd7085e5b53"
+  },
+  "runtime_upload_count": 1,
+  "baseline_guard_passed": true,
+  "uploaded_by_agent": false,
+  "production_migration": false,
+  "activated": false,
+  "production_acceptance": false
+}

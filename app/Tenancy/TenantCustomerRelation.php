@@ -19,6 +19,13 @@ final class TenantCustomerRelation
         return self::resolveContext($pdo, $signedTenant, $expectedWorkspace, $requireExplicitTenant, $requireWorkspace);
     }
 
+    /** The complete document rollout has its own production switch, independent of offer UI. */
+    public static function documentContext(PDO $pdo,?int $signedTenant=null,?string $expectedWorkspace=null): array
+    {
+        if (!TenantCustomerDocumentMode::enabled()) throw new RuntimeException('Mandanten-Dokumentbetrieb nicht freigegeben.',403);
+        return self::resolveContext($pdo,$signedTenant,$expectedWorkspace);
+    }
+
     /** Tender rollout selects a workspace without enabling customer/offer overlays. */
     public static function tenderContext(PDO $pdo): array
     {

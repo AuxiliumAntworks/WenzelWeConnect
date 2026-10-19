@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "checked_at_utc": "2026-10-18T06:54:07+00:00",
+  "actor_id": 15,
+  "tenant_id": 1,
+  "applied": [
+    "admin",
+    "sales_internal",
+    "sales_external",
+    "disponent",
+    "viewer",
+    "membership"
+  ],
+  "backup": {
+    "private_relative_path": "../private/customer-document-rights-20261018-065407-ed8dda2d/before.json",
+    "sha256": "29b7e303bf97da086551af6c9bf7d33b081f7ce43c8ece11dfa6509c273814c2",
+    "directory_mode": "0700",
+    "file_mode": "0600"
+  },
+  "audit_marks_before": {
+    "tenant_document_action_permission_audit": 0,
+    "tenant_membership_audit": 21
+  },
+  "activation_performed": false,
+  "mode_selected": false
+}

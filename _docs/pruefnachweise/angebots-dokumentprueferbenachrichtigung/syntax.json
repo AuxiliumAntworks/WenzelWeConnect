@@ -1,0 +1,42 @@
+[
+  {
+    "file": "app/Tenancy/TenantCustomerDocumentReviewNotification.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/app/Tenancy/TenantCustomerDocumentReviewNotification.php\n"
+  },
+  {
+    "file": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/app/Tenancy/TenantOfferCustomerDocumentActions.php\n"
+  },
+  {
+    "file": "app/Views/CustomerDocumentReviewMail.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php\n"
+  },
+  {
+    "file": "tests/tenant_offer_customer_document_notification_mariadb_test.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/tests/tenant_offer_customer_document_notification_mariadb_test.php\n"
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_notification_cases.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/tests/support/tenant_offer_customer_document_notification_cases.php\n"
+  },
+  {
+    "file": "tests/support/CustomerDocumentReviewNotificationReference.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/tests/support/CustomerDocumentReviewNotificationReference.php\n"
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_detail_cases.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/tests/support/tenant_offer_customer_document_detail_cases.php\n"
+  },
+  {
+    "file": "tests/support/customer_document_review_mail_preview.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-review-notifications-20261016/tests/support/customer_document_review_mail_preview.php\n"
+  }
+]

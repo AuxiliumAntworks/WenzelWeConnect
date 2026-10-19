@@ -1,0 +1,13 @@
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-structure-blocks-20261019/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /private/tmp/weconnect-structure-blocks-20261019/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /private/tmp/weconnect-structure-blocks-20261019/tests/tenant_offer_pdf_composite_parity_test.php(3): require('/private/tmp/we...')
+#2 {main}
+  thrown in /private/tmp/weconnect-structure-blocks-20261019/tests/support/offer_contact_roles_bootstrap.php on line 25
+PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-structure-blocks-20261019/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /private/tmp/weconnect-structure-blocks-20261019/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /private/tmp/weconnect-structure-blocks-20261019/tests/tenant_offer_pdf_composite_parity_test.php(3): require('/private/tmp/we...')
+#2 {main}
+  thrown in /private/tmp/weconnect-structure-blocks-20261019/tests/support/offer_contact_roles_bootstrap.php on line 25

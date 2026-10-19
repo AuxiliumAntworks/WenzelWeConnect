@@ -1,0 +1,72 @@
+{
+  "ok": true,
+  "read_only": true,
+  "started_at_utc": "2026-10-19T09:51:33+00:00",
+  "finished_at_utc": "2026-10-19T09:51:45+00:00",
+  "package_file_change_times_utc": {
+    "app/Tenancy/OfferActionPermissionResolver.php": "2026-10-19T09:36:34+00:00",
+    "app/Tenancy/TenantCustomerDocumentAccess.php": "2026-10-19T09:36:34+00:00",
+    "app/Tenancy/TenantCustomerDocumentPages.php": "2026-10-19T09:36:34+00:00"
+  },
+  "samples": 117,
+  "matching_metadata_failures": 0,
+  "processes": [
+    {
+      "pid": 1108119,
+      "name": "php-fpm8.3",
+      "uid": 0,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_original_instrumentation": false,
+      "started_after_latest_patch": false,
+      "first_seen_utc": "2026-10-19T09:51:33+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T09:51:45+00:00"
+    },
+    {
+      "pid": 1108128,
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_original_instrumentation": false,
+      "started_after_latest_patch": false,
+      "first_seen_utc": "2026-10-19T09:51:33+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T09:51:45+00:00"
+    },
+    {
+      "pid": 1108129,
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_original_instrumentation": false,
+      "started_after_latest_patch": false,
+      "first_seen_utc": "2026-10-19T09:51:33+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T09:51:45+00:00"
+    },
+    {
+      "pid": 764554,
+      "name": "php-fpm",
+      "uid": 0,
+      "started_at_utc": "2026-10-15T06:37:43+00:00",
+      "started_after_original_instrumentation": false,
+      "started_after_latest_patch": false,
+      "first_seen_utc": "2026-10-19T09:51:33+00:00",
+      "observations": 117,
+      "last_seen_utc": "2026-10-19T09:51:45+00:00"
+    },
+    {
+      "pid": 1499317,
+      "name": "php",
+      "uid": 10000,
+      "started_at_utc": "2026-10-19T09:51:42+00:00",
+      "started_after_original_instrumentation": true,
+      "started_after_latest_patch": true,
+      "first_seen_utc": "2026-10-19T09:51:43+00:00",
+      "observations": 1,
+      "last_seen_utc": "2026-10-19T09:51:43+00:00"
+    }
+  ],
+  "no_environment_or_request_arguments_read": true,
+  "processes_terminated": false
+}

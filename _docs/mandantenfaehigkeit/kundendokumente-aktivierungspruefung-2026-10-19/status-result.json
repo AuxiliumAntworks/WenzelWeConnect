@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T05:26:22+00:00",
+  "additional_files_match": {
+    "app/Services/CustomerTenderOriginals.php": true,
+    "app/Http/Controller/CustomerTenderOriginalController.php": true,
+    "app/Http/Controller/TenderCustomerOriginalController.php": true,
+    "app/Tenancy/OfferReadMode.php": true,
+    "app/Tenancy/TenantTenderMode.php": true,
+    "app/Tenancy/TenantWorkspace.php": true,
+    "app/Http/TenantOfferRouteBoundary.php": true
+  },
+  "original_tables": {
+    "customer_tender_originals": {
+      "exists": true,
+      "count": 0
+    },
+    "customer_tender_original_years": {
+      "exists": true,
+      "count": 0
+    },
+    "customer_tender_original_events": {
+      "exists": true,
+      "count": 0
+    }
+  },
+  "scope_states": [
+    {
+      "code": "wenzel",
+      "scope_code": "customers",
+      "is_enabled": 0
+    },
+    {
+      "code": "wenzel",
+      "scope_code": "documents",
+      "is_enabled": 0
+    },
+    {
+      "code": "wenzel",
+      "scope_code": "offers",
+      "is_enabled": 0
+    }
+  ],
+  "leases": 0,
+  "tenants": [
+    {
+      "id": 1,
+      "code": "wenzel",
+      "access_enabled": 1,
+      "entry_domain": "weconnect.wenzel-logistics.com"
+    },
+    {
+      "id": 2,
+      "code": "globalmind",
+      "access_enabled": 0,
+      "entry_domain": "weconnect.global-mind.at"
+    },
+    {
+      "id": 3,
+      "code": "wecombi",
+      "access_enabled": 0,
+      "entry_domain": "weconnect.wenzel-logistics.com"
+    }
+  ],
+  "workspace_releases": [
+    {
+      "tenant_id": 1,
+      "is_ready": 1
+    }
+  ],
+  "offer_owner_counts": {
+    "total": 733,
+    "unknown_owner": "0"
+  },
+  "document_counts": [
+    {
+      "document_type": "letter",
+      "status": "draft",
+      "total": 2
+    },
+    {
+      "document_type": "letter",
+      "status": "approved",
+      "total": 1
+    },
+    {
+      "document_type": "letter",
+      "status": "released",
+      "total": 1
+    },
+    {
+      "document_type": "upload",
+      "status": "draft",
+      "total": 20
+    }
+  ],
+  "tender_mode_enabled": true,
+  "offer_read_mode_enabled": false,
+  "document_mode_selected": false,
+  "process_visibility": {
+    "proc_entries": 220,
+    "self_uid": 10000,
+    "webroot_owner": 10000,
+    "self_pid": 1466235
+  }
+}

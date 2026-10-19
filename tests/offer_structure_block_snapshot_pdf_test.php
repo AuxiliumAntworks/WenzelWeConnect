@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/tenant_offer_pdf_document_test.php';
+$original=$composer->compose($stand);
+$nullable=$stand;
+foreach($nullable['content']['offer_block_instances'] as &$block)$block['structure_fixed_area_key']=null;
+unset($block);
+documentAssert($original===$composer->compose($nullable),'Additive null snapshot changed old PDF composition');
+$new=$stand;
+$new['content']['offer_block_instances'][3]['structure_fixed_area_key']='road_freight';
+$new['content']['offer_block_instances'][3]['structure_parent_id']=2;
+$new['content']['offer_block_instances'][3]['library_structure_area_key']='general';
+$plan=(new App\Tenancy\TenantOfferPdfStructure())->build($new);
+$notes=array_values(array_filter($plan['blocks'],fn($b)=>(int)$b['id']===4))[0];
+documentAssert((new App\Services\OfferStructureLayout(array_column($new['structure_rules'],null,'area_key')))->area($notes)==='road_freight','Captured PDF ignored insertion snapshot');
+$first=$composer->compose($new);
+$new['content']['offer_block_instances'][3]['library_structure_area_key']='terms';
+documentAssert($first===$composer->compose($new),'Later library change moved snapshot in PDF');
+documentAssert(str_starts_with($renderer->render($sign($new)),'%PDF-'),'Snapshot PDF failed to render');
+documentAssert($guard->calls===0,'Snapshot PDF consulted current settings');
+echo "PASS: unchanged old PDF composition and stored insertion area preserved in captured PDF without live reads.\n";

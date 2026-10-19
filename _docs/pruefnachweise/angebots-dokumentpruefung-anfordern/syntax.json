@@ -1,0 +1,30 @@
+[
+  {
+    "file": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/tenant_offer_customer_document_review_mariadb_test.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_review_cases.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/CustomerDocumentReviewReference.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_detail_cases.php",
+    "syntax": "passed"
+  },
+  {
+    "file": "tests/support/tenant_offer_customer_document_page_cases.php",
+    "syntax": "passed"
+  }
+]

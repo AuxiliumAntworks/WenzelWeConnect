@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T05:50:09+00:00",
+  "affected_users": [
+    {
+      "id": 14,
+      "status": "active",
+      "tenant_role": "sales_external",
+      "scope_mode": "all_read",
+      "legacy_customers_edit": true,
+      "data_grants": [
+        {
+          "scope_code": "documents",
+          "access_level": 3
+        },
+        {
+          "scope_code": "offers",
+          "access_level": 3
+        }
+      ],
+      "current_document_offer_assignment_count": 0
+    },
+    {
+      "id": 21,
+      "status": "active",
+      "tenant_role": "sales_external",
+      "scope_mode": "all_read",
+      "legacy_customers_edit": true,
+      "data_grants": [
+        {
+          "scope_code": "documents",
+          "access_level": 3
+        },
+        {
+          "scope_code": "offers",
+          "access_level": 3
+        }
+      ],
+      "current_document_offer_assignment_count": 0
+    }
+  ]
+}

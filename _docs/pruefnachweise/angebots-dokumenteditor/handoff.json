@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-16",
+  "runtime_files": [
+    "app/Services/CustomerDocumentActionText.php",
+    "app/Http/Controller/CustomerDocumentController.php",
+    "app/Views/documents/show.php"
+  ],
+  "files_copied": 43,
+  "hash_verified": true,
+  "parallel_changes_preserved": true,
+  "agent_uploaded": false,
+  "production_tested": false
+}

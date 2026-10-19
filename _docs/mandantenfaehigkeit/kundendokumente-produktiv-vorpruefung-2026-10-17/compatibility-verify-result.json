@@ -1,0 +1,47 @@
+{
+  "read_only": true,
+  "checked_at_utc": "2026-10-17T16:54:34+00:00",
+  "file_mismatches": [],
+  "binding": {
+    "tenant_id": 1,
+    "prepared_by": 15,
+    "is_active": 1,
+    "is_enabled": 0,
+    "activated_at": null
+  },
+  "baseline_count": 24,
+  "matching_current_state_hashes": 24,
+  "changed_baseline_document_ids": [],
+  "unchanged_approved_document_rows": 24,
+  "preparation_audits": [
+    {
+      "id": 3070955,
+      "user_id": 15,
+      "entity_id": "1",
+      "new_data": "{\"new_baselines\":24}",
+      "created_at": "2026-10-17 18:54:05"
+    }
+  ],
+  "rollout": {
+    "binding": {
+      "tenant_id": 1,
+      "is_active": 1,
+      "is_enabled": 0,
+      "activated_at": null
+    },
+    "documents": 24,
+    "violations": {
+      "unknown_tenant": 0,
+      "missing_customer": 0,
+      "invalid_offer": 0,
+      "invalid_contact": 0,
+      "invalid_attachment": 0,
+      "invalid_company": 0
+    },
+    "missing_baselines": 0,
+    "relations_valid": true
+  },
+  "document_mode_selected": false,
+  "document_mode_enabled": false,
+  "offer_read_mode_enabled": false
+}

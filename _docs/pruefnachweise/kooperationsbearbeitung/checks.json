@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-17",
+  "passed": [
+    "PHP syntax package files",
+    "cooperation_edit_controller_test.php",
+    "cooperation_edit_view_test.php",
+    "cooperation_edit_actions_test.php",
+    "cooperation_intro_editor_mariadb_test.php",
+    "cooperation_intro_editor_tenant_mariadb_test.php",
+    "cooperation_intro_editor_pdf_test.php",
+    "design-system-audit --strict new view"
+  ],
+  "browser": {
+    "viewports": [
+      1440,
+      390
+    ],
+    "no_horizontal_overflow": true,
+    "desktop_action_height_px": 44,
+    "editor_js_submit_preserves_text_and_variable": true,
+    "states": [
+      "filled",
+      "empty",
+      "long",
+      "validation_error",
+      "conflict"
+    ],
+    "entry_close_reopen": true,
+    "actions_before_after": true,
+    "fixture_limit": "Synthetic header and data; actual views/section/assets. Browser POST checks serialization, native tests check storage/reload."
+  },
+  "graphics_check": {
+    "existing_project_signals": 468,
+    "new_view_strict_check": "passed"
+  },
+  "server_comparison": [
+    {
+      "path": "app/Auth/Auth.php",
+      "sha256": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17"
+    },
+    {
+      "path": "app/Auth/SysadminAccess.php",
+      "sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAccess.php",
+      "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "b5739c1d7cd7e3d825823f09376c46068702f4230975635a252cf56912397318"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "3b21a913efe14f7e409b3b1d5c530bc8adb9cf5d2bfe2b8358487a1e81b40c65"
+    },
+    {
+      "path": "app/Views/offers/cooperation-create.php",
+      "sha256": "5fae09b4f6cbbaf87f8ce20a21a4f07147cdfd33d5f4e48156e4b49bcea74dad"
+    },
+    {
+      "path": "app/Services/CooperationAgreementService.php",
+      "sha256": "0b758a488c55dffd71de7f5c168fa1c9e4ded0531a3384d22e0732fd8755cce6"
+    },
+    {
+      "path": "app/Services/MailEditorService.php",
+      "sha256": "c89bea5bd8ce2a10f1cfcb362b23088e86ad275b02695778532cce5fd8052ee4"
+    },
+    {
+      "path": "app/Services/TenantMailTemplateStore.php",
+      "sha256": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae"
+    }
+  ],
+  "production_accepted": false
+}

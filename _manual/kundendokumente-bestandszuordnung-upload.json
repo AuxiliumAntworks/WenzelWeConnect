@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-17",
+  "status": "production_ownership_applied_and_independently_verified",
+  "ownership_confirmed": true,
+  "approved_document_count": 24,
+  "agent_uploaded": false,
+  "production_applied": true,
+  "activated": false,
+  "production_accepted": false,
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentOwnership.php",
+      "sha256": "65c671fd1e4403c2ca1239b1eb259e002a2ac9a3540f10ffee3015104ba62ac4"
+    },
+    {
+      "path": "tools/assign-customer-document-ownership.php",
+      "sha256": "17368ce3b5fa0157f06102adf709b71391b1ff3078663a546e8cfa2840aa1c84"
+    },
+    {
+      "path": "_database/operations/20261017_wenzel_customer_document_ownership.json",
+      "sha256": "cb8f578f6e51c812b2e8f20ebfe818a48590091b08f7e5b41da75c3334b8e1cd"
+    }
+  ],
+  "schema_prerequisite": {
+    "path": "_database/migrations/456_customer_document_tenant_ownership.sql",
+    "sha256": "ca513d7307b80ce9edef2712687cb06ca7a095636a08ecd5e4cfd7d71ec17d2d",
+    "present_on_server": true
+  },
+  "local_only_tests": [
+    {
+      "path": "tests/customer_document_ownership_plan_mariadb_test.php",
+      "sha256": "ce913902945c5305c8f2038c7972783024c4101561e467db3848446e50ee7d95"
+    }
+  ],
+  "checks": {
+    "native_mariadb": 38,
+    "php_syntax": 3
+  },
+  "evidence_directory": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17",
+  "operator_requirements": [
+    "Use actual acting global Sysadmin ID; no fixed actor or helper grants.",
+    "Check backup and apply schema 456 separately.",
+    "Dry-run explicit plan first; apply with ASSIGN_REVIEWED_DOCUMENT_OWNERSHIP_V1.",
+    "Never regenerate changed hashes automatically; later documents are not approved.",
+    "Inspect rollout status after assignment; do not activate automatically."
+  ],
+  "server_files_verified": true,
+  "schema_structure_verified": true,
+  "backup_evidence": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17/ownership-before-apply.json",
+  "actor_confirmation_pending": false,
+  "confirmed_actor": {
+    "name": "WeConnect Admin",
+    "id": 15,
+    "active_global_sysadmin_verified": true
+  },
+  "verified_assignment_count": 24,
+  "unchanged_document_row_count": 24,
+  "exact_audit_count": 24,
+  "production_ownership_verified": true,
+  "verification_evidence": "_docs/mandantenfaehigkeit/kundendokumente-produktiv-vorpruefung-2026-10-17/ownership-verify-result.json",
+  "server_php_binary": "/opt/plesk/php/8.5/bin/php",
+  "server_php_version": "8.5.11"
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "command": [
+      "php",
+      "tests/offer_diagnostics_new_structure_test.php"
+    ],
+    "exit": 0,
+    "output": "offer diagnostics new structure test passed\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Http/routes.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/routes.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/support/tenant_offer_block_diagnostic_router.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/tenant_offer_block_diagnostic_router.php\n"
+  },
+  {
+    "command": [
+      "node",
+      "--check",
+      "tests/tenant_offer_block_diagnostic_browser_test.js"
+    ],
+    "exit": 0,
+    "output": ""
+  }
+]

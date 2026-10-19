@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "checked_at_utc": "2026-10-18T08:48:32+00:00",
+  "actor_id": 15,
+  "tenant_id": 1,
+  "applied": [
+    "disabled_scopes",
+    "data_admin_customers",
+    "data_admin_documents",
+    "data_sales_internal_customers",
+    "data_sales_internal_documents",
+    "data_sales_external_customers",
+    "data_sales_external_documents",
+    "data_disponent_customers",
+    "data_disponent_documents",
+    "data_viewer_customers",
+    "data_viewer_documents",
+    "action_disponent",
+    "action_viewer"
+  ],
+  "backup": {
+    "private_relative_path": "../private/customer-document-data-rights-20261018-084831-1c110493/before.json",
+    "sha256": "b5344ff70840d5fe538a1e1baa6c95370d605a008883085436cc8df882140aef",
+    "directory_mode": "0700",
+    "file_mode": "0600"
+  },
+  "audit_marks_before": {
+    "tenant_permission_audit": 62,
+    "tenant_action_permission_audit": 5,
+    "audit_logs": 3070963
+  },
+  "activation_performed": false,
+  "mode_selected": false
+}

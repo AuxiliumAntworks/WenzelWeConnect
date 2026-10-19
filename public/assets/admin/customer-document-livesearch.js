@@ -27,6 +27,13 @@
     }
 
     contexts.forEach(function (context) {
+        function scopedUrl(url) {
+            if (!context.dataset.documentTenant) return url;
+            var parsed = new URL(url.replace('/system/leads/customer-search', '/system/documents/customer-search').replace('/system/leads/contact-search', '/system/documents/contact-search'), window.location.origin);
+            parsed.searchParams.set('tenant', context.dataset.documentTenant);
+            parsed.searchParams.set('workspace', context.dataset.documentWorkspace || '');
+            return parsed.pathname + parsed.search;
+        }
         var pickers = Array.from(context.querySelectorAll('[data-document-live-picker]'));
         var customerPicker = pickers.find(function (picker) { return picker.dataset.kind === 'customer'; });
         var contactPicker = pickers.find(function (picker) { return picker.dataset.kind === 'contact'; });
@@ -44,7 +51,7 @@
             offerOpenButton.addEventListener('click', function () {
                 var offerId = offerOpenButton.dataset.offerId || '';
                 if (!offerId) return;
-                var opened = window.open('/system/offers/show?id=' + encodeURIComponent(offerId), '_blank', 'noopener');
+                var opened = window.open(scopedUrl('/system/offers/show?id=' + encodeURIComponent(offerId)), '_blank', 'noopener');
                 if (opened) opened.opener = null;
             });
         }
@@ -136,7 +143,7 @@
                 searchInput.dataset.selectedLabel = selectedLabel;
                 const api = WenzelCompanyPicker.mount({input:searchInput, value:valueInput,
                     initial:{id:valueInput.value,name:searchInput.dataset.initialName || searchInput.value,number:searchInput.dataset.initialNumber,place:searchInput.dataset.initialPlace},
-                    search:async(q,signal)=>{const response=await fetch('/system/leads/customer-search?q='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
+                    search:async(q,signal)=>{const response=await fetch(scopedUrl('/system/leads/customer-search?q='+encodeURIComponent(q)),{signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error();return (await response.json()).items||[];},
                     onSelect:selectItem,
                     onClear:()=>{clearContact();clearOffer();searchInput.dataset.selectedLabel='';valueInput.dataset.previousValue='';searchInput.dispatchEvent(new CustomEvent('document-live-selection',{bubbles:true}));}
                 });
@@ -196,7 +203,7 @@
                     : (kind === 'contact'
                         ? '/system/leads/contact-search?customer_id=' + encodeURIComponent(selectedCustomerId) + '&q=' + encodeURIComponent(query)
                         : '/system/documents/offer-search?customer_id=' + encodeURIComponent(selectedCustomerId) + '&q=' + encodeURIComponent(query));
-                fetchJson(url).then(function (data) {
+                fetchJson(scopedUrl(url)).then(function (data) {
                     render(data && data.ok ? (data.items || []) : []);
                 }).catch(function () {
                     setState('Livesuche derzeit nicht verfügbar.');
@@ -300,6 +307,7 @@
             var parameters = new URLSearchParams();
             if (customerId) parameters.set('customer_id', customerId);
             if (customerId && contactId) parameters.set('customer_contact_id', contactId);
+            if (contexts[0] && contexts[0].dataset.documentTenant) parameters.set('tenant', contexts[0].dataset.documentTenant);
             newLetterButton.href = '/system/documents/edit' + (parameters.toString() ? '?' + parameters.toString() : '');
         }
         document.addEventListener('document-live-selection', syncNewLetterLink);

@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "checked_at_utc": "2026-10-17T16:54:05+00:00",
+  "operation": "prepare",
+  "actor_id": 15,
+  "change": {
+    "new_baselines": 24,
+    "tenant_id": 1
+  },
+  "backup": {
+    "private_relative_path": "../private/customer-document-prepare-20261017-165405-12c11050/before.json",
+    "sha256": "53ae585935b112069780445b0f3f38d34ac58a4cc132ccff4aec1fa195836426",
+    "directory_mode": "0700",
+    "file_mode": "0600"
+  },
+  "status": {
+    "binding": {
+      "tenant_id": 1,
+      "is_active": 1,
+      "is_enabled": 0,
+      "activated_at": null
+    },
+    "documents": 24,
+    "violations": {
+      "unknown_tenant": 0,
+      "missing_customer": 0,
+      "invalid_offer": 0,
+      "invalid_contact": 0,
+      "invalid_attachment": 0,
+      "invalid_company": 0
+    },
+    "missing_baselines": 0,
+    "relations_valid": true
+  },
+  "document_mode_selected": false,
+  "activation_performed": false
+}

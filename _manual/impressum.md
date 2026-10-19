@@ -12,7 +12,7 @@ Keine Übernahme von Wenzel-Webseitentexten, globalen Standardkontakten, anderen
 
 ## Projektangaben
 
-Auf ausdrücklichen Nutzerauftrag erscheint bei allen Mandanten zusätzlich **Projekt WeConnect**: „WeConnect umgesetzt von Werner Moritz“, Projektstart **01.06.2026**, Werkzeuge **Visual Studio, ChatGPT, Claude**. Diese projektweiten Angaben werden getrennt von den mandantenspezifischen Betreiberangaben ausgegeben und sind auch ohne ausgewählten Arbeitsmandanten sichtbar.
+Auf ausdrücklichen Nutzerauftrag erscheint bei allen Mandanten zusätzlich **Projekt WeConnect**: „Projektidee und Umsetzung“ mit „Werner Moritz“ in der nächsten Zeile, Projektstart **01.06.2026**, Werkzeuge **Visual Studio, ChatGPT, Claude**. Diese projektweiten Angaben werden getrennt von den mandantenspezifischen Betreiberangaben ausgegeben und sind auch ohne ausgewählten Arbeitsmandanten sichtbar.
 
 ## Uploadumfang
 
@@ -46,3 +46,7 @@ Offizielle Grundlagen am 15.10.2026 geprüft: [Richtlinie (EU) 2022/2555](https:
 - Allgemeiner Routentest `tests/router_declarative_permissions_test.php` scheitert schon im unveränderten Ausgangsstand an `GET /system/login/device-request must not be declared public`. Derselbe Fehler nach Änderung; nicht Bestandteil dieses Auftrags. Die neue Route wurde separat erfolgreich geprüft.
 
 Status: lokal geprüft und im Projektordner für Nutzerupload bereitgestellt. Upload und produktive Abnahme offen. Nach Nutzerupload bei normalem Neuladen Footerlink, Rücksprung und vollständige Seite auf Desktop/Mobil sowie Inhalt nach Mandantenwechsel im Zielsystem lesend prüfen. Es wurden keine Änderungen an operativen Datensätzen zum Testen vorgenommen. Noch keine Prüfung mit echten produktiven Firmendaten; rechtliche Vollständigkeit und Aktualität der gespeicherten Inhalte sind nicht bestätigt. Loginseite und öffentliche Kundenportale gehören nicht zum geänderten Umfang.
+
+## Textkorrektur 16.10.2026
+
+Projektangabe auf Nutzerauftrag geändert zu „Projektidee und Umsetzung“, darunter „Werner Moritz“. Bestehender Absatz, Section, Rücksprung und sonstige Inhalte bleiben erhalten. Nur `app/Views/legal/imprint.php` erneut hochladen; keine Migration oder Assetänderung. Die Ausgangsdatei wurde lesend mit dem Server abgeglichen und war identisch. Syntax, strenger Design-Audit und vorhandene Browserregression (18 Kombinationen) bestanden; Desktop/Mobil samt Rücksprung visuell geprüft. Rein statische Textänderung ohne Änderung von Zugriffen, Datenflüssen oder Sicherheitsmaßnahmen. Im Projektordner bereitgestellt; Upload und Zielsystemprüfung der Textkorrektur offen.

@@ -1,0 +1,6 @@
+No syntax errors detected in app/Services/CustomerDocumentService.php
+No syntax errors detected in app/Services/UserSignatureService.php
+No syntax errors detected in app/Tenancy/TenantCustomerDocumentFileSnapshot.php
+No syntax errors detected in tests/tenant_offer_customer_letter_pdf_mariadb_test.php
+No syntax errors detected in tests/support/tenant_offer_customer_letter_pdf_cases.php
+No syntax errors detected in tests/tenant_offer_workflow_mariadb_test.php

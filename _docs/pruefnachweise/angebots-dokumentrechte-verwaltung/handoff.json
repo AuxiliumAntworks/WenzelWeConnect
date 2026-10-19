@@ -1,0 +1,108 @@
+{
+  "date": "2026-10-16",
+  "provided_in_project": true,
+  "uploaded_by_agent": false,
+  "production_migration": false,
+  "activated": false,
+  "new_runtime_php": 2,
+  "new_migrations": 1,
+  "cumulative_upload_files": 5,
+  "tests": {
+    "native": 61,
+    "form": 35,
+    "syntax": 4
+  },
+  "all_baselines_unchanged_before_handoff": true,
+  "files": [
+    {
+      "path": "_database/migrations/453_tenant_document_action_permission_audit.sql",
+      "sha256": "69a994c498172721409f1884935b74ba118430ba0e9b2469788ff34534335b04",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+      "sha256": "bec16e3ca38efebafe778e11c88a6396b7230fb604410a1a8a363c1e1335dd13",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+      "sha256": "1ac8f0923f326887c783221b877059cd2fdd297ef724eb2c94b62250dbce000b",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "tests/tenant_offer_document_rights_administration_mariadb_test.php",
+      "sha256": "afe1459015b560ec2dbd5c1c5d8113284557866b55c5904ed294106633faa10b",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "tests/tenant_offer_document_rights_form_test.php",
+      "sha256": "2ad50acf36986197f0d9291f3b747b788fd02fdfd90e39ffc186e54a549a63ff",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentrechte-verwaltung.md",
+      "sha256": "a0dba260525a990336414f4b33d639bfd3a41c8f37a7a51ebff7dfcd723996b8",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_manual/angebotsdetail-dokumentrechte-verwaltung-upload.json",
+      "sha256": "48f01ff964e592289ffa37bc5ce4b5b77575ca52153e6d44cfa15351f6173276",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "c9fe6b98a6ef5902c1f08c92b3b596a1a1af4acaa698145f8134d7958edcb982",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_manual/angebotsumschaltung-2026-10-16.md",
+      "sha256": "eb1c624bd20655c99778d02e3bbebb25c38010660c80aa692f51f34b92d9aaa8",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "2b7eb458efa17635226ef697eba0c8cfd087af17a080e83fa689188bd1a376ef",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/funktionsrechte.md",
+      "sha256": "597c90ac46c11c91ef736d873247a1796c7b5cb48216cadb33ed60c8a00d06a2",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/administration-test.json",
+      "sha256": "3e15ea608312748bc26619e5e316a0ea8a3b8064698534feff91ed3c74d278e4",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/rights-form-test.json",
+      "sha256": "33831f1aa21f6017a7bb0fe6cd5ab4a973465fb95f9c14ec657cc4aa81634391",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/runtime.patch",
+      "sha256": "dff0b7ec22123e66358d6188e4e372885c87b69609e82b9bf83626580e0f609c",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/server-before.json",
+      "sha256": "5b872dbd968f8d512b28c23058575949b90338656732969b76acae78f2588215",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/server-compatibility.json",
+      "sha256": "aa74636efe6968f28f5a0ea2996096e2f142b9b2e180a9c17d00cfd80cac6999",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/server-final.json",
+      "sha256": "5b872dbd968f8d512b28c23058575949b90338656732969b76acae78f2588215",
+      "tested_stage_equal": true
+    },
+    {
+      "path": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/syntax.json",
+      "sha256": "bc7a5f7dfd5160d6a4edf0602f42a3c46159785fb35a168a87674f22d5a3b086",
+      "tested_stage_equal": true
+    }
+  ]
+}

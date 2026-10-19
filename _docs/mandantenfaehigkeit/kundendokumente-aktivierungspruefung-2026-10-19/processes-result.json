@@ -1,0 +1,58 @@
+{
+  "server_boot_at_utc": "2026-07-06T08:23:35+00:00",
+  "server_booted_after_package_verification": false,
+  "php_process_summaries": [
+    {
+      "name": "php-fpm8.3",
+      "uid": 0,
+      "started_at_utc": "2026-10-17T06:29:33+00:00"
+    },
+    {
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "started_at_utc": "2026-10-17T06:29:33+00:00"
+    },
+    {
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "started_at_utc": "2026-10-17T06:29:33+00:00"
+    },
+    {
+      "name": "php",
+      "uid": 10000,
+      "started_at_utc": "2026-10-19T05:29:29+00:00"
+    },
+    {
+      "name": "php-fpm",
+      "uid": 0,
+      "started_at_utc": "2026-10-15T06:37:43+00:00"
+    }
+  ],
+  "handler_config_presence": {
+    "conf/httpd.conf": {
+      "readable": false,
+      "fpm_reference": false,
+      "fcgid_reference": false
+    },
+    "conf/nginx.conf": {
+      "readable": false,
+      "fpm_reference": false,
+      "fcgid_reference": false
+    },
+    "php-fpm.d/weconnect.wenzel-logistics.com.conf": {
+      "readable": false,
+      "fpm_reference": false,
+      "fcgid_reference": false
+    }
+  },
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T05:29:30+00:00",
+  "package_verified_before_utc": "2026-10-18T08:47:46+00:00",
+  "same_account_fpm_processes": [],
+  "same_account_pool_workers": 0,
+  "unreadable_matching_processes": 0,
+  "all_observed_pool_workers_started_after_package_verification": false,
+  "all_target_sapis_covered": false,
+  "processes_terminated": false
+}

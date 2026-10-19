@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-16",
+  "scope": "Kooperationsvereinbarung per E-Mail mit eigenem Text und wartbarer Vorlage",
+  "status": "initial_package_observed_on_server_final_two_file_display_fix_prepared_for_user_upload",
+  "production_verified": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "_database/migrations/452_cooperation_mail_deliveries.sql",
+      "sha256": "79eb0f30630a5cea65195c9a0c829001808e814243adb8712e94f5f92b0a9787",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/CooperationMailAccess.php",
+      "sha256": "6a81da8cfcda7dc427e873bb3c2e9f00db5c9863a678af2e4d53feb542c4df81",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/CooperationMailTemplateService.php",
+      "sha256": "9c10fe7de09a214996310fce6ad87d7f81423cc021a3ec4a22dda8683c9ae959",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/CooperationMailSender.php",
+      "sha256": "0b9ea2f6c6d81a1e8add8770b41a1d71319dabf13944632266e417c35046fe8e",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/CooperationMailService.php",
+      "sha256": "848ea4f931c5603df2a895a21f953364708e8db310181f791991f8fe0a510871",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/CooperationMailController.php",
+      "sha256": "7fb0d2cefec98af3c67f27ef99aa2cac79c2a6820a7ca767e9abdda650758b1f",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/cooperation-mail.php",
+      "sha256": "06906ebb155ae2b704695dd12526d2ec158e1d4cebbee38d0b6f33091a13696a",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "24849aac4eb8fed83f79f8c99a04d17bf9ecf4da8e44dbb51eaffd6295095bf6",
+      "baseline_sha256": "dae201a9ac2577b5679648b1fb9f1cbab4920b7d06b353df127c4babe73c680d"
+    },
+    {
+      "path": "app/Services/MailTemplateSettingsService.php",
+      "sha256": "d496c0518afe587d75deb5650de5c54777dbdd76726fd15eb77bbde842d51f18",
+      "baseline_sha256": "3ae782fc3b4679b36117262fc00d76b22ac3eee2950a5190d80d9c4ac6af8aff"
+    },
+    {
+      "path": "app/Services/TenantMailTemplateAdministration.php",
+      "sha256": "ff2ed84ac40fb93da2c754af3fb40c097c2110092d73ae4bbaa7f71f36a5ff66",
+      "baseline_sha256": "64531dc15ae52e3324e4885868da2c6a5556968ba232d597850e2c1ece0d9bd3"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "b5739c1d7cd7e3d825823f09376c46068702f4230975635a252cf56912397318",
+      "baseline_sha256": "c17ee3c780be2415c17c9aad6ece309bc8080d31108d1c00da0809952d0a6c3f"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "3b21a913efe14f7e409b3b1d5c530bc8adb9cf5d2bfe2b8358487a1e81b40c65",
+      "baseline_sha256": "444e6cf9b42ac3182138cfc508907472ccd18e656f9287550670db31e4cf9308"
+    }
+  ],
+  "runtime_php_files": 11,
+  "sql_files": 1,
+  "manual": "_manual/kooperationsvereinbarung-versand.md",
+  "patch": "_docs/pruefnachweise/kooperationsversand/runtime.patch",
+  "shared_files_include_preexisting_changes": [
+    "app/Http/routes.php"
+  ],
+  "activation_blockers": [
+    "Zwei Dateien der geprüften Kopf-/Anhangskorrektur durch Nutzer hochladen; finalen Stand danach lesend prüfen",
+    "Zustellung und PDF beim Empfänger nicht geprüft; kein Echtversand durch Agenten"
+  ],
+  "no_changes_to": [
+    "PDF-Renderer und PDF-Layouts",
+    "Angebotsstatus und fachliche Freigabeabläufe",
+    "CSS/JavaScript-Assets",
+    "Jobs, .env und Abhängigkeiten"
+  ],
+  "server_files_observed": true,
+  "upload_performed_by_agent": false,
+  "migration_observed_available": true,
+  "server_comparison": "_docs/pruefnachweise/kooperationsversand/server-comparison.json",
+  "remaining_runtime_upload_order": [
+    {
+      "path": "app/Views/offers/cooperation-mail.php",
+      "sha256": "06906ebb155ae2b704695dd12526d2ec158e1d4cebbee38d0b6f33091a13696a",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/CooperationMailController.php",
+      "sha256": "7fb0d2cefec98af3c67f27ef99aa2cac79c2a6820a7ca767e9abdda650758b1f",
+      "baseline_sha256": null
+    }
+  ],
+  "migration_file": "452_cooperation_mail_deliveries.sql",
+  "migration_state": "New table is available in live GET/history; migration registry not inspected",
+  "live_observations": [
+    "Neue Aktion im angenommenen Angebot vorhanden",
+    "Versandformular und bestehender Editor geladen",
+    "Vorlageneinstellung auf Desktop/Mobil lesend geprüft",
+    "Vorhandener Versandverlauf zeigt Übergeben; Herkunft nicht durch Agenten ausgelöst",
+    "Kopf/Anhang im anfänglichen Stand ohne Nummer; gezielte Korrektur lokal mit tatsächlichem ViewRenderer geprüft"
+  ]
+}

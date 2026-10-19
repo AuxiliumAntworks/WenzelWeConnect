@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+use App\Services\{CooperationMailAccess,CooperationMailService,MailMessage,MailTransport};
+use App\Tenancy\TenantWorkspace;
+(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
+$_ENV['APP_ENV']='local';$_ENV['TENANT_OFFER_READS']='1';$_ENV['TENANT_WORKSPACE_UI']='1';
+$pdo->exec("CREATE TABLE permissions(id INT PRIMARY KEY,code VARCHAR(80)); CREATE TABLE role_permissions(role_id INT,permission_id INT); INSERT INTO roles VALUES(80,'sysadmin','Sysadmin'),(81,'sender','Sender'); INSERT INTO user_roles VALUES(3,80),(1,81); INSERT INTO permissions VALUES(1,'offers.mail'); INSERT INTO role_permissions VALUES(81,1)");
+$pdo->exec("ALTER TABLE customers ADD email VARCHAR(254);CREATE TABLE customer_contacts(id INT,customer_id INT,email VARCHAR(254),salutation VARCHAR(30),title VARCHAR(30),first_name VARCHAR(80),last_name VARCHAR(80))");
+$pdo->exec("CREATE TABLE cooperation_agreements(id INT PRIMARY KEY,offer_id INT,agreement_number VARCHAR(50),original_offer_number VARCHAR(50),intro_text TEXT); INSERT INTO cooperation_agreements VALUES(30,1,'WKV-30','OWN-CREATOR','Intro'),(31,4,'GKV-31','OTHER-TENANT','Foreign'); UPDATE offers SET status='accepted' WHERE id IN (1,4)");
+$pdo->exec("CREATE TABLE audit_logs(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(100),entity_type VARCHAR(30),entity_id VARCHAR(30),new_data LONGTEXT,created_at DATETIME)");
+foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__,2).'/_database/migrations/452_cooperation_mail_deliveries.sql')) as $sql)$pdo->exec($sql);
+$choose=static function(int $actor,int $tenant)use($pdo):void{$_SESSION=['user_id'=>$actor];$ws=new TenantWorkspace($pdo);$state=$ws->state($actor,$_SESSION);$ws->select($actor,$tenant,$state['revision'],$_SESSION);};
+$denied=static function(callable $f):void{try{$f();}catch(DomainException|RuntimeException){return;}throw new RuntimeException('Expected rejection');};
+
+$pdo->exec("UPDATE permissions SET code='offers.edit' WHERE id=1");
+$pdo->exec('ALTER TABLE cooperation_agreements ADD updated_by INT NULL, ADD updated_at DATETIME NULL');
+$editor=new App\Services\CooperationIntroEditor($pdo);
+$bind=fn($d)=>['tenant'=>$d['tenant'],'workspace'=>$d['workspace'],'expected'=>$d['fingerprint']];
+$choose(3,$w);$d=$editor->load(3,1,30);
+repairAssert($d['tenant']===$w,'Sysadmin without tenant membership');
+$editor->save(3,1,30,$bind($d),'Wenzel revised');
+$denied(fn()=>$editor->load(3,4,31));$denied(fn()=>$editor->load(3,1,31));
+$old=$editor->load(3,1,30);$choose(3,$g);
+$denied(fn()=>$editor->save(3,1,30,$bind($old),'Wrong workspace'));
+$d=$editor->load(3,4,31);$editor->save(3,4,31,$bind($d),'Second tenant revised');
+repairAssert($editor->load(3,4,31)['agreement']['intro_text']==='Second tenant revised','Second tenant reopen');
+$pdo->exec('DELETE FROM user_roles WHERE user_id=3');$denied(fn()=>$editor->save(3,4,31,$bind($d),'Denied'));
+$pdo->exec('INSERT INTO user_roles VALUES(3,80)');$pdo->exec("UPDATE users SET status='locked' WHERE id=3");
+$denied(fn()=>$editor->load(3,4,31));$pdo->exec("UPDATE users SET status='active' WHERE id=3");
+$choose(1,$w);$denied(fn()=>$editor->load(1,1,30));
+$pdo->exec("INSERT INTO tenant_role_action_permissions VALUES($w,1,'offers','action.offers.cooperation.open',1),($w,1,'offers','action.offers.cooperation.create',1)");
+$d=$editor->load(1,1,30);$editor->save(1,1,30,$bind($d),'Normal tenant editor');
+$pdo->exec("UPDATE tenant_role_action_permissions SET is_allowed=0 WHERE tenant_id=$w AND action_code='action.offers.cooperation.create'");
+$denied(fn()=>$editor->load(1,1,30));$denied(fn()=>$editor->save(1,1,30,$bind($d),'Revoked'));
+repairAssert($pdo->query("SELECT intro_text FROM cooperation_agreements WHERE id=30")->fetchColumn()==='Normal tenant editor','Denied saves preserve saved content');
+echo "Cooperation intro tenant tests: both tenants, child binding, workspace switch, Sysadmin without membership, normal editor, account/role/action revocation passed.\n";

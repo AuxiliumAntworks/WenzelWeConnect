@@ -1,0 +1,10 @@
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:40 Inline-Style gefunden
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:40 Direkte Hex-Farbe außerhalb der Token-Datei
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:40 Direkter Designwert statt Design-Token
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:43 Inline-Style gefunden
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:43 Direkte Hex-Farbe außerhalb der Token-Datei
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:44 Inline-Style gefunden
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:44 Direkte Hex-Farbe außerhalb der Token-Datei
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:49 Inline-Style gefunden
+/private/tmp/weconnect-document-review-notifications-20261016/app/Views/CustomerDocumentReviewMail.php:49 Direkter Designwert statt Design-Token
+9 Abweichung(en) gefunden.

@@ -53,7 +53,11 @@ final class OfferActionCatalog
         $prefix='action.offers.';
         if(!str_starts_with($action,$prefix))throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
         $key=substr($action,strlen($prefix));
-        if(!array_key_exists($key,self::LABELS))throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
+        // Document grants use a separate catalogue; do not expand the confirmed 39-action role standard.
+        if(!array_key_exists($key,self::LABELS)) {
+            if(str_starts_with($key,'documents.'))return TenantOfferCustomerDocumentActionCatalog::requiredLevel($action);
+            throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
+        }
         return in_array($key,self::READ_ACTIONS,true)?AccessLevel::Read:AccessLevel::Write;
     }
 }

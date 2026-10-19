@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "status": "prepared-not-uploaded",
   "runtime_files": [
     {
@@ -20,10 +20,13 @@
     },
     {
       "path": "app/Views/legal/imprint.php",
-      "sha256": "ad0e96c0945ea7c4804909d08bee74b79a38aa299d8c64cd83e8dae9827c29af"
+      "sha256": "58fc8a3d40d42a76b777f76b05ba0c4685ae8ece9402674eeea32f33d5c6a4b0"
     }
   ],
   "migrations": [],
   "activation_flags": [],
-  "manual": "_manual/impressum.md"
+  "manual": "_manual/impressum.md",
+  "latest_change_files": [
+    "app/Views/legal/imprint.php"
+  ]
 }

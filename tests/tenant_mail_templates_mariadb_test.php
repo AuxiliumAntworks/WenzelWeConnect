@@ -77,6 +77,18 @@ check(SettingsReader::offer($pdo,'offer_mail_default_subject')==='Updated Wenzel
 check(OfferSettingStore::get($pdo,'offer_mail_default_subject')==='Updated Wenzel text','Legacy setting-store consumers keep Wenzel fallback');
 check(Store::submissionDefaults($pdo,11,['title'=>'Reloaded tender'])['body']==='Updated submission with {download.url}','Tender prefill immediately uses the edited tenant template');
 check(Store::read($pdo,'offer_mail_default_subject','',22)==='New neutral','Wenzel edits never alter other tenants or the shared fallback');
+$wenzel['cooperation_mail_subject']='Eigener KV Betreff';
+$wenzel['cooperation_mail_body']='{"blocks":[{"type":"paragraph","data":{"text":"<b>Eigener KV Text</b> {cooperation.number}"}}]}';
+$admin->save(1,11,2,2,$wenzel);
+check(Store::read($pdo,'cooperation_mail_subject','',11)==='Eigener KV Betreff','Cooperation subject save/reload');
+check(str_contains(Store::read($pdo,'cooperation_mail_body','',11),'Eigener KV Text'),'Cooperation rich body save/reload');
+$oldForm=$wenzel;foreach(array_keys($oldForm) as $key)if(str_starts_with($key,'cooperation_mail_')){unset($oldForm[$key],$oldForm['sources'][$key]);}
+$admin->save(1,11,3,2,$oldForm);
+check(Store::read($pdo,'cooperation_mail_subject','',11)==='Eigener KV Betreff','Open old form preserves new template');
+check(Store::read($pdo,'cooperation_mail_subject','',22)!=='Eigener KV Betreff','New template remains tenant scoped');
+$wenzel['sources']['cooperation_mail_subject']='base';unset($wenzel['cooperation_mail_subject']);
+$admin->save(1,11,4,2,$wenzel);
+check(Store::read($pdo,'cooperation_mail_subject','',11)===Store::default('cooperation_mail_subject'),'Disabled field with base source restores inheritance');
 $pdo->exec('DELETE FROM user_roles WHERE user_id=1');rejected(fn()=>$admin->save(1,0,2,2,$base),DomainException::class);
 check(Store::set($pdo,22)['revision']===2,'Denied writes cannot modify revision');
 check($pdo->query("SELECT setting_value FROM offer_settings WHERE setting_key='tender_final_documents_mail_body'")->fetchColumn()===$json,'Original global evidence untouched');

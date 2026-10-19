@@ -1,0 +1,10 @@
+PASS 1400px ready: pixel-identical existing diagnostic output; document width 1400px.
+PASS 1400px missing-0: pixel-identical existing diagnostic output; document width 1400px.
+PASS 1400px missing-1: pixel-identical existing diagnostic output; document width 1400px.
+PASS 1400px missing-2: pixel-identical existing diagnostic output; document width 1400px.
+PASS 1400px missing-3: pixel-identical existing diagnostic output; document width 1400px.
+PASS 390px ready: pixel-identical existing diagnostic output; document width 390px.
+PASS 390px missing-0: pixel-identical existing diagnostic output; document width 390px.
+PASS 390px missing-1: pixel-identical existing diagnostic output; document width 390px.
+PASS 390px missing-2: pixel-identical existing diagnostic output; document width 390px.
+PASS 390px missing-3: pixel-identical existing diagnostic output; document width 390px.

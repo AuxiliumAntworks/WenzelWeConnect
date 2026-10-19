@@ -1,0 +1,398 @@
+{
+  "date": "2026-10-17",
+  "read_only": true,
+  "count": 65,
+  "all_equal": true,
+  "files": [
+    {
+      "path": "_database/migrations/453_tenant_document_action_permission_audit.sql",
+      "equal": true,
+      "size": 860,
+      "sha256": "69a994c498172721409f1884935b74ba118430ba0e9b2469788ff34534335b04"
+    },
+    {
+      "path": "_database/migrations/454_customer_document_review_notifications.sql",
+      "equal": true,
+      "size": 1180,
+      "sha256": "1b377c40f2b2577e23384fbd8d6ac50f15d9b14890891275fe48b49e06e55689"
+    },
+    {
+      "path": "_database/migrations/455_customer_document_completion.sql",
+      "equal": true,
+      "size": 3501,
+      "sha256": "6aa7905a5c1268d9d118998074241a3785e5bd68c39eee3081e65973ec46600e"
+    },
+    {
+      "path": "app/Http/Controller/CooperationEditController.php",
+      "equal": true,
+      "size": 3749,
+      "sha256": "a6e792f0accd9198a8ffd07ba58a4b2b936cc9020ce611e915b6dcbf7822ad4d"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentController.php",
+      "equal": true,
+      "size": 48553,
+      "sha256": "47728dcfdc7591b399ba3cbdd763467fae441b7bf637d2d9def94dc26346ca22"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentCutoverController.php",
+      "equal": true,
+      "size": 1402,
+      "sha256": "e67cbfb8eb22609d96c6939eddd65212c0db8d0e88d93fa5624a4ae780ce774a"
+    },
+    {
+      "path": "app/Http/Controller/LeadMailInboxController.php",
+      "equal": true,
+      "size": 29116,
+      "sha256": "6ed2c728bec0cbfaafd1e871cb48328a941784c72854d8e6162a7f251548d0b6"
+    },
+    {
+      "path": "app/Http/Controller/TenantCustomerDocumentController.php",
+      "equal": true,
+      "size": 14325,
+      "sha256": "3f5c3fc46127430b03488d68645dfff334376b3619860ecdd98ecc2102917e39"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferCustomerDocumentActionController.php",
+      "equal": true,
+      "size": 6759,
+      "sha256": "a22abedef324eb9ef3eda1558f29f5d85f398cc800181b3bf5234babd9d6f383"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "equal": true,
+      "size": 114593,
+      "sha256": "cf7d29f90006bb17dff4788f679ab2c379ff69035b6fb8d33452999c9cd60f54"
+    },
+    {
+      "path": "app/Services/CooperationIntroEditor.php",
+      "equal": true,
+      "size": 5518,
+      "sha256": "1c52dc87a49bf660ac02e60328c0e4925497a359079536cfd86201e82a79d7cd"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "equal": true,
+      "size": 17430,
+      "sha256": "d9eb031ca6621599f8d1cd1951b20e3aad89936b401aca009f35f47debe379ba"
+    },
+    {
+      "path": "app/Services/CustomerDocumentActionText.php",
+      "equal": true,
+      "size": 4846,
+      "sha256": "932b4c74b790a2dd3dd3a6dd187f012a78a879ed3079ee5f70b0e7b72fb6dcee"
+    },
+    {
+      "path": "app/Services/CustomerDocumentContactService.php",
+      "equal": true,
+      "size": 5139,
+      "sha256": "8a6fab9b38bebef267cf158c18fa7b6302a32be1ff4abb5b40535ee0ff45cdfe"
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "equal": true,
+      "size": 77033,
+      "sha256": "6ea0e1373b1225fb1bf251cdbee4a64843065f51d9cdbe07e1778b311836a7ab"
+    },
+    {
+      "path": "app/Services/OfferDocumentService.php",
+      "equal": true,
+      "size": 16393,
+      "sha256": "45cc5b77f99ddfbe53d745a4803c593c5f7a75a5334bddc6e502d475bbc41bcb"
+    },
+    {
+      "path": "app/Services/WeMailAssignmentService.php",
+      "equal": true,
+      "size": 4459,
+      "sha256": "618e8c740f8daea1440e765d630a97f97796b1488b16bfa16f57343b35d1f4cc"
+    },
+    {
+      "path": "app/Tenancy/OfferActionPermissionResolver.php",
+      "equal": true,
+      "size": 5413,
+      "sha256": "87fc42c22dff9e4de40e20bbc51113c604676af7020a3980cd31c6afbddd02c7"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentAccess.php",
+      "equal": true,
+      "size": 3911,
+      "sha256": "400f7fac75689a85e08290b0f954c0c1e94306d025eec58f57a8383414848fbf"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentCutover.php",
+      "equal": true,
+      "size": 3503,
+      "sha256": "40d83610b870ff3a76f569c7c55590a21e54262cbc4fc5da8b987209a005ef4c"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentDelivery.php",
+      "equal": true,
+      "size": 16995,
+      "sha256": "5c2e06924d94c73a77d1e018d7c6964d79f781419285d82950179f82c6a1b3ca"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentForm.php",
+      "equal": true,
+      "size": 2160,
+      "sha256": "f725ed1627feb31b89b243307eee87d4d4c42b803bbac2829fbb0eff0a88af3d"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentLegacyForm.php",
+      "equal": true,
+      "size": 2080,
+      "sha256": "788e5386bb585ea7f24524ef6b34f77656aadb53ad76c00c57d15e8bc86eae13"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentLookup.php",
+      "equal": true,
+      "size": 6597,
+      "sha256": "28ae76ff4109a0cab13129d5a266ca1b68fbe5375f89c6d53b5c89956765f200"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentMailImport.php",
+      "equal": true,
+      "size": 5628,
+      "sha256": "75a7aa549176c92d21b6570d79220090d2458a8e9688bd11d3dddd2c407fd8c6"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentMode.php",
+      "equal": true,
+      "size": 1002,
+      "sha256": "f5ac03ed4fabb3d4b609a9f064c10acac9988824f8ce7dec6ce187eb7528cc7c"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentMutation.php",
+      "equal": true,
+      "size": 17049,
+      "sha256": "c102c41bededb1aebd84241ffed49c80fdf9c0291d3b220d7762c944a11f0471"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentOutput.php",
+      "equal": true,
+      "size": 6551,
+      "sha256": "ec25eee7203efb2761e0860ebdea37894bd048c00e3feab8ab66fec909007141"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPages.php",
+      "equal": true,
+      "size": 13528,
+      "sha256": "93eacccfdbda0a41f97be71a4b6e565925fed44abc511809af6aac0288514c55"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPanels.php",
+      "equal": true,
+      "size": 3124,
+      "sha256": "bf80d90b9653ec1a82a928847fe87bee88190ae4cc3cb7135a81e773432530da"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReadFilter.php",
+      "equal": true,
+      "size": 1102,
+      "sha256": "73fd530468a5433d7fe13f41709319dd04b9533ef336ae4bba57ec07e86455ac"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReadiness.php",
+      "equal": true,
+      "size": 1505,
+      "sha256": "679cbf9bcc852858eb3ffbea38297b9e8cbb935ecbfa0a7f0632ff4df2fa4b84"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReconciliation.php",
+      "equal": true,
+      "size": 6324,
+      "sha256": "ebc662e1a2e971f2d4e1dba4d756d80889a5795781330de0254ac37445c596ca"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentRecovery.php",
+      "equal": true,
+      "size": 3389,
+      "sha256": "97c200c3e8c016455db8a7f013a0f2e7729e5ac3973ae92a9ba69c68b1081505"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentRequest.php",
+      "equal": true,
+      "size": 1615,
+      "sha256": "85069efe4551fb6aae7baa7c0a437c9ea22d5ff4c3e71611673ba9188d6cecf8"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewNotification.php",
+      "equal": true,
+      "size": 14801,
+      "sha256": "15cd4b10bb4346cc3c46cf04d21e9af588c13fa7c8e89e9eb5c5fffbce51c03c"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewReceipt.php",
+      "equal": true,
+      "size": 5748,
+      "sha256": "ee35bb54cf5eef01ce60bf6402537bc29f78fd471f8d1179841979f4198f2c8b"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentRollout.php",
+      "equal": true,
+      "size": 11105,
+      "sha256": "f8882f6f69e8ac7b330184e5f9109592ca6e22a415d2a852175c47d08baedbfa"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentState.php",
+      "equal": true,
+      "size": 1952,
+      "sha256": "bc48e751d9f6bed90824fcd2d809cbdc1013d7fb02fbb54948723bd3da0cae03"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentTransitionForms.php",
+      "equal": true,
+      "size": 4066,
+      "sha256": "2f2f9e0f6452e1bff2c4f5296193492307e16dec50b298369df13679e34af2dc"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentUpload.php",
+      "equal": true,
+      "size": 3357,
+      "sha256": "5c850f1f0324f7b4e95a5e61bd4725f7c499404bb7a06a19f708ade91a72dc10"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentUrl.php",
+      "equal": true,
+      "size": 974,
+      "sha256": "bf6431cf1db64ad55e8ab348c3d9a24777831333798a57233394863ba6cca3a3"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerRelation.php",
+      "equal": true,
+      "size": 10465,
+      "sha256": "6194582deef590c17a223f5503e4cf33aec0a03c460b22ea20d491e8ce77fdd8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "equal": true,
+      "size": 2234,
+      "sha256": "a5a368cbcfaa9fb1f179f42f768a168a6677214cac264a8dd9fabf08c35dea71"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "equal": true,
+      "size": 16023,
+      "sha256": "3fd31eea5c92b604427df7dfa3f274e2fee0f61c4fdb5017c79d428de423bc90"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+      "equal": true,
+      "size": 7702,
+      "sha256": "6409f1fe95a24993bfee2c559e2434fbfa81d5459366895c7e35f7c9feaca1bd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentDetail.php",
+      "equal": true,
+      "size": 4664,
+      "sha256": "1b2629940d7707341dcdb543443ce59f050ea450fbd534a33473229187745db3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentForm.php",
+      "equal": true,
+      "size": 2862,
+      "sha256": "86ce5f0cb5a9ee3dad411acaac6fe309b3d69bc147b615cbc7a50fc0e78b2ef6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+      "equal": true,
+      "size": 6009,
+      "sha256": "df4414dcb329681421808550c44a54abc1679833c3140f69f5162b2b66cc4697"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+      "equal": true,
+      "size": 2470,
+      "sha256": "88d8555895054f37c8605ea2111879b8abb8cf2223c9249a104e3b51d741a02b"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+      "equal": true,
+      "size": 2954,
+      "sha256": "74823e9c783d454f483f708b115ea54d4b47f6026cedb271c051d7d04ccadf6f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentSubmission.php",
+      "equal": true,
+      "size": 4846,
+      "sha256": "0a705c25a25be6a48feac9d432a26e4cd29b2ea02b94dc27ca6521f38bac3d7b"
+    },
+    {
+      "path": "app/Views/CustomerDocumentRecoveryInput.php",
+      "equal": true,
+      "size": 2250,
+      "sha256": "ade2f663a222e1deeb7ed7bf357ed6267bb44244a65583c9a7968bdf7f14d2fc"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "equal": true,
+      "size": 101094,
+      "sha256": "bdd5b9ce64e0553ca73ae6c800fde6c316df29e78026a91f10d72f3ee7ef87b8"
+    },
+    {
+      "path": "app/Views/documents/edit.php",
+      "equal": true,
+      "size": 19998,
+      "sha256": "9a2af289711df42a8dd81f1e318145a2a126e29325b69855905b757731b44517"
+    },
+    {
+      "path": "app/Views/documents/index.php",
+      "equal": true,
+      "size": 9390,
+      "sha256": "318707003c2760d69863d79a6572d051f0a39d2b8593800f4c994f9267afba0d"
+    },
+    {
+      "path": "app/Views/documents/reconciliation.php",
+      "equal": true,
+      "size": 3338,
+      "sha256": "880fdf432160b9569dbe228a41f0a030a8f82987ef5f370224ea9556ec787084"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "equal": true,
+      "size": 27242,
+      "sha256": "21909a057ac7342cd1bf269f4d24645934838355f8c364597e215055e0103da0"
+    },
+    {
+      "path": "app/Views/mail/assign.php",
+      "equal": true,
+      "size": 5024,
+      "sha256": "ee75d286f977bfdedd0d20beb72e10699705d3db2780278d31158a22d625d827"
+    },
+    {
+      "path": "app/Views/offers/cooperation-edit.php",
+      "equal": true,
+      "size": 2109,
+      "sha256": "5c67d124b2d501716090946d75353e606187ed4310f6ee6535baab48eda1745e"
+    },
+    {
+      "path": "app/Views/offers/documents.php",
+      "equal": true,
+      "size": 13160,
+      "sha256": "9285f7cf1d1f631eb19747d346094bca888fd852709cf401deb862b0a98a51ca"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "equal": true,
+      "size": 78255,
+      "sha256": "8cdaea27060e698ddb347cd5efb55099f609ccae405f089c31922c9d9b3a4a4b"
+    },
+    {
+      "path": "app/Views/tenancy/document-actions.php",
+      "equal": true,
+      "size": 3930,
+      "sha256": "6ee1c9c6723035c7300cde80552e071be7be834891c2c79d6f935a0b537a38c7"
+    },
+    {
+      "path": "public/assets/admin/customer-document-livesearch.js",
+      "equal": true,
+      "size": 17526,
+      "sha256": "b88c926bd009c79a3ff3593dc8c10f676ecddff3ce109829dac43daa69db0100"
+    },
+    {
+      "path": "tools/tenant-customer-documents.php",
+      "equal": true,
+      "size": 3536,
+      "sha256": "5acc3c8d0788804d4e388358fcd36b3488de76832ee3443e835258fd51ae9d59"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+--- /dev/null
++++ b/app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php
+@@ -0,0 +1,49 @@
++<?php
++declare(strict_types=1);
++namespace App\Tenancy;
++
++use InvalidArgumentException;
++
++/** Independently granted document actions. Existing offer role standards grant none of these. */
++final class TenantOfferCustomerDocumentActionCatalog
++{
++    public const LABELS = [
++        'documents.upload'=>'Kundendokument hochladen',
++        'documents.edit'=>'Kundendokument bearbeiten',
++        'documents.version.restore'=>'Kundendokumentversion wiederherstellen',
++        'documents.approval.request'=>'Kundendokumentprüfung anfordern',
++        'documents.approval.approve'=>'Kundendokument freigeben',
++        'documents.approval.reject'=>'Kundendokument ablehnen',
++        'documents.release'=>'Kundendokument öffentlich freigeben',
++        'documents.revoke'=>'Öffentliche Kundendokumentfreigabe widerrufen',
++        'documents.send.external'=>'Kundendokument extern senden',
++        'documents.send.internal'=>'Kundendokument intern senden',
++    ];
++    public const FORM_ACTIONS = [
++        'request_review'=>['documents.approval.request'],
++        'approve'=>['documents.approval.approve'],
++        'reject'=>['documents.approval.reject'],
++        'restore_version'=>['documents.version.restore'],
++        'release'=>['documents.release'],
++        'release_and_send'=>['documents.release','documents.send.external'],
++        'revoke'=>['documents.revoke'],
++        'send_contact'=>['documents.send.external'],
++        'send_internal'=>['documents.send.internal'],
++    ];
++
++    public static function requiredLevel(string $action): AccessLevel
++    {
++        $prefix='action.offers.';
++        if (!str_starts_with($action,$prefix) || !array_key_exists(substr($action,strlen($prefix)),self::LABELS)) {
++            throw new InvalidArgumentException('Unbekanntes Dokumentrecht.');
++        }
++        return AccessLevel::Write;
++    }
++
++    /** A combined release/send requires both independent rights; workflow gates remain separate. */
++    public static function forFormAction(string $action): array
++    {
++        if (!isset(self::FORM_ACTIONS[$action])) throw new InvalidArgumentException('Unbekannte Dokumentaktion.');
++        return self::FORM_ACTIONS[$action];
++    }
++}
+--- a/app/Tenancy/OfferActionCatalog.php
++++ b/app/Tenancy/OfferActionCatalog.php
+@@ -53,7 +53,11 @@
+         $prefix='action.offers.';
+         if(!str_starts_with($action,$prefix))throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
+         $key=substr($action,strlen($prefix));
+-        if(!array_key_exists($key,self::LABELS))throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
++        // Document grants use a separate catalogue; do not expand the confirmed 39-action role standard.
++        if(!array_key_exists($key,self::LABELS)) {
++            if(str_starts_with($key,'documents.'))return TenantOfferCustomerDocumentActionCatalog::requiredLevel($action);
++            throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
++        }
+         return in_array($key,self::READ_ACTIONS,true)?AccessLevel::Read:AccessLevel::Write;
+     }
+ }
+--- /dev/null
++++ b/app/Tenancy/TenantOfferCustomerDocumentPeople.php
+@@ -0,0 +1,47 @@
++<?php
++declare(strict_types=1);
++namespace App\Tenancy;
++
++use App\Services\PersonNameQueryService;
++use DomainException;
++use LogicException;
++use PDO;
++use Throwable;
++
++/** New reviewers/internal recipients, never a filter for historical document actors. */
++final class TenantOfferCustomerDocumentPeople
++{
++    public function __construct(private readonly PDO $pdo) {}
++
++    /** Selection grants no review/send rights; a later write must revalidate its submitted users. */
++    public function data(int $actor, int $tenant, int $offerId, int $documentId): array
++    {
++        if (!OfferReadMode::enabled() || min($actor,$tenant,$offerId,$documentId)<1) {
++            throw new DomainException('Dokumentauswahl ist nicht verfügbar.');
++        }
++        if ($this->pdo->inTransaction()) throw new LogicException('Personenauswahl benötigt eine eigene Lesemomentaufnahme.');
++        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
++        $this->pdo->beginTransaction();
++        try {
++            $access=new TenantOfferAccess($this->pdo);
++            $access->offer($actor,$tenant,$offerId,'view');
++            $access->offer($actor,$tenant,$offerId,'documents.view');
++            $statement=$this->pdo->prepare('SELECT d.id FROM customer_documents d JOIN offers o ON o.id=d.offer_id AND o.tenant_id=?
++                WHERE d.id=? AND d.offer_id=? AND d.tenant_id=? AND d.document_type IN ("letter","upload")');
++            $statement->execute([$tenant,$documentId,$offerId,$tenant]);
++            if (!$statement->fetchColumn()) throw new DomainException('Dokument nicht verfügbar.');
++            $statement=$this->pdo->query('SELECT id,name,email,'.PersonNameQueryService::columns($this->pdo,'users').' FROM users WHERE status="active" ORDER BY name');
++            $users=[];
++            foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $user) {
++                try { $access->offer((int)$user['id'],$tenant,$offerId,'view'); }
++                catch (DomainException) { continue; }
++                $users[]=$user;
++            }
++            $this->pdo->commit();
++            return $users;
++        } catch (Throwable $error) {
++            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
++            throw $error;
++        }
++    }
++}
+--- /dev/null
++++ b/app/Tenancy/TenantOfferCustomerDocumentForm.php
+@@ -0,0 +1,45 @@
++<?php
++declare(strict_types=1);
++namespace App\Tenancy;
++
++use DomainException;
++
++/** Integrity binding only. Login, CSRF, live write rights and durable replay checks belong to the caller. */
++final class TenantOfferCustomerDocumentForm
++{
++    public static function sign(int $actor,int $tenant,int $offer,int $document,string $action,string $workspace,string $expected,string $secret): array
++    {
++        self::validate($actor,$tenant,$offer,$document,$action,$workspace,$expected,$secret);
++        return PermissionFormContext::sign(['type'=>'offer_customer_document_action','actor'=>$actor,'tenant'=>$tenant,
++            'subject'=>$offer,'document'=>$document,'action'=>$action,'workspace'=>$workspace,'expected'=>$expected,
++            'request'=>bin2hex(random_bytes(16))],$secret);
++    }
++
++    public static function request(int $actor,int $tenant,int $offer,int $document,string $workspace,string $secret,array $input): array
++    {
++        foreach(['context','signature','id','document_action'] as $key) {
++            if (!is_string($input[$key]??null)) throw new DomainException('Ungültiges Dokumentformular.');
++        }
++        $form=PermissionFormContext::verify($input['context'],$input['signature'],$secret,$actor);
++        $action=$input['document_action'];
++        if (($form['type']??null)!=='offer_customer_document_action' || ($form['tenant']??null)!==$tenant
++            || ($form['subject']??null)!==$offer || ($form['document']??null)!==$document
++            || $input['id']!==(string)$document || ($form['action']??null)!==$action) {
++            throw new DomainException('Falscher Dokumentformularbezug.');
++        }
++        if (($form['workspace']??null)!==$workspace) throw new PermissionConflict('Arbeitsmandant gewechselt. Bitte neu öffnen.');
++        if (!is_string($form['expected']??null) || !is_string($form['request']??null)
++            || !preg_match('/^[a-f0-9]{32}$/D',$form['request'])) throw new DomainException('Ungültiger Dokumentstand.');
++        self::validate($actor,$tenant,$offer,$document,$action,$workspace,$form['expected'],$secret);
++        return ['expected'=>$form['expected'],'request'=>$form['request'],'action'=>$action];
++    }
++
++    private static function validate(int $actor,int $tenant,int $offer,int $document,string $action,string $workspace,string $expected,string $secret): void
++    {
++        TenantOfferCustomerDocumentActionCatalog::forFormAction($action);
++        if (min($actor,$tenant,$offer,$document)<1 || $workspace==='' || strlen($workspace)>128
++            || !preg_match('/^[a-f0-9]{64}$/D',$expected) || strlen($secret)<32) {
++            throw new DomainException('Ungültiger Dokumentformularbezug.');
++        }
++    }
++}

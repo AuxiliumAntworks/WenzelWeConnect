@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-17",
+  "database_read_only": true,
+  "documents": 24,
+  "approved_snapshot_equal": true,
+  "ownership_counts": [
+    {
+      "tenant_id": null,
+      "total": 24
+    }
+  ],
+  "binding": [],
+  "tenant_column_present": true,
+  "tenant_index_columns": [
+    "tenant_id",
+    "customer_id",
+    "id"
+  ],
+  "transaction_table_engines": [
+    {
+      "TABLE_NAME": "tenant_document_legacy_binding",
+      "ENGINE": "InnoDB"
+    },
+    {
+      "TABLE_NAME": "audit_logs",
+      "ENGINE": "InnoDB"
+    },
+    {
+      "TABLE_NAME": "customer_documents",
+      "ENGINE": "InnoDB"
+    }
+  ],
+  "backup": {
+    "database_read_only": true,
+    "backup_created": true,
+    "private_relative_path": "../private/customer-document-ownership-20261017-145656-9f21d607/before.json",
+    "sha256": "3f0a2b31b43db9c932285377af0373bccf06b75be3c5e077484029c0ccf75ea0",
+    "document_count": 24,
+    "directory_mode": "0700",
+    "file_mode": "0600",
+    "production_ownership_changed": false
+  },
+  "actor_confirmation_pending": true,
+  "production_applied": false
+}

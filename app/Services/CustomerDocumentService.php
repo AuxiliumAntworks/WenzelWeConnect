@@ -35,7 +35,7 @@ final class CustomerDocumentService
         }
         // Tenant-bound PDF capture uses a read-only transaction. Schema changes
         // and the legacy company backfill run during deployment, never on read.
-        if (!($pdo->inTransaction() && \App\Tenancy\OfferReadMode::enabled())) {
+        if (!($pdo->inTransaction() && \App\Tenancy\TenantCustomerDocumentMode::enabled())) {
             self::ensureCompanySchema($pdo);
         }
     }
@@ -304,6 +304,13 @@ final class CustomerDocumentService
     public static function document(PDO $pdo, int $documentId): array
     {
         self::requireReady($pdo);
+        return self::readDocument($pdo, $documentId);
+    }
+
+    /** Shared projection; offer output additionally binds both document and offer ownership. */
+    private static function readDocument(PDO $pdo, int $documentId, ?int $tenant = null, ?int $offerId = null): array
+    {
+        $scope = $tenant === null ? '' : ($offerId===0 ? ' AND d.tenant_id=:tenant AND d.offer_id IS NULL AND d.document_type="letter"' : ' AND d.tenant_id=:tenant AND d.offer_id=:offer AND o.tenant_id=:offer_tenant AND d.document_type="letter"');
         $stmt = $pdo->prepare('SELECT d.*,c.name customer_name,c.name_addition customer_name_addition,c.main_customer_number,c.street customer_street,c.street_addition customer_street_addition,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,
             cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.email contact_email,
             o.offer_number,o.title offer_title,o.project_name offer_project_name,o.status offer_status,
@@ -315,8 +322,10 @@ final class CustomerDocumentService
             LEFT JOIN offers o ON o.id=d.offer_id
             LEFT JOIN offer_companies oc ON oc.id=d.offer_company_id
             LEFT JOIN users u ON u.id=d.created_by
-            WHERE d.id=:id LIMIT 1');
-        $stmt->execute([':id'=>$documentId]);
+            WHERE d.id=:id'.$scope.' LIMIT 1');
+        $params = [':id'=>$documentId];
+        if ($tenant !== null) $params += $offerId===0 ? [':tenant'=>$tenant] : [':tenant'=>$tenant, ':offer'=>$offerId, ':offer_tenant'=>$tenant];
+        $stmt->execute($params);
         $document = $stmt->fetch();
         if (!$document) {
             throw new RuntimeException('Dokument nicht gefunden.');
@@ -468,8 +477,12 @@ final class CustomerDocumentService
         return $full;
     }
 
-    public static function storeUpload(PDO $pdo, int $customerId, ?int $contactId, ?int $offerId, array $file, ?int $userId): int
+    public static function storeUpload(PDO $pdo, int $customerId, ?int $contactId, ?int $offerId, array $file, ?int $userId, ?int $tenant = null): int
     {
+        if ($tenant!==null) {
+            if (!$pdo->inTransaction()) throw new RuntimeException('Mandanten-Upload benötigt eine Transaktion.');
+            (new \App\Tenancy\TenantCustomerDocumentAccess($pdo))->context((int)$userId,$tenant,$customerId,(int)$offerId,'documents.upload');
+        }
         self::requireReady($pdo);
         self::customer($pdo, $customerId);
         if ($contactId !== null) {
@@ -519,10 +532,15 @@ final class CustomerDocumentService
         if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
             throw new RuntimeException('Kundenordner konnte nicht angelegt werden.');
         }
+        if ($tenant!==null && (is_link(dirname(__DIR__,2).'/storage') || is_link(self::storageRoot()) || is_link($dir) || realpath($dir)!==$dir)) {
+            throw new RuntimeException('Ungültiges Dokumentenverzeichnis.');
+        }
         $stored = bin2hex(random_bytes(18)).'_'.$safe;
         if (!move_uploaded_file($tmp, $dir.'/'.$stored)) {
             throw new RuntimeException('Dokument konnte nicht gespeichert werden.');
         }
+        try {
+        if ($tenant!==null && !chmod($dir.'/'.$stored,0660)) throw new RuntimeException('Dokument konnte nicht geschützt werden.');
         $creationToken = bin2hex(random_bytes(32));
         $stmt = $pdo->prepare('INSERT INTO customer_documents
             (customer_id,customer_contact_id,offer_id,document_type,title,original_name,stored_name,mime_type,file_size,storage_path,status,public_token,created_by,updated_by,created_at,updated_at)
@@ -542,12 +560,21 @@ final class CustomerDocumentService
             ':updated_by'=>$userId ?: null,
         ]);
         $id = self::documentIdByToken($pdo, $creationToken);
+        if ($tenant!==null) $pdo->prepare('UPDATE customer_documents SET tenant_id=? WHERE id=?')->execute([$tenant,$id]);
         self::event($pdo, $id, 'uploaded', $userId, '', '', ['filename'=>$original]);
         return $id;
+        } catch (Throwable $error) {
+            if ($tenant!==null) @unlink($dir.'/'.$stored);
+            throw $error;
+        }
     }
 
-    public static function storeExternalBytes(PDO $pdo, int $customerId, string $originalName, string $declaredMime, string $binary, ?int $userId): int
+    public static function storeExternalBytes(PDO $pdo, int $customerId, string $originalName, string $declaredMime, string $binary, ?int $userId, ?int $tenant=null): int
     {
+        if ($tenant!==null) {
+            if(!$pdo->inTransaction())throw new RuntimeException('Mandantenimport benötigt eine Transaktion.');
+            (new \App\Tenancy\TenantCustomerDocumentAccess($pdo))->context((int)$userId,$tenant,$customerId,0,'documents.upload');
+        } elseif (\App\Tenancy\TenantCustomerDocumentMode::selected()) throw new RuntimeException('Dokumentimport benötigt einen geprüften Mandantenbezug.');
         self::requireReady($pdo);
         self::customer($pdo, $customerId);
         $size = strlen($binary);
@@ -573,11 +600,13 @@ final class CustomerDocumentService
         if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
             throw new RuntimeException('Kundenordner konnte nicht angelegt werden.');
         }
+        if($tenant!==null && (is_link($dir)||!str_starts_with((string)realpath($dir),realpath(self::storageRoot()).DIRECTORY_SEPARATOR)))throw new RuntimeException('Ungültiger Kundenordner.');
         $stored = bin2hex(random_bytes(18)).'_'.$safe;
         $full = $dir.'/'.$stored;
-        if (file_put_contents($full, $binary, LOCK_EX) === false) {
-            throw new RuntimeException('Mailanhang konnte nicht gespeichert werden.');
+        if (file_put_contents($full, $binary, LOCK_EX) !== $size) {
+            @unlink($full);throw new RuntimeException('Mailanhang konnte nicht gespeichert werden.');
         }
+        if($tenant!==null)@chmod($full,0660);
         try {
             $creationToken = bin2hex(random_bytes(32));
             $stmt = $pdo->prepare('INSERT INTO customer_documents
@@ -589,6 +618,7 @@ final class CustomerDocumentService
                 ':created_by'=>$userId ?: null, ':updated_by'=>$userId ?: null,
             ]);
             $id = self::documentIdByToken($pdo, $creationToken);
+            if($tenant!==null)$pdo->prepare('UPDATE customer_documents SET tenant_id=? WHERE id=?')->execute([$tenant,$id]);
             self::event($pdo, $id, 'uploaded_from_wemail', $userId, '', '', ['filename'=>$original]);
             return $id;
         } catch (Throwable $exception) {
@@ -714,7 +744,7 @@ final class CustomerDocumentService
         ][$code] ?? $country;
     }
 
-    private static function documentUserSignatureHtml(PDO $pdo, array $document): string
+    private static function documentUserSignatureHtml(PDO $pdo, array $document, bool $prepareSchema = true): string
     {
         $userId = CustomerDocumentContactService::effectiveUserId($document);
         if ($userId < 1 && function_exists('current_user_id')) {
@@ -732,10 +762,11 @@ final class CustomerDocumentService
             $template = (string)\App\Services\SignatureTemplateService::templateHtml($pdo);
             $template = preg_replace('/<img\b(?=[^>]*\{logo_url\})[^>]*>/isu', '', $template) ?? $template;
             return (string)\App\Services\SignatureTemplateService::renderHtml($pdo,
-                \App\Services\UserSignatureService::effectiveValues($pdo, $userId),
+                \App\Services\UserSignatureService::effectiveValues($pdo, $userId, $prepareSchema),
                 $template
             );
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            if (!$prepareSchema) throw $error;
             return '';
         }
     }
@@ -1000,6 +1031,56 @@ final class CustomerDocumentService
             }
             return [(string)($document['original_name'] ?: $document['title']), $binary, (string)($document['mime_type'] ?: 'application/octet-stream')];
         }
+        return self::letterPdfBinary($pdo, $document, $withAttachments ? self::attachmentRows($pdo, $documentId) : []);
+    }
+
+    /** Prepared tenant entry. No route activation; never reload documents outside the capture. */
+    public static function offerLetterPdfBinary(PDO $pdo, int $actor, int $tenant, int $offerId, int $documentId, bool $withAttachments = true): array
+    {
+        return (new \App\Tenancy\TenantOfferCustomerLetterCapture($pdo))->withSnapshot(
+            $actor, $tenant, $offerId, $documentId,
+            static function (array $captured, array $attachments) use ($pdo, $tenant, $offerId, $documentId, $withAttachments): array {
+                self::requireReady($pdo);
+                // Add the existing recipient/contact projection inside the same read-only
+                // transaction, retaining explicit ownership constraints on this query too.
+                $document = self::readDocument($pdo, $documentId, $tenant, $offerId);
+                foreach ($captured as $key => $value) {
+                    if (!array_key_exists($key, $document) || $document[$key] !== $value) {
+                        throw new RuntimeException('Briefdatenstand stimmt nicht überein.');
+                    }
+                }
+                $document['_user_signature_html'] = self::documentUserSignatureHtml($pdo, $document, false);
+                return (new \App\Tenancy\TenantCustomerDocumentFileSnapshot(dirname(__DIR__, 2)))->withFiles(
+                    $tenant, $withAttachments ? $attachments : [],
+                    static fn(array $files): array => self::letterPdfBinary($pdo, $document,
+                        $withAttachments ? $attachments : [],
+                        static fn(array $attachment): string => $files[(int)$attachment['id']])
+                );
+            }
+        );
+    }
+
+    /** Only for an already authorised tenant/token snapshot; preserves the existing PDF renderer. */
+    public static function tenantBinaryInSnapshot(PDO $pdo,int $tenant,array $captured,array $attachments,bool $withAttachments=true): array
+    {
+        if (!$pdo->inTransaction() || (int)($captured['tenant_id']??0)!==$tenant || $tenant<1) throw new RuntimeException('Dokumentmomentaufnahme fehlt.');
+        $files=new \App\Tenancy\TenantCustomerDocumentFileSnapshot(dirname(__DIR__,2));
+        if ($captured['document_type']==='upload') {
+            return $files->withFiles($tenant,[$captured],static function(array $paths)use($captured):array {
+                $binary=file_get_contents($paths[(int)$captured['id']]);
+                if (!is_string($binary)) throw new RuntimeException('Datei konnte nicht gelesen werden.');
+                return [(string)($captured['original_name']?:$captured['title']),$binary,(string)($captured['mime_type']?:'application/octet-stream')];
+            });
+        }
+        $document=self::readDocument($pdo,(int)$captured['id'],$tenant,(int)($captured['offer_id']??0));
+        foreach ($captured as $key=>$value) if (!array_key_exists($key,$document) || $document[$key]!==$value) throw new RuntimeException('Dokumentstand stimmt nicht überein.');
+        $document['_user_signature_html']=self::documentUserSignatureHtml($pdo,$document,false);
+        return $files->withFiles($tenant,$withAttachments?$attachments:[],static fn(array $paths):array=>self::letterPdfBinary($pdo,$document,$withAttachments?$attachments:[],static fn(array $attachment):string=>$paths[(int)$attachment['id']]));
+    }
+
+    /** One unchanged renderer for the legacy projection and the verified tenant snapshot. */
+    private static function letterPdfBinary(PDO $pdo, array $document, array $attachments, ?callable $attachmentPath = null): array
+    {
         if (!class_exists(Mpdf::class)) {
             throw new RuntimeException('mPDF ist nicht verfügbar.');
         }
@@ -1010,7 +1091,7 @@ final class CustomerDocumentService
         $companySenderAddress=trim((string)preg_replace('/\s*[\r\n]+\s*/u', ' · ', $companySenderAddress));
         if($companySenderAddress!==''&&$companySenderName!==''&&!str_starts_with(mb_strtolower($companySenderAddress,'UTF-8'),mb_strtolower($companySenderName,'UTF-8')))$companySenderAddress=$companySenderName.' - '.$companySenderAddress;
         if($companySenderAddress!=='')$layout['sender_line']=$companySenderAddress;
-        $document['_user_signature_html'] = self::documentUserSignatureHtml($pdo, $document);
+        $document['_user_signature_html'] ??= self::documentUserSignatureHtml($pdo, $document);
         $fontCss = self::documentFontCss((string)$layout['font_family']);
         $bodyFontCss = self::documentFontCss((string)$layout['font_family'], (string)$layout['body_font_cut']);
         $boldFontCss = self::documentFontCss((string)$layout['bold_font_family'], 'bold');
@@ -1081,7 +1162,6 @@ final class CustomerDocumentService
             trim((string)($document['customer_zip'] ?? '').' '.(string)($document['customer_city'] ?? '')),
             self::countryNameForAddress((string)($document['customer_country_code'] ?? '')),
         ]);
-        $attachments = $withAttachments ? self::attachmentRows($pdo, $documentId) : [];
         $attachmentNames = array_map(static fn(array $row): string => (string)($row['original_name'] ?: $row['title']), $attachments);
         $place = trim((string)($offerCompany['document_place']??''));
         if($place==='')$place=trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_place', 'Werndorf')) ?: 'Werndorf';
@@ -1135,7 +1215,7 @@ final class CustomerDocumentService
             'visible'
         );
         $mpdf->WriteHTML($html, HTMLParserMode::HTML_BODY);
-        if (!$withAttachments || !$attachments) {
+        if (!$attachments) {
             self::applyPdfProtection($mpdf);
             return [self::pdfFilename($document), $mpdf->Output('', Destination::STRING_RETURN), 'application/pdf'];
         }
@@ -1158,7 +1238,7 @@ final class CustomerDocumentService
             self::appendPdf($merged, $tempMain);
             $associated = [];
             foreach ($attachments as $attachment) {
-                $path = self::absoluteStoredPath($attachment);
+                $path = $attachmentPath !== null ? $attachmentPath($attachment) : self::absoluteStoredPath($attachment);
                 $name = (string)($attachment['original_name'] ?: $attachment['title']);
                 $mime = (string)($attachment['mime_type'] ?: 'application/octet-stream');
                 $associated[] = ['path'=>$path,'name'=>$name,'mime'=>$mime,'description'=>'Anlage zu '.$document['document_number'],'AFRelationship'=>'Data'];

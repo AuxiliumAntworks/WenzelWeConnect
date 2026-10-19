@@ -1,0 +1,185 @@
+--- /dev/null
++++ b/_database/migrations/453_tenant_document_action_permission_audit.sql
+@@ -0,0 +1,15 @@
++-- Additive audit only. No permission grants, role defaults or operating gates are changed.
++CREATE TABLE IF NOT EXISTS tenant_document_action_permission_audit (
++    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
++    tenant_id INT UNSIGNED NOT NULL,
++    subject_type ENUM('role','user') NOT NULL,
++    subject_id INT UNSIGNED NOT NULL,
++    actor_id INT UNSIGNED NOT NULL,
++    before_decisions JSON NOT NULL,
++    after_decisions JSON NOT NULL,
++    occurred_at DATETIME(6) NOT NULL,
++    PRIMARY KEY (id),
++    KEY idx_doc_action_audit_subject (tenant_id,subject_type,subject_id,id),
++    CONSTRAINT fk_doc_action_audit_tenant FOREIGN KEY (tenant_id) REFERENCES app_tenants(id) ON DELETE RESTRICT,
++    CONSTRAINT fk_doc_action_audit_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+--- /dev/null
++++ b/app/Tenancy/TenantOfferCustomerDocumentRightsForm.php
+@@ -0,0 +1,43 @@
++<?php
++declare(strict_types=1);
++namespace App\Tenancy;
++
++use DomainException;
++
++/** Session-bound administrative form; the controller must still enforce login, CSRF and own-role view. */
++final class TenantOfferCustomerDocumentRightsForm
++{
++    public static function sign(int $actor,int $tenant,string $type,int $subject,string $expected,string $secret): array
++    {
++        self::validate($actor,$tenant,$type,$subject,$expected,$secret);
++        return PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'scope'=>'offers',
++            'type'=>'document_rights_'.$type,'subject'=>$subject,'expected'=>$expected,'catalog'=>self::catalog()],$secret);
++    }
++
++    public static function request(int $actor,string $secret,array $input): array
++    {
++        if (strlen($secret)<32 || !is_string($input['context']??null) || !is_string($input['signature']??null)
++            || !is_array($input['decisions']??null)) throw new DomainException('Ungültiges Dokumentrechteformular.');
++        $form=PermissionFormContext::verify($input['context'],$input['signature'],$secret,$actor);
++        if (!in_array($form['type']??null,['document_rights_role','document_rights_user'],true)
++            || ($form['scope']??null)!=='offers' || ($form['catalog']??null)!==self::catalog()
++            || !is_int($form['tenant']??null) || !is_int($form['subject']??null)
++            || !is_int($form['expires']??null) || !is_string($form['expected']??null)) {
++            throw new DomainException('Falscher Dokumentrechteformularbezug.');
++        }
++        $type=substr($form['type'],16);
++        self::validate($actor,$form['tenant'],$type,$form['subject'],$form['expected'],$secret);
++        return ['tenant'=>$form['tenant'],'type'=>$type,'subject'=>$form['subject'],'expected'=>$form['expected'],'decisions'=>$input['decisions']];
++    }
++
++    private static function validate(int $actor,int $tenant,string $type,int $subject,string $expected,string $secret): void
++    {
++        if (min($actor,$tenant,$subject)<1 || !in_array($type,['role','user'],true)
++            || !preg_match('/^[a-f0-9]{64}$/D',$expected) || strlen($secret)<32) throw new DomainException('Ungültiger Dokumentrechteformularbezug.');
++    }
++
++    private static function catalog(): string
++    {
++        return hash('sha256',json_encode(array_keys(TenantOfferCustomerDocumentActionCatalog::LABELS),JSON_THROW_ON_ERROR));
++    }
++}
+--- /dev/null
++++ b/app/Tenancy/TenantOfferCustomerDocumentAdministration.php
+@@ -0,0 +1,118 @@
++<?php
++declare(strict_types=1);
++namespace App\Tenancy;
++
++use DomainException;
++use InvalidArgumentException;
++use LogicException;
++use PDO;
++use Throwable;
++
++/** Explicit document grants; the existing 39-action editor and role defaults remain separate. */
++final class TenantOfferCustomerDocumentAdministration
++{
++    public function __construct(private readonly PDO $pdo) {}
++
++    public function contexts(int $actor): array
++    {
++        return (new OfferActionAdministration($this->pdo))->contexts($actor);
++    }
++
++    public function load(int $actor,int $tenant,string $type,int $subject): array
++    {
++        self::target($actor,$tenant,$type,$subject);
++        if ($this->pdo->inTransaction()) throw new LogicException('Eigene Lesemomentaufnahme erforderlich.');
++        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
++        $this->pdo->beginTransaction();
++        try {
++            $panel=$this->panel($actor,$tenant,$type,$subject);
++            $this->pdo->commit();
++            return $panel;
++        } catch (Throwable $error) {
++            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
++            throw $error;
++        }
++    }
++
++    public function save(int $actor,int $tenant,string $type,int $subject,string $expected,array $decisions): void
++    {
++        self::target($actor,$tenant,$type,$subject);
++        $keys=array_keys($decisions);$catalog=array_keys(TenantOfferCustomerDocumentActionCatalog::LABELS);
++        sort($keys);sort($catalog);
++        if ($keys!==$catalog || array_filter($decisions,static fn($value)=>!is_string($value)||!in_array($value,['inherit','allow','deny'],true))) {
++            throw new InvalidArgumentException('Alle zehn Dokumentfunktionen müssen gültig angegeben sein.');
++        }
++        if (!preg_match('/^[a-f0-9]{64}$/D',$expected)) throw new InvalidArgumentException('Ungültiger Versionsstand.');
++        $decisions=array_replace(array_fill_keys(array_keys(TenantOfferCustomerDocumentActionCatalog::LABELS),'inherit'),$decisions);
++        if ($this->pdo->inTransaction()) throw new LogicException('Eigene Transaktion erforderlich.');
++        $this->pdo->beginTransaction();
++        try {
++            $authority=new TenantAdministrationAuthority($this->pdo);
++            $authority->requireScope($actor,$tenant,'offers',3);
++            $sysadmin=$authority->isSysadmin($actor,true);
++            if ($type==='role') {
++                $s=$this->pdo->prepare('SELECT id FROM tenant_roles WHERE tenant_id=? AND id=? FOR UPDATE');
++                $s->execute([$tenant,$subject]);
++                if (!$s->fetchColumn()) throw new DomainException('Fremde Rolle.');
++                $s=$this->pdo->prepare('SELECT user_id FROM tenant_user_roles WHERE tenant_id=? AND role_id=? FOR UPDATE');
++            } else {
++                $s=$this->pdo->prepare('SELECT user_id FROM user_tenant_memberships WHERE tenant_id=? AND user_id=? FOR UPDATE');
++            }
++            $s->execute([$tenant,$subject]);$s->fetchAll();
++            $panel=$this->panel($actor,$tenant,$type,$subject);
++            if ($panel['target']['own']) throw new DomainException('Eigene Rechte und eigene Rollen sind nicht bearbeitbar.');
++            if (!hash_equals($panel['version'],$expected)) throw new PermissionConflict('Dokumentrechte wurden zwischenzeitlich geändert. Bitte neu laden.');
++            if ($panel['decisions']===$decisions) {$this->pdo->commit();return;}
++            if ($sysadmin) {
++                $s=$this->pdo->prepare("INSERT INTO tenant_action_policies(tenant_id,scope_code,is_enabled) VALUES(?,'offers',0) ON DUPLICATE KEY UPDATE tenant_id=VALUES(tenant_id)");
++                $s->execute([$tenant]);
++            }
++            [$table,$column]=self::storage($type);
++            foreach ($decisions as $key=>$value) {
++                $code='action.offers.'.$key;
++                if ($value==='inherit') {
++                    $s=$this->pdo->prepare("DELETE FROM $table WHERE tenant_id=? AND $column=? AND scope_code='offers' AND action_code=?");
++                    $s->execute([$tenant,$subject,$code]);
++                } else {
++                    $s=$this->pdo->prepare("INSERT INTO $table (tenant_id,$column,scope_code,action_code,is_allowed) VALUES (?,?,'offers',?,?) ON DUPLICATE KEY UPDATE is_allowed=VALUES(is_allowed)");
++                    $s->execute([$tenant,$subject,$code,(int)($value==='allow')]);
++                }
++            }
++            $s=$this->pdo->prepare('INSERT INTO tenant_document_action_permission_audit (tenant_id,subject_type,subject_id,actor_id,before_decisions,after_decisions,occurred_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP(6))');
++            $s->execute([$tenant,$type,$subject,$actor,json_encode($panel['decisions'],JSON_THROW_ON_ERROR),json_encode($decisions,JSON_THROW_ON_ERROR)]);
++            $this->pdo->commit();
++        } catch (Throwable $error) {
++            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
++            throw $error;
++        }
++    }
++
++    private function panel(int $actor,int $tenant,string $type,int $subject): array
++    {
++        // Reuse current delegation, tenant membership and self-management rules without changing the legacy editor.
++        $base=(new OfferActionAdministration($this->pdo))->load($actor,$tenant,$type,$subject);
++        [$table,$column]=self::storage($type);
++        $s=$this->pdo->prepare("SELECT action_code,is_allowed FROM $table WHERE tenant_id=? AND $column=? AND scope_code='offers'");
++        $s->execute([$tenant,$subject]);$values=$s->fetchAll(PDO::FETCH_KEY_PAIR);
++        $decisions=[];$effective=[];$resolver=new OfferActionPermissionResolver($this->pdo);
++        foreach (TenantOfferCustomerDocumentActionCatalog::LABELS as $key=>$label) {
++            $value=$values['action.offers.'.$key]??null;
++            $decisions[$key]=$value===null?'inherit':((int)$value===1?'allow':'deny');
++            if ($type==='user') $effective[$key]=$resolver->resolve($subject,$tenant,'action.offers.'.$key)->permissionGranted;
++        }
++        $s=$this->pdo->prepare('SELECT id,actor_id,before_decisions,after_decisions,occurred_at FROM tenant_document_action_permission_audit WHERE tenant_id=? AND subject_type=? AND subject_id=? ORDER BY id DESC LIMIT 20');
++        $s->execute([$tenant,$type,$subject]);$history=$s->fetchAll(PDO::FETCH_ASSOC);
++        $version=hash('sha256',json_encode($decisions,JSON_THROW_ON_ERROR).':'.($history[0]['id']??0));
++        return ['context'=>$base['context'],'target'=>$base['target']]+compact('decisions','effective','history','version');
++    }
++
++    private static function target(int $actor,int $tenant,string $type,int $subject): void
++    {
++        if (min($actor,$tenant,$subject)<1 || !in_array($type,['role','user'],true)) throw new InvalidArgumentException('Ungültiger Dokumentrechtebezug.');
++    }
++
++    private static function storage(string $type): array
++    {
++        return $type==='role'?['tenant_role_action_permissions','role_id']:['tenant_user_action_overrides','user_id'];
++    }
++}

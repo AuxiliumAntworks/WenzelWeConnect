@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-16",
+  "status": "locally_verified_prepared_for_user_upload",
+  "uploaded_by_agent": false,
+  "activated": false,
+  "production_accepted": false,
+  "migration": "454_customer_document_review_notifications.sql",
+  "order": [
+    "_database/migrations/454_customer_document_review_notifications.sql",
+    "app/Views/CustomerDocumentReviewMail.php",
+    "app/Tenancy/TenantCustomerDocumentReviewNotification.php",
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php"
+  ],
+  "files": [
+    {
+      "path": "_database/migrations/454_customer_document_review_notifications.sql",
+      "sha256": "1b377c40f2b2577e23384fbd8d6ac50f15d9b14890891275fe48b49e06e55689"
+    },
+    {
+      "path": "app/Views/CustomerDocumentReviewMail.php",
+      "sha256": "e08f533978ec963d2c7280ae045e258df2bd0c16fd170758515bea00d22f764e"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewNotification.php",
+      "sha256": "96433516f9b12596c4e50aad61f50dd121aa81df350df0584b2e10c1f2bf64e1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActions.php",
+      "sha256": "f20705fc39c7c427fdf411c5f48c9884fb7ac8503ae1294acc1ae22c78a200c3"
+    }
+  ],
+  "checks": {
+    "new_native": 128,
+    "regression_native": 538,
+    "browser_cases": 24,
+    "syntax": 8
+  },
+  "limits": [
+    "Full HTTP form and visible partial/uncertain delivery handling not connected",
+    "No production mail or mail-client acceptance",
+    "Existing inline HTML mail styles retained; general web audit reports 9 findings"
+  ]
+}

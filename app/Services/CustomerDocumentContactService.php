@@ -52,6 +52,20 @@ final class CustomerDocumentContactService
     {
         self::assertWriter($pdo);
         if ($actor !== (int)($_SESSION['user_id'] ?? 0)) { throw new RuntimeException('Ungültiger Bearbeiter.'); }
+        self::saveSelection($pdo,$id,$input,$actor,$restore);
+    }
+
+    /** Explicit tenant boundary replaces the legacy customers.edit grant, preserving selection semantics. */
+    public static function saveTenant(PDO $pdo,int $tenant,int $id,array $input,int $actor,bool $restore=false): void
+    {
+        if (!$pdo->inTransaction()) throw new RuntimeException('Bearbeitung benötigt eine Transaktion.');
+        (new \App\Tenancy\TenantCustomerDocumentAccess($pdo))->document($actor,$tenant,$id,
+            $restore?'documents.version.restore':'documents.edit',true);
+        self::saveSelection($pdo,$id,$input,$actor,$restore);
+    }
+
+    private static function saveSelection(PDO $pdo,int $id,array $input,int $actor,bool $restore): void
+    {
         if (!array_key_exists('responsible_user_id', $input)) { return; } // Old open forms retain the selection.
         if (!self::ready($pdo)) {
             throw new RuntimeException('Für die Ansprechpartner-Auswahl fehlt Migration 438.');

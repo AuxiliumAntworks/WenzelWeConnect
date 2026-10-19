@@ -64,6 +64,7 @@ final class CustomerDocumentController extends AbstractController
             $selectedCustomer = $stmt->fetch() ?: null;
         }
         $offerCompanies = $ready ? OfferCompanyService::all($pdo, false) : [];
+        extract(\App\Tenancy\TenantCustomerDocumentTransitionForms::prepare($pdo,'upload'), EXTR_SKIP);
         echo $this->render('documents/index', get_defined_vars());
     }
 
@@ -279,6 +280,7 @@ final class CustomerDocumentController extends AbstractController
             $selectedAttachmentIds = array_map(static fn(array $row): int => (int)$row['id'], CustomerDocumentService::attachmentRows($pdo, $id));
         }
         $versions = $id > 0 && $documentVersionsReady ? CustomerDocumentService::versionRows($pdo, $id) : [];
+        extract(\App\Tenancy\TenantCustomerDocumentTransitionForms::prepare($pdo,'edit',(int)$document['id'],$document,$selectedAttachmentIds,null,$uploads), EXTR_SKIP);
         echo $this->render('documents/edit', get_defined_vars());
     }
 
@@ -305,6 +307,7 @@ final class CustomerDocumentController extends AbstractController
         $stmt = $pdo->prepare('SELECT * FROM customer_document_access_log WHERE document_id=:id ORDER BY created_at DESC,id DESC LIMIT 100');
         $stmt->execute([':id'=>$id]);
         $downloads = $stmt->fetchAll() ?: [];
+        extract(\App\Tenancy\TenantCustomerDocumentTransitionForms::prepare($pdo,'show',(int)$document['id'],$document,array_column($attachments,'id'),$approvals,$attachments), EXTR_SKIP);
         echo $this->render('documents/show', get_defined_vars());
     }
 
@@ -414,6 +417,7 @@ final class CustomerDocumentController extends AbstractController
         $successRedirect = '/system/documents/show?id='.$id.'&action_done='.rawurlencode($action);
         $errorRedirect = '/system/documents/show?id='.$id;
         try {
+            $textInput = \App\Services\CustomerDocumentActionText::input($_POST, $document);
             if ($action === 'request_review') {
                 CustomerDocumentService::requireApprovalWorkflowReady($pdo);
                 $approvers = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['approver_user_ids'] ?? [])))));
@@ -443,7 +447,7 @@ final class CustomerDocumentController extends AbstractController
                 $this->notifyInternalUsers($pdo, $approvers, $document, 'Dokument zur internen Freigabe', 'Bitte prüfen und entscheiden Sie das Dokument.', true);
             } elseif ($action === 'approve' || $action === 'reject') {
                 CustomerDocumentService::requireApprovalWorkflowReady($pdo);
-                $comment = trim((string)($_POST['comment'] ?? ''));
+                $comment = trim((string)($textInput['comment'] ?? ''));
                 $decisionStatus = $action === 'approve' ? 'approved' : 'rejected';
                 $pdo->beginTransaction();
                 $lockedDocument = $pdo->prepare('SELECT status,approval_mode FROM customer_documents WHERE id=:id FOR UPDATE');
@@ -559,7 +563,7 @@ final class CustomerDocumentController extends AbstractController
                 $document['public_enabled'] = 1;
                 $to = trim((string)($_POST['recipient_email'] ?? $document['contact_email'] ?? ''));
                 try {
-                    CustomerDocumentService::sendLinkMail($pdo, $document, $to, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($_POST['mail_message'] ?? 'Ihr Dokument steht zum sicheren Abruf bereit.'), false);
+                    CustomerDocumentService::sendLinkMail($pdo, $document, $to, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($textInput['mail_message'] ?? 'Ihr Dokument steht zum sicheren Abruf bereit.'), false);
                 } catch (Throwable $sendError) {
                     throw new RuntimeException('Das Dokument wurde extern freigegeben, konnte aber nicht gesendet werden: '.$sendError->getMessage(), 0, $sendError);
                 }
@@ -569,11 +573,11 @@ final class CustomerDocumentController extends AbstractController
             } elseif ($action === 'send_contact') {
                 if ((string)$document['status'] !== 'released' || empty($document['public_enabled'])) { throw new RuntimeException('Das Dokument muss extern freigegeben sein.'); }
                 $to = trim((string)($_POST['recipient_email'] ?? $document['contact_email'] ?? ''));
-                CustomerDocumentService::sendLinkMail($pdo, $document, $to, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($_POST['mail_message'] ?? 'Ihr Dokument steht zum Abruf bereit.'), false);
+                CustomerDocumentService::sendLinkMail($pdo, $document, $to, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($textInput['mail_message'] ?? 'Ihr Dokument steht zum Abruf bereit.'), false);
             } elseif ($action === 'send_internal') {
                 $userIds = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['internal_user_ids'] ?? [])))));
                 if (!$userIds) { throw new RuntimeException('Mindestens ein interner Empfänger ist erforderlich.'); }
-                $this->notifyInternalUsers($pdo, $userIds, $document, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($_POST['mail_message'] ?? 'Dokument zur internen Information.'));
+                $this->notifyInternalUsers($pdo, $userIds, $document, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($textInput['mail_message'] ?? 'Dokument zur internen Information.'));
                 CustomerDocumentService::event($pdo, $id, 'sent_internal', $uid, '', '', ['user_ids'=>$userIds]);
             } else {
                 throw new RuntimeException('Unbekannte Dokumentaktion.');

@@ -1,0 +1,3 @@
+PASS tenant: 45 HTTP requests; unchanged complete/missing-schema output, live Auth/MFA/device/revocation, no writes or offer/catalog row reads (886 real SQL statements).
+PASS local-off: 44 HTTP requests; unchanged complete/missing-schema output, live Auth/MFA/device/revocation, no writes or offer/catalog row reads (879 real SQL statements).
+PASS production: 44 HTTP requests; unchanged complete/missing-schema output, live Auth/MFA/device/revocation, no writes or offer/catalog row reads (879 real SQL statements).

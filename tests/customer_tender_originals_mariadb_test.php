@@ -2,11 +2,14 @@
 declare(strict_types=1);
 spl_autoload_register(static function(string $class):void {if(str_starts_with($class,'App\\')) require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php';});
 use App\Services\CustomerTenderOriginals;
-function check(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
-function denied(callable $fn,string $message):void {try{$fn();}catch(DomainException|InvalidArgumentException|App\Tenancy\PermissionConflict){return;}throw new RuntimeException('Expected refusal: '.$message);}
-$runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid();
+$testChecks=0;
+function check(bool $ok,string $message):void {global $testChecks;$testChecks++;if(!$ok)throw new RuntimeException($message);}
+function denied(callable $fn,string $message):void {global $testChecks;$testChecks++;try{$fn();}catch(DomainException|InvalidArgumentException|App\Tenancy\PermissionConflict){return;}throw new RuntimeException('Expected refusal: '.$message);}
+$runtime=getenv('WECONNECT_TRANSITION_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.posix_geteuid();
+check(preg_match('~^/private/tmp/weconnect-mariadb-'.posix_geteuid().'(?:-offer-transition-[a-z0-9_]+)?$~D',$runtime)===1,'Isolated runtime path');
 check(!is_link($runtime)&&fileowner($runtime)===posix_geteuid()&&trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Isolated instance marker');
-$pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+$pdoClass=getenv('WECONNECT_DOCUMENT_AUDITED_TEST')==='1'?App\Core\AuditedPDO::class:PDO::class;
+$pdo=new $pdoClass('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $server=$pdo->query('SELECT @@datadir datadir,@@skip_networking socket_only,@@event_scheduler events')->fetch();
 check(realpath($server['datadir'])===realpath($runtime.'/data')&&(int)$server['socket_only']===1&&$server['events']==='OFF','Synthetic socket-only server');
 $db='customer_originals_test_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATABASE '.$db);$pdo->exec('USE '.$db);
@@ -14,6 +17,7 @@ $root=sys_get_temp_dir().'/'.$db;mkdir($root,0700);
 $service=new CustomerTenderOriginals($pdo,$root);
 try {
  require __DIR__.'/support/customer_original_schema.php';customerOriginalSchema($pdo);
+ if($pdo instanceof App\Core\AuditedPDO){App\Core\Audit::ensureChangeLogStorage($pdo);$pdo->exec('ALTER TABLE change_logs AUTO_INCREMENT=900000');}
  $migration=file_get_contents(dirname(__DIR__).'/_database/migrations/410_customer_tender_originals.sql');
  check($service->ready(),'Schema available');
  check(CustomerTenderOriginals::years('2027, 2026; 2027')===[2026,2027],'Sorted unique years');
@@ -49,6 +53,7 @@ try {
  $rows=(int)$pdo->query('SELECT COUNT(*) FROM customer_tender_originals')->fetchColumn();
  $row=$service->document(2,1,1,$ids[0]);$path=$root.'/storage/customer_tender_originals/'.$row['storage_key'].'.bin';chmod($path,0600);file_put_contents($path,'tampered');denied(fn()=>$service->download(2,1,1,$ids[0]),'Tampered file');unlink($path);file_put_contents($root.'/outside',$files[0]['bytes']);symlink($root.'/outside',$path);denied(fn()=>$service->download(2,1,1,$ids[0]),'Symlink file');unlink($path);
  $pdo->exec($migration);check((int)$pdo->query('SELECT COUNT(*) FROM customer_tender_originals')->fetchColumn()===$rows,'Repeat migration keeps data');
+ echo "Checks: $testChecks; audited adapter: ".($pdo instanceof App\Core\AuditedPDO?'yes':'no')."\n";
  echo "PASS: customer original upload/reload, multiple/later years, downloads, replay, conflicts, tenant/customer/role boundaries, live Sysadmin, audit rollback, integrity, repeat migration\n";
 } finally {
  if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE '.$db);

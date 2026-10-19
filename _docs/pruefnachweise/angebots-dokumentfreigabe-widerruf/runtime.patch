@@ -1,0 +1,178 @@
+--- /dev/null
++++ b/app/Tenancy/TenantOfferCustomerDocumentActions.php
+@@ -0,0 +1,175 @@
++<?php
++declare(strict_types=1);
++namespace App\Tenancy;
++
++use DomainException;
++use InvalidArgumentException;
++use LogicException;
++use PDO;
++use Throwable;
++
++/** Database-only review decisions, release and revocation. No mail, rendering or schema maintenance. */
++final class TenantOfferCustomerDocumentActions
++{
++    public function __construct(private readonly PDO $pdo) {}
++
++    /** A private form version, never a public URL or an authorization token. */
++    public function state(int $actor, int $tenant, int $offer, int $document, string $action): array
++    {
++        $this->validate($actor,$tenant,$offer,$document,$action);
++        $this->begin(false);
++        try {
++            $this->authorize($actor,$tenant,$offer,$action);
++            $captured=$this->capture($tenant,$offer,$document,false);
++            $this->pdo->commit();
++            return ['expected'=>$this->version($captured),'status'=>$captured['document']['status'],
++                'public_enabled'=>(bool)$captured['document']['public_enabled']];
++        } catch (Throwable $error) { $this->rollback(); throw $error; }
++    }
++
++    /** Caller must verify login, CSRF, workspace and TenantOfferCustomerDocumentForm first. */
++    public function apply(int $actor, int $tenant, int $offer, int $document, string $action,
++        string $expected, string $request, ?string $ip=null, ?string $userAgent=null, string $comment=''): array
++    {
++        $this->validate($actor,$tenant,$offer,$document,$action);
++        if (!preg_match('/^[a-f0-9]{64}$/D',$expected) || !preg_match('/^[a-f0-9]{32}$/D',$request)) {
++            throw new InvalidArgumentException('Ungültiger Dokumentauftrag.');
++        }
++        $comment=in_array($action,['approve','reject'],true)?trim($comment):'';
++        $payloadHash=hash('sha256',json_encode([$action,$comment],JSON_THROW_ON_ERROR));
++        $this->begin(true);
++        try {
++            // SERIALIZABLE retains the live authorization reads until commit, including absent grants.
++            $this->authorize($actor,$tenant,$offer,$action);
++            $captured=$this->capture($tenant,$offer,$document,true);
++            $row=$captured['document'];
++            $query=$this->pdo->prepare('SELECT user_id,event_type,metadata_json FROM customer_document_events
++                WHERE document_id=? AND JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(metadata_json),metadata_json,"{}"),"$.tenant_action.request"))=?');
++            $query->execute([$document,$request]);
++            $previous=$query->fetchAll(PDO::FETCH_ASSOC);
++            if ($previous) {
++                $event=$previous[0];$metadata=json_decode($event['metadata_json'],true,512,JSON_THROW_ON_ERROR)['tenant_action'];
++                if (count($previous)!==1 || (int)$event['user_id']!==$actor || $event['event_type']!==$this->eventType($action)
++                    || ($metadata['tenant']??null)!==$tenant || ($metadata['offer']??null)!==$offer
++                    || ($metadata['action']??null)!==$action || ($metadata['expected']??null)!==$expected
++                    || ($metadata['payload_hash']??null)!==$payloadHash) {
++                    throw new PermissionConflict('Dieser Dokumentauftrag wurde bereits anders verwendet.');
++                }
++                // A retry never reopens a link that has since been revoked.
++                $this->pdo->commit();
++                return ['already_applied'=>true,'status'=>$row['status']];
++            }
++            if (!hash_equals($expected,$this->version($captured))) {
++                throw new PermissionConflict('Das Dokument wurde zwischenzeitlich geändert. Bitte neu öffnen.');
++            }
++            $decisionMetadata=[];
++            if (in_array($action,['approve','reject'],true)) {
++                [$status,$decisionMetadata]=$this->decide($actor,$row,$captured['approvals'],$action,$comment);
++            } elseif ($action==='release') {
++                if ($row['status']!=='approved') throw new DomainException('Das Dokument muss zuvor intern freigegeben werden.');
++                foreach ($captured['attachments'] as $attachment) {
++                    if ($attachment['owned_id']===null || $attachment['document_type']!=='upload') {
++                        throw new DomainException('Dokumentanlage überschreitet die Mandantengrenze.');
++                    }
++                }
++                $token=trim((string)$row['public_token']) ?: bin2hex(random_bytes(32));
++                $update=$this->pdo->prepare('UPDATE customer_documents SET status="released",public_token=?,public_enabled=1,
++                    released_at=NOW(),released_by=?,updated_at=NOW() WHERE id=? AND tenant_id=? AND offer_id=?');
++                $update->execute([$token,$actor,$document,$tenant,$offer]);
++                $status='released';
++            } else {
++                // The deployed revoke action has no extra source-status restriction.
++                $update=$this->pdo->prepare('UPDATE customer_documents SET status="revoked",public_enabled=0,updated_at=NOW()
++                    WHERE id=? AND tenant_id=? AND offer_id=?');
++                $update->execute([$document,$tenant,$offer]);
++                $status='revoked';
++            }
++            $metadata=$decisionMetadata+['tenant_action'=>['request'=>$request,'expected'=>$expected,'tenant'=>$tenant,'offer'=>$offer,'action'=>$action,'payload_hash'=>$payloadHash]];
++            $event=$this->pdo->prepare('INSERT INTO customer_document_events(document_id,event_type,user_id,comment,metadata_json,created_at) VALUES(?,?,?,?,?,NOW())');
++            $event->execute([$document,$this->eventType($action),$actor,$comment!==''?$comment:null,json_encode($metadata,JSON_THROW_ON_ERROR)]);
++            $eventId=(int)$this->pdo->lastInsertId();
++            $audit=$this->pdo->prepare('INSERT INTO audit_logs(user_id,event_type,entity_type,entity_id,ip_address,user_agent,new_data,created_at)
++                VALUES(?,? ,"customer_document",?,?,?,?,NOW())');
++            $audit->execute([$actor,'customer_document.'.$action,(string)$document,$ip,$userAgent,
++                json_encode(['tenant_id'=>$tenant,'offer_id'=>$offer,'document_event_id'=>$eventId,'request'=>$request,
++                    'previous_status'=>$row['status'],'status'=>$status]+$decisionMetadata,JSON_THROW_ON_ERROR)]);
++            $this->pdo->commit();
++            return ['already_applied'=>false,'status'=>$status];
++        } catch (Throwable $error) { $this->rollback(); throw $error; }
++    }
++
++    private function validate(int $actor,int $tenant,int $offer,int $document,string $action): void
++    {
++        if (!OfferReadMode::enabled() || !TenantWorkspace::enabled()) throw new DomainException('Mandanten-Angebotsbetrieb ist nicht freigegeben.');
++        if (min($actor,$tenant,$offer,$document)<1 || !in_array($action,['release','revoke','approve','reject'],true)) {
++            throw new InvalidArgumentException('Ungültige Dokumentaktion.');
++        }
++    }
++
++    private function begin(bool $write): void
++    {
++        if ($this->pdo->inTransaction()) throw new LogicException('Dokumentaktion benötigt eine eigene Transaktion.');
++        $this->pdo->exec($write?'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE':'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
++        $this->pdo->beginTransaction();
++    }
++
++    private function authorize(int $actor,int $tenant,int $offer,string $action): void
++    {
++        $access=new TenantOfferAccess($this->pdo);
++        foreach (['view','documents.view',...TenantOfferCustomerDocumentActionCatalog::forFormAction($action)] as $right) {
++            $access->offer($actor,$tenant,$offer,$right);
++        }
++    }
++
++    private function decide(int $actor,array $document,array $approvals,string $action,string $comment): array
++    {
++        if ($document['status']!=='internal_review') throw new DomainException('Dieser Freigabevorgang ist bereits abgeschlossen oder nicht mehr aktiv.');
++        $id=(int)$document['id'];
++        $sysadmin=\App\Auth\SysadminAccess::allows($this->pdo,$actor,true);
++        $ownPending=false;
++        foreach ($approvals as $approval) {
++            if ((int)$approval['approver_user_id']===$actor && $approval['status']==='pending') $ownPending=true;
++        }
++        if (!$ownPending && !$sysadmin) throw new DomainException('Sie sind nicht als offener Prüfer für dieses Dokument eingetragen.');
++        $decision=$action==='approve'?'approved':'rejected';
++        $mode=$document['approval_mode']==='any'?'any':'all';
++        // User-confirmed global override: record only the actor's own existing pending vote.
++        if ($ownPending) {
++            $update=$this->pdo->prepare('UPDATE customer_document_approvals SET status=?,comment=?,decided_at=NOW(),updated_at=NOW()
++                WHERE document_id=? AND approver_user_id=? AND status="pending"');
++            $update->execute([$decision,$comment?:null,$id,$actor]);
++        }
++        $query=$this->pdo->prepare('SELECT COUNT(*) FROM customer_document_approvals WHERE document_id=? AND status="pending"');
++        $query->execute([$id]);
++        $final=$sysadmin || ($action==='approve' && $mode==='any') || ($action==='reject' && $mode==='all') || (int)$query->fetchColumn()===0;
++        $status=$final?$decision:'internal_review';
++        if ($final) {
++            $update=$this->pdo->prepare('UPDATE customer_documents SET status=?,public_enabled=0,updated_by=?,updated_at=NOW() WHERE id=? AND tenant_id=? AND offer_id=?');
++            $update->execute([$status,$actor,$id,(int)$document['tenant_id'],(int)$document['offer_id']]);
++            $this->pdo->prepare('UPDATE customer_document_approvals SET status="not_required",decided_at=NOW(),updated_at=NOW() WHERE document_id=? AND status="pending"')->execute([$id]);
++        }
++        return [$status,['approval_mode'=>$mode,'final_status'=>$status,'decision_authority'=>$sysadmin?'global_sysadmin':'assigned_approver']];
++    }
++
++    private function capture(int $tenant,int $offer,int $document,bool $lock): array
++    {
++        $query=$this->pdo->prepare('SELECT d.* FROM customer_documents d WHERE d.id=? AND d.tenant_id=? AND d.offer_id=?
++            AND d.document_type IN ("letter","upload")'.($lock?' FOR UPDATE':''));
++        $query->execute([$document,$tenant,$offer]);$row=$query->fetch(PDO::FETCH_ASSOC);
++        if (!$row) throw new DomainException('Dokument nicht verfügbar.');
++        // Only tenant-owned attachment metadata is loaded. Broken links may still be revoked.
++        $query=$this->pdo->prepare('SELECT a.*,d.id owned_id,d.document_type,d.title,d.original_name,d.stored_name,d.mime_type,d.file_size,d.storage_path,d.updated_at
++            FROM customer_document_attachments a LEFT JOIN customer_documents d ON d.id=a.attachment_document_id AND d.tenant_id=?
++            WHERE a.document_id=? ORDER BY a.sort_order,a.attachment_document_id');
++        $query->execute([$tenant,$document]);$attachments=$query->fetchAll(PDO::FETCH_ASSOC);
++        $query=$this->pdo->prepare('SELECT * FROM customer_document_approvals WHERE document_id=? ORDER BY id');
++        $query->execute([$document]);$approvals=$query->fetchAll(PDO::FETCH_ASSOC);
++        $query=$this->pdo->prepare('SELECT COALESCE(MAX(id),0) FROM customer_document_events WHERE document_id=?');
++        $query->execute([$document]);$lastEvent=(int)$query->fetchColumn();
++        return ['document'=>$row,'attachments'=>$attachments,'approvals'=>$approvals,'last_event'=>$lastEvent];
++    }
++
++    private function version(array $captured): string { return hash('sha256',json_encode($captured,JSON_THROW_ON_ERROR)); }
++    private function eventType(string $action): string { return match($action){'release'=>'released','revoke'=>'revoked','approve'=>'approved','reject'=>'rejected'}; }
++    private function rollback(): void { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); }
++}

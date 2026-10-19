@@ -1,0 +1,51 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php": {
+      "downloaded": true,
+      "server_sha256": "de5dcb935a0a8af7b98d4a09ea9107c8cfec495617d44a4236ed06d2fd0ac63c",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantMailDelivery.php": {
+      "downloaded": true,
+      "server_sha256": "3c66badd87ffbacfea1dc29fd9471d349ab97b3e1dbd9ecaeebbdefba8128448",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantMailRelease.php": {
+      "downloaded": true,
+      "server_sha256": "cc8576f4ddd6b166c80ccdeecacba91794f4fc4c23a2eb1b993d06cc58974b81",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferUrl.php": {
+      "downloaded": true,
+      "server_sha256": "c260fd83751ef918957cd96d3db2571c55547756313dc6e60c4332b010490fc9",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "server_sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132",
+      "project_equal": true
+    },
+    "app/Http/Controller/CustomerDocumentController.php": {
+      "downloaded": true,
+      "server_sha256": "68c71bd5d99f3de8060283feebdcd008d80e4d596a81ee94a98d246346291e2d",
+      "project_equal": true
+    },
+    "app/Services/MailMessage.php": {
+      "downloaded": true,
+      "server_sha256": "ce215f91704eb5d460c965bc70e4e201e1b96fe22db918a56c04a0bdfe6bb63f",
+      "project_equal": true
+    },
+    "app/Services/MailDeliveryService.php": {
+      "downloaded": true,
+      "server_sha256": "e24dfff8694108512a644ec0d55963e4085e3ef1caecc975e70b1a2b0e74ef9a",
+      "project_equal": true
+    },
+    "app/Services/PublicRequestMailService.php": {
+      "downloaded": true,
+      "server_sha256": "72c52c8f1ac2642a98d1a300c9c19db7f97ce0f997290443968f3380fc183e3d",
+      "project_equal": true
+    }
+  }
+}

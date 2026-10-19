@@ -1,0 +1,105 @@
+{
+  "format": "customer-document-ownership-v1",
+  "tenant_code": "wenzel",
+  "approved_on": "2026-10-17",
+  "approval": "Ja, alle 24 gehören Wenzel",
+  "scope": "Only the reviewed 24 document IDs; no later documents. Revalidate exact row fingerprints before assignment.",
+  "documents": [
+    {
+      "id": 2,
+      "sha256": "ce58b74194e5aeae99fcb8d18f4b7819d63d88e8670c1f6d11499b65a435f27d"
+    },
+    {
+      "id": 3,
+      "sha256": "75d1def944977373b90855dc332dba7096efaefa5f67c96be88f3f1fce95b160"
+    },
+    {
+      "id": 5,
+      "sha256": "a54cb632a849219592c2df6c3449a978ebae8bc1aa2ade71f9adc2ab37169a95"
+    },
+    {
+      "id": 6,
+      "sha256": "d99c1dfe8e15947c0dd6e76e184819d7b040873951443b683582c0764c88e5ff"
+    },
+    {
+      "id": 7,
+      "sha256": "40292777554d5263daa4a14e0629d081131756f438507fb20c91dead8834e4d9"
+    },
+    {
+      "id": 8,
+      "sha256": "79b669e70db7d9e0f8e2a69f66cfe6a6bc443ec070bed8ddc99fa225a65616f8"
+    },
+    {
+      "id": 9,
+      "sha256": "e3c12232dcaae7691ceb20ba21f60c23f656e3e7c475f28a85cfa6313bffedec"
+    },
+    {
+      "id": 10,
+      "sha256": "ea1ae6476af2e78dbc2dbd6c1bc996d2208f2935874e8dfa493b19cd39242b4d"
+    },
+    {
+      "id": 11,
+      "sha256": "e4e7659d998f0985d267ab51f1747a39152ef3dcdc2dfaf70c42371f2fdc2f9d"
+    },
+    {
+      "id": 12,
+      "sha256": "bdfa00fda2094a633a76351221bfc062272c55b2556e1bd06ebdb91f087b05d6"
+    },
+    {
+      "id": 13,
+      "sha256": "dbeb7a818e0314946d318206187d09f8232735cab18629ff49ee1451fc99f57c"
+    },
+    {
+      "id": 14,
+      "sha256": "edfcede7c4810ae22f3a59cd1fb5255f156ab29f10ce355b7f2728821ee58fd9"
+    },
+    {
+      "id": 15,
+      "sha256": "cbe0187dc5413a8f049a737c0c078984e02d33b761f9eadaae97fa5999111a8b"
+    },
+    {
+      "id": 16,
+      "sha256": "0fb7bd882c4b76c4ea4dac49606cc44f00c39b9ddab72a7f0fb5c53214e34331"
+    },
+    {
+      "id": 17,
+      "sha256": "38301c8150b6d4f3c68bb3738852ceb4c12f3a5c9b7a86c3c4758cd5e59d0a58"
+    },
+    {
+      "id": 18,
+      "sha256": "5aa7b8d3050e3b1534c7a7c6ffe033764289cb244d60573f534828a8d60dcc67"
+    },
+    {
+      "id": 19,
+      "sha256": "0f9f3cc6f775482d364b8f524d6c24827e033ad51986c32f4d6b0332e18f3ad2"
+    },
+    {
+      "id": 20,
+      "sha256": "33ee372f7a571c15be01dfacf1aaff02f44e2c41911649d8520604e3abec5329"
+    },
+    {
+      "id": 21,
+      "sha256": "f70d1d34624c5801d0130322e83c2cc8ce7d10c212fc56f13d6b280fe65f1935"
+    },
+    {
+      "id": 22,
+      "sha256": "564fbb81f13b14fa7cb2bfce473b6f6f6a6bc54fc791e0f85b6de01b1195ec9a"
+    },
+    {
+      "id": 23,
+      "sha256": "053cde9f78e7bbd6efa7c2832d795db58429466012361d9671c50f27687f2877"
+    },
+    {
+      "id": 24,
+      "sha256": "d04e95b1d4bb06a2969a7a72ee99129d3a3dbde5224272986df00ea9a5082def"
+    },
+    {
+      "id": 25,
+      "sha256": "7c7715c70952107ece0819d8c06acdebff4cf3d6349c170082e51cad75c9739b"
+    },
+    {
+      "id": 26,
+      "sha256": "005639092887a57ecc54fdb9464440a6137fbe253d08249f0fd93b5ebd5bfa37"
+    }
+  ]
+}

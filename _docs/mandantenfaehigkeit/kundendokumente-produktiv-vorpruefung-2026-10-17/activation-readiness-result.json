@@ -1,0 +1,257 @@
+{
+  "checked_at_utc": "2026-10-17T16:50:33+00:00",
+  "read_only": true,
+  "php_version": "8.5.11",
+  "file_count": 68,
+  "file_mismatches": [],
+  "actor_id": 15,
+  "actor_global_sysadmin": true,
+  "tenant_id": 1,
+  "rollout": {
+    "binding": null,
+    "documents": 24,
+    "violations": {
+      "unknown_tenant": 0,
+      "missing_customer": 0,
+      "invalid_offer": 0,
+      "invalid_contact": 0,
+      "invalid_attachment": 0,
+      "invalid_company": 0
+    },
+    "missing_baselines": 0,
+    "relations_valid": true
+  },
+  "tenant_workspace_enabled": true,
+  "offer_read_mode_enabled": false,
+  "document_mode_selected": false,
+  "hosts": [
+    {
+      "tenant": "wenzel",
+      "active": true,
+      "domain": "weconnect.wenzel-logistics.com",
+      "resolves_to": [
+        "wecombi",
+        "wenzel"
+      ]
+    },
+    {
+      "tenant": "globalmind",
+      "active": false,
+      "domain": "weconnect.global-mind.at",
+      "resolves_to": [
+        "globalmind"
+      ]
+    },
+    {
+      "tenant": "wecombi",
+      "active": false,
+      "domain": "weconnect.wenzel-logistics.com",
+      "resolves_to": [
+        "wecombi",
+        "wenzel"
+      ]
+    }
+  ],
+  "sysadmin_document_views": 0,
+  "sysadmin_denied_document_ids": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "sysadmin_actions": {
+    "documents.upload": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.edit": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.version.restore": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.approval.request": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.approval.approve": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.approval.reject": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.release": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.revoke": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.send.external": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.send.internal": {
+      "bound": false,
+      "unbound": false
+    },
+    "documents.delivery.reconcile": {
+      "bound": false,
+      "unbound": false
+    }
+  },
+  "role_document_actions": [
+    {
+      "code": "admin",
+      "name": "Administrator",
+      "action_code": "action.offers.documents.download",
+      "is_allowed": 1
+    },
+    {
+      "code": "admin",
+      "name": "Administrator",
+      "action_code": "action.offers.documents.remove",
+      "is_allowed": 1
+    },
+    {
+      "code": "admin",
+      "name": "Administrator",
+      "action_code": "action.offers.documents.view",
+      "is_allowed": 1
+    },
+    {
+      "code": "sales_internal",
+      "name": "Innendienst",
+      "action_code": "action.offers.documents.download",
+      "is_allowed": 1
+    },
+    {
+      "code": "sales_internal",
+      "name": "Innendienst",
+      "action_code": "action.offers.documents.remove",
+      "is_allowed": 1
+    },
+    {
+      "code": "sales_internal",
+      "name": "Innendienst",
+      "action_code": "action.offers.documents.view",
+      "is_allowed": 1
+    },
+    {
+      "code": "sales_external",
+      "name": "Kundenbetreuer",
+      "action_code": "action.offers.documents.download",
+      "is_allowed": 1
+    },
+    {
+      "code": "sales_external",
+      "name": "Kundenbetreuer",
+      "action_code": "action.offers.documents.remove",
+      "is_allowed": 0
+    },
+    {
+      "code": "sales_external",
+      "name": "Kundenbetreuer",
+      "action_code": "action.offers.documents.view",
+      "is_allowed": 1
+    },
+    {
+      "code": "viewer",
+      "name": "Lesender Zugriff",
+      "action_code": "action.offers.documents.download",
+      "is_allowed": 0
+    },
+    {
+      "code": "viewer",
+      "name": "Lesender Zugriff",
+      "action_code": "action.offers.documents.remove",
+      "is_allowed": 0
+    },
+    {
+      "code": "viewer",
+      "name": "Lesender Zugriff",
+      "action_code": "action.offers.documents.view",
+      "is_allowed": 1
+    },
+    {
+      "code": "disponent",
+      "name": "Disponent",
+      "action_code": "action.offers.documents.download",
+      "is_allowed": 0
+    },
+    {
+      "code": "disponent",
+      "name": "Disponent",
+      "action_code": "action.offers.documents.remove",
+      "is_allowed": 0
+    },
+    {
+      "code": "disponent",
+      "name": "Disponent",
+      "action_code": "action.offers.documents.view",
+      "is_allowed": 0
+    }
+  ],
+  "user_document_overrides": [],
+  "scopes": [
+    {
+      "scope_code": "offers",
+      "is_enabled": 0
+    }
+  ],
+  "role_data_permissions": [
+    {
+      "code": "admin",
+      "scope_code": "offers",
+      "access_level": 3
+    },
+    {
+      "code": "sales_internal",
+      "scope_code": "offers",
+      "access_level": 3
+    },
+    {
+      "code": "sales_external",
+      "scope_code": "offers",
+      "access_level": 3
+    },
+    {
+      "code": "viewer",
+      "scope_code": "offers",
+      "access_level": 2
+    },
+    {
+      "code": "disponent",
+      "scope_code": "offers",
+      "access_level": 3
+    }
+  ],
+  "request_leases": 0,
+  "active_request_leases": 0,
+  "predeployment_requests_drained_proven": false
+}

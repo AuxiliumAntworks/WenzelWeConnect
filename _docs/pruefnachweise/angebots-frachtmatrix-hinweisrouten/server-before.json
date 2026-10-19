@@ -1,0 +1,51 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "server_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397",
+      "project_equal": false
+    },
+    "app/Http/Controller/OfferSettingsController.php": {
+      "downloaded": true,
+      "server_sha256": "c0e3357df60dd7976d39364182e97a5de4afcf6e742919e3f0b04ee7c617e6e6",
+      "project_equal": true
+    },
+    "app/Views/settings/offer-scoped-freight-notice.php": {
+      "downloaded": true,
+      "server_sha256": "73f6213cbccf77d1eb3df019228e4939e9555c4174beeaf0e4f1597c92f9cad7",
+      "project_equal": true
+    },
+    "app/Admin/Ui.php": {
+      "downloaded": true,
+      "server_sha256": "34d565db1fe7685d4808a58135b17cfe220fc374ce2745c2411a348338229ab3",
+      "project_equal": true
+    },
+    "app/Auth/Auth.php": {
+      "downloaded": true,
+      "server_sha256": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17",
+      "project_equal": true
+    },
+    "app/Auth/SysadminAccess.php": {
+      "downloaded": true,
+      "server_sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+      "project_equal": true
+    },
+    "app/Services/SysadminDeviceAuthenticationPolicy.php": {
+      "downloaded": true,
+      "server_sha256": "a2df83543a4167d4ba9598d92491013201538dc9c7f9be38a9c156f885d21725",
+      "project_equal": true
+    },
+    "app/Http/TenantOfferRouteBoundary.php": {
+      "downloaded": true,
+      "server_sha256": "f1bcb501868ec9a7fee38da4a7c5a461d9cdbb4d179593b6618072c4423554e9",
+      "project_equal": true
+    },
+    "app/Tenancy/OfferReadMode.php": {
+      "downloaded": true,
+      "server_sha256": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4",
+      "project_equal": true
+    }
+  }
+}

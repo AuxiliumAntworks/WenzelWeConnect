@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-15",
+  "scope": "Four existing GET/POST static freight matrix notice aliases",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "edad344d7e778883b5c94b0d057582c9672187ebcb359f9e85d81c93837458fa",
+      "server_before_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebots-nummernkreis-routen-upload.json"
+  ],
+  "supersedes_runtime_entries_for_same_path": [
+    "_manual/angebots-nummernkreis-routen-upload.json"
+  ],
+  "unchanged_server_verified_dependencies": {
+    "app/Http/Controller/OfferSettingsController.php": "c0e3357df60dd7976d39364182e97a5de4afcf6e742919e3f0b04ee7c617e6e6",
+    "app/Views/settings/offer-scoped-freight-notice.php": "73f6213cbccf77d1eb3df019228e4939e9555c4174beeaf0e4f1597c92f9cad7",
+    "app/Admin/Ui.php": "34d565db1fe7685d4808a58135b17cfe220fc374ce2745c2411a348338229ab3",
+    "app/Auth/Auth.php": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17",
+    "app/Auth/SysadminAccess.php": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+    "app/Services/SysadminDeviceAuthenticationPolicy.php": "a2df83543a4167d4ba9598d92491013201538dc9c7f9be38a9c156f885d21725",
+    "app/Http/TenantOfferRouteBoundary.php": "f1bcb501868ec9a7fee38da4a7c5a461d9cdbb4d179593b6618072c4423554e9",
+    "app/Tenancy/OfferReadMode.php": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4"
+  },
+  "manual": "_manual/angebots-frachtmatrix-hinweisrouten.md",
+  "evidence": "_docs/pruefnachweise/angebots-frachtmatrix-hinweisrouten/verification.json",
+  "tests_not_for_upload": [
+    "tests/tenant_offer_freight_notice_http_test.py",
+    "tests/support/tenant_offer_freight_notice_router.php"
+  ],
+  "remaining_offer_routes": 70,
+  "pending": [
+    "User upload after preserving subsequent server changes",
+    "Target-system acceptance; complete tenant offer mode remains disabled"
+  ],
+  "superseded_runtime_paths": {
+    "app/Http/routes.php": "_manual/angebots-baustein-diagnoseroute-upload.json"
+  }
+}

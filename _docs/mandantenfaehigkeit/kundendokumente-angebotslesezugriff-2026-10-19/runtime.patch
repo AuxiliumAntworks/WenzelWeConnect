@@ -1,0 +1,65 @@
+--- a/app/Tenancy/OfferActionPermissionResolver.php
++++ b/app/Tenancy/OfferActionPermissionResolver.php
+@@ -32,21 +32,27 @@
+         return $this->resolveWithDataScope($userId,$tenantId,$action,false);
+     }
+ 
+-    /** Reuse the existing independent document grants; an unbound document needs no offer data grant. */
+-    public function resolveUnboundDocument(int $userId,int $tenantId,string $action): ActionPermissionDecision
++    /** Document actions use document data grants; concrete offer access is checked separately. */
++    public function resolveDocument(int $userId,int $tenantId,string $action): ActionPermissionDecision
+     {
+         if ($action!=='action.offers.documents.download') TenantOfferCustomerDocumentActionCatalog::requiredLevel($action);
+         return $this->resolveWithDataScope($userId,$tenantId,$action,true);
+     }
+ 
+-    private function resolveWithDataScope(int $userId,int $tenantId,string $action,bool $unbound): ActionPermissionDecision
++    /** Compatibility for callers handling documents without an offer. */
++    public function resolveUnboundDocument(int $userId,int $tenantId,string $action): ActionPermissionDecision
+     {
++        return $this->resolveDocument($userId,$tenantId,$action);
++    }
++
++    private function resolveWithDataScope(int $userId,int $tenantId,string $action,bool $documentData): ActionPermissionDecision
++    {
+         $required=OfferActionCatalog::requiredLevel($action);
+         $denied=static fn()=>new ActionPermissionDecision($action,false,$required,AccessLevel::None,false,null,[],false,'scope_unavailable');
+         if($userId<=0||$tenantId<=0)return $denied();
+         // Read data grants, action grants and every activation/membership gate in one snapshot.
+         $sql=self::DECISION_SQL;
+-        if ($unbound) {
++        if ($documentData) {
+             // Action storage and policy remain in the established catalogue. Data access is documents.
+             $sql=str_replace(["dp.scope_code=s.scope_code","du.scope_code=s.scope_code"],
+                 ["dp.scope_code='documents'","du.scope_code='documents'"],$sql);
+--- a/app/Tenancy/TenantCustomerDocumentAccess.php
++++ b/app/Tenancy/TenantCustomerDocumentAccess.php
+@@ -33,12 +33,15 @@
+             $row=$access->offer($actor,$tenant,$offer,'view');
+             $access->offer($actor,$tenant,$offer,'documents.view');
+             if ((int)$row['customer_id']!==$customer) throw new DomainException('Angebot gehört nicht zum Dokumentkunden.');
+-            if ($action!=='view') $access->offer($actor,$tenant,$offer,$action);
+-            return;
++            // Document writes use their own data/action grants. Offer object access remains read-only.
++            if (in_array($action,['view','documents.download'],true)) {
++                if ($action!=='view') $access->offer($actor,$tenant,$offer,$action);
++                return;
++            }
+         }
+         $permission=(new TenantPermissionResolver($this->pdo))->resolve($actor,$tenant,'documents');
+         if (!$permission->allows(in_array($action,['view','documents.download'],true)?AccessLevel::Read:AccessLevel::Write)) throw new DomainException('Dokumentbereich nicht freigegeben.');
+-        if ($action!=='view' && !(new OfferActionPermissionResolver($this->pdo))->resolveUnboundDocument($actor,$tenant,'action.offers.'.$action)->permissionGranted) {
++        if ($action!=='view' && !(new OfferActionPermissionResolver($this->pdo))->resolveDocument($actor,$tenant,'action.offers.'.$action)->permissionGranted) {
+             throw new DomainException('Dokumentaktion nicht freigegeben.');
+         }
+     }
+--- a/app/Tenancy/TenantCustomerDocumentPages.php
++++ b/app/Tenancy/TenantCustomerDocumentPages.php
+@@ -125,6 +125,6 @@
+     {
+         (new TenantAccess($this->pdo))->requireForUser($actor,$tenant);
+         $r=new OfferActionPermissionResolver($this->pdo);
+-        if (!$r->resolve($actor,$tenant,'action.offers.'.$action)->permissionGranted && !$r->resolveUnboundDocument($actor,$tenant,'action.offers.'.$action)->permissionGranted) throw new DomainException('Dokumentaktion nicht verfügbar.');
++        if (!$r->resolveDocument($actor,$tenant,'action.offers.'.$action)->permissionGranted) throw new DomainException('Dokumentaktion nicht verfügbar.');
+     }
+ }

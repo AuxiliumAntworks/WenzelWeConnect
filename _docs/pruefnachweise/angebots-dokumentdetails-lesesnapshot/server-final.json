@@ -1,0 +1,36 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Http/Controller/CustomerDocumentController.php": {
+      "downloaded": true,
+      "server_sha256": "04bb8983ba263dccb0e0071fbc3d6205c15f4ba3199a46e787b31728588c3052",
+      "project_equal": true
+    },
+    "app/Views/documents/show.php": {
+      "downloaded": true,
+      "server_sha256": "10d4d25a7b9545de81e27f757627c672141fd87d20575979f04f830fa1d9716d",
+      "project_equal": true
+    },
+    "app/Services/CustomerDocumentService.php": {
+      "downloaded": true,
+      "server_sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "server_sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132",
+      "project_equal": true
+    },
+    "app/Tenancy/OfferActionCatalog.php": {
+      "downloaded": true,
+      "server_sha256": "e5bfb188f1681838126d1718bde56da960310d90c875027589c62a274ea9648f",
+      "project_equal": true
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "server_sha256": "b5739c1d7cd7e3d825823f09376c46068702f4230975635a252cf56912397318",
+      "project_equal": true
+    }
+  }
+}

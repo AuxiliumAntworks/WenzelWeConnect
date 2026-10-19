@@ -1,0 +1,1 @@
+PASS: before change, canonical contact page works; offer GET/HEAD/POST blocked despite contact rollout.

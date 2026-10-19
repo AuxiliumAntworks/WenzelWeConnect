@@ -1,0 +1,22 @@
+{
+  "app/Tenancy/TenantOfferCustomerDocumentDetail.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Tenancy/TenantOfferCustomerDocumentDetail.php"
+  },
+  "tests/tenant_offer_customer_document_detail_mariadb_test.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/tenant_offer_customer_document_detail_mariadb_test.php"
+  },
+  "tests/support/tenant_offer_customer_document_detail_cases.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/tenant_offer_customer_document_detail_cases.php"
+  },
+  "tests/support/document_detail_reference_views/documents/show.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/document_detail_reference_views/documents/show.php"
+  },
+  "tests/tenant_offer_workflow_mariadb_test.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/tenant_offer_workflow_mariadb_test.php"
+  }
+}

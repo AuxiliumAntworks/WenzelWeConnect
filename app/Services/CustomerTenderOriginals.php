@@ -108,7 +108,7 @@ final class CustomerTenderOriginals
                 try {if (fwrite($h,$file['bytes'])!==strlen($file['bytes'])||!fflush($h)) throw new \RuntimeException('Originaldatei unvollständig gespeichert.');} finally {fclose($h);}
                 if (!chmod($path,0440)) throw new \RuntimeException('Dateischutz konnte nicht gesetzt werden.');
                 $s=$this->pdo->prepare('INSERT INTO customer_tender_originals(tenant_id,customer_id,original_name,storage_key,mime_type,size_bytes,sha256,created_by) VALUES(?,?,?,?,?,?,?,?)');
-                $s->execute([$tenant,$customer,$file['name'],$key,$file['mime'],strlen($file['bytes']),$file['hash'],$actor]);$id=(int)$this->pdo->lastInsertId();$ids[]=$id;
+                $s->execute([$tenant,$customer,$file['name'],$key,$file['mime'],strlen($file['bytes']),$file['hash'],$actor]);$id=CustomerDocumentInsertId::last($this->pdo,'customer_tender_originals');$ids[]=$id;
                 $this->writeYears($id,$years);
             }
             $this->event($actor,$tenant,$customer,$request,$payload,'uploaded',['document_ids'=>$ids,'years'=>$years,'files'=>$manifest]);

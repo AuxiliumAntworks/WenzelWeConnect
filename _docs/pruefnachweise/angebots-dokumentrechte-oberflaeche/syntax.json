@@ -1,0 +1,55 @@
+{
+  "php": [
+    {
+      "path": "app/Http/Controller/TenantActionController.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/app/Http/Controller/TenantActionController.php"
+    },
+    {
+      "path": "app/Views/tenancy/actions.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/app/Views/tenancy/actions.php"
+    },
+    {
+      "path": "app/Views/tenancy/document-actions.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/app/Views/tenancy/document-actions.php"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/app/Tenancy/TenantOfferCustomerDocumentAdministration.php"
+    },
+    {
+      "path": "tests/support/tenant_document_rights_database.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/tests/support/tenant_document_rights_database.php"
+    },
+    {
+      "path": "tests/support/tenant_document_rights_header.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/tests/support/tenant_document_rights_header.php"
+    },
+    {
+      "path": "tests/support/tenant_document_rights_router.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/tests/support/tenant_document_rights_router.php"
+    },
+    {
+      "path": "tests/support/tenant_document_rights_fixture.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/tests/support/tenant_document_rights_fixture.php"
+    },
+    {
+      "path": "tests/support/document_rights_reference_views/TenantActionController.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/tests/support/document_rights_reference_views/TenantActionController.php"
+    },
+    {
+      "path": "tests/support/document_rights_reference_views/tenancy/actions.php",
+      "exit": 0,
+      "result": "No syntax errors detected in /private/tmp/weconnect-document-rights-ui-20261016/tests/support/document_rights_reference_views/tenancy/actions.php"
+    }
+  ],
+  "python_compile": true
+}

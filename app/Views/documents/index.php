@@ -20,15 +20,16 @@ $selectedCustomerLabel = $selectedCustomer
         </div>
         <div class="wc-actions">
             <?= Ui::button('Briefpapier einstellen', '/system/settings/design/#dokumente', 'secondary', 'settings') ?>
-            <?= Ui::button('Neues Anschreiben', '/system/documents/edit'.($selectedCustomer ? '?customer_id='.(int)$selectedCustomer['id'] : ''), 'primary', 'plus', ['id'=>'documentNewLetterButton']) ?>
+            <?php if (!isset($canCreateDocument) || $canCreateDocument): ?><?= Ui::button('Neues Anschreiben', '/system/documents/edit'.($selectedCustomer ? '?customer_id='.(int)$selectedCustomer['id'] : ''), 'primary', 'plus', ['id'=>'documentNewLetterButton']) ?><?php endif; ?>
         </div>
     </div>
 
+    <?php if (!isset($canUploadDocument) || $canUploadDocument): ?>
     <section class="wc-card uk-margin-top">
         <div class="wc-card__header"><div><h3 class="wc-card__title">Dokument hochladen</h3><p class="wc-card__subtitle">PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG); maximal 25 MB.</p></div></div>
         <div class="wc-card__body">
-            <form method="post" action="/system/documents/upload" enctype="multipart/form-data" class="uk-grid-small" data-document-live-context="upload" uk-grid>
-                <?= csrf_field() ?>
+            <form method="post" action="/system/documents/upload" enctype="multipart/form-data" class="uk-grid-small" data-document-live-context="upload"<?= isset($tenantId)?' data-document-tenant="'.(int)$tenantId.'" data-document-workspace="'.e($documentWorkspace).'"':'' ?> uk-grid>
+                <?= csrf_field() ?><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentUploadForm??null) ?>
                 <div class="uk-width-1-4@m">
                     <label for="documentUploadCustomerSearch">Kunde *</label>
                     <div class="w-document-live-picker" data-document-live-picker data-kind="customer">
@@ -58,8 +59,10 @@ $selectedCustomerLabel = $selectedCustomer
             </form>
         </div>
     </section>
+    <?php endif; ?>
 
-    <form method="get" class="wc-filter-surface uk-margin-top" data-document-live-context="filter">
+    <form method="get" class="wc-filter-surface uk-margin-top" data-document-live-context="filter"<?= isset($tenantId)?' data-document-tenant="'.(int)$tenantId.'" data-document-workspace="'.e($documentWorkspace).'"':'' ?>>
+        <?php if (isset($tenantId)): ?><input type="hidden" name="tenant" value="<?= (int)$tenantId ?>"><input type="hidden" name="workspace" value="<?= e($documentWorkspace) ?>"><?php endif; ?>
         <div class="wc-filter-surface__form w-filter-grid">
             <div class="wc-field"><label class="wc-field__label">Suche</label><input class="wc-input" name="q" value="<?= e((string)($_GET['q'] ?? '')) ?>" placeholder="Nummer, Titel oder Kunde"></div>
             <div class="wc-field">

@@ -1,0 +1,56 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Tenancy/TenantOfferCustomerDocumentActions.php": {
+      "downloaded": true,
+      "server_sha256": "79c93bac1d7a502f8d2e9694515827ff3e88a810a86d164e73be83996dd686f3",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentPage.php": {
+      "downloaded": true,
+      "server_sha256": "df27a169864d029e27b013e5084da64dd3ccf44f41a89951765a614b1f6bc977",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentPeople.php": {
+      "downloaded": true,
+      "server_sha256": "162ff9c784f08dc128a7251660c9f8d37c105fcc16ed97764925593922d08cee",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentForm.php": {
+      "downloaded": true,
+      "server_sha256": "4eee16ac4db200d69bc4d4580cb36afbca0196d7fccc6600e4d851666f6cd376",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php": {
+      "downloaded": true,
+      "server_sha256": "f30ceb19a0c6972f8f7d2ba1bbcda4d8cb93cbe5f7e072e704ab0cf0447e3b37",
+      "project_equal": true
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "downloaded": true,
+      "server_sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132",
+      "project_equal": true
+    },
+    "app/Tenancy/OfferObjectPermission.php": {
+      "downloaded": true,
+      "server_sha256": "a2c787a83af6d5df878dbe48d361d9619e09d6956c0c58ce92be2be51b0f034f",
+      "project_equal": true
+    },
+    "app/Auth/SysadminAccess.php": {
+      "downloaded": true,
+      "server_sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+      "project_equal": true
+    },
+    "app/Http/Controller/CustomerDocumentController.php": {
+      "downloaded": true,
+      "server_sha256": "68c71bd5d99f3de8060283feebdcd008d80e4d596a81ee94a98d246346291e2d",
+      "project_equal": true
+    },
+    "app/Services/CustomerDocumentService.php": {
+      "downloaded": true,
+      "server_sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4",
+      "project_equal": true
+    }
+  }
+}

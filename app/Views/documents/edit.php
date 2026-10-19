@@ -21,9 +21,10 @@ $selectedOfferLabel = $selectedOffer
 <?php if (!empty($_GET['saved'])): ?><?php Ui::toast('Der Entwurf wurde gespeichert. Sie können ihn weiter bearbeiten.', 'success', 'Entwurf gespeichert'); ?><?php endif; ?>
 <?php if (!empty($_GET['restored'])): ?><?php Ui::toast('Die gewählte Dokumentversion wurde als neuer Entwurf wiederhergestellt.', 'success', 'Version wiederhergestellt'); ?><?php endif; ?>
 <?php if (!empty($_GET['action_error'])): ?><?php Ui::toast((string)$_GET['action_error'], 'danger', 'Version konnte nicht wiederhergestellt werden'); ?><?php endif; ?>
+<?php if (!empty($documentRecoveryMessage)): ?><?= Ui::alert($documentRecoveryMessage,'warning','Eingaben vor Übernahme vergleichen') ?><?php endif; ?>
 <?php foreach ($errors as $error): ?><?= Ui::alert(e($error), 'danger') ?><?php endforeach; ?>
-<form method="post" action="/system/documents/edit" data-document-live-context="letter">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
+<form method="post" action="/system/documents/edit" data-document-live-context="letter"<?= isset($tenantId)?' data-document-tenant="'.(int)$tenantId.'" data-document-workspace="'.e($documentWorkspace).'"':'' ?>>
+    <?= csrf_field() ?><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentEditForm??null) ?><input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
     <div class="w-actionbar">
         <div>
             <h2 class="w-card-title"><?= (int)$document['id'] > 0 ? e((string)$document['document_number']) : 'Neues Kundenanschreiben' ?></h2>
@@ -31,13 +32,13 @@ $selectedOfferLabel = $selectedOffer
         </div>
         <div class="w-actions">
             <?php if ((int)$document['id'] > 0): ?>
-                <?= Ui::button('PDF anzeigen', '/system/documents/pdf?id='.(int)$document['id'].'&disposition=inline', 'secondary', 'file-text', ['target'=>'_blank','rel'=>'noopener']) ?>
-                <?php if (count($versions) > 1): ?>
+                <?php if ($documentCanDownload ?? true): ?><?= Ui::button('PDF anzeigen', '/system/documents/pdf?id='.(int)$document['id'].'&disposition=inline', 'secondary', 'file-text', ['target'=>'_blank','rel'=>'noopener']) ?><?php endif; ?>
+                <?php if (count($versions) > 1 && (!isset($tenantId) || $documentRestoreForm!==null)): ?>
                     <?= Ui::button('Letzte Änderung rückgängig', '', 'secondary', 'history', ['type'=>'submit','form'=>'document-version-undo-form','onclick'=>"return confirm('Letzte gespeicherte Änderung wirklich rückgängig machen? Bestehende Freigaben werden zurückgesetzt.');"]) ?>
                 <?php endif; ?>
             <?php endif; ?>
-            <?= Ui::button('Speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save']) ?>
-            <?= Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close']) ?>
+            <?= Ui::button('Speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save','disabled'=>isset($documentCanEdit)&&!$documentCanEdit]) ?>
+            <?= Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close','disabled'=>isset($documentCanEdit)&&!$documentCanEdit]) ?>
             <?= Ui::button('Abbrechen', (int)$document['id'] > 0 ? '/system/documents/show?id='.(int)$document['id'] : '/system/documents', 'secondary') ?>
         </div>
     </div>
@@ -149,11 +150,11 @@ $selectedOfferLabel = $selectedOffer
     </section>
 </form>
 <?php if ((int)$document['id'] > 0 && $versions): ?>
-    <?php if (count($versions) > 1): ?>
+    <?php if (count($versions) > 1 && (!isset($tenantId) || $documentRestoreForm!==null)): ?>
         <form id="document-version-undo-form" method="post" action="/system/documents/action">
             <?= csrf_field() ?>
             <input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
-            <input type="hidden" name="document_action" value="restore_version">
+            <input type="hidden" name="document_action" value="restore_version"><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentRestoreForm??null) ?>
             <input type="hidden" name="version_id" value="<?= (int)$versions[1]['id'] ?>">
         </form>
     <?php endif; ?>
@@ -164,7 +165,7 @@ $selectedOfferLabel = $selectedOffer
                 <thead><tr><th>Version</th><th>Art</th><th>Gespeichert</th><th>Benutzer</th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($versions as $versionIndex => $version): ?>
-                    <tr>
+                    <tr<?= isset($documentRecoveryVersionId)&&(int)$documentRecoveryVersionId===(int)$version['id']?' class="wc-record-highlight"':'' ?>>
                         <td><strong>Version <?= (int)$version['version_number'] ?></strong></td>
                         <td><?php if ((string)$version['change_type'] === 'restore'): ?>Wiederherstellung aus Version <?= (int)$version['source_version_number'] ?><?php elseif ((string)$version['change_type'] === 'baseline'): ?>Ausgangsstand<?php else: ?>Speicherung<?php endif; ?></td>
                         <td><?= e(date('d.m.Y H:i:s', strtotime((string)$version['created_at']))) ?></td>
@@ -172,11 +173,11 @@ $selectedOfferLabel = $selectedOffer
                         <td>
                             <?php if ($versionIndex === 0): ?>
                                 <?= Ui::badge('Aktuell', 'success') ?>
-                            <?php else: ?>
+                            <?php elseif (!isset($tenantId) || $documentRestoreForm!==null): ?>
                                 <form method="post" action="/system/documents/action" onsubmit="return confirm('Diese Dokumentversion wirklich wiederherstellen? Bestehende Freigaben werden zurückgesetzt.');">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="id" value="<?= (int)$document['id'] ?>">
-                                    <input type="hidden" name="document_action" value="restore_version">
+                                    <input type="hidden" name="document_action" value="restore_version"><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentRestoreForm??null) ?>
                                     <input type="hidden" name="version_id" value="<?= (int)$version['id'] ?>">
                                     <?= Ui::button('Wiederherstellen', '', 'secondary', 'history', ['type'=>'submit']) ?>
                                 </form>

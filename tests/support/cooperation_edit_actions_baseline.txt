@@ -1,0 +1,24 @@
+    echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="folder"></span><span>Dokumente &amp; Portal</span></div><div class="w-offer-action-cluster__buttons">';
+    if ($canOfferAction('pdf.open')) echo '<a class="w-offer-action-button" href="/system/offers/pdf?id='.(int)$o['id'].'" target="wc-offer-pdf-'.(int)$o['id'].'"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
+    if ($canOfferAction('pdf.download')) echo '<a class="w-offer-action-button" href="/system/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
+    if ($canOfferAction('documents.view')) echo '<a class="w-offer-action-button is-primary" href="/system/offers/documents?id='.(int)$o['id'].'"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$offerDocumentCount.'</b></a>';
+    if ($canOfferAction('download_log.view')) echo '<a class="w-offer-action-button" href="/system/offers/download-log?id='.(int)$o['id'].'"><span uk-icon="history"></span><span>Download-Protokoll</span><b>'.(int)$offerPublicPdfAccessCount.'</b></a>';
+    if ($offerCanCreateCooperation && ($canOfferAction('cooperation.create') || $canOfferAction('cooperation.open'))) {
+        if ($cooperationAgreementNumber !== '' && $canOfferAction('cooperation.open')) {
+            echo '<a class="w-offer-action-button is-primary" href="/system/offers/cooperation-pdf?number='.rawurlencode($cooperationAgreementNumber).'&v='.time().'" target="_blank" rel="noopener noreferrer" title="Kooperationsvereinbarung '.e($cooperationAgreementNumber).' öffnen"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span><b>'.e($cooperationAgreementNumber).'</b></a>';
+            if (Auth::can('offers.mail') && $canOfferAction('pdf.send')) {
+                echo '<a class="w-offer-action-button" href="/system/offers/cooperation-mail?offer_id='.(int)$o['id'].'&amp;agreement_id='.(int)$cooperationAgreementId.'"><span uk-icon="mail"></span><span>Kooperationsvereinbarung senden</span></a>';
+            }
+            if ($offerCanDeleteCooperation) {
+                echo '<form method="post" action="/system/offers/cooperation-delete" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($cooperationAgreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)$cooperationAgreementId.'"><input type="hidden" name="return_to" value="offer"><button class="w-offer-action-button is-danger" type="submit"><span uk-icon="trash"></span><span>KV löschen</span></button></form>';
+            }
+        } elseif ($cooperationAgreementNumber === '' && $canOfferAction('cooperation.create')) {
+            echo '<a class="w-offer-action-button is-primary" href="/system/offers/cooperation-create?offer_id='.(int)$o['id'].'"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span></a>';
+        }
+    } elseif (!$offerCanCreateCooperation) {
+        echo '<span class="w-offer-action-button is-disabled" title="Erst möglich, wenn das Angebot angenommen wurde"><span uk-icon="lock"></span><span>Kooperationsvereinbarung</span></span>';
+    }
+    if ($canOfferAction('archives.view')) echo '<a class="w-offer-action-button" href="/system/offers/pdf-archives?id='.(int)$o['id'].'"><span uk-icon="album"></span><span>Originalstände</span><b>'.(int)$offerPdfArchiveCount.'</b></a>';
+    echo '</div></div>';
+
+    echo '<div class="w-offer-communication-column">';

@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-15",
+  "scope": "Existing GET schema-only block diagnostic; cumulative previous offer route packages retained",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_allowed": false,
+  "migration_required": false,
+  "own_runtime_delta": [
+    "app/Http/routes.php"
+  ],
+  "runtime_upload_order": [
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "sha256": "59368a18fbeecc3b318637615c272f4448b1a2c379c2bcfc1d1d5a442aac29d8",
+      "server_before_sha256": "16f1c3e0b8ac5d5579f7ba05a66665a1edd061645b54eacc3e114502a9fb4965",
+      "reason": "Verified previous contacts prerequisite"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "4eace599030516090c79c6ba2054d56b26e7ddf57ddbf09b7f2a7f7d84480155",
+      "server_before_sha256": "9bee8adb1efb47329e449f740e75d244676e47d5a14e96000d6b26b3c44d1397",
+      "reason": "Cumulative routes including diagnostic GET"
+    }
+  ],
+  "prerequisite_manifests": [
+    "_manual/angebots-ansprechpartner-routen-upload.json"
+  ],
+  "supersedes_runtime_entries_for_same_path": [
+    "_manual/angebots-ansprechpartner-routen-upload.json",
+    "_manual/angebots-frachtmatrix-hinweisrouten-upload.json",
+    "_manual/angebots-nummernkreis-routen-upload.json"
+  ],
+  "unchanged_server_verified_dependencies": {
+    "app/Http/Controller/OfferController.php": "efdb02a1b2630f84a6d57dfd857e5b149c9f133d0eaf03e461ff53a9563ebc4b",
+    "app/Services/OfferDiagnosticService.php": "db7d227a1bf6f84a425e5d7e4b6a75e5aa6c60d1f522e988af2842bd1743b68a",
+    "app/Services/OfferModuleReadinessService.php": "e3c8ba06e2e6935f7e4c9652fc2af0f13cef007e07abe8c46d8a484d04d1ce1d",
+    "app/Services/OfferBlockReadinessService.php": "7d927f713806f1c14147d7e78a1d7662eabc46b0ad204f0b91a0b4fcae5f1c23",
+    "app/Http/OfferModuleAccess.php": "a8027e3d7b951895d6a386187d65def0542feb82fb01c2e53d45d08e85eddf21",
+    "app/Http/OfferBlockPrerequisites.php": "2a5e6d53f1121b30d8c67f1d6c92eaf4a5c5ab4bdda527522294f3ddcb007de8",
+    "app/Views/offers/load-block-check.php": "dd96403fd9c056a1df034ed86b3063c9ccbee2f9ee0f6f46b06fc66eb138e1e3",
+    "app/Views/offers/not-installed.php": "6e47474ad8eb0ba2d7509bdad64490434f59bc7c9b68314fd677544f872898a1",
+    "app/Views/settings/offer-blocks-missing.php": "50b6650ec12878295039901a13c63cc31ef8ed0a8b3674fa40db09cd76f93b12",
+    "app/Auth/Auth.php": "92235ed35956781783e0b2cbcceeeac60d3653eb6009532fafd82a58f82e2a17",
+    "app/Http/Router.php": "bb9f422e1a8c8fc3ad35410193220b663e2243266a71c26fd0cede6ba0363989",
+    "app/Http/TenantOfferRouteBoundary.php": "f1bcb501868ec9a7fee38da4a7c5a461d9cdbb4d179593b6618072c4423554e9"
+  },
+  "tests_not_for_upload": [
+    "tests/tenant_offer_block_diagnostic_http_test.py",
+    "tests/tenant_offer_block_diagnostic_browser_test.js",
+    "tests/support/tenant_offer_block_diagnostic_router.php"
+  ],
+  "evidence": "_docs/pruefnachweise/angebots-baustein-diagnoseroute/verification.json",
+  "remaining_offer_routes": 67,
+  "pending": [
+    "User upload: contacts controller before routes",
+    "Target acceptance; whole tenant offer mode remains disabled",
+    "Existing diagnostic mobile/back-link layout issues, separate authorized scope"
+  ]
+}

@@ -1,0 +1,1 @@
+PASS: 195 approved role/action combinations; write alone denied, action/data overrides, no bypass, tenant gates, revocations, exact keys, role removal and schema constraints

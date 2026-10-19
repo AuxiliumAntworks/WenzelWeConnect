@@ -1,0 +1,20 @@
+{
+    "count": 12,
+    "passed": [
+        "bounded synthetic runtime path",
+        "marked local synthetic instance",
+        "socket only isolated MariaDB",
+        "additive migration retains all existing values and assigns no tenant",
+        "session metadata lock wait restored after success",
+        "nullable unsigned tenant column without implicit default",
+        "tenant customer identity lookup index",
+        "legacy insert remains compatible and unassigned",
+        "repeat migration preserves existing ownership and NULL records",
+        "partial schema installation resumes without changing rows",
+        "busy metadata lock aborts within bounded wait and preserves running transaction",
+        "retry after old transaction ends retains every row"
+    ],
+    "metadata_lock_timeout_seconds": 5.03,
+    "synthetic_only": true,
+    "production_applied": false
+}

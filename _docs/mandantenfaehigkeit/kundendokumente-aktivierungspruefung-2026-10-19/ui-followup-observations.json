@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-19",
+  "read_only_business_operations": true,
+  "authenticated_actor": "WeConnect Admin",
+  "runtime_diagnostic": {
+    "route": "/system/system/build-check",
+    "sapi": "cgi-fcgi",
+    "build_id": "v1447_admin_csrf_session_recovery",
+    "opcache_report": "inaktiv / unbekannt; individual cached scripts reported yes; no cache action performed"
+  },
+  "approved_document": {
+    "id": 24,
+    "desktop_and_mobile_visual_inspection": true,
+    "signed_action_form_count": 3,
+    "single_header_back_link": true,
+    "external_and_internal_editors_initialized": true,
+    "mobile_css_width": 433,
+    "mobile_body_scroll_width": 436,
+    "reviewer_table_width": 409.6267700195313,
+    "reviewer_table_parent_width": 380.2257080078125
+  },
+  "upload_document": {
+    "id": 23,
+    "detail_read": true,
+    "internal_inline_file_read": true,
+    "content_type": "image/jpeg",
+    "image_complete": true,
+    "natural_size": [
+      1920,
+      1286
+    ]
+  },
+  "released_document": {
+    "id": 2,
+    "detail_read": true,
+    "existing_public_landing_page_read": true,
+    "landing_desktop_and_mobile_visually_inspected": true,
+    "landing_mobile_css_width": 433,
+    "landing_mobile_body_width": 433,
+    "public_download_count_before": 2,
+    "public_download_count_after": 2,
+    "public_download_triggered": false,
+    "token_logged": false
+  },
+  "viewport_reset": true,
+  "new_tenant_mode_accepted": false,
+  "forms_submitted": false,
+  "messages_sent": false,
+  "pdf_generated": false,
+  "screenshots_saved_to_files": false
+}

@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-19",
+  "matched_files": {
+    "app/Http/Controller/OfferSettingsController.php": "c0e3357df60dd7976d39364182e97a5de4afcf6e742919e3f0b04ee7c617e6e6",
+    "app/Views/settings/offer-structure.php": "e161fed2604a8df249bb0dab8c88d8972198cf8a0e6736b4e82e23f3210967af",
+    "app/Services/OfferBlockInstanceService.php": "f3d13c6502b50a3c346028dff2f8a04250909a41ae6145152fd4914a1b673d9c",
+    "app/Services/OfferStructureLayout.php": "74b4bab8e54572ed11bc87eeb8f1c36e487099733518dcc525805daa60344fab",
+    "app/Services/OfferCloneService.php": "cbd9293cd60b49e99e0fae5fa58095ebb1837059602dd800fd7693b9e07f0c1d",
+    "app/Services/OfferServiceGroupPolicy.php": "7c45225db47d08257cdeea227fb1539ec3c784772490484ce6da66619aad377f"
+  }
+}

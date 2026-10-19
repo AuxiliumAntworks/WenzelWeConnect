@@ -51,10 +51,10 @@ try {
 }
 
 direct_admin_html_start('Admin Login');
-echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgba(17,20,41,.38)),url(/asset/login-background);background-size:cover;background-position:center;background-repeat:no-repeat;">';
+echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgba(17,20,41,.38)),url(' . e(\App\Services\LoginBranding::assetUrl('login_background_image', '/asset/login-background')) . ');background-size:cover;background-position:center;background-repeat:no-repeat;">';
 echo '<div class="uk-card uk-card-default uk-card-body w-card w-auth-card">';
 direct_auth_brand();
-echo '<h2 class="uk-margin-remove-bottom">Backend Login</h2><p class="w-muted uk-margin-small-top">Wenzel Angebots- und Kalkulationstool</p>';
+echo '<h2 class="uk-margin-remove-bottom">Backend Login</h2><p class="w-muted uk-margin-small-top">' . e(\App\Services\LoginBranding::subtitle()) . '</p>';
 if (!empty($_GET['oauth_error'])) {
     echo '<div class="uk-alert-danger" uk-alert>' . e((string)$_GET['oauth_error']) . '</div>';
 }

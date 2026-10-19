@@ -20,6 +20,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
     if (isset($_GET['approval_approved'])) { echo '<div class="uk-alert-success" uk-alert>Angebot wurde freigegeben.</div>'; }
     if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-success" uk-alert>Änderungen wurden angefordert.</div>'; }
     if (isset($_GET['approval_notice_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die Freigabe wurde gespeichert, die Benachrichtigung konnte jedoch nicht versendet werden.</div>'; }
+    if (isset($_GET['cooperation_saved'])) { echo '<div class="uk-alert-success" role="status">Der Einleitungstext der Kooperationsvereinbarung wurde gespeichert.</div>'; }
     if (isset($_GET['cooperation_deleted'])) { echo '<div class="uk-alert-success" uk-alert>Kooperationsvereinbarung '.e((string)($_GET['cooperation_number'] ?? '')).' wurde gelöscht.</div>'; }
     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
     $companyRule=(string)($_GET['company_rule']??'');
@@ -289,6 +290,12 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
     if ($offerCanCreateCooperation && ($canOfferAction('cooperation.create') || $canOfferAction('cooperation.open'))) {
         if ($cooperationAgreementNumber !== '' && $canOfferAction('cooperation.open')) {
             echo '<a class="w-offer-action-button is-primary" href="/system/offers/cooperation-pdf?number='.rawurlencode($cooperationAgreementNumber).'&v='.time().'" target="_blank" rel="noopener noreferrer" title="Kooperationsvereinbarung '.e($cooperationAgreementNumber).' öffnen"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span><b>'.e($cooperationAgreementNumber).'</b></a>';
+            if (Auth::can('offers.edit') && $canOfferAction('cooperation.create') && !Auth::isViewAsActive() && !Auth::isImpersonating()) {
+                echo '<a class="w-offer-action-button" href="/system/offers/cooperation-edit?offer_id='.(int)$o['id'].'&amp;agreement_id='.(int)$cooperationAgreementId.'"><span uk-icon="pencil"></span><span>KV bearbeiten</span></a>';
+            }
+            if (Auth::can('offers.mail') && $canOfferAction('pdf.send')) {
+                echo '<a class="w-offer-action-button" href="/system/offers/cooperation-mail?offer_id='.(int)$o['id'].'&amp;agreement_id='.(int)$cooperationAgreementId.'"><span uk-icon="mail"></span><span>Kooperationsvereinbarung senden</span></a>';
+            }
             if ($offerCanDeleteCooperation) {
                 echo '<form method="post" action="/system/offers/cooperation-delete" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($cooperationAgreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)$cooperationAgreementId.'"><input type="hidden" name="return_to" value="offer"><button class="w-offer-action-button is-danger" type="submit"><span uk-icon="trash"></span><span>KV löschen</span></button></form>';
             }

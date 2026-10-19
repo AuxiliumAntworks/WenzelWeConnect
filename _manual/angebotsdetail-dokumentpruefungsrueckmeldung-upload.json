@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-16",
+  "status": "locally_verified_prepared_for_user_upload",
+  "uploaded_by_agent": false,
+  "activated": false,
+  "production_accepted": false,
+  "http_connected": false,
+  "migration": null,
+  "prerequisite": "angebotsdetail-dokumentprueferbenachrichtigung-upload.json (including migration 454; configured mail bindings 373/380)",
+  "order": [
+    "app/Tenancy/TenantCustomerDocumentReviewReceipt.php",
+    "app/Tenancy/TenantOfferCustomerDocumentReview.php",
+    "app/Views/CustomerDocumentReviewFeedback.php",
+    "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+    "app/Views/documents/show.php"
+  ],
+  "files": [
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentReviewReceipt.php",
+      "sha256": "9dd23c1944a927546e0a4221eb5060e159a64b2c11aab16e81730c0fe2c10a62"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentReview.php",
+      "sha256": "2a821b0c3fe8ddd7c268e79f3226d71e7f0ddb87fab75c5fb78fac081585328d"
+    },
+    {
+      "path": "app/Views/CustomerDocumentReviewFeedback.php",
+      "sha256": "09dec515017835d8f2b27b58443ed73962c1eeed8f55f2d5d3cb9743bc9e6939"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentPage.php",
+      "sha256": "fed79e222a786c978197a0cbb06b37620a9da37982a1ec3ea85d877b66bf54f3"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "1c8cd148f412bdbf89d92972b03d39dc16b08a8de969e1767b4800d85b79162c"
+    }
+  ],
+  "checks": {
+    "new_native": 101,
+    "regression_native": 383,
+    "form_contract": 40,
+    "browser_cases": 30,
+    "syntax": 9
+  },
+  "limits": [
+    "Full tenant HTTP form path not connected; existing Wenzel path unchanged",
+    "No production acceptance or real mail",
+    "Existing mobile reviewer table clipping/overflow unchanged",
+    "Controlled administrative delivery reconciliation remains open"
+  ]
+}

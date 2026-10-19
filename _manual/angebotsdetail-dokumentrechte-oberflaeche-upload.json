@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-16",
+  "status": "provided_in_project_locally_verified_target_pending",
+  "uploaded_by_agent": false,
+  "production_migration": false,
+  "activated_by_agent": false,
+  "production_acceptance": false,
+  "manual": "_manual/angebotsdetail-dokumentrechte-oberflaeche.md",
+  "new_package_files": [
+    "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+    "app/Http/Controller/TenantActionController.php",
+    "app/Views/tenancy/actions.php",
+    "app/Views/tenancy/document-actions.php"
+  ],
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "sha256": "f30ceb19a0c6972f8f7d2ba1bbcda4d8cb93cbe5f7e072e704ab0cf0447e3b37",
+      "unchanged_prerequisite": true
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "5b6d167db3f2f23d84955b5eae874ce9f70c2ff1eee894e1d49eecf07505ce06",
+      "unchanged_prerequisite": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+      "sha256": "bec16e3ca38efebafe778e11c88a6396b7230fb604410a1a8a363c1e1335dd13",
+      "unchanged_prerequisite": true
+    },
+    {
+      "path": "_database/migrations/453_tenant_document_action_permission_audit.sql",
+      "sha256": "69a994c498172721409f1884935b74ba118430ba0e9b2469788ff34534335b04",
+      "unchanged_prerequisite": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+      "sha256": "c05955652bdc260f2bcb77b721ade6ba4f4ab3c206697cb015eae82e0efd10e8",
+      "unchanged_prerequisite": false
+    },
+    {
+      "path": "app/Views/tenancy/document-actions.php",
+      "sha256": "2b5a310a04d32f55db3393124a15f14e3b054caeb5788ca5d93cb33770a8cf5e",
+      "unchanged_prerequisite": false
+    },
+    {
+      "path": "app/Http/Controller/TenantActionController.php",
+      "sha256": "0846c6f9791742450b1d5038e2b3647967b3cbc9bbadf41bbd65b5601d75d923",
+      "unchanged_prerequisite": false
+    },
+    {
+      "path": "app/Views/tenancy/actions.php",
+      "sha256": "d5a35a78ea191cefef6a8dfdc5c1a26e4a44435f3a43f6456bf4196d34bf40ac",
+      "unchanged_prerequisite": false
+    }
+  ],
+  "migration": "453_tenant_document_action_permission_audit.sql",
+  "migration_prerequisites": [
+    "340_tenant_administration.sql",
+    "343_tenant_sysadmin_administration.sql"
+  ],
+  "tests": [
+    "tests/tenant_document_rights_http_test.py",
+    "tests/support/tenant_document_rights_database.php",
+    "tests/support/tenant_document_rights_header.php",
+    "tests/support/tenant_document_rights_router.php",
+    "tests/support/tenant_document_rights_fixture.php",
+    "tests/support/document_rights_reference_views/TenantActionController.php",
+    "tests/support/document_rights_reference_views/tenancy/actions.php"
+  ],
+  "checks": {
+    "http_real_auth_router_csrf_mariadb": 68,
+    "php_syntax": 10,
+    "desktop_mobile_visual": true,
+    "graphics_existing_signals_before_and_after": 468
+  },
+  "evidence": "_docs/pruefnachweise/angebots-dokumentrechte-oberflaeche/",
+  "open": [
+    "User upload/migration and authenticated target acceptance",
+    "Transactional enforcement in actual document write/send actions",
+    "Full offer workflow compatibility and tenant activation"
+  ],
+  "rollback": "Restore saved controller and existing view; optionally previous administration service. Retain additive audit table, history and explicit grants. No database snapshot restore."
+}

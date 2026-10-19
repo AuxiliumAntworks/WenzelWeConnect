@@ -1,0 +1,318 @@
+{
+  "ok": true,
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T05:47:16+00:00",
+  "self_uid": 10000,
+  "webroot_uid": 10000,
+  "proc_mount": {
+    "type": "proc",
+    "options": "rw,nosuid,nodev,noexec,relatime"
+  },
+  "process_count": 224,
+  "unreadable_existing_status_count": 0,
+  "own_process_count": 7,
+  "processes": [
+    {
+      "pid": 1003612,
+      "name": "systemd",
+      "uid": 10000,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-16T13:53:38+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1003613,
+      "name": "(sd-pam)",
+      "uid": 10000,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-16T13:53:38+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1013408,
+      "name": "sshd",
+      "uid": 10000,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-16T15:38:42+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1013409,
+      "name": "sftp-server",
+      "uid": 10000,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-16T15:38:42+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1108119,
+      "name": "php-fpm8.3",
+      "uid": 0,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1108128,
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1108129,
+      "name": "php-fpm8.3",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-17T06:29:33+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 1345467,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:11+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345468,
+      "name": "apache2",
+      "uid": 0,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:11+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345504,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:12+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345505,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:12+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345506,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:12+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345507,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:12+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345510,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:12+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1345572,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T00:00:19+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1389172,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T04:48:37+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1465259,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T05:16:05+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1466831,
+      "name": "apache2",
+      "uid": 33,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T05:33:08+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1467710,
+      "name": "php-cgi",
+      "uid": 10000,
+      "executable_basename": "php-cgi",
+      "executable_readable": true,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T05:46:48+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1467809,
+      "name": "sshd",
+      "uid": 10000,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T05:47:16+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 1467810,
+      "name": "php",
+      "uid": 10000,
+      "executable_basename": "php",
+      "executable_readable": true,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-19T05:47:16+00:00",
+      "started_after_package": true
+    },
+    {
+      "pid": 764554,
+      "name": "php-fpm",
+      "uid": 0,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-15T06:37:43+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 764772,
+      "name": "nginx",
+      "uid": 0,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-15T06:37:44+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 797498,
+      "name": "apache2",
+      "uid": 0,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-15T07:01:21+00:00",
+      "started_after_package": false
+    },
+    {
+      "pid": 884754,
+      "name": "nginx",
+      "uid": 990,
+      "executable_basename": null,
+      "executable_readable": false,
+      "cwd_within_project": false,
+      "cwd_relative_to_project": null,
+      "started_at_utc": "2026-10-15T19:20:11+00:00",
+      "started_after_package": false
+    }
+  ],
+  "handler_configs": [
+    {
+      "file": "/var/www/vhosts/system/weconnect.wenzel-logistics.com/conf/httpd.conf",
+      "readable": false,
+      "cgi_handler": false,
+      "fpm_handler": false
+    },
+    {
+      "file": "/var/www/vhosts/system/weconnect.wenzel-logistics.com/conf/last_httpd.conf",
+      "readable": false,
+      "cgi_handler": false,
+      "fpm_handler": false
+    },
+    {
+      "file": "/var/www/vhosts/system/weconnect.wenzel-logistics.com/conf/nginx.conf",
+      "readable": false,
+      "cgi_handler": false,
+      "fpm_handler": false
+    },
+    {
+      "file": "/var/www/vhosts/system/weconnect.wenzel-logistics.com/conf/last_nginx.conf",
+      "readable": false,
+      "cgi_handler": false,
+      "fpm_handler": false
+    }
+  ],
+  "processes_terminated": false
+}

@@ -276,7 +276,19 @@ final class OfferSettingsController extends AbstractController
     public function offerStructure(): void
     {
         \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();\App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
-        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+        $blockSettings = new \App\Services\OfferStructureBlockSettings($pdo);
+        $assignmentError = '';
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'assign_structure_block') {
+            csrf_check();
+            try {
+                [$blockId, $revision] = array_pad(explode(':', (string)($_POST['structure_block'] ?? ''), 2), 2, '');
+                $blockSettings->assign((int)current_user_id(), Auth::viewAsRoleId(), (int)$blockId, trim((string)($_POST['insert_area'] ?? '')), $revision);
+                redirect('/system/settings/offer-structure?saved=1');
+            } catch (\DomainException $error) {
+                $assignmentError = $error->getMessage();
+                http_response_code(422);
+            }
+        } elseif(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();
             if(isset($_POST['move_rule'])){[$id,$direction]=array_pad(explode(':',(string)$_POST['move_rule'],2),2,'');$moved=\App\Services\OfferStructureService::ruleMove($pdo,(int)$id,strtolower(trim($direction)));Audit::log('settings.offer_structure.moved',current_user_id(),'settings','offer_structure',['id'=>(int)$id,'move'=>$direction,'moved'=>$moved]);redirect('/system/settings/offer-structure?saved=1');}
             if(($_POST['action']??'')==='reset_defaults'){\App\Services\OfferStructureService::rulesResetDefaults($pdo);Audit::log('settings.offer_structure.reset_defaults',current_user_id(),'settings','offer_structure',[]);redirect('/system/settings/offer-structure?saved=1');}
@@ -289,7 +301,13 @@ final class OfferSettingsController extends AbstractController
         }
         \App\Services\OfferStructureService::rulesNormalizeHierarchy($pdo);
         $rules=$pdo->query('SELECT * FROM offer_structure_rules ORDER BY sort_order,id')->fetchAll()?:[];$parents=array_values(array_filter($rules,static fn(array $rule): bool=>(int)($rule['is_superblock']??0)===1));
-        echo $this->render('settings/offer-structure',['rules'=>$rules,'parentOptions'=>$parents]);
+        $canAssignBlocks = false;
+        try { $blockSettings->authorize((int)current_user_id(), Auth::viewAsRoleId()); $canAssignBlocks = true; } catch (\DomainException) {}
+        echo $this->render('settings/offer-structure', [
+            'rules'=>$rules, 'parentOptions'=>$parents, 'structureBlocks'=>$blockSettings->rows($rules),
+            'blockAssignmentReady'=>$blockSettings->ready(), 'canAssignBlocks'=>$canAssignBlocks,
+            'assignmentError'=>$assignmentError,
+        ]);
     }
 
     public function zoneModels(): void

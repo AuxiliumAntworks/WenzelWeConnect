@@ -1,0 +1,56 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Views/documents/show.php": {
+      "downloaded": true,
+      "server_sha256": "10d4d25a7b9545de81e27f757627c672141fd87d20575979f04f830fa1d9716d",
+      "project_equal": true
+    },
+    "app/Http/Controller/CustomerDocumentController.php": {
+      "downloaded": true,
+      "server_sha256": "04bb8983ba263dccb0e0071fbc3d6205c15f4ba3199a46e787b31728588c3052",
+      "project_equal": true
+    },
+    "app/Services/CustomerDocumentService.php": {
+      "downloaded": true,
+      "server_sha256": "3183d9a1346a1140266f4a03f5bac8f416e90f677c37019c9f1a86253d2f06f4",
+      "project_equal": true
+    },
+    "app/Services/EditorVariableCatalogService.php": {
+      "downloaded": true,
+      "server_sha256": "24849aac4eb8fed83f79f8c99a04d17bf9ecf4da8e44dbb51eaffd6295095bf6",
+      "project_equal": true
+    },
+    "app/Services/MailEditorService.php": {
+      "downloaded": true,
+      "server_sha256": "c89bea5bd8ce2a10f1cfcb362b23088e86ad275b02695778532cce5fd8052ee4",
+      "project_equal": true
+    },
+    "app/Admin/Layout.php": {
+      "downloaded": true,
+      "server_sha256": "5e9158683c9fa85285121904e3acbb3310c0f391555bd29591ef42f3779e7994",
+      "project_equal": true
+    },
+    "app/Helpers/helpers.php": {
+      "downloaded": true,
+      "server_sha256": "511a735e337d2cb50a19055131aa6fbbaaaae577a14b44b60c38cf87c4a41ae8",
+      "project_equal": true
+    },
+    "public/assets/admin/editorjs-init.js": {
+      "downloaded": true,
+      "server_sha256": "9cecb14814e8101c48eba7cfc8b76d0bdbed8edd954aa2ec1cc9a013922e9652",
+      "project_equal": true
+    },
+    "public/assets/admin/editor-variables.js": {
+      "downloaded": true,
+      "server_sha256": "77abfe4f567db8fea7eaca1c35af0f02121f24547a48cc0b0a010546ab65f9ec",
+      "project_equal": true
+    },
+    "app/Views/offers/send-mail.php": {
+      "downloaded": true,
+      "server_sha256": "2ebebf6197192bef202f56bf9f99b6f8f2260b3e594df7fd4e57875908430d67",
+      "project_equal": true
+    }
+  }
+}

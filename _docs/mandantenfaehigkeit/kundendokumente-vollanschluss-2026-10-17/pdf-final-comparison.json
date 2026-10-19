@@ -1,0 +1,16 @@
+{
+  "passed": [
+    "pixel-identical 0/tenant: 1 pages",
+    "pixel-identical 0/public: 1 pages",
+    "pixel-identical 1/tenant: 1 pages",
+    "pixel-identical 1/public: 1 pages",
+    "pixel-identical 0-attachments/tenant: 2 pages",
+    "pixel-identical 0-attachments/public: 2 pages",
+    "embedded attachment bytes identical 0-attachments",
+    "pixel-identical 1-attachments/tenant: 2 pages",
+    "pixel-identical 1-attachments/public: 2 pages",
+    "embedded attachment bytes identical 1-attachments"
+  ],
+  "encrypted": true,
+  "synthetic_only": true
+}

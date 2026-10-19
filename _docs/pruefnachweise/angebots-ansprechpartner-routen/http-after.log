@@ -1,0 +1,3 @@
+PASS: tenant, 72 HTTP requests; view parity, create/update/reload/delete, tenant and form binding, old forms, concurrency revisions, audit rollback, real auth/device/MFA, revoked rights, rollout gate.
+PASS: local-off, 67 HTTP requests; view parity, create/update/reload/delete, tenant and form binding, old forms, concurrency revisions, audit rollback, real auth/device/MFA, revoked rights, rollout gate.
+PASS: production, 67 HTTP requests; view parity, create/update/reload/delete, tenant and form binding, old forms, concurrency revisions, audit rollback, real auth/device/MFA, revoked rights, rollout gate.

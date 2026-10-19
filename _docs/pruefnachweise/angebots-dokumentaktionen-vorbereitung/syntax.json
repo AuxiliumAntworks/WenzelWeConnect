@@ -1,0 +1,10 @@
+{
+  "app/Tenancy/OfferActionCatalog.php": "No syntax errors detected in app/Tenancy/OfferActionCatalog.php",
+  "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php": "No syntax errors detected in app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+  "app/Tenancy/TenantOfferCustomerDocumentPeople.php": "No syntax errors detected in app/Tenancy/TenantOfferCustomerDocumentPeople.php",
+  "app/Tenancy/TenantOfferCustomerDocumentForm.php": "No syntax errors detected in app/Tenancy/TenantOfferCustomerDocumentForm.php",
+  "tests/tenant_offer_customer_document_actions_mariadb_test.php": "No syntax errors detected in tests/tenant_offer_customer_document_actions_mariadb_test.php",
+  "tests/support/tenant_offer_customer_document_action_cases.php": "No syntax errors detected in tests/support/tenant_offer_customer_document_action_cases.php",
+  "tests/support/tenant_offer_customer_document_detail_cases.php": "No syntax errors detected in tests/support/tenant_offer_customer_document_detail_cases.php",
+  "tests/tenant_offer_customer_document_form_test.php": "No syntax errors detected in tests/tenant_offer_customer_document_form_test.php"
+}

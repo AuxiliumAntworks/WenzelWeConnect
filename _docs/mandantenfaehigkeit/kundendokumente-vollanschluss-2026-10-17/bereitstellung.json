@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-17",
+  "provided_in_project": true,
+  "all_manifest_hashes_match": true,
+  "runtime_files": 58,
+  "sql_files": 3,
+  "new_migration": 455,
+  "uploaded": false,
+  "activated": false,
+  "production_accepted": false,
+  "manifest": "_manual/kundendokumente-vollanschluss-upload.json"
+}

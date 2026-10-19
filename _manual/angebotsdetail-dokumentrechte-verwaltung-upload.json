@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-16",
+  "status": "provided_in_project_backend_only",
+  "uploaded_by_agent": false,
+  "production_migration": false,
+  "activated": false,
+  "production_acceptance": false,
+  "manual": "_manual/angebotsdetail-dokumentrechte-verwaltung.md",
+  "new_package_files": [
+    "_database/migrations/453_tenant_document_action_permission_audit.sql",
+    "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+    "app/Tenancy/TenantOfferCustomerDocumentAdministration.php"
+  ],
+  "upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentActionCatalog.php",
+      "sha256": "f30ceb19a0c6972f8f7d2ba1bbcda4d8cb93cbe5f7e072e704ab0cf0447e3b37",
+      "from_previous_package": true
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "5b6d167db3f2f23d84955b5eae874ce9f70c2ff1eee894e1d49eecf07505ce06",
+      "from_previous_package": true
+    },
+    {
+      "path": "_database/migrations/453_tenant_document_action_permission_audit.sql",
+      "sha256": "69a994c498172721409f1884935b74ba118430ba0e9b2469788ff34534335b04",
+      "from_previous_package": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentRightsForm.php",
+      "sha256": "bec16e3ca38efebafe778e11c88a6396b7230fb604410a1a8a363c1e1335dd13",
+      "from_previous_package": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerDocumentAdministration.php",
+      "sha256": "1ac8f0923f326887c783221b877059cd2fdd297ef724eb2c94b62250dbce000b",
+      "from_previous_package": false
+    }
+  ],
+  "migration": "453_tenant_document_action_permission_audit.sql",
+  "migration_prerequisites": [
+    "340_tenant_administration.sql",
+    "343_tenant_sysadmin_administration.sql"
+  ],
+  "tests": [
+    "tests/tenant_offer_document_rights_administration_mariadb_test.php",
+    "tests/tenant_offer_document_rights_form_test.php"
+  ],
+  "checks": {
+    "native_mariadb": 61,
+    "form": 35,
+    "php_syntax": 4
+  },
+  "evidence": "_docs/pruefnachweise/angebots-dokumentrechte-verwaltung/",
+  "open": [
+    "Administration HTTP and unchanged UI integration",
+    "Login/MFA/device, own-role view, CSRF integration",
+    "Document action/write/send integration",
+    "Desktop/mobile and target-system acceptance"
+  ],
+  "rollback": "Remove unused new PHP services before integration; retain additive table, audits and any explicitly granted permissions. No database snapshot restore."
+}

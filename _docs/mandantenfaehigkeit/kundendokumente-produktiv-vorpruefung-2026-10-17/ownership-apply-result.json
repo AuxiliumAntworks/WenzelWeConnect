@@ -1,0 +1,10 @@
+{
+  "mode": "apply",
+  "tenant_id": 1,
+  "reviewed": 24,
+  "pending_before": 24,
+  "assigned": 24,
+  "already_assigned": 0,
+  "plan_sha256": "4837e5cd7352ee7a76bff9981e8aa8b3ebf5e5106e9c66b911df4e7a92edaa70",
+  "activated": false
+}

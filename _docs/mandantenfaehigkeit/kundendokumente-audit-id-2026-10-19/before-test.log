@@ -1,0 +1,25 @@
+PHP Fatal error:  Uncaught DomainException: Dokument nicht verfügbar. in /private/tmp/weconnect-document-audit-20261019/app/Tenancy/TenantCustomerDocumentAccess.php:20
+Stack trace:
+#0 /private/tmp/weconnect-document-audit-20261019/app/Services/CustomerDocumentContactService.php(62): App\Tenancy\TenantCustomerDocumentAccess->document(3, 1, 900001, 'documents.edit', true)
+#1 /private/tmp/weconnect-document-audit-20261019/app/Tenancy/TenantCustomerDocumentMutation.php(60): App\Services\CustomerDocumentContactService::saveTenant(Object(App\Core\AuditedPDO), 1, 900001, Array, 3)
+#2 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_customer_document_audited_cases.php(10): App\Tenancy\TenantCustomerDocumentMutation->create(3, 1, '4f2bf86b744a339...', Array)
+#3 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_customer_document_completion_cases.php(5): require('/private/tmp/we...')
+#4 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_offer_customer_document_notification_cases.php(38): require('/private/tmp/we...')
+#5 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_offer_customer_document_detail_cases.php(65): require('/private/tmp/we...')
+#6 /private/tmp/weconnect-document-audit-20261019/tests/tenant_offer_workflow_mariadb_test.php(107): require('/private/tmp/we...')
+#7 /private/tmp/weconnect-document-audit-20261019/tests/tenant_customer_document_audited_mariadb_test.php(23): require('/private/tmp/we...')
+#8 {main}
+  thrown in /private/tmp/weconnect-document-audit-20261019/app/Tenancy/TenantCustomerDocumentAccess.php on line 20
+
+Fatal error: Uncaught DomainException: Dokument nicht verfügbar. in /private/tmp/weconnect-document-audit-20261019/app/Tenancy/TenantCustomerDocumentAccess.php:20
+Stack trace:
+#0 /private/tmp/weconnect-document-audit-20261019/app/Services/CustomerDocumentContactService.php(62): App\Tenancy\TenantCustomerDocumentAccess->document(3, 1, 900001, 'documents.edit', true)
+#1 /private/tmp/weconnect-document-audit-20261019/app/Tenancy/TenantCustomerDocumentMutation.php(60): App\Services\CustomerDocumentContactService::saveTenant(Object(App\Core\AuditedPDO), 1, 900001, Array, 3)
+#2 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_customer_document_audited_cases.php(10): App\Tenancy\TenantCustomerDocumentMutation->create(3, 1, '4f2bf86b744a339...', Array)
+#3 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_customer_document_completion_cases.php(5): require('/private/tmp/we...')
+#4 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_offer_customer_document_notification_cases.php(38): require('/private/tmp/we...')
+#5 /private/tmp/weconnect-document-audit-20261019/tests/support/tenant_offer_customer_document_detail_cases.php(65): require('/private/tmp/we...')
+#6 /private/tmp/weconnect-document-audit-20261019/tests/tenant_offer_workflow_mariadb_test.php(107): require('/private/tmp/we...')
+#7 /private/tmp/weconnect-document-audit-20261019/tests/tenant_customer_document_audited_mariadb_test.php(23): require('/private/tmp/we...')
+#8 {main}
+  thrown in /private/tmp/weconnect-document-audit-20261019/app/Tenancy/TenantCustomerDocumentAccess.php on line 20

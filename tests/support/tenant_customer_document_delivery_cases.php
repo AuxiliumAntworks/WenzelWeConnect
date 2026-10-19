@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+use App\Tenancy\{TenantCustomerDocumentDelivery,TenantCustomerDocumentReconciliation,TenantCustomerDocumentState};
+foreach (App\Database\MigrationRunner::splitStatements(file_get_contents($root.'/_database/migrations/455_customer_document_completion.sql')) as $sql) $pdo->exec($sql);
+foreach (App\Database\MigrationRunner::splitStatements(file_get_contents($root.'/_database/migrations/455_customer_document_completion.sql')) as $sql) $pdo->exec($sql);
+$check(true,'completion migration repeatable without historical changes');
+foreach (['send.external','send.internal','delivery.reconcile'] as $right) $pdo->exec("INSERT INTO tenant_role_action_permissions VALUES($w,1,'offers','action.offers.documents.$right',1)");
+$delivery=new TenantCustomerDocumentDelivery($pdo,$transport);$reconcile=new TenantCustomerDocumentReconciliation($pdo);
+$version=static function(int $doc=21)use($pdo,$w):string {
+ $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
+ try {$offer=(int)$pdo->query('SELECT offer_id FROM customer_documents WHERE id='.$doc)->fetchColumn();$v=TenantCustomerDocumentState::version((new TenantCustomerDocumentState($pdo))->capture($w,$offer,$doc,false));$pdo->commit();return $v;}catch(Throwable $e){$pdo->rollBack();throw $e;}
+};
+$plan=static function(string $action='send_internal',array $extra=[])use($delivery,$version,$w):int{return $delivery->plan(1,$w,21,$action,$version(),bin2hex(random_bytes(16)),$extra+['internal_user_ids'=>[2,3],'mail_subject'=>'Synthetischer Versand','mail_message'=>'Synthetische Nachricht']);};
+$deliveryRows=static function(int $op)use($pdo):array {$q=$pdo->prepare('SELECT * FROM tenant_document_deliveries WHERE operation_id=? ORDER BY id');$q->execute([$op]);return $q->fetchAll();};
+$transport->messages=[];$op=$plan();$delivery->dispatch(1,$w,21,$op);
+$check(count($transport->messages)===2&&array_column($deliveryRows($op),'status')===['sent','sent'],'unbound internal mail per user and confirmed receipts');
+$check($transport->messages[0]->tenantId===$w&&$transport->messages[0]->fromEmail==='wenzel-synthetic@example.invalid'&&$transport->messages[0]->bcc===''&&str_contains($transport->messages[0]->body,'Dokument im System öffnen'),'tenant sender and legacy envelope');
+$before=$state();$delivery->dispatch(1,$w,21,$op);$check(count($transport->messages)===2&&$before===$state(),'confirmed deliveries not resent');
+$v=$version();$request=bin2hex(random_bytes(16));$input=['internal_user_ids'=>[2],'mail_message'=>'Text'];$op=$delivery->plan(1,$w,21,'send_internal',$v,$request,$input);$before=$state();$check($delivery->plan(1,$w,21,'send_internal',$v,$request,$input)===$op&&$before===$state(),'mail plan replay stable');
+$deny('mail replay different recipient',fn()=>$delivery->plan(1,$w,21,'send_internal',$v,$request,['internal_user_ids'=>[3],'mail_message'=>'Text']),App\Tenancy\PermissionConflict::class);
+$deny('external before release',fn()=>$plan('send_contact',['recipient_email'=>'synthetic@example.invalid']));
+$pdo->exec("UPDATE customer_documents SET status='released',public_enabled=1,public_token=REPEAT('a',64) WHERE id=21");$op=$plan('send_contact',['recipient_email'=>'synthetic@example.invalid']);$transport->messages=[];$delivery->dispatch(1,$w,21,$op);
+$check(count($transport->messages)===1&&str_contains($transport->messages[0]->body,'/dokument?token='),'external sends tenant public link');
+$op=$plan();$transport->messages=[];$transport->result='false';$delivery->dispatch(1,$w,21,$op);$rows=$deliveryRows($op);$check(array_column($rows,'status')===['uncertain','pending']&&count($transport->messages)===1,'ambiguous transport stops batch');
+$delivery->dispatch(1,$w,21,$op);$check(count($transport->messages)===1,'ambiguous attempt not retried');
+$id=(int)$rows[0]['id'];$request=bin2hex(random_bytes(16));$count=count($transport->messages);
+$deny('blank reconciliation proof',fn()=>$reconcile->resolve(1,$w,21,'delivery',$id,$request,'confirmed_sent','','Prüfung'),InvalidArgumentException::class);
+$deny('wrong tenant reconciliation',fn()=>$reconcile->resolve(1,$g,21,'delivery',$id,$request,'confirmed_sent','Transportbeleg','Geprüft'));
+$pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.documents.delivery.reconcile',0)");$deny('reconciliation own right denied',fn()=>$reconcile->resolve(1,$w,21,'delivery',$id,$request,'confirmed_sent','Transportbeleg','Geprüft'));$pdo->exec('DELETE FROM tenant_user_action_overrides');
+$result=$reconcile->resolve(3,$w,21,'delivery',$id,$request,'confirmed_sent','Testbeleg SMTP-42','Synthetischer Transportnachweis geprüft');
+$check(!$result['already_applied']&&count($transport->messages)===$count&&array_column($deliveryRows($op),'status')===['sent','pending'],'Sysadmin reconciliation records evidence without any dispatch');
+$before=$state();$check($reconcile->resolve(3,$w,21,'delivery',$id,$request,'confirmed_sent','Testbeleg SMTP-42','Synthetischer Transportnachweis geprüft')['already_applied']&&$before===$state(),'reconciliation replay idempotent');
+$deny('second contradictory resolution',fn()=>$reconcile->resolve(3,$w,21,'delivery',$id,bin2hex(random_bytes(16)),'confirmed_not_sent','Beleg','Anderer Text'),App\Tenancy\PermissionConflict::class);
+$op=$plan();$rows=$deliveryRows($op);$id=(int)$rows[0]['id'];$pdo->exec('UPDATE tenant_document_deliveries SET status="sending",started_at=NOW(6) WHERE id='.$id);
+$deny('active transport cannot be reconciled',fn()=>$reconcile->resolve(1,$w,21,'delivery',$id,bin2hex(random_bytes(16)),'confirmed_not_sent','Beleg','Geprüft'),App\Tenancy\PermissionConflict::class);
+$pdo->exec('UPDATE tenant_document_deliveries SET started_at=DATE_SUB(NOW(6),INTERVAL 16 MINUTE) WHERE id='.$id);
+$pdo->exec("CREATE TRIGGER fail_resolution BEFORE INSERT ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic resolution audit failure'");
+$deny('reconciliation audit rolls back evidence and status',fn()=>$reconcile->resolve(1,$w,21,'delivery',$id,bin2hex(random_bytes(16)),'confirmed_not_sent','Beleg','Geprüft'),PDOException::class);$pdo->exec('DROP TRIGGER fail_resolution');
+$reconcile->resolve(1,$w,21,'delivery',$id,bin2hex(random_bytes(16)),'confirmed_not_sent','Beleg','Geprüft');$check($deliveryRows($op)[0]['status']==='failed','stale sending can be confirmed not sent');
+$transport->result='sent';$transport->messages=[];$delivery->dispatch(1,$w,21,$op);$check(!$transport->messages,'negative reconciliation never auto-retries');
+$op=$plan();$pdo->exec("UPDATE users SET status='locked' WHERE id=2");$delivery->dispatch(1,$w,21,$op);$check($deliveryRows($op)[0]['status']==='skipped'&&count($transport->messages)===1,'revoked recipient skipped and remaining eligible user sent');$pdo->exec("UPDATE users SET status='active' WHERE id=2");
+$op=$plan();$pdo->exec("UPDATE customer_documents SET public_enabled=0 WHERE id=21");$transport->messages=[];$delivery->dispatch(1,$w,21,$op);$check($deliveryRows($op)[0]['status']==='failed'&&!$transport->messages,'changed document blocks pending mail');
+$op=$plan();$before=$state();$statuses=(new TenantCustomerDocumentDelivery($pdo))->dispatch(1,$w,21,$op);$check(array_values($statuses)===['blocked']&&$before===$state(),'local transport blocked before claim');
+$op=$plan();$pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.documents.send.internal',0)");$deny('send right rechecked before transport',fn()=>$delivery->dispatch(1,$w,21,$op));$pdo->exec('DELETE FROM tenant_user_action_overrides');
+$pdo->beginTransaction();$receipts=$reconcile->inSnapshot(1,$w,21);$pdo->commit();$check(count($receipts)>0&&!array_key_exists('body',$receipts[0]),'administrative evidence omits full mail body');
+// A failure to durably claim must occur before transport; a failed receipt never permits another send.
+$op=$plan();$transport->messages=[];
+$pdo->exec("CREATE TRIGGER fail_delivery_claim BEFORE INSERT ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic claim failure'");
+$deny('claim audit failure prevents transport',fn()=>$delivery->dispatch(1,$w,21,$op),PDOException::class);$pdo->exec('DROP TRIGGER fail_delivery_claim');
+$check($deliveryRows($op)[0]['status']==='pending','failed claim leaves pending message unchanged');
+$transport->duringSend=static function()use($pdo):void {$pdo->exec("CREATE TRIGGER fail_delivery_receipt BEFORE INSERT ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic receipt failure'");};
+$delivery->dispatch(1,$w,21,$op);$transport->duringSend=null;$pdo->exec('DROP TRIGGER fail_delivery_receipt');
+$check(count($transport->messages)===1&&$deliveryRows($op)[0]['status']==='sending','failed post-transport receipt remains durably sending');
+$delivery->dispatch(1,$w,21,$op);$check(count($transport->messages)===1,'uncertain receipt cannot resend');
+$reviewRow=$pdo->query('SELECT * FROM tenant_document_review_notifications WHERE document_id=24 ORDER BY id LIMIT 1')->fetch();
+$pdo->exec('UPDATE tenant_document_review_notifications SET status="uncertain" WHERE id='.(int)$reviewRow['id']);$beforeMail=count($transport->messages);
+$reconcile->resolve(3,$w,24,'review',(int)$reviewRow['id'],bin2hex(random_bytes(16)),'confirmed_sent','Synthetischer Prüfer-Versandbeleg','Versand administrativ geprüft',$reviewRow['payload_sha256']);
+$check($pdo->query('SELECT status FROM tenant_document_review_notifications WHERE id='.(int)$reviewRow['id'])->fetchColumn()==='sent'&&count($transport->messages)===$beforeMail,'review queue reconciliation uses same evidence boundary without resend');

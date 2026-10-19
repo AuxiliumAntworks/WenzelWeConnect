@@ -1,0 +1,4 @@
+PASS: read-only tenant capture renders the same PDF text without schema or catalog writes.
+PASS: actual mPDF output contains selected name/signature and excludes original creator.
+PASS: real controller POST save/clear/restore, actual document reload and legacy version fallback.
+PASS: migration repeatability, save/reload, version/restore, creator retention, old forms, conflicts, active candidates, normal writer/reader, Sysadmin without grants, revocation, locked accounts, audit rollback, actual signature and PDF variables.
