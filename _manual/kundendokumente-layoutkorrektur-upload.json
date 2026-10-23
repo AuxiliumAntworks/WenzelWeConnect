@@ -1,0 +1,158 @@
+{
+  "date": "2026-10-19",
+  "status": "production_accepted",
+  "agent_uploaded": false,
+  "production_accepted": true,
+  "migration_required": false,
+  "activation_required": false,
+  "runtime_file_count": 4,
+  "runtime_upload_order": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "9e64a86b97ae0a4ac40758bdb052c29297d45630e0afb80593575c13968f0468"
+    },
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "d46d43d6be2a0c30ff79523753383132d8e42b4756a4dddb69f6d8247e1be79c"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "58bbb5269ee8ac3a750f98c9332a9bc16e7c77ba12ee77908317fd68a65131d6"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "95dcdd695bec3983df50e3e5af5c2b8d6be365a565fe8a59df00ac0e1d3b5a30"
+    }
+  ],
+  "server_before_sha256": {
+    "app/Views/documents/edit.php": "9a2af289711df42a8dd81f1e318145a2a126e29325b69855905b757731b44517",
+    "app/Views/documents/show.php": "21909a057ac7342cd1bf269f4d24645934838355f8c364597e215055e0103da0",
+    "app/Views/customers/show.php": "bdd5b9ce64e0553ca73ae6c800fde6c316df29e78026a91f10d72f3ee7ef87b8",
+    "public/assets/design-system/wc-design-system.css": "bca57d4fe6e1821d0442289fe9cca0a104907a151cd201b7e4e573b14fc91263"
+  },
+  "server_checked_at": "2026-10-19T11:40:21+00:00",
+  "evidence_directory": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19",
+  "manual_original_download_confirmed": true,
+  "new_test_mails_allowed": 0,
+  "documentation_and_evidence": [
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/comparison.json",
+      "sha256": "390aa4517b2d81bc5d55ae1ebbb48e90e720e0769f85c0fa5407c48490a4cec4"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/customer-desktop.png",
+      "sha256": "46f7ddaee3e238581f7a9f4594eafb099baf0d776afbe3b2ccd529046bfeec33"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/customer-mobile.png",
+      "sha256": "5a51691de2811fc9831cba48d282be62598a04ef667c3f169f17c31c6d129d45"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/design-audit.json",
+      "sha256": "6f95568916d3c868487a5048f2c0605195465dbebb8f92f0a72cb2f0955d6aa8"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/edit-desktop-selected-error.png",
+      "sha256": "07ec6f9399f68f6efde8129e8e24dbee1ca80cb1ec910a8720e68a3b954cae7f"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/edit-desktop.png",
+      "sha256": "c4cf3a1efa4b9c7c3fc637b9b434282f133ada031a8f2073fae444f8d73dccfc"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/edit-mobile-empty.png",
+      "sha256": "94b0996733f73df49178e343a54362a90cc7fedbc2be2f02e063f75118fb69f0"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/edit-mobile-selected-error.png",
+      "sha256": "f3eb9e6122982d0fa3e8b09a55389070aa622c3ffa690bfa838ff423de303308"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/edit-mobile.png",
+      "sha256": "219faa2270da9a7b2c1fd9c5c1fd17fce2b0c6324a0c06c3df01768effa3d25c"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/layout_hashes-result.json",
+      "sha256": "13b92e3ac5cba1f2ed344d742405efe057bb95ad9d1c6aa784727656849e58fe"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/mobile.json",
+      "sha256": "2c09430f3dc70992758c2189634b1c0890e6103086a92d799aa1592a9061b3da"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/customer-desktop.png",
+      "sha256": "830047122fcb8fd208d8a359fa26fa4351acfc640f1bed2843648445c75f1a88"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/customer-mobile.png",
+      "sha256": "97dd01f7d6ec5813bb057ed2a69ec303cd53099ce33aa9ee9365bcbfe693800e"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/edit-desktop-selected.png",
+      "sha256": "316af6a7f760a5a3af7827cbb1828aef092107fba46aec6fc7e73bf04b24ae46"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/edit-desktop.png",
+      "sha256": "25373707147f06563cf0c582ce6c5fb592ec594b48b98bbc1b04826d1aa09c02"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/edit-mobile-empty.png",
+      "sha256": "94a7dd93efd274e03ec9f4253648f37f42d950ede0b5ec603559ab408e12863b"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/edit-mobile-selected.png",
+      "sha256": "507f458788f218141c055433a917717f43a45b47fea0b0c5e2689d78c0105f38"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/edit-mobile.png",
+      "sha256": "8d1c0e163f6525b259e2e36852123a092f861e3b8ca0ac9079ac5e4006fa6d18"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/measurements.json",
+      "sha256": "bd8b0a46ad8e879f48e917ef5d4b5b6c73eb5af518252124e5fa33d2456c170f"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/server-upload-verification.json",
+      "sha256": "2c8ac604819e73b8d46615af46212960420c6ca2132c70985c499e1d999dc235"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/show-desktop.png",
+      "sha256": "533a959606262b8923b726ae0808a80f1ad5852b504c4b3590a2beae07e88873"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/show-mobile.png",
+      "sha256": "bb118aeda36b3ba80d900e0b178daebfc7cf5f51d6015eda6370e42555695f26"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/summary.json",
+      "sha256": "649849259718a296d3c1e83d01a601e8bd25c329b9e7a88dc7e220cf44208a3d"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/runtime.patch",
+      "sha256": "08416ec3757c911c23eb87c7a7d40af82fdb9a82c802ceebc7ec359f8c1dcb19"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/show-desktop.png",
+      "sha256": "643054b8a7624c591c80f4a812f4203642666da3c2f775c384dfaa2ee9a2fe74"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/show-mobile.png",
+      "sha256": "e74cdd373c790317420811502962cf1b8ff1b42469001c54ea148bca7c7a76a1"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/summary.json",
+      "sha256": "5d7ab5b4258254901310c60e33492c4c7ceb6bae98d192519436bdb4d497e801"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/syntax.json",
+      "sha256": "effc01425a71cded079ccd26fa809676672da2ee058248d9b4d6f6c0aca8360d"
+    },
+    {
+      "path": "_manual/kundendokumente-layoutkorrektur.md",
+      "sha256": "1d4ea85f43d3ea8d16c3d22c717bb1862e96f4ffdc156276a3b5f55ba4274290"
+    }
+  ],
+  "instructions": "Four runtime files uploaded, verified and productively accepted. Final mailbox and public PDF reception confirmed manually by user. No further runtime upload, test mail or public release authorized.",
+  "uploaded_verified": true,
+  "production_evidence": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/summary.json"
+}

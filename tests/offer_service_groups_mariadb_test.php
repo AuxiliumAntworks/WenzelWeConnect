@@ -88,6 +88,15 @@ try{
  $_ENV['OFFER_SERVICE_GROUPS']='0';sgReject(fn()=>$run('create',['kind'=>'sea']),'Deaktivierte Funktion schreibt.');$_ENV['OFFER_SERVICE_GROUPS']='1';
  $eventCount=(int)$pdo->query('SELECT COUNT(*) FROM offer_service_group_events')->fetchColumn();sgAssert($eventCount===10,'Aktionen wurden nicht atomar protokolliert: '.$eventCount);
  echo "PASS: wiederholbare Migration; additive Vorlagen; individuelle Inhalte erhalten; Gruppen/Zuordnung/Reihenfolge; LVS-Regel; Bedingungen am Ende; Löschen/Wiederherstellen; stale writes; Rechte/Rollenentzug; Angebotsgrenzen; transaktionales Protokoll.\n";
+ // A single eligible warehouse group must no longer be inferred automatically.
+ $explicitBefore=$svc->rows(10);
+ foreach([[],['group_id'=>0],['group_id'=>''],['group_id'=>-1]] as $missing) {
+   sgReject(fn()=>$run('load_block',['block_id'=>2]+$missing),'Missing explicit group accepted with one matching group.');
+ }
+ sgReject(fn()=>$run('load_block',['block_id'=>5]),'Missing group accepted with multiple candidates.');
+ sgAssert($svc->rows(10)===$explicitBefore,'Missing group changes existing blocks.');
+ sgAssert((int)$pdo->query('SELECT COUNT(*) FROM offer_service_group_events')->fetchColumn()===$eventCount,'Rejected group selection writes an event.');
+ echo "PASS: explicit group required even for one matching group; missing/empty/zero/negative selection rolls back without events.\n";
  $pdo->exec('ALTER TABLE offer_blocks ADD sort_order INT DEFAULT 100');
  $pdo->exec('CREATE TABLE offer_block_categories(id INT PRIMARY KEY,name VARCHAR(100))');
    foreach(['offer_settings','offer_templates','offer_sections','offer_items','offer_documents','offer_locations','offer_surcharge_types','wenzel_contact_departments','wenzel_contacts','offer_contact_assignments'] as $table)$pdo->exec('CREATE TABLE '.$table.'(id INT PRIMARY KEY)');
@@ -136,6 +145,7 @@ try{
  require __DIR__.'/support/offer_legacy_group_drag_cases.php';
  if(defined('DESTINATION_FREIGHT_ORDER_TEST'))require __DIR__.'/support/offer_destination_freight_order_cases.php';
  if(defined('OFFER_ARROW_ORDER_TEST'))require __DIR__.'/support/offer_arrow_order_cases.php';
+ if(defined('DESTINATION_GROUP_CHOICE_TEST'))require __DIR__.'/support/offer_destination_group_choice_cases.php';
  if($dragUi||in_array('--ui',$argv,true)){
    $pdo->exec('CREATE TABLE offer_block_groups(code VARCHAR(100) PRIMARY KEY,name VARCHAR(100),default_number_prefix VARCHAR(30),sort_order INT)');
    $pdo->exec('ALTER TABLE offer_blocks ADD category_id INT NULL,ADD IF NOT EXISTS default_display_number VARCHAR(40) NULL,ADD description TEXT NULL,ADD is_repeatable INT DEFAULT 1,ADD IF NOT EXISTS default_text_align VARCHAR(20),ADD updated_by INT NULL,ADD updated_at DATETIME NULL');

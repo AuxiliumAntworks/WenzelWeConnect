@@ -210,35 +210,57 @@ final class LeadMailInboxController extends AbstractController
     {
         $weMailPath = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
         $isWeMail = !empty($_GET['wemail']) || in_array($weMailPath, ['/mail', '/system/wemail'], true);
-        $context = $this->context();
-        $pdo = $context['pdo'];
-        $currentUserId = $context['user_id'];
-        $selection = $context['selection'];
-        $connectionId = (int)$selection['connection_id'];
-        $mailboxId = (int)$selection['mailbox_id'];
-        $folderId = (string)$selection['folder_id'];
-        $mailbox = $selection['mailbox'];
-        $requestedCustomerId = max(0, (int)($_GET['customer_id'] ?? 0));
-        $target = (string)($_GET['target'] ?? '');
-        $targetOffer = in_array($target, ['offer', 'offer_document'], true);
-        $targetOfferId = $target === 'offer_document' ? max(0, (int)($_GET['offer_id'] ?? 0)) : 0;
+        $tenantSourceMailPage = null;
+        try {
+            if (!$isWeMail && ($_GET['target'] ?? '') === 'offer_document' && \App\Tenancy\OfferReadMode::enabled()) {
+                Auth::requireLogin(); Auth::requirePermission('offers.edit');
+                \App\Http\OfferModuleAccess::requireReady();
+                header('Cache-Control: private, no-store');
+                $tenantSourceMailPage = new \App\Tenancy\TenantOfferSourceMailPage(Database::pdo());
+                $tenantSourceMailPage->prepare($_GET, $_SESSION);
+            }
+            $context = $this->context();
+            $pdo = $context['pdo'];
+            $currentUserId = $context['user_id'];
+            $selection = $context['selection'];
+            $connectionId = (int)$selection['connection_id'];
+            $mailboxId = (int)$selection['mailbox_id'];
+            $folderId = (string)$selection['folder_id'];
+            $mailbox = $selection['mailbox'];
+            $requestedCustomerId = max(0, (int)($_GET['customer_id'] ?? 0));
+            $target = (string)($_GET['target'] ?? '');
+            $targetOffer = in_array($target, ['offer', 'offer_document'], true);
+            $targetOfferId = $target === 'offer_document' ? max(0, (int)($_GET['offer_id'] ?? 0)) : 0;
 
-        $q = trim((string)($_GET['q'] ?? ''));
-        $onlyAttachments = !empty($_GET['has_attachments']);
-        $pagination = $this->paginationState();
-        if ($isWeMail) {
-            $loadLimit = max(25, min(1000, (int)($_GET['limit'] ?? 25)));
-            $pagination['page'] = 1;
-            $pagination['per_page'] = $loadLimit;
-            $pagination['offset'] = 0;
-        }
-        extract(\App\Services\WeMailListingService::pageData($pdo, $currentUserId, $selection, $q, $onlyAttachments, $pagination, $isWeMail, $targetOffer, !empty($_GET['refresh'])), EXTR_OVERWRITE);
-        if ($isWeMail) {
-            return $this->renderWeMailSurface($selection, $folders, $rows, $existing, $connectionId, $mailboxId, $folderId, $folderName, $mailbox, $q, $onlyAttachments, $error, $pagination, $hasNextPage);
-        }
+            $tenantSourceMailPage?->bind($selection, $_GET);
 
-        $paginationHtml = $this->paginationControls($pagination, $hasNextPage);
-        return $this->render('mail/lead-inbox', get_defined_vars());
+            $q = trim((string)($_GET['q'] ?? ''));
+            $onlyAttachments = !empty($_GET['has_attachments']);
+            $pagination = $this->paginationState();
+            if ($isWeMail) {
+                $loadLimit = max(25, min(1000, (int)($_GET['limit'] ?? 25)));
+                $pagination['page'] = 1;
+                $pagination['per_page'] = $loadLimit;
+                $pagination['offset'] = 0;
+            }
+            extract(\App\Services\WeMailListingService::pageData($pdo, $currentUserId, $selection, $q, $onlyAttachments, $pagination, $isWeMail, $targetOffer, !empty($_GET['refresh'])), EXTR_OVERWRITE);
+            if ($isWeMail) {
+                return $this->renderWeMailSurface($selection, $folders, $rows, $existing, $connectionId, $mailboxId, $folderId, $folderName, $mailbox, $q, $onlyAttachments, $error, $pagination, $hasNextPage);
+            }
+
+            if ($tenantSourceMailPage !== null) {
+                $bound = $tenantSourceMailPage->complete($selection, $rows, $error, $_SESSION);
+                $rows = $bound['rows']; $tenantSourceMail = $bound['tenantSourceMail'];
+            }
+            $paginationHtml = $this->paginationControls($pagination, $hasNextPage);
+            return $this->render('mail/lead-inbox', get_defined_vars());
+        } catch (Throwable $error) {
+            if ($tenantSourceMailPage === null) throw $error;
+            $known = $error instanceof \DomainException || $error instanceof \App\Tenancy\PermissionConflict;
+            if (!$known) error_log('Tenant original mail selection failed: '.get_class($error));
+            http_response_code($error instanceof \App\Tenancy\PermissionConflict ? 409 : 403);
+            return $this->render('offers/source-mail-error', ['message'=>$known ? $error->getMessage() : 'Die Mailauswahl konnte nicht geladen werden.']);
+        }
     }
 
     private function renderWeMailSurface(array $selection, array $folders, array $rows, array $existing, int $connectionId, int $mailboxId, string $folderId, string $folderName, ?array $mailbox, string $q, bool $onlyAttachments, string $error, array $pagination, bool $hasNextPage): string

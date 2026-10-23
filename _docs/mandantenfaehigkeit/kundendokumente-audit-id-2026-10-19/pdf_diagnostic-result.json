@@ -1,0 +1,42 @@
+{
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T10:37:57+00:00",
+  "document": {
+    "id": 28,
+    "tenant_id": 1,
+    "customer_id": 1424,
+    "offer_id": 732
+  },
+  "offer": {
+    "id": 732,
+    "tenant_id": 1,
+    "customer_id": 15770,
+    "updated_at": "2026-10-19 12:34:27"
+  },
+  "ok": false,
+  "error_class": "DomainException",
+  "error_code": 0,
+  "error_message": "Angebot geh\u00f6rt nicht zum Dokumentkunden.",
+  "error_file": "app/Tenancy/TenantCustomerDocumentAccess.php",
+  "error_line": 35,
+  "trace": [
+    {
+      "file": "app/Tenancy/TenantCustomerDocumentAccess.php",
+      "line": 21,
+      "class": "App\\Tenancy\\TenantCustomerDocumentAccess",
+      "function": "context"
+    },
+    {
+      "file": "app/Tenancy/TenantCustomerDocumentOutput.php",
+      "line": 19,
+      "class": "App\\Tenancy\\TenantCustomerDocumentAccess",
+      "function": "document"
+    },
+    {
+      "file": "Standard input code",
+      "line": 8,
+      "class": "App\\Tenancy\\TenantCustomerDocumentOutput",
+      "function": "internal"
+    }
+  ]
+}

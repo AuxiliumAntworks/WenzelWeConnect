@@ -98,6 +98,9 @@ foreach([
  ['create',['kind'=>'sea','existing_group_id'=>170200]],['assign',['block_id'=>170102,'group_id'=>170101]],
  ['load_block',['block_id'=>17101,'group_id'=>170101]],['restore',['undo_token'=>str_repeat('b',48)]],
 ] as [$action,$input])$rejectGroups(fn()=>$runGroups($action,$input),'Foreign child/invalid workflow accepted');
+$missingGroupState=$groupState();
+$rejectGroups(fn()=>$runGroups('load_block',['block_id'=>17101]),'Tenant load inferred a group');
+repairAssert($groupState()===$missingGroupState,'Missing tenant group changed data or events');
 foreach([[$g,17000],[$w,17001],[$w,17002],[$w,17003]] as [$tenant,$offer])$rejectGroups(fn()=>$runGroups('create',['kind'=>'sea'],1,$tenant,$offer),'Tenant/object/hidden boundary failed');
 $oldRevision=GroupWriter::revision($writer->rows(17000));$runGroups('move_group',['group_id'=>170101,'before_id'=>170100]);
 $rejectGroups(fn()=>$runGroups('create',['kind'=>'sea'],1,$w,17000,$oldRevision),'Stale revision committed');
@@ -171,3 +174,5 @@ $arrowIds=array_column(\App\Services\OfferBlockOrderingService::prepareInstances
 repairAssert(array_search(170111,$arrowIds)<array_search(170112,$arrowIds),'Tenant arrow order reverted');
 $rejectGroups(fn()=>$runGroups('move_arrow',['block_id'=>170201,'direction'=>'up']),'Foreign tenant arrow accepted');
 echo "Tenant arrow ordering: authorized captured rules, save/reload and foreign target rejection passed.\n";
+
+require __DIR__.'/tenant_destination_group_choice_cases.php';

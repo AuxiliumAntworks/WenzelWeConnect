@@ -29,7 +29,8 @@ $firstColStyle = 'width:'.number_format($firstColPct, 6, '.', '').'%;min-width:'
 $zoneColStyle = 'width:'.number_format($zoneColPct, 6, '.', '').'%;min-width:'.number_format($zoneColPct, 6, '.', '').'%;max-width:'.number_format($zoneColPct, 6, '.', '').'%;';
 $matrixColspan = $zoneCount + 1;
 $matrixRuleRow = '<tr><td colspan="'.$matrixColspan.'" style="padding:0;height:0.22mm;line-height:0.22mm;font-size:0;background:#9aa3af;border:0;">&nbsp;</td></tr>';
-$html .= '<table class="data freight-matrix" style="width:100%;table-layout:fixed;border-collapse:collapse;"><colgroup><col style="'.$firstColStyle.'">';
+$matrixRowClass = count($group['rows']) > 10 ? ' freight-matrix-large' : '';
+$html .= '<table class="data freight-matrix'.$matrixRowClass.'" style="width:100%;table-layout:fixed;border-collapse:collapse;"><colgroup><col style="'.$firstColStyle.'">';
 foreach ($group['zones'] as $_zone) {
     $html .= '<col style="'.$zoneColStyle.'">';
 }

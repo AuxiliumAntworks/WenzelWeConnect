@@ -72,6 +72,7 @@ final class OfferStructureLayout
         if ($kind === 'freight_spot' || $code === 'freight.spot' || $code === 'freight_costs.spot' || str_contains($code, 'freight.spot') || str_contains($group, 'freight_spot') || str_contains($blob, 'frachtkosten spot')) { return 'road_freight'; }
         if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) { return 'road_freight'; }
         if ($kind === 'destination' || \App\Services\OfferBlockEditorRegistry::isDestination($block) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) { return 'road_destination'; }
+        if (OfferServiceSections::isSurcharge($block)) { return 'road_surcharge'; }
         if (($kind === 'service_options' && !\App\Services\OfferBlockEditorRegistry::isAdditionalServices($block)) || \App\Services\OfferBlockEditorRegistry::isTransitTime($block) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) { return 'road_transit'; }
     
         // Mehrkosten und Zuschläge sind ausdrücklich KEINE Logistik-Unterpunkte.

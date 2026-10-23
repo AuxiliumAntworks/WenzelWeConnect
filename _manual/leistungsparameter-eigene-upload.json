@@ -1,0 +1,128 @@
+{
+  "status": "prepared-for-user-upload-not-deployed",
+  "date": "2026-10-19",
+  "runtime_file_count": 18,
+  "migration": "460_offer_service_custom_parameters.sql",
+  "files": [
+    {
+      "path": "app/Services/OfferServiceParameterTexts.php",
+      "sha256": "b97a68d648c882278a8ef64239682efab61afc523061e6048924eaec6f0f235e",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceParameterSettings.php",
+      "sha256": "6cc713099749902b5be76a93e512f691a9fa08dd4cffa1ae467a579343f49c3e",
+      "upload": true
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceParameterController.php",
+      "sha256": "e0c3fa5373d50ec5d3cc2a6bd6e1edefa501bd6695eda08584e9786a86c7359e",
+      "upload": true
+    },
+    {
+      "path": "app/Views/settings/service-parameters.php",
+      "sha256": "1a40ac758b62d102ba4865b474c0c7e53e09bb687994b587bbbccef9bfc6699a",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "d70306ca97c3d92361f2008ee13e5d68336f6313a04df4f22cf9f7b0ef5e11aa",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "b337fb3855152d06c40708a98e72aff4448878a999ead17b059f9323adcd19db",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "70383f91bb0070147b9440b6fcd8150119cce8e6e6879fc99bea1035d16c77f6",
+      "upload": true
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "558828ffe946a9e60952259e245c75fb1480fab8151799b4a01b0805e5c6ee03",
+      "upload": true
+    },
+    {
+      "path": "app/Services/CustomerPriceListService.php",
+      "sha256": "cc2aad8ac4969c01e2e6387465d222bb41fb7cfa55640b384b9f139c42abcd6b",
+      "upload": true
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "4885d980e95151da192f11224d42ae7c7311d31ff24f62fdbee1cf5d157a8234",
+      "upload": true
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "7fbb5ce3e3e36632ee692c5c4574bf55465e1b081f75348d29f81b70f7161b25",
+      "upload": true
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "a929812b782e938a3d58ad5668a353f71a04e6a5187d6619b0188d360bd32a03",
+      "upload": true
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "5d9bc0657bb1d12d6c51e7dcf0ed926cc25f11ceb7501a0102d91a660d64dd46",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "bd6512153d9c56a2168832b0e618a40504bee5a99e0adf57ff306bd23743b9a5",
+      "upload": true
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "3868381807d0b29ec635a5c74f08b4d24685de9ccc8d350aff74c062c4372dd4",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceCustomParameter.php",
+      "sha256": "1e6a4a8343125050d63f5b11db98d16b3d8f099822aac086f7672a3c9addb4b4",
+      "upload": true
+    },
+    {
+      "path": "app/Views/settings/service-parameter-create.php",
+      "sha256": "ac5c099d3663f142a97be7175909e4c4a5532eb3a3d0a1cb75c0e27587b18c93",
+      "upload": true
+    },
+    {
+      "path": "public/assets/admin/service-parameters.js",
+      "sha256": "c5d7003cdd7f6f6d89fe0eb23fd4adcc1d70ed907a02631d6215f565e4bb14cf",
+      "upload": true
+    },
+    {
+      "path": "_database/migrations/460_offer_service_custom_parameters.sql",
+      "sha256": "2edf3f45e70392d57133694b0f600d1e3f761a8b7bbe84be57ca56568ea6f4ee",
+      "upload": true
+    }
+  ],
+  "baseline_sha256": {
+    "app/Services/OfferServiceParameterTexts.php": "2faa12067489ee188f757d6b82b7cf95b61b531a2978a2eafad9e834ef1822a2",
+    "app/Services/OfferServiceParameterSettings.php": "416ad6ff653628609ad7a631e465e8b32ecccbb4ba26f0135062a7eaa0cf6788",
+    "app/Http/Controller/OfferServiceParameterController.php": "9dcf3b9cc74fe4cc1267e90f9b528293adb3b11cdb9d1e883087a1ae347056a0",
+    "app/Views/settings/service-parameters.php": "3537c8422a15b2a4666d99412b84faf2091de3e26001198caa29f291b369f30d",
+    "app/Services/OfferServiceOptionsService.php": "2b0315e2b7e8f92f8ba9770d8fb69b83a7a0c8ab0e949730ed32f69568091629",
+    "app/Services/OfferServiceCatalogService.php": "8d9adc00ec36a9baf45cc95824e4d30406c6920959ee306c1da26eadda9048b8",
+    "app/Services/OfferServicesSettingsService.php": "58aecefbb3fad92b4e206d276b105b46a19ae165a01cd1a166542e92f67512ca",
+    "app/Views/OfferServiceOptionsRenderer.php": "c67c085e450ef546239da0f33220d6a6e5c18293fdc1b591f46d470e4579093a",
+    "app/Services/CustomerPriceListService.php": "99468f9f2a8ccd7f63afb1d822d1aa05b8a29a4cbe9283f9123c56fe5f913fdc",
+    "public/assets/admin/offer-service-options.js": "128ffea6b6b6cb9b41146052cad1f908d3c846ce782b31b25756ddb78c9640b2",
+    "app/Views/settings/services.php": "2cc829c11f716ccac47fa8adb1d27ef26f6bc62a25593d8644713c1a2c10e836",
+    "app/Views/offers/service-options/row.php": "ef25b61825dedffa0a7d8fa5e4f3cec789ecce089923581b79c7b35c576df9fd",
+    "app/Views/offers/service-options/additional-transit.php": "9b4443b64cbaee6f38833e3978e6b509a84e08f6d575b2cbec00dc1c5af89660",
+    "app/Services/OfferAdditionalTransitService.php": "4dce0dfca6f1ba0a9e6b2e42c3f3d59ba4ec1a82ad29e120d733e49b17dcfd87",
+    "app/Tenancy/TenantOfferPdfServices.php": "61eedea46e71b87190e76d50b319f60efb15b590b4cbc334441178d361dfd256"
+  },
+  "asset_versions": {
+    "public/assets/admin/offer-service-options.js": "4885d980e95151da",
+    "public/assets/admin/service-parameters.js": "c5d7003cdd7f6f6d"
+  },
+  "upload_instructions": "leistungsparameter-eigene.md",
+  "production_upload": false,
+  "production_migration": false,
+  "production_acceptance": false
+}

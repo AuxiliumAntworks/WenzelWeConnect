@@ -1,0 +1,9 @@
+{
+  "date": "2026-10-21",
+  "status": "bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "runtime_files": {
+    "app/Services/OfferServicesSettingsService.php": "91f82dfe207adba878df9d4bb387e5277841bd2eac2a9fd124f7ae84b09559cc",
+    "app/Views/settings/services.php": "74fa1a4fd0c30edf2087e1c3f758a1ad38d4879b965e7988c71f9831d99839a4"
+  },
+  "migration": null
+}

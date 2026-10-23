@@ -16,7 +16,8 @@ namespace App\Http {
 }
 namespace App\Auth {
     final class Auth {
-        public static function can(string $permission): bool { return true; }
+        public static bool $tariffs = true;
+        public static function can(string $permission): bool { return $permission !== 'offers.tariffs' || self::$tariffs; }
         public static bool $superadmin = true;
         public static function isSuperadmin(): bool { return self::$superadmin; }
         public static bool $sysadmin = true;
@@ -105,8 +106,8 @@ namespace {
             if ($xpath->query('//a[@href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings overview lost the existing security lock icon');
             $expectedLinks = []; $expectedBadges = [];
             foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) $expectedBadges[] = $link->getAttribute('href');
-            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
-            $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics']);
+            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
+            $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics','/system/settings/pdf-templates']);
             if ($visible) $marked = array_merge(['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'], $marked);
             if ($designParameters) foreach (['design-patterns','design','design-system','project-colors','customer-portal'] as $slug) $marked[] = '/system/settings/'.$slug;
             if ($mailActive) $marked[] = '/system/settings/mail-templates';
@@ -116,7 +117,7 @@ namespace {
                 if ($badge->textContent !== $code) throw new \RuntimeException('Wrong scope code on card');
             }
             $sortedBadges = $expectedBadges; sort($sortedBadges); sort($marked);
-            if ($sortedBadges !== $marked) throw new \RuntimeException('Wrong tenant capability classification');
+            if ($sortedBadges !== $marked) throw new \RuntimeException('Wrong tenant capability classification: '.json_encode([array_diff($sortedBadges,$marked),array_diff($marked,$sortedBadges)]));
             foreach ($xpath->query('//a') as $link) $expectedLinks[] = [$link->getAttribute('href'), $xpath->query('.//strong', $link)->item(0)->textContent];
             foreach ([false,true] as $mobile) {
                 $html = $view->render('navigation/settings-sections', ['settingsSections'=>$menu,'mobile'=>$mobile,'isActive'=>static fn(string $href): bool=>false]);
@@ -168,7 +169,7 @@ namespace {
     if (!\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Active tenant design preview must be marked');
     \App\Http\Controller\TenantDesignController::$available = false;
     if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Global design preview must not be marked');
-    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
+    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
         if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=9#edit') !== 'G') throw new \RuntimeException('Global reference scope missing');
     }
     foreach (['mail','unknown'] as $slug) {
@@ -194,5 +195,9 @@ namespace {
     if (\App\Views\SettingsScopeBadge::render('<script>') !== '') throw new \RuntimeException('Unknown code rendered');
     \App\Tenancy\TenantContactScope::$active=true;
     foreach(['contacts','responsibilities','order-mail'] as $slug)if(\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=2')!=='M')throw new \RuntimeException('Contact tenant scope missing');
+    \App\Auth\Auth::$tariffs = false;
+    $restrictedGroups = \App\Admin\SettingsNavigationCatalog::groups();
+    if (in_array('/system/settings/bulkiness-units', array_column($restrictedGroups['Bausteine & Preise'],0), true)) throw new \RuntimeException('Units catalog visible without tariff permission');
+    \App\Auth\Auth::$tariffs = true;
     echo "Settings tenant navigation and visibility gates passed.\n";
 }

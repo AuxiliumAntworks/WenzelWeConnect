@@ -108,7 +108,7 @@ endif; ?>
                 </select>
             </div>
             <div class="uk-width-1-3@m"><label class="uk-form-label" for="contactTitle">Titel</label><input class="uk-input" id="contactTitle" name="title" value="<?= e((string)$contact['title']) ?>"></div>
-            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactFirstName">Vorname *</label><input class="uk-input" id="contactFirstName" name="first_name" value="<?= e((string)$contact['first_name']) ?>" required></div>
+            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactFirstName">Vorname</label><input class="uk-input" id="contactFirstName" name="first_name" value="<?= e((string)$contact['first_name']) ?>"></div>
             <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactLastName">Nachname *</label><input class="uk-input" id="contactLastName" name="last_name" value="<?= e((string)$contact['last_name']) ?>" required></div>
         </div>
     </section>

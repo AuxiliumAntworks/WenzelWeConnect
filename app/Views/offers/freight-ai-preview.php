@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
-$back='/system/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'#freight-excel-import';
-page_back_action($back,'Zurück zum Frachtimport');
+// A distinct GET URL leaves the POST preview; a fragment-only link stays in it.
+$back='/system/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'&freight_import_return=1&detail_full=1#freight-excel-import';
+page_back_action($back,'Zurück zum Frachtimport',['data-detail-pane-disabled'=>'1']);
 page_start('Frachtmatrix · KI-Vorschau','Erkannte Werte prüfen, bevor die Angebotsmatrix ersetzt wird.');
 ?>
 <?php if($error!==''): ?>

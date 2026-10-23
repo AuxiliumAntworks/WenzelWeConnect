@@ -21,7 +21,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $net=trim((string)($_POST['payment_terms_days']??''));
   $net=$net===''?null:(int)$net;
   $tiers=App\Services\CustomerPaymentTermsService::tiersFromInput($_POST['payment_discount_days']??[],$_POST['payment_discount_percent']??[],$net);
-  $store->locked(function()use($pdo,$store,$ctx,$id,$net,$tiers):void{$pdo->beginTransaction();try{$store->save($ctx,$id,$net,trim((string)$_POST['invoice_cycle']),$tiers);$pdo->commit();}catch(Throwable $e){$pdo->rollBack();throw $e;}});
+  $store->locked(function()use($pdo,$store,$ctx,$id,$net,$tiers):void{$pdo->beginTransaction();try{$store->save($ctx,$id,$net,App\Services\CustomerPaymentTermsService::invoiceCycleFromInput($_POST),$tiers);$pdo->commit();}catch(Throwable $e){$pdo->rollBack();throw $e;}});
   header('Location: /system/customers/edit?id=42&payment_tenant='.$ctx['tenant'].'&saved=1#customer-edit-register',true,303);exit;
  }catch(Throwable $e){$_SESSION['customer_upload_error']=$e->getMessage();}
 }
@@ -30,7 +30,7 @@ $paymentFixture=static function(array $customer)use($request,$store,$ctx,$id):ar
  $profile=$store->read($ctx['tenant'],$id);
  $customer['uid_number']='';$customer['uid_absence_reason']='small_business';
  $customer['payment_terms_days']=$profile['payment_terms_days'];$customer['invoice_cycle']=$profile['invoice_cycle'];
- if($_SERVER['REQUEST_METHOD']==='POST'){$customer['payment_terms_days']=$_POST['payment_terms_days'];$customer['invoice_cycle']=$_POST['invoice_cycle'];$profile['tiers']=array_map(static fn($d,$p):array=>['days'=>$d,'discount_percent'=>$p],$_POST['payment_discount_days']??[],$_POST['payment_discount_percent']??[]);}
+ if($_SERVER['REQUEST_METHOD']==='POST'){$customer['payment_terms_days']=$_POST['payment_terms_days'];$customer['invoice_cycle']=App\Services\CustomerPaymentTermsService::invoiceCycleFromInput($_POST);$profile['tiers']=array_map(static fn($d,$p):array=>['days'=>$d,'discount_percent'=>$p],$_POST['payment_discount_days']??[],$_POST['payment_discount_percent']??[]);}
  return ['customer'=>$customer,'paymentContext'=>$ctx,'paymentProfiles'=>$paymentProfiles,'paymentDiscountTiers'=>$profile['tiers']];
 };
 ob_start();require __DIR__.'/customer_form_sections_page.php';$html=ob_get_clean();

@@ -1,0 +1,108 @@
+{
+    "count": 42,
+    "passed": [
+        "legacy flat PNG bytes retained",
+        "all 125 rows and source representation retained",
+        "private storage paths absent from snapshot",
+        "new tenant file yields identical complete captured PDF input",
+        "public offer link uses same bound tenant image and content",
+        "wrong public host denied",
+        "revoked public token denied",
+        "foreign public link binding denied",
+        "current action denial respected",
+        "current documents denial respected",
+        "cooperation keeps existing no-extra-document-grant behavior",
+        "global sysadmin without membership or grants reads map",
+        "personal deny does not restrict global sysadmin",
+        "locked global sysadmin denied",
+        "revoked global role denied",
+        "locked ordinary account denied",
+        "technical workspace disabled",
+        "invalid or foreign file path tenants\/2\/007a2f6ec6777f58e3221fe4402548e7c2fcce166245fbee.png",
+        "invalid or foreign file path ..\/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+        "invalid or foreign file path tenants\/0\/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+        "invalid or foreign file path tenants\/1\/..\/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+        "foreign owning row denied",
+        "public link cannot read foreign owning row",
+        "unassigned owning row denied",
+        "different customer still denied",
+        "symlink to another tenant image denied",
+        "symlinked tenant directory denied",
+        "invalid PNG denied",
+        "existing dimension limit retained",
+        "invalid stored JSON denied",
+        "missing map relation denied",
+        "authenticated PDF holds image owner lock while capturing",
+        "public PDF holds image owner lock while capturing",
+        "next capture sees committed change; previous snapshot remains immutable",
+        "baseline complete capture 1 maps",
+        "current complete capture 1 maps",
+        "baseline and current complete content identical for 1 maps",
+        "baseline complete capture 100 maps",
+        "current complete capture 100 maps",
+        "baseline and current complete content identical for 100 maps",
+        "existing 100-map limit retained",
+        "unassigned maps excluded"
+    ],
+    "performance": [
+        {
+            "variant": "baseline",
+            "maps": 1,
+            "queries": 7,
+            "milliseconds": 3.23,
+            "peak_additional_bytes": 486304,
+            "image_bytes": 4338
+        },
+        {
+            "variant": "current",
+            "maps": 1,
+            "queries": 7,
+            "milliseconds": 2.718,
+            "peak_additional_bytes": 486256,
+            "image_bytes": 4338
+        },
+        {
+            "variant": "baseline",
+            "maps": 100,
+            "queries": 7,
+            "milliseconds": 52.25,
+            "peak_additional_bytes": 18363840,
+            "image_bytes": 433800
+        },
+        {
+            "variant": "current",
+            "maps": 100,
+            "queries": 7,
+            "milliseconds": 43.174,
+            "peak_additional_bytes": 18363200,
+            "image_bytes": 433800
+        }
+    ],
+    "plan": [
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "a",
+            "type": "ref",
+            "possible_keys": "PRIMARY",
+            "key": "PRIMARY",
+            "key_len": "4",
+            "ref": "const",
+            "rows": "101",
+            "Extra": "Using where; Using filesort"
+        },
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "m",
+            "type": "eq_ref",
+            "possible_keys": "PRIMARY",
+            "key": "PRIMARY",
+            "key_len": "4",
+            "ref": "weconnect_offer_workflow_test_6a801003cd3d.a.map_id",
+            "rows": "1",
+            "Extra": ""
+        }
+    ],
+    "transport_calls": 0
+}

@@ -1,0 +1,129 @@
+{
+  "date": "2026-10-20",
+  "status": "lokal geprüft; im Projektordner für Nutzerupload bereitgestellt; kein Upload, produktive Abnahme offen",
+  "migration": null,
+  "activation": "Kein Schalter; sechs Vorgaben ohne Migration verfügbar. Einstellungen werden erst beim Speichern persistiert.",
+  "upload_order": [
+    "Abhängigkeiten aus dem bereits bereitgestellten Paket-Stücktarif: FreightMatrixBundleParser.php zuerst, dann übrige prerequisite_runtime_files.",
+    "Neue Services, Controller, Views und JS zuerst; danach vorhandene aufrufende Dateien; routes.php und SettingsNavigationCatalog.php zuletzt. Gesamten Umfang zusammengehörig übertragen."
+  ],
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightPriceUnitCatalog.php",
+      "sha256": "bb5356f824434131d2e352231552c923041dc4395c20f14b7e704034474dfcfd"
+    },
+    {
+      "path": "app/Services/OfferFreightPriceUnit.php",
+      "sha256": "fed9e5005589aecfe09c6fff8f969974ccaaa59cfd2a684c06a53c2575106f30"
+    },
+    {
+      "path": "app/Http/Controller/FreightPriceUnitController.php",
+      "sha256": "317483ca1a6ebb890dc1dec9c0837fa05d4bcba6efc24b951ac355e38809a6ad"
+    },
+    {
+      "path": "app/Views/settings/freight-price-units.php",
+      "sha256": "4d7e8f4fee8acc75b3f523883f968c82fcffe71b77302988de0d561680f63e37"
+    },
+    {
+      "path": "app/Views/offers/freight-price-unit.php",
+      "sha256": "2e8342858247c726ed78e9fd3ad38a5cac385a39a5c02af2bca98b3c7e0fd21e"
+    },
+    {
+      "path": "public/assets/admin/freight-price-units.js",
+      "sha256": "4bd6117d710370b08b306c50b0835e0c5197a87ce634b2eda4a5183507dbb500"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "6eee524e0f3385de0dfc0b2a957b48790c5a91bf473431ef227a6a1dedffc186"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "7df07e37b26032f6f1ba0bf28cae2f19e5c3b95521967986999c73e0926f1275"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "8b35e368baec19f0e31e9fa8d1788b85149a2fd700b8666853b1ba210d88935a"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "5d0ce7d3f60d184c77a754130beda57e9d8b96f3bb8d8a070c45ac2c822d6a67"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "0b19cd29f6c6faad0c47c852dacb108291c59aa379f19d647ab4574023b21b5a"
+    },
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "91b387ca105aa9a8dcfc892fd2a2270aac18968c508e99fb9a0f3a2ffdc0834f"
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "9daa6d0f2153283f54250191c7a0d612cb022e84fda920b77bc92fff8078895c"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "d2364029dea06a4647e2468af0d084362d0f9d92ef514248259bcfd67471afe1"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "f6cd9858d9a302a39a7b1c26aff4f457aec956239266600a5981ea00bf3f43ba"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "2d7969914259f36a7bc1554a4f388f4a5eb1e3e19b89d4c034df98513f524e88"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+      "sha256": "be81fe75d360a2db8e3ac0c4c83ae9909224693bdcd620fda7fe5ec2dd893de9"
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "7d649e21aa56bc64f4562bcb893f3a4586faf316981df4d344cefbc54e6ac73a"
+    }
+  ],
+  "prerequisite_manifest": "_manual/frachtmatrix-paket-stueckpreis-upload.json",
+  "prerequisite_runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixBundleParser.php",
+      "sha256": "45c056de0e50e9a30fce2b5e96c53db654c0fe595868e20200559b4fe3a368f1"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "786a016cd1a2dee2f7682a8c5a401923ddbb52ebcd68883fac8aa3d231b3ab7c"
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "9e7a6ea01bf31238fc905771457da2aa3184b6b6ece67cb315e33442f6ac3948"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "805e90a3519a9002a9486a6497fe6b1536f536250e2882f3d91ef57fc52621fe"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "1787c13be888a2188021a4e69d805b706f886996c0769fe2a85a959c0b0d3fa2"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "96a7d316cbcc52c29843ead24fab5cbcc28f1e96fe7e8f9b2981c3db439191f9"
+    }
+  ],
+  "support_files": [
+    "tests/freight_price_units_mariadb_test.php",
+    "tests/freight_price_units_pdf_test.php",
+    "tests/freight_price_units_view_test.php",
+    "tests/support/freight_price_units_page.php",
+    "tests/support/freight_price_units_router.php",
+    "tools/local-test/price-units-mariadb.sh",
+    "_manual/fracht-preiseinheiten.md",
+    "_manual/fracht-preiseinheiten-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "checks": {
+    "database": "Echte isolierte MariaDB; sechs Einheiten, Stammdaten, Konflikte, Rollen, Grenzen, Rollback und unveränderte Preise bestanden.",
+    "views": "Desktop 1440x1000, Mobil 390x844, Pflichtfehler, lange/gespeicherte Einheiten; drei Navigationsdarstellungen.",
+    "pdf": "Jahresofferte annual-only; mPDF und SimplePdf, Gruppierung und erfasster Mandantenstand, Tagesofferte unverändert.",
+    "graphics": "Exit 0, 468 bestehende Hinweise; Design-System-Audit erfolgreich.",
+    "limits": "Produktiver Upload/Assetkontrolle und Fach-/Layoutabnahme nach Upload offen; keine operativen Teständerungen."
+  }
+}

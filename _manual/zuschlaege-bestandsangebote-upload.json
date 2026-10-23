@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-21",
+  "scope": "Manual insertion of surcharge.catalog in existing and new offers, both PDF templates",
+  "status": "tested_prepared_for_user_upload",
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/OfferServiceSections.php",
+      "sha256": "6f7f90fc8e9ad1301984014edde14d5444c9485b5e74a9a3d91634c1ef09c956",
+      "server_baseline_sha256": "216f4dad8969633397004b97f8dba7b500c8ba2528c366d1a65001f623d11bec"
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "56bf7043e5f9baee38d579c3f1b0ec0a4b2b179b183ea910c9c2a331d70e94c1",
+      "server_baseline_sha256": "43abc43e68db6f26091b5ca3100fc1bc035c9a83b38a13293c71d23452a24392"
+    }
+  ],
+  "schema_change": false,
+  "server_uploaded": false,
+  "offer_669_conversion": {
+    "applied": true,
+    "actor_id": 15,
+    "affected_instances": [
+      9241,
+      9242,
+      10477
+    ],
+    "saved_prices_unchanged": true,
+    "unaffected_instances": 28,
+    "archive_or_status_change": false
+  },
+  "instructions": "_manual/angebotsbausteine-laufzeiten-zuschlaege.md"
+}

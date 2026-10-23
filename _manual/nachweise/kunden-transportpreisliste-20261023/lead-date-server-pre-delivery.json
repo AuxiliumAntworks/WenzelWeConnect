@@ -1,0 +1,5 @@
+{
+  "app/Http/Controller/CustomerTransportPriceController.php": "e35b4f6b753ae803b01a89d940d424e7de6b2a2ab9116d765e186dda1caced86",
+  "app/Services/CustomerTransportPrices.php": "181734718e2c71a4a897f64a659a0dc2490d2aa7562439fd533db53c1b11b78a",
+  "app/Views/customers/transport-prices.php": "99f4b4b5c96cb23cdf5260e841168a9d7f578c10c1ff65ccfb31804196eab77d"
+}

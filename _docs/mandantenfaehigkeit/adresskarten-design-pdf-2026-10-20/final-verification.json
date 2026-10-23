@@ -1,0 +1,9 @@
+{
+  "runtime_hashes_verified": 5,
+  "syntax_passed": 9,
+  "scoped_diff_check_passed": true,
+  "local_test_socket_present": false,
+  "production_upload": false,
+  "activation": false,
+  "target_acceptance": false
+}

@@ -1,0 +1,10 @@
+{
+  "_database/migrations/467_customer_transport_prices.sql": "e5160249212e6c57d6ddeca317f9f026f469e8b52e499c51cc6d05cb352182aa",
+  "app/Http/Controller/CustomerController.php": "1ab7998740708f8d51dbee96d6f277df03fd234cb34d999c7ed1c5c41aa2976d",
+  "app/Http/Controller/CustomerTransportPriceController.php": "4a0175343d38dbb5c36f1e44c4fe2f69e9196fbdb7f80424fa59da1c45506857",
+  "app/Http/routes.php": "a52b3b2329984972168ecded034bcc42e60572a2f6efb90ca1109b3274b54358",
+  "app/Services/CustomerTransportPrices.php": "5f35dc013e59b060820f60ddc787013f91b885c8014bd4a75b3270c9f9311535",
+  "app/Views/customers/show.php": "a0919658e7449a8414fbd1534e5b3d32431b8b7294968adba779896e4bb49fa1",
+  "app/Views/customers/transport-prices.php": "afdeea846e6a7dfbd85bb9227614014eae471445d9348524b0128e04c19ac089",
+  "public/assets/admin/customer-transport-prices.js": "e6389a0ba28f0cb03843721bfaddf15c925b642812d64266e1cacfc7ee43f2be"
+}

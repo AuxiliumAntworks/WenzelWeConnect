@@ -1,0 +1,40 @@
+{
+  "exit": 0,
+  "files": {
+    "app/Admin/SettingsNavigationCatalog.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "b6677e0ab00ff6ef67d206e05fc0c6a07f16c4ac3d85ef9e3882b2409ff644ba"
+    },
+    "app/Http/routes.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "43661378d5944b44408a0b36f491d166ab69a5000c28c240a56f1522d3df5fc7"
+    },
+    "app/Http/Controller/OfferSettingsController.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "b4be7db2ef4b005d62958c398603ceaf88e5d6da8a9876b7792d0f7d78682d26"
+    },
+    "app/Services/OfferFreightSaveService.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "9508d396380149340264ae2b1a563cdb354effff0d1cb564da98629538df4eac"
+    },
+    "app/Views/offers/freight.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "2df62cabb15e3174db2a453a21bda273cf01f56135d9f09bebf56025282a4e07"
+    },
+    "app/Services/OfferFreightPdfDataService.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "183a5301e72f3a32ace97563f3fc2fce568dcecfa265c887bc828a6260d622a5"
+    },
+    "app/Views/OfferFreightPdfRenderer.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "ba40cc9ed4c34c83bc4abfae1a8f96e077387bd603593ef7e0e43b69dc38dd29"
+    }
+  }
+}

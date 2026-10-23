@@ -285,8 +285,8 @@ final class CustomerContactController extends AbstractController
                 'status' => in_array($status, ['active', 'inactive', 'archived'], true) ? $status : 'active',
             ]);
 
-            if ($contact['salutation'] === '' || $contact['first_name'] === '' || $contact['last_name'] === '') {
-                $errors[] = 'Anrede, Vorname und Nachname sind Pflichtfelder.';
+            if ($contact['salutation'] === '' || $contact['last_name'] === '') {
+                $errors[] = 'Anrede und Nachname sind Pflichtfelder.';
             }
             if (!filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) {
                 $errors[] = 'Bitte eine gültige E-Mail-Adresse eintragen.';
@@ -651,7 +651,7 @@ final class CustomerContactController extends AbstractController
             if (!filter_var($fieldValues['email'], FILTER_VALIDATE_EMAIL)) {
                 $this->redirect('/system/customer-contact/create?error=email_required');
             }
-            if ($fieldValues['salutation'] === '' || $fieldValues['first_name'] === '' || $fieldValues['last_name'] === '') {
+            if ($fieldValues['salutation'] === '' || $fieldValues['last_name'] === '') {
                 $this->redirect('/system/customer-contact/create?error=required_fields');
             }
             if ($birthdayInput !== '' && $birthday === null) {

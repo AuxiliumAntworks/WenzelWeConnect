@@ -1,0 +1,7 @@
+2026-10-23: Eigene Seite und Icon-Aktionen
+PASS MariaDB regression: pagination, all stops, decimals, save/reload, stale write, invalid input, foreign customer/tenant, sysadmin/editor/reader, account block, role revoke/view, audit rollback, immutable original orders.
+PASS HTTP: profile link, own page and pagination target, unknown customer 404, save/reload, stale form, CSRF, signature, field errors, empty/read-only UI, reader POST denied.
+PASS customer_tenant_leads_view_test.php; PHP syntax eight changed files.
+Graphics: 461 pre-existing signals; none in new price component.
+Browser: actual Layout and controller, synthetic database, 1440/390/320 px, save icon and magnifier, 44px targets, errors/focus, saved value after reload, back to Leads, empty and reader states.
+Limit: customer surrounding test page synthetic; isolated logo/global side endpoints unavailable; productive rollout not performed or accepted.

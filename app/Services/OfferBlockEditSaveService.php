@@ -61,6 +61,12 @@ final class OfferBlockEditSaveService
             $saveEditorKind = \App\Services\OfferBlockEditorRegistry::kind($block);
     
             $isAdditionalServicesSave = \App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block);
+            $additionalFreightFilter = OfferAdditionalServiceFilter::fromPost($block, $_POST);
+            $additionalTypeFilter = OfferAdditionalServiceFilter::typeFromPost($block, $_POST);
+            $additionalCatalogBlock = OfferAdditionalServiceFilter::withData($block, [
+                OfferAdditionalServiceFilter::KEY => $additionalFreightFilter,
+                OfferAdditionalServiceFilter::TYPE_KEY => $additionalTypeFilter,
+            ]);
             $takeoverAdditionalServicesRequested = $isAdditionalServicesSave && (
                 isset($_POST['takeover_additional_services'])
                 || (string)($_POST['takeover_additional_services_marker'] ?? '') === '1'
@@ -78,7 +84,7 @@ final class OfferBlockEditSaveService
                 $rawExistingData = [];
                 $decodedExistingData = json_decode((string)($block['data_json'] ?? ''), true);
                 if (is_array($decodedExistingData)) { $rawExistingData = $decodedExistingData; }
-                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalServicesSnapshotForBlock($block);
+                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalServicesSnapshotForBlock($additionalCatalogBlock);
                 $snapshotData = array_replace($rawExistingData, [
                     'editor' => 'service_options',
                     'service_options' => $serviceOptionsPayload,
@@ -87,6 +93,8 @@ final class OfferBlockEditSaveService
                     'additional_services_offer_specific' => true,
                     'service_options_offer_specific' => true,
                     'service_options_source' => 'offer_snapshot',
+                    OfferAdditionalServiceFilter::KEY => $additionalFreightFilter,
+                    OfferAdditionalServiceFilter::TYPE_KEY => $additionalTypeFilter,
                 ]);
                 if (isset($_POST['post_content'])) { $snapshotData['post_content'] = trim((string)$_POST['post_content']); }
                 if (isset($_POST['content'])) { $snapshotData['content_intro_preserved'] = true; }
@@ -120,10 +128,10 @@ final class OfferBlockEditSaveService
             $existingAdditionalServicesSnapshot = $isAdditionalServicesSave && \App\Services\OfferServiceOptionsService::additionalServicesUseOfferSnapshot($existingData);
             $additionalServicesSnapshotAfterSave = $existingAdditionalServicesSnapshot;
             if ($isAdditionalServicesSave && ((string)($_POST['takeover_additional_services_marker'] ?? '') === '1' || isset($_POST['takeover_additional_services']))) {
-                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalServicesSnapshotForBlock($block);
+                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalServicesSnapshotForBlock($additionalCatalogBlock);
                 $additionalServicesSnapshotAfterSave = true;
             } elseif (isset($_POST['service_title'])) {
-                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::optionsFromPost($_POST);
+                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalOptionsFromPost($block, $existingData, $_POST);
                 if ($isAdditionalServicesSave) { $additionalServicesSnapshotAfterSave = true; }
             } else {
                 $serviceOptionsPayload = $existingData['service_options'] ?? [];
@@ -309,7 +317,10 @@ final class OfferBlockEditSaveService
                 }
             }
     
+            if (OfferServiceSections::separated($block)) $dataJson[OfferServiceSections::KEY] = 1;
             if ($isAdditionalServicesSave) {
+                $dataJson[OfferAdditionalServiceFilter::KEY] = $additionalFreightFilter;
+                $dataJson[OfferAdditionalServiceFilter::TYPE_KEY] = $additionalTypeFilter;
                 $dataJson['editor'] = 'service_options';
                 $dataJson['additional_services_offer_specific'] = (bool)$additionalServicesSnapshotAfterSave;
                 $dataJson['service_options_offer_specific'] = (bool)$additionalServicesSnapshotAfterSave;

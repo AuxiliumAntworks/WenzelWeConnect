@@ -6,13 +6,13 @@ use App\Tenancy\TenantOfferAccess;
 use PDO;
 use Throwable;
 
-/** Save the actual PDF template; never create, select, remove or replace template blocks. */
+/** Save PDF selection and initialize common blocks once for a new form offer; no service preset. */
 final class OfferCreationTemplateWriter
 {
     public function save(PDO $pdo,int $id,array $offer,array $post,int $actor,?int $tenant=null): array
     {
         $form=new OfferFormSaveService();
-        if(!OfferCreationTemplateCatalog::enabled($pdo))return $form->save($pdo,$id,$offer,$post,$actor,$tenant);
+        if(!OfferCreationTemplateCatalog::enabled($pdo))return $form->save($pdo,$id,$offer,$post,$actor,$tenant,initializeCommonBlocks:true);
         \App\Tenancy\LegacyOfferAccess::requireContext($tenant);
         if($tenant===null&&!$pdo->inTransaction()){
             OfferCompanyService::ensureSchema($pdo);LoadSecuringService::ensureSchema($pdo);
@@ -45,7 +45,7 @@ final class OfferCreationTemplateWriter
                 (new \App\Tenancy\TenantOfferResources($pdo))->require($tenant,'template',$selected);
             }
             $post['template_id']=$selected?:null;
-            $saved=$form->save($pdo,$id,$offer,$post,$actor,$tenant);$newId=(int)$saved['id'];
+            $saved=$form->save($pdo,$id,$offer,$post,$actor,$tenant,initializeCommonBlocks:true);$newId=(int)$saved['id'];
             if(!$id||$selected!==$previous){
                 $pdo->prepare('INSERT INTO offer_pdf_template_events(offer_id,actor_id,previous_template_id,template_id,created_at) VALUES(?,?,?,?,NOW())')->execute([$newId,$actor,$previous?:null,$selected?:null]);
             }

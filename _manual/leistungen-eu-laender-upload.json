@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_for_user_upload_not_deployed",
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/country-select.js",
+      "sha256_before": "18103d1beddde0490a2bcd8b1242421c4e208cb1f711ea9d20d8e0b1fc2ca0ef",
+      "sha256": "3ade8ff25ecf46b8b4c949f2e1072647328c5f85b41fe23c0e882c244303e55a"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256_before": "6c04dcdbcb878a7edbece7b009273c6d86e9c03d78094ed06363a7c7eeb87766",
+      "sha256": "2cc829c11f716ccac47fa8adb1d27ef26f6bc62a25593d8644713c1a2c10e836"
+    }
+  ],
+  "upload_order": [
+    "public/assets/admin/country-select.js",
+    "app/Views/settings/services.php"
+  ],
+  "migration": null,
+  "activation": null,
+  "server_comparison": {
+    "app/Views/settings/services.php": {
+      "server_sha256": "6c04dcdbcb878a7edbece7b009273c6d86e9c03d78094ed06363a7c7eeb87766",
+      "matches_local_baseline": true
+    },
+    "public/assets/admin/country-select.js": {
+      "server_sha256": "18103d1beddde0490a2bcd8b1242421c4e208cb1f711ea9d20d8e0b1fc2ca0ef",
+      "matches_local_baseline": true
+    }
+  },
+  "production_acceptance": "pending_user_upload"
+}

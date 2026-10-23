@@ -31,6 +31,9 @@ final class FreightMatrixImportSelection
         if ($basis === null) { return FreightMatrixParser::validate($input); }
         if (!in_array($basis, ['FP', 'VP', 'PP', 'GW'], true)) { throw new RuntimeException('Bitte Palettenpreise, Sendungspreise, Paketpreise oder Gewichtsabhängige Frachtmatrix auswählen.'); }
         $lines = FreightMatrixParser::splitLines($input);
+        if (FreightMatrixBundleParser::matches($lines)) {
+            return FreightMatrixBundleParser::validate($input, $lines, $basis);
+        }
         if ($basis === 'GW') { return FreightMatrixWeightParser::validate($input, $lines); }
         if (FreightMatrixDestinationParser::matches($lines)) {
             return FreightMatrixDestinationParser::validate($input, $lines, $basis);

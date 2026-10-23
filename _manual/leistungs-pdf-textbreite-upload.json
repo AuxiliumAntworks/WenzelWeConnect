@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-21",
+  "status": "lokal geprüft und bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "scope": "75:25 für Zusatzleistungen und Zuschläge in Jahres- und Tagespreisofferte; weitere Laufzeiten unverändert",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "390377349f0b9b329de2b1359ca9dc03b1327c0fd520c632fc9e3df94acbdb7f"
+    }
+  ],
+  "migration": null,
+  "support_files": [
+    "tests/offer_service_pdf_width_test.php",
+    "_manual/leistungs-pdf-textbreite.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "known_test_limit": "Vorbestehende durchgängige HTML-Preistext-Erwartung im Mindestbetrag-Test; Betrag, Mindestbetrag und Plaintext erhalten, siehe Dokumentation."
+}

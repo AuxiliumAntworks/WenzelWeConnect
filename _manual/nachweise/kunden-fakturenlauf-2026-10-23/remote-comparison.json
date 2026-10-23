@@ -1,0 +1,22 @@
+[
+  {
+    "file": "app/Services/CustomerFormService.php",
+    "downloaded": true,
+    "equals_local_baseline": true
+  },
+  {
+    "file": "app/Services/CustomerPaymentTermsService.php",
+    "downloaded": true,
+    "equals_local_baseline": true
+  },
+  {
+    "file": "app/Views/customers/finance.php",
+    "downloaded": true,
+    "equals_local_baseline": true
+  },
+  {
+    "file": "public/assets/admin/customer-payment-terms.js",
+    "downloaded": true,
+    "equals_local_baseline": true
+  }
+]

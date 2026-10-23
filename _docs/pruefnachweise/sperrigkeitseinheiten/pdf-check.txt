@@ -1,0 +1,5 @@
+PHP Deprecated:  App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-bulkiness-units-20261020/app/Pdf/SimplePdf.php on line 99
+
+Deprecated: App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-bulkiness-units-20261020/app/Pdf/SimplePdf.php on line 99
+Bulkiness real native closure and mPDF: 21-row matrix, both information rows below matrix passed
+Custom bulkiness units: native/mPDF wording and long unbroken unit within margins passed

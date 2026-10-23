@@ -358,17 +358,17 @@ final class OfferLogisticsContextService
 
     public static function groupSections(array $blocks, array $logisticsBlock = []): array {
         if (OfferServiceGroupPolicy::isGroup($logisticsBlock)) {
-            $sections=['destination'=>[], 'freight'=>[], 'transit'=>[], 'additional'=>[], 'warehouse'=>[], 'payment'=>[], 'other'=>[]];
+            $sections=['destination'=>[], 'freight'=>[], 'transit'=>[], 'additional'=>[], 'surcharge'=>[], 'warehouse'=>[], 'payment'=>[], 'other'=>[]];
             foreach (self::pdfChildren($blocks,$logisticsBlock) as $child) {
                 $key=match(OfferStructureService::area($child)) {
                     'road_destination'=>'destination', 'road_freight'=>'freight', 'road_transit'=>'transit',
-                    'road_additional'=>'additional', 'warehouse_logistics'=>'warehouse', default=>'other',
+                    'road_additional'=>'additional', 'road_surcharge'=>'surcharge', 'warehouse_logistics'=>'warehouse', default=>'other',
                 };
                 $sections[$key][]=$child;
             }
             return $sections;
         }
-        $sections = ['destination'=>[], 'freight'=>[], 'transit'=>[], 'additional'=>[], 'warehouse'=>[], 'payment'=>[], 'other'=>[]];
+        $sections = ['destination'=>[], 'freight'=>[], 'transit'=>[], 'additional'=>[], 'surcharge'=>[], 'warehouse'=>[], 'payment'=>[], 'other'=>[]];
         $targetParentId = (int)($logisticsBlock['id'] ?? 0);
 
         // Wichtig bei mehreren Logistik-Überbausteinen:
@@ -385,6 +385,7 @@ final class OfferLogisticsContextService
                         if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
                         if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
                         if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
+                        if ($area === 'road_surcharge') { $sections['surcharge'][] = $block; continue; }
                         if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
                         if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
                         if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { continue; }
@@ -407,7 +408,8 @@ final class OfferLogisticsContextService
                 if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
                 if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
                 if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
-                if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
+                if ($area === 'road_surcharge') { $sections['surcharge'][] = $block; continue; }
+                        if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
                 if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
                 if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { continue; }
                 if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
@@ -432,7 +434,8 @@ final class OfferLogisticsContextService
             if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
             if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
             if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
-            if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
+            if ($area === 'road_surcharge') { $sections['surcharge'][] = $block; continue; }
+                        if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
             if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
             if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { continue; }
             if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
@@ -480,7 +483,7 @@ final class OfferLogisticsContextService
         // Legacy-Fallback nur für Altangebote ohne saubere Structure-Unit.
         if (!$children) {
             $sections = self::groupSections($blocks, $logisticsBlock);
-            foreach (['destination','freight','transit','additional','warehouse','payment','other'] as $key) {
+            foreach (['destination','freight','transit','additional','surcharge','warehouse','payment','other'] as $key) {
                 foreach ((array)($sections[$key] ?? []) as $child) { $children[] = $child; }
             }
             $children = OfferManualOrder::rows(\App\Services\OfferStructureService::sortBlocks($children));
@@ -521,6 +524,7 @@ final class OfferLogisticsContextService
         if ($area === 'road_freight' || \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) { return 'Frachtkosten'; }
         if (\App\Services\OfferBlockEditorRegistry::isFreightSpot($block)) { return 'Frachtkosten Spot'; }
         if ($area === 'road_transit' || \App\Services\OfferBlockEditorRegistry::isTransitTime($block)) { return 'Laufzeiten'; }
+        if ($area === 'road_surcharge') { return 'Zuschläge'; }
         if ($area === 'road_additional' || \App\Services\OfferBlockEditorRegistry::isAdditionalServices($block)) { return 'Zusatzleistungen'; }
         if ($area === 'warehouse_logistics' || $kind === 'warehouse_logistics') { return 'Lagerlogistik'; }
         if ($area === 'intermodal_delivery' || $kind === 'intermodal_route') { return 'Intermodale Zustellung'; }

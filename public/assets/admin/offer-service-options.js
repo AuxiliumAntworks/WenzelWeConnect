@@ -43,6 +43,9 @@
                         retained.dataset.serviceReference = reference || '';
                         field.add(retained);
                     }
+                    if (key === 'price_texts' && values[key]) {
+                        values[key] = JSON.stringify(Object.assign({}, JSON.parse(field.value || '{}'), JSON.parse(values[key])));
+                    }
                     field.value = values[key];
                 }
             });
@@ -76,6 +79,9 @@
             } else if (mode === 'percent_freight_surcharge') {
                 label = amount + ' % Aufschlag auf die Frachtkosten';
                 if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
+            } else if (mode === 'percent_goods_value') {
+                label = amount + ' % vom Warenwert';
+                if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
             } else if (mode === 'percent_collection') {
                 label = amount + ' % des einzuhebenden Betrags';
                 if (price('minimum_value') !== '') label += ', mind. € ' + price('minimum_value');
@@ -85,6 +91,7 @@
             } else {
                 var units = {
                     absolute_collection: 'des einzuhebenden Betrags',
+                    per_package: 'je Paket',
                     absolute: 'je Lieferung', per_booking: 'je Buchung',
                     per_aviso: 'je Aviso', per_time_slot_booking: 'je Zeitfensterbuchung',
                     man_15: 'pro Mann und angefangenen 15 Minuten',
@@ -100,7 +107,7 @@
             var template = texts[mode] || texts.absolute;
             if (mode === 'on_request' || amount !== '') {
                 label = template.text.replace('{betrag}', amount);
-                if (amount !== '' && ['percent_freight', 'percent_freight_surcharge', 'percent', 'percent_collection'].indexOf(mode) >= 0 && price('minimum_value') !== '') {
+                if (amount !== '' && (['percent_freight', 'percent_freight_surcharge', 'percent', 'percent_collection', 'percent_goods_value'].indexOf(mode) >= 0 || /^custom_percent_[a-f0-9]{24}$/.test(mode)) && price('minimum_value') !== '') {
                     label += ', mind. € ' + price('minimum_value');
                 }
             }

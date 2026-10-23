@@ -359,7 +359,47 @@ final class CustomerDocumentService
             $html
         ) ?? $html;
         $html = preg_replace('/\s+on[a-z]+\s*=\s*(".*?"|\'.*?\'|[^\s>]+)/isu', '', $html) ?? $html;
-        $html = preg_replace('/\s+(style|class|id)\s*=\s*(".*?"|\'.*?\'|[^\s>]+)/isu', '', $html) ?? $html;
+        $html = preg_replace_callback(
+            '/<([a-z][a-z0-9]*)\b([^>]*)>/isu',
+            static function (array $match): string {
+                $tag = strtolower((string)$match[1]);
+                $attributes = (string)$match[2];
+                $layout = [];
+                if (in_array($tag, ['table', 'tr', 'td', 'th'], true)
+                    && preg_match('/\s+style\s*=\s*(["\'])(.*?)\1/isu', $attributes, $style) === 1) {
+                    foreach (explode(';', (string)$style[2]) as $declaration) {
+                        if (preg_match('/^\s*(width|height|border-collapse|vertical-align)\s*:\s*(.*?)\s*$/iu', $declaration, $parts) !== 1) continue;
+                        $property = strtolower((string)$parts[1]);
+                        $value = strtolower((string)$parts[2]);
+                        if ($property === 'border-collapse') {
+                            if ($tag === 'table' && $value === 'collapse') $layout[$property] = $value;
+                            continue;
+                        }
+                        if ($property === 'vertical-align') {
+                            if (in_array($tag, ['td', 'th'], true) && in_array($value, ['top', 'middle', 'bottom'], true)) $layout[$property] = $value;
+                            continue;
+                        }
+                        if ($property === 'width' && $tag === 'tr') continue;
+                        if ($property === 'height' && $tag === 'table') continue;
+                        if (preg_match('/^(0|[1-9][0-9]{0,3})(?:\.[0-9]{1,4})?(px|%)$/D', $value, $dimension) !== 1) continue;
+                        $limit = $dimension[2] === '%' ? 100 : 3000;
+                        if ((float)$value > $limit) continue;
+                        $layout[$property] = $value;
+                    }
+                }
+                if (in_array($tag, ['td', 'th'], true)) {
+                    if (!isset($layout['vertical-align'])
+                        && preg_match('/\s+valign\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/isu', $attributes, $legacyAlignment) === 1) {
+                        $value = strtolower(trim((string)(($legacyAlignment[1] ?? '') ?: ($legacyAlignment[2] ?? '') ?: ($legacyAlignment[3] ?? ''))));
+                        if (in_array($value, ['top', 'middle', 'bottom'], true)) $layout['vertical-align'] = $value;
+                    }
+                    $attributes = preg_replace('/\s+valign\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/isu', '', $attributes) ?? $attributes;
+                }
+                $attributes = preg_replace('/\s+(style|class|id)\s*=\s*(".*?"|\'.*?\'|[^\s>]+)/isu', '', $attributes) ?? $attributes;
+                return '<'.$tag.$attributes.($layout ? ' style="'.implode(';', array_map(static fn(string $name, string $value): string => $name.':'.$value, array_keys($layout), $layout)).'"' : '').'>';
+            },
+            $html
+        ) ?? $html;
         $html = preg_replace('/href\s*=\s*(["\'])\s*javascript:.*?\1/isu', 'href="#"', $html) ?? $html;
         $html = preg_replace('/\s+data-document-align="(left|center|right|justify)"/iu', ' style="text-align:$1"', $html) ?? $html;
         return $html;

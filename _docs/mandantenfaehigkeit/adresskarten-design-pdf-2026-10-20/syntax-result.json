@@ -1,0 +1,38 @@
+[
+  {
+    "path": "app/Services/AddressMapPdfService.php",
+    "passed": true
+  },
+  {
+    "path": "app/Tenancy/TenantAddressMapReader.php",
+    "passed": true
+  },
+  {
+    "path": "app/Tenancy/TenantAddressMapPdfContext.php",
+    "passed": true
+  },
+  {
+    "path": "app/Tenancy/TenantAddressMapPdfExport.php",
+    "passed": true
+  },
+  {
+    "path": "app/Tenancy/TenantLeadPdfMaps.php",
+    "passed": true
+  },
+  {
+    "path": "tests/address_map_captured_pdf_test.php",
+    "passed": true
+  },
+  {
+    "path": "tests/tenant_address_map_pdf_mariadb_test.php",
+    "passed": true
+  },
+  {
+    "path": "tests/support/tenant_address_map_pdf_cases.php",
+    "passed": true
+  },
+  {
+    "path": "tests/tenant_offer_workflow_mariadb_test.php",
+    "passed": true
+  }
+]

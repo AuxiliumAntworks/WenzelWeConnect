@@ -1,0 +1,108 @@
+{
+  "isolated_fixture": true,
+  "target_system_acceptance": false,
+  "results": [
+    {
+      "width": 1280,
+      "measurements": {
+        "before": {
+          "overflow": 0,
+          "button": {
+            "x": 1021.25,
+            "y": 780.28125,
+            "width": 161.75,
+            "height": 36
+          }
+        },
+        "after": {
+          "overflow": 0,
+          "button": {
+            "x": 1021.25,
+            "y": 720.28125,
+            "width": 161.75,
+            "height": 36
+          }
+        },
+        "resume": {
+          "overflow": 0,
+          "button": {
+            "x": 1021.25,
+            "y": 796.28125,
+            "width": 161.75,
+            "height": 36
+          }
+        },
+        "empty": {
+          "overflow": 0,
+          "button": null
+        },
+        "error": {
+          "overflow": 0,
+          "button": null
+        },
+        "long": {
+          "overflow": 0,
+          "button": {
+            "x": 1021.25,
+            "y": 772.03125,
+            "width": 161.75,
+            "height": 36
+          }
+        }
+      },
+      "post_fields_verified": true,
+      "js_errors": []
+    },
+    {
+      "width": 390,
+      "measurements": {
+        "before": {
+          "overflow": 0,
+          "button": {
+            "x": 293,
+            "y": 2028.890625,
+            "width": 146,
+            "height": 36
+          }
+        },
+        "after": {
+          "overflow": 0,
+          "button": {
+            "x": 293,
+            "y": 1976.890625,
+            "width": 146,
+            "height": 36
+          }
+        },
+        "resume": {
+          "overflow": 0,
+          "button": {
+            "x": 293,
+            "y": 2115.890625,
+            "width": 146,
+            "height": 36
+          }
+        },
+        "empty": {
+          "overflow": 0,
+          "button": null
+        },
+        "error": {
+          "overflow": 0,
+          "button": null
+        },
+        "long": {
+          "overflow": 0,
+          "button": {
+            "x": 293,
+            "y": 4825.53125,
+            "width": 146,
+            "height": 36
+          }
+        }
+      },
+      "post_fields_verified": true,
+      "js_errors": []
+    }
+  ]
+}

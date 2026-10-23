@@ -1,0 +1,82 @@
+{
+    "count": 45,
+    "passed": [
+        "assign matches production rows timestamp actor and ordering",
+        "actual actor tenant map audited atomically",
+        "remove matches production and retains map",
+        "map metadata image bytes and identity unchanged",
+        "map tenant\/customer boundary 2",
+        "map tenant\/customer boundary 3",
+        "map tenant\/customer boundary 4",
+        "denied maps do not change assignment offer or audit",
+        "missing image rolls back replacement and timestamp",
+        "audit failure rolls back removal and timestamp",
+        "offer boundary 0",
+        "offer boundary 3",
+        "offer boundary 4",
+        "offer boundary 5",
+        "offer boundary 6",
+        "wrong workspace tenant",
+        "review and existing approval status do not acquire extra workflow lock",
+        "existing status lock sent",
+        "existing status lock accepted",
+        "existing status lock cancelled",
+        "existing sent lock",
+        "existing sent edit unlock preserved",
+        "deleted offer",
+        "edit revoked",
+        "customer read revoked",
+        "account locked",
+        "sysadmin without membership or grants audited as actor",
+        "personal denial does not restrict active global sysadmin",
+        "locked global sysadmin",
+        "global sysadmin cannot bypass disabled customer scope",
+        "sysadmin role revoked",
+        "technical workspace disabled",
+        "caller transaction retained",
+        "historic different-customer map can still be removed",
+        "concurrent map ownership change before map lock",
+        "concurrent foreign map produces no mutation",
+        "concurrent membership revocation waits for complete atomic assignment",
+        "following request sees committed membership revocation",
+        "new tenant image can be assigned",
+        "symlinked tenant image cannot be assigned",
+        "symlink denial does not mutate offer or audit",
+        "foreign image directory despite own map row",
+        "foreign image rejection retains previous assignment and audit",
+        "remove remains possible with invalid or missing image",
+        "production gate unchanged"
+    ],
+    "server_assignment_parity": true,
+    "transport_calls": 0,
+    "performance": [
+        {
+            "variant": "baseline",
+            "image_bytes": 68,
+            "queries": 22,
+            "milliseconds": 5.164,
+            "peak_additional_bytes": 103880
+        },
+        {
+            "variant": "current",
+            "image_bytes": 68,
+            "queries": 22,
+            "milliseconds": 5.143,
+            "peak_additional_bytes": 103744
+        },
+        {
+            "variant": "baseline",
+            "image_bytes": 2097152,
+            "queries": 22,
+            "milliseconds": 4.802,
+            "peak_additional_bytes": 103936
+        },
+        {
+            "variant": "current",
+            "image_bytes": 2097152,
+            "queries": 22,
+            "milliseconds": 4.286,
+            "peak_additional_bytes": 103744
+        }
+    ]
+}

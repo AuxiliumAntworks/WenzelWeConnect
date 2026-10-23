@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_for_user_upload",
+  "migration": null,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferServiceSearch.php",
+      "sha256": "57518aa5a3272bdd3c424f4f2008dbb0742cedb7758df7b191c880d20b806fa7"
+    },
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "fbc8926daee88ac2099e87e4d66b410c8594f90ef7fcd05377a1daccb269ac1d"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "a39149108d4ea3182f4cc499fd35daedf1f72599cce35abdc00a5e8bed694ae4"
+    }
+  ]
+}

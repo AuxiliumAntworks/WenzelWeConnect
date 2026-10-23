@@ -1,4 +1,8 @@
 <?php
+    // Missing captured value preserves the spacing of historical PDF snapshots.
+    $largeMatrixCss = isset($freightMatrixLargeRowPadding)
+        ? 'table.data.freight-matrix-large tbody td { padding-top:'.number_format(min((float)$freightMatrixRowPadding, (float)$freightMatrixLargeRowPadding), 2, '.', '').'mm; padding-bottom:'.number_format(min((float)$freightMatrixRowPadding, (float)$freightMatrixLargeRowPadding), 2, '.', '').'mm; }'
+        : '';
     $css = '
         body { font-family: '.htmlspecialchars($fontFamily ?: 'Helvetica').', sans-serif; font-size: '.$fontSizeBase.'pt; color:#111; }
         .offer-intro-content { margin-left:0; padding-left:0; }
@@ -50,6 +54,7 @@
         .pdf-row-divider-cell { padding:0; border:0; font-size:0; line-height:0; }
         hr.pdf-row-divider { margin:0; height:0.1mm; color:#ddd; }
         table.data.freight-matrix th, table.data.freight-matrix td { padding-top:'.$freightMatrixRowPadding.'mm; padding-bottom:'.$freightMatrixRowPadding.'mm; }
+        '.$largeMatrixCss.'
         table.freight-matrix { width:100%; table-layout:fixed; }
         table.data th.transit-price-cell, table.data td.transit-price-cell { text-align:right; }
         .transit-price-amount { font-weight:normal; }

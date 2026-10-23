@@ -1,0 +1,30 @@
+{
+  "pages": [
+    {
+      "page": "1",
+      "identical_pixels": true,
+      "before_sha256": "b17e60ec46e68f2cec9d8270cb4f7b5f9ccd2d1874c740f479b07b961ebf4290",
+      "after_sha256": "b17e60ec46e68f2cec9d8270cb4f7b5f9ccd2d1874c740f479b07b961ebf4290"
+    },
+    {
+      "page": "2",
+      "identical_pixels": true,
+      "before_sha256": "3c6f056790f0abc7e09cf7dfc33f4e24337015c9bd0941a6a4334ab38d568160",
+      "after_sha256": "3c6f056790f0abc7e09cf7dfc33f4e24337015c9bd0941a6a4334ab38d568160"
+    },
+    {
+      "page": "3",
+      "identical_pixels": true,
+      "before_sha256": "77b7337b53ff13326191e641dcc0bf46e1ce4e03fca94b67a959810fed4345f8",
+      "after_sha256": "77b7337b53ff13326191e641dcc0bf46e1ce4e03fca94b67a959810fed4345f8"
+    },
+    {
+      "page": "4",
+      "identical_pixels": true,
+      "before_sha256": "27c2fd49cc12ebfb5924d7b39b84f556f4fb2b8617c8ecb0ccfc527cae46d0a9",
+      "after_sha256": "27c2fd49cc12ebfb5924d7b39b84f556f4fb2b8617c8ecb0ccfc527cae46d0a9"
+    }
+  ],
+  "all_125_rows_reach_pdf": true,
+  "text_equal": true
+}

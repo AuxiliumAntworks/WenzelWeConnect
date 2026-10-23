@@ -27,10 +27,14 @@ final class OfferServiceParameterController extends AbstractController
         $values = OfferServiceParameterTexts::current($pdo);
         $revision = OfferServiceParameterTexts::revision($values);
         $error = '';
+        $newParameter = ['label'=>'','unit'=>'','kind'=>'eur'];
+        $createError = false;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
+            $createError = ($_POST['action'] ?? '') === 'create';
+            if (is_array($_POST['new_parameter'] ?? null)) $newParameter = $_POST['new_parameter'];
             try {
-                $service->save($actor, $viewRole, $_POST['parameters'] ?? null, (string)($_POST['revision'] ?? ''));
+                $service->save($actor, $viewRole, $_POST['parameters'] ?? null, (string)($_POST['revision'] ?? ''), $createError ? $newParameter : null);
                 $this->redirect('/system/settings/service-parameters?saved=1', 303);
             } catch (DomainException $exception) {
                 http_response_code(409);
@@ -41,6 +45,6 @@ final class OfferServiceParameterController extends AbstractController
             }
         }
         $defaults = OfferServiceParameterTexts::defaults();
-        return $this->render('settings/service-parameters', compact('values','revision','error','defaults'));
+        return $this->render('settings/service-parameters', compact('values','revision','error','defaults','newParameter','createError'));
     }
 }

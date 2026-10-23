@@ -9,8 +9,8 @@ use App\Views\OfferServiceOptionsRenderer as Renderer;
 $assert = static function (bool $ok, string $message): void {
     if (!$ok) { throw new RuntimeException($message); }
 };
-foreach (['per_booking'=>'je Buchung','per_sms'=>'je SMS','per_aviso'=>'je Aviso','per_time_slot_booking'=>'je Zeitfensterbuchung'] as $mode=>$unit) {
-    $title = match ($mode) { 'per_booking'=>'Buchung', 'per_sms'=>'SMS', 'per_aviso'=>'Telefonisches Aviso', default=>'Zeitfensterbuchung' };
+foreach (['per_package'=>'je Paket','per_booking'=>'je Buchung','per_sms'=>'je SMS','per_aviso'=>'je Aviso','per_time_slot_booking'=>'je Zeitfensterbuchung'] as $mode=>$unit) {
+    $title = match ($mode) { 'per_package'=>'Paket', 'per_booking'=>'Buchung', 'per_sms'=>'SMS', 'per_aviso'=>'Telefonisches Aviso', default=>'Zeitfensterbuchung' };
     $selectionLabel = $mode === 'per_sms' ? 'Je SMS' : $unit;
     $assert(Options::priceModeAllowed($mode), 'Event parameter rejected.');
     $assert(str_contains(Renderer::priceModeOptionsHtml($mode), '<option value="'.$mode.'" selected>'.$selectionLabel.'</option>'), 'Settings parameter missing or not selected.');
@@ -26,7 +26,8 @@ foreach (['per_booking'=>'je Buchung','per_sms'=>'je SMS','per_aviso'=>'je Aviso
         'service_category_codes_text'=>['ltl'],
         'service_countries_text'=>['AT'],
     ]);
-    $data = json_decode(json_encode(['service_options_source'=>'offer_snapshot', 'service_options'=>$saved]), true);
+    logisticsTestData(10, ['service_options_source'=>'offer_snapshot', 'service_options'=>$saved]);
+    $data = json_decode($serviceOptionsPdo->query('SELECT data_json FROM offer_block_instances WHERE id=10')->fetchColumn(), true);
     $items = Options::outputItems($block, $data);
     $assert($items[0]['price_mode'] === $mode && $items[0]['price_value'] === '8.50', 'Offer save/reload lost event conditions.');
     $form = Renderer::optionsFormHtml(Options::formData($items, 'service', $block, $data));
@@ -43,6 +44,8 @@ foreach (['per_booking'=>'je Buchung','per_sms'=>'je SMS','per_aviso'=>'je Aviso
     $tenantOutput = $adapter->render($stand, $block, $adapter->items($block, $data));
     $tenantText = preg_replace('/\s+/u', ' ', strip_tags(str_replace('</div>', ' </div>', $tenantOutput)));
     $assert(str_contains($tenantText, '€ 8,50 '.$unit), 'Tenant PDF lost price unit.');
+    $assert(Renderer::priceLabel(['price_mode'=>$mode,'price_value'=>'']) === 'kein Aufpreis', 'Empty price changed.');
+    $assert(Renderer::priceLabel(Options::normalizeItem($items[0])) === Renderer::priceLabel($items[0]), 'Copy lost unit.');
     $assert(Renderer::priceLabel(['price_mode'=>$mode,'price_value'=>'0']) === '€ 0,00 '.$unit, 'Zero event price changed.');
     $assert(Renderer::priceLabel(['price_mode'=>'absolute','price_value'=>'8.5']) === '€ 8,50 je Lieferung', 'Existing delivery price changed.');
     logisticsTestData(10, $data);

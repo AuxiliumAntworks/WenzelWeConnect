@@ -129,7 +129,9 @@ final class AddressMapSnapshotService
             } else {
                 $stmt=$pdo->prepare('INSERT INTO customer_address_maps (customer_id,title,rows_json,image_name,created_by,created_at) VALUES (:customer,:title,:rows,:image,:actor,NOW())');
                 $stmt->execute([':customer'=>$customerId,':title'=>$title,':rows'=>$json,':image'=>$name,':actor'=>$actorId]);
-                $mapId=(int)$pdo->lastInsertId();
+                $mapId=(int)($pdo instanceof \App\Core\AuditedPDO && $pdo->auditEnabled()
+                    ? $pdo->lastInsertIdForTable('customer_address_maps') : $pdo->lastInsertId());
+                if($mapId<1)throw new RuntimeException('Die Karte konnte nicht eindeutig gespeichert werden.');
             }
             $pdo->commit();
         } catch (Throwable $e) {

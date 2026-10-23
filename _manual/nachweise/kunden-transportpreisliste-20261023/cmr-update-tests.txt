@@ -1,0 +1,8 @@
+2026-10-23: CMR date, document icons, two-line postal address
+PASS transport_order_dates_test.php: labelled/ambiguous/invalid/absent dates; new parser metadata; historical PDF preview, apply, reload, repeat; original JSON preserved; hash rejection; no-date JSON null; document/lead binding; audit rollback; sysadmin/reader/blocked/revoked.
+PASS transport_order_mariadb_test.php: 3 parts, 6 PDFs, CMR date persists in submission, rollback/retry/access; 130.5 ms, 25 MiB.
+PASS transport_order_validation_test.php and both address parser regression tests.
+PASS customer_transport_prices_mariadb_test.php: all original guards plus date/document metadata and foreign-document rejection; 12 statements at 25/52 orders, 34.83/6.37 ms, 2 MiB.
+PASS customer_transport_prices_http_test.py: date/address/link HTML and existing save/reload/security flows.
+PASS PHP lint and JS syntax; graphics checker 461 existing signals, no price-component signal.
+Browser: actual layout/controller with synthetic records; 1440/390/320 px; dates under references, two lines per place, right-aligned document pairs, 44px actions, errors/focus, save/reload, shared back action. Existing download controller not browser-tested; source/file resolution tested separately. Productive upload/backfill/acceptance pending.

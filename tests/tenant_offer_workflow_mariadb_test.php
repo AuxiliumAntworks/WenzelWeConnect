@@ -33,6 +33,15 @@ $user = posix_getpwuid($uid)['name'];
 $pdoClass=defined('TENANT_OFFER_GROUP_MUTATION_TEST')?GroupMutationTestPdo::class:(defined('TENANT_OFFER_SHOW_MAINTENANCE_TEST')?ShowMaintenanceTestPdo::class:(defined('TENANT_OFFER_DISPATCH_TEST')?OfferDispatchTestPdo::class:(defined('TENANT_OFFER_SHOW_OVERVIEW_TEST')?OfferOverviewTestPdo::class:PDO::class)));
 if(defined('TENANT_OFFER_CUSTOMER_LETTER_PDF_TEST'))$pdoClass=LetterPdfTestPdo::class;
 if(defined('TENANT_OFFER_CUSTOMER_DOCUMENT_DETAIL_TEST'))$pdoClass=DocumentDetailTestPdo::class;
+if(defined('TENANT_OFFER_DOCUMENT_SOURCES_TEST'))$pdoClass=OfferDocumentSourcesTestPdo::class;
+if(defined('TENANT_OFFER_ADDRESS_MAP_TEST'))$pdoClass=OfferAddressMapTestPdo::class;
+if(defined('TENANT_OFFER_SOURCE_MAIL_IMPORT_TEST'))$pdoClass=SourceMailImportTestPdo::class;
+if(defined('TENANT_OFFER_DOCUMENT_PAGE_TEST'))$pdoClass=OfferDocumentPageTestPdo::class;
+if(defined('TENANT_ADDRESS_MAP_READER_TEST'))$pdoClass=AddressMapReaderTestPdo::class;
+if(defined('TENANT_ADDRESS_MAP_OWNERSHIP_TEST'))$pdoClass=AddressMapOwnershipTestPdo::class;
+if(defined('TENANT_ADDRESS_MAP_WRITER_TEST'))$pdoClass=AddressMapWriterTestPdo::class;
+if(defined('TENANT_OFFER_MAP_FILES_TEST'))$pdoClass=OfferMapFilesTestPdo::class;
+if(defined('TENANT_ADDRESS_MAP_PDF_TEST'))$pdoClass=AddressMapPdfTestPdo::class;
 $pdo = new $pdoClass('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4', $user, '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES=>false]);
 $server = $pdo->query('SELECT VERSION() version, @@datadir datadir, @@skip_networking socket_only, @@event_scheduler events, @@sql_mode sql_mode')->fetch();
 repairAssert(realpath($server['datadir'])===realpath($runtime.'/data') && (int)$server['socket_only']===1 && $server['events']==='OFF', 'Server is not the isolated local instance');
@@ -93,6 +102,15 @@ try {
     foreach(['offer_templates','offer_blocks','offer_block_template_sets','offer_text_templates','freight_tariff_sets','freight_zone_models'] as $table){$pdo->exec("CREATE TABLE $table(id INT UNSIGNED PRIMARY KEY);INSERT INTO $table VALUES(1),(2)");}
     foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-offer-resources.sql')) as $sql)$pdo->exec($sql);
     foreach(['create','duplicate','version.create','pdf.open','pdf.download','pdf.send','approval.request','approval.approve','approval.reject','analytics.export','analytics.view'] as $action){$pdo->prepare("INSERT INTO tenant_role_action_permissions VALUES(?,1,'offers',?,1)")->execute([$w,'action.offers.'.$action]);}
+    if(defined('TENANT_ADDRESS_MAP_PDF_TEST')){require __DIR__.'/support/tenant_address_map_pdf_cases.php';return;}
+    if(defined('TENANT_OFFER_MAP_FILES_TEST')){require __DIR__.'/support/tenant_offer_map_files_cases.php';return;}
+    if(defined('TENANT_ADDRESS_MAP_OWNERSHIP_TEST')){require __DIR__.'/support/tenant_address_map_ownership_cases.php';return;}
+    if(defined('TENANT_ADDRESS_MAP_WRITER_TEST')){require __DIR__.'/support/tenant_address_map_writer_cases.php';return;}
+    if(defined('TENANT_ADDRESS_MAP_READER_TEST')){require __DIR__.'/support/tenant_address_map_reader_cases.php';return;}
+    if(defined('TENANT_OFFER_DOCUMENT_PAGE_TEST')){require __DIR__.'/support/tenant_offer_document_page_cases.php';return;}
+    if(defined('TENANT_OFFER_SOURCE_MAIL_IMPORT_TEST')){require __DIR__.'/support/tenant_offer_source_mail_import_cases.php';return;}
+    if(defined('TENANT_OFFER_DOCUMENT_SOURCES_TEST')){require __DIR__.'/support/tenant_offer_document_sources_cases.php';return;}
+    if(defined('TENANT_OFFER_ADDRESS_MAP_TEST')){require __DIR__.'/support/tenant_offer_address_map_cases.php';return;}
     if(defined('TENANT_OFFER_NOTE_TEST'))require __DIR__.'/support/tenant_offer_note_cases.php';
     if(defined('TENANT_OFFER_BLOCKS_FINISH_TEST'))require __DIR__.'/support/tenant_offer_blocks_finish_cases.php';
     if(defined('TENANT_OFFER_OPERATIONAL_TEST'))require __DIR__.'/support/tenant_offer_operational_cases.php';

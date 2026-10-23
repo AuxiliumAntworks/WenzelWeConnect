@@ -1,0 +1,100 @@
+{
+  "date": "2026-10-22",
+  "status": "prepared_for_user_upload",
+  "online_writes": false,
+  "uploaded": false,
+  "production_accepted": false,
+  "migration": null,
+  "configuration_changes": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferFreightImportCountry.php",
+      "server_before_sha256": null,
+      "sha256": "e883edf5255e5d7311d1ae97d832be6b1824ee4c0846aa7276ce06eb9e936283"
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "server_before_sha256": "9e7a6ea01bf31238fc905771457da2aa3184b6b6ece67cb315e33442f6ac3948",
+      "sha256": "16e5c4bcfb1cd3a350da4fea805ff596cf846efe47a5eb45f6f7c007df99bd16"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "server_before_sha256": "5d0ce7d3f60d184c77a754130beda57e9d8b96f3bb8d8a070c45ac2c822d6a67",
+      "sha256": "790d076daea0051f286070779938c9e20ec261289038c10e1ef8004a274472be"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "server_before_sha256": "96a7d316cbcc52c29843ead24fab5cbcc28f1e96fe7e8f9b2981c3db439191f9",
+      "sha256": "946731c17a50656dfa755498e683e7ec12a0b1ccb35a2e89d03506611a1165bd"
+    },
+    {
+      "path": "app/Http/Controller/FreightMatrixAiImportController.php",
+      "server_before_sha256": "c3ed7f762b4ca2316babd7f30242490f11bbf3ef7f5b3a19895b61284f9d1fc2",
+      "sha256": "f3ebf079c8199419dac40b2893dc5a4456c94c6bad0704873360e562b2f6e82b"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "server_before_sha256": "8b35e368baec19f0e31e9fa8d1788b85149a2fd700b8666853b1ba210d88935a",
+      "sha256": "c48a580a7415676a4b40432275ee8c422152bbf41a04b332294b1e6cffe865a5"
+    },
+    {
+      "path": "app/Services/OfferFreightImportValidation.php",
+      "server_before_sha256": "5fc8b65acc719b62e71ffa01fa1b7882fe2a2c1cbcc90048dd94ee11580aa6eb",
+      "sha256": "1ca2777055202abeb1a75321257fc628ebd752164bd9a32b8f3b9307cd1c1320"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "server_before_sha256": "0b19cd29f6c6faad0c47c852dacb108291c59aa379f19d647ab4574023b21b5a",
+      "sha256": "778d817cf42721cc6ad1a67ee3ed2d14fa0b44501e77e01b7bdef30b01950ab2"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-import-validation.js",
+      "server_before_sha256": "832e80d0a166bf410fe5a79be24e56cf06ea6d50b8f4649222653d56eae115df",
+      "sha256": "5fcaa8f13eb1856ebeb36274e53848dc53d54919d610b7642b6e62caad4002f0"
+    }
+  ],
+  "local_test_files": [
+    {
+      "path": "tests/freight_matrix_destination_country_test.php",
+      "sha256": "506b56236b4fc0e44f47ec0badd2496c13a882a220878e5f09bd208c7569428f"
+    },
+    {
+      "path": "tests/freight_matrix_destination_browser_test.cjs",
+      "sha256": "decfa53d500402811db3ac4e360d07a531d7689bf2524e7c33d5db0a57f629f9"
+    },
+    {
+      "path": "tests/freight_matrix_ai_controller_test.php",
+      "sha256": "ba3417d53f5559829fce2460b7c2ec9902d507a49b662e3be9b0ffe791da4fe8"
+    },
+    {
+      "path": "tests/freight_matrix_ai_draft_test.php",
+      "sha256": "bb913434589577690f9e1207e63a722d809d148d1b5fc04a7b78deffcd6627a4"
+    },
+    {
+      "path": "tests/offer_freight_import_price_basis_test.php",
+      "sha256": "dc0afd6bdb493df18f4de089215763a71228484976c4b2971d17b39210b467a0"
+    },
+    {
+      "path": "tests/offer_freight_import_validation_test.php",
+      "sha256": "f442a8e2fbc6e37c98101d7cad1279a5be9ab90e4783d166352f470b1766559b"
+    },
+    {
+      "path": "tests/offer_freight_basis_weight_mariadb_test.php",
+      "sha256": "158e481bafbbd181fdea6e3f4af93fcefea6d6c2c733ee04d101fe0a57680153"
+    },
+    {
+      "path": "tests/freight_matrix_ai_storage_test.php",
+      "sha256": "81a7b885dbc66022beda5507d184f2ad94304481c90b9754fd23ea18cc14340e"
+    },
+    {
+      "path": "tools/local-test/matrix-destination-mariadb.sh",
+      "sha256": "0185e9142f7ae77f3c804ae0dc3e3707c8fbef1d40d116437c11c766100b7f54"
+    }
+  ],
+  "shared_components_verified_equal_online": [
+    "public/assets/admin/country-select.js",
+    "public/assets/design-system/wc-design-system.css",
+    "app/Views/CountrySelectRenderer.php",
+    "app/Admin/Layout.php"
+  ]
+}

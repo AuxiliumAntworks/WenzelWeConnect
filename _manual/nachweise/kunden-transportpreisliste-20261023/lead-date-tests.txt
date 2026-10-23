@@ -1,0 +1,6 @@
+2026-10-23: Lead date and alignment
+PASS customer_transport_prices_mariadb_test.php: Lead start_at 2026-10-21, created_at fallback 2026-10-23, document links and existing rights/save guards.
+PASS customer_transport_prices_http_test.py: displays lead date, not CMR 2026-10-22, existing save/reload/CSRF/signature/conflict/reader tests.
+PASS PHP lint: service, controller, view and two PHP tests. Graphics 461 existing signals, none in price component.
+Browser: 1440px desktop/390px mobile, shared back action, two-line postal places, long multi-stop order, save/reload; first-row two inputs and Save/Details tops all 452.5px, heights all 44px. Existing shared classes only; no new CSS/JS.
+Still pending: user upload and productive acceptance. No CMR backfill required for current display.

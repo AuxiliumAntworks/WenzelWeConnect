@@ -52,7 +52,7 @@ final class DesignSettingsController extends AbstractController
         'pdf_font_family', 'pdf_font_size_base', 'pdf_font_size_heading', 'pdf_engine', 'pdf_use_letterhead',
         'report_pdf_use_letterhead', 'pdf_footer_enabled', 'pdf_footer_left_template', 'pdf_footer_accent_color',
         'pdf_footer_dark_color', 'pdf_font_size_footer', 'pdf_font_size_description', 'pdf_font_size_offer_terms',
-        'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm',
+        'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm', 'pdf_freight_matrix_large_row_padding_mm',
         'pdf_customer_logo_max_width_mm', 'pdf_customer_logo_max_height_mm',
         'pdf_destination_pickup_icon', 'pdf_destination_delivery_icon', 'pdf_toc_enabled',
         'customer_document_font_family', 'customer_document_bold_font_family',
@@ -195,6 +195,7 @@ final class DesignSettingsController extends AbstractController
             \App\Services\PdfLineStyleService::values($lineInput);
             $this->saveCustomerDocumentPdfPassword($pdo);
             $this->saveDesignSettings($pdo);
+            \App\Services\FreightMatrixPdfSpacingService::saveLegacy($pdo,(int)\current_user_id(),$_POST);
             $this->saveOfferSettings($pdo);
             \App\Services\PdfLineStyleService::saveLegacy($pdo,(int)\current_user_id(),$lineInput);
             \App\Services\LeadPdfDesignService::save($pdo,$_POST);
@@ -213,12 +214,13 @@ final class DesignSettingsController extends AbstractController
                 $_SESSION['design_save_errors'] = $errors;
                 $this->redirect('/system/settings/design/?error=upload'.($customerDocumentSectionRequested ? '#dokumente' : ''));
             }
-            $confirmed = $this->loadSettings($pdo, 'offer_settings', ['pdf_font_size_offer_terms', 'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm']);
+            $confirmed = $this->loadSettings($pdo, 'offer_settings', ['pdf_font_size_offer_terms', 'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm', 'pdf_freight_matrix_large_row_padding_mm']);
             $_SESSION['design_saved_pdf_values'] = [
                 'pdf_font_size_offer_terms' => (string)($confirmed['pdf_font_size_offer_terms']['setting_value'] ?? ''),
                 'pdf_list_icon_size_mm' => (string)($confirmed['pdf_list_icon_size_mm']['setting_value'] ?? ''),
                 'pdf_terms_list_icon_size_mm' => (string)($confirmed['pdf_terms_list_icon_size_mm']['setting_value'] ?? ''),
                 'pdf_freight_matrix_row_padding_mm' => (string)($confirmed['pdf_freight_matrix_row_padding_mm']['setting_value'] ?? ''),
+                'pdf_freight_matrix_large_row_padding_mm' => (string)($confirmed['pdf_freight_matrix_large_row_padding_mm']['setting_value'] ?? ''),
             ];
             $this->redirect('/system/settings/design/?saved=1'.($customerDocumentSectionRequested ? '#dokumente' : ''));
         } catch (Throwable $exception) {

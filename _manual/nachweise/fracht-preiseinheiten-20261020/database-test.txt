@@ -1,0 +1,3 @@
+Abschließender echter MariaDB-Lauf in isolierter Arbeitskopie nach Zusammenführung:
+Six selection/save/reload cycles: 16.05 ms
+PASS price units: all six labels; custom/renamed/deactivated snapshots; old forms; concurrent catalog/block changes; invalid inputs; sysadmin/normal/inactive/revoked/role view; object boundary; tenant gate; locked offer; atomic audit rollback; unchanged prices.

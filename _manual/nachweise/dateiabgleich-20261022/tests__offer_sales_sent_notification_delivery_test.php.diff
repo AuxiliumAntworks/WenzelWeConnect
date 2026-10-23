@@ -1,0 +1,14 @@
+--- online/tests/offer_sales_sent_notification_delivery_test.php
++++ local/tests/offer_sales_sent_notification_delivery_test.php
+@@ -15,10 +15,7 @@
+         public static function html(string $template, array $offer, array $user): string { return self::plain($template, $offer, $user); }
+     }
+     final class SystemMailTemplateService {
+-        public static function prepare(string $subject, string $body, bool $html, ?array $heading = null, bool $plainBackground = false): array {
+-            if (!$plainBackground) {
+-                throw new \RuntimeException('New-offer notification must omit the gray outer background');
+-            }
++        public static function prepare(string $subject, string $body, bool $html, ?array $heading = null): array {
+             if ($heading !== ['customer'=>'Testkunde', 'title'=>'Kontraktlogistik 2026']) {
+                 throw new \RuntimeException('Customer and offer title must be passed separately from the subject');
+             }

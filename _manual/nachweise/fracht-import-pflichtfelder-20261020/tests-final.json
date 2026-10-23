@@ -1,0 +1,32 @@
+[
+  {
+    "test": "offer_freight_import_validation_test.php",
+    "exit": 0,
+    "output": "PASS import preflight: all required fields, whitespace/arrays, file versus text, action scope and input preservation; no I/O.\nPASS server error rendering: 422, open original form, field error, preserved table/city, HTML escaping and content version.\n"
+  },
+  {
+    "test": "offer_freight_texts_view_test.php",
+    "exit": 0,
+    "output": "PASS freight text view: stored/empty/conflict/no-matrix, form ownership, old matrix controls, header, save commands and versioned asset.\n"
+  },
+  {
+    "test": "offer_freight_save_dock_view_test.php",
+    "exit": 0,
+    "output": "PASS freight dock view: one action group, stored states, empty matrix, header return, existing fields preserved.\n"
+  },
+  {
+    "test": "freight_matrix_ai_controller_test.php",
+    "exit": 0,
+    "output": "AI controller: preview without writes, preserved source, invalid action/context/upload/token and rate limiting passed\n"
+  },
+  {
+    "test": "offer_freight_save_dock_test.php",
+    "exit": 0,
+    "output": "PASS freight dock: status/price/label roundtrip, save/overview/next/finish, old forms, live roles, locked offers, scope, atomic rollback.\n"
+  },
+  {
+    "test": "JavaScript syntax",
+    "exit": 0,
+    "output": ""
+  }
+]

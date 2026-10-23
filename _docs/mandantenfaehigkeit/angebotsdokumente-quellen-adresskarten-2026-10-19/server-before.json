@@ -1,0 +1,65 @@
+{
+  "checked_at_utc": "2026-10-19T12:16:43+00:00",
+  "files": {
+    "app/Services/OfferDocumentService.php": {
+      "exists": true,
+      "sha256": "45cc5b77f99ddfbe53d745a4803c593c5f7a75a5334bddc6e502d475bbc41bcb",
+      "matches_project": true
+    },
+    "app/Http/routes.php": {
+      "exists": true,
+      "sha256": "cf7d29f90006bb17dff4788f679ab2c379ff69035b6fb8d33452999c9cd60f54",
+      "matches_project": true
+    },
+    "app/Views/offers/documents.php": {
+      "exists": true,
+      "sha256": "9285f7cf1d1f631eb19747d346094bca888fd852709cf401deb862b0a98a51ca",
+      "matches_project": true
+    },
+    "app/Views/offers/address-maps.php": {
+      "exists": true,
+      "sha256": "5ca456075f4f47722f7410b3713ac5208bf541beb70b4e56a7b3f0f5998b60c9",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferRelatedDocumentDelete.php": {
+      "exists": true,
+      "sha256": "ce513ee2e73c77e15553f9f7e7005acee7a708ec3c593cdec934dcabe031ba31",
+      "matches_project": true
+    },
+    "app/Http/Controller/TenantOfferRelatedDocumentDeleteController.php": {
+      "exists": true,
+      "sha256": "34d2ae54fdb94a837b202d9d639cee1294e8c17e750d52d7b0c6fe8edf5afa2f",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferLeadDocument.php": {
+      "exists": true,
+      "sha256": "d47f106ed2e5a70062906b600437ac8dcb9694694cd56744eed8f6a3354e53eb",
+      "matches_project": true
+    },
+    "app/Services/AddressMapSnapshotService.php": {
+      "exists": true,
+      "sha256": "9cbb9c1e9ba6438debc6b25528f4b30a7b3261aea483f68dfcc26e13b6a5f22c",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantCustomerDocumentPanels.php": {
+      "exists": true,
+      "sha256": "bf80d90b9653ec1a82a928847fe87bee88190ae4cc3cb7135a81e773432530da",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "exists": true,
+      "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantCustomerRelation.php": {
+      "exists": true,
+      "sha256": "6194582deef590c17a223f5503e4cf33aec0a03c460b22ea20d491e8ce77fdd8",
+      "matches_project": true
+    },
+    "app/Http/Controller/TenantOfferSourceMailController.php": {
+      "exists": true,
+      "sha256": "b784af78bf4ac415c4d4ff0f3633345c73a33b1721a828f33fe93f3542b1cbce",
+      "matches_project": true
+    }
+  }
+}

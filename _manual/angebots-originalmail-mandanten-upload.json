@@ -1,0 +1,103 @@
+{
+  "date": "2026-10-19",
+  "status": "server_present_ui_accepted_not_offer_activated",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "runtime_file_count": 7,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferSourceMailImport.php",
+      "sha256": "d63a3c7628a17449666b2eb87a438cd9bf9e5d07f863b30e3e62368b58b7dd90"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSourceMailForm.php",
+      "sha256": "7f6e4029027e3e4a3917a9191f03474d5a45ad5c5e41bd01dd44f08213bfe9ee"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSourceMailPage.php",
+      "sha256": "2a2b2f7238778ab6825ffa58e1dbbb4ed18e289cbe1f7b9dd88ef0800949cdab"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferSourceMailImportController.php",
+      "sha256": "9c7b02728d0f574f12f811a531353669a039c8b04d1315c346a2c47181a747b2"
+    },
+    {
+      "path": "app/Http/Controller/LeadMailInboxController.php",
+      "sha256": "cdaaef27ddc1a301c4e4d5845299fe87a15ea5e9ea5f19e2ae065321093d0d62"
+    },
+    {
+      "path": "app/Views/mail/lead-inbox.php",
+      "sha256": "2123fe021db0377c739b453d969e9f00d901f55d478042099ff264bc599c9f34"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "43661378d5944b44408a0b36f491d166ab69a5000c28c240a56f1522d3df5fc7"
+    }
+  ],
+  "migration_required": false,
+  "new_assets": false,
+  "activation_required_for_layout": false,
+  "offer_mode_activation_authorized_by_this_package": false,
+  "local_tests": [
+    {
+      "path": "tests/tenant_offer_source_mail_import_mariadb_test.php",
+      "sha256": "8815a1c655495411c7847a3a110c29348a455d5da27f731a0612e8a94d1b776f"
+    },
+    {
+      "path": "tests/support/tenant_offer_source_mail_import_cases.php",
+      "sha256": "20399aea5e4d40f8257855ffb4e66319917c6f868096707dd6f1032dab227a11"
+    },
+    {
+      "path": "tests/tenant_offer_source_mail_import_controller_test.php",
+      "sha256": "1bdde2e51b1a9f98ecc673f09e9084e20c7f9762b2c1d516acb5092430fb0b13"
+    },
+    {
+      "path": "tests/tenant_offer_source_mail_view_test.php",
+      "sha256": "07cff36c90b09014617f08ae7b9c7669ab36684c9ce9f7641dcfdd047cae35db"
+    },
+    {
+      "path": "tests/support/tenant_offer_source_mail_page_preview.php",
+      "sha256": "290edc1ecc9fc575b6b1d775bf318910bf495315ade0287bc7632e07698af69a"
+    },
+    {
+      "path": "tests/tenant_offer_source_mail_browser_test.cjs",
+      "sha256": "cdf35e178e7fdf949311409511025aef387c5ee5fb7efeda5e1299af0487dbbe"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "78d1187d4e84e0fd44fd31fa53b5630b733ab43519d06c2cedc11b388c9ca7d8"
+    }
+  ],
+  "checks": {
+    "native_mariadb": 60,
+    "audited_mariadb": 57,
+    "controller_and_page": 30,
+    "view": 18,
+    "php_syntax": 13,
+    "browser_widths": [
+      320,
+      390,
+      768,
+      1280
+    ],
+    "browser_states": [
+      "baseline",
+      "legacy_offer",
+      "tenant_offer",
+      "old_link",
+      "empty",
+      "error",
+      "long"
+    ]
+  },
+  "target_acceptance_pending": [
+    "full offer-document overview and production offer activation remain separate",
+    "live Microsoft source import requires a separately scoped authorized test; no additional testmail"
+  ],
+  "server_verified_at_utc": "2026-10-20T04:56:33+00:00",
+  "server_verification": "_docs/mandantenfaehigkeit/angebotsdokumente-lesemodell-2026-10-20/server-before.json",
+  "production_ui_accepted": true,
+  "production_ui_acceptance_date": "2026-10-20",
+  "production_ui_scope": "Approved existing-offer mail selection header/table only; no import",
+  "production_ui_evidence": "_docs/mandantenfaehigkeit/angebots-originalmail-zielabnahme-2026-10-20/acceptance.json"
+}

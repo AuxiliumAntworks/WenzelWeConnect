@@ -46,6 +46,20 @@ final class AuditedPDO extends PDO
 
     public function exec(string $statement): int|false
     {
+        if (!DatabaseSchema::changesSchema($statement)) { return $this->auditedExec($statement); }
+        try { return $this->auditedExec($statement); }
+        finally { DatabaseSchema::forgetAfter($this, $statement); }
+    }
+
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        if (!DatabaseSchema::changesSchema($query)) { return $this->auditedQuery($query, $fetchMode, ...$fetchModeArgs); }
+        try { return $this->auditedQuery($query, $fetchMode, ...$fetchModeArgs); }
+        finally { DatabaseSchema::forgetAfter($this, $query); }
+    }
+
+    private function auditedExec(string $statement): int|false
+    {
         if (!$this->auditEnabled || !Audit::isSqlMutation($statement)) {
             return parent::exec($statement);
         }
@@ -58,7 +72,7 @@ final class AuditedPDO extends PDO
         return $result;
     }
 
-    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    private function auditedQuery(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
         if (!$this->auditEnabled || !Audit::isSqlMutation($query)) {
             if ($fetchMode === null) { return parent::query($query); }

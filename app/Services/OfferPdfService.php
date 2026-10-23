@@ -57,7 +57,8 @@ final class OfferPdfService
         $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
     
         $coverLayout = OfferPdfCoverLayout::forOffer($pdo, $offer);
-        $metadataLine=OfferPdfTemplateLayout::kindForOffer($pdo,$offer)==='daily'?($coverLayout['metadata_line_style']??'legacy'):'legacy';
+        $templateKind = OfferPdfTemplateLayout::kindForOffer($pdo,$offer);
+        $metadataLine=$templateKind==='daily'?($coverLayout['metadata_line_style']??'legacy'):'legacy';
         $lineStyles=$metadataLine==='legacy'?[]:PdfLineStyleService::forOffer($pdo,$offer);
         $pageHeading = OfferPdfPageHeading::forOffer($pdo, $offer, $coverLayout, $pdfFontSizeHeading);
         $nativeTop = $pageHeading === null ? $marginTop : OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
@@ -230,6 +231,8 @@ final class OfferPdfService
                     $freightRowsForBlock = \App\Services\OfferFreightPdfDataService::rowsForBlock($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
                     $groups = \App\Services\OfferFreightPdfDataService::matrixGroups($freightRowsForBlock, (int)$b['id']);
                     if ($groups) { $freightMatrixRendered = true;
+                        $priceUnit = OfferFreightPriceUnit::pdfLabel($blockData, $templateKind);
+                        if ($priceUnit !== '') $pdf->paragraph($priceUnit, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2);
                         foreach ($groups as $group) {
                             if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
                                 \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4,$blockData);

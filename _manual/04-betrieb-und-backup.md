@@ -1,5 +1,9 @@
 # Betrieb, Cronjobs und Backups
 
+## 20.10.2026 – Ausbleibende Backup-Statusmails: Pfadkorrektur
+
+Backup-Aufgabe 65 war weiterhin aktiv, verwendete aber veraltete Chroot-Pfade. Auch `.backup.env` enthielt diese Kurzpfade; die Prüfung scheiterte mit `WeConnect-Verzeichnis nicht gefunden: /httpdocs`. Nach ausdrücklicher Nutzerfreigabe acht Konfigurationspfade mit privater Originalsicherung und den Befehl der bestehenden Plesk-Aufgabe korrigiert; der private Dump-Wrapper mit weiteren Chroot-Pfaden wird durch das vorhandene `/usr/bin/mariadb-dump` ersetzt. Zeitplan, Mailziel und Aufbewahrung erhalten. Vollständiger Lauf am 20.10.2026 um 12:14 Uhr Wiener Zeit erfolgreich abgeschlossen; vier Dateien in OneDrive und „Erfolgreich / Versendet“ in der produktiven Historie bestätigt. Lokale `.backup.env` entspricht dem Serverstand. Postfacheingang und nächster regulärer Nachtlauf bleiben getrennte Betriebsnachweise. [Befund, Nachweise und Rückweg](backup-statusmails-2026-10-20.md).
+
 ## 01.10.2026 – Korrigierte Freigabe-Auswahl produktiv nachgewiesen
 
 Nach erneuter Plesk-Anmeldung den Server ausschließlich lesend geprüft. `app/Tenancy/TenantTenderApproval.php` war bereits bytegleich mit dem lokal getesteten neuen Stand: SHA-256 `de1fe70aa2584efae2b4845bd1e9d1392c2d1abf4473459d9a029b5a7a92ea8f`. Auch `app/Auth/SysadminAccess.php` stimmt mit lokal überein (`0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952`). Deshalb keine erneute Dateiänderung oder Sicherung durch diesen Prüfschritt. Der Übertragungsweg des bereits vorhandenen Standes wurde nicht ermittelt.

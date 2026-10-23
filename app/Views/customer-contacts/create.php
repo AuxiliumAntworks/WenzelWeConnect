@@ -7,7 +7,7 @@ if (($error ?? '') === 'email_required') {
     echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>';
 }
 if (($error ?? '') === 'required_fields') {
-    echo '<div class="uk-alert-danger" uk-alert><strong>Pflichtfelder fehlen.</strong><br>Anrede, Vorname, Nachname und E-Mail müssen gepflegt sein.</div>';
+    echo '<div class="uk-alert-danger" uk-alert><strong>Pflichtfelder fehlen.</strong><br>Anrede, Nachname und E-Mail müssen gepflegt sein.</div>';
 }
 if (($error ?? '') === 'birthday') {
     echo '<div class="uk-alert-danger" uk-alert><strong>Geburtstag ungültig.</strong><br>Bitte ein gültiges Datum eintragen.</div>';
@@ -20,7 +20,7 @@ if (!empty($tablesUnavailable)) {
 echo '<div class="uk-grid-large" uk-grid>';
 echo '<div class="uk-width-1-1"><form id="customer-contact-create-form" tabindex="-1" method="post" action="/system/customer-contact/create" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
 echo '<h2 class="uk-margin-remove">Ansprechpartner anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Direkt einem Unternehmen zuordnen.</div>';
-echo '<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Vorname, Nachname und E-Mail sind Pflicht.</div>';
+echo '<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Nachname und E-Mail sind Pflicht.</div>';
 echo '<div class="uk-width-1-1"><div class="w-signature-parser-box js-contact-signature-parser"><label for="customer-contact-signature">Signatur oder kopierten Text einfügen</label><textarea class="uk-textarea" rows="6" id="customer-contact-signature" data-signature-source data-editorjs="off" data-plain-text="1" placeholder="Kundensignatur hier einfügen, z. B. aus einer E-Mail …"></textarea><div class="w-signature-parser-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-signature-parse><span uk-icon="bolt"></span> Kontaktdaten aus Signatur auslesen</button><span class="w-small w-muted" data-signature-status role="status" aria-live="polite">Die Felder darunter können danach manuell korrigiert werden.</span></div>';
 $signatureEndpoint = '/system/customer-contact/signature-extract';
 require __DIR__.'/signature-ai-controls.php';
@@ -38,7 +38,7 @@ echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContac
 echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactTitle">Titel</label><input class="uk-input" id="customerContactTitle" name="title"></div>';
 foreach (["first_name"=>"Vorname","last_name"=>"Nachname","position"=>"Position","department"=>"Abteilung","email"=>"E-Mail","phone"=>"Telefon","mobile"=>"Mobil"] as $n=>$l) {
     $fieldId = 'customerContact'.str_replace(' ', '', ucwords(str_replace('_', ' ', $n)));
-    $required = in_array($n, ['first_name', 'last_name', 'email'], true) ? ' required' : '';
+    $required = in_array($n, ['last_name', 'email'], true) ? ' required' : '';
     echo '<div class="uk-width-1-1"><label class="uk-form-label" for="'.e($fieldId).'">'.e($l).'</label><input class="uk-input" id="'.e($fieldId).'" name="'.e($n).'"'.($n==='email'?' type="email"':'').$required.'></div>';
 }
 echo '<div class="uk-width-1-1"><h3 class="uk-margin-small-bottom">Details</h3></div>';

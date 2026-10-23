@@ -1,0 +1,584 @@
+[
+  {
+    "page": "customer-mobile",
+    "back": [
+      {
+        "header": true,
+        "href": "/system/customers"
+      }
+    ],
+    "client": 373,
+    "css": [
+      "/assets/admin/company-picker.css?v=1790737079",
+      "/assets/design-system/wc-design-system.css?v=9e64a86b97ae"
+    ],
+    "height": 844,
+    "scroll": 373,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "block",
+            "label": "Dokument",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Ansprechpartner",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Downloads",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Aktualisiert",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Dokument",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Ansprechpartner",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Downloads",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Aktualisiert",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Dokument",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Ansprechpartner",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Downloads",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Aktualisiert",
+            "scroll": 295,
+            "width": 295
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 295,
+            "width": 295
+          }
+        ],
+        "scroll": 295,
+        "width": 295
+      }
+    ],
+    "url": "/system/customers/show?id=1424",
+    "width": 390
+  },
+  {
+    "page": "show-mobile",
+    "back": [
+      {
+        "header": true,
+        "href": "/system/documents"
+      }
+    ],
+    "client": 373,
+    "css": [
+      "/assets/admin/company-picker.css?v=1790737079",
+      "/assets/design-system/wc-design-system.css?v=9e64a86b97ae"
+    ],
+    "height": 844,
+    "scroll": 373,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "block",
+            "label": "Prüfer",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Kommentar",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Zeitpunkt",
+            "scroll": 323,
+            "width": 323
+          }
+        ],
+        "scroll": 323,
+        "width": 323
+      }
+    ],
+    "url": "/system/documents/show?id=29",
+    "width": 390
+  },
+  {
+    "page": "show-desktop",
+    "back": [
+      {
+        "header": true,
+        "href": "/system/documents"
+      }
+    ],
+    "client": 1423,
+    "css": [
+      "/assets/admin/company-picker.css?v=1790737079",
+      "/assets/design-system/wc-design-system.css?v=9e64a86b97ae"
+    ],
+    "height": 950,
+    "scroll": 1423,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "table-cell",
+            "label": "Prüfer",
+            "scroll": 146,
+            "width": 146
+          },
+          {
+            "display": "table-cell",
+            "label": "Status",
+            "scroll": 128,
+            "width": 128
+          },
+          {
+            "display": "table-cell",
+            "label": "Kommentar",
+            "scroll": 399,
+            "width": 399
+          },
+          {
+            "display": "table-cell",
+            "label": "Zeitpunkt",
+            "scroll": 125,
+            "width": 125
+          }
+        ],
+        "scroll": 798,
+        "width": 798
+      }
+    ],
+    "url": "/system/documents/show?id=29",
+    "width": 1440
+  },
+  {
+    "page": "edit-desktop",
+    "back": [
+      {
+        "header": true,
+        "href": "/system/documents"
+      }
+    ],
+    "client": 1423,
+    "css": [
+      "/assets/admin/company-picker.css?v=1790737079",
+      "/assets/design-system/wc-design-system.css?v=9e64a86b97ae",
+      "/assets/admin/company-picker.css?v=8948ec3da1d3e92a"
+    ],
+    "height": 950,
+    "scroll": 1423,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "table-cell",
+            "label": "Version",
+            "scroll": 185,
+            "width": 185
+          },
+          {
+            "display": "table-cell",
+            "label": "Art",
+            "scroll": 235,
+            "width": 235
+          },
+          {
+            "display": "table-cell",
+            "label": "Gespeichert",
+            "scroll": 301,
+            "width": 301
+          },
+          {
+            "display": "table-cell",
+            "label": "Benutzer",
+            "scroll": 321,
+            "width": 321
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktion",
+            "scroll": 188,
+            "width": 188
+          }
+        ],
+        "scroll": 1230,
+        "width": 1230
+      }
+    ],
+    "url": "/system/documents/edit?id=29",
+    "width": 1440,
+    "fields": [
+      {
+        "height": 43.99305725097656,
+        "id": "documentCustomerSearch",
+        "paddingLeft": "12px",
+        "y": 731.7361450195312
+      },
+      {
+        "height": 43.99305725097656,
+        "id": "documentContactSearch",
+        "paddingLeft": "12px",
+        "y": 731.7534790039062
+      },
+      {
+        "height": 43.99305725097656,
+        "id": "documentDate",
+        "paddingLeft": "12px",
+        "y": 1140.295166015625
+      },
+      {
+        "height": 43.99305725097656,
+        "id": "documentResponsible-search",
+        "paddingLeft": "42px",
+        "y": 1140.27783203125
+      }
+    ]
+  },
+  {
+    "page": "edit-desktop-selected",
+    "fields": [
+      {
+        "height": 43.99305725097656,
+        "id": "documentCustomerSearch",
+        "paddingLeft": "12px",
+        "y": -17.17013931274414
+      },
+      {
+        "height": 43.99305725097656,
+        "id": "documentContactSearch",
+        "paddingLeft": "12px",
+        "y": -17.15277862548828
+      },
+      {
+        "height": 43.99305725097656,
+        "id": "documentResponsible-search",
+        "paddingLeft": "12px",
+        "y": 391.3715515136719
+      }
+    ]
+  },
+  {
+    "page": "edit-unsaved-selection-removal",
+    "selectedState": {
+      "contact": "<redacted>",
+      "customer": "<redacted>",
+      "responsible": "15"
+    },
+    "clearedState": {
+      "contact": "",
+      "customer": "",
+      "offer": "",
+      "responsible": "",
+      "searchPadding": "42px"
+    }
+  },
+  {
+    "page": "edit-mobile",
+    "back": [
+      {
+        "header": true,
+        "href": "/system/documents"
+      }
+    ],
+    "client": 373,
+    "css": [
+      "/assets/admin/company-picker.css?v=1790737079",
+      "/assets/design-system/wc-design-system.css?v=9e64a86b97ae",
+      "/assets/admin/company-picker.css?v=8948ec3da1d3e92a"
+    ],
+    "height": 844,
+    "scroll": 373,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "block",
+            "label": "Version",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Gespeichert",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Benutzer",
+            "scroll": 323,
+            "width": 323
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 323,
+            "width": 323
+          }
+        ],
+        "scroll": 323,
+        "width": 323
+      }
+    ],
+    "url": "/system/documents/edit?id=29",
+    "width": 390
+  },
+  {
+    "page": "customer-desktop",
+    "back": [
+      {
+        "header": true,
+        "href": "/system/customers"
+      }
+    ],
+    "client": 1423,
+    "css": [
+      "/assets/admin/company-picker.css?v=1790737079",
+      "/assets/design-system/wc-design-system.css?v=9e64a86b97ae"
+    ],
+    "height": 950,
+    "scroll": 1423,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "table-cell",
+            "label": "Dokument",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "table-cell",
+            "label": "Ansprechpartner",
+            "scroll": 174,
+            "width": 174
+          },
+          {
+            "display": "table-cell",
+            "label": "Art",
+            "scroll": 126,
+            "width": 126
+          },
+          {
+            "display": "table-cell",
+            "label": "Status",
+            "scroll": 152,
+            "width": 152
+          },
+          {
+            "display": "table-cell",
+            "label": "Downloads",
+            "scroll": 126,
+            "width": 126
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktualisiert",
+            "scroll": 137,
+            "width": 137
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktion",
+            "scroll": 158,
+            "width": 158
+          },
+          {
+            "display": "table-cell",
+            "label": "Dokument",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "table-cell",
+            "label": "Ansprechpartner",
+            "scroll": 174,
+            "width": 174
+          },
+          {
+            "display": "table-cell",
+            "label": "Art",
+            "scroll": 126,
+            "width": 126
+          },
+          {
+            "display": "table-cell",
+            "label": "Status",
+            "scroll": 152,
+            "width": 152
+          },
+          {
+            "display": "table-cell",
+            "label": "Downloads",
+            "scroll": 126,
+            "width": 126
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktualisiert",
+            "scroll": 137,
+            "width": 137
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktion",
+            "scroll": 158,
+            "width": 158
+          },
+          {
+            "display": "table-cell",
+            "label": "Dokument",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "table-cell",
+            "label": "Ansprechpartner",
+            "scroll": 174,
+            "width": 174
+          },
+          {
+            "display": "table-cell",
+            "label": "Art",
+            "scroll": 126,
+            "width": 126
+          },
+          {
+            "display": "table-cell",
+            "label": "Status",
+            "scroll": 152,
+            "width": 152
+          },
+          {
+            "display": "table-cell",
+            "label": "Downloads",
+            "scroll": 126,
+            "width": 126
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktualisiert",
+            "scroll": 137,
+            "width": 137
+          },
+          {
+            "display": "table-cell",
+            "label": "Aktion",
+            "scroll": 158,
+            "width": 158
+          }
+        ],
+        "scroll": 1198,
+        "width": 1198
+      }
+    ],
+    "url": "/system/customers/show?id=1424",
+    "width": 1440
+  }
+]

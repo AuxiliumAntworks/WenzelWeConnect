@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__).'/app/Core/AuditedPDO.php';
 require_once dirname(__DIR__).'/app/Core/AuditedPDOStatement.php';
+require_once dirname(__DIR__).'/app/Core/DatabaseSchema.php';
 require_once dirname(__DIR__).'/app/Core/Audit.php';
 require_once dirname(__DIR__).'/app/Core/PublicErrorReference.php';
 

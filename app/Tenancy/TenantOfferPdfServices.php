@@ -19,6 +19,7 @@ final class TenantOfferPdfServices
         if(strlen(json_encode($items,JSON_THROW_ON_ERROR))>2*1024*1024)throw new DomainException('PDF-Leistungsstand ist zu groß.');
         foreach($items as &$item){
             if(!is_array($item))throw new DomainException('Ungültige PDF-Leistung.');
+            if(isset($item['service_type'])&&(!is_string($item['service_type'])||!array_key_exists($item['service_type'],\App\Services\OfferServiceCatalogService::typeOptions())))throw new DomainException('Ungültige PDF-Leistungstypkategorie.');
             foreach(['title','description','transit_time','price_note','price_value','minimum_value','price_mode'] as $field){
                 if(isset($item[$field])&&(!is_scalar($item[$field])||!mb_check_encoding((string)$item[$field],'UTF-8')))throw new DomainException('Ungültiger PDF-Leistungswert.');
             }
@@ -28,7 +29,7 @@ final class TenantOfferPdfServices
             $item['scale_rows']=(new TenantOfferPdfServiceScales())->rows($item);
             unset($item['scale_json']);
             $item['price_mode']=$item['price_mode']??'absolute';
-            if(!OfferServiceOptionsService::priceModeAllowed($item['price_mode']))throw new DomainException('Ungültiger PDF-Leistungspreistyp.');
+            if(!OfferServiceOptionsService::priceModeAllowed($item['price_mode'], \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null)))throw new DomainException('Ungültiger PDF-Leistungspreistyp.');
             foreach(['price_value','minimum_value'] as $field){
                 $value=trim((string)($item[$field]??''));$numeric=str_replace([' ', ','],['','.'],$value);
                 if($value!==''&&(!is_numeric($numeric)||!is_finite((float)$numeric)))throw new DomainException('Ungültiger PDF-Leistungspreis.');

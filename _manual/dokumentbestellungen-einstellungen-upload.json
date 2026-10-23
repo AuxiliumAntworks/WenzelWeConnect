@@ -1,0 +1,158 @@
+{
+  "date": "2026-10-22",
+  "status": "locally_verified_prepared_for_user_upload",
+  "online_changes": false,
+  "server_file_comparison": "blocked: SFTP authentication rejected; production UI read only",
+  "prerequisite": "Existing document transport-order deployment including migration 464; no .env or feature-flag changes",
+  "migration_order": [
+    "465_customer_time_slot_booking_links.sql"
+  ],
+  "runtime_files": {
+    "app/Services/PublicRequestSettingsService.php": {
+      "sha256": "9eed41c8956281636f7321ec646b054ad7119b43bce978367b1975f4bcd4fb53",
+      "previous_local_sha256": "f6439dc7f35cd63a4a8cec5ffb6fb7ce0819d370a9397557e4ef78c226fe51f1"
+    },
+    "app/Services/MailTemplateSettingsService.php": {
+      "sha256": "9802e11af8ab9848c97990c54af1680af9c721b58176075fe7c09124953a70b0",
+      "previous_local_sha256": "d496c0518afe587d75deb5650de5c54777dbdd76726fd15eb77bbde842d51f18"
+    },
+    "app/Services/TenantMailTemplateStore.php": {
+      "sha256": "832159136d487d7672cb47f65d4f59feae932fbaa2bc3f1114fda50dffee1db1",
+      "previous_local_sha256": "4108ca4cf8425fa19ee9ab5445321c6ec640ef072a34b153df4ab8192bb787ae"
+    },
+    "app/Services/TenantMailTemplateAdministration.php": {
+      "sha256": "f4bcc4b5f3c23bbd77afd2dd4326882e7afa0640072802ff22388a519f6a0e48",
+      "previous_local_sha256": "ff2ed84ac40fb93da2c754af3fb40c097c2110092d73ae4bbaa7f71f36a5ff66"
+    },
+    "app/Services/TransportOrderService.php": {
+      "sha256": "b077d143cbb6bbf3f325da2a29bbe249a968b50f5a7f0d664b624509b07453fb",
+      "previous_local_sha256": "cd74225a16beb7eaf4dc6bf3d77463ba9df06506eaa463316127f6bf25abd4a6"
+    },
+    "app/Views/settings/mail-templates.php": {
+      "sha256": "c0cba38a78a1d4a290b56abec299eaed90c351f1a752c6befacb371e98675bd3",
+      "previous_local_sha256": "781590a2b70bd47c8989e9f6d04a88ddc61d0aa7b171a59c216387fee15327b7"
+    },
+    "app/Http/Controller/MailTemplateSettingsController.php": {
+      "sha256": "ecf3d10c7f2ee62c62292e2067167a03faaf88f95312a38a7933cf36b784112d",
+      "previous_local_sha256": "ea79ee9c6d319f7bf05b84f498255d2d766c258d0ced3e8abb1a258065e105f2"
+    },
+    "app/Services/CustomerFormService.php": {
+      "sha256": "4753d7b1446ded2d19b285673dbddfb763a6c615b7f027974b5e938ae0306dce",
+      "previous_local_sha256": "d0d07cc7a9ad2932f7c2bb962d2152b15a5fc0298e8eb18a6e53ae90cb1cf97f"
+    },
+    "app/Views/customers/form.php": {
+      "sha256": "acf935cbc369347e6860f30ec42a51d96c8695edd15af421444b0f502fd706b4",
+      "previous_local_sha256": "da58986760a34fffa9fb9b6a5b17034be229ac50e9b11a832ab898de292746e2"
+    },
+    "app/Http/Controller/TransportOrderController.php": {
+      "sha256": "5eab3f4c77ef77454c26550c79aad6084c4f279e8c65978d808712adb628f940",
+      "previous_local_sha256": "b443f2174c4fc1c924a1cb76bf98c553ca455c6691720c9d9a2fd0399f3a6852"
+    },
+    "app/Services/TransportOrderSubmission.php": {
+      "sha256": "8a481eabf529e45b8fcf8a995873913ea7fe13115d41ab59a7fd9b5ac456e6d1",
+      "previous_local_sha256": "4b8a6284e584b70e1fd1ac655dbea862c34c9da61170349d5254b2e383f859f0"
+    },
+    "app/Services/TransportOrderDetailRenderer.php": {
+      "sha256": "02980db286598652523bf4044c36a25074a9b9cdf961b708372aec66ab43fe5e",
+      "previous_local_sha256": "baadde56796162d1a8cfe653d7179874a4eb2c222e233b54a6cfff8eb38a40c1"
+    },
+    "app/Services/PublicRequestMailService.php": {
+      "sha256": "9b2d99abf8652bc7e763aebb46d76fc799c1b426c7e9c29f59717322f98227fc",
+      "previous_local_sha256": "47d40e6627aad53d2c8fd269f36d744fd114cc408257bb71d4df75ee6f9d8a38"
+    },
+    "app/Views/transport-orders/form.php": {
+      "sha256": "72829bb134ee5015002118f9c992a9f13c975c17f0248f22c39f2a984dc3e7de",
+      "previous_local_sha256": "3609e640f4916d898c65455acd933b9c49986a38e615006050759c6a1d13f5ff"
+    },
+    "public/assets/transport-orders.js": {
+      "sha256": "26c4c9a3933f0871197b5d75ab50ae1cb6b8b8d98394012d0787dfd517ab7e84",
+      "previous_local_sha256": "aadb889b3e158e1361bbe799b0b32a2189c5abe839801a20068d1a8effdc6a1a"
+    },
+    "app/Services/CustomerTimeSlotBookingLinks.php": {
+      "sha256": "3f2fe7301b73eb060074f9afe2984c1a3a4fc074af7ee72b1674bfe77b70cea0",
+      "previous_local_sha256": null
+    },
+    "app/Views/customers/time-slot-booking.php": {
+      "sha256": "9b60633b14a8ecbf052694ceced5438c4224ca8deb2c53610b9379b79ea649db",
+      "previous_local_sha256": null
+    },
+    "app/Views/settings/document-order-recipients.php": {
+      "sha256": "bec809c20a975c5b8123d594790142cfa065046508d066bb6fd2701769cd578d",
+      "previous_local_sha256": null
+    },
+    "app/Views/transport-orders/booking-link.php": {
+      "sha256": "0a0b14144989795a992c91ca62054d4eca0db27caae91cfbc982227ae2c4363e",
+      "previous_local_sha256": null
+    },
+    "public/assets/admin/customer-time-slot-booking.js": {
+      "sha256": "4cccec42fe62cc63869742d94e3a9449121a3e6bda6b592fda38e062e7e0c8fa",
+      "previous_local_sha256": null
+    },
+    "public/assets/admin/document-order-recipients.js": {
+      "sha256": "cbef5d783810191ac42125b1f15810aed5640457079c0353a3f21b59035504ac",
+      "previous_local_sha256": null
+    }
+  },
+  "migration_files": {
+    "_database/migrations/465_customer_time_slot_booking_links.sql": {
+      "sha256": "f453e6d6d465fefbbeee72d168a68b0c5788867160a6d8c84590db1eebb2416c",
+      "previous_local_sha256": null
+    }
+  },
+  "tests_local_only": {
+    "tests/tenant_mail_templates_mariadb_test.php": {
+      "sha256": "1693f3c2d2896342c5909e97e92c2278b5697c0433b39ef75a4c04dfd82ff1d5",
+      "previous_local_sha256": "9ddbf2aff96405daacd404e5397d802e39afb02a68754b47bc93d96d5c10b661"
+    },
+    "tests/mail_template_tabs_view_test.php": {
+      "sha256": "26986f3c384d449eba55658689a998f7af3c3f0a1bb774da978613b1a0b71240",
+      "previous_local_sha256": "ec7361be1b66bd4e73c9bd10e4b5918032ef2912269e26a64643f96552ddce23"
+    },
+    "tests/customer_form_sections_test.php": {
+      "sha256": "2ee2cf4fbaf42cc54c3d3e78b59e741f82bd91cc322fe65bbf94ec80a4dea54c",
+      "previous_local_sha256": "e173cdeb6fd6452efd97976227cc555373a4a12bb50bc90b0e11f24140ae9ce9"
+    },
+    "tests/support/customer_form_sections_page.php": {
+      "sha256": "f012332f248e5ea049151c832cdb84191ba0ceb2ae13e306b942028d04c9c4d8",
+      "previous_local_sha256": "0b604bc9a5a5779b86254a439b8ef786fdfb870719175d872835532c26f7e5ce"
+    },
+    "tests/support/transport_order_fixture.php": {
+      "sha256": "8e0003e72798e9c1ab792d833f0e90c83bfd68b8dec314419d84ea46dc7a8c06",
+      "previous_local_sha256": "64dc795d64a9f11de5a93ec68d630f6be7c084d5ab9373c9a0d50a9618f35d9a"
+    },
+    "tests/support/transport_order_http.php": {
+      "sha256": "c24d867533a87af2ecdffc2677144338babb28b885b2e0abea68a0c71ca4407f",
+      "previous_local_sha256": "49ec87fe5befdf851fd9f780795c4cafdbd387a988a0b97bd75d1099f0f918be"
+    },
+    "tests/transport_order_mariadb_test.php": {
+      "sha256": "6a4e28fd0c220a67a0112dfe6fe2837c776e8c77165d4cc0fab13eb35160e378",
+      "previous_local_sha256": "be733c9c764477b405189825b2701f002f3f20743ea918694abacaac8a921f18"
+    },
+    "tests/document_order_recipient_test.php": {
+      "sha256": "13d10c8f247f828f9650fb4533b56b92bf73bd880721a48d7508d2145744ade2",
+      "previous_local_sha256": null
+    },
+    "tests/customer_time_slot_booking_test.php": {
+      "sha256": "45930e594634bab99a5d9376aa4d11aec9e0c997855aa7331271d63ddfd37796",
+      "previous_local_sha256": null
+    },
+    "tests/transport_order_booking_mariadb_test.php": {
+      "sha256": "96f44cd7633688a791754c9eb2433597ece8da27efe5c0eb0b4d10ba728c3c66",
+      "previous_local_sha256": null
+    },
+    "tests/time_slot_booking_mail_test.php": {
+      "sha256": "2837749fb9425093d29d065cac8003f37745cef8642fde31df27e293865357e5",
+      "previous_local_sha256": null
+    }
+  },
+  "documentation_local_only": {
+    "_manual/CHANGELOG.md": {
+      "sha256": "506dc300c9232139423ea63987661570202b764e5d449a5c820f9a672b4915ac",
+      "previous_local_sha256": "fcedb189e71073e5b44c64ef887c7cf4720e80f3dbb36edfbece58f84c07e134"
+    },
+    "_manual/dokumentbestellungen-einstellungen.md": {
+      "sha256": "203f3a4f5125eb30c2d37c549ab055a6c1472b5c1d57e1b75bd73a2fa28060e5",
+      "previous_local_sha256": null
+    }
+  }
+}

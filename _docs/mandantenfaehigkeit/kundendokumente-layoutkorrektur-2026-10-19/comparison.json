@@ -1,0 +1,1027 @@
+[
+  {
+    "page": "edit",
+    "before": {
+      "edges": [
+        {
+          "id": "documentCustomerSearch",
+          "padding": "12px",
+          "y": 628.828125
+        },
+        {
+          "id": "documentContactSearch",
+          "padding": "12px",
+          "y": 617.328125
+        },
+        {
+          "id": "documentResponsible-search",
+          "padding": "12px",
+          "y": 1037.328125
+        }
+      ],
+      "forms": [
+        {
+          "action": "/system/documents/edit",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "save_action",
+              "type": "submit",
+              "value": "save"
+            },
+            {
+              "disabled": false,
+              "name": "save_action",
+              "type": "submit",
+              "value": "save_close"
+            },
+            {
+              "disabled": true,
+              "name": "offer_company_id",
+              "type": "select-one",
+              "value": "1"
+            },
+            {
+              "disabled": false,
+              "name": "offer_company_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "customer_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "customer_contact_id",
+              "type": "hidden",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "offer_id",
+              "type": "hidden",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "subject",
+              "type": "text",
+              "value": "Synthetischer Briefbetreff"
+            },
+            {
+              "disabled": false,
+              "name": "title",
+              "type": "text",
+              "value": "Synthetisches Anschreiben"
+            },
+            {
+              "disabled": false,
+              "name": "document_date",
+              "type": "date",
+              "value": "2026-10-14"
+            },
+            {
+              "disabled": false,
+              "name": "responsible_user_id",
+              "type": "select-one",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "responsible_user_original",
+              "type": "hidden",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "body_html",
+              "type": "textarea",
+              "value": "<p>Guten Tag,</p><p>Dies ist eine isolierte Prüfung mit synthetischen Daten.</p><p>{user.name}</p><p>{user.signature}</p>"
+            },
+            {
+              "disabled": false,
+              "name": "attachment_ids[]",
+              "type": "checkbox",
+              "value": "4"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "version_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "version_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "version_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            }
+          ],
+          "method": "post"
+        }
+      ],
+      "links": [
+        {
+          "href": "/system/documents",
+          "text": "Zurück zur Übersicht"
+        },
+        {
+          "href": "/system/documents/pdf?id=1&disposition=inline",
+          "text": "PDF anzeigen"
+        },
+        {
+          "href": "/system/documents/show?id=1",
+          "text": "Abbrechen"
+        },
+        {
+          "href": "https://xdsoft.net/jodit/",
+          "text": "Powered by Jodit"
+        }
+      ],
+      "scroll": 1425,
+      "tables": [
+        {
+          "columns": [
+            106.40625,
+            277.0625,
+            169.796875,
+            511.109375,
+            230.625
+          ],
+          "layout": "auto",
+          "rows": [
+            [
+              "Version 3",
+              "Wiederherstellung aus Version 1",
+              "19.10.2026 12:30:00",
+              "Maximilian Alexander Mustermann mit langem Doppelnamen",
+              "Aktuell"
+            ],
+            [
+              "Version 2",
+              "Speicherung",
+              "19.10.2026 12:20:00",
+              "Anna Beispiel",
+              "Wiederherstellen"
+            ],
+            [
+              "Version 1",
+              "Ausgangsstand",
+              "19.10.2026 12:10:00",
+              "Anna Beispiel",
+              "Wiederherstellen"
+            ]
+          ]
+        }
+      ],
+      "width": 1440
+    },
+    "after": {
+      "edges": [
+        {
+          "id": "documentCustomerSearch",
+          "padding": "12px",
+          "y": 628.828125
+        },
+        {
+          "id": "documentContactSearch",
+          "padding": "12px",
+          "y": 628.828125
+        },
+        {
+          "id": "documentResponsible-search",
+          "padding": "42px",
+          "y": 1037.328125
+        }
+      ],
+      "forms": [
+        {
+          "action": "/system/documents/edit",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "save_action",
+              "type": "submit",
+              "value": "save"
+            },
+            {
+              "disabled": false,
+              "name": "save_action",
+              "type": "submit",
+              "value": "save_close"
+            },
+            {
+              "disabled": true,
+              "name": "offer_company_id",
+              "type": "select-one",
+              "value": "1"
+            },
+            {
+              "disabled": false,
+              "name": "offer_company_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "customer_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "customer_contact_id",
+              "type": "hidden",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "offer_id",
+              "type": "hidden",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "subject",
+              "type": "text",
+              "value": "Synthetischer Briefbetreff"
+            },
+            {
+              "disabled": false,
+              "name": "title",
+              "type": "text",
+              "value": "Synthetisches Anschreiben"
+            },
+            {
+              "disabled": false,
+              "name": "document_date",
+              "type": "date",
+              "value": "2026-10-14"
+            },
+            {
+              "disabled": false,
+              "name": "responsible_user_id",
+              "type": "select-one",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "responsible_user_original",
+              "type": "hidden",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "body_html",
+              "type": "textarea",
+              "value": "<p>Guten Tag,</p><p>Dies ist eine isolierte Prüfung mit synthetischen Daten.</p><p>{user.name}</p><p>{user.signature}</p>"
+            },
+            {
+              "disabled": false,
+              "name": "attachment_ids[]",
+              "type": "checkbox",
+              "value": "4"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "version_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "version_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "version_id",
+              "type": "hidden",
+              "value": "<redacted>"
+            }
+          ],
+          "method": "post"
+        }
+      ],
+      "links": [
+        {
+          "href": "/system/documents",
+          "text": "Zurück zur Übersicht"
+        },
+        {
+          "href": "/system/documents/pdf?id=1&disposition=inline",
+          "text": "PDF anzeigen"
+        },
+        {
+          "href": "/system/documents/show?id=1",
+          "text": "Abbrechen"
+        },
+        {
+          "href": "https://xdsoft.net/jodit/",
+          "text": "Powered by Jodit"
+        }
+      ],
+      "scroll": 1425,
+      "tables": [
+        {
+          "columns": [
+            106.40625,
+            277.0625,
+            169.796875,
+            511.109375,
+            230.625
+          ],
+          "layout": "auto",
+          "rows": [
+            [
+              "Version 3",
+              "Wiederherstellung aus Version 1",
+              "19.10.2026 12:30:00",
+              "Maximilian Alexander Mustermann mit langem Doppelnamen",
+              "Aktuell"
+            ],
+            [
+              "Version 2",
+              "Speicherung",
+              "19.10.2026 12:20:00",
+              "Anna Beispiel",
+              "Wiederherstellen"
+            ],
+            [
+              "Version 1",
+              "Ausgangsstand",
+              "19.10.2026 12:10:00",
+              "Anna Beispiel",
+              "Wiederherstellen"
+            ]
+          ]
+        }
+      ],
+      "width": 1440
+    },
+    "formsEqual": true,
+    "linksEqual": true,
+    "rowsEqual": true,
+    "desktopColumnsEqual": true
+  },
+  {
+    "page": "show",
+    "before": {
+      "edges": [
+        null,
+        null,
+        null
+      ],
+      "forms": [
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "_csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_text_format",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "comment",
+              "type": "textarea",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "submit",
+              "value": "approve"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "submit",
+              "value": "reject"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "_csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_text_format",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "internal_user_ids[]",
+              "type": "select-multiple",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "mail_subject",
+              "type": "text",
+              "value": "Unterlagen zum Angebot"
+            },
+            {
+              "disabled": false,
+              "name": "mail_message",
+              "type": "textarea",
+              "value": "Dokument zur internen Information."
+            }
+          ],
+          "method": "post"
+        }
+      ],
+      "links": [
+        {
+          "href": "/system/documents",
+          "text": "Zurück zur Übersicht"
+        },
+        {
+          "href": "/system/documents/pdf?id=21",
+          "text": "PDF herunterladen"
+        },
+        {
+          "href": "/system/documents/edit?id=21",
+          "text": "Bearbeiten"
+        },
+        {
+          "href": "#document-approval",
+          "text": "Freigabe entscheiden"
+        },
+        {
+          "href": "/system/documents/edit?id=21",
+          "text": "Bearbeiten"
+        },
+        {
+          "href": "/system/documents/pdf?id=21&disposition=inline",
+          "text": "PDF öffnen"
+        },
+        {
+          "href": "/system/documents/pdf?id=21",
+          "text": "Herunterladen"
+        },
+        {
+          "href": "/system/offers/show?id=1",
+          "text": "Angebot öffnen"
+        },
+        {
+          "href": "/system/offers/show?id=1",
+          "text": "AN-SYN-1 · Synthetisches Angebot"
+        }
+      ],
+      "scroll": 1425,
+      "tables": [
+        {
+          "columns": [
+            201.765625,
+            150.765625,
+            274.8125,
+            170.984375
+          ],
+          "layout": "auto",
+          "rows": [
+            [
+              "Max Mustermann",
+              "Offen",
+              "—",
+              "—"
+            ],
+            [
+              "Historische Person",
+              "Freigegeben",
+              "Historischer Text & Zeichen",
+              "15.10.2026 10:00"
+            ]
+          ]
+        }
+      ],
+      "width": 1440
+    },
+    "after": {
+      "edges": [
+        null,
+        null,
+        null
+      ],
+      "forms": [
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "_csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_text_format",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "comment",
+              "type": "textarea",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "submit",
+              "value": "approve"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "submit",
+              "value": "reject"
+            }
+          ],
+          "method": "post"
+        },
+        {
+          "action": "/system/documents/action",
+          "fields": [
+            {
+              "disabled": false,
+              "name": "_csrf",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_text_format",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "id",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "document_action",
+              "type": "hidden",
+              "value": "<redacted>"
+            },
+            {
+              "disabled": false,
+              "name": "internal_user_ids[]",
+              "type": "select-multiple",
+              "value": ""
+            },
+            {
+              "disabled": false,
+              "name": "mail_subject",
+              "type": "text",
+              "value": "Unterlagen zum Angebot"
+            },
+            {
+              "disabled": false,
+              "name": "mail_message",
+              "type": "textarea",
+              "value": "Dokument zur internen Information."
+            }
+          ],
+          "method": "post"
+        }
+      ],
+      "links": [
+        {
+          "href": "/system/documents",
+          "text": "Zurück zur Übersicht"
+        },
+        {
+          "href": "/system/documents/pdf?id=21",
+          "text": "PDF herunterladen"
+        },
+        {
+          "href": "/system/documents/edit?id=21",
+          "text": "Bearbeiten"
+        },
+        {
+          "href": "#document-approval",
+          "text": "Freigabe entscheiden"
+        },
+        {
+          "href": "/system/documents/edit?id=21",
+          "text": "Bearbeiten"
+        },
+        {
+          "href": "/system/documents/pdf?id=21&disposition=inline",
+          "text": "PDF öffnen"
+        },
+        {
+          "href": "/system/documents/pdf?id=21",
+          "text": "Herunterladen"
+        },
+        {
+          "href": "/system/offers/show?id=1",
+          "text": "Angebot öffnen"
+        },
+        {
+          "href": "/system/offers/show?id=1",
+          "text": "AN-SYN-1 · Synthetisches Angebot"
+        }
+      ],
+      "scroll": 1425,
+      "tables": [
+        {
+          "columns": [
+            201.765625,
+            150.765625,
+            274.8125,
+            170.984375
+          ],
+          "layout": "auto",
+          "rows": [
+            [
+              "Max Mustermann",
+              "Offen",
+              "—",
+              "—"
+            ],
+            [
+              "Historische Person",
+              "Freigegeben",
+              "Historischer Text & Zeichen",
+              "15.10.2026 10:00"
+            ]
+          ]
+        }
+      ],
+      "width": 1440
+    },
+    "formsEqual": true,
+    "linksEqual": true,
+    "rowsEqual": true,
+    "desktopColumnsEqual": true
+  },
+  {
+    "page": "customer",
+    "before": {
+      "edges": [
+        null,
+        null,
+        null
+      ],
+      "forms": [],
+      "links": [
+        {
+          "href": "/",
+          "text": "Zur Übersicht"
+        },
+        {
+          "href": "/system/documents/show?id=1",
+          "text": "BR-SYN-1"
+        },
+        {
+          "href": "/system/documents/pdf?id=1&disposition=inline",
+          "text": ""
+        },
+        {
+          "href": "/system/documents/show?id=1",
+          "text": "Details"
+        },
+        {
+          "href": "/system/documents/show?id=2",
+          "text": "WEConnect-Abnahme-synthetisch-mit-einem-besonders-langen-Dateinamen.pdf"
+        },
+        {
+          "href": "/system/documents/show?id=2",
+          "text": "Details"
+        }
+      ],
+      "scroll": 1440,
+      "tables": [
+        {
+          "columns": [
+            284.3125,
+            259.484375,
+            126.140625,
+            140.859375,
+            125.9375,
+            135.203125,
+            158.0625
+          ],
+          "layout": "auto",
+          "rows": [
+            [
+              "BR-SYN-1Anschreiben mit langem Betreff für die synthetische Layoutprüfung",
+              "Dr. Maximilian Alexander Mustermann mit langem Doppelnamen",
+              "Anschreiben",
+              "Freigabe widerrufen",
+              "1",
+              "19.10.2026 13:00",
+              "Details"
+            ],
+            [
+              "WEConnect-Abnahme-synthetisch-mit-einem-besonders-langen-Dateinamen.pdfWEConnect-Abnahme-synthetisch-mit-einem-besonders-langen-Dateinamen.pdf",
+              "—",
+              "Upload",
+              "Entwurf",
+              "0",
+              "19.10.2026 12:00",
+              "Details"
+            ]
+          ]
+        }
+      ],
+      "width": 1440
+    },
+    "after": {
+      "edges": [
+        null,
+        null,
+        null
+      ],
+      "forms": [],
+      "links": [
+        {
+          "href": "/",
+          "text": "Zur Übersicht"
+        },
+        {
+          "href": "/system/documents/show?id=1",
+          "text": "BR-SYN-1"
+        },
+        {
+          "href": "/system/documents/pdf?id=1&disposition=inline",
+          "text": ""
+        },
+        {
+          "href": "/system/documents/show?id=1",
+          "text": "Details"
+        },
+        {
+          "href": "/system/documents/show?id=2",
+          "text": "WEConnect-Abnahme-synthetisch-mit-einem-besonders-langen-Dateinamen.pdf"
+        },
+        {
+          "href": "/system/documents/show?id=2",
+          "text": "Details"
+        }
+      ],
+      "scroll": 1440,
+      "tables": [
+        {
+          "columns": [
+            284.3125,
+            259.484375,
+            126.140625,
+            140.859375,
+            125.9375,
+            135.203125,
+            158.0625
+          ],
+          "layout": "auto",
+          "rows": [
+            [
+              "BR-SYN-1Anschreiben mit langem Betreff für die synthetische Layoutprüfung",
+              "Dr. Maximilian Alexander Mustermann mit langem Doppelnamen",
+              "Anschreiben",
+              "Freigabe widerrufen",
+              "1",
+              "19.10.2026 13:00",
+              "Details"
+            ],
+            [
+              "WEConnect-Abnahme-synthetisch-mit-einem-besonders-langen-Dateinamen.pdfWEConnect-Abnahme-synthetisch-mit-einem-besonders-langen-Dateinamen.pdf",
+              "—",
+              "Upload",
+              "Entwurf",
+              "0",
+              "19.10.2026 12:00",
+              "Details"
+            ]
+          ]
+        }
+      ],
+      "width": 1440
+    },
+    "formsEqual": true,
+    "linksEqual": true,
+    "rowsEqual": true,
+    "desktopColumnsEqual": true
+  }
+]

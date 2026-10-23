@@ -54,7 +54,7 @@ final class OfferFreightPdfRenderer
         return implode('<br>', array_map(static fn($line) => htmlspecialchars($line), $lines));
     }
 
-    public static function html(array $prepared): string {
+    public static function html(array $prepared, ?string $templateKind = null): string {
         require_once dirname(__DIR__).'/Helpers/helpers.php';
         $groups = $prepared['groups'];
         $blockData = $prepared['block_data'];
@@ -101,6 +101,8 @@ final class OfferFreightPdfRenderer
             if ($displayDimensions !== '') { $meta[] = 'Abmessungen: '.$displayDimensions; }
             if ($displayHeight !== '') { $meta[] = 'Palettenhöhe: '.$displayHeight; }
             if ($basisStackable !== '') { $meta[] = 'Stapelbar: '.ucfirst($basisStackable); }
+            $priceUnit = \App\Services\OfferFreightPriceUnit::pdfLabel($blockData, $templateKind);
+            if ($priceUnit !== '') $meta[] = $priceUnit;
             $metaHtml = self::metaHtml($meta);
             $firstColumnLabel = (string)$group['first_column_label'];
             foreach ($group['zones'] as &$zone) {

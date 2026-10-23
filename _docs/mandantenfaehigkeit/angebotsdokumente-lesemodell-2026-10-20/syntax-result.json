@@ -1,0 +1,37 @@
+[
+  {
+    "file": "app/Tenancy/TenantOfferDocumentPage.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/app/Tenancy/TenantOfferDocumentPage.php\n"
+  },
+  {
+    "file": "app/Tenancy/TenantOfferDocumentSources.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/app/Tenancy/TenantOfferDocumentSources.php\n"
+  },
+  {
+    "file": "app/Tenancy/TenantCustomerDocumentPanels.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/app/Tenancy/TenantCustomerDocumentPanels.php\n"
+  },
+  {
+    "file": "tests/tenant_offer_document_page_mariadb_test.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/tests/tenant_offer_document_page_mariadb_test.php\n"
+  },
+  {
+    "file": "tests/support/tenant_offer_document_page_cases.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/tests/support/tenant_offer_document_page_cases.php\n"
+  },
+  {
+    "file": "tests/support/tenant_customer_document_panels_reference.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/tests/support/tenant_customer_document_panels_reference.php\n"
+  },
+  {
+    "file": "tests/tenant_offer_workflow_mariadb_test.php",
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-offer-document-page-20261020/work/tests/tenant_offer_workflow_mariadb_test.php\n"
+  }
+]

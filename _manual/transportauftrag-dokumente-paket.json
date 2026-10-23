@@ -1,0 +1,208 @@
+{
+  "status": "document_access_and_tabs_supplement_prepared_for_upload",
+  "runtime": [
+    {
+      "path": "app/Services/PublicRequestRepository.php",
+      "baseline_sha256": "dbd5e09d4c515c47cb1b7f8a7a3ccedf9643b40a201cad5724532750f9ff2dcd",
+      "prepared_sha256": "0f9f8d79c73727824ebbd10ed6238577c558f5e5cf286608b089ad4410ba4bed"
+    },
+    {
+      "path": "app/Services/PublicRequestDetailRenderer.php",
+      "baseline_sha256": "66c55fd75f9b1a4d2a1a19d063ef0a5b3a5a861e3fbb4a780e64a21ee86a7fd2",
+      "prepared_sha256": "e9b852f94a1bd0d71ddda5033f10c7b3f3e9ec76c20707ed2344128c43a42ab6"
+    },
+    {
+      "path": "app/Services/PublicRequestMailService.php",
+      "baseline_sha256": "72c52c8f1ac2642a98d1a300c9c19db7f97ce0f997290443968f3380fc183e3d",
+      "prepared_sha256": "47d40e6627aad53d2c8fd269f36d744fd114cc408257bb71d4df75ee6f9d8a38"
+    },
+    {
+      "path": "app/Views/public-request.php",
+      "baseline_sha256": "22a32754129a5bc58759ad8bd06210ef1eedd7bf7760ff227827a0b2923c06a2",
+      "prepared_sha256": "7775b51a2f13cdad38b3558ddb9cd9295978562608ad5177d725b83e36ac0586"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "baseline_sha256": "4b889887e381c0ef95f55f3f6cdcb54abd4fb56e1db729b7297e51131eafc121",
+      "prepared_sha256": "da58986760a34fffa9fb9b6a5b17034be229ac50e9b11a832ab898de292746e2"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "baseline_sha256": "ede6931b28456178894fb29182c556e861abc7ff5427e993620b4a731c185b0a",
+      "prepared_sha256": "0a7e1ff3c5ec0c1bd264229b6c8f350a3ddfb4143587c178426cd833750243c1"
+    },
+    {
+      "path": "app/Services/TransportDocumentParser.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "c14fe989be856cc7d49831513fbf00cfb206d5bce42c013fdcf30b5bfbeaac71"
+    },
+    {
+      "path": "app/Services/TransportDocumentTextExtractor.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "b7ef60677938adb44948da56574372acd081b2fb01b0ae7c4d4c8a94c6216952"
+    },
+    {
+      "path": "app/Services/TransportOrderAccess.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "c0c4bd190b0e5643e44a85bb471d32f2f1fadb2644b56b50075f02858b5693a7"
+    },
+    {
+      "path": "app/Services/TransportOrderDraft.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "5c79548e99754f561c2c3dcdb91cec5b6bac6b2ef09bfeda3e1098012c1d68aa"
+    },
+    {
+      "path": "app/Services/TransportOrderDraftCleanup.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "dadb2524d3e489fd69fe96ef13bdd06be6da5d99ef9729859ed71f9b8c9d7e59"
+    },
+    {
+      "path": "app/Services/TransportOrderDetailRenderer.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "baadde56796162d1a8cfe653d7179874a4eb2c222e233b54a6cfff8eb38a40c1"
+    },
+    {
+      "path": "app/Services/TransportOrderFields.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "cdf0870daf273b33b18cf4bc7abb94ec8ebb94e0d32bcf7f702452abb9318d0d"
+    },
+    {
+      "path": "app/Services/TransportOrderService.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "cd74225a16beb7eaf4dc6bf3d77463ba9df06506eaa463316127f6bf25abd4a6"
+    },
+    {
+      "path": "app/Services/TransportOrderSubmission.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "4b8a6284e584b70e1fd1ac655dbea862c34c9da61170349d5254b2e383f859f0"
+    },
+    {
+      "path": "app/Services/TransportOrderUploadBudget.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "4f106fb82f4ee81ff2b51a3fc193a533702fe4284d8bf13fd1d1b30f742991ea"
+    },
+    {
+      "path": "app/Http/Controller/TransportOrderController.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "b443f2174c4fc1c924a1cb76bf98c553ca455c6691720c9d9a2fd0399f3a6852"
+    },
+    {
+      "path": "app/Views/public-request/layout.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "8dd3079c2744ec969ca523803af17b65551cb8da15683dfbc9986fdb58d7fe88"
+    },
+    {
+      "path": "app/Views/transport-orders/form.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "3609e640f4916d898c65455acd933b9c49986a38e615006050759c6a1d13f5ff"
+    },
+    {
+      "path": "public/assets/transport-orders.js",
+      "baseline_sha256": null,
+      "prepared_sha256": "856b9aac54c009606edee814a2ed4a1196fa09bc0a1499e45813fae34e5dcfdc"
+    },
+    {
+      "path": "public/assets/transport-orders.css",
+      "baseline_sha256": null,
+      "prepared_sha256": "5982afd7bc7d728338712e6f5c236e7f9a69843255fcbab88ec69930cd1f4a93"
+    },
+    {
+      "path": "_database/migrations/464_public_transport_orders.sql",
+      "baseline_sha256": null,
+      "prepared_sha256": "ad17c57c7efb1513948d6e74cf10d3c81202f720479fb28383d3ea8b1f73ff6b"
+    },
+    {
+      "path": "tools/cleanup-transport-order-drafts.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "2b6a4889ae01f06ee46cdec5cfb492d1cb9b50d56a9ef30de68c64788e0c091b"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "baseline_sha256": "ef313caf8991713939bb9d1fde9424ff0c384c9f49ac064893b50337840932f8",
+      "prepared_sha256": "d0d07cc7a9ad2932f7c2bb962d2152b15a5fc0298e8eb18a6e53ae90cb1cf97f"
+    },
+    {
+      "path": "app/Services/CustomerAccessService.php",
+      "baseline_sha256": "f0e05947d5efc49561b7f4eb9885aa2b55176437363adbf3876336082bde4c6b",
+      "prepared_sha256": "364a42b6bac45caaec5782a99863fb1f156f8c5eef8558537d9126469bee5b7a"
+    },
+    {
+      "path": "app/Services/TransportOrderAccessManagement.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "b12667009213516c540cbed83c39ba3b8395f9a07c40e2e8951b289d73625531"
+    },
+    {
+      "path": "app/Http/Controller/TransportOrderAccessController.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "36b24a36e08da98efd53a01c36ddf8061b9d9e319438e47559ad48747039c09e"
+    },
+    {
+      "path": "app/Views/customers/document-order-access.php",
+      "baseline_sha256": null,
+      "prepared_sha256": "3ce3f56d43e71b33b3ad3f2d1e4c2413a09673566874b3394fa65d3c020f0ef0"
+    },
+    {
+      "path": "public/assets/admin/customer-form-tabs.js",
+      "baseline_sha256": "06973531b5a5ae54c6fbbe2f05d1b69ce990abf1ecb24d6702c4ea178c909a6e",
+      "prepared_sha256": "5144931cee3c1483816c052f2c666ece7e34d575e3a0d96a41e21f25df31cf1b"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "baseline_sha256": "cd5a6c9b7db387f172e4681938a71e6d0f49fb29a15d7a3067a4e50992ef0ac9",
+      "prepared_sha256": "8f1bfb2196d6781f5ee22bcc82c9684d7c80a770ffa6ec8e14e3d17dcdca7baa"
+    }
+  ],
+  "tests": [
+    "tests/transport_order_validation_test.php",
+    "tests/transport_order_mariadb_test.php",
+    "tests/transport_order_browser_test.cjs",
+    "tests/transport_order_mail_test.php",
+    "tests/support/transport_order_fixture.php",
+    "tests/support/transport_order_http.php",
+    "tests/transport_order_customer_link_browser_test.cjs",
+    "tests/transport_order_access_test.php",
+    "tests/customer_access_tabs_browser_test.cjs",
+    "tests/customer_form_sections_test.php",
+    "tests/customer_form_sections_browser_test.js"
+  ],
+  "prepared_source_root": "/private/tmp/weconnect-transport-orders-20261022/work",
+  "deployment_blocker": "Initial upload/migration/activation confirmed. Read-only production customer view recorded; independent document access not yet visible there. Thirteen-file combined supplement prepared locally; upload and target acceptance pending. Independent SFTP comparison remains unavailable.",
+  "documentation": [
+    "_manual/transportauftrag-dokumente.md",
+    "_manual/transportauftrag-dokumente-paket.json",
+    "_manual/CHANGELOG.md",
+    "_manual/transportauftrag-dokumente-vorbereitung.patch",
+    "_manual/kundenzugaenge-reiter.md"
+  ],
+  "migration": "464_public_transport_orders.sql",
+  "activation": "TRANSPORT_DOCUMENT_ORDERS_ENABLED=0 by default",
+  "prepared_patch": "_manual/transportauftrag-dokumente-vorbereitung.patch",
+  "prepared_patch_sha256": "bb5fa8e4fcc4e4c62e5e3e2c8266c3dcdaabad528b36827d7c5ad3cad13e1622",
+  "delivery_basis": "User confirmation: normal project directory uploaded; all six local baseline hashes verified unchanged before delivery.",
+  "runtime_provided": true,
+  "server_upload_verified": false,
+  "production_acceptance": false,
+  "followup_runtime": [
+    "app/Services/CustomerFormService.php",
+    "app/Services/CustomerAccessService.php",
+    "app/Views/customers/form.php",
+    "app/Http/routes.php",
+    "app/Services/TransportOrderAccess.php",
+    "app/Services/TransportOrderDraft.php",
+    "app/Services/TransportOrderSubmission.php",
+    "app/Http/Controller/TransportOrderController.php",
+    "app/Services/TransportOrderAccessManagement.php",
+    "app/Http/Controller/TransportOrderAccessController.php",
+    "app/Views/customers/document-order-access.php",
+    "public/assets/admin/customer-form-tabs.js",
+    "app/Http/Controller/CustomerController.php"
+  ],
+  "initial_upload_migration_activation_user_confirmed": true,
+  "followup_upload_verified": false,
+  "access_tabs_runtime": [
+    "app/Views/customers/form.php",
+    "public/assets/admin/customer-form-tabs.js",
+    "app/Http/Controller/CustomerController.php",
+    "app/Http/Controller/TransportOrderAccessController.php"
+  ]
+}

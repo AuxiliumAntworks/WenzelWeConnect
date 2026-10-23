@@ -1,0 +1,11 @@
+
+Fatal error: Uncaught RuntimeException: Saved minimum lost in PDF output. in /private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php:9
+Stack trace:
+#0 /private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php(38): {closure:/private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php:8}(false, 'Saved minimum l...')
+#1 {main}
+  thrown in /private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php on line 9
+PHP Fatal error:  Uncaught RuntimeException: Saved minimum lost in PDF output. in /private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php:9
+Stack trace:
+#0 /private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php(38): {closure:/private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php:8}(false, 'Saved minimum l...')
+#1 {main}
+  thrown in /private/tmp/weconnect-service-width-20261021/tests/offer_service_pdf_minimum_test.php on line 9

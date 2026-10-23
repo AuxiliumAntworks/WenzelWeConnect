@@ -1,0 +1,31 @@
+{
+  "read_only": true,
+  "exit": 0,
+  "files": {
+    "app/Http/Controller/OfferSettingsController.php": {
+      "downloaded": true,
+      "server_sha256": "c6aac7c7faf3408fc52f1b0d5c5e28268443c7065bfd78f033d486bdea7955df",
+      "project_equal": true
+    },
+    "app/Http/Controller/FreightMatrixAiImportController.php": {
+      "downloaded": true,
+      "server_sha256": "c3ed7f762b4ca2316babd7f30242490f11bbf3ef7f5b3a19895b61284f9d1fc2",
+      "project_equal": true
+    },
+    "app/Services/OfferFreightSaveService.php": {
+      "downloaded": true,
+      "server_sha256": "31e6b8f2d321a89565012f6e23ce9f1f12d6c0c765e7105bedeb25872ceca686",
+      "project_equal": true
+    },
+    "app/Views/offers/freight.php": {
+      "downloaded": true,
+      "server_sha256": "cfd45180dbb4b5809b47a56f494e5d1435ca8c85de3818bbd042d208b3aab9bd",
+      "project_equal": true
+    },
+    "public/assets/admin/freight-matrix-ai-import.js": {
+      "downloaded": true,
+      "server_sha256": "57ab18ce80c55c321a74f70abedc85d2b2bcc5a2cb5279f9cd26829637705eef",
+      "project_equal": true
+    }
+  }
+}

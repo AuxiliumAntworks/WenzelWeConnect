@@ -18,7 +18,7 @@ final class TenantMailTemplateStore
         return $fields;
     }
 
-    public static function inheritable(string $key): bool { return !in_array($key,['public_request_request_internal_to','public_request_order_internal_to'],true); }
+    public static function inheritable(string $key): bool { return !in_array($key,['public_request_request_internal_to','public_request_order_internal_to','public_request_document_order_internal_to'],true); }
 
     public static function contains(string $key): bool
     {

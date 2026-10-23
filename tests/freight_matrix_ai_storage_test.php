@@ -13,7 +13,7 @@ namespace {
         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
     });
     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-offerprice';
+    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrixdest';
     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
     $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
@@ -71,7 +71,7 @@ namespace {
         App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/431_freight_matrix_price_basis.sql')) as $sql)$pdo->exec($sql);
         $untouched=$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll();
-        $post=['action'=>'import_offer_excel_matrix','freight_type'=>'piece_goods','freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
+        $post=['action'=>'import_offer_excel_matrix','freight_type'=>'piece_goods','freight_destination_country'=>'DE','freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
         $request=static function(array $fixture,string $scenario='')use($post,$database):array{
             $process=proc_open([PHP_BINARY,__FILE__,'request'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
             fwrite($pipes[0],json_encode(compact('database','post','fixture','scenario'),JSON_THROW_ON_ERROR));fclose($pipes[0]);
@@ -92,6 +92,7 @@ namespace {
             check(array_map('floatval',$prices)===$expected,'Wrong stored AI prices or double conversion');
             $matrix=$pdo->query('SELECT id FROM offer_freight_matrices WHERE offer_id=1 ORDER BY id DESC LIMIT 1')->fetchColumn();
             check((int)$pdo->query('SELECT COUNT(*) FROM offer_freight_matrix_cells WHERE offer_matrix_id='.(int)$matrix)->fetchColumn()===count($expected),'Missing atomic snapshot');
+            check($pdo->query('SELECT s.country_code FROM freight_tariff_sets s JOIN offer_freight_matrices m ON m.source_tariff_set_id=s.id WHERE m.id='.(int)$matrix)->fetchColumn()==='DE','AI destination lost at confirmation/save');
             check($pdo->query('SELECT import_price_basis FROM offer_freight_matrices WHERE id='.(int)$matrix)->fetchColumn()===$fixtures[$name][2],'Snapshot lost explicit source basis');
             check($pdo->query('SELECT s.import_price_basis FROM freight_tariff_sets s JOIN offer_freight_matrices m ON m.source_tariff_set_id=s.id WHERE m.id='.(int)$matrix)->fetchColumn()===$fixtures[$name][2],'Tariff lost explicit source basis');
             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer/block changed');

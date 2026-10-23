@@ -62,7 +62,8 @@ final class PublicRequestRepository
         ?array $attachments,
         ?int $internalActorId = null,
         ?int $internalResponsibleId = null,
-        array $driverPhotos = []
+        array $driverPhotos = [],
+        ?TransportOrderSubmission $documentOrder = null
     ): array {
         $token = ($requestKind === 'order' ? 'ORD-' : 'REQ-').date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'public_lead_requests');
@@ -74,6 +75,7 @@ final class PublicRequestRepository
         $photosCommitted = false;
         $pdo->beginTransaction();
         try {
+            $documentOrder?->authorize($pdo);
             $insertData = [];
             foreach ($data as $key => $value) {
                 if (isset($columns[$key])) { $insertData[$key] = $value; }
@@ -124,7 +126,7 @@ final class PublicRequestRepository
                 'internal_recipient' => $internalActorId !== null ? ($data['internal_recipient'] ?? null) : null,
                 'transport_details' => $internalActorId !== null ? ($data['transport_details'] ?? []) : [],
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            $leadDescription = PublicRequestFormatter::summary($data);
+            $leadDescription = $documentOrder?->summary() ?? PublicRequestFormatter::summary($data);
             if (!empty($data['load_items'])) { $leadDescription .= "\n\nLadungspositionen\n".PublicRequestFormatter::loadItemsText((array)$data['load_items']); }
             if (!empty($data['selected_services'])) { $leadDescription .= "\n\nGewählte Leistungen (Preisliste Version ".(int)($data['price_list_version']??0).")\n".PublicRequestFormatter::selectedServicesText((array)$data['selected_services']); }
             $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, $internalActorId !== null ? 'manual' : 'public_request');
@@ -152,12 +154,15 @@ final class PublicRequestRepository
             if ($files) {
                 $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $userId ?: null, ':entry_text' => 'Angehängte Dateien: '.implode(', ', $files)]);
             }
+            $documentOrder?->store($pdo, $requestId, $leadId);
             $pdo->commit();
+            $documentOrder?->committed();
             $photosCommitted = true;
             if ($internalActorId === null) { CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId); }
             return ['token' => $token, 'request_id' => $requestId, 'lead_id' => $leadId];
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            $documentOrder?->rollback();
             if (!$photosCommitted) { PublicRequestDriverPhotoService::remove($photoPaths); }
             throw $exception;
         }

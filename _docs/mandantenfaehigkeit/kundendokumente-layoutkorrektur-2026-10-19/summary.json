@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-19",
+  "status": "locally_verified_prepared_for_user_upload",
+  "layout_authorized": true,
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "manual_original_download": {
+    "original_id": 1,
+    "confirmed_by": "user",
+    "result": "PDF gespeichert und geöffnet",
+    "automation_browser_block_remains": true
+  },
+  "local_checks": {
+    "desktop": "1440 × 950 CSS px",
+    "mobile": "390 × 844 CSS px",
+    "all_three_tables_no_mobile_cell_overflow": true,
+    "desktop_column_widths_preserved": true,
+    "form_fields_links_table_content_unchanged": true,
+    "customer_contact_top_delta_px": 0,
+    "responsible_search_padding_left_px": 42,
+    "selected_long_names_error_state_and_removal_checked": true,
+    "synthetic_person_selection_value": "1",
+    "customer_removal_customer_contact_offer_values_empty": true,
+    "syntax_files_passed": 3,
+    "design_audit_existing_findings": 20,
+    "design_audit_new_findings": 0
+  },
+  "limits": [
+    "Synthetic view harness; edit/customer outer header simplified, show uses shared header. Actual deployed page acceptance pending user upload.",
+    "No database, no application bootstrap, no real mail or production mutation.",
+    "Existing three-mail production allowance exhausted; no further mail.",
+    "Public PDF browser reception remains unproven; revoked public test link must remain revoked."
+  ],
+  "server_baseline_checked_at": "2026-10-19T11:40:21+00:00"
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "test": "freight_price_units_view_test.php",
+    "exit": 0,
+    "stdout": "PASS unit views: defaults, empty/saved/long labels, form ownership, unchanged matrix controls, required field errors, draft retention, header return and all three settings navigation surfaces.\n",
+    "stderr": ""
+  },
+  {
+    "test": "freight_price_units_pdf_test.php",
+    "exit": 0,
+    "stdout": "\nDeprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-price-units-20261020/app/Pdf/SimplePdf.php on line 99\nPASS price units PDF: six defaults, annual-only HTML/native/mPDF, grouped and captured paths, historical/daily unchanged, zero captured live reads, unchanged prices.\n",
+    "stderr": "PHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-price-units-20261020/app/Pdf/SimplePdf.php on line 99\n"
+  },
+  {
+    "test": "offer_freight_pdf_renderer_test.php",
+    "exit": 0,
+    "stdout": "offer freight PDF renderer test passed\n",
+    "stderr": ""
+  },
+  {
+    "test": "offer_freight_pdf_dimensions_source_test.php",
+    "exit": 0,
+    "stdout": "offer freight PDF dimensions source test passed\n",
+    "stderr": ""
+  },
+  {
+    "test": "freight_matrix_bundle_pdf_test.php",
+    "exit": 0,
+    "stdout": "\nDeprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-price-units-20261020/app/Pdf/SimplePdf.php on line 99\nBundle PDFs: existing HTML matrix and SimplePdf table, unit price and aligned headings rendered\n",
+    "stderr": "PHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-price-units-20261020/app/Pdf/SimplePdf.php on line 99\n"
+  },
+  {
+    "test": "freight_matrix_pdf_headers_test.php",
+    "exit": 0,
+    "stdout": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nCountry PDF: 34 countries, 263 prices, immutable metadata, no-return column, note and no database reads passed\nWeight PDF headers: equal three-line headers, optional collection line, exact weights, numeric alignment, non-weight preservation and tenant renderer passed\n",
+    "stderr": ""
+  },
+  {
+    "test": "offer_freight_texts_view_test.php",
+    "exit": 0,
+    "stdout": "PASS freight text view: stored/empty/conflict/no-matrix, form ownership, old matrix controls, header, save commands and versioned asset.\n",
+    "stderr": ""
+  },
+  {
+    "test": "offer_freight_save_dock_view_test.php",
+    "exit": 0,
+    "stdout": "PASS freight dock view: one action group, stored states, empty matrix, header return, existing fields preserved.\n",
+    "stderr": ""
+  },
+  {
+    "test": "settings_navigation_test.php",
+    "exit": 0,
+    "stdout": "Settings header navigation passed.\n",
+    "stderr": ""
+  },
+  {
+    "test": "offer_block_data_service_test.php",
+    "exit": 0,
+    "stdout": "offer block data service test passed\n",
+    "stderr": ""
+  },
+  {
+    "test": "freight_matrix_bundle_test.php",
+    "exit": 0,
+    "stdout": "Bundle parser: source formats, one unit, Austria, manual notes, invalid inputs and AI source mapping passed.\n",
+    "stderr": ""
+  },
+  {
+    "test": "freight_matrix_parcel_country_test.php",
+    "exit": 0,
+    "stdout": "Parcel country parser: source formats, one unit, Austria, manual notes, invalid inputs and AI source mapping passed.\n",
+    "stderr": ""
+  }
+]

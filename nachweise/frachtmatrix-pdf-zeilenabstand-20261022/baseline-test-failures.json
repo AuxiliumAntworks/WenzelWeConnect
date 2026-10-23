@@ -1,0 +1,12 @@
+[
+  {
+    "test": "tests/tenant_offer_pdf_matrix_labels_test.php",
+    "exit": 255,
+    "error": "PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-matrix-spacing-20261022/baseline/tests/support/offer_contact_roles_bootstrap.php:25"
+  },
+  {
+    "test": "tests/offer_pdf_compact_rows_test.php",
+    "exit": 255,
+    "error": "PHP Fatal error:  Uncaught RuntimeException: Tabellenkörper hat falschen Zeilenabstand: surcharge.additional_costs in /private/tmp/weconnect-matrix-spacing-20261022/baseline/tests/offer_pdf_compact_rows_test.php:5"
+  }
+]

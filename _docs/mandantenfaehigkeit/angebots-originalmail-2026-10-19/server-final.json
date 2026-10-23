@@ -1,0 +1,82 @@
+{
+  "checked_at_utc": "2026-10-19T13:15:01+00:00",
+  "files": {
+    "app/Services/OfferDocumentService.php": {
+      "exists": true,
+      "sha256": "45cc5b77f99ddfbe53d745a4803c593c5f7a75a5334bddc6e502d475bbc41bcb",
+      "matches_project": true
+    },
+    "app/Services/OfferSourceMailStorageService.php": {
+      "exists": true,
+      "sha256": "28c281ee3e0f891c269c4d1cccfb089c0257b8da5b7937d366eaf6150b0aa1a7",
+      "matches_project": true
+    },
+    "app/Services/M365SelectionService.php": {
+      "exists": true,
+      "sha256": "c9b21b8507f2ddb8b19b86843342f22bda17ab0d0dc1c63437811b45aabe68c0",
+      "matches_project": true
+    },
+    "app/Services/M365MailboxService.php": {
+      "exists": true,
+      "sha256": "76905a0be358bb60b73fcfd7f26ae2253e2f507e62610e8260d161d0a582f12a",
+      "matches_project": true
+    },
+    "app/Services/M365ConnectionTokenService.php": {
+      "exists": true,
+      "sha256": "324c2daedb2e56d906cb79b1693241e908630881cf155f6eb0952de6b525fa9e",
+      "matches_project": true
+    },
+    "app/Http/Controller/LeadMailInboxController.php": {
+      "exists": true,
+      "sha256": "6ed2c728bec0cbfaafd1e871cb48328a941784c72854d8e6162a7f251548d0b6",
+      "matches_project": true
+    },
+    "app/Views/mail/lead-inbox.php": {
+      "exists": true,
+      "sha256": "33e475f0e4164101e90ecbba06f57a456677f7d3fc279634d23d26854c804d3c",
+      "matches_project": true
+    },
+    "app/Http/routes.php": {
+      "exists": true,
+      "sha256": "92367e56fdd616e65ee1fb90832ac564d5cd5f180673e6d894b82a5e0c7118ff",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferAccess.php": {
+      "exists": true,
+      "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantCustomerDocumentMailImport.php": {
+      "exists": true,
+      "sha256": "f9db887d717afbcab02faaeeea94d08f59fa249f3cf0f88a6bb3b882bbff81b9",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferSourceMailImport.php": {
+      "exists": false
+    },
+    "app/Tenancy/TenantOfferSourceMailForm.php": {
+      "exists": false
+    },
+    "app/Tenancy/TenantOfferSourceMailPage.php": {
+      "exists": false
+    },
+    "app/Http/Controller/TenantOfferSourceMailImportController.php": {
+      "exists": false
+    },
+    "public/assets/design-system/wc-design-system.css": {
+      "exists": true,
+      "sha256": "9e64a86b97ae0a4ac40758bdb052c29297d45630e0afb80593575c13968f0468",
+      "matches_project": true
+    },
+    "public/assets/admin/admin-pro.css": {
+      "exists": true,
+      "sha256": "7e66baa88f9cc44e54a1434148035569a61984a6aabf4d028930ec44e2bfcb40",
+      "matches_project": true
+    },
+    "app/Admin/Layout.php": {
+      "exists": true,
+      "sha256": "fcb2035147ce21e303b0d828245d7b5d1fcfdd0a1341403cd6d8081103c6c5da",
+      "matches_project": true
+    }
+  }
+}

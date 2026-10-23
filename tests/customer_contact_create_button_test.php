@@ -37,9 +37,11 @@ echo "customer contact create button tests passed\n";
 ob_start();$error='';require __DIR__.'/../app/Views/customer-contacts/create.php';$createHtml=ob_get_clean();
 $doc=new DOMDocument();@$doc->loadHTML($createHtml);$xpath=new DOMXPath($doc);
 if($xpath->query('//form[@id="customer-contact-create-form" and @method="post" and @action="/system/customer-contact/create"]')->length!==1)throw new RuntimeException('Dedicated create form missing');
-foreach(['salutation','first_name','last_name','email'] as $field){
+foreach(['salutation','last_name','email'] as $field){
     if($xpath->query('//*[@name="'.$field.'" and @required]')->length!==1)throw new RuntimeException('Required field missing: '.$field);
 }
+if($xpath->query('//input[@name="first_name" and not(@required)]')->length!==1)throw new RuntimeException('First name must be optional');
+if(str_contains($createHtml,'Anrede, Vorname, Nachname und E-Mail'))throw new RuntimeException('First name must not be listed as required');
 if($xpath->query('//a[@href="/system/customer-contacts"]')->length<1)throw new RuntimeException('Return to contacts missing');
 if(str_contains($createHtml,'customerContactsTable') || !str_contains($createHtml,'WenzelCompanyPicker.mount') || !str_contains($createHtml,'data-signature-parse'))throw new RuntimeException('Create page separation or helpers broken');
 foreach(['customer','save','email_required','required_fields','birthday'] as $error){
@@ -47,6 +49,9 @@ foreach(['customer','save','email_required','required_fields','birthday'] as $er
     if(!str_contains($errorHtml,'uk-alert-danger'))throw new RuntimeException('Create error missing: '.$error);
 }
 echo "customer contact create page tests passed\n";
+// Route catalog test: unrelated document rollout must not open a database.
+final class ContactCreateRouteDocumentMode { public static function selected(): bool { return false; } }
+class_alias(ContactCreateRouteDocumentMode::class, \App\Tenancy\TenantCustomerDocumentMode::class);
 $router=require __DIR__.'/../app/Http/routes.php';
 $routes=(new ReflectionClass($router))->getProperty('routes')->getValue($router);
 foreach(['GET','POST'] as $method){

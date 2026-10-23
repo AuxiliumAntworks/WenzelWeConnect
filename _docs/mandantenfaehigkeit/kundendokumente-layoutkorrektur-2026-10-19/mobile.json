@@ -1,0 +1,263 @@
+[
+  {
+    "page": "edit",
+    "scroll": 375,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "block",
+            "label": "Version",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Gespeichert",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Benutzer",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Version",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Gespeichert",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Benutzer",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Version",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Gespeichert",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Benutzer",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 325,
+            "width": 325
+          }
+        ],
+        "clientWidth": 325,
+        "scrollWidth": 325
+      }
+    ],
+    "width": 390
+  },
+  {
+    "page": "show?long=1",
+    "scroll": 375,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "block",
+            "label": "Prüfer",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Kommentar",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Zeitpunkt",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Prüfer",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Kommentar",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Zeitpunkt",
+            "scroll": 325,
+            "width": 325
+          }
+        ],
+        "clientWidth": 325,
+        "scrollWidth": 325
+      }
+    ],
+    "width": 390
+  },
+  {
+    "page": "customer",
+    "scroll": 375,
+    "tables": [
+      {
+        "cells": [
+          {
+            "display": "block",
+            "label": "Dokument",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Ansprechpartner",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Downloads",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktualisiert",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Dokument",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Ansprechpartner",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Art",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Status",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Downloads",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktualisiert",
+            "scroll": 325,
+            "width": 325
+          },
+          {
+            "display": "block",
+            "label": "Aktion",
+            "scroll": 325,
+            "width": 325
+          }
+        ],
+        "clientWidth": 325,
+        "scrollWidth": 325
+      }
+    ],
+    "width": 390
+  }
+]

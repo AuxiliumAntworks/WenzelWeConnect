@@ -315,7 +315,7 @@
     });
     rel.querySelectorAll(".w-spot-stop-editor").forEach(function(editor){
       const load=editor.querySelector(".js-spot-load-customer-address"); if(load)load.onclick=function(){loadCustomerAddress(load);};
-      const add=editor.querySelector(".js-spot-stop-add"); if(add)add.onclick=function(){const body=editor.querySelector(".js-spot-stops"),tpl=editor.querySelector(".js-spot-stop-template"); if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,String(body.querySelectorAll(".js-spot-stop").length))); renumberStopEditors(rel); bindStopEditors(rel,prefix,Number(rel.dataset.relIndex||idx)); if(window.UIkit&&window.UIkit.update)window.UIkit.update(body);}};
+      const add=editor.querySelector(".js-spot-stop-add"); if(add)add.onclick=function(){const body=editor.querySelector(".js-spot-stops"),tpl=editor.querySelector(".js-spot-stop-template"); if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,String(body.querySelectorAll(".js-spot-stop").length))); hydrateSpotOptions(body.lastElementChild); renumberStopEditors(rel); bindStopEditors(rel,prefix,Number(rel.dataset.relIndex||idx)); if(window.UIkit&&window.UIkit.update)window.UIkit.update(body);}};
       editor.querySelectorAll(".js-spot-stop-remove").forEach(function(btn){btn.onclick=function(){const body=editor.querySelector(".js-spot-stops"),row=btn.closest(".js-spot-stop"),rows=body?[...body.querySelectorAll(".js-spot-stop")]:[]; if(rows.length>1&&row){row.remove();}else if(row){row.querySelectorAll("input").forEach(i=>i.value="");row.querySelectorAll("select").forEach(s=>s.value="AT");}renumberStopEditors(rel);};});
     });
     renumberStopEditors(rel);

@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-19",
+  "scope": "Request-scoped DatabaseSchema cache for AuditedPDO with automatic DDL invalidation; no call-site, view, data or permission change",
+  "status": "locally_verified_prepared_for_user_upload_not_activated",
+  "upload_performed": false,
+  "activation_required": false,
+  "migration_required": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Core/DatabaseSchema.php",
+      "sha256": "ce4b337f85783ddb9a7c3807b17439836af613c3d7c003f7720dec8a334b9183",
+      "server_before_sha256": "e83f879689107c57702a80d477c8f17b407af5743ed383b2c76b0ffb5b686aaf"
+    },
+    {
+      "path": "app/Core/AuditedPDOStatement.php",
+      "sha256": "71894fa62300e1139ee0e29e66d58464dbbcbf6ff53d7f4d36e3cad033d7309b",
+      "server_before_sha256": "f5ad8f608303b288bfbe1d74bff9d1aaa9f5bbe1213af11ef0c1b078826db4b1"
+    },
+    {
+      "path": "app/Core/AuditedPDO.php",
+      "sha256": "aea3038263c00f6fc350f91438f44f7744748e8e35ad46f3c93b3590a6852625",
+      "server_before_sha256": "707c15ec1a3fc3aee75006def4b75431dc2f11b315fd269f0165285008ae66f5"
+    }
+  ],
+  "server_before_matches_git_head": true,
+  "rollback": "Restore the three files to server_before_sha256 (git HEAD 620f7e32); no database change",
+  "tests_not_for_upload": [
+    "tests/database_schema_request_cache_test.php",
+    "tests/audited_pdo_sensitive_password_test.php"
+  ],
+  "documentation": [
+    "AGENTS.md",
+    "_manual/schema-request-cache.md",
+    "_manual/CHANGELOG.md"
+  ]
+}

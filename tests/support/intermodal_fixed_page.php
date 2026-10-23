@@ -80,6 +80,10 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
   $pdo->exec("INSERT INTO offer_settings VALUES ('transport_default_ftl_vehicle_id','1',1)");
   $defaultTrailerName=(new App\Services\TransportVehicleService($pdo))->defaultTrailerName();
   $positionParts=[];$loadingUnits=['EUR'=>'Europalette'];$spotDispatcherUsers=[];$selectedSpotDispatcherUserId=0;
+  if (($argv[2] ?? '') === 'country-roundtrip') {
+   parse_str(stream_get_contents(STDIN), $spotPost);
+   if ($spotPost) { $blockData['spot_rows']=App\Services\OfferFreightSpotService::normalizeRows(App\Services\OfferFreightSpotService::rowsFromPost($spotPost,$loadingUnits)); }
+  }
   if (($argv[2] ?? '') === 'custom-name') {
    $loadingUnits += ['CUSTOM'=>'Sonderformat', 'SPECIAL_CAT'=>'Sonderformat · 150 × 100 cm'];
    parse_str(stream_get_contents(STDIN), $spotPost);

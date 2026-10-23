@@ -1,0 +1,12 @@
+{
+  "checked_at_utc": "2026-10-20T06:33:41.345155+00:00",
+  "composer_autoload_classes": 5,
+  "package_hashes_match": true,
+  "evidence_json_valid": true,
+  "scoped_diff_check": true,
+  "isolated_mariadb_stopped": true,
+  "agent_uploaded": false,
+  "production_migrated": false,
+  "production_activated": false,
+  "production_accepted": false
+}

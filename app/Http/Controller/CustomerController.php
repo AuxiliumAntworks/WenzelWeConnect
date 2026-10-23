@@ -38,6 +38,7 @@ final class CustomerController extends AbstractController
         $data['customerTenderOriginalsPanel'] = (new CustomerTenderOriginalController())->panel($id,$originalCount);
         $data['customerGeneralDocumentCount']=$data['customerDocumentCount'];
         $data['customerDocumentCount']+=$originalCount;
+        $data['customerTransportPricesUrl'] = CustomerTransportPriceController::url($id,$offerContext);
         return $this->render('customers/show', $data);
     }
 
@@ -153,14 +154,15 @@ final class CustomerController extends AbstractController
     {
     require_login(); Auth::requirePermission('customers.edit'); csrf_check();
     $customerId=(int)($_POST['customer_id'] ?? 0);
+    $accessAnchor=($_POST['access_type'] ?? '')==='order'?'customer-order-access':'customer-request-access';
     try {
         \App\Services\CustomerAccessConfigurationService::generate(Database::pdo(), $customerId, $_POST, \current_user_id());
-        redirect('/system/customers/edit?id='.$customerId.'&access_generated=1#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_generated=1#'.$accessAnchor);
     } catch (\Throwable $e) {
         if ($e->getCode() === 404) { http_response_code(404); exit('Kunde nicht gefunden.'); }
         $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
         error_log($ref.' generate failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
-        redirect('/system/customers/edit?id='.$customerId.'&access_error=generate&ref='.rawurlencode($ref).'#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_error=generate&ref='.rawurlencode($ref).'#'.$accessAnchor);
     }
     }
 
@@ -168,14 +170,15 @@ final class CustomerController extends AbstractController
     {
     require_login(); Auth::requirePermission('customers.edit'); csrf_check();
     $customerId=(int)($_POST['customer_id'] ?? 0);
+    $accessAnchor=($_POST['access_type'] ?? '')==='order'?'customer-order-access':'customer-request-access';
     try {
         \App\Services\CustomerAccessConfigurationService::update(Database::pdo(), $customerId, $_POST, \current_user_id());
-        redirect('/system/customers/edit?id='.$customerId.'&access_saved=1#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_saved=1#'.$accessAnchor);
     } catch (\Throwable $e) {
         if ($e->getCode() === 404) { http_response_code(404); exit('Kunde nicht gefunden.'); }
         $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
         error_log($ref.' update failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
-        redirect('/system/customers/edit?id='.$customerId.'&access_error=update&ref='.rawurlencode($ref).'#customer-request-access');
+        redirect('/system/customers/edit?id='.$customerId.'&access_error=update&ref='.rawurlencode($ref).'#'.$accessAnchor);
     }
     }
 

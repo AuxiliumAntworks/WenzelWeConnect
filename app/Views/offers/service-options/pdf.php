@@ -1,30 +1,30 @@
 <?php
-        // Zusatzleistungen: PDF-kompakt mit 50:50-Aufteilung. Dadurch bleibt die Tabelle
-        // schmal, ruhig und spart Höhe, ohne rechts einen zu engen Preisblock zu erzeugen.
+        // Zuschläge und Zusatzleistungen: mehr Platz für Leistungsname und Beschreibung.
+        // Weitere Laufzeiten behalten ihre bisherige hälftige Aufteilung.
         if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
             $pdfBaseFontSize = max(7.8, ($capturedBaseFontSize ?? \App\Services\OfferPdfSettingsService::baseFontSize()) - 0.3);
             $pdfDescriptionFontSize = max(7.0, ($capturedDescriptionFontSize ?? \App\Services\OfferPdfSettingsService::descriptionFontSize()) - 0.2);
             $pdfCountryFontSize = max(5.0, $pdfDescriptionFontSize - 0.5);
-            $groups = ['transit' => [], 'additional' => []];
-            foreach ($items as $item) {
-                $groups[(int)($item['source_service_id'] ?? 0) > 0 ? 'transit' : 'additional'][] = $item;
-            }
+            $groups = \App\Services\OfferServiceOptionsService::pdfGroups($items);
             $html = '';
             foreach ($groups as $group => $groupItems) {
                 if (!$groupItems) continue;
+                $descriptionWidth = $group === 'transit' ? 50 : 75;
+                $priceWidth = 100 - $descriptionWidth;
                 $leftEdgePadding = $group === 'transit' ? 'padding-left:0;' : '';
                 $priceCellClass = $group === 'transit' ? ' class="transit-price-cell"' : ' class="pdf-table-numeric"';
                 $priceHeadingAlignment = '';
-                if ($group === 'transit' && $groups['additional'] && !empty($additionalTransitPageBreak)) {
+                if ($group === 'transit' && ($groups['additional'] || $groups['surcharge']) && !empty($additionalTransitPageBreak)) {
                     $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                 }
                 if ($group === 'transit') $html .= '<h4 style="font-size:10.8pt;line-height:1.25;font-weight:bold;color:#111429;margin:4mm 0 3mm 0;padding:0 0 1.2mm 0;border-bottom:0.25mm solid #d8dde6;page-break-after:avoid;">Weitere Laufzeiten</h4>';
+                if ($group === 'surcharge' && !\App\Services\OfferServiceSections::isSurcharge($block)) $html .= '<h4>Zuschläge</h4>';
                 $html .= '<table class="data service-options-compact" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;margin:0 0 4px 0;">';
                 $html .= '<thead><tr>';
                 // HR bleibt auch im verwendeten mPDF-simpleTables-Modus sichtbar;
                 // eine gemeinsame Kopfzeile verbindet beide Spalten ohne Unterbrechung.
-                $html .= '<th style="width:50%;padding:5px 7px 0;'.$leftEdgePadding.'text-align:left;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Leistung</th>';
-                $html .= '<th'.$priceCellClass.' style="width:50%;padding:5px 7px 0;'.$priceHeadingAlignment.'font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Aufpreis / Hinweis</th>';
+                $html .= '<th style="width:'.$descriptionWidth.'%;padding:5px 7px 0;'.$leftEdgePadding.'text-align:left;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Leistung</th>';
+                $html .= '<th'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:5px 7px 0;'.$priceHeadingAlignment.'font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Aufpreis / Hinweis</th>';
                 $html .= '</tr><tr><td colspan="2" style="padding:0 7px 5px;'.$leftEdgePadding.'"><hr style="height:0.2mm;color:#999;background-color:#999;margin:1mm 0 0;" /></td></tr></thead><tbody>';
                 foreach ($groupItems as $item) {
                     $title = trim((string)($item['title'] ?? ''));
@@ -52,7 +52,7 @@
                         }
                     }
                     $html .= '<tr style="page-break-inside:avoid;">';
-                    $html .= '<td style="width:50%;padding:5px 7px;'.$leftEdgePadding.'border-bottom:1px solid #e7ebf0;vertical-align:top;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">';
+                    $html .= '<td style="width:'.$descriptionWidth.'%;padding:5px 7px;'.$leftEdgePadding.'border-bottom:1px solid #e7ebf0;vertical-align:top;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">';
                     if ($title !== '') {
                         $html .= '<div style="font-weight:bold;color:#111429;margin:0 0 2px 0;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;">'.htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
                     }
@@ -67,7 +67,7 @@
                         $html .= '<div style="color:#6b7280;font-size:'.htmlspecialchars((string)$pdfCountryFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.18;margin-top:2px;">Gültig für: '.htmlspecialchars($countryLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
                     }
                     $html .= '</td>';
-                    $html .= '<td'.$priceCellClass.' style="width:50%;padding:5px 7px;border-bottom:1px solid #e7ebf0;vertical-align:top;font-weight:bold;color:#111429;white-space:normal;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">'.$priceHtml.'</td>';
+                    $html .= '<td'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:5px 7px;border-bottom:1px solid #e7ebf0;vertical-align:top;font-weight:bold;color:#111429;white-space:normal;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">'.$priceHtml.'</td>';
                     $html .= '</tr>';
                     $scaleChunks = isset($scaleRenderer) ? $scaleRenderer($item, $pdfBaseFontSize, $pdfDescriptionFontSize) : array_map(
                         static fn($rows) => \App\Views\OfferServiceOptionsRenderer::scaleRowsPdfHtml(['scale_rows' => $rows], $pdfBaseFontSize, $pdfDescriptionFontSize),
@@ -82,6 +82,11 @@
             echo $html; return;
         }
 
+        $optionalTransit = [];
+        if (\App\Services\OfferServiceSections::ownsOptionalTransit($block)) {
+            $optionalTransit = array_values(array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) > 0));
+            $items = array_values(array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) === 0));
+        }
         // Gewählte Laufzeit: gemeinsame PDF-Hierarchie, Details im vorhandenen Dreispaltenraster.
         $pdfBaseFontSize = max(8.0, ($capturedBaseFontSize ?? \App\Services\OfferPdfSettingsService::baseFontSize()) - 0.15);
         $pdfDescriptionFontSize = max(7.1, ($capturedDescriptionFontSize ?? \App\Services\OfferPdfSettingsService::descriptionFontSize()) - 0.2);
@@ -119,4 +124,9 @@
             $html .= '</div>';
         }
         $html .= '</div>';
+        if ($optionalTransit) {
+            if ($items && !empty($additionalTransitPageBreak)) $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+            $tableBlock = array_replace($block, ['block_code'=>'surcharge.additional_services']);
+            $html .= (new \App\Views\ViewRenderer())->render('offers/service-options/pdf', array_replace(get_defined_vars(), ['block'=>$tableBlock, 'items'=>$optionalTransit, 'additionalTransitPageBreak'=>false]));
+        }
         echo $html; return;

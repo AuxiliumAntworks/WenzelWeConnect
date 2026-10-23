@@ -18,6 +18,9 @@ final class PublicRequestMailService
     }
 
     public static function customerSummaryHtml(array $r): string {
+        if (isset($r['transport_order_parts'])) return \App\Views\TransportOrderMailSummary::render($r).CustomerTimeSlotBookingLinks::snapshotHtml($r['booking_link']??null,true);
+        if (isset($r['transport_order_summary'])) return '<h3>Transportauftrag</h3><p>'.nl2br(e((string)$r['transport_order_summary'])).'</p>'.CustomerTimeSlotBookingLinks::snapshotHtml($r['booking_link']??null,true);
+
         $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
         $row=static function(string $label, mixed $value): string {
             $value = trim((string)$value);
@@ -91,7 +94,7 @@ final class PublicRequestMailService
         return [$fromEmail, $fromName, $replyTo];
     }
 
-    public static function sendNotification(PDO $pdo, int $leadId, string $kind, string $to, string $subject, string $body, string $bcc = '', string $replyToOverride = ''): bool {
+    public static function sendNotification(PDO $pdo, int $leadId, string $kind, string $to, string $subject, string $body, string $bcc = '', string $replyToOverride = '', array $attachments = []): bool {
         if ($kind === 'internal') {
             $to=UserNotificationPreferenceService::filterEmails($pdo,$to,'public_request');
             if ($to==='') { \App\Core\Audit::log('public_request.notification.disabled',null,'lead',(string)$leadId); return true; }
@@ -103,7 +106,7 @@ final class PublicRequestMailService
             [$fromEmail, $fromName, $replyTo] = \App\Services\PublicRequestMailService::senderContext();
             $replyToOverride = \App\Services\MailAddressService::validOrEmpty($replyToOverride);
             if ($replyToOverride !== '') { $replyTo = $replyToOverride; }
-            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, [], '', $bcc, true)) {
+            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, $attachments, '', $bcc, true)) {
                 throw new RuntimeException('Mailtransport hat die Nachricht nicht übernommen.');
             }
             $status = 'sent';
@@ -119,7 +122,7 @@ final class PublicRequestMailService
                     ':to_email'=>$to,
                     ':subject'=>$subject,
                     ':body'=>$body,
-                    ':attachments'=>'public_request_'.$kind,
+                    ':attachments'=>$attachments ? implode(', ',array_column($attachments,'name')) : 'public_request_'.$kind,
                     ':status'=>$status,
                     ':error'=>$error,
                     ':from_email'=>$fromEmail,

@@ -6,11 +6,11 @@ use App\Core\Database;
 use DomainException;
 use PDO;
 
-/** Global wording only. Stable mode keys and calculation rules remain in code. */
+/** Global wording and typed custom units; historical offer snapshots remain self-contained. */
 final class OfferServiceParameterTexts
 {
     public const KEY = 'offer_service_parameter_texts';
-    public const OPTIONAL_LEGACY_MODES = ['per_sms', 'percent_collection', 'absolute_collection'];
+    public const OPTIONAL_LEGACY_MODES = ['per_sms', 'percent_collection', 'absolute_collection', 'percent_goods_value', 'per_package'];
 
     public static function defaults(): array
     {
@@ -19,8 +19,10 @@ final class OfferServiceParameterTexts
             'absolute'=>'€ {betrag} je Lieferung', 'per_booking'=>'€ {betrag} je Buchung',
             'per_aviso'=>'€ {betrag} je Aviso', 'per_time_slot_booking'=>'€ {betrag} je Zeitfensterbuchung',
             'per_sms'=>'€ {betrag} je SMS',
+            'per_package'=>'€ {betrag} je Paket',
             'percent'=>'{betrag} % je Lieferung', 'percent_freight'=>'{betrag} % der Frachtkosten',
             'percent_freight_surcharge'=>'{betrag} % Aufschlag auf die Frachtkosten',
+            'percent_goods_value'=>'{betrag} % vom Warenwert',
             'percent_collection'=>'{betrag} % des einzuhebenden Betrags',
             'absolute_collection'=>'€ {betrag} des einzuhebenden Betrags',
             'man_15'=>'€ {betrag} pro Mann und angefangenen 15 Minuten',
@@ -37,11 +39,11 @@ final class OfferServiceParameterTexts
         $defaults = self::defaults();
         // Extend older settings, snapshots and open forms without changing existing texts.
         foreach (self::OPTIONAL_LEGACY_MODES as $mode) {
-            if (is_array($input) && !array_key_exists($mode, $input)) {
+            if (isset($defaults[$mode]) && is_array($input) && !array_key_exists($mode, $input)) {
                 $input[$mode] = $defaults[$mode];
             }
         }
-        if (!is_array($input) || count($input) !== count($defaults) || array_diff_key($input, $defaults)) {
+        if (!is_array($input) || array_diff_key($defaults, $input) || count($input) > count($defaults) + OfferServiceCustomParameter::LIMIT) {
             throw new DomainException('Bitte alle vorhandenen Parameter übermitteln.');
         }
         $clean = [];
@@ -63,6 +65,9 @@ final class OfferServiceParameterTexts
                 }
                 $clean[$mode][$field] = $value;
             }
+        }
+        foreach (array_diff_key($input, $defaults) as $mode=>$row) {
+            $clean[$mode] = OfferServiceCustomParameter::definition((string)$mode, $row);
         }
         return $clean;
     }
@@ -87,7 +92,7 @@ final class OfferServiceParameterTexts
     {
         if ($raw === null || $raw === '') return self::defaults();
         if (is_string($raw)) {
-            if (strlen($raw) > 20000) throw new DomainException('Parametertextstand ist zu groß.');
+            if (strlen($raw) > 262144) throw new DomainException('Parametertextstand ist zu groß.');
             $raw = json_decode($raw, true);
         }
         return self::validate($raw);
@@ -101,7 +106,15 @@ final class OfferServiceParameterTexts
 
     public static function capture(array $item, ?array $values = null): array
     {
-        $item['price_texts'] = $values ?? self::current();
+        $texts = $values ?? self::current();
+        $mode = (string)($item['price_mode'] ?? '');
+        // A newly imported catalog item may not exist in an older block text snapshot.
+        if (OfferServiceCustomParameter::kind($mode) !== null && !isset($texts[$mode])) {
+            $captured = self::snapshot($item['price_texts'] ?? null);
+            if (!isset($captured[$mode])) throw new DomainException('Textstand des eigenen Leistungsparameters fehlt.');
+            $texts[$mode] = $captured[$mode];
+        }
+        $item['price_texts'] = array_filter($texts, static fn(string $key): bool => OfferServiceCustomParameter::kind($key) === null || $key === $mode, ARRAY_FILTER_USE_KEY);
         return $item;
     }
 }

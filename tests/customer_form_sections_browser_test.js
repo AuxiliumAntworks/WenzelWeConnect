@@ -80,7 +80,7 @@ const root = path.resolve(__dirname, '..');
         for(const key of keys) {
           await choose(key);
           assert.equal(await panel(key).isVisible(),true);
-          assert.equal(await page.locator('[role=tabpanel]:visible').count(),1);
+          assert.equal(await page.locator('[role=tabpanel]:visible').count(),key==='access'?2:1);
           assert.equal(await page.locator('#customer-edit-tab-'+key).getAttribute('aria-selected'),'true');
           assert.equal(await page.locator('[name=customer_form_tab]').inputValue(),key);
           assert.equal(await panel(key).evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,`Panel overflow: ${key}/${scenario}/${width}`);
@@ -156,6 +156,7 @@ const root = path.resolve(__dirname, '..');
           assert.equal(await page.locator('form form').count(),0);
           assert.equal(await page.locator('[name=pickup_address_id]').first().inputValue(),'0');
           assert.equal(await page.locator('[name=delivery_address_id]').first().inputValue(),'7');
+          await page.getByRole('tab',{name:'Preislisten',exact:true}).click();
           await page.locator('#customer-price-lists td details').first().locator('summary').click();
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
         }

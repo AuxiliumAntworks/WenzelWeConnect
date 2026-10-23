@@ -1,0 +1,19 @@
+{
+  "status": "lokal geprüft und bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "date": "2026-10-20",
+  "upload_order": [
+    "app/Views/offers/freight.php",
+    "app/Views/offers/freight-ai-preview.php"
+  ],
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "2df62cabb15e3174db2a453a21bda273cf01f56135d9f09bebf56025282a4e07"
+    },
+    {
+      "path": "app/Views/offers/freight-ai-preview.php",
+      "sha256": "7b8b46cfe510041f03c01559a924ada07d51281ef53e447f917571e44f2a4f79"
+    }
+  ]
+}

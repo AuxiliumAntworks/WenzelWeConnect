@@ -1,0 +1,78 @@
+{
+  "pages": [
+    {
+      "rows": 1,
+      "variant": "legacy",
+      "page": 1,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "62ed8494a1c9cac07b6244dea74817a9dc0744cf7aaf0084e30a79262d5737d5"
+    },
+    {
+      "rows": 1,
+      "variant": "captured",
+      "page": 1,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "62ed8494a1c9cac07b6244dea74817a9dc0744cf7aaf0084e30a79262d5737d5"
+    },
+    {
+      "rows": 125,
+      "variant": "legacy",
+      "page": 1,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "8028f0b88958b01738d23fe31deccfefebc689e3573394727b08305c17fa0063"
+    },
+    {
+      "rows": 125,
+      "variant": "legacy",
+      "page": 2,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "1a24db44ea8dd3d081def176ea60ee16666d629dbd66b54496b0bc471126a68e"
+    },
+    {
+      "rows": 125,
+      "variant": "legacy",
+      "page": 3,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "63dfebcb7016d98263351331c1fd41fb8153a8da43ab6ba5a44920535d2b7358"
+    },
+    {
+      "rows": 125,
+      "variant": "legacy",
+      "page": 4,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "cf87610db105b335847a64e30e10ce1ad41643f817c1e4ae9fa501f4e94d20d1"
+    },
+    {
+      "rows": 125,
+      "variant": "captured",
+      "page": 1,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "8028f0b88958b01738d23fe31deccfefebc689e3573394727b08305c17fa0063"
+    },
+    {
+      "rows": 125,
+      "variant": "captured",
+      "page": 2,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "1a24db44ea8dd3d081def176ea60ee16666d629dbd66b54496b0bc471126a68e"
+    },
+    {
+      "rows": 125,
+      "variant": "captured",
+      "page": 3,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "63dfebcb7016d98263351331c1fd41fb8153a8da43ab6ba5a44920535d2b7358"
+    },
+    {
+      "rows": 125,
+      "variant": "captured",
+      "page": 4,
+      "pixel_identical_to_server_baseline": true,
+      "sha256": "cf87610db105b335847a64e30e10ce1ad41643f817c1e4ae9fa501f4e94d20d1"
+    }
+  ],
+  "text_identical": true,
+  "raster_long_edge_pixels": 2000,
+  "visual_review": "All five unique pages reviewed at readable resolution; no clipping or overlap observed. Low-resolution preview was not used for final acceptance.",
+  "target_acceptance": false
+}

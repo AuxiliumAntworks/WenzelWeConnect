@@ -1,0 +1,246 @@
+{
+  "isolated_fixture": true,
+  "target_system_acceptance": false,
+  "results": [
+    {
+      "width": 1280,
+      "measurements": {
+        "before": {
+          "overflow": 0,
+          "button": {
+            "x": 1021.25,
+            "y": 780.28125,
+            "width": 161.75,
+            "height": 36
+          }
+        },
+        "legacy": {
+          "overflow": 0,
+          "button": {
+            "x": 905.375,
+            "y": 716.28125,
+            "width": 277.625,
+            "height": 44
+          }
+        },
+        "after": {
+          "overflow": 0,
+          "button": {
+            "x": 903.34375,
+            "y": 716.28125,
+            "width": 279.65625,
+            "height": 44
+          }
+        },
+        "resume": {
+          "overflow": 0,
+          "button": {
+            "x": 903.34375,
+            "y": 792.28125,
+            "width": 279.65625,
+            "height": 44
+          }
+        },
+        "empty": {
+          "overflow": 0,
+          "button": null
+        },
+        "error": {
+          "overflow": 0,
+          "button": null
+        },
+        "long": {
+          "overflow": 0,
+          "button": {
+            "x": 1029.46875,
+            "y": 764.890625,
+            "width": 153.53125,
+            "height": 50.28125
+          }
+        }
+      },
+      "post_fields_verified": true,
+      "js_errors": []
+    },
+    {
+      "width": 768,
+      "measurements": {
+        "before": {
+          "overflow": 0,
+          "button": {
+            "x": 569,
+            "y": 1169.65625,
+            "width": 138,
+            "height": 36
+          }
+        },
+        "legacy": {
+          "overflow": 0,
+          "button": {
+            "x": 429.234375,
+            "y": 1303.15625,
+            "width": 277.765625,
+            "height": 44
+          }
+        },
+        "after": {
+          "overflow": 0,
+          "button": {
+            "x": 427.34375,
+            "y": 1303.15625,
+            "width": 279.65625,
+            "height": 44
+          }
+        },
+        "resume": {
+          "overflow": 0,
+          "button": {
+            "x": 427.34375,
+            "y": 1379.15625,
+            "width": 279.65625,
+            "height": 44
+          }
+        },
+        "empty": {
+          "overflow": 0,
+          "button": null
+        },
+        "error": {
+          "overflow": 0,
+          "button": null
+        },
+        "long": {
+          "overflow": 0,
+          "button": {
+            "x": 427.34375,
+            "y": 1380.828125,
+            "width": 279.65625,
+            "height": 44
+          }
+        }
+      },
+      "post_fields_verified": true,
+      "js_errors": []
+    },
+    {
+      "width": 390,
+      "measurements": {
+        "before": {
+          "overflow": 0,
+          "button": {
+            "x": 293,
+            "y": 2028.890625,
+            "width": 146,
+            "height": 36
+          }
+        },
+        "legacy": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1427.140625,
+            "width": 288,
+            "height": 44
+          }
+        },
+        "after": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1427.140625,
+            "width": 288,
+            "height": 44
+          }
+        },
+        "resume": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1566.140625,
+            "width": 288,
+            "height": 44
+          }
+        },
+        "empty": {
+          "overflow": 0,
+          "button": null
+        },
+        "error": {
+          "overflow": 0,
+          "button": null
+        },
+        "long": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1641.265625,
+            "width": 288,
+            "height": 44
+          }
+        }
+      },
+      "post_fields_verified": true,
+      "js_errors": []
+    },
+    {
+      "width": 320,
+      "measurements": {
+        "before": {
+          "overflow": 0,
+          "button": {
+            "x": 293,
+            "y": 2173.453125,
+            "width": 146,
+            "height": 36
+          }
+        },
+        "legacy": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1489.8125,
+            "width": 218,
+            "height": 44
+          }
+        },
+        "after": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1489.8125,
+            "width": 218,
+            "height": 44
+          }
+        },
+        "resume": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1649.8125,
+            "width": 218,
+            "height": 44
+          }
+        },
+        "empty": {
+          "overflow": 0,
+          "button": null
+        },
+        "error": {
+          "overflow": 0,
+          "button": null
+        },
+        "long": {
+          "overflow": 0,
+          "button": {
+            "x": 51,
+            "y": 1781.609375,
+            "width": 218,
+            "height": 44
+          }
+        }
+      },
+      "post_fields_verified": true,
+      "js_errors": []
+    }
+  ]
+}

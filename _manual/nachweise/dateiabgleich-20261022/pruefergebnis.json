@@ -1,0 +1,9 @@
+{
+  "local_verification": "passed",
+  "output": "PASS: Clock interface, default clock, six TOTP vectors, valid/invalid OTP verification, Psalm XML.",
+  "before": "ClockInterface=missing; TOTP creation failed: Interface Psr\\Clock\\ClockInterface not found",
+  "source_files_rechecked_online": true,
+  "online_writes": false,
+  "production_login_test": false,
+  "database_test": false
+}

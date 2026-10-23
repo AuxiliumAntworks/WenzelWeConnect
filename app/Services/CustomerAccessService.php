@@ -107,7 +107,7 @@ final class CustomerAccessService
         $normalized = \App\Services\CustomerAccessCodeService::normalize($code);
         if (strlen($normalized) !== 19 || !str_starts_with($normalized, 'WZL')) { return null; }
         $hash = hash_hmac('sha256', $normalized, \App\Services\CustomerAccessCipher::key($pdo));
-        $st = $pdo->prepare("SELECT t.*,c.name,c.legal_name,c.uid_number,c.street,c.zip,c.city,c.country_code,c.email,c.phone,c.default_delivery_equipment,c.default_loading_time_from,c.default_loading_time_to,c.default_loading_schedule_json,c.status customer_status FROM customer_request_access_tokens t INNER JOIN customers c ON c.id=t.customer_id WHERE t.token_hash=:token_hash AND t.is_active=1 AND (t.expires_at IS NULL OR t.expires_at>=NOW()) AND COALESCE(c.status,'active') NOT IN ('blocked','archived') LIMIT 1");
+        $st = $pdo->prepare("SELECT t.*,c.name,c.legal_name,c.uid_number,c.street,c.zip,c.city,c.country_code,c.email,c.phone,c.default_delivery_equipment,c.default_loading_time_from,c.default_loading_time_to,c.default_loading_schedule_json,c.status customer_status FROM customer_request_access_tokens t INNER JOIN customers c ON c.id=t.customer_id WHERE t.token_hash=:token_hash AND t.access_type IN ('request','order') AND t.is_active=1 AND (t.expires_at IS NULL OR t.expires_at>=NOW()) AND COALESCE(c.status,'active') NOT IN ('blocked','archived') LIMIT 1");
         $st->execute([':token_hash'=>$hash]);
         $row = $st->fetch();
         if (!$row || !hash_equals((string)$row['token_hash'], $hash)) { return null; }

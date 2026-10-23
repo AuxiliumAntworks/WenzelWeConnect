@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
    await page.getByRole('tab',{name:'Finanzen',exact:true}).click();
    const net=page.locator('[name=payment_terms_days]'),cycle=page.locator('[name=invoice_cycle]');
    assert.equal(await net.inputValue(),'30');assert.equal(await cycle.inputValue(),'14');
-   const pair=await page.locator('[name=payment_terms_days],[name=invoice_cycle]').evaluateAll(fields=>fields.map(f=>{const r=f.getBoundingClientRect();return{x:r.x,y:r.y,h:r.height};}));
+   const pair=await page.locator('[name=payment_terms_days],[name=invoice_cycle_mode]').evaluateAll(fields=>fields.map(f=>{const r=f.getBoundingClientRect();return{x:r.x,y:r.y,h:r.height};}));
    if(width>800)assert.ok(Math.abs(pair[0].y-pair[1].y)<1,'Paired field tops align');
    else assert.ok(pair[1].y>pair[0].y,'Mobile fields stack');
    assert.equal(pair[0].h,pair[1].h,'Equal field heights');

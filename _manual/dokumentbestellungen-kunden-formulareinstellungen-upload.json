@@ -1,0 +1,114 @@
+{
+  "date": "2026-10-22",
+  "status": "locally_verified_prepared_for_user_upload",
+  "online_changes": false,
+  "prerequisite": "Existing document-order package and migration 465",
+  "migration_order": [
+    "_database/migrations/466_customer_document_order_form_settings.sql"
+  ],
+  "runtime_files": {
+    "app/Services/CustomerDocumentOrderFormSettings.php": {
+      "sha256": "8fce704b20590806be6c2e3e98e90ef26c7bd3f3ccb59f852d35d5590e891bfb",
+      "previous_local_sha256": null
+    },
+    "app/Services/TransportOrderAccessManagement.php": {
+      "sha256": "9bacf70f9014f5a0934d41b0aede20c0391f2b00ce4bdd8b51a6038b6bf0894c",
+      "previous_local_sha256": "b12667009213516c540cbed83c39ba3b8395f9a07c40e2e8951b289d73625531"
+    },
+    "app/Http/Controller/TransportOrderAccessController.php": {
+      "sha256": "991ed61f8c6fca678617200ba709a26f26acf34ff78eaab6d11f341781573e3a",
+      "previous_local_sha256": "36b24a36e08da98efd53a01c36ddf8061b9d9e319438e47559ad48747039c09e"
+    },
+    "app/Services/CustomerFormService.php": {
+      "sha256": "d6c550c4f509b39f62d875fb21087dd51603c85e7ab14ddac3aca1476e709071",
+      "previous_local_sha256": "4753d7b1446ded2d19b285673dbddfb763a6c615b7f027974b5e938ae0306dce"
+    },
+    "app/Views/customers/document-order-access.php": {
+      "sha256": "a13e1257a853c8359edd21f83ad5f0cb8305267df219225a31d6c4fd0acac55b",
+      "previous_local_sha256": "3ce3f56d43e71b33b3ad3f2d1e4c2413a09673566874b3394fa65d3c020f0ef0"
+    },
+    "app/Views/customers/time-slot-booking.php": {
+      "sha256": "d3ecc3ffa8773f5c111b3348e4df97b84e3fbe3493b9f007441475052d7cbc87",
+      "previous_local_sha256": "9b60633b14a8ecbf052694ceced5438c4224ca8deb2c53610b9379b79ea649db"
+    },
+    "app/Services/TransportOrderService.php": {
+      "sha256": "f9479e679f381a441372c9a72cfe3e9490844181be37e1b7430f9be2dac805cb",
+      "previous_local_sha256": "b077d143cbb6bbf3f325da2a29bbe249a968b50f5a7f0d664b624509b07453fb"
+    },
+    "app/Http/Controller/TransportOrderController.php": {
+      "sha256": "b443f2174c4fc1c924a1cb76bf98c553ca455c6691720c9d9a2fd0399f3a6852",
+      "previous_local_sha256": "5eab3f4c77ef77454c26550c79aad6084c4f279e8c65978d808712adb628f940"
+    },
+    "app/Views/transport-orders/form.php": {
+      "sha256": "3609e640f4916d898c65455acd933b9c49986a38e615006050759c6a1d13f5ff",
+      "previous_local_sha256": "72829bb134ee5015002118f9c992a9f13c975c17f0248f22c39f2a984dc3e7de"
+    },
+    "public/assets/transport-orders.js": {
+      "sha256": "bbc3e7bb0b7a186241c6ec2f1e9acf08b2f1e7e5530fc89340cae7725a97ebda",
+      "previous_local_sha256": "26c4c9a3933f0871197b5d75ab50ae1cb6b8b8d98394012d0787dfd517ab7e84"
+    },
+    "app/Views/settings/mail-templates.php": {
+      "sha256": "dd02a0450c03632b48e9a6acc8da52efec058890be86f2fd111e45dc46b13a30",
+      "previous_local_sha256": "c0cba38a78a1d4a290b56abec299eaed90c351f1a752c6befacb371e98675bd3"
+    }
+  },
+  "migration_files": {
+    "_database/migrations/466_customer_document_order_form_settings.sql": {
+      "sha256": "f42e6524eb02f7e897be176cbc21ec9b2c8c1c7b4b76c7f71aff3125ec16e106",
+      "previous_local_sha256": null
+    }
+  },
+  "test_files": {
+    "tests/document_order_recipient_test.php": {
+      "sha256": "fc08bd7a3b0527cb399738621c623694fce0fd3e62c5aaff6fd671f00770f591",
+      "previous_local_sha256": "13d10c8f247f828f9650fb4533b56b92bf73bd880721a48d7508d2145744ade2"
+    },
+    "tests/mail_template_tabs_view_test.php": {
+      "sha256": "18f4f83552448f7afbba25f5a43540afbb4611c43d9e43694b6850261a6b304a",
+      "previous_local_sha256": "26986f3c384d449eba55658689a998f7af3c3f0a1bb774da978613b1a0b71240"
+    },
+    "tests/support/customer_form_sections_page.php": {
+      "sha256": "20ac49c63c9d6e72a4db3636dc9706ccf5d32274f2c8df48f3d11f6936073af2",
+      "previous_local_sha256": "f012332f248e5ea049151c832cdb84191ba0ceb2ae13e306b942028d04c9c4d8"
+    },
+    "tests/support/transport_order_fixture.php": {
+      "sha256": "50d02e411a8b4e30851869631934ff066e33981f3d36882274d3857def503fd8",
+      "previous_local_sha256": "8e0003e72798e9c1ab792d833f0e90c83bfd68b8dec314419d84ea46dc7a8c06"
+    },
+    "tests/transport_order_access_test.php": {
+      "sha256": "87ec1a2b177ad01fea040dba2b16b4024f90287bd3b49a62a00b3aaead143b27",
+      "previous_local_sha256": "52f185dc2086b622504d9f9c5372e2ac629bac3b9b3edab513dbd4d3c7f175aa"
+    },
+    "tests/transport_order_booking_mariadb_test.php": {
+      "sha256": "01d8916e8d510304ddba4541495c973622ca76c8ed262c5904a3f7a4deda292c",
+      "previous_local_sha256": "96f44cd7633688a791754c9eb2433597ece8da27efe5c0eb0b4d10ba728c3c66"
+    },
+    "tests/transport_order_browser_test.cjs": {
+      "sha256": "528fb3651dce9c899e7a91a0622b1ac31bbc05537578c471fe3bc187c9a90039",
+      "previous_local_sha256": "4b1456b7528cb2bce0638169f166e3bf856ddd84f920b701d66f6b8d08144b90"
+    },
+    "tests/transport_order_customer_link_browser_test.cjs": {
+      "sha256": "744dc7a43162bd569eb16a34f4d8bd525e49d5f0fd4398f0dfc5576b0685b20e",
+      "previous_local_sha256": "1924505ecbae17aeed371d1dd5d2d9a9665eaef332abc373c388ae5464d099a5"
+    },
+    "tests/transport_order_mariadb_test.php": {
+      "sha256": "4c752237602c388bae4e11e7aa0fe9828ec7fef7f791c6132aa31d3a632aff95",
+      "previous_local_sha256": "6a4e28fd0c220a67a0112dfe6fe2837c776e8c77165d4cc0fab13eb35160e378"
+    },
+    "tests/customer_document_order_settings_view_test.php": {
+      "sha256": "36e25f723caace9d37285664711f8bafd1d11db6f7dbd497aa77073b2f357ac4",
+      "previous_local_sha256": null
+    }
+  },
+  "documentation_files": {
+    "_manual/dokumentbestellungen-kunden-formulareinstellungen.md": {
+      "sha256": "a6d8380876bc800d6f1a3c7787b8e6db7958b814f5cf1549f1826c9fd7369987"
+    },
+    "_manual/CHANGELOG.md": {
+      "sha256": "4a18143d0d9711e081ab6c02a841565ef52c7b904a5eb11680342b6be5349ee5"
+    },
+    "_manual/dokumentbestellungen-einstellungen.md": {
+      "sha256": "60edb768d96570f96fc378c854743382281c211676c61359cdaf89acc0aace2e"
+    }
+  }
+}

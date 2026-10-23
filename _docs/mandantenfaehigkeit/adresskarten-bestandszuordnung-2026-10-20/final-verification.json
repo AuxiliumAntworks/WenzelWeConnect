@@ -1,0 +1,12 @@
+{
+  "checked_at_utc": "2026-10-20T06:05:21.086587+00:00",
+  "composer_autoload": true,
+  "actual_cli_help": true,
+  "manifest_and_copy_hashes": true,
+  "evidence_json_valid": true,
+  "scoped_diff_check": true,
+  "isolated_mariadb_stopped": true,
+  "production_migrated": false,
+  "production_assigned": false,
+  "production_activated": false
+}

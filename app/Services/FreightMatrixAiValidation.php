@@ -17,7 +17,10 @@ final class FreightMatrixAiValidation
         if($data['status']!=='ok')$this->fail(implode(' ',array_slice($data['abort_reasons'],0,12))?:'Die Tabellenstruktur ist nicht eindeutig.');
         if($data['abort_reasons'])$this->fail('Die Antwort enthält widersprüchliche Abbruchgründe.');
         $type=$data['matrix_type'];
-        $allowed=match($type){'pallet_quantity','loading_meter'=>['FP','VP'],'pallet_tier_up_to','destination_quantity'=>['VP'],'weight_up_to_shipment'=>['GW'],'parcel_weight','parcel_countries'=>['PP'],'pallet_weight_unit','single_unit_price'=>['FP'],default=>[]};
+        $isCountryUnit=$type==='single_unit_price' && count($data['tiers'])===1
+            && preg_match('/^pro (?:Bund|Paket)$/iuD', trim((string)($data['tiers'][0]['label_cell']['t']??'')))===1;
+        $isParcelUnit=$isCountryUnit && preg_match('/^pro Paket$/iuD', trim((string)($data['tiers'][0]['label_cell']['t']??'')))===1;
+        $allowed=match($type){'pallet_quantity','loading_meter'=>['FP','VP'],'pallet_tier_up_to','destination_quantity'=>['VP'],'weight_up_to_shipment'=>['GW'],'parcel_weight','parcel_countries'=>['PP'],'pallet_weight_unit'=>['FP'],'single_unit_price'=>$isParcelUnit?['PP']:['FP'],default=>[]};
         if(!in_array($basis,$allowed,true))$this->fail('Preisbasis und erkannter Matrixtyp passen nicht zusammen ('.$type.').');
         if(!in_array($data['currency'],[null,'EUR','€'],true)||$data['price_unit']!=='absolute'||$data['source_price_meaning']==='per_100kg')$this->fail('Diese Währung oder Preisangabe je 100 kg wird derzeit nicht unterstützt.');
         $meaning=match($basis){'FP'=>'per_unit','VP','GW'=>'per_shipment','PP'=>'per_package'};
@@ -65,7 +68,7 @@ final class FreightMatrixAiValidation
                 $label=implode(' / ',$parts);
                 if(mb_strlen($label)>120||!preg_match('/\p{L}/u',$label)||preg_match('/[<>\x00-\x1f]/u',$label))$this->fail('Regionsbezeichnung ist ungültig oder länger als 120 Zeichen.');
             }elseif($kind==='country'){
-                if($type!=='parcel_countries'||count($parts)!==1||FreightMatrixCountryParcelParser::countryCode($parts[0])===null)$this->fail('Unbekanntes Land in der Paketmatrix.');
+                if(!($isCountryUnit && count($data['zones'])===1 && count($parts)===1 && preg_match('/^komplett Österreich$/iuD',$parts[0])) && ($type!=='parcel_countries'||count($parts)!==1||FreightMatrixCountryParcelParser::countryCode($parts[0])===null))$this->fail('Unbekanntes Land in der Paketmatrix.');
             }elseif($kind==='destination'){
                 if($type!=='destination_quantity'||count($parts)!==1||mb_strlen($parts[0])>120)$this->fail('Zielbezeichnung ist ungültig.');
             }
@@ -115,7 +118,7 @@ final class FreightMatrixAiValidation
             }
             if($price['ambiguous_number'])$this->fail('Mehrdeutiger Betrag in R'.$cell['r'].'C'.$cell['c'].'.');
             if($price['state']==='price'){
-                $value=$this->price($text);
+                $value=$this->price($isCountryUnit ? (preg_replace('/\s+Preis$/iuD','',$text)??$text) : $text);
                 if($price['value']===null||round($value*100)!==round($price['value']*100))$this->fail('Preis in R'.$cell['r'].'C'.$cell['c'].' stimmt nicht mit der Quelle überein.');
                 $prices[$ti][$zn]=number_format($value,2,',','');
             }else{
@@ -206,7 +209,7 @@ final class FreightMatrixAiValidation
     private function tier(array $t,string $type,string $label): array
     {
         $kind=$t['kind'];$quantity=$weight=$ldm=null;$v=0;$terminal=false;$canonical='';
-        if($kind==='single'&&$type==='single_unit_price'&&$t['label_cell']===null){$v=1;$canonical='1';}
+        if($kind==='single'&&$type==='single_unit_price'&&($t['label_cell']===null || preg_match('/^pro (?:Bund|Paket)$/iuD',$label))){$v=1;$canonical='1';}
         elseif($kind==='full_load'&&$type==='pallet_tier_up_to'&&preg_match('/^(?:Komplett(?:ladung)?|FTL)$/iuD',$label)){$terminal=true;$canonical='Komplett';}
         elseif($kind==='additional_per_100kg'&&$type==='weight_up_to_shipment'&&preg_match('/^(?:je|pro)\s+weitere(?:\s+angefangene)?\s+100\s*kg\.?$/iuD',$label)){$terminal=true;$canonical='je weitere 100 kg';}
         elseif($kind==='loading_meter'&&$type==='loading_meter'&&!preg_match('/(?<![\p{L}\p{M}])kg(?![\p{L}\p{M}])/iu',$label)&&preg_match('/^(?:(?:ab|bis)\s+)?(\d+(?:[,.]\d{1,3})?)(?:\s*[\p{L}][\p{L}\p{M} .\/-]*)?$/iuD',$label,$m)){$ldm=$v=(float)str_replace(',','.',$m[1]);$canonical=str_replace('.',',',(string)$ldm).' LDM';}
@@ -225,7 +228,11 @@ final class FreightMatrixAiValidation
     private function canonical(string $type,array $zones,array $tiers,array $labels,array $prices,string $geography): string
     {
         $rows=[];
-        if($type==='single_unit_price'){
+        if($type==='single_unit_price' && preg_match('/^pro (?:Bund|Paket)$/iuD',trim((string)($tiers[1]['label_cell']['t']??'')))){
+            if(count($zones)!==1 || !in_array($geography,['region','country'],true) || count($labels[1]??[])!==1 || !preg_match('/^komplett Österreich$/iuD',$labels[1][0]))$this->fail('Der Stücktarif benötigt genau die Gebietsspalte „komplett Österreich“.');
+            $rows[]=['Anzahl','komplett Österreich'];
+            $rows[]=[trim($tiers[1]['label_cell']['t']),$prices[1][1]];
+        }elseif($type==='single_unit_price'){
             $rows[]=array_map(static fn($n)=>'Zone '.$n,array_keys($zones));
             for($i=0;$i<max(array_map('count',$labels));$i++){$row=[];foreach($zones as $zn=>$z)$row[]=isset($labels[$zn][$i])?'PLZ '.(preg_replace('/^(?:PLZ\.?\s*|[A-Z]{1,2}-)/iu','',$labels[$zn][$i])??''):'';$rows[]=$row;}
             $rows[]=array_values($prices[1]);

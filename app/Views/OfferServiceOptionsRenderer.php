@@ -5,9 +5,10 @@ namespace App\Views;
 
 final class OfferServiceOptionsRenderer
 {
-    public static function priceModeOptionsHtml(string $selected): string {
+    public static function priceModeOptionsHtml(string $selected, ?array $texts = null): string {
         $html = '';
-        foreach (\App\Services\OfferServiceOptionsService::priceModes() as $value => $label) {
+        foreach (($texts ?? \App\Services\OfferServiceParameterTexts::current()) as $value => $definition) {
+            $label = $definition['label'];
             $html .= '<option value="'.htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'"'.selected($selected, $value).'>'.htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</option>';
         }
         return $html;
@@ -96,9 +97,10 @@ final class OfferServiceOptionsRenderer
         $value = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['price_value'] ?? '');
         $displayValue = self::priceDisplay($value);
         $texts = \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null);
+        if (str_starts_with($mode, 'custom_') && !isset($texts[$mode])) throw new \DomainException('Textstand des eigenen Leistungsparameters fehlt.');
         $template = $texts[$mode]['text'] ?? $texts['absolute']['text'];
         $label = $mode !== 'on_request' && $value === '' ? 'kein Aufpreis' : str_replace('{betrag}', $displayValue, $template);
-        if ($value !== '' && in_array($mode, ['percent_freight', 'percent_freight_surcharge', 'percent', 'percent_collection'], true)) {
+        if ($value !== '' && \App\Services\OfferServiceOptionsService::isPercentage($mode)) {
             $minimum = \App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['minimum_value'] ?? '');
             if ($minimum !== '') { $label .= ', mind. € ' . self::priceDisplay($minimum); }
         }
@@ -133,10 +135,13 @@ final class OfferServiceOptionsRenderer
     public static function plainPages(array $block, array $items, array $countryOptions = []): array
     {
         $data = \App\Services\OfferBlockDataService::effectiveInstanceData($block);
-        if (!\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)
+        if (!\App\Services\OfferServiceSections::ownsOptionalTransit($block)
             || empty($data['additional_transit_page_break_before'])) return [self::plain($block, $items, $countryOptions)];
         $additional = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) <= 0);
         $transit = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) > 0);
+        if (\App\Services\OfferServiceOptionsService::isTransitTimeBlock($block) && $additional && $transit) {
+            return [self::plain($block, $additional, $countryOptions), self::plain($block, $transit, $countryOptions)];
+        }
         $text = self::plain($block, $items, $countryOptions);
         // The saved option remains a break before transit, now the first section.
         // An empty first paragraph lets the caller break after the existing block introduction.
@@ -148,18 +153,25 @@ final class OfferServiceOptionsRenderer
     public static function plain(array $block, array $items, array $countryOptions = []): string {
             $out = [];
             if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
-                $transit = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) > 0);
-                $additional = array_filter($items, static fn(array $item): bool => (int)($item['source_service_id'] ?? 0) <= 0);
-                $items = array_merge($transit, $additional);
+                $groups = \App\Services\OfferServiceOptionsService::pdfGroups($items);
+                $items = array_merge(...array_values($groups));
             }
             $transitHeadingWritten = false;
+            $surchargeHeadingWritten = false;
             foreach ($items as $item) {
                 if (trim((string)($item['title'] ?? '')) === '' && trim((string)($item['description'] ?? '')) === '' && trim((string)($item['price_value'] ?? '')) === '' && empty($item['countries'])) { continue; }
                 $lines = [];
-                if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)
+                if (\App\Services\OfferServiceSections::ownsOptionalTransit($block)
                     && (int)($item['source_service_id'] ?? 0) > 0 && !$transitHeadingWritten) {
                     $out[] = 'Weitere Laufzeiten';
                     $transitHeadingWritten = true;
+                }
+                if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)
+                    && !\App\Services\OfferServiceSections::isSurcharge($block)
+                    && ($item['service_type'] ?? '') === 'surcharge'
+                    && (int)($item['source_service_id'] ?? 0) <= 0 && !$surchargeHeadingWritten) {
+                    $out[] = 'Zuschläge';
+                    $surchargeHeadingWritten = true;
                 }
                 if (trim((string)$item['title']) !== '') { $lines[] = (string)$item['title']; }
                 if (trim((string)$item['description']) !== '') { $lines[] = self::descriptionPlain((string)$item['description']); }

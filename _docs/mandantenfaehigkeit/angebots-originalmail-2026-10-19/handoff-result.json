@@ -1,0 +1,10 @@
+{
+  "runtime_hashes_verified": true,
+  "test_hashes_verified": true,
+  "composer_autoload_classes": 4,
+  "git_diff_check": true,
+  "runtime_files": 7,
+  "agent_upload": false,
+  "activated": false,
+  "target_accepted": false
+}

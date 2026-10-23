@@ -1,0 +1,55 @@
+{
+  "checked_at_utc": "2026-10-20T05:28:51+00:00",
+  "mode": "read-only",
+  "schema": {
+    "customer_address_maps": [
+      "id",
+      "customer_id",
+      "title",
+      "rows_json",
+      "image_name",
+      "created_by",
+      "created_at"
+    ],
+    "offer_address_maps": [
+      "offer_id",
+      "map_id",
+      "created_by",
+      "created_at"
+    ],
+    "lead_address_maps": [
+      "lead_id",
+      "map_id",
+      "created_by",
+      "created_at"
+    ]
+  },
+  "maps_by_tenant": [
+    {
+      "tenant_id": null,
+      "records": 2,
+      "customers": 1,
+      "max_rows_bytes": 3131
+    }
+  ],
+  "missing_customers": 0,
+  "offer_references": {
+    "references_count": 0,
+    "missing_maps": null,
+    "missing_parents": null,
+    "different_customers": null
+  },
+  "lead_references": {
+    "references_count": 2,
+    "missing_maps": "0",
+    "missing_parents": "0",
+    "different_customers": "0"
+  },
+  "map_files": {
+    "checked": 2,
+    "missing": 0,
+    "invalid_name": 0,
+    "symlink": 0,
+    "bytes": 3650066
+  }
+}

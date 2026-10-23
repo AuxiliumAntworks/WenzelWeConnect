@@ -1,0 +1,651 @@
+pfad	status	kategorie	lokal_bytes	online_bytes	lokal_sha256	online_sha256
+.DS_Store	abweichend	Dateisystem-Metadaten	18436	8196	f0c820c488b95b07747e5a404c85b75ef1839a0e417cad841b8198161f9629c3	1ab9065259a091f9464fccfe79caecb1fd0cf391efb46d4a1f3bfaa60dd5acd0
+.deployment/weconnect-tenant-m365-20260930.tar.gz	nur_online	Sonstige Projektdateien		25179		
+.deployment/weconnect-tenant-m365-code-20260930.tar.gz	nur_online	Sonstige Projektdateien		14762		
+.deployment/weconnect-tenant-m365-runtime-20260930.tar.gz	nur_online	Sonstige Projektdateien		20202		
+.vscode/sftp.json	abweichend	Umgebung/Zugangskonfiguration	397	274	[nicht ausgegeben]	[nicht ausgegeben]
+_checkups/Audit_Quality.md	nur_lokal	Sonstige Projektdateien	53955			
+_checkups/CODE_AUDIT.md	nur_lokal	Sonstige Projektdateien	144002			
+_checkups/CODE_AUDIT_2026-09.md	nur_lokal	Sonstige Projektdateien	21593			
+_checkups/CODE_AUDIT_TASKS_HIGH.md	nur_lokal	Sonstige Projektdateien	31548			
+_checkups/CODE_AUDIT_TASKS_LOW.md	nur_lokal	Sonstige Projektdateien	18026			
+_checkups/CODE_AUDIT_TASKS_MED.md	nur_lokal	Sonstige Projektdateien	20696			
+_database/.DS_Store	abweichend	Dateisystem-Metadaten	6148	6148	7b0d4a6a709e838b23e5be472a5ddb80f4e1d79a0b57c14eb316457457b7a452	d73b19dcdc7701959192a7df884affade0fbe6c81c2ead317cbcec6d468a42a7
+_database/FOREIGN_KEYS.md	nur_lokal	Datenbankskripte	1047			
+_database/migrations/003_admin_area.sql	nur_lokal	Datenbankskripte	445			
+_database/migrations/004_header_branding.sql	nur_lokal	Datenbankskripte	289			
+_database/migrations/005_navbar_logo_size.sql	nur_lokal	Datenbankskripte	267			
+_database/migrations/006_offer_tool_preparation.sql	nur_lokal	Datenbankskripte	6821			
+_database/migrations/007_offer_document_blocks.sql	nur_lokal	Datenbankskripte	12060			
+_database/migrations/008_freight_tariff_matrix.sql	nur_lokal	Datenbankskripte	9863			
+_database/migrations/009_fix_offer_tariff_permissions.sql	nur_lokal	Datenbankskripte	630			
+_database/migrations/010_tariff_matrix_dimensions.sql	nur_lokal	Datenbankskripte	4062			
+_database/migrations/011_matrix_weight_range_fields.sql	nur_lokal	Datenbankskripte	431			
+_database/migrations/012_offer_customer_contact.sql	nur_lokal	Datenbankskripte	206			
+_database/migrations/013_offer_block_editor.sql	nur_lokal	Datenbankskripte	8444			
+_database/migrations/014_fix_offer_block_editor.sql	nur_lokal	Datenbankskripte	9736			
+_database/migrations/015_svs_insurance_scale.sql	nur_lokal	Datenbankskripte	2091			
+_database/migrations/016_repair_block_loading.sql	nur_lokal	Datenbankskripte	3106			
+_database/migrations/017_offer_letterhead_pdf.sql	nur_lokal	Datenbankskripte	305			
+_database/migrations/018_pdf_margin_settings.sql	nur_lokal	Datenbankskripte	687			
+_database/migrations/019_pdf_font_and_letterhead_pdf_engine.sql	nur_lokal	Datenbankskripte	879			
+_database/migrations/019_pdf_font_settings.sql	nur_lokal	Datenbankskripte	788			
+_database/migrations/020_offer_block_default_values.sql	nur_lokal	Datenbankskripte	4069			
+_database/migrations/021_offer_intro_salutation_signature.sql	nur_lokal	Datenbankskripte	1600			
+_database/migrations/022_freight_matrix_dimension_safety.sql	nur_lokal	Datenbankskripte	1696			
+_database/migrations/023_offer_pdf_footer_settings.sql	nur_lokal	Datenbankskripte	1088			
+_database/migrations/024_pdf_footer_font_size.sql	nur_lokal	Datenbankskripte	551			
+_database/migrations/025_offer_block_page_breaks.sql	nur_lokal	Datenbankskripte	790			
+_database/migrations/026_pdf_footer_font_size_sync.sql	nur_lokal	Datenbankskripte	594			
+_database/migrations/027_custom_offer_block_types.sql	nur_lokal	Datenbankskripte	2865			
+_database/migrations/028_fuel_surcharge_as_scale_block.sql	nur_lokal	Datenbankskripte	636			
+_database/migrations/029_offer_block_groups_admin.sql	nur_lokal	Datenbankskripte	1728			
+_database/migrations/030_wenzel_contact_images.sql	nur_lokal	Datenbankskripte	192			
+_database/migrations/031_offer_block_group_assignment_repair.sql	nur_lokal	Datenbankskripte	627			
+_database/migrations/032_wenzel_contact_signature_height.sql	nur_lokal	Datenbankskripte	251			
+_database/migrations/033_offer_block_template_sets.sql	nur_lokal	Datenbankskripte	3089			
+_database/migrations/034_wenzel_contact_signature_height_mm.sql	nur_lokal	Datenbankskripte	443			
+_database/migrations/035_offer_block_sectors.sql	nur_lokal	Datenbankskripte	1749			
+_database/migrations/036_offer_block_sector_multiselect.sql	nur_lokal	Datenbankskripte	752			
+_database/migrations/037_offer_block_destinations.sql	nur_lokal	Datenbankskripte	1991			
+_database/migrations/038_transit_time_service_options.sql	nur_lokal	Datenbankskripte	1213			
+_database/migrations/039_pdf_list_icon_size.sql	nur_lokal	Datenbankskripte	556			
+_database/migrations/040_price_management_and_offer_mail.sql	nur_lokal	Datenbankskripte	4185			
+_database/migrations/041_central_service_options.sql	nur_lokal	Datenbankskripte	1867			
+_database/migrations/042_service_options_on_request.sql	nur_lokal	Datenbankskripte	378			
+_database/migrations/043_b2c_service_reference.sql	nur_lokal	Datenbankskripte	1920			
+_database/migrations/044_pdf_description_font_size.sql	nur_lokal	Datenbankskripte	577			
+_database/migrations/045_admin_block_datatype_svs_scale.sql	nur_lokal	Datenbankskripte	678			
+_database/migrations/046_kal018_settings_center_numbering.sql	nur_lokal	Datenbankskripte	802			
+_database/migrations/047_text_templates_variables_alignment.sql	nur_lokal	Datenbankskripte	3574			
+_database/migrations/049_wenzel_contact_signature_offset_y_mm.sql	nur_lokal	Datenbankskripte	396			
+_database/migrations/050_kal014_017_mail_settings_templates.sql	nur_lokal	Datenbankskripte	4021			
+_database/migrations/051_smtp_mail_transport.sql	nur_lokal	Datenbankskripte	1370			
+_database/migrations/052_mail_settings_test_tool.sql	nur_lokal	Datenbankskripte	187			
+_database/migrations/053_mail_log_offer_id_nullable_fix.sql	nur_lokal	Datenbankskripte	371			
+_database/migrations/054_offer_numbering_defaults_and_repair.sql	nur_lokal	Datenbankskripte	1209			
+_database/migrations/055_country_based_zones.sql	nur_lokal	Datenbankskripte	3182			
+_database/migrations/056_offer_block_soft_delete.sql	nur_lokal	Datenbankskripte	504			
+_database/migrations/057_destination_slim_layout.sql	nur_lokal	Datenbankskripte	1365			
+_database/migrations/058_customer_cover_logo.sql	nur_lokal	Datenbankskripte	109			
+_database/migrations/059_user_wenzel_contact_link.sql	nur_lokal	Datenbankskripte	517			
+_database/migrations/060_destination_pdf_uikit_icons.sql	nur_lokal	Datenbankskripte	623			
+_database/migrations/061_destination_pdf_google_font_icons.sql	nur_lokal	Datenbankskripte	736			
+_database/migrations/062_pdf_toc_setting.sql	nur_lokal	Datenbankskripte	488			
+_database/migrations/063_destination_icon_uploads.sql	nur_lokal	Datenbankskripte	350			
+_database/migrations/064_sales_reminder_external_sales.sql	nur_lokal	Datenbankskripte	1538			
+_database/migrations/064_wenzel_company_contact_required_block.sql	nur_lokal	Datenbankskripte	796			
+_database/migrations/065_wenzel_company_contact_pdf_controls.sql	nur_lokal	Datenbankskripte	849			
+_database/migrations/066_freight_zone_model_structure.sql	nur_lokal	Datenbankskripte	2229			
+_database/migrations/067_freight_loading_unit_semantics.sql	nur_lokal	Datenbankskripte	801			
+_database/migrations/068_freight_zone_model_admin.sql	nur_lokal	Datenbankskripte	2285			
+_database/migrations/069_block_categories_professionalize.sql	nur_lokal	Datenbankskripte	2717			
+_database/migrations/070_merge_block_categories_into_groups.sql	nur_lokal	Datenbankskripte	1280			
+_database/migrations/071_contact_placeholder_block.sql	nur_lokal	Datenbankskripte	2130			
+_database/migrations/072_contact_placeholder_deduplicate.sql	nur_lokal	Datenbankskripte	1661			
+_database/migrations/073_contact_persons_placeholder.sql	nur_lokal	Datenbankskripte	2882			
+_database/migrations/074_contact_company_and_contact_persons_sources.sql	nur_lokal	Datenbankskripte	2594			
+_database/migrations/075_contact_persons_placeholder_source_fix.sql	nur_lokal	Datenbankskripte	2871			
+_database/migrations/076_customs_block_conditional_required.sql	nur_lokal	Datenbankskripte	4075			
+_database/migrations/077_country_eu_flag_for_customs.sql	nur_lokal	Datenbankskripte	735			
+_database/migrations/078_freight_spot_block.sql	nur_lokal	Datenbankskripte	3604			
+_database/migrations/079_customer_numbering.sql	nur_lokal	Datenbankskripte	1497			
+_database/migrations/080_microsoft_graph_oauth_systemmail.sql	nur_lokal	Datenbankskripte	983			
+_database/migrations/081_offer_settings_type_compat.sql	nur_lokal	Datenbankskripte	549			
+_database/migrations/082_microsoft_oauth_user_login.sql	nur_lokal	Datenbankskripte	1375			
+_database/migrations/083_login_logo_height_setting.sql	nur_lokal	Datenbankskripte	429			
+_database/migrations/084_offer_delivery_sales_reminder_repeat.sql	nur_lokal	Datenbankskripte	584			
+_database/migrations/085_offer_downloaded_at.sql	nur_lokal	Datenbankskripte	166			
+_database/migrations/086_customer_offer_portal.sql	nur_lokal	Datenbankskripte	2748			
+_database/migrations/087_customer_portal_action_colors.sql	nur_lokal	Datenbankskripte	817			
+_database/migrations/088_project_action_colors.sql	nur_lokal	Datenbankskripte	1761			
+_database/migrations/089_customer_portal_logo_status_display.sql	nur_lokal	Datenbankskripte	412			
+_database/migrations/090_customer_portal_logo_right_header.sql	nur_lokal	Datenbankskripte	268			
+_database/migrations/091_customer_portal_footer_settings.sql	nur_lokal	Datenbankskripte	1328			
+_database/migrations/092_service_options_runtime_scale.sql	nur_lokal	Datenbankskripte	514			
+_database/migrations/093_offer_save_optional_columns_guard.sql	nur_lokal	Datenbankskripte	1301			
+_database/migrations/094_roles_permissions_system.sql	nur_lokal	Datenbankskripte	3965			
+_database/migrations/094_wenzel_contact_structure_pdf_flags.sql	nur_lokal	Datenbankskripte	2660			
+_database/migrations/095_change_logging_rollback.sql	nur_lokal	Datenbankskripte	1596			
+_database/migrations/095_lead_001_004.sql	nur_lokal	Datenbankskripte	2789			
+_database/migrations/096_change_logging_before_save_refactor.sql	nur_lokal	Datenbankskripte	1149			
+_database/migrations/096_lead_entries.sql	nur_lokal	Datenbankskripte	597			
+_database/migrations/097_change_logging_finalize_fix.sql	nur_lokal	Datenbankskripte	3905			
+_database/migrations/097_lead_outlook_calendar_sync.sql	nur_lokal	Datenbankskripte	1256			
+_database/migrations/098_global_db_audit_layer.sql	nur_lokal	Datenbankskripte	3892			
+_database/migrations/098_lead_documents_reports_mail.sql	nur_lokal	Datenbankskripte	1270			
+_database/migrations/099_freight_tariff_deleted_zones_guard.sql	nur_lokal	Datenbankskripte	601			
+_database/migrations/099_main_nav_item_spacing_setting.sql	nur_lokal	Datenbankskripte	475			
+_database/migrations/100_logistics_services_overblock.sql	nur_lokal	Datenbankskripte	1685			
+_database/migrations/101_logistics_services_assignment_ui.sql	nur_lokal	Datenbankskripte	2765			
+_database/migrations/103_customer_sales_reminder_split.sql	nur_lokal	Datenbankskripte	2020			
+_database/migrations/104_offer_statuses_admin_reminders.sql	nur_lokal	Datenbankskripte	1685			
+_database/migrations/105_offer_statuses_status_matching_v459.sql	nur_lokal	Datenbankskripte	1115			
+_database/migrations/106_booking_contact_placeholder.sql	nur_lokal	Datenbankskripte	2997			
+_database/migrations/107_contact_group_overblock.sql	nur_lokal	Datenbankskripte	2451			
+_database/migrations/110_booking_contact_editorial_design.sql	nur_lokal	Datenbankskripte	1019			
+_database/migrations/110_freight_matrix_pallet_height_and_basis_description_fix.sql	nur_lokal	Datenbankskripte	308			
+_database/migrations/110_offer_approval_tool.sql	nur_lokal	Datenbankskripte	1203			
+_database/migrations/110_sent_offer_edit_unlock_until_next_send.sql	nur_lokal	Datenbankskripte	554			
+_database/migrations/111_offer_service_minimum_value.sql	nur_lokal	Datenbankskripte	401			
+_database/migrations/112_global_mail_signature_settings.sql	nur_lokal	Datenbankskripte	1067			
+_database/migrations/113_offer_structure_engine.sql	nur_lokal	Datenbankskripte	471			
+_database/migrations/114_offer_structure_rules.sql	nur_lokal	Datenbankskripte	2410			
+_database/migrations/115_offer_structure_contact_last.sql	nur_lokal	Datenbankskripte	707			
+_database/migrations/116_offer_structure_order_maintenance_fix.sql	nur_lokal	Datenbankskripte	2857			
+_database/migrations/117_customer_vat_checks.sql	nur_lokal	Datenbankskripte	817			
+_database/migrations/118_customer_vat_checks_comparison.sql	nur_lokal	Datenbankskripte	760			
+_database/migrations/119_freight_zone_clipboard_import.sql	nur_lokal	Datenbankskripte	3249			
+_database/migrations/120_offer_block_structure_mapping.sql	nur_lokal	Datenbankskripte	1913			
+_database/migrations/121_warehouse_logistics_structure_mapping.sql	nur_lokal	Datenbankskripte	927			
+_database/migrations/122_warehouse_logistics_parent_numbering_fix.sql	nur_lokal	Datenbankskripte	1812			
+_database/migrations/123_warehouse_logistics_canonical_structure.sql	nur_lokal	Datenbankskripte	2334			
+_database/migrations/124_warehouse_logistics_offer_parent_fix.sql	nur_lokal	Datenbankskripte	1210			
+_database/migrations/125_lead_appointment_location.sql	nur_lokal	Datenbankskripte	433			
+_database/migrations/126_lead_teams_meeting.sql	nur_lokal	Datenbankskripte	295			
+_database/migrations/127_lead_entry_results.sql	nur_lokal	Datenbankskripte	244			
+_database/migrations/128_lead_entry_comments.sql	nur_lokal	Datenbankskripte	763			
+_database/migrations/130_offer_service_sectors.sql	nur_lokal	Datenbankskripte	2704			
+_database/migrations/131_offer_service_sectors_code_pk_compat.sql	nur_lokal	Datenbankskripte	2208			
+_database/migrations/132_lead_outlook_email_imports.sql	nur_lokal	Datenbankskripte	2024			
+_database/migrations/133_offer_service_price_modes.sql	nur_lokal	Datenbankskripte	374			
+_database/migrations/134_intermodal_route_block.sql	nur_lokal	Datenbankskripte	1241			
+_database/migrations/135_intermodal_geocode_cache.sql	nur_lokal	Datenbankskripte	559			
+_database/migrations/136_intermodal_leaflet_osrm_nominatim.sql	nur_lokal	Datenbankskripte	898			
+_database/migrations/137_user_signature_text.sql	nur_lokal	Datenbankskripte	576			
+_database/migrations/138_user_signature_backfill_fallback.sql	nur_lokal	Datenbankskripte	1655			
+_database/migrations/139_dashboard_fuel_price_cache.sql	nur_lokal	Datenbankskripte	593			
+_database/migrations/140_admin_header_text_settings.sql	nur_lokal	Datenbankskripte	771			
+_database/migrations/141_lead_soft_delete.sql	nur_lokal	Datenbankskripte	1479			
+_database/migrations/142_offer_freight_zone_amount_adjustment.sql	nur_lokal	Datenbankskripte	124			
+_database/migrations/143_offer_comment_leads.sql	nur_lokal	Datenbankskripte	438			
+_database/migrations/144_customer_default_offer_contacts.sql	nur_lokal	Datenbankskripte	502			
+_database/migrations/145_tender_management_phase1.sql	nur_lokal	Datenbankskripte	5223			
+_database/migrations/146_tender_schema_repair_notes.sql	nur_lokal	Datenbankskripte	343			
+_database/migrations/147_tender_general_reminders.sql	nur_lokal	Datenbankskripte	1331			
+_database/migrations/148_tender_message_attachments.sql	nur_lokal	Datenbankskripte	829			
+_database/migrations/149_user_mail_identity_reply_to_send_as.sql	nur_lokal	Datenbankskripte	416			
+_database/migrations/150_offer_notes.sql	nur_lokal	Datenbankskripte	516			
+_database/migrations/151_spot_price_requests_dispatcher.sql	nur_lokal	Datenbankskripte	1867			
+_database/migrations/152_spot_quick_requests_offer_takeover.sql	nur_lokal	Datenbankskripte	588			
+_database/migrations/153_offer_soft_hide_trash.sql	nur_lokal	Datenbankskripte	638			
+_database/migrations/154_route_distance_tool.sql	nur_lokal	Datenbankskripte	3150			
+_database/migrations/155_customer_company_relationships.sql	nur_lokal	Datenbankskripte	418			
+_database/migrations/156_customer_address_branch_type.sql	nur_lokal	Datenbankskripte	292			
+_database/migrations/157_offer_status_waiting_approval.sql	nur_lokal	Datenbankskripte	1356			
+_database/migrations/158_offer_approval_granted_notification.sql	nur_lokal	Datenbankskripte	1268			
+_database/migrations/159_global_tab_design.sql	nur_lokal	Datenbankskripte	821			
+_database/migrations/160_lead_follow_up_outlook_events.sql	nur_lokal	Datenbankskripte	1037			
+_database/migrations/161_customer_request_access_tokens.sql	nur_lokal	Datenbankskripte	1292			
+_database/migrations/162_m365_multi_accounts_mailboxes.sql	nur_lokal	Datenbankskripte	4959			
+_database/migrations/163_lead_status_waiting_customer.sql	nur_lokal	Datenbankskripte	467			
+_database/migrations/164_revenue_import_and_reporting.sql	nur_lokal	Datenbankskripte	10739			
+_database/migrations/165_revenue_import_schema_repair.sql	nur_lokal	Datenbankskripte	904			
+_database/migrations/166_shippingnet_customer_and_address_numbers.sql	nur_lokal	Datenbankskripte	557			
+_database/migrations/167_shippingnet_customer_number_primary.sql	nur_lokal	Datenbankskripte	3744			
+_database/migrations/168_revenue_chart_colors.sql	nur_lokal	Datenbankskripte	1801			
+_database/migrations/169_customer_create_shippingnet_schema_hardening.sql	nur_lokal	Datenbankskripte	474			
+_database/migrations/170_translogica_revenue_import_profile.sql	nur_lokal	Datenbankskripte	3440			
+_database/migrations/171_shippingnet_company_import.sql	nur_lokal	Datenbankskripte	7064			
+_database/migrations/172_shippingnet_company_import_automation.sql	nur_lokal	Datenbankskripte	10396			
+_database/migrations/173_monthly_vat_check_reports.sql	nur_lokal	Datenbankskripte	5108			
+_database/migrations/174_offer_pdf_archives.sql	nur_lokal	Datenbankskripte	2327			
+_database/migrations/175_monthly_vat_address_corrections.sql	nur_lokal	Datenbankskripte	3546			
+_database/migrations/176_country_regions_customer_addresses.sql	nur_lokal	Datenbankskripte	58302			
+_database/migrations/177_offer_version_families.sql	nur_lokal	Datenbankskripte	1724			
+_database/migrations/178_offer_rejection_reasons.sql	nur_lokal	Datenbankskripte	2674			
+_database/migrations/179_lead_followup_appointment_links.sql	nur_lokal	Datenbankskripte	1796			
+_database/migrations/180_lead_general_followup_links.sql	nur_lokal	Datenbankskripte	1042			
+_database/migrations/303_offer_shippingnet_order_number.sql	nur_lokal	Datenbankskripte	278			
+_database/seeds/001_seed.sql	nur_lokal	Datenbankskripte	2803			
+_database/staged/tenant-mailbox-grants/schema.sql	nur_online	Datenbankskripte		849		
+_database/staged/tenant-newsletter-policy/schema.sql	nur_online	Datenbankskripte		2756		
+_database/staged/tenant-sms/schema.sql	nur_online	Datenbankskripte		3097		
+_database/staged/tenant-tender-workflow/._schema-signatures.json	nur_online	Dateisystem-Metadaten		163		
+_docs/Audit_Quality.md	nur_online	Dokumentation/Nachweise		1344		
+_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/post_patch_read-result.json	nur_lokal	Dokumentation/Nachweise	2335			
+_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/resume-result.json	nur_lokal	Dokumentation/Nachweise	935			
+_error/not_implemented.html	nur_lokal	Sonstige Projektdateien	4399			
+_error/precondition_failed.html	nur_lokal	Sonstige Projektdateien	4412			
+_error/proxy_authentication_required.html	nur_lokal	Sonstige Projektdateien	4418			
+_error/request-uri_too_long.html	nur_lokal	Sonstige Projektdateien	4372			
+_error/unauthorized.html	nur_lokal	Sonstige Projektdateien	4420			
+_error/unsupported_media_type.html	nur_lokal	Sonstige Projektdateien	4393			
+_readme/OUTLOOK_CATEGORY_COLORS_V1041.md	nur_lokal	Dokumentation/Nachweise	571			
+_readme/OUTLOOK_LEAD_IMPORT.md	nur_lokal	Dokumentation/Nachweise	414			
+_readme/README_legacy.md	nur_lokal	Dokumentation/Nachweise	38371			
+_readme/README_v1003.txt	nur_lokal	Dokumentation/Nachweise	341			
+_readme/README_v1004.txt	nur_lokal	Dokumentation/Nachweise	386			
+_readme/README_v1006.txt	nur_lokal	Dokumentation/Nachweise	439			
+_readme/README_v1008.txt	nur_lokal	Dokumentation/Nachweise	282			
+_readme/README_v1009.txt	nur_lokal	Dokumentation/Nachweise	309			
+_readme/README_v1010.txt	nur_lokal	Dokumentation/Nachweise	497			
+_readme/README_v1012.md	nur_lokal	Dokumentation/Nachweise	402			
+_readme/README_v1013.md	nur_lokal	Dokumentation/Nachweise	355			
+_readme/README_v1014_offer_freight_excel_import.md	nur_lokal	Dokumentation/Nachweise	321			
+_readme/README_v1016.txt	nur_lokal	Dokumentation/Nachweise	208			
+_readme/README_v1018.md	nur_lokal	Dokumentation/Nachweise	445			
+_readme/README_v1019.md	nur_lokal	Dokumentation/Nachweise	462			
+_readme/README_v1020.md	nur_lokal	Dokumentation/Nachweise	187			
+_readme/README_v1021.txt	nur_lokal	Dokumentation/Nachweise	318			
+_readme/README_v1024.md	nur_lokal	Dokumentation/Nachweise	214			
+_readme/README_v1027.txt	nur_lokal	Dokumentation/Nachweise	269			
+_readme/README_v1028.md	nur_lokal	Dokumentation/Nachweise	573			
+_readme/README_v1029_customer_table_sorting.md	nur_lokal	Dokumentation/Nachweise	279			
+_readme/README_v1030.txt	nur_lokal	Dokumentation/Nachweise	503			
+_readme/README_v1033_lead_calendar.md	nur_lokal	Dokumentation/Nachweise	285			
+_readme/README_v1035_offer_sent_outlook.md	nur_lokal	Dokumentation/Nachweise	536			
+_readme/README_v1042.md	nur_lokal	Dokumentation/Nachweise	54			
+_readme/README_v1045_lead_history_edit.md	nur_lokal	Dokumentation/Nachweise	382			
+_readme/README_v1046_lead_history_edit_fix.md	nur_lokal	Dokumentation/Nachweise	336			
+_readme/README_v1049_lead_report_editorjs.md	nur_lokal	Dokumentation/Nachweise	301			
+_readme/README_v1052_lead_pdf_attendees.md	nur_lokal	Dokumentation/Nachweise	302			
+_readme/README_v1053_logistics_additional_services.md	nur_lokal	Dokumentation/Nachweise	425			
+_readme/README_v1054_additional_services_structure_fix.md	nur_lokal	Dokumentation/Nachweise	611			
+_readme/README_v1055_warehouse_logistics.md	nur_lokal	Dokumentation/Nachweise	522			
+_readme/README_v1056_warehouse_logistics_visibility.md	nur_lokal	Dokumentation/Nachweise	350			
+_readme/README_v1057.md	nur_lokal	Dokumentation/Nachweise	411			
+_readme/README_v1058_categories_structure_separation.md	nur_lokal	Dokumentation/Nachweise	775			
+_readme/README_v1071.txt	nur_lokal	Dokumentation/Nachweise	227			
+_readme/README_v1076.md	nur_lokal	Dokumentation/Nachweise	368			
+_readme/README_v1079.txt	nur_lokal	Dokumentation/Nachweise	391			
+_readme/README_v1080.txt	nur_lokal	Dokumentation/Nachweise	175			
+_readme/README_v1083.txt	nur_lokal	Dokumentation/Nachweise	162			
+_readme/README_v1087.md	nur_lokal	Dokumentation/Nachweise	474			
+_readme/README_v1088.txt	nur_lokal	Dokumentation/Nachweise	181			
+_readme/README_v1089.txt	nur_lokal	Dokumentation/Nachweise	238			
+_readme/README_v1096_global_loading_recovery.md	nur_lokal	Dokumentation/Nachweise	305			
+_readme/README_v1097.txt	nur_lokal	Dokumentation/Nachweise	299			
+_readme/README_v1100.md	nur_lokal	Dokumentation/Nachweise	235			
+_readme/README_v1104.md	nur_lokal	Dokumentation/Nachweise	198			
+_readme/README_v1106.md	nur_lokal	Dokumentation/Nachweise	301			
+_readme/README_v1124.txt	nur_lokal	Dokumentation/Nachweise	485			
+_readme/README_v1227_deploy_check.txt	nur_lokal	Dokumentation/Nachweise	738			
+_readme/README_v1329_customer_contacts_route_call_fix.md	nur_lokal	Dokumentation/Nachweise	367			
+_readme/README_v1330_spot_ltl_unit_prices_pdf_toggle.md	nur_lokal	Dokumentation/Nachweise	664			
+_readme/README_v1331_lead_contact_clickable_channels.md	nur_lokal	Dokumentation/Nachweise	762			
+_readme/README_v1332_customer_company_relationships.md	nur_lokal	Dokumentation/Nachweise	1108			
+_readme/README_v1334_customer_address_branch_type.md	nur_lokal	Dokumentation/Nachweise	614			
+_readme/README_v1335_offer_status_waiting_approval.md	nur_lokal	Dokumentation/Nachweise	797			
+_readme/README_v1338.md	nur_lokal	Dokumentation/Nachweise	649			
+_readme/README_v1339.md	nur_lokal	Dokumentation/Nachweise	828			
+_readme/README_v1340.md	nur_lokal	Dokumentation/Nachweise	485			
+_readme/README_v1341_customer_alphabet_index.md	nur_lokal	Dokumentation/Nachweise	316			
+_readme/README_v1342_customer_request_access_code.md	nur_lokal	Dokumentation/Nachweise	901			
+_readme/README_v1344_customer_request_access_generate_fix.md	nur_lokal	Dokumentation/Nachweise	668			
+_readme/README_v1345_customer_contacts_global_live_search.md	nur_lokal	Dokumentation/Nachweise	398			
+_readme/README_v1346_public_request_contact_selector.md	nur_lokal	Dokumentation/Nachweise	656			
+_readme/README_v1347_public_request_checkbox_contrast.md	nur_lokal	Dokumentation/Nachweise	401			
+_readme/README_v1353_appointment_notifications.md	nur_lokal	Dokumentation/Nachweise	943			
+_readme/README_v1375_filter_memory.md	nur_lokal	Dokumentation/Nachweise	577			
+_readme/README_v1376_customer_revenue_year_filter.md	nur_lokal	Dokumentation/Nachweise	698			
+_readme/README_v1377_customer_revenue_charts.md	nur_lokal	Dokumentation/Nachweise	583			
+_readme/README_v1378_revenue_chart_usability.md	nur_lokal	Dokumentation/Nachweise	425			
+_readme/README_v1379_revenue_year_selection.md	nur_lokal	Dokumentation/Nachweise	565			
+_readme/README_v1380_revenue_overview_charts.md	nur_lokal	Dokumentation/Nachweise	631			
+_readme/README_v1381_customer_create_500_fix.md	nur_lokal	Dokumentation/Nachweise	521			
+_readme/README_v1384_customer_revenue_total_period.md	nur_lokal	Dokumentation/Nachweise	695			
+_readme/README_v1385_adaptive_revenue_line_charts.md	nur_lokal	Dokumentation/Nachweise	447			
+_readme/README_v1386_revenue_period_selectors.md	nur_lokal	Dokumentation/Nachweise	529			
+_readme/README_v1387_m365_profile_signature_check.md	nur_lokal	Dokumentation/Nachweise	1955			
+_readme/README_v1388_shippingnet_company_import.md	nur_lokal	Dokumentation/Nachweise	3717			
+_readme/README_v1389_shippingnet_migration_duplicate_fix.md	nur_lokal	Dokumentation/Nachweise	1260			
+_readme/README_v1390_shippingnet_report_email_plaintext_fix.md	nur_lokal	Dokumentation/Nachweise	359			
+_readme/README_v1392_customer_revenue_overview.md	nur_lokal	Dokumentation/Nachweise	980			
+_readme/README_v1393_customer_table_compact.md	nur_lokal	Dokumentation/Nachweise	386			
+_readme/README_v1394_monthly_vat_check_reports.md	nur_lokal	Dokumentation/Nachweise	662			
+_readme/README_v1395_customer_revenue_two_lines.md	nur_lokal	Dokumentation/Nachweise	451			
+_readme/README_v1396_customer_list_index_revenue_address_layout.md	nur_lokal	Dokumentation/Nachweise	635			
+_readme/README_v1397_customer_revenue_single_column.md	nur_lokal	Dokumentation/Nachweise	450			
+_readme/README_v1404_warehouse_per_ton_units.md	nur_lokal	Dokumentation/Nachweise	552			
+_readme/README_v1405_offer_action_surface_design.md	nur_lokal	Dokumentation/Nachweise	341			
+_readme/README_v1408_offer_status_label_contrast.md	nur_lokal	Dokumentation/Nachweise	356			
+_readme/README_v1409_offer_version_fk_fix.md	nur_lokal	Dokumentation/Nachweise	393			
+_readme/README_v1410_uid_report_address_correction.md	nur_lokal	Dokumentation/Nachweise	515			
+_readme/README_v1412_vies_country_prefix_address_parser.md	nur_lokal	Dokumentation/Nachweise	257			
+_readme/README_v1413_uid_report_structured_address_display.md	nur_lokal	Dokumentation/Nachweise	311			
+_readme/README_v1414_hmrc_uk_vat_checks.md	nur_lokal	Dokumentation/Nachweise	1836			
+_readme/README_v1415.md	nur_lokal	Dokumentation/Nachweise	309			
+_readme/README_v1423_lead_workflow_redesign.md	nur_lokal	Dokumentation/Nachweise	263			
+_readme/README_v1427_lead_detail_workspace.md	nur_lokal	Dokumentation/Nachweise	689			
+_readme/README_v334.txt	nur_lokal	Dokumentation/Nachweise	342			
+_readme/README_v470.txt	nur_lokal	Dokumentation/Nachweise	662			
+_readme/README_v472.md	nur_lokal	Dokumentation/Nachweise	455			
+_readme/README_v474.md	nur_lokal	Dokumentation/Nachweise	678			
+_readme/README_v475.md	nur_lokal	Dokumentation/Nachweise	559			
+_readme/README_v476.md	nur_lokal	Dokumentation/Nachweise	924			
+_readme/README_v477.txt	nur_lokal	Dokumentation/Nachweise	793			
+_readme/README_v484_booking_contact_editorial_operations.md	nur_lokal	Dokumentation/Nachweise	1123			
+_readme/README_v485_freight_matrix_basis.md	nur_lokal	Dokumentation/Nachweise	807			
+_readme/README_v486.txt	nur_lokal	Dokumentation/Nachweise	408			
+_readme/README_v487.txt	nur_lokal	Dokumentation/Nachweise	256			
+_readme/README_v488_offer_approval_tool.md	nur_lokal	Dokumentation/Nachweise	1249			
+_readme/README_v489.md	nur_lokal	Dokumentation/Nachweise	676			
+_readme/README_v490.md	nur_lokal	Dokumentation/Nachweise	1046			
+_readme/README_v491_offer_freight_country_by_logistics_group.md	nur_lokal	Dokumentation/Nachweise	950			
+_readme/README_v492_offer_approval_mail_fix.md	nur_lokal	Dokumentation/Nachweise	874			
+_readme/README_v493.md	nur_lokal	Dokumentation/Nachweise	427			
+_readme/README_v494.md	nur_lokal	Dokumentation/Nachweise	975			
+_readme/README_v495_customer_salutation_global.md	nur_lokal	Dokumentation/Nachweise	1102			
+_readme/README_v496_internal_mail_template_fix.md	nur_lokal	Dokumentation/Nachweise	740			
+_readme/README_v497_approval_feedback_editorjs_fix.md	nur_lokal	Dokumentation/Nachweise	660			
+_readme/README_v498.md	nur_lokal	Dokumentation/Nachweise	785			
+_readme/README_v499.md	nur_lokal	Dokumentation/Nachweise	1066			
+_readme/README_v500.md	nur_lokal	Dokumentation/Nachweise	861			
+_readme/README_v501.md	nur_lokal	Dokumentation/Nachweise	755			
+_readme/README_v502.md	nur_lokal	Dokumentation/Nachweise	383			
+_readme/README_v503.md	nur_lokal	Dokumentation/Nachweise	1280			
+_readme/README_v504.md	nur_lokal	Dokumentation/Nachweise	1091			
+_readme/README_v505.md	nur_lokal	Dokumentation/Nachweise	891			
+_readme/README_v506.md	nur_lokal	Dokumentation/Nachweise	601			
+_readme/README_v507_mssql_contacts.md	nur_lokal	Dokumentation/Nachweise	1536			
+_readme/README_v508_mssql_http_connector_fallback.md	nur_lokal	Dokumentation/Nachweise	1313			
+_readme/README_v509_booking_contact_editorjs_render_fix.md	nur_lokal	Dokumentation/Nachweise	870			
+_readme/README_v510_service_percent_freight_minimum.md	nur_lokal	Dokumentation/Nachweise	951			
+_readme/README_v511_send_buttons_after_unlock_fix.md	nur_lokal	Dokumentation/Nachweise	973			
+_readme/README_v512_service_percent_freight_save_pdf_fix.md	nur_lokal	Dokumentation/Nachweise	941			
+_readme/README_v513_freight_pdf_pallet_height_stackable.md	nur_lokal	Dokumentation/Nachweise	897			
+_readme/README_v515_contact_child_rows_like_logistics.md	nur_lokal	Dokumentation/Nachweise	740			
+_readme/README_v516_automatic_offer_structure_validation.md	nur_lokal	Dokumentation/Nachweise	2552			
+_readme/README_v517_save_and_next_block.md	nur_lokal	Dokumentation/Nachweise	855			
+_readme/README_v518_automatic_numbering_reordering.md	nur_lokal	Dokumentation/Nachweise	2234			
+_readme/README_v519_structure_numbering_fix.md	nur_lokal	Dokumentation/Nachweise	1305			
+_readme/README_v520_freight_spot_logistics_child.md	nur_lokal	Dokumentation/Nachweise	930			
+_readme/README_v521_fix_spot_ordering.md	nur_lokal	Dokumentation/Nachweise	333			
+_readme/README_v522_structure_rule_engine.md	nur_lokal	Dokumentation/Nachweise	1692			
+_readme/README_v523_superblock_logic.md	nur_lokal	Dokumentation/Nachweise	1055			
+_readme/README_v524_superblock_admin_map_fix.md	nur_lokal	Dokumentation/Nachweise	676			
+_readme/README_v525_offer_structure_module.md	nur_lokal	Dokumentation/Nachweise	852			
+_readme/README_v526_offer_structure_rule_fix.md	nur_lokal	Dokumentation/Nachweise	293			
+_readme/README_v527_structure_core_fix.md	nur_lokal	Dokumentation/Nachweise	969			
+_readme/README_v528_contact_last_structure_order.md	nur_lokal	Dokumentation/Nachweise	694			
+_readme/README_v529_offer_structure_group_order_maintenance.md	nur_lokal	Dokumentation/Nachweise	1047			
+_readme/README_v530_offer_structure_arrows_order_fix.md	nur_lokal	Dokumentation/Nachweise	934			
+_readme/README_v531_offer_structure_arrow_buttons_fix.md	nur_lokal	Dokumentation/Nachweise	974			
+_readme/README_v532_offer_structure_reorder_rebuild_fix.md	nur_lokal	Dokumentation/Nachweise	914			
+_readme/README_v533_offer_structure_move_form_isolated.md	nur_lokal	Dokumentation/Nachweise	849			
+_readme/README_v534_offer_detail_block_reorder_fix.md	nur_lokal	Dokumentation/Nachweise	1454			
+_readme/README_v535_offer_show_manual_order_priority.md	nur_lokal	Dokumentation/Nachweise	775			
+_readme/README_v536_contact_always_last_unit.md	nur_lokal	Dokumentation/Nachweise	922			
+_readme/README_v537_customer_uid_vies_check.md	nur_lokal	Dokumentation/Nachweise	1280			
+_readme/README_v538_uid_check_button_js_fix.md	nur_lokal	Dokumentation/Nachweise	792			
+_readme/README_v539_uid_check_click_hardening.md	nur_lokal	Dokumentation/Nachweise	731			
+_readme/README_v540_customer_vat_check_log.md	nur_lokal	Dokumentation/Nachweise	751			
+_readme/README_v541_customer_vat_vies_comparison.md	nur_lokal	Dokumentation/Nachweise	985			
+_readme/README_v542_save_and_next_fix.md	nur_lokal	Dokumentation/Nachweise	854			
+_readme/README_v543_vies_street_normalization.md	nur_lokal	Dokumentation/Nachweise	516			
+_readme/README_v544_save_next_same_block_fix.md	nur_lokal	Dokumentation/Nachweise	751			
+_readme/README_v545_vies_street_100_percent.md	nur_lokal	Dokumentation/Nachweise	649			
+_readme/README_v546_save_next_strong_fix.md	nur_lokal	Dokumentation/Nachweise	991			
+_readme/README_v547_vies_duplicate_check_fix.md	nur_lokal	Dokumentation/Nachweise	972			
+_readme/README_v548_customer_show_direct_vies_check.md	nur_lokal	Dokumentation/Nachweise	772			
+_readme/README_v549_pdf_stream_fallback_fix.md	nur_lokal	Dokumentation/Nachweise	1064			
+_readme/README_v550_pdf_mpdf_formatting_restore.md	nur_lokal	Dokumentation/Nachweise	1143			
+_readme/README_v551_pdf_missing_structure_profile_helper.md	nur_lokal	Dokumentation/Nachweise	819			
+_readme/README_v552_multiple_logistics_parent_fix.md	nur_lokal	Dokumentation/Nachweise	1431			
+_readme/README_v553_logistics_group_sections_specific_parent.md	nur_lokal	Dokumentation/Nachweise	1548			
+_readme/README_v554_freight_spot_duplicate_pdf_fix.md	nur_lokal	Dokumentation/Nachweise	1074			
+_readme/README_v562.md	nur_lokal	Dokumentation/Nachweise	261			
+_readme/README_v563_validation_company_contact.md	nur_lokal	Dokumentation/Nachweise	214			
+_readme/README_v564.md	nur_lokal	Dokumentation/Nachweise	414			
+_readme/README_v565.md	nur_lokal	Dokumentation/Nachweise	305			
+_readme/README_v566.txt	nur_lokal	Dokumentation/Nachweise	367			
+_readme/README_v568.txt	nur_lokal	Dokumentation/Nachweise	291			
+_readme/README_v569.txt	nur_lokal	Dokumentation/Nachweise	111			
+_readme/README_v572.txt	nur_lokal	Dokumentation/Nachweise	193			
+_readme/README_v591.txt	nur_lokal	Dokumentation/Nachweise	77			
+_readme/README_v597.txt	nur_lokal	Dokumentation/Nachweise	124			
+_readme/README_v598_lead_pdf_letterhead.md	nur_lokal	Dokumentation/Nachweise	347			
+_readme/README_v612.md	nur_lokal	Dokumentation/Nachweise	264			
+_readme/README_v613.md	nur_lokal	Dokumentation/Nachweise	419			
+_readme/README_v628.md	nur_lokal	Dokumentation/Nachweise	114			
+_readme/README_v633.txt	nur_lokal	Dokumentation/Nachweise	620			
+_readme/README_v634.txt	nur_lokal	Dokumentation/Nachweise	366			
+_readme/README_v636.md	nur_lokal	Dokumentation/Nachweise	280			
+_readme/README_v637.md	nur_lokal	Dokumentation/Nachweise	199			
+_readme/REVENUE_IMPORT.md	nur_lokal	Dokumentation/Nachweise	5255			
+_readme/UPDATE_v1060.md	nur_lokal	Dokumentation/Nachweise	320			
+_readme/UPDATE_v1061.md	nur_lokal	Dokumentation/Nachweise	358			
+_readme/UPDATE_v1062.md	nur_lokal	Dokumentation/Nachweise	446			
+_readme/UPDATE_v1063.md	nur_lokal	Dokumentation/Nachweise	402			
+_readme/UPDATE_v1064.md	nur_lokal	Dokumentation/Nachweise	230			
+_readme/UPDATE_v1065.md	nur_lokal	Dokumentation/Nachweise	373			
+_readme/UPDATE_v1067.md	nur_lokal	Dokumentation/Nachweise	250			
+_readme/UPDATE_v1068.md	nur_lokal	Dokumentation/Nachweise	243			
+_readme/UPDATE_v1069.md	nur_lokal	Dokumentation/Nachweise	260			
+_readme/UPDATE_v1070.md	nur_lokal	Dokumentation/Nachweise	183			
+_readme/UPDATE_v1074.md	nur_lokal	Dokumentation/Nachweise	154			
+_readme/UPDATE_v567.md	nur_lokal	Dokumentation/Nachweise	228			
+_readme/translogica_revenue_import_profile_v1.json	nur_lokal	Dokumentation/Nachweise	1431			
+_readme/v1022.txt	nur_lokal	Dokumentation/Nachweise	86			
+_readme/v1034.md	nur_lokal	Dokumentation/Nachweise	375			
+_readme/v1047_installation.md	nur_lokal	Dokumentation/Nachweise	404			
+_readme/v1059.txt	nur_lokal	Dokumentation/Nachweise	110			
+_readme/v1078_contact_profile_strict_filter.md	nur_lokal	Dokumentation/Nachweise	263			
+_readme/v1090_migration.txt	nur_lokal	Dokumentation/Nachweise	164			
+_readme/v1107_customer_contact_company_live_search.txt	nur_lokal	Dokumentation/Nachweise	195			
+_readme/v1108_destination_customer_address_live_search.md	nur_lokal	Dokumentation/Nachweise	345			
+_readme/v1321_route_distance_installation.md	nur_lokal	Dokumentation/Nachweise	1627			
+_readme/v1322_tools_navigation.md	nur_lokal	Dokumentation/Nachweise	458			
+_readme/v1323_user_edit_500_fix.md	nur_lokal	Dokumentation/Nachweise	648			
+_readme/v1324_tools_dropdown_width_fix.md	nur_lokal	Dokumentation/Nachweise	364			
+_readme/v1325_vies_foreign_uid_placeholder_fix.md	nur_lokal	Dokumentation/Nachweise	779			
+_readme/v1326_outlook_mail_new_lead.md	nur_lokal	Dokumentation/Nachweise	551			
+_readme/v1327_ftl_crane_loading.md	nur_lokal	Dokumentation/Nachweise	559			
+_readme/v1328_customer_contacts_500_fix.md	nur_lokal	Dokumentation/Nachweise	466			
+_readme/v1333_lead_activity_timezone_vienna.md	nur_lokal	Dokumentation/Nachweise	725			
+_readme/v1336_offer_approval_granted_notification.md	nur_lokal	Dokumentation/Nachweise	727			
+_readme/v1337_customer_tabs_global_design.md	nur_lokal	Dokumentation/Nachweise	809			
+_readme/v1362_ftl_loading_options.md	nur_lokal	Dokumentation/Nachweise	609			
+_readme/v1363_m365_reconnect_minimal_scopes.md	nur_lokal	Dokumentation/Nachweise	1227			
+_readme/v1364_daily_price_pdf_description_layout.md	nur_lokal	Dokumentation/Nachweise	799			
+_readme/v1365_offer_approval_500_fix.md	nur_lokal	Dokumentation/Nachweise	542			
+_readme/v1373_installation.md	nur_lokal	Dokumentation/Nachweise	766			
+_readme/v1374_installation.md	nur_lokal	Dokumentation/Nachweise	812			
+_readme/v1382_installation.md	nur_lokal	Dokumentation/Nachweise	635			
+_readme/v1382_translogica_importprofil.md	nur_lokal	Dokumentation/Nachweise	1589			
+_readme/v1383_installation.md	nur_lokal	Dokumentation/Nachweise	847			
+_readme/v473_booking_contact_block.md	nur_lokal	Dokumentation/Nachweise	466			
+_readme/v573.md	nur_lokal	Dokumentation/Nachweise	340			
+_readme/v580_installation.md	nur_lokal	Dokumentation/Nachweise	266			
+_readme/v581_installation.md	nur_lokal	Dokumentation/Nachweise	173			
+_readme/v583_diagnose.md	nur_lokal	Dokumentation/Nachweise	285			
+_readme/v584_installation.md	nur_lokal	Dokumentation/Nachweise	93			
+_readme/v585_installation.md	nur_lokal	Dokumentation/Nachweise	179			
+_readme/v586_installation.md	nur_lokal	Dokumentation/Nachweise	157			
+_readme/v587_installation.md	nur_lokal	Dokumentation/Nachweise	203			
+_readme/v588_installation.md	nur_lokal	Dokumentation/Nachweise	199			
+_readme/v589_installation.md	nur_lokal	Dokumentation/Nachweise	132			
+_readme/v590_hinweis.md	nur_lokal	Dokumentation/Nachweise	125			
+_readme/v594_installation.md	nur_lokal	Dokumentation/Nachweise	782			
+_readme/v595_installation.md	nur_lokal	Dokumentation/Nachweise	198			
+_readme/v596_installation.md	nur_lokal	Dokumentation/Nachweise	149			
+_readme/v600_report_letterhead.md	nur_lokal	Dokumentation/Nachweise	479			
+_readme/v602_installation.md	nur_lokal	Dokumentation/Nachweise	408			
+_readme/v603_installation.md	nur_lokal	Dokumentation/Nachweise	222			
+_readme/v607_installation.md	nur_lokal	Dokumentation/Nachweise	177			
+_readme/v608_customer_live_search.md	nur_lokal	Dokumentation/Nachweise	220			
+_readme/v609_installation.md	nur_lokal	Dokumentation/Nachweise	229			
+_readme/v610_installation.md	nur_lokal	Dokumentation/Nachweise	119			
+_readme/v611_installation.md	nur_lokal	Dokumentation/Nachweise	295			
+_readme/v618_lead_result_select_followup.md	nur_lokal	Dokumentation/Nachweise	419			
+_readme/v619_installation.md	nur_lokal	Dokumentation/Nachweise	94			
+_readme/v622_customer_list_compact_layout.md	nur_lokal	Dokumentation/Nachweise	98			
+_readme/v624_favicon.md	nur_lokal	Dokumentation/Nachweise	306			
+_readme/v625_installation.md	nur_lokal	Dokumentation/Nachweise	117			
+addon/.gitignore	nur_online	Programm-/Betriebsdateien		41		
+addon/.node-version	nur_online	Programm-/Betriebsdateien		3		
+addon/.vscode/extensions.json	nur_online	Programm-/Betriebsdateien		100		
+addon/.vscode/launch.json	nur_online	Programm-/Betriebsdateien		239		
+addon/.vscode/sftp.json	nur_online	Programm-/Betriebsdateien		250		
+addon/README.md	nur_online	Programm-/Betriebsdateien		3855		
+addon/app.js	nur_online	Programm-/Betriebsdateien		57		
+addon/dist/assets/fonts/Montserrat-wght.ttf	nur_online	Programm-/Betriebsdateien		744936		
+addon/dist/assets/icon-128.png	nur_online	Programm-/Betriebsdateien		1824		
+addon/dist/assets/icon-16.png	nur_online	Programm-/Betriebsdateien		335		
+addon/dist/assets/icon-32.png	nur_online	Programm-/Betriebsdateien		580		
+addon/dist/assets/icon-64.png	nur_online	Programm-/Betriebsdateien		996		
+addon/dist/assets/icon-80.png	nur_online	Programm-/Betriebsdateien		1145		
+addon/dist/assets/icon.svg	nur_online	Programm-/Betriebsdateien		728		
+addon/dist/assets/index-4ou4llRo.js	nur_online	Programm-/Betriebsdateien		271036		
+addon/dist/assets/index-B9TrWpI-.css	nur_online	Programm-/Betriebsdateien		5159		
+addon/dist/index.html	nur_online	Programm-/Betriebsdateien		685		
+addon/index.html	nur_online	Programm-/Betriebsdateien		586		
+addon/manifest.xml	nur_online	Programm-/Betriebsdateien		5658		
+addon/migrations/001_outlook_addin_transfers.sql	nur_online	Programm-/Betriebsdateien		670		
+addon/migrations/002_add_document_transfer_kind.sql	nur_online	Programm-/Betriebsdateien		99		
+addon/openapi.yaml	nur_online	Programm-/Betriebsdateien		2524		
+addon/package-lock.json	nur_online	Programm-/Betriebsdateien		90921		
+addon/package.json	nur_online	Programm-/Betriebsdateien		793		
+addon/public/assets/fonts/Montserrat-wght.ttf	nur_online	Programm-/Betriebsdateien		744936		
+addon/public/assets/icon-128.png	nur_online	Programm-/Betriebsdateien		1824		
+addon/public/assets/icon-16.png	nur_online	Programm-/Betriebsdateien		335		
+addon/public/assets/icon-32.png	nur_online	Programm-/Betriebsdateien		580		
+addon/public/assets/icon-64.png	nur_online	Programm-/Betriebsdateien		996		
+addon/public/assets/icon-80.png	nur_online	Programm-/Betriebsdateien		1145		
+addon/public/assets/icon.svg	nur_online	Programm-/Betriebsdateien		728		
+addon/server-dist/auth.js	nur_online	Programm-/Betriebsdateien		1964		
+addon/server-dist/config.js	nur_online	Programm-/Betriebsdateien		770		
+addon/server-dist/db.js	nur_online	Programm-/Betriebsdateien		332		
+addon/server-dist/index.js	nur_online	Programm-/Betriebsdateien		2537		
+addon/server-dist/repository.js	nur_online	Programm-/Betriebsdateien		12679		
+addon/server-dist/schema.js	nur_online	Programm-/Betriebsdateien		1553		
+addon/server-dist/storage.js	nur_online	Programm-/Betriebsdateien		1827		
+addon/server/auth.ts	nur_online	Programm-/Betriebsdateien		2105		
+addon/server/config.ts	nur_online	Programm-/Betriebsdateien		744		
+addon/server/db.ts	nur_online	Programm-/Betriebsdateien		317		
+addon/server/index.ts	nur_online	Programm-/Betriebsdateien		2550		
+addon/server/repository.ts	nur_online	Programm-/Betriebsdateien		12604		
+addon/server/schema.ts	nur_online	Programm-/Betriebsdateien		1546		
+addon/server/storage.ts	nur_online	Programm-/Betriebsdateien		1874		
+addon/src/api.ts	nur_online	Programm-/Betriebsdateien		4284		
+addon/src/auth.ts	nur_online	Programm-/Betriebsdateien		1219		
+addon/src/main.ts	nur_online	Programm-/Betriebsdateien		12794		
+addon/src/outlook.ts	nur_online	Programm-/Betriebsdateien		2264		
+addon/src/style.css	nur_online	Programm-/Betriebsdateien		5969		
+addon/src/types.ts	nur_online	Programm-/Betriebsdateien		1249		
+addon/src/vite-env.d.ts	nur_online	Programm-/Betriebsdateien		329		
+addon/tsconfig.json	nur_online	Programm-/Betriebsdateien		286		
+addon/tsconfig.server.json	nur_online	Programm-/Betriebsdateien		278		
+addon/vite.config.ts	nur_online	Programm-/Betriebsdateien		161		
+admin/.htaccess	nur_online	Programm-/Betriebsdateien		62		
+app/.DS_Store	abweichend	Dateisystem-Metadaten	8196	8196	5229027491c284a735141da00cdb7a07ed1cf0bd03da79d2a8962364935c5dea	c4d91f3ff7d0830a54bc94223db79379a9b8803ecdec896ecd2ebc2b21b3efde
+app/Http/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+app/Http/Controller/TenantTenderApprovalController.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		16073		
+app/Http/Controller/TenantTenderController.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		13958		
+app/Http/Controller/TenantTenderDeliveryController.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		5880		
+app/Http/Controller/TenantTenderDocumentController.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		14168		
+app/Http/Controller/TenantTenderPublicLinkController.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		9623		
+app/Http/Controller/TenantTenderRequestController.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		11589		
+app/Services/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+app/Tenancy/._TenantPrimaryMailImport.php	nur_online	Dateisystem-Metadaten		163		
+app/Tenancy/TenantTenderRequests.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		26330		
+app/Views/.DS_Store	nur_lokal	Dateisystem-Metadaten	10244			
+app/Views/TenderGuide.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		6392		
+app/Views/offers/price-request-edit-footer.php	nur_online	Programm-/Betriebsdateien		360		
+app/Views/system/offer-freight-snapshot-recovery.php.codex-backup-20260929114851-80297c65	nur_online	Programm-/Betriebsdateien		23549		
+app/Views/tenancy/tender-approval.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		10183		
+app/Views/tenancy/tender-delivery.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		5162		
+app/Views/tenancy/tender-documents-guide.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		5227		
+app/Views/tenancy/tender-documents.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		4845		
+app/Views/tenancy/tender-originals-required.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		397		
+app/Views/tenancy/tender-public-links.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		6694		
+app/Views/tenders/detail-guide-nav.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		1531		
+app/Views/tenders/detail-guide-panel.sidebar-e1fd8be13e15.php	nur_online	Programm-/Betriebsdateien		1078		
+docs/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+docs/helpdesk/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+output/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+public/.DS_Store	abweichend	Dateisystem-Metadaten	10244	6148	d3830501d334c9c573b096333bafff0721f5a98cd995d63f3ae5cb32435a06e0	503c7485ed5daf0ef5627daf07568ac4945fecba2c7f3b36ff7f5ba434fadc7b
+public/.php-ini	nur_online	Programm-/Betriebsdateien		56		
+public/.php-version	nur_online	Programm-/Betriebsdateien		3		
+public/.well-known/acme-challenge/.htaccess	nur_online	Programm-/Betriebsdateien		225		
+public/.well-known/acme-challenge/p7sHdUUzh0CjEeBKdZ5dpUDEhfSdWJcAjjNS3QFkFTs	nur_online	Programm-/Betriebsdateien		87		
+public/__mobile_list_preview.html	nur_online	Programm-/Betriebsdateien		5362		
+public/_codex_offer_diag_91c7f4.php	nur_online	Programm-/Betriebsdateien		3619		
+public/addon/assets/icon-128.png	nur_online	Programm-/Betriebsdateien		3547		
+public/addon/assets/icon-16.png	nur_online	Programm-/Betriebsdateien		1286		
+public/addon/assets/icon-32.png	nur_online	Programm-/Betriebsdateien		1983		
+public/addon/assets/icon-64.png	nur_online	Programm-/Betriebsdateien		3373		
+public/addon/assets/icon-80.png	nur_online	Programm-/Betriebsdateien		4160		
+public/addon/assets/icon.svg	nur_online	Programm-/Betriebsdateien		218		
+public/addon/assets/index-CiytfyA6.css	nur_online	Programm-/Betriebsdateien		1921		
+public/addon/assets/index-DLYjDnkt.js	nur_online	Programm-/Betriebsdateien		7485		
+public/addon/index.html	nur_online	Programm-/Betriebsdateien		513		
+public/admin/.DS_Store	abweichend	Dateisystem-Metadaten	10244	10244	39945c2d90d8492b94a46c5227c8c7fca206cd16ad6c082cd37af1d631738f39	9ff1e329873815053637322af669fcb52117725077c4d7d9915d2683193aec8a
+public/admin/customers/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+public/admin/login/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+public/admin/offers/.DS_Store	nur_lokal	Dateisystem-Metadaten	12292			
+public/admin/settings/.DS_Store	nur_lokal	Dateisystem-Metadaten	8196			
+public/admin/users/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+public/assets/.DS_Store	abweichend	Dateisystem-Metadaten	6148	6148	fab8855b53fe9081945bc1b5df6a664f1229cab4cbd2e4b0cab5764377e2556c	2a086c0c551cf7dcff6f49680d9fa4ff599f49cfdbf87d5260547251526791e1
+public/assets/admin/mobile-entity-lists.js	nur_online	Programm-/Betriebsdateien		1062		
+public/assets/admin/tender-guide.sidebar-e1fd8be13e15.js	nur_online	Programm-/Betriebsdateien		3843		
+public/backup-requirements-check.php	nur_online	Programm-/Betriebsdateien		98		
+public/cron/.DS_Store	nur_lokal	Dateisystem-Metadaten	10244			
+public/mail/.well-known/acme-challenge/.htaccess	nur_online	Programm-/Betriebsdateien		225		
+public/mail/.well-known/acme-challenge/VVRdhGmXROWJs5vxl9Y2KH_Ez-n3aQQ9hPHPWv4jSzU	nur_online	Programm-/Betriebsdateien		87		
+public/signatur/.htaccess	nur_lokal	Programm-/Betriebsdateien	193			
+public/signatur/.php-ini	nur_online	Programm-/Betriebsdateien		58		
+public/signatur/.php-version	nur_online	Programm-/Betriebsdateien		3		
+public/vendor/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+tenant-tender-assignment-runtime-20260930.tgz	nur_online	Sonstige Projektdateien		5777		
+tenant-tender-rollout-check-20260930.tgz	nur_online	Sonstige Projektdateien		4661		
+tenant-tender-rollout-check-shared-20260930.tgz	nur_online	Sonstige Projektdateien		3642		
+tenant-tender-schema-installer-20260930-v2.tgz	nur_online	Sonstige Projektdateien		16153		
+tenant-tender-schema-installer-20260930.tgz	nur_online	Sonstige Projektdateien		16560		
+tests/.DS_Store	nur_lokal	Dateisystem-Metadaten	10244			
+tests/contact_settings_tabs_browser_test.js	abweichend	Tests/Testkonfiguration	7308	7328	d6b9c3fcc5f3cdf22c379019f3d06d3ae4778c56c539c34f0189b9618905102d	395b70321a20d75a141d745746d22db660c2bf142fdca86f276ebbaada497eee
+tests/offer_sales_sent_notification_delivery_test.php	abweichend	Tests/Testkonfiguration	6802	6991	54ebd715cfce31b18899c1c5189afb4d808712ae6037b9aaf270133baabee291	c9d2a3f585f65fa0b5c7fa1c9b99d65cdf83e5376a734bae6e52c86ec8cd3c03
+tests/tenant_lookup_reporting_mariadb_test.php	abweichend	Tests/Testkonfiguration	10078	10149	a295833a1b03d35d611f083dafaf27573a3ad6c6f7119b19d17940d17d27eca7	b6861d590ac34477fe0cebd38fe167ada4100303a22f5b3e276bacbd60d1506a
+tmp/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+tmp/pdfs/customer-document-letterhead-audit.png	nur_online	Sonstige Projektdateien		99425		
+tools/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			
+tools/._assign-existing-tenders-to-wenzel.php	nur_online	Dateisystem-Metadaten		163		
+tools/._assign-tenant-tender-user-roles.php	nur_online	Dateisystem-Metadaten		163		
+tools/._check-historical-offer-approvals.php	nur_online	Dateisystem-Metadaten		163		
+tools/._check-tenant-tender-rollout.php	nur_online	Dateisystem-Metadaten		163		
+tools/check-backup-requirements.php	nur_online	Programm-/Betriebsdateien		13597		
+tools/configure-backup-password.sh	nur_online	Programm-/Betriebsdateien		1476		
+tools/local-test/tenant-operation-settings.sql	abweichend	Tests/Testkonfiguration	2502	2808	01ac52ced5ca7063a5d42e8f4791ec15dce1f50bcd952b83e6dabeaf41b69f91	87f8318b04f15276bbfc38eaa405054cd996c01a044c73a2375716503307cf78
+vendor/.DS_Store	abweichend	Dateisystem-Metadaten	8196	8196	233d686739864ff8eeb2716dd93d3eea6ea1826de0830dbbe0ecec308ef04e3b	8bdc884e6eb7db8092ed3e8af80538d1ed230c2410568541a81b892b843d046f
+vendor/bacon/.DS_Store	nur_online	Dateisystem-Metadaten		6148		
+vendor/dasprid/.DS_Store	nur_online	Dateisystem-Metadaten		6148		
+vendor/endroid/.DS_Store	nur_online	Dateisystem-Metadaten		6148		
+vendor/mpdf/.DS_Store	abweichend	Dateisystem-Metadaten	6148	6148	1dd3017fa6aed395682755fac1a516878d31835f7bb99a6a6b5be36963690815	653a9445d91a4d9aa0ec1eac21d91ba5cbe35c761d1fe444fe2f9df8a71e19cc
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GDEFdata.json	nur_lokal	Generierter Schriftcache	47213			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GPOSdata.json	nur_lokal	Generierter Schriftcache	4484			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUB.arab.DFLT.json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUB.arab.KUR .json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUB.arab.SND .json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUB.arab.URD .json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUB.nko .DFLT.json	nur_lokal	Generierter Schriftcache	1634			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUBGPOStables.dat	nur_lokal	Generierter Schriftcache	45690			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.GSUBdata.json	nur_lokal	Generierter Schriftcache	6844			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.cw.dat	nur_lokal	Generierter Schriftcache	131072			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.cw127.json	nur_lokal	Generierter Schriftcache	830			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.gid.dat	nur_lokal	Generierter Schriftcache	196608			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusans.mtx.json	nur_lokal	Generierter Schriftcache	37669			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GDEFdata.json	nur_lokal	Generierter Schriftcache	43606			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GPOSdata.json	nur_lokal	Generierter Schriftcache	4144			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUB.arab.DFLT.json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUB.arab.KUR .json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUB.arab.SND .json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUB.arab.URD .json	nur_lokal	Generierter Schriftcache	5064			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUB.nko .DFLT.json	nur_lokal	Generierter Schriftcache	1634			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUBGPOStables.dat	nur_lokal	Generierter Schriftcache	39864			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.GSUBdata.json	nur_lokal	Generierter Schriftcache	6809			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.cw.dat	nur_lokal	Generierter Schriftcache	131072			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.cw127.json	nur_lokal	Generierter Schriftcache	831			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.gid.dat	nur_lokal	Generierter Schriftcache	196608			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusansB.mtx.json	nur_lokal	Generierter Schriftcache	25353			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavusanscondensed.GPOSdata.json	abweichend	Generierter Schriftcache	0	4484	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	5dac8cde587595c7b24b3f027c5f3748907b26af1b5e2f9b4c925106410c27d9
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavuserifcondensed.cw127.json	nur_lokal	Generierter Schriftcache	711			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavuserifcondensed.mtx.json	abweichend	Generierter Schriftcache	15069	15055	1714fde54683e62b3190e04da87bbcda2c1ab6d9421c4f98a03ea893b715edcb	ed4603bbc9b344524100bf8f400c40f971d71795522fae54087a1581ba6a2134
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavuserifcondensedB.cw.dat	nur_lokal	Generierter Schriftcache	131072			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavuserifcondensedB.cw127.json	nur_lokal	Generierter Schriftcache	712			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavuserifcondensedB.gid.dat	nur_lokal	Generierter Schriftcache	0			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/dejavuserifcondensedB.mtx.json	nur_lokal	Generierter Schriftcache	15571			
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/montserrat.mtx.json	abweichend	Generierter Schriftcache	782	768	da543389186f9824d44f5be0d9346c4bba989e2dc8734cabace9d15415002a49	4aa09e96f3048b7f8583fac488be702249c7de786f60f703eec8a3e09d81646f
+vendor/mpdf/mpdf/tmp/mpdf/ttfontdata/montserratB.mtx.json	abweichend	Generierter Schriftcache	783	769	0a193b03a148e2a7013f3a8f30d5db894d519f40af96ded7de3060e04f688e77	643df505ca00c73bacf559a7a44f9b58adc95ef2896f81aec62101f596dc0459
+vendor/myclabs/.DS_Store	nur_online	Dateisystem-Metadaten		6148		
+vendor/psr/.DS_Store	nur_lokal	Dateisystem-Metadaten	6148			

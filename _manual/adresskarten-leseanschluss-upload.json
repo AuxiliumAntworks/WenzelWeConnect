@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-20",
+  "status": "server_files_confirmed_not_fully_route_connected_not_productively_accepted",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "runtime_file_count": 3,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantAddressMapActionCatalog.php",
+      "sha256": "83fade2ec2925a37d6f71174bfd49e833ba97fb3069d035d2a2feba0d6b62b04"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapAccess.php",
+      "sha256": "c6e3026d2f8afea4299b9d150b14684fc7b351f59aa7d850a9d68a1e4318e1e9"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapReader.php",
+      "sha256": "31dd1a35ef87a9a93452cdf53a8eb6b09f6272cc9c7be99ed2db8c29f32ff08c"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_address_map_reader_mariadb_test.php",
+      "sha256": "6f458484075c0886204354ff87240d7b5c84f141046e9d31af7ff0ef820694c6"
+    },
+    {
+      "path": "tests/support/tenant_address_map_reader_cases.php",
+      "sha256": "7fdf36ac29802d780a647b6c47a3a579a9df8536f8ea74a9eb315db21be18467"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "579f2a5f9d97d8d28dae787f2c76009a4e6a4ee45adc4ffb8a7eb9f7d57c0117"
+    }
+  ],
+  "migration_required_for_upload": false,
+  "runtime_routes_connected": false,
+  "activation_authorized_by_this_package": false,
+  "prerequisites_before_connection": [
+    "Explicit customer_address_maps.tenant_id and appropriate index",
+    "Controlled Wenzel legacy binding under previously confirmed ownership decision",
+    "Customer data grants plus four explicit map action grants, customer action policy and workspace release",
+    "Complete save/delete, signed form/legacy transition, tenant PDF letterhead and page/route integration"
+  ],
+  "evidence_directory": "_docs/mandantenfaehigkeit/adresskarten-leseanschluss-2026-10-20",
+  "server_verified_at_utc": "2026-10-20T05:35:36+00:00",
+  "server_files_confirmed_at_utc": "2026-10-20T06:04:12+00:00",
+  "server_confirmation_evidence": "_docs/mandantenfaehigkeit/adresskarten-bestandszuordnung-2026-10-20/server-final.json"
+}

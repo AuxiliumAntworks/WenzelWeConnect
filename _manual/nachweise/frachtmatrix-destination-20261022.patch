@@ -1,0 +1,739 @@
+--- /dev/null
++++ b/app/Services/OfferFreightImportCountry.php
+@@ -0,0 +1,49 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use RuntimeException;
++
++/** Explicit destination of one offer import; older open forms retain their contract. */
++final class OfferFreightImportCountry
++{
++    public static function fromPost(array $post): ?string
++    {
++        if (!array_key_exists('freight_destination_country', $post)) return null;
++        $country = $post['freight_destination_country'];
++        if (!is_string($country) || !preg_match('/^[A-Z]{2}$/D', $country)) {
++            throw new RuntimeException('Bitte das Bestimmungsland auswählen.', 422);
++        }
++        return $country;
++    }
++
++    public static function forBlock(array $data, string $fallback): string
++    {
++        $country = strtoupper(trim((string)($data['freight_matrix_basis_country_code'] ?? '')));
++        return preg_match('/^[A-Z]{2}$/D', $country) ? $country : $fallback;
++    }
++
++    public static function setsForBlock(array $sets, string $country, array $data): array
++    {
++        $filtered = OfferLogisticsContextService::filterFreightSetsByDestinationCountry($sets, $country);
++        // An offer's existing source remains available when only its country override changes.
++        $savedId = (int)($data['freight_tariff_set_id'] ?? 0);
++        if ($savedId <= 0 || in_array($savedId, array_map('intval', array_column($filtered, 'id')), true)) return $filtered;
++        foreach ($sets as $set) {
++            if ((int)$set['id'] === $savedId) { $filtered[] = $set; break; }
++        }
++        return $filtered;
++    }
++
++    public static function apply(array $validation, ?string $country): array
++    {
++        if ($country === null) return $validation;
++        self::fromPost(['freight_destination_country'=>$country]);
++        $sourceCountry = strtoupper(trim((string)($validation['country_code'] ?? '')));
++        if ($sourceCountry !== '' && $sourceCountry !== $country) {
++            throw new RuntimeException('Das Land der Importtabelle ('.$sourceCountry.') stimmt nicht mit dem gewählten Bestimmungsland ('.$country.') überein. Bitte die Länderangaben prüfen.', 422);
++        }
++        $validation['country_code'] = $country;
++        return $validation;
++    }
++}
+--- a/app/Services/ZoneModelService.php
++++ b/app/Services/ZoneModelService.php
+@@ -253,14 +253,9 @@
+         $target = self::zoneSignature($parsed);
+         $sender = mb_strtolower(trim((string)($parsed['sender_location_label'] ?? '')));
+         $senderKey = self::senderKey((string)($parsed['sender_location_label'] ?? ''));
+-        preg_match_all('/\d+/', (string)($parsed['sender_location_label'] ?? ''), $senderNumberMatches);
+-        $senderNumbers = array_values(array_unique($senderNumberMatches[0] ?? []));
+-        $requiredZoneNumbers = array_values(array_map('intval', array_keys((array)$parsed['zones'])));
+-        sort($requiredZoneNumbers);
+         $stmt = $pdo->prepare('SELECT * FROM freight_zone_models WHERE country_code=:country AND is_active=1 ORDER BY sort_order,name,id');
+         $stmt->execute([':country'=>$parsed['country']]);
+         $signatureMatches = [];
+-        $senderZoneMatches = [];
+         foreach ($stmt->fetchAll() as $model) {
+             $zonesStmt = $pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE zone_model_id=:id ORDER BY zone_number');
+             $zonesStmt->execute([':id'=>$model['id']]); $zones = [];
+@@ -270,22 +265,9 @@
+                 $ranges=[]; foreach($rs->fetchAll() as $r){ $ranges[]=['from'=>$r['plz_from'],'to'=>$r['plz_to'],'label'=>$r['label'] ?? '']; }
+                 $zones[(int)$z['zone_number']] = ['number'=>(int)$z['zone_number'], 'name'=>(string)($z['zone_name'] ?? ''), 'ranges'=>$ranges];
+             }
+-            $modelZoneNumbers = array_values(array_map('intval', array_keys($zones)));
+-            sort($modelZoneNumbers);
+             $modelSenderKey = self::senderKey((string)($model['sender_location_label'] ?? ''));
+             $modelNameKey = self::senderKey((string)($model['name'] ?? ''));
+-            if (empty($parsed['text_zones']) && array_filter(array_column($zones, 'ranges')) && $requiredZoneNumbers && $modelZoneNumbers === $requiredZoneNumbers && $senderKey !== '') {
+-                $senderLooksSame = $modelSenderKey === $senderKey || str_contains($modelSenderKey, $senderKey) || str_contains($modelNameKey, $senderKey);
+-                if (!$senderLooksSame && $senderNumbers) {
+-                    foreach ($senderNumbers as $senderNumber) {
+-                        if ($senderNumber !== '' && (str_contains($modelSenderKey, $senderNumber) || str_contains($modelNameKey, $senderNumber))) {
+-                            $senderLooksSame = true;
+-                            break;
+-                        }
+-                    }
+-                }
+-                if ($senderLooksSame) { $senderZoneMatches[] = $model; }
+-            }
++            // Sender and zone count alone never prove identical postal geography.
+             $sig = self::zoneSignature(['zones'=>$zones]);
+             if ($sig !== $target) { continue; }
+             $signatureMatches[] = $model;
+@@ -300,7 +282,6 @@
+             }
+         }
+         if (count($signatureMatches) === 1) { return $signatureMatches[0]; }
+-        if (count($senderZoneMatches) === 1) { return $senderZoneMatches[0]; }
+         return null;
+     }
+ 
+--- a/app/Services/OfferFreightSaveService.php
++++ b/app/Services/OfferFreightSaveService.php
+@@ -116,7 +116,9 @@
+                 try {
+                     if (trim($rawExcel) === '') { throw new RuntimeException('Keine Excel-Daten eingefügt.'); }
+                     $priceBasis = FreightMatrixImportSelection::fromRequest($_POST);
++                    $destinationCountry = OfferFreightImportCountry::fromPost($_POST);
+                     $validation = FreightMatrixImportSelection::validate($rawExcel, $priceBasis);
++                    $validation = OfferFreightImportCountry::apply($validation, $destinationCountry);
+                     if (empty($validation['ok'])) { throw new RuntimeException(implode(' ', array_map('strval', $validation['errors'] ?? ['Excel-Tabelle konnte nicht gelesen werden.']))); }
+                     $freightType = $this->resolveFreightType($offerId, $blockInstanceId, $_POST['freight_type'] ?? 'piece_goods');
+                     if (!in_array($freightType, ['piece_goods', 'ltl', 'ftl'], true)) {
+@@ -164,7 +166,7 @@
+                     $matrixImport = new FreightMatrixImportService();
+                     $tariffSetId = $matrixImport->createTariffSet($pdo, $validation, $basis);
+                     if ($tariffSetId <= 0) { throw new RuntimeException('Frachtmatrix konnte nicht angelegt werden.'); }
+-                    $importResult = $matrixImport->import($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation, $priceBasis);
++                    $importResult = $matrixImport->import($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation, $priceBasis, $destinationCountry);
+                     $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
+                     $deleteParams = [':offer_id'=>$offerId];
+                     if ($blockInstanceId > 0) { $deleteParams[':block_instance_id']=$blockInstanceId; }
+@@ -231,7 +233,7 @@
+                             'freight_width_cm'=>(string)($_POST['freight_width_cm'] ?? ''),
+                             'freight_height_cm'=>(string)($_POST['freight_height_cm'] ?? ''),
+                             'freight_stackable'=>(string)($_POST['freight_stackable'] ?? ''),
+-                        ];
++                        ] + (array_key_exists('freight_destination_country', $_POST) ? ['freight_destination_country'=>is_string($_POST['freight_destination_country']) ? $_POST['freight_destination_country'] : ''] : []);
+                     }
+                     $errorReference = OfferFreightImportFeedback::remember($offerId, $blockInstanceId, $e->getMessage());
+                     redirect($returnBase.($tariffSetId > 0 ? '&tariff_set_id='.$tariffSetId : '').'&excel_import_error='.rawurlencode($errorReference).'#freight-excel-import');
+--- a/app/Services/FreightMatrixImportService.php
++++ b/app/Services/FreightMatrixImportService.php
+@@ -25,7 +25,7 @@
+         return $validation;
+     }
+ 
+-    public function import(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = '', ?string $priceBasis = null): array
++    public function import(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = '', ?string $priceBasis = null, ?string $destinationCountry = null): array
+     {
+         if (method_exists($pdo, 'auditEnabled') && method_exists($pdo, 'withoutAudit') && $pdo->auditEnabled()) {
+             return $pdo->withoutAudit(fn(PDO $db): array => $this->import(
+@@ -35,7 +35,8 @@
+                 $replacePrices,
+                 $createMissingZones,
+                 $senderLocation,
+-                $priceBasis
++                $priceBasis,
++                $destinationCountry
+             ));
+         }
+         if ($setId <= 0) { throw new RuntimeException('Keine Matrix ausgewählt.'); }
+@@ -44,7 +45,7 @@
+         $set = $setStmt->fetch();
+         if (!$set) { throw new RuntimeException('Matrix wurde nicht gefunden.'); }
+     
+-        $validation = FreightMatrixImportSelection::validate($input, $priceBasis);
++        $validation = OfferFreightImportCountry::apply(FreightMatrixImportSelection::validate($input, $priceBasis), $destinationCountry);
+         if (empty($validation['ok'])) {
+             throw new RuntimeException(implode("\n", $validation['errors'] ?? ['CSV ist nicht importfähig.']));
+         }
+@@ -59,7 +60,7 @@
+             FreightMatrixCatalogService::deletedZoneGuardReady($pdo);
+             FreightPalletSchemaService::ensureShortLabel($pdo);
+             $pdo->beginTransaction();
+-            try{$result=$this->import($pdo,$setId,$input,$replacePrices,$createMissingZones,$senderLocation,$priceBasis);$pdo->commit();return $result;}
++            try{$result=$this->import($pdo,$setId,$input,$replacePrices,$createMissingZones,$senderLocation,$priceBasis,$destinationCountry);$pdo->commit();return $result;}
+             catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+         }
+         FreightMatrixImportPriceBasis::record($pdo,$setId,$priceBasis);
+@@ -75,7 +76,7 @@
+         if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones', ...FreightMatrixBundleParser::SCHEMAS], true) && !$pdo->inTransaction()) {
+             $pdo->beginTransaction();
+             try {
+-                $result = $this->import($pdo, $setId, $input, $replacePrices, $createMissingZones, $senderLocation, $priceBasis);
++                $result = $this->import($pdo, $setId, $input, $replacePrices, $createMissingZones, $senderLocation, $priceBasis, $destinationCountry);
+                 $pdo->commit();
+                 return $result;
+             } catch (Throwable $error) {
+--- a/app/Http/Controller/FreightMatrixAiImportController.php
++++ b/app/Http/Controller/FreightMatrixAiImportController.php
+@@ -42,6 +42,7 @@
+                 if($bytes===false)throw new RuntimeException('Die hochgeladene Datei konnte nicht gelesen werden.',422);
+                 if($isImage)$imageBytes=$bytes;else $post['excel_matrix_data']=$bytes;
+             }
++            if(array_key_exists('freight_destination_country',$_POST)) $post['freight_destination_country']=\App\Services\OfferFreightImportCountry::fromPost($_POST);
+             $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;
+             $basis=FreightMatrixImportSelection::fromRequest($post);
+             if(!preg_match('/^[A-Z]{2}$/D',$post['freight_sender_country'])||trim($post['freight_sender_zip'])===''||trim($post['freight_sender_city'])==='')throw new RuntimeException('Bitte Absenderland, PLZ und Ort angeben.',422);
+@@ -52,8 +53,9 @@
+             if(count($attempts)>=5)throw new RuntimeException('Maximal fünf KI-Erkennungen pro Minute. Bitte kurz warten.',429);
+             $_SESSION['freight_matrix_ai_attempts']=[...$attempts,time()];
+             $ai=$this->ai??new FreightMatrixAiService();
+-            $context=['country_code'=>$post['freight_sender_country'],'load_unit'=>$unit['name']];
++            $context=['country_code'=>$post['freight_destination_country'] ?? $post['freight_sender_country'],'load_unit'=>$unit['name']];
+             $result=$imageBytes===null?$ai->extract($post['excel_matrix_data'],$basis,$context):$ai->extractImage($imageBytes,$basis,$context);
++            $result['preview']=\App\Services\OfferFreightImportCountry::apply($result['preview'],$post['freight_destination_country'] ?? null);
+             if($imageBytes!==null){$post['excel_matrix_data']=$result['source'];$_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;}
+             // No database write here. Confirmation uses exactly this checked result, without another model call.
+             $token=FreightMatrixAiDraft::remember($offerId,$blockInstanceId,$result+['source'=>$post['excel_matrix_data'],'post'=>$post,'snapshot'=>$snapshot]);
+--- a/app/Http/Controller/OfferSettingsController.php
++++ b/app/Http/Controller/OfferSettingsController.php
+@@ -500,9 +500,11 @@
+             }
+         }
+ 
++        $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
+         $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
++        $matrixDestinationCountry = \App\Services\OfferFreightImportCountry::forBlock($freightBlockData, $recipientCountry);
+         $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+-        $sets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($sets, $recipientCountry);
++        $sets = \App\Services\OfferFreightImportCountry::setsForBlock($sets, $matrixDestinationCountry, $freightBlockData);
+         $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
+         $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
+         $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
+@@ -521,10 +523,10 @@
+             $cc = strtoupper(trim((string)($s['country_code'] ?? '')));
+             if ($cc !== '' && !isset($countryOptions[$cc])) { $countryOptions[$cc] = $cc; }
+         }
+-        if ($recipientCountry !== '') {
+-            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => \App\Views\OfferDestinationRenderer::countryLabel($recipientCountry, \App\Services\CountryCatalogService::options($pdo))];
+-        }
+-        if ($recipientCountry !== '') { $selectedCountry = $recipientCountry; }
++        if ($matrixDestinationCountry !== '') {
++            $countryOptions = isset($countryOptions[$matrixDestinationCountry]) ? [$matrixDestinationCountry => $countryOptions[$matrixDestinationCountry]] : [$matrixDestinationCountry => \App\Views\OfferDestinationRenderer::countryLabel($matrixDestinationCountry, \App\Services\CountryCatalogService::options($pdo))];
++        }
++        if ($matrixDestinationCountry !== '') { $selectedCountry = $matrixDestinationCountry; }
+         if ($selectedCountry === '') {
+             if ($selectedSetId > 0) {
+                 foreach ($sets as $s) { if ((int)$s['id'] === $selectedSetId) { $selectedCountry = strtoupper((string)$s['country_code']); break; } }
+@@ -684,7 +686,6 @@
+                 ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
+         });
+ 
+-        $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
+         try { $freightPalletTypes = \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo, true); }
+         catch (Throwable) { $freightPalletTypes = []; }
+         $basisPalletTypes = $lines && $zones && $customerRows
+--- a/app/Services/OfferFreightImportValidation.php
++++ b/app/Services/OfferFreightImportValidation.php
+@@ -15,6 +15,7 @@
+             'freight_sender_zip' => 'Bitte die Absender-PLZ erfassen.',
+             'freight_sender_city' => 'Bitte den Absenderort erfassen.',
+             'freight_load_unit_code' => 'Bitte ein Lademittel auswählen.',
++            'freight_destination_country' => 'Bitte das Bestimmungsland auswählen.',
+             'excel_matrix_data' => 'Bitte die Excel-Tabelle einfügen oder für die KI-Erkennung eine Datei auswählen.',
+         ];
+     }
+@@ -32,6 +33,7 @@
+             && isset($files['freight_ai_file'])
+             && ($files['freight_ai_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+         foreach (self::messages() as $field => $message) {
++            if ($field === 'freight_destination_country' && !array_key_exists($field, $post)) continue;
+             if ($field === 'excel_matrix_data' && $fileSelected) continue;
+             $value = $post[$field] ?? '';
+             if (!is_string($value) || trim($value) === '') $errors[$field] = $message;
+@@ -42,6 +44,10 @@
+         if (!is_string($post['freight_sender_country'] ?? null)
+             || !preg_match('/^[A-Z]{2}$/D', $post['freight_sender_country'])) {
+             $errors['freight_sender_country'] = self::messages()['freight_sender_country'];
++        }
++        if (array_key_exists('freight_destination_country', $post)) {
++            try { OfferFreightImportCountry::fromPost($post); }
++            catch (\RuntimeException) { $errors['freight_destination_country'] = self::messages()['freight_destination_country']; }
+         }
+         return $errors;
+     }
+@@ -54,7 +60,10 @@
+             'freight_width_cm','freight_height_cm','freight_stackable',
+         ]);
+         $draft = [];
+-        foreach ($fields as $field) $draft[$field] = is_string($post[$field] ?? null) ? $post[$field] : '';
++        foreach ($fields as $field) {
++            if ($field === 'freight_destination_country' && !array_key_exists($field, $post)) continue;
++            $draft[$field] = is_string($post[$field] ?? null) ? $post[$field] : '';
++        }
+         return $draft;
+     }
+ }
+--- a/app/Views/offers/freight.php
++++ b/app/Views/offers/freight.php
+@@ -61,7 +61,8 @@
+     }
+ 
+     echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Ablauf:</strong> 1. Frachtdaten mit Excel-Tabelle einfügen · 2. Werte bearbeiten und Matrix speichern. Die '.($isDestinationMatrix ? 'ortsweise' : 'zonenweise').' Preisänderung bleibt am Ende der Matrixbearbeitung.</div>';
+-    if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(\App\Views\OfferDestinationRenderer::countryLabel($recipientCountry, $countryOptions)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
++    $matrixDestinationCountry = \App\Services\OfferFreightImportCountry::forBlock($freightBlockData, (string)($recipientCountry ?? ''));
++    if ($matrixDestinationCountry !== '') { echo '<div class="uk-alert-primary" uk-alert><strong>Bestimmungsland dieser Matrix:</strong> '.e(\App\Views\OfferDestinationRenderer::countryLabel($matrixDestinationCountry, $countryOptions)).'.</div>'; }
+ 
+     if (!$sets) {
+         echo '<div class="uk-alert-warning" uk-alert><h3>Keine aktive Tarifmatrix vorhanden</h3><p>Bitte zuerst unter „Tarifmatrix verwalten“ einen aktiven Tarif anlegen.</p></div>';
+@@ -90,6 +91,7 @@
+     $assistantHeight = (string)($assistantBlockData['freight_matrix_assistant_height_cm'] ?? $assistantBlockData['freight_matrix_basis_pallet_height_cm'] ?? '');
+     $assistantStackable = (string)($assistantBlockData['freight_matrix_assistant_stackable'] ?? $assistantBlockData['freight_matrix_basis_stackable'] ?? '');
+     $senderCountry = (string)($assistantBlockData['freight_matrix_sender_country'] ?? ($selectedCountry ?: 'AT'));
++    $importDestinationCountry = (string)($assistantBlockData['freight_matrix_basis_country_code'] ?? ($recipientCountry ?: ($selectedCountry ?: 'AT')));
+     $senderZip = (string)($assistantBlockData['freight_matrix_sender_zip'] ?? '');
+     $senderCity = (string)($assistantBlockData['freight_matrix_sender_city'] ?? '');
+     $importDraft = [];
+@@ -106,6 +108,7 @@
+     $importInvalidAttr = static fn (string $field): string => isset($freightImportErrors[$field]) ? ' aria-invalid="true"' : '';
+     $draftExcelMatrix = (string)($importDraft['excel_matrix_data'] ?? '');
+     $draftImportPriceBasis = (string)($importDraft['matrix_import_price_basis'] ?? ($selectedSet['import_price_basis'] ?? ''));
++    if (array_key_exists('freight_destination_country', $importDraft)) { $importDestinationCountry = (string)$importDraft['freight_destination_country']; }
+     if (isset($importDraft['freight_sender_country'])) { $senderCountry = (string)$importDraft['freight_sender_country']; }
+     if (isset($importDraft['freight_sender_zip'])) { $senderZip = (string)$importDraft['freight_sender_zip']; }
+     if (isset($importDraft['freight_sender_city'])) { $senderCity = (string)$importDraft['freight_sender_city']; }
+@@ -169,7 +172,8 @@
+     echo '<div class="uk-width-1-5@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="freight_length_cm" value="'.e($assistantLength).'" placeholder="120"></div>';
+     echo '<div class="uk-width-1-5@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="freight_width_cm" value="'.e($assistantWidth).'" placeholder="80"></div>';
+     echo '<div class="uk-width-1-5@m"><label>Höhe cm</label><input class="uk-input" type="number" step="0.01" name="freight_height_cm" value="'.e($assistantHeight).'" placeholder="180"></div>';
+-    echo '<div class="uk-width-1-5@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
++    echo '<div class="uk-width-1-1"><div class="wc-form-grid"><div class="wc-field"><label for="freight-import-stackable">Stapelbar</label><select class="uk-select" id="freight-import-stackable" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
++    echo '<div class="wc-field"><label for="freight_destination_country">Bestimmungsland</label>'.\App\Views\CountrySelectRenderer::select($freightCountryOptions, 'freight_destination_country', $importDestinationCountry, true, true, 'Bitte auswählen', 'id="freight_destination_country"'.$importInvalidAttr('freight_destination_country')).$importFieldError('freight_destination_country').'</div></div></div>';
+     echo '</div>';
+     echo '<hr><div><h3 class="w-section-title uk-margin-remove">Excel-Tabelle einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Format: A1 Land, danach optional „Gewicht von kg“ und „Gewicht bis kg“, anschließend die Zonen und optional „Info“. Für Paketpreislisten darf jede Preiszeile 1 Lademittel enthalten; die Gewichtsgrenzen unterscheiden die Staffeln.</p></div>';
+     echo '<textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data"'.$importInvalidAttr('excel_matrix_data').' aria-label="Tabellentext für Frachtmatriximport" aria-describedby="freight-ai-message" rows="10" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4	Zone 5&#10;PLZ	10	20	30	40	50&#10;1 Lademittel	€ 72,00	€ 72,00	€ 80,00	€ 80,00	€ 99,00&#10;2 Lademittel	€ 108,00	€ 108,00	€ 120,00	€ 120,00	€ 148,50" required>'.e($draftExcelMatrix).'</textarea>'.$importFieldError('excel_matrix_data');
+@@ -350,7 +354,7 @@
+             echo '</select>';
+         }
+         echo '<div class="w-small w-muted">Steuert Laufzeiten und Zusatzleistungen dieser Logistik-Gruppe.</div></div>';
+-        echo '<div class="wc-field"><label for="matrix_basis_country_code">Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'id="matrix_basis_country_code" form="customerMatrixForm"').'</div>';
++        echo '<div class="wc-field"><label for="matrix_basis_country_code">Bestimmungsland</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'id="matrix_basis_country_code" form="customerMatrixForm"').'</div>';
+         echo '<input type="hidden" name="matrix_basis_zone_model_id" value="'.(int)$basisZoneModelId.'" form="customerMatrixForm">';
+         echo '<div class="wc-field"><label for="matrix_basis_pallet_type_code">Lademittel</label><select class="uk-select js-packmittel-select" name="matrix_basis_pallet_type_code" id="matrix_basis_pallet_type_code" form="customerMatrixForm"><option value="">Manuell / unverändert</option>';
+         foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'" data-length="'.e((string)($bpt['length_cm'] ?? '')).'" data-width="'.e((string)($bpt['width_cm'] ?? '')).'" data-scope-label="'.e(\App\Services\OfferFreightBasisScope::loadUnitLabel($bpt)).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(\App\Services\OfferFreightBasisScope::loadUnitLabel($bpt)).'</option>'; }
+--- a/public/assets/admin/offer-freight-import-validation.js
++++ b/public/assets/admin/offer-freight-import-validation.js
+@@ -1,4 +1,4 @@
+-(() => {
++document.addEventListener('DOMContentLoaded', () => {
+     'use strict';
+     const form = document.querySelector('[data-freight-ai-import]');
+     if (!form || form.dataset.freightValidationReady) return;
+@@ -15,8 +15,7 @@
+         const field = form.elements.namedItem(name);
+         const error = form.querySelector(`[data-freight-field-error="${name}"]`);
+         if (!field || !error) return;
+-        const visible = name === 'freight_sender_country'
+-            ? form.querySelector('[data-country-for="freight_sender_country"]') : field;
++        const visible = form.querySelector(`[data-country-for="${name}"]`) || field.closest('.w-country-combobox')?.querySelector('.w-country-combobox-input') || field;
+         controls.set(name, {field, visible, error});
+         if (!error.hidden) errors.set(name, error.textContent);
+     });
+@@ -40,12 +39,12 @@
+         else visible.removeAttribute('aria-describedby');
+     }
+     function missing(name, ai) {
+-        const {field} = controls.get(name);
++        const {field, visible} = controls.get(name);
+         if (name === 'excel_matrix_data' && ai && picker.files.length) return '';
+         const value = field.value.trim();
+         const allowed = {freight_type: ['piece_goods', 'ltl', 'ftl'], matrix_import_price_basis: ['FP', 'VP', 'PP', 'GW']};
+-        if (!value || (allowed[name] && !allowed[name].includes(value))
+-            || (name === 'freight_sender_country' && !/^[A-Z]{2}$/.test(value))) return requiredMessages[name];
++        if (!value || (name === 'freight_destination_country' && (!visible.value.trim() || visible.validity.customError)) || (allowed[name] && !allowed[name].includes(value))
++            || (['freight_sender_country', 'freight_destination_country'].includes(name) && !/^[A-Z]{2}$/.test(value))) return requiredMessages[name];
+         return '';
+     }
+     function focusError() {
+@@ -89,4 +88,4 @@
+         if (errors.size) focusError();
+     }
+ 
+-})();
++});
+--- /dev/null
++++ b/tests/freight_matrix_destination_country_test.php
+@@ -0,0 +1,48 @@
++<?php
++declare(strict_types=1);
++require __DIR__.'/../app/bootstrap.php';
++use App\Services\{FreightMatrixImportSelection,ZoneModelService};
++function countryCheck(bool $ok,string $why): void {if(!$ok)throw new RuntimeException($why);}
++$source="\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\nPLZ\t7xxxx\t6xxxx\t4xxxx\t0xxxx\t1xxxx\n1/2 Palette\t99,24\t103,90\t106,24\t113,24\t124,92";
++$v=FreightMatrixImportSelection::validate($source,'FP');
++countryCheck($v['ok'],implode('; ',$v['errors']));
++$v=\App\Services\OfferFreightImportCountry::apply($v,\App\Services\OfferFreightImportCountry::fromPost(['freight_destination_country'=>'DE']));
++$parsed=ZoneModelService::payloadFromValidation($v,'AT 8200 Synthetischer Ort');
++countryCheck($parsed['zones'][1]['ranges'][0]['from']==='70000'&&$parsed['zones'][1]['ranges'][0]['to']==='79999','Wildcard changed');
++countryCheck($parsed['zones'][4]['ranges'][0]['from']==='00000'&&$parsed['zones'][4]['ranges'][0]['to']==='09999','Leading zeros lost');
++$pdo=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
++$pdo->exec('CREATE TABLE freight_zone_models(id INTEGER PRIMARY KEY,country_code TEXT,name TEXT,sender_location_label TEXT,is_active INTEGER,sort_order INTEGER)');
++$pdo->exec('CREATE TABLE freight_zone_model_zones(id INTEGER PRIMARY KEY,zone_model_id INTEGER,zone_number INTEGER,zone_name TEXT)');
++$pdo->exec('CREATE TABLE freight_zone_model_plz_ranges(id INTEGER PRIMARY KEY,zone_id INTEGER,plz_from TEXT,plz_to TEXT,label TEXT)');
++$pdo->exec('CREATE TABLE freight_tariff_zone_plz_ranges(id INTEGER PRIMARY KEY)');
++$pdo->exec('CREATE TABLE freight_pallet_types(id INTEGER PRIMARY KEY)');
++$insert=$pdo->prepare('INSERT INTO freight_zone_models VALUES(?,?,?,?,1,10)');
++$insert->execute([40,'AT','AT origin 5 zones','AT 8200 Synthetischer Ort']);
++$insert->execute([41,'DE','DE origin 5 different zones','AT 8200 Synthetischer Ort']);
++foreach([40,41] as $model)foreach(range(1,5) as $zone){
++ $id=$model*10+$zone;$pdo->prepare('INSERT INTO freight_zone_model_zones VALUES(?,?,?,?)')->execute([$id,$model,$zone,'Zone '.$zone]);
++ $pdo->prepare('INSERT INTO freight_zone_model_plz_ranges VALUES(?,?,?,?,?)')->execute([$id,$id,(string)($zone*10),(string)($zone*10+9),'old prefix']);
++}
++$before=$pdo->query('SELECT * FROM freight_zone_model_plz_ranges')->fetchAll();
++$start=hrtime(true);
++$match=ZoneModelService::findMatching($pdo,$parsed);
++$elapsed=(hrtime(true)-$start)/1e6;
++echo json_encode(['match'=>$match['id']??null,'elapsed_ms'=>$elapsed,'peak_bytes'=>memory_get_peak_usage(true)])."\n";
++countryCheck($match===null,'Different postal ranges accepted solely because sender and zone count match');
++foreach($parsed['zones'] as $zone=>$data){$r=$data['ranges'][0];$pdo->prepare('UPDATE freight_zone_model_plz_ranges SET plz_from=?,plz_to=? WHERE zone_id=?')->execute([$r['from'],$r['to'],410+$zone]);}
++countryCheck((int)ZoneModelService::findMatching($pdo,$parsed)['id']===41,'Exact German model not reused');
++$parsed['country']='AT';
++countryCheck(ZoneModelService::findMatching($pdo,$parsed)===null,'German geography crossed country boundary');
++countryCheck(array_slice($pdo->query('SELECT * FROM freight_zone_model_plz_ranges')->fetchAll(),0,5)===array_slice($before,0,5),'Existing Austrian model changed');
++echo "destination matrix: wildcard/leading zeros, country boundary, exact geography reuse passed\n";
++
++use App\Services\OfferFreightImportCountry as Destination;
++countryCheck(Destination::fromPost([])===null,'Old forms require a new field');
++countryCheck(Destination::forBlock(['freight_matrix_basis_country_code'=>'DE'],'AT')==='DE','Block override lost');
++countryCheck(Destination::forBlock([],'AT')==='AT','Default destination changed');
++$sets=[['id'=>120,'country_code'=>'AT'],['id'=>121,'country_code'=>'DE'],['id'=>122,'country_code'=>'AT']];
++countryCheck(array_column(Destination::setsForBlock($sets,'DE',['freight_tariff_set_id'=>120]),'id')===[121,120],'Saved source lost or unrelated country included');
++countryCheck(array_column(Destination::setsForBlock($sets,'DE',[]),'id')===[121],'Unrelated country candidate included');
++try { Destination::apply(['country_code'=>'AT'],'DE'); throw new LogicException('Conflicting source accepted'); }
++catch (RuntimeException $error) { countryCheck(!$error instanceof LogicException,'Conflict missed'); }
++echo "explicit destination: defaults, saved source, country filter and conflicting source passed\n";
+--- /dev/null
++++ b/tests/freight_matrix_destination_browser_test.cjs
+@@ -0,0 +1,60 @@
++const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
++const {chromium}=require('playwright');
++(async()=>{
++ const browser=await chromium.launch({headless:true,channel:'chrome'});
++ const out=process.env.DESTINATION_VISUAL_DIR;if(out)fs.mkdirSync(out,{recursive:true});
++ const saved={freight_matrix_basis_country_code:'DE',freight_matrix_sender_country:'AT',freight_matrix_sender_zip:'8200',freight_matrix_sender_city:'Synthetischer Absenderort mit sehr langem Namen',freight_matrix_basis_pallet_type_code:'IBC'};
++ try{
++  const page=await browser.newPage();page.setDefaultTimeout(15000);const errors=[],assets=[];let posted=null;
++  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.type()==='beforeunload'?d.accept():d.accept());
++  await page.route('**/*',route=>{
++   const u=new URL(route.request().url());
++   if(route.request().method()==='POST'){posted=Object.fromEntries(new URLSearchParams(route.request().postData()));return route.fulfill({contentType:'text/html',body:'<p>synthetic POST accepted</p>'});}
++   if(u.pathname==='/preview'){
++    const env={...process.env,BASIS_VIEW_ROOT:u.searchParams.has('before')?process.env.DESTINATION_BASELINE_ROOT:''};
++    let body=execFileSync('php',[path.join(__dirname,'support/offer_freight_basis_page.php'),'stored'],{encoding:'utf8',input:JSON.stringify(saved),env});
++    assert.ok(!/Warning:|Fatal error/.test(body));return route.fulfill({contentType:'text/html; charset=utf-8',body});
++   }
++   if(u.pathname.includes('offer-freight-import-validation.js'))assets.push(u.search);
++   const file=path.join(__dirname,'../public',u.pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
++  });
++  const shot=async name=>{if(out){await page.screenshot({path:path.join(out,name+'-full.png'),fullPage:true});await page.locator('#freight-excel-import').screenshot({path:path.join(out,name+'-import.png')});}};
++  for(const width of [1440,390]){
++   
++   await page.setViewportSize({width,height:1000});
++   if(process.env.DESTINATION_BASELINE_ROOT){await page.goto('http://destination.test/preview?before=1');await page.locator('#freight-excel-import').evaluate(d=>d.open=true);await shot('before-'+width);}
++   await page.goto('http://destination.test/preview',{waitUntil:'domcontentloaded'});await page.locator('#freight-excel-import').evaluate(d=>d.open=true);
++   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
++   assert.equal(await page.locator('header .wc-page-header__back').count(),1);
++   assert.equal(await page.locator('#freight_destination_country').inputValue(),'DE');
++   assert.equal(await page.locator('#freight_sender_country').inputValue(),'AT');
++   assert.equal(await page.locator('#matrix_basis_country_code').inputValue(),'DE');
++   assert.equal(await page.locator('#customer-matrix-basis label').filter({hasText:'Bestimmungsland'}).innerText(),'Bestimmungsland');
++   const a=await page.locator('#freight-import-stackable').boundingBox(),b=await page.locator('#freight_destination_country-search').boundingBox();
++   if(width>=800){assert.ok(Math.abs(a.y-b.y)<1,'Country pair alignment');assert.ok(Math.abs(a.height-b.height)<1,'Country pair height');}else assert.ok(b.y>a.y,'Mobile pair order');
++   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
++   await shot('saved-'+width);if(out)await page.locator('#customer-matrix-basis').screenshot({path:path.join(out,'basis-'+width+'.png')});
++   const form=page.locator('[data-freight-ai-import]');
++   await form.locator('[name=matrix_import_price_basis]').selectOption('FP');
++   await form.locator('[name=excel_matrix_data]').fill('\tZone 1\nPLZ\t7xxxx\n1 Palette\t99,24');
++   const country=page.locator('#freight_destination_country-search');
++   await country.click();await page.locator('#freight_destination_country-search-options button').filter({hasText:'Bitte auswählen'}).click();
++   await form.locator('[data-freight-ai-direct]').click();
++   assert.equal(await country.getAttribute('aria-invalid'),'true');assert.equal(await country.evaluate(e=>document.activeElement===e),true);
++   assert.match(await page.locator('[data-freight-field-error=freight_destination_country]').innerText(),/Bestimmungsland/);
++   assert.equal(posted,null);assert.equal(await form.locator('[name=excel_matrix_data]').inputValue(),'\tZone 1\nPLZ\t7xxxx\n1 Palette\t99,24');
++   await shot('empty-error-'+width);
++   await country.fill('Langes ungültiges Bestimmungsland '.repeat(8));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
++   await shot('long-'+width);
++   await country.fill('Deutsch');await page.locator('#freight_destination_country-search-options button').filter({hasText:'Deutschland'}).click();
++   assert.equal(await page.locator('#freight_destination_country').inputValue(),'DE');assert.equal(await country.getAttribute('aria-invalid'),null);
++   await country.click();await page.getByRole('option',{name:'Österreich',exact:true}).click();assert.equal(await page.locator('#freight_destination_country').inputValue(),'AT');
++   await country.click();await page.getByRole('option',{name:'Deutschland',exact:true}).click();
++   assert.equal(await page.locator('#freight_sender_country').inputValue(),'AT');
++   const payload=await form.evaluate(f=>Object.fromEntries(new FormData(f)));assert.equal(payload.freight_destination_country,'DE');assert.equal(payload.freight_sender_country,'AT');
++   await shot('corrected-'+width);
++  }
++  assert.ok(assets.every(v=>/^\?v=[a-f0-9]{64}$/.test(v))&&assets.length>0,'Asset content hash absent');
++  assert.deepEqual(errors,[]);console.log('PASS destination UI 1440/390: baseline comparison, saved country, search/change, empty/error/focus/correction, long input, unchanged origin, header, alignment, overflow and versioned asset');
++ }finally{await browser.close();}
++})().catch(e=>{console.error(e);process.exit(1)});
+--- a/tests/freight_matrix_ai_controller_test.php
++++ b/tests/freight_matrix_ai_controller_test.php
+@@ -22,17 +22,18 @@
+ file_put_contents($path.'/offers/freight-ai-preview.php','<?php echo json_encode(compact("error","result","token","post"),JSON_THROW_ON_ERROR);');
+ register_shutdown_function(static function()use($path){unlink($path.'/offers/freight-ai-preview.php');rmdir($path.'/offers');rmdir($path);});
+ $calls=0;
+-$transport=static function()use(&$calls,$mapping){$calls++;return ['status'=>'completed','output'=>[['type'=>'message','content'=>[['type'=>'output_text','text'=>json_encode($mapping)]]]]];};
++$transport=static function($payload)use(&$calls,$mapping){controllerCheck(json_decode($payload['input'][0]['content'],true)['selected_matrix']['country_code']==='DE','Selected destination missing from AI context');$calls++;return ['status'=>'completed','output'=>[['type'=>'message','content'=>[['type'=>'output_text','text'=>json_encode($mapping)]]]]];};
+ $service=new App\Services\FreightMatrixAiService($transport,['enabled'=>true,'api_key'=>'synthetic','model'=>'test'],new App\Services\AiRequestLogService(static function(){}));
+ $controller=new App\Http\Controller\FreightMatrixAiImportController(new App\Views\ViewRenderer($path),$service);
+-$base=['freight_ai_action'=>'recognize','matrix_import_price_basis'=>$basis,'excel_matrix_data'=>$source,'freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'EUP'];
++$base=['freight_ai_action'=>'recognize','matrix_import_price_basis'=>$basis,'excel_matrix_data'=>$source,'freight_destination_country'=>'DE','freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'EUP'];
+ $before=Draft::snapshot($pdo,1,10);
+ $_POST=$base;
+ $response=json_decode($controller->handle($pdo,1,10),true);
+ controllerCheck($calls===1&&$response['error']===''&&$response['result']['preview']['ok']&&strlen($response['token'])===48,'recognition did not create preview');
+ controllerCheck(Draft::snapshot($pdo,1,10)===$before,'recognition changed offer');
++controllerCheck($response['result']['preview']['country_code']==='DE'&&$response['post']['freight_sender_country']==='AT'&&Draft::get($response['token'],1,10)['post']['freight_destination_country']==='DE','Destination, sender or draft context lost');
+ controllerCheck($_SESSION['freight_import_draft_1_10']['excel_matrix_data']===$source,'source not preserved');
+-$tests=[['freight_ai_action'=>'unknown'],['freight_sender_zip'=>''],['freight_load_unit_code'=>'OLD'],['matrix_import_price_basis'=>''],['excel_matrix_data'=>['invalid']],['freight_sender_city'=>str_repeat('a',501)],['freight_ai_action'=>'confirm','freight_ai_token'=>'invalid']];
++$tests=[['freight_destination_country'=>''],['freight_destination_country'=>['DE']],['freight_ai_action'=>'unknown'],['freight_sender_zip'=>''],['freight_load_unit_code'=>'OLD'],['matrix_import_price_basis'=>''],['excel_matrix_data'=>['invalid']],['freight_sender_city'=>str_repeat('a',501)],['freight_ai_action'=>'confirm','freight_ai_token'=>'invalid']];
+ foreach($tests as $case){$_POST=array_replace($base,$case);$out=json_decode($controller->handle($pdo,1,10),true);controllerCheck($out['error']!==''&&$calls===1,'invalid request called provider or succeeded');}
+ $_POST=$base;$_FILES=['freight_ai_file'=>['error'=>UPLOAD_ERR_OK,'tmp_name'=>'/etc/passwd','name'=>'matrix.csv']];
+ $out=json_decode($controller->handle($pdo,1,10),true);controllerCheck(str_contains($out['error'],'entweder')&&$calls===1,'ambiguous input accepted');
+--- a/tests/freight_matrix_ai_draft_test.php
++++ b/tests/freight_matrix_ai_draft_test.php
+@@ -17,12 +17,13 @@
+ $pdo->exec('CREATE TABLE offer_freight_tariff_lines(id INTEGER PRIMARY KEY,offer_id INTEGER,block_instance_id INTEGER,net_price REAL);INSERT INTO offer_freight_tariff_lines VALUES(1,1,10,100)');
+ [$source,$mapping,$basis]=json_decode(file_get_contents(__DIR__.'/fixtures/freight_matrix_ai.json'),true)['pallet_vp'];
+ $result=(new FreightMatrixAiValidation(new FreightMatrixAiGrid($source)))->validate($mapping,$basis);
+-$post=['excel_matrix_data'=>$source,'matrix_import_price_basis'=>$basis,'freight_sender_country'=>'AT'];
++$post=['excel_matrix_data'=>$source,'matrix_import_price_basis'=>$basis,'freight_destination_country'=>'DE','freight_sender_country'=>'AT'];
+ $make=static fn()=>Draft::remember(1,10,$result+['source'=>$source,'post'=>$post,'snapshot'=>Draft::snapshot($pdo,1,10)]);
+ $token=$make();
+ $_POST=$post;$_POST['excel_matrix_data']=$result['canonical'];
+ $old=$make();unset($_SESSION['freight_matrix_ai_drafts'][$old]['price_contract_version']);$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$old),'old price conversion preview');$pdo->rollBack();
+ $pdo->beginTransaction();Draft::assertForWrite($pdo,1,10,$token);$pdo->rollBack();
++$_POST['freight_destination_country']='FR';$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'changed selected destination');$pdo->rollBack();$_POST['freight_destination_country']='DE';
+ draftReject(fn()=>Draft::get($token,2,20),'another offer');draftReject(fn()=>Draft::get($token,1,20),'another block');
+ $_SESSION['user_id']=2;draftReject(fn()=>Draft::get($token,1,10),'another user');
+ $normal=$make();$pdo->beginTransaction();Draft::assertForWrite($pdo,1,10,$normal);$pdo->rollBack();
+--- a/tests/offer_freight_import_price_basis_test.php
++++ b/tests/offer_freight_import_price_basis_test.php
+@@ -12,7 +12,7 @@
+         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
+     });
+     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
+-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-offerprice';
++    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrixdest';
+     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
+     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
+     $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+@@ -35,8 +35,9 @@
+         $pdo->exec('CREATE TABLE audit_logs(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(100),entity_type VARCHAR(100),entity_id VARCHAR(100),ip_address VARCHAR(64),user_agent VARCHAR(500),message TEXT,new_data TEXT,created_at DATETIME)');
+         $pdo->exec('CREATE TABLE offers (id INT UNSIGNED PRIMARY KEY,tenant_id INT UNSIGNED)');
+         $pdo->exec('INSERT INTO offers VALUES(1,1),(2,2)');
+-        $pdo->exec('CREATE TABLE offer_block_instances (id INT UNSIGNED PRIMARY KEY)');
+-        $pdo->exec('INSERT INTO offer_block_instances VALUES(22)');
++        $pdo->exec('CREATE TABLE offer_block_instances (id INT UNSIGNED PRIMARY KEY,offer_id INT,block_code VARCHAR(100),data_json TEXT,is_enabled INT DEFAULT 1,document_sort_order INT DEFAULT 0,sort_order INT DEFAULT 0)');
++        $pdo->exec('INSERT INTO offer_block_instances(id) VALUES(22)');
++        $pdo->prepare('INSERT INTO offer_block_instances(id,offer_id,block_code,data_json) VALUES(11,1,?,?)')->execute(['route.destinations',json_encode(['destinations'=>['delivery'=>['country'=>'AT']]])]);
+         foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/008_freight_tariff_matrix.sql')) as $sql) {
+             if (preg_match('/^CREATE TABLE IF NOT EXISTS (?:freight_tariff_|offer_freight_)/i',ltrim($sql))) { $pdo->exec($sql); }
+         }
+@@ -51,7 +52,7 @@
+         $pdo->exec("INSERT INTO offer_freight_tariff_lines(offer_id,block_instance_id,net_price,created_at,updated_at) VALUES(2,22,777,NOW(),NOW()),(1,22,888,NOW(),NOW())");
+         App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
+         $untouched=$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll();
+-        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_sender_country'=>'DE','freight_sender_zip'=>'10115','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
++        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_destination_country'=>'DE','freight_sender_country'=>'AT','freight_sender_zip'=>'8200','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
+         $request=static function(array $post) use($database): array {
+             $process=proc_open([PHP_BINARY,__FILE__,'request'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
+             fwrite($pipes[0],json_encode(['database'=>$database,'post'=>$post],JSON_THROW_ON_ERROR));fclose($pipes[0]);
+@@ -84,23 +85,42 @@
+             if($basis==='VP')$vpSource=(int)$set['id'];
+             check($set['import_price_basis']===$basis,'Tariff did not retain selected import price basis');
+             check($set['country_code']==='DE' && $set['pallet_type_code']==='IBC','Selected data changed.');
++            check(str_starts_with($set['country_scope'],'AT 8200')&&str_contains($result['url'],'country_code=DE'),'Origin/destination mixed in storage or return URL');
+             check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===1,'Zone model not reused.');
+             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer/block changed.');
+         }
+         $snapshot=static function() use($pdo): array { $out=[];foreach(['freight_tariff_sets','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_cells'] as $table)$out[$table]=$pdo->query('SELECT * FROM '.$table.' ORDER BY id')->fetchAll();return $out; };
+         $before=$snapshot();
+-        foreach([['matrix_import_price_basis'=>''],['matrix_import_price_basis'=>'bad'],['matrix_import_price_basis'=>[]],['matrix_import_price_basis'=>'VP','excel_matrix_data'=>str_replace('€ 54,97','bad',$post['excel_matrix_data'])]] as $invalid) {
++        foreach([['freight_destination_country'=>''],['freight_destination_country'=>['DE']],['freight_destination_country'=>'DEXX'],['matrix_import_price_basis'=>''],['matrix_import_price_basis'=>'bad'],['matrix_import_price_basis'=>[]],['matrix_import_price_basis'=>'VP','excel_matrix_data'=>str_replace('€ 54,97','bad',$post['excel_matrix_data'])]] as $invalid) {
+             $r=$request(array_replace($post,$invalid));check(str_contains($r['url'],'excel_import_error='),'Invalid input accepted.');check($snapshot()===$before,'Invalid input wrote data.');
+             check($r['draft']['excel_matrix_data']===($invalid['excel_matrix_data']??$post['excel_matrix_data']),'Draft text lost.');
+             if (($invalid['matrix_import_price_basis']??null)==='VP')check($r['draft']['matrix_import_price_basis']==='VP','Selected basis lost after error.');
+         }
+-        $legacy=$request(array_replace($post,['excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_europallet.tsv')]));
++        $oldPost=$post;unset($oldPost['freight_destination_country']);
++        $legacy=$request(array_replace($oldPost,['excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_europallet.tsv')]));
+         check(str_contains($legacy['url'],'excel_imported=1'),'Already open legacy form broken.');
+         $copy=(new App\Services\FreightMatrixImportService())->copyTariffMatrix($pdo,$vpSource,['name'=>'Synthetische Sendungspreiskopie']);
+         check($pdo->query('SELECT import_price_basis FROM freight_tariff_sets WHERE id='.(int)$copy)->fetchColumn()==='VP','Copied tariff lost price basis');
+         $originalCopy=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$vpSource.' ORDER BY price_row_id,zone_id')->fetchAll(PDO::FETCH_COLUMN);
+         $copied=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$copy.' ORDER BY price_row_id,zone_id')->fetchAll(PDO::FETCH_COLUMN);
+         check($originalCopy===$copied,'Copied tariff recalculated source prices');
++        $wildcard="\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\nPLZ\t7xxxx\t6xxxx\t4xxxx\t0xxxx\t1xxxx\n1/2 Palette\t99,24\t103,90\t106,24\t113,24\t124,92";
++        $wildcardPost=array_replace($post,['excel_matrix_data'=>$wildcard,'matrix_import_price_basis'=>'FP']);
++        $modelBefore=(int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn();
++        foreach([1,2] as $attempt){
++            $r=$request($wildcardPost);check(str_contains($r['url'],'excel_imported=1'),'Wildcard import failed: '.$r['url']);
++            $last=$pdo->query('SELECT * FROM freight_tariff_sets ORDER BY id DESC LIMIT 1')->fetch();
++            check($last['country_code']==='DE','Wildcard destination changed');
++            $ranges=$pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_zone_model_zones z JOIN freight_zone_model_plz_ranges r ON r.zone_id=z.id WHERE z.zone_model_id='.(int)$last['zone_model_id'].' ORDER BY z.zone_number')->fetchAll();
++            check($ranges[0]['plz_from']==='70000'&&$ranges[0]['plz_to']==='79999'&&$ranges[3]['plz_from']==='00000'&&$ranges[3]['plz_to']==='09999','Persisted wildcard ranges changed');
++            check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===$modelBefore+1,'Exact wildcard model not reused');
++            $actual=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$last['id'].' ORDER BY zone_id')->fetchAll(PDO::FETCH_COLUMN);
++            check(array_map('floatval',$actual)===[99.24,103.90,106.24,113.24,124.92],'Half-pallet prices changed');
++        }
++        $r=$request(array_replace($wildcardPost,['excel_matrix_data'=>str_replace('7xxxx','8xxxx',$wildcard)]));
++        check(str_contains($r['url'],'excel_imported=1')&&(int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===$modelBefore+2,'Different five-zone geography incorrectly reused');
++        check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Wildcard import changed other offer/block');
++        echo "PASS saved German wildcard ranges, leading zero, half-pallet prices, exact reuse and separate differing five-zone model\n";
+         echo "Offer import request/storage: unchanged FP/VP, 36 prices, explicit basis/snapshots/copy/PDF values, migration repeat/fail-closed, selected dimensions, zone reuse, drafts, invalid input and old forms passed\n";
+     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
+ }
+--- a/tests/offer_freight_import_validation_test.php
++++ b/tests/offer_freight_import_validation_test.php
+@@ -9,13 +9,15 @@
+ }
+ $post = [
+     'action'=>'import_offer_excel_matrix','freight_type'=>'piece_goods',
+-    'matrix_import_price_basis'=>'VP','freight_sender_country'=>'AT',
++    'matrix_import_price_basis'=>'VP','freight_sender_country'=>'AT','freight_destination_country'=>'DE',
+     'freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort',
+     'freight_load_unit_code'=>'IBC','excel_matrix_data'=>"AT\tZone 1\n1 IBC\t25,00",
+     'freight_weight_to'=>'1000',
+ ];
+ importCheck(Validation::applies($post), 'Direct import not checked');
+ importCheck(Validation::errors($post) === [], 'Complete direct input rejected');
++$legacy=$post;unset($legacy['freight_destination_country']);importCheck(Validation::errors($legacy)===[]&&!array_key_exists('freight_destination_country',Validation::draft($legacy)),'Old form contract changed');
++importCheck(isset(Validation::errors(array_replace($post,['freight_destination_country'=>'DEXX']))['freight_destination_country']),'Invalid destination accepted');
+ foreach (array_keys(Validation::messages()) as $field) {
+     foreach (['', '  ', ['invalid']] as $empty) {
+         $invalid = array_replace($post, [$field=>$empty]);
+--- a/tests/offer_freight_basis_weight_mariadb_test.php
++++ b/tests/offer_freight_basis_weight_mariadb_test.php
+@@ -12,7 +12,7 @@
+         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
+     });
+     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
+-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrix-block';
++    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrixdest';
+     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
+     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
+     $pdo=new App\Core\AuditedPDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+@@ -57,7 +57,7 @@
+         $pdo->exec("INSERT INTO offer_freight_tariff_lines(offer_id,block_instance_id,net_price,created_at,updated_at) VALUES(2,22,777,NOW(),NOW()),(1,22,888,NOW(),NOW())");
+         App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
+         $untouched=$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll();
+-        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_sender_country'=>'DE','freight_sender_zip'=>'10115','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
++        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_sender_country'=>'AT','freight_sender_zip'=>'10115','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
+         $request=static function(array $post) use($database): array {
+             $process=proc_open([PHP_BINARY,__FILE__,'request'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
+             fwrite($pipes[0],json_encode(['database'=>$database,'post'=>$post],JSON_THROW_ON_ERROR));fclose($pipes[0]);
+@@ -102,13 +102,15 @@
+             check($input && $input->getAttribute('value')===$expected,'Saved weight missing from form');
+         }
+         $scopePost=array_replace($weightPost, ['matrix_basis_scope_mode'=>'composed_v1',
+-            'matrix_basis_country_code'=>'AT','matrix_basis_pallet_type_code'=>'EUP',
++            'matrix_basis_country_code'=>'DE','matrix_basis_pallet_type_code'=>'EUP',
+             'matrix_basis_pallet_length_cm'=>'120','matrix_basis_pallet_width_cm'=>'80','matrix_basis_pallet_height_cm'=>'200',
+             'matrix_basis_weight_from'=>'','matrix_basis_weight_to'=>'600','matrix_basis_country_scope'=>'Tampered scope']);
+         $request($scopePost);
+         $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+-        $expectedScope='Österreich · 120 × 80 × 200 cm · bis 600 kg · Europalette (EUP)';
++        $expectedScope='Deutschland · 120 × 80 × 200 cm · bis 600 kg · Europalette (EUP)';
+         check($data['freight_matrix_basis_country_scope']===$expectedScope,'Composed scope not saved authoritatively');
++        check($data['freight_matrix_basis_country_code']==='DE','Destination override not saved');
++        check($pdo->query('SELECT country_code FROM freight_tariff_sets WHERE id='.$setId)->fetchColumn()==='AT','Source tariff changed with offer override');
+         $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+         check($saved['destination_label']===$expectedScope,'Snapshot scope missing');
+         $render=proc_open([PHP_BINARY,__DIR__.'/support/offer_freight_basis_page.php','stored'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
+@@ -116,6 +118,9 @@
+         $html=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+         check(proc_close($render)===0 && $err==='', 'Composed scope reload failed');
+         check(str_contains($html,htmlspecialchars($expectedScope,ENT_QUOTES,'UTF-8')),'Reloaded form loses composed scope');
++        $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
++        check($xp->query('//select[@name="freight_destination_country"]/option[@selected]')->item(0)->getAttribute('value')==='DE','Reloaded import destination lost');
++        check($xp->query('//select[@name="matrix_basis_country_code"]/option[@selected]')->item(0)->getAttribute('value')==='DE','Reloaded matrix destination lost');
+         $request(array_replace($scopePost,['matrix_basis_scope_mode'=>'','matrix_basis_country_scope'=>'Legacy open form']));
+         check(App\Services\OfferBlockInstanceService::data($pdo,11)['freight_matrix_basis_country_scope']==='Legacy open form','Older open form contract changed');
+         check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer modified');
+--- a/tests/freight_matrix_ai_storage_test.php
++++ b/tests/freight_matrix_ai_storage_test.php
+@@ -13,7 +13,7 @@
+         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
+     });
+     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
+-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-offerprice';
++    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrixdest';
+     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
+     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
+     $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+@@ -71,7 +71,7 @@
+         App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
+         foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/431_freight_matrix_price_basis.sql')) as $sql)$pdo->exec($sql);
+         $untouched=$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll();
+-        $post=['action'=>'import_offer_excel_matrix','freight_type'=>'piece_goods','freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
++        $post=['action'=>'import_offer_excel_matrix','freight_type'=>'piece_goods','freight_destination_country'=>'DE','freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
+         $request=static function(array $fixture,string $scenario='')use($post,$database):array{
+             $process=proc_open([PHP_BINARY,__FILE__,'request'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
+             fwrite($pipes[0],json_encode(compact('database','post','fixture','scenario'),JSON_THROW_ON_ERROR));fclose($pipes[0]);
+@@ -92,6 +92,7 @@
+             check(array_map('floatval',$prices)===$expected,'Wrong stored AI prices or double conversion');
+             $matrix=$pdo->query('SELECT id FROM offer_freight_matrices WHERE offer_id=1 ORDER BY id DESC LIMIT 1')->fetchColumn();
+             check((int)$pdo->query('SELECT COUNT(*) FROM offer_freight_matrix_cells WHERE offer_matrix_id='.(int)$matrix)->fetchColumn()===count($expected),'Missing atomic snapshot');
++            check($pdo->query('SELECT s.country_code FROM freight_tariff_sets s JOIN offer_freight_matrices m ON m.source_tariff_set_id=s.id WHERE m.id='.(int)$matrix)->fetchColumn()==='DE','AI destination lost at confirmation/save');
+             check($pdo->query('SELECT import_price_basis FROM offer_freight_matrices WHERE id='.(int)$matrix)->fetchColumn()===$fixtures[$name][2],'Snapshot lost explicit source basis');
+             check($pdo->query('SELECT s.import_price_basis FROM freight_tariff_sets s JOIN offer_freight_matrices m ON m.source_tariff_set_id=s.id WHERE m.id='.(int)$matrix)->fetchColumn()===$fixtures[$name][2],'Tariff lost explicit source basis');
+             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer/block changed');
+--- /dev/null
++++ b/tools/local-test/matrix-destination-mariadb.sh
+@@ -0,0 +1,43 @@
++#!/bin/bash
++set -euo pipefail
++# No .env, user my.cnf, application bootstrap or production connection is read.
++base="/opt/homebrew/opt/mariadb@10.11"
++runtime="/private/tmp/weconnect-mariadb-$(id -u)-matrixdest"
++socket="$runtime/mysql.sock"
++user_name="$(id -un)"
++if [ ! -x "$base/bin/mariadbd" ]; then
++  echo 'MariaDB 10.11 fehlt: brew install mariadb@10.11' >&2; exit 1
++fi
++if [ -L "$runtime" ] || { [ -e "$runtime" ] && [ ! -O "$runtime" ]; }; then
++  echo 'Unsicheres Laufzeitverzeichnis.' >&2; exit 1
++fi
++umask 077
++mkdir -p "$runtime"
++chmod 700 "$runtime"
++client=("$base/bin/mariadb" --no-defaults --protocol=socket "--socket=$socket" "--user=$user_name")
++admin=("$base/bin/mariadb-admin" --no-defaults --protocol=socket "--socket=$socket" "--user=$user_name")
++case "${1:-status}" in
++  start)
++    if "${admin[@]}" ping >/dev/null 2>&1; then echo "MariaDB läuft: $socket"; exit 0; fi
++    if [ ! -d "$runtime/data/mysql" ]; then
++      "$base/bin/mariadb-install-db" --no-defaults "--datadir=$runtime/data" \
++        --auth-root-authentication-method=socket "--auth-root-socket-user=$user_name" \
++        --skip-test-db >"$runtime/init.log" 2>&1
++    fi
++    printf '%s\n' 'weconnect-local-synthetic-only-v1' > "$runtime/instance-marker"
++    nohup "$base/bin/mariadbd" --no-defaults "--datadir=$runtime/data" \
++      "--socket=$socket" "--pid-file=$runtime/mysql.pid" "--log-error=$runtime/server.log" \
++      --skip-networking --event-scheduler=OFF --skip-log-bin --local-infile=0 \
++      --skip-symbolic-links --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
++      >"$runtime/launcher.log" 2>&1 < /dev/null &
++    server_pid=$!
++    for ((attempt=0; attempt<40; attempt++)); do
++      if "${admin[@]}" ping >/dev/null 2>&1; then echo "MariaDB bereit: $socket (Prozess läuft bis stop/Terminalende)"; wait "$server_pid"; exit $?; fi
++      sleep 0.25
++    done
++    echo "Start fehlgeschlagen. Protokoll: $runtime/server.log" >&2; exit 1 ;;
++  stop) "${admin[@]}" shutdown; echo 'Lokale Testinstanz gestoppt.' ;;
++  status) "${client[@]}" --batch --execute='SELECT VERSION() AS version, @@skip_networking AS socket_only, @@event_scheduler AS events, @@datadir AS data_directory;' ;;
++  client) shift; exec "${client[@]}" "$@" ;;
++  *) echo 'Verwendung: bash tools/local-test/mariadb.sh start|status|stop|client' >&2; exit 1 ;;
++esac

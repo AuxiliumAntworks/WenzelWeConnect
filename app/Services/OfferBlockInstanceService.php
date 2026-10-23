@@ -58,6 +58,11 @@ final class OfferBlockInstanceService
 
         $instanceDefaultData = \App\Services\OfferBlockDataService::defaultData($block);
         $instanceContent = $block['default_content'] ?? null;
+        if (OfferServiceOptionsService::isTransitTimeBlock($block) || OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
+            $separated = OfferServiceSections::forOffer($pdo, $offerId);
+            [$instanceDefaultData, $instanceContent] = OfferServiceSections::instanceDefaults($block, $instanceDefaultData, $instanceContent, $separated);
+        }
+
         if (OfferPdfDocumentService::isIntroBlock($block + ['block_code'=>$block['code'] ?? ''])) {
             $instanceContent = OfferIntroTemplateContent::forOffer($pdo, $offerId) ?? $instanceContent;
         }

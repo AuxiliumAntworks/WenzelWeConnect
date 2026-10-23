@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-20",
+  "status": "uploaded_input_behavior_verified",
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/freight-matrix-ai-import.js",
+      "sha256": "bbca6e0738ce6eea7dd8549447262b086e773ae1da3303d725015e4fb99b69ba"
+    }
+  ],
+  "support_files": [
+    "tests/freight_matrix_ai_ui_test.js",
+    "tests/support/freight_matrix_ai_import_page.php",
+    "_manual/frachtmatrix-excel-zwischenablage.md",
+    "_manual/frachtmatrix-excel-zwischenablage-upload.json",
+    "_manual/CHANGELOG.md"
+  ],
+  "asset_version": "bbca6e0738ce6eea",
+  "migration": null,
+  "uploaded": true,
+  "production_verified": true,
+  "server_before_sha256": "57ab18ce80c55c321a74f70abedc85d2b2bcc5a2cb5279f9cd26829637705eef",
+  "production_verification_scope": "Asset version and mixed text/image paste; no saved import, no AI request, no production mobile test"
+}

@@ -6,7 +6,7 @@ use App\Services\{TenantMailTemplateStore as Store,TenantMailTemplateAdministrat
 use App\Database\MigrationRunner;
 function check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function rejected(callable $action,string $class):void{try{$action();}catch(Throwable $e){check($e instanceof $class,'Wrong failure: '.$e->getMessage());return;}throw new RuntimeException('Expected rejection: '.$class);}
-$uid=posix_geteuid();$runtime='/private/tmp/weconnect-mariadb-'.$uid;
+$uid=posix_geteuid();$runtime=getenv('DOCUMENT_RECIPIENT_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.$uid;
 check(!is_link($runtime)&&fileowner($runtime)===$uid&&trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Synthetic instance marker');
 $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid($uid)['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $server=$pdo->query('SELECT @@datadir path,@@skip_networking isolated,@@event_scheduler events')->fetch();check(realpath($server['path'])===realpath($runtime.'/data')&&(int)$server['isolated']===1&&$server['events']==='OFF','Wrong server');
@@ -59,6 +59,29 @@ $_SESSION['tenant_workspace']=['tenant'=>22];check(Store::read($pdo,'offer_mail_
 Store::within($pdo,22,function()use($pdo){check(Store::read($pdo,'offer_mail_default_subject')==='Ihr Angebot {offer.number}','Explicit invitation context');rejected(fn()=>Store::within($pdo,11,static function(){throw new DomainException('test');}),DomainException::class);check(Store::tenant($pdo)===22,'Nested context restored after exception');});
 check(Store::tenant($pdo)===11,'Worker context restored after callback');
 $admin=new Admin($pdo);check(count($admin->contexts(1))===4,'Sysadmin all tenants plus base, no memberships');check(count($admin->contexts(2))===1,'Member limited to own tenant');$admin->authorize(1,33);$admin->authorize(4,22);rejected(fn()=>$admin->authorize(4,11),DomainException::class);rejected(fn()=>$admin->authorize(2,11),DomainException::class);rejected(fn()=>$admin->authorize(3,11),DomainException::class);
+$recipientKey='public_request_document_order_internal_to';
+check(!Store::inheritable($recipientKey),'Document recipients never inherited');
+$docInput=[];foreach(Store::catalog() as $key=>$meta){$docInput[$key]=Store::default($key);$docInput['sources'][$key]='own';}
+$docInput[$recipientKey]=' first@example.com, SECOND@example.com, first@example.com ';
+$admin->save(1,33,0,1,$docInput);
+check(Store::read($pdo,$recipientKey,'',33)==='first@example.com, SECOND@example.com','Multiple recipients normalized and saved');
+check(Store::read($pdo,$recipientKey,'',22)==='' && Store::read($pdo,$recipientKey,'',11)==='','No cross-tenant recipient inheritance');
+$docOld=$docInput;unset($docOld[$recipientKey]);$admin->save(1,33,1,1,$docOld);
+check(Store::read($pdo,$recipientKey,'',33)==='first@example.com, SECOND@example.com','Open old form cannot erase document recipients');
+$invalid=$docInput;$invalid[$recipientKey]='valid@example.com, invalid';
+rejected(fn()=>$admin->save(1,33,2,1,$invalid),InvalidArgumentException::class);
+check(Store::set($pdo,33)['revision']===2,'Invalid list changes nothing');
+rejected(fn()=>$admin->save(2,33,2,1,$docInput),DomainException::class);
+rejected(fn()=>$admin->save(3,33,2,1,$docInput),DomainException::class);
+rejected(fn()=>$admin->save(1,0,1,1,$docInput),InvalidArgumentException::class);
+$beforeAudit=(int)$pdo->query('SELECT COUNT(*) FROM tenant_mail_template_audit WHERE tenant_id=33')->fetchColumn();
+check($beforeAudit===2,'Recipient writes have atomic audits');
+$docInput[$recipientKey]='';$admin->save(1,33,2,1,$docInput);
+check(Store::read($pdo,$recipientKey,'fallback',33)==='','Explicit clearing is stored');
+$pdo->exec("CREATE TRIGGER doc_recipient_audit_fail BEFORE INSERT ON tenant_mail_template_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic audit failure'");
+$docInput[$recipientKey]='rollback@example.com';rejected(fn()=>$admin->save(1,33,3,1,$docInput),PDOException::class);
+$pdo->exec('DROP TRIGGER doc_recipient_audit_fail');
+check(Store::set($pdo,33)['revision']===3 && Store::read($pdo,$recipientKey,'',33)==='','Audit failure rolls recipient write back');
 $input=[];foreach(Store::catalog() as $key=>$meta){$input[$key]=Store::default($key);$input['sources'][$key]='base';}
 $input['sources']['offer_mail_default_subject']='own';$input['offer_mail_default_subject']='Own tenant';$admin->save(2,22,0,1,$input);
 check(Store::read($pdo,'offer_mail_default_subject','',22)==='Own tenant','Save and reload own values');check(Store::read($pdo,'offer_mail_default_subject','',11)==='Only Wenzel {offer.number}','Other tenant unchanged');

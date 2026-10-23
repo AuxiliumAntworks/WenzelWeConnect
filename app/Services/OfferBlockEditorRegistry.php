@@ -303,7 +303,7 @@ final class OfferBlockEditorRegistry
         $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? '')));
         $name = strtolower(trim((string)(($block['library_name'] ?? '') . ' ' . ($block['title'] ?? ''))));
         if ($group === 'services_additioal' || $group === 'services_additional') { return true; }
-        if (in_array($code, ['surcharge.additional_services','additional_services'], true)) { return true; }
+        if ($code === OfferServiceSections::SURCHARGE_CODE || in_array($code, ['surcharge.additional_services','additional_services'], true)) { return true; }
         if (str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung') || str_contains($name, 'zusatzleistung')) { return true; }
         return false;
     }

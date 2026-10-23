@@ -1,0 +1,21 @@
+<?php
+$key=App\Services\FreightMatrixPdfSpacingService::KEY;
+$spacing=App\Services\FreightMatrixPdfSpacingService::class;
+$_ENV['TENANT_DESIGN_PARAMETERS']='0';
+$pdo->exec('ALTER TABLE offer_settings ADD setting_type VARCHAR(20), ADD label TEXT, ADD description TEXT, ADD created_at DATETIME');
+$pdo->exec('CREATE TABLE IF NOT EXISTS permissions(id INT PRIMARY KEY,code VARCHAR(80)); CREATE TABLE IF NOT EXISTS role_permissions(role_id INT,permission_id INT)');
+$pdo->exec('CREATE TABLE audit_logs(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(100),entity_type VARCHAR(100),entity_id VARCHAR(100),new_data LONGTEXT,created_at DATETIME)');
+$spacing::saveLegacy($pdo,4,[$key=>'0,35']);
+repairAssert($spacing::read($pdo,1,true)===0.35,'Legacy save/reload');
+$spacing::saveLegacy($pdo,4,[]);
+repairAssert($spacing::read($pdo,1,true)===0.35,'Old open form erased spacing');
+repairAssert($spacing::read($pdo,2,false)===0.5,'Legacy value leaked to other tenant');
+foreach([2,3] as $actor)$fails(fn()=>$spacing::saveLegacy($pdo,$actor,[$key=>'0.4']),DomainException::class);
+$pdo->exec('DELETE FROM user_roles WHERE user_id=4');
+$fails(fn()=>$spacing::saveLegacy($pdo,4,[$key=>'0.4']),DomainException::class);
+$pdo->exec('INSERT INTO user_roles VALUES(4,1)');
+$pdo->exec("CREATE TRIGGER matrix_spacing_audit_fail BEFORE INSERT ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic'");
+$fails(fn()=>$spacing::saveLegacy($pdo,4,[$key=>'0.4']),PDOException::class);
+$pdo->exec('DROP TRIGGER matrix_spacing_audit_fail');
+repairAssert($spacing::read($pdo,1,true)===0.35,'Audit failure did not roll back value');
+echo "OK: legacy save/reload, old form preservation, sysadmin/normal/locked/revoked authorization and atomic audit rollback\n";

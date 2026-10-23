@@ -8,6 +8,24 @@ use RuntimeException;
 
 final class CustomerPaymentTermsService
 {
+    /** Keep legacy day values/free text and old open forms compatible with the existing storage. */
+    public static function invoiceCycleFromInput(array $input): string
+    {
+        $mode = $input['invoice_cycle_mode'] ?? 'period';
+        if (!in_array($mode, ['order', 'period'], true)) {
+            throw new RuntimeException('Bitte einen gültigen Fakturenlauf auswählen.');
+        }
+        if ($mode === 'order') { return 'pro Auftrag'; }
+        if (!is_string($input['invoice_cycle'] ?? '')) {
+            throw new RuntimeException('Bitte einen gültigen Zeitraum eingeben.');
+        }
+        $value = trim($input['invoice_cycle'] ?? '');
+        if (mb_strlen($value) > 120) {
+            throw new RuntimeException('Fakturenlauf darf höchstens 120 Zeichen enthalten.');
+        }
+        return $value;
+    }
+
     /** Stellt die frei staffelbaren Skontostufen je Unternehmen bereit. */
     public static function ensureSchema(PDO $pdo): void {
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) { return; }

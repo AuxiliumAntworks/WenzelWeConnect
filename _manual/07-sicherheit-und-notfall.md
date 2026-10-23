@@ -174,3 +174,8 @@ Besonders beobachten:
 ## Weiterführend
 
 Die detaillierte Befundliste befindet sich in `_docs/security-risiken.md`. Sie ist bei Sicherheitsänderungen gemeinsam mit diesem Kapitel zu aktualisieren.
+
+
+## Originalmail-Import: ungeklärtes Speicherergebnis (19.10.2026)
+
+Der vorbereitete Mandantenpfad behält die EML-Datei bei ungeklärtem Commit-Ausgang. Vor erneutem Import Dokumentdatensatz, atomaren Auditbeleg `offer.source_mail.saved`, Request-Key und Datei-Prüfsumme abgleichen; keine pauschale Datei- oder Datenbankrücksicherung. Verantwortlich ist die bestehende Administration; echte Mandanten-/Postfachabweichungen nach dem betrieblichen Vorfallverfahren bewerten. Gemeinsame Sicherung von Datenbank und Originalmail-Ablage sowie erforderliche Belegaufbewahrung beachten. Paketstatus, konkrete Nachweise und Klärungsschritte: [Angebots-Originalmail](angebots-originalmail-mandanten.md). Der neue Importweg ist noch nicht produktiv aktiviert oder abgenommen.

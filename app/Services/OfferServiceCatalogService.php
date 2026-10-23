@@ -151,7 +151,7 @@ final class OfferServiceCatalogService
             self::categoriesSchemaEnsure();
             // Alle angebotenen Aufpreisarten auch im bestehenden ENUM erhalten.
             try {
-                $pdo->exec("ALTER TABLE offer_service_options MODIFY price_mode ENUM('absolute','percent','percent_freight','man_15','man_30','man_hour','on_request','per_booking','per_aviso','per_time_slot_booking','percent_freight_surcharge','per_sms','percent_collection','absolute_collection') NOT NULL DEFAULT 'absolute', ALGORITHM=INPLACE, LOCK=NONE");
+                $pdo->exec("ALTER TABLE offer_service_options MODIFY price_mode ENUM('absolute','percent','percent_freight','man_15','man_30','man_hour','on_request','per_booking','per_aviso','per_time_slot_booking','percent_freight_surcharge','per_sms','percent_collection','absolute_collection','percent_goods_value','per_package') NOT NULL DEFAULT 'absolute', ALGORITHM=INPLACE, LOCK=NONE");
             } catch (Throwable $enumError) {
                 error_log('offer services price_mode enum ensure failed: '.$enumError->getMessage());
             }
@@ -183,6 +183,7 @@ final class OfferServiceCatalogService
         return [
             'transit_time' => 'Laufzeit',
             'additional_service' => 'Zusatzleistung',
+            'surcharge' => 'Zuschläge',
         ];
     }
 
@@ -252,7 +253,10 @@ final class OfferServiceCatalogService
             $stmt = $pdo->query('SELECT * FROM offer_service_options'.$where.' ORDER BY sort_order, title, id');
             $rows = $stmt ? $stmt->fetchAll() : [];
             $out = [];
+            $hasCustom = (bool)array_filter(array_column($rows, 'custom_price_mode'), static fn($key): bool => $key !== null && $key !== '');
+            $parameterTexts = $hasCustom ? OfferServiceParameterTexts::current($pdo) : OfferServiceParameterTexts::defaults();
             foreach ($rows as $row) {
+                $row = OfferServiceCustomParameter::catalogRow($row, $parameterTexts);
                 $mode = strtolower(trim((string)($row['price_mode'] ?? 'absolute')));
                 $categoryCodes = self::categoryCodesFromDb($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
                 $out[] = [
@@ -264,7 +268,8 @@ final class OfferServiceCatalogService
                     'category_code' => (string)($categoryCodes[0] ?? ''),
                     'category_codes' => $categoryCodes,
                     ...(array_key_exists('piece_goods_scope', $row) ? ['piece_goods_scope'=>OfferServicePieceGoodsScope::normalize($row['piece_goods_scope'])] : []),
-                    'price_mode' => \App\Services\OfferServiceOptionsService::priceModeAllowed($mode) ? $mode : 'absolute',
+                    'price_mode' => \App\Services\OfferServiceOptionsService::priceModeAllowed($mode, $parameterTexts) ? $mode : 'absolute',
+                    ...(isset($row['price_texts']) ? ['price_texts'=>$row['price_texts']] : []),
                     'price_value' => trim((string)($row['price_value'] ?? '')),
                     'minimum_value' => trim((string)($row['minimum_value'] ?? '')),
                     'linked_service_option_id' => (int)($row['linked_service_option_id'] ?? 0),
@@ -276,7 +281,7 @@ final class OfferServiceCatalogService
                 ];
             }
             return $out ?: $fallback;
-        } catch (Throwable) { return $fallback; }
+        } catch (\DomainException $error) { throw $error; } catch (Throwable) { return $fallback; }
     }
 
     public static function byId(int $id): ?array {

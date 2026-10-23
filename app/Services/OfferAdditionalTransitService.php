@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Services;
 
-/** Offer-local alternatives; the included transit service remains a separate block. */
+/** Offer-local alternatives; placement follows the immutable offer/block version. */
 final class OfferAdditionalTransitService
 {
     public static function catalog(array $block): array
@@ -29,12 +29,16 @@ final class OfferAdditionalTransitService
 
     private static function includedServiceId(array $block): int
     {
+        if (OfferServiceOptionsService::isTransitTimeBlock($block)) {
+            $items = OfferServiceOptionsService::baseOutputItems($block, OfferBlockDataService::effectiveInstanceData($block));
+            return (int)($items[0]['id'] ?? 0);
+        }
         $blocks = OfferLogisticsContextService::blocksForOffer((int)($block['offer_id'] ?? 0));
         $parent = OfferLogisticsContextService::parentForChild($blocks, (int)($block['id'] ?? 0));
         $transitBlocks = $parent ? (OfferLogisticsContextService::groupSections($blocks, $parent)['transit'] ?? [])
             : array_filter($blocks, [OfferServiceOptionsService::class, 'isTransitTimeBlock']);
         foreach ($transitBlocks as $transitBlock) {
-            $items = OfferServiceOptionsService::outputItems($transitBlock, OfferBlockDataService::effectiveInstanceData($transitBlock));
+            $items = OfferServiceOptionsService::baseOutputItems($transitBlock, OfferBlockDataService::effectiveInstanceData($transitBlock));
             return (int)($items[0]['id'] ?? 0);
         }
         return 0;
@@ -42,7 +46,8 @@ final class OfferAdditionalTransitService
 
     public static function forEditing(array $block, array $data): array
     {
-        if (!OfferServiceOptionsService::isAdditionalServicesBlock($block)) return [];
+        if (!OfferServiceSections::ownsOptionalTransit($block)) return [];
+        $block = OfferAdditionalServiceFilter::withData($block, $data);
         $items = is_array($data['additional_transit_options'] ?? null) ? $data['additional_transit_options'] : self::catalog($block);
         return self::applicable($block, $items);
     }
@@ -69,7 +74,7 @@ final class OfferAdditionalTransitService
     public static function pageBreakFromPost(array $block, array $data, array $post): bool
     {
         $existing = !empty($data['additional_transit_page_break_before']);
-        if (!OfferServiceOptionsService::isAdditionalServicesBlock($block)
+        if (!OfferServiceSections::ownsOptionalTransit($block)
             || !array_key_exists('additional_transit_page_break_before', $post)) return $existing;
         $value = $post['additional_transit_page_break_before'];
         if (!is_scalar($value) || !in_array((string)$value, ['0', '1'], true)) {
@@ -81,7 +86,7 @@ final class OfferAdditionalTransitService
     public static function fromPost(array $block, array $data, array $post): ?array
     {
         $stored = is_array($data['additional_transit_options'] ?? null) ? $data['additional_transit_options'] : null;
-        if (!OfferServiceOptionsService::isAdditionalServicesBlock($block)
+        if (!OfferServiceSections::ownsOptionalTransit($block)
             || (!array_key_exists('additional_transit_present', $post)
                 && !array_key_exists('transit_title', $post)
                 && !array_key_exists('transit_removed_ids', $post))) return $stored;
@@ -101,6 +106,7 @@ final class OfferAdditionalTransitService
         foreach ($titles as $id => $title) {
             if (!isset($allowed[$id])) throw new \RuntimeException('Die Laufzeit passt nicht mehr zur Logistik-Gruppe. Bitte den Baustein neu öffnen.');
         }
+        $parameterTexts = OfferServiceParameterTexts::current();
         $updated = [];
         foreach ($allowed as $id => $item) {
             if (isset($removed[$id])) continue;
@@ -110,7 +116,9 @@ final class OfferAdditionalTransitService
                 $item[$field] = trim((string)$post['transit_'.$field][$id]);
             }
             if ($item['title'] === '') throw new \RuntimeException('Bitte einen Titel für die Laufzeit eingeben.');
-            if (!OfferServiceOptionsService::priceModeAllowed($item['price_mode'])) throw new \RuntimeException('Ungültige Preisart.');
+            $submittedTexts = OfferServiceParameterTexts::snapshot(is_array($post['transit_price_texts'] ?? null) ? ($post['transit_price_texts'][$id] ?? null) : null);
+            $item['price_texts'] = OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null) + $submittedTexts + $parameterTexts;
+            if (!OfferServiceOptionsService::priceModeAllowed($item['price_mode'], $item['price_texts'])) throw new \RuntimeException('Ungültige Preisart.');
             foreach (['price_value','minimum_value'] as $field) {
                 $number = str_replace([' ', ','], ['', '.'], $item[$field]);
                 if ($item['price_mode'] !== 'on_request' && $number !== '' && (!is_numeric($number) || !is_finite((float)$number))) throw new \RuntimeException('Bitte einen gültigen Laufzeitpreis eingeben.');

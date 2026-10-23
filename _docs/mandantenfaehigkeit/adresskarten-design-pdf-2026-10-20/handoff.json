@@ -1,0 +1,52 @@
+{
+  "provided_in_project": true,
+  "agent_uploaded": false,
+  "activated": false,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfContext.php",
+      "sha256": "2fdf32c5f97141c82e1567a8a9d1add3ab12ce0cf4deaff74a1a464b854bcfb6",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "app/Services/AddressMapPdfService.php",
+      "sha256": "33cefa724df7afff7359ab8fb04b147a732d241b9e80fe5bfb6bd60b433d0744",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapReader.php",
+      "sha256": "01e159c05143def5f04c82781cad8fbd80f86df1167efb207f8de617fed9bdd0",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfExport.php",
+      "sha256": "aa537cededfca138edf868da8b984eeb30ce4a18607065ca1ec2151cc0685f67",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "app/Tenancy/TenantLeadPdfMaps.php",
+      "sha256": "d8b37a549bba3050eeedfa2e82de7ac11c622dced6127043a5aacc97cf3eaf61",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "tests/address_map_captured_pdf_test.php",
+      "sha256": "082b8e04025b752da6d9469edfe68e30a6fbb6fe541e4d811c4171d8ddc44144",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "tests/tenant_address_map_pdf_mariadb_test.php",
+      "sha256": "b5d62d5ff1265f49bdf74a2a017d6e7d0eaf9e889bef2e80e1ed14127672bc14",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "tests/support/tenant_address_map_pdf_cases.php",
+      "sha256": "635f16365e4639aee2a1ba7998bb9d5ba7af82863d17f94e6ae8d84b612053ff",
+      "matches_tested_stage": true
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "bce03c343cfa156ddcde983c8228b400828bdbad3e80ab254c29a4e3d01d2585",
+      "matches_tested_stage": true
+    }
+  ]
+}

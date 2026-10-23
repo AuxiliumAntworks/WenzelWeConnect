@@ -7,6 +7,8 @@
         $transitTime = htmlspecialchars((string)($item['transit_time'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $scaleText = htmlspecialchars(\App\Services\OfferServiceOptionsService::scaleRowsToText($item['scale_rows'] ?? []), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $mode = (string)($item['price_mode'] ?? 'absolute');
+        $currentTexts = \App\Services\OfferServiceParameterTexts::current();
+        $priceTexts = \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null) + $currentTexts;
         $countryText = htmlspecialchars(implode(', ', array_values(array_filter(array_map(static fn($v) => strtoupper(trim((string)$v)), (array)($item['countries'] ?? [])), static fn($v) => $v !== ''))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $categoryText = htmlspecialchars(implode(', ', \App\Services\OfferServiceCatalogService::categoryCodesFromDb($item['category_codes'] ?? [], $item['category_code'] ?? null)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $referenceLabel = \App\Views\OfferServiceOptionsRenderer::referenceLabel($item);
@@ -25,14 +27,14 @@
         $html .= '</div><div class="uk-grid-small" uk-grid>';
         $html .= '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="'.$prefix.'_title['.$idx.']" value="'.$title.'" placeholder="z.B. Standardlaufzeit Österreich"></div>';
         $html .= '<div class="uk-width-1-2@m"><label>Laufzeit</label><input class="uk-input" name="'.$prefix.'_transit_time['.$idx.']" value="'.$transitTime.'" placeholder="z.B. 24/48h oder 1–2 Werktage"></div>';
-        $html .= '<div class="uk-width-1-4@m"><label>Parameter</label><select class="uk-select" name="'.$prefix.'_price_mode['.$idx.']">'.\App\Views\OfferServiceOptionsRenderer::priceModeOptionsHtml($mode).'</select></div>';
+        $html .= '<div class="uk-width-1-4@m"><label>Parameter</label><select class="uk-select" name="'.$prefix.'_price_mode['.$idx.']">'.\App\Views\OfferServiceOptionsRenderer::priceModeOptionsHtml($mode, $currentTexts).'</select></div>';
         $html .= '<div class="uk-width-1-4@m"><label>Aufpreis</label><input class="uk-input" name="'.$prefix.'_price_value['.$idx.']" value="'.$priceValue.'" placeholder="z.B. 25,00 oder 8,5"></div>';
         $html .= '<div class="uk-width-1-4@m"><label>Mindestwert</label><input class="uk-input" name="'.$prefix.'_minimum_value['.$idx.']" value="'.$minimumValue.'" placeholder="z.B. 25,00"><div class="w-small w-muted uk-margin-small-top">Relevant bei prozentualen Aufpreisen.</div></div>';
         $html .= '<div class="uk-width-1-1"><label>Beschreibender Text</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="'.$prefix.'_description['.$idx.']" placeholder="Beschreibung der Leistung, Bedingungen, Hinweise ...">'.$description.'</textarea></div>';
         $html .= '<div class="uk-width-1-1"><label>Staffel-Datenbasis</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="'.$prefix.'_scale_rows['.$idx.']" placeholder="Bezeichnung | Laufzeit | Aufpreis/Hinweis | optionaler Hinweis">'.$scaleText.'</textarea><div class="w-small w-muted uk-margin-small-top">Eine Zeile je Staffel. Beispiel: Standard | 24/48h | kein Aufpreis.</div></div>';
         $html .= '<div class="uk-width-1-1"><label>Gültig für Länder</label><input class="uk-input" name="'.$prefix.'_countries_text['.$idx.']" value="'.$countryText.'" placeholder="z.B. AT, DE, IT · leer = alle Länder"><div class="w-small w-muted uk-margin-small-top">Bitte ISO-Ländercodes mit Komma trennen. Leer bedeutet: gilt für alle Länder. Die kompakte Eingabe verhindert übergroße HTML-Ausgaben bei vielen Leistungen.</div></div>';
         $html .= '<input type="hidden" name="'.$prefix.'_category_codes_text['.$idx.']" value="'.$categoryText.'">';
-        $priceTexts = \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null);
+        $html .= '<input type="hidden" name="'.$prefix.'_service_type['.$idx.']" value="'.htmlspecialchars(\App\Services\OfferServiceCatalogService::typeNormalize($item['service_type'] ?? '', ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'">';
         $html .= '<input type="hidden" name="'.$prefix.'_price_texts['.$idx.']" value="'.htmlspecialchars(json_encode($priceTexts, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'">';
         $linkedId = (int)($item['linked_service_option_id'] ?? 0);
         $referenceOptions = '<option value="0">Keine Verknüpfung</option>';

@@ -1,0 +1,14 @@
+
+Warning: fileowner(): stat failed for /private/tmp/weconnect-mariadb-501-contacts-20261007 in /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php on line 8
+
+Fatal error: Uncaught RuntimeException: Synthetic marker required in /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php:5
+Stack trace:
+#0 /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php(8): payAssert(false, 'Synthetic marke...')
+#1 {main}
+  thrown in /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php on line 5
+PHP Warning:  fileowner(): stat failed for /private/tmp/weconnect-mariadb-501-contacts-20261007 in /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php on line 8
+PHP Fatal error:  Uncaught RuntimeException: Synthetic marker required in /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php:5
+Stack trace:
+#0 /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php(8): payAssert(false, 'Synthetic marke...')
+#1 {main}
+  thrown in /private/tmp/weconnect-invoice-cycle-20261023/tests/tenant_customer_payment_mariadb_test.php on line 5

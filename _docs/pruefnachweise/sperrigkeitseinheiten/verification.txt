@@ -1,0 +1,23 @@
+Bulkiness normalization, units, old data, invalid inputs and HTML passed
+{
+    "checks": "create\/edit\/reload, global sysadmin, normal tariff editor, blocked\/revoked actors, role view, duplicates, stale revision, atomic audit rollback, old open forms, immutable historical unit wording",
+    "catalog_units": 100,
+    "catalog_read_plan": "const",
+    "catalog_rows": "1",
+    "100_reads_ms": 16.57,
+    "peak_bytes": 2097152
+}
+Bulkiness MariaDB: request save/reload, old form, conflict, validation, actual permissions/sysadmin, revoked/inactive actors, owner isolation, audit rollback, removal, PDF rows and repeatable migration passed
+Settings header navigation passed.
+Settings tenant navigation and visibility gates passed.
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+offer freight clone service test passed
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Customer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id
+Bulkiness copy/version retains offer-owned rows
+Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.
+Tenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.
+Bulkiness immutable PDF, old output, isolated metadata and invalid stored values passed
+Design-System-Prüfung erfolgreich.

@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-20",
+  "status": "locally_verified_ready_for_user_upload",
+  "runtime_upload_order": [
+    "app/Services/OfferFreightBulkinessService.php",
+    "app/Views/OfferFreightBulkinessRenderer.php",
+    "public/assets/admin/offer-freight-bulkiness.js",
+    "app/Views/offers/freight/bulkiness-row.php",
+    "app/Views/offers/freight/bulkiness.php"
+  ],
+  "sha256": {
+    "app/Services/OfferFreightBulkinessService.php": "97b3ba758174662582f2360ad587ca2f5c7b600d0e59e1693c584795f9fb807c",
+    "app/Views/OfferFreightBulkinessRenderer.php": "6060161029404dcc1b5cd73d63af6db478ff047d7f2be55ae4330328a2fae965",
+    "public/assets/admin/offer-freight-bulkiness.js": "667793446fd5624255dbd6413ee9202c76ccffdc37a3d816a4d856ae1cb098b2",
+    "app/Views/offers/freight/bulkiness-row.php": "27e6bf6687fbeede33adc3a5f1d55eb26922c83ca918fa0a7c058991310ad53e",
+    "app/Views/offers/freight/bulkiness.php": "ab98eb0b22be9ec3630af0c62dcbebfd2d65dbe05ad4412b6aa0cc497b996ab6"
+  },
+  "previous_server_sha256": {
+    "app/Services/OfferFreightBulkinessService.php": "4f6dba32e81fcc313b606e13b700862711c0e0495003e4cdb73a0a13b7c785f5",
+    "app/Views/OfferFreightBulkinessRenderer.php": "6d71cb3ec22c73cb329593eb88a27b079deb7a71190bc06c5d2b62ed82268b65",
+    "public/assets/admin/offer-freight-bulkiness.js": "358e8b8bf034920850f620d88a011462c57c8f899e2d89036cd0939bb0bda563",
+    "app/Views/offers/freight/bulkiness-row.php": "8e368987677f4c5c96c887571de11ffd9ee0ee1fdfba8aa021f3e87fdd476a9e",
+    "app/Views/offers/freight/bulkiness.php": "8fd0f55cab9ec91d664521f5b6a68b091cc614678f3b24678e0c1810684b6171"
+  },
+  "migration": null,
+  "prerequisite": "Existing Sperrigkeitseinheiten package; these five files extend/supersede its offer reader and form.",
+  "asset_version": "Existing SHA-256 URL in app/Views/offers/freight.php",
+  "agent_uploaded": false,
+  "production_verified": false,
+  "rollback": "After saving free text retain compatible service/renderer. Never restore an older database over newer offer data. See sperrigkeit-freitext.md."
+}

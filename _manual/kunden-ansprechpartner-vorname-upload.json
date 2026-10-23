@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_for_user_upload",
+  "scope": "Vorname bei Kunden-Ansprechpartnern generell freiwillig: Anlage, Bearbeitung, Monatsprüfung",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/ContactDataCompletionService.php",
+      "sha256": "de69802d74842453309d1a5888444a6af941619058ab2a2f6ee03cec98135658"
+    },
+    {
+      "path": "app/Http/Controller/CustomerContactController.php",
+      "sha256": "dc452f2383ea74499cf6053750f503346d83a6c487f64219a3c795462d70d397"
+    },
+    {
+      "path": "app/Http/Controller/CommunicationSettingsController.php",
+      "sha256": "7bd1c72e13ccf8c760636cfa7170ec4d18f7553b1aa2603ad5cf4050df2429f7"
+    },
+    {
+      "path": "app/Views/customer-contacts/create.php",
+      "sha256": "e3b409dedf4b79ab4b72888692242f5f2c3227aa1c1f73386a67b82fae47b85b"
+    },
+    {
+      "path": "app/Views/customer-contacts/edit.php",
+      "sha256": "0e88e51b94bba39afae9c2c324a60803beb95106134dea010b974bdd85f6b44c"
+    },
+    {
+      "path": "app/Views/customer-contacts/index.php",
+      "sha256": "c0890a0e7f702a3f13348e7d0d48e79000af73584b76e2c48ff7401583728940"
+    },
+    {
+      "path": "app/Views/settings/contact-data-completion.php",
+      "sha256": "76c4e9550c84389944c5b7c9c7c1b8822e579be3e88bd9eee565ec206088c4bf"
+    }
+  ],
+  "upload_order": "Upload ContactDataCompletionService.php first, then the remaining six runtime files."
+}

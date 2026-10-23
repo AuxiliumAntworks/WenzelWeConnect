@@ -1,0 +1,146 @@
+{
+  "date": "2026-10-21",
+  "status": "followup_two_runtime_files_pending_user_upload",
+  "scope": "New annual offers only; preserve existing offers and new daily offers",
+  "runtime_files_in_upload_order": [
+    {
+      "path": "app/Services/OfferServiceSections.php",
+      "sha256": "6f7f90fc8e9ad1301984014edde14d5444c9485b5e74a9a3d91634c1ef09c956",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferCreationTemplateCatalog.php",
+      "sha256": "56df4ac562de2db9d0eca7f22d15ee53361aeca42e5d48554523cbf0e4389eb7",
+      "baseline_sha256": "801d98d5c5d4a240213715f2c5545ecd5920a0c15f56aa0046c041d93c2998cf"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "9aa71919fa53452e2b80c91dca993a2c0a32a9eb12e6d726dfb9a60b63ffb817",
+      "baseline_sha256": "457a5058681ca410b29dbd1c1ab68cf9557d4a0bd7b83ffeb3101b33ecf91e39"
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "56bf7043e5f9baee38d579c3f1b0ec0a4b2b179b183ea910c9c2a331d70e94c1",
+      "baseline_sha256": "606f0f15c68d9e92105e1367193d675df61fa6fb5b7e5bde7a5eb0e5cab515fa"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "c1c30b7c7f7a92535084101a868d473f9b642b0a9d8df4a171826442f342b51d",
+      "baseline_sha256": "157b65d1e29c30cd6b2bcad04b409a805d14beec20f3f4b0bf5821cf2e2870aa"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "cb6fb6b9031fe6f7a0b67e64dae3b7c4d9966b8bfd8cbc43be1504c6c8c832c8",
+      "baseline_sha256": "e47ee6fd5fc3221f5ff4999dc727a7e8a43e8b9258ae373fb1029bb4e4cc9b52"
+    },
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "2bd494b70995aa6439054aeebd537ca836c1bc254433ec338a691b35b2658e28",
+      "baseline_sha256": "bc319316b5c14157ab993125c9c1187aab3c2087c6f95b8d3a2d94ed34faa734"
+    },
+    {
+      "path": "app/Services/OfferAdditionalServiceFilter.php",
+      "sha256": "02bd27bd91a11fb53ad97c1f982fd06ef31e699bae89e0d55985720715ccdf93",
+      "baseline_sha256": "813f2b8e56b0ea1e99fb2f83cd7ddd42771b6cdf6b46cddc749617af05b1aac5"
+    },
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "63bbef4ad74fba50f89933e236192e6d1260c532d0dfc5763b84fea6c6bd910f",
+      "baseline_sha256": "aa0ee1552490c5809a23f003d725a41a59942182431b3195b6353efa25845b12"
+    },
+    {
+      "path": "app/Services/OfferStructureLayout.php",
+      "sha256": "a0df2c8c065194e824ff6592d991bad920cfe3dc988cfa07e7faadce914d58f4",
+      "baseline_sha256": "09909210eb94efc1ce03eec4c44d982f72b57ec8e3ecff93dabfe31e0ee7f1f9"
+    },
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "3c3c9315494b9ae1ae4cd329cad311090b168bbea7cc5810bbaa5e0441a7d7da",
+      "baseline_sha256": "3515d282137c0bedd440833fb8ae12198d536ef02416dd712498ba14830c8a2b"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "322c7390f113514f5425c392cd5b4440a23d0cd7ffdf42d22a91f0f7582b44db",
+      "baseline_sha256": "cacb2278159f9450d1836054ef9c145e8f8c649cb95b9796c79eb817c6dde8c4"
+    },
+    {
+      "path": "app/Services/OfferShowDataService.php",
+      "sha256": "86508714222ff3d8dfdc585957b18feb0cdae43f8565c45edaeb5e9ec8ee93e2",
+      "baseline_sha256": "0b06a1b9c654b757803ff22d3a716d29627a506c8112a5f662c2518af33812d2"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "becaeb25b6611fffa32c78daf66e54f0af4a097fbedccbcf71e2fc23256d8568",
+      "baseline_sha256": "f6cd9858d9a302a39a7b1c26aff4f457aec956239266600a5981ea00bf3f43ba"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "cb316cf4e07bb827eb2a1557032fbf85207a533b4c675cec1515359368b29117",
+      "baseline_sha256": "f3b0abd32ba77ba51a376241d07e4ec7b6a25845ebf937cbc9b0a1452d6e33ed"
+    },
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "d60b82d8a8c47a6ce9cff1c657cde213b104138e03f76e3722cdc29ec947d8c8",
+      "baseline_sha256": "50acf9a5013cc8128df5aa686c996c61d570a09b168534cce2f1f8472234ff42"
+    },
+    {
+      "path": "app/Views/offers/service-options/filters.php",
+      "sha256": "0a4382c8d9bdd623a4417125fda69fd7bc06ab5badea6555c4a8e959cb2862be",
+      "baseline_sha256": "49b0baab129e5329eccec032e6e233d64c1f9f19291add6db8cbd05c16da609c"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "3863678883bdb9884ca54ec0d865e29d0ba850ca38d4293b24a1f4438cbee8f3",
+      "baseline_sha256": "1b5d418c24ff259b110c29974360f8b87a75d1683fbd87d170d5e9f4199f9f09"
+    },
+    {
+      "path": "app/Views/offers/service-options/central-additional-form.php",
+      "sha256": "502406adc9261ab22f32e153a9f88ca3844985e0c98ec525878c77e818267cca",
+      "baseline_sha256": "08de1a7baed2ebc413c49fa16dc9db42f07fa6c42e66354d7dbc1d80dd076676"
+    },
+    {
+      "path": "app/Views/offers/service-options/transit-form.php",
+      "sha256": "c42d1d98a1cd1d876566fdcb630ecd746332e22ead7052a53e3c0147f4377893",
+      "baseline_sha256": "792a2a596fb961182108f6db2ff6684aea3bfb022ad032e450a036077b95b6f2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferBlockCatalog.php",
+      "sha256": "466ae4e488822d5db3ab0b97b2f0dcdf0e6615dd24c35585bc136422e2216980",
+      "baseline_sha256": "90edefb161d6f8c4778ef25bb989695bd4367bc93059a3346dd7dfde084e624c"
+    },
+    {
+      "path": "app/Services/OfferBlockTemplateService.php",
+      "sha256": "8729d70118a9633e2d97b916254b8f4fca1d8c9a709f82f78b307ac4d5c911f2",
+      "baseline_sha256": "7ed80a4604890a9d5b47193d9d04d1f485546550c4ae59077f12d343b468a8b8"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "ef1505f34e0b32fa76d1917ff79659954ba92013c1d5c5ae26054a498e2197b8",
+      "baseline_sha256": "4fa0e490c9a2ec00973c8d308f525166a62f4095010b93e1490aa8e5cbe917e8"
+    }
+  ],
+  "migration_after_complete_runtime_upload": {
+    "path": "_database/migrations/463_offer_service_sections.sql",
+    "sha256": "af83e205c0d6f7765c55a72b2fb74f90c389cbc1c8205f9bab7d8a7d74267e17"
+  },
+  "instructions": "_manual/angebotsbausteine-laufzeiten-zuschlaege.md",
+  "server_uploaded": false,
+  "production_migration_executed": false,
+  "production_acceptance": "offer_669_conversion_verified; general manual-insertion correction pending upload",
+  "do_not_upload": [
+    "tests/",
+    "tmp/",
+    "before/",
+    "server/"
+  ],
+  "runtime_server_verification": {
+    "date": "2026-10-21",
+    "mode": "read_only_sha256",
+    "matched_files": 23,
+    "uploaded_by_this_check": false,
+    "migration_status": "not_verified",
+    "production_pdf_acceptance": false
+  },
+  "followup_manifest": "_manual/zuschlaege-bestandsangebote-upload.json",
+  "production_schema_ready_verified": "2026-10-21"
+}

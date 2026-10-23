@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_for_user_upload_backend_only_not_activated",
+  "agent_uploaded": false,
+  "production_activated": false,
+  "production_accepted": false,
+  "runtime_file_count": 5,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfContext.php",
+      "sha256": "2fdf32c5f97141c82e1567a8a9d1add3ab12ce0cf4deaff74a1a464b854bcfb6"
+    },
+    {
+      "path": "app/Services/AddressMapPdfService.php",
+      "sha256": "33cefa724df7afff7359ab8fb04b147a732d241b9e80fe5bfb6bd60b433d0744"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapReader.php",
+      "sha256": "01e159c05143def5f04c82781cad8fbd80f86df1167efb207f8de617fed9bdd0"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfExport.php",
+      "sha256": "aa537cededfca138edf868da8b984eeb30ce4a18607065ca1ec2151cc0685f67"
+    },
+    {
+      "path": "app/Tenancy/TenantLeadPdfMaps.php",
+      "sha256": "d8b37a549bba3050eeedfa2e82de7ac11c622dced6127043a5aacc97cf3eaf61"
+    }
+  ],
+  "server_reference_utc": "2026-10-20T07:13:36+00:00",
+  "migrations_in_this_package": [],
+  "tests": {
+    "mariadb": 48,
+    "renderer": 18,
+    "reader_regression": 74,
+    "legacy_suites": 2,
+    "syntax": 9,
+    "visual_unique_pages": 5,
+    "identical_page_comparisons": 10
+  },
+  "test_files": [
+    "tests/address_map_captured_pdf_test.php",
+    "tests/tenant_address_map_pdf_mariadb_test.php",
+    "tests/support/tenant_address_map_pdf_cases.php",
+    "tests/tenant_offer_workflow_mariadb_test.php"
+  ],
+  "supersedes_paths_in_older_manifests": [
+    "app/Tenancy/TenantAddressMapReader.php"
+  ],
+  "remaining_activation_conditions": [
+    "controller/view/javascript and old forms",
+    "LeadPdfService and legacy offer reader integration",
+    "rights administration and confirmed initial role grants",
+    "migrations 461/462 and current ownership reconciliation",
+    "effective tenant design letterhead and technical gates",
+    "target desktop/mobile/PDF and authorized write acceptance"
+  ]
+}

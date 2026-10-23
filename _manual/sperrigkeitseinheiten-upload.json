@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-20",
+  "status": "historical_package_offer_form_superseded_by_freetext",
+  "runtime_upload_order": [
+    "app/Services/FreightBulkinessUnitCatalog.php",
+    "app/Services/OfferFreightBulkinessService.php",
+    "public/assets/admin/bulkiness-units.js",
+    "public/assets/admin/offer-freight-bulkiness.js",
+    "app/Views/offers/freight/bulkiness-row.php",
+    "app/Views/offers/freight/bulkiness.php",
+    "app/Admin/SettingsNavigation.php",
+    "app/Views/settings/bulkiness-units.php",
+    "app/Http/Controller/FreightBulkinessUnitController.php",
+    "app/Http/routes.php",
+    "app/Admin/SettingsNavigationCatalog.php"
+  ],
+  "sha256": {
+    "app/Services/FreightBulkinessUnitCatalog.php": "82e6fb8a18d700d815180ebd8357f1f80ab193a96cee84d10f33c11ec0c3e31c",
+    "app/Services/OfferFreightBulkinessService.php": "4f6dba32e81fcc313b606e13b700862711c0e0495003e4cdb73a0a13b7c785f5",
+    "public/assets/admin/bulkiness-units.js": "2b9eaa62a832809f964dad81d32aea5d16e23856dca5947d3b3ebae138e930ab",
+    "public/assets/admin/offer-freight-bulkiness.js": "358e8b8bf034920850f620d88a011462c57c8f899e2d89036cd0939bb0bda563",
+    "app/Views/offers/freight/bulkiness-row.php": "8e368987677f4c5c96c887571de11ffd9ee0ee1fdfba8aa021f3e87fdd476a9e",
+    "app/Views/offers/freight/bulkiness.php": "8fd0f55cab9ec91d664521f5b6a68b091cc614678f3b24678e0c1810684b6171",
+    "app/Admin/SettingsNavigation.php": "137ee775c3de6e980cf1247c8d00e4e8550396909231a9f10c2100a9d7145ab3",
+    "app/Views/settings/bulkiness-units.php": "f843ecfd4b28c866055467a26f9d70bafe3742131813a761c2796ebb984beb18",
+    "app/Http/Controller/FreightBulkinessUnitController.php": "d4cdee7bcb3f82e0e105a4064dfcd63b824280b818a94203d8d6b83cc41d0bfb",
+    "app/Http/routes.php": "ede6931b28456178894fb29182c556e861abc7ff5427e993620b4a731c185b0a",
+    "app/Admin/SettingsNavigationCatalog.php": "c533ae270f40fc8dd5898d909270129d1baa43ddf392ec154f6e98c119c51c24"
+  },
+  "previous_server_sha256": {
+    "app/Services/OfferFreightBulkinessService.php": "073d5f6984f89485a07dc609f92eaa15e48ed705fc4ad16dceedba0bead5fbb1",
+    "public/assets/admin/offer-freight-bulkiness.js": "97ebd82ee236246285f31491f64dacc5460dfd39c8dd6722274c3ab7fcdee4f7",
+    "app/Views/offers/freight/bulkiness-row.php": "058487b40b2ccc6dc6e7d6011fae31ff080a926716ef860318fa37b11911068f",
+    "app/Views/offers/freight/bulkiness.php": "9bd399214541c267e061ae8e808cac37b6408c0bda66084c141b3c876028805a",
+    "app/Admin/SettingsNavigation.php": "d93e11a7b532df5c34c2c237ebfb538eac1b91e5897e958e964d6ac27629fcc6",
+    "app/Http/routes.php": "43661378d5944b44408a0b36f491d166ab69a5000c28c240a56f1522d3df5fc7",
+    "app/Admin/SettingsNavigationCatalog.php": "b6677e0ab00ff6ef67d206e05fc0c6a07f16c4ac3d85ef9e3882b2409ff644ba"
+  },
+  "migration": null,
+  "asset_change": true,
+  "agent_uploaded": false,
+  "production_verified": false,
+  "global_scope_confirmed_by_user": true,
+  "rollback": "Once custom units are stored, retain the compatible catalog/offer reader and offer selection views. Disable only the new administration entry if needed; do not restore old readers or an old database over newer offer data. See sperrigkeitseinheiten.md.",
+  "prerequisite_manifest": "_manual/fracht-preiseinheiten-upload.json",
+  "shared_files_note": "Three shared navigation/routes files preserve the parallel price-unit package. Upload its dependencies before/together; use the current shared files and hashes from this manifest, not older copies.",
+  "superseded_in_part_by": "_manual/sperrigkeit-freitext-upload.json",
+  "superseded_note": "For the overlapping offer files use the current free-text manifest plus its renderer; original hashes below document the prior package."
+}

@@ -1,0 +1,81 @@
+{
+  "status": "Lokal geprüft; im Projektordner bereitgestellt; nicht hochgeladen oder produktiv abgenommen",
+  "migration": "467_customer_transport_prices.sql",
+  "env_changes": false,
+  "files": [
+    {
+      "path": "_database/migrations/467_customer_transport_prices.sql",
+      "sha256": "e5160249212e6c57d6ddeca317f9f026f469e8b52e499c51cc6d05cb352182aa"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "442fad0c5c766c058bf3325fcd18c756e8f9df569bc2f681b067d51f9cd0f73a"
+    },
+    {
+      "path": "app/Http/Controller/CustomerTransportPriceController.php",
+      "sha256": "6a9f20df1d62f1689394049dd07e51b87b17b3d2c8aa75e8d88388b03ea1dc6a"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "ad88a432fd803b89b474c5a963cda67873919935132e4fd28e3f468bb0e68193"
+    },
+    {
+      "path": "app/Services/CustomerTransportPrices.php",
+      "sha256": "ccb0f4275ba673ef86518794d2d0b1a256bfd4a4ee50f8deb43248f5ff31ed5d"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "946ce062e7feb50e8a911e2f2ce409babc4796744c2e1cd1086d81eba77a6693"
+    },
+    {
+      "path": "app/Views/customers/transport-prices.php",
+      "sha256": "c659515c6248342e5e4077e13e648ba4337a399ee63a1532215257fd1a792f38"
+    },
+    {
+      "path": "public/assets/admin/customer-transport-prices.js",
+      "sha256": "7e9323c4e3e9612cf46e2732d90fb5f6f0e78bfe6f43fc3fe78c8827f9bb81ff"
+    },
+    {
+      "path": "app/Services/TransportDocumentParser.php",
+      "sha256": "b9ac8643dc9a97d5faedad55be2ab670cfce5dc2a8ff4f14c68db389968dd81e"
+    },
+    {
+      "path": "app/Services/TransportOrderDateBackfill.php",
+      "sha256": "6b7d5c22b6f195a1dbc2708ebb2e821305a16da340bce63a3d035f8a4155ed7b"
+    },
+    {
+      "path": "tools/backfill-transport-order-dates.php",
+      "sha256": "000a3ec95b28fcea6a55772e200649594be930e8d48c9ab531a330930f4cdc56"
+    }
+  ],
+  "page_update_files": [
+    "app/Http/Controller/CustomerController.php",
+    "app/Http/Controller/CustomerTransportPriceController.php",
+    "app/Http/routes.php",
+    "app/Services/CustomerTransportPrices.php",
+    "app/Views/customers/show.php",
+    "app/Views/customers/transport-prices.php"
+  ],
+  "page_update_migration": null,
+  "cmr_update_files": [
+    "app/Http/Controller/CustomerTransportPriceController.php",
+    "app/Services/CustomerTransportPrices.php",
+    "app/Views/customers/transport-prices.php",
+    "public/assets/admin/customer-transport-prices.js",
+    "app/Services/TransportDocumentParser.php",
+    "app/Services/TransportOrderDateBackfill.php",
+    "tools/backfill-transport-order-dates.php"
+  ],
+  "cmr_update_migration": null,
+  "cmr_existing_orders": "Durch Nutzerentscheidung Lead-Datum ersetzt; CMR-Nachpflege für diese Anzeige nicht mehr erforderlich.",
+  "lead_date_update_files": [
+    "app/Http/Controller/CustomerTransportPriceController.php",
+    "app/Services/CustomerTransportPrices.php",
+    "app/Views/customers/transport-prices.php"
+  ],
+  "current_update_files": [
+    "app/Http/Controller/CustomerTransportPriceController.php",
+    "app/Services/CustomerTransportPrices.php",
+    "app/Views/customers/transport-prices.php"
+  ]
+}

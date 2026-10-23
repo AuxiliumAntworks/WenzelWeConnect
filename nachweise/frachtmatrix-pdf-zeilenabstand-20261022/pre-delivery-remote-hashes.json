@@ -1,0 +1,12 @@
+{
+  "app/Views/offers/freight/matrix-pdf.php": "ab9d83f9bd66edda286efb14a89d7c26283288246740ce3e3b80efb3fa4f3de9",
+  "app/Views/offers/pdf/styles.php": "8f231c0349ccf40703e5451db42a70979352b064c78ac7c8306e504d45320109",
+  "app/Tenancy/TenantOfferPdfSettings.php": "78ec1fffcfbd11726074dd2c36990a37b326bd02cd412c4fe67e4d58c7b233e5",
+  "app/Tenancy/TenantOfferPdfLayout.php": "033f5fca4545aa966a7d05529d34477570d06f35393c7c4a471267036d50ad43",
+  "app/Tenancy/TenantDesignParameterCatalog.php": "2b5084c4f710b239a7430715b3b0cd61910d795400f165a283efc1dd3719a7ed",
+  "app/Http/Controller/DesignSettingsController.php": "a4472c3545ccc554df85191a7310a8618cff143084f770f8c4de016adb50016f",
+  "app/Views/settings/design.php": "31c7e3c8a45f60f99a1e7c0463a7801f8c58a4c4043619e463335fc3b6ba6350",
+  "app/Views/OfferPdfDocumentRenderer.php": "d2364029dea06a4647e2468af0d084362d0f9d92ef514248259bcfd67471afe1",
+  "app/Services/OfferPdfGenerationService.php": "9d9afb2a586307c09c4e4a652857877c74b9749e30f7bd062ec452e3000c9763",
+  "app/Services/FreightMatrixPdfSpacingService.php": null
+}

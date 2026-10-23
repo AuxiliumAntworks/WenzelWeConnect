@@ -1,0 +1,37 @@
+[
+  {
+    "path": "app/Tenancy/TenantOfferDocumentSources.php",
+    "hash_matches": true,
+    "syntax": true
+  },
+  {
+    "path": "app/Tenancy/TenantCustomerDocumentPanels.php",
+    "hash_matches": true,
+    "syntax": true
+  },
+  {
+    "path": "app/Tenancy/TenantOfferDocumentPage.php",
+    "hash_matches": true,
+    "syntax": true
+  },
+  {
+    "path": "tests/tenant_offer_document_page_mariadb_test.php",
+    "hash_matches": true,
+    "syntax": true
+  },
+  {
+    "path": "tests/support/tenant_offer_document_page_cases.php",
+    "hash_matches": true,
+    "syntax": true
+  },
+  {
+    "path": "tests/support/tenant_customer_document_panels_reference.php",
+    "hash_matches": true,
+    "syntax": true
+  },
+  {
+    "path": "tests/tenant_offer_workflow_mariadb_test.php",
+    "hash_matches": true,
+    "syntax": true
+  }
+]

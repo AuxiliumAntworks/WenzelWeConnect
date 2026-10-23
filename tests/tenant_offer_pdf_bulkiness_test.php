@@ -14,3 +14,8 @@ $bulk['content']['offer_freight_matrices'][0]['bulkiness_rules_json']='[{"kg":"1
 try{$renderer->render($bulk);throw new LogicException('Invalid saved rules accepted');}catch(DomainException){}
 matrixAssert($guard->calls===0,'Bulkiness PDF used live data');
 echo "Bulkiness immutable PDF, old output, isolated metadata and invalid stored values passed\n";
+
+$bulk['content']['offer_freight_matrices'][0]['bulkiness_rules_json']='[{"text":"nach Vereinbarung / Stellplatz"}]';
+$html=$renderer->render($bulk)[3]['html'];
+matrixAssert(str_contains($html,'nach Vereinbarung / Stellplatz') && !str_contains($html,'kg je'),'Snapshot text changed');
+matrixAssert($guard->calls===0,'Free text accessed live catalog');

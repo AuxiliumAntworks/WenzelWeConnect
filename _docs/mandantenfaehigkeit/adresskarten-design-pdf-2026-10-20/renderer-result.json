@@ -1,0 +1,23 @@
+{
+    "count": 18,
+    "passed": [
+        "captured renderer performs no live letterhead lookup 1",
+        "same page count 1",
+        "single and continuation pages preserved 1",
+        "isolated artifact location",
+        "captured renderer performs no live letterhead lookup 125",
+        "same page count 125",
+        "single and continuation pages preserved 125",
+        "isolated artifact location",
+        "captured briefpapier survives removed original file",
+        "invalid capture rejected: missing_font",
+        "invalid capture rejected: font_array",
+        "invalid capture rejected: negative_margin",
+        "invalid capture rejected: invalid_width",
+        "invalid capture rejected: nonfinite",
+        "invalid capture rejected: missing_setting",
+        "invalid capture rejected: nonpdf",
+        "invalid capture rejected: invalid_pdf",
+        "invalid capture rejected: invalid_png"
+    ]
+}

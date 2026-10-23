@@ -17,7 +17,7 @@ function page_start(string $title,string $subtitle=''):void{
  echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Isolierte Gruppenübersicht</title>';
  foreach(['vendor/uikit/uikit.min.css','assets/admin/admin-pro.css','assets/design-system/wc-design-system.css'] as $asset)echo '<link rel="stylesheet" href="/'.$asset.'">';
  echo '</head><body class="wc-design-system"><main class="uk-container w-container uk-margin-top">';
- $compact=false;$kicker='Angebote';$subtitleBadge=null;$subtitleAsBadge=false;$subtitleStatus='neutral';
+ $hasHeaderLogo=false;$compact=false;$kicker='Angebote';$subtitleBadge=null;$subtitleAsBadge=false;$subtitleStatus='neutral';
  $headerAsideHtml=App\Admin\Ui::button($GLOBALS['fixture_back'][1],$GLOBALS['fixture_back'][0],'secondary','arrow-left',['class'=>'wc-page-header__back']);
  $layout=file_get_contents(dirname(__DIR__,2).'/app/Admin/Layout.php');$start=strpos($layout,"echo '<header class=\"w-page-hero");$end=strpos($layout,"echo '</header>';",$start)+strlen("echo '</header>';");eval(substr($layout,$start,$end-$start));
 }
@@ -27,6 +27,18 @@ $base=['offer_id'=>9,'is_enabled'=>1,'data_json'=>'{}','service_group_kind'=>nul
 $rows=[];
 foreach([[20,101,'logistics.services','Lager Nord','warehouse',0],[30,102,'warehouse.logistics','Lagerleistungen & Handling',null,20],[21,101,'logistics.services','Lager Süd','warehouse',0],[31,102,'warehouse.logistics','Lagerleistungen Süd',null,21],[22,101,'logistics.services','Bisherige Logistikgruppe',null,0],[32,102,'warehouse.logistics','Bisherige Lagerleistungen',null,22]] as $n=>[$id,$library,$code,$title,$kind,$parent]){
  $rows[]=['id'=>$id,'block_id'=>$library,'block_code'=>$code,'library_code'=>$code,'library_name'=>$title,'title'=>$title,'service_group_kind'=>$kind,'service_group_id'=>$parent?:null,'structure_parent_id'=>$parent?:null,'service_group_order'=>($n+1)*10,'sort_order'=>($n+1)*10,'document_sort_order'=>($n+1)*10]+$base;
+}
+if(isset($_GET['destinations'])) {
+ $rows[0]['service_group_kind']='piece_goods'; $rows[0]['title']=$rows[0]['library_name']='Stückgut';
+ $rows[1]['block_code']=$rows[1]['library_code']='route.destinations';
+ $rows[1]['block_id']=103; $rows[1]['title']=$rows[1]['library_name']='Destinationen';
+ if(isset($_GET['first_destination']))array_splice($rows,1,1);
+}
+if(isset($_GET['destinations_multi'])) {
+ $rows[2]['service_group_kind']='piece_goods';
+ $rows[2]['title']=$rows[2]['library_name']='Weitere Leistungsgruppe für internationale Transporte mit langem Namen';
+ $rows[3]['block_code']=$rows[3]['library_code']='route.destinations';
+ $rows[3]['block_id']=103; $rows[3]['title']=$rows[3]['library_name']='Destinationen';
 }
 if(isset($_GET['load_labels'])) {
  foreach ([0=>'ltl',2=>'ftl',4=>'ltl_ftl'] as $index=>$kind) {
@@ -38,10 +50,16 @@ if(isset($_GET['long']))$rows[0]['title']=$rows[0]['library_name']='Lagerlogisti
 if(isset($_GET['empty']))$rows=[];
 $layout=new App\Services\OfferStructureLayout(App\Services\OfferStructureService::defaultRules());
 $blockInstances=App\Services\OfferBlockOrderingService::prepareInstances($rows,$layout);
+$canOfferAction=static fn(string $action):bool=>true;
 $offerBlocksLocked=isset($_GET['locked']);$offerBlockLockWarningHtml='';$blocksReady=$blockEditorReady=$blockTemplatesReady=true;
 $serviceGroupUi=['canEdit'=>!$offerBlocksLocked,'revision'=>App\Services\OfferServiceGroupService::revision($rows),'catalog'=>[101=>['kinds'=>[],'terms'=>false],102=>['kinds'=>['warehouse'],'terms'=>false]],'groups'=>array_values(array_filter($rows,fn($r)=>App\Services\OfferServiceGroupPolicy::isGroup($r))),'deleted'=>isset($_GET['empty'])?[]:[['title'=>'Entfernte Gruppe','service_group_deleted_token'=>str_repeat('a',48)]]];
 $tpls=[['id'=>201,'name'=>'Lager & Bedingungen','item_count'=>3]];
 $availableBlocks=[['id'=>102,'code'=>'warehouse.logistics','name'=>'Lagerleistungen','default_title'=>'Lagerleistungen','picker_sector_label'=>'Lager','block_type'=>'warehouse_logistics','description'=>'Synthetischer Katalog','default_display_number'=>'1']];
+if(isset($_GET['basis']))$availableBlocks[]=['id'=>104,'code'=>'cover.customer','name'=>'Deckblatt','default_title'=>'Deckblatt','picker_sector_label'=>'Basis','block_type'=>'cover','description'=>'Synthetisch','default_display_number'=>'0'];
+if(isset($_GET['destinations'])) {
+ $availableBlocks[]=['id'=>103,'code'=>'route.destinations','name'=>'Destinationen','default_title'=>'Destinationen','picker_sector_label'=>'Straße','block_type'=>'destinations','description'=>'Synthetisch','default_display_number'=>'2'];
+ $serviceGroupUi['catalog'][103]=['kinds'=>['piece_goods','ltl','sea'],'terms'=>false];
+}
 $sentEditQuerySuffix=$sentEditOverrideInput='';
 if(isset($_GET['tenant']))$serviceGroupForms=App\Views\OfferServiceGroupForms::fromOverview(['o'=>$o,'serviceGroupUi'=>$serviceGroupUi],['actor'=>1,'tenant'=>1,'workspace'=>'synthetic-workspace'],str_repeat('k',64));
 if(isset($_GET['recovery'])){
@@ -52,5 +70,5 @@ if(isset($_GET['recovery'])){
 page_back_action('/system/offers/','Zurück zur Übersicht');page_start('Angebot SYNTHETIC-9','Synthetische Leistungsgruppen');
 $view=(isset($_GET['baseline'])?$baselineRoot:$testRoot).'/app/Views/offers/show.php';
 $source=file_get_contents($view);$start=strpos($source,'    if ($blocksReady) {');$end=strpos($source,'    // Fracht-/Tarifpositionen werden',$start);if($start===false||$end===false)throw new RuntimeException('Offer block section moved');
-eval(substr($source,$start,$end-$start));page_end();
+eval(str_replace('__DIR__',var_export(dirname($view),true),substr($source,$start,$end-$start)));page_end();
 }

@@ -1,0 +1,14 @@
+[
+  {
+    "test": "address_map_update_test.php",
+    "exit_code": 0,
+    "stdout": "Address map in-place update, isolation, associations, image replacement and rollback tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "test": "address_map_reference_snapshot_test.php",
+    "exit_code": 0,
+    "stdout": "Map address JSON: text/coordinate snapshot, no live address IDs, stable JSON roundtrip and source reconstruction passed.\n",
+    "stderr": ""
+  }
+]

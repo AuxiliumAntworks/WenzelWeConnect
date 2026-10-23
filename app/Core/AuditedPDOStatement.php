@@ -15,6 +15,13 @@ final class AuditedPDOStatement extends PDOStatement
 
     public function execute(?array $params = null): bool
     {
+        if (!DatabaseSchema::changesSchema((string)$this->queryString)) { return $this->auditedExecute($params); }
+        try { return $this->auditedExecute($params); }
+        finally { DatabaseSchema::forgetAfter($this->pdo, (string)$this->queryString); }
+    }
+
+    private function auditedExecute(?array $params): bool
+    {
         $sql = (string)$this->queryString;
         if (!$this->pdo->auditEnabled() || !Audit::isSqlMutation($sql)) {
             return parent::execute($params);

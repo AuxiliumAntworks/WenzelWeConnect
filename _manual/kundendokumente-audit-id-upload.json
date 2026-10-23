@@ -1,6 +1,6 @@
 {
   "date": "2026-10-19",
-  "status": "server_verified_resumed_production_acceptance_in_progress",
+  "status": "active_production_accepted_customer_documents_scope",
   "agent_uploaded": false,
   "patch_uploaded": true,
   "patch_production_accepted": false,
@@ -87,19 +87,85 @@
     },
     "total_behavior_checks": 485,
     "syntax_files": 14,
-    "real_test_mail_sent": 0,
-    "production_test_records_committed": 0,
+    "real_test_mail_sent": 3,
+    "production_test_records_committed": 3,
     "existing_documents_unchanged": 24,
     "runtime_files": 8,
-    "production_status": "tenant_boundary_selected_document_mode_and_original_scope_suspended",
-    "production_acceptance": "blocked_pending_user_upload_of_audit_id_correction"
+    "production_status": "active",
+    "production_acceptance": "accepted_customer_documents_scope",
+    "synthetic_document_id": 28,
+    "synthetic_versions": 3,
+    "restore_confirmed": true,
+    "pdf_acceptance": true,
+    "offer_customer_drift": {
+      "offer_id": 732,
+      "document_customer_id": 1424,
+      "current_offer_customer_id": 15770,
+      "offer_updated_at_local": "2026-10-19 12:34:27",
+      "access_denied": true
+    },
+    "synthetic_original_records_committed": 1,
+    "synthetic_document_ids": [
+      28,
+      29,
+      30
+    ],
+    "unbound_letter_id": 29,
+    "upload_id": 30,
+    "original_id": 1,
+    "internal_review_confirmed": true,
+    "internal_send_confirmed": true,
+    "release_and_send_confirmed": true,
+    "public_link_revoked": true,
+    "original_usage_years": [
+      2026
+    ],
+    "uploaded_and_original_file_sha256": "a15f6838dfc6aecfe4c274c140a8e53a6a8f1838e162ab9147101afaa23d6248",
+    "uploaded_pdf_browser_opened": true,
+    "public_file_browser_reception_confirmed": true,
+    "original_file_browser_reception_confirmed": true,
+    "checked_at_utc": "2026-10-19T11:14:06+00:00",
+    "mailbox_receipt_verified": true,
+    "additional_runtime_changes": false,
+    "viewport_reset": true,
+    "limitations": [
+      "No production forced uncertain transport, impersonation or operative tender edit; these scenarios remain isolated-test evidence.",
+      "Automated public PDF reception and mailbox receipt were not verified; successful reception is established by explicit manual user confirmations."
+    ],
+    "mobile_detail_fixed_width_inspected": true,
+    "followup_evidence": "_docs/mandantenfaehigkeit/kundendokumente-abnahme-nachlauf-2026-10-19/followup.json",
+    "original_file_browser_reception_evidence": "user: PDF gespeichert und geöffnet",
+    "scoped_layout_production_accepted": true,
+    "layout_acceptance_evidence": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/summary.json",
+    "manual_reception_evidence": "_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/summary.json",
+    "manual_reception_confirmation": {
+      "date": "2026-10-19",
+      "source": "explicit_user_reply",
+      "mailbox": {
+        "recipient": "weconnect@wenzel-logistics.com",
+        "message_count": 3,
+        "purposes": [
+          "review request",
+          "internal notification",
+          "release and send"
+        ],
+        "answer": "Ja, alle drei angekommen"
+      },
+      "public_pdf": {
+        "document_id": 29,
+        "document_number": "BR26-00006-K01412",
+        "saved_and_opened_before_revocation": true,
+        "answer": "Ja, öffentliches PDF gespeichert und geöffnet"
+      }
+    },
+    "checked_at_utc_scope": "Historical database snapshot; manual reception confirmation does not imply a newer database check."
   },
-  "activation_after_upload": "Verify all eight files and package, fresh scoped backup/current state, enable only Wenzel documents scope with live Sysadmin audit, then existing rollout activate; do not reset activated_at or enable global offer reads. Resume already authorized synthetic case with maximum three mails only to weconnect@wenzel-logistics.com.",
+  "activation_after_upload": "Completed 2026-10-19 12:09:27 local; fresh private backup, documents scope audit 3071012 and existing rollout activation. Original activated_at retained; global offer read mode remains disabled.",
   "recovery": "Keep tenant boundary selected; do not restore whole DB or activate old unscoped routes. Preserve all records and audits.",
   "documentation_and_evidence": [
     {
       "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/acceptance-plan.json",
-      "sha256": "e6709a448c7e53ade2c68bc0ad1a0beda8b953c43d97d44957d607d7cfe28775"
+      "sha256": "e6e4d275200b94561a1664f6d4c73a386e90aa2cbf626d12827ad3b2f4bc6a6e"
     },
     {
       "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/activate-result.json",
@@ -143,7 +209,7 @@
     },
     {
       "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/summary.json",
-      "sha256": "b60286f02ccead83d86658cb0bd0f6028cbd1fb043db20aeb60d5a54dc9f4ee2"
+      "sha256": "5829b47982c8aeb05991cfe4316f9ee33b5fabd97d0eb0b71dfee04fde178301"
     },
     {
       "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/suspend_acceptance-result.json",
@@ -159,18 +225,88 @@
     },
     {
       "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
-      "sha256": "67376fdb1e8cd3362ed8158f0f1cc34671392aa52171a2a3d13fbe5a99c68ecb"
+      "sha256": "054ba404e5d99b6e41dc2d26281715dd3bcdbe16eaf252c470693bd000a6d044"
     },
     {
       "path": "_manual/CHANGELOG.md",
-      "sha256": "1f8360a13fdcdff744c2a6fc09fca4cdaffd172d550a33abfc90b3552bc309a2"
+      "sha256": "2020f9a283a4fae75c59ef28876c7dc335704c4adb7745b6a669861c8e7c3e4c"
     },
     {
       "path": "_manual/kundendokumente-vollanschluss.md",
-      "sha256": "5f1fd5f95bae263f0528789eb281b9c2e80047d8743305e711bc8dc77c014b1e"
+      "sha256": "79be3049cd3c3321be7e24d4159db73041708d8b6ae20598573b5f460d9eb84b"
     }
   ],
   "production_enabled": true,
-  "production_accepted": false,
-  "uploaded_verified": true
+  "production_accepted": true,
+  "uploaded_verified": true,
+  "instructions": [
+    "Kundendokumentpaket aktiviert und produktiv abgenommen. Kein weiterer Laufzeitupload erforderlich. Genau drei Testmails verbraucht und vom Nutzer als empfangen bestätigt; öffentlicher PDF-Empfang manuell bestätigt, Testlink bleibt widerrufen. Keine weitere Testmail oder erneute Freigabe autorisiert."
+  ],
+  "acceptance_evidence": [
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/acceptance_status_current-result.json",
+      "sha256": "8edd7816d7558f41a96d56ce38fde15ae16ff9686223f65328d887a26d5d1bbe"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/acceptance_delivery_status-result.json",
+      "sha256": "23545519a3633bed0af5e240227573b6fb7cf4cd1cc1963946a498d772c64952"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/original-library-desktop.jpg",
+      "sha256": "a7e01e1a8f577a8fee6d7ad39a26156fb7bb31e035896871a5b6bb064c0e47df"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/original-library-mobile.jpg",
+      "sha256": "fdc03ca44e03fd077d598ad9b25bd403571cfe80a20cc6358454e34d85e6f211"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/document29-revoked-desktop.jpg",
+      "sha256": "7dac8581b6f711158b6c698194746faf06bdaaa505cfa135e9c5f749e13d2662"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/upload30-pdf-browser.jpg",
+      "sha256": "767063f2d94e386acc242f9779b10ebc9f584ead68525149a8171af801ff225a"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/document29-pdf.png",
+      "sha256": "6c2d345d85be8595f058f891e46e27d4b713889e2b2480b1639bc9e965e3b0dd"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/summary.json",
+      "sha256": "5829b47982c8aeb05991cfe4316f9ee33b5fabd97d0eb0b71dfee04fde178301"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/acceptance-plan.json",
+      "sha256": "e6e4d275200b94561a1664f6d4c73a386e90aa2cbf626d12827ad3b2f4bc6a6e"
+    }
+  ],
+  "acceptance_followup": {
+    "path": "_docs/mandantenfaehigkeit/kundendokumente-abnahme-nachlauf-2026-10-19/followup.json",
+    "sha256": "10734af10290b32a32a08e6b365730d0713341471e33d4bf3951988e54499712"
+  },
+  "layout_followup": {
+    "package": "_manual/kundendokumente-layoutkorrektur-upload.json",
+    "status": "production_accepted",
+    "production_accepted": true,
+    "manual_original_download_confirmed": true,
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/summary.json"
+  },
+  "remaining_acceptance_limits": [],
+  "acceptance_scope": "Customer documents including original library; not the entire multi-tenancy project.",
+  "acceptance_boundaries": [
+    "No production forced uncertain transport, impersonation or operative tender edit; these scenarios remain isolated-test evidence.",
+    "Automated public PDF reception and mailbox receipt were not verified; successful reception is established by explicit manual user confirmations."
+  ],
+  "reception_followup": {
+    "evidence": "_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/summary.json",
+    "status": "confirmed_by_user"
+  },
+  "separate_open_findings": [
+    "WeMail mailbox selection mismatch; cause unestablished; outside this document package."
+  ],
+  "manual_reception_evidence": {
+    "path": "_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/summary.json",
+    "sha256": "fd0cbb15c2e5dd39caad59721e794c21167ff38ddddc61512cd3015f1c3a5162",
+    "source": "explicit_user_reply"
+  }
 }

@@ -1,0 +1,150 @@
+{
+  "prepared_at_utc": "2026-10-20T06:51:13.533113+00:00",
+  "agent_uploaded": false,
+  "files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfMaps.php",
+      "sha256": "f06f8631413b2eb08ac6b53c293e6044b0dd702706a044a03da2687687b4ea2d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAddressMaps.php",
+      "sha256": "e1575f5ca86ae6046f8c05ab134885b8fddeb2a9e8b65f939ac88999e149769f"
+    },
+    {
+      "path": "tests/tenant_offer_map_files_mariadb_test.php",
+      "sha256": "1a3801a46ae36c6bcfa336e44bb87024e68a4c63fdb39801e0497c879c6c684c"
+    },
+    {
+      "path": "tests/support/tenant_offer_map_files_cases.php",
+      "sha256": "77f71ef35a024e6cd565a2ac53e34a4377c42220f1a0f855401786925f983571"
+    },
+    {
+      "path": "tests/tenant_offer_address_map_mariadb_test.php",
+      "sha256": "f5b9d7339caaa2febfaecf08b7cf808de950863702546e3af3893b6079673ef7"
+    },
+    {
+      "path": "tests/support/tenant_offer_address_map_cases.php",
+      "sha256": "786d18a1970a98381fdd3819d914b8db2ad925ec20ebc82200a03667125b0955"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "24356bdc2f32b9bd29538a12c9c396bfc3a2e8b3f25879f04e57aa1e00faa411"
+    },
+    {
+      "path": "_manual/adresskarten-angebots-pdf.md",
+      "sha256": "c744a91fbce1b5d6ad08d08ab2b97a41cd3b99507de5d2e1614e386915748e80"
+    },
+    {
+      "path": "_manual/adresskarten-angebots-pdf-upload.json",
+      "sha256": "114b597e919bf72d63345b6f8ee6af5070299d7eddda31702eed09c433fbaa33"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "363ca059d764efa0fef477adf2fa306ecfc1a4ad26e8cdd5524e26b3c853c390"
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "19f8aa7615586e408ec91d9c29ed5e03c2285708b7de8b2186c03b9367311580"
+    },
+    {
+      "path": "_manual/adresskarten-schreibanschluss.md",
+      "sha256": "0b843586b52cc5962dd49aaa98ba3d436a2f6e3390e5e8be9818fa549bf705a1"
+    },
+    {
+      "path": "_manual/adresskarten-schreibanschluss-upload.json",
+      "sha256": "d4f2edb58a29c989e6cc095b60a1d7d109ea5b4b4957baac2be29d692810cda6"
+    },
+    {
+      "path": "_manual/angebotsdokumente-quellen-adresskarten.md",
+      "sha256": "d066010e4a9f28a8ed04e6d7b6b0f7cb1b71fb7dbf1d1efee7e397b6b2f5d874"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/server-before.json",
+      "sha256": "dfb22e2f4d91b8dbdeffc2f98a7a1883b33102f608deb05d59bf0aff39b1b009"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/server-final.json",
+      "sha256": "2129319152211bd89d67156b0e1810e84d0c73310b43fd55de1a7e09eb64307d"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf-capture-result.json",
+      "sha256": "a07f7e5c6355502c9dc09c7811ebc1b16f24f768acde22bc2596c3ae716291cb"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/assignment-result.json",
+      "sha256": "9a1cf192755f98f67490d5d6803e37f5b7b190d03f2b220d098d5299b114ce76"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/controller-result.json",
+      "sha256": "fa4c4f6e4faf2fa2ecf6dc439ac0ad3128080fea53cb8e9c36b9c29ea2f26684"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/map-pages-result.txt",
+      "sha256": "f3da01f39c6ac1e61c5193851250eddc7efea2a8981d66d8284bdf5a4b84a8d8"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf-layout.json",
+      "sha256": "70790b9034539106e85245765bcfba29890a4873ab5d58f41e8c5fa11f1e83d2"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf-visual.json",
+      "sha256": "2684d7d6126494a4004fbfbd180808dd058804c94a35cd3f7b3336a49a034567"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/lint.json",
+      "sha256": "e5157dbcc92b58146a0bc2a6b65438031e9124f81a80566e0817f889216a1e64"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/baseline-layout-diagnostic.json",
+      "sha256": "ef919593e4da6cc810176d3060075f4589772e6f6ec1b2efb46cff5816f0256a"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf-regression-baseline.txt",
+      "sha256": "dff56103c5cb0f9b0474e25bb9e00ea610d0a89f23ec12198ef6f89403273e5d"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/render-capture.php",
+      "sha256": "ba7abb384bf06cffde8efdcef0be9ee14afd72004c4ab79fa9cd01d5518d3451"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/before-2.png",
+      "sha256": "3c6f056790f0abc7e09cf7dfc33f4e24337015c9bd0941a6a4334ab38d568160"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/capture-after.pdf",
+      "sha256": "ba77e2432e191c7ab7a31de39b6c7e5b702c2fcaa462dc0b1bd422f45ba79151"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/before-3.png",
+      "sha256": "77b7337b53ff13326191e641dcc0bf46e1ce4e03fca94b67a959810fed4345f8"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/before-1.png",
+      "sha256": "b17e60ec46e68f2cec9d8270cb4f7b5f9ccd2d1874c740f479b07b961ebf4290"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/before-4.png",
+      "sha256": "27c2fd49cc12ebfb5924d7b39b84f556f4fb2b8617c8ecb0ccfc527cae46d0a9"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/capture-before.pdf",
+      "sha256": "ba77e2432e191c7ab7a31de39b6c7e5b702c2fcaa462dc0b1bd422f45ba79151"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/after-4.png",
+      "sha256": "27c2fd49cc12ebfb5924d7b39b84f556f4fb2b8617c8ecb0ccfc527cae46d0a9"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/after-1.png",
+      "sha256": "b17e60ec46e68f2cec9d8270cb4f7b5f9ccd2d1874c740f479b07b961ebf4290"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/after-2.png",
+      "sha256": "3c6f056790f0abc7e09cf7dfc33f4e24337015c9bd0941a6a4334ab38d568160"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/adresskarten-angebots-pdf-2026-10-20/pdf/after-3.png",
+      "sha256": "77b7337b53ff13326191e641dcc0bf46e1ce4e03fca94b67a959810fed4345f8"
+    }
+  ]
+}

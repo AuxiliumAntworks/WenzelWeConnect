@@ -1,0 +1,11 @@
+{
+  "app/Http/Controller/OfferSettingsController.php": "b4be7db2ef4b005d62958c398603ceaf88e5d6da8a9876b7792d0f7d78682d26",
+  "app/Views/offers/freight.php": "264dc61627de79613b4d654380d8c895253c82953af335be0d704a716ebe1833",
+  "public/assets/design-system/wc-design-system.css": "86c3e80c2136ffadb7c8b2976fd03065600683dec9adc5c2caf27e3849790083",
+  "app/Services/OfferFreightImportValidation.php": "5fc8b65acc719b62e71ffa01fa1b7882fe2a2c1cbcc90048dd94ee11580aa6eb",
+  "public/assets/admin/offer-freight-import-validation.js": "832e80d0a166bf410fe5a79be24e56cf06ea6d50b8f4649222653d56eae115df",
+  "tests/offer_freight_import_validation_test.php": "b3d72b4c8eb031e854d974de3d2c864c6fc64fc76c2430af3099a6246f03f83e",
+  "tests/support/offer_freight_import_validation_router.php": "5c3b04fad4dd0710bc3db8906393fdc4358667846aa00355c92c02f2b96fd30e",
+  "_manual/fracht-import-pflichtfelder.md": "d1e023feee3b0d8824d435072575d9596808952e8cc877bc6841100ae4d2a542",
+  "tests/support/offer_freight_texts_page.php": "f80f78cdb2a513eadf7ffcbb3671a65b748223c2d7990daccd64a09d7ce02679"
+}

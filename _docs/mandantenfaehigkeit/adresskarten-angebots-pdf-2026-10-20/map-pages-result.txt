@@ -1,0 +1,2 @@
+Captured PDF document: cover/text/matrix order, page breaks, real letterhead import, fingerprint and complete rejection of unsupported content passed.
+Captured map pages: tenant/customer identity, PNG integrity, multiple attachments, long legends and zero database reads passed.

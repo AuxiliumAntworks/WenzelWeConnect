@@ -32,9 +32,12 @@ function submit(w, form, button) {
     const event = new w.SubmitEvent('submit', {bubbles: true, cancelable: true, submitter: button});
     form.dispatchEvent(event); return event;
 }
-function pasteEvent(w, target, files = [], text = false) {
+function pasteEvent(w, target, files = [], text = '') {
     const event = new w.Event('paste', {bubbles: true, cancelable: true});
-    Object.defineProperty(event, 'clipboardData', {value: {items: text ? [{kind: 'string', type: 'text/plain'}] : files.map(file => ({kind: 'file', type: file.type, getAsFile: () => file}))}});
+    Object.defineProperty(event, 'clipboardData', {value: {
+        getData: type => type === 'text/plain' ? text : '',
+        items: [...(text ? [{kind: 'string', type: 'text/plain'}] : []), ...files.map(file => ({kind: 'file', type: file.type, getAsFile: () => file}))]
+    }});
     target.dispatchEvent(event); return event;
 }
 const next = () => new Promise(resolve => setImmediate(resolve));
@@ -49,8 +52,23 @@ const next = () => new Promise(resolve => setImmediate(resolve));
     const status = form.querySelector('[data-freight-ai-message]'), progress = form.querySelector('[data-freight-ai-progress]');
     assert.equal(paste.hidden, false);
     source.value = 'PRIVATE-PASTED-EXCEL';
-    assert.equal(pasteEvent(w, source, [], true).defaultPrevented, false, 'Native text paste intercepted');
+    assert.equal(pasteEvent(w, source, [], 'Plain text').defaultPrevented, false, 'Native text paste intercepted');
     const png = new w.File(['synthetic-image'], 'copy.png', {type: 'image/png'});
+    const excel = 'AT\tZone 1\tZone 2\r\n1\t45,50\t60,00\r\n';
+    for (const text of [excel, 'Single cell', ' \t\r\n']) {
+        assert.equal(pasteEvent(w, source, [png], text).defaultPrevented, false, 'Excel text plus image intercepted as screenshot');
+        assert.equal(picker.files.length, 0, 'Excel image selected instead of text');
+        assert.equal(source.disabled, false, 'Excel target disabled');
+        assert.equal(direct.disabled, false, 'Classic import disabled');
+    }
+    source.value = excel; // Native insertion is a browser action; jsdom does not implement it.
+    const classicBody = new w.FormData(form, direct);
+    assert.equal(classicBody.get('action'), 'import_offer_excel_matrix');
+    assert.equal(classicBody.get('excel_matrix_data'), excel.replace(/\r\n/g, '\n'), 'Classic POST lost table/decimal text');
+    assert.equal(classicBody.has('freight_ai_action'), false, 'Classic paste switched to AI');
+    assert.equal(submit(w, form, direct).defaultPrevented, false);
+    assert.equal(progress.hidden, true);
+    source.value = 'PRIVATE-PASTED-EXCEL';
     assert.equal(pasteEvent(w, source, [png]).defaultPrevented, true);
     assert.equal(picker.files[0].name, 'Screenshot.png');
     assert.equal(source.value, 'PRIVATE-PASTED-EXCEL');
@@ -70,6 +88,9 @@ const next = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(picker.files[0], selected);
     remove.click(); assert.equal(picker.files.length, 0); assert.equal(source.disabled, false);
     assert.equal(source.value, 'PRIVATE-PASTED-EXCEL'); assert.equal(direct.disabled, false); assert.ok(revoked.length);
+    assert.equal(pasteEvent(w, paste, [png], excel).defaultPrevented, true, 'Explicit screenshot target lost image behavior');
+    assert.equal(picker.files[0].name, 'Screenshot.png');
+    remove.click();
     let reads = 0;
     Object.defineProperty(w.navigator, 'clipboard', {configurable: true, value: {read: async () => {reads++;return [{types: ['text/html', 'image/png'], getType: async type => {assert.equal(type, 'image/png');return png;}}];}}});
     assert.equal(reads, 0, 'Background clipboard read');

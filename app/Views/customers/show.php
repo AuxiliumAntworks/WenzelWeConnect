@@ -495,7 +495,9 @@ echo '<div id="customer-tab-panel-documents" class="uk-card uk-card-default uk-c
 echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Dokumente</h3><div class="w-small w-muted">Anschreiben, hochgeladene Dokumente und gespeicherte Adresskarten dieses Unternehmens.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/system/documents?customer_id='.(int)$id.'"><span uk-icon="folder"></span> Alle Dokumente</a>'.(($canCreateCustomerDocument ?? Auth::can('customers.edit')) ? '<a class="uk-button w-primary uk-button-small" href="/system/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Neues Anschreiben</a>' : '').'</div></div>';
 require __DIR__.'/address-maps.php';
 if (!$customerDocumentsReady) {
-    echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Das Dokumentenmodul ist noch nicht vollständig eingerichtet. Bitte die Migration <code>242_customer_documents.sql</code> ausführen.</div>';
+    echo '<div class="uk-alert-warning uk-margin-top" uk-alert>'.(!empty($customerDocumentUnavailableMessage)
+        ? e($customerDocumentUnavailableMessage)
+        : 'Das Dokumentenmodul ist noch nicht vollständig eingerichtet. Bitte die Migration <code>242_customer_documents.sql</code> ausführen.').'</div>';
 } else {
     if ($canUploadCustomerDocument ?? Auth::can('customers.edit')) {
         $documentAccept = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.zip,.txt,.csv,.eml,.msg,message/rfc822,application/vnd.ms-outlook';
@@ -503,7 +505,7 @@ if (!$customerDocumentsReady) {
         echo '<form class="w-customer-document-upload uk-margin-top" method="post" action="/system/documents/upload" enctype="multipart/form-data">'.csrf_field().\App\Tenancy\TenantCustomerDocumentForm::fields($customerDocumentUploadForm??null).'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="return_to_customer" value="1"><label class="wc-field__label" for="customerDocumentFiles">Dokumente hochladen</label>'.Ui::filePicker('documents[]', 'customerDocumentFiles', true, $documentAccept, ['required'=>true]).'<div class="w-customer-document-upload__actions"><span class="w-small w-muted">PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG) · maximal 25 MB je Datei</span><button class="uk-button w-primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></div></form>';
     }
     if ($customerDocuments) {
-    echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Dokument</th><th>Ansprechpartner</th><th>Art</th><th>Status</th><th>Downloads</th><th>Aktualisiert</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle wc-table--responsive wc-table--auto"><thead><tr><th scope="col">Dokument</th><th scope="col">Ansprechpartner</th><th scope="col">Art</th><th scope="col">Status</th><th scope="col">Downloads</th><th scope="col">Aktualisiert</th><th scope="col" class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($customerDocuments as $documentRow) {
         $documentId = (int)($documentRow['id'] ?? 0);
         $documentType = (string)($documentRow['document_type'] ?? 'upload');
@@ -514,7 +516,7 @@ if (!$customerDocumentsReady) {
             ? '/system/documents/pdf?id='.$documentId.'&disposition=inline'
             : '/system/documents/download?id='.$documentId.'&disposition=inline';
         $documentBadgeStatus = $documentStatus === 'released' ? 'success' : ($documentStatus === 'rejected' ? 'danger' : 'neutral');
-        echo '<tr id="customer-document-'.$documentId.'"><td><a href="/system/documents/show?id='.$documentId.'"><strong>'.e((string)($documentRow['document_number'] ?: $documentRow['title'] ?: 'Dokument #'.$documentId)).'</strong></a><div class="w-small w-muted">'.e((string)($documentRow['title'] ?: $documentRow['original_name'] ?: '—')).'</div></td><td>'.e($documentContact !== '' ? $documentContact : '—').'</td><td>'.($documentType === 'letter' ? 'Anschreiben' : 'Upload').'</td><td>'.Ui::badge(CustomerDocumentService::statusLabel($documentStatus), $documentBadgeStatus).'</td><td>'.(int)($documentRow['download_count'] ?? 0).'</td><td>'.e($documentUpdatedAt !== '' ? date('d.m.Y H:i', strtotime($documentUpdatedAt)) : '—').'</td><td class="uk-text-right"><div class="w-table-actions">'.(($documentRow['_can_download']??true)?'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($documentOpenUrl).'" target="_blank" rel="noopener" title="Dokument öffnen" aria-label="Dokument öffnen"><span uk-icon="'.($documentType === 'letter' ? 'file-pdf' : 'download').'"></span></a>':'').'<a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id='.$documentId.'">Details</a></div></td></tr>';
+        echo '<tr id="customer-document-'.$documentId.'"><td data-label="Dokument"><a href="/system/documents/show?id='.$documentId.'"><strong>'.e((string)($documentRow['document_number'] ?: $documentRow['title'] ?: 'Dokument #'.$documentId)).'</strong></a><div class="w-small w-muted">'.e((string)($documentRow['title'] ?: $documentRow['original_name'] ?: '—')).'</div></td><td data-label="Ansprechpartner">'.e($documentContact !== '' ? $documentContact : '—').'</td><td data-label="Art">'.($documentType === 'letter' ? 'Anschreiben' : 'Upload').'</td><td data-label="Status">'.Ui::badge(CustomerDocumentService::statusLabel($documentStatus), $documentBadgeStatus).'</td><td data-label="Downloads">'.(int)($documentRow['download_count'] ?? 0).'</td><td data-label="Aktualisiert">'.e($documentUpdatedAt !== '' ? date('d.m.Y H:i', strtotime($documentUpdatedAt)) : '—').'</td><td data-label="Aktion" class="uk-text-right"><div class="w-table-actions">'.(($documentRow['_can_download']??true)?'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($documentOpenUrl).'" target="_blank" rel="noopener" title="Dokument öffnen" aria-label="Dokument öffnen"><span uk-icon="'.($documentType === 'letter' ? 'file-pdf' : 'download').'"></span></a>':'').'<a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id='.$documentId.'">Details</a></div></td></tr>';
     }
     echo '</tbody></table></div>';
     } else {
@@ -795,6 +797,7 @@ if(empty){empty.hidden=visible!==0;}
 }
 echo '</div>';
 }
+echo '<div class="w-tab-panel uk-margin-top" data-customer-tab-panel="leads" role="tabpanel" aria-labelledby="customer-tab-button-leads" hidden>'.Ui::button('Transportpreisliste',$customerTransportPricesUrl,'secondary','list').'</div>';
 echo '<script id="w-customer-offer-filter-js-v1337">
 (function(){
   var root=document.getElementById("customer-tab-panel-offers");

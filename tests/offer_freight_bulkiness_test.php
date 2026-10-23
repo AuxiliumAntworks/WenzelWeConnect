@@ -13,3 +13,16 @@ $html=App\Views\OfferFreightBulkinessRenderer::html($json);
 bulkAssert(str_contains($html,'Sperrigkeit')&&str_contains($html,'1.750 kg je ldm')&&str_contains($html,'333,5 kg je cbm'),'HTML output');
 bulkAssert(App\Views\OfferFreightBulkinessRenderer::html(null)==='','Old output changed');
 echo "Bulkiness normalization, units, old data, invalid inputs and HTML passed\n";
+
+$text='bis 1.750 kg / Stellplatz – nach Vereinbarung';
+$free=Bulk::normalize([['text'=>$text]]);
+bulkAssert($free===[['text'=>$text]] && Bulk::lines(json_encode($free))===[$text],'Free text changed or automatic suffix added');
+bulkAssert(Bulk::normalize([['text'=>'0']])===[['text'=>'0']],'Numeric restriction remains');
+foreach (['', '   ', str_repeat('a',501), "line\nline", "bad\0text", "\xff", []] as $bad) {
+    try { Bulk::normalize([['text'=>$bad]]); throw new LogicException('Invalid free text accepted'); } catch (DomainException) {}
+}
+$markup='<b>keine automatische Formatierung</b> & Zuschlag';
+$html=App\Views\OfferFreightBulkinessRenderer::html(json_encode([['text'=>$markup]]));
+bulkAssert(!str_contains($html,'<b>') && str_contains($html,'&lt;b&gt;'),'Free text not escaped');
+bulkAssert(count(Bulk::normalize(array_fill(0,100,['text'=>str_repeat('W',500)])))===100,'Bounded maximum rejected');
+echo "Free text, limits, no unit suffix, escaping and legacy compatibility passed\n";

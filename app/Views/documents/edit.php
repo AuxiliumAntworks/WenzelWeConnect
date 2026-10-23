@@ -17,6 +17,7 @@ $selectedOfferLabel = $selectedOffer
     : '';
 ?>
 <link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
+<link rel="stylesheet" href="/assets/admin/company-picker.css?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/company-picker.css'), 0, 16) ?>">
 <link rel="stylesheet" href="/assets/admin/customer-document-livesearch.css">
 <?php if (!empty($_GET['saved'])): ?><?php Ui::toast('Der Entwurf wurde gespeichert. Sie können ihn weiter bearbeiten.', 'success', 'Entwurf gespeichert'); ?><?php endif; ?>
 <?php if (!empty($_GET['restored'])): ?><?php Ui::toast('Die gewählte Dokumentversion wurde als neuer Entwurf wiederhergestellt.', 'success', 'Version wiederhergestellt'); ?><?php endif; ?>
@@ -56,7 +57,8 @@ $selectedOfferLabel = $selectedOffer
                 <?php if((int)$document['id']>0): ?><input type="hidden" name="offer_company_id" value="<?= (int)($document['offer_company_id']??0) ?>"><?php endif; ?>
                 <div class="w-small w-muted uk-margin-small-top">Steuert Briefpapier, PDF-Absender und Ort. Bei einem Angebotsbezug muss dieselbe Firma verwendet werden; nach dem Anlegen bleibt die Zuordnung fest.</div>
             </div>
-            <div class="uk-width-1-2@m">
+            <div class="uk-width-1-1"><div class="wc-form-grid wc-form-grid--pickers">
+            <div>
                 <label for="documentCustomerSearch">Kunde *</label>
                 <div class="w-document-live-picker" data-document-live-picker data-kind="customer">
                     <input type="hidden" name="customer_id" value="<?= (int)$document['customer_id'] ?: '' ?>" data-value-input>
@@ -65,15 +67,16 @@ $selectedOfferLabel = $selectedOffer
                     <div class="w-lead-live-results" data-search-results role="listbox"></div>
                 </div>
             </div>
-            <div class="uk-width-1-2@m">
-                <label for="documentContactSearch">Ansprechpartner</label>
+            <div><div class="wc-field">
+                <label class="wc-field__label" for="documentContactSearch">Ansprechpartner</label>
                 <div class="w-document-live-picker" data-document-live-picker data-kind="contact">
                     <input type="hidden" name="customer_contact_id" value="<?= (int)$document['customer_contact_id'] ?: '' ?>" data-value-input>
                     <input class="wc-input" id="documentContactSearch" type="search" value="<?= e($selectedContactLabel) ?>" data-search-input autocomplete="off" placeholder="Name, E-Mail oder Funktion"
                         data-initial-name="<?= e($selectedContactName) ?>" data-initial-email="<?= e((string)($selectedContact['email'] ?? '')) ?>" data-initial-role="<?= e((string)($selectedContact['position'] ?? '')) ?>" data-initial-customer-id="<?= (int)($selectedContact['customer_id'] ?? 0) ?: '' ?>" data-initial-customer-name="<?= e((string)($selectedContact['customer_name'] ?? '')) ?>">
                     <div class="w-lead-live-results" data-search-results role="listbox"></div>
                 </div>
-            </div>
+            </div></div>
+            </div></div>
             <div class="uk-width-1-1">
                 <label for="documentOfferSearch">Bezug auf Angebot</label>
                 <div class="w-document-live-picker" data-document-live-picker data-kind="offer">
@@ -116,33 +119,6 @@ $selectedOfferLabel = $selectedOffer
             <div class="uk-width-1-1">
                 <label>Brieftext *</label>
                 <textarea class="uk-textarea" id="customerDocumentBody"<?= \App\Services\EditorVariableCatalogService::attributes('document') ?> name="body_html" rows="22" data-editorjs="off"><?= e((string)$document['body_html']) ?></textarea>
-                <div class="wc-actions uk-margin-small-top" aria-label="Variablen einfügen">
-                    <?php foreach ([
-                        '{customer_briefanrede}' => 'Briefanrede',
-                        '{customer.name}' => 'Kundenname',
-                        '{customer.contact}' => 'Ansprechpartner Kunde',
-                        '{contact.name}' => 'Ansprechpartner',
-                        '{contact.first_name}' => 'Vorname',
-                        '{company.name}' => 'Absendeunternehmen',
-                        '{document.date}' => 'Datum',
-                        '{document.page_break}' => 'Seitenumbruch',
-                        '{user.signature}' => 'Signatur Benutzer',
-                    ] as $variable => $label): ?>
-                        <button class="wc-button wc-button--ghost wc-button--small" type="button" data-document-variable="<?= e($variable) ?>" title="<?= e($variable) ?> einfügen"><?= e($label) ?></button>
-                    <?php endforeach; ?>
-                </div>
-                <div class="w-small w-muted uk-margin-small-top">
-                    Variablen werden beim Erstellen des PDFs ersetzt. Verfügbar sind
-                    <code>{customer_briefanrede}</code>, <code>{customer.name}</code>, <code>{customer.number}</code>, <code>{customer.contact}</code>,
-                    <code>{customer.street}</code>, <code>{customer.zip}</code>, <code>{customer.city}</code>,
-                    <code>{contact.briefanrede}</code>, <code>{contact.salutation_formal}</code>, <code>{contact.name}</code>,
-                    <code>{contact.title}</code>, <code>{contact.first_name}</code>, <code>{contact.last_name}</code>,
-                    <code>{contact.email}</code>, <code>{document.number}</code>, <code>{document.title}</code>,
-                    <code>{document.subject}</code>, <code>{document.date}</code>, <code>{document.place}</code>, <code>{document.page_break}</code>,
-                    <code>{company.name}</code>, <code>{company.sender_name}</code>, <code>{company.sender_address}</code>
-                    sowie <code>{user.name}</code> und <code>{user.signature}</code>.
-                    Jodit bearbeitet ausschließlich den Textkörper; das DIN-Layout bleibt geschützt.
-                </div>
             </div>
             <div class="uk-width-1-1"><label>Anlagen aus der Kundenakte</label><?php if ($uploads): ?><div class="uk-grid-small uk-child-width-1-2@m" uk-grid><?php foreach ($uploads as $upload): ?><label class="wc-choice"><input class="uk-checkbox" type="checkbox" name="attachment_ids[]" value="<?= (int)$upload['id'] ?>"<?= in_array((int)$upload['id'], $selectedAttachmentIds, true) ? ' checked' : '' ?>> <span><?= e((string)($upload['original_name'] ?: $upload['title'])) ?></span></label><?php endforeach; ?></div><?php else: ?><div class="w-small w-muted">Für diesen Kunden sind noch keine hochgeladenen Dokumente vorhanden.</div><?php endif; ?></div>
             </div>
@@ -161,16 +137,16 @@ $selectedOfferLabel = $selectedOffer
     <section class="wc-card uk-margin-top" id="document-versions">
         <div class="wc-card__header"><div><h3 class="wc-card__title">Dokumentversionen</h3><p class="wc-card__subtitle">Bei jedem Speichern wird der vollständige bearbeitbare Dokumentstand gesichert.</p></div></div>
         <div class="wc-card__body">
-            <table class="wc-table">
-                <thead><tr><th>Version</th><th>Art</th><th>Gespeichert</th><th>Benutzer</th><th></th></tr></thead>
+            <table class="wc-table wc-table--responsive wc-table--auto">
+                <thead><tr><th scope="col">Version</th><th scope="col">Art</th><th scope="col">Gespeichert</th><th scope="col">Benutzer</th><th scope="col"><span class="wc-visually-hidden">Aktion</span></th></tr></thead>
                 <tbody>
                 <?php foreach ($versions as $versionIndex => $version): ?>
                     <tr<?= isset($documentRecoveryVersionId)&&(int)$documentRecoveryVersionId===(int)$version['id']?' class="wc-record-highlight"':'' ?>>
-                        <td><strong>Version <?= (int)$version['version_number'] ?></strong></td>
-                        <td><?php if ((string)$version['change_type'] === 'restore'): ?>Wiederherstellung aus Version <?= (int)$version['source_version_number'] ?><?php elseif ((string)$version['change_type'] === 'baseline'): ?>Ausgangsstand<?php else: ?>Speicherung<?php endif; ?></td>
-                        <td><?= e(date('d.m.Y H:i:s', strtotime((string)$version['created_at']))) ?></td>
-                        <td><?= e((string)($version['created_by_name'] ?: 'System')) ?></td>
-                        <td>
+                        <td data-label="Version"><strong>Version <?= (int)$version['version_number'] ?></strong></td>
+                        <td data-label="Art"><?php if ((string)$version['change_type'] === 'restore'): ?>Wiederherstellung aus Version <?= (int)$version['source_version_number'] ?><?php elseif ((string)$version['change_type'] === 'baseline'): ?>Ausgangsstand<?php else: ?>Speicherung<?php endif; ?></td>
+                        <td data-label="Gespeichert"><?= e(date('d.m.Y H:i:s', strtotime((string)$version['created_at']))) ?></td>
+                        <td data-label="Benutzer"><?= e((string)($version['created_by_name'] ?: 'System')) ?></td>
+                        <td data-label="Aktion">
                             <?php if ($versionIndex === 0): ?>
                                 <?= Ui::badge('Aktuell', 'success') ?>
                             <?php elseif (!isset($tenantId) || $documentRestoreForm!==null): ?>
@@ -192,6 +168,7 @@ $selectedOfferLabel = $selectedOffer
 <?php endif; ?>
 <script src="/vendor/jodit/jodit.min.js"></script>
 <script src="/assets/admin/customer-document-livesearch.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-document-livesearch.js'), 0, 16) ?>"></script>
+<script src="/assets/admin/customer-document-table-tools.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-document-table-tools.js'), 0, 16) ?>"></script>
 <script>
 (function(){
     var textarea=document.getElementById('customerDocumentBody');
@@ -205,10 +182,10 @@ $selectedOfferLabel = $selectedOffer
         syncTitle();
     }
     if(textarea&&typeof Jodit!=='undefined'){
-        var editor=Jodit.make(textarea,{height:520,language:'de',toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:'insert_clear_html',enter:'P',buttons:['bold','italic','underline','strikethrough','|','ul','ol','|','paragraph','link','table','hr','|','left','center','right','justify','|','eraser','undo','redo','fullsize'],placeholder:'Brieftext eingeben …'});
+        var editor=Jodit.make(textarea,{height:520,language:'de',sourceEditor:'area',beautifyHTML:false,toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:'insert_clear_html',enter:'P',buttons:['bold','italic','underline','strikethrough','|','ul','ol','|','paragraph','link','table',window.WenzelDocumentTableTools.alignment,'hr','|','left','center','right','justify','|',window.WenzelDocumentTableTools.paste,'eraser','undo','redo',{name:'source',tooltip:'Quellcode'},'fullsize'],placeholder:'Brieftext eingeben …'});
+        window.WenzelDocumentTableTools.protectEmptyCells(editor);
         window.WenzelEditorVariables?.jodit(editor,textarea);
         var form=textarea.closest('form');if(form)form.addEventListener('submit',function(){editor.synchronizeValues();});
-        document.querySelectorAll('[data-document-variable]').forEach(function(button){button.addEventListener('click',function(){editor.s.focus();editor.s.insertHTML(button.getAttribute('data-document-variable')||'');});});
     }
 })();
 </script>

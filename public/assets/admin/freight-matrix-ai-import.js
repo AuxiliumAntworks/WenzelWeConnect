@@ -96,6 +96,9 @@
     });
     form.addEventListener('paste', event => {
         const data = event.clipboardData;
+        // Excel can provide both cell text and a rendered image. In the table
+        // field, preserve native text insertion (including selection and undo).
+        if (event.target === source && data?.getData('text/plain')) return;
         const images = Array.from(data?.items || []).filter(item => item.kind === 'file' && item.type.startsWith('image/')).map(item => item.getAsFile()).filter(Boolean);
         if (!images.length) images.push(...Array.from(data?.files || []).filter(file => file.type.startsWith('image/')));
         if (!images.length) return; // Native text/Excel paste stays unchanged.

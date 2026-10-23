@@ -12,7 +12,7 @@ namespace {
         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
     });
     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-offerprice';
+    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrixdest';
     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
     $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
@@ -35,8 +35,9 @@ namespace {
         $pdo->exec('CREATE TABLE audit_logs(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(100),entity_type VARCHAR(100),entity_id VARCHAR(100),ip_address VARCHAR(64),user_agent VARCHAR(500),message TEXT,new_data TEXT,created_at DATETIME)');
         $pdo->exec('CREATE TABLE offers (id INT UNSIGNED PRIMARY KEY,tenant_id INT UNSIGNED)');
         $pdo->exec('INSERT INTO offers VALUES(1,1),(2,2)');
-        $pdo->exec('CREATE TABLE offer_block_instances (id INT UNSIGNED PRIMARY KEY)');
-        $pdo->exec('INSERT INTO offer_block_instances VALUES(22)');
+        $pdo->exec('CREATE TABLE offer_block_instances (id INT UNSIGNED PRIMARY KEY,offer_id INT,block_code VARCHAR(100),data_json TEXT,is_enabled INT DEFAULT 1,document_sort_order INT DEFAULT 0,sort_order INT DEFAULT 0)');
+        $pdo->exec('INSERT INTO offer_block_instances(id) VALUES(22)');
+        $pdo->prepare('INSERT INTO offer_block_instances(id,offer_id,block_code,data_json) VALUES(11,1,?,?)')->execute(['route.destinations',json_encode(['destinations'=>['delivery'=>['country'=>'AT']]])]);
         foreach(App\Database\MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/008_freight_tariff_matrix.sql')) as $sql) {
             if (preg_match('/^CREATE TABLE IF NOT EXISTS (?:freight_tariff_|offer_freight_)/i',ltrim($sql))) { $pdo->exec($sql); }
         }
@@ -51,7 +52,7 @@ namespace {
         $pdo->exec("INSERT INTO offer_freight_tariff_lines(offer_id,block_instance_id,net_price,created_at,updated_at) VALUES(2,22,777,NOW(),NOW()),(1,22,888,NOW(),NOW())");
         App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         $untouched=$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll();
-        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_sender_country'=>'DE','freight_sender_zip'=>'10115','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
+        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_destination_country'=>'DE','freight_sender_country'=>'AT','freight_sender_zip'=>'8200','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
         $request=static function(array $post) use($database): array {
             $process=proc_open([PHP_BINARY,__FILE__,'request'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
             fwrite($pipes[0],json_encode(['database'=>$database,'post'=>$post],JSON_THROW_ON_ERROR));fclose($pipes[0]);
@@ -84,23 +85,42 @@ namespace {
             if($basis==='VP')$vpSource=(int)$set['id'];
             check($set['import_price_basis']===$basis,'Tariff did not retain selected import price basis');
             check($set['country_code']==='DE' && $set['pallet_type_code']==='IBC','Selected data changed.');
+            check(str_starts_with($set['country_scope'],'AT 8200')&&str_contains($result['url'],'country_code=DE'),'Origin/destination mixed in storage or return URL');
             check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===1,'Zone model not reused.');
             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer/block changed.');
         }
         $snapshot=static function() use($pdo): array { $out=[];foreach(['freight_tariff_sets','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_cells'] as $table)$out[$table]=$pdo->query('SELECT * FROM '.$table.' ORDER BY id')->fetchAll();return $out; };
         $before=$snapshot();
-        foreach([['matrix_import_price_basis'=>''],['matrix_import_price_basis'=>'bad'],['matrix_import_price_basis'=>[]],['matrix_import_price_basis'=>'VP','excel_matrix_data'=>str_replace('€ 54,97','bad',$post['excel_matrix_data'])]] as $invalid) {
+        foreach([['freight_destination_country'=>''],['freight_destination_country'=>['DE']],['freight_destination_country'=>'DEXX'],['matrix_import_price_basis'=>''],['matrix_import_price_basis'=>'bad'],['matrix_import_price_basis'=>[]],['matrix_import_price_basis'=>'VP','excel_matrix_data'=>str_replace('€ 54,97','bad',$post['excel_matrix_data'])]] as $invalid) {
             $r=$request(array_replace($post,$invalid));check(str_contains($r['url'],'excel_import_error='),'Invalid input accepted.');check($snapshot()===$before,'Invalid input wrote data.');
             check($r['draft']['excel_matrix_data']===($invalid['excel_matrix_data']??$post['excel_matrix_data']),'Draft text lost.');
             if (($invalid['matrix_import_price_basis']??null)==='VP')check($r['draft']['matrix_import_price_basis']==='VP','Selected basis lost after error.');
         }
-        $legacy=$request(array_replace($post,['excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_europallet.tsv')]));
+        $oldPost=$post;unset($oldPost['freight_destination_country']);
+        $legacy=$request(array_replace($oldPost,['excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_europallet.tsv')]));
         check(str_contains($legacy['url'],'excel_imported=1'),'Already open legacy form broken.');
         $copy=(new App\Services\FreightMatrixImportService())->copyTariffMatrix($pdo,$vpSource,['name'=>'Synthetische Sendungspreiskopie']);
         check($pdo->query('SELECT import_price_basis FROM freight_tariff_sets WHERE id='.(int)$copy)->fetchColumn()==='VP','Copied tariff lost price basis');
         $originalCopy=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$vpSource.' ORDER BY price_row_id,zone_id')->fetchAll(PDO::FETCH_COLUMN);
         $copied=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$copy.' ORDER BY price_row_id,zone_id')->fetchAll(PDO::FETCH_COLUMN);
         check($originalCopy===$copied,'Copied tariff recalculated source prices');
+        $wildcard="\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\nPLZ\t7xxxx\t6xxxx\t4xxxx\t0xxxx\t1xxxx\n1/2 Palette\t99,24\t103,90\t106,24\t113,24\t124,92";
+        $wildcardPost=array_replace($post,['excel_matrix_data'=>$wildcard,'matrix_import_price_basis'=>'FP']);
+        $modelBefore=(int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn();
+        foreach([1,2] as $attempt){
+            $r=$request($wildcardPost);check(str_contains($r['url'],'excel_imported=1'),'Wildcard import failed: '.$r['url']);
+            $last=$pdo->query('SELECT * FROM freight_tariff_sets ORDER BY id DESC LIMIT 1')->fetch();
+            check($last['country_code']==='DE','Wildcard destination changed');
+            $ranges=$pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_zone_model_zones z JOIN freight_zone_model_plz_ranges r ON r.zone_id=z.id WHERE z.zone_model_id='.(int)$last['zone_model_id'].' ORDER BY z.zone_number')->fetchAll();
+            check($ranges[0]['plz_from']==='70000'&&$ranges[0]['plz_to']==='79999'&&$ranges[3]['plz_from']==='00000'&&$ranges[3]['plz_to']==='09999','Persisted wildcard ranges changed');
+            check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===$modelBefore+1,'Exact wildcard model not reused');
+            $actual=$pdo->query('SELECT net_price FROM freight_tariff_prices WHERE tariff_set_id='.(int)$last['id'].' ORDER BY zone_id')->fetchAll(PDO::FETCH_COLUMN);
+            check(array_map('floatval',$actual)===[99.24,103.90,106.24,113.24,124.92],'Half-pallet prices changed');
+        }
+        $r=$request(array_replace($wildcardPost,['excel_matrix_data'=>str_replace('7xxxx','8xxxx',$wildcard)]));
+        check(str_contains($r['url'],'excel_imported=1')&&(int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===$modelBefore+2,'Different five-zone geography incorrectly reused');
+        check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Wildcard import changed other offer/block');
+        echo "PASS saved German wildcard ranges, leading zero, half-pallet prices, exact reuse and separate differing five-zone model\n";
         echo "Offer import request/storage: unchanged FP/VP, 36 prices, explicit basis/snapshots/copy/PDF values, migration repeat/fail-closed, selected dimensions, zone reuse, drafts, invalid input and old forms passed\n";
     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
 }

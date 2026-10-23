@@ -1,0 +1,16 @@
+{
+  "inboxLinks": [
+    "/mail?connection_id=8&mailbox_id=4342&folder_id=inbox"
+  ],
+  "selected": [
+    {
+      "label": "Wenzel WeConnect · weconnect@global-mind.at · Shared Mailbox · Konto weconnect@wenzel-logistics.com",
+      "value": "/mail?connection_id=8&mailbox_id=4342&folder_id=inbox"
+    },
+    {
+      "label": "Verbesserung",
+      "value": "improvement"
+    }
+  ],
+  "url": "/mail/?connection_id=8&mailbox_id=85&folder_id=inbox"
+}

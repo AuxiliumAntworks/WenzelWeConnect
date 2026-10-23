@@ -32,7 +32,7 @@ final class TenantOfferPdfMaps
         $tenant=(int)$offer['tenant_id'];$offerId=(int)$offer['id'];
         $query = $this->pdo->prepare('SELECT a.map_id,m.id,m.tenant_id,m.customer_id,m.title,m.rows_json,m.image_name
             FROM offer_address_maps a LEFT JOIN customer_address_maps m ON m.id=a.map_id
-            WHERE a.offer_id=? ORDER BY a.created_at,a.map_id LIMIT 101');
+            WHERE a.offer_id=? ORDER BY a.created_at,a.map_id LIMIT 101 LOCK IN SHARE MODE');
         $query->execute([$offerId]);
         $maps = $query->fetchAll(PDO::FETCH_ASSOC);
         if (count($maps)>100) throw new DomainException('Zu viele Lagepläne im Angebot.');
@@ -43,6 +43,9 @@ final class TenantOfferPdfMaps
         $check->execute($permission['params']);
         if (!$check->fetchColumn()) throw new DomainException('Keine Leseberechtigung für Lagepläne.');
         }
+        // Keep the rows locked until the caller has captured all image bytes.
+        // The writer only removes an old image after its row update commits.
+        $files = new TenantAddressMapFiles($this->projectRoot);
         $result = []; $total = 0;
         foreach ($maps as $map) {
             if (!$map['id'] || (int)$map['tenant_id']!==$tenant || (int)$map['customer_id']!==(int)$offer['customer_id']) {
@@ -54,9 +57,7 @@ final class TenantOfferPdfMaps
             $rows=$stored['rows']??$stored;
             if (!is_array($rows)) throw new DomainException('Ungültige Lageplandaten.');
             $rows=AddressMapSnapshotService::normalize($rows);
-            $name=(string)$map['image_name'];
-            if (!preg_match('/\A[a-f0-9]{48}\.png\z/D',$name)) throw new DomainException('Ungültige Lageplandatei.');
-            $bytes=(new TenantOfferAssetFile($this->projectRoot))->read('storage/customer_address_maps/'.$name,10*1024*1024);
+            $bytes=$files->read($tenant,(string)$map['image_name']);
             $size=@getimagesizefromstring($bytes);
             if (!str_starts_with($bytes,"\x89PNG\r\n\x1a\n") || !$size || $size[2]!==IMAGETYPE_PNG || $size[0]>4096 || $size[1]>4096) {
                 throw new DomainException('Ungültiges Lageplanbild.');

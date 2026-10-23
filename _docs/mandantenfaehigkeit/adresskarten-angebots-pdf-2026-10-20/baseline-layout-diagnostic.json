@@ -1,0 +1,10 @@
+{
+    "extra_layout_keys": [
+        "cover_layout",
+        "pdf_template_kind",
+        "block_lines_subheadings_only",
+        "block_lines_all",
+        "line_styles"
+    ],
+    "changed_shared_keys": []
+}

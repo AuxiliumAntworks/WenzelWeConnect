@@ -1,0 +1,23 @@
+{
+    "count": 16,
+    "passed": [
+        "legacy",
+        "add",
+        "remove",
+        "old_form",
+        "invalid_offer",
+        "invalid_map",
+        "denied",
+        "sql",
+        "workspace",
+        "viewas",
+        "impersonation",
+        "csrf",
+        "login",
+        "offers.edit",
+        "customers.view",
+        "module"
+    ],
+    "actual_router_dispatch": true,
+    "auth_and_storage_are_test_doubles": true
+}

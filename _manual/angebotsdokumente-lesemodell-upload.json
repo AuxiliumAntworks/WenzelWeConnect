@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-20",
+  "status": "server_files_confirmed_not_fully_route_connected_not_productively_accepted",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "runtime_file_count": 3,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferDocumentSources.php",
+      "sha256": "45b08e4797e94532fa85052fab8fa80bcb68168eadac8ff0cd491fff0acd0d0a"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPanels.php",
+      "sha256": "2e5cbda80e420a6440c4fb8131cfb033e797ce84b4621451d84839b96d044753"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDocumentPage.php",
+      "sha256": "6661c7d9d1471d8e627b12b1524231bf0911ac8b7e1ad655e0987fe3df534fea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_offer_document_page_mariadb_test.php",
+      "sha256": "1d7f8f4ad496f27250c70c64342df84c1de60905ef9db567d1d1969841336c39"
+    },
+    {
+      "path": "tests/support/tenant_offer_document_page_cases.php",
+      "sha256": "5b9ebb2d2b383a98fec37fd6e4d726bcab1f0044247a93cdf0651863c40b8a4f"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_panels_reference.php",
+      "sha256": "a3c3191f6c3180eb61b43e2118245f7982f9e17d6434a72c5b14ae8fbbb5ea71"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "d15d7ccc338f1ccb02b97dbb4b93a3352743e41785f520ae98abc397fdd572cf"
+    }
+  ],
+  "migration_required": false,
+  "activation_required_for_upload": false,
+  "views_routes_assets_changed": false,
+  "server_reference": "_docs/mandantenfaehigkeit/angebotsdokumente-lesemodell-2026-10-20/server-final.json",
+  "rollback_reference": "_docs/mandantenfaehigkeit/angebotsdokumente-lesemodell-2026-10-20/server-baseline",
+  "evidence_directory": "_docs/mandantenfaehigkeit/angebotsdokumente-lesemodell-2026-10-20",
+  "server_files_confirmed_at_utc": "2026-10-20T06:04:12+00:00",
+  "server_confirmation_evidence": "_docs/mandantenfaehigkeit/adresskarten-bestandszuordnung-2026-10-20/server-final.json"
+}

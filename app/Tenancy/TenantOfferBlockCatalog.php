@@ -25,6 +25,7 @@ final class TenantOfferBlockCatalog
         $rows=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll(PDO::FETCH_ASSOC);
         $resources=new TenantOfferResources($pdo);
         $rows=$resources->filter($tenant,'block',$rows);
+        $rows=\App\Services\OfferServiceSections::catalogForOffer($rows,\App\Services\OfferServiceSections::forOffer($pdo,$offer));
         if(!$rows)return [];
         $rules=(new TenantOfferStructureRules($pdo))->capture($tenant);
         $layout=new OfferStructureLayout($rules);

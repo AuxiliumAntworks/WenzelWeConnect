@@ -8,10 +8,76 @@
   },
   "total_behavior_checks": 485,
   "syntax_files": 14,
-  "real_test_mail_sent": 0,
-  "production_test_records_committed": 0,
+  "real_test_mail_sent": 3,
+  "production_test_records_committed": 3,
   "existing_documents_unchanged": 24,
   "runtime_files": 8,
-  "production_status": "tenant_boundary_selected_document_mode_and_original_scope_suspended",
-  "production_acceptance": "blocked_pending_user_upload_of_audit_id_correction"
+  "production_status": "active",
+  "production_acceptance": "accepted_customer_documents_scope",
+  "synthetic_document_id": 28,
+  "synthetic_versions": 3,
+  "restore_confirmed": true,
+  "pdf_acceptance": true,
+  "offer_customer_drift": {
+    "offer_id": 732,
+    "document_customer_id": 1424,
+    "current_offer_customer_id": 15770,
+    "offer_updated_at_local": "2026-10-19 12:34:27",
+    "access_denied": true
+  },
+  "synthetic_original_records_committed": 1,
+  "synthetic_document_ids": [
+    28,
+    29,
+    30
+  ],
+  "unbound_letter_id": 29,
+  "upload_id": 30,
+  "original_id": 1,
+  "internal_review_confirmed": true,
+  "internal_send_confirmed": true,
+  "release_and_send_confirmed": true,
+  "public_link_revoked": true,
+  "original_usage_years": [
+    2026
+  ],
+  "uploaded_and_original_file_sha256": "a15f6838dfc6aecfe4c274c140a8e53a6a8f1838e162ab9147101afaa23d6248",
+  "uploaded_pdf_browser_opened": true,
+  "public_file_browser_reception_confirmed": true,
+  "original_file_browser_reception_confirmed": true,
+  "checked_at_utc": "2026-10-19T11:14:06+00:00",
+  "mailbox_receipt_verified": true,
+  "additional_runtime_changes": false,
+  "viewport_reset": true,
+  "limitations": [
+    "No production forced uncertain transport, impersonation or operative tender edit; these scenarios remain isolated-test evidence.",
+    "Automated public PDF reception and mailbox receipt were not verified; successful reception is established by explicit manual user confirmations."
+  ],
+  "mobile_detail_fixed_width_inspected": true,
+  "followup_evidence": "_docs/mandantenfaehigkeit/kundendokumente-abnahme-nachlauf-2026-10-19/followup.json",
+  "original_file_browser_reception_evidence": "user: PDF gespeichert und geöffnet",
+  "scoped_layout_production_accepted": true,
+  "layout_acceptance_evidence": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/summary.json",
+  "manual_reception_evidence": "_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/summary.json",
+  "manual_reception_confirmation": {
+    "date": "2026-10-19",
+    "source": "explicit_user_reply",
+    "mailbox": {
+      "recipient": "weconnect@wenzel-logistics.com",
+      "message_count": 3,
+      "purposes": [
+        "review request",
+        "internal notification",
+        "release and send"
+      ],
+      "answer": "Ja, alle drei angekommen"
+    },
+    "public_pdf": {
+      "document_id": 29,
+      "document_number": "BR26-00006-K01412",
+      "saved_and_opened_before_revocation": true,
+      "answer": "Ja, öffentliches PDF gespeichert und geöffnet"
+    }
+  },
+  "checked_at_utc_scope": "Historical database snapshot; manual reception confirmation does not imply a newer database check."
 }

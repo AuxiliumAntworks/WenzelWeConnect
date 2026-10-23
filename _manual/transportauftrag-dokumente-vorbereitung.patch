@@ -1,0 +1,1295 @@
+diff --git a/app/Services/PublicRequestRepository.php b/app/Services/PublicRequestRepository.php
+--- a/app/Services/PublicRequestRepository.php
++++ b/app/Services/PublicRequestRepository.php
+@@ -62,7 +62,8 @@
+         ?array $attachments,
+         ?int $internalActorId = null,
+         ?int $internalResponsibleId = null,
+-        array $driverPhotos = []
++        array $driverPhotos = [],
++        ?TransportOrderSubmission $documentOrder = null
+     ): array {
+         $token = ($requestKind === 'order' ? 'ORD-' : 'REQ-').date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'public_lead_requests');
+@@ -74,6 +75,7 @@
+         $photosCommitted = false;
+         $pdo->beginTransaction();
+         try {
++            $documentOrder?->authorize($pdo);
+             $insertData = [];
+             foreach ($data as $key => $value) {
+                 if (isset($columns[$key])) { $insertData[$key] = $value; }
+@@ -124,7 +126,7 @@
+                 'internal_recipient' => $internalActorId !== null ? ($data['internal_recipient'] ?? null) : null,
+                 'transport_details' => $internalActorId !== null ? ($data['transport_details'] ?? []) : [],
+             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+-            $leadDescription = PublicRequestFormatter::summary($data);
++            $leadDescription = $documentOrder?->summary() ?? PublicRequestFormatter::summary($data);
+             if (!empty($data['load_items'])) { $leadDescription .= "\n\nLadungspositionen\n".PublicRequestFormatter::loadItemsText((array)$data['load_items']); }
+             if (!empty($data['selected_services'])) { $leadDescription .= "\n\nGewählte Leistungen (Preisliste Version ".(int)($data['price_list_version']??0).")\n".PublicRequestFormatter::selectedServicesText((array)$data['selected_services']); }
+             $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, $internalActorId !== null ? 'manual' : 'public_request');
+@@ -152,12 +154,15 @@
+             if ($files) {
+                 $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $userId ?: null, ':entry_text' => 'Angehängte Dateien: '.implode(', ', $files)]);
+             }
++            $documentOrder?->store($pdo, $requestId, $leadId);
+             $pdo->commit();
++            $documentOrder?->committed();
+             $photosCommitted = true;
+             if ($internalActorId === null) { CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId); }
+             return ['token' => $token, 'request_id' => $requestId, 'lead_id' => $leadId];
+         } catch (Throwable $exception) {
+             if ($pdo->inTransaction()) { $pdo->rollBack(); }
++            $documentOrder?->rollback();
+             if (!$photosCommitted) { PublicRequestDriverPhotoService::remove($photoPaths); }
+             throw $exception;
+         }
+diff --git a/app/Services/PublicRequestDetailRenderer.php b/app/Services/PublicRequestDetailRenderer.php
+--- a/app/Services/PublicRequestDetailRenderer.php
++++ b/app/Services/PublicRequestDetailRenderer.php
+@@ -8,7 +8,7 @@
+ 
+ final class PublicRequestDetailRenderer
+ {
+-    public static function render(PDO $pdo,int $leadId): string { $r=\App\Services\PublicRequestRepository::detail($pdo,$leadId); if(!$r)return ''; $yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt']; $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
++    public static function render(PDO $pdo,int $leadId): string { $transport=TransportOrderDetailRenderer::render($pdo,$leadId); if($transport!==null)return $transport; $r=\App\Services\PublicRequestRepository::detail($pdo,$leadId); if(!$r)return ''; $yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt']; $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
+         $block=function(string $title,array $rows): string { $out='<div class="uk-width-1-2@m"><h4>'.e($title).'</h4><dl class="uk-description-list">'; foreach($rows as $k=>$v){$out.='<dt>'.e($k).'</dt><dd>'.($v!==''&&$v!==null?nl2br(e((string)$v)):'—').'</dd>'; } return $out.'</dl></div>'; };
+         $pickup=trim((string)($r['pickup_street']??'').' · '.(string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').' · '.(string)($r['pickup_country']??''),' ·');
+         $delivery=trim((string)($r['delivery_street']??'').' · '.(string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').' · '.(string)($r['delivery_country']??''),' ·');
+diff --git a/app/Services/PublicRequestMailService.php b/app/Services/PublicRequestMailService.php
+--- a/app/Services/PublicRequestMailService.php
++++ b/app/Services/PublicRequestMailService.php
+@@ -18,6 +18,8 @@
+     }
+ 
+     public static function customerSummaryHtml(array $r): string {
++        if (isset($r['transport_order_summary'])) return '<h3>Transportauftrag</h3><p>'.nl2br(e((string)$r['transport_order_summary'])).'</p>';
++
+         $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
+         $row=static function(string $label, mixed $value): string {
+             $value = trim((string)$value);
+diff --git a/app/Views/public-request.php b/app/Views/public-request.php
+--- a/app/Views/public-request.php
++++ b/app/Views/public-request.php
+@@ -4,11 +4,7 @@
+     $customerPriceListItems = is_array($customerPriceListItems ?? null) ? $customerPriceListItems : [];
+     $customerPriceList = is_array($customerPriceList ?? null) ? $customerPriceList : null;
+     $deliveryInputMode = in_array((string)($deliveryInputMode ?? 'time_window'), ['time_window','price_list','both'], true) ? (string)($deliveryInputMode ?? 'time_window') : 'time_window';
+-    $renderPublicHead = function(string $title='Transportanfrage') use ($logoUrl, $requestLogoHeight, $requestLogoHeightMobile, $requestPrimary, $requestDark, $requestLight, $requestText, $requestFont) {
+-        echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).'</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="icon" href="/asset/favicon"><link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=eada7cd63ce1"><style>:root{--w-primary:'.$requestPrimary.';--w-dark:'.$requestDark.';--w-light:'.$requestLight.';--w-text:'.$requestText.';--w-font:"'.e($requestFont).'",Arial,sans-serif;--w-border:#e4e8ee;--w-muted:#657084;--w-request-logo-height:'.(int)$requestLogoHeight.'px;--w-request-logo-height-mobile:'.(int)$requestLogoHeightMobile.'px}*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:var(--w-dark);font-family:var(--w-font);font-size:15px;min-height:100vh;position:relative;overflow-x:hidden}body:before{content:"";position:absolute;inset:0 0 auto 0;height:660px;background:radial-gradient(circle at 12% 8%,rgba(130,188,33,.36),transparent 280px),radial-gradient(circle at 76% 6%,rgba(130,188,33,.24),transparent 340px),radial-gradient(circle at 48% 42%,rgba(255,255,255,.075),transparent 420px),linear-gradient(142deg,var(--w-dark) 0%,#151936 44%,#080a16 100%);z-index:0;pointer-events:none}body:after{content:"";position:absolute;left:0;right:0;top:520px;height:160px;background:linear-gradient(180deg,rgba(238,242,246,0) 0%,#eef2f6 80%);z-index:0;pointer-events:none}body>*{position:relative;z-index:1}.w-public-top{background:transparent;border-bottom:0;box-shadow:none;position:relative;z-index:5}.w-public-top:after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)}.w-request-wrap{max-width:1160px;margin:0 auto;padding:0 24px}.w-public-top-inner{min-height:128px;display:flex;align-items:center;justify-content:space-between;gap:24px}.w-request-logo{height:var(--w-request-logo-height)!important;max-height:var(--w-request-logo-height)!important;min-height:var(--w-request-logo-height)!important;width:auto!important;max-width:none!important;object-fit:contain;display:block}.w-top-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(130,188,33,.14);border:1px solid rgba(130,188,33,.42);border-radius:999px;color:#d9f1c4;font-size:.82rem;font-weight:800;padding:7px 12px;white-space:nowrap}.w-request-hero{background:transparent;color:#fff;padding:58px 0 188px;position:relative;overflow:visible}.w-request-hero:before{content:"";position:absolute;right:8%;top:20px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(130,188,33,.22),rgba(130,188,33,0) 68%);filter:blur(2px);pointer-events:none}.w-request-hero:after{content:"";position:absolute;left:50%;bottom:-96px;width:140vw;height:190px;transform:translateX(-50%);background:#eef2f6;border-radius:50% 50% 0 0/100% 100% 0 0;box-shadow:0 -22px 70px rgba(0,0,0,.10)}.w-request-hero-content{position:relative;z-index:1;max-width:820px}.w-kicker{display:inline-flex;align-items:center;gap:9px;color:#d9f1c4;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:7px 12px}.w-request-hero h1{font-size:clamp(2.25rem,4.3vw,4rem);line-height:1.03;margin:20px 0 14px;color:#fff;font-weight:800;letter-spacing:-.04em}.w-request-hero p{font-size:1.14rem;line-height:1.65;color:rgba(255,255,255,.78);max-width:780px;margin:0}.w-request-shell{position:relative;z-index:2;margin-top:-124px;padding-bottom:60px;background:transparent}.w-request-card{background:#fff;border-radius:24px;box-shadow:0 22px 55px rgba(17,20,41,.16);border:1px solid rgba(220,226,235,.9);padding:28px}.w-request-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:24px}.w-request-step{background:#f7f9fb;border:1px solid #e3e8ef;border-radius:14px;padding:11px 12px;font-size:.8rem;font-weight:800;color:#4e596b}.w-request-step span{display:block;color:var(--w-primary);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}.w-request-section{border-top:1px solid var(--w-border);padding-top:26px;margin-top:26px}.w-request-section:first-of-type{border-top:0;margin-top:0;padding-top:0}.w-request-section h2{font-size:1.34rem;line-height:1.2;margin:0 0 16px;font-weight:800;color:var(--w-dark)}.w-request-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.w-col-12{grid-column:span 12}.w-col-8{grid-column:span 8}.w-col-6{grid-column:span 6}.w-col-5{grid-column:span 5}.w-col-4{grid-column:span 4}.w-col-3{grid-column:span 3}.w-request-card label{font-weight:800;font-size:.86rem;color:#273044;margin-bottom:6px;display:block}.w-request-card input,.w-request-card select,.w-request-card textarea{border-radius:14px!important;border-color:#d8dee8!important;background:#fbfcfe!important;min-height:43px}.w-request-card textarea{min-height:auto}.w-request-card input:focus,.w-request-card select:focus,.w-request-card textarea:focus{border-color:var(--w-primary)!important;box-shadow:0 0 0 3px rgba(130,188,33,.16)!important;background:#fff!important}.w-required::after{content:" *";color:#c62828}.w-request-actions{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-top:28px;border-top:1px solid var(--w-border);padding-top:22px}.w-request-note{font-size:.86rem;color:var(--w-muted);line-height:1.45}.w-request-submit{background:var(--w-primary)!important;color:var(--w-dark)!important;border:0!important;border-radius:999px!important;font-weight:800!important;padding:0 30px!important;min-height:46px!important;box-shadow:0 12px 28px rgba(130,188,33,.28)}.w-request-success{max-width:860px;margin:-118px auto 70px;background:#fff;border-radius:28px;padding:38px;box-shadow:0 24px 70px rgba(17,20,41,.14);position:relative;z-index:2}.w-request-success-wrap{background:transparent;padding-bottom:1px}.w-request-success h2{font-weight:800}.w-request-ref{font-size:1.2rem;font-weight:800;background:#eef8e5;border:1px solid rgba(130,188,33,.25);border-radius:16px;padding:13px 17px;display:inline-block}.w-hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}.w-request-card input[type="checkbox"].uk-checkbox{-webkit-appearance:none!important;appearance:none!important;width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;margin:0 9px 0 0!important;padding:0!important;vertical-align:middle;border:2px solid #6f7a8d!important;border-radius:7px!important;background-color:#fff!important;background-position:center!important;background-repeat:no-repeat!important;background-size:16px 16px!important;box-shadow:0 1px 2px rgba(17,20,41,.12)!important;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease,transform .15s ease}.w-request-card input[type="checkbox"].uk-checkbox:hover{border-color:var(--w-primary)!important;box-shadow:0 0 0 4px rgba(130,188,33,.14)!important}.w-request-card input[type="checkbox"].uk-checkbox:focus-visible{outline:3px solid rgba(130,188,33,.34)!important;outline-offset:2px}.w-request-card input[type="checkbox"].uk-checkbox:checked{border-color:#5f9208!important;background-color:var(--w-primary)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27%3E%3Cpath fill=%27none%27 stroke=%27%23111429%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%273.2%27 d=%27M4 10.5l4 4L16 6%27/%3E%3C/svg%3E")!important;box-shadow:0 0 0 4px rgba(130,188,33,.2),0 2px 5px rgba(17,20,41,.16)!important}.w-request-card input[type="checkbox"].uk-checkbox:active{transform:scale(.94)}.w-checkline{display:flex!important;align-items:flex-start;gap:0;font-weight:700!important;color:#273044!important;line-height:1.5;cursor:pointer;padding:5px 0}.w-checkline input{margin-top:0!important;flex:0 0 25px}.w-final-consent{border:1px solid #dce2ea;background:#f8fafc;border-radius:16px;padding:14px 16px}.w-checkbox-option{display:flex!important;align-items:center;gap:0;cursor:pointer;min-height:38px;margin-top:4px!important}@media(max-width:900px){body:before{height:580px}body:after{top:450px}.w-public-top-inner{min-height:88px}.w-request-logo{height:var(--w-request-logo-height-mobile)}.w-top-badge{display:none}.w-request-hero{padding:46px 0 138px}.w-request-card{padding:20px;border-radius:22px}.w-request-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.w-request-grid{display:block}.w-request-grid>div{margin-bottom:14px}.w-request-actions{align-items:stretch}.w-request-submit{width:100%}}@media(max-width:520px){.w-request-wrap{padding:0 16px}.w-request-steps{grid-template-columns:1fr}.w-request-logo{height:var(--w-request-logo-height-mobile)!important;max-height:var(--w-request-logo-height-mobile)!important;min-height:var(--w-request-logo-height-mobile)!important;width:auto!important;max-width:none!important}.w-request-hero h1{font-size:2.05rem}}
+-.w-request-card{overflow:hidden}.w-request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.w-request-card-head h2{margin:0;font-weight:800;color:var(--w-dark)}.w-request-card-head p{margin:6px 0 0;color:var(--w-muted);line-height:1.45}.w-request-progress{height:8px;background:#eef2f6;border-radius:999px;overflow:hidden;margin:0 0 24px}.w-request-progress span{display:block;height:100%;width:25%;background:linear-gradient(90deg,var(--w-primary),#b5df76);border-radius:999px;transition:width .25s ease}.w-request-step{cursor:pointer;transition:all .18s ease}.w-request-step.is-active{background:var(--w-dark);color:#fff;border-color:var(--w-dark);box-shadow:0 10px 24px rgba(17,20,41,.18)}.w-request-step.is-active span{color:#b8ec83}.w-request-step.is-done{background:#eef8e5;border-color:rgba(130,188,33,.35);color:#2d4d17}.w-wizard-page{display:none}.w-wizard-page.is-active{display:block;animation:wFadeIn .18s ease-out}@keyframes wFadeIn{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.w-page-intro{background:linear-gradient(135deg,#f7fafc,#eef8e5);border:1px solid #e5edf2;border-radius:20px;padding:16px 18px;margin-bottom:20px}.w-page-intro strong{display:block;font-weight:800;color:var(--w-dark);margin-bottom:3px}.w-page-intro span{color:#657084}.w-vat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.w-vat-btn{border-radius:14px!important;font-weight:800!important;min-height:43px}.w-vat-result{display:none;margin-top:10px;border-radius:16px;padding:12px 14px;font-size:.88rem;line-height:1.45}.w-vat-result.is-ok{display:block;background:#eef8e5;border:1px solid rgba(130,188,33,.35);color:#24450d}.w-vat-result.is-error{display:block;background:#fff2f2;border:1px solid rgba(198,40,40,.18);color:#842020}.w-country-live-wrap{position:relative}.w-country-live-results{display:none;position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #dfe5ed;border-radius:16px;box-shadow:0 18px 42px rgba(17,20,41,.16);padding:6px;max-height:260px;overflow:auto}.w-country-live-results.is-open{display:block}.w-country-live-result{display:block;width:100%;border:0;background:transparent;text-align:left;border-radius:11px;padding:9px 10px;font-weight:700;color:#273044;cursor:pointer}.w-country-live-result:hover,.w-country-live-result:focus{background:#f1f6ea;color:var(--w-dark);outline:none}.w-country-live-empty{padding:10px;color:#657084;font-size:.88rem}.w-vat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.w-vat-actions button{border-radius:999px!important}.w-wizard-error{display:none;margin-bottom:18px;border-radius:16px}.w-wizard-error.is-visible{display:block}.w-button-secondary{border-radius:999px!important;font-weight:800!important}.w-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w-summary-box{background:#f7f9fb;border:1px solid #e6ebf0;border-radius:18px;padding:15px}.w-summary-box h3{font-size:1rem;margin:0 0 8px;font-weight:800}.w-summary-box div{color:#4e596b;line-height:1.45;font-size:.92rem}.w-final-consent{background:#fbfcfe;border:1px solid #e6ebf0;border-radius:18px;padding:16px;margin-top:16px}@media(max-width:900px){.w-request-card-head{display:block}.w-summary-grid{grid-template-columns:1fr}.w-vat-row{grid-template-columns:1fr}.w-vat-btn{width:100%}}.w-toast-stack{position:fixed;right:22px;bottom:22px;z-index:12000;width:min(390px,calc(100vw - 32px));display:flex;flex-direction:column;gap:12px;pointer-events:none}.w-toast{--toast-accent:var(--w-primary,var(--w-primary));position:relative;overflow:hidden;display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:10px;align-items:start;padding:15px 14px 13px;background:#fff;color:var(--w-dark);border:1px solid rgba(17,20,41,.12);border-radius:12px;box-shadow:0 18px 48px rgba(17,20,41,.24);pointer-events:auto;animation:w-toast-in .26s ease-out both}.w-toast.is-leaving{animation:w-toast-out .22s ease-in both}.w-toast--success{--toast-accent:#3f9b37}.w-toast--danger{--toast-accent:#d94343}.w-toast--warning{--toast-accent:#d69a18}.w-toast--primary{--toast-accent:var(--w-primary,var(--w-primary))}.w-toast__icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(130,188,33,.14);color:var(--toast-accent)}.w-toast__content{min-width:0;font-size:13px;line-height:1.45}.w-toast__title{display:block;font-size:14px;font-weight:700;margin-bottom:2px}.w-toast__close{border:0;background:transparent;color:#657080;font-size:24px;line-height:24px;padding:0;cursor:pointer;border-radius:6px}.w-toast__close:hover{background:#f1f3f5;color:var(--w-dark)}.w-toast__progress{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--toast-accent);transform-origin:left center;animation:w-toast-progress var(--w-toast-time,5000ms) linear forwards}.w-toast:hover .w-toast__progress{animation-play-state:paused}@keyframes w-toast-in{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}@keyframes w-toast-out{to{opacity:0;transform:translateY(12px) scale(.98)}}@keyframes w-toast-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(max-width:640px){.w-toast-stack{left:12px;right:12px;bottom:12px;width:auto}.w-toast{grid-template-columns:30px minmax(0,1fr) 26px;padding:13px 12px}.w-toast__icon{width:28px;height:28px}}</style></head><body class="wc-design-system"><header class="w-public-top"><div class="w-request-wrap"><div class="w-public-top-inner"><a href="/anfrage" aria-label="Wenzel Logistics"><img class="w-request-logo" src="'.$logoUrl.'" alt="Wenzel Logistics"></a><div class="w-top-badge">Anfrage oder Bestellung</div></div></div></header><section class="w-request-hero"><div class="w-request-wrap"><div class="w-request-hero-content"><div class="w-kicker">Wenzel Logistics</div><h1>Transportdaten übermitteln</h1><p>Übermitteln Sie uns die wichtigsten Eckdaten Ihrer Sendung als Anfrage oder direkte Bestellung. Wir prüfen die Angaben und melden uns schnellstmöglich zur weiteren Bearbeitung.</p></div></div></section><main class="w-request-wrap w-request-shell">';
+-    };
+-    $renderPublicEnd = function(){ echo '</main><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/public-quarter-time.js?v=1"></script></body></html>'; };
++    require __DIR__.'/public-request/layout.php';
+     if (isset($_GET['success'])) {
+         $successKind = str_starts_with((string)$_GET['success'], 'ORD-') ? 'Bestellung' : 'Anfrage';
+         $renderPublicHead($successKind.' erhalten');
+diff --git a/app/Views/customers/form.php b/app/Views/customers/form.php
+--- a/app/Views/customers/form.php
++++ b/app/Views/customers/form.php
+@@ -441,6 +441,11 @@
+     if ($customerOrderAccess) { echo '<span class="uk-label '.(!empty($customerOrderAccess['is_active'])?'uk-label-success':'w-badge-inactive').'">'.(!empty($customerOrderAccess['is_active'])?'Aktiv':'Deaktiviert').'</span>'; }
+     echo '</div>';
+     if ($orderAccessCode !== '') {
++        if (\App\Services\TransportOrderService::enabled()) {
++            $documentOrderUrl = rtrim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'app_base_url', 'https://weconnect.wenzel-logistics.com'), '/') . '/transportauftrag?code=' . rawurlencode($orderAccessCode);
++            echo '<div class="uk-margin-top"><label for="customerDocumentOrderUrl">Transportauftrag mit Dokumenten</label><div class="wc-stack"><input class="uk-input" id="customerDocumentOrderUrl" value="'.e($documentOrderUrl).'" readonly><button class="uk-button uk-button-default" type="button" data-copy-target="customerDocumentOrderUrl" aria-label="Link kopieren" title="Link kopieren"><span uk-icon="copy"></span></button><a class="uk-button uk-button-default" href="'.e($documentOrderUrl).'" target="_blank" rel="noopener" aria-label="Transportauftrag öffnen" title="Transportauftrag öffnen"><span uk-icon="forward"></span></a></div></div>';
++        }
++
+         echo '<div class="wc-form-grid uk-margin-top"><div class="wc-field"><label>Bestellcode</label><div class="wc-stack"><input class="uk-input" id="customerOrderAccessCode" value="'.e($orderAccessCode).'" readonly><button class="uk-button uk-button-default" type="button" data-copy-target="customerOrderAccessCode" aria-label="Code kopieren" title="Code kopieren"><span uk-icon="copy"></span></button></div></div><div class="wc-field"><label>Direkter Link</label><div class="wc-stack"><input class="uk-input" id="customerOrderAccessUrl" value="'.e($orderAccessUrl).'" readonly><button class="uk-button uk-button-default" type="button" data-copy-target="customerOrderAccessUrl" aria-label="Link kopieren" title="Link kopieren"><span uk-icon="copy"></span></button><a class="uk-button uk-button-default" href="'.e($orderAccessUrl).'" target="_blank" rel="noopener" aria-label="Bestellformular öffnen" title="Bestellformular öffnen"><span uk-icon="forward"></span></a></div></div></div>';
+         echo '<form method="post" action="/system/customers/request-access/update" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="order"><div class="wc-form-grid"><div class="wc-field"><label>Absenderadresse</label><select class="uk-select" name="pickup_address_id" required>';
+         $renderOrderAddressOptions($customerOrderAddresses,$orderPickupAddressId);
+diff --git a/app/Http/routes.php b/app/Http/routes.php
+--- a/app/Http/routes.php
++++ b/app/Http/routes.php
+@@ -148,6 +148,13 @@
+ $router->get('/storage/fonts/*', [PublicAssetController::class, 'font'], Router::PUBLIC);
+ 
+ $router->get('/anfrage', [PublicRequestController::class, 'form'], Router::PUBLIC);
++// Customer-code authenticated document orders; controller revalidates every action.
++$router->get('/transportauftrag', [\App\Http\Controller\TransportOrderController::class, 'form'], Router::PUBLIC);
++$router->post('/transportauftrag/upload', [\App\Http\Controller\TransportOrderController::class, 'upload'], Router::PUBLIC);
++$router->post('/transportauftrag/remove', [\App\Http\Controller\TransportOrderController::class, 'remove'], Router::PUBLIC);
++$router->post('/transportauftrag/submit', [\App\Http\Controller\TransportOrderController::class, 'submit'], Router::PUBLIC);
++$router->get('/transportauftrag/document', [\App\Http\Controller\TransportOrderController::class, 'document'], Router::PUBLIC);
++
+ $router->get('/system/transport-requests/create', [\App\Http\Controller\InternalTransportRequestController::class, 'create'], ['customers.view','customers.edit','offers.mail']);
+ $router->post('/system/transport-requests/create', [\App\Http\Controller\InternalTransportRequestController::class, 'create'], ['customers.view','customers.edit','offers.mail']);
+ $router->get('/system/transport-requests/customers', [\App\Http\Controller\InternalTransportRequestController::class, 'customers'], ['customers.view','customers.edit','offers.mail']);
+diff --git a/app/Services/TransportDocumentParser.php b/app/Services/TransportDocumentParser.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportDocumentParser.php
+@@ -0,0 +1,44 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++/** Conservative, local layout rules. Unknown templates remain editable, never guessed. */
++final class TransportDocumentParser
++{
++    public static function parse(string $text): array
++    {
++        $fields = array_fill_keys(['reference','pickup_company','pickup_street','pickup_zip','pickup_city','pickup_country','delivery_company','delivery_street','delivery_zip','delivery_city','delivery_country','delivery_date','goods'], '');
++        $lines = preg_split('/\R/u', str_replace("\f", "\n", $text)) ?: [];
++        $warnings = [];
++        // Explicit parallel supplier / delivery / invoice columns, as in the supplied BACHL sample.
++        foreach ($lines as $i=>$line) {
++            $left = mb_strpos($line, 'Lieferantenadresse:');
++            $right = mb_strpos($line, 'Lieferadresse:');
++            $end = mb_strpos($line, 'Rechnungsadresse:');
++            if ($left === false || $right === false || $end === false || !($left < $right && $right < $end)) continue;
++            $columns = ['pickup'=>[], 'delivery'=>[]];
++            foreach (array_slice($lines, $i+1, 6) as $row) {
++                if (trim($row)==='' || preg_match('/Liefertermin:|Zahlungsziel:/u', $row)) break;
++                $columns['pickup'][] = trim(mb_substr($row, $left, $right-$left));
++                $columns['delivery'][] = trim(mb_substr($row, $right, $end-$right));
++            }
++            foreach ($columns as $prefix=>$rows) {
++                $rows = array_values(array_filter($rows, static fn($v)=>$v!==''));
++                if (count($rows)!==3 || !preg_match('/^([A-Z]{2})\s+(\d[\pL\d -]*?)\s{1,}(.+)$/u', $rows[2], $m)) continue;
++                // Postal code and city must be separable without inference.
++                if (!preg_match('/^([A-Z]{2})\s+([\dA-Z-]{3,10})\s+(.+)$/u', $rows[2], $m)) continue;
++                foreach (['company'=>$rows[0],'street'=>$rows[1],'country'=>$m[1],'zip'=>$m[2],'city'=>$m[3]] as $k=>$v) $fields[$prefix.'_'.$k]=$v;
++            }
++            break;
++        }
++        if (preg_match('/Belegnummer\/Datum:\s*([^\s\/]+)\s*\/\s*\d{2}\.\d{2}\.\d{4}/u', $text, $m)) $fields['reference']=$m[1];
++        if (preg_match('/Liefertermin:\s*(\d{2}\.\d{2}\.\d{4})/u', $text, $m)) {
++            $date=\DateTimeImmutable::createFromFormat('!d.m.Y',$m[1]);
++            if ($date && $date->format('d.m.Y')===$m[1]) $fields['delivery_date']=$date->format('Y-m-d');
++        }
++        if (preg_match_all('/\b\d{2}\.\d{2}\.\d{4}\b/u',$text,$dates) && count(array_unique($dates[0]))>2) $warnings[]='Das Dokument enthält weitere Datumsangaben. Liefertermin und Lieferhinweise bitte vergleichen.';
++        if ($fields['pickup_company']==='' || $fields['delivery_company']==='') $warnings[]='Dieses Adresslayout wurde nicht eindeutig erkannt. Bitte die Lieferanten- und Lieferadresse aus dem Dokument ergänzen.';
++        $warnings[]='Bitte alle vorgeschlagenen Angaben mit dem Auftragsdokument vergleichen. Fehlende Werte wurden nicht ergänzt.';
++        return ['fields'=>$fields,'warnings'=>$warnings];
++    }
++}
+diff --git a/app/Services/TransportDocumentTextExtractor.php b/app/Services/TransportDocumentTextExtractor.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportDocumentTextExtractor.php
+@@ -0,0 +1,36 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Core\Env;
++use RuntimeException;
++
++/** Poppler only. No network, shell interpolation, AI provider, or automatic installation. */
++final class TransportDocumentTextExtractor
++{
++    public function __construct(private readonly ?string $binary=null) {}
++    public function extract(string $path): string
++    {
++        $binary=$this->binary ?? (string)Env::get('TRANSPORT_PDFTOTEXT_BIN','/usr/bin/pdftotext');
++        if (!str_starts_with($binary,'/') || !is_file($binary) || !is_executable($binary) || !function_exists('proc_open')) throw new RuntimeException('Die lokale PDF-Auslesung ist nicht eingerichtet. Bitte Angaben aus dem Dokument manuell übernehmen.');
++        $process=proc_open([$binary,'-layout','-enc','UTF-8','-nopgbrk',$path,'-'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,['PATH'=>'/usr/bin:/bin','LANG'=>'C.UTF-8']);
++        if (!is_resource($process)) throw new RuntimeException('Die lokale PDF-Auslesung konnte nicht gestartet werden.');
++        fclose($pipes[0]);stream_set_blocking($pipes[1],false);stream_set_blocking($pipes[2],false);
++        $text='';$error='';$started=microtime(true);$status=null;
++        try {
++            do {
++                $read=[$pipes[1],$pipes[2]];$write=null;$except=null;
++                @stream_select($read,$write,$except,0,100000);
++                $text.=(string)stream_get_contents($pipes[1],65536);
++                $error.=(string)stream_get_contents($pipes[2],8192);
++                if (strlen($text)>1048576 || strlen($error)>8192 || microtime(true)-$started>15) throw new RuntimeException('Die PDF-Auslesung hat das Größen- oder Zeitlimit erreicht. Bitte die Angaben manuell ergänzen.');
++                $status=proc_get_status($process);
++            } while ($status['running'] || !feof($pipes[1]));
++            if ($status['exitcode']!==0 || trim($text)==='') throw new RuntimeException('Das PDF enthält keinen auslesbaren Text oder ist geschützt. Bitte die Angaben aus dem Dokument manuell übernehmen.');
++            return $text;
++        } finally {
++            if (($status['running']??true)) proc_terminate($process,9);
++            fclose($pipes[1]);fclose($pipes[2]);proc_close($process);
++        }
++    }
++}
+diff --git a/app/Services/TransportOrderAccess.php b/app/Services/TransportOrderAccess.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderAccess.php
+@@ -0,0 +1,19 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++use PDO;
++/** Existing order-code contract, without loading unused address/contact catalogs or runtime DDL. */
++final class TransportOrderAccess
++{
++    public static function resolve(PDO $pdo,string $code): ?array
++    {
++        $normalized=CustomerAccessCodeService::normalize($code);
++        if (strlen($normalized)!==19 || !str_starts_with($normalized,'WZL')) return null;
++        $hash=hash_hmac('sha256',$normalized,CustomerAccessCipher::key($pdo));
++        $q=$pdo->prepare("SELECT t.id,t.customer_id,t.access_type,t.token_hash,c.name,c.email,c.phone,c.street,c.zip,c.city,c.country_code,c.uid_number FROM customer_request_access_tokens t JOIN customers c ON c.id=t.customer_id WHERE t.token_hash=? AND t.access_type='order' AND t.is_active=1 AND (t.expires_at IS NULL OR t.expires_at>=NOW()) AND COALESCE(c.status,'active') NOT IN ('blocked','archived') LIMIT 1");
++        $q->execute([$hash]);$row=$q->fetch(PDO::FETCH_ASSOC);
++        if (!$row || !hash_equals($hash,$row['token_hash'])) return null;
++        $row['code']=CustomerAccessCodeService::display($code);
++        return $row;
++    }
++}
+diff --git a/app/Services/TransportOrderDraft.php b/app/Services/TransportOrderDraft.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderDraft.php
+@@ -0,0 +1,100 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use DomainException;
++use RuntimeException;
++
++/** Session-bound temporary PDFs. Never resolve a client-supplied filesystem path. */
++final class TransportOrderDraft
++{
++    public const MAX_PARTS=20;
++    public const MAX_FILE_BYTES=12582912;
++    public const MAX_TOTAL_BYTES=67108864;
++    public const TTL=7200;
++    public static function root(): string
++    {
++        $dir=dirname(__DIR__,2).'/storage/transport_order_drafts';
++        if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Uploadablage nicht verfügbar.');
++        return $dir;
++    }
++    public static function create(array &$session, array $access): string
++    {
++        foreach ($session['transport_orders']??[] as $id=>$draft) {
++            if (($draft['created']??0)+self::TTL<time()) { self::removeFiles($id);unset($session['transport_orders'][$id]); }
++        }
++        if (count(array_filter($session['transport_orders']??[],static fn(array $draft): bool=>empty($draft['receipt'])))>=5) throw new DomainException('Es sind bereits fünf Transportaufträge geöffnet. Bitte einen Auftrag abschließen.');
++        $id=bin2hex(random_bytes(24));
++        $session['transport_orders'][$id]=['created'=>time(),'code'=>$access['code'],'access_id'=>(int)$access['id'],'customer_id'=>(int)$access['customer_id'],'binding'=>$access['token_hash'],'parts'=>[],'receipt'=>null,'attempts'=>0];
++        return $id;
++    }
++    public static function &get(array &$session, string $id): array
++    {
++        if (!preg_match('/^[a-f0-9]{48}$/D',$id) || !isset($session['transport_orders'][$id]) || $session['transport_orders'][$id]['created']+self::TTL<time()) throw new DomainException('Der Formularzugang ist abgelaufen. Bitte den Bestelllink erneut öffnen.');
++        return $session['transport_orders'][$id];
++    }
++    public static function assertAccess(array $draft,array $access): void
++    {
++        if ((int)$access['id']!==$draft['access_id'] || (int)$access['customer_id']!==$draft['customer_id'] || !hash_equals($draft['binding'],(string)$access['token_hash']) || $access['access_type']!=='order') throw new DomainException('Der Bestellzugang ist nicht mehr gültig.');
++    }
++    public static function validatePdf(string $path,string $name): array
++    {
++        $size=is_file($path)?filesize($path):0;
++        if (!$size || $size>self::MAX_FILE_BYTES) throw new DomainException('Jedes PDF muss zwischen 1 Byte und 12 MiB groß sein.');
++        if (strtolower(pathinfo($name,PATHINFO_EXTENSION))!=='pdf' || (new \finfo(FILEINFO_MIME_TYPE))->file($path)!=='application/pdf') throw new DomainException('Bitte eine gültige PDF-Datei hochladen.');
++        $h=fopen($path,'rb');try {$header=fread($h,5);} finally {fclose($h);}
++        if ($header!=='%PDF-') throw new DomainException('Die Datei ist kein gültiges PDF.');
++        return ['name'=>UploadFilename::normalize($name,'Dokument.pdf',180),'size'=>$size,'sha256'=>hash_file('sha256',$path)];
++    }
++    public static function upload(array &$draft,string $form,array $files,?string $replace=null): array
++    {
++        if ($draft['receipt']) throw new DomainException('Dieser Transportauftrag wurde bereits abgesendet.');
++        if (++$draft['attempts']>80) throw new DomainException('Das Uploadlimit für diesen Formularzugang wurde erreicht.');
++        if ($replace!==null && !isset($draft['parts'][$replace])) throw new DomainException('Teilauftrag nicht gefunden.');
++        if ($replace===null && count($draft['parts'])>=self::MAX_PARTS) throw new DomainException('Maximal 20 Teilaufträge je Transportauftrag.');
++        TransportOrderUploadBudget::consume((string)$draft['binding']);
++        $documents=[];
++        foreach (['order','delivery'] as $kind) {
++            $file=$files[$kind]??null;
++            if (!is_array($file) || !is_string($file['tmp_name']??null) || !is_string($file['name']??null) || ($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) throw new DomainException(($kind==='order'?'CMR / Transportauftrag':'Lieferschein').': Bitte ein vollständig übertragenes PDF auswählen.');
++            $documents[$kind]=self::validatePdf($file['tmp_name'],$file['name']);
++        }
++        $total=array_sum(array_column($documents,'size'));
++        foreach ($draft['parts'] as $id=>$part) if ($id!==$replace) $total+=array_sum(array_column($part['documents'],'size'));
++        if ($total>self::MAX_TOTAL_BYTES) throw new DomainException('Die Dokumente eines Transportauftrags dürfen zusammen höchstens 64 MiB groß sein.');
++        $id=bin2hex(random_bytes(16));$dir=self::root().'/'.$form.'/'.$id;
++        if (!mkdir($dir,0700,true)) throw new RuntimeException('Uploadablage nicht verfügbar.');
++        try {
++            foreach ($documents as $kind=>$doc) if (!move_uploaded_file($files[$kind]['tmp_name'],$dir.'/'.$kind.'.pdf') || !chmod($dir.'/'.$kind.'.pdf',0600)) throw new RuntimeException('Dokument konnte nicht gespeichert werden.');
++            try {$extracted=TransportDocumentParser::parse((new TransportDocumentTextExtractor())->extract($dir.'/order.pdf'));}
++            catch (RuntimeException $e) {$extracted=TransportDocumentParser::parse('');array_unshift($extracted['warnings'],$e->getMessage());}
++            $part=['documents'=>$documents,'extracted'=>$extracted];
++            $draft['parts'][$id]=$part;
++            if ($replace!==null) self::removePart($draft,$form,$replace);
++            return ['id'=>$id]+$part;
++        } catch (\Throwable $e) {self::removeDirectory($dir);throw $e;}
++    }
++    public static function path(string $form,string $part,string $kind): string
++    {
++        if (!preg_match('/^[a-f0-9]{48}$/D',$form) || !preg_match('/^[a-f0-9]{32}$/D',$part) || !in_array($kind,['order','delivery'],true)) throw new DomainException('Ungültiger Dokumentbezug.');
++        return self::root().'/'.$form.'/'.$part.'/'.$kind.'.pdf';
++    }
++    public static function removePart(array &$draft,string $form,string $part): void
++    {
++        if (!isset($draft['parts'][$part])) throw new DomainException('Teilauftrag nicht gefunden.');
++        self::removeDirectory(dirname(self::path($form,$part,'order')));unset($draft['parts'][$part]);
++    }
++    public static function removeFiles(string $form): void
++    {
++        if (!preg_match('/^[a-f0-9]{48}$/D',$form)) return;
++        $dir=self::root().'/'.$form;
++        if (!is_dir($dir) || is_link($dir)) return;
++        foreach (new \DirectoryIterator($dir) as $entry) if (!$entry->isDot() && $entry->isDir() && !$entry->isLink()) self::removeDirectory($entry->getPathname());
++        @rmdir($dir);
++    }
++    private static function removeDirectory(string $dir): void
++    {
++        foreach (['order','delivery'] as $kind) if (is_file($dir.'/'.$kind.'.pdf')) @unlink($dir.'/'.$kind.'.pdf');
++        @rmdir($dir);
++    }
++}
+diff --git a/app/Services/TransportOrderDraftCleanup.php b/app/Services/TransportOrderDraftCleanup.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderDraftCleanup.php
+@@ -0,0 +1,23 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++/** Removes expired staging only. Does not read or delete committed lead documents. */
++final class TransportOrderDraftCleanup
++{
++    public static function run(bool $apply=false,int $limit=200): array
++    {
++        $root=TransportOrderDraft::root();$result=['drafts'=>0,'applied'=>$apply];
++        $cutoff=time()-TransportOrderDraft::TTL-3600;
++        foreach (new \DirectoryIterator($root) as $entry) {
++            if ($entry->isDot() || $entry->isLink()) continue;
++            $name=$entry->getFilename();
++            if ($entry->isDir() && preg_match('/^[a-f0-9]{48}$/D',$name) && $entry->getMTime()<$cutoff) {
++                if ($apply) TransportOrderDraft::removeFiles($name);
++                ++$result['drafts'];
++            }
++            if ($result['drafts']>=max(1,min(1000,$limit))) break;
++        }
++        return $result;
++    }
++}
+diff --git a/app/Services/TransportOrderDetailRenderer.php b/app/Services/TransportOrderDetailRenderer.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderDetailRenderer.php
+@@ -0,0 +1,41 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Core\DatabaseSchema;
++use PDO;
++
++/** Called within the existing lead page, with the same current tenant/read scope. */
++final class TransportOrderDetailRenderer
++{
++    public static function render(PDO $pdo,int $leadId): ?string
++    {
++        if (!DatabaseSchema::tableExists($pdo,'public_transport_orders')) return null;
++        $access=\App\Tenancy\LeadRequestContext::access($pdo);
++        $scope=$access?->filter(false,true)??['where'=>'1=1','params'=>[]];
++        $q=$pdo->prepare('SELECT o.*,r.token,r.company_name FROM public_transport_orders o JOIN public_lead_requests r ON r.id=o.request_id JOIN leads l ON l.id=r.lead_id WHERE l.id=:lead AND '.$scope['where'].' LIMIT 1');
++        $q->execute([':lead'=>$leadId]+$scope['params']);$order=$q->fetch(PDO::FETCH_ASSOC);if (!$order) return null;
++        $q=$pdo->prepare('SELECT * FROM public_transport_order_parts WHERE request_id=? ORDER BY position_no');$q->execute([$order['request_id']]);$parts=$q->fetchAll(PDO::FETCH_ASSOC);
++        $variables=['{customer.name}'=>(string)$order['company_name'],'{transport.part_count}'=>(string)count($parts)];
++        $html='<section class="wc-section uk-margin-bottom"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title">Transportauftrag '.e($order['token']).'</h3><p class="wc-section__subtitle">'.count($parts).' vom Kunden geprüfte Teilaufträge</p></div></header><div class="wc-section__body">';
++        $html.=\editorjs_html(MailEditorService::applyMap($order['notes_json'],$variables));
++        foreach ($parts as $part) {
++            $fields=json_decode($part['fields_json'],true,16,JSON_THROW_ON_ERROR);
++            $html.='<details class="wc-accordion" open><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="file-text"></span><span class="wc-accordion__title">Teilauftrag '.(int)$part['position_no'].($fields['reference']!==''?' · '.e($fields['reference']):'').'</span><span class="wc-accordion__chevron" uk-icon="chevron-down"></span></summary><div class="wc-accordion__body"><div class="wc-form-grid">';
++            foreach (['pickup'=>'Lieferantenadresse / Abholung','delivery'=>'Lieferadresse / Zustellung'] as $prefix=>$title) {
++                $address=$fields[$prefix.'_company']."\n".$fields[$prefix.'_street']."\n".$fields[$prefix.'_zip'].' '.$fields[$prefix.'_city']."\n".CountryDisplayService::name($fields[$prefix.'_country']);
++                $html.='<div class="wc-field"><strong>'.e($title).'</strong><div class="wc-field__value">'.nl2br(e($address)).'</div></div>';
++            }
++            $html.='</div>';
++            foreach (['delivery_date','goods'] as $key) if ($fields[$key]!=='') $html.='<p><strong>'.e(TransportOrderFields::LABELS[$key]).':</strong> '.e($fields[$key]).'</p>';
++            $html.=\editorjs_html(MailEditorService::applyMap($part['notes_json'],$variables+['{order.reference}'=>$fields['reference']]));
++            $html.='<div class="wc-stack">';
++            foreach (['order'=>'CMR / Transportauftrag','delivery'=>'Lieferschein'] as $kind=>$label) {
++                $url=\App\Tenancy\LeadRequestContext::urlFor('/system/leads/document-download?id='.$leadId.'&document_id='.(int)$part[$kind.'_document_id'],$access);
++                $html.='<a class="uk-button uk-button-default" href="'.e($url).'">'.e($label).'</a>';
++            }
++            $html.='</div></div></details>';
++        }
++        return $html.'</div></section>';
++    }
++}
+diff --git a/app/Services/TransportOrderFields.php b/app/Services/TransportOrderFields.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderFields.php
+@@ -0,0 +1,51 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++final class TransportOrderFields
++{
++    public const LIMITS=['pickup_zip'=>30,'delivery_zip'=>30,'pickup_city'=>120,'delivery_city'=>120,'pickup_country'=>5,'delivery_country'=>5,'delivery_date'=>10,'goods'=>2000];
++    public const LABELS=['reference'=>'Auftrags-/Belegnummer','pickup_company'=>'Lieferant','pickup_street'=>'Straße und Hausnummer','pickup_zip'=>'Postleitzahl','pickup_city'=>'Ort','pickup_country'=>'Land','delivery_company'=>'Empfänger','delivery_street'=>'Straße und Hausnummer','delivery_zip'=>'Postleitzahl','delivery_city'=>'Ort','delivery_country'=>'Land','delivery_date'=>'Liefertermin','goods'=>'Waren / Mengen laut Dokument'];
++    public static function validate(array $input,array $draft,array $countries): array
++    {
++        $errors=[];$parts=[];
++        $rows=$input['parts']??null;
++        if (!is_array($rows) || !$rows || count($rows)>TransportOrderDraft::MAX_PARTS) return ['errors'=>['parts'=>'Bitte mindestens einen Teilauftrag mit beiden Dokumenten erfassen.'],'parts'=>[],'notes'=>''];
++        $seen=[];
++        foreach (array_values($rows) as $i=>$row) {
++            if (!is_array($row)) {$errors["parts.$i"]='Ungültiger Teilauftrag.';continue;}
++            $id=$row['id']??'';
++            if (!is_string($id) || !isset($draft['parts'][$id]) || isset($seen[$id])) {$errors["parts.$i.documents"]='Bitte genau ein eigenes Dokumentpaar für diesen Teilauftrag hochladen.';continue;}
++            $seen[$id]=true;$fields=[];
++            foreach (self::LABELS as $key=>$label) {
++                $value=$row[$key]??'';
++                if (!is_string($value) || mb_strlen($value)>(self::LIMITS[$key]??255)) {$errors["parts.$i.$key"]=$label.': Eingabe ungültig oder zu lang.';$value='';}
++                $fields[$key]=trim($value);
++                if (str_starts_with($key,'pickup_') || str_starts_with($key,'delivery_') && $key!=='delivery_date') {
++                    if ($fields[$key]==='') $errors["parts.$i.$key"]='Bitte '.$label.' ergänzen.';
++                }
++                if (str_ends_with($key,'_country') && !isset($countries[$fields[$key]])) $errors["parts.$i.$key"]='Bitte ein gültiges Land wählen.';
++            }
++            $date=$fields['delivery_date'];$parsed=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
++            if ($date!=='' && (!$parsed || $parsed->format('Y-m-d')!==$date)) $errors["parts.$i.delivery_date"]='Bitte ein gültiges Datum angeben.';
++            if (($row['reviewed']??false)!==true) $errors["parts.$i.reviewed"]='Bitte die Angaben und Dokumentzuordnung prüfen und bestätigen.';
++            $notes=self::notes($row['notes']??'',"parts.$i.notes",$errors);
++            $parts[]=['id'=>$id,'fields'=>$fields,'notes'=>$notes];
++        }
++        return ['parts'=>$parts,'notes'=>self::notes($input['notes']??'','notes',$errors),'errors'=>$errors];
++    }
++    private static function notes(mixed $value,string $key,array &$errors): string
++    {
++        if (!is_string($value) || strlen($value)>50000) {$errors[$key]='Zusatzinformationen sind zu lang.';return '';}
++        if ($value==='') return '';
++        try {$data=json_decode($value,true,16,JSON_THROW_ON_ERROR);}catch(\Throwable){$errors[$key]='Zusatzinformationen konnten nicht gelesen werden.';return '';}
++        if (!is_array($data) || !is_array($data['blocks']??null) || count($data['blocks'])>100) {$errors[$key]='Ungültige Zusatzinformationen.';return '';}
++        foreach ($data['blocks'] as $block) if (!is_array($block) || !in_array($block['type']??'', ['paragraph','header','list'],true) || !is_array($block['data']??null)) {$errors[$key]='Nicht unterstützte Formatierung.';return '';}
++        try {return TenderResultTextContent::normalize($value);}
++        catch (\Throwable) {$errors[$key]='Bitte gültige Absätze, Überschriften oder Listen verwenden.';return '';}
++    }
++    public static function plainNotes(string $json,array $variables=[]): string
++    {
++        return strtr(\editorjs_plain_text($json),$variables);
++    }
++}
+diff --git a/app/Services/TransportOrderService.php b/app/Services/TransportOrderService.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderService.php
+@@ -0,0 +1,58 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Core\Env;
++use PDO;
++use DomainException;
++
++final class TransportOrderService
++{
++    public static function enabled(): bool {return filter_var(Env::get('TRANSPORT_DOCUMENT_ORDERS_ENABLED','0'),FILTER_VALIDATE_BOOLEAN);}
++    public function context(PDO $pdo,array $draft): array
++    {
++        $access=TransportOrderAccess::resolve($pdo,$draft['code']);
++        if (!$access) throw new DomainException('Der Bestellzugang ist nicht mehr gültig.');
++        TransportOrderDraft::assertAccess($draft,$access);
++        return $access;
++    }
++    public function submit(PDO $pdo,string $form,array &$draft,array $input,array $countries): array
++    {
++        $access=$this->context($pdo,$draft);
++        if ($draft['receipt']) return ['ok'=>true,'receipt'=>$draft['receipt']];
++        $data=TransportOrderFields::validate($input,$draft,$countries);
++        if ($data['errors']) return ['ok'=>false,'errors'=>$data['errors']];
++        if (!TransportOrderSubmission::ready($pdo)) throw new DomainException('Das Formular ist noch nicht freigeschaltet. Bitte die Administration kontaktieren.');
++        $submission=new TransportOrderSubmission($form,$draft,$access,$data);
++        if ($previous=$submission->previous($pdo)) {$draft['receipt']=$previous['token'];return ['ok'=>true,'receipt'=>$previous['token']];}
++        // All legacy compatibility DDL runs before starting the order transaction.
++        LeadSchemaService::ensure($pdo);LeadSchemaService::ensureDocuments($pdo);PublicRequestRepository::ensureSchema($pdo);
++        $request=$submission->requestData();
++        $submission->prepare();
++        try {$created=PublicRequestRepository::create($pdo,$request,'order','Transportauftrag',(int)$access['customer_id'],0,null,documentOrder:$submission);}
++        catch (\Throwable $e) {
++            $submission->rollback();
++            // A post-commit notification failure must never produce a duplicate order.
++            if (!($created=$submission->previous($pdo))) throw $e;
++        }
++        $draft['receipt']=$created['token'];TransportOrderDraft::removeFiles($form);
++        $request['transport_order_summary']=$submission->summary();
++        $this->notify($pdo,$created,$request);
++        return ['ok'=>true,'receipt'=>$created['token']];
++    }
++    private function notify(PDO $pdo,array $created,array $request): void
++    {
++        try {
++            $base=rtrim((string)SettingsReader::offer($pdo,'app_base_url','https://weconnect.wenzel-logistics.com'),'/');
++            $url=$base.'/system/leads/show?id='.(int)$created['lead_id'];
++            $to=PublicRequestSettingsService::internalRecipient('order');
++            $bcc=(string)SettingsReader::offer($pdo,'offer_mail_archive_bcc','');
++            $map=['{request.token}'=>$created['token'],'{request.kind}'=>'Transportauftrag','{lead.url}'=>$url,'{customer.name}'=>$request['company_name'],'{customer.contact_name}'=>$request['contact_name'],'{customer.email}'=>$request['email'],'{customer.phone}'=>$request['phone'],'{request.service}'=>PublicRequestFormatter::serviceLabel($request['service_type'])];
++            $map+=MailCompanyVariableService::values($pdo);
++            $internalSubject=strtr((string)SettingsReader::offer($pdo,'public_request_internal_subject','Neue {request.kind}: {customer.name}'),$map);
++            $customerSubject=strtr((string)SettingsReader::offer($pdo,'public_request_customer_subject','Ihre {request.kind} bei Wenzel Logistics – {request.token}'),$map);
++            if ($to!=='') PublicRequestMailService::sendNotification($pdo,(int)$created['lead_id'],'internal',$to,$internalSubject,PublicRequestMailService::internalHtml($request,$created['token'],$url),$bcc,$request['email']);
++            if (filter_var($request['email'],FILTER_VALIDATE_EMAIL)) PublicRequestMailService::sendNotification($pdo,(int)$created['lead_id'],'customer',$request['email'],$customerSubject,PublicRequestMailService::customerHtml($request,$created['token']),$bcc);
++        } catch (\Throwable $e) {error_log('transport order notification failed for lead '.(int)$created['lead_id'].': '.get_class($e));}
++    }
++}
+diff --git a/app/Services/TransportOrderSubmission.php b/app/Services/TransportOrderSubmission.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderSubmission.php
+@@ -0,0 +1,95 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++use App\Core\DatabaseSchema;
++use PDO;
++use RuntimeException;
++
++/** One immutable reviewed submission joins the existing order transaction. */
++final class TransportOrderSubmission
++{
++    private array $copies=[];
++    private bool $committed=false;
++    public function __construct(public readonly string $form,public readonly array $draft,public readonly array $access,public readonly array $data) {}
++    public static function ready(PDO $pdo): bool
++    {
++        return DatabaseSchema::tableExists($pdo,'public_transport_orders') && DatabaseSchema::tableExists($pdo,'public_transport_order_parts');
++    }
++    public function previous(PDO $pdo): ?array
++    {
++        $q=$pdo->prepare('SELECT r.token,r.id request_id,r.lead_id FROM public_transport_orders o JOIN public_lead_requests r ON r.id=o.request_id WHERE o.submission_hash=? AND o.customer_id=? AND o.access_id=?');
++        $q->execute([hash('sha256',$this->form),$this->draft['customer_id'],$this->draft['access_id']]);
++        return $q->fetch(PDO::FETCH_ASSOC)?:null;
++    }
++    public function authorize(PDO $pdo): void
++    {
++        if (!$pdo->inTransaction()) throw new RuntimeException('Transportauftrag benötigt eine Transaktion.');
++        $q=$pdo->prepare("SELECT t.token_hash FROM customer_request_access_tokens t JOIN customers c ON c.id=t.customer_id WHERE t.id=? AND t.customer_id=? AND t.access_type='order' AND t.is_active=1 AND (t.expires_at IS NULL OR t.expires_at>=NOW()) AND COALESCE(c.status,'active') NOT IN ('blocked','archived') FOR UPDATE");
++        $q->execute([$this->draft['access_id'],$this->draft['customer_id']]);$hash=$q->fetchColumn();
++        if (!is_string($hash) || !hash_equals($this->draft['binding'],$hash)) throw new RuntimeException('Der Bestellzugang ist nicht mehr gültig.');
++    }
++    /** Copy and verify outside the short database transaction; retain draft originals on errors. */
++    public function prepare(): void
++    {
++        $dir=LeadDocumentStorageService::root().'/transport-'.bin2hex(random_bytes(24));
++        if (!mkdir($dir,0700)) throw new RuntimeException('Dokumentenablage nicht verfügbar.');
++        try {
++            foreach ($this->data['parts'] as $part) foreach (['order','delivery'] as $kind) {
++                $source=TransportOrderDraft::path($this->form,$part['id'],$kind);
++                $document=$this->draft['parts'][$part['id']]['documents'][$kind];
++                $target=$dir.'/'.$part['id'].'-'.$kind.'.pdf';
++                $this->copies[$part['id']][$kind]=['path'=>$target,'document'=>$document];
++                if (!copy($source,$target) || !chmod($target,0600) || filesize($target)!==$document['size'] || !hash_equals($document['sha256'],hash_file('sha256',$target))) throw new RuntimeException('Ein Dokument wurde verändert oder konnte nicht vollständig gespeichert werden.');
++            }
++        } catch (\Throwable $e) {$this->rollback();@rmdir($dir);throw $e;}
++    }
++    public function store(PDO $pdo,int $requestId,int $leadId): void
++    {
++        if (!$pdo->inTransaction() || count($this->copies)!==count($this->data['parts'])) throw new RuntimeException('Dokumentzuordnung nicht vorbereitet.');
++        $pdo->prepare('INSERT INTO public_transport_orders (request_id,submission_hash,customer_id,access_id,notes_json,created_at) VALUES (?,?,?,?,?,NOW())')->execute([$requestId,hash('sha256',$this->form),$this->draft['customer_id'],$this->draft['access_id'],$this->data['notes']]);
++        $fileInsert=$pdo->prepare("INSERT INTO lead_documents (lead_id,uploaded_by,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (?,NULL,?,?,'application/pdf',?,?,NOW())");
++        $partInsert=$pdo->prepare('INSERT INTO public_transport_order_parts (request_id,position_no,fields_json,notes_json,extracted_json,order_document_id,delivery_document_id) VALUES (?,?,?,?,?,?,?)');
++        foreach ($this->data['parts'] as $i=>$part) {
++            $ids=[];
++            foreach ($this->copies[$part['id']] as $kind=>$copy) {
++                $name='Teilauftrag '.($i+1).' - '.($kind==='order'?'CMR-Auftrag':'Lieferschein').' - '.$copy['document']['name'];
++                $fileInsert->execute([$leadId,UploadFilename::normalize($name,'Dokument.pdf',250),basename($copy['path']),$copy['document']['size'],basename(dirname($copy['path'])).'/'.basename($copy['path'])]);
++                $ids[$kind]=(int)$pdo->lastInsertId();
++                if (!$ids[$kind]) throw new RuntimeException('Dokument-ID fehlt.');
++            }
++            $partInsert->execute([$requestId,$i+1,json_encode($part['fields'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$part['notes'],json_encode($this->draft['parts'][$part['id']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$ids['order'],$ids['delivery']]);
++        }
++        $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (?,NULL,?,NULL,NOW(),NOW())')->execute([$leadId,'Transportauftrag: '.count($this->data['parts']).' vom Kunden geprüfte Teilaufträge mit je CMR / Transportauftrag und Lieferschein. Bestellzugang #'.$this->draft['access_id'].'.']);
++    }
++    public function committed(): void {$this->committed=true;}
++    public function rollback(): void
++    {
++        if ($this->committed) return;
++        foreach ($this->copies as $pair) foreach ($pair as $copy) {if (is_file($copy['path'])) @unlink($copy['path']);@rmdir(dirname($copy['path']));}
++        $this->copies=[];
++    }
++    public function summary(): string
++    {
++        $variables=['{customer.name}'=>(string)$this->access['name'],'{transport.part_count}'=>(string)count($this->data['parts'])];
++        $out=['Transportauftrag mit '.count($this->data['parts']).' Teilaufträgen',TransportOrderFields::plainNotes($this->data['notes'],$variables)];
++        foreach ($this->data['parts'] as $i=>$part) {
++            $out[]="\nTeilauftrag ".($i+1);
++            foreach ($part['fields'] as $key=>$value) if ($value!=='') {
++                if (str_ends_with($key,'_country')) $value=CountryDisplayService::name($value);
++                $out[]=TransportOrderFields::LABELS[$key].': '.$value;
++            }
++            $out[]=TransportOrderFields::plainNotes($part['notes'],$variables+['{order.reference}'=>$part['fields']['reference']]);
++        }
++        return implode("\n",$out);
++    }
++    public function requestData(): array
++    {
++        $first=$this->data['parts'][0]['fields'];
++        // Legacy projection is only an integration envelope; grouped records remain authoritative.
++        $data=['request_kind'=>'order','company_name'=>$this->access['name'],'contact_name'=>$this->access['name'],'email'=>$this->access['email']??'','phone'=>$this->access['phone']??'','service_type'=>'other','package_count'=>0,'package_type'=>'','weight_kg'=>0,'stackable'=>'unknown','goods_description'=>'Siehe Teilaufträge','notes'=>$this->summary(),'privacy_accepted'=>1,'customer_id'=>$this->draft['customer_id'],'customer_contact_id'=>null];
++        foreach (['pickup_company','pickup_street','pickup_zip','pickup_city','pickup_country','delivery_company','delivery_street','delivery_zip','delivery_city','delivery_country'] as $key) $data[$key]=$first[$key];
++        foreach (['street','zip','city','country_code','uid_number'] as $key) $data[$key]=$this->access[$key]??'';
++        return $data;
++    }
++}
+diff --git a/app/Services/TransportOrderUploadBudget.php b/app/Services/TransportOrderUploadBudget.php
+new file mode 100644
+--- /dev/null
++++ b/app/Services/TransportOrderUploadBudget.php
+@@ -0,0 +1,22 @@
++<?php
++declare(strict_types=1);
++namespace App\Services;
++
++/** One bounded upload budget per order code, shared across PHP sessions/workers. */
++final class TransportOrderUploadBudget
++{
++    public static function consume(string $binding): void
++    {
++        $path=TransportOrderDraft::root().'/budget-'.hash('sha256',$binding).'.json';
++        $handle=fopen($path,'c+');
++        if (!$handle) throw new \RuntimeException('Uploadprüfung nicht verfügbar.');
++        try {
++            if (!flock($handle,LOCK_EX) || !chmod($path,0600)) throw new \RuntimeException('Uploadprüfung nicht verfügbar.');
++            $data=json_decode((string)stream_get_contents($handle,512),true);
++            if (!is_array($data) || (int)($data['expires']??0)<=time()) $data=['expires'=>time()+TransportOrderDraft::TTL,'count'=>0];
++            if ((int)$data['count']>=80) throw new \DomainException('Das Uploadlimit für diesen Bestellzugang ist vorübergehend erreicht. Bitte später erneut versuchen.');
++            ++$data['count'];rewind($handle);
++            if (!ftruncate($handle,0) || fwrite($handle,json_encode($data,JSON_THROW_ON_ERROR))===false || !fflush($handle)) throw new \RuntimeException('Uploadprüfung nicht verfügbar.');
++        } finally {flock($handle,LOCK_UN);fclose($handle);}
++    }
++}
+diff --git a/app/Http/Controller/TransportOrderController.php b/app/Http/Controller/TransportOrderController.php
+new file mode 100644
+--- /dev/null
++++ b/app/Http/Controller/TransportOrderController.php
+@@ -0,0 +1,84 @@
++<?php
++declare(strict_types=1);
++namespace App\Http\Controller;
++
++use App\Core\Database;
++use App\Services\{TransportOrderService,TransportOrderDraft,TransportOrderSubmission,TransportOrderAccess,CountryCatalogService};
++use App\Views\ViewRenderer;
++use DomainException;
++
++final class TransportOrderController
++{
++    private function guard(): void
++    {
++        header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');header('X-Content-Type-Options: nosniff');
++        if (!TransportOrderService::enabled()) {http_response_code(404);exit('Dieser Formularweg ist derzeit nicht verfügbar.');}
++    }
++    public function form(): void
++    {
++        $this->guard();$pdo=Database::pdo();
++        try {
++            if (isset($_GET['code'])) {
++                if (!is_string($_GET['code'])) throw new DomainException('Ungültiger Bestelllink.');
++                $access=TransportOrderAccess::resolve($pdo,$_GET['code']);
++                if (!$access || $access['access_type']!=='order') throw new DomainException('Der Bestelllink ist ungültig, deaktiviert oder abgelaufen.');
++                if (!TransportOrderSubmission::ready($pdo)) throw new DomainException('Der neue Formularweg ist noch nicht eingerichtet.');
++                $id=TransportOrderDraft::create($_SESSION,$access);
++                header('Location: /transportauftrag?draft='.$id, true,303);return;
++            }
++            $form=is_string($_GET['draft']??null)?$_GET['draft']:'';
++            $draft=&TransportOrderDraft::get($_SESSION,$form);
++            $access=(new TransportOrderService())->context($pdo,$draft);
++            $countries=CountryCatalogService::options($pdo,true);
++            $design=\App\Admin\Layout::settings();
++            $vars=['form'=>$form,'draft'=>$draft,'access'=>$access,'countries'=>$countries,'logoUrl'=>'/asset/portal-logo','requestLogoHeight'=>88,'requestLogoHeightMobile'=>58,'requestFont'=>preg_replace('/[^a-zA-Z0-9 _-]/','',(string)($design['font_family']??'Montserrat'))?:'Montserrat'];
++            foreach (['requestPrimary'=>['color_primary','#82BC21'],'requestDark'=>['color_background_dark','#111429'],'requestLight'=>['color_background_light','#F5F5F5'],'requestText'=>['color_text','#000000']] as $key=>[$source,$fallback]) $vars[$key]=preg_match('/^#[0-9a-fA-F]{6}$/D',(string)($design[$source]??''))?$design[$source]:$fallback;
++            $q=$pdo->query("SELECT setting_key,setting_value FROM design_settings WHERE setting_key IN ('public_request_logo_height','public_request_logo_height_mobile')");
++            $logoSettings=$q->fetchAll(\PDO::FETCH_KEY_PAIR);
++            foreach (['requestLogoHeight'=>['public_request_logo_height',48,180,88],'requestLogoHeightMobile'=>['public_request_logo_height_mobile',36,120,58]] as $key=>[$setting,$min,$max,$default]) $vars[$key]=isset($logoSettings[$setting])?max($min,min($max,(int)$logoSettings[$setting])):$default;
++            echo (new ViewRenderer())->render('transport-orders/form',$vars);
++        } catch (DomainException $e) {http_response_code(403);echo htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8');}
++    }
++    public function upload(): void {$this->action('upload');}
++    public function remove(): void {$this->action('remove');}
++    public function submit(): void {$this->action('submit');}
++    private function action(string $action): void
++    {
++        $this->guard();header('Content-Type: application/json; charset=utf-8');
++        try {
++            \App\Security\Csrf::verifyRequest();
++            $form=is_string($_POST['draft']??null)?$_POST['draft']:'';
++            $draft=&TransportOrderDraft::get($_SESSION,$form);$pdo=Database::pdo();$service=new TransportOrderService();$service->context($pdo,$draft);
++            if ($action==='upload') {
++                $replace=is_string($_POST['replace']??null)&&$_POST['replace']!==''?$_POST['replace']:null;
++                $result=['ok'=>true,'part'=>TransportOrderDraft::upload($draft,$form,$_FILES,$replace)];
++            } elseif ($action==='remove') {
++                if ($draft['receipt']) throw new DomainException('Dieser Auftrag wurde bereits abgesendet.');
++                TransportOrderDraft::removePart($draft,$form,is_string($_POST['part']??null)?$_POST['part']:'');$result=['ok'=>true];
++            } else {
++                $raw=$_POST['payload']??'';
++                if (!is_string($raw) || strlen($raw)>1048576) throw new DomainException('Die Formulardaten sind zu groß.');
++                try {$input=json_decode($raw,true,24,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new DomainException('Ungültige Formulardaten.');}
++                if (!is_array($input)) throw new DomainException('Ungültige Formulardaten.');
++                $result=$service->submit($pdo,$form,$draft,$input,CountryCatalogService::options($pdo,true));
++            }
++            echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
++        } catch (DomainException $e) {http_response_code(422);echo json_encode(['ok'=>false,'message'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}
++        catch (\Throwable $e) {http_response_code(500);error_log('transport order '.$action.' failed: '.get_class($e));echo json_encode(['ok'=>false,'message'=>'Der Vorgang konnte nicht abgeschlossen werden. Ihre bisherigen Uploads bleiben erhalten. Bitte erneut versuchen.']);}
++    }
++    public function document(): void
++    {
++        $this->guard();
++        try {
++            $form=is_string($_GET['draft']??null)?$_GET['draft']:'';$draft=&TransportOrderDraft::get($_SESSION,$form);
++            (new TransportOrderService())->context(Database::pdo(),$draft);
++            $part=is_string($_GET['part']??null)?$_GET['part']:'';$kind=is_string($_GET['kind']??null)?$_GET['kind']:'';
++            if ($draft['receipt'] || !isset($draft['parts'][$part]['documents'][$kind])) throw new DomainException('Dokument nicht gefunden.');
++            $path=TransportOrderDraft::path($form,$part,$kind);$stream=fopen($path,'rb');
++            if (!$stream) throw new DomainException('Dokument nicht gefunden.');
++            header('Content-Type: application/pdf');header('Content-Length: '.filesize($path));
++            header("Content-Disposition: attachment; filename=Dokument.pdf; filename*=UTF-8''".rawurlencode($draft['parts'][$part]['documents'][$kind]['name']));
++            session_write_close();fpassthru($stream);fclose($stream);
++        } catch (DomainException $e) {http_response_code(404);echo 'Dokument nicht verfügbar.';}
++    }
++}
+diff --git a/app/Views/public-request/layout.php b/app/Views/public-request/layout.php
+new file mode 100644
+--- /dev/null
++++ b/app/Views/public-request/layout.php
+@@ -0,0 +1,6 @@
++<?php
++    $renderPublicHead = function(string $title='Transportanfrage', string $extraHead='') use ($logoUrl, $requestLogoHeight, $requestLogoHeightMobile, $requestPrimary, $requestDark, $requestLight, $requestText, $requestFont) {
++        echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).'</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="icon" href="/asset/favicon"><link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=eada7cd63ce1">'.$extraHead.'<style>:root{--w-primary:'.$requestPrimary.';--w-dark:'.$requestDark.';--w-light:'.$requestLight.';--w-text:'.$requestText.';--w-font:"'.e($requestFont).'",Arial,sans-serif;--w-border:#e4e8ee;--w-muted:#657084;--w-request-logo-height:'.(int)$requestLogoHeight.'px;--w-request-logo-height-mobile:'.(int)$requestLogoHeightMobile.'px}*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:var(--w-dark);font-family:var(--w-font);font-size:15px;min-height:100vh;position:relative;overflow-x:hidden}body:before{content:"";position:absolute;inset:0 0 auto 0;height:660px;background:radial-gradient(circle at 12% 8%,rgba(130,188,33,.36),transparent 280px),radial-gradient(circle at 76% 6%,rgba(130,188,33,.24),transparent 340px),radial-gradient(circle at 48% 42%,rgba(255,255,255,.075),transparent 420px),linear-gradient(142deg,var(--w-dark) 0%,#151936 44%,#080a16 100%);z-index:0;pointer-events:none}body:after{content:"";position:absolute;left:0;right:0;top:520px;height:160px;background:linear-gradient(180deg,rgba(238,242,246,0) 0%,#eef2f6 80%);z-index:0;pointer-events:none}body>*{position:relative;z-index:1}.w-public-top{background:transparent;border-bottom:0;box-shadow:none;position:relative;z-index:5}.w-public-top:after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)}.w-request-wrap{max-width:1160px;margin:0 auto;padding:0 24px}.w-public-top-inner{min-height:128px;display:flex;align-items:center;justify-content:space-between;gap:24px}.w-request-logo{height:var(--w-request-logo-height)!important;max-height:var(--w-request-logo-height)!important;min-height:var(--w-request-logo-height)!important;width:auto!important;max-width:none!important;object-fit:contain;display:block}.w-top-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(130,188,33,.14);border:1px solid rgba(130,188,33,.42);border-radius:999px;color:#d9f1c4;font-size:.82rem;font-weight:800;padding:7px 12px;white-space:nowrap}.w-request-hero{background:transparent;color:#fff;padding:58px 0 188px;position:relative;overflow:visible}.w-request-hero:before{content:"";position:absolute;right:8%;top:20px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(130,188,33,.22),rgba(130,188,33,0) 68%);filter:blur(2px);pointer-events:none}.w-request-hero:after{content:"";position:absolute;left:50%;bottom:-96px;width:140vw;height:190px;transform:translateX(-50%);background:#eef2f6;border-radius:50% 50% 0 0/100% 100% 0 0;box-shadow:0 -22px 70px rgba(0,0,0,.10)}.w-request-hero-content{position:relative;z-index:1;max-width:820px}.w-kicker{display:inline-flex;align-items:center;gap:9px;color:#d9f1c4;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:7px 12px}.w-request-hero h1{font-size:clamp(2.25rem,4.3vw,4rem);line-height:1.03;margin:20px 0 14px;color:#fff;font-weight:800;letter-spacing:-.04em}.w-request-hero p{font-size:1.14rem;line-height:1.65;color:rgba(255,255,255,.78);max-width:780px;margin:0}.w-request-shell{position:relative;z-index:2;margin-top:-124px;padding-bottom:60px;background:transparent}.w-request-card{background:#fff;border-radius:24px;box-shadow:0 22px 55px rgba(17,20,41,.16);border:1px solid rgba(220,226,235,.9);padding:28px}.w-request-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:24px}.w-request-step{background:#f7f9fb;border:1px solid #e3e8ef;border-radius:14px;padding:11px 12px;font-size:.8rem;font-weight:800;color:#4e596b}.w-request-step span{display:block;color:var(--w-primary);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}.w-request-section{border-top:1px solid var(--w-border);padding-top:26px;margin-top:26px}.w-request-section:first-of-type{border-top:0;margin-top:0;padding-top:0}.w-request-section h2{font-size:1.34rem;line-height:1.2;margin:0 0 16px;font-weight:800;color:var(--w-dark)}.w-request-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.w-col-12{grid-column:span 12}.w-col-8{grid-column:span 8}.w-col-6{grid-column:span 6}.w-col-5{grid-column:span 5}.w-col-4{grid-column:span 4}.w-col-3{grid-column:span 3}.w-request-card label{font-weight:800;font-size:.86rem;color:#273044;margin-bottom:6px;display:block}.w-request-card input,.w-request-card select,.w-request-card textarea{border-radius:14px!important;border-color:#d8dee8!important;background:#fbfcfe!important;min-height:43px}.w-request-card textarea{min-height:auto}.w-request-card input:focus,.w-request-card select:focus,.w-request-card textarea:focus{border-color:var(--w-primary)!important;box-shadow:0 0 0 3px rgba(130,188,33,.16)!important;background:#fff!important}.w-required::after{content:" *";color:#c62828}.w-request-actions{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-top:28px;border-top:1px solid var(--w-border);padding-top:22px}.w-request-note{font-size:.86rem;color:var(--w-muted);line-height:1.45}.w-request-submit{background:var(--w-primary)!important;color:var(--w-dark)!important;border:0!important;border-radius:999px!important;font-weight:800!important;padding:0 30px!important;min-height:46px!important;box-shadow:0 12px 28px rgba(130,188,33,.28)}.w-request-success{max-width:860px;margin:-118px auto 70px;background:#fff;border-radius:28px;padding:38px;box-shadow:0 24px 70px rgba(17,20,41,.14);position:relative;z-index:2}.w-request-success-wrap{background:transparent;padding-bottom:1px}.w-request-success h2{font-weight:800}.w-request-ref{font-size:1.2rem;font-weight:800;background:#eef8e5;border:1px solid rgba(130,188,33,.25);border-radius:16px;padding:13px 17px;display:inline-block}.w-hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}.w-request-card input[type="checkbox"].uk-checkbox{-webkit-appearance:none!important;appearance:none!important;width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;margin:0 9px 0 0!important;padding:0!important;vertical-align:middle;border:2px solid #6f7a8d!important;border-radius:7px!important;background-color:#fff!important;background-position:center!important;background-repeat:no-repeat!important;background-size:16px 16px!important;box-shadow:0 1px 2px rgba(17,20,41,.12)!important;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease,transform .15s ease}.w-request-card input[type="checkbox"].uk-checkbox:hover{border-color:var(--w-primary)!important;box-shadow:0 0 0 4px rgba(130,188,33,.14)!important}.w-request-card input[type="checkbox"].uk-checkbox:focus-visible{outline:3px solid rgba(130,188,33,.34)!important;outline-offset:2px}.w-request-card input[type="checkbox"].uk-checkbox:checked{border-color:#5f9208!important;background-color:var(--w-primary)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27%3E%3Cpath fill=%27none%27 stroke=%27%23111429%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%273.2%27 d=%27M4 10.5l4 4L16 6%27/%3E%3C/svg%3E")!important;box-shadow:0 0 0 4px rgba(130,188,33,.2),0 2px 5px rgba(17,20,41,.16)!important}.w-request-card input[type="checkbox"].uk-checkbox:active{transform:scale(.94)}.w-checkline{display:flex!important;align-items:flex-start;gap:0;font-weight:700!important;color:#273044!important;line-height:1.5;cursor:pointer;padding:5px 0}.w-checkline input{margin-top:0!important;flex:0 0 25px}.w-final-consent{border:1px solid #dce2ea;background:#f8fafc;border-radius:16px;padding:14px 16px}.w-checkbox-option{display:flex!important;align-items:center;gap:0;cursor:pointer;min-height:38px;margin-top:4px!important}@media(max-width:900px){body:before{height:580px}body:after{top:450px}.w-public-top-inner{min-height:88px}.w-request-logo{height:var(--w-request-logo-height-mobile)}.w-top-badge{display:none}.w-request-hero{padding:46px 0 138px}.w-request-card{padding:20px;border-radius:22px}.w-request-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.w-request-grid{display:block}.w-request-grid>div{margin-bottom:14px}.w-request-actions{align-items:stretch}.w-request-submit{width:100%}}@media(max-width:520px){.w-request-wrap{padding:0 16px}.w-request-steps{grid-template-columns:1fr}.w-request-logo{height:var(--w-request-logo-height-mobile)!important;max-height:var(--w-request-logo-height-mobile)!important;min-height:var(--w-request-logo-height-mobile)!important;width:auto!important;max-width:none!important}.w-request-hero h1{font-size:2.05rem}}
++.w-request-card{overflow:hidden}.w-request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.w-request-card-head h2{margin:0;font-weight:800;color:var(--w-dark)}.w-request-card-head p{margin:6px 0 0;color:var(--w-muted);line-height:1.45}.w-request-progress{height:8px;background:#eef2f6;border-radius:999px;overflow:hidden;margin:0 0 24px}.w-request-progress span{display:block;height:100%;width:25%;background:linear-gradient(90deg,var(--w-primary),#b5df76);border-radius:999px;transition:width .25s ease}.w-request-step{cursor:pointer;transition:all .18s ease}.w-request-step.is-active{background:var(--w-dark);color:#fff;border-color:var(--w-dark);box-shadow:0 10px 24px rgba(17,20,41,.18)}.w-request-step.is-active span{color:#b8ec83}.w-request-step.is-done{background:#eef8e5;border-color:rgba(130,188,33,.35);color:#2d4d17}.w-wizard-page{display:none}.w-wizard-page.is-active{display:block;animation:wFadeIn .18s ease-out}@keyframes wFadeIn{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.w-page-intro{background:linear-gradient(135deg,#f7fafc,#eef8e5);border:1px solid #e5edf2;border-radius:20px;padding:16px 18px;margin-bottom:20px}.w-page-intro strong{display:block;font-weight:800;color:var(--w-dark);margin-bottom:3px}.w-page-intro span{color:#657084}.w-vat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.w-vat-btn{border-radius:14px!important;font-weight:800!important;min-height:43px}.w-vat-result{display:none;margin-top:10px;border-radius:16px;padding:12px 14px;font-size:.88rem;line-height:1.45}.w-vat-result.is-ok{display:block;background:#eef8e5;border:1px solid rgba(130,188,33,.35);color:#24450d}.w-vat-result.is-error{display:block;background:#fff2f2;border:1px solid rgba(198,40,40,.18);color:#842020}.w-country-live-wrap{position:relative}.w-country-live-results{display:none;position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #dfe5ed;border-radius:16px;box-shadow:0 18px 42px rgba(17,20,41,.16);padding:6px;max-height:260px;overflow:auto}.w-country-live-results.is-open{display:block}.w-country-live-result{display:block;width:100%;border:0;background:transparent;text-align:left;border-radius:11px;padding:9px 10px;font-weight:700;color:#273044;cursor:pointer}.w-country-live-result:hover,.w-country-live-result:focus{background:#f1f6ea;color:var(--w-dark);outline:none}.w-country-live-empty{padding:10px;color:#657084;font-size:.88rem}.w-vat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.w-vat-actions button{border-radius:999px!important}.w-wizard-error{display:none;margin-bottom:18px;border-radius:16px}.w-wizard-error.is-visible{display:block}.w-button-secondary{border-radius:999px!important;font-weight:800!important}.w-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w-summary-box{background:#f7f9fb;border:1px solid #e6ebf0;border-radius:18px;padding:15px}.w-summary-box h3{font-size:1rem;margin:0 0 8px;font-weight:800}.w-summary-box div{color:#4e596b;line-height:1.45;font-size:.92rem}.w-final-consent{background:#fbfcfe;border:1px solid #e6ebf0;border-radius:18px;padding:16px;margin-top:16px}@media(max-width:900px){.w-request-card-head{display:block}.w-summary-grid{grid-template-columns:1fr}.w-vat-row{grid-template-columns:1fr}.w-vat-btn{width:100%}}.w-toast-stack{position:fixed;right:22px;bottom:22px;z-index:12000;width:min(390px,calc(100vw - 32px));display:flex;flex-direction:column;gap:12px;pointer-events:none}.w-toast{--toast-accent:var(--w-primary,var(--w-primary));position:relative;overflow:hidden;display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:10px;align-items:start;padding:15px 14px 13px;background:#fff;color:var(--w-dark);border:1px solid rgba(17,20,41,.12);border-radius:12px;box-shadow:0 18px 48px rgba(17,20,41,.24);pointer-events:auto;animation:w-toast-in .26s ease-out both}.w-toast.is-leaving{animation:w-toast-out .22s ease-in both}.w-toast--success{--toast-accent:#3f9b37}.w-toast--danger{--toast-accent:#d94343}.w-toast--warning{--toast-accent:#d69a18}.w-toast--primary{--toast-accent:var(--w-primary,var(--w-primary))}.w-toast__icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(130,188,33,.14);color:var(--toast-accent)}.w-toast__content{min-width:0;font-size:13px;line-height:1.45}.w-toast__title{display:block;font-size:14px;font-weight:700;margin-bottom:2px}.w-toast__close{border:0;background:transparent;color:#657080;font-size:24px;line-height:24px;padding:0;cursor:pointer;border-radius:6px}.w-toast__close:hover{background:#f1f3f5;color:var(--w-dark)}.w-toast__progress{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--toast-accent);transform-origin:left center;animation:w-toast-progress var(--w-toast-time,5000ms) linear forwards}.w-toast:hover .w-toast__progress{animation-play-state:paused}@keyframes w-toast-in{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}@keyframes w-toast-out{to{opacity:0;transform:translateY(12px) scale(.98)}}@keyframes w-toast-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(max-width:640px){.w-toast-stack{left:12px;right:12px;bottom:12px;width:auto}.w-toast{grid-template-columns:30px minmax(0,1fr) 26px;padding:13px 12px}.w-toast__icon{width:28px;height:28px}}</style></head><body class="wc-design-system"><header class="w-public-top"><div class="w-request-wrap"><div class="w-public-top-inner"><a href="/anfrage" aria-label="Wenzel Logistics"><img class="w-request-logo" src="'.$logoUrl.'" alt="Wenzel Logistics"></a><div class="w-top-badge">Anfrage oder Bestellung</div></div></div></header><section class="w-request-hero"><div class="w-request-wrap"><div class="w-request-hero-content"><div class="w-kicker">Wenzel Logistics</div><h1>Transportdaten übermitteln</h1><p>Übermitteln Sie uns die wichtigsten Eckdaten Ihrer Sendung als Anfrage oder direkte Bestellung. Wir prüfen die Angaben und melden uns schnellstmöglich zur weiteren Bearbeitung.</p></div></div></section><main class="w-request-wrap w-request-shell">';
++    };
++    $renderPublicEnd = function(){ echo '</main><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script><script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/public-quarter-time.js?v=1"></script></body></html>'; };
+diff --git a/app/Views/transport-orders/form.php b/app/Views/transport-orders/form.php
+new file mode 100644
+--- /dev/null
++++ b/app/Views/transport-orders/form.php
+@@ -0,0 +1,35 @@
++<?php
++/** Customer-code context only; no editable customer identity. */
++$asset=static fn(string $path): string=>'/'.$path.'?v='.substr(hash_file('sha256',dirname(__DIR__,3).'/public/'.$path),0,12);
++require __DIR__.'/../public-request/layout.php';
++$renderPublicHead('Transportauftrag mit Dokumenten', '<link rel="stylesheet" href="'.e($asset('assets/admin/admin-pro.css')).'">');
++?>
++<link rel="stylesheet" href="<?= e($asset('assets/transport-orders.css')) ?>">
++<link rel="stylesheet" href="<?= e($asset('assets/admin/editor-variables.css')) ?>">
++<section class="w-request-card" id="transportOrder" data-draft="<?= e($form) ?>">
++  <div class="w-request-card-head"><div><h2>Transportauftrag mit Dokumenten</h2><p><?= e($access['name']) ?></p></div></div>
++  <?php if ($draft['receipt']): ?>
++    <div role="status"><h3>Transportauftrag erhalten</h3><p>Ihre Referenz: <strong><?= e($draft['receipt']) ?></strong></p></div>
++  <?php else: ?>
++  <p>Erfassen Sie die Teilaufträge einzeln. Je Teilauftrag benötigen wir einen CMR oder Transportauftrag und einen Lieferschein. Prüfen Sie anschließend die aus dem Auftragsdokument gelesenen Angaben.</p>
++  <p class="w-request-note">PDFs bis 12 MiB je Datei, insgesamt 64 MiB und bis zu 20 Teilaufträge. Nicht erkannte Angaben können Sie ergänzen. Der Formularzugang gilt für zwei Stunden.</p>
++  <noscript>Bitte JavaScript aktivieren, um Dokumente hochzuladen und Angaben zu prüfen.</noscript>
++  <form id="transportOrderForm" novalidate>
++    <?= csrf_field() ?>
++    <div id="transportStatus" role="status" aria-live="polite"></div>
++    <div id="transportParts" class="wc-accordion-list"></div>
++    <button class="uk-button uk-button-default uk-margin-top" type="button" id="addTransportPart"><span uk-icon="plus"></span> Teilauftrag hinzufügen</button>
++    <section class="w-request-section"><h3>Zusatzinformationen zum gesamten Transportauftrag</h3><div id="transportNotes"></div></section>
++    <p class="w-request-note" role="note">Die Durchführung gilt erst nach Rückbestätigung durch die Disposition als bestätigt.</p>
++    <div class="uk-margin-top"><button class="uk-button w-primary" type="submit" id="submitTransportOrder">Transportauftrag absenden</button></div>
++  </form>
++  <script type="application/json" id="transportInitial"><?= json_encode(['parts'=>$draft['parts'],'countries'=>$countries,'labels'=>\App\Services\TransportOrderFields::LABELS,'limits'=>\App\Services\TransportOrderFields::LIMITS],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR) ?></script>
++  <?php endif ?>
++</section>
++<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script>
++<script src="/vendor/editorjs/header.umd.js?v=1"></script>
++<script src="/vendor/editorjs/list.umd.js?v=1"></script>
++<script src="<?= e($asset('assets/admin/editor-variables.js')) ?>"></script>
++<script src="<?= e($asset('assets/admin/country-select.js')) ?>"></script>
++<script src="<?= e($asset('assets/transport-orders.js')) ?>"></script>
++<?php $renderPublicEnd(); ?>
+diff --git a/public/assets/transport-orders.js b/public/assets/transport-orders.js
+new file mode 100644
+--- /dev/null
++++ b/public/assets/transport-orders.js
+@@ -0,0 +1,133 @@
++(function () {
++  'use strict';
++  const form = document.getElementById('transportOrderForm');
++  if (!form) return;
++  const root = document.getElementById('transportOrder'), list = document.getElementById('transportParts');
++  const initial = JSON.parse(document.getElementById('transportInitial').textContent);
++  const csrf = form.querySelector('[name="_csrf"]').value;
++  const parts = []; let next = 0, busy = false;
++  const status = document.getElementById('transportStatus');
++  const variables = [{token:'{customer.name}',label:'Kundenname'}, {token:'{transport.part_count}',label:'Anzahl Teilaufträge'}];
++  function element(tag, cls, text) { const el=document.createElement(tag); if(cls) el.className=cls; if(text!==undefined) el.textContent=text; return el; }
++  function message(text, error=false) {status.textContent=text; status.className=error?'transport-error uk-margin-bottom':'uk-margin-bottom';}
++  function errorAt(target, text) {
++    const visible = target.matches('select') ? target.parentElement.querySelector('input[role="combobox"]') || target : target;
++    visible.setAttribute('aria-invalid','true');
++    const container=visible.matches('.transport-editor')?visible:(visible.closest('.wc-field') || visible.parentElement);
++    let hint=container.querySelector(':scope > .transport-error');
++    if(!hint) {hint=element('div','transport-error'); hint.id='transport-error-'+(++next); container.append(hint);}
++    hint.textContent=text; visible.setAttribute('aria-describedby',hint.id);
++    return visible;
++  }
++  function clearError(target) {
++    const field=target.matches('.transport-editor')?target:(target.closest('.wc-field') || target.parentElement);
++    field.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');});
++    field.querySelectorAll('.transport-error').forEach(el=>el.remove());
++  }
++  function focusError(target) {
++    const details=target.closest('details'); if(details) details.open=true;
++    target.scrollIntoView({block:'center',behavior:'smooth'}); target.focus({preventScroll:true});
++  }
++  async function api(action, data) {
++    data.set('_csrf',csrf);data.set('draft',root.dataset.draft);
++    const response=await fetch('/transportauftrag/'+action,{method:'POST',body:data,credentials:'same-origin',headers:{Accept:'application/json'}});
++    let result;try {result=await response.json();}catch (_) {throw new Error('Die Antwort konnte nicht verarbeitet werden. Bitte den Zugang und die Verbindung prüfen.');}
++    if(!result.ok && result.message) throw new Error(result.message);
++    return result;
++  }
++  function editor(parent, scope) {
++    const wrap=element('div','transport-editor');wrap.tabIndex=-1;wrap.dataset.editorVariables=JSON.stringify(scope);
++    const textarea=element('textarea');textarea.hidden=true;textarea.setAttribute('aria-label','Zusatzinformationen');wrap.append(textarea);
++    const holder=element('div');wrap.append(holder);parent.append(wrap);
++    if(!window.EditorJS) {message('Der Texteditor konnte nicht geladen werden. Bitte die Seite erneut öffnen.',true);throw new Error('Editor unavailable');}
++    const instance=new window.EditorJS({holder,minHeight:100,placeholder:'Zusatzinformationen eingeben …',tools:{header:{class:window.Header,inlineToolbar:true,config:{levels:[2,3,4],defaultLevel:3}},list:{class:window.EditorjsList || window.List,inlineToolbar:true,config:{defaultStyle:'unordered'}}}});
++    instance.isReady.then(()=>window.WenzelEditorVariables?.editorjs(instance,textarea,holder));
++    return {instance,wrap,textarea,save:async()=>{await instance.isReady;return JSON.stringify(await instance.save());}};
++  }
++  const notes=editor(document.getElementById('transportNotes'),variables);
++  function field(part,key,label) {
++    const wrap=element('div','wc-field'), id='transport-'+part.ui+'-'+key;
++    const caption=element('label','',label);caption.htmlFor=id;
++    let input;
++    if(key.endsWith('_country')) {
++      input=element('select','uk-select');input.dataset.countrySelect='1';
++      input.append(new Option('Bitte wählen',''));
++      Object.entries(initial.countries).forEach(([value,text])=>{if(value) input.append(new Option(text,value));});
++    } else {input=element('input','uk-input');input.type=key==='delivery_date'?'date':'text';input.maxLength=initial.limits[key] || 255;}
++    input.id=id;if(key.startsWith('pickup_') || key.startsWith('delivery_') && key!=='delivery_date'){input.setAttribute('aria-required','true');caption.append(' *');}input.dataset.field=key;input.value='';input.addEventListener('input',()=>{if(input.value.trim() && input.validity.valid)clearError(input);part.review.checked=false;});input.addEventListener('change',()=>{if(input.value.trim() && input.validity.valid)clearError(input);part.review.checked=false;});
++    wrap.append(caption,input);if(key==='reference')input.addEventListener('input',renumber);part.fields[key]=input;return wrap;
++  }
++  function renumber() {parts.forEach((p,i)=>{p.title.textContent='Teilauftrag '+(i+1)+(p.fields.reference.value?' · '+p.fields.reference.value:'');});document.getElementById('addTransportPart').disabled=parts.length>=20;}
++  function addPart(stored=null) {
++    const part={ui:++next,id:stored?.id || '',fields:{}};
++    const details=element('details','wc-accordion');details.open=true;part.el=details;
++    const summary=element('summary','wc-accordion__summary');const icon=element('span','wc-accordion__icon');icon.setAttribute('uk-icon','file-text');part.title=element('span','wc-accordion__title');const chevron=element('span','wc-accordion__chevron');chevron.setAttribute('uk-icon','chevron-down');summary.append(icon,part.title,chevron);
++    const body=element('div','wc-accordion__body');details.append(summary,body);
++    const docs=element('div','wc-form-grid transport-documents');part.documents={};
++    ['order','delivery'].forEach(kind=>{
++      const wrap=element('div','wc-field'), label=element('label','',kind==='order'?'CMR / Transportauftrag *':'Lieferschein *');
++      const input=element('input','uk-input');input.type='file';input.setAttribute('aria-required','true');input.accept='application/pdf,.pdf';input.id='transport-'+part.ui+'-'+kind;label.htmlFor=input.id;
++      const name=element('div','transport-document-name');const link=element('a','uk-button uk-button-text','Hochgeladenes PDF öffnen');link.target='_blank';link.rel='noopener';link.hidden=true;
++      input.addEventListener('change',()=>{clearError(input);part.review.checked=false;});
++      const info=element('div','wc-field__help');info.append(name,link);wrap.append(label,input,info);docs.append(wrap);part.documents[kind]={input,name,link};
++    });body.append(docs);
++    const actions=element('div','transport-part-actions');const upload=element('button','uk-button uk-button-default','Dokumente hochladen und auslesen');upload.type='button';const remove=element('button','uk-button uk-button-text','Teilauftrag entfernen');remove.type='button';actions.append(upload,remove);body.append(actions);
++    const warnings=element('div','transport-warning');warnings.hidden=true;body.append(warnings);part.warnings=warnings;
++    const addresses=element('div','wc-form-grid transport-addresses');
++    for(const prefix of ['pickup','delivery']) {
++      const group=element('section','transport-address');
++      group.append(element('h3','',prefix==='pickup'?'Lieferantenadresse / Abholung':'Lieferadresse / Zustellung'));
++      for(const suffix of ['company','street','zip','city','country']) group.append(field(part,prefix+'_'+suffix,initial.labels[prefix+'_'+suffix]));
++      addresses.append(group);
++    }
++    body.append(addresses);
++    const meta=element('div','wc-form-grid');['reference','delivery_date','goods'].forEach(key=>meta.append(field(part,key,initial.labels[key])));body.append(meta);
++    body.append(element('h3','','Zusatzinformationen zum Teilauftrag'));
++    list.append(details);part.editor=editor(body,[...variables,{token:'{order.reference}',label:'Auftrags-/Belegnummer'}]);
++    const reviewed=element('div','wc-field');const label=element('label','transport-review');part.review=element('input','uk-checkbox');part.review.type='checkbox';part.review.id='transport-'+part.ui+'-reviewed';part.review.addEventListener('change',()=>clearError(part.review));label.append(part.review,element('span','','Ich habe die Angaben sowie die Zuordnung von Auftragsdokument und Lieferschein geprüft.'));reviewed.append(label);body.append(reviewed);
++    function received(data) {
++      part.id=data.id;part.review.checked=false;
++      Object.entries(data.extracted.fields).forEach(([key,value])=>{if(part.fields[key]) {part.fields[key].value=value;part.fields[key].dispatchEvent(new Event('change',{bubbles:true}));}});
++      part.warnings.textContent=data.extracted.warnings.join(' ');part.warnings.hidden=false;
++      ['order','delivery'].forEach(kind=>{const doc=part.documents[kind];clearError(doc.input);doc.name.textContent=data.documents[kind].name;doc.input.value='';doc.link.href='/transportauftrag/document?'+new URLSearchParams({draft:root.dataset.draft,part:part.id,kind});doc.link.hidden=false;});renumber();
++    }
++    upload.addEventListener('click',async()=>{
++      if(busy)return;
++      let first=null;const data=new FormData();
++      for(const kind of ['order','delivery']) {const input=part.documents[kind].input;const file=input.files[0];if(!file) {const el=errorAt(input,'Bitte dieses PDF auswählen.');first ||=el;} else if(file.size>12582912 || !/\.pdf$/i.test(file.name)) {const el=errorAt(input,'Bitte ein PDF bis 12 MiB auswählen.');first ||=el;} else data.set(kind,file);}
++      if(first){focusError(first);return;}
++      if(part.id)data.set('replace',part.id);
++      busy=true;upload.disabled=true;message('Dokumente werden hochgeladen und lokal ausgelesen …');
++      try {received((await api('upload',data)).part);message('Dokumente gespeichert. Bitte Angaben prüfen und ergänzen.');}
++      catch(e) {message(e.message,true);focusError(errorAt(part.documents.order.input,e.message));}
++      finally {busy=false;upload.disabled=false;}
++    });
++    remove.addEventListener('click',async()=>{
++      if(busy)return;if(!window.confirm('Diesen Teilauftrag einschließlich seiner Uploads entfernen?'))return;
++      busy=true;try {if(part.id){const data=new FormData();data.set('part',part.id);await api('remove',data);}part.editor.instance.destroy();details.remove();parts.splice(parts.indexOf(part),1);renumber();}catch(e){message(e.message,true);}finally{busy=false;}
++    });
++    parts.push(part);if(stored)received(stored);renumber();return part;
++  }
++  Object.entries(initial.parts).forEach(([id,part])=>addPart({id,...part}));if(!parts.length)addPart();
++  document.getElementById('addTransportPart').addEventListener('click',()=>{if(!busy&&parts.length<20){const p=addPart();p.documents.order.input.focus();}});
++  form.addEventListener('submit',async(event)=>{
++    event.preventDefault();if(busy)return;
++    let first=null;
++    if(!parts.length){message('Bitte mindestens einen Teilauftrag erfassen.',true);document.getElementById('addTransportPart').focus();return;}
++    parts.forEach(p=>{
++      for(const kind of ['order','delivery']) if(!p.id || p.documents[kind].input.files.length) {const el=errorAt(p.documents[kind].input,'Bitte beide ausgewählten Dokumente zuerst hochladen und auslesen.');first ||=el;}
++      for(const [key,input] of Object.entries(p.fields)) if((key.startsWith('pickup_') || key.startsWith('delivery_') && key!=='delivery_date') && !input.value.trim()) {const el=errorAt(input,'Bitte '+initial.labels[key]+' ergänzen.');first ||=el;}
++      if(!p.review.checked){const el=errorAt(p.review,'Bitte die Angaben und Dokumentzuordnung prüfen.');first ||=el;}
++    });
++    if(first){focusError(first);return;}
++    busy=true;const submit=document.getElementById('submitTransportOrder');submit.disabled=true;message('Transportauftrag wird gespeichert …');
++    try {
++      const payload={notes:await notes.save(),parts:[]};
++      for(const p of parts)payload.parts.push({id:p.id,...Object.fromEntries(Object.entries(p.fields).map(([k,v])=>[k,v.value])),notes:await p.editor.save(),reviewed:p.review.checked});
++      const data=new FormData();data.set('payload',JSON.stringify(payload));const result=await api('submit',data);
++      if(!result.ok) {
++        let invalid=null;Object.entries(result.errors||{}).forEach(([key,text])=>{const match=key.match(/^parts\.(\d+)\.(.+)$/);const p=match?parts[Number(match[1])]:null;const target=p?(p.fields[match[2]] || (match[2]==='reviewed'?p.review:(match[2]==='notes'?p.editor.wrap:p.documents.order.input))):notes.wrap;const marked=errorAt(target,text);if(!invalid || marked.compareDocumentPosition(invalid)&Node.DOCUMENT_POSITION_FOLLOWING)invalid=marked;});if(invalid)focusError(invalid);message('Bitte die markierten Angaben prüfen.',true);
++      } else {window.location.reload();}
++    } catch(e){message(e.message,true);}finally{busy=false;submit.disabled=false;}
++  });
++})();
+diff --git a/public/assets/transport-orders.css b/public/assets/transport-orders.css
+new file mode 100644
+--- /dev/null
++++ b/public/assets/transport-orders.css
+@@ -0,0 +1,29 @@
++/* New form only; existing public-form styling comes from the shared layout. */
++#transportOrder .wc-accordion__title { overflow-wrap:anywhere; }
++#transportOrder .wc-field { min-width:0; }
++#transportOrder .wc-field label { white-space:normal; }
++#transportOrder .wc-form-grid { margin-bottom:16px; }
++#transportOrder .transport-document-name { overflow-wrap:anywhere; font-size:.85rem; }
++#transportOrder .transport-error { color:var(--wc-color-danger,#c62828); font-size:.875rem; margin-top:6px; }
++#transportOrder [aria-invalid="true"] { border:2px solid var(--wc-color-danger,#c62828)!important; }
++#transportOrder .transport-editor { background:var(--wc-color-surface,#fff); border:1px solid var(--w-border); border-radius:8px; padding:12px; margin-bottom:16px; }
++#transportOrder .ce-block__content,#transportOrder .ce-toolbar__content { max-width:calc(100% - 48px); }
++#transportOrder .ce-paragraph { min-height:44px; }
++#transportOrder .transport-review { display:flex; gap:12px; align-items:flex-start; }
++#transportOrder .transport-review input { width:20px; min-width:20px; height:20px; min-height:20px; margin-top:3px; }
++#transportOrder .transport-part-actions { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
++#transportOrder .transport-warning { background:var(--wc-color-neutral-surface,#f5f5f5); border-radius:8px; padding:12px; margin:12px 0; }
++#transportOrder .w-country-combobox { min-width:0; }
++#transportOrder input[type=file] { max-width:100%; padding:8px; }
++#transportOrder .transport-documents { margin-bottom:16px; }
++@media(max-width:799px) { #transportOrder.w-request-card { padding:16px; } #transportOrder .ce-block__content,#transportOrder .ce-toolbar__content { max-width:calc(100% - 24px); } }
++
++body:has(#transportOrder) { overflow-x:clip; }
++#transportOrder .transport-address { display:grid; gap:var(--wc-gap-field); min-width:0; }
++@media(min-width:800px) {
++  #transportOrder .transport-address { grid-row:span 16; grid-template-rows:subgrid; }
++  #transportOrder .transport-address > .wc-field { grid-row:span 3; grid-template-rows:subgrid; }
++}
++body:has(#transportOrder) .w-request-hero { overflow-x:clip; overflow-y:visible; }
++
++#transportOrder .transport-document-name { margin-block:6px; }
+diff --git a/_database/migrations/464_public_transport_orders.sql b/_database/migrations/464_public_transport_orders.sql
+new file mode 100644
+--- /dev/null
++++ b/_database/migrations/464_public_transport_orders.sql
+@@ -0,0 +1,23 @@
++-- Additive: old request/order records and open forms are unchanged.
++CREATE TABLE IF NOT EXISTS public_transport_orders (
++ request_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
++ submission_hash CHAR(64) NOT NULL,
++ customer_id INT UNSIGNED NOT NULL,
++ access_id BIGINT UNSIGNED NOT NULL,
++ notes_json LONGTEXT NOT NULL,
++ created_at DATETIME NOT NULL,
++ UNIQUE KEY uq_transport_submission (submission_hash),
++ CONSTRAINT fk_transport_request FOREIGN KEY (request_id) REFERENCES public_lead_requests(id) ON DELETE CASCADE
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++CREATE TABLE IF NOT EXISTS public_transport_order_parts (
++ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
++ request_id BIGINT UNSIGNED NOT NULL,
++ position_no SMALLINT UNSIGNED NOT NULL,
++ fields_json LONGTEXT NOT NULL,
++ notes_json LONGTEXT NOT NULL,
++ extracted_json LONGTEXT NOT NULL,
++ order_document_id BIGINT UNSIGNED NOT NULL,
++ delivery_document_id BIGINT UNSIGNED NOT NULL,
++ UNIQUE KEY uq_transport_position (request_id,position_no),
++ CONSTRAINT fk_transport_order_parts FOREIGN KEY (request_id) REFERENCES public_transport_orders(request_id) ON DELETE CASCADE
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+diff --git a/tools/cleanup-transport-order-drafts.php b/tools/cleanup-transport-order-drafts.php
+new file mode 100644
+--- /dev/null
++++ b/tools/cleanup-transport-order-drafts.php
+@@ -0,0 +1,7 @@
++<?php
++declare(strict_types=1);
++if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
++require dirname(__DIR__).'/vendor/autoload.php';
++$args=array_slice($argv,1);
++if (array_diff($args,['--apply'])) {fwrite(STDERR,"Usage: php tools/cleanup-transport-order-drafts.php [--apply]\n");exit(2);}
++echo json_encode(App\Services\TransportOrderDraftCleanup::run(in_array('--apply',$args,true)),JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT).PHP_EOL;
+diff --git a/tests/transport_order_validation_test.php b/tests/transport_order_validation_test.php
+new file mode 100644
+--- /dev/null
++++ b/tests/transport_order_validation_test.php
+@@ -0,0 +1,36 @@
++<?php
++declare(strict_types=1);
++require __DIR__.'/support/transport_order_fixture.php';
++use App\Services\{TransportDocumentParser,TransportDocumentTextExtractor,TransportOrderDraft,TransportOrderDraftCleanup,TransportOrderFields,TransportOrderUploadBudget};
++function rejects(callable $fn,string $message): void {try {$fn();}catch(DomainException|RuntimeException){return;}throw new LogicException($message);}
++$row=static fn(array $v): string=>implode('',array_map(static fn($s)=>str_pad($s,40),$v));
++$text="Belegnummer/Datum: DEMO-1 / 22.10.2026\n".$row(['Lieferantenadresse:','Lieferadresse:','Rechnungsadresse:'])."\n".$row(['Supplier GmbH','Recipient GmbH','Invoice GmbH'])."\n".$row(['Testweg 1','Testweg 2','Testweg 3'])."\n".$row(['AT 8010 Graz','DE 20095 Hamburg','AT 1010 Wien'])."\n\nLiefertermin: 27.10.2026\nHinweis 30.10.2026";
++$parsed=TransportDocumentParser::parse($text);
++transportCheck($parsed['fields']['pickup_company']==='Supplier GmbH' && $parsed['fields']['delivery_city']==='Hamburg' && $parsed['fields']['delivery_date']==='2026-10-27' && $parsed['fields']['reference']==='DEMO-1','Labeled text extraction failed');
++transportCheck(count($parsed['warnings'])===2,'Conflicting dates not flagged');
++foreach(['','Unknown layout with arbitrary addresses'] as $unknown) transportCheck(count(array_filter(TransportDocumentParser::parse($unknown)['fields']))===0,'Unknown text guessed');
++transportCheck(TransportDocumentParser::parse('Liefertermin: 31.02.2026')['fields']['delivery_date']==='','Invalid date normalized');
++rejects(fn()=>(new TransportDocumentTextExtractor('/missing/pdftotext'))->extract('/tmp/unused'),'Missing extractor accepted');
++$path=tempnam(sys_get_temp_dir(),'transport-validation-');
++$form=bin2hex(random_bytes(24));$part=bin2hex(random_bytes(16));$binding=bin2hex(random_bytes(32));
++try {
++    file_put_contents($path,'not a PDF');rejects(fn()=>TransportOrderDraft::validatePdf($path,'fake.pdf'),'Non-PDF accepted');
++    transportPdf($path);transportCheck(TransportOrderDraft::validatePdf($path,'real.pdf')['size']>0,'Valid PDF rejected');
++    rejects(fn()=>TransportOrderDraft::validatePdf($path,'file.html'),'Wrong extension accepted');
++    $h=fopen($path,'c');ftruncate($h,TransportOrderDraft::MAX_FILE_BYTES+1);fclose($h);clearstatcache(true,$path);rejects(fn()=>TransportOrderDraft::validatePdf($path,'large.pdf'),'Oversized PDF accepted');
++    rejects(fn()=>TransportOrderDraft::path('../escape',$part,'order'),'Traversal accepted');
++    $session=[];rejects(function()use(&$session,$form){TransportOrderDraft::get($session,$form);},'Foreign session accepted');
++    $session['transport_orders'][$form]=['created'=>time()-TransportOrderDraft::TTL-1];rejects(function()use(&$session,$form){TransportOrderDraft::get($session,$form);},'Expired draft accepted');
++    $draft=['parts'=>[$part=>[]]];$input=['parts'=>[transportInput($part)],'notes'=>''];$countries=['AT'=>'Austria','DE'=>'Germany'];
++    $input['parts'][0]['pickup_city']=str_repeat('x',121);$input['parts'][0]['delivery_country']='ZZ';$input['parts'][0]['reviewed']='true';$input['notes']='{"blocks":[{"type":"raw","data":{"html":"<script>bad</script>"}}]}';
++    $errors=TransportOrderFields::validate($input,$draft,$countries)['errors'];transportCheck(isset($errors['parts.0.pickup_city'],$errors['parts.0.delivery_country'],$errors['parts.0.reviewed'],$errors['notes']),'Server validation bypass');
++    $input=['parts'=>[transportInput($part)],'notes'=>'{"blocks":[{"type":"paragraph","data":{"text":"<img src=x onerror=alert(1)><script>bad</script>safe"}}]}'];
++    $result=TransportOrderFields::validate($input,$draft,$countries);transportCheck(!str_contains($result['notes'],'onerror') && !str_contains($result['notes'],'<script'),'Editor HTML not sanitized');
++    for($i=0;$i<80;$i++)TransportOrderUploadBudget::consume($binding);
++    rejects(fn()=>TransportOrderUploadBudget::consume($binding),'Budget bypass');
++    $pdf=TransportOrderDraft::path($form,$part,'order');mkdir(dirname($pdf),0700,true);file_put_contents($pdf,'%PDF-synthetic');
++    $dir=dirname(dirname($pdf));touch($dir,time()-TransportOrderDraft::TTL-3700);clearstatcache();
++    transportCheck(TransportOrderDraftCleanup::run(false)['drafts']>=1 && is_file($pdf),'Dry run removed file');
++    TransportOrderDraftCleanup::run(true);transportCheck(!file_exists($pdf),'Expired file retained');
++    echo "Transport parser, manual fallback, limits, session/path isolation, Editor sanitization, shared upload budget and expiration cleanup passed.\n";
++} finally {unlink($path);TransportOrderDraft::removeFiles($form);@unlink(TransportOrderDraft::root().'/budget-'.hash('sha256',$binding).'.json');}
+diff --git a/tests/transport_order_mariadb_test.php b/tests/transport_order_mariadb_test.php
+new file mode 100644
+--- /dev/null
++++ b/tests/transport_order_mariadb_test.php
+@@ -0,0 +1,41 @@
++<?php
++declare(strict_types=1);
++require __DIR__.'/support/transport_order_fixture.php';
++use App\Services\{TransportOrderAccess,TransportOrderDraft,TransportOrderSubmission,TransportOrderFields,TransportOrderService};
++$pdo=transportPdo();$db='wc_transport_test_'.bin2hex(random_bytes(5));$pdo->exec('CREATE DATABASE `'.$db.'` CHARACTER SET utf8mb4');$session=[];$saved=[];
++try {
++    $pdo->exec('USE `'.$db.'`');transportSchema($pdo);
++    $access=TransportOrderAccess::resolve($pdo,'WZL-AAAA-BBBB-CCCC-DDDD');transportCheck($access!==null,'Access missing');
++    foreach (["UPDATE customers SET status='blocked' WHERE id=1","UPDATE customer_request_access_tokens SET is_active=0 WHERE id=1","UPDATE customer_request_access_tokens SET expires_at='2000-01-01' WHERE id=1","UPDATE customer_request_access_tokens SET access_type='request' WHERE id=1"] as $sql) {
++        $pdo->beginTransaction();$pdo->exec($sql);transportCheck(TransportOrderAccess::resolve($pdo,$access['code'])===null,'Invalid access accepted');$pdo->rollBack();
++    }
++    $form=TransportOrderDraft::create($session,$access);$draft=&TransportOrderDraft::get($session,$form);$input=['parts'=>[],'notes'=>''];
++    for($i=0;$i<3;$i++) {
++        $id=bin2hex(random_bytes(16));$path=TransportOrderDraft::path($form,$id,'order');mkdir(dirname($path),0700,true);transportPdf($path);copy($path,dirname($path).'/delivery.pdf');
++        $draft['parts'][$id]=['documents'=>['order'=>TransportOrderDraft::validatePdf($path,'Auftrag.pdf'),'delivery'=>TransportOrderDraft::validatePdf($path,'Lieferschein.pdf')],'extracted'=>['fields'=>[],'warnings'=>[]]];$input['parts'][]=transportInput($id);
++    }
++    $countries=['AT'=>'Österreich','DE'=>'Deutschland'];$validated=TransportOrderFields::validate($input,$draft,$countries);transportCheck(!$validated['errors'],'Validation failed');
++    $bad=$input;$bad['parts'][0]['delivery_city']='';$bad['parts'][1]['id']=$bad['parts'][0]['id'];$bad['parts'][2]['reviewed']=false;$errors=TransportOrderFields::validate($bad,$draft,$countries)['errors'];transportCheck(isset($errors['parts.0.delivery_city'],$errors['parts.1.documents'],$errors['parts.2.reviewed']),'Field errors missing');
++    $foreign=$access;$foreign['customer_id']=2;try{TransportOrderDraft::assertAccess($draft,$foreign);throw new LogicException('Foreign customer accepted');}catch(DomainException){}
++    $submission=new TransportOrderSubmission($form,$draft,$access,$validated);$submission->prepare();
++    $pdo->beginTransaction();$pdo->exec('UPDATE customer_request_access_tokens SET is_active=0 WHERE id=1');
++    try{$submission->authorize($pdo);throw new LogicException('Revoked during write accepted');}catch(RuntimeException){}$pdo->rollBack();$submission->rollback();
++    $pdo->exec("CREATE TRIGGER fail_part BEFORE INSERT ON public_transport_order_parts FOR EACH ROW BEGIN IF NEW.position_no=2 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic failure'; END IF; END");
++    $service=new TransportOrderService();
++    try{$service->submit($pdo,$form,$draft,$input,$countries);throw new LogicException('Partial order accepted');}catch(PDOException){}
++    foreach(['leads','public_lead_requests','public_transport_orders','public_transport_order_parts','lead_documents'] as $table) transportCheck((int)$pdo->query('SELECT COUNT(*) FROM '.$table)->fetchColumn()===0,'Rollback incomplete: '.$table);
++    transportCheck(is_file(TransportOrderDraft::path($form,$input['parts'][0]['id'],'order')),'Draft lost after rollback');
++    $pdo->exec('DROP TRIGGER fail_part');
++    $start=microtime(true);$result=$service->submit($pdo,$form,$draft,$input,$countries);$elapsed=(microtime(true)-$start)*1000;
++    transportCheck($result['ok'],'Submission failed');transportCheck((int)$pdo->query('SELECT COUNT(*) FROM public_transport_order_parts')->fetchColumn()===3,'Grouping lost');transportCheck((int)$pdo->query('SELECT COUNT(*) FROM lead_documents')->fetchColumn()===6,'Document pair lost');
++    $saved=$pdo->query('SELECT storage_path FROM lead_documents')->fetchAll(PDO::FETCH_COLUMN);
++    foreach($saved as $path) transportCheck(is_file(App\Services\LeadDocumentStorageService::root().'/'.$path),'Stored original missing');
++    $again=$service->submit($pdo,$form,$draft,$input,$countries);transportCheck($again===$result && (int)$pdo->query('SELECT COUNT(*) FROM leads')->fetchColumn()===1,'Duplicate order');
++    $draft['receipt']=null;$again=$service->submit($pdo,$form,$draft,$input,$countries);transportCheck($again['receipt']===$result['receipt'],'DB idempotency failed');
++    $part=$pdo->query('SELECT fields_json,notes_json FROM public_transport_order_parts ORDER BY position_no LIMIT 1')->fetch();transportCheck(json_decode($part['fields_json'],true)['delivery_city']==='Hamburg','Reload lost fields');transportCheck(str_contains($part['notes_json'],'{order.reference}'),'Editor content lost');
++    echo 'Transport order: 3 parts / 6 original PDFs, atomic rollback, retries, code revocation, customer binding, reload passed; '.round($elapsed,1).' ms, peak '.round(memory_get_peak_usage(true)/1048576,1)." MiB.\n";
++} finally {
++    foreach($session['transport_orders']??[] as $id=>$unused)TransportOrderDraft::removeFiles($id);
++    foreach($saved as $path){$full=App\Services\LeadDocumentStorageService::root().'/'.$path;@unlink($full);@rmdir(dirname($full));}
++    $pdo->exec('DROP DATABASE `'.$db.'`');
++}
+diff --git a/tests/transport_order_browser_test.cjs b/tests/transport_order_browser_test.cjs
+new file mode 100644
+--- /dev/null
++++ b/tests/transport_order_browser_test.cjs
+@@ -0,0 +1,65 @@
++const assert=require('node:assert/strict');
++const fs=require('node:fs'),path=require('node:path'),{spawn,execFileSync}=require('node:child_process');
++const {chromium}=require('playwright');
++(async()=>{
++ const root=path.resolve(__dirname,'..');assert(root.startsWith('/private/tmp/'),'Run in isolated copy');
++ const db='wc_transport_browser_'+require('node:crypto').randomBytes(6).toString('hex');
++ const artifacts=process.env.WC_TRANSPORT_ARTIFACTS || path.join(root,'tmp/transport-order-qa');fs.mkdirSync(artifacts,{recursive:true});
++ const fixture=path.join(root,'tests/support/transport_order_fixture.php');
++ const php=code=>execFileSync('php',['-r',`require ${JSON.stringify(fixture)}; ${code}`],{cwd:root,encoding:'utf8'});
++ php(`$p=transportPdo();$p->exec('CREATE DATABASE ${db} CHARACTER SET utf8mb4');$p->exec('USE ${db}');transportSchema($p);transportPdf(${JSON.stringify(path.join(artifacts,'synthetic.pdf'))});`);
++ const server=spawn('php',['-d','upload_max_filesize=16M','-d','post_max_size=30M','-S','127.0.0.1:18762','tests/support/transport_order_http.php'],{cwd:root,env:{...process.env,WC_TRANSPORT_BROWSER_ROOT:root,WC_TRANSPORT_BROWSER_DB:db},stdio:['ignore','ignore','pipe']});let logs='',browser;server.stderr.on('data',d=>logs+=d);
++ try {
++  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:18762')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
++  browser=await chromium.launch({headless:true});const page=await browser.newPage({baseURL:'http://127.0.0.1:18762',viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
++  await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:18762')?r.continue():r.abort());
++  await page.goto('http://127.0.0.1:18762');await page.locator('.codex-editor').first().waitFor();
++  assert.equal((await page.request.get('/fixture/disabled')).status(),404);
++  assert.equal((await page.request.get('/transportauftrag?code=invalid')).status(),403);
++  const start=await page.request.get('/transportauftrag?code=WZL-AAAA-BBBB-CCCC-DDDD',{maxRedirects:0});assert.equal(start.status(),303);assert(!start.headers().location.includes('code='));
++  const actualForm=await page.request.get(start.headers().location);assert.equal(actualForm.status(),200);assert((await actualForm.text()).includes('Transportauftrag mit Dokumenten'));
++  await page.screenshot({path:path.join(artifacts,'desktop-empty.png'),fullPage:true});
++  await page.click('#submitTransportOrder');await page.waitForTimeout(100);assert.equal(await page.locator('input[type=file][aria-invalid=true]').count(),2);
++  const pdf=path.join(artifacts,'synthetic.pdf');
++  async function upload(index){const p=page.locator('#transportParts details').nth(index);await p.locator('input[type=file]').nth(0).setInputFiles(pdf);await p.locator('input[type=file]').nth(1).setInputFiles(pdf);await p.getByRole('button',{name:'Dokumente hochladen und auslesen'}).click();await p.getByRole('link',{name:'Hochgeladenes PDF öffnen'}).first().waitFor();return p;}
++  const first=await upload(0);
++  const documentUrl=await first.getByRole('link',{name:'Hochgeladenes PDF öffnen'}).first().getAttribute('href');
++  const download=await page.request.get(documentUrl);assert.equal(download.status(),200);assert((download.headers()['content-disposition']||'').startsWith('attachment'));assert((await download.body()).subarray(0,5).equals(Buffer.from('%PDF-')));
++  const foreign=await browser.newContext();assert.equal((await foreign.request.get('http://127.0.0.1:18762'+documentUrl)).status(),404);await foreign.close();
++  const draft=await page.locator('#transportOrder').getAttribute('data-draft'),csrf=await page.locator('[name=_csrf]').inputValue();
++  const badCsrf=await page.request.post('/transportauftrag/remove',{form:{draft,part:'bad'}});assert.equal(badCsrf.status(),419);
++  const badPdf=await page.request.post('/transportauftrag/upload',{multipart:{draft,_csrf:csrf,order:{name:'fake.pdf',mimeType:'application/pdf',buffer:Buffer.from('not pdf')},delivery:{name:'real.pdf',mimeType:'application/pdf',buffer:fs.readFileSync(pdf)}}});assert.equal(badPdf.status(),422);
++  const oldHref=documentUrl;
++  await first.locator('input[type=file]').nth(0).setInputFiles(pdf);await first.locator('input[type=file]').nth(1).setInputFiles(pdf);await first.getByRole('button',{name:'Dokumente hochladen und auslesen'}).click();
++  await page.waitForFunction(old=>document.querySelector('#transportParts a').getAttribute('href')!==old,oldHref);assert.equal((await page.request.get(oldHref)).status(),404);
++  await page.click('#addTransportPart');const removable=await upload(1),removedHref=await removable.getByRole('link',{name:'Hochgeladenes PDF öffnen'}).first().getAttribute('href');page.once('dialog',d=>d.accept());await removable.getByRole('button',{name:'Teilauftrag entfernen'}).click();await page.waitForFunction(()=>document.querySelectorAll('#transportParts details').length===1);assert.equal((await page.request.get(removedHref)).status(),404);
++
++  // Fill known values to cover manual fallback and corrections, independent of local PDF fonts.
++  async function fill(p,i){for(const [k,v] of Object.entries({reference:'TEIL-'+i,pickup_company:'Lieferant mit einem besonders langen Unternehmensnamen GmbH',pickup_street:'Langer Testweg 123 / Halle 4',pickup_zip:'8010',pickup_city:'Graz',delivery_company:'Empfänger GmbH',delivery_street:'Testweg 2',delivery_zip:'20095',delivery_city:'Hamburg'}))await p.locator('[data-field="'+k+'"]').fill(v);
++    for(const [key,label] of [['pickup_country','Österreich'],['delivery_country','Deutschland']]) {const combo=p.locator('[data-field='+key+']').locator('..');await combo.getByRole('combobox').fill(label);await combo.getByRole('option',{name:label,exact:true}).click();}await p.locator('input[type=checkbox]').check();}
++  await fill(first,1);
++  const labelPositions=await first.locator('[data-field=pickup_company],[data-field=delivery_company]').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().top));assert(Math.abs(labelPositions[0]-labelPositions[1])<2,'Unaligned address fields');
++  await page.click('#addTransportPart');await upload(1);await fill(page.locator('#transportParts details').nth(1),2);
++  await page.click('#addTransportPart');await upload(2);await fill(page.locator('#transportParts details').nth(2),3);
++  await page.screenshot({path:path.join(artifacts,'desktop-filled.png'),fullPage:true});
++  await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(artifacts,'mobile-filled.png'),fullPage:true});
++  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile overflow');
++  await first.locator('[data-field=delivery_city]').fill('');await first.locator('summary').click();await page.click('#submitTransportOrder');await page.waitForTimeout(100);
++  assert(await first.evaluate(el=>el.open),'Invalid collapsed section not opened');assert(await first.locator('[data-field=delivery_city]').evaluate(el=>el===document.activeElement),'First invalid field not focused');
++  await page.screenshot({path:path.join(artifacts,'mobile-error.png'),fullPage:true});
++  await first.locator('[data-field=delivery_city]').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(artifacts,'mobile-error-detail.png')});
++  await first.locator('[data-field=delivery_city]').fill('Hamburg');await first.locator('input[type=checkbox]').check();
++  // Shared variable chooser is present and responsive, including dynamic part editors.
++  assert.equal(await page.locator('[data-editor-variable-button]').count(),4);
++  await first.locator('.ce-paragraph').first().fill('Zusatzhinweis für {order.reference}');
++  await page.click('#submitTransportOrder');await page.getByRole('heading',{name:'Transportauftrag erhalten'}).waitFor();
++  await page.screenshot({path:path.join(artifacts,'mobile-success.png'),fullPage:true});
++  const counts=php(`$p=transportPdo();$p->exec('USE ${db}');echo json_encode([$p->query('SELECT COUNT(*) FROM public_transport_orders')->fetchColumn(),$p->query('SELECT COUNT(*) FROM public_transport_order_parts')->fetchColumn(),$p->query('SELECT COUNT(*) FROM lead_documents')->fetchColumn()]);`);assert.deepEqual(JSON.parse(counts).map(Number),[1,3,6]);assert.deepEqual(errors,[]);
++  const savedNotes=php(`$p=transportPdo();$p->exec('USE ${db}');echo $p->query('SELECT notes_json FROM public_transport_order_parts ORDER BY position_no LIMIT 1')->fetchColumn();`);assert(savedNotes.includes('Zusatzhinweis'));
++  assert.equal((await page.request.get(documentUrl)).status(),404);
++  await page.goto('/fixture/detail');assert.equal(await page.locator('details').count(),3);assert.equal(await page.getByRole('link').count(),6);assert((await page.locator('body').innerText()).includes('Zusatzhinweis für TEIL-1'));assert(!(await page.locator('body').innerText()).includes('{order.reference}'));
++  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Detail mobile overflow');await page.screenshot({path:path.join(artifacts,'detail-mobile.png'),fullPage:true});
++  await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:path.join(artifacts,'detail-desktop.png'),fullPage:true});
++  console.log('Browser: desktop/mobile, three PDF pairs, editors/countries, CSRF and session isolation, replacement/removal, alignment, field errors, submit/reload and grouped detail passed.');
++ }catch(e){console.error(logs.slice(-4000));throw e;}finally{await browser?.close();server.kill();php(`$p=transportPdo();$p->exec('USE ${db}');foreach($p->query('SELECT storage_path FROM lead_documents')->fetchAll(PDO::FETCH_COLUMN) as $s){$f=App\\Services\\LeadDocumentStorageService::root().'/'.$s;@unlink($f);@rmdir(dirname($f));}$p->exec('DROP DATABASE ${db}');`);}
++})().catch(e=>{console.error(e);process.exit(1);});
+diff --git a/tests/transport_order_mail_test.php b/tests/transport_order_mail_test.php
+new file mode 100644
+--- /dev/null
++++ b/tests/transport_order_mail_test.php
+@@ -0,0 +1,7 @@
++<?php
++declare(strict_types=1);
++require __DIR__.'/../vendor/autoload.php';
++require __DIR__.'/../app/Helpers/helpers.php';
++$html=App\Services\PublicRequestMailService::customerSummaryHtml(['transport_order_summary'=>"Transportauftrag mit 3 Teilaufträgen\nTeilauftrag 1\n<img src=x onerror=bad>\nTeilauftrag 2\nTeilauftrag 3"]);
++if (!str_contains($html,'3 Teilaufträgen') || !str_contains($html,'Teilauftrag 3') || str_contains($html,'<img') || !str_contains($html,'&lt;img')) throw new RuntimeException('Grouped mail summary or escaping failed');
++echo "Grouped mail summary includes all parts and escapes document/user text; no messages sent.\n";
+diff --git a/tests/support/transport_order_fixture.php b/tests/support/transport_order_fixture.php
+new file mode 100644
+--- /dev/null
++++ b/tests/support/transport_order_fixture.php
+@@ -0,0 +1,56 @@
++<?php
++declare(strict_types=1);
++namespace App\Services {
++    // No external notifications or runtime schema expansion in synthetic integration tests.
++    final class CustomerActivityNotificationService {public static function notify(mixed ...$args): void {}}
++    final class LeadSchemaService {public static function ensure(\PDO $pdo): void {} public static function ensureDocuments(\PDO $pdo): void {}}
++    final class PublicRequestMailService {
++        public static function sendNotification(mixed ...$args): bool {return true;}
++        public static function internalHtml(mixed ...$args): string {return 'synthetic';}
++        public static function customerHtml(mixed ...$args): string {return 'synthetic';}
++    }
++}
++namespace {
++    if (!str_starts_with(realpath(__DIR__.'/../..'),'/private/tmp/')) throw new RuntimeException('Run transport tests in an isolated /private/tmp copy');
++    require __DIR__.'/../../vendor/autoload.php';
++    require __DIR__.'/../../app/Helpers/helpers.php';
++    function transportCheck(bool $ok,string $message): void {if(!$ok)throw new RuntimeException($message);}
++    function transportPdo(): PDO {
++        $runtime=getenv('WC_TRANSPORT_TEST_RUNTIME')?:'/private/tmp/weconnect-mariadb-'.posix_geteuid().'-transport-orders';
++        transportCheck(str_starts_with($runtime,'/private/tmp/weconnect-mariadb-'.posix_geteuid()) && !is_link($runtime),'Unsafe runtime');
++        transportCheck(trim((string)file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing local marker');
++        $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
++        $server=$pdo->query('SELECT @@datadir dir,@@skip_networking isolated,@@event_scheduler events')->fetch();
++        transportCheck(realpath($server['dir'])===realpath($runtime.'/data') && (int)$server['isolated']===1 && $server['events']==='OFF','Not a synthetic local instance');
++        (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
++        $_ENV['APP_KEY']='synthetic-transport-order-test-key-000000000000';
++        $_ENV['TRANSPORT_DOCUMENT_ORDERS_ENABLED']='1';$_ENV['TRANSPORT_PDFTOTEXT_BIN']='/opt/homebrew/bin/pdftotext';
++        return $pdo;
++    }
++    function transportSchema(PDO $pdo): void {
++        $pdo->exec("CREATE TABLE customers(id INT UNSIGNED PRIMARY KEY,name VARCHAR(255),email VARCHAR(255),phone VARCHAR(120),street VARCHAR(255),zip VARCHAR(30),city VARCHAR(120),country_code VARCHAR(5),uid_number VARCHAR(60),status VARCHAR(20));
++        INSERT INTO customers VALUES(1,'Synthetischer Kunde GmbH','kunde@example.test','+43 123 45','Testweg 1','8010','Graz','AT','','active'),(2,'Anderer Kunde','other@example.test','','','','','AT','','active');
++        CREATE TABLE customer_request_access_tokens(id BIGINT UNSIGNED PRIMARY KEY,customer_id INT UNSIGNED,token_hash CHAR(64) UNIQUE,access_type VARCHAR(20),is_active TINYINT,expires_at DATETIME);
++        CREATE TABLE offer_settings(setting_key VARCHAR(255) PRIMARY KEY,setting_value LONGTEXT,is_active TINYINT DEFAULT 1);
++        INSERT INTO offer_settings VALUES('public_request_default_user_id','1',1);
++        CREATE TABLE users(id INT UNSIGNED PRIMARY KEY,status VARCHAR(20));INSERT INTO users VALUES(1,'active');
++        CREATE TABLE leads(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,customer_id INT UNSIGNED,customer_contact_id INT UNSIGNED,responsible_user_id INT UNSIGNED,created_by INT UNSIGNED,updated_by INT UNSIGNED,lead_type_code VARCHAR(50),status_code VARCHAR(50),subject VARCHAR(255),description LONGTEXT,source VARCHAR(80),source_reference VARCHAR(80),metadata_json LONGTEXT,created_at DATETIME,updated_at DATETIME);
++        CREATE TABLE lead_statuses(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,code VARCHAR(80) UNIQUE,name VARCHAR(255),sort_order INT,is_active TINYINT,is_closed TINYINT,created_at DATETIME,updated_at DATETIME);
++        CREATE TABLE lead_types(code VARCHAR(80) PRIMARY KEY,name VARCHAR(255),icon VARCHAR(80),sort_order INT,is_active TINYINT,created_at DATETIME,updated_at DATETIME);
++        CREATE TABLE lead_entries(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lead_id BIGINT UNSIGNED,user_id INT UNSIGNED,entry_text LONGTEXT,result_code VARCHAR(80),created_at DATETIME,updated_at DATETIME);
++        CREATE TABLE lead_documents(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lead_id BIGINT UNSIGNED,uploaded_by INT UNSIGNED,original_name VARCHAR(255),stored_name VARCHAR(255),mime_type VARCHAR(150),file_size BIGINT UNSIGNED,storage_path VARCHAR(500),created_at DATETIME);
++        CREATE TABLE design_settings(setting_key VARCHAR(255) PRIMARY KEY,setting_value TEXT);
++        CREATE TABLE freight_countries(country_code VARCHAR(5) PRIMARY KEY,name VARCHAR(255),sort_order INT,is_active TINYINT);INSERT INTO freight_countries VALUES('AT','Österreich',1,1),('DE','Deutschland',2,1),('IT','Italien',3,1);");
++        App\Services\PublicRequestRepository::ensureSchema($pdo);
++        $sql=file_get_contents(__DIR__.'/../../_database/migrations/464_public_transport_orders.sql');$pdo->exec($sql);$pdo->exec($sql);
++        foreach ([1=>'WZL-AAAA-BBBB-CCCC-DDDD',2=>'WZL-EEEE-FFFF-GGGG-HHHH'] as $id=>$code) {
++            $hash=hash_hmac('sha256',App\Services\CustomerAccessCodeService::normalize($code),App\Services\CustomerAccessCipher::key($pdo));
++            $pdo->prepare("INSERT INTO customer_request_access_tokens VALUES(?,?,?,'order',1,NULL)")->execute([$id,$id,$hash]);
++        }
++    }
++    function transportPdf(string $path): void {
++        $pdf=new Mpdf\Mpdf(['tempDir'=>sys_get_temp_dir().'/wc-transport-mpdf']);
++        $pdf->WriteHTML('<h1>Transportauftrag</h1><p>Belegnummer/Datum: TEST-1 / 22.10.2026</p><table width="100%"><tr><td>Lieferantenadresse:</td><td>Lieferadresse:</td><td>Rechnungsadresse:</td></tr><tr><td>Lieferant GmbH</td><td>Empfaenger GmbH</td><td>Kunde</td></tr><tr><td>Testweg 1</td><td>Testweg 2</td><td>Testweg 3</td></tr><tr><td>AT 8010 Graz</td><td>DE 20095 Hamburg</td><td>AT 1010 Wien</td></tr></table><p>Liefertermin: 27.10.2026</p>');$pdf->Output($path,'F');
++    }
++    function transportInput(string $id): array {return ['id'=>$id,'reference'=>'TEST-1','pickup_company'=>'Lieferant GmbH','pickup_street'=>'Testweg 1','pickup_zip'=>'8010','pickup_city'=>'Graz','pickup_country'=>'AT','delivery_company'=>'Empfänger GmbH','delivery_street'=>'Testweg 2','delivery_zip'=>'20095','delivery_city'=>'Hamburg','delivery_country'=>'DE','delivery_date'=>'2026-10-27','goods'=>'2 Paletten','notes'=>'{"blocks":[{"type":"paragraph","data":{"text":"Hinweis für {order.reference}"}}]}','reviewed'=>true];}
++}
+diff --git a/tests/support/transport_order_http.php b/tests/support/transport_order_http.php
+new file mode 100644
+--- /dev/null
++++ b/tests/support/transport_order_http.php
+@@ -0,0 +1,24 @@
++<?php
++declare(strict_types=1);
++if (!str_starts_with(realpath(__DIR__.'/../..'),'/private/tmp/') || getenv('WC_TRANSPORT_BROWSER_ROOT')!==realpath(__DIR__.'/../..')) {http_response_code(500);exit('Isolated synthetic copy required');}
++$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
++$asset=realpath(__DIR__.'/../../public'.$path);$public=realpath(__DIR__.'/../../public');
++if ($asset && is_file($asset) && str_starts_with($asset,$public.'/')) {header('Content-Type: '.(str_ends_with($asset,'.js')?'application/javascript':(str_ends_with($asset,'.css')?'text/css':'application/octet-stream')));readfile($asset);return;}
++if($path==='/asset/portal-logo'){header('Content-Type: image/svg+xml');readfile(__DIR__.'/../../tools/local-test/logo.svg');return;}
++require __DIR__.'/transport_order_fixture.php';
++$db=getenv('WC_TRANSPORT_BROWSER_DB');if(!preg_match('/^wc_transport_browser_[a-f0-9]+$/D',$db))throw new RuntimeException('Unsafe DB');
++$pdo=transportPdo();$pdo->exec('USE `'.$db.'`');
++session_start();
++if ($path==='/fixture/detail') {
++    $lead=(int)$pdo->query('SELECT lead_id FROM public_lead_requests ORDER BY id DESC LIMIT 1')->fetchColumn();
++    echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><body class="wc-design-system"><main class="uk-container uk-margin-top">'.App\Services\TransportOrderDetailRenderer::render($pdo,$lead).'</main><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script></body></html>';return;
++}
++$controller=new App\Http\Controller\TransportOrderController();
++if ($path==='/fixture/disabled') {$_ENV['TRANSPORT_DOCUMENT_ORDERS_ENABLED']='0';$controller->form();return;}
++if ($path==='/transportauftrag') {$controller->form();return;}
++foreach(['upload','remove','submit','document'] as $action) if($path==='/transportauftrag/'.$action){$controller->$action();return;}
++$access=App\Services\TransportOrderAccess::resolve($pdo,'WZL-AAAA-BBBB-CCCC-DDDD');
++if (!isset($_SESSION['fixture_form']))$_SESSION['fixture_form']=App\Services\TransportOrderDraft::create($_SESSION,$access);
++$form=$_SESSION['fixture_form'];$draft=App\Services\TransportOrderDraft::get($_SESSION,$form);
++$vars=['form'=>$form,'draft'=>$draft,'access'=>$access,'countries'=>['AT'=>'Österreich','DE'=>'Deutschland','IT'=>'Italien'],'logoUrl'=>'/asset/portal-logo','requestLogoHeight'=>88,'requestLogoHeightMobile'=>58,'requestFont'=>'Montserrat','requestPrimary'=>'#82BC21','requestDark'=>'#111429','requestLight'=>'#F5F5F5','requestText'=>'#000000'];
++echo (new App\Views\ViewRenderer())->render('transport-orders/form',$vars);
+diff --git a/tests/transport_order_customer_link_browser_test.cjs b/tests/transport_order_customer_link_browser_test.cjs
+new file mode 100644
+--- /dev/null
++++ b/tests/transport_order_customer_link_browser_test.cjs
+@@ -0,0 +1,22 @@
++const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
++(async()=>{
++ const root=path.resolve(__dirname,'..');assert(root.startsWith('/private/tmp/'),'Isolated copy required');
++ const pages={};for(const enabled of [0,1])pages['/'+enabled]=execFileSync('php',['-r','$_ENV["TRANSPORT_DOCUMENT_ORDERS_ENABLED"]=$argv[1]; $_GET["scenario"]="populated"; require "tests/support/customer_form_sections_page.php";',String(enabled)],{cwd:root,encoding:'utf8'});
++ const browser=await chromium.launch({headless:true});
++ try {
++  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
++  await page.route('**/*',r=>{const url=new URL(r.request().url());if(pages[url.pathname])return r.fulfill({contentType:'text/html',body:pages[url.pathname]});const asset=path.resolve(root,'public','.'+url.pathname);return asset.startsWith(root+'/public/')&&fs.existsSync(asset)&&fs.statSync(asset).isFile()?r.fulfill({path:asset}):r.abort();});
++  for(const width of [1440,390])for(const enabled of [0,1]) {
++   await page.setViewportSize({width,height:1000});await page.goto('http://transport-customer.test/'+enabled);
++   await page.locator('#customer-edit-tab-access').click();
++   assert.equal(await page.locator('#customerDocumentOrderUrl').count(),enabled);
++   assert.equal(await page.locator('.wc-page-header .wc-page-header__back').count(),1);
++   assert(await page.locator('.wc-page-header .wc-page-header__back').isVisible());
++   assert.equal(await page.locator('#customerOrderAccessCode').inputValue(),'TEST-ORDER-CODE');
++   if(enabled){assert((await page.locator('#customerDocumentOrderUrl').inputValue()).endsWith('/transportauftrag?code=TEST-ORDER-CODE'));assert(await page.getByRole('link',{name:'Transportauftrag öffnen',exact:true}).isVisible());}
++   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Customer view overflow');
++   await page.screenshot({path:path.join(root,'tmp/transport-order-qa/customer-'+width+'-'+enabled+'.png'),fullPage:true});
++  }
++  assert.deepEqual(errors,[]);console.log('Customer link: flag off/on, retained order code/link, shared header back action and desktop/mobile passed.');
++ }finally{await browser.close();}
++})().catch(e=>{console.error(e);process.exit(1);});

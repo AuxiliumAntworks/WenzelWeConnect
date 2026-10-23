@@ -29,6 +29,7 @@ final class OfferServiceOptionsService
     public static function defaultPriceModes(): array {
         return [
             'absolute' => 'Aufpreis je Lieferung in EUR',
+            'per_package' => 'je Paket',
             'per_booking' => 'je Buchung',
             'per_aviso' => 'je Aviso',
             'per_sms' => 'Je SMS',
@@ -36,6 +37,7 @@ final class OfferServiceOptionsService
             'percent' => 'Aufpreis je Lieferung in %',
             'percent_freight' => '% der Frachtkosten',
             'percent_freight_surcharge' => '% Aufschlag auf die Frachtkosten',
+            'percent_goods_value' => '% vom Warenwert',
             'percent_collection' => '% des einzuhebenden Betrags',
             'absolute_collection' => '€ des einzuhebenden Betrags',
             'man_15' => '€ pro Mann und angefangenen 15 Minuten',
@@ -45,8 +47,14 @@ final class OfferServiceOptionsService
         ];
     }
 
-    public static function priceModeAllowed(string $mode): bool {
-        return array_key_exists($mode, self::defaultPriceModes());
+    public static function priceModeAllowed(string $mode, ?array $texts = null): bool {
+        if (array_key_exists($mode, self::defaultPriceModes())) return true;
+        return OfferServiceCustomParameter::kind($mode) !== null && isset(($texts ?? OfferServiceParameterTexts::current())[$mode]);
+    }
+
+    public static function isPercentage(string $mode): bool {
+        return in_array($mode, ['percent_freight','percent_freight_surcharge','percent','percent_collection','percent_goods_value'], true)
+            || OfferServiceCustomParameter::kind($mode) === 'percent';
     }
 
     public static function emptyItem(): array {
@@ -69,6 +77,10 @@ final class OfferServiceOptionsService
     public static function normalizeItem($item): array {
         $base = self::emptyItem();
         if (!is_array($item)) { return $base; }
+        // Missing types in historical offer copies remain additional services.
+        if (array_key_exists('service_type', $item)) {
+            $base['service_type'] = OfferServiceCatalogService::typeNormalize($item['service_type']);
+        }
         $base['title'] = trim((string)($item['title'] ?? ''));
         $base['description'] = trim((string)($item['description'] ?? ''));
         $base['transit_time'] = trim((string)($item['transit_time'] ?? ''));
@@ -76,8 +88,14 @@ final class OfferServiceOptionsService
         $base['category_codes'] = $categoryCodes;
         $base['category_code'] = (string)($categoryCodes[0] ?? '');
         $mode = strtolower(trim((string)($item['price_mode'] ?? 'absolute')));
-        $base['price_mode'] = self::priceModeAllowed($mode) ? $mode : 'absolute';
         if (array_key_exists('price_texts', $item)) { $base['price_texts'] = OfferServiceParameterTexts::snapshot($item['price_texts']); }
+        if (str_starts_with($mode, 'custom_') && (OfferServiceCustomParameter::kind($mode) === null || !isset($base['price_texts'][$mode]))) {
+            throw new \DomainException('Der Textstand des eigenen Leistungsparameters fehlt. Bitte neu laden.');
+        }
+        $base['price_mode'] = self::priceModeAllowed($mode, $base['price_texts'] ?? []) ? $mode : 'absolute';
+        if (isset($base['price_texts'])) {
+            $base['price_texts'] = array_filter($base['price_texts'], static fn(string $key): bool => OfferServiceCustomParameter::kind($key) === null || $key === $mode, ARRAY_FILTER_USE_KEY);
+        }
         $base['price_value'] = ($base['price_mode'] === 'on_request') ? '' : self::priceToTwoDecimals($item['price_value'] ?? '');
         $base['minimum_value'] = ($base['price_mode'] === 'on_request') ? '' : self::priceToTwoDecimals($item['minimum_value'] ?? '');
         $base['linked_service_option_id'] = max(0, (int)($item['linked_service_option_id'] ?? 0));
@@ -105,6 +123,26 @@ final class OfferServiceOptionsService
         ));
     }
 
+    /** The existing additional-services block also owns explicitly classified surcharges. */
+    public static function isAdditionalType(array $service): bool {
+        return in_array(OfferServiceCatalogService::typeFromRow($service), ['additional_service', 'surcharge'], true);
+    }
+
+    public static function filterAdditionalTypes(array $services): array {
+        return array_values(array_filter($services, static fn($service): bool => is_array($service) && self::isAdditionalType($service)));
+    }
+
+    /** Saved metadata only: never infer a surcharge from a name or today's catalog. */
+    public static function pdfGroups(array $items): array {
+        $groups = ['transit' => [], 'additional' => [], 'surcharge' => []];
+        foreach ($items as $item) {
+            $group = (int)($item['source_service_id'] ?? 0) > 0 ? 'transit'
+                : (($item['service_type'] ?? '') === 'surcharge' ? 'surcharge' : 'additional');
+            $groups[$group][] = $item;
+        }
+        return $groups;
+    }
+
     public static function additionalServicesHasFreightMatrixContext(array $block): bool {
         $offerId = (int)($block['offer_id'] ?? 0);
         if ($offerId <= 0) { return false; }
@@ -124,7 +162,7 @@ final class OfferServiceOptionsService
         return false;
     }
 
-    public static function filterServicesForAdditionalContext(array $services, array $contextBlock): array {
+    public static function automaticAdditionalFreightType(array $contextBlock): string {
         $freightType = \App\Services\OfferLogisticsContextService::freightTypeForChild(
             (int)($contextBlock['offer_id'] ?? 0),
             (int)($contextBlock['id'] ?? 0)
@@ -134,9 +172,20 @@ final class OfferServiceOptionsService
         if ($freightType === 'general' && self::additionalServicesHasFreightMatrixContext($contextBlock)) {
             $freightType = 'piece_goods';
         }
+        return $freightType;
+    }
+
+    public static function filterServicesForAdditionalContext(array $services, array $contextBlock): array {
+        $services = OfferAdditionalServiceFilter::filterTypes($services, $contextBlock);
+        $override = OfferAdditionalServiceFilter::value($contextBlock);
+        $freightType = $override === 'parcel' ? 'piece_goods' : ($override !== '' ? $override : self::automaticAdditionalFreightType($contextBlock));
         if ($freightType === 'general') { return $services; }
-        $needsScope = $freightType === 'piece_goods' && (bool)array_filter($services, static fn($item): bool => is_array($item) && array_key_exists('piece_goods_scope', $item) && OfferServiceCatalogService::typeFromRow($item) === 'additional_service');
-        $areas = $needsScope ? OfferServicePieceGoodsScope::areasForChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)) : [];
+        $needsScope = $freightType === 'piece_goods' && (bool)array_filter($services, static fn($item): bool => is_array($item) && array_key_exists('piece_goods_scope', $item) && self::isAdditionalType($item));
+        $areas = $needsScope ? match ($override) {
+            'parcel' => ['parcel'],
+            'piece_goods' => ['standard'],
+            default => OfferServicePieceGoodsScope::areasForChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)),
+        } : [];
         return array_values(array_filter($services, static function($service) use ($freightType, $areas): bool {
             if (!is_array($service)) { return false; }
             if ($freightType === 'piece_goods' && !OfferServicePieceGoodsScope::matches($service, $areas)) { return false; }
@@ -151,7 +200,7 @@ final class OfferServiceOptionsService
 
     public static function isAdditionalServicesBlock(array $block): bool {
         $code = \App\Services\OfferBlockEditorRegistry::codeValue($block);
-        return in_array($code, ['surcharge.additional_services','additional_services'], true) || str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung');
+        return $code === OfferServiceSections::SURCHARGE_CODE || in_array($code, ['surcharge.additional_services','additional_services'], true) || str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung');
     }
 
     public static function scaleRowsNormalize($raw): array {
@@ -260,15 +309,41 @@ final class OfferServiceOptionsService
             || $source === 'offer_specific';
     }
 
+    /** Keep copies outside the displayed filter when saving the visible rows. */
+    public static function additionalOptionsFromPost(array $block, array $data, array $post): array {
+        $items = self::optionsFromPost($post);
+        if (!self::isAdditionalServicesBlock($block)
+            || !self::additionalServicesUseOfferSnapshot($data)
+            || (OfferAdditionalServiceFilter::value($block) === '' && !array_key_exists(OfferAdditionalServiceFilter::KEY, $post)
+                && OfferAdditionalServiceFilter::typeValue($block) === '' && !array_key_exists(OfferAdditionalServiceFilter::TYPE_KEY, $post))) {
+            return $items;
+        }
+        $country = OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
+        $stored = self::optionsNonEmpty($data);
+        $visible = self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry($stored, $country), $block);
+        // Preserve relative order of hidden rows while replacing only displayed rows.
+        $result = [];
+        $visibleIndex = 0;
+        $postedIndex = 0;
+        foreach ($stored as $item) {
+            if (isset($visible[$visibleIndex]) && $item === $visible[$visibleIndex]) {
+                $visibleIndex++;
+                if (isset($items[$postedIndex])) $result[] = $items[$postedIndex++];
+            } else {
+                $result[] = $item;
+            }
+        }
+        return array_merge($result, array_slice($items, $postedIndex));
+    }
+
     public static function additionalServicesSnapshotForBlock(array $block): array {
         $offerId = (int)($block['offer_id'] ?? 0);
         $blockInstanceId = (int)($block['id'] ?? 0);
         $selectedId = $offerId > 0 ? \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, $blockInstanceId) : 0;
         $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, $blockInstanceId);
         $items = [];
-        $services = self::filterServicesByType(
-            self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block),
-            'additional_service'
+        $services = self::filterAdditionalTypes(
+            self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block)
         );
         $parameterTexts = OfferServiceParameterTexts::current();
         foreach ($services as $service) {
@@ -283,10 +358,11 @@ final class OfferServiceOptionsService
     }
 
     public static function outputItems(array $block, array $data): array {
+        $block = OfferAdditionalServiceFilter::withData($block, $data);
         return array_merge(self::baseOutputItems($block, $data), OfferAdditionalTransitService::forOutput($block, $data));
     }
 
-    private static function baseOutputItems(array $block, array $data): array {
+    public static function baseOutputItems(array $block, array $data): array {
         if (self::isTransitTimeBlock($block)) {
             $selectedId = self::selectedServiceIdFromData($data);
             $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
@@ -328,9 +404,8 @@ final class OfferServiceOptionsService
             if ($offerId > 0) { $selectedId = \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, (int)($block['id'] ?? 0)); }
             $items = [];
             $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, (int)($block['id'] ?? 0));
-            $services = self::filterServicesByType(
-                self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block),
-                'additional_service'
+            $services = self::filterAdditionalTypes(
+                self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block)
             );
             $parameterTexts = OfferServiceParameterTexts::forBlock($block);
             foreach ($services as $service) {
@@ -373,6 +448,7 @@ final class OfferServiceOptionsService
         $countries = $post[$prefix.'_countries'] ?? [];
         $countryTexts = $post[$prefix.'_countries_text'] ?? [];
         $categoryTexts = $post[$prefix.'_category_codes_text'] ?? [];
+        $types = $post[$prefix.'_service_type'] ?? [];
         if (!is_array($titles)) { $titles = []; }
         $out = [];
         $max = max(count($titles), count((array)$descriptions), count((array)$modes), count((array)$values));
@@ -393,6 +469,9 @@ final class OfferServiceOptionsService
                     : (is_array($countryTexts) ? (string)($countryTexts[$i] ?? '') : ''),
                 'category_codes' => is_array($categoryTexts) ? (string)($categoryTexts[$i] ?? '') : '',
             ];
+            if (is_array($types) && isset($types[$i]) && $types[$i] !== '') {
+                $item['service_type'] = is_string($types[$i]) ? $types[$i] : 'additional_service';
+            }
             $row = self::normalizeItem($item);
             if ($row['title'] !== '' || $row['description'] !== '' || $row['price_value'] !== '' || $row['countries']) {
                 $out[] = $row;
@@ -410,27 +489,35 @@ final class OfferServiceOptionsService
     }
 
     public static function formData(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): array {
+        $contextBlock = OfferAdditionalServiceFilter::withData($contextBlock, $contextData);
         $model = self::formDataValues($items,$prefix,$contextBlock,$contextData) + ['countryOptions'=>OfferCountryChoiceService::options(\App\Core\Database::pdo())];
         if ($model['view'] === 'edit-form') { $model['referenceServices'] = OfferServiceCatalogService::centralServices(false); }
         if (self::isTransitTimeBlock($contextBlock) || self::isAdditionalServicesBlock($contextBlock)) {
             $offerId = (int)($contextBlock['offer_id'] ?? 0);
             $childId = (int)($contextBlock['id'] ?? 0);
-            $freightType = OfferLogisticsContextService::freightTypeForChild($offerId, $childId);
-            if ($freightType === 'general' && self::additionalServicesHasFreightMatrixContext($contextBlock)) { $freightType = 'piece_goods'; }
+            $freightType = self::automaticAdditionalFreightType($contextBlock);
             $model['serviceFilters'] = [
                 'country' => OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, $childId),
                 'freight_type' => $freightType,
-                'service_type' => self::isTransitTimeBlock($contextBlock) ? 'transit_time' : 'additional_service',
+                'freight_override' => OfferAdditionalServiceFilter::value($contextBlock),
+                'freight_options' => self::isAdditionalServicesBlock($contextBlock) ? OfferAdditionalServiceFilter::options() : [],
+                'type_override' => OfferAdditionalServiceFilter::typeValue($contextBlock),
+                'type_options' => self::isAdditionalServicesBlock($contextBlock) && OfferServiceSections::fixedType($contextBlock) === null ? OfferAdditionalServiceFilter::typeOptions() : [],
+                'service_type' => self::isTransitTimeBlock($contextBlock) ? 'transit_time' : (OfferServiceSections::fixedType($contextBlock) ?? 'additional_service'),
+                'fixed_type' => OfferServiceSections::fixedType($contextBlock),
             ];
         }
-        if (self::isAdditionalServicesBlock($contextBlock) && $prefix === 'service') {
+        if ((self::isAdditionalServicesBlock($contextBlock) || OfferServiceSections::ownsOptionalTransit($contextBlock)) && $prefix === 'service') {
             if ($model['view'] === 'edit-form' && self::additionalServicesUseOfferSnapshot($contextData)) {
                 // Read today's catalog independently of the saved offer copies, using
                 // exactly the same country/type/category rules as the initial takeover.
                 $model['catalogItems'] = self::additionalServicesSnapshotForBlock($contextBlock);
             }
-            $model['additionalTransitPageBreak'] = !empty($contextData['additional_transit_page_break_before']);
-            $model['additionalTransitItems'] = OfferAdditionalTransitService::forEditing($contextBlock, $contextData);
+            if (OfferServiceSections::ownsOptionalTransit($contextBlock)) {
+                $model['additionalTransitPageBreak'] = !empty($contextData['additional_transit_page_break_before']);
+                $model['additionalTransitItems'] = OfferAdditionalTransitService::forEditing($contextBlock, $contextData);
+            }
+            $model['isSurchargeContext'] = OfferServiceSections::isSurcharge($contextBlock);
         }
         return $model;
     }
@@ -444,7 +531,7 @@ final class OfferServiceOptionsService
             $services = self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry);
             if ($isAdditionalServicesContext || $isTransitTimeContext) {
                 $services = self::filterServicesForAdditionalContext($services, $contextBlock);
-                $services = self::filterServicesByType($services, $isTransitTimeContext ? 'transit_time' : 'additional_service');
+                $services = $isTransitTimeContext ? self::filterServicesByType($services, 'transit_time') : self::filterAdditionalTypes($services);
             }
             if ($isTransitTimeContext && $prefix === 'service') {
                 $freightTypeLabel = \App\Services\OfferLogisticsContextService::freightTypeLabel(\App\Services\OfferLogisticsContextService::freightTypeForChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)));
@@ -483,7 +570,11 @@ final class OfferServiceOptionsService
             );
         }
         $items = array_values(array_filter($items, static fn($item) => trim((string)($item['title'] ?? '')) !== '' || trim((string)($item['description'] ?? '')) !== '' || trim((string)($item['price_value'] ?? '')) !== '' || !empty($item['countries'])));
-        if (!$items) { $items = [self::emptyItem()]; }
+        if (!$items) {
+            $emptyItem = self::emptyItem();
+            if ($isAdditionalServicesContext && OfferAdditionalServiceFilter::typeValue($contextBlock) === 'surcharge') $emptyItem['service_type'] = 'surcharge';
+            $items = [$emptyItem];
+        }
         return ['view' => 'edit-form', 'items' => $items, 'prefix' => $prefix, 'isAdditionalServicesContext' => $isAdditionalServicesContext];
     }
 }

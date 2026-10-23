@@ -10,6 +10,8 @@ final class CustomerFormService
 {
     public function process(PDO $pdo, int $id, array $query, array $input, array $files, array &$state, string $method, ?int $actorId, bool $canManageSales, bool $canManageNewsletters, array $server, ?array $tenantContext=null, ?array $paymentContext=null): array
     {
+    $bookingLinkError=(string)($state['customer_time_slot_booking_error'] ?? '');
+    unset($state['customer_time_slot_booking_error']);
     $paymentStore=new \App\Tenancy\TenantCustomerPaymentTerms($pdo);
     if ($paymentContext===null && $paymentStore->enabled()) throw new RuntimeException('Mandantenbezug für Zahlungsbedingungen fehlt.',409);
     $relation=new \App\Tenancy\TenantCustomerRelation($pdo);
@@ -32,9 +34,10 @@ final class CustomerFormService
     try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { CustomerExternalMappingService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30, $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null),'invoice_cycle'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30, $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>'','default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30, $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null),'invoice_cycle'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30, $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>'','default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','time_slot_booking_links_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     $customerOrderAccess = null;
+    $customerDocumentOrderAccess = null;
     $customerOrderAddresses = [];
     $customerPriceLists = [];
     $customerPriceListOfferOptions = [];
@@ -52,6 +55,7 @@ final class CustomerFormService
         if($tenantContext===null){
         try { $customerRequestAccess = \App\Services\CustomerAccessService::find($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
         try { $customerOrderAccess = \App\Services\CustomerAccessService::find($pdo, $id, 'order'); } catch (Throwable $e) { error_log('Customer order access load failed: '.$e->getMessage()); }
+        if (TransportOrderAccessManagement::available()) $customerDocumentOrderAccess=TransportOrderAccessManagement::find($pdo,$id);
         try { $customerOrderAddresses = \App\Services\CustomerAccessService::addresses($pdo, $customer); } catch (Throwable $e) { error_log('Customer order addresses load failed: '.$e->getMessage()); }
         try { $customerPriceLists = CustomerPriceListService::forCustomer($pdo, $id); } catch (Throwable $e) { error_log('Customer price lists load failed: '.$e->getMessage()); }
         try { $customerPriceListOfferOptions = CustomerPriceListService::offerOptions($pdo, $id); } catch (Throwable $e) { error_log('Customer price list offers load failed: '.$e->getMessage()); }
@@ -93,10 +97,23 @@ final class CustomerFormService
         }
     }
     if ($method==='POST') {
+        // Normalize the selection before any validation recovery so all error paths retain it.
+        if (($input['invoice_cycle_mode'] ?? null) === 'order') $input['invoice_cycle'] = 'pro Auftrag';
         $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($input['default_loading_schedule'] ?? []);
         $loadingScheduleFirst = \App\Services\LoadingScheduleService::firstWindow($loadingScheduleJson);
         $postedCustomerNumber = $id ? ($customer['main_customer_number'] ?? null) : trim((string)($input['main_customer_number'] ?? ''));
         $cols = \App\Core\DatabaseSchema::columns($pdo, 'customers');
+        try {
+            $bookingLinkData = CustomerTimeSlotBookingLinks::posted($input, $cols);
+            if ($bookingLinkData !== []) $input[CustomerTimeSlotBookingLinks::FIELD] = $bookingLinkData[CustomerTimeSlotBookingLinks::FIELD];
+        } catch (\InvalidArgumentException | RuntimeException $error) {
+            $state['customer_time_slot_booking_error'] = $error->getMessage();
+            if ($paymentContext !== null) $state['customer_payment_recovery_tenant'] = $paymentContext['tenant'];
+            $recoveryCustomer = array_replace($customer, array_intersect_key($input, $customer));
+            $recoveryCustomer[CustomerTimeSlotBookingLinks::FIELD] = json_encode(is_array($input['booking_links'] ?? null) ? array_slice($input['booking_links'], 0, 20) : [], JSON_INVALID_UTF8_SUBSTITUTE);
+            $state['customer_form_recovery'] = self::recovery($id, $recoveryCustomer, $input);
+            return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=booking-link#customer-edit-logistics' : '/system/customers/create?error=booking-link#customer-edit-logistics'];
+        }
         try {
             $deliveryPreferenceData = CustomerOfferDeliveryPreference::posted($input, $cols);
         } catch (\InvalidArgumentException | RuntimeException $error) {
@@ -145,7 +162,7 @@ final class CustomerFormService
             'zvr_number'=>\App\Services\CustomerProfileService::zvrNumber($input['zvr_number'] ?? ''),
             'bmd_debitor_number'=>trim((string)($input['bmd_debitor_number'] ?? '')),
             'payment_terms_days'=>((string)($input['payment_terms_days'] ?? '') !== '' ? (int)$input['payment_terms_days'] : null),
-            'invoice_cycle'=>trim((string)($input['invoice_cycle'] ?? '')),
+            'invoice_cycle'=>is_string($input['invoice_cycle'] ?? '') ? trim($input['invoice_cycle'] ?? '') : '',
             'status'=>(string)($input['status'] ?? 'active'),
             'general_info'=>trim((string)($input['general_info'] ?? '')),
             'financial_data'=>trim((string)($input['financial_data'] ?? '')),
@@ -169,7 +186,7 @@ final class CustomerFormService
                 $customerData[$insuranceField] = (int)$input[$insuranceField];
             }
         }
-        $customerData += $deliveryPreferenceData;
+        $customerData += $deliveryPreferenceData + $bookingLinkData;
         $requestedCustomerType = array_key_exists('customer_type_code', $input) ? $input['customer_type_code'] : ($customer['customer_type_code'] ?? null);
         if (!$id && $customerData['uid_number'] !== '') { $requestedCustomerType = 'company'; }
         try {
@@ -236,7 +253,7 @@ final class CustomerFormService
             return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=payment-terms' : '/system/customers/create?error=payment-terms'];
         }
         try {
-            if ($paymentContext!==null && mb_strlen($customerData['invoice_cycle'])>120) throw new RuntimeException('Fakturenlauf darf höchstens 120 Zeichen enthalten.');
+            $customerData['invoice_cycle'] = CustomerPaymentTermsService::invoiceCycleFromInput($input);
             $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::tiersFromInput(
                 (array)($input['payment_discount_days'] ?? []),
                 (array)($input['payment_discount_percent'] ?? []),
@@ -315,7 +332,7 @@ final class CustomerFormService
         $customerSaveOwnsTransaction = !$pdo->inTransaction();
         try {
             if ($customerSaveOwnsTransaction) { if($tenantContext!==null)$pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE'); $pdo->beginTransaction(); }
-            if ($deliveryPreferenceData !== [] && ((int)(\App\Auth\Auth::user()['id'] ?? 0) !== (int)$actorId || !\App\Auth\Auth::can('customers.edit'))) {
+            if (($deliveryPreferenceData !== [] || $bookingLinkData !== []) && ((int)(\App\Auth\Auth::user()['id'] ?? 0) !== (int)$actorId || !\App\Auth\Auth::can('customers.edit'))) {
                 throw new RuntimeException('Keine Berechtigung zum Ändern der Unternehmensstammdaten.', 403);
             }
             if($paymentContext!==null)$paymentStore->checkWrite($paymentContext,$id);
@@ -460,6 +477,8 @@ final class CustomerFormService
     $orderAccessUrl = $orderAccessCode !== '' ? CustomerAccessUrlService::url($pdo, $server, $orderAccessCode) : '';
     $addressDuplicates = is_array($state['customer_address_duplicates'] ?? null) ? $state['customer_address_duplicates'] : [];
     unset($state['customer_address_duplicates']);
+    $bookingLinkInstalled=\App\Core\DatabaseSchema::hasColumn($pdo,'customers',CustomerTimeSlotBookingLinks::FIELD);
+    $documentFormSettingsInstalled=CustomerDocumentOrderFormSettings::ready($pdo);
     $offerDeliveryPreferenceInstalled=\App\Core\DatabaseSchema::hasColumn($pdo,'customers',CustomerOfferDeliveryPreference::FIELD);
     $data = get_defined_vars();
     $data['canManageSales'] = $canManageSales || ($id > 0 && ($tenantContext!==null?(int)($customer['default_sales_contact_id']??0):SalesAssignmentService::customerSalesId($pdo, $id)) === 0);

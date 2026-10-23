@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-20",
+  "status": "server_files_verified_not_activated_not_target_accepted",
+  "agent_uploaded": false,
+  "production_activated": false,
+  "production_accepted": false,
+  "runtime_file_count": 2,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfMaps.php",
+      "sha256": "f06f8631413b2eb08ac6b53c293e6044b0dd702706a044a03da2687687b4ea2d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAddressMaps.php",
+      "sha256": "e1575f5ca86ae6046f8c05ab134885b8fddeb2a9e8b65f939ac88999e149769f"
+    }
+  ],
+  "required_existing_dependency": {
+    "path": "app/Tenancy/TenantAddressMapFiles.php",
+    "exists": true,
+    "sha256": "b3e75a771e322dfbaa9cc34f4c95edf0f9cbc6b20a01d101e3ee36d8f05638a7",
+    "matches_project": true
+  },
+  "server_reference_utc": "2026-10-20T06:47:14+00:00",
+  "migrations_in_this_package": [],
+  "tests": {
+    "pdf_capture": 42,
+    "assignment": 45,
+    "controller": 16,
+    "synthetic_pdf_pages": 4,
+    "syntax": 7
+  },
+  "test_files": [
+    "tests/tenant_offer_map_files_mariadb_test.php",
+    "tests/support/tenant_offer_map_files_cases.php",
+    "tests/tenant_offer_address_map_mariadb_test.php",
+    "tests/support/tenant_offer_address_map_cases.php",
+    "tests/tenant_offer_workflow_mariadb_test.php"
+  ],
+  "supersedes_paths_in_older_manifests": [
+    "app/Tenancy/TenantOfferPdfMaps.php",
+    "app/Tenancy/TenantOfferAddressMaps.php"
+  ],
+  "remaining_activation_conditions": [
+    "all legacy offer/lead map readers and standalone PDF connected",
+    "rights UI and confirmed initial role grants",
+    "controller/view/javascript and old form transition",
+    "migrations 461 and 462 plus current ownership reconciliation",
+    "target desktop/mobile/PDF and authorized write acceptance"
+  ],
+  "server_upload_verified_utc": "2026-10-20T07:13:36+00:00"
+}

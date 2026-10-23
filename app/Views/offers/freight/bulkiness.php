@@ -20,7 +20,7 @@ $bulkinessRows=is_array($bulkiness['rows'])?array_values(array_filter(array_slic
     <?php endforeach; ?>
     </div>
     <button type="button" class="uk-button uk-button-default" data-bulkiness-add><span uk-icon="plus" aria-hidden="true"></span> Zeile hinzufügen</button>
-    <template data-bulkiness-template><?php $index='__index__';$bulkinessRow=['kg'=>'','unit'=>''];require __DIR__.'/bulkiness-row.php'; ?></template>
+    <template data-bulkiness-template><?php $index='__index__';$bulkinessRow=['text'=>''];require __DIR__.'/bulkiness-row.php'; ?></template>
     <script type="application/json" data-bulkiness-draft><?= json_encode($bulkiness['draft'],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
     </div>
 </section>

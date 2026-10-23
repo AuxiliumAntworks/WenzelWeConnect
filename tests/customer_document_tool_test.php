@@ -262,10 +262,14 @@ foreach ([
     '/vendor/jodit/jodit.min.js',
     'Jodit.make',
     'attachment_ids[]',
-    'data-document-variable',
-    '{customer_briefanrede}',
+    "EditorVariableCatalogService::attributes('document')",
+    'WenzelEditorVariables?.jodit(editor,textarea)',
 ] as $editorFeature) {
     $assertContains($editView, $editorFeature, 'Missing protected letter editor feature');
+}
+if (str_contains($editView, 'data-document-variable') || str_contains($editView, 'Variablen werden beim Erstellen des PDFs ersetzt.')) {
+    fwrite(STDERR, "Duplicate variable buttons or obsolete hint remain below the letter editor.\n");
+    exit(1);
 }
 
 foreach ([

@@ -1,0 +1,30 @@
+[
+  {
+    "path": "app/Tenancy/TenantOfferPdfMaps.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Tenancy/TenantOfferAddressMaps.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_map_files_mariadb_test.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/support/tenant_offer_map_files_cases.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_address_map_mariadb_test.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/support/tenant_offer_address_map_cases.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_workflow_mariadb_test.php",
+    "exit": 0
+  }
+]

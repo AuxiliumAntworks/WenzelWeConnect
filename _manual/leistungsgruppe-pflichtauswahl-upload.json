@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-20",
+  "status": "locally_tested_prepared_for_user_upload",
+  "migration": null,
+  "runtime": [
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "cda901da71aba452dd88cdeee2ec57a7cc4a00836107373bf17035f340b3f5f1"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "302ae3c4e791a8d8d009d76eb0817497e8ff3048004c2ba039c72acb121d0ce2"
+    },
+    {
+      "path": "public/assets/admin/offer-destination-group-choice.js",
+      "sha256": "5fc2fb7efc03ef72a959fb4b324c8d81dd5c73418143ef51e6f8d4e2a5bc471d"
+    },
+    {
+      "path": "public/assets/admin/offer-block-group-validation.js",
+      "sha256": "f5251f5f5737b633509baa4df170847e6baf6c0a6e056a45106824ed7cfdddec"
+    }
+  ],
+  "tests": [
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/support/tenant_offer_service_groups_cases.php",
+    "tests/support/tenant_offer_group_overview_preview.php",
+    "tests/offer_destination_group_choice_view_test.php"
+  ],
+  "documentation": [
+    "_manual/leistungsgruppe-pflichtauswahl.md",
+    "_manual/leistungsgruppe-pflichtauswahl-upload.json",
+    "_manual/destinationen-leistungsgruppen-auswahl.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "production_acceptance": "pending_user_upload"
+}

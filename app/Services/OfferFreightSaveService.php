@@ -116,7 +116,9 @@ final class OfferFreightSaveService
                 try {
                     if (trim($rawExcel) === '') { throw new RuntimeException('Keine Excel-Daten eingefügt.'); }
                     $priceBasis = FreightMatrixImportSelection::fromRequest($_POST);
+                    $destinationCountry = OfferFreightImportCountry::fromPost($_POST);
                     $validation = FreightMatrixImportSelection::validate($rawExcel, $priceBasis);
+                    $validation = OfferFreightImportCountry::apply($validation, $destinationCountry);
                     if (empty($validation['ok'])) { throw new RuntimeException(implode(' ', array_map('strval', $validation['errors'] ?? ['Excel-Tabelle konnte nicht gelesen werden.']))); }
                     $freightType = $this->resolveFreightType($offerId, $blockInstanceId, $_POST['freight_type'] ?? 'piece_goods');
                     if (!in_array($freightType, ['piece_goods', 'ltl', 'ftl'], true)) {
@@ -164,7 +166,7 @@ final class OfferFreightSaveService
                     $matrixImport = new FreightMatrixImportService();
                     $tariffSetId = $matrixImport->createTariffSet($pdo, $validation, $basis);
                     if ($tariffSetId <= 0) { throw new RuntimeException('Frachtmatrix konnte nicht angelegt werden.'); }
-                    $importResult = $matrixImport->import($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation, $priceBasis);
+                    $importResult = $matrixImport->import($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation, $priceBasis, $destinationCountry);
                     $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
                     $deleteParams = [':offer_id'=>$offerId];
                     if ($blockInstanceId > 0) { $deleteParams[':block_instance_id']=$blockInstanceId; }
@@ -196,14 +198,14 @@ final class OfferFreightSaveService
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', (string)$basis['weight_from']);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', (string)$basis['weight_to']);
                     }
-                    if (isset($_POST['freight_ai_token']) || in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones'], true)) {
+                    if (isset($_POST['freight_ai_token']) || in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones',...FreightMatrixBundleParser::SCHEMAS], true)) {
                         if (OfferFreightMatrixService::syncSnapshot($pdo,$offerId,$tariffSetId,$blockInstanceId,current_user_id())<=0) {
                             throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
                         }
                     }
                     if (is_string($_POST['freight_ai_token'] ?? null)) { FreightMatrixAiDraft::recordWrite($pdo, $offerId, $blockInstanceId, $tariffSetId, $_POST['freight_ai_token']); }
                     $pdo->commit();
-                    if (!isset($_POST['freight_ai_token']) && !in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones'], true)) {
+                    if (!isset($_POST['freight_ai_token']) && !in_array(($validation['schema'] ?? ''), ['parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones',...FreightMatrixBundleParser::SCHEMAS], true)) {
                         \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
                     }
                     if (is_string($_POST['freight_ai_token'] ?? null)) { FreightMatrixAiDraft::forget($_POST['freight_ai_token']); }
@@ -231,7 +233,7 @@ final class OfferFreightSaveService
                             'freight_width_cm'=>(string)($_POST['freight_width_cm'] ?? ''),
                             'freight_height_cm'=>(string)($_POST['freight_height_cm'] ?? ''),
                             'freight_stackable'=>(string)($_POST['freight_stackable'] ?? ''),
-                        ];
+                        ] + (array_key_exists('freight_destination_country', $_POST) ? ['freight_destination_country'=>is_string($_POST['freight_destination_country']) ? $_POST['freight_destination_country'] : ''] : []);
                     }
                     $errorReference = OfferFreightImportFeedback::remember($offerId, $blockInstanceId, $e->getMessage());
                     redirect($returnBase.($tariffSetId > 0 ? '&tariff_set_id='.$tariffSetId : '').'&excel_import_error='.rawurlencode($errorReference).'#freight-excel-import');
@@ -481,6 +483,9 @@ final class OfferFreightSaveService
                     OfferFreightTextService::save($pdo, $offerId, $blockInstanceId, $_POST, (int)current_user_id());
                     OfferFreightBulkinessService::save($pdo,$offerId,$blockInstanceId,(int)($_POST['tariff_set_id']??0),$_POST,current_user_id());
                     $this->saveEditStatus($pdo, $offerId, $blockInstanceId, $action);
+                    if (array_key_exists('matrix_basis_price_unit', $_POST)) {
+                        OfferFreightPriceUnit::save($pdo, $offerId, $blockInstanceId, $_POST, (int)current_user_id());
+                    }
                     $saveAndClose = $action === 'save_offer_matrix_and_close';
                     $tariffSetIdForRows = (int)($_POST['tariff_set_id'] ?? 0);
                     if (isset($_POST['matrix_basis_present'])) {

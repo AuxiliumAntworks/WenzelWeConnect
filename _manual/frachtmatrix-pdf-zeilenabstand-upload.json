@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-22",
+  "status": "lokal geprüft und zum Nutzerupload bereitgestellt; nicht hochgeladen",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "8b4f3d69a8c7b08534bb15eaa77729336aa82509508b99c4231267d9372e6b84"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "47841d214ee25502a3dcabfb16172cf53b6df5b6205f4da60a966a943adfa01b"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "9dd1082cea3368bcbca8f4c5ee756eb84e0cad9d82adc5007b5cc548b2cba7da"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "1b37fd41e3dd442bb2fafe6352a8fa02c1859eb396501c844b4c1a8c253a0090"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameterCatalog.php",
+      "sha256": "2bd4e791fbcd0c8d2798c8fcbff6dc57badf78dc03aef202c0b0d7ce1fe98ee7"
+    },
+    {
+      "path": "app/Http/Controller/DesignSettingsController.php",
+      "sha256": "a77f1723a54d72f38ed4289596fb2c48392699e626ff5afb8f6132568668525e"
+    },
+    {
+      "path": "app/Views/settings/design.php",
+      "sha256": "e018d5ede97fef6ea66875b94ef892edb1af44fe6a031967c667cd717113da81"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "e91db6dac22ce980e13bc3df0fa4e201964eb6142a0803fe9aaed7603ff045ee"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "d7966dd5ba9a4e11b6ca70d40013b00e146c924d923928664273dbc10ee8a09f"
+    },
+    {
+      "path": "app/Services/FreightMatrixPdfSpacingService.php",
+      "sha256": "0276f83e9e963235f87b6914aeedc7c4026d7d4540360917d3de88fb97421503"
+    }
+  ],
+  "test_files": [
+    "tests/freight_matrix_pdf_spacing_test.php",
+    "tests/tenant_design_parameters_mariadb_test.php",
+    "tests/support/freight_matrix_pdf_spacing_settings_cases.php",
+    "tests/support/freight_matrix_pdf_spacing_legacy_cases.php"
+  ],
+  "migration": null,
+  "default_large_matrix_padding_mm": 0.5,
+  "threshold": "mehr als 10 Datenzeilen je ausgegebener Matrix",
+  "templates": [
+    "annual",
+    "daily"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "checked_at": "2026-10-19T11:43:38+00:00",
+  "files": {
+    "app/Views/documents/edit.php": "d46d43d6be2a0c30ff79523753383132d8e42b4756a4dddb69f6d8247e1be79c",
+    "app/Views/documents/show.php": "58bbb5269ee8ac3a750f98c9332a9bc16e7c77ba12ee77908317fd68a65131d6",
+    "app/Views/customers/show.php": "95dcdd695bec3983df50e3e5af5c2b8d6be365a565fe8a59df00ac0e1d3b5a30",
+    "public/assets/design-system/wc-design-system.css": "9e64a86b97ae0a4ac40758bdb052c29297d45630e0afb80593575c13968f0468"
+  }
+}

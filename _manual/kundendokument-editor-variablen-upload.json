@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_for_user_upload",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "runtime_upload_order": [
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "a0e0bb5043d0b1217605b6a96847afcf083cc10ec8b0641d6b0b5897ba80bfdd"
+    }
+  ],
+  "server_before_sha256": {
+    "app/Views/documents/edit.php": "5ade2dd0fc476213ad5be0cb81dba0ec28b71670f9ca399fbf91ce91baa8d9d7"
+  },
+  "server_checked_at": "2026-10-20T10:43:20+00:00",
+  "migration_required": false,
+  "activation_required": false,
+  "documentation_and_tests": [
+    {
+      "path": "tests/customer_document_tool_test.php",
+      "sha256": "fa4a35b29a9a0bd9f7ba1efc19a0a91184dd0e5b8017b6ca06f81970536e2ee1"
+    },
+    {
+      "path": "_manual/kundendokument-editor-variablen.md",
+      "sha256": "3409b48d4dd62fa1849cb8b8954eb05823b4f81b26758eea2a1fd69f9b4b7332"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "bac0859713e2f71e7f9d4a0a5fd920c878fd72d49359b56f10fa528cad20bc23"
+    }
+  ],
+  "instructions": "Nur app/Views/documents/edit.php hochladen; danach die Bearbeitungsseite normal neu laden und prüfen, dass unter dem Editor nur die Anlagen folgen und { } Variablen im Editor erreichbar ist."
+}

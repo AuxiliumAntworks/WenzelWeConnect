@@ -1,0 +1,54 @@
+{
+  "status": "bereitgestellt; bestehendes Layout einschließlich mobiler Überdeckung auf Nutzerwunsch beibehalten; Nutzerupload und produktive Abnahme offen",
+  "date": "2026-10-20",
+  "upload_order": "Neue FreightMatrixBundleParser.php zuerst, dann übrige Laufzeitdateien",
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixBundleParser.php",
+      "sha256": "72d30b2355c8ce410430fc11e3de280177fade9449b82f9b2f838aad446b20f0"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "ecb6133893603b58d21f3debd0bf60e0a656b53bc0f24c92b80f252e491d9d7e"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "cb797031c2e563671fd7ba5b77a2cd6db26a2f66a5f3caaa373bdebbe104bfd4"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "305437b4aa672819b90d209507c1762cd60f861c8b53cde266dcd28c95292731"
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "1f417c91c1ad87da611c570226cb8a98583256058e03b468d7a737bf3ee4aa8f"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "c7876169fda6a98f945e54a6d4a5abc58c5ec4bcee5920d75c3a5d1a6933df93"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "4f7751170a5d3611fc58ab0cf85ef3618fc2e18a997c3bf773f8c9073d20820d"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "9508d396380149340264ae2b1a563cdb354effff0d1cb564da98629538df4eac"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "d9f95df4f14b34c30e82dd236d3171c0977c208af606806154cbcfdc76f2a171"
+    }
+  ],
+  "support_files": [
+    "tests/freight_matrix_bundle_test.php",
+    "tests/offer_freight_bundle_test.php",
+    "tests/freight_matrix_bundle_pdf_test.php",
+    "tests/fixtures/freight_matrix_bundle.tsv",
+    "tests/support/offer_freight_bundle_page.php",
+    "tests/support/freight_matrix_bundle_preview.php",
+    "_manual/frachtmatrix-bund.md",
+    "_manual/CHANGELOG.md"
+  ]
+}

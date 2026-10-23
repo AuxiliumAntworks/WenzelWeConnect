@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256_before": "7731d78297f3bb27e02bada4cd238b6e99290ba4208943081418296ef274968b",
+      "sha256": "4faadc6fff18f8b16b4ac420ff756c9773834d5a476215d9cbab379936917e11"
+    }
+  ],
+  "migration": null,
+  "activation": null,
+  "production_acceptance": "pending_user_upload",
+  "related_package": "laenderauswahl-klick-upload.json"
+}

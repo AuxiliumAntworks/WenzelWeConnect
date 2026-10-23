@@ -1,0 +1,1 @@
+Bulkiness MariaDB: request save/reload, old form, conflict, validation, actual permissions/sysadmin, revoked/inactive actors, owner isolation, audit rollback, removal, PDF rows and repeatable migration passed

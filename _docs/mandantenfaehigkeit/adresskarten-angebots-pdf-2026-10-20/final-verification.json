@@ -1,0 +1,10 @@
+{
+  "checked_at_utc": "2026-10-20T06:51:33.821422+00:00",
+  "project_matches_tested_files": true,
+  "php_lint_count": 7,
+  "manifest_hashes_valid": true,
+  "scoped_diff_check": true,
+  "database_stopped": true,
+  "target_acceptance": false,
+  "broad_pdf_baseline_failure_documented": true
+}

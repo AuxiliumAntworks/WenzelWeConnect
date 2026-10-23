@@ -27,7 +27,7 @@ foreach (['payment_discount_percent[]','payment_discount_days[]'] as $name) {
 foreach (['street','street_addition','zip','city','country_code','region_id','email','phone','website'] as $name) {
     $check(str_contains($sections['master'], 'name="'.$name.'"'), 'Address field missing in master: '.$name);
 }
-foreach (['shippingnet_customer_number','shippingnet_address_number','system_TL','translogica_address_number','default_delivery_equipment','default_loading_time_from','default_loading_time_to','default_loading_note','load_securing_requirements','load_securing_images[]'] as $name) {
+foreach (['shippingnet_customer_number','shippingnet_address_number','system_TL','translogica_address_number','default_delivery_equipment','booking_links_present','default_loading_time_from','default_loading_time_to','default_loading_note','load_securing_requirements','load_securing_images[]'] as $name) {
     $check(str_contains($sections['logistics'], 'name="'.$name.'"'), 'Logistics field missing: '.$name);
     $check($xpath->query('//*[@name="'.$name.'"]')->length===1, 'Duplicate or missing field: '.$name);
 }
@@ -39,5 +39,5 @@ $check(str_contains($sections['logistics'], 'Pro Werktag können mehrere Zeitfen
 $check(str_contains($sections['logistics'], 'Freitags nur nach Voranmeldung.'), 'Loading note lost');
 $check(str_contains($sections['logistics'], 'Antirutschmatten und Kantenschutz'), 'Load securing text lost');
 $check($xpath->query('//select[@name="default_delivery_equipment"]/option[@selected]')->item(0)?->getAttribute('value')==='ramp', 'Equipment selection lost');
-$check(str_contains($html, 'customer-form-tabs.js?v=2') && str_contains($html, 'wc-form-grid'), 'Shared layout missing');
+$check(preg_match('/customer-form-tabs\.js\?v=[a-f0-9]{12}/', $html) === 1 && str_contains($html, 'wc-form-grid'), 'Shared layout missing');
 echo "Customer form sections: placement, values, multiple windows and deep link passed\n";

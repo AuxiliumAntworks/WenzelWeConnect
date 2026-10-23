@@ -1,0 +1,46 @@
+{
+  "status": "prepared-for-user-upload-not-deployed",
+  "date": "2026-10-19",
+  "files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "2b0315e2b7e8f92f8ba9770d8fb69b83a7a0c8ab0e949730ed32f69568091629",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceParameterTexts.php",
+      "sha256": "2faa12067489ee188f757d6b82b7cf95b61b531a2978a2eafad9e834ef1822a2",
+      "upload": true
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "8d9adc00ec36a9baf45cc95824e4d30406c6920959ee306c1da26eadda9048b8",
+      "upload": true
+    },
+    {
+      "path": "app/Services/CustomerPriceListService.php",
+      "sha256": "99468f9f2a8ccd7f63afb1d822d1aa05b8a29a4cbe9283f9123c56fe5f913fdc",
+      "upload": true
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "128ffea6b6b6cb9b41146052cad1f908d3c846ce782b31b25756ddb78c9640b2",
+      "upload": true
+    },
+    {
+      "path": "_database/migrations/459_offer_service_package.sql",
+      "sha256": "075cc6bafda92f2d708436fa0152dc29178a4c0997ebb86479cc49cc47b9a72e",
+      "upload": true
+    }
+  ],
+  "server_comparison": {
+    "result": "all five runtime files equal to local baseline",
+    "baseline_sha256": {
+      "app/Services/OfferServiceOptionsService.php": "9801d16e29b73f00adfd968ac071d5e50b8831d15b4316ddc4c78a185d93b364",
+      "app/Services/OfferServiceParameterTexts.php": "d9a50d535c0ccb8c48690687cf4adea966cf9bb7baa96f569201628883353dea",
+      "app/Services/OfferServiceCatalogService.php": "be0f153662c363346feb1e43a623900803e815da27ba1150bdc6922b40107641",
+      "app/Services/CustomerPriceListService.php": "5a3cf0ad560c42e6f99d378db4b8aa352b2d56cf09392ab0207df8d8754c85a3",
+      "public/assets/admin/offer-service-options.js": "9d2556a8774d7f1447e5d88890ffdac02aee142c99dac357ab62b0da1fcb21c5"
+    }
+  }
+}

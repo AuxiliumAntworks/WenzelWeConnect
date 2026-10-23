@@ -106,7 +106,7 @@ final class OfferPdfGenerationService
             $mpdf->SetHTMLHeader(OfferPdfPageHeading::html($pageHeading, $marginLeft));
         }
 
-        $css = \App\Views\OfferPdfDocumentRenderer::styles($settings);
+        $css = \App\Views\OfferPdfDocumentRenderer::styles($settings, $offer);
         $body = \App\Views\OfferPdfDocumentRenderer::bodyHtml($offer, $rows, $settings, $userId);
         $loadSecuringHtml = OfferPdfDataService::loadSecuringHtml($pdo, $offer);
         $html = \App\Views\OfferPdfDocumentRenderer::documentHtml($css, $body, $loadSecuringHtml, trim((string)($settings['append_signature_html'] ?? '')));

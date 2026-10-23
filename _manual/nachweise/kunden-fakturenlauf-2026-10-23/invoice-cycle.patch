@@ -1,0 +1,113 @@
+--- a/app/Services/CustomerPaymentTermsService.php
++++ b/app/Services/CustomerPaymentTermsService.php
+@@ -8,6 +8,24 @@
+ 
+ final class CustomerPaymentTermsService
+ {
++    /** Keep legacy day values/free text and old open forms compatible with the existing storage. */
++    public static function invoiceCycleFromInput(array $input): string
++    {
++        $mode = $input['invoice_cycle_mode'] ?? 'period';
++        if (!in_array($mode, ['order', 'period'], true)) {
++            throw new RuntimeException('Bitte einen gültigen Fakturenlauf auswählen.');
++        }
++        if ($mode === 'order') { return 'pro Auftrag'; }
++        if (!is_string($input['invoice_cycle'] ?? '')) {
++            throw new RuntimeException('Bitte einen gültigen Zeitraum eingeben.');
++        }
++        $value = trim($input['invoice_cycle'] ?? '');
++        if (mb_strlen($value) > 120) {
++            throw new RuntimeException('Fakturenlauf darf höchstens 120 Zeichen enthalten.');
++        }
++        return $value;
++    }
++
+     /** Stellt die frei staffelbaren Skontostufen je Unternehmen bereit. */
+     public static function ensureSchema(PDO $pdo): void {
+         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')) { return; }
+--- a/app/Services/CustomerFormService.php
++++ b/app/Services/CustomerFormService.php
+@@ -97,6 +97,8 @@
+         }
+     }
+     if ($method==='POST') {
++        // Normalize the selection before any validation recovery so all error paths retain it.
++        if (($input['invoice_cycle_mode'] ?? null) === 'order') $input['invoice_cycle'] = 'pro Auftrag';
+         $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($input['default_loading_schedule'] ?? []);
+         $loadingScheduleFirst = \App\Services\LoadingScheduleService::firstWindow($loadingScheduleJson);
+         $postedCustomerNumber = $id ? ($customer['main_customer_number'] ?? null) : trim((string)($input['main_customer_number'] ?? ''));
+@@ -160,7 +162,7 @@
+             'zvr_number'=>\App\Services\CustomerProfileService::zvrNumber($input['zvr_number'] ?? ''),
+             'bmd_debitor_number'=>trim((string)($input['bmd_debitor_number'] ?? '')),
+             'payment_terms_days'=>((string)($input['payment_terms_days'] ?? '') !== '' ? (int)$input['payment_terms_days'] : null),
+-            'invoice_cycle'=>trim((string)($input['invoice_cycle'] ?? '')),
++            'invoice_cycle'=>is_string($input['invoice_cycle'] ?? '') ? trim($input['invoice_cycle'] ?? '') : '',
+             'status'=>(string)($input['status'] ?? 'active'),
+             'general_info'=>trim((string)($input['general_info'] ?? '')),
+             'financial_data'=>trim((string)($input['financial_data'] ?? '')),
+@@ -251,7 +253,7 @@
+             return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=payment-terms' : '/system/customers/create?error=payment-terms'];
+         }
+         try {
+-            if ($paymentContext!==null && mb_strlen($customerData['invoice_cycle'])>120) throw new RuntimeException('Fakturenlauf darf höchstens 120 Zeichen enthalten.');
++            $customerData['invoice_cycle'] = CustomerPaymentTermsService::invoiceCycleFromInput($input);
+             $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::tiersFromInput(
+                 (array)($input['payment_discount_days'] ?? []),
+                 (array)($input['payment_discount_percent'] ?? []),
+--- a/app/Views/customers/finance.php
++++ b/app/Views/customers/finance.php
+@@ -47,7 +47,9 @@
+         <div class="wc-field wc-form-grid__full"><label for="customerBmdDebitorNumber">BMD-Debitorennummer</label><input class="uk-input" id="customerBmdDebitorNumber" name="bmd_debitor_number" value="<?= e((string)($customer['bmd_debitor_number'] ?? '')) ?>" placeholder="BMD Kto-Nr."><?php if (!empty($paymentContext)): ?><div class="wc-field__help">Mandantenübergreifende Kundennummer.</div><?php endif; ?></div>
+ <?php
+ echo '<div class="wc-field"><label>Netto-Zahlungsziel</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Fälligkeit ohne Abzug.</div></div>';
+-echo '<div class="wc-field"><label>Fakturenlauf (Tage)</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" inputmode="numeric" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Abstand zwischen Fakturenläufen.</div></div>';
++$invoiceCycle = (string)($customer['invoice_cycle'] ?? '');
++$invoicePerOrder = trim($invoiceCycle) === 'pro Auftrag';
++echo '<div class="wc-field"><label for="customerInvoiceCycleMode">Fakturenlauf</label><select class="uk-select" id="customerInvoiceCycleMode" name="invoice_cycle_mode"><option value="order"'.($invoicePerOrder ? ' selected' : '').'>pro Auftrag</option><option value="period"'.(!$invoicePerOrder ? ' selected' : '').'>pro Zeitraum</option></select><div id="customerInvoiceCyclePeriod" class="uk-margin-small-top"><label for="customerInvoiceCycle">Zeitraum</label><input class="uk-input" type="text" id="customerInvoiceCycle" name="invoice_cycle" maxlength="120" value="'.e($invoicePerOrder ? '' : $invoiceCycle).'" placeholder="z. B. wöchentlich oder jeweils zum Monatsende"></div></div>';
+ echo '<div class="wc-form-grid__full"><div class="wc-stack wc-stack--vertical"><div class="wc-stack uk-flex-between"><div><label class="uk-margin-remove">Skontostaffel</label><div class="w-small w-muted">Optional mehrere Stufen, z. B. 2 % in 10 Tagen und 1 % in 20 Tagen.</div></div><button class="uk-button uk-button-default uk-button-small" type="button" id="customerPaymentDiscountAdd"><span uk-icon="plus"></span> Skontostufe</button></div><div id="customerPaymentDiscountTiers" class="uk-margin-small-top">';
+ foreach ($paymentDiscountTiers as $paymentDiscountTier) {
+     $paymentDiscountPercentValue = $paymentDiscountTier['discount_percent'] ?? '';
+--- a/public/assets/admin/customer-payment-terms.js
++++ b/public/assets/admin/customer-payment-terms.js
+@@ -1,4 +1,21 @@
+ (function(){
++  var mode=document.getElementById('customerInvoiceCycleMode');
++  var period=document.getElementById('customerInvoiceCyclePeriod');
++  var cycle=document.getElementById('customerInvoiceCycle')||document.querySelector('[name="invoice_cycle"]');
++  function updateCycle(){
++    if(!mode||!period||!cycle){return;}
++    period.hidden=mode.value==='order';
++    cycle.disabled=period.hidden;
++  }
++  function loadCycle(value){
++    if(!cycle){return;}
++    if(!mode){cycle.value=value;return;}
++    mode.value=value.trim()==='pro Auftrag'?'order':'period';
++    cycle.value=mode.value==='order'?'':value;
++    updateCycle();
++  }
++  if(mode){mode.addEventListener('change',updateCycle);updateCycle();}
++
+   var list=document.getElementById('customerPaymentDiscountTiers');
+   var add=document.getElementById('customerPaymentDiscountAdd');
+   if(!list||!add){return;}
+@@ -23,9 +40,8 @@
+   var profiles=JSON.parse(payload.textContent);
+   var form=nav.closest('form');
+   var net=form.elements.namedItem('payment_terms_days');
+-  var cycle=form.elements.namedItem('invoice_cycle');
+   var selected=nav.querySelector('[aria-current="page"]').dataset.paymentTenant;
+-  function values(){return JSON.stringify([net.value,cycle.value,Array.from(list.querySelectorAll('input')).map(function(input){return input.value;})]);}
++  function values(){return JSON.stringify([net.value,mode?mode.value:'',cycle.value,Array.from(list.querySelectorAll('input')).map(function(input){return input.value;})]);}
+   var clean=values();
+   var recovered=nav.dataset.paymentRecovered==='1';
+   nav.addEventListener('click',function(event){
+@@ -37,7 +53,7 @@
+     if((recovered||values()!==clean)&&!window.confirm('Ungespeicherte Zahlungsbedingungen für diesen Mandanten verwerfen? Andere Kundeneingaben bleiben erhalten.')){return;}
+     var profile=profiles[tenant];
+     net.value=profile.payment_terms_days===null?'':String(profile.payment_terms_days);
+-    cycle.value=profile.invoice_cycle;
++    loadCycle(profile.invoice_cycle);
+     list.replaceChildren();
+     profile.tiers.forEach(function(tier){
+       var item=row();

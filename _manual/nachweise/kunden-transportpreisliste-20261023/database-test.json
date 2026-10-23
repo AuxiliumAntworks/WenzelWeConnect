@@ -1,0 +1,58 @@
+{
+    "ok": true,
+    "first_page_ms": 4.1,
+    "peak_mib": 2,
+    "page_measurements": [
+        {
+            "size": 25,
+            "rows": 25,
+            "statements": 12,
+            "ms": 14.22
+        },
+        {
+            "size": 100,
+            "rows": 52,
+            "statements": 12,
+            "ms": 4.16
+        }
+    ],
+    "explain": [
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "r",
+            "type": "ALL",
+            "possible_keys": "idx_lead",
+            "key": null,
+            "key_len": null,
+            "ref": null,
+            "rows": "55",
+            "Extra": "Using where; Using temporary; Using filesort"
+        },
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "l",
+            "type": "eq_ref",
+            "possible_keys": "PRIMARY,idx_customer",
+            "key": "PRIMARY",
+            "key_len": "8",
+            "ref": "wc_transport_prices_934c6c01b7.r.lead_id",
+            "rows": "1",
+            "Extra": "Using where"
+        },
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "p",
+            "type": "ALL",
+            "possible_keys": "PRIMARY",
+            "key": null,
+            "key_len": null,
+            "ref": null,
+            "rows": "1",
+            "Extra": "Using where; Using join buffer (flat, BNL join)"
+        }
+    ],
+    "checks": "pagination, all stops, decimals, save\/reload, stale write, invalid input, foreign customer\/tenant, active sysadmin, editor, reader, account block, role revoke\/view, audit rollback, immutable original orders"
+}

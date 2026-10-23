@@ -23,6 +23,17 @@ if (!$id) $customer['uid_number'] = (string)($_GET['uid'] ?? '');
 if (($_GET['scenario'] ?? '') === 'empty') $customer = ['name'=>'', 'status'=>'active'];
 $countrySelectHtml='<select class="uk-select" name="country_code"><option value="AT">Österreich</option></select>';
 $regionSelectHtml='<select class="uk-select" name="region_id"><option value="">Keine Auswahl</option></select>';
+$bookingLinkInstalled=($_GET['booking_schema'] ?? '') !== 'missing';
+$customer['time_slot_booking_links_json']=json_encode(isset($_GET['booking_url']) ? [['label'=>'Lager Graz','url'=>(string)$_GET['booking_url']]] : []);
+$bookingLinkError=(string)($_GET['booking_error'] ?? '');
+if (isset($_GET['document_settings'])) {
+    $documentFormSettingsInstalled=true;
+    $documentLinks=\App\Services\CustomerTimeSlotBookingLinks::normalize([['label'=>'Lager Graz','url'=>'https://example.test/zeitfenster']]);
+    $customer['time_slot_booking_links_json']=json_encode($documentLinks);
+    $customer['document_order_internal_to']='docs@example.test, dispo@example.test';
+    $customer['document_order_booking_link_id']=$documentLinks[0]['id'];
+    $customerDocumentOrderAccess=null;
+}
 $customerNumberPreview='K00043';
 $customerTypeInstalled=true;
 $offerDeliveryPreferenceInstalled=($_GET['preference_schema'] ?? '') !== 'missing';

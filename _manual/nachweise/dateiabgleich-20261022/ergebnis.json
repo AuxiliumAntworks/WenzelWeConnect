@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-22",
+  "timezone": "Europe/Vienna",
+  "local_files_before_reporting": 14966,
+  "remote_files": 14184,
+  "common_files_hashed": 9110,
+  "before_restoration": {
+    "identical": 9091,
+    "different": 19
+  },
+  "after_restoration": {
+    "abweichend": 17,
+    "identisch": 9093,
+    "nur_online": 5074,
+    "nur_lokal": 5856
+  },
+  "categories": {
+    "abweichend": {
+      "Dateisystem-Metadaten": 8,
+      "Umgebung/Zugangskonfiguration": 1,
+      "Tests/Testkonfiguration": 4,
+      "Generierter Schriftcache": 4
+    },
+    "nur_lokal": {
+      "Lokale Git-Historie": 5337,
+      "Sonstige Projektdateien": 12,
+      "Datenbankskripte": 187,
+      "Dokumentation/Nachweise": 264,
+      "Dateisystem-Metadaten": 21,
+      "Programm-/Betriebsdateien": 1,
+      "Laufzeit-/Importbestand": 3,
+      "Generierter Schriftcache": 31
+    },
+    "nur_online": {
+      "Sonstige Projektdateien": 9,
+      "Datenbankskripte": 3,
+      "Dateisystem-Metadaten": 10,
+      "Dokumentation/Nachweise": 1,
+      "Programm-/Betriebsdateien": 98,
+      "Laufzeit-/Importbestand": 4953
+    }
+  },
+  "restored_locally": [
+    {
+      "path": "vendor/psr/clock/src/ClockInterface.php",
+      "before_size": 0,
+      "after_size": 206,
+      "sha256": "da2cd72f7727f28088ea329d6e23cdb8167f0170aabf6d1cc59662eb04f6eb3f",
+      "source": "verified current remote file",
+      "online_write": false
+    },
+    {
+      "path": "vendor/paragonie/random_compat/psalm.xml",
+      "before_size": 0,
+      "after_size": 596,
+      "sha256": "e4095e243d790a5001df8f469382c2d97ae069943bd42dee0f5e613dd958cd4e",
+      "source": "verified current remote file",
+      "online_write": false
+    }
+  ],
+  "online_writes": false,
+  "scan_errors": 0,
+  "unstable_hash_reads": 0,
+  "changes_between_hash_and_final_inventory": 0,
+  "scope": "All regular files in both configured project roots, including hidden files. Directories inventoried. No symlinks or special files found.",
+  "limits": [
+    "No atomic filesystem snapshot; final inventory agrees with read metadata.",
+    "Files present only on one side inventoried, not content-compared.",
+    "No database/schema/job/OPcache/function/UI production acceptance.",
+    "New report files and changelog edit are not included in baseline counts."
+  ]
+}

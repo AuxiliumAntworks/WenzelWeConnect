@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_for_user_upload",
+  "runtime_files": [
+    {
+      "path": "public/assets/admin/country-select.js",
+      "sha256_before": "2f988105d0c3f38ecf3816e3f75e08c2c9886fb2bbcc558b03c519a54f9c8939",
+      "sha256": "18103d1beddde0490a2bcd8b1242421c4e208cb1f711ea9d20d8e0b1fc2ca0ef"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256_before": "5e9158683c9fa85285121904e3acbb3310c0f391555bd29591ef42f3779e7994",
+      "sha256": "fcb2035147ce21e303b0d828245d7b5d1fcfdd0a1341403cd6d8081103c6c5da"
+    },
+    {
+      "path": "app/Views/settings/company-contact.php",
+      "sha256_before": "f9dbeed8802d483945c76696dcc1e9ec37201cc7a848617f611a7542081bb2a0",
+      "sha256": "e59f71a320515cf532ede297811d0ff0372f2270d6eb26d629051a5240a09f4b"
+    }
+  ],
+  "migration": null,
+  "activation": null,
+  "upload_order": [
+    "public/assets/admin/country-select.js",
+    "app/Admin/Layout.php",
+    "app/Views/settings/company-contact.php"
+  ],
+  "production_acceptance": "pending_user_upload",
+  "followup_delta_files": [
+    "app/Views/settings/company-contact.php"
+  ]
+}

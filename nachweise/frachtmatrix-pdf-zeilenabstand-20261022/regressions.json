@@ -1,0 +1,56 @@
+[
+  {
+    "test": "freight_matrix_pdf_spacing_test.php",
+    "exit": 0,
+    "seconds": 0.134,
+    "output": "PASS: thresholds 0/1/10/11/27/80, both template kinds, data preservation, numeric bounds, historical snapshots, tenant identity, captured render without queries, configured padding and smaller existing spacing."
+  },
+  {
+    "test": "offer_freight_pdf_renderer_test.php",
+    "exit": 0,
+    "seconds": 0.569,
+    "output": "offer freight PDF renderer test passed"
+  },
+  {
+    "test": "offer_freight_pdf_single_line_prices_test.php",
+    "exit": 0,
+    "seconds": 0.098,
+    "output": "offer freight PDF single-line price test passed"
+  },
+  {
+    "test": "offer_pdf_generation_renderer_test.php",
+    "exit": 0,
+    "seconds": 0.361,
+    "output": "offer PDF generation renderer test passed\nPDF letterhead skipped offer 10: Unable to find PDF file header."
+  },
+  {
+    "test": "tenant_offer_pdf_layout_test.php",
+    "exit": 0,
+    "seconds": 0.066,
+    "output": "Tenant PDF layout: isolated design, deterministic output, blank values, escaping, invalid stands and emitted stylesheet passed."
+  },
+  {
+    "test": "offer_pdf_settings_service_test.php",
+    "exit": 0,
+    "seconds": 0.074,
+    "output": "offer PDF settings service test passed"
+  },
+  {
+    "test": "freight_matrix_parcel_country_pdf_test.php",
+    "exit": 0,
+    "seconds": 0.134,
+    "output": "Deprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-matrix-spacing-20261022/work/app/Pdf/SimplePdf.php on line 99\nParcel PDFs: existing HTML matrix and SimplePdf table, unit price and aligned headings rendered\nPHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-matrix-spacing-20261022/work/app/Pdf/SimplePdf.php on line 99"
+  },
+  {
+    "test": "freight_matrix_weight_regions_pdf_test.php",
+    "exit": 0,
+    "seconds": 0.417,
+    "output": "Deprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-matrix-spacing-20261022/work/app/Pdf/SimplePdf.php on line 99\nfreight WP native PDF: matrix path preserves rows without automatic legend\nRegion weight PDF: actual native offer renderer and HTML renderer preserve weight rows and unchanged prices and right alignment\nPHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-matrix-spacing-20261022/work/app/Pdf/SimplePdf.php on line 99"
+  },
+  {
+    "test": "freight_matrix_pdf_headers_test.php",
+    "exit": 0,
+    "seconds": 0.179,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nCountry PDF: 34 countries, 263 prices, immutable metadata, no-return column, note and no database reads passed\nWeight PDF headers: equal three-line headers, optional collection line, exact weights, numeric alignment, non-weight preservation and tenant renderer passed"
+  }
+]

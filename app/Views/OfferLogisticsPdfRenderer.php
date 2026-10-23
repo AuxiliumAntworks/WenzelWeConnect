@@ -67,6 +67,7 @@ final class OfferLogisticsPdfRenderer
             $childKind = \App\Services\OfferBlockEditorRegistry::kind($child);
             $tableHeavyChild = \App\Services\OfferBlockEditorRegistry::isFreightMatrix($child)
                 || \App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($child)
+                || \App\Services\OfferServiceSections::ownsOptionalTransit($child)
                 || in_array($childKind, ['freight_spot', 'ftl_price_list', 'warehouse_logistics', 'sea_freight'], true);
             $html .= self::sectionHtml($sectionTitle, $inner, true, !$tableHeavyChild);
             if (in_array($childPageFlowMode, ['after','before_after'], true)) {
@@ -87,7 +88,7 @@ final class OfferLogisticsPdfRenderer
                 $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'freight-free-text freight-free-text-before', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
             }
             $freightRowsForBlock = \App\Services\OfferFreightPdfDataService::rowsForBlock($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
-            $html .= \App\Views\OfferFreightPdfRenderer::html(\App\Services\OfferFreightPdfDataService::prepare($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']));
+            $html .= \App\Views\OfferFreightPdfRenderer::html(\App\Services\OfferFreightPdfDataService::prepare($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']), $pdfLayout['pdf_template_kind'] ?? null);
             $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, $userId);
             $postContentHtml = \App\Views\OfferContentRenderer::applyTextAlign($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
             if ($postContentHtml !== '') {

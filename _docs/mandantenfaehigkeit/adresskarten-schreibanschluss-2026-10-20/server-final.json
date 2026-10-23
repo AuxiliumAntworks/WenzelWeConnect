@@ -1,0 +1,137 @@
+{
+  "checked_at_utc": "2026-10-20T06:32:09+00:00",
+  "files": {
+    "app/Http/Controller/AddressMapController.php": {
+      "exists": true,
+      "sha256": "46714b587d91c41b6fd5db22a4fb1c7ea42be2f3d89c64c4976a749c0d5180bf",
+      "matches_project": true
+    },
+    "app/Services/AddressMapSnapshotService.php": {
+      "exists": true,
+      "sha256": "9cbb9c1e9ba6438debc6b25528f4b30a7b3261aea483f68dfcc26e13b6a5f22c",
+      "matches_project": true
+    },
+    "app/Services/AddressMapService.php": {
+      "exists": true,
+      "sha256": "3b1a26a8ac62e048f5700f17b69245025ae6d0145ddff8d2dc4c5eacfe2ef4ef",
+      "matches_project": true
+    },
+    "app/Services/AddressMapImageService.php": {
+      "exists": true,
+      "sha256": "830901003903dfd58d9563850348684dd882f56086670ad8822206a40fd28d6e",
+      "matches_project": true
+    },
+    "app/Services/AddressMapPdfService.php": {
+      "exists": true,
+      "sha256": "70e33ccdd5eec1ecc16417f16ed26e9c070f64164aad95a2a72940567d0903de",
+      "matches_project": true
+    },
+    "app/Views/tools/address-map.php": {
+      "exists": true,
+      "sha256": "e5960c0988730cc1ab6671c9b1d830905e857074ef75a20f5f1fb9d9560be788",
+      "matches_project": true
+    },
+    "public/assets/admin/address-map.js": {
+      "exists": true,
+      "sha256": "40bcec2c34f69931cdccb1cbf0a9adc85801b0326c447bf2828f5c9a663ecf5d",
+      "matches_project": true
+    },
+    "app/Http/routes.php": {
+      "exists": true,
+      "sha256": "43661378d5944b44408a0b36f491d166ab69a5000c28c240a56f1522d3df5fc7",
+      "matches_project": true
+    },
+    "app/Services/CustomerLiveSearchService.php": {
+      "exists": true,
+      "sha256": "ae565202562e1c5fa1fcaeb1bc7b5bde4d0a34955836370a48c58b49e4c72a4a",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferDocumentSources.php": {
+      "exists": true,
+      "sha256": "45b08e4797e94532fa85052fab8fa80bcb68168eadac8ff0cd491fff0acd0d0a",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantCustomerDocumentPanels.php": {
+      "exists": true,
+      "sha256": "2e5cbda80e420a6440c4fb8131cfb033e797ce84b4621451d84839b96d044753",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantOfferDocumentPage.php": {
+      "exists": true,
+      "sha256": "6661c7d9d1471d8e627b12b1524231bf0911ac8b7e1ad655e0987fe3df534fea",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantCustomerAccess.php": {
+      "exists": false
+    },
+    "app/Tenancy/TenantCustomerReadMode.php": {
+      "exists": false
+    },
+    "app/Tenancy/TenantAddressMapActionCatalog.php": {
+      "exists": true,
+      "sha256": "83fade2ec2925a37d6f71174bfd49e833ba97fb3069d035d2a2feba0d6b62b04",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantAddressMapAccess.php": {
+      "exists": true,
+      "sha256": "c6e3026d2f8afea4299b9d150b14684fc7b351f59aa7d850a9d68a1e4318e1e9",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantAddressMapReader.php": {
+      "exists": true,
+      "sha256": "31dd1a35ef87a9a93452cdf53a8eb6b09f6272cc9c7be99ed2db8c29f32ff08c",
+      "matches_project": true
+    },
+    "app/Auth/SysadminAccess.php": {
+      "exists": true,
+      "sha256": "0b570651c82181489e0d4e13fae87ca1d26ac08ff6bdcdf47893ea943b6b0952",
+      "matches_project": true
+    },
+    "app/Core/DatabaseSchema.php": {
+      "exists": true,
+      "sha256": "ce4b337f85783ddb9a7c3807b17439836af613c3d7c003f7720dec8a334b9183",
+      "matches_project": true
+    },
+    "app/Core/AuditedPDO.php": {
+      "exists": true,
+      "sha256": "aea3038263c00f6fc350f91438f44f7744748e8e35ad46f3c93b3590a6852625",
+      "matches_project": true
+    },
+    "app/Core/AuditedPDOStatement.php": {
+      "exists": true,
+      "sha256": "71894fa62300e1139ee0e29e66d58464dbbcbf6ff53d7f4d36e3cad033d7309b",
+      "matches_project": true
+    },
+    "_database/migrations/461_customer_address_map_tenant_ownership.sql": {
+      "exists": true,
+      "sha256": "87f8a5e5a86b2c5dc803f604efd729eb4a229e573260e054cfe55860dc989590",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantAddressMapOwnership.php": {
+      "exists": true,
+      "sha256": "89fad910150b8baf43ca78ec623b2367e5c402f8224a320837c7115898a6d52b",
+      "matches_project": true
+    },
+    "tools/assign-address-map-ownership.php": {
+      "exists": true,
+      "sha256": "541684c7480b2705e7fe37a74c2326a9789d0b5b9e822fb958b2db272789503a",
+      "matches_project": true
+    },
+    "app/Tenancy/TenantAddressMapWriter.php": {
+      "exists": false
+    },
+    "app/Tenancy/TenantAddressMapForm.php": {
+      "exists": false
+    },
+    "app/Tenancy/TenantAddressMapFiles.php": {
+      "exists": false
+    },
+    "_database/migrations/462_customer_address_map_write_receipts.sql": {
+      "exists": false
+    }
+  },
+  "migration_461_files": [
+    "461_customer_address_map_tenant_ownership.sql"
+  ],
+  "migration_462_files": []
+}

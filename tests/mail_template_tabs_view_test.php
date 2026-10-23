@@ -29,6 +29,7 @@ foreach ($xpath->query('//form//input[@name] | //form//textarea[@name]') as $fie
     $check(!isset($names[$name]), 'No duplicated template field: '.$name);
     $names[$name] = true;
 }
-$check(count($names) === 63, 'All 60 existing settings plus two cooperation fields and CSRF remain in the form');
+$check(count($names) === 63, 'All remaining mail template settings and CSRF remain in the form');
+$check(!isset($names['public_request_document_order_internal_to']), 'Customer-specific document recipients must not be edited under mail templates');
 $check((bool)preg_match('~mail-template-tabs\.js\?v=[a-f0-9]{16}~', $html), 'Content-hashed tab asset');
 echo "Mail template tabs: groups, fields, save actions, fallback and deep links passed.\n";

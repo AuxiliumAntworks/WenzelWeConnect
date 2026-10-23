@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-20",
+  "status": "server_files_confirmed_schema_still_absent_not_assigned_not_activated",
+  "agent_uploaded": false,
+  "production_migrated": false,
+  "production_assigned": false,
+  "production_accepted": false,
+  "runtime_file_count": 3,
+  "runtime_upload_order": [
+    {
+      "path": "_database/migrations/461_customer_address_map_tenant_ownership.sql",
+      "sha256": "87f8a5e5a86b2c5dc803f604efd729eb4a229e573260e054cfe55860dc989590"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapOwnership.php",
+      "sha256": "89fad910150b8baf43ca78ec623b2367e5c402f8224a320837c7115898a6d52b"
+    },
+    {
+      "path": "tools/assign-address-map-ownership.php",
+      "sha256": "541684c7480b2705e7fe37a74c2326a9789d0b5b9e822fb958b2db272789503a"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/tenant_address_map_ownership_mariadb_test.php",
+      "sha256": "acdf86e62bf0485c31433460a94ab48681a9fa285aa19bef1908ec068d3efe48"
+    },
+    {
+      "path": "tests/support/tenant_address_map_ownership_cases.php",
+      "sha256": "516cf25673c7d96b40b50f8153652ec476902f5634d6a883d4b8434c1a3b72f4"
+    },
+    {
+      "path": "tests/support/tenant_address_map_ownership_cli_runner.php",
+      "sha256": "4f9bb791a8b0342625d9db5644348322f66214e91f2220fcc921f8cb1853b1ea"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "d4fd6a594501e48e535926d6ed915f100b90ecdd052c12a8e8f75e54e70d8cde"
+    }
+  ],
+  "validation": {
+    "ownership_checks": 68,
+    "reader_regressions": 74,
+    "offer_assignment_regressions": 39,
+    "php_syntax_files": 6
+  },
+  "required_steps": [
+    "User uploads exactly these three new runtime/migration files",
+    "Before later assignment: targeted additive migration 461 with current schema/backup checks",
+    "Fresh explicit plan, actual active global sysadmin, private pre-write backup",
+    "No activation before complete map write/PDF/form/route compatibility and acceptance"
+  ],
+  "evidence": "_docs/mandantenfaehigkeit/adresskarten-bestandszuordnung-2026-10-20",
+  "open": [
+    "Map writes and legacy forms",
+    "Rights administration and confirmed Wenzel role initialization",
+    "Tenant PDF stationery",
+    "Complete page/routes and desktop/mobile/productive acceptance"
+  ],
+  "server_files_confirmed_at_utc": "2026-10-20T06:32:09+00:00",
+  "schema_observed_at_utc": "2026-10-20T06:12:02+00:00",
+  "server_confirmation_evidence": "_docs/mandantenfaehigkeit/adresskarten-schreibanschluss-2026-10-20/server-final.json"
+}

@@ -1,0 +1,14 @@
+{
+  "app/Views/documents/edit.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-layout-20261019/app/Views/documents/edit.php"
+  },
+  "app/Views/documents/show.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-layout-20261019/app/Views/documents/show.php"
+  },
+  "app/Views/customers/show.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-document-layout-20261019/app/Views/customers/show.php"
+  }
+}

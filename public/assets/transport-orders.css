@@ -1,0 +1,29 @@
+/* New form only; existing public-form styling comes from the shared layout. */
+#transportOrder .wc-accordion__title { overflow-wrap:anywhere; }
+#transportOrder .wc-field { min-width:0; }
+#transportOrder .wc-field label { white-space:normal; }
+#transportOrder .wc-form-grid { margin-bottom:16px; }
+#transportOrder .transport-document-name { overflow-wrap:anywhere; font-size:.85rem; }
+#transportOrder .transport-error { color:var(--wc-color-danger,#c62828); font-size:.875rem; margin-top:6px; }
+#transportOrder [aria-invalid="true"] { border:2px solid var(--wc-color-danger,#c62828)!important; }
+#transportOrder .transport-editor { background:var(--wc-color-surface,#fff); border:1px solid var(--w-border); border-radius:8px; padding:12px; margin-bottom:16px; }
+#transportOrder .ce-block__content,#transportOrder .ce-toolbar__content { max-width:calc(100% - 48px); }
+#transportOrder .ce-paragraph { min-height:44px; }
+#transportOrder .transport-review { display:flex; gap:12px; align-items:flex-start; }
+#transportOrder .transport-review input { width:20px; min-width:20px; height:20px; min-height:20px; margin-top:3px; }
+#transportOrder .transport-part-actions { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+#transportOrder .transport-warning { background:var(--wc-color-neutral-surface,#f5f5f5); border-radius:8px; padding:12px; margin:12px 0; }
+#transportOrder .w-country-combobox { min-width:0; }
+#transportOrder input[type=file] { max-width:100%; padding:8px; }
+#transportOrder .transport-documents { margin-bottom:16px; }
+@media(max-width:799px) { #transportOrder.w-request-card { padding:16px; } #transportOrder .ce-block__content,#transportOrder .ce-toolbar__content { max-width:calc(100% - 24px); } }
+
+body:has(#transportOrder) { overflow-x:clip; }
+#transportOrder .transport-address { display:grid; gap:var(--wc-gap-field); min-width:0; }
+@media(min-width:800px) {
+  #transportOrder .transport-address { grid-row:span 16; grid-template-rows:subgrid; }
+  #transportOrder .transport-address > .wc-field { grid-row:span 3; grid-template-rows:subgrid; }
+}
+body:has(#transportOrder) .w-request-hero { overflow-x:clip; overflow-y:visible; }
+
+#transportOrder .transport-document-name { margin-block:6px; }

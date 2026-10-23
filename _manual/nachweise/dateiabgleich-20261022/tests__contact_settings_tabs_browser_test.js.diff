@@ -1,0 +1,11 @@
+--- online/tests/contact_settings_tabs_browser_test.js
++++ local/tests/contact_settings_tabs_browser_test.js
+@@ -40,7 +40,7 @@
+    await page.setViewportSize({width,height:1100});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No page overflow '+width);
+    if(width===1400){
+-    for(const names of [['salutation','first_name','last_name'],['email','email_secondary'],['phone','mobile'],['area_id','department_id','role_id']]){
++    for(const names of [['salutation','first_name','last_name'],['email','phone','mobile'],['area_id','department_id','role_id']]){
+      const boxes=await Promise.all(names.map(name=>form.locator(`[name="${name}"]`).boundingBox()));
+      assert.ok(boxes.every(box=>Math.abs(box.y-boxes[0].y)<2),'Aligned '+names.join('/'));
+     }

@@ -88,9 +88,9 @@ final class CommunicationSettingsController extends AbstractController
             'enabled'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_enabled', '1') === '1',
             'day'=>max(1, min(28, (int)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_day', '1'))), 'cronKey'=>$cronKey,
             'userSubject'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_user_subject', ContactDataCompletionService::defaultUserSubject()),
-            'userBody'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody()),
+            'userBody'=>ContactDataCompletionService::normalizeFirstNameRequirement(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody())),
             'superSubject'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_superadmin_subject', ContactDataCompletionService::defaultSuperadminSubject()),
-            'superBody'=>\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody()),
+            'superBody'=>ContactDataCompletionService::normalizeFirstNameRequirement(\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody())),
             'recipientOptions'=>$options, 'selectedRecipients'=>$selected,
         ]);
     }

@@ -102,7 +102,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
     <?php Ui::alertSaved(); ?>
     <?php if ($savedPdfValues): ?>
         <?php Ui::toast(
-            'Offertbedingungen: '.($savedPdfValues['pdf_font_size_offer_terms'] ?? '—').' pt · Icon Bedingungen: '.($savedPdfValues['pdf_terms_list_icon_size_mm'] ?? '—').' mm · Icons global: '.($savedPdfValues['pdf_list_icon_size_mm'] ?? '—').' mm · Frachtmatrix: '.($savedPdfValues['pdf_freight_matrix_row_padding_mm'] ?? '—').' mm',
+            'Offertbedingungen: '.($savedPdfValues['pdf_font_size_offer_terms'] ?? '—').' pt · Icon Bedingungen: '.($savedPdfValues['pdf_terms_list_icon_size_mm'] ?? '—').' mm · Icons global: '.($savedPdfValues['pdf_list_icon_size_mm'] ?? '—').' mm · Frachtmatrix: '.($savedPdfValues['pdf_freight_matrix_row_padding_mm'] ?? '—').' mm · Frachtmatrix über 10 Zeilen: '.($savedPdfValues['pdf_freight_matrix_large_row_padding_mm'] ?? '—').' mm',
             'success',
             'PDF-Werte gespeichert'
         ); ?>
@@ -474,8 +474,9 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 </div>
                 <hr>
                 <h3 class="wc-card__title">Frachtmatrix</h3>
-                <div class="wc-design-grid wc-design-grid--three">
-                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_row_padding_mm', '2')) ?>"><small>Werte von 0 bis 10 mm; Komma und Punkt sind zulässig. Gilt ober- und unterhalb des Inhalts jeder Matrixzeile.</small></label>
+                <div class="wc-design-grid wc-design-grid--two">
+                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_row_padding_mm', '2')) ?>"><small>Werte von 0 bis 10 mm; Komma und Punkt sind zulässig. Gilt ober- und unterhalb des Inhalts jeder Matrixzeile sowie für die Tabellenköpfe.</small></label>
+                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix über 10 Zeilen mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_large_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_large_row_padding_mm', '0.5')) ?>"><small>0 bis 10 mm, Standard: 0,5 mm. Gilt oben und unten je Datenzeile bei mehr als 10 Datenzeilen, für Jahres- und Tagespreisofferten. Höchstens der allgemeine Matrixabstand; Tabellenköpfe zählen nicht mit.</small></label>
                 </div>
                 <hr>
                 <h3 class="wc-card__title">Destinationen-Icons</h3>

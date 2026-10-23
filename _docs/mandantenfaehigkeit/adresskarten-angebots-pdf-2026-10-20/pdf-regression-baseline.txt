@@ -1,0 +1,15 @@
+PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-address-map-pdf-20261020/work/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /private/tmp/weconnect-address-map-pdf-20261020/work/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /private/tmp/weconnect-address-map-pdf-20261020/work/tests/tenant_offer_pdf_composite_parity_test.php(3): require('/private/tmp/we...')
+#2 /private/tmp/weconnect-address-map-pdf-20261020/work/tests/tenant_offer_pdf_map_parity_test.php(5): require('/private/tmp/we...')
+#3 {main}
+  thrown in /private/tmp/weconnect-address-map-pdf-20261020/work/tests/support/offer_contact_roles_bootstrap.php on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in /private/tmp/weconnect-address-map-pdf-20261020/work/tests/support/offer_contact_roles_bootstrap.php:25
+Stack trace:
+#0 /private/tmp/weconnect-address-map-pdf-20261020/work/tests/tenant_offer_pdf_settings_parity_test.php(62): contactRoleAssert(false, 'Page/font setti...')
+#1 /private/tmp/weconnect-address-map-pdf-20261020/work/tests/tenant_offer_pdf_composite_parity_test.php(3): require('/private/tmp/we...')
+#2 /private/tmp/weconnect-address-map-pdf-20261020/work/tests/tenant_offer_pdf_map_parity_test.php(5): require('/private/tmp/we...')
+#3 {main}
+  thrown in /private/tmp/weconnect-address-map-pdf-20261020/work/tests/support/offer_contact_roles_bootstrap.php on line 25

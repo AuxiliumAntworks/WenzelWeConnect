@@ -1,0 +1,46 @@
+[
+  {
+    "rows": 10,
+    "before": {
+      "pages": 1,
+      "step_mm": 6.0568
+    },
+    "after": {
+      "pages": 1,
+      "step_mm": 6.0568
+    }
+  },
+  {
+    "rows": 11,
+    "before": {
+      "pages": 1,
+      "step_mm": 6.0568
+    },
+    "after": {
+      "pages": 1,
+      "step_mm": 5.0567
+    }
+  },
+  {
+    "rows": 27,
+    "before": {
+      "pages": 1,
+      "step_mm": 6.0568
+    },
+    "after": {
+      "pages": 1,
+      "step_mm": 5.0567
+    }
+  },
+  {
+    "rows": 80,
+    "before": {
+      "pages": 3,
+      "step_mm": 6.0568
+    },
+    "after": {
+      "pages": 2,
+      "step_mm": 5.0567
+    }
+  }
+]

@@ -16,6 +16,8 @@ final class SettingsNavigation
                 '/system/settings/mail-senders', '/admin/settings/mail-senders',
                 '/system/settings/mail-log', '/admin/settings/mail-log',
                 '/system/settings/service-parameters', '/admin/settings/service-parameters',
+                '/system/settings/bulkiness-units', '/admin/settings/bulkiness-units',
+                '/system/settings/freight-price-units', '/admin/settings/freight-price-units',
                 '/system/settings/mail-log/show', '/admin/settings/mail-log/show'], true)) {
             return '';
         }

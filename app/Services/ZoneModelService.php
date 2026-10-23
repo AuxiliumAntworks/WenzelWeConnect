@@ -217,7 +217,7 @@ final class ZoneModelService
             if ($zoneNumber <= 0) { continue; }
             $zones[$zoneNumber] = ['number'=>$zoneNumber, 'name'=>'Zone '.$zoneNumber, 'ranges'=>[]];
         }
-        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones'], true)) {
+        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones', ...FreightMatrixBundleParser::SCHEMAS], true)) {
             $labels = (array)($validation['metadata']['zone_labels'] ?? []);
             if ($countryCode === '' || !$zones || count($labels) !== count($zones)) { return []; }
             foreach ($zones as $zoneNumber => &$zone) {
@@ -253,14 +253,9 @@ final class ZoneModelService
         $target = self::zoneSignature($parsed);
         $sender = mb_strtolower(trim((string)($parsed['sender_location_label'] ?? '')));
         $senderKey = self::senderKey((string)($parsed['sender_location_label'] ?? ''));
-        preg_match_all('/\d+/', (string)($parsed['sender_location_label'] ?? ''), $senderNumberMatches);
-        $senderNumbers = array_values(array_unique($senderNumberMatches[0] ?? []));
-        $requiredZoneNumbers = array_values(array_map('intval', array_keys((array)$parsed['zones'])));
-        sort($requiredZoneNumbers);
         $stmt = $pdo->prepare('SELECT * FROM freight_zone_models WHERE country_code=:country AND is_active=1 ORDER BY sort_order,name,id');
         $stmt->execute([':country'=>$parsed['country']]);
         $signatureMatches = [];
-        $senderZoneMatches = [];
         foreach ($stmt->fetchAll() as $model) {
             $zonesStmt = $pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE zone_model_id=:id ORDER BY zone_number');
             $zonesStmt->execute([':id'=>$model['id']]); $zones = [];
@@ -270,22 +265,9 @@ final class ZoneModelService
                 $ranges=[]; foreach($rs->fetchAll() as $r){ $ranges[]=['from'=>$r['plz_from'],'to'=>$r['plz_to'],'label'=>$r['label'] ?? '']; }
                 $zones[(int)$z['zone_number']] = ['number'=>(int)$z['zone_number'], 'name'=>(string)($z['zone_name'] ?? ''), 'ranges'=>$ranges];
             }
-            $modelZoneNumbers = array_values(array_map('intval', array_keys($zones)));
-            sort($modelZoneNumbers);
             $modelSenderKey = self::senderKey((string)($model['sender_location_label'] ?? ''));
             $modelNameKey = self::senderKey((string)($model['name'] ?? ''));
-            if (empty($parsed['text_zones']) && array_filter(array_column($zones, 'ranges')) && $requiredZoneNumbers && $modelZoneNumbers === $requiredZoneNumbers && $senderKey !== '') {
-                $senderLooksSame = $modelSenderKey === $senderKey || str_contains($modelSenderKey, $senderKey) || str_contains($modelNameKey, $senderKey);
-                if (!$senderLooksSame && $senderNumbers) {
-                    foreach ($senderNumbers as $senderNumber) {
-                        if ($senderNumber !== '' && (str_contains($modelSenderKey, $senderNumber) || str_contains($modelNameKey, $senderNumber))) {
-                            $senderLooksSame = true;
-                            break;
-                        }
-                    }
-                }
-                if ($senderLooksSame) { $senderZoneMatches[] = $model; }
-            }
+            // Sender and zone count alone never prove identical postal geography.
             $sig = self::zoneSignature(['zones'=>$zones]);
             if ($sig !== $target) { continue; }
             $signatureMatches[] = $model;
@@ -300,7 +282,6 @@ final class ZoneModelService
             }
         }
         if (count($signatureMatches) === 1) { return $signatureMatches[0]; }
-        if (count($senderZoneMatches) === 1) { return $senderZoneMatches[0]; }
         return null;
     }
 

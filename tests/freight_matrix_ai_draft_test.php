@@ -17,12 +17,13 @@ $pdo->exec("CREATE TABLE offer_block_instances(id INTEGER PRIMARY KEY,offer_id I
 $pdo->exec('CREATE TABLE offer_freight_tariff_lines(id INTEGER PRIMARY KEY,offer_id INTEGER,block_instance_id INTEGER,net_price REAL);INSERT INTO offer_freight_tariff_lines VALUES(1,1,10,100)');
 [$source,$mapping,$basis]=json_decode(file_get_contents(__DIR__.'/fixtures/freight_matrix_ai.json'),true)['pallet_vp'];
 $result=(new FreightMatrixAiValidation(new FreightMatrixAiGrid($source)))->validate($mapping,$basis);
-$post=['excel_matrix_data'=>$source,'matrix_import_price_basis'=>$basis,'freight_sender_country'=>'AT'];
+$post=['excel_matrix_data'=>$source,'matrix_import_price_basis'=>$basis,'freight_destination_country'=>'DE','freight_sender_country'=>'AT'];
 $make=static fn()=>Draft::remember(1,10,$result+['source'=>$source,'post'=>$post,'snapshot'=>Draft::snapshot($pdo,1,10)]);
 $token=$make();
 $_POST=$post;$_POST['excel_matrix_data']=$result['canonical'];
 $old=$make();unset($_SESSION['freight_matrix_ai_drafts'][$old]['price_contract_version']);$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$old),'old price conversion preview');$pdo->rollBack();
 $pdo->beginTransaction();Draft::assertForWrite($pdo,1,10,$token);$pdo->rollBack();
+$_POST['freight_destination_country']='FR';$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'changed selected destination');$pdo->rollBack();$_POST['freight_destination_country']='DE';
 draftReject(fn()=>Draft::get($token,2,20),'another offer');draftReject(fn()=>Draft::get($token,1,20),'another block');
 $_SESSION['user_id']=2;draftReject(fn()=>Draft::get($token,1,10),'another user');
 $normal=$make();$pdo->beginTransaction();Draft::assertForWrite($pdo,1,10,$normal);$pdo->rollBack();

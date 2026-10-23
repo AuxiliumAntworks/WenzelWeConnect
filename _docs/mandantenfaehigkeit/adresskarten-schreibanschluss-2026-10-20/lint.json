@@ -1,0 +1,42 @@
+[
+  {
+    "path": "app/Tenancy/TenantAddressMapFiles.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/app/Tenancy/TenantAddressMapFiles.php"
+  },
+  {
+    "path": "app/Tenancy/TenantAddressMapReader.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/app/Tenancy/TenantAddressMapReader.php"
+  },
+  {
+    "path": "app/Tenancy/TenantAddressMapForm.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/app/Tenancy/TenantAddressMapForm.php"
+  },
+  {
+    "path": "app/Tenancy/TenantAddressMapWriter.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/app/Tenancy/TenantAddressMapWriter.php"
+  },
+  {
+    "path": "app/Services/AddressMapSnapshotService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/app/Services/AddressMapSnapshotService.php"
+  },
+  {
+    "path": "tests/tenant_address_map_writer_mariadb_test.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/tests/tenant_address_map_writer_mariadb_test.php"
+  },
+  {
+    "path": "tests/support/tenant_address_map_writer_cases.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/tests/support/tenant_address_map_writer_cases.php"
+  },
+  {
+    "path": "tests/tenant_offer_workflow_mariadb_test.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-address-map-write-20261020/work/tests/tenant_offer_workflow_mariadb_test.php"
+  }
+]

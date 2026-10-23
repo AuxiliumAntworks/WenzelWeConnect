@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_for_user_upload",
+  "migration": false,
+  "files": [
+    {
+      "path": "app/Services/OfferAdditionalServiceFilter.php",
+      "sha256": "813f2b8e56b0ea1e99fb2f83cd7ddd42771b6cdf6b46cddc749617af05b1aac5"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "157b65d1e29c30cd6b2bcad04b409a805d14beec20f3f4b0bf5821cf2e2870aa"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "1b5d418c24ff259b110c29974360f8b87a75d1683fbd87d170d5e9f4199f9f09"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "e47ee6fd5fc3221f5ff4999dc727a7e8a43e8b9258ae373fb1029bb4e4cc9b52"
+    },
+    {
+      "path": "app/Views/offers/service-options/filters.php",
+      "sha256": "49b0baab129e5329eccec032e6e233d64c1f9f19291add6db8cbd05c16da609c"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-19",
+  "status": "locally_verified_ready_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": "pending_after_user_upload",
+  "migrations": [],
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferDestinationGroupChoice.php",
+      "sha256": "d0c3c84faaebe7bc7ff7b86cc25e8700ce7fba8a00ac6a0f119169f8610736cb",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/service-groups/destination-choice.php",
+      "sha256": "d993b6bdef0f38b352a431d80e252f875a75c7c0b7003d925eb8c5d94debf629",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "public/assets/admin/offer-destination-group-choice.js",
+      "sha256": "2ecd27225527b8d819b0fa71458957cc0d419d3f50fe692a39ef8c75cc73ba77",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupDraft.php",
+      "sha256": "227b381fb30929e56316e6db0312735726f8b96341448e6ce5afd129fb73e64c",
+      "server_baseline_sha256": "8d5b5bc60afdd058e92db34b175e65af6e1c511e68bef0da4463c7da98613304"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "00f2e5df338220fd52f4885a89d227a1335cf02fb6f97a8d319b14fe60af4018",
+      "server_baseline_sha256": "450a506b4bd6680f54fd760332271f08ad279fc9614af79efef17425f74efb07"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "dbc59ce698569748e489243b3db2dfcf75453173dc63ba4d7e3abbdff20e3518",
+      "server_baseline_sha256": "8cdaea27060e698ddb347cd5efb55099f609ccae405f089c31922c9d9b3a4a4b"
+    }
+  ],
+  "development_files": [
+    "tests/offer_destination_group_choice_mariadb_test.php",
+    "tests/offer_destination_group_choice_view_test.php",
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/support/offer_destination_group_choice_cases.php",
+    "tests/support/tenant_destination_group_choice_cases.php",
+    "tests/support/tenant_offer_service_groups_cases.php",
+    "tests/support/tenant_offer_group_overview_preview.php",
+    "tests/support/destination_choice_router.php"
+  ],
+  "documentation_files": [
+    "_manual/destinationen-leistungsgruppen-auswahl.md",
+    "_manual/destinationen-leistungsgruppen-auswahl-upload.json",
+    "_manual/CHANGELOG.md"
+  ]
+}

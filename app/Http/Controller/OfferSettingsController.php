@@ -482,18 +482,29 @@ final class OfferSettingsController extends AbstractController
             }
         }
 
+        $freightImportErrors = [];
+        $freightImportDraft = null;
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
-            if (isset($_POST['freight_ai_action'])) {
+            if (\App\Services\OfferFreightImportValidation::applies($_POST)) {
+                $freightImportErrors = \App\Services\OfferFreightImportValidation::errors($_POST, $_FILES);
+            }
+            if ($freightImportErrors) {
+                http_response_code(422);
+                $freightImportDraft = \App\Services\OfferFreightImportValidation::draft($_POST);
+            } elseif (isset($_POST['freight_ai_action'])) {
                 echo (new FreightMatrixAiImportController())->handle($pdo, $offerId, $blockInstanceId);
                 return;
+            } else {
+                (new \App\Services\OfferFreightSaveService())->handle($pdo, $offerId, $blockInstanceId, $lineId);
             }
-            (new \App\Services\OfferFreightSaveService())->handle($pdo, $offerId, $blockInstanceId, $lineId);
         }
 
+        $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
         $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
+        $matrixDestinationCountry = \App\Services\OfferFreightImportCountry::forBlock($freightBlockData, $recipientCountry);
         $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
-        $sets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($sets, $recipientCountry);
+        $sets = \App\Services\OfferFreightImportCountry::setsForBlock($sets, $matrixDestinationCountry, $freightBlockData);
         $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
         $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
         $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
@@ -512,10 +523,10 @@ final class OfferSettingsController extends AbstractController
             $cc = strtoupper(trim((string)($s['country_code'] ?? '')));
             if ($cc !== '' && !isset($countryOptions[$cc])) { $countryOptions[$cc] = $cc; }
         }
-        if ($recipientCountry !== '') {
-            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => \App\Views\OfferDestinationRenderer::countryLabel($recipientCountry, \App\Services\CountryCatalogService::options($pdo))];
+        if ($matrixDestinationCountry !== '') {
+            $countryOptions = isset($countryOptions[$matrixDestinationCountry]) ? [$matrixDestinationCountry => $countryOptions[$matrixDestinationCountry]] : [$matrixDestinationCountry => \App\Views\OfferDestinationRenderer::countryLabel($matrixDestinationCountry, \App\Services\CountryCatalogService::options($pdo))];
         }
-        if ($recipientCountry !== '') { $selectedCountry = $recipientCountry; }
+        if ($matrixDestinationCountry !== '') { $selectedCountry = $matrixDestinationCountry; }
         if ($selectedCountry === '') {
             if ($selectedSetId > 0) {
                 foreach ($sets as $s) { if ((int)$s['id'] === $selectedSetId) { $selectedCountry = strtoupper((string)$s['country_code']); break; } }
@@ -675,7 +686,6 @@ final class OfferSettingsController extends AbstractController
                 ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
         });
 
-        $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
         try { $freightPalletTypes = \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo, true); }
         catch (Throwable) { $freightPalletTypes = []; }
         $basisPalletTypes = $lines && $zones && $customerRows
@@ -688,6 +698,8 @@ final class OfferSettingsController extends AbstractController
             : '';
         $bulkiness=\App\Services\OfferFreightBulkinessService::formData($pdo,$offerId,$blockInstanceId,$selectedSetId);
         $freightTexts = $blockInstanceId > 0 ? \App\Services\OfferFreightTextService::formData($pdo, $offerId, $blockInstanceId) : null;
+        $freightPriceUnit = $blockInstanceId > 0 && $lines && $zones && $customerRows
+            ? \App\Services\OfferFreightPriceUnit::form($offerId, $blockInstanceId, $freightBlockData, \App\Services\FreightPriceUnitCatalog::read($pdo), $freightTexts['draft'] ?? []) : null;
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {

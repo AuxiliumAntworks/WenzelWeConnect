@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_not_uploaded_or_activated",
+  "source_checks": 33,
+  "map_checks": 39,
+  "controller_router_checks": 16,
+  "php_syntax_files": 10,
+  "existing_lead_download_and_workflow_regression": "passed",
+  "server_reference_files_verified": 15,
+  "runtime_files": [
+    "app/Tenancy/TenantOfferDocumentSources.php",
+    "app/Tenancy/TenantOfferAddressMaps.php",
+    "app/Http/Controller/TenantOfferAddressMapController.php",
+    "app/Http/routes.php"
+  ],
+  "source_reader_routed": false,
+  "map_route_prepared": true,
+  "full_documents_page_routed": false,
+  "view_changes": false,
+  "production_actions": 0,
+  "manual_decision": "Bestehendes Angebots-Bearbeitungsrecht verwenden",
+  "open": [
+    "Mail inbox and source-mail attachment tenant connection",
+    "Complete overview data/actions and HTTP/UI parity",
+    "User upload and target acceptance",
+    "Separate overall offer activation"
+  ]
+}

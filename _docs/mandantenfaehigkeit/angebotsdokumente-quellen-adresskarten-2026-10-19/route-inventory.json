@@ -1,0 +1,980 @@
+{
+  "scope": "Static declarations in server routes.php, not a runtime or complete workflow acceptance",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/system/offers/contacts",
+      "line": 414,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/contacts', [ContactSettingsController::class, 'offerContacts'], 'offers.blocks', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/contacts",
+      "line": 415,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/contacts', [ContactSettingsController::class, 'offerContacts'], 'offers.blocks', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/freight",
+      "line": 416,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/freight', [OfferSettingsController::class, 'freight'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/freight",
+      "line": 417,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/freight', [OfferSettingsController::class, 'freight'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/freight-template",
+      "line": 418,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/freight-template', [OfferSettingsController::class, 'freightTemplate'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/settings",
+      "line": 421,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/settings', [\\App\\Http\\Controller\\OfferNumberingController::class, 'index'], 'offers.templates', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/settings",
+      "line": 422,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/settings', [\\App\\Http\\Controller\\OfferNumberingController::class, 'index'], 'offers.templates', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/block-groups",
+      "line": 425,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/block-groups', [OfferSettingsController::class, 'blockGroups'], 'offers.blocks');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/block-groups",
+      "line": 426,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/block-groups', [OfferSettingsController::class, 'blockGroups'], 'offers.blocks');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/services",
+      "line": 429,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/services', [OfferSettingsController::class, 'legacyServices'], 'offers.services');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/services",
+      "line": 430,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/services', [OfferSettingsController::class, 'legacyServices'], 'offers.services');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/blocks",
+      "line": 436,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/blocks",
+      "line": 437,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/svs-insurance",
+      "line": 438,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/svs-insurance', [OfferSettingsController::class, 'svsInsurance'], 'offers.blocks');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/svs-insurance",
+      "line": 439,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/svs-insurance', [OfferSettingsController::class, 'svsInsurance'], 'offers.blocks');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/surcharges",
+      "line": 442,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/surcharges', [OfferSettingsController::class, 'surcharges'], 'offers.blocks');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/surcharges",
+      "line": 443,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/surcharges', [OfferSettingsController::class, 'surcharges'], 'offers.blocks');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/tariff-countries",
+      "line": 446,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/tariff-countries', [OfferSettingsController::class, 'tariffCountries'], 'offers.tariffs');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/tariff-countries",
+      "line": 447,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/tariff-countries', [OfferSettingsController::class, 'tariffCountries'], 'offers.tariffs');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/tariff-matrix",
+      "line": 450,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/tariff-matrix', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/tariff-matrix",
+      "line": 451,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/tariff-matrix', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/matrix-admin",
+      "line": 454,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/matrix-admin', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/matrix-admin",
+      "line": 455,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/matrix-admin', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-adjustments",
+      "line": 460,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-adjustments",
+      "line": 461,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-adjustments', [OfferSettingsController::class, 'priceAdjustments'], 'offers.price_adjustments');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/block-templates",
+      "line": 481,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/block-templates', [OfferBlockTemplateController::class, 'index'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/block-templates",
+      "line": 482,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/block-templates', [OfferBlockTemplateController::class, 'index'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/address-map",
+      "line": 569,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/address-map', [\\App\\Http\\Controller\\OfferAddressMapController::class, 'assign'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/from-mail/create",
+      "line": 632,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/from-mail/create', [\\App\\Http\\Controller\\MailOfferController::class, 'create'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/from-mail/create",
+      "line": 633,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/from-mail/create', [\\App\\Http\\Controller\\MailOfferController::class, 'create'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/statistik/kunden.xlsx",
+      "line": 688,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/statistik/kunden.xlsx', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'exportCustomers'], ['offers.view','offers.analytics'], tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/statistik/angebote.xlsx",
+      "line": 689,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/statistik/angebote.xlsx', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'exportOffers'], ['offers.view','offers.analytics'], tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/statistik/angebote",
+      "line": 690,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/statistik/angebote', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'offers'], ['offers.view','offers.analytics'], tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/statistik",
+      "line": 691,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/statistik', [\\App\\Http\\Controller\\OfferTypeStatisticsController::class, 'index'], ['offers.view','offers.analytics'], tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/analysis",
+      "line": 692,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/analysis', [\\App\\Http\\Controller\\CommercialStatusAnalysisController::class, 'offers'], ['offers.view','offers.analytics']);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers",
+      "line": 698,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers', [\\App\\Http\\Controller\\OfferReadController::class, 'index'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/assign-default-sales",
+      "line": 699,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/show",
+      "line": 702,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/show', [\\App\\Http\\Controller\\OfferReadController::class, 'show'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/approval",
+      "line": 703,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/approval', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'approval'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/approval/pdf",
+      "line": 704,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/approval/pdf', [\\App\\Http\\Controller\\TenantOfferPdfController::class, 'approval'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/pdf",
+      "line": 705,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/pdf', [\\App\\Http\\Controller\\TenantOfferPdfController::class, 'open'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/pdf-archives",
+      "line": 706,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/pdf-archives', [\\App\\Http\\Controller\\TenantOfferArchiveController::class, 'index'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/download-log",
+      "line": 707,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/download-log', [\\App\\Http\\Controller\\TenantOfferDownloadLogController::class, 'index'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/documents",
+      "line": 708,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/documents', [OfferController::class, 'documents'], 'offers.view');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/send-mail",
+      "line": 709,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/send-mail', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-mail",
+      "line": 710,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-mail', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-mail/reconcile",
+      "line": 711,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-mail/reconcile', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'reconcile'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/send-link-mail",
+      "line": 712,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/send-link-mail', [\\App\\Http\\Controller\\TenantOfferPublicLinkController::class, 'index'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-link-mail",
+      "line": 713,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-link-mail', [\\App\\Http\\Controller\\TenantOfferPublicLinkController::class, 'index'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-link-mail/deliver",
+      "line": 714,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-link-mail/deliver', [\\App\\Http\\Controller\\TenantOfferPublicLinkController::class, 'deliver'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-link-mail/reconcile",
+      "line": 715,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-link-mail/reconcile', [\\App\\Http\\Controller\\TenantOfferPublicLinkController::class, 'reconcile'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/freight-pdf-check",
+      "line": 716,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/freight-pdf-check",
+      "line": 717,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/load-block-check",
+      "line": 718,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/load-block-check', [OfferController::class, 'loadBlockCheck'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/contact-asset",
+      "line": 719,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/contact-asset', [\\App\\Http\\Controller\\TenantOfferContactAssetController::class, 'open'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/customer-search",
+      "line": 720,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/customer-search', [\\App\\Http\\Controller\\TenantOfferLookupController::class, 'customers'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/contact-search",
+      "line": 721,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/contact-search', [\\App\\Http\\Controller\\TenantOfferLookupController::class, 'contacts'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/address-search",
+      "line": 722,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/address-search', [\\App\\Http\\Controller\\TenantOfferLookupController::class, 'addresses'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/status-update",
+      "line": 723,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/status-update', [\\App\\Http\\Controller\\TenantOfferStatusController::class, 'update'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/sales-potential",
+      "line": 726,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/sales-potential', [\\App\\Http\\Controller\\TenantOfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential'], tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/sales-potential",
+      "line": 727,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/sales-potential', [\\App\\Http\\Controller\\TenantOfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit','offers.sales_potential'], tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/operational-data",
+      "line": 728,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/operational-data', [\\App\\Http\\Controller\\TenantOfferOperationalDataController::class, 'update'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/approval/request",
+      "line": 729,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/approval/request', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'request'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/approval/approve",
+      "line": 730,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/approval/approve', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'approve'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/approval/reject",
+      "line": 731,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/approval/reject', [\\App\\Http\\Controller\\TenantOfferOperationController::class, 'reject'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/duplicate",
+      "line": 732,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/duplicate', [\\App\\Http\\Controller\\TenantOfferCloneController::class, 'duplicate'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/duplicate",
+      "line": 733,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/duplicate', [\\App\\Http\\Controller\\TenantOfferCloneController::class, 'duplicate'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/reuse-logistics",
+      "line": 734,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/reuse-logistics', [OfferController::class, 'reuseLogistics'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/reuse-logistics",
+      "line": 735,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/reuse-logistics', [OfferController::class, 'reuseLogistics'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/reuse-logistics-targets",
+      "line": 736,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/reuse-logistics-targets', [OfferController::class, 'reuseLogisticsTargets'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/create-version",
+      "line": 737,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/create-version', [\\App\\Http\\Controller\\TenantOfferCloneController::class, 'version'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/create-version",
+      "line": 738,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/create-version', [\\App\\Http\\Controller\\TenantOfferCloneController::class, 'version'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/hide",
+      "line": 739,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/hide', [\\App\\Http\\Controller\\TenantOfferTrashController::class, 'hide'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/restore",
+      "line": 740,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/restore', [\\App\\Http\\Controller\\TenantOfferTrashController::class, 'restore'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/blocks-finish-all",
+      "line": 741,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/blocks-finish-all', [\\App\\Http\\Controller\\TenantOfferBlocksFinishController::class, 'finish'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/customer-contact/create",
+      "line": 742,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/customer-contact/create",
+      "line": 743,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/customer-contact/signature-extract",
+      "line": 744,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/customer-contact/signature-extract', [\\App\\Http\\Controller\\ContactSignatureController::class, 'offer'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/customer-internal-note",
+      "line": 745,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/customer-internal-note', [\\App\\Http\\Controller\\TenantOfferLookupController::class, 'note'], 'customers.view', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/comment-create",
+      "line": 746,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/comment-create', [\\App\\Http\\Controller\\TenantOfferCommentController::class, 'create'], Router::LOGIN, tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/note-create",
+      "line": 747,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/note-create', [\\App\\Http\\Controller\\TenantOfferNoteController::class, 'create'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/load-block-group",
+      "line": 748,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/load-block-group', [OfferController::class, 'loadBlockGroup'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/load-block",
+      "line": 749,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/load-block', [OfferController::class, 'loadBlock'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/load-block",
+      "line": 750,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/load-block', [OfferController::class, 'loadBlock'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/ensure-default-blocks",
+      "line": 751,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/ensure-default-blocks', [OfferController::class, 'ensureDefaultBlocks'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/remove-block",
+      "line": 752,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/remove-block', [OfferController::class, 'removeBlock'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/clear-blocks",
+      "line": 753,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/clear-blocks', [OfferController::class, 'clearBlocks'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/renumber-blocks",
+      "line": 754,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/renumber-blocks', [OfferController::class, 'renumberBlocks'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/renumber-blocks",
+      "line": 755,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/renumber-blocks', [OfferController::class, 'renumberBlocks'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/move-block",
+      "line": 756,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/move-block', [OfferController::class, 'moveBlock'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/move-block",
+      "line": 757,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/move-block', [OfferController::class, 'moveBlock'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/service-groups",
+      "line": 758,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/service-groups', [\\App\\Http\\Controller\\OfferServiceGroupController::class, 'index'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/service-groups",
+      "line": 759,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/service-groups', [\\App\\Http\\Controller\\OfferServiceGroupController::class, 'index'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/load-block-template",
+      "line": 760,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/load-block-template', [OfferController::class, 'loadBlockTemplate'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/source-mail-attach",
+      "line": 761,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/source-mail-attach', [OfferController::class, 'sourceMailAttach'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/source-mail-download",
+      "line": 762,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/source-mail-download', [\\App\\Http\\Controller\\TenantOfferSourceMailController::class, 'download'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/lead-document-download",
+      "line": 763,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/lead-document-download', [\\App\\Http\\Controller\\TenantOfferLeadDocumentController::class, 'download'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/customer-document-download",
+      "line": 764,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/customer-document-download', [\\App\\Http\\Controller\\TenantOfferCustomerDocumentController::class, 'download'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/customer-letter-pdf",
+      "line": 765,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/customer-letter-pdf', [\\App\\Http\\Controller\\TenantOfferCustomerLetterController::class, 'pdf'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/related-document-delete",
+      "line": 766,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/related-document-delete', [\\App\\Http\\Controller\\TenantOfferRelatedDocumentDeleteController::class, 'delete'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/pdf-download",
+      "line": 767,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/pdf-download', [\\App\\Http\\Controller\\TenantOfferPdfController::class, 'download'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/pdf-archive-download",
+      "line": 768,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/pdf-archive-download', [\\App\\Http\\Controller\\TenantOfferArchiveController::class, 'download'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/cooperation-edit",
+      "line": 769,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/cooperation-edit', [\\App\\Http\\Controller\\CooperationEditController::class, 'edit'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/cooperation-edit",
+      "line": 770,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/cooperation-edit', [\\App\\Http\\Controller\\CooperationEditController::class, 'edit'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/cooperation-mail",
+      "line": 771,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/cooperation-mail', [\\App\\Http\\Controller\\CooperationMailController::class, 'send'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/cooperation-mail",
+      "line": 772,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/cooperation-mail', [\\App\\Http\\Controller\\CooperationMailController::class, 'send'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/cooperation-create",
+      "line": 773,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/cooperation-create', [\\App\\Http\\Controller\\TenantOfferCooperationCreateController::class, 'create'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/cooperation-create",
+      "line": 774,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/cooperation-create', [\\App\\Http\\Controller\\TenantOfferCooperationCreateController::class, 'create'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/cooperation-pdf",
+      "line": 775,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/cooperation-pdf', [\\App\\Http\\Controller\\TenantOfferCooperationPdfController::class, 'open'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/cooperation-delete",
+      "line": 776,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/cooperation-delete', [\\App\\Http\\Controller\\TenantOfferCooperationController::class, 'delete'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/send-internal-mail",
+      "line": 777,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/send-internal-mail', [\\App\\Http\\Controller\\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-internal-mail",
+      "line": 778,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-internal-mail', [\\App\\Http\\Controller\\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/send-internal-mail/reconcile",
+      "line": 779,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/send-internal-mail/reconcile', [\\App\\Http\\Controller\\TenantOfferInternalDeliveryController::class, 'reconcile'], 'offers.mail', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/trash",
+      "line": 783,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/trash', [\\App\\Http\\Controller\\TenantOfferTrashController::class, 'index'], 'offers.view', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests",
+      "line": 784,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/create",
+      "line": 785,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/edit",
+      "line": 786,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests/edit', [OfferController::class, 'priceRequestEdit'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/show",
+      "line": 787,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests/show', [OfferController::class, 'priceRequestShow'], 'offers.view');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/messages",
+      "line": 788,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/messages', [PriceRequestConversationController::class, 'create'], ['offers.view', 'offers.edit']);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/conversation-status",
+      "line": 789,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/conversation-status', [PriceRequestConversationController::class, 'status'], ['offers.view', 'offers.edit']);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/reject",
+      "line": 790,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests/reject', [OfferController::class, 'priceRequestReject'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/reject",
+      "line": 791,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/reject', [OfferController::class, 'priceRequestReject'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/search-for-spot",
+      "line": 792,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests/search-for-spot', [OfferController::class, 'priceRequestSearchForSpot'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/create-save",
+      "line": 793,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/create-save', [OfferController::class, 'priceRequestCreateSave'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/price-requests/customer-master-address",
+      "line": 794,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/price-requests/customer-master-address', [OfferController::class, 'priceRequestCustomerMasterAddress'], 'offers.view');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/update",
+      "line": 795,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/update', [OfferController::class, 'priceRequestUpdate'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/respond",
+      "line": 796,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/respond', [OfferController::class, 'priceRequestRespond'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/delete",
+      "line": 797,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/delete', [OfferController::class, 'priceRequestDelete'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/apply-to-spot-block",
+      "line": 798,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/apply-to-spot-block', [OfferController::class, 'priceRequestApplyToSpotBlock'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/price-requests/unlock",
+      "line": 799,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/price-requests/unlock', [OfferController::class, 'priceRequestUnlock'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/create",
+      "line": 800,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/create', [\\App\\Http\\Controller\\TenantOfferFormController::class, 'create'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/create",
+      "line": 801,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/create', [\\App\\Http\\Controller\\TenantOfferFormController::class, 'create'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/edit",
+      "line": 802,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/edit', [\\App\\Http\\Controller\\TenantOfferFormController::class, 'edit'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/edit",
+      "line": 803,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->post('/system/offers/edit', [\\App\\Http\\Controller\\TenantOfferFormController::class, 'edit'], 'offers.edit', tenantReady: true);"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/block-edit",
+      "line": 804,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->get('/system/offers/block-edit', [OfferController::class, 'blockEdit'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/block-edit",
+      "line": 805,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/block-edit', [OfferController::class, 'blockEdit'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/address-ai/extract",
+      "line": 806,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/address-ai/extract', [\\App\\Http\\Controller\\OfferAddressAiController::class, 'extract'], 'offers.edit');"
+    },
+    {
+      "method": "POST",
+      "path": "/system/offers/loading-import/extract",
+      "line": 807,
+      "tenant_ready_declaration": false,
+      "declaration": "$router->post('/system/offers/loading-import/extract', [\\App\\Http\\Controller\\OfferLoadingImportController::class, 'extract'], 'offers.edit');"
+    },
+    {
+      "method": "GET",
+      "path": "/system/offers/cooperations",
+      "line": 808,
+      "tenant_ready_declaration": true,
+      "declaration": "$router->get('/system/offers/cooperations', [\\App\\Http\\Controller\\TenantOfferCooperationController::class, 'index'], 'offers.view', tenantReady: true);"
+    }
+  ],
+  "count": 139,
+  "not_marked_tenant_ready": 67
+}

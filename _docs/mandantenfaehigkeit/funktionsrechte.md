@@ -248,3 +248,18 @@ Die bereits ausgelieferte Originaldokumente-Ablage im Kunden-Dokumenttab und die
 ### Angebotsgebundene Dokumentaktionen – ausdrücklich bestätigt am 19.10.2026
 
 Eigenes Dokumentaktionsrecht und Dokument-Datenstufe Schreiben plus Kundenzugriff und Lesezugriff auf das konkrete Angebot genügen. Die vorhandene Dokumentanzeigeberechtigung und sämtliche technischen/fachlichen Prüfungen bleiben bestehen. Kein zusätzliches Angebots-Schreibrecht, keine schreibende Objektzuordnung. Dieselbe Prüfung gilt für Aktionsanzeige und Speichern; „Freigeben und senden“ benötigt beide eigenen Aktionsrechte. Der globale aktive Sysadmin behält Vollzugriff bei wirksamen Betriebs-/Integritätsprüfungen. Angebotsrechte und Zuordnungen bleiben unverändert. Drei-Dateien-Nachtrag lokal geprüft zum Nutzerupload bereitgestellt; neue Prüfung noch nicht produktiv ausgeliefert/aktiviert. [Prüfnachweise](../../_manual/kundendokumente-vollanschluss.md).
+
+
+## Adresskarten am Angebot – Nutzerentscheidung 19.10.2026
+
+„Bestehendes Angebots-Bearbeitungsrecht verwenden“: „Ins Angebots-PDF übernehmen“ und „Aus Angebot entfernen“ benötigen Kunden-Lesezugriff sowie `action.offers.edit` auf das konkrete Angebot. Bestehende globale `offers.edit`/`customers.view`-Prüfungen bleiben vorgeschaltet. Karte und Angebot müssen demselben Mandanten gehören; bei Hinzufügen auch demselben Kunden. Historische andere Kundenbezüge desselben Mandanten dürfen wie bisher entfernt werden. Bestehende Status-/Versandsperren und aktive globale Sysadmins bleiben erhalten; keine neuen Rechte oder Rollenzuordnungen. Lokal geprüfter, noch nicht aktivierter Anschluss: `_manual/angebotsdokumente-quellen-adresskarten.md`.
+
+
+## Kartenwerkzeug – Nutzerentscheidung 20.10.2026
+
+Vier eigene Mandantenrechte zusätzlich zum passenden Kundenzugriff bestätigt: `action.address_map.use` (Karten verwenden einschließlich Kundensuche/Vorbereitung/Lokalisierung/Laden), `action.address_map.save`, `action.address_map.delete`, `action.address_map.pdf`. Datenbereich `customers`; Lesen für Verwenden/PDF, Schreiben für Speichern/Löschen entsprechend der bisherigen Kundenrechte-Bündelung. Aktive globale Sysadmins behalten Vollzugriff innerhalb wirksamer technischer Freigaben. Keine Rollenerstbelegung aus dem Katalog ableiten. Die frühere Angebots-Zuordnungsregel bleibt unverändert und erlaubt nicht automatisch das Bearbeiten der gespeicherten Karte. Katalog/Resolver/Leser isoliert geprüft; Rechteoberfläche und operativer Anschluss noch offen. [Nachweise und Grenzen](../../_manual/adresskarten-leseanschluss.md).
+
+
+## Kartenbriefpapier – Nutzerentscheidung 20.10.2026
+
+Für Karten-Einzel-PDFs und Kartenanhänge zu Leads ausschließlich das Angebotsbriefpapier aus dem wirksamen Mandanten-Designprofil verwenden. Keine automatische Wahl einer Firma und kein globaler Briefpapier-Dateifallback. Bestehende ausdrückliche Grundwert-/Eigenwert-Vererbung des Designprofils bleibt wirksam; fehlendes oder ungültiges Briefpapier verhindert den Export. Das eigene Lead-Berichtsbriefpapier bleibt separat. Direkter Kartenexport benötigt das bestätigte `action.address_map.pdf` plus Kundenlesezugriff; eingebettete Lead-Karten behalten die bestehenden Lead-Berichtsrechte ohne zusätzliches Einzelkarten-PDF-Recht. Globale aktive Sysadmins behalten Vollzugriff bei wirksamen technischen und Integritätsprüfungen. Keine neue Rechtevergabe. Backend isoliert geprüft und bereitgestellt, operative Aufrufer noch offen: [Nachweise](../../_manual/adresskarten-design-pdf.md).

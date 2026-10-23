@@ -12,7 +12,7 @@ namespace {
         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
     });
     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrix-block';
+    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrixdest';
     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
     $pdo=new App\Core\AuditedPDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
@@ -57,7 +57,7 @@ namespace {
         $pdo->exec("INSERT INTO offer_freight_tariff_lines(offer_id,block_instance_id,net_price,created_at,updated_at) VALUES(2,22,777,NOW(),NOW()),(1,22,888,NOW(),NOW())");
         App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         $untouched=$pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll();
-        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_sender_country'=>'DE','freight_sender_zip'=>'10115','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
+        $post=['action'=>'import_offer_excel_matrix','excel_matrix_data'=>file_get_contents(__DIR__.'/fixtures/freight_matrix_free_header.tsv'),'freight_type'=>'piece_goods','freight_sender_country'=>'AT','freight_sender_zip'=>'10115','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'IBC','freight_weight_from'=>'0','freight_weight_to'=>'900','freight_length_cm'=>'120','freight_width_cm'=>'100','freight_height_cm'=>'140','freight_stackable'=>'nein'];
         $request=static function(array $post) use($database): array {
             $process=proc_open([PHP_BINARY,__FILE__,'request'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
             fwrite($pipes[0],json_encode(['database'=>$database,'post'=>$post],JSON_THROW_ON_ERROR));fclose($pipes[0]);
@@ -102,13 +102,15 @@ namespace {
             check($input && $input->getAttribute('value')===$expected,'Saved weight missing from form');
         }
         $scopePost=array_replace($weightPost, ['matrix_basis_scope_mode'=>'composed_v1',
-            'matrix_basis_country_code'=>'AT','matrix_basis_pallet_type_code'=>'EUP',
+            'matrix_basis_country_code'=>'DE','matrix_basis_pallet_type_code'=>'EUP',
             'matrix_basis_pallet_length_cm'=>'120','matrix_basis_pallet_width_cm'=>'80','matrix_basis_pallet_height_cm'=>'200',
             'matrix_basis_weight_from'=>'','matrix_basis_weight_to'=>'600','matrix_basis_country_scope'=>'Tampered scope']);
         $request($scopePost);
         $data=App\Services\OfferBlockInstanceService::data($pdo,11);
-        $expectedScope='Österreich · 120 × 80 × 200 cm · bis 600 kg · Europalette (EUP)';
+        $expectedScope='Deutschland · 120 × 80 × 200 cm · bis 600 kg · Europalette (EUP)';
         check($data['freight_matrix_basis_country_scope']===$expectedScope,'Composed scope not saved authoritatively');
+        check($data['freight_matrix_basis_country_code']==='DE','Destination override not saved');
+        check($pdo->query('SELECT country_code FROM freight_tariff_sets WHERE id='.$setId)->fetchColumn()==='AT','Source tariff changed with offer override');
         $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
         check($saved['destination_label']===$expectedScope,'Snapshot scope missing');
         $render=proc_open([PHP_BINARY,__DIR__.'/support/offer_freight_basis_page.php','stored'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
@@ -116,6 +118,9 @@ namespace {
         $html=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
         check(proc_close($render)===0 && $err==='', 'Composed scope reload failed');
         check(str_contains($html,htmlspecialchars($expectedScope,ENT_QUOTES,'UTF-8')),'Reloaded form loses composed scope');
+        $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
+        check($xp->query('//select[@name="freight_destination_country"]/option[@selected]')->item(0)->getAttribute('value')==='DE','Reloaded import destination lost');
+        check($xp->query('//select[@name="matrix_basis_country_code"]/option[@selected]')->item(0)->getAttribute('value')==='DE','Reloaded matrix destination lost');
         $request(array_replace($scopePost,['matrix_basis_scope_mode'=>'','matrix_basis_country_scope'=>'Legacy open form']));
         check(App\Services\OfferBlockInstanceService::data($pdo,11)['freight_matrix_basis_country_scope']==='Legacy open form','Older open form contract changed');
         check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer modified');

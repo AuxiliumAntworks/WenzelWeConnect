@@ -42,6 +42,7 @@ final class FreightMatrixAiImportController extends AbstractController
                 if($bytes===false)throw new RuntimeException('Die hochgeladene Datei konnte nicht gelesen werden.',422);
                 if($isImage)$imageBytes=$bytes;else $post['excel_matrix_data']=$bytes;
             }
+            if(array_key_exists('freight_destination_country',$_POST)) $post['freight_destination_country']=\App\Services\OfferFreightImportCountry::fromPost($_POST);
             $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;
             $basis=FreightMatrixImportSelection::fromRequest($post);
             if(!preg_match('/^[A-Z]{2}$/D',$post['freight_sender_country'])||trim($post['freight_sender_zip'])===''||trim($post['freight_sender_city'])==='')throw new RuntimeException('Bitte Absenderland, PLZ und Ort angeben.',422);
@@ -52,8 +53,9 @@ final class FreightMatrixAiImportController extends AbstractController
             if(count($attempts)>=5)throw new RuntimeException('Maximal fünf KI-Erkennungen pro Minute. Bitte kurz warten.',429);
             $_SESSION['freight_matrix_ai_attempts']=[...$attempts,time()];
             $ai=$this->ai??new FreightMatrixAiService();
-            $context=['country_code'=>$post['freight_sender_country'],'load_unit'=>$unit['name']];
+            $context=['country_code'=>$post['freight_destination_country'] ?? $post['freight_sender_country'],'load_unit'=>$unit['name']];
             $result=$imageBytes===null?$ai->extract($post['excel_matrix_data'],$basis,$context):$ai->extractImage($imageBytes,$basis,$context);
+            $result['preview']=\App\Services\OfferFreightImportCountry::apply($result['preview'],$post['freight_destination_country'] ?? null);
             if($imageBytes!==null){$post['excel_matrix_data']=$result['source'];$_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;}
             // No database write here. Confirmation uses exactly this checked result, without another model call.
             $token=FreightMatrixAiDraft::remember($offerId,$blockInstanceId,$result+['source'=>$post['excel_matrix_data'],'post'=>$post,'snapshot'=>$snapshot]);

@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration_required": false,
+  "activation": "Upload catalog service last, after all readers and writers.",
+  "files": [
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "8f4f455946f88b45c0216a55221b224ea89f936c6aa6ae527cd3511911a3c0f0",
+      "before_sha256": "96d301821ec3383070249cef978e34fe26b255b30d386a01625e77bc485e4fda"
+    },
+    {
+      "path": "app/Services/OfferServicePieceGoodsScope.php",
+      "sha256": "d8597bbe75f76da22ba5c66bee7bba6fa1545130ee2124935c6e9cb9d4c908c5",
+      "before_sha256": "ff6de1f6237b369ef0708de9aa6ec4dae4b42d23824f8e29a606626898219c5a"
+    },
+    {
+      "path": "app/Views/OfferServiceOptionsRenderer.php",
+      "sha256": "f3b0abd32ba77ba51a376241d07e4ec7b6a25845ebf937cbc9b0a1452d6e33ed",
+      "before_sha256": "558828ffe946a9e60952259e245c75fb1480fab8151799b4a01b0805e5c6ee03"
+    },
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "b1f20abf1587a41305d34ac81951af5b87fabf668630893eef1fe81fc1ec3faf",
+      "before_sha256": "a929812b782e938a3d58ad5668a353f71a04e6a5187d6619b0188d360bd32a03"
+    },
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "50acf9a5013cc8128df5aa686c996c61d570a09b168534cce2f1f8472234ff42",
+      "before_sha256": "4944b1a4d6a90491fb989a61cdf821023c9368838af16acea6aa29dfdd87866a"
+    },
+    {
+      "path": "app/Views/offers/service-options/filters.php",
+      "sha256": "96a4b49ffbaffd0d5858e22fbc503d2fbfeccebad64fb02e02299eca61fc5948",
+      "before_sha256": "16e957434ca8ba1c9024c16bb7083afa8a2d63e2cce06f962058fa39c357ae38"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "b6460d603eef199df76c955d44cf5dd80a41c08692f5db7c5da947bb79bb82ef",
+      "before_sha256": "3868381807d0b29ec635a5c74f08b4d24685de9ccc8d350aff74c062c4372dd4"
+    },
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "d8606044af9f068087f5d5c8357ebada57490e5cabdd1c37eef175f9510e847e",
+      "before_sha256": "fbc8926daee88ac2099e87e4d66b410c8594f90ef7fcd05377a1daccb269ac1d"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "bcc35d4e9b20bfa42c31a73efae72d1e0e2392c5a905197ae341c2e1634ec191",
+      "before_sha256": "a39149108d4ea3182f4cc499fd35daedf1f72599cce35abdc00a5e8bed694ae4"
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "514840da40f503c0a3d239b21e6df1252b291487c1f15d6cf82460c11a9e10df",
+      "before_sha256": "b337fb3855152d06c40708a98e72aff4448878a999ead17b059f9323adcd19db"
+    }
+  ]
+}

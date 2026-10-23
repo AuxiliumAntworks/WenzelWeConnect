@@ -1,0 +1,213 @@
+{
+  "date": "2026-10-19",
+  "status": "server_present_not_offer_activated_acceptance_pending",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "migration_required": false,
+  "activation_required_for_this_upload": false,
+  "runtime_file_count": 4,
+  "runtime_upload_order": [
+    {
+      "path": "app/Tenancy/TenantOfferDocumentSources.php",
+      "sha256": "718fd504f504d90a0444a217265619982c0986c0956f31c8cc4ed111a74c1106"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAddressMaps.php",
+      "sha256": "d446395680b283a7af6cdce89eb5d53ef7409d373d71abc11793be9da3eb0fed"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferAddressMapController.php",
+      "sha256": "0f886b6f2d1d4315ef84771b0742fccb62aaf22958b58109fc6cf2b80e9030f5"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "92367e56fdd616e65ee1fb90832ac564d5cd5f180673e6d894b82a5e0c7118ff"
+    }
+  ],
+  "local_tests": [
+    {
+      "path": "tests/tenant_offer_document_sources_mariadb_test.php",
+      "sha256": "666a5cc910eab294c56f217d8f9633400302978fdfcbd3a015f5cf48b0a4daee"
+    },
+    {
+      "path": "tests/support/tenant_offer_document_sources_cases.php",
+      "sha256": "0625ac5cdea847646816127440dd2b3790d49fc45272a3ae938a3f8048fa6000"
+    },
+    {
+      "path": "tests/tenant_offer_address_map_mariadb_test.php",
+      "sha256": "2a60d3c2aca2ad332bfab14f3ef306bd5cbe9ae4097a3ca5a9439c280f429da0"
+    },
+    {
+      "path": "tests/support/tenant_offer_address_map_cases.php",
+      "sha256": "960542db915d583690da3e45979b80789e1fa6c9c2bdbe79965ad2bde8936416"
+    },
+    {
+      "path": "tests/tenant_offer_address_map_controller_test.php",
+      "sha256": "19f2fd3eb21f8ccbc95edacdd4d3f78141e1f905e8a6a577df0a12a8fffc7d2f"
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "e882ee6f3a0e71dfef6f7e489bceaaac65afbc5b787e7bf55b43ce1cea591a51"
+    }
+  ],
+  "server_before": {
+    "checked_at_utc": "2026-10-19T12:29:52+00:00",
+    "files": {
+      "app/Services/OfferDocumentService.php": {
+        "exists": true,
+        "sha256": "45cc5b77f99ddfbe53d745a4803c593c5f7a75a5334bddc6e502d475bbc41bcb",
+        "matches_project": true
+      },
+      "app/Http/routes.php": {
+        "exists": true,
+        "sha256": "cf7d29f90006bb17dff4788f679ab2c379ff69035b6fb8d33452999c9cd60f54",
+        "matches_project": true
+      },
+      "app/Views/offers/documents.php": {
+        "exists": true,
+        "sha256": "9285f7cf1d1f631eb19747d346094bca888fd852709cf401deb862b0a98a51ca",
+        "matches_project": true
+      },
+      "app/Views/offers/address-maps.php": {
+        "exists": true,
+        "sha256": "5ca456075f4f47722f7410b3713ac5208bf541beb70b4e56a7b3f0f5998b60c9",
+        "matches_project": true
+      },
+      "app/Tenancy/TenantOfferRelatedDocumentDelete.php": {
+        "exists": true,
+        "sha256": "ce513ee2e73c77e15553f9f7e7005acee7a708ec3c593cdec934dcabe031ba31",
+        "matches_project": true
+      },
+      "app/Http/Controller/TenantOfferRelatedDocumentDeleteController.php": {
+        "exists": true,
+        "sha256": "34d2ae54fdb94a837b202d9d639cee1294e8c17e750d52d7b0c6fe8edf5afa2f",
+        "matches_project": true
+      },
+      "app/Tenancy/TenantOfferLeadDocument.php": {
+        "exists": true,
+        "sha256": "d47f106ed2e5a70062906b600437ac8dcb9694694cd56744eed8f6a3354e53eb",
+        "matches_project": true
+      },
+      "app/Services/AddressMapSnapshotService.php": {
+        "exists": true,
+        "sha256": "9cbb9c1e9ba6438debc6b25528f4b30a7b3261aea483f68dfcc26e13b6a5f22c",
+        "matches_project": true
+      },
+      "app/Tenancy/TenantCustomerDocumentPanels.php": {
+        "exists": true,
+        "sha256": "bf80d90b9653ec1a82a928847fe87bee88190ae4cc3cb7135a81e773432530da",
+        "matches_project": true
+      },
+      "app/Tenancy/TenantOfferAccess.php": {
+        "exists": true,
+        "sha256": "304145ba55d03ef2081687007a57d7c16c9ff1aebd3fd64a3cc29b239ae94132",
+        "matches_project": true
+      },
+      "app/Tenancy/TenantCustomerRelation.php": {
+        "exists": true,
+        "sha256": "6194582deef590c17a223f5503e4cf33aec0a03c460b22ea20d491e8ce77fdd8",
+        "matches_project": true
+      },
+      "app/Http/Controller/TenantOfferSourceMailController.php": {
+        "exists": true,
+        "sha256": "b784af78bf4ac415c4d4ff0f3633345c73a33b1721a828f33fe93f3542b1cbce",
+        "matches_project": true
+      },
+      "app/Tenancy/TenantOfferDocumentSources.php": {
+        "exists": false
+      },
+      "app/Http/Controller/OfferAddressMapController.php": {
+        "exists": true,
+        "sha256": "737f74a296674e0c8c7512bfdc701e933697bb089468e719def39a55e7ea3eb5",
+        "matches_project": true
+      },
+      "app/Services/OfferEditLockService.php": {
+        "exists": true,
+        "sha256": "7bedb5a98bb3cda8d9cac0b23ccb17382cd48dd129e1ed4bfa9f389f1db52396",
+        "matches_project": true
+      },
+      "app/Services/OfferStatusService.php": {
+        "exists": true,
+        "sha256": "5b1471a8d96615de3312c0f1481d09edbcf313ff0e0c6daa336cce92940f8224",
+        "matches_project": true
+      },
+      "app/Http/Controller/TenantOfferAddressMapController.php": {
+        "exists": false
+      },
+      "app/Tenancy/TenantOfferAddressMaps.php": {
+        "exists": false
+      }
+    }
+  },
+  "documentation_and_evidence": [
+    {
+      "path": "_manual/angebotsdokumente-quellen-adresskarten.md",
+      "sha256": "761d5de78a7512c4861f3941d191eaa74daa2deb9360b48559ffca8ca1debefb"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "206a1d2aaa248b9dc76b27603b8dc6e5cd05a6aabfd2e2cdb30a971fdd38431e"
+    },
+    {
+      "path": "_docs/projektauftrag-mandantenfaehigkeit.md",
+      "sha256": "e10539cae670edf7c272eecaed71286852dd65f5cf2a3027dbb3c6577b9e77b1"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/funktionsrechte.md",
+      "sha256": "a3f41b3e658abe82bf84a9613068af532c2d7d04a0863dd4c91f31bef6306238"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/server-before.json",
+      "sha256": "f005b7c09fe10af39e72a9baccc327b9d2aab21b9e4e8ed0804b7e1255f27fad"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/server-final.json",
+      "sha256": "6674015b98576e44acb86d6379cc9fc626f0e4804a2030cce50a5cee1ed7ad05"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/maps-before.json",
+      "sha256": "43dbff1a1c468cabc81f27070d82f07a59b40e953908f3565f66e5d24761569a"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/maps-final.json",
+      "sha256": "26acb479c1d09ec63030ca491f4b838d631da7d062ed382ab4bd546641cb5da0"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/test-result.json",
+      "sha256": "be10cc78bac8b74d4efbdfcda565ae52fe0ee08d81c5c78b3c0333d2d81b0a38"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/map-test-result.json",
+      "sha256": "88e6b9dc64d99d5f4fa012534ff660221d965999f7a30572d6acb5f65ff68452"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/map-controller-result.json",
+      "sha256": "fa4c4f6e4faf2fa2ecf6dc439ac0ad3128080fea53cb8e9c36b9c29ea2f26684"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/lead-download-regression.txt",
+      "sha256": "61c2f972500cb739f33db02a8270af98e3cb3d8fb4c3a1435a965ff6386c5bff"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/syntax-final.json",
+      "sha256": "d39d5f0e319e8e5902fcc989e7b360395d5c8fb60a75ac5afe4e8798bf353209"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/route-inventory.json",
+      "sha256": "b74c94e60b5c579a72c43f3158d0b3bb3892566e5b59e1c52ef0a5d3b2fb0f0f"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/angebotsdokumente-quellen-adresskarten-2026-10-19/summary.json",
+      "sha256": "d38796026008006dd178789f83f135ee03143a4f4a53414ee9536e2a2a51f8da"
+    }
+  ],
+  "instructions": [
+    "Upload only these four runtime files, dependencies first and routes last; preserve unrelated parallel route changes.",
+    "No schema migration, new rights assignment, mail or production offer activation. Existing production offer path remains selected.",
+    "Full document overview and original-mail attachment remain pending; route readiness does not mean full acceptance."
+  ],
+  "server_verified_at_utc": "2026-10-20T04:56:33+00:00",
+  "server_verification": "_docs/mandantenfaehigkeit/angebotsdokumente-lesemodell-2026-10-20/server-before.json",
+  "route_superseded_by": "angebots-originalmail-mandanten-upload.json",
+  "subsequent_prepared_package": "angebotsdokumente-lesemodell-upload.json"
+}

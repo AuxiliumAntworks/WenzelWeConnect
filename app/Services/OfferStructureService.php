@@ -54,6 +54,7 @@ final class OfferStructureService
             ['area_key'=>'road_freight', 'label'=>'Frachtkosten', 'parent_key'=>'logistics_container', 'sort_order'=>120, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'road_transit', 'label'=>'Laufzeiten', 'parent_key'=>'logistics_container', 'sort_order'=>130, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'road_additional', 'label'=>'Zusatzleistungen', 'parent_key'=>'logistics_container', 'sort_order'=>140, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+            ['area_key'=>'road_surcharge', 'label'=>'Zuschläge', 'parent_key'=>'logistics_container', 'sort_order'=>142, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'warehouse_logistics', 'label'=>'Lagerlogistik', 'parent_key'=>'logistics_container', 'sort_order'=>145, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'intermodal_delivery', 'label'=>'Intermodale Zustellung', 'parent_key'=>'logistics_container', 'sort_order'=>155, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'rail', 'label'=>'Schiene', 'parent_key'=>'logistics_container', 'sort_order'=>150, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
@@ -95,6 +96,9 @@ final class OfferStructureService
                 ON DUPLICATE KEY UPDATE area_key=area_key');
     
             foreach (self::defaultRules() as $rule) {
+                // Migration 463 places this new rule after the actual additional-services rule.
+                // Do not seed it at the fallback position during a staged file upload.
+                if ($rule['area_key'] === 'road_surcharge') { continue; }
                 $stmt->execute([
                     ':area_key'=>$rule['area_key'],
                     ':label'=>$rule['label'],
@@ -163,7 +167,7 @@ final class OfferStructureService
             $rules['charges_container']['is_active'] = 0;
         }
         foreach ([
-            'road_destination','road_freight','road_transit','road_additional','warehouse_logistics','intermodal_delivery','rail','sea','air','logistics_payment_terms'
+            'road_destination','road_freight','road_transit','road_additional','road_surcharge','warehouse_logistics','intermodal_delivery','rail','sea','air','logistics_payment_terms'
         ] as $logisticsArea) {
             if (isset($rules[$logisticsArea])) { $rules[$logisticsArea]['parent_key'] = 'logistics_container'; }
         }
@@ -256,18 +260,22 @@ final class OfferStructureService
     
     public static function rulesNormalizeOrder(PDO $pdo, string $parentKey = ''): void {
         $where = $parentKey === '' ? 'COALESCE(parent_key,"")=""' : 'COALESCE(parent_key,"")=:parent_key';
-        $stmt = $pdo->prepare('SELECT id FROM offer_structure_rules WHERE '.$where.' ORDER BY sort_order ASC, id ASC');
+        $stmt = $pdo->prepare('SELECT id,area_key FROM offer_structure_rules WHERE '.$where.' ORDER BY sort_order ASC, id ASC');
         $params = $parentKey === '' ? [] : [':parent_key'=>$parentKey];
         $stmt->execute($params);
-        $ids = array_map('intval', array_column($stmt->fetchAll() ?: [], 'id'));
+        $rows = $stmt->fetchAll() ?: [];
     
         $base = self::rulesOrderBase($pdo,$parentKey);
     
         $pos = $base;
         $upd = $pdo->prepare('UPDATE offer_structure_rules SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id AND sort_order<>:sort_order_check');
-        foreach ($ids as $id) {
-            $upd->execute([':sort_order'=>$pos,':sort_order_check'=>$pos,':id'=>$id]);
-            $pos += 10;
+        foreach ($rows as $row) {
+            // The additive category occupies the gap after its predecessor. Existing
+            // structure numbers must not shift when migration 463 adds this rule.
+            $additive = $row['area_key'] === 'road_surcharge';
+            $number = $additive ? $pos - 9 : $pos;
+            $upd->execute([':sort_order'=>$number,':sort_order_check'=>$number,':id'=>(int)$row['id']]);
+            if (!$additive) { $pos += 10; }
         }
     }
     
@@ -338,6 +346,7 @@ final class OfferStructureService
             'road_freight' => 'logistics_container',
             'road_transit' => 'logistics_container',
             'road_additional' => 'logistics_container',
+            'road_surcharge' => 'logistics_container',
             'warehouse_logistics' => 'logistics_container',
             'intermodal_delivery' => 'logistics_container',
             'rail' => 'logistics_container',

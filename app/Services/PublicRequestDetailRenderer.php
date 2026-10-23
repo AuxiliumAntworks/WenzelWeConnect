@@ -8,7 +8,7 @@ use Throwable;
 
 final class PublicRequestDetailRenderer
 {
-    public static function render(PDO $pdo,int $leadId): string { $r=\App\Services\PublicRequestRepository::detail($pdo,$leadId); if(!$r)return ''; $yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt']; $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
+    public static function render(PDO $pdo,int $leadId): string { $transport=TransportOrderDetailRenderer::render($pdo,$leadId); if($transport!==null)return $transport; $r=\App\Services\PublicRequestRepository::detail($pdo,$leadId); if(!$r)return ''; $yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt']; $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
         $block=function(string $title,array $rows): string { $out='<div class="uk-width-1-2@m"><h4>'.e($title).'</h4><dl class="uk-description-list">'; foreach($rows as $k=>$v){$out.='<dt>'.e($k).'</dt><dd>'.($v!==''&&$v!==null?nl2br(e((string)$v)):'—').'</dd>'; } return $out.'</dl></div>'; };
         $pickup=trim((string)($r['pickup_street']??'').' · '.(string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').' · '.(string)($r['pickup_country']??''),' ·');
         $delivery=trim((string)($r['delivery_street']??'').' · '.(string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').' · '.(string)($r['delivery_country']??''),' ·');

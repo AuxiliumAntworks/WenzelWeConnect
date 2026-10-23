@@ -1,0 +1,25 @@
+{
+  "purpose": "Read-only local baseline for pending specifically scoped layout approval; no runtime edits and no upload",
+  "files": [
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "9a2af289711df42a8dd81f1e318145a2a126e29325b69855905b757731b44517"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "21909a057ac7342cd1bf269f4d24645934838355f8c364597e215055e0103da0"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "bdd5b9ce64e0553ca73ae6c800fde6c316df29e78026a91f10d72f3ee7ef87b8"
+    },
+    {
+      "path": "public/assets/admin/company-picker.css",
+      "sha256": "8948ec3da1d3e92a9889195647c378dd4682f413990c73e0abea4d02fcbb804d"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "bca57d4fe6e1821d0442289fe9cca0a104907a151cd201b7e4e573b14fc91263"
+    }
+  ]
+}

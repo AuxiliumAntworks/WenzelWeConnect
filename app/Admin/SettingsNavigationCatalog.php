@@ -65,6 +65,8 @@ final class SettingsNavigationCatalog
             '/system/settings/offer-rejection-reasons',
             '/system/settings/tender-categories',
             '/system/settings/package-sizes',
+            '/system/settings/bulkiness-units',
+            '/system/settings/freight-price-units',
             '/system/settings/intermodal-terminals',
             '/system/settings/offer-structure',
             '/system/settings/offer-validation',
@@ -131,6 +133,8 @@ final class SettingsNavigationCatalog
                 ['/system/settings/text-templates','Mustertexte','Wiederverwendbare Textvorlagen pflegen.','file-text'],
                 ['/system/settings/services','Leistungen','Zentrale Leistungsdatenbasis pflegen.','settings'],
                 ['/system/settings/package-sizes','Lademittel','Lademittel und ihre Verwendung in mehreren Kategorien pflegen.','grid'],
+                ['/system/settings/freight-price-units','Preiseinheiten','Bezeichnungen der Preise in Angebotsmatrizen pflegen.','tag'],
+                ['/system/settings/bulkiness-units','Sperrigkeitseinheiten','Gemeinsame Einheiten der Sperrigkeit hinzufügen und bearbeiten.','grid'],
                 ['/system/settings/service-parameters','Leistungsparameter','Auswahl- und Ausgabetexte der Preisparameter pflegen.','settings'],
                 ['/system/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
                 ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
@@ -186,6 +190,9 @@ final class SettingsNavigationCatalog
         }
         if (\App\Services\SmsAccess::menu(true)) {
             $groups['SMS'] = [['/system/settings/sms','SMS','SMS-Zugang, Absender und Versandfreigabe je Mandant.','comment']];
+        }
+        if (!\App\Auth\Auth::can('offers.tariffs')) {
+            $groups['Bausteine & Preise'] = array_values(array_filter($groups['Bausteine & Preise'], static fn(array $card): bool => $card[0] !== '/system/settings/bulkiness-units'));
         }
         return $groups;
     }

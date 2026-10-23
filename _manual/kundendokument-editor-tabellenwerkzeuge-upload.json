@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_for_user_upload",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "runtime_upload_order": [
+    {
+      "path": "public/assets/admin/customer-document-table-tools.js",
+      "sha256": "38bb38b15ddefdd5b3f9a7ec9ecd141af7e828eb19c1c213b506b93e655803af"
+    },
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "3b65890b81b0a5c6fdf7397efc95aebf734bb2724af6f84d2f6f1be35efe7506"
+    }
+  ],
+  "server_before_sha256": {
+    "app/Services/CustomerDocumentService.php": "555029b2ed6abbc2e5e9c21b0f1e1e73eb06a66bff0558bc70dd8c89eb50100f",
+    "public/assets/admin/customer-document-table-tools.js": "76397fc5f46d7abcb68e51b0bfa9ac6268fde86664f9add2aa57504c752d49b4",
+    "app/Views/documents/edit.php": "5ade2dd0fc476213ad5be0cb81dba0ec28b71670f9ca399fbf91ce91baa8d9d7"
+  },
+  "server_checked_at": "2026-10-20T10:49:30+00:00",
+  "migration_required": false,
+  "activation_required": false,
+  "documentation_and_tests": [
+    {
+      "path": "tests/customer_document_table_tools_test.js",
+      "sha256": "6cdb5e56ba2a19fdd032d8737fe6ee0a3940e317a6053aa24aadb668a1556015"
+    },
+    {
+      "path": "_manual/kundendokument-editor-tabellenwerkzeuge.md",
+      "sha256": "f13663efc9af4235250821595e173f3daadc9395bf5582f9466d685483dab49c"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "4a8e71d19288220a520e357622b5192835d95b7c1e313db89acfb8e5c6ae954d"
+    }
+  ],
+  "visual_evidence_directory": "_docs/pruefnachweise/kundendokument-editor-tabellen-2026-10-20",
+  "instructions": "Nur public/assets/admin/customer-document-table-tools.js und app/Services/CustomerDocumentService.php hochladen. Danach normal neu laden und an einem freigegebenen Testdokument prüfen, dass im Quellcode nur vertical-align und kein valign steht. Die separat bereitgestellte View für die Variablenbedienung nicht mit diesem Paket verwechseln."
+}

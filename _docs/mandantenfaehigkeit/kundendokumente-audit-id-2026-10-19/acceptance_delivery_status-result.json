@@ -1,0 +1,164 @@
+{
+  "read_only": true,
+  "checked_at_utc": "2026-10-19T11:14:06+00:00",
+  "audited_pdo_sha256": "aea3038263c00f6fc350f91438f44f7744748e8e35ad46f3c93b3590a6852625",
+  "documents": [
+    {
+      "id": 28,
+      "tenant_id": 1,
+      "customer_id": 1424,
+      "offer_id": 732,
+      "status": "draft",
+      "public_enabled": 0,
+      "created_by": 15
+    },
+    {
+      "id": 29,
+      "tenant_id": 1,
+      "customer_id": 1424,
+      "offer_id": null,
+      "status": "revoked",
+      "public_enabled": 0,
+      "created_by": 15
+    },
+    {
+      "id": 30,
+      "tenant_id": 1,
+      "customer_id": 1424,
+      "offer_id": null,
+      "status": "draft",
+      "public_enabled": 0,
+      "created_by": 15
+    }
+  ],
+  "deliveries": [
+    {
+      "id": 1,
+      "tenant_id": 1,
+      "document_id": 29,
+      "recipient_user_id": 15,
+      "recipient": "weconnect@wenzel-logistics.com",
+      "status": "sent"
+    },
+    {
+      "id": 2,
+      "tenant_id": 1,
+      "document_id": 29,
+      "recipient_user_id": null,
+      "recipient": "weconnect@wenzel-logistics.com",
+      "status": "sent"
+    }
+  ],
+  "review": [
+    {
+      "id": 1,
+      "tenant_id": 1,
+      "document_id": 29,
+      "recipient_user_id": 15,
+      "recipient": "weconnect@wenzel-logistics.com",
+      "status": "sent"
+    }
+  ],
+  "events": [
+    {
+      "id": 93,
+      "document_id": 29,
+      "event_type": "created",
+      "user_id": 15,
+      "created_at": "2026-10-19 12:53:44"
+    },
+    {
+      "id": 94,
+      "document_id": 29,
+      "event_type": "review_requested",
+      "user_id": 15,
+      "created_at": "2026-10-19 12:55:55"
+    },
+    {
+      "id": 95,
+      "document_id": 29,
+      "event_type": "approved",
+      "user_id": 15,
+      "created_at": "2026-10-19 12:56:11"
+    },
+    {
+      "id": 96,
+      "document_id": 29,
+      "event_type": "sent_internal",
+      "user_id": 15,
+      "created_at": "2026-10-19 12:56:20"
+    },
+    {
+      "id": 97,
+      "document_id": 29,
+      "event_type": "released",
+      "user_id": 15,
+      "created_at": "2026-10-19 12:56:35"
+    },
+    {
+      "id": 98,
+      "document_id": 29,
+      "event_type": "sent_contact",
+      "user_id": 15,
+      "created_at": "2026-10-19 12:56:36"
+    },
+    {
+      "id": 99,
+      "document_id": 29,
+      "event_type": "downloaded_public",
+      "user_id": null,
+      "created_at": "2026-10-19 12:56:47"
+    },
+    {
+      "id": 100,
+      "document_id": 29,
+      "event_type": "revoked",
+      "user_id": 15,
+      "created_at": "2026-10-19 13:01:54"
+    }
+  ],
+  "downloads": [
+    {
+      "document_id": 29,
+      "filename": "BR26-00006-K01412-WEConnect-Abnahme-synthetisch-ohne-Angebotsbezug-19.10.2026.pdf",
+      "file_size": 1085016,
+      "created_at": "2026-10-19 12:56:47"
+    }
+  ],
+  "audit_dependencies": {
+    "app/Core/AuditedPDO.php": "aea3038263c00f6fc350f91438f44f7744748e8e35ad46f3c93b3590a6852625",
+    "app/Core/AuditedPDOStatement.php": "71894fa62300e1139ee0e29e66d58464dbbcbf6ff53d7f4d36e3cad033d7309b",
+    "app/Core/DatabaseSchema.php": "ce4b337f85783ddb9a7c3807b17439836af613c3d7c003f7720dec8a334b9183"
+  },
+  "uploaded_file": {
+    "id": 30,
+    "tenant_id": 1,
+    "customer_id": 1424,
+    "offer_id": null,
+    "created_by": 15,
+    "stored_size": 1085023,
+    "stored_sha256": "a15f6838dfc6aecfe4c274c140a8e53a6a8f1838e162ab9147101afaa23d6248"
+  },
+  "original_file": {
+    "id": 1,
+    "tenant_id": 1,
+    "customer_id": 1424,
+    "created_by": 15,
+    "size_bytes": 1085023,
+    "stored_sha256": "a15f6838dfc6aecfe4c274c140a8e53a6a8f1838e162ab9147101afaa23d6248",
+    "stored_integrity_verified": true,
+    "years": [
+      2026
+    ]
+  },
+  "original_events": [
+    {
+      "id": 1,
+      "tenant_id": 1,
+      "customer_id": 1424,
+      "actor_id": 15,
+      "event_type": "uploaded",
+      "created_at": "2026-10-19 13:10:05"
+    }
+  ]
+}

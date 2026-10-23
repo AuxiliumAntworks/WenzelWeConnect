@@ -228,7 +228,7 @@ final class OfferBlockActionService
         $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);
         if (!$offerStmt->fetch()) { redirect('/system/offers'); }
-        $instanceCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id');
+        $instanceCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND block_code NOT IN ("cover.customer","intro.signature","wenzel.contact_group","wenzel.contact_placeholder","wenzel.contact_persons_placeholder","wenzel.booking_contact_placeholder")');
         $instanceCountStmt->execute([':offer_id'=>$offerId]);
         $isInitialOfferSetup = (int)$instanceCountStmt->fetchColumn() === 0;
         if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {

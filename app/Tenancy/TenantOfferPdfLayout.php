@@ -64,7 +64,8 @@ final class TenantOfferPdfLayout
         $settings['line_styles']=\App\Services\PdfLineStyleService::captured($stand);
         $css=$views->render('offers/pdf/styles',['settings'=>$settings,'marginLeft'=>$settings['margin_left'],
             'marginRight'=>$settings['margin_right'],'fontFamily'=>$settings['font_family'],'fontSizeBase'=>$settings['font_size_base'],
-            'signatureTextFontSize'=>$signatureSize,'freightMatrixRowPadding'=>$padding]);
+            'signatureTextFontSize'=>$signatureSize,'freightMatrixRowPadding'=>$padding,
+            'freightMatrixLargeRowPadding'=>\App\Services\FreightMatrixPdfSpacingService::captured($stand)]);
         $cover=\App\Services\OfferPdfCoverLayout::fromStand($stand);
         $pageHeading=\App\Services\OfferPdfPageHeading::fromStand($stand,$cover,$settings['font_size_heading']);
         $existingHeader=$legacy!==null||$values['pdf_header_text']===''?'':'<div>'.htmlspecialchars($values['pdf_header_text'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</div>';

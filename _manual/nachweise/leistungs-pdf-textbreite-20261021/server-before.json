@@ -1,0 +1,20 @@
+{
+  "exit": 0,
+  "files": {
+    "app/Views/offers/service-options/pdf.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "d60b82d8a8c47a6ce9cff1c657cde213b104138e03f76e3722cdc29ec947d8c8"
+    },
+    "app/Views/OfferServiceOptionsRenderer.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "cb316cf4e07bb827eb2a1557032fbf85207a533b4c675cec1515359368b29117"
+    },
+    "app/Views/offers/pdf/styles.php": {
+      "downloaded": true,
+      "equal": true,
+      "sha256": "8f231c0349ccf40703e5451db42a70979352b064c78ac7c8306e504d45320109"
+    }
+  }
+}

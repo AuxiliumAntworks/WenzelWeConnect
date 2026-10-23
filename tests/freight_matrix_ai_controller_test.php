@@ -22,17 +22,18 @@ $path=sys_get_temp_dir().'/freight-ai-view-'.bin2hex(random_bytes(8));mkdir($pat
 file_put_contents($path.'/offers/freight-ai-preview.php','<?php echo json_encode(compact("error","result","token","post"),JSON_THROW_ON_ERROR);');
 register_shutdown_function(static function()use($path){unlink($path.'/offers/freight-ai-preview.php');rmdir($path.'/offers');rmdir($path);});
 $calls=0;
-$transport=static function()use(&$calls,$mapping){$calls++;return ['status'=>'completed','output'=>[['type'=>'message','content'=>[['type'=>'output_text','text'=>json_encode($mapping)]]]]];};
+$transport=static function($payload)use(&$calls,$mapping){controllerCheck(json_decode($payload['input'][0]['content'],true)['selected_matrix']['country_code']==='DE','Selected destination missing from AI context');$calls++;return ['status'=>'completed','output'=>[['type'=>'message','content'=>[['type'=>'output_text','text'=>json_encode($mapping)]]]]];};
 $service=new App\Services\FreightMatrixAiService($transport,['enabled'=>true,'api_key'=>'synthetic','model'=>'test'],new App\Services\AiRequestLogService(static function(){}));
 $controller=new App\Http\Controller\FreightMatrixAiImportController(new App\Views\ViewRenderer($path),$service);
-$base=['freight_ai_action'=>'recognize','matrix_import_price_basis'=>$basis,'excel_matrix_data'=>$source,'freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'EUP'];
+$base=['freight_ai_action'=>'recognize','matrix_import_price_basis'=>$basis,'excel_matrix_data'=>$source,'freight_destination_country'=>'DE','freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Ort','freight_load_unit_code'=>'EUP'];
 $before=Draft::snapshot($pdo,1,10);
 $_POST=$base;
 $response=json_decode($controller->handle($pdo,1,10),true);
 controllerCheck($calls===1&&$response['error']===''&&$response['result']['preview']['ok']&&strlen($response['token'])===48,'recognition did not create preview');
 controllerCheck(Draft::snapshot($pdo,1,10)===$before,'recognition changed offer');
+controllerCheck($response['result']['preview']['country_code']==='DE'&&$response['post']['freight_sender_country']==='AT'&&Draft::get($response['token'],1,10)['post']['freight_destination_country']==='DE','Destination, sender or draft context lost');
 controllerCheck($_SESSION['freight_import_draft_1_10']['excel_matrix_data']===$source,'source not preserved');
-$tests=[['freight_ai_action'=>'unknown'],['freight_sender_zip'=>''],['freight_load_unit_code'=>'OLD'],['matrix_import_price_basis'=>''],['excel_matrix_data'=>['invalid']],['freight_sender_city'=>str_repeat('a',501)],['freight_ai_action'=>'confirm','freight_ai_token'=>'invalid']];
+$tests=[['freight_destination_country'=>''],['freight_destination_country'=>['DE']],['freight_ai_action'=>'unknown'],['freight_sender_zip'=>''],['freight_load_unit_code'=>'OLD'],['matrix_import_price_basis'=>''],['excel_matrix_data'=>['invalid']],['freight_sender_city'=>str_repeat('a',501)],['freight_ai_action'=>'confirm','freight_ai_token'=>'invalid']];
 foreach($tests as $case){$_POST=array_replace($base,$case);$out=json_decode($controller->handle($pdo,1,10),true);controllerCheck($out['error']!==''&&$calls===1,'invalid request called provider or succeeded');}
 $_POST=$base;$_FILES=['freight_ai_file'=>['error'=>UPLOAD_ERR_OK,'tmp_name'=>'/etc/passwd','name'=>'matrix.csv']];
 $out=json_decode($controller->handle($pdo,1,10),true);controllerCheck(str_contains($out['error'],'entweder')&&$calls===1,'ambiguous input accepted');

@@ -12,7 +12,7 @@ namespace {
         if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\','/',substr($class,4)).'.php'; }
     });
     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
-    $runtime='/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrix-block';
+    $runtime=getenv('BULKINESS_TEST_RUNTIME') ?: '/private/tmp/weconnect-mariadb-'.posix_geteuid().'-matrix-block';
     check(!is_link($runtime) && fileowner($runtime)===posix_geteuid(), 'Unexpected local instance owner.');
     check(trim(file_get_contents($runtime.'/instance-marker'))==='weconnect-local-synthetic-only-v1','Missing synthetic instance marker.');
     $pdo=new PDO('mysql:unix_socket='.$runtime.'/mysql.sock;charset=utf8mb4',posix_getpwuid(posix_geteuid())['name'],'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
@@ -147,6 +147,51 @@ namespace {
         $result=$request($next);check(str_contains($result['url'],'customer_matrix_saved=1'),'Remove all failed');
         check($pdo->query('SELECT bulkiness_rules_json FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetchColumn()==='[]','Remove all not persisted');
         check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Neighbor data changed');
+        // Global custom units pass through the real matrix request and remain offer-owned.
+        $pdo->exec('CREATE TABLE offer_settings(setting_key VARCHAR(190) PRIMARY KEY,setting_value LONGTEXT,setting_type VARCHAR(20),label VARCHAR(190),description TEXT,is_active INT,created_at DATETIME,updated_at DATETIME)');
+        $catalog=App\Services\FreightBulkinessUnitCatalog::class;
+        $catalog::save($pdo,1,null,'','Palette',$catalog::revision($catalog::current($pdo)));
+        $units=$catalog::current($pdo);$customId=array_key_last($units);
+        $matrix=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+        $customPost=array_replace($setPost,['bulkiness_revision'=>App\Services\OfferFreightBulkinessService::revision($matrix),'bulkiness_rows'=>[['kg'=>'250,5','unit'=>'Palette']]]);
+        $result=$request($customPost);check(str_contains($result['url'],'customer_matrix_saved=1'),'Custom unit request failed');
+        $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+        $catalog::save($pdo,1,null,$customId,'Europalette',$catalog::revision($units));
+        $form=App\Services\OfferFreightBulkinessService::formData($pdo,1,0,$setId);
+        check($form['rows']===[['kg'=>'250.5','unit'=>'Palette']],'Rename changed historical selection/new choices');
+        check(App\Services\OfferFreightBulkinessService::lines($saved['bulkiness_rules_json'])===['250,5 kg je Palette'],'Historical PDF wording changed');
+        $customPost['bulkiness_revision']=App\Services\OfferFreightBulkinessService::revision($saved);
+        $customPost['bulkiness_rows'][0]['kg']='300';
+        $result=$request($customPost);check(str_contains($result['url'],'customer_matrix_saved=1'),'Already open pre-rename form rejected');
+        $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+        $customPost['bulkiness_revision']=App\Services\OfferFreightBulkinessService::revision($saved);
+        $customPost['bulkiness_rows'][0]['unit']='Europalette';
+        $result=$request($customPost);check(str_contains($result['url'],'customer_matrix_saved=1'),'Renamed unit not selectable');
+        $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+        $customPost['bulkiness_revision']=App\Services\OfferFreightBulkinessService::revision($saved);
+        $customPost['bulkiness_rows'][0]['unit']='Unbekannte Einheit';
+        $before=$snapshot();$result=$request($customPost);check(str_ends_with($result['url'],'#freight-bulkiness') && $snapshot()===$before,'Unknown unit accepted or changed matrix');
+        // Unchanged historical rows submitted through the new text form retain their JSON.
+        $textPost=array_replace($customPost,['bulkiness_revision'=>App\Services\OfferFreightBulkinessService::revision($saved),'bulkiness_rows'=>[['text'=>'300 kg je Europalette']]]);
+        $before=$snapshot();$bulkAuditCount=(int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE event_type='offer.freight_bulkiness_saved'")->fetchColumn();$result=$request($textPost);
+        check(!isset($result['bulk']) && $pdo->query('SELECT bulkiness_rules_json FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetchColumn()===$saved['bulkiness_rules_json'],'Unchanged text form rewrote historical data');
+        check((int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE event_type='offer.freight_bulkiness_saved'")->fetchColumn()===$bulkAuditCount,'Unchanged rules produced a new audit change');
+        $textPost['bulkiness_rows']=[['text'=>'bis 1.750 kg / Stellplatz – nach Vereinbarung'],['text'=>'<b>Text</b> & Zuschlag']];
+        $result=$request($textPost);check(!isset($result['bulk']),'Free text save failed');
+        $saved=$pdo->query('SELECT * FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetch();
+        check(App\Services\OfferFreightBulkinessService::formData($pdo,1,0,$setId)['rows']===$textPost['bulkiness_rows'],'Free text reload changed content');
+        check(App\Services\OfferFreightBulkinessService::lines($saved['bulkiness_rules_json'])===array_column($textPost['bulkiness_rows'],'text'),'Free text PDF suffix added');
+        $before=$snapshot();$result=$request($textPost);check(isset($result['bulk']) && $snapshot()===$before,'Stale free-text form overwrote data');
+        $textPost['bulkiness_revision']=App\Services\OfferFreightBulkinessService::revision($saved);
+        foreach (['',str_repeat('W',501),"bad\ntext",[]] as $badText) {
+            $invalid=$textPost;$invalid['bulkiness_rows'][0]['text']=$badText;
+            $result=$request($invalid);check(isset($result['bulk']) && $snapshot()===$before,'Invalid free text changed data');
+            check($result['bulk']['post']['bulkiness_rows'][0]['text']===$badText,'Rejected input lost');
+        }
+        $invalid=$textPost;$invalid['bulkiness_rows']=array_fill(0,101,['text'=>'zu viele Zeilen']);
+        $result=$request($invalid);check(isset($result['bulk']) && $snapshot()===$before,'Excess rows accepted');
+        $textPost['bulkiness_rows']=[];$result=$request($textPost);
+        check($pdo->query('SELECT bulkiness_rules_json FROM offer_freight_matrices WHERE id='.(int)$matrix['id'])->fetchColumn()==='[]','Free text removal failed');
         echo "Bulkiness MariaDB: request save/reload, old form, conflict, validation, actual permissions/sysadmin, revoked/inactive actors, owner isolation, audit rollback, removal, PDF rows and repeatable migration passed\n";
     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
 }

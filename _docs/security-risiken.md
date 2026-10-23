@@ -597,3 +597,8 @@ Tabelle mitzupflegen, sonst verliert sie ihren Wert als Abnahmenachweis.
 | Mail-Header-Injection abgesichert | erledigt |  | 2026-07-18 | Regressionstest `tests/mail_header_injection_test.php` deckt alle Versandwege ab (Abschnitt 12) |
 | Migration Runner umgesetzt | erledigt |  | 2026-07-20 | `tools/migrate.php` inkl. Baseline/Checksum/Lock aktiv (Abschnitt 11, `_docs/migration-runner.md`); Rueckbau alter Runtime-Selbstheilung bleibt offen |
 | mPDF-Annotation-Finding FINDING-048 geprueft | erledigt (kein Fix noetig) |  | 2026-07-20 | Als nicht ausnutzbar bewertet (Abschnitt 16); Regel `allowAnnotationFiles` bleibt Dauerauflage |
+
+
+## 19.10.2026 – Originalmail am Angebot: Anschluss bereitgestellt, noch keine produktive Behebung
+
+Der ausgelieferte GET-Schreibweg und die mögliche implizite Postfachauswahl wurden als Referenz gelesen. Der neue Mandantenweg bindet Quelle, Benutzer, Angebot und Workspace, verwendet POST/CSRF/Signatur und prüft nach dem Microsoft-Abruf die Live-Rechte erneut. Speicher-/Auditfehler, manipulierte Dateien und ungeklärte Commit-Ergebnisse sind isoliert geprüft. Der bisherige Produktionsweg bleibt unverändert; der allgemeine Angebotsmodus wurde nicht aktiviert. Die genehmigte Oberfläche ist lokal geprüft und das Paket bereitgestellt. Nutzerupload, Mandantenaktivierung und Zielabnahme bleiben offen. Wiederherstellungsverfahren: [_manual/angebots-originalmail-mandanten.md](../_manual/angebots-originalmail-mandanten.md). Kein Abschluss anderer älterer Befunde oder der gesonderten WeMail-Postfachabweichung.

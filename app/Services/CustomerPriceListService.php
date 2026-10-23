@@ -200,9 +200,12 @@ final class CustomerPriceListService
                     $title = trim((string)($item['title'] ?? ''));
                     $rawPrice = str_replace(',', '.', trim((string)($item['price_value'] ?? '')));
                     $mode = strtolower((string)($item['price_mode'] ?? 'absolute'));
-                    if (!in_array($mode, ['absolute','per_booking','per_aviso','per_time_slot_booking','per_sms','absolute_collection','man_15','man_30','man_hour'], true)) { continue; }
+                    $customKind = OfferServiceCustomParameter::kind($mode);
+                    if ($customKind !== 'eur' && !in_array($mode, ['absolute','per_booking','per_aviso','per_time_slot_booking','per_sms','per_package','absolute_collection','man_15','man_30','man_hour'], true)) { continue; }
                     if ($title === '' || !is_numeric($rawPrice)) { continue; }
-                    $unit = ['absolute'=>'je Lieferung','per_booking'=>'je Buchung','per_aviso'=>'je Aviso','per_sms'=>'je SMS','absolute_collection'=>'des einzuhebenden Betrags','per_time_slot_booking'=>'je Zeitfensterbuchung','man_15'=>'je Mann / 15 Min.','man_30'=>'je Mann / 30 Min.','man_hour'=>'je Mann / Stunde'][$mode];
+                    $customTexts = $customKind === 'eur' ? OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null) : [];
+                    if ($customKind === 'eur' && !isset($customTexts[$mode])) throw new \DomainException('Textstand des eigenen Leistungsparameters fehlt.');
+                    $unit = $customKind === 'eur' ? $customTexts[$mode]['unit'] : ['absolute'=>'je Lieferung','per_booking'=>'je Buchung','per_aviso'=>'je Aviso','per_sms'=>'je SMS','per_package'=>'je Paket','absolute_collection'=>'des einzuhebenden Betrags','per_time_slot_booking'=>'je Zeitfensterbuchung','man_15'=>'je Mann / 15 Min.','man_30'=>'je Mann / 30 Min.','man_hour'=>'je Mann / Stunde'][$mode];
                     $out[] = ['source_type'=>'offer_service','source_id'=>(int)$block['id'],'service_code'=>'offer-service-'.(int)$block['id'].'-'.(int)$index,'title'=>$title,'description'=>(string)($item['description'] ?? ''),'unit_label'=>$unit,'unit_price'=>(float)$rawPrice,'currency'=>$currency];
                 }
             }

@@ -90,7 +90,15 @@ final class CustomerDetailSections
     {
         $pdo=$this->pdo;$offerContext=$this->context;
         if (\App\Tenancy\TenantCustomerDocumentMode::selected()) {
-            \App\Tenancy\TenantCustomerDocumentReadiness::requireReady($pdo);
+            try { \App\Tenancy\TenantCustomerDocumentReadiness::requireReady($pdo); }
+            catch (\RuntimeException $error) {
+                if ($error->getCode() !== 503) throw $error;
+                // Keep the selected tenant boundary closed; never fall through to legacy reads.
+                error_log('Customer document section unavailable: '.$error->getMessage());
+                return ['customerDocumentsReady'=>false,'customerDocumentCount'=>0,'customerDocuments'=>[],'customerAddressMaps'=>[],
+                    'customerDocumentTenantMode'=>true,'canCreateCustomerDocument'=>false,'canUploadCustomerDocument'=>false,
+                    'customerDocumentUploadForm'=>null,'customerDocumentUnavailableMessage'=>'Der Dokumentbereich ist derzeit nicht verfügbar. Bitte die Administration kontaktieren.'];
+            }
             $context=\App\Tenancy\TenantCustomerRelation::documentContext($pdo);
             $secret=$_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
             $panel=(new \App\Tenancy\TenantCustomerDocumentPanels($pdo))->data($context,$id,null,$secret);

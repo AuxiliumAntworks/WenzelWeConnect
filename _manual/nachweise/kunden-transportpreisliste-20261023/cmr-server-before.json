@@ -1,0 +1,9 @@
+{
+  "app/Http/Controller/CustomerController.php": "442fad0c5c766c058bf3325fcd18c756e8f9df569bc2f681b067d51f9cd0f73a",
+  "app/Http/Controller/CustomerTransportPriceController.php": "f6cd41e382d1352ed6cb1ef9e0ef0e33c9fad6a5d934a517487c3e7d968aef86",
+  "app/Http/routes.php": "ad88a432fd803b89b474c5a963cda67873919935132e4fd28e3f468bb0e68193",
+  "app/Services/CustomerTransportPrices.php": "ce832961392ea8fcadf9b7f3e1bc116eeb95707a14a071468c858c1e09f0b5fc",
+  "app/Views/customers/show.php": "946ce062e7feb50e8a911e2f2ce409babc4796744c2e1cd1086d81eba77a6693",
+  "app/Views/customers/transport-prices.php": "f97844cc0a19d001b52fb5ff4799631653ae633fe914bb8ceeed9fd64c24ce00",
+  "app/Services/TransportDocumentParser.php": "4e67b3fe1292676925d403adccb3d9b667044b1779233f028583ec4d20574f47"
+}

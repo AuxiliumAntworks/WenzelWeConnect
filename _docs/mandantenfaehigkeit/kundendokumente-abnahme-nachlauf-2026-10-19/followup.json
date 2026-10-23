@@ -1,0 +1,55 @@
+{
+  "checked_at_local": "2026-10-19 13:25 Europe/Vienna",
+  "read_only_production": true,
+  "runtime_changed": false,
+  "messages_sent_this_followup": 0,
+  "public_link_reenabled": false,
+  "viewport_reset": true,
+  "mobile_detail": {
+    "inner_width_css": 390,
+    "inner_height_css": 844,
+    "approval_table_width_css": 441.5798950195313,
+    "parent_width_css": 323.15972900390625,
+    "overflow_x": "visible",
+    "visually_inspected": true
+  },
+  "mobile_edit": {
+    "inner_width_css": 390,
+    "version_table_width_css": 519.6354370117188,
+    "parent_width_css": 323.15972900390625,
+    "overflow_x": "visible",
+    "visually_inspected": true
+  },
+  "desktop_edit": {
+    "inner_width_css": 1440,
+    "customer_input_top_css": 731.7361450195312,
+    "contact_input_top_css": 720.27783203125,
+    "input_height_css": 43.99305725097656,
+    "difference_css": 11.45831298828125
+  },
+  "internal_contact_picker": {
+    "search_icon_overlaps_placeholder": true,
+    "computed_padding_left": "12px"
+  },
+  "original_download": {
+    "browser_result": "ERR_BLOCKED_BY_CLIENT",
+    "manual_user_check_pending": true
+  },
+  "browser_download_overview": {
+    "blocked_by_tool_security": true,
+    "reason": "chrome:// protocol not allowed",
+    "workaround_attempted": false
+  },
+  "layout_correction": {
+    "approval_pending": true,
+    "scope": [
+      "document approval table: existing responsive one-column pattern",
+      "document version table: existing responsive one-column pattern",
+      "customer document table: existing responsive one-column pattern",
+      "customer/contact field alignment: shared form grid",
+      "affected internal-contact search field: prevent icon/text overlap"
+    ],
+    "no_pdf_changes": true,
+    "no_action_or_permission_changes": true
+  }
+}

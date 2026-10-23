@@ -1,0 +1,20 @@
+{
+    "before": {
+        "pages": 4,
+        "rows": 125,
+        "width_mm": 180,
+        "colors": {
+            "dark": "#111429",
+            "surface": "#ffffff"
+        }
+    },
+    "after": {
+        "pages": 4,
+        "rows": 125,
+        "width_mm": 180,
+        "colors": {
+            "dark": "#111429",
+            "surface": "#ffffff"
+        }
+    }
+}

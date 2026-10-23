@@ -43,6 +43,7 @@ final class OfferCreationTemplateCatalog
     /** Migration 413 remains additive; its unused NULL column must not invalidate old approvals. */
     public static function snapshotOffer(array $offer): array
     {
+        if(empty($offer[OfferServiceSections::KEY]))unset($offer[OfferServiceSections::KEY]);
         if(($offer['valid_from']??null)===null)unset($offer['valid_from']);
         if(empty($offer['creation_template_id']))unset($offer['creation_template_id']);
         return $offer;

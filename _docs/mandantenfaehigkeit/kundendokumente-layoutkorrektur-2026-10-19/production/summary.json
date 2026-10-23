@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-19",
+  "checked_between_local": "13:43–13:48 Europe/Vienna",
+  "scope": "four-file approved customer-document layout correction",
+  "production_accepted": true,
+  "agent_uploaded": false,
+  "runtime_files_match": true,
+  "normal_reload_design_css": "/assets/design-system/wc-design-system.css?v=9e64a86b97ae",
+  "normal_reload_picker_css": "/assets/admin/company-picker.css?v=8948ec3da1d3e92a",
+  "desktop_css_pixels": [
+    1440,
+    950
+  ],
+  "mobile_css_pixels": [
+    390,
+    844
+  ],
+  "browser_zoom_note": "90% browser zoom compensated by physical viewport size; innerWidth/innerHeight measured, not inferred. Full-page screenshots may include the existing off-canvas help panel beyond the viewport.",
+  "views": [
+    "customer 1424 / Documents",
+    "document 29 / detail",
+    "document 29 / edit"
+  ],
+  "all_three_tables_cells_fit": true,
+  "customer_contact_edge_delta_px": 0.0174,
+  "internal_search_padding_left_px": 42,
+  "existing_selection_removal_and_dependency_clear_checked": true,
+  "unsaved_form_changes_discarded_by_reload": true,
+  "header_back_links_preserved": true,
+  "header_back_navigation_to_document_index_verified": true,
+  "last_page_console_errors": [],
+  "production_save_or_send_actions": 0,
+  "public_link_still_revoked_in_detail": true,
+  "viewport_reset": true,
+  "test_tab_closed": true,
+  "limitations": [
+    "Long synthetic names and forced validation errors covered in local fixture; no forced productive save/validation error.",
+    "Historical restore action visible/tested locally; production document 29 has only current version. Earlier authorized production restore remains evidence for document 28.",
+    "Mailbox receipt and public PDF reception in browser remain unverified overall; no new mail or public release.",
+    "No fresh database inventory scan; last recorded unchanged-original-data check remains 13:14."
+  ]
+}

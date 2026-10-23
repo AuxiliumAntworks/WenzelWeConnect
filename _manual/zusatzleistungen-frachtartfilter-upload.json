@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_for_user_upload_not_deployed",
+  "migration": null,
+  "upload_order": [
+    {
+      "path": "app/Services/OfferAdditionalServiceFilter.php",
+      "sha256": "1a8be9dbe7df8d68792cfb1d60ff88f1860859b785d2a3d1aa438e668de49f49"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "96d301821ec3383070249cef978e34fe26b255b30d386a01625e77bc485e4fda"
+    },
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "bc319316b5c14157ab993125c9c1187aab3c2087c6f95b8d3a2d94ed34faa734"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "fcbfd1e99d919fea7f46c20e44b33ae6c99a278e487c9af013f842a2295e966b"
+    },
+    {
+      "path": "app/Views/offers/service-options/filters.php",
+      "sha256": "16e957434ca8ba1c9024c16bb7083afa8a2d63e2cce06f962058fa39c357ae38"
+    }
+  ],
+  "local_only": [
+    "tests/offer_additional_service_filter_test.php",
+    "tests/support/offer_additional_service_filter_page.php",
+    "tests/support/offer_additional_service_filter_router.php",
+    "_manual/zusatzleistungen-frachtartfilter.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "verification": {
+    "new_filter_test": "passed",
+    "desktop": "1440x1000",
+    "mobile": "390x844",
+    "production_acceptance": "pending_after_user_upload",
+    "existing_failing_tests": [
+      "offer_additional_transit_test.php",
+      "offer_additional_transit_pdf_test.php",
+      "offer_service_options_reorder_test.php"
+    ]
+  }
+}

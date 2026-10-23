@@ -1,6 +1,318 @@
-## 19.10.2026 – Kundendokumente: Audit-ID-Fehler nach Aktivierung behoben, Nachtrag bereit
+## 23.10.2026 – Transportpreisliste: Lead-Datum und bündige Ausrichtung
 
-Der servergleiche Dokumentstand wurde um 11:51 Uhr unter WeConnect Admin aktiviert. Der genehmigte synthetische Anlagetest wurde vollständig zurückgerollt: automatische Audit-INSERTs überschreiben die normale letzte Insert-ID. Um 11:58 Uhr Dokumentbetrieb und Originalablage ausgesetzt, Mandantengrenze erhalten. Alle 24 bestehenden Dokumente unverändert; kein Testdatensatz und keine Testmail. Acht gezielt korrigierte Laufzeitdateien im Projektordner bereitgestellt, 485 native/HTTP-/Originalablageprüfungen mit echtem Audit-Adapter und normalem PDO bestanden. Keine Oberfläche, Rechte, Migration oder globale Angebotsumschaltung geändert. Nutzerupload und erneute aktive Zielabnahme bleiben offen. [Betriebsstand und Wiederaufnahme](kundendokumente-vollanschluss.md), [acht Uploaddateien](kundendokumente-audit-id-upload.json).
+- Datum aus der gemeinsamen Lead-Datumslogik statt CMR; Lead-Datum mit bestehendem Erstellungsdatum-Fallback und Zeitzonenbehandlung. CMR-Nachpflege für die Anzeige entfällt, bestehende Daten bleiben erhalten.
+- Tabellenüberschriften bündig, Leerabstände nach Ortsblöcken und in Statusmeldungen entfernt. Eingaben und Icon-Aktionen in der einteiligen Desktopzeile exakt auf gleicher Höhe; vorhandene responsive Tabelle/Buttons und zweizeilige Orte erhalten.
+- MariaDB-/HTTP-Regressionen und PHP-Syntax bestanden; Desktop/Mobil, Abmessungen, Speichern/Neuladen und gemeinsamer Rücksprung geprüft. Drei PHP-Dateien im Uploadmanifest, keine Migration. Lokal bereitgestellt, produktive Abnahme offen; keine Online-Schreibzugriffe.
+
+## 23.10.2026 – Transportpreisliste: CMR-Datum, Dokumenticons und zweizeilige Orte
+
+- PLZ/Ort getrennt untereinander; Auftragsdatum aus dem CMR unter jeder zugehörigen Kunden-Auftragsnummer. Ausdrücklich kein Eingangs- oder Lieferdatum; unbekannte/mehrdeutige Werte bleiben leer.
+- Rechtsbündige Icon-Aktionen, je Teilauftrag CMR/Lieferschein über vorhandenen geschützten Download; Dokumentpaare bleiben auch mobil zusammen. Gemeinsame 44-px-Buttons und Tooltips, Speicherweg erhalten.
+- Neue Importe ergänzen das erkannte CMR-Datum im bestehenden Extraktionsnachweis. Für historische Aufträge begrenztes, wiederholbares CLI-Werkzeug mit Vorschau, Integritätsprüfung, aktueller Sysadmin-Prüfung und atomarem Audit. Keine neue Migration oder PDF-Auslesung im Seitenaufruf.
+- Isolierte PDF-/Datenbank-/HTTP- und Bestandsregressionen sowie PHP/JS-Syntax bestanden; Desktop/Mobil und Speichern geprüft. Sieben Uploaddateien im Manifest. Produktive Nachpflege und Zielsystemabnahme offen; keine Online-Schreibzugriffe.
+- Nachweise, Erkennungsgrenzen und Betreiberaufruf: `_manual/kunden-transportpreisliste.md`.
+
+## 23.10.2026 – Transportpreisliste als eigene Kundenseite
+
+- Link unter Kundenprofil → Leads öffnet die kundenspezifische Transportpreisliste; gemeinsamer Seitenkopf mit Rücksprung zum Kunden und erhaltenem Leads-Reiter. Pagination auf eigener Seite, keine Auftragsabfragen mehr im Kundenprofil.
+- Speichern ausschließlich als Lucide-Save-Icon, Details als Lupe; gemeinsame Icon-Buttons, Tooltips, zugängliche Namen und 44-px-Klickflächen. Bestehende Felder, Gesamtaufträge und Speicher-/Berechtigungsprüfungen erhalten.
+- Lokal isoliert: MariaDB-/HTTP-Regressionsprüfung, Mandanten-Lead-View und PHP-Syntax bestanden; Desktop/Mobil inkl. Icon-Speichern, Neuladen, Fehlerfokus, Leer- und Leserzustand geprüft. Kein Online-Schreibzugriff; Zielsystemprüfung nach Nutzerupload offen.
+- Sechs PHP-Dateien für die Ergänzung, keine zusätzliche Migration. Umfang/Nachweise: `_manual/kunden-transportpreisliste.md` und Uploadmanifest.
+
+## 23.10.2026 – Kunden: Transportpreisliste unter Leads
+
+Neue Preisübersicht im Kundenprofil unter der bestehenden Lead-Liste: eine Zeile je Gesamtauftrag, Kundenreferenzen und sämtliche Lade-/Entladeorte aus vorhandenen Teilaufträgen. Interne Auftragsnummer und EUR-Gesamtpreis direkt pro Zeile wartbar, mit aktueller Rechteprüfung, signiertem Formularbezug, Versionsschutz und atomarem Audit. Originalaufträge/PDFs und Versand bleiben unverändert. Gemeinsame responsive Tabelle, Eingaben, Feldfehler, Zeilenlinks und separate Paginierung; Desktop/Mobil lokal geprüft. Additive Migration 467 erforderlich. Acht Laufzeit-/Migrationsdateien lokal zum Nutzerupload bereitgestellt; kein Online-Schreiben, keine produktive Migration oder Abnahme. [Umfang, Upload und Prüfnachweise](kunden-transportpreisliste.md).
+
+## 23.10.2026 – Kunden: Fakturenlauf pro Auftrag oder Zeitraum
+
+Im bestehenden Zahlungsbereich Auswahl „pro Auftrag“ / „pro Zeitraum“ mit einzeiligem Zeitraum-Freitext ergänzt. Mandantenbezogene Speicherung, Tages-/Bestandswerte, alte Formulare und bestehende Schutzprüfungen erhalten; keine Migration. Lokal mit synthetischer Datenbank sowie Desktop-/Mobilansicht geprüft und vier Laufzeitdateien zum Nutzerupload bereitgestellt. Native MariaDB-Regression, vollständige Dialogabnahme und produktive Endabnahme offen. [Prüfungen und Uploadumfang](kunden-fakturenlauf.md).
+
+## 22.10.2026 – Transportauftrag: PDFs in interner Mail und lesbare Auftragsdaten
+
+Die interne Benachrichtigung erhält alle verifizierten CMR-/Auftrags- und Lieferschein-PDFs je Teilauftrag; die Kundenbestätigung bleibt ohne Anhänge. Beide Mails gliedern die Auftragsdaten in Referenz, Abholung, Zustellung, Termin, Waren und Zusatzinformationen; bestehende Farben und Buttons bleiben erhalten. Synthetische MariaDB-/MIME-/Bestandsprüfungen und lokale Vorschau bei 900/390 px bestanden. Vier Laufzeitdateien und zwei angepasste Tests lokal zum Nutzerupload bereitgestellt; kein Online-Schreiben und keine produktive Abnahme. Microsoft Graph benötigt für Dateien ab 3 MB einen zusätzlichen Berechtigungs-/Uploadweg, der noch nicht umgesetzt ist. [Umfang, Nachweise und Grenze](transportauftrag-mailanhaenge.md).
+
+## 22.10.2026 – Transport-PDF: gesonderte Abholadresse erkennen
+
+Im neuen produktiven Entwurf waren Empfängeradresse, Belegnummer und Termin als gespeicherte Erkennungsergebnisse vorhanden; Abholfelder blieben leer. Die Nutzerabschrift belegt neben einer dreizeiligen Lieferantenadresse einen eigenständig mit „Abholadresse:“ beschrifteten vierzeiligen Block. Auf Nutzerentscheidung übernimmt das vorhandene Abholfeld diesen Block vorrangig; auch `IT - 25028 …` wird als Land/PLZ/Ort getrennt. Ohne Abholblock bleibt der bisherige Lieferantenweg erhalten; unklare oder doppelte Blöcke werden nicht geraten. Synthetische Fehler-/Bestandsfälle, bisheriges Bachl-Muster, Parserregressionen, Syntax und isolierte Formularvalidierung bestanden. Aktualisierte Parserdatei und neuer Test im Projektordner; kein Online-Schreiben, keine Migration oder Oberflächenänderung. Bytegetreuer Vergleich mit der konkreten PDF und produktive Wieder-Auslese nach Nutzerupload offen. [Befund und Übergabe](transportauftrag-pdf-auslesung.md#nachbesserung-22102026-ausdrücklich-angegebene-abholadresse).
+
+## 22.10.2026 – Transport-PDF: zweite Namenszeile je Adresse
+
+Die lokale Adressregel für Transportaufträge akzeptiert nun drei oder vier Zeilen je Lieferanten-/Empfängerspalte und verbindet eine zusätzliche Namenszeile im vorhandenen Firmenfeld. Ein synthetischer Vierzeilenfall reproduzierte einen möglichen Adressausfall; Varianten beider Spalten, unklarer PLZ-Fall, bisheriges Bachl-Muster, Syntax und isolierte Bestandsvalidierung wurden geprüft. Im ersten verlinkten produktiven Entwurf waren nur Belegnummer und Termin erkannt; der Dokumenttext war zu diesem Zeitpunkt nicht verfügbar. Die spätere Nutzerabschrift klärte einen zusätzlich beschrifteten Abholblock, der mit der Nachbesserung oben gesondert behandelt wird. Parserdatei und Regressionstest im Projektordner bereitgestellt, kein Online-Schreiben, keine Migration oder Oberflächenänderung. Nutzerupload und produktive Abnahme offen. [Befund, Uploadumfang und Prüfgrenzen](transportauftrag-pdf-auslesung.md#nachbesserung-22102026-zweite-namenszeile).
+
+## 22.10.2026 – Dokumentbestellungen: Formulareinstellungen je Kunde
+
+Empfänger-Adressen und genau ein Zeitfenster-Buchungslink werden nun je Kunde unter Zugänge → Dokumentbestellung → Formulareinstellungen gespeichert. Die alte allgemeine Empfängeradresse bleibt als Rückfall erhalten, ist aber unter Mailvorlagen nicht mehr bearbeitbar. Der Buchungslink wird intern festgelegt; die öffentliche Auswahl entfällt, bereits geöffnete Formulare können keinen Link überschreiben. Lokale Datenbank-, Berechtigungs-, Audit-, Mailpfad- und Desktop-/Mobil-Browserprüfungen erfolgreich. Elf Laufzeitdateien und additive Migration 466 im Projektordner für den Nutzerupload bereitgestellt; kein Online-Schreiben, keine echte Mail und keine produktive Abnahme. [Umfang, Prüfnachweise und offene Schritte](dokumentbestellungen-kunden-formulareinstellungen.md).
+
+## 22.10.2026 – Dokumentbestellungen: eigene Empfänger und Zeitfensterbuchungslinks
+
+Eigene mandantengebundene Mail-Empfänger für Dokumentbestellungen unter Mailvorlagen → Externes Formular. Benannte Buchungslinks in Kunden → Logistik; optional genau eine Auswahl für den gesamten öffentlichen Dokument-Transportauftrag, als unveränderlicher Stand gespeichert und in Auftragsansicht sowie beiden Benachrichtigungen ausgegeben. Bestehende Empfänger-Ersatzkette, Rechte, Dokumentpaare und ältere offene Formulare erhalten. Isolierte Speicher-/Rollback-/Berechtigungs- und Browserprüfungen auf Desktop/Mobil durchgeführt. 21 Laufzeitdateien und additive Migration 465 zum Nutzerupload bereitgestellt; keine Online-Änderung oder echte Testmail. Serverdateiabgleich und produktive Abnahme offen. [Bedienung, Uploadumfang und Prüfnachweise](dokumentbestellungen-einstellungen.md).
+
+## 22.10.2026 – Bestimmungsland je Frachtmatrix ändern
+
+Bestimmungsland im Frachtimport und in den Matrixgrunddaten auswählbar; Direkt-/KI-Import und erneutes Laden berücksichtigen die Auswahl unabhängig vom Absender. Keine neue Destinations-Reihenfolgeregel. Zonenmodelle werden nur bei gleicher Land-/Zonengeografie wiederverwendet. Deutsche Wildcard-PLZ, Preise, Speicherung, Bestandsabläufe, Rechte-/Rollback-Prüfungen und gemeinsame Ländersuche auf Desktop/Mobil lokal geprüft. Neun Laufzeitdateien zum Nutzerupload bereitgestellt; kein Online-Eingriff, keine Migration. Bestehende falsche PLZ erfordern erneuten Import. [Uploadumfang, Nachweise und offene Zielabnahme](frachtmatrix-bestimmungsland.md).
+
+## 22.10.2026 – Frachtmatrix-PDF: wartbarer Abstand über zehn Zeilen
+
+Für Jahres- und Tagespreisofferten: neues Feld unter Design & PDF → PDF-Ausgabe → Frachtmatrix, Standard 0,5 mm je Zellseite bei mehr als zehn Datenzeilen. Historische Stände, kleine Matrizen, Köpfe und Preise erhalten. Isolierte mPDF-/Geometrie-, Speicher-/Rechte-/Auditprüfungen und Desktop/Mobilansicht geprüft; zwei unverändert fehlschlagende Bestandsprüfungen dokumentiert. Zehn Laufzeitdateien lokal zum Nutzerupload bereitgestellt, keine Online-Änderung. [Uploadumfang, Nachweise und offene produktive Abnahme](frachtmatrix-pdf-zeilenabstand.md).
+
+## 22.10.2026 – Vollständiger lokaler/Online-Dateiabgleich
+
+14.966 lokale und 14.184 Online-Dateien einschließlich versteckter Dateien inventarisiert; 9.110 gemeinsame Dateien vollständig per SHA-256 verglichen. Zwei leere lokale Bibliotheksdateien aus erneut geprüftem Serverstand wiederhergestellt: `Psr\Clock\ClockInterface` und `random_compat/psalm.xml`. Lokalen TOTP-Ausfall reproduziert; isolierte Prüfung und abschließende Prüfung mit sechs öffentlichen Testvektoren, gültigen/ungültigen Codes, Uhrvertrag, XML und PHP-Syntax bestanden. Danach 9.093 gemeinsame Dateien bytegleich, 17 Unterschiede in Metadaten, Zugangskonfiguration, Tests und Schriftcache. `.env` bytegleich. Einseitige Bestände erhalten und dokumentiert. Während der ersten Inventur beobachtete Online-Dateiänderungen durch spätere Hashlesung/Kontrollinventur abgeglichen; Verursacher ungeklärt. Kein Online-Schreiben, keine Migration, Aktivierung oder produktive Fachabnahme. [Ergebnis, verbleibende Unterschiede und Prüfgrenzen](dateiabgleich-2026-10-22.md).
+
+## 22.10.2026 – Dokumentierten Wenzel-Produktionsmodus wiederhergestellt
+
+## 22.10.2026 – Angebot 777: Gruppenbetrieb wiederhergestellt, Grundbausteine abgesichert
+
+- Fehlender Betriebsflag nachgewiesen; vorhandene Gruppenfunktion nach konkreter Nutzerfreigabe durch `OFFER_SERVICE_GROUPS=1` wiederhergestellt und Anzeige/Löschdialog lesend geprüft. Anschließend vollständiger lokaler Abgleich: beide `.env` bytegleich, 44 gleiche Werte, `APP_ENV=production`. Keine operative Löschung oder Testanlage.
+- Vier Laufzeitdateien mit vom Gruppenschalter unabhängiger Grundausstattung isoliert geprüft und lokal zum Nutzerupload bereitgestellt. Keine Laufzeitdatei online hochgeladen. Native Fehler-/Bestandsprüfungen und bekannte Grenzen in [Diagnose und Übergabe](angebot-777-grundbausteine.md); [Uploadmanifest](angebot-777-grundbausteine-upload.json).
+- Global und projektweit verankert: Online-Schreibzugriffe nur nach konkreter ausdrücklicher Freigabe und mit identischen lokalen Änderungen samt Abgleich; Faktenpflicht ebenfalls global gespeichert. Herkunft des entfernten Flags und Auslöser des zweiten Vorlagenaufrufs bleiben offen.
+
+Produktiv war `APP_ENV=local` gesetzt; dadurch scheiterte die interne Benachrichtigung zu Lead 982 an der Testsperre. Nach privater Sicherung ausschließlich `APP_ENV=production` wiederhergestellt. Bestehende Mandanten-/Workflow-Freigaben unverändert. Neuer PHP-Prozess und Wenzel-Graph-Versandvorbereitung erfolgreich; keine Nachricht erneut versendet. Lokale SFTP-Konfiguration gegen ENV-Uploads abgesichert und Ausschlussmuster geprüft. Der Lead fehlt nur beim Abschlussfilter „Nicht abgeschlossen“, da „Auftrag erhalten“ im vorhandenen Katalog als abgeschlossen gilt. [Befund, Sicherung und Prüfgrenzen](wenzel-produktionsmodus-bestellmail.md).
+
+## 22.10.2026 – Globale Fakten- und Prüfpflicht
+
+Auf ausdrücklichen Nutzerauftrag in `AGENTS.md` verbindlich festgelegt: keine Annahmen als Tatsachen oder Korrekturgrundlage; relevante Grundlagen vor Aussagen und Änderungen prüfen, konkrete Produktivursachen am tatsächlich betroffenen Ablauf nachweisen und offene Prüfgrenzen benennen. Lokale Prüfung, Bereitstellung und produktive Abnahme getrennt ausweisen. Reine Anweisungsänderung; keine Laufzeitdateien oder Produktivdaten verändert.
+
+## 22.10.2026 – Poppler-Installation auf dem Server bestätigt
+
+Nutzer hat `poppler-utils` und `libpoppler134` installiert. Anschließend `/usr/bin/pdftotext -v` lesend als Website-Benutzer bestätigt. Die drei Dateien des PDF-Auslese-Updates sind laut Serverhash noch im alten Stand; Nutzerupload und produktive Formularabnahme offen. Kein Serverneustart durch diesen Auftrag ausgelöst. [Nachkontrolle und Uploadumfang](transportauftrag-pdf-auslesung.md).
+
+## 22.10.2026 – PDF-Auslesung unter Plesk und erneutes Auslesen
+
+Fehlendes Poppler auf dem Server lesend bestätigt. PHP-Vorprüfung für Programme außerhalb von `open_basedir` korrigiert, ohne PHP-Einstellungen zu lockern. Gespeicherte PDF-Paare erneut auslesbar, vorhandene Formularkorrekturen erhalten; überlappende Dateifehler beseitigt. Drei Laufzeitdateien nach Serververgleich und isolierten Parser-/Runtime-/Browser-/Desktop-/Mobilprüfungen im normalen Projektordner bereitgestellt. Serverinstallation durch Administrator, Nutzerupload und produktive Abnahme offen; keine Migration. [Installation, Upload und Nachweise](transportauftrag-pdf-auslesung.md).
+
+## 22.10.2026 – Kundenansicht bei gesperrtem Dokumentbetrieb erhalten
+
+Den im Serverbericht beobachteten 503-Bereitschaftsfehler auf die Dokumentsektion begrenzt, statt die gesamte Kundenansicht abbrechen zu lassen. Mandantenpfad bleibt geschlossen, keine Altzugriffe oder Freigaben; bestehendes Warnungsmuster verwendet. Isolierte Funktions-/Darstellungsregressionen, PHP-Syntax und lokale Desktop-/Mobilanzeige geprüft. Zwei Laufzeitdateien im normalen Projektordner bereitgestellt, keine Migration oder Konfigurationsänderung. Nutzerupload, produktive Abnahme und unabhängiger Serverdateivergleich offen. [Befund, Uploadumfang und Nachweise](kundenansicht-dokumentbereich-fehler.md).
+
+## 22.10.2026 – Reiter für die Kundenzugangsarten
+
+Auf Nutzerauftrag den Bereich „Zugänge“ in Anfrageformular, Bestellformular, Dokumentbestellung und Preislisten gegliedert. Vorhandene Formulare, Werte und Aktionen erhalten; gemeinsame `wc-tabs`, Tastatur, Direktlinks, Ergebnisrücksprünge und Fehlerfokus für beide Ebenen. JavaScript mit Inhalts-Hash; aktive Mobilreiter bleiben nach Icon-/Schriftladung sichtbar. Lokal mit leeren/befüllten Zuständen auf Desktop/Mobil und Bestandsregressionen geprüft; vier Laufzeitdateien im normalen Projektordner bereitgestellt. Gemeinsame noch offene Ergänzungs-Uploadliste mit Dokumentzugang umfasst 13 Dateien, keine neue Migration. Produktive Abnahme nach Nutzerupload offen. [Uploadumfang und Nachweise](kundenzugaenge-reiter.md).
+
+## 22.10.2026 – Eigener Dokument-Bestellzugang ohne feste Adressen
+
+Nach Nutzerbestätigung von Upload, Migration 464 und Aktivierung den öffentlichen Einstieg lesend geprüft. Dabei fehlende Codeanlage für Kunden ohne bisherigen Bestellcode korrigiert: eigener Dokumentcode im vorhandenen Zugangsbereich, ohne feste Absender-/Empfängeradresse, mit Erneuerung und Widerruf. Bestehende Codes/Links erhalten; neue Codes vom alten öffentlichen Formular getrennt. Aktuelle Rechte einschließlich gemeinsamer Sysadminprüfung, CSRF, Versionsprüfung und atomare Protokollierung. Elf Laufzeitdateien isoliert geprüft und im normalen Projektordner bereitgestellt; keine weitere Migration. MariaDB-, Browser-/Desktop-/Mobil- und relevante Bestandsprüfungen bestanden. Ergänzungsupload, unabhängiger SFTP-Dateiabgleich und produktive Abnahme noch offen. [Dateiliste, Bedienung und Nachweise](transportauftrag-dokumente.md#ergänzungsupload-zugang-ohne-feste-adressen).
+
+## 22.10.2026 – Dokumentbestellungen: fehlende Übergabe nachgeholt
+
+Nach Nutzerhinweis zur fehlenden Migration das vollständige geprüfte Paket an den vorgesehenen Pfaden im normalen Projektordner bereitgestellt: 23 Laufzeit-/Migrations-/Werkzeugdateien, einschließlich `464_public_transport_orders.sql`, sowie sieben Tests. Der Nutzer bestätigte den vorherigen Upload des normalen Projektordners; dieser enthielt die Funktion noch nicht. Unveränderte Ausgangshashes und finale Artefakthashes geprüft, parallele Änderungen erhalten, PHP-/JavaScript-Syntax bestätigt. Kein Server- oder Datenbankschreibzugriff, Aktivierung weiterhin aus. Unabhängiger Serverabgleich wegen SFTP-Anmeldefehler und produktive Abnahme weiterhin offen. [Uploadumfang und Schritte](transportauftrag-dokumente.md).
+
+## 22.10.2026 – Transportauftrag mit Dokumenten, isolierter Zwischenstand
+
+Neuer Bestellweg für mehrere Teilaufträge mit je CMR/Transportauftrag und Lieferschein, lokale PDF-Textauslesung ohne KI, Kundenprüfung und Editor.js-Zusatzinformationen. Isolierte Funktions-, Transaktions-, Zugriffsschutz- und Desktop-/Mobilprüfungen bestanden; vorbestehende Strukturtestabweichung dokumentiert. Laufzeitdateien noch außerhalb des Uploadordners: vorgeschriebener Serververgleich durch abgewiesene SFTP-Anmeldung blockiert. Keine Aktivierung und keine produktive Abnahme. [Umfang, Nachweise und offene Bereitstellung](transportauftrag-dokumente.md).
+
+## 21.10.2026 – Reine Paketleistungen im Leistungskatalog filtern
+
+Frachtartfilter um „Nur Paket“ ergänzt: ausschließlich explizite Paket-Zusatzleistungen und -Zuschläge, kombinierbar mit Freitext, Typkategorie und Sparte. Bestehendes Filterlayout erhalten; isolierte Funktions-/Rechteprüfungen und Desktop-/Mobilprüfung bestanden, vorbestehende Strukturtestabweichung dokumentiert. Zwei PHP-Dateien nach erneutem lesendem Serververgleich zum Nutzerupload bereitgestellt, keine neue Migration. Produktive Abnahme offen. [Bedienung, Uploadumfang und Nachweise](leistungen-paketfilter.md).
+
+## 21.10.2026 – Frachtkosten-Tabelle für „Weitere Leistung“ zugelassen
+
+Vorhandene globale Bausteineinstellung produktiv um „Weitere Leistung“ ergänzt. Paketlogistik ist im Zuordnungsdialog von Angebot 669 auswählbar; Drag-and-drop-Zulässigkeit nach Neuladen bestätigt. Bestehende Angebotszuordnung nicht verändert, keine Testverschiebung. Keine Laufzeitdateien, kein Upload und keine Migration. [Nachweis und Rückweg](frachtkosten-weitere-leistung.md).
+
+## 21.10.2026 – Breitere Leistungstexte in Jahres- und Tagespreisofferten
+
+Zusatzleistungen und Zuschläge erhalten eine 75:25-Spaltenaufteilung statt 50:50. Leistungsname und Beschreibung nutzen mehr Breite; Preis/Hinweis bleiben rechtsbündig. Weitere Laufzeiten unverändert. Isolierter Vorher-/Nachher-Vergleich, Langtext-/Mehrseiten-PDF und gezielte Regressionen geprüft; vorbestehende Mindestbetrag-Testabweichung dokumentiert. Eine View zum Nutzerupload bereitgestellt, keine Migration; produktive Abnahme offen. [Umfang, Prüfung und Rückweg](leistungs-pdf-textbreite.md).
+
+## 21.10.2026 – Laufzeiten, Zusatzleistungen und Zuschläge für neue Jahresofferten getrennt
+
+- 21.10.2026 – Zuschläge auch in bestehenden Angeboten manuell einfügbar: Katalog- und Anlagesperre entfernt, zwei PHP-Dateien zum Nutzerupload bereitgestellt. Angebot 669 ausdrücklich autorisiert produktiv in Laufzeiten/Zusatzleistungen/Zuschläge aufgeteilt; Preise erhalten, 28 übrige Instanzen unverändert, Desktop/Mobil und relevante PDF-Seiten geprüft. Siehe `angebotsbausteine-laufzeiten-zuschlaege.md` und `zuschlaege-bestandsangebote-upload.json`.
+
+- 21.10.2026 – PDF-Bausteinaufteilung lesend nachkontrolliert: alle 23 bereitgestellten PHP-Dateien auf dem Server bestätigt; Angebot 669 behält vereinbarungsgemäß die alte Aufteilung. Produktive Migration und PDF-Abnahme einer neuen Jahresofferte noch offen. Keine weitere Laufzeitänderung.
+
+Optionale Laufzeiten samt angebotsspezifischen Preisen im Laufzeitenbaustein; Zusatzleistungen bleiben separat, neuer Zuschlagsbaustein je Logistikgruppe direkt danach. Unveränderliche Kennzeichnung bei neuer Jahresofferte nach vollständiger Migration 463; Altangebote, Tagespreis-Neuanlagen, historische Preise/PDFs und bestehende Strukturnummern bleiben erhalten. Kopieren/Versionieren und Standard-Neuladen bewahren den jeweiligen Stand. Vorhandene Formular-/Accordion-/PDF-Muster, keine CSS-/JS-Änderung. Isolierte Speicher-, Migrations-, Rechte-/Mandanten-, Gruppen-, Browser- und PDF-Prüfungen bestanden; bekannte Bestands-Testabweichung dokumentiert. 23 PHP-Dateien und Migration nach lesendem Serververgleich im Projektordner bereitgestellt. Nutzerupload, Migration und produktive Zielabnahme offen. [Bedienung, Uploadliste, Nachweise und Rückweg](angebotsbausteine-laufzeiten-zuschlaege.md).
+
+## 20.10.2026 – Typkategorie im Zusatzleistungsfilter auswählbar
+
+Vorhandenes Feld bietet beide Kategorien, nur Zusatzleistung oder nur Zuschläge. Bausteinbezogene Auswahl folgt dem bestehenden Speicherweg und gilt für Katalog, Angebotskopien und gemeinsame PDF-Ausgabe; ausgeblendete Kopien und individuelle Preise bleiben erhalten. Weitere Laufzeiten bleiben unabhängig. Isolierte Speicher-/Katalog-/PDF-Regressionsprüfungen und Desktop-/Mobilprüfung bestanden. Fünf Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Nutzerupload und produktive Zielabnahme offen. [Bedienung, Uploadumfang, Nachweise und Rückweg](zusatzleistungen-typfilter.md).
+
+## 20.10.2026 – Zuschläge als weitere Leistungstypkategorie
+
+Weitere Typauswahl „Zuschläge“ in Leistungsanlage/-bearbeitung und Filter. Bestehender Zusatzleistungsbaustein übernimmt und speichert den Typ; Länder-/Frachtart-/Paketgrenzen bleiben erhalten. Eigene PDF-Tabelle in Jahresofferte und Tagespreisofferte, Tarifspalte rechtsbündig, historische Angebotskopien unverändert. Isolierte Speicher-/Katalog-/PDF-Tests sowie Desktop-/Mobilprüfung bestanden; vier bereits im Ausgangsstand scheiternde Tests dokumentiert. Zehn Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt, keine Migration. Nutzerupload und Zielabnahme offen. [Uploadreihenfolge, Nachweise und Rückweg](leistungen-zuschlaege.md).
+
+## 20.10.2026 – Sperrigkeit als vollständiger Freitext
+
+„kg je Einheit“ samt separater Einheitenauswahl durch die vom Nutzer bestätigte vollständige Freitextangabe ersetzt; PDF ohne automatische Ergänzungen. Historische Werte und unverändertes Speichern, offene Zahlenformulare, Kopien, Versionen und Snapshots bleiben kompatibel. Gemeinsame Formular-/Fehlermuster; lange Texte innerhalb der bestehenden PDF-Spalte umgebrochen. Isolierte Speicher-, Rechte-, Konflikt-, Kopier-/Versions-, Browser- und PDF-Prüfungen einschließlich Desktop/Mobil und mehrseitiger Texte bestanden. Fünf Laufzeitdateien nach erneutem Serverabgleich im Projektordner bereitgestellt, ohne Migration. Nutzerupload und produktive Abnahme offen. [Uploadumfang, Nachweise und Rückweg](sperrigkeit-freitext.md).
+
+## 20.10.2026 – Leistungsgruppe beim Bausteinladen als Pflichtauswahl
+
+## 20.10.2026 – Frachtart je Zusatzleistungsbaustein übersteuern
+
+Das vorhandene Frachtartfeld kann die Gruppenautomatik bausteinbezogen übersteuern, einschließlich Paketversand als Teilbereich von Stückgut. Auswahl wird mit dem vorhandenen Speicherweg übernommen; Katalogübernahme, individuelle Preise und ausgeblendete Angebotskopien bleiben erhalten. Isolierte Speicher-/PDF-Inhaltsregression und Desktop-/Mobilprüfung bestanden; drei bereits im Ausgangsstand fehlschlagende Tests dokumentiert. Fünf Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt, ohne Migration. Kein Agenten-Upload und keine produktive Abnahme. [Bedienung, Uploadumfang, Nachweise und Grenzen](zusatzleistungen-frachtartfilter.md).
+
+
+Automatische Zielgruppenerkennung entfernt, auch bei nur einer passenden Gruppe. Fehlende Auswahl verhindert das Absenden und wird direkt am sichtbaren Feld rot markiert, erläutert und fokussiert; Eingaben bleiben erhalten. Entsprechende Prüfung im bestehenden Destinationen-Dialog, serverseitige Pflichtauswahl und unveränderte Basisbausteine. Desktop/Mobil, synthetische Formularübergabe, MariaDB-/Mandantenregressionen und Syntax geprüft. Vier Laufzeitdateien im Projektordner bereitgestellt, keine Migration; Nutzerupload und Zielabnahme offen. [Umfang, Nachweise und Upload](leistungsgruppe-pflichtauswahl.md).
+
+## 20.10.2026 – Wartbare Preiseinheiten der Frachtmatrix
+
+## 20.10.2026 – Sperrigkeitseinheiten global hinzufügen und bearbeiten
+
+Neuer Bereich **Einstellungen → Bausteine & Preise → Sperrigkeitseinheiten**, vom Nutzer ausdrücklich global für alle Mandanten bestätigt. Bestehende Tarifberechtigung mit aktueller Sysadmin-/Kontoprüfung, atomarem Audit und Konflikterkennung. Die Angebotsmaske verwendet den Katalog; gespeicherte Einheiten, offene Formulare und historische PDFs bleiben erhalten. Gemeinsamer Seitenkopf, Formular-/Tabellenmuster, alle drei Einstellungsnavigationen und Pflichtfeldfehler. Isolierte MariaDB-, Browser- (1440/800/390/320 px), Kopier-/Versions- und PDF-Prüfungen bestanden. Elf Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt; parallele Preiseinheiten-Ergänzungen in drei gemeinsamen Dateien erhalten und erneut geprüft. Keine neue Migration, kein Upload oder produktive Abnahme. [Uploadumfang, Abhängigkeit, Nachweise und kompatibler Rückweg](sperrigkeitseinheiten.md).
+
+Dropdown „Preis der Matrix“ mit sechs bestätigten Vorgaben und globaler Pflege unter Einstellungen → Bausteine & Preise → Preiseinheiten. Auswahl ist eine Bezeichnung ohne Preisumrechnung; bestehende Angebote behalten ihren gespeicherten Wortlaut bei Stammdatenänderungen. Ausgabe ausdrücklich nur in der Jahresofferte. Isolierte MariaDB-, Berechtigungs-, Konflikt-, Rollback-, Formular-/Navigations- und PDF-Prüfungen sowie Desktop/Mobil bestanden. Gemeinsame Speicherklasse mit dem parallel bereitgestellten Paket-Stücktarif zusammengeführt. 18 Auftragsdateien und Uploadabhängigkeiten dokumentiert, keine Migration. Nutzerupload und produktive Abnahme offen. [Umfang, Nachweise und Upload](fracht-preiseinheiten.md).
+
+## 20.10.2026 – Paket-Stücktarif für komplett Österreich importieren
+
+„Anzahl | komplett Österreich / pro Paket | 28,00“ wird mit Preisbasis Paketpreise und Lademittel Paket als Stücktarif erkannt. Maße/Gewicht bleiben auf bestätigten Nutzerwunsch in den vorhandenen Frachtfeldern; eine passende Titelzeile überschreibt sie nicht. Bundtarif und bisherige Paketformate erhalten. Isolierte MariaDB-Prüfung einschließlich Mengenrechnung 3 × 28,00 = 84,00, Preisbearbeitung, Snapshot und Rollback sowie 13 Regressionen und Desktop-/Mobil-/PDF-Proben abgeschlossen. Bestehende mobile Tabellenabweichung unverändert dokumentiert. Sieben Laufzeitdateien nach erneutem lesendem Serverabgleich zum Nutzerupload bereitgestellt; kein Agenten-Upload und keine produktive Abnahme. [Umfang, Upload und Prüfgrenzen](frachtmatrix-paket-stueckpreis.md).
+
+## 20.10.2026 – KI-Frachtvorschau: Rücksprung lädt den Import
+
+Der Kopfbutton öffnet die Frachtseite als GET mit erhaltenem Angebots-/Bausteinbezug und geöffnetem Importbereich. Das vorhandene Attribut gegen Detailfenster-Abfangen sowie der Vollansichtsparameter verhindern den bisherigen Umweg; Layout und Session-Eingaben bleiben erhalten. Isolierter POST/Rücksprung bei 390, 1440 und 3000 px sowie fünf gezielte Regressionen bestanden. Zwei Views nach erneutem lesenden Serverabgleich zum Nutzerupload bereitgestellt; kein Upload und keine produktive Abnahme. [Umfang, Prüfgrenzen und Rückweg](frachtmatrix-ki-ruecksprung.md).
+
+## 20.10.2026 – Frachtmatrix: Bundtarif komplett Österreich
+
+Neue Quellform „Anzahl | komplett Österreich / pro Bund | 10,34“ im klassischen Import und in der geprüften KI-Zuordnung angebunden. Stückpreis, Lademittel Bund und Textzone erhalten; Palettenversand-Hinweis bleibt manuell, ohne automatische Versandbedingung. Isolierte Parser-, Speicher-, Wiederholungs-, Mengen- und Rollbackprüfungen sowie Desktop/PDF-Proben bestanden. Neun Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt; kein Upload und keine produktive Abnahme. **Nutzerentscheidung 20.10.2026:** bestehendes Layout beibehalten und Abweichung dokumentieren; die feststehende erste Spalte verdeckt weiterhin das Preisfeld bei 390 px. Keine Layoutkorrektur vorgenommen. [Umfang, Prüfungen und offene Abschlusskriterien](frachtmatrix-bund.md).
+
+## 20.10.2026 – Kundendokumenteditor: vertikale Ausrichtung nur einmal speichern
+
+„Gesamte Tabelle ausrichten“ setzt nur noch `vertical-align` als CSS-Wert; altes `valign` wird beim Editorstart und beim Speichern in diesen einen Wert überführt. Bestehende Dokumente werden nicht pauschal umgeschrieben. Isolierter Jodit-Speicherlauf, Regressionstest, Desktop/Mobil und synthetisches mPDF mit oben/mittig/unten bestanden. Zwei Laufzeitdateien im Projektordner für den Nutzerupload bereitgestellt; kein Agenten-Upload oder produktive Abnahme. [Umfang und Rückweg](kundendokument-editor-tabellenwerkzeuge.md).
+
+## 20.10.2026 – Kundendokumenteditor: doppelte Variablenbedienung entfernt
+
+Die separaten Variablenbuttons und der lange Variablenhinweis unter dem Brieftext sind entfernt. Die gemeinsame „{ } Variablen“-Schaltfläche im Jodit-Editor bleibt und wurde mit Einfügen, Speichern und Neuladen eines synthetischen Briefs geprüft. Desktop und Mobil ohne zusätzlichen Überlauf; Rücksprung im Kopf erhalten. Nur die View liegt für den Nutzerupload bereit; produktive Abnahme offen. [Umfang und Nachweis](kundendokument-editor-variablen.md).
+
+## 20.10.2026 – Kundendokumenteditor: Löschen am Zellrand abgesichert
+
+Rücktaste am Anfang einer noch gefüllten rechten Zelle und Entfernen am Zellende konnten trotz des bisherigen Leere-Zelle-Schutzes die Tabellenstruktur ändern. Der Editor blockiert jetzt nur Löschvorgänge, die über den Zellrand hinausführen; normale Löschung innerhalb der Zelle bleibt möglich. Synthetischer Jodit-Browserlauf, Regressionstest, Speichern/Neuladen der Ausrichtung und Mobilprüfung bestanden. Der Nutzer hat den PHP-Sanitizer bereits hochgeladen; Dokument 29 zeigt nach seinem Speichern alle 16 Zellen auch beim Neuladen oben. Nur das neue JS-Asset liegt noch für den Nutzerupload bereit; kein Agenten-Upload oder produktive Abnahme des Löschschutzes. [Nachweis und Rückweg](kundendokument-editor-tabellenwerkzeuge.md).
+
+## 20.10.2026 – Kundendokumenteditor: obere Zellenausrichtung beim Speichern erhalten
+
+Beim Neuladen überstimmte Jodits CSS das gespeicherte `valign` und zeigte Zellen wieder mittig. Der gemeinsame HTML-Sanitizer erhält jetzt ausschließlich `vertical-align:top|middle|bottom` an Tabellenzellen. Synthetischer Browser-Speicherlauf bestätigte oben ausgerichtete Zellen vor und nach Neuladen bei unveränderter zweiter Tabelle; Mobilansicht, Sicherheitsregressionen und mPDF geprüft. Nur die Service-Datei zum Nutzerupload bereitgestellt; kein Agenten-Upload oder produktive Abnahme. [Nachweis und Rückweg](kundendokument-editor-tabellenwerkzeuge.md).
+
+## 20.10.2026 – Kundendokumenteditor: Tabellenbreite und Zelllöschung korrigiert
+
+Beim Speichern direkt im Jodit-Editor angelegter Tabellen gingen die Breitenangaben verloren; die Tabelle schrumpfte beim Neuladen trotz gespeicherter Zeilen/Zellen. Der HTML-Sanitizer erhält nun nur sichere Tabellenmaße und `border-collapse`. Rücktaste/Entfernen in einer bereits leeren Zelle kann keine Nachbarzelle mehr treffen. Isolierter Browserlauf mit Zeilen-/Spaltenänderung, Speichern/Neuladen, Desktop/Mobil, gezielte Sicherheits- und Regressionstests sowie synthetisches PDF bestanden. Drei Laufzeitdateien im Projektordner zum Nutzerupload bereitgestellt; kein Agenten-Upload oder produktive Abnahme. [Nachweis, Umfang und Rückweg](kundendokument-editor-tabellenwerkzeuge.md).
+
+## 20.10.2026 – Kundendokumenteditor: Tabellenausrichtung, formatfreies Einfügen und Quellcode
+
+Jodit-Werkzeugleiste des Anschreibens um drei beauftragte Aktionen ergänzt. Vertikale Ausrichtung betrifft alle Zellen der aktuellen Tabelle; formatfreies Einfügen erhält Tabellenstruktur und Zellverbünde, entfernt Quellformatierung; `</>` öffnet die HTML-Ansicht. Isolierte Desktop-/Mobilprüfung, synthetisches Speichern/Neuladen, Sicherheits- und Regressionstests sowie mPDF-Sichtprüfung bestanden. Zwei Laufzeitdateien nach lesendem Serverabgleich im Projektordner zum Nutzerupload bereitgestellt; noch kein Upload und keine produktive Abnahme. [Umfang, Nachweise und Rückweg](kundendokument-editor-tabellenwerkzeuge.md).
+
+## 20.10.2026 – Backup-Statusmails: veraltete Serverpfade korrigiert
+
+Aktive Plesk-Backup-Aufgabe und acht Pfade der Backup-Konfiguration nach ausdrücklicher Nutzerfreigabe auf die vorhandene Serverumgebung angepasst; vorhandenen nativen MariaDB-Dump-Client statt des Chroot-Wrappers verwendet. Private Originalsicherungen und atomarer Konfigurationsaustausch, Zeitplan und Aufbewahrung unverändert. Vollständiger Lauf über Plesk nach 213 Sekunden erfolgreich; vier OneDrive-Dateien und „Erfolgreich / Versendet“ produktiv bestätigt. Lokale Backup-Konfiguration mit Serverstand abgeglichen; kein Anwendungscode-Upload erforderlich. [Betriebsnachweis](backup-statusmails-2026-10-20.md).
+
+## 20.10.2026 – Frachtseite: vorübergehenden Ladefehler eingegrenzt, Einfügekorrektur produktiv geprüft
+
+Fehler `ERR-20261020-091822-e55f8ad0` fällt zeitlich mit dem Upload von `OfferServiceOptionsService.php` zusammen. Aktuelle Serverdatei vollständig, PHP-Syntax gültig und lokal identisch; konkrete Frachtseite lädt wieder. Kein neuer Laufzeitpatch und kein Agenten-Upload. Bereits bereitgestellte Zwischenablagekorrektur nun serverseitig und im produktiven Browser bestätigt: gemischter Text/Bild-Inhalt bleibt Text, klassischer Import aktiv. Kein Speichern oder KI-Aufruf. Andere Referenz `ERR-20261020-091838-06dc9e8f` bis zum zugehörigen Bericht offen. Details: [Deploymentnachweis](05-deployment-und-updates.md), [Einfügeabnahme](frachtmatrix-excel-zwischenablage.md).
+
+## 20.10.2026 – Frachtimport: fehlende Angaben direkt im Formular
+
+Pflichtfelder vor „Matrix importieren“ und „Mit KI erkennen“ prüfen; rote Rahmen, Meldung am Feld und Sprung/Fokus zum ersten fehlenden Feld. Serverfehler bleiben mit erhaltenen Eingaben auf derselben Seite. Globale Formularvorgabe dokumentiert, gemeinsame Fehlerfarbe angebunden; klassische Erkennungslogik unverändert. Fünf Laufzeitdateien nach erneutem lesenden Serverabgleich im Projektordner bereitgestellt. Isolierte Regressionen und Desktop-/Mobilprüfung bestanden; Nutzerupload und produktive Abnahme offen. [Umfang, Prüfgrenzen und Upload](fracht-import-pflichtfelder.md).
+
+## 20.10.2026 – Klassischer Frachtmatriximport nach Excel-Einfügen wieder verfügbar
+
+Excel-Zwischenablage mit Text und Bild wurde fälschlich als Screenshot ausgewählt und sperrte den klassischen Import. Im Tabellenfeld hat jetzt nativer Klartext Vorrang; reine Screenshots und der Screenshot-Button behalten ihren bisherigen Weg. Nur ein JS-Asset geändert, mit bestehender Inhaltsversion; kein Design-, Preis-, Rechte- oder Speicherumbau. Fehler vorab nativ und per Regressionstest reproduziert, DOM-/Parserregressionen und Desktop-/Mobilprüfung bestanden. Nach erneutem lesendem Serverabgleich im Projektordner bereitgestellt. Keine Migration, kein Upload und kein produktiver Testimport; produktive Nachprüfung offen. [Uploadumfang, Nachweise und Rückweg](frachtmatrix-excel-zwischenablage.md).
+
+## 20.10.2026 – Adresskarten: ausschließlich Mandanten-Designbriefpapier vorbereitet
+
+Bestätigte Briefpapierquelle für Einzel-PDF und Lead-Kartenanhänge umgesetzt: wirksames Mandanten-Designprofil, kein Firmen-/globaler Dateifallback. Autorisierte Bild-/Designaufnahme vor Rendering, private temporäre Lead-Kartensammlung, aktuelle Rechteprüfung auch nach Rendering. Bisherige PDF-Geometrie und Lead-Berichtsbriefpapier erhalten. 48 neue Datenbank-, 18 Renderer-, 74 Leserprüfungen und zwei Bestandssuiten bestanden; fünf unterschiedliche PDF-Seiten visuell geprüft, zehn Seitenpaarvergleiche identisch. Fünf Laufzeitdateien zum Nutzerupload bereitgestellt, neue Aufrufer/Produktionsrouten noch nicht angeschlossen. Keine Migration/Aktivierung oder produktive Abnahme. Vorausgehendes Angebotskartenpaket inzwischen serverseitig bestätigt. [Umfang, Messwerte und Abschlusskriterien](adresskarten-design-pdf.md).
+
+## 20.10.2026 – Adresskarten: Angebots-PDF und Zuordnung lesen Mandantendateien
+
+Alte und neue Kartenbilder im bestehenden Angebots-PDF-Datenweg angebunden, einschließlich öffentlicher Links und gemeinsamer Lesesperre während der Bildaufnahme. Angebotszuordnung prüft passende Dateien ohne vollständiges Laden; bestehende Rechte, Zustände, Entfernen und Audit erhalten. 42 PDF-Datenbankfälle, 45 Zuordnungsfälle, 16 Controllerfälle und bestehende Karten-PDF-Suite bestanden; vier Seiten mit 125 Adressen visuell geprüft und vor/nach identisch. Zwei Laufzeitdateien bereitgestellt, keine Aktivierung. Eine ältere Gesamttest-Erwartung scheitert nachweislich auch im unveränderten Stand und bleibt separat offen. [Upload, Messwerte und Grenzen](adresskarten-angebots-pdf.md).
+
+## 20.10.2026 – Adresskarten: Schreibgrundlage, Dateitrennung und Formularschutz bereitgestellt
+
+Speichern/Löschen mit eigenen Kartenrechten, aktuellen Versionen, mandanteneigenen Dateien, atomarem Audit und dauerhaftem Wiederholbeleg vorbereitet; Migration 462 additiv. Bestätigte Altformular-Prüfung als Baustein mit bytegleich erhaltenen Eingaben. Enge Audit-ID-Korrektur auch im bisherigen Wenzel-Speicherweg. 90 neue Prüfungen, 74 Leser-/39 Zuordnungsregressionen und zwei bestehende Kartensuiten bestanden; acht Syntaxprüfungen. Sechs Dateien zum Nutzerupload bereitgestellt, keine Migration/Aktivierung oder neue Oberfläche. HTTP-/Rechte-/PDF-Anschluss und produktive Abnahme bleiben offen. [Paket, Messwerte und Betriebsgrenzen](adresskarten-schreibanschluss.md).
+
+## 20.10.2026 – Adresskarten: Eigentümerschema und kontrollierte Bestandsübernahme vorbereitet
+
+Additive Migration 461, begrenzte Planprüfung und CLI-Zuordnung mit privater Vorhersicherung, tatsächlichem Sysadmin-Akteur und atomarem Audit isoliert geprüft. 68 neue Prüfungen, 74 Leser- und 39 Angebotszuordnungsregressionen bestanden; parallele Änderungen, alte INSERTs/UPDATEs, Auditfehler und unklarer Commit berücksichtigt. Drei neue Dateien zum Nutzerupload bereitgestellt; keine produktive Migration, Zuordnung oder Aktivierung. Vorherige Kartenleser und Angebotsdokument-Lesemodelle inzwischen serverseitig bestätigt. Schreib-/Formular-/PDF-/Rechteanschluss bleibt offen. [Uploadumfang, Messwerte und Rückweg](adresskarten-bestandszuordnung.md).
+
+## 20.10.2026 – Adresskarten: eigene Aktionsrechte und Lesegrundlage vorbereitet
+
+Vier bestätigte Kartenrechte und mandantengebundene Datenaufbereitung isoliert umgesetzt; 74 neue und 39 bestehende Kartenzuordnungsprüfungen bestanden. Vollständige Metadatenlisten mit konstanter SQL-Zahl, gespeicherte Rohdaten und begrenzte Bildabrufe; kein HTTP-/Schreib-/PDF-Rendereranschluss. Drei neue Klassen zum Nutzerupload bereitgestellt, keine Aktivierung. Produktiv zwei Karten mit zwei Lead-Zuordnungen, Bilder vorhanden, Mandantenspalte noch fehlend. Kopf-Rücksprung, Textfeld-Ausnahme und einmalige Prüfung alter Formulare bestätigt, noch nicht umgesetzt. [Umfang, Messwerte und offene Schritte](adresskarten-leseanschluss.md).
+
+## 20.10.2026 – Originalmail-Auswahl: genehmigte Oberfläche produktiv geprüft
+
+Nach Nutzeranmeldung die ausgelieferte Mailauswahl am bestehenden Angebot bei 1280/390/320 CSS-Pixeln mit vorhandenen synthetischen Nachrichten und leerer Liste geprüft. Gemeinsames responsives Kartenmuster, vollständiger Aktionsbutton, einzelner Kopf-Rücksprung samt Ziel und Assetversionen nach normalem Neuladen bestätigt. Kein Import/Versand und keine Aktivierung. Globale Seitennavigation bei 320 px und bekannte Shared-Postfachabweichung als separate Bestandsgrenzen dokumentiert. Kartenwerkzeug und vollständiger Angebotsseitenanschluss bleiben offen. [Zielabnahme und Nachweise](angebots-originalmail-mandanten.md#lesende-zielabnahme-am-20102026).
+
+## 20.10.2026 – Angebotsdokumente: gemeinsame Lesemomentaufnahme und konstante Panel-Abfragezahl
+
+Quellen, Kundendokument-Panel, Aktionsrechte und Kartenmetadaten in einer gemeinsamen Lesemomentaufnahme vorbereitet. Angebotsgebundene Downloadprüfung ohne Abfragen je Zeile; bei 100 synthetischen Dokumenten 1.736 → 67 SQL-Abfragen bei gleichem Panelergebnis, vollständiger Leser konstant 112. 56 neue, 33 Quellen- und 154 Kundendokument-Prüfungen bestanden. Drei Laufzeitdateien nach lesendem Serverabgleich zum Nutzerupload bereitgestellt; keine neue Route, Oberfläche, Migration oder Aktivierung. Frühere Quellen-/Karten- und Originalmail-Pakete inzwischen serverseitig bestätigt; Mailauswahl-Zielabnahme wartet auf Anmeldung. Kartenwerkzeug-Mandantengrenzen und vollständiger Seitenanschluss weiterhin offen. [Paket und Nachweisgrenzen](angebotsdokumente-lesemodell.md).
+
+## 19.10.2026 – Freitextsuche in den Leistungen
+
+Leistungsübersicht um Freitextsuche in Bezeichnung, Beschreibung, Laufzeit und zusätzlichem Preistext ergänzt. Mehrere Wörter, Umlaute und Kombination mit Frachtart/Typkategorie/Sparte; Suchzustand bleibt beim Bearbeiten, Speichern und Deaktivieren erhalten. Bestehende Darstellung, Rechte, Verknüpfungsauswahl und Sortierung erhalten. Isolierte Funktions-/Regressionstests und Desktop-/Mobilprüfung bestanden; keine zusätzliche Katalogabfrage. Drei Laufzeitdateien nach erneutem lesendem Serverabgleich im Projektordner bereitgestellt, keine Migration. Nutzerupload und produktive Zielabnahme offen. [Uploadumfang und Nachweise](leistungen-freitextsuche.md).
+
+## 19.10.2026 – Eigene Leistungsparameter mit Euro- und Prozentbeträgen
+
+Anlage globaler eigener Leistungsparameter mit Bezeichnung, Betragsart und freier Einheit/Bezugsgröße ergänzt. Bestehende Texte werden beim Anlegen gemeinsam gespeichert; Auswahl, Katalogspeicherung, Angebotskopien, weitere Laufzeiten, Mindestbeträge, PDF und Kundenpreisliste angebunden. Historische Textstände, bestehende Gestaltung und aktuelle Rechte bleiben erhalten. Additive Migration 460, Revisions-/Altformularschutz und atomare Auditierung isoliert geprüft; Desktop/Mobil sowie gerenderte PDF-Probe kontrolliert. 18 Laufzeitdateien und Migration nach lesendem Serverabgleich im Projektordner bereitgestellt. Kein Upload; produktive Migration/Zielabnahme offen. Zwei bereits zuvor fehlgeschlagene Bestandsprüfungen im Nachweis dokumentiert. [Uploadumfang, Prüfungen und Rückweg](leistungsparameter-eigene.md).
+
+## 19.10.2026 – Angebots-Originalmail: Anschluss und genehmigte Tabellenkorrektur bereitgestellt
+
+Originalmail-Zuordnung mit exakter Quellenbindung, signiertem POST/CSRF, aktuellen Angebotsrechten, atomarem Audit und sicherer Fehlerbehandlung vorbereitet. Bestätigte Altlink-Rückführung; genehmigter Kopf-Rücksprung und responsive Nachrichtentabelle mit gemeinsamem Button auch für den bisherigen Angebotsweg umgesetzt. 60 native/57 Audit-, 30 Controller-/Seiten- und 18 Renderingprüfungen, 13 PHP-Syntaxprüfungen sowie sieben Browserzustände bei vier Breiten bestanden. Sieben Laufzeitdateien nach lesendem Serverabgleich im normalen Projektordner bereitgestellt. **Nutzerupload und Zielabnahme offen; keine Migration oder Angebotsaktivierung.** [Paket und Nachweise](angebots-originalmail-mandanten.md).
+
+## 19.10.2026 – Angebotsdokumente: Quellen und Adresskarten vorbereitet
+
+Mandantengebundener Lesestand für Originalmails/Archive und verknüpfte Lead-Dateien ergänzt. Bestätigte Adresskarten-Regel (Kunden lesen plus Angebot bearbeiten) mit bestehenden Sperren, atomarem Audit und kompatibler POST-Route umgesetzt. 33 Quellen-, 39 Karten- und 16 Controller-/Routerprüfungen sowie bestehender Download-/Workflowtest und zehn Syntaxprüfungen bestanden. Vier Laufzeitdateien nach lesendem Serverabgleich im Projektordner bereitgestellt; keine Aktivierung, produktive Aktion oder neue Oberfläche. Vollständige Dokumentübersicht und Originalmail-Zuordnung bleiben offen. [Paket, Nachweise und Rückweg](angebotsdokumente-quellen-adresskarten.md).
+
+## 19.10.2026 – Leistungen: alle EU-Länder auswählen
+
+Sekundärer Button im vorhandenen Länderfilter markiert alle angebotenen EU-Länder einschließlich ausgefilterter Treffer. Bestehende Nicht-EU-Auswahl und manueller Speicherweg bleiben erhalten. Gemeinsames Buttonmuster und bestehende Inhaltsversionierung, keine CSS-/Schema-/Rechteänderung. Isolierte Auswahl-/Speicherregressionen, Desktop-/Mobilansicht und Vorher-/Nachher-Vergleich bestanden. Zwei Laufzeitdateien nach lesendem Serverabgleich im Projektordner bereitgestellt; Nutzerupload und produktive Abnahme offen. [Uploadumfang und Nachweise](leistungen-eu-laender.md).
+
+## 19.10.2026 – Kundendokumente: produktive Abnahme abgeschlossen
+
+Nutzer bestätigt Empfang aller drei genehmigten Testmails und Speichern/Öffnen des öffentlichen PDFs BR26-00006-K01412 vor Widerruf. Zusammen mit Originaldownload und produktiver Desktop-/Mobilabnahme sind die letzten Nachweise des Kundendokument-Teilpakets geschlossen. Manuelle Herkunft ausdrücklich dokumentiert; isolierte Sonderfalltests bleiben getrennt. Testlink widerrufen, keine weitere Mail, Runtimeänderung oder Upload nötig. WeMail-Postfachabweichung separat ungeklärt. [Abschluss und Nachweisgrenzen](kundendokumente-vollanschluss.md#abschluss-der-kundendokument-abnahme--19102026).
+
+## 19.10.2026 – Kundendokumente: Empfangsnachlauf
+
+WeMail-Empfangsprüfung durch widersprüchliche Postfachauswahl begrenzt: angefordert persönliches Wenzel-Testpostfach, angezeigt anderes eigenes Shared-Postfach. Keine Aussage über fehlende Zustellung aus dessen leerem Eingang; manuelle Bestätigung der drei Testmails und des öffentlichen PDF-Empfangs angefragt. Keine Runtime-/Rechteänderung, keine zusätzliche Mail oder öffentliche Freigabe. Nachweis unter `_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/`; [Abnahmestand](kundendokumente-vollanschluss.md).
+
+## 19.10.2026 – Leistungsparameter: je Paket
+
+Neuer Modus `per_package`, Auswahl „je Paket“, Standardausgabe `€ {betrag} je Paket`. Katalog-/Angebotsübernahme, Speichern/Wiederladen, Vorschau, PDF-/Textausgabe und Kundenpreislisten erhalten die Einheit. Bestehende Gestaltung, Warenwerttarif und historische Textstände unverändert; Konfliktschutz und gestufte Uploadreihenfolge geprüft. Fünf Laufzeitdateien samt additiver Migration 459 nach erneutem lesendem Serverabgleich im Projektordner bereitgestellt. SQLite-/MariaDB-Regressionen, Desktop-/Mobilprüfung und PDF-Testausgabe bestanden. Kein Agenten-Upload, produktive Migration und Zielabnahme offen. [Uploadumfang und Nachweise](leistungsparameter-paket.md).
+
+## 19.10.2026 – Kundendokumente: Layoutkorrektur produktiv abgenommen
+
+Vier bereitgestellte Dateien servergleich hochgeladen vorgefunden. Tatsächlich geladene neue CSS-Hash-URL und Picker-Initialisierung nach normalem Neuladen sowie alle drei Tabellen, Feldkanten und Kopf-Rücksprünge bei 1440/390 CSS-Pixeln geprüft. Auswahl und Entfernen ohne Speichern geprüft, ungespeicherte Änderungen verworfen; keine neue Mail/Freigabe. Originaldownload bereits vom Nutzer bestätigt. Öffentlicher PDF-Empfang im Browser und Postfacheingang der drei Testmails bleiben separat unbestätigt. [Zielnachweise und Prüfgrenzen](kundendokumente-layoutkorrektur.md).
+
+## 19.10.2026 – Kundendokumente: genehmigte mobile Tabellen und Feldkorrekturen
+
+Drei Tabellen an das gemeinsame responsive Kartenmuster angebunden, Desktop-Spaltenbreiten erhalten. Kunde/Ansprechpartner mit gemeinsamem Formularraster ausgerichtet; vorhandene Picker-Stile beheben den Symbolabstand im Dokumenteditor. Drei PHP-Syntaxprüfungen, Desktop-/Mobilprüfung und Vorher/Nachher-Vergleich der Formulare, Links und Tabelleninhalte bestanden; 20 unveränderte Design-Altbefunde der Kundenansicht separat dokumentiert. Vier Dateien nach lesendem Serverabgleich im Projektordner bereitgestellt; Nutzerupload und produktive Zielabnahme offen. Originaldownload vom Nutzer erfolgreich bestätigt. [Uploadumfang, Nachweise und Rückweg](kundendokumente-layoutkorrektur.md).
+
+## 19.10.2026 – Leistungsparameter: % vom Warenwert
+
+Neuer Parameter `percent_goods_value` mit wartbaren Auswahl-/Ausgabetexten, optionalem Mindestbetrag, Katalog- und Angebotsübernahme, Speichern/Wiederladen sowie HTML-/Text-/PDF-Ausgabe. Bestehende Textstände und Gestaltung erhalten; Uploadreihenfolge auch mit altem Optionskatalog abgesichert. Additive Migration 458, isolierte SQLite-/MariaDB-Regressionen, Desktop-/Mobilprüfung und PDF-Sichtprüfung bestanden. Acht Laufzeitdateien nach lesendem Serverabgleich samt Migration im Projektordner für Nutzerupload bereitgestellt; kein Upload, produktive Migration und Zielabnahme offen. [Uploadumfang, Nachweise und Rückweg](leistungsparameter-warenwert.md).
+
+## 19.10.2026 – Destinationen: neue oder bestehende Leistungsgruppe
+
+Beim erneuten Einfügen von Destinationen fragt der bestehende Bausteinpicker nach einer neuen oder bestehenden Leistungsgruppe. Neue Gruppe und Baustein werden gemeinsam gespeichert und protokolliert; bisherige Angebotsinhalte bleiben erhalten. Gemeinsames UIkit-Dialogmuster, `wc-form-grid` und Inhaltsversionierung; keine PDF-/CSS-Änderung. Isolierte MariaDB-Tests einschließlich Mandantengrenzen, Rollenentzug, veralteter Revision und Audit-Rollback sowie Desktop-/Mobilprüfung bestanden. Übrige Angebotsübersicht im HTML-Vergleich unverändert. Sechs Laufzeitdateien nach erneutem lesenden Serververgleich im Projektordner bereitgestellt; keine Migration, kein Upload, produktive Abnahme offen. [Upload und Nachweise](destinationen-leistungsgruppen-auswahl.md).
+
+## 19.10.2026 – Zusätzliche SPOT-Adressen: vollständige Länderliste
+
+Fehlende Katalogergänzung beim Hinzufügen weiterer Absender/Empfänger behoben; nur die neu eingefügte Zeile mit dem bereits geladenen Länderbestand initialisieren. Produktiv lesend ein Zusatzfeld mit nur AT gegenüber 193 Optionen der bestehenden Felder bestätigt. Echte Formularregression für bestehende/neue/kopierte Komplettladungsrelationen und Teilladungen auf Desktop/Touch einschließlich POST, Normalisierung und erneutem Anzeigen bestanden; bestehende Darstellung pixelgleich. Ergänzende Länder-/Relationsprüfungen und Syntax bestanden. Nur `app/Views/offers/block-edit.php` nach erneutem Serververgleich im Projektordner für Nutzerupload bereitgestellt. Keine Migration, kein Upload und keine Änderung am offenen Nutzerformular; Zielabnahme offen. [Nachweise und Upload](spot-zusatzadressen-laender.md).
+
+## 19.10.2026 – Länderauswahl: globales Öffnungsverhalten und Einbindungen
+
+Öffnen nach Auswahl/Escape und schnellem Fokuswechsel in `AGENTS.md` und Designregeln global festgehalten. Verwendungen der gemeinsamen Länderkomponente repositoryweit im Code geprüft; doppelte unversionierte Einbindung in den Mandanten-Firmendaten entfernt. Neue Browserprüfung für die tatsächliche Firmendaten-View und sechs dynamische Erkennungsarten auf Desktop/Touch bestanden; zwei Skriptanforderungen auf eine reduziert, vollständige Formularbilder bei 1280/375 px pixelgleich. Die zwei Dateien des ersten Pakets liegen bereits servergleich vor; zusätzliche Firmendaten-View für Nutzerupload bereitgestellt. Kein Agenten-Upload, produktive Abnahme des Nachtrags offen. [Umfang und Prüfgrenzen](laenderauswahl-klick.md).
+
+## 19.10.2026 – Schemaprüfung: Request-Cache mit DDL-Invalidierung
+
+`DatabaseSchema::hasColumn()`/`columns()`/`tableExists()` verwenden Ergebnisse auf der gemeinsamen `AuditedPDO`-Verbindung je Request wieder. DDL über `exec`/`query`/`prepare` invalidiert automatisch, bei eindeutiger Ein-Tabellen-DDL nur diese Tabelle. Keine Aufrufstelle, Oberfläche, Daten oder Rechte geändert. Synthetisch gemessen: Schemaabfragen auf 10 Hauptseiten 646 → 447, Abfragen gesamt 1675 → 1476. Neue SQLite-Regression; gesamte PHP-Testsuite alt/neu ohne neue Fehlschläge; HTML von 10 Seiten identisch. Drei Laufzeitdateien nach lesendem Serverabgleich im Projektordner bereitgestellt; keine Migration, kein Agenten-Upload, produktive Abnahme offen. Globale Regel in `AGENTS.md` („Globale Schemaprüfung zur Laufzeit“). [Upload, Nachweise und offene Punkte](schema-request-cache.md).
+
+## 19.10.2026 – Länderauswahl nach Auswahl erneut öffnen
+
+Fokusfehler mit dem ausgelieferten Skript isoliert reproduziert: Nach Auswahl/Escape blieb das Suchfeld fokussiert, weitere Klicks öffneten keine Liste. Gemeinsame Länderkomponente öffnet geschlossene Listen auch per Klick und verwirft alte Schließtimer beim erneuten Fokus. Inhalts-Hash für zuverlässige Asset-Versionierung ergänzt. Drei Browserregressionen, PHP-Katalog-/Speichertest, Syntax und vier pixelgleiche Desktop-/Mobilbildpaare bestanden. Zwei Laufzeitdateien nach erneutem lesendem Serververgleich im Projektordner bereitgestellt; keine Migration, kein Agenten-Upload, produktive Abnahme offen. [Upload, Nachweise und Rückweg](laenderauswahl-klick.md).
+
+## 19.10.2026 – Kunden-Ansprechpartner: Vorname generell freiwillig
+
+Ergänzende Nutzerentscheidung umgesetzt: auch bestehende Ansprechpartner ohne Vornamen bearbeiten; Monatsprüfung bewertet fehlende Vornamen nicht mehr als Mangel. Pflichtfeldhinweise sowie Standard-/bisherige Vorlagentexte bei Anzeige und Versand angepasst; historische Prüfläufe und versandte Berichte erhalten. 36 isolierte Speicherfälle, 24 Monatsprüfungsfälle, Vorlagen-/Cronregressionen und Desktop-/Mobilprüfung bestanden. Sieben Laufzeitdateien im Projektordner bereitgestellt; Prüfdienst zuerst hochladen. Keine Migration, kein Agenten-Upload, produktive Abnahme offen. [Uploadumfang und Prüfgrenzen](kunden-ansprechpartner-vorname.md).
+
+## 19.10.2026 – Kunden-Ansprechpartner ohne Vornamen anlegen
+
+Direkte Anlage und Anlage beim Unternehmen akzeptieren einen leeren Vornamen; Anrede, Nachname und gültige E-Mail bleiben Pflicht. Bestehende Gestaltung und Prüfungen erhalten. 24 isolierte Controller-/SQL-Fälle, Formular-/Routen-/Synchronisierungsregressionen und Desktop-/Mobilvergleich bestanden. Drei Laufzeitdateien nach erneutem lesendem Serverabgleich für Nutzerupload bereitgestellt; keine Migration, kein Upload und keine produktive Abnahme. Allgemeine Freiwilligkeit bei Bearbeitung und Monatsprüfung noch zur Entscheidung offen. [Umfang, Prüfgrenzen und Upload](kunden-ansprechpartner-vorname.md).
+
+## 19.10.2026 – Globale Performance-Vorgabe
+
+Nutzerauftrag in `AGENTS.md` festgehalten: Bei jeder Entwicklung und Änderung Datenbankabfragen, Dateizugriffe, externe Aufrufe, Laufzeit und Speicherverbrauch berücksichtigen. Unnötige Mehrfachzugriffe vermeiden, Datenmengen und Sperrzeiten begrenzen, Caching mit aktuellen Sicherheitsprüfungen vereinbaren und performancekritische Änderungen mit vergleichbaren Messungen belegen. Bestandsschutz und Auftragsgrenzen bleiben verbindlich. Reine Anweisungs-/Dokumentationsänderung; keine Laufzeitänderung, Migration oder produktive Messung.
+
+## 19.10.2026 – Kundendokumente: aktiven Mobilstand vermessen
+
+Detail- und Bearbeitungsseite bei tatsächlichen 390 CSS-Pixeln vollständig visuell geprüft. Bestehende Überbreiten der Freigabe-/Versionstabellen und Desktop-Feldversatz (11,46 px) bestätigt; Suchsymbolüberlagerung am internen Ansprechpartner erfasst. Konkrete Korrektur mit vorhandenen gemeinsamen Komponenten zur Zustimmung vorgelegt, noch keine Laufzeitänderung. Originaldownload weiter durch Chrome blockiert; interne Downloadübersicht vom Browserwerkzeug gesperrt, manuelle Prüfung angefragt. Kein Versand, keine erneute öffentliche Freigabe. [Befunde und Abschlussgrenze](kundendokumente-vollanschluss.md).
+
+## 19.10.2026 – Kundendokumente: produktiver Fachtest und Widerruf bestätigt
+
+Ausgelieferte Audit-ID-Korrektur (acht Dateien, 485 isolierte Prüfungen) aktiv. Anlage/Bearbeitung/Wiederherstellung mit synthetischem Dokument 28 bestätigt. Nach genehmigter Fortsetzung ohne Angebot: Dokument 29 mit PDF, interner Prüfung, internem Versand und Freigeben/Senden geprüft; genau drei Testmails nur an weconnect@wenzel-logistics.com als sent protokolliert. Testlink am 19.10. um 13:01:54 widerrufen. Upload 30 und Originalablage 1/Jahr 2026 gespeichert, Dateien bytegenau geprüft, Upload-PDF im Browser geöffnet. Alle 24 Bestandsdokumente unverändert. Zwei Browserdownloads durch ERR_BLOCKED_BY_CLIENT begrenzt; offene visuelle Befunde und fester mobiler Detailnachweis bleiben dokumentiert. Kein weiterer Laufzeitupload und keine vollständige Produktivabnahme behauptet. [Betriebsstand und Abschlusskriterien](kundendokumente-vollanschluss.md), [Manifest](kundendokumente-audit-id-upload.json).
 
 ## 19.10.2026 – Bausteine in der Angebotsstruktur
 

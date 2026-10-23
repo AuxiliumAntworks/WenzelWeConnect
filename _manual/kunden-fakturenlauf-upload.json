@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-23",
+  "status": "locally_verified_prepared_for_user_upload",
+  "uploaded": false,
+  "production_acceptance": false,
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/CustomerPaymentTermsService.php",
+      "sha256": "14abc0f86512e0c47c78bbafdf89eaca16bcc274d9a91743cb096a6488eb859a"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "4bc4c1d08a6350f0af9df8e45e90711e6af7c9d75500fcedfc9560f30f305220"
+    },
+    {
+      "path": "app/Views/customers/finance.php",
+      "sha256": "1f9ce2fd22d6365af7d8edf43c0b780d3df3917d2bc441d3d59aa2b884d5b554"
+    },
+    {
+      "path": "public/assets/admin/customer-payment-terms.js",
+      "sha256": "469c3507fef6e5b9f85588fba684c8961b0b056eff54aeac734e5e1f2fb193dd"
+    }
+  ]
+}

@@ -54,6 +54,7 @@ try {
     $base=$service->load(4,0);$wenzel=$service->load(4,1);repairAssert($base['effective']===$wenzel['effective'],'Wenzel not captured as base');
     repairAssert($service->load(4,2)['effective']['color_primary']==='#123456','Existing other profile changed');
     $save=function(int $actor,int $scope,string $page,array $post)use($service){$service->save($actor,$scope,$service->load($actor,$scope)['version'],$page,$post);};
+    require __DIR__.'/support/freight_matrix_pdf_spacing_settings_cases.php';
     $save(4,2,'design',['present'=>['button_height_px'],'own'=>['button_height_px'=>'1'],'button_height_px'=>'52']);
     repairAssert($service->load(4,2)['effective']['button_height_px']==='52','Own value not saved');
     repairAssert($service->load(4,1)['effective']['button_height_px']==='44','Cross-tenant write');
@@ -170,6 +171,7 @@ try {
     repairAssert($circle->forWorkspace(4,$session)==='#82BC21','Revoked sysadmin retained workspace colour');
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');$fails(fn()=>$service->load(4,2),DomainException::class);$fails(fn()=>$service->save(4,2,$before['version'],'design',[]),DomainException::class);
     require __DIR__.'/support/tenant_design_parameter_controller_cases.php';
+    require __DIR__.'/support/freight_matrix_pdf_spacing_legacy_cases.php';
     echo "OK: import, isolation, copy, inheritance, empty/equal values, conflict, rights, revoke, restore, rollback and runtime separation\n";
     if(getenv('WE_DESIGN_KEEP_FIXTURE')==='1'){
         file_put_contents($runtime.'/fixture-db.txt',$database);

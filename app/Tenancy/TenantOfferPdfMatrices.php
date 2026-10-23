@@ -82,6 +82,7 @@ final class TenantOfferPdfMatrices
             if($json!==null&&$json!==''){
                 try{$data=json_decode($json,true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige Matrixgrunddaten.',0,$error);}
                 if(!is_array($data))throw new DomainException('Ungültige Matrixgrunddaten.');
+                $basis[\App\Services\OfferFreightPriceUnit::DATA] = \App\Services\OfferFreightPriceUnit::snapshot($data);
                 foreach($data as $key=>$value)if(str_starts_with((string)$key,'freight_matrix_basis_')){
                     if($value!==null&&!is_scalar($value))throw new DomainException('Ungültiger Matrixgrundwert.');
                     $basis[$key]=$value;
@@ -101,7 +102,7 @@ final class TenantOfferPdfMatrices
             $group['first_column_label']=(new TenantOfferPdfMatrixLabels())->label($stand,$id,$group['first_column_label']);
             if (($matrix['price_basis']??'') === 'PARCEL_COUNTRIES') $group=\App\Services\ParcelCountryMatrixPresentation::apply($group,(string)($matrix['parcel_country_layout']??''));
             $group['bulkiness_rules_json']=(string)($matrix['bulkiness_rules_json']??'');
-            $html=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis]);
+            $html=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis], \App\Services\OfferPdfTemplateLayout::kindFromStand($stand));
             $result[$id]=['matrix_id'=>$id,'block_instance_id'=>$block,'html'=>$html];
         }
         return $result;

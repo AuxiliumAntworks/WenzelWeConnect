@@ -1,0 +1,52 @@
+{
+  "prepared_at_utc": "2026-10-20T06:32:33.636616+00:00",
+  "copied_files": [
+    {
+      "path": "app/Tenancy/TenantAddressMapFiles.php",
+      "sha256": "b3e75a771e322dfbaa9cc34f4c95edf0f9cbc6b20a01d101e3ee36d8f05638a7",
+      "matches_isolated": true
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapReader.php",
+      "sha256": "a5ac6b3426540dfa741a8f10d402113dd4bd7ca0358db79930db4f0caf1cd9e1",
+      "matches_isolated": true
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapForm.php",
+      "sha256": "88c7e23c09610cacac021d9d37c43187cd716578d0142b49c47bde8dc2005e47",
+      "matches_isolated": true
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapWriter.php",
+      "sha256": "7e72ed6f33101d4d63769e9135642f92c0b52b9f52af6b1ad9419d9481749d58",
+      "matches_isolated": true
+    },
+    {
+      "path": "app/Services/AddressMapSnapshotService.php",
+      "sha256": "1388657c87ebc4263a755836741da7b02ba02a8a3446875a4d2cfe22a3759879",
+      "matches_isolated": true
+    },
+    {
+      "path": "_database/migrations/462_customer_address_map_write_receipts.sql",
+      "sha256": "e96456a1fce929b4136d6b8ee589ff4ad5f3d4cdd702f28e566534b4e9165b5a",
+      "matches_isolated": true
+    },
+    {
+      "path": "tests/tenant_address_map_writer_mariadb_test.php",
+      "sha256": "85de77e879f4b2c1e6c39f029faae6585d2ecc1f8dc3dfe3956182b472337d97",
+      "matches_isolated": true
+    },
+    {
+      "path": "tests/support/tenant_address_map_writer_cases.php",
+      "sha256": "4a5f09e4bf8e0ab1a9212dc2e1f81bd9002becb78d919e288c3b77e988799776",
+      "matches_isolated": true
+    },
+    {
+      "path": "tests/tenant_offer_workflow_mariadb_test.php",
+      "sha256": "c56f889466411096e230d11cacf31e87d1ae8e4f04aa3947514d04824b1388c4",
+      "matches_isolated": true
+    }
+  ],
+  "agent_uploaded": false,
+  "production_changes": 0
+}

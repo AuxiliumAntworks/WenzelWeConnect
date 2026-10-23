@@ -27,7 +27,7 @@ final class ContactDataCompletionService
 
     public static function defaultUserBody(): string
     {
-        return "Hallo {user.name},\n\nbitte vervollständige die von dir angelegten Ansprechpartner so vollständig wie möglich.\n\nAnrede, Vorname, Nachname und E-Mail sind Pflicht.\n\nOffene Kontakte:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/system/customer-contacts";
+        return "Hallo {user.name},\n\nbitte vervollständige die von dir angelegten Ansprechpartner so vollständig wie möglich.\n\nAnrede, Nachname und E-Mail sind Pflicht.\n\nOffene Kontakte:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/system/customer-contacts";
     }
 
     public static function defaultSuperadminSubject(): string
@@ -37,7 +37,7 @@ final class ContactDataCompletionService
 
     public static function defaultSuperadminBody(): string
     {
-        return "Hallo,\n\nanbei die Zusammenfassung der monatlichen Pflichtfeld-Prüfung für Ansprechpartner.\n\nGeprüfte Kontakte: {total.contacts}\nOffene Kontakte: {incomplete.contacts}\nFehlende Anrede: {missing.salutation}\nFehlender Vorname: {missing.first_name}\nFehlender Nachname: {missing.last_name}\nFehlende oder ungültige E-Mail: {missing.email}\nBetroffene Ersteller: {user.count}\n\nZusammenfassung nach Ersteller:\n{summary.list}\n\nAnsprechpartner:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/system/customer-contacts";
+        return "Hallo,\n\nanbei die Zusammenfassung der monatlichen Pflichtfeld-Prüfung für Ansprechpartner.\n\nGeprüfte Kontakte: {total.contacts}\nOffene Kontakte: {incomplete.contacts}\nFehlende Anrede: {missing.salutation}\nFehlender Nachname: {missing.last_name}\nFehlende oder ungültige E-Mail: {missing.email}\nBetroffene Ersteller: {user.count}\n\nZusammenfassung nach Ersteller:\n{summary.list}\n\nAnsprechpartner:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/system/customer-contacts";
     }
 
     public static function run(PDO $pdo, string $source = 'cron', int $userId = 0, bool $force = false): array
@@ -115,7 +115,7 @@ final class ContactDataCompletionService
             '{missing.email}' => '1',
             '{missing.phone}' => '0',
             '{missing.salutation}' => '1',
-            '{missing.first_name}' => '1',
+            '{missing.first_name}' => '0',
             '{missing.last_name}' => '1',
             '{user.count}' => '2',
         ]);
@@ -126,11 +126,11 @@ final class ContactDataCompletionService
             '{missing.email}' => '1',
             '{missing.phone}' => '0',
             '{missing.salutation}' => '1',
-            '{missing.first_name}' => '1',
+            '{missing.first_name}' => '0',
             '{missing.last_name}' => '1',
             '{user.count}' => '2',
             '{summary.list}' => "- Max Mustermann: 2 offene Kontakte\n- Erika Beispiel: 1 offener Kontakt",
-            '{contact.list}' => "**Max Mustermann**\n[Mustermann, Max](".self::appUrl()."/system/customer-contact/edit?customer_id=1&id=10) · Anrede fehlt, E-Mail fehlt/ungültig\nUnternehmen: Muster GmbH\n---\n[Beispiel, Erika](".self::appUrl()."/system/customer-contact/edit?customer_id=2&id=11) · Vorname fehlt, Nachname fehlt\nUnternehmen: Beispiel AG",
+            '{contact.list}' => "**Max Mustermann**\n[Mustermann, Max](".self::appUrl()."/system/customer-contact/edit?customer_id=1&id=10) · Anrede fehlt, E-Mail fehlt/ungültig\nUnternehmen: Muster GmbH\n---\n[Beispiel, Erika](".self::appUrl()."/system/customer-contact/edit?customer_id=2&id=11) · Nachname fehlt\nUnternehmen: Beispiel AG",
             '{app.url}' => self::appUrl(),
         ]);
 
@@ -295,28 +295,24 @@ final class ContactDataCompletionService
         $missingEmail = 0;
         $missingPhone = 0;
         $missingSalutation = 0;
-        $missingFirstName = 0;
         $missingLastName = 0;
 
         foreach ($items as $row) {
             $salutation = trim((string)($row['salutation'] ?? ''));
-            $firstName = trim((string)($row['first_name'] ?? ''));
             $lastName = trim((string)($row['last_name'] ?? ''));
             $email = trim((string)($row['email'] ?? ''));
             $salutationMissing = $salutation === '';
-            $firstNameMissing = $firstName === '';
             $lastNameMissing = $lastName === '';
             $emailMissing = $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL);
-            if (!$salutationMissing && !$firstNameMissing && !$lastNameMissing && !$emailMissing) {
+            if (!$salutationMissing && !$lastNameMissing && !$emailMissing) {
                 continue;
             }
             if ($salutationMissing) { $missingSalutation++; }
-            if ($firstNameMissing) { $missingFirstName++; }
             if ($lastNameMissing) { $missingLastName++; }
             if ($emailMissing) { $missingEmail++; }
             $row['contact_name'] = self::contactName($row);
             $row['missing_salutation'] = $salutationMissing ? 1 : 0;
-            $row['missing_first_name'] = $firstNameMissing ? 1 : 0;
+            $row['missing_first_name'] = 0; // Retain the historical schema; first name is optional.
             $row['missing_last_name'] = $lastNameMissing ? 1 : 0;
             $row['missing_email'] = $emailMissing ? 1 : 0;
             $row['missing_phone'] = 0;
@@ -335,7 +331,7 @@ final class ContactDataCompletionService
             'missing_email_count' => $missingEmail,
             'missing_phone_count' => $missingPhone,
             'missing_salutation_count' => $missingSalutation,
-            'missing_first_name_count' => $missingFirstName,
+            'missing_first_name_count' => 0,
             'missing_last_name_count' => $missingLastName,
         ];
     }
@@ -651,15 +647,23 @@ final class ContactDataCompletionService
         return rtrim($template)."\n\nAnsprechpartner:\n{contact.list}";
     }
 
+    /** Normalize only obsolete standard wording; preserve other custom template content. */
+    public static function normalizeFirstNameRequirement(string $template): string
+    {
+        $template = str_replace('Anrede, Vorname, Nachname und E-Mail', 'Anrede, Nachname und E-Mail', $template);
+        $template = (string)preg_replace('/^[ \t]*Fehlender Vorname: \{missing\.first_name\}[ \t]*(?:\r?\n|$)/m', '', $template);
+        return $template;
+    }
+
     private static function emailOnlyBodyTemplate(string $template): string
     {
         $template = str_replace(' Telefon ist optional, aber empfehlenswert.', '', $template);
         $template = str_replace('Telefon ist optional, aber empfehlenswert.', '', $template);
-        $template = str_replace('E-Mail ist Pflicht.', 'Anrede, Vorname, Nachname und E-Mail sind Pflicht.', $template);
+        $template = str_replace('E-Mail ist Pflicht.', 'Anrede, Nachname und E-Mail sind Pflicht.', $template);
         $template = str_replace('monatlichen E-Mail-Prüfung', 'monatlichen Pflichtfeld-Prüfung', $template);
         $template = (string)preg_replace('/^.*\{missing\.phone\}.*(?:\R|$)/mi', '', $template);
         $template = (string)preg_replace('/^.*Telefon\/Mobil fehlt.*(?:\R|$)/mi', '', $template);
-        return trim($template);
+        return self::normalizeFirstNameRequirement(trim($template));
     }
 
     private static function ensureSchema(PDO $pdo): void
@@ -731,7 +735,7 @@ final class ContactDataCompletionService
         $summaryRows = [];
         foreach (($scan['by_user'] ?? []) as $userId => $rows) {
             $user = self::userById($pdo, (int)$userId);
-            $summaryRows[] = '- '.((string)($user['name'] ?? 'Benutzer #'.$userId)).': '.count($rows).' offene Kontakte, Anrede '.self::countFlag($rows, 'missing_salutation').', Vorname '.self::countFlag($rows, 'missing_first_name').', Nachname '.self::countFlag($rows, 'missing_last_name').', E-Mail '.self::countFlag($rows, 'missing_email');
+            $summaryRows[] = '- '.((string)($user['name'] ?? 'Benutzer #'.$userId)).': '.count($rows).' offene Kontakte, Anrede '.self::countFlag($rows, 'missing_salutation').', Nachname '.self::countFlag($rows, 'missing_last_name').', E-Mail '.self::countFlag($rows, 'missing_email');
         }
         if (!$summaryRows && !empty($scan['rows'])) {
             $summaryRows[] = '- Kontakte ohne gültigen Ersteller: '.count($scan['rows']).' offene Kontakte';

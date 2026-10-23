@@ -1,0 +1,90 @@
+{
+  "app/Services/FreightPriceUnitCatalog.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/FreightPriceUnitCatalog.php"
+  },
+  "app/Services/OfferFreightPriceUnit.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferFreightPriceUnit.php"
+  },
+  "app/Http/Controller/FreightPriceUnitController.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/Controller/FreightPriceUnitController.php"
+  },
+  "app/Views/settings/freight-price-units.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/settings/freight-price-units.php"
+  },
+  "app/Views/offers/freight-price-unit.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight-price-unit.php"
+  },
+  "app/Admin/SettingsNavigationCatalog.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Admin/SettingsNavigationCatalog.php"
+  },
+  "app/Http/routes.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/routes.php"
+  },
+  "app/Http/Controller/OfferSettingsController.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/Controller/OfferSettingsController.php"
+  },
+  "app/Services/OfferFreightSaveService.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferFreightSaveService.php"
+  },
+  "app/Views/offers/freight.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight.php"
+  },
+  "app/Views/OfferFreightPdfRenderer.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/OfferFreightPdfRenderer.php"
+  },
+  "app/Admin/SettingsNavigation.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Admin/SettingsNavigation.php"
+  },
+  "app/Views/OfferPdfDocumentRenderer.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/OfferPdfDocumentRenderer.php"
+  },
+  "app/Views/OfferLogisticsPdfRenderer.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/OfferLogisticsPdfRenderer.php"
+  },
+  "app/Services/OfferPdfService.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferPdfService.php"
+  },
+  "app/Tenancy/TenantOfferPdfMatrices.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Tenancy/TenantOfferPdfMatrices.php"
+  },
+  "app/Services/OfferBlockDataService.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferBlockDataService.php"
+  },
+  "tests/freight_price_units_mariadb_test.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/freight_price_units_mariadb_test.php"
+  },
+  "tests/freight_price_units_pdf_test.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/freight_price_units_pdf_test.php"
+  },
+  "tests/freight_price_units_view_test.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/freight_price_units_view_test.php"
+  },
+  "tests/support/freight_price_units_page.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/freight_price_units_page.php"
+  },
+  "tests/support/freight_price_units_router.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/freight_price_units_router.php"
+  }
+}

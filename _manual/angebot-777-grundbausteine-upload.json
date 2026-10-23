@@ -1,0 +1,46 @@
+{
+  "task": "Angebot 777: Grundausstattung unabhängig vom Gruppenschalter",
+  "prepared_at": "2026-10-22",
+  "status": {
+    "provided_in_project": true,
+    "runtime_uploaded": false,
+    "production_config_restored": true,
+    "runtime_production_accepted": false
+  },
+  "upload_order": [
+    "app/Services/OfferInitialBlocksService.php",
+    "app/Services/OfferBlockActionService.php",
+    "app/Services/OfferFormSaveService.php",
+    "app/Services/OfferCreationTemplateWriter.php"
+  ],
+  "files": [
+    {
+      "path": "app/Services/OfferInitialBlocksService.php",
+      "sha256": "08acc590064b5acef9b5c7bb1fbe5b36a744ec625133b2fefc370a56c357cde4",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferBlockActionService.php",
+      "sha256": "a91a57b81373ae5880a242d3219c43593ebe7625a8e28a79550e814be32d8dee",
+      "baseline_sha256": "8a648950d178d6a3b73bf321f95165f71edd4ed99d4686fda17563c52f7ea835"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "597daad8615e4ac1083101145a6ad226079d2807673f8d57a4c7cbd39819f3fc",
+      "baseline_sha256": "ef1505f34e0b32fa76d1917ff79659954ba92013c1d5c5ae26054a498e2197b8"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplateWriter.php",
+      "sha256": "556b6a7607f76b61cba953c89af7ab9b1c0788a28dddf2122d603e6d573de333",
+      "baseline_sha256": "36d95ff7affdafd7ea1e0f2be95fddd23bd366a64899b39333ec14e49835dd33"
+    }
+  ],
+  "instructions": "_manual/angebot-777-grundbausteine.md",
+  "do_not_upload": [
+    ".env",
+    ".env.*",
+    "tests/",
+    "AGENTS.md"
+  ],
+  "migration_required": false
+}

@@ -1,0 +1,12 @@
+{
+  "app/Tenancy/TenantOfferDocumentSources.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/app/Tenancy/TenantOfferDocumentSources.php",
+  "app/Tenancy/TenantOfferAddressMaps.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/app/Tenancy/TenantOfferAddressMaps.php",
+  "app/Http/Controller/TenantOfferAddressMapController.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/app/Http/Controller/TenantOfferAddressMapController.php",
+  "app/Http/routes.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/app/Http/routes.php",
+  "tests/tenant_offer_document_sources_mariadb_test.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/tests/tenant_offer_document_sources_mariadb_test.php",
+  "tests/support/tenant_offer_document_sources_cases.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/tests/support/tenant_offer_document_sources_cases.php",
+  "tests/tenant_offer_address_map_mariadb_test.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/tests/tenant_offer_address_map_mariadb_test.php",
+  "tests/support/tenant_offer_address_map_cases.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/tests/support/tenant_offer_address_map_cases.php",
+  "tests/tenant_offer_address_map_controller_test.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/tests/tenant_offer_address_map_controller_test.php",
+  "tests/tenant_offer_workflow_mariadb_test.php": "No syntax errors detected in /private/tmp/weconnect-offer-document-overview-20261019/work/tests/tenant_offer_workflow_mariadb_test.php"
+}

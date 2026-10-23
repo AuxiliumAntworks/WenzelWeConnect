@@ -1,0 +1,47 @@
+{
+  "status": "lokal geprüft und bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "date": "2026-10-20",
+  "upload_order": "FreightMatrixBundleParser.php zuerst, dann übrige sechs Laufzeitdateien zusammengehörig",
+  "migration": null,
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixBundleParser.php",
+      "sha256": "45c056de0e50e9a30fce2b5e96c53db654c0fe595868e20200559b4fe3a368f1"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "786a016cd1a2dee2f7682a8c5a401923ddbb52ebcd68883fac8aa3d231b3ab7c"
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "9e7a6ea01bf31238fc905771457da2aa3184b6b6ece67cb315e33442f6ac3948"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "805e90a3519a9002a9486a6497fe6b1536f536250e2882f3d91ef57fc52621fe"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "5d0ce7d3f60d184c77a754130beda57e9d8b96f3bb8d8a070c45ac2c822d6a67"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "1787c13be888a2188021a4e69d805b706f886996c0769fe2a85a959c0b0d3fa2"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "96a7d316cbcc52c29843ead24fab5cbcc28f1e96fe7e8f9b2981c3db439191f9"
+    }
+  ],
+  "support_files": [
+    "tests/freight_matrix_parcel_country_test.php",
+    "tests/offer_freight_parcel_country_test.php",
+    "tests/freight_matrix_parcel_country_pdf_test.php",
+    "tests/fixtures/freight_matrix_parcel_country.tsv",
+    "tests/support/offer_freight_parcel_country_page.php",
+    "tests/support/freight_matrix_parcel_country_router.php",
+    "_manual/frachtmatrix-paket-stueckpreis.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "shared_file_note": "OfferFreightSaveService.php enthält zusätzlich den Folgeauftrag Preiseinheiten. Alter Formularumfang bleibt ohne neues Feld kompatibel. Neue Preiseinheiten-Oberfläche nur mit dem vollständigen Paket fracht-preiseinheiten-upload.json ausliefern."
+}

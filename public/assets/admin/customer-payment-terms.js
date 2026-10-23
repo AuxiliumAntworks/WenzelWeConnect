@@ -1,4 +1,21 @@
 (function(){
+  var mode=document.getElementById('customerInvoiceCycleMode');
+  var period=document.getElementById('customerInvoiceCyclePeriod');
+  var cycle=document.getElementById('customerInvoiceCycle')||document.querySelector('[name="invoice_cycle"]');
+  function updateCycle(){
+    if(!mode||!period||!cycle){return;}
+    period.hidden=mode.value==='order';
+    cycle.disabled=period.hidden;
+  }
+  function loadCycle(value){
+    if(!cycle){return;}
+    if(!mode){cycle.value=value;return;}
+    mode.value=value.trim()==='pro Auftrag'?'order':'period';
+    cycle.value=mode.value==='order'?'':value;
+    updateCycle();
+  }
+  if(mode){mode.addEventListener('change',updateCycle);updateCycle();}
+
   var list=document.getElementById('customerPaymentDiscountTiers');
   var add=document.getElementById('customerPaymentDiscountAdd');
   if(!list||!add){return;}
@@ -23,9 +40,8 @@ if(button){button.closest('.w-payment-discount-row').remove();}
   var profiles=JSON.parse(payload.textContent);
   var form=nav.closest('form');
   var net=form.elements.namedItem('payment_terms_days');
-  var cycle=form.elements.namedItem('invoice_cycle');
   var selected=nav.querySelector('[aria-current="page"]').dataset.paymentTenant;
-  function values(){return JSON.stringify([net.value,cycle.value,Array.from(list.querySelectorAll('input')).map(function(input){return input.value;})]);}
+  function values(){return JSON.stringify([net.value,mode?mode.value:'',cycle.value,Array.from(list.querySelectorAll('input')).map(function(input){return input.value;})]);}
   var clean=values();
   var recovered=nav.dataset.paymentRecovered==='1';
   nav.addEventListener('click',function(event){
@@ -37,7 +53,7 @@ if(button){button.closest('.w-payment-discount-row').remove();}
     if((recovered||values()!==clean)&&!window.confirm('Ungespeicherte Zahlungsbedingungen für diesen Mandanten verwerfen? Andere Kundeneingaben bleiben erhalten.')){return;}
     var profile=profiles[tenant];
     net.value=profile.payment_terms_days===null?'':String(profile.payment_terms_days);
-    cycle.value=profile.invoice_cycle;
+    loadCycle(profile.invoice_cycle);
     list.replaceChildren();
     profile.tiers.forEach(function(tier){
       var item=row();

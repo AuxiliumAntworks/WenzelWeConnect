@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-20",
+  "runtime_sha256": {
+    "app/Services/OfferFreightBulkinessService.php": "97b3ba758174662582f2360ad587ca2f5c7b600d0e59e1693c584795f9fb807c",
+    "app/Views/OfferFreightBulkinessRenderer.php": "6060161029404dcc1b5cd73d63af6db478ff047d7f2be55ae4330328a2fae965",
+    "public/assets/admin/offer-freight-bulkiness.js": "667793446fd5624255dbd6413ee9202c76ccffdc37a3d816a4d856ae1cb098b2",
+    "app/Views/offers/freight/bulkiness-row.php": "27e6bf6687fbeede33adc3a5f1d55eb26922c83ca918fa0a7c058991310ad53e",
+    "app/Views/offers/freight/bulkiness.php": "ab98eb0b22be9ec3630af0c62dcbebfd2d65dbe05ad4412b6aa0cc497b996ab6"
+  },
+  "passed": [
+    "offer_freight_bulkiness_test.php",
+    "offer_freight_bulkiness_mariadb_test.php",
+    "offer_freight_bulkiness_clone_test.php",
+    "tenant_offer_pdf_bulkiness_test.php",
+    "freight_bulkiness_units_browser_test.cjs (1440/800/390/320)",
+    "freight_bulkiness_freetext_pdf_test.php (includes legacy and catalog PDFs)",
+    "PHP/JS syntax",
+    "design-system-audit.php"
+  ],
+  "visual_review": "Full form screenshots, before/after desktop, narrow mobile empty/filled/error/correction, native and mPDF including page 2 reviewed.",
+  "graphics_check": "Existing global warnings; no new finding in the changed runtime files.",
+  "known_test_warnings": [
+    "Existing SimplePdf implicit-nullable deprecation",
+    "Existing SQLite clone fixture customer contact columns missing during activity notification"
+  ],
+  "agent_uploaded": false,
+  "production_verified": false
+}

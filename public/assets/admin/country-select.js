@@ -41,6 +41,7 @@
     select.setAttribute('aria-hidden', 'true');
     labels.forEach(function(label) { if (label.htmlFor === select.id) label.htmlFor = input.id; });
     var active = -1;
+    var blurTimer;
     function close() {
       list.hidden = true;
       input.setAttribute('aria-expanded', 'false');
@@ -105,7 +106,15 @@
       positionList();
     }
     window.addEventListener('resize', positionList);
-    input.addEventListener('focus', function() { input.select(); renderList(''); });
+    input.addEventListener('focus', function() {
+      window.clearTimeout(blurTimer);
+      input.select();
+      renderList('');
+    });
+    input.addEventListener('click', function() {
+      // Selection and Escape close the list while the input keeps focus.
+      if (list.hidden) renderList('');
+    });
     input.addEventListener('input', function() {
       input.setCustomValidity(input.value === currentLabel() ? '' : 'Bitte ein Land aus der Liste auswählen.');
       renderList(input.value);
@@ -128,7 +137,10 @@
         if (active >= 0 || options.length === 1) options[Math.max(0, active)].click();
       }
     });
-    input.addEventListener('blur', function() { window.setTimeout(syncInput, 140); });
+    input.addEventListener('blur', function() {
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(syncInput, 140);
+    });
     select.addEventListener('change', syncInput);
     select.addEventListener('invalid', function(event) { event.preventDefault(); input.focus(); });
     if (select.form) select.form.addEventListener('reset', function() { window.setTimeout(syncInput, 0); });
@@ -161,6 +173,22 @@
         if (match) visible += 1;
       });
       hint.textContent = q ? (visible + ' Länder gefunden') : 'Tippen, um Länder schnell zu filtern.';
+    }
+
+    var euButton = wrapper.querySelector('[data-country-select-eu]');
+    if (euButton) {
+      // EU member states, verified 2026-10-19 against european-union.europa.eu.
+      var euCountries = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '));
+      euButton.addEventListener('click', function () {
+        grid.querySelectorAll('input[type="checkbox"]').forEach(function (checkbox) {
+          // Include filtered-out countries; preserve other selections and disabled fields.
+          if (!checkbox.checked && !checkbox.matches(':disabled') && euCountries.has(checkbox.value.toUpperCase())) {
+            checkbox.checked = true;
+            checkbox.dispatchEvent(new Event('input', {bubbles: true}));
+            checkbox.dispatchEvent(new Event('change', {bubbles: true}));
+          }
+        });
+      });
     }
 
     input.addEventListener('input', update);

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-20",
+  "scope": "Deployed existing-offer mail selection: approved header back action and responsive message table",
+  "cssWidths": [
+    1280,
+    390,
+    320
+  ],
+  "states": [
+    "two existing synthetic messages",
+    "empty result"
+  ],
+  "backDestination": "/system/offers/documents?id=736",
+  "backVerified": true,
+  "normalReloadAssets": {
+    "adminPro": "7e66baa88f9c",
+    "designSystem": "9e64a86b97ae"
+  },
+  "productionUiAccepted": true,
+  "tenantImportProductionAccepted": false,
+  "importTriggered": false,
+  "mailSent": false,
+  "viewportReset": true,
+  "limitations": [
+    "New tenant import mode remains off; signed POST and old-link transition not triggered in production.",
+    "Existing global pagination needs horizontal scrolling at 320 CSS px; outside approved message-table correction.",
+    "Explicit personal mailbox selection worked; general shared-mailbox mismatch remains undiagnosed."
+  ]
+}

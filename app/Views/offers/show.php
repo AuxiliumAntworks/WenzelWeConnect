@@ -646,6 +646,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
                 $seenPickerBlocks[(int)$block['id']] = true;
                 $blockPayload[] = [
                     'id' => (int)$block['id'],
+                    'requires_service_group' => !\App\Services\OfferServiceGroupPolicy::isGeneral($block),
                     'sector_name' => $sectorName,
                     'type_code' => $typeCode,
                     'type_name' => $typeName,
@@ -659,15 +660,18 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
             }
             echo '<form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block/').'" class="uk-margin" id="offerBlockPickerForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.'<input type="hidden" name="block_id" id="offerBlockPickerBlockId" value="">';
             if (!empty($serviceGroupUi)) {
-                echo $serviceGroupFields.'<input type="hidden" name="action" value="load_block"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'"><div class="uk-margin-small"><label for="block-target-group">Leistungsgruppe</label><select class="uk-select" id="block-target-group" name="group_id"><option value="0">Automatisch, wenn eindeutig</option>';
-                echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('load_block','group_id'), ['0',...array_column($serviceGroupUi['groups'],'id')]);
+                echo $serviceGroupFields.'<input type="hidden" name="action" value="load_block"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'"><div class="uk-margin-small"><label for="block-target-group">Leistungsgruppe</label><select class="uk-select" id="block-target-group" name="group_id" required><option value="">Bitte auswählen</option>';
+                echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('load_block','group_id'), ['','0',...array_column($serviceGroupUi['groups'],'id')]);
                 foreach ($serviceGroupUi['groups'] as $g) echo '<option value="'.(int)$g['id'].'"'.(($serviceGroupForms?->value('load_block','group_id'))===(string)$g['id']?' selected':'').'>'.e($g['title']).'</option>';
-                echo '</select></div>';
+                echo '</select><div id="block-target-group-error" class="w-small uk-text-danger" hidden>Bitte eine Leistungsgruppe auswählen.</div></div>';
             }
             echo '<div class="uk-margin-small"><label>Baustein suchen</label><input class="uk-input" id="offerBlockPickerFilter" type="search" autocomplete="off" placeholder="Bezeichnung, Sparte, Typ oder Code eingeben …"><div class="w-small w-muted">Die Sparte wird direkt hinter der Baustein-Bezeichnung in Klammern angezeigt.</div></div>';
             echo '<div class="uk-margin-small"><label>Baustein wählen</label><select class="uk-select" id="offerBlockPickerSelect" size="8"><option value="">Bitte Suchbegriff eingeben oder Baustein auswählen</option></select></div>';
             echo '<div class="w-soft uk-padding-small uk-margin-small-top" id="offerBlockPickerInfo">Baustein über Eingabefilter suchen und auswählen.</div>';
             echo '<button class="uk-button w-primary uk-width-1-1 uk-margin-small-top" id="offerBlockPickerSubmit" disabled><span uk-icon="plus"></span> Baustein hinzufügen</button></form>';
+            if (!empty($serviceGroupUi['canEdit']) && \App\Services\OfferDestinationGroupChoice::required($blockInstances)) {
+                echo (new \App\Views\ViewRenderer())->render('offers/service-groups/destination-choice', compact('serviceGroupUi', 'serviceGroupForms', 'blockPayload', 'serviceGroupMarkers', 'blockInstances'));
+            }
             echo '<script>window.offerBlockPickerData = '.json_encode($blockPayload, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';
 (function(){
 var data=window.offerBlockPickerData||[];
@@ -692,6 +696,9 @@ if(restored){
 }else{info.textContent="Die zuvor gewählte Bausteinauswahl ist nicht mehr verfügbar ("+'.json_encode($serviceGroupForms->value('load_block','block_id'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'+"). Bitte erneut auswählen.";}
 ' : '').'
 })();</script>';
+            if (!empty($serviceGroupUi)) {
+                echo '<script src="/assets/admin/offer-block-group-validation.js?v='.hash_file('sha256', dirname(__DIR__,3).'/public/assets/admin/offer-block-group-validation.js').'" defer></script>';
+            }
         } else {
             echo '<div class="w-empty">Keine Bausteine in der Bibliothek verfügbar.</div>';
         }

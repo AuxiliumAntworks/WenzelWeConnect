@@ -1,0 +1,17 @@
+{
+    "plan": [
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "tenant_address_map_write_receipts",
+            "type": "const",
+            "possible_keys": "PRIMARY,idx_map_receipt",
+            "key": "PRIMARY",
+            "key_len": "40",
+            "ref": "const,const,const",
+            "rows": "1",
+            "Extra": ""
+        }
+    ],
+    "production_changes": 0
+}

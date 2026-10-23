@@ -532,6 +532,12 @@
   background: var(--wc-color-danger-surface);
 }
 
+/* Formularfehler: übersteuert auch die globale !important-Fokusrahmenfarbe. */
+.wc-design-system :is(.wc-input, .wc-select, .wc-textarea, .uk-input, .uk-select, .uk-textarea)[aria-invalid="true"],
+.wc-design-system :is(.wc-input, .wc-select, .wc-textarea, .uk-input, .uk-select, .uk-textarea)[aria-invalid="true"]:focus {
+  border-color: var(--wc-color-danger) !important;
+}
+
 /* Tag-Picker: kompakte Mehrfachauswahl mit sichtbaren Auswahl-Chips. */
 .wc-tag-picker-field {
   min-width: 17rem;
@@ -3686,7 +3692,12 @@
 
 /* Opt-in: labeled table cells become a readable one-column list on small screens. */
 .wc-table--responsive { table-layout: fixed; }
+/* Opt-in preserves existing content-sized desktop columns when adding mobile cards. */
+.wc-table--responsive.wc-table--auto { table-layout: auto; }
 .wc-table--responsive :where(th, td) { white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 1001px) {
+  .wc-table--responsive.wc-table--auto :where(th, td) { overflow-wrap: normal; }
+}
 .wc-table--responsive :where(.wc-field, .wc-dropdown) { min-width: 0; max-width: 100%; }
 @media (max-width: 1000px) {
   .wc-table--responsive,

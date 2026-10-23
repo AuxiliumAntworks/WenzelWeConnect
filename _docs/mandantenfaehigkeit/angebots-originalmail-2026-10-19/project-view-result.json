@@ -1,0 +1,23 @@
+{
+    "count": 18,
+    "passed": [
+        "legacy markup offer []",
+        "legacy markup offer {\"empty\":1}",
+        "legacy markup offer {\"error_state\":1}",
+        "legacy markup offer {\"long\":1}",
+        "legacy markup lead []",
+        "legacy markup lead {\"empty\":1}",
+        "legacy markup lead {\"error_state\":1}",
+        "legacy markup lead {\"long\":1}",
+        "approved legacy offer table []",
+        "approved legacy offer table {\"empty\":1}",
+        "approved legacy offer table {\"error_state\":1}",
+        "approved legacy offer table {\"long\":1}",
+        "tenant rendering []",
+        "tenant rendering {\"resume\":1}",
+        "tenant rendering {\"empty\":1}",
+        "tenant rendering {\"error_state\":1}",
+        "tenant rendering {\"long\":1}",
+        "tenant rendering {\"disconnected\":1}"
+    ]
+}

@@ -96,6 +96,7 @@ const {chromium} = require('playwright');
       await toggle.click();
       await page.locator('#addSpotLtlRelation').click();
       const ltl = page.locator('.js-spot-ltl-relation').last();
+      await ltl.locator('[name$="[spot_type]"]').selectOption('ltl');
       await assertHeaderPageBreak(ltl);
       await ltl.locator('.js-relation-page-break').screenshot({path:'/private/tmp/weconnect-page-break-'+width+'.png'});
       assert.equal(await ltl.locator('.js-toggle-relation').getAttribute('aria-expanded'), 'true');

@@ -1,4 +1,33 @@
-# Repository-Anweisungen
+## Globaler Abgleich lokaler und produktiver Änderungen
+
+- Verbindliche Nutzerdefinition 22.10.2026: Online-Schreibzugriffe sind ausschließlich nach ausdrücklicher Zustimmung des Nutzers auf konkrete Nachfrage erlaubt und nur, wenn dieselben Änderungen auch lokal durchgeführt werden. Eine Zustimmung zum Online-Eingriff entbindet niemals vom lokalen Abgleich.
+- Alle betroffenen Änderungen einschließlich Konfigurationen wie `.env` zuerst lokal vorbereiten und prüfen. Bei einem ausdrücklich genehmigten Online-Eingriff exakt dieselbe Änderung in beiden Ständen durchführen und anschließend die betroffenen Dateien beziehungsweise Konfigurationsschlüssel vergleichen. Keine ausschließlich online vorhandenen Agentenänderungen hinterlassen.
+- Ohne konkrete Online-Freigabe gilt weiterhin der lokale Übergabeweg: geprüftes Auftragspaket im normalen Projektordner bereitstellen, Upload durch den Nutzer. Bestehende Autorisierungen für den konkreten Eingriff nicht erneut abfragen.
+- Umgebungsspezifische Abweichungen ausdrücklich benennen; keine vollständige Gleichheit behaupten, wenn Unterschiede bestehen. Secrets nicht ausgeben, parallele Änderungen erhalten und keine vollständige `.env` einer anderen Umgebung ungeprüft übernehmen.
+
+## Globale Fakten- und Prüfpflicht
+
+- Nutzerauftrag 22.10.2026: Keine Annahmen, nur Fakten; vor Aussagen, Entscheidungen und Änderungen alle dafür relevanten Grundlagen prüfen. Diese Pflicht gilt projektweit für Diagnose, Entwicklung, Korrekturen, Tests, Bereitstellung und Abschlussberichte.
+- Ursachen nur als festgestellt benennen, wenn sie anhand des tatsächlich betroffenen Ablaufs und belastbarer Nachweise belegt sind. Eine mögliche Fehlerstelle im lokalen Code ist kein Nachweis für die Ursache eines konkreten Produktivvorfalls. Tatsächlichen Serverstand, Konfiguration, Datensatz und Entstehungsweg im betroffenen Umfang prüfen; lokale Stände und frühere Protokolle nicht als aktuellen Produktivnachweis ausgeben.
+- Ungeklärtes ausdrücklich als ungeklärt benennen. Vermutungen weder als Erklärung noch als Grundlage einer Korrektur verwenden. Fehlende Nachweise selbstständig beschaffen; wenn das nicht möglich ist, die konkrete Prüfgrenze nennen und erforderliche Informationen gezielt erfragen. Keine fehlenden Fakten durch plausible Geschichten ersetzen.
+- Vor der Umsetzung die vollständige betroffene Verarbeitungskette einschließlich Aufrufern, Bedingungen, Nebenwirkungen und bestehenden Schutzprüfungen nachvollziehen. Den belegten Fehler isoliert reproduzieren und die Korrektur gegen diesen Fehler sowie die relevanten Bestandsabläufe prüfen. Keine pauschalen Umbauten oder Produktivtests aus dieser Prüfpflicht ableiten.
+- Aussagen über Ergebnisse ausschließlich durch tatsächlich durchgeführte Prüfungen decken. Zwischen lokal geprüft, im Projektordner bereitgestellt, hochgeladen, aktiviert und produktiv abgenommen unterscheiden; offene Punkte und nicht durchgeführte Prüfungen ausdrücklich nennen.
+
+## Globale Performance-Vorgabe
+
+- Nutzerauftrag 19.10.2026: Bei jeder Entwicklung und Änderung die Performance des gesamten Systems berücksichtigen, insbesondere Datenbankabfragen, Dateizugriffe, externe Aufrufe, Laufzeit und Speicherverbrauch. Unnötige und wiederholte Arbeit im betroffenen Ablauf vermeiden; Verhalten bei wachsenden Datenmengen und paralleler Nutzung berücksichtigen.
+- Datenbankzugriffe gezielt und mengenbegrenzt gestalten: nur benötigte Daten laden, N+1-Abfragen und Abfragen in Schleifen vermeiden, geeignete Indizes und bei relevanten Änderungen Ausführungspläne prüfen. Bestehende fachliche Ergebnismengen erhalten; große Mengen bei Bedarf paginiert oder in Batches verarbeiten. Transaktionen und Sperrzeiten kurz halten.
+- Unnötige wiederholte Datei-/Verzeichniszugriffe, vollständige Dateiladevorgänge und externe Aufrufe vermeiden; bei großen Dateien geeignete Streaming-Verarbeitung verwenden. Caching nur mit geklärter Gültigkeit, Invalidierung und Mandanten-/Benutzertrennung einsetzen. Aktuelle Berechtigungs-, Kontoaktivitäts- und Integritätsprüfungen sowie erforderliche Protokollierung dürfen dadurch nicht entfallen oder veralten.
+- Bei performancekritischen Änderungen den betroffenen Ablauf vor und nach der Änderung unter vergleichbaren, repräsentativen Bedingungen messen, etwa Abfragezahl, Laufzeit, I/O und Spitzenspeicher. Prüfungen isoliert und ohne unautorisierte Produktivlast durchführen; Ergebnisse und offene Grenzen im jeweiligen Arbeitspaket dokumentieren. Keine unbelegten Performanceverbesserungen behaupten.
+- Diese Vorgabe gilt innerhalb des beauftragten Umfangs. Sie beauftragt keinen pauschalen Bestandsumbau und erlaubt keine Änderung von Design, Bedienabläufen, fachlichen Ergebnissen, Berechtigungen oder Mandantentrennung. Weitergehenden Optimierungsbedarf konkret benennen und gesondert abstimmen.
+
+## Globale Schemaprüfung zur Laufzeit
+
+- Nutzerauftrag 19.10.2026: Prüfungen, ob Tabellen oder Spalten existieren, ausschließlich über `App\Core\DatabaseSchema` ausführen (`tableExists()`, `columns()`, `hasColumn()` bzw. die `cached…`-Varianten). Keine eigenen `SHOW TABLES`-, `SHOW COLUMNS`- oder `information_schema`-Prüfungen in Controllern, Services oder Views ergänzen; keine Einzelabfrage je Spalte und keine Schemaprüfung je Datensatz in Schleifen. Den Spaltensatz einer Tabelle einmal über `columns()` lesen und daraus prüfen.
+- Verhalten: Auf der gemeinsamen Verbindung `Database::pdo()` (`AuditedPDO`) werden die Ergebnisse je Request und Verbindung wiederverwendet. DDL über `exec()`, `query()` oder `prepare()->execute()` dieser Verbindung invalidiert automatisch: ein einzelnes `CREATE`/`ALTER`/`DROP TABLE` auf eine unqualifizierte Tabelle nur diese Tabelle, jede andere oder nicht eindeutig zuordenbare DDL den gesamten Verbindungscache, auch bei Fehlschlag. Im selben Request angelegte Tabellen und Spalten sind dadurch sofort sichtbar. Andere PDO-Verbindungen werden nicht gecacht.
+- Schemaänderungen zur Laufzeit nur über `Database::pdo()` ausführen. Erfolgt DDL ausnahmsweise auf anderem Weg, danach `DatabaseSchema::forget($pdo)` aufrufen. Schemaergebnisse nicht über den Request hinaus speichern (Datei, APCu, Session, Datenbank), solange dafür keine gesondert abgestimmte Invalidierung bei Deployment und Migration besteht.
+- Bestehende eigene Schemaprüfungen nicht pauschal umbauen. Wird ein Ablauf mit eigener Hilfsfunktion fachlich geändert, diese Prüfung im betroffenen Umfang auf `DatabaseSchema` umstellen und Abfragezahl vorher/nachher messen.
+- Änderungen an `DatabaseSchema`, `AuditedPDO` oder `AuditedPDOStatement` mit `tests/database_schema_request_cache_test.php` absichern. Beschreibung, Messwerte und offene Punkte: `_manual/schema-request-cache.md`.
 
 ## Globale NIS2-Vorgabe
 
@@ -67,6 +96,8 @@ Diese Regel gilt projektweit für neue und bestehende Seiten, Formulare, Kompone
 - Im Abschluss knapp berichten, welches gemeinsame Muster verwendet und wie die Darstellung geprüft wurde; erforderliche Dokumentation und `_manual/CHANGELOG.md` aktualisieren.
 
 ## Verbindliche Abnahme von Formularen und ausgelieferten Oberflächen
+
+- **Globale Pflichtfeldfehler – Nutzerauftrag 20.10.2026:** Fehlt eine erforderliche Information, das betroffene sichtbare Formularfeld mit rotem Rand kennzeichnen und zum ersten betroffenen Feld in Formularreihenfolge springen sowie es fokussieren. Zugehörige eingeklappte Bereiche öffnen. Eine verständliche Meldung direkt am Feld anzeigen; auf derselben Seite bleiben und Eingaben erhalten. Auch bei Livesuchen das sichtbare Bedienelement markieren, nicht nur ein verborgenes Wertefeld. Nach gültiger Korrektur die Fehlermarkierung entfernen. Die serverseitige Prüfung bleibt verbindlich. Gemeinsame Fehlerfarbe und `aria-invalid` verwenden; keine neuen fachlichen Pflichtangaben aus dieser Darstellungsregel ableiten.
 
 - Eine Oberflächenänderung ist erst fertig, wenn der tatsächlich ausgelieferte Stand im Zielsystem geprüft wurde. Lokale Vorschau, bestandene Syntaxprüfung, erfolgreicher Upload oder Dateihashes allein sind kein Nachweis für korrekte Darstellung und Bedienung. Im Zwischenstand genau zwischen lokal geprüft, bereitgestellt und produktiv geprüft unterscheiden.
 - Zusammengehörige Felder fachlich gruppieren und auf Desktop grundsätzlich kompakt in zwei Spalten anordnen; volle Formularbreite nur bei einem konkreten inhaltlichen Bedarf. Auf Mobilgeräten in eine gut lesbare Spalte umbrechen. Keine unnötig gestreckten Einzelzeilen oder zufälligen Leerflächen. Diese Vorgabe gilt innerhalb einer beauftragten Formularänderung und erlaubt keinen Umbau unbeteiligter Bestandsseiten.
@@ -147,6 +178,9 @@ Immer auch `_manual/CHANGELOG.md` ergänzen. Keine echten Secrets, Tokens, Kennw
 ## Globale Länderauswahl
 
 Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaubte Länderoptionen beibehalten; abweichende Feldnamen mit `data-country-select="1"` markieren. Programmatische Änderungen am Länderwert müssen ein `change`-Ereignis auslösen.
+
+- **Globales Öffnungsverhalten – Nutzerauftrag 19.10.2026:** Ein Klick in eine geschlossene Länderauswahl öffnet die Liste auch dann, wenn das Suchfeld noch fokussiert ist, insbesondere nach einer Auswahl oder Escape. Schnelles Verlassen und erneutes Fokussieren darf die Liste nicht durch einen alten Schließtimer schließen. Für statische und dynamisch ergänzte Felder, Maus, Touch und Tastatur berücksichtigen; keine Änderung des gespeicherten Länderwerts durch bloßes Öffnen/Schließen.
+- Die gemeinsame Komponente zentral über das Layout mit Inhaltsversion laden; keine zusätzlichen unversionierten Skripteinbindungen oder lokalen Kopien der Öffnungslogik. Gemeinsame Fehler zentral beheben und die betroffenen Einbindungsarten prüfen. Zulässige Länder, historische Werte, Berechtigungen, Validierung, Ereignisse und Gestaltung erhalten. Nachweis und Uploadumfang: `_manual/laenderauswahl-klick.md`.
 
 ## Globale Länderanzeige in Adressen
 

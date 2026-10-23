@@ -1,0 +1,140 @@
+{
+    "count": 74,
+    "passed": [
+        "exactly four independent actions",
+        "read data and use action permit tool",
+        "PDF action independently permitted",
+        "read data cannot save",
+        "read data cannot delete",
+        "write data permits granted save",
+        "write data permits granted delete",
+        "personal use denial overrides role",
+        "personal save denial overrides role",
+        "personal delete denial overrides role",
+        "personal pdf denial overrides role",
+        "unknown actions rejected",
+        "customer preparation parity with main address, all types and deleted-address exclusion",
+        "preparation missing customer",
+        "customer preparation enforces use right",
+        "metadata list excludes foreign and unassigned maps and retains order",
+        "list loads metadata only",
+        "exact legacy editable content parity 1",
+        "exact legacy editable content parity 5",
+        "shared customer identity is not incorrectly restricted by legacy tenant column",
+        "map boundary 0",
+        "map boundary -1",
+        "map boundary 2",
+        "map boundary 3",
+        "map boundary 999",
+        "cross-tenant ID request",
+        "member without role",
+        "missing customer",
+        "valid shared customer without maps returns empty list",
+        "stored export preserves owning map and exact bytes, ignoring stale client fields as before",
+        "internal file name absent from read responses",
+        "unsaved customer export parity without rendering",
+        "customer-free list export retained",
+        "unsaved export invalid customer",
+        "unsaved export empty rows",
+        "PDF revoked even with tool access",
+        "PDF denial does not revoke independent tool read",
+        "customer data denial",
+        "locked ordinary account",
+        "active global sysadmin without membership or grants",
+        "sysadmin unaffected by personal denial and disabled membership",
+        "sysadmin still respects map tenant",
+        "locked global sysadmin",
+        "sysadmin obeys technical tenant_workspace_releases",
+        "sysadmin obeys technical tenant_permission_scopes",
+        "sysadmin obeys technical tenant_action_policies",
+        "tenant disabled for global sysadmin",
+        "global role revoked",
+        "superadmin gains no global bypass",
+        "version changes without relying on timestamp",
+        "malformed JSON fails closed",
+        "metadata listing does not decode unrelated content",
+        "invalid stored image path",
+        "symlink image rejected",
+        "missing image rejected",
+        "editable table remains available without image as before",
+        "invalid image rejected",
+        "oversized image rejected before complete read",
+        "caller transaction is not committed or rolled back",
+        "database enforces read-only transaction",
+        "two connections retain coherent content and permission snapshot",
+        "next request sees committed membership revocation",
+        "next snapshot sees committed content",
+        "missing ownership schema fails closed",
+        "production mode remains off",
+        "workspace mode off",
+        "all original map records and image bytes retained",
+        "AuditedPDO complete metadata parity after tenant filtering: 2",
+        "AuditedPDO complete metadata parity after tenant filtering: 100",
+        "AuditedPDO complete metadata parity after tenant filtering: 1000",
+        "metadata query count independent of map count",
+        "AuditedPDO editable content parity",
+        "AuditedPDO exact image export",
+        "AuditedPDO fresh action revocation"
+    ],
+    "performance": {
+        "2": {
+            "before": {
+                "queries": 3,
+                "milliseconds": 1.595,
+                "additional_peak_bytes": 47048,
+                "rows": 4
+            },
+            "after": {
+                "queries": 8,
+                "milliseconds": 8.565,
+                "additional_peak_bytes": 50992,
+                "rows": 2
+            }
+        },
+        "100": {
+            "before": {
+                "queries": 3,
+                "milliseconds": 0.598,
+                "additional_peak_bytes": 96680,
+                "rows": 102
+            },
+            "after": {
+                "queries": 8,
+                "milliseconds": 7.28,
+                "additional_peak_bytes": 96520,
+                "rows": 100
+            }
+        },
+        "1000": {
+            "before": {
+                "queries": 3,
+                "milliseconds": 1.252,
+                "additional_peak_bytes": 603144,
+                "rows": 1002
+            },
+            "after": {
+                "queries": 8,
+                "milliseconds": 16.377,
+                "additional_peak_bytes": 602984,
+                "rows": 1000
+            }
+        }
+    },
+    "synthetic_explain": [
+        {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "customer_address_maps",
+            "type": "ALL",
+            "possible_keys": "customer_created",
+            "key": null,
+            "key_len": null,
+            "ref": null,
+            "rows": "1003",
+            "Extra": "Using where; Using filesort"
+        }
+    ],
+    "external_calls": 0,
+    "route_connected": false,
+    "production_changes": 0
+}

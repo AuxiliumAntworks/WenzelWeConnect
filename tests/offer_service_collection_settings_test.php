@@ -14,11 +14,11 @@ $serviceOptionsPdo->query('ALTER TABLE offer_service_options ADD COLUMN updated_
 $serviceOptionsPdo->exec('CREATE TABLE offer_block_sectors (code TEXT PRIMARY KEY,name TEXT,description TEXT,sort_order INTEGER,is_active INTEGER,created_at TEXT,updated_at TEXT)');
 $service = new App\Services\OfferServicesSettingsService();
 $_SERVER['REQUEST_METHOD']='POST'; $_GET=[];
-foreach (['percent_collection','absolute_collection','percent_freight_surcharge','percent_freight','absolute'] as $mode) {
+foreach (['per_package','percent_goods_value','percent_collection','absolute_collection','percent_freight_surcharge','percent_freight','absolute'] as $mode) {
     $_POST=['_csrf'=>'synthetic','id'=>3,'title'=>'Synthetischer Zuschlag','service_type'=>'additional_service','price_mode'=>$mode,'price_value'=>'8,5','minimum_value'=>'25','category_codes'=>['ltl'],'countries'=>['AT'],'is_active'=>'1'];
     try { $service->handle('/system/settings/services'); throw new RuntimeException('Expected redirect'); } catch (LogicException $e) { if ($e->getMessage() !== '/system/settings/services?saved=1') throw $e; }
     $row=$serviceOptionsPdo->query('SELECT * FROM offer_service_options WHERE id=3')->fetch();
-    if ($row['price_mode'] !== $mode || (float)$row['price_value'] !== 8.5 || (in_array($mode, ['absolute','absolute_collection'], true) ? $row['minimum_value'] !== null : (float)$row['minimum_value'] !== 25.0)) throw new RuntimeException('Settings save/reload loses mode/value/minimum.');
+    if ($row['price_mode'] !== $mode || (float)$row['price_value'] !== 8.5 || (in_array($mode, ['absolute','absolute_collection','per_package'], true) ? $row['minimum_value'] !== null : (float)$row['minimum_value'] !== 25.0)) throw new RuntimeException('Settings save/reload loses mode/value/minimum.');
 }
 $_POST['price_mode']='percent_freight_surcharge';
 foreach (['permission','csrf'] as $failure) {

@@ -1,0 +1,10 @@
+--- online/tests/tenant_lookup_reporting_mariadb_test.php
++++ local/tests/tenant_lookup_reporting_mariadb_test.php
+@@ -38,7 +38,6 @@
+ try {
+     $pdo->exec('USE `'.$database.'`');
+     $pdo->exec("CREATE TABLE users (id INT UNSIGNED PRIMARY KEY, status ENUM('invited','active','locked','disabled') NOT NULL) ENGINE=InnoDB");
+-    require __DIR__.'/support/tenant_administration_global_roles.php';
+     $pdo->exec("INSERT INTO users VALUES (1,'active'),(2,'active'),(3,'active')");
+     $pdo->exec("CREATE TABLE customers (id INT UNSIGNED PRIMARY KEY,name VARCHAR(100)) ENGINE=InnoDB");
+     $pdo->exec("CREATE TABLE offers (id INT UNSIGNED PRIMARY KEY,customer_id INT UNSIGNED NOT NULL,offer_number VARCHAR(50),title VARCHAR(100),status VARCHAR(20),hidden_at DATETIME NULL,FOREIGN KEY(customer_id) REFERENCES customers(id)) ENGINE=InnoDB");

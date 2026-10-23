@@ -1,0 +1,54 @@
+[
+  {
+    "path": "app/Tenancy/TenantOfferSourceMailImport.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Tenancy/TenantOfferSourceMailForm.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Tenancy/TenantOfferSourceMailPage.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Http/Controller/TenantOfferSourceMailImportController.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Http/Controller/LeadMailInboxController.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Http/routes.php",
+    "exit": 0
+  },
+  {
+    "path": "app/Views/mail/lead-inbox.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_source_mail_import_mariadb_test.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/support/tenant_offer_source_mail_import_cases.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_source_mail_import_controller_test.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_source_mail_view_test.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/support/tenant_offer_source_mail_page_preview.php",
+    "exit": 0
+  },
+  {
+    "path": "tests/tenant_offer_workflow_mariadb_test.php",
+    "exit": 0
+  }
+]

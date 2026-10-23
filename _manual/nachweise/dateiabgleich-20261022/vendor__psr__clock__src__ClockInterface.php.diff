@@ -1,0 +1,16 @@
+--- online/vendor/psr/clock/src/ClockInterface.php
++++ local/vendor/psr/clock/src/ClockInterface.php
+@@ -1,13 +0,0 @@
+-<?php
+-
+-namespace Psr\Clock;
+-
+-use DateTimeImmutable;
+-
+-interface ClockInterface
+-{
+-    /**
+-     * Returns the current time as a DateTimeImmutable Object
+-     */
+-    public function now(): DateTimeImmutable;
+-}

@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-19",
+  "status": "confirmed_by_user",
+  "mailbox_receipt_verified": true,
+  "public_pdf_browser_reception_verified": true,
+  "mailbox_observation": {
+    "requested_mailbox_id": 85,
+    "rendered_mailbox_id": 4342,
+    "requested_address": "weconnect@wenzel-logistics.com",
+    "rendered_address": "weconnect@global-mind.at",
+    "conclusion": "Empty displayed inbox is not evidence of missing test messages.",
+    "cause": "Not established; local selection code preserves explicit ids, actual request falls back to another own mailbox.",
+    "status": "open_separate_finding",
+    "closure_criterion": "Diagnose selection mismatch and verify the explicitly selected mailbox is rendered in the target system; no repair included in this document package."
+  },
+  "writes": {
+    "messages_sent": 0,
+    "public_link_released": false,
+    "documents_saved": 0,
+    "runtime_files_changed": 0
+  },
+  "pending_questions": [],
+  "boundaries": [
+    "Do not reactivate revoked public link or bypass browser download protections.",
+    "Do not treat original-library manual download confirmation as proof of public PDF reception.",
+    "No unrelated WeMail repair performed."
+  ],
+  "manual_confirmation": {
+    "date": "2026-10-19",
+    "source": "explicit_user_reply",
+    "mailbox": {
+      "recipient": "weconnect@wenzel-logistics.com",
+      "message_count": 3,
+      "purposes": [
+        "review request",
+        "internal notification",
+        "release and send"
+      ],
+      "answer": "Ja, alle drei angekommen"
+    },
+    "public_pdf": {
+      "document_id": 29,
+      "document_number": "BR26-00006-K01412",
+      "saved_and_opened_before_revocation": true,
+      "answer": "Ja, öffentliches PDF gespeichert und geöffnet"
+    }
+  },
+  "automated_mailbox_receipt_verified": false,
+  "automated_public_pdf_browser_reception_verified": false
+}

@@ -1,0 +1,110 @@
+--- a/app/Views/documents/edit.php
++++ b/app/Views/documents/edit.php
+@@ -17,6 +17,7 @@
+     : '';
+ ?>
+ <link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
++<link rel="stylesheet" href="/assets/admin/company-picker.css?v=<?= substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/company-picker.css'), 0, 16) ?>">
+ <link rel="stylesheet" href="/assets/admin/customer-document-livesearch.css">
+ <?php if (!empty($_GET['saved'])): ?><?php Ui::toast('Der Entwurf wurde gespeichert. Sie können ihn weiter bearbeiten.', 'success', 'Entwurf gespeichert'); ?><?php endif; ?>
+ <?php if (!empty($_GET['restored'])): ?><?php Ui::toast('Die gewählte Dokumentversion wurde als neuer Entwurf wiederhergestellt.', 'success', 'Version wiederhergestellt'); ?><?php endif; ?>
+@@ -56,7 +57,8 @@
+                 <?php if((int)$document['id']>0): ?><input type="hidden" name="offer_company_id" value="<?= (int)($document['offer_company_id']??0) ?>"><?php endif; ?>
+                 <div class="w-small w-muted uk-margin-small-top">Steuert Briefpapier, PDF-Absender und Ort. Bei einem Angebotsbezug muss dieselbe Firma verwendet werden; nach dem Anlegen bleibt die Zuordnung fest.</div>
+             </div>
+-            <div class="uk-width-1-2@m">
++            <div class="uk-width-1-1"><div class="wc-form-grid wc-form-grid--pickers">
++            <div>
+                 <label for="documentCustomerSearch">Kunde *</label>
+                 <div class="w-document-live-picker" data-document-live-picker data-kind="customer">
+                     <input type="hidden" name="customer_id" value="<?= (int)$document['customer_id'] ?: '' ?>" data-value-input>
+@@ -65,15 +67,16 @@
+                     <div class="w-lead-live-results" data-search-results role="listbox"></div>
+                 </div>
+             </div>
+-            <div class="uk-width-1-2@m">
+-                <label for="documentContactSearch">Ansprechpartner</label>
++            <div><div class="wc-field">
++                <label class="wc-field__label" for="documentContactSearch">Ansprechpartner</label>
+                 <div class="w-document-live-picker" data-document-live-picker data-kind="contact">
+                     <input type="hidden" name="customer_contact_id" value="<?= (int)$document['customer_contact_id'] ?: '' ?>" data-value-input>
+                     <input class="wc-input" id="documentContactSearch" type="search" value="<?= e($selectedContactLabel) ?>" data-search-input autocomplete="off" placeholder="Name, E-Mail oder Funktion"
+                         data-initial-name="<?= e($selectedContactName) ?>" data-initial-email="<?= e((string)($selectedContact['email'] ?? '')) ?>" data-initial-role="<?= e((string)($selectedContact['position'] ?? '')) ?>" data-initial-customer-id="<?= (int)($selectedContact['customer_id'] ?? 0) ?: '' ?>" data-initial-customer-name="<?= e((string)($selectedContact['customer_name'] ?? '')) ?>">
+                     <div class="w-lead-live-results" data-search-results role="listbox"></div>
+                 </div>
+-            </div>
++            </div></div>
++            </div></div>
+             <div class="uk-width-1-1">
+                 <label for="documentOfferSearch">Bezug auf Angebot</label>
+                 <div class="w-document-live-picker" data-document-live-picker data-kind="offer">
+@@ -161,16 +164,16 @@
+     <section class="wc-card uk-margin-top" id="document-versions">
+         <div class="wc-card__header"><div><h3 class="wc-card__title">Dokumentversionen</h3><p class="wc-card__subtitle">Bei jedem Speichern wird der vollständige bearbeitbare Dokumentstand gesichert.</p></div></div>
+         <div class="wc-card__body">
+-            <table class="wc-table">
+-                <thead><tr><th>Version</th><th>Art</th><th>Gespeichert</th><th>Benutzer</th><th></th></tr></thead>
++            <table class="wc-table wc-table--responsive wc-table--auto">
++                <thead><tr><th scope="col">Version</th><th scope="col">Art</th><th scope="col">Gespeichert</th><th scope="col">Benutzer</th><th scope="col"><span class="wc-visually-hidden">Aktion</span></th></tr></thead>
+                 <tbody>
+                 <?php foreach ($versions as $versionIndex => $version): ?>
+                     <tr<?= isset($documentRecoveryVersionId)&&(int)$documentRecoveryVersionId===(int)$version['id']?' class="wc-record-highlight"':'' ?>>
+-                        <td><strong>Version <?= (int)$version['version_number'] ?></strong></td>
+-                        <td><?php if ((string)$version['change_type'] === 'restore'): ?>Wiederherstellung aus Version <?= (int)$version['source_version_number'] ?><?php elseif ((string)$version['change_type'] === 'baseline'): ?>Ausgangsstand<?php else: ?>Speicherung<?php endif; ?></td>
+-                        <td><?= e(date('d.m.Y H:i:s', strtotime((string)$version['created_at']))) ?></td>
+-                        <td><?= e((string)($version['created_by_name'] ?: 'System')) ?></td>
+-                        <td>
++                        <td data-label="Version"><strong>Version <?= (int)$version['version_number'] ?></strong></td>
++                        <td data-label="Art"><?php if ((string)$version['change_type'] === 'restore'): ?>Wiederherstellung aus Version <?= (int)$version['source_version_number'] ?><?php elseif ((string)$version['change_type'] === 'baseline'): ?>Ausgangsstand<?php else: ?>Speicherung<?php endif; ?></td>
++                        <td data-label="Gespeichert"><?= e(date('d.m.Y H:i:s', strtotime((string)$version['created_at']))) ?></td>
++                        <td data-label="Benutzer"><?= e((string)($version['created_by_name'] ?: 'System')) ?></td>
++                        <td data-label="Aktion">
+                             <?php if ($versionIndex === 0): ?>
+                                 <?= Ui::badge('Aktuell', 'success') ?>
+                             <?php elseif (!isset($tenantId) || $documentRestoreForm!==null): ?>
+--- a/app/Views/documents/show.php
++++ b/app/Views/documents/show.php
+@@ -158,7 +158,7 @@
+         <section class="wc-card"><div class="wc-card__header"><div><h3 class="wc-card__title">Dokumentdaten</h3></div><?= Ui::badge(CustomerDocumentService::statusLabel($status), $status === 'released' ? 'success' : ($status === 'rejected' ? 'danger' : 'neutral')) ?></div><div class="wc-card__body"><dl class="uk-description-list"><dt>Kunde</dt><dd><?= e((string)$document['customer_name']) ?></dd><?php if ((string)$document['document_type'] === 'letter'): ?><dt>Absendeunternehmen</dt><dd><?= e((string)($document['offer_company_name'] ?? '—')) ?></dd><?php endif; ?><dt>Ansprechpartner</dt><dd><?= e(trim((string)($document['contact_first_name'] ?? '').' '.(string)($document['contact_last_name'] ?? '')) ?: '—') ?></dd><dt>Bezug auf Angebot</dt><dd><?php if (!empty($document['offer_id'])): ?><a href="/system/offers/show?id=<?= (int)$document['offer_id'] ?>"><?= e(trim((string)($document['offer_number'] ?? '').' · '.(string)($document['offer_title'] ?? ''), " \t\n\r\0\x0B·")) ?></a><?php else: ?>—<?php endif; ?></dd><dt>Betreff</dt><dd><?= e((string)($document['subject'] ?: $document['title'])) ?></dd><dt>Erstellt</dt><dd><?= e(date('d.m.Y H:i', strtotime((string)$document['created_at']))) ?> · <?= e((string)($document['created_by_name'] ?: 'System')) ?></dd></dl><?php if ($attachments): ?><h4>Anlagen</h4><ul class="uk-list uk-list-divider"><?php foreach ($attachments as $attachment): ?><li><?= e((string)($attachment['original_name'] ?: $attachment['title'])) ?></li><?php endforeach; ?></ul><?php endif; ?></div></section>
+ 
+         <section class="wc-card uk-margin-top" id="document-approval"><div class="wc-card__header"><div><h3 class="wc-card__title">Interne Freigabe</h3><p class="wc-card__subtitle"><?= e($approvalRuleLabel) ?></p></div></div><div class="wc-card__body">
+-            <?php if ($approvals): ?><table class="wc-table"><thead><tr><th>Prüfer</th><th>Status</th><th>Kommentar</th><th>Zeitpunkt</th></tr></thead><tbody><?php foreach ($approvals as $approval): ?><tr><td><?= e((string)$approval['approver_name']) ?></td><td><?= e($approvalStatusLabels[(string)$approval['status']] ?? (string)$approval['status']) ?></td><td><?= e((string)($approval['comment'] ?: '—')) ?></td><td><?= !empty($approval['decided_at']) ? e(date('d.m.Y H:i', strtotime((string)$approval['decided_at']))) : '—' ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
++            <?php if ($approvals): ?><table class="wc-table wc-table--responsive wc-table--auto"><thead><tr><th scope="col">Prüfer</th><th scope="col">Status</th><th scope="col">Kommentar</th><th scope="col">Zeitpunkt</th></tr></thead><tbody><?php foreach ($approvals as $approval): ?><tr><td data-label="Prüfer"><?= e((string)$approval['approver_name']) ?></td><td data-label="Status"><?= e($approvalStatusLabels[(string)$approval['status']] ?? (string)$approval['status']) ?></td><td data-label="Kommentar"><?= e((string)($approval['comment'] ?: '—')) ?></td><td data-label="Zeitpunkt"><?= !empty($approval['decided_at']) ? e(date('d.m.Y H:i', strtotime((string)$approval['decided_at']))) : '—' ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
+             <?php if ($canRequestReview): ?><form method="post" action="/system/documents/action" class="uk-margin-top"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$document['id'] ?>"><input type="hidden" name="document_action" value="request_review"><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentFormFields['request_review']??null) ?><label for="document-approval-mode">Freigaberegel *</label><select class="wc-select" id="document-approval-mode" name="approval_mode" required><option value="">Bitte wählen</option><option value="all"<?= $recoveryInput->value('request_review','approval_mode')==='all'?' selected':'' ?>>Alle ausgewählten Personen müssen freigeben (X von X)</option><option value="any"<?= $recoveryInput->value('request_review','approval_mode')==='any'?' selected':'' ?>>Eine Freigabe reicht (1 von X)</option></select><div class="w-small w-muted uk-margin-small-top">Bei „alle“ beendet eine Ablehnung den Vorgang. Bei „eine“ bleibt er nach einer Ablehnung für die übrigen Prüfer offen.</div><label class="uk-margin-small-top">Interne Prüfer *</label><select class="wc-select" name="approver_user_ids[]" multiple size="6" required><?php foreach (\App\Services\PersonNameService::forList($recoveryInput->people($users,'request_review','approver_user_ids')) as $user): ?><option value="<?= (int)$user['id'] ?>"<?= in_array((int)$user['id'],$recoveryInput->ids('request_review','approver_user_ids'),true)?' selected':'' ?>><?= e((string)$user['name']) ?><?= !empty($user['email']) ? ' · '.e((string)$user['email']) : '' ?></option><?php endforeach; ?></select><div class="w-small w-muted uk-margin-small-top">Mehrfachauswahl mit Strg bzw. ⌘. Die Freigaberegel wird für diesen Vorgang gespeichert.</div><?= Ui::button('Interne Freigabe starten', '', 'primary', 'check', ['type'=>'submit','class'=>'uk-margin-small-top','disabled'=>$actionUnavailable('request_review')]) ?></form><?php endif; ?>
+             <?php if ($canApprove || $canReject): ?><form method="post" action="/system/documents/action" class="uk-margin-top"><?= csrf_field() ?><input type="hidden" name="document_text_format" value="<?= e($recoveryInput->format($decisionRecoveryAction)) ?>"><input type="hidden" name="id" value="<?= (int)$document['id'] ?>"><?php foreach (['approve','reject'] as $decision): ?><?php if (isset($documentFormFields[$decision])): ?><input type="hidden" name="decision_forms[<?= e($decision) ?>][context]" value="<?= e($documentFormFields[$decision]['context']) ?>"><input type="hidden" name="decision_forms[<?= e($decision) ?>][signature]" value="<?= e($documentFormFields[$decision]['signature']) ?>"><?php endif; ?><?php endforeach; ?><label>Kommentar</label><textarea class="wc-textarea" name="comment" rows="3" data-editorjs="on" data-editor-type="mail" data-editor-preserve-lines="1"<?= EditorVariableCatalogService::attributes(CustomerDocumentActionText::catalog()) ?>><?= e($recoveryInput->editor($decisionRecoveryAction,'comment')) ?></textarea><div class="wc-actions uk-margin-small-top"><?php if ($canApprove): ?><?= Ui::button('Freigeben', '', 'primary', 'check', ['type'=>'submit','name'=>'document_action','value'=>'approve','disabled'=>$actionUnavailable('approve')]) ?><?php endif; ?><?php if ($canReject): ?><?= Ui::button('Ablehnen', '', 'danger', 'close', ['type'=>'submit','name'=>'document_action','value'=>'reject','disabled'=>$actionUnavailable('reject')]) ?><?php endif; ?></div></form><?php endif; ?>
+         </div></section>
+--- a/app/Views/customers/show.php
++++ b/app/Views/customers/show.php
+@@ -503,7 +503,7 @@
+         echo '<form class="w-customer-document-upload uk-margin-top" method="post" action="/system/documents/upload" enctype="multipart/form-data">'.csrf_field().\App\Tenancy\TenantCustomerDocumentForm::fields($customerDocumentUploadForm??null).'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="return_to_customer" value="1"><label class="wc-field__label" for="customerDocumentFiles">Dokumente hochladen</label>'.Ui::filePicker('documents[]', 'customerDocumentFiles', true, $documentAccept, ['required'=>true]).'<div class="w-customer-document-upload__actions"><span class="w-small w-muted">PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG) · maximal 25 MB je Datei</span><button class="uk-button w-primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></div></form>';
+     }
+     if ($customerDocuments) {
+-    echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Dokument</th><th>Ansprechpartner</th><th>Art</th><th>Status</th><th>Downloads</th><th>Aktualisiert</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
++    echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle wc-table--responsive wc-table--auto"><thead><tr><th scope="col">Dokument</th><th scope="col">Ansprechpartner</th><th scope="col">Art</th><th scope="col">Status</th><th scope="col">Downloads</th><th scope="col">Aktualisiert</th><th scope="col" class="uk-text-right">Aktion</th></tr></thead><tbody>';
+     foreach ($customerDocuments as $documentRow) {
+         $documentId = (int)($documentRow['id'] ?? 0);
+         $documentType = (string)($documentRow['document_type'] ?? 'upload');
+@@ -514,7 +514,7 @@
+             ? '/system/documents/pdf?id='.$documentId.'&disposition=inline'
+             : '/system/documents/download?id='.$documentId.'&disposition=inline';
+         $documentBadgeStatus = $documentStatus === 'released' ? 'success' : ($documentStatus === 'rejected' ? 'danger' : 'neutral');
+-        echo '<tr id="customer-document-'.$documentId.'"><td><a href="/system/documents/show?id='.$documentId.'"><strong>'.e((string)($documentRow['document_number'] ?: $documentRow['title'] ?: 'Dokument #'.$documentId)).'</strong></a><div class="w-small w-muted">'.e((string)($documentRow['title'] ?: $documentRow['original_name'] ?: '—')).'</div></td><td>'.e($documentContact !== '' ? $documentContact : '—').'</td><td>'.($documentType === 'letter' ? 'Anschreiben' : 'Upload').'</td><td>'.Ui::badge(CustomerDocumentService::statusLabel($documentStatus), $documentBadgeStatus).'</td><td>'.(int)($documentRow['download_count'] ?? 0).'</td><td>'.e($documentUpdatedAt !== '' ? date('d.m.Y H:i', strtotime($documentUpdatedAt)) : '—').'</td><td class="uk-text-right"><div class="w-table-actions">'.(($documentRow['_can_download']??true)?'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($documentOpenUrl).'" target="_blank" rel="noopener" title="Dokument öffnen" aria-label="Dokument öffnen"><span uk-icon="'.($documentType === 'letter' ? 'file-pdf' : 'download').'"></span></a>':'').'<a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id='.$documentId.'">Details</a></div></td></tr>';
++        echo '<tr id="customer-document-'.$documentId.'"><td data-label="Dokument"><a href="/system/documents/show?id='.$documentId.'"><strong>'.e((string)($documentRow['document_number'] ?: $documentRow['title'] ?: 'Dokument #'.$documentId)).'</strong></a><div class="w-small w-muted">'.e((string)($documentRow['title'] ?: $documentRow['original_name'] ?: '—')).'</div></td><td data-label="Ansprechpartner">'.e($documentContact !== '' ? $documentContact : '—').'</td><td data-label="Art">'.($documentType === 'letter' ? 'Anschreiben' : 'Upload').'</td><td data-label="Status">'.Ui::badge(CustomerDocumentService::statusLabel($documentStatus), $documentBadgeStatus).'</td><td data-label="Downloads">'.(int)($documentRow['download_count'] ?? 0).'</td><td data-label="Aktualisiert">'.e($documentUpdatedAt !== '' ? date('d.m.Y H:i', strtotime($documentUpdatedAt)) : '—').'</td><td data-label="Aktion" class="uk-text-right"><div class="w-table-actions">'.(($documentRow['_can_download']??true)?'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($documentOpenUrl).'" target="_blank" rel="noopener" title="Dokument öffnen" aria-label="Dokument öffnen"><span uk-icon="'.($documentType === 'letter' ? 'file-pdf' : 'download').'"></span></a>':'').'<a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id='.$documentId.'">Details</a></div></td></tr>';
+     }
+     echo '</tbody></table></div>';
+     } else {
+--- a/public/assets/design-system/wc-design-system.css
++++ b/public/assets/design-system/wc-design-system.css
+@@ -3686,7 +3686,12 @@
+ 
+ /* Opt-in: labeled table cells become a readable one-column list on small screens. */
+ .wc-table--responsive { table-layout: fixed; }
++/* Opt-in preserves existing content-sized desktop columns when adding mobile cards. */
++.wc-table--responsive.wc-table--auto { table-layout: auto; }
+ .wc-table--responsive :where(th, td) { white-space: normal; overflow-wrap: anywhere; }
++@media (min-width: 1001px) {
++  .wc-table--responsive.wc-table--auto :where(th, td) { overflow-wrap: normal; }
++}
+ .wc-table--responsive :where(.wc-field, .wc-dropdown) { min-width: 0; max-width: 100%; }
+ @media (max-width: 1000px) {
+   .wc-table--responsive,

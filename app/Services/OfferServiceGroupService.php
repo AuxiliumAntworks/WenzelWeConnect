@@ -300,13 +300,28 @@ final class OfferServiceGroupService
             foreach($rows as $r)if(OfferServiceGroupPolicy::code($r)===$lib['code']&&(int)$r['is_enabled']===1)return ['existing_id'=>(int)$r['id']];
             return ['block_id'=>$this->insert($offer,$actor,$lib,$this->nextOrder($rows))];
         }
-        $groups=array_values(array_filter($rows,fn($r)=>OfferServiceGroupPolicy::isGroup($r)&&(int)$r['is_enabled']===1));
+        $destinationChoice = (string)($input['destination_group_choice'] ?? '');
+        $isDestination = OfferServiceGroupPolicy::code($lib) === 'route.destinations';
+        if ($isDestination && OfferDestinationGroupChoice::required($rows)
+            && !in_array($destinationChoice, ['existing','new'], true)) {
+            throw new DomainException('Destinationen sind bereits vorhanden. Bitte eine neue oder bestehende Leistungsgruppe wählen.');
+        }
+        if ($destinationChoice !== '' && (!$isDestination || !in_array($destinationChoice, ['existing','new'], true))) {
+            throw new DomainException('Ungültige Leistungsgruppenauswahl.');
+        }
+        if ($destinationChoice === 'new') {
+            $kind = (string)($input['kind'] ?? '');
+            OfferServiceGroupPolicy::assertAssignment($lib, $kind);
+            // Create only a fresh heading; never adopt or alter an existing group here.
+            $created = $this->createGroup($offer, $actor, $rows, ['kind'=>$kind, 'title'=>$input['title'] ?? '']);
+            $gid = (int)$created['group_id'];
+            $id = $this->insert($offer, $actor, $lib, $this->nextOrder($rows) + 10);
+            $this->attach($offer, $id, $gid, 10, OfferServiceGroupPolicy::terms($lib));
+            return ['block_id'=>$id, 'group_id'=>$gid, 'created_group'=>true, 'kind'=>$kind];
+        }
         $gid=(int)($input['group_id']??0);
-        if(!$gid){
-            $allowed=OfferServiceGroupPolicy::kinds($lib);
-            $matching=array_filter($groups,fn($g)=>!$allowed||in_array($g['service_group_kind'],$allowed,true));
-            if(count($matching)!==1)throw new DomainException('Bitte eine eindeutige Zielgruppe auswählen.');
-            $gid=(int)reset($matching)['id'];
+        if ($gid < 1) {
+            throw new DomainException('Bitte eine Leistungsgruppe auswählen.');
         }
         $group=$this->group($rows,$gid);OfferServiceGroupPolicy::assertAssignment($lib,$group['service_group_kind']);
         $id=$this->insert($offer,$actor,$lib,$this->nextOrder($rows));

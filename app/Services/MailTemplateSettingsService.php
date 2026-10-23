@@ -20,6 +20,7 @@ final class MailTemplateSettingsService
         if (array_intersect_key($input, TenderPackageTemplateService::settingsGroup()['fields']) || array_filter(array_keys($input), MailFooterService::isSelection(...))) {
             TenderPackageTemplateService::authorizeLegacyWrite($pdo, $actorId);
         }
+        if (array_key_exists('public_request_document_order_internal_to', $input)) $input['public_request_document_order_internal_to'] = PublicRequestSettingsService::validateDocumentRecipients($input['public_request_document_order_internal_to']);
         $fields = self::fields();
         (new MailFooterCatalog($pdo))->validateSelections($input);
         foreach (['public_request_request_internal_to'=>'Anfragen', 'public_request_order_internal_to'=>'Bestellungen'] as $key=>$label) {
@@ -31,6 +32,7 @@ final class MailTemplateSettingsService
         }
                     $save = $pdo->prepare('INSERT INTO offer_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) VALUES (:key,:value,:type,:label,:description,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),setting_type=VALUES(setting_type),label=VALUES(label),description=VALUES(description),is_active=1,updated_at=NOW()');
             foreach ($fields as $group) foreach ($group['fields'] as $key=>$meta) {
+                if ($key === 'public_request_document_order_internal_to' && !array_key_exists($key, $input)) continue;
                 if (MailFooterService::isSelection($key) && !array_key_exists($key, $input)) continue;
                 if ((str_starts_with($key, 'tender_package_') || str_starts_with($key, 'cooperation_mail_')) && !array_key_exists($key, $input)) continue;
                 $value = (string)($input[$key] ?? $meta['default']);
@@ -51,6 +53,7 @@ final class MailTemplateSettingsService
     {
         $values=[];
         foreach(self::fields() as $group)foreach($group['fields'] as $key=>$meta){
+            if($key==='public_request_document_order_internal_to'&&!array_key_exists($key,$input))continue;
             if(str_starts_with($key,'cooperation_mail_')&&!array_key_exists($key,$input))continue;
             if(MailFooterService::isSelection($key)&&!array_key_exists($key,$input))continue;
             if(!is_string($input[$key]??null))throw new InvalidArgumentException('Unvollständige Mailvorlagen. Bitte alle Eingaben prüfen.');
@@ -66,6 +69,7 @@ final class MailTemplateSettingsService
             if($key==='public_request_customer_mail_logo_height')$value=(string)max(28,min(140,(int)$value));
             if($key==='public_request_customer_mail_primary'&&!preg_match('/^#[0-9a-fA-F]{6}$/',$value))throw new InvalidArgumentException('Ungültige Akzentfarbe.');
             if(in_array($key,['public_request_request_internal_to','public_request_order_internal_to'],true))PublicRequestSettingsService::validateRecipient($value);
+            if($key==='public_request_document_order_internal_to')$value=PublicRequestSettingsService::validateDocumentRecipients($value);
             $values[$key]=trim($value);
         }
         return $values;
@@ -113,7 +117,9 @@ final class MailTemplateSettingsService
             TenderPackageTemplateService::settingsGroup(),
             ['title'=>'Externes Formular','id'=>'external-form-settings','fields'=>[
                 'public_request_request_internal_to'=>$text('Empfänger-Adresse für Anfragen','','Neue Anfragen werden an diese Adresse gesendet. Leer: bisherige gemeinsame Empfänger-Adresse, danach fixe Reply-To-Adresse bzw. technische Absenderadresse.')+['type'=>'email'],
-                'public_request_order_internal_to'=>$text('Empfänger-Adresse für Bestellungen','','Neue Bestellungen werden an diese Adresse gesendet. Leer: bisherige gemeinsame Empfänger-Adresse, danach fixe Reply-To-Adresse bzw. technische Absenderadresse.')+['type'=>'email'], 'public_request_internal_subject'=>$text('Interner Betreff','Neue {request.kind}: {customer.name}'), 'public_request_customer_subject'=>$text('Kundenbestätigung · Betreff','Ihre {request.kind} bei Wenzel Logistics – {request.token}'), 'public_request_customer_body'=>$area('Kundenbestätigung · Nachricht','Vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten.'),
+                'public_request_order_internal_to'=>$text('Empfänger-Adresse für Bestellungen','','Neue Bestellungen werden an diese Adresse gesendet. Leer: bisherige gemeinsame Empfänger-Adresse, danach fixe Reply-To-Adresse bzw. technische Absenderadresse.')+['type'=>'email'],
+                'public_request_document_order_internal_to'=>$text('Empfänger-Adressen für Dokumentbestellungen','','Mehrere Adressen mit Komma trennen. Leer: Empfänger-Adresse für Bestellungen und deren bisherige Ersatzadressen.')+['type'=>'email','multiple'=>true],
+                'public_request_internal_subject'=>$text('Interner Betreff','Neue {request.kind}: {customer.name}'), 'public_request_customer_subject'=>$text('Kundenbestätigung · Betreff','Ihre {request.kind} bei Wenzel Logistics – {request.token}'), 'public_request_customer_body'=>$area('Kundenbestätigung · Nachricht','Vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten.'),
                 'public_request_customer_mail_logo_url'=>$text('Logo-URL',''), 'public_request_customer_mail_logo_height'=>$text('Logo-Höhe','64')+['type'=>'number'], 'public_request_customer_mail_primary'=>$text('Akzentfarbe','#82BC21'),
             ]],
             ['title'=>'Reminder & Freigabe','fields'=>[

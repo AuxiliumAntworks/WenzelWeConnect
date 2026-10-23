@@ -148,6 +148,13 @@ $router->get('/robots.txt', [PublicAssetController::class, 'robots'], Router::PU
 $router->get('/storage/fonts/*', [PublicAssetController::class, 'font'], Router::PUBLIC);
 
 $router->get('/anfrage', [PublicRequestController::class, 'form'], Router::PUBLIC);
+// Customer-code authenticated document orders; controller revalidates every action.
+$router->get('/transportauftrag', [\App\Http\Controller\TransportOrderController::class, 'form'], Router::PUBLIC);
+$router->post('/transportauftrag/upload', [\App\Http\Controller\TransportOrderController::class, 'upload'], Router::PUBLIC);
+$router->post('/transportauftrag/remove', [\App\Http\Controller\TransportOrderController::class, 'remove'], Router::PUBLIC);
+$router->post('/transportauftrag/submit', [\App\Http\Controller\TransportOrderController::class, 'submit'], Router::PUBLIC);
+$router->get('/transportauftrag/document', [\App\Http\Controller\TransportOrderController::class, 'document'], Router::PUBLIC);
+
 $router->get('/system/transport-requests/create', [\App\Http\Controller\InternalTransportRequestController::class, 'create'], ['customers.view','customers.edit','offers.mail']);
 $router->post('/system/transport-requests/create', [\App\Http\Controller\InternalTransportRequestController::class, 'create'], ['customers.view','customers.edit','offers.mail']);
 $router->get('/system/transport-requests/customers', [\App\Http\Controller\InternalTransportRequestController::class, 'customers'], ['customers.view','customers.edit','offers.mail']);
@@ -295,6 +302,8 @@ $router->get('/system/customers/tender-originals/download', [\App\Http\Controlle
 $router->get('/system/customers/export', [CustomerController::class, 'export'], 'customers.view');
 $router->get('/system/customers/creation-log', [\App\Http\Controller\CustomerCreationLogController::class, 'index'], Router::SUPERADMIN);
 $router->get('/system/customers/show', [CustomerController::class, 'show'], 'customers.view');
+$router->get('/system/customers/transport-prices', [\App\Http\Controller\CustomerTransportPriceController::class, 'index'], 'customers.view');
+$router->post('/system/customers/transport-price', [\App\Http\Controller\CustomerTransportPriceController::class, 'save'], 'customers.edit');
 $router->get('/system/customers/offer-analysis', [CustomerController::class, 'offerAnalysis'], 'offers.analytics');
 $router->get('/system/customers/create', [CustomerController::class, 'create'], 'customers.edit');
 $router->post('/system/customers/create', [CustomerController::class, 'create'], 'customers.edit');
@@ -303,6 +312,7 @@ $router->post('/system/customers/edit', [CustomerController::class, 'edit'], 'cu
 $router->post('/system/customers/check-vat', [CustomerController::class, 'checkVat'], 'customers.edit');
 $router->post('/system/customers/address-duplicates', [CustomerController::class, 'addressDuplicates'], 'customers.edit');
 $router->post('/system/customers/default-offer-contacts', [CustomerController::class, 'saveDefaultOfferContacts'], 'customers.edit');
+$router->post('/system/customers/document-order-access', [\App\Http\Controller\TransportOrderAccessController::class, 'change'], 'customers.edit');
 $router->post('/system/customers/request-access/generate', [CustomerController::class, 'generateRequestAccess'], 'customers.edit');
 $router->post('/system/customers/request-access/update', [CustomerController::class, 'updateRequestAccess'], 'customers.edit');
 $router->post('/system/customers/price-lists/generate', [CustomerController::class, 'generatePriceList'], 'customers.edit');
@@ -566,7 +576,7 @@ $router->post('/system/tools/address-map/save', [\App\Http\Controller\AddressMap
 $router->post('/system/tools/address-map/pdf', [\App\Http\Controller\AddressMapController::class, 'pdf'], 'customers.view');
 $router->get('/system/tools/address-map/lead', [\App\Http\Controller\LeadAddressMapController::class, 'index'], 'customers.edit');
 $router->post('/system/leads/address-map', [\App\Http\Controller\LeadAddressMapController::class, 'assign'], 'customers.edit');
-$router->post('/system/offers/address-map', [\App\Http\Controller\OfferAddressMapController::class, 'assign'], 'offers.edit');
+$router->post('/system/offers/address-map', [\App\Http\Controller\TenantOfferAddressMapController::class, 'assign'], 'offers.edit', tenantReady: true);
 $router->get('/system/tools/address-map', [\App\Http\Controller\AddressMapController::class, 'index'], 'customers.view');
 $router->get('/system/tools/address-map/customers', [\App\Http\Controller\AddressMapController::class, 'customers'], 'customers.view');
 $router->post('/system/tools/address-map/prepare', [\App\Http\Controller\AddressMapController::class, 'prepare'], 'customers.view');
@@ -758,7 +768,8 @@ $router->post('/system/offers/move-block', [OfferController::class, 'moveBlock']
 $router->get('/system/offers/service-groups', [\App\Http\Controller\OfferServiceGroupController::class, 'index'], 'offers.edit');
 $router->post('/system/offers/service-groups', [\App\Http\Controller\OfferServiceGroupController::class, 'index'], 'offers.edit');
 $router->post('/system/offers/load-block-template', [OfferController::class, 'loadBlockTemplate'], 'offers.edit');
-$router->get('/system/offers/source-mail-attach', [OfferController::class, 'sourceMailAttach'], 'offers.edit');
+$router->get('/system/offers/source-mail-attach', [\App\Http\Controller\TenantOfferSourceMailImportController::class, 'attach'], 'offers.edit', tenantReady: true);
+$router->post('/system/offers/source-mail-attach', [\App\Http\Controller\TenantOfferSourceMailImportController::class, 'attach'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/source-mail-download', [\App\Http\Controller\TenantOfferSourceMailController::class, 'download'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/lead-document-download', [\App\Http\Controller\TenantOfferLeadDocumentController::class, 'download'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/customer-document-download', [\App\Http\Controller\TenantOfferCustomerDocumentController::class, 'download'], 'offers.view', tenantReady: true);
@@ -819,6 +830,10 @@ $router->get('/system/settings/warehouse-logistics', [OfferSettingsController::c
 $router->post('/system/settings/warehouse-logistics', [OfferSettingsController::class, 'warehouseLogistics'], 'settings.manage');
 $router->get('/system/settings/offer-validation', [OfferSettingsController::class, 'offerValidation'], 'settings.view');
 $router->post('/system/settings/offer-validation', [OfferSettingsController::class, 'offerValidation'], 'settings.edit');
+$router->get('/system/settings/freight-price-units', [\App\Http\Controller\FreightPriceUnitController::class, 'index'], 'offers.tariffs');
+$router->post('/system/settings/freight-price-units', [\App\Http\Controller\FreightPriceUnitController::class, 'index'], 'offers.tariffs');
+$router->get('/system/settings/bulkiness-units', [\App\Http\Controller\FreightBulkinessUnitController::class, 'index'], 'offers.tariffs');
+$router->post('/system/settings/bulkiness-units', [\App\Http\Controller\FreightBulkinessUnitController::class, 'index'], 'offers.tariffs');
 $router->get('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs');
 $router->post('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs');
 $router->get('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks');

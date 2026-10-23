@@ -1,5 +1,5 @@
 {
-  "status": "explicitly_authorized_pending_activation_prerequisites",
+  "status": "executed_and_accepted_customer_documents_scope",
   "tenant_id": 1,
   "actor_id": 15,
   "actor_label": "WeConnect Admin",
@@ -41,5 +41,52 @@
   ],
   "approval_reason": "AGENTS.md: Produktive Schreib-/Versandtests benötigen einen konkret autorisierten Testfall und bei Nachrichten festgelegte Empfänger.",
   "approval_answer": "Ja, diesen Testfall freigeben",
-  "approval_date": "2026-10-19"
+  "approval_date": "2026-10-19",
+  "completed": [
+    "create_document_28",
+    "save_version_2",
+    "restore_version_1_as_version_3",
+    "create_unbound_document_29",
+    "generate_download_and_visually_inspect_pdf",
+    "request_review",
+    "approve",
+    "send_internal",
+    "release_and_send",
+    "public_portal",
+    "public_server_download_log",
+    "revoke_public_link",
+    "upload_document_30",
+    "open_uploaded_pdf",
+    "store_original_1_for_year_2026",
+    "verify_file_hashes",
+    "verify_24_original_documents_unchanged",
+    "manual_original_pdf_saved_and_opened_by_user",
+    "approved_layout_corrections_production_desktop_mobile_accepted",
+    "manual_three_test_messages_received_by_user",
+    "manual_public_pdf_saved_and_opened_before_revocation_by_user"
+  ],
+  "messages_sent": 3,
+  "test_reference_drift": {
+    "offer_id": 732,
+    "document_customer_id": 1424,
+    "current_offer_customer_id": 15770,
+    "offer_updated_at_local": "2026-10-19 12:34:27",
+    "access_denied": true
+  },
+  "remaining_message_allowance": 0,
+  "followup_offer_id": null,
+  "followup_approval_answer": "Ja, ohne Angebotsbezug fortsetzen",
+  "followup_document_ids": [
+    29,
+    30
+  ],
+  "original_id": 1,
+  "public_link_revoked": true,
+  "limitations": [
+    "No production forced uncertain transport, impersonation or operative tender edit; these scenarios remain isolated-test evidence.",
+    "Automated public PDF reception and mailbox receipt were not verified; successful reception is established by explicit manual user confirmations."
+  ],
+  "layout_acceptance_evidence": "_docs/mandantenfaehigkeit/kundendokumente-layoutkorrektur-2026-10-19/production/summary.json",
+  "manual_original_download_confirmed": true,
+  "manual_reception_evidence": "_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/summary.json"
 }

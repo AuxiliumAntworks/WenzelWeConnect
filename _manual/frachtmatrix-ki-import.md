@@ -70,3 +70,12 @@ Offizielle Grundlage: [Richtlinie (EU) 2022/2555, Art. 20/21/23](https://eur-lex
 Administration verantwortet Schlüssel, Providerregion, Modellfreigabe, Limits und Protokollzugriff. Fachverantwortliche prüfen Importvorschauen. Betriebs-/Sicherheitsverantwortliche bewerten bei Datenabfluss, auffälligen Anfragen oder Fehlimporten den Vorfall, sichern relevante Metadaten und wenden die festgelegten Melde-/Eskalationswege aus [Sicherheit und Notfälle](07-sicherheit-und-notfall.md) an. Persönliche Zuständigkeiten, Vertragsprüfung, Aufbewahrung und erforderliche Meldungen bleiben organisatorisch festzulegen; Code ersetzt diese Pflichten nicht.
 
 Aktualisierte Modelltests, ausdrückliche Freigabe synthetischer KI-Aufrufe, Collihinweis-Ausnahme und verbleibende Prüfgrenzen: [Folgepaket 14.10.2026](frachtmatrix-ki-flexibel.md). Frühere Hinweise auf fehlende Testautorisierung beschreiben den damaligen Stand.
+
+
+## 22.10.2026 – Bestimmungsland je Frachtmatrix
+
+Die Rückfrage zur Destinations-Reihenfolge ist durch die Nutzerentscheidung „Die Angabe des Bestimmungslandes im Baustein Frachtmatrix ändern können“ abgeschlossen. Das Bestimmungsland ist nun je Matrix auswählbar; Direkt- und KI-Import übernehmen es unabhängig vom Absender. Gespeicherte Länderwahl bleibt beim erneuten Laden erhalten. Zonenmodelle mit abweichenden PLZ werden nicht allein wegen gleicher Zonenanzahl wiederverwendet.
+
+Neun Laufzeitdateien lokal geprüft und im Projektordner zum Nutzerupload bereitgestellt. Der frühere Zwischenpatch wurde durch den tatsächlichen Paketdiff ersetzt; die darin ehemals vorbereitete automatische Destinationsableitung ist nicht Teil des Pakets. Kein Online-Schreiben, keine Migration, keine Änderung an Tarif 120 / Modell 40. Historischer Importweg und produktive Abnahme bleiben offen. Bei bestehenden falschen PLZ ist nach Upload ein erneuter Import mit dem gewählten Bestimmungsland erforderlich.
+
+[Bedienung, Nachweise und offene Abnahme](frachtmatrix-bestimmungsland.md), [Uploadmanifest](frachtmatrix-bestimmungsland-upload.json), [Prüfstand und Dateihashes](nachweise/frachtmatrix-destination-20261022.json), [Paketdiff](nachweise/frachtmatrix-destination-20261022.patch).

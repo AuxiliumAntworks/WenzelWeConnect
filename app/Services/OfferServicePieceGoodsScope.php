@@ -29,7 +29,7 @@ final class OfferServicePieceGoodsScope
     {
         // Normalized offer snapshots have no catalog-only scope. Do not reinterpret them.
         if (!array_key_exists('piece_goods_scope', $service)
-            || OfferServiceCatalogService::typeFromRow($service) !== 'additional_service') return true;
+            || !OfferServiceOptionsService::isAdditionalType($service)) return true;
         $scope = self::normalize($service['piece_goods_scope']);
         return $scope === 'both' || in_array($scope, $areas, true);
     }

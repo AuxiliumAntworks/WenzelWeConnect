@@ -1,8 +1,10 @@
-> **Aktuell 19.10.2026, 12:09 Uhr:** Alle acht Audit-ID-Korrekturdateien serverseitig verifiziert. Dokumentbetrieb und Originalablage wieder freigegeben; genehmigte synthetische Produktivabnahme läuft.
+> **Aktuell 19.10.2026 – Kundendokument-Teilpaket produktiv abgenommen:** Dokumentbetrieb und Originalablage aktiv; genehmigte Layoutkorrekturen im Zielsystem auf Desktop/Mobil abgenommen. Nutzer bestätigt alle drei Testmails sowie Speichern und Öffnen des öffentlichen PDFs vor Widerruf; Originaldownload bereits separat bestätigt. Testlink bleibt widerrufen, keine weitere Testmail und kein weiterer Laufzeitupload erforderlich. Letzte DB-Bestandskontrolle unverändert 13:14 Uhr. Die WeMail-Postfachabweichung bleibt als separater, ungeklärter Befund offen; übrige Mandanten-Arbeitspakete bleiben eigenständig.
+
+
 
 # Kundendokumente: vollständiger Mandantenanschluss
 
-Stand: 19.10.2026. **Bisheriger Vollanschluss ausgeliefert; Nachtrag „Dokumentrechte plus Angebots-Lesezugriff“ lokal geprüft zum Nutzerupload bereitgestellt. Aktivierung und vollständige produktive Abnahme stehen aus.** Die ausdrücklich bestätigten Eigentümer-, Rollen- und Datenrechte sowie Baselines wurden bereits vorbereitet; Einzelheiten und Nachweise stehen chronologisch unten. Dieser Nachtrag verändert keine Produktivdaten und versendet keine Nachrichten.
+Stand: 19.10.2026. **Vollanschluss, Angebots-Lesezugriff und Audit-ID-Korrektur ausgeliefert, aktiviert und im abgegrenzten Kundendokumentumfang produktiv abgenommen.** Frühere Vorbereitungs-/Suspendierungsangaben unten sind chronologische Zwischenstände.
 
 ## Auftrag und bestätigte Fachregeln
 
@@ -360,3 +362,97 @@ NIS2-Arbeitspaket: konkretes Risiko waren falsche Datensatz-/Audit-/Versandbezü
 Während der Bereitstellung kamen die acht Korrekturdateien auf dem Server an; kein Agenten-Upload. Lesender Abgleich um 12:08 Uhr bestätigt alle 81 Paket-/Kontrolldateien einschließlich neuer Hilfsklasse und Originaldienst sowie die ergänzenden Modusdateien. 24 Bestandsdokumente unverändert, keine Operations-/Versand-/Prüfer-/Originaldatensätze. Auditfolge 3071004–3071007 unabhängig bestätigt.
 
 Frische Sicherung: `../private/customer-document-resume-20261019-100927-ba090d5f/before.json`, SHA-256 `46ccef45b7553c0b45f94cc4f2883bf1be6243a04eccc5dac38ac39ed239b05e`, 0700/0600. Um 12:09:27 ausschließlich Wenzel-Bereich `documents` auditiert wieder eingeschaltet (3071012) und vorhandenen Rollout-Dienst erneut aktiviert. Ursprüngliches `activated_at` erhalten; globale Angebotslesepfade bleiben ausgeschaltet. Genehmigte synthetische Zielabnahme wird jetzt fortgesetzt. Vorherige Suspend-Angaben sind historischer Verlauf, kein aktueller Ausfallstatus.
+
+## Produktive Teilabnahme und geänderter Angebotsbezug – 19.10.2026, 12:38 Uhr
+
+Der Upload der acht Audit-ID-Dateien ist bestätigt; nach frischer privater Sicherung wurde der Dokumentbetrieb um 12:09:27 wieder freigegeben (Scope-Audit 3071012). Kein Agenten-Upload, kein Zurücksetzen der ursprünglichen Aktivierungszeit und keine allgemeine Angebotsumschaltung.
+
+Genehmigtes synthetisches Anschreiben `BR26-00005-K01412`, Dokument 28, Mandant 1, Kunde 1424: Neuanlage um 12:11:01, Bearbeitung um 12:11:15 und Wiederherstellung um 12:15:54 produktiv bestätigt. Version 3 enthält den Inhalt von Version 1; Versionen 1 und 2 bleiben erhalten. Tatsächlicher Akteur jeweils WeConnect Admin (15). Die Browser-API konnte den nativen Bestätigungsdialog nicht bedienen; Bestätigung über den sichtbaren Chrome-Dialog führte erfolgreich zur dokumentierten Wiederherstellung.
+
+Der folgende PDF-Abruf zeigt „Dokument nicht verfügbar“. Lesende Diagnose um 12:37:57: Dokument 28 verweist unverändert auf Kunde 1424/Angebot 732, Angebot 732 hat inzwischen Kunde 15770 und Änderungszeit 12:34:27. Die gemeinsame Relationsprüfung verweigert den widersprüchlichen Kundenbezug. Dies ist keine belegte PDF-Rendererstörung; es wurde kein PDF erzeugt oder fachlich abgenommen. Der Agent hat das bestehende Angebot nicht bearbeitet und setzt dessen Kundenzuordnung nicht zurück. Weitere neue synthetische Tests ohne Angebotsbezug beim eigenen Wenzel-Kunden wurden gezielt zur Entscheidung vorgelegt; Dokument 28 soll als Nachweis erhalten bleiben.
+
+Lesende Abschlusskontrolle 12:36:53: alle 24 ursprünglichen Dokumentzustände unverändert, ein synthetisches Dokument mit drei Versionen, null Zustellungen/Prüferbenachrichtigungen, null öffentliche Freigaben des Testdokuments, Originalablage noch leer. Dokumentbetrieb aktiv, allgemeiner Angebots-Lesemodus weiter aus. Offen bleiben PDF, Upload, interne Freigabe, die höchstens drei genehmigten Testmails ausschließlich an `weconnect@wenzel-logistics.com`, öffentlicher Abruf/Widerruf und Originalablage sowie die bereits erfassten visuellen Abnahmepunkte. Die neue Testbezugsentscheidung ändert weder Rechte noch Nachrichtengrenze. Kein Vollabschluss und keine NIS2-Konformitätsbehauptung.
+
+Nachweise: `kundendokumente-audit-id-2026-10-19/acceptance_status-result.json` und `pdf_diagnostic-result.json` unter `_docs/mandantenfaehigkeit/`.
+
+## Produktive Abnahme ohne Angebotsbezug – 19.10.2026, 13:14 Uhr
+
+Die Fortsetzung ohne Angebotsbezug beim eigenen Wenzel-Kunden wurde ausdrücklich genehmigt. Dokument 28 bleibt unverändert als Nachweis von Anlage, Bearbeitung und Wiederherstellung erhalten; Angebot 732 wurde nicht durch diesen Test verändert. Die Relationssperre bei dessen unabhängig geändertem Kunden bleibt wirksam.
+
+| Test | Produktiver Nachweis |
+| --- | --- |
+| Neues Anschreiben ohne Angebot | Dokument 29, BR26-00006-K01412, Mandant 1, Kunde 1424, Akteur WeConnect Admin (15), erstellt 12:53:44 |
+| PDF | Eine vollständige A4-Seite im Browser und als lokal heruntergeladene Datei visuell geprüft; Nummer, Kunde, synthetischer Inhalt und Briefpapier erkennbar, kein erkennbarer Beschnitt |
+| Interne Prüfung | Prüfanforderung 12:55:55 ausschließlich an WeConnect Admin; anschließend genehmigt 12:56:11, tatsächlicher Akteur 15 |
+| Interner Versand | Zustellung 1, 12:56:20, Status sent, ausschließlich weconnect@wenzel-logistics.com |
+| Freigeben und senden | Freigabe 12:56:35, Zustellung 2 um 12:56:36, Status sent, ausschließlich derselbe Testempfänger |
+| Öffentlicher Link | Portal mit richtigem Dokument/Kunden angezeigt; Abruf serverseitig als downloaded_public mit 1.085.016 Bytes protokolliert. Chrome blockiert die Dateientgegennahme mit ERR_BLOCKED_BY_CLIENT; vollständiger Browserdownload damit nicht nachgewiesen |
+| Widerruf | 13:01:54, Ereignis 100, Status revoked und public_enabled=0. Portal anschließend „Dokument nicht verfügbar.“ Ein vorheriger Versuch mit inzwischen veraltetem Formular führte zu keiner Änderung; nach frischem Laden erfolgreich |
+| Datei-Upload | Dokument 30, Mandant 1/Kunde 1424, ohne Angebot, Akteur 15. PDF über vorhandenen Öffnen-Link vollständig angezeigt |
+| Originalablage | Original 1, Mandant 1/Kunde 1424, Akteur 15, 13:10:05, Verwendungsjahr 2026 nach erneutem Laden vorhanden. Kein bestehendes Ausschreibungsobjekt bearbeitet |
+
+Prüferbenachrichtigung 1 und Zustellungen 1/2 sind sämtlich sent. Das genehmigte Limit von drei Nachrichten ist vollständig ausgeschöpft; keine Wiederholung und kein weiterer Versand. Status sent belegt den System-/Transportabschluss, nicht den tatsächlichen Eingang im Empfängerpostfach. Es wurden keine unklaren Transporte erzeugt oder administrativ als erfolgreich ausgegeben.
+
+Dateiintegrität: Upload 30 und Original 1 enthalten jeweils 1.085.023 Bytes und SHA-256 `a15f6838dfc6aecfe4c274c140a8e53a6a8f1838e162ab9147101afaa23d6248`, identisch zur lokal verwendeten synthetischen PDF. Der Originaldienst hat Größe und Hash beim Lesen ebenfalls geprüft. Der Original-Download im Browser endet wie der öffentliche Download mit ERR_BLOCKED_BY_CLIENT; keine Schutzfunktion umgangen. Speicherung, Jahr, Akteur und Dateiintegrität sind nachgewiesen, dieser Browserempfang bleibt offen.
+
+Lesende Abschlusskontrolle 13:14:06: alle 24 ursprünglichen Dokumentzustände unverändert; drei synthetische Kundendokumente (28/29/30), ein Original, zwei Zustellungen und eine Prüferbenachrichtigung. Dokumentmodus und Wenzel-Kunden-/Dokument-/Angebotsscopes aktiv, allgemeiner Angebots-Lesemodus weiterhin aus, keine offenen Request-Leases. Testdatensätze, Versionen und Audits bleiben erhalten. Keine neue Migration, Rechteänderung oder Laufzeitdatei in diesem Abnahmeschritt.
+
+Parallel ausgelieferter Schema-Request-Cache: AuditedPDO, AuditedPDOStatement und DatabaseSchema weichen gegenüber der früheren Referenz ab. Lokale Änderung und Serverhashes abgeglichen; die Dokument-ID-Ermittlung bleibt erhalten. Die aktuelle rein lesende Abschlusskontrolle berücksichtigt diese drei geprüften Abhängigkeiten; historische Manifeste werden nicht nachträglich als anderer Auslieferungsstand dargestellt.
+
+Darstellung: vorhandener gemeinsamer Seitenkopf/Rücksprung und Aktionsbereich unverändert; Originalablage auf Desktop sowie in schmaler Darstellung vollständig betrachtet. Upload/Jahresfeld auf Desktop nebeneinander, mobil untereinander; Originalname und Jahr lesbar. In der bestehenden Kundendokumenttabelle brechen lange Namen mobil stark um, weitere Spalten liegen außerhalb des ersten Ausschnitts. Bereits bekannte Versions-/Freigabetabellen und Feldhöhenbefunde bleiben offen. Ein erneuter fester 390-px-Nachweis der Dokumentdetailseite ließ sich zuletzt nicht reproduzieren: trotz Viewport-Anforderung meldete der Browser 4.122 px Innenbreite; diese Aufnahme wird ausdrücklich nur als Desktopnachweis geführt. Alle temporären Viewport-Overrides zurückgesetzt. Keine Layoutänderung durchgeführt.
+
+### Noch offene Abschlusskriterien
+
+- Öffentlichen Dateiempfang und Original-Download im Zielbrowser ohne Umgehung von Browser-Schutzfunktionen nachweisen. Der widerrufene Testlink bleibt gesperrt; keine erneute Freigabe oder Testmail aus diesem Nachweis ableiten.
+- Offene visuelle Befunde bewerten und erforderliche Änderungen gemäß Bestandsschutz konkret freigeben lassen; festen mobilen Detailseiten-Nachweis nachholen.
+- Administrative Versandklärung, Altformularkompatibilität und Mandantengrenzen sind durch isolierte Tests abgedeckt. Im Produktivtest wurden bewusst weder Transportfehler erzwungen noch normale Benutzer impersoniert. Keine vollständige Produktivabnahme dieser Sonderfälle behaupten.
+- Jahresübernahme in eine Ausschreibung wurde nicht an einem operativen Datensatz getestet; Originalablage/Jahresspeicherung sind nachgewiesen.
+
+Belege: `_docs/mandantenfaehigkeit/kundendokumente-audit-id-2026-10-19/acceptance_status_current-result.json`, `acceptance_delivery_status-result.json`, `summary.json` und die dortigen Screenshots. Kein erneuter Laufzeitupload erforderlich; Dokumentation und Belege stehen im normalen Projektordner. Keine Aussage vollständiger Mandantenfähigkeit oder NIS2-Konformität.
+
+## Lesender Abnahmenachlauf – 19.10.2026, 13:25 Uhr
+
+Die aktive Dokumentdetailseite und das Bearbeitungsformular von Dokument 29 wurden vollständig bei tatsächlichen 390 × 844 CSS-Pixeln betrachtet und fotografiert. Die vorangegangene technische Grenze des mobilen Detailnachweises ist damit erledigt. Die vorhandene 90-Prozent-Browserzoomstufe blieb erhalten; die Viewport-Anforderung wurde so angepasst, dass die gelesene CSS-Breite genau 390 betrug. Temporäre Overrides anschließend zurückgesetzt.
+
+Bestätigte Layoutbefunde: Freigabetabelle ca. 441,58 px bei 323,16 px Elternbreite; Versionsliste ca. 519,64 px bei 323,16 px Elternbreite, jeweils sichtbarer Überlauf und abgeschnittene rechte Inhalte. Desktop 1440 CSS-Pixel: Kunde/Ansprechpartner haben dieselbe Eingabehöhe (43,99 px), aber um 11,46 px versetzte Oberkanten. Beim internen Ansprechpartner überlagert das Suchsymbol den Platzhalter; gemessener linker Textabstand 12 px. Der bereits festgehaltene schlechte mobile Umbruch der Kundendokumentliste bleibt Teil desselben abgegrenzten Vorschlags. Rücksprung jeweils einmal im gemeinsamen Kopf, keine Formularübermittlung.
+
+Gemäß AGENTS.md Bestandsschutz zur ausdrücklichen Zustimmung vorgelegt: ausschließlich drei Tabellen (Freigaben, Versionen, Kundendokumentliste) mit bestehendem `wc-table--responsive`-Muster und beschrifteten Zellen mobil lesbar machen; Kunde/Ansprechpartner über gemeinsames Formularraster ausrichten; Überlagerung im betroffenen internen Suchfeld beseitigen. Vorhandenes Referenzmuster: Originalablage `app/Views/customers/tender-originals.php`; Richtlinie `_docs/grafik-und-designregeln.md`, Abschnitte „Tabellen und Listen“ und „Formulare“. Keine Umsetzung vor Antwort, keine pauschale Änderung anderer Seiten, keine Änderung von Inhalten, Aktionen, Rechten oder PDF.
+
+Original 1 erneut über den vorhandenen UI-Link lesend aufgerufen: Chrome zeigt wieder `ERR_BLOCKED_BY_CLIENT`. Die Browserwerkzeug-Sicherheitsprüfung hat zusätzlich den rein lesenden Aufruf von `chrome://downloads/` abgelehnt (internes Protokoll nicht erlaubt). Kein indirekter Ersatzaufruf und keine Umgehung. Nutzer zur manuellen Prüfung genau dieser synthetischen Originaldatei gebeten; Kunden-Dokumenttab dafür bereitgehalten. Der öffentliche Testlink bleibt widerrufen; kein erneuter Versand und keine neue Freigabe.
+
+Nachweise unter `_docs/mandantenfaehigkeit/kundendokumente-abnahme-nachlauf-2026-10-19/`: `followup.json`, Desktop-/Mobilbilder und kompakter Versionsausschnitt. Lokale Referenzkopien für die mögliche Korrektur liegen isoliert außerhalb des Uploadkontexts. In diesem Schritt wurden weder Laufzeitdateien noch Produktivdaten geändert. Die bisherige Datei-/Bestandskontrolle von 13:14 Uhr bleibt zeitlich unverändert ausgewiesen.
+
+Aktuelle Abschlussgrenze: Antwort zum konkreten Layoutpaket und zur manuellen Dateiannahme. Öffentlicher Browserdateiempfang bleibt unbelegt; die bestehende serverseitige Ausgabe und der Widerruf sind dokumentiert. Die isolierten Sonderfallprüfungen werden weiterhin nicht als produktive Sonderfallabnahme ausgegeben.
+
+
+## Genehmigte Layoutkorrektur und manueller Download – 19.10.2026
+
+**Aktuell 19.10.2026:** Dokumentbetrieb und Originalablage aktiv; drei genehmigte Testmails abgeschlossen, Testlink widerrufen. Original 1 laut Nutzer erfolgreich als PDF gespeichert und geöffnet. Genehmigte Korrektur der drei mobilen Tabellen, Feldkanten und Suchsymbolabstände isoliert auf Desktop/Mobil geprüft und als Vier-Dateien-Paket für Nutzerupload bereitgestellt; Upload und Zielabnahme offen. Letzte DB-Bestandskontrolle weiterhin 13:14 Uhr. Details: `_manual/kundendokumente-layoutkorrektur.md`.
+
+Die historischen Angaben „Zustimmung ausstehend“ und „manueller Download angefragt“ sind durch die ausdrücklichen Nutzerantworten erledigt. Der neue lokale Stand ist noch keine produktive Layoutabnahme.
+
+
+## Produktive Layoutabnahme – 19.10.2026, 13:48 Uhr
+
+**Aktuell 19.10.2026, 13:48 Uhr:** Dokumentbetrieb und Originalablage aktiv. Die genehmigte Vier-Dateien-Layoutkorrektur ist hochgeladen und im Zielsystem auf Desktop/Mobil abgenommen; neue CSS-Hash-URL, Tabellen, Feldkanten, Suchsymbolabstand, Auswahl/Entfernen und Kopf-Rücksprung geprüft. Original 1 vom Nutzer erfolgreich gespeichert und geöffnet. Drei Testmails bleiben die Obergrenze; Testlink weiterhin widerrufen. Offen als Gesamtabnahme-Nachweise: Empfang der Testmails im Postfach und öffentlicher PDF-Empfang im Browser. Letzte DB-Bestandskontrolle unverändert 13:14 Uhr.
+
+Details und Messnachweise: `kundendokumente-layoutkorrektur.md`. Die Layoutfreigabe und der manuelle Originaldownload sind erledigt; die zwei übrigen Endempfangsnachweise sind keine als behoben behaupteten Browser-/Mailfehler. Keine neue Freigabe, kein Versand, keine Speicherung während dieser Sichtprüfung.
+
+
+## Empfangsnachlauf – 19.10.2026
+
+Lesender Empfangsnachweis über WeMail versucht. Auswahl des persönlichen Testempfänger-Postfachs ergibt die URL `/mail/?connection_id=8&mailbox_id=85&folder_id=inbox`, angezeigt bleiben jedoch Shared Mailbox 4342 und deren leerer Eingang. Der leere falsche Eingang belegt keinen Versandfehler. Ursache nicht abschließend geklärt; keine nebenläufige WeMail-Reparatur oder Änderung von Postfachrechten. Die lokale Auswahlroutine berücksichtigt explizite Kennungen; daraus lässt sich der tatsächliche produktive Rückfall noch nicht erklären. Nutzer nach den drei tatsächlich empfangenen Testmails und einem gegebenenfalls vor Widerruf erfolgten öffentlichen PDF-Download gefragt. Kein erneuter Versand, keine Freigabe, keine Dokumentänderung. Nachweis: `_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/`.
+
+
+## Abschluss der Kundendokument-Abnahme – 19.10.2026
+
+Die beiden letzten Empfangsnachweise sind durch ausdrückliche manuelle Nutzerprüfung bestätigt:
+
+- Alle drei genehmigten Testmails vom 19.10.2026 gegen 12:55–12:56 Uhr an `weconnect@wenzel-logistics.com` (Prüfanforderung, interne Nachricht, „Freigeben und senden“): „Ja, alle drei angekommen“.
+- Öffentliches PDF zu Dokument 29 / `BR26-00006-K01412` vor dem Widerruf gespeichert und geöffnet: „Ja, öffentliches PDF gespeichert und geöffnet“. Dies ist ein eigener Nachweis zusätzlich zum bereits bestätigten Download von Original 1.
+
+Damit ist das abgegrenzte Kundendokumentpaket produktiv abgenommen: Bearbeiten/Wiederherstellen/Upload/Freigabe/Versand, mandantengebundene Links und Ausgaben, administrative Versandklärung sowie Produktionsrouten und kompatibler Altformularübergang. Versandklärung bei ungeklärtem Transport, Rollenentzug und weitere Schutz-/Fehlerfälle bleiben durch die dokumentierten isolierten Tests belegt; sie wurden nicht durch künstliche Fehler oder Rechteänderungen im Echtbetrieb erzwungen. Die genehmigten Layoutkorrekturen verwenden die gemeinsamen responsiven Tabellen-, Formular- und Picker-Muster und sind auf Desktop/Mobil im Zielsystem abgenommen.
+
+Nachweis: `../_docs/mandantenfaehigkeit/kundendokumente-empfang-2026-10-19/summary.json`. Die manuellen Bestätigungen ersetzen keine automatisierte Browserprüfung: deren Download-/Postfachgrenzen bleiben dokumentiert. Letzte Datenbank-Bestandskontrolle bleibt 13:14:06 Uhr; keine neue Datenbankprüfung durch diese Dokumentation. Testdatensätze 28/29/30, Original 1 und Audits bleiben erhalten. Der öffentliche Testlink bleibt widerrufen; drei von drei Testmails verbraucht. Kein neuer Upload, keine Migration, Aktivierung oder weitere Produktivaktion erforderlich.
+
+Separat offen: WeMail zeigte trotz Auswahl des persönlichen Wenzel-Postfachs ein anderes eigenes Shared-Postfach. Ursache ungeklärt, keine Reparatur in diesem Paket. Abschlusskriterium dieses Befunds: Ursache nachvollziehen und im Zielsystem nachweisen, dass das ausdrücklich gewählte Postfach dargestellt wird. Das leere angezeigte Postfach ist kein Zustellungsfehlernachweis. Der Abschluss betrifft ausschließlich Kundendokumente; die übrigen Mandantenarbeitspakete und organisatorischen NIS2-Pflichten bleiben eigenständig.

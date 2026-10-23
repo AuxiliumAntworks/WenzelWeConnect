@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/tenant_customer_payment_form_test.php';
+use App\Services\CustomerTimeSlotBookingLinks as Links;
+$pdo->exec('ALTER TABLE customers ADD COLUMN time_slot_booking_links_json TEXT');
+$_SESSION=['user_id'=>7];$state=[];
+$rows=[['label'=>'Lager Graz','url'=>'https://example.test/graz?slot=1&lang=de'],['label'=>'Lager Wien','url'=>'https://example.test/wien']];
+$save=function(mixed $links)use($form,$pdo,$post,&$state,$fresh){return $form->process($pdo,1,[],array_replace($post,['booking_links_present'=>'1','booking_links'=>$links]),[],$state,'POST',7,true,false,[],null,$fresh(1));};
+mailCheck(str_contains($save($rows)['redirect'],'saved=1'),'Save two links');
+mailSame(Links::normalize($rows),Links::forCustomer($pdo,1),'Reload named links');
+$form->process($pdo,1,[],$post,[],$state,'POST',7,true,false,[],null,$fresh(1));
+mailSame(Links::normalize($rows),Links::forCustomer($pdo,1),'Old forms preserve links');
+foreach ([null,'bad',array_fill(0,21,$rows[0]),[['label'=>'','url'=>'https://example.test']], [['label'=>'x','url'=>'javascript:alert(1)']], [['label'=>'x','url'=>'https://user:password@example.test']], [['label'=>'x','url'=>"https://example.test/\r\nfoo"]], [['label'=>'x','url'=>['bad']]]] as $bad) {
+ mailCheck(str_contains($save($bad)['redirect'],'error=booking-link'),'Invalid catalog rejected');
+ mailSame(Links::normalize($rows),Links::forCustomer($pdo,1),'Invalid catalog preserves database');
+}
+mailThrows(fn()=>Links::posted(['booking_links_present'=>1,'booking_links'=>$rows],[]),'Migration 465');
+mailSame([],Links::posted([],[]),'Old schema/form compatible');
+$state=[];$get=$form->process($pdo,1,[],[],[],$state,'GET',7,true,false,[],null,$fresh(1));
+mailSame(Links::normalize($rows),json_decode($get['data']['customer'][Links::FIELD],true),'Real GET shows links');
+mailSame(true,$get['data']['bookingLinkInstalled'],'Schema flag');
+$bad=[['label'=>'Changed title','url'=>'wrong']];$save($bad);
+$get=$form->process($pdo,1,[],[],[],$state,'GET',7,true,false,[],null,$fresh(1));
+mailSame($bad,json_decode($get['data']['customer'][Links::FIELD],true),'Invalid inputs recovered');
+mailCheck($get['data']['bookingLinkError']!=='','Server field error recovered');
+$pdo->exec('DELETE FROM user_roles WHERE user_id=7');mailThrows(fn()=>$save($rows),'Keine Berechtigung');
+$pdo->exec("INSERT INTO roles VALUES(2,'editor','Editor'); INSERT INTO permissions VALUES(1,'customers.edit'); INSERT INTO role_permissions VALUES(2,1); INSERT INTO user_roles VALUES(7,2); UPDATE app_tenants SET access_enabled=1 WHERE id=2; INSERT INTO user_tenant_memberships VALUES(7,2,'active')");
+mailCheck(str_contains($save($rows)['redirect'],'saved=1'),'Ordinary permitted editor');
+$pdo->exec("UPDATE users SET status='locked' WHERE id=7");mailThrows(fn()=>$save([]),'Keine Berechtigung');
+$pdo->exec("UPDATE users SET status='active' WHERE id=7; DELETE FROM user_roles WHERE user_id=7; INSERT INTO user_roles VALUES(7,1)");
+mailCheck(str_contains($save([])['redirect'],'saved=1'),'Explicit remove all');mailSame([],Links::forCustomer($pdo,1),'Cleared');
+$state=[];
+$created=$form->process($pdo,0,[],array_replace($post,['name'=>'Synthetic booking customer','main_customer_number'=>'K94002','booking_links_present'=>1,'booking_links'=>$rows]),[],$state,'POST',7,true,false,[],null,$fresh(0));
+mailCheck(str_contains($created['redirect'],'saved=1'),'New customer stores catalog');
+$newId=(int)$pdo->query("SELECT id FROM customers WHERE main_customer_number='K94002'")->fetchColumn();
+mailSame(Links::normalize($rows),Links::forCustomer($pdo,$newId),'New customer catalog reloaded');
+$state=[];
+$result=$form->process($pdo,1,[],array_replace($post,['booking_links_present'=>1,'booking_links'=>$rows,'invoice_cycle'=>str_repeat('x',121)]),[],$state,'POST',7,true,false,[],null,$fresh(1));
+mailCheck(str_contains($result['redirect'],'error=payment-terms'),'Other field error rejected');
+mailSame(Links::normalize($rows),json_decode($state['customer_form_recovery']['customer'][Links::FIELD],true),'Other field error preserves catalog input');
+mailSame([],Links::forCustomer($pdo,1),'Other field error writes no catalog');
+echo "PASS booking catalog: actual form save/reload/recovery, old forms, URL validation, bounds, sysadmin, editor, revocation and locked user.\n";

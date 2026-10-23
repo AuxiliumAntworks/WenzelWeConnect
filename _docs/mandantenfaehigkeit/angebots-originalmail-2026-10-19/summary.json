@@ -1,0 +1,82 @@
+{
+  "date": "2026-10-19",
+  "status": "prepared_for_user_upload_not_activated",
+  "isolated_work": "/private/tmp/weconnect-offer-source-mail-20261019/work",
+  "runtime_copied_to_project": true,
+  "agent_uploaded": false,
+  "activated": false,
+  "production_accepted": false,
+  "migration_required": false,
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantOfferSourceMailImport.php",
+      "sha256": "d63a3c7628a17449666b2eb87a438cd9bf9e5d07f863b30e3e62368b58b7dd90"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSourceMailForm.php",
+      "sha256": "7f6e4029027e3e4a3917a9191f03474d5a45ad5c5e41bd01dd44f08213bfe9ee"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSourceMailPage.php",
+      "sha256": "2a2b2f7238778ab6825ffa58e1dbbb4ed18e289cbe1f7b9dd88ef0800949cdab"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferSourceMailImportController.php",
+      "sha256": "9c7b02728d0f574f12f811a531353669a039c8b04d1315c346a2c47181a747b2"
+    },
+    {
+      "path": "app/Http/Controller/LeadMailInboxController.php",
+      "sha256": "cdaaef27ddc1a301c4e4d5845299fe87a15ea5e9ea5f19e2ae065321093d0d62"
+    },
+    {
+      "path": "app/Views/mail/lead-inbox.php",
+      "sha256": "2123fe021db0377c739b453d969e9f00d901f55d478042099ff264bc599c9f34"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "43661378d5944b44408a0b36f491d166ab69a5000c28c240a56f1522d3df5fc7"
+    }
+  ],
+  "tests": {
+    "native": 60,
+    "audited": 57,
+    "controller_page": 30,
+    "view": 18
+  },
+  "visual": {
+    "widths": [
+      320,
+      390,
+      768,
+      1280
+    ],
+    "states": [
+      "before",
+      "after",
+      "resume",
+      "empty",
+      "error",
+      "long"
+    ],
+    "shared_header_return_verified": true,
+    "existing_mobile_table_clipped": false,
+    "existing_desktop_action_text_overflows": false,
+    "table_correction_approval_pending": false,
+    "corrected_legacy_offer_and_tenant_offer": true,
+    "final_evidence": "visual-final/",
+    "target_system_acceptance": false
+  },
+  "user_decisions": {
+    "old_link_reconfirmation": true,
+    "header_return": true,
+    "responsive_message_table": true
+  },
+  "open": [
+    "user upload and read-only target UI acceptance",
+    "full offer documents overview",
+    "separate offer activation and authorized Microsoft import acceptance"
+  ],
+  "real_microsoft_calls": 0,
+  "real_mail_sent": 0,
+  "synthetic_database_stopped": true
+}

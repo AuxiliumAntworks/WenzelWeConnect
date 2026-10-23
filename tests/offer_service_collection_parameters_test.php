@@ -9,7 +9,7 @@ use App\Views\OfferServiceOptionsRenderer as Renderer;
 
 $assert = static function(bool $ok, string $why): void { if (!$ok) throw new RuntimeException($why); };
 $defaults = Texts::defaults();
-$legacy = array_diff_key($defaults, array_flip(['percent_collection','absolute_collection']));
+$legacy = array_diff_key($defaults, array_flip(['percent_collection','absolute_collection','percent_goods_value']));
 $legacy['absolute']['text'] = '€ {betrag} historischer Tarif';
 $upgraded = Texts::snapshot($legacy);
 $assert(array_intersect_key($upgraded, $legacy) === $legacy, 'Existing captured texts changed');
@@ -17,8 +17,8 @@ $bad = $legacy; unset($bad['percent']);
 try { Texts::validate($bad); throw new RuntimeException('Incomplete text set accepted'); } catch (DomainException) {}
 $block = ['id'=>10,'offer_id'=>1,'block_code'=>'surcharge.additional_services'];
 $pdfItems = [];
-foreach (['percent_collection'=>'% des einzuhebenden Betrags','absolute_collection'=>'€ des einzuhebenden Betrags'] as $mode=>$label) {
-    $expected = $mode === 'percent_collection' ? '8,50 % des einzuhebenden Betrags, mind. € 15,00' : '€ 8,50 des einzuhebenden Betrags';
+foreach (['percent_goods_value'=>'% vom Warenwert','percent_collection'=>'% des einzuhebenden Betrags','absolute_collection'=>'€ des einzuhebenden Betrags'] as $mode=>$label) {
+    $expected = $mode === 'percent_goods_value' ? '8,50 % vom Warenwert, mind. € 15,00' : ($mode === 'percent_collection' ? '8,50 % des einzuhebenden Betrags, mind. € 15,00' : '€ 8,50 des einzuhebenden Betrags');
     $assert(str_contains(Renderer::priceModeOptionsHtml($mode), '<option value="'.$mode.'" selected>'.$label.'</option>'), 'Selection missing');
     $serviceOptionsPdo->prepare('UPDATE offer_service_options SET price_mode=?,minimum_value=? WHERE id=3')->execute([$mode,'15']);
     $assert(Catalog::byId(3)['price_mode'] === $mode, 'Catalog mode lost');
@@ -42,7 +42,7 @@ foreach (['percent_collection'=>'% des einzuhebenden Betrags','absolute_collecti
     }
     $method = new ReflectionMethod(App\Services\CustomerPriceListService::class,'offerItems');
     $prices = array_values(array_filter($method->invoke(null,$serviceOptionsPdo,1,'EUR'),static fn(array $row): bool => $row['title'] === 'Nachnahme'));
-    $assert($mode === 'percent_collection' ? count($prices) === 0 : count($prices) === 1 && $prices[0]['unit_label'] === 'des einzuhebenden Betrags' && $prices[0]['unit_price'] === 8.5, 'Price list lost unit or treated percentage as EUR');
+    $assert($mode !== 'absolute_collection' ? count($prices) === 0 : count($prices) === 1 && $prices[0]['unit_label'] === 'des einzuhebenden Betrags' && $prices[0]['unit_price'] === 8.5, 'Price list lost unit or treated percentage as EUR');
     $custom = $defaults; $custom[$mode]['text'] = '{betrag} Nachnahme nach Vereinbarung';
     $assert(str_contains(Renderer::priceLabel(Texts::capture($items[0],$custom)), '8,50 Nachnahme nach Vereinbarung'), 'Editable text ignored');
     $pdfItems[] = $items[0];

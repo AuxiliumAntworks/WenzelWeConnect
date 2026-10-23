@@ -322,7 +322,17 @@ Farbsemantik der Bausteinbearbeitung:
 - Eingabeflächen, Abstände und Gruppen müssen konsistent bleiben.
 - Eingabefelder, Auswahllisten und Textareas verwenden im gemeinsamen Grundstil einen weißen Hintergrund über `--wc-color-surface`, damit sie auch auf grauen Formularflächen klar erkennbar sind. Deaktivierte Felder und Fehlerzustände behalten ihre eigene Kennzeichnung.
 - Inline-Validierung muss verständlich und in der Nähe des betroffenen Feldes erscheinen.
+- **Globaler Pflichtfeldfehler (20.10.2026):** Fehlende erforderliche Angaben am sichtbaren Eingabefeld rot umranden und direkt dort erläutern. Auf derselben Formularseite bleiben, Eingaben erhalten, erforderlichenfalls den Bereich öffnen und zum ersten fehlerhaften Feld in Formularreihenfolge scrollen sowie den Fokus setzen. Bei Livesuchen das sichtbare Suchfeld statt des versteckten Wertes verwenden. Nach gültiger Korrektur die Kennzeichnung entfernen. Gemeinsames Muster: `aria-invalid="true"`, verknüpfte Meldung über `aria-describedby` und `--wc-color-danger`; der rote Rand bleibt auch beim Fokus erhalten. Serverseitig erneut prüfen; keine zusätzliche fachliche Pflicht aus der Darstellungsregel ableiten. Umsetzung und Abnahmeumfang: `_manual/fracht-import-pflichtfelder.md`.
 - Optionale Zusatzdaten können einklappbar sein, dürfen den Hauptprozess aber nicht verdecken.
+
+### Länderauswahl: gemeinsames Öffnungsverhalten
+
+- Ergänzung 19.10.2026: Dynamisch aus Formularvorlagen eingefügte Länderfelder müssen vor ihrer ersten Bedienung den vollständigen fachlich zulässigen Katalog erhalten. Die Initialisierung der Suchoberfläche allein genügt nicht. Regressionen über die tatsächlichen Hinzufügen-/Kopieraktionen mit Suche, Auswahl und erneutem Anzeigen prüfen; bestehende Felder und deren Werte dabei erhalten. Nachweis: `_manual/spot-zusatzadressen-laender.md`.
+
+- Nutzerauftrag 19.10.2026: `public/assets/admin/country-select.js` und die bestehende `w-country-combobox` verwenden. Ein Klick öffnet eine geschlossene Liste auch bei bereits fokussiertem Suchfeld, nach Auswahl sowie nach Escape. Schneller erneuter Fokus hebt einen ausstehenden Schließvorgang auf; tatsächliches Verlassen schließt weiterhin wie bisher.
+- Öffnen und Schließen ändern keinen gespeicherten Länderwert. Suchfunktion, Tastaturauswahl, deaktivierte Optionen, Pflichtprüfung und bestehende `input`-/`change`-Ereignisse erhalten. Dieselbe Regel gilt für dynamisch ergänzte Felder und alle Seiten mit dieser Komponente; abweichende Feldnamen über `data-country-select="1"` kennzeichnen.
+- Skript einmal über das gemeinsame Layout mit Inhaltsversion einbinden. Keine zusätzlichen unversionierten Seiten-Skripte oder kopierte Öffnungslogik. Beim ersten Klick nicht durch Fokus plus Klick doppelt rendern; keine zusätzliche Serverabfrage für den vorhandenen Katalog auslösen.
+- Regression auf Desktop und Mobil: Wiederöffnen nach Auswahl/Escape, schneller Fokuswechsel, Maus/Touch/Tastatur, dynamische Felder, lange Bezeichnungen und unveränderte Fachwerte. Bestehende Gestaltung erhalten. Details und Abnahmegrenzen: `_manual/laenderauswahl-klick.md`.
 
 ### Textarea-Felder: Editor und Variablenauswahl
 
