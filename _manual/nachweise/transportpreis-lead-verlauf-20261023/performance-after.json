@@ -1,0 +1,73 @@
+{
+    "baseline": false,
+    "save": [
+        {
+            "statements": 17,
+            "ms": 26.2
+        },
+        {
+            "statements": 17,
+            "ms": 6.99
+        },
+        {
+            "statements": 17,
+            "ms": 9.75
+        }
+    ],
+    "lead_read": {
+        "statements": 3,
+        "ms": 1.56,
+        "price": "997.00",
+        "explain": [
+            {
+                "id": 1,
+                "select_type": "SIMPLE",
+                "table": "l",
+                "type": "const",
+                "possible_keys": "PRIMARY",
+                "key": "PRIMARY",
+                "key_len": "8",
+                "ref": "const",
+                "rows": "1",
+                "Extra": "Using index"
+            },
+            {
+                "id": 1,
+                "select_type": "SIMPLE",
+                "table": "r",
+                "type": "ref",
+                "possible_keys": "idx_lead",
+                "key": "idx_lead",
+                "key_len": "9",
+                "ref": "const",
+                "rows": "1",
+                "Extra": "Using where"
+            },
+            {
+                "id": 1,
+                "select_type": "SIMPLE",
+                "table": "p",
+                "type": "eq_ref",
+                "possible_keys": "PRIMARY",
+                "key": "PRIMARY",
+                "key_len": "8",
+                "ref": "wc_transport_prices_3a0c892c3d.r.id",
+                "rows": "1",
+                "Extra": ""
+            },
+            {
+                "id": 1,
+                "select_type": "SIMPLE",
+                "table": "u",
+                "type": "eq_ref",
+                "possible_keys": "PRIMARY",
+                "key": "PRIMARY",
+                "key_len": "4",
+                "ref": "wc_transport_prices_3a0c892c3d.p.updated_by",
+                "rows": "1",
+                "Extra": "Using where"
+            }
+        ]
+    },
+    "peak_mib": 2
+}

@@ -39,7 +39,7 @@ final class TenantDesignParameterCatalog
         'pdf_font_family', 'pdf_font_size_base', 'pdf_font_size_heading', 'pdf_engine', 'pdf_use_letterhead',
         'report_pdf_use_letterhead', 'pdf_footer_enabled', 'pdf_footer_left_template', 'pdf_footer_accent_color',
         'pdf_footer_dark_color', 'pdf_font_size_footer', 'pdf_font_size_description', 'pdf_font_size_offer_terms',
-        'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm', 'pdf_freight_matrix_large_row_padding_mm',
+        'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm', 'pdf_freight_matrix_large_row_padding_mm', 'pdf_freight_matrix_row_spacing_tiers',
         'pdf_customer_logo_max_width_mm', 'pdf_customer_logo_max_height_mm',
         'pdf_destination_pickup_icon', 'pdf_destination_delivery_icon', 'pdf_toc_enabled',
         'customer_document_font_family', 'customer_document_bold_font_family',
@@ -189,6 +189,7 @@ final class TenantDesignParameterCatalog
         foreach (self::PORTAL as $key) $fields[$key]=['table'=>'offer_settings','page'=>'customer-portal','type'=>str_ends_with($key,'_url')?'url':'text','max'=>10000];
         $fields['customer_portal_logo_height']=['table'=>'offer_settings','page'=>'customer-portal','type'=>'number','min'=>32,'max'=>220,'default'=>'76'];
         foreach (array_values(self::FILES) as $key) $fields['asset:'.$key]=['table'=>'branding_assets','page'=>'design','type'=>'asset'];
+        $fields[\App\Services\FreightMatrixPdfSpacingTiers::KEY]['max']=20000;
         $fields['pdf_footer_left_template']['max']=60000; // Editor metadata; visible text remains bounded to 3000 characters.
         $defaults=[
             'font_family'=>'Montserrat','admin_brand_title'=>'Wenzel Admin','admin_brand_subtitle'=>'Angebots- und Kalkulationstool',
@@ -228,6 +229,9 @@ final class TenantDesignParameterCatalog
             'pdf_font_size_offer_terms'=>'pdf_font_size_base','pdf_terms_list_icon_size_mm'=>'pdf_list_icon_size_mm',
         ];
         foreach($dependencies as $key=>$source)if(($values[$key]??null)===null&&($values[$source]??null)!==null)$result[$key]=$values[$source];
+        $result[\App\Services\FreightMatrixPdfSpacingTiers::KEY]=\App\Services\FreightMatrixPdfSpacingTiers::initial(
+            $values[\App\Services\FreightMatrixPdfSpacingTiers::KEY]??null,
+            $result['pdf_freight_matrix_large_row_padding_mm'], $result['pdf_freight_matrix_row_padding_mm']);
         return $result;
     }
     public static function validate(array $values): array
@@ -251,6 +255,7 @@ final class TenantDesignParameterCatalog
                 'url'=>$value===''||(filter_var($value,FILTER_VALIDATE_URL)!==false&&in_array(strtolower((string)parse_url($value,PHP_URL_SCHEME)),['https','http'],true)),
                 default=>mb_strlen($value)<=($f['max']??3000)&&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$value),
             };
+            if ($key===\App\Services\FreightMatrixPdfSpacingTiers::KEY && $value!=='') $values[$key]=\App\Services\FreightMatrixPdfSpacingTiers::json($value);
             if ($key==='pdf_footer_left_template') \App\Services\PdfFooterTemplateService::normalize($value);
             if ($key==='font_family') $valid=$valid&&preg_match('/^[\pL\pN ,_\-"\']+$/uD',$value)===1;
             if (!$valid) throw new InvalidArgumentException('Ungültiger Designwert: '.$key);

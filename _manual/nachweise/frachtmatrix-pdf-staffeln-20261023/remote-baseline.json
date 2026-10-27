@@ -1,0 +1,66 @@
+{
+  "app/Views/offers/freight/matrix-pdf.php": {
+    "sha256": "8b4f3d69a8c7b08534bb15eaa77729336aa82509508b99c4231267d9372e6b84",
+    "local_equal": true
+  },
+  "app/Views/offers/pdf/styles.php": {
+    "sha256": "47841d214ee25502a3dcabfb16172cf53b6df5b6205f4da60a966a943adfa01b",
+    "local_equal": true
+  },
+  "app/Tenancy/TenantOfferPdfSettings.php": {
+    "sha256": "9dd1082cea3368bcbca8f4c5ee756eb84e0cad9d82adc5007b5cc548b2cba7da",
+    "local_equal": true
+  },
+  "app/Tenancy/TenantOfferPdfLayout.php": {
+    "sha256": "1b37fd41e3dd442bb2fafe6352a8fa02c1859eb396501c844b4c1a8c253a0090",
+    "local_equal": true
+  },
+  "app/Tenancy/TenantDesignParameterCatalog.php": {
+    "sha256": "2bd4e791fbcd0c8d2798c8fcbff6dc57badf78dc03aef202c0b0d7ce1fe98ee7",
+    "local_equal": true
+  },
+  "app/Http/Controller/DesignSettingsController.php": {
+    "sha256": "a77f1723a54d72f38ed4289596fb2c48392699e626ff5afb8f6132568668525e",
+    "local_equal": true
+  },
+  "app/Views/settings/design.php": {
+    "sha256": "e018d5ede97fef6ea66875b94ef892edb1af44fe6a031967c667cd717113da81",
+    "local_equal": true
+  },
+  "app/Views/OfferPdfDocumentRenderer.php": {
+    "sha256": "e91db6dac22ce980e13bc3df0fa4e201964eb6142a0803fe9aaed7603ff045ee",
+    "local_equal": true
+  },
+  "app/Services/OfferPdfGenerationService.php": {
+    "sha256": "d7966dd5ba9a4e11b6ca70d40013b00e146c924d923928664273dbc10ee8a09f",
+    "local_equal": true
+  },
+  "app/Services/FreightMatrixPdfSpacingService.php": {
+    "sha256": "0276f83e9e963235f87b6914aeedc7c4026d7d4540360917d3de88fb97421503",
+    "local_equal": true
+  },
+  "app/Views/OfferFreightPdfRenderer.php": {
+    "sha256": "91b387ca105aa9a8dcfc892fd2a2270aac18968c508e99fb9a0f3a2ffdc0834f",
+    "local_equal": true
+  },
+  "app/Views/OfferLogisticsPdfRenderer.php": {
+    "sha256": "becaeb25b6611fffa32c78daf66e54f0af4a097fbedccbcf71e2fc23256d8568",
+    "local_equal": true
+  },
+  "app/Tenancy/TenantOfferPdfMatrices.php": {
+    "sha256": "be81fe75d360a2db8e3ac0c4c83ae9909224693bdcd620fda7fe5ec2dd893de9",
+    "local_equal": true
+  },
+  "app/Tenancy/TenantDesignParameters.php": {
+    "sha256": "b1e31b79af927522c570d19be6e5002eb8f61fff5a91cc75db7c2b892e6f5077",
+    "local_equal": true
+  },
+  "app/Http/Controller/TenantDesignParameterController.php": {
+    "sha256": "67ff0af5e4f7b551a2086175f05b9582a038037809d86a9c14298c1360a6d10e",
+    "local_equal": true
+  },
+  "public/assets/admin/tenant-design-parameters.js": {
+    "sha256": "8fe8d35d503def692ea1fbad245d8d5646c0d9d5e45a23297ed73927dbfbb13b",
+    "local_equal": true
+  }
+}

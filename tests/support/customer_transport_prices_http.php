@@ -16,6 +16,7 @@ if (isset($_GET['editor'])) {$_SESSION['user_id']=1;$_SESSION['device_credential
 $controller=new App\Http\Controller\CustomerTransportPriceController();
 if($path==='/system/customers/transport-price'){$controller->save();return;}
 if($path==='/system/customers/transport-prices'){echo $controller->index();return;}
+if($path==='/system/leads/show'){require __DIR__.'/transport_price_lead_preview.php';return;}
 $id=(int)($_GET['id']??1);$offerContext=null;$customerTransportPricesUrl=$controller::url($id,null);
 // The exact existing customer lead area and tab script, with synthetic surrounding customer data.
 $contacts=[];$customerLeads=[];$customerLeadCount=0;$leadStatusLabels=[];$customerPresentationTemplates=[];

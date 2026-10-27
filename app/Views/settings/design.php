@@ -14,8 +14,12 @@ use App\Admin\Ui;
 /** @var bool $customerDocumentPdfPasswordConfigured */
 /** @var list<array<string,mixed>> $customerDocumentPdfPasswordHistory */
 
-$designValue = static fn(string $key, string $fallback = ''): string => (string)($settings[$key]['setting_value'] ?? $fallback);
-$offerValue = static fn(string $key, string $fallback = ''): string => (string)($offerSettings[$key]['setting_value'] ?? $fallback);
+$spacingSubmitted = $spacingSubmitted ?? [];
+foreach ($spacingSubmitted as $key => $value) {
+    if (str_starts_with($key, 'lead_pdf_')) $leadReportDesign[substr($key, 9)] = $value;
+}
+$designValue = static fn(string $key, string $fallback = ''): string => (string)($spacingSubmitted[$key] ?? $settings[$key]['setting_value'] ?? $fallback);
+$offerValue = static fn(string $key, string $fallback = ''): string => (string)($spacingSubmitted[$key] ?? $offerSettings[$key]['setting_value'] ?? $fallback);
 $assetPath = static fn(string $key, string $fallback = ''): string => (string)($assets[$key]['file_path'] ?? $fallback);
 $chartDefaults = [
     'chart_revenue_color' => '#82BC21', 'chart_margin_color' => '#111429',
@@ -102,7 +106,7 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
     <?php Ui::alertSaved(); ?>
     <?php if ($savedPdfValues): ?>
         <?php Ui::toast(
-            'Offertbedingungen: '.($savedPdfValues['pdf_font_size_offer_terms'] ?? '—').' pt · Icon Bedingungen: '.($savedPdfValues['pdf_terms_list_icon_size_mm'] ?? '—').' mm · Icons global: '.($savedPdfValues['pdf_list_icon_size_mm'] ?? '—').' mm · Frachtmatrix: '.($savedPdfValues['pdf_freight_matrix_row_padding_mm'] ?? '—').' mm · Frachtmatrix über 10 Zeilen: '.($savedPdfValues['pdf_freight_matrix_large_row_padding_mm'] ?? '—').' mm',
+            'Offertbedingungen: '.($savedPdfValues['pdf_font_size_offer_terms'] ?? '—').' pt · Icon Bedingungen: '.($savedPdfValues['pdf_terms_list_icon_size_mm'] ?? '—').' mm · Icons global: '.($savedPdfValues['pdf_list_icon_size_mm'] ?? '—').' mm · Frachtmatrix: '.($savedPdfValues['pdf_freight_matrix_row_padding_mm'] ?? '—').' mm',
             'success',
             'PDF-Werte gespeichert'
         ); ?>
@@ -475,9 +479,10 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                 <hr>
                 <h3 class="wc-card__title">Frachtmatrix</h3>
                 <div class="wc-design-grid wc-design-grid--two">
-                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_row_padding_mm', '2')) ?>"><small>Werte von 0 bis 10 mm; Komma und Punkt sind zulässig. Gilt ober- und unterhalb des Inhalts jeder Matrixzeile sowie für die Tabellenköpfe.</small></label>
-                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix über 10 Zeilen mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_large_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_large_row_padding_mm', '0.5')) ?>"><small>0 bis 10 mm, Standard: 0,5 mm. Gilt oben und unten je Datenzeile bei mehr als 10 Datenzeilen, für Jahres- und Tagespreisofferten. Höchstens der allgemeine Matrixabstand; Tabellenköpfe zählen nicht mit.</small></label>
+                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_row_padding_mm', '2')) ?>"><small>Werte von 0 bis 10 mm; Komma und Punkt sind zulässig. Gilt ober- und unterhalb des Inhalts jeder Matrixzeile sowie für die Tabellenköpfe, sofern keine Staffel für die Datenzeilen greift.</small></label>
+
                 </div>
+                <?php require __DIR__.'/freight-matrix-spacing.php'; ?>
                 <hr>
                 <h3 class="wc-card__title">Destinationen-Icons</h3>
                 <div class="wc-design-grid wc-design-grid--two">
@@ -514,4 +519,5 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
     </form>
 </div>
 <script src="/assets/admin/design-settings.js?v=<?= e(substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/design-settings.js'), 0, 12)) ?>"></script>
+<script src="/assets/admin/freight-matrix-spacing.js?v=<?= e(substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/freight-matrix-spacing.js'), 0, 12)) ?>"></script>
 <?php \page_end(); ?>

@@ -56,6 +56,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
     </div>
 
     <div class="w-lead-master-view" data-lead-master-view>
+        <?= (new \App\Views\ViewRenderer())->render('leads/transport-price-summary',['transportPrice'=>\App\Services\TransportPriceLeadService::forLead($pdo,(int)$leadId)]) ?>
         <div class="w-lead-master-subhead">Beschreibung und Kontext</div>
         <?php if (isset($leadSourceMail) || trim($currentDescriptionText) !== ''): ?>
             <div class="w-lead-content w-lead-master-description"><?= isset($leadSourceMail) ? \App\Views\LeadImportedMailRenderer::render($leadSourceMail) : \App\Services\LeadContentService::html($lead['description'] ?? '') ?></div>

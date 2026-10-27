@@ -33,7 +33,8 @@ final class OfferPdfDocumentRenderer
         $fontSizeBase = (float)($settings['font_size_base'] ?? 10);
         $signatureTextFontSize = OfferSignatureRenderer::textFontSize();
         $freightMatrixRowPadding = number_format(OfferPdfSettingsService::freightMatrixRowPaddingMm(), 2, '.', '');
-        $freightMatrixLargeRowPadding = \App\Services\FreightMatrixPdfSpacingService::forOffer($offer);
+        $spacing = $settings['freight_matrix_spacing'] ?? \App\Services\FreightMatrixPdfSpacingService::settingsForOffer($offer);
+        $freightMatrixLargeRowPadding = $spacing['tiers'] === null ? $spacing['legacy_mm'] : null;
         return (new ViewRenderer())->render('offers/pdf/styles', compact('settings', 'marginLeft', 'marginRight', 'fontFamily', 'fontSizeBase', 'signatureTextFontSize', 'freightMatrixRowPadding', 'freightMatrixLargeRowPadding'));
     }
 
@@ -45,6 +46,7 @@ final class OfferPdfDocumentRenderer
 
     public static function bodyHtml(array $offer, array $rows, array $settings, ?int $userId): string {
         $pdfLayout = (array)($settings['cover_layout'] ?? []);
+        $pdfLayout['freight_matrix_spacing'] = $settings['freight_matrix_spacing'] ?? null;
         $pdfLayout['pdf_template_kind'] = $settings['pdf_template_kind'] ?? null;
         $documentLabel = trim((string)($settings['document_label'] ?? 'Angebot')) ?: 'Angebot';
         $documentNumber = trim((string)($settings['document_number'] ?? ($offer['offer_number'] ?? '')));
@@ -166,7 +168,7 @@ final class OfferPdfDocumentRenderer
                     $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'freight-free-text freight-free-text-before', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
                 }
                 $freightRowsForBlock = \App\Services\OfferFreightPdfDataService::rowsForBlock($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
-                $freightHtml = \App\Views\OfferFreightPdfRenderer::html(\App\Services\OfferFreightPdfDataService::prepare($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']), $settings['pdf_template_kind'] ?? null);
+                $freightHtml = \App\Views\OfferFreightPdfRenderer::html(\App\Services\OfferFreightPdfDataService::prepare($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']), $settings['pdf_template_kind'] ?? null, $settings['freight_matrix_spacing']['tiers'] ?? null);
                 $html .= $freightHtml;
                 if ($freightRowsForBlock) { $freightMatrixRendered = true; }
                 $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, $userId);

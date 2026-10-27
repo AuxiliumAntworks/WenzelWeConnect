@@ -3,3 +3,10 @@
 .wc-design-settings [data-mail-logo-preview]{display:grid;gap:9px;min-width:0}
 
 .wc-footer-preview>span{min-width:0;overflow-wrap:anywhere}
+
+/* Freigegebene mobile Breitenkorrektur: Raster dürfen auf die verfügbare Breite schrumpfen. */
+@media (max-width:800px) {
+    .wc-design-settings,
+    .wc-design-settings > form,
+    .wc-design-settings .wc-stack--vertical { grid-template-columns:minmax(0,1fr); min-width:0; }
+}

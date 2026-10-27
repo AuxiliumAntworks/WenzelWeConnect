@@ -1,0 +1,34 @@
+{
+  "app/Services/CustomerTransportPrices.php": {
+    "sha256": "ccb0f4275ba673ef86518794d2d0b1a256bfd4a4ee50f8deb43248f5ff31ed5d",
+    "local_equal": true
+  },
+  "app/Services/TransportOrderDetailRenderer.php": {
+    "sha256": "02980db286598652523bf4044c36a25074a9b9cdf961b708372aec66ab43fe5e",
+    "local_equal": true
+  },
+  "app/Services/PublicRequestDetailRenderer.php": {
+    "sha256": "e9b852f94a1bd0d71ddda5033f10c7b3f3e9ec76c20707ed2344128c43a42ab6",
+    "local_equal": true
+  },
+  "app/Services/LeadDataService.php": {
+    "sha256": "3536899e642f6b900bec43e6a5035593fe5a3c725c588b27471d8e72447a3077",
+    "local_equal": true
+  },
+  "app/Http/Controller/LeadController.php": {
+    "sha256": "1194a55c0317d9d9dff2889871ea2f97912707c60a5ba648d11626da93d90c24",
+    "local_equal": true
+  },
+  "app/Services/LeadHistoryService.php": {
+    "sha256": "fd3ea6fdd16597c3055f6af985877d41109634da4728c869d63e37fd71c28301",
+    "local_equal": true
+  },
+  "app/Admin/lead_master_details.php": {
+    "sha256": "928cecbf0762a23340fe1cd236ed5bbb69a59ed32803896da618eac27718b417",
+    "local_equal": true
+  },
+  "app/Admin/lead_detail_view.php": {
+    "sha256": "bc36d33d29e29e7b3af301b7ddd882897bb8af6ac088432f595a233f9bf9b9bc",
+    "local_equal": true
+  }
+}

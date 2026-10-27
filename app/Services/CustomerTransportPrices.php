@@ -104,18 +104,21 @@ final class CustomerTransportPrices
         if ($this->pdo->inTransaction()) throw new \LogicException('Transport price write owns its transaction.');
         $this->pdo->beginTransaction();
         try {
-            $q=$this->pdo->prepare("SELECT id FROM users WHERE id=? AND status='active' FOR UPDATE");$q->execute([$this->actor]);
-            if (!$q->fetchColumn()) throw new RuntimeException('Keine Berechtigung für Transportpreise.',403);
+            $q=$this->pdo->prepare("SELECT id,name FROM users WHERE id=? AND status='active' FOR UPDATE");$q->execute([$this->actor]);
+            $actor=$q->fetch(PDO::FETCH_ASSOC);
+            if (!$actor) throw new RuntimeException('Keine Berechtigung für Transportpreise.',403);
             $q=$this->pdo->prepare('SELECT r.id FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? FOR UPDATE');$q->execute([$this->actor]);$q->fetchAll();
             $scope=$this->scope(true);
-            $q=$this->pdo->prepare("SELECT r.id FROM public_lead_requests r JOIN leads l ON l.id=r.lead_id WHERE r.id=:request AND l.customer_id=:customer AND r.request_kind='order' AND ".$scope['where'].' FOR UPDATE');
+            $q=$this->pdo->prepare("SELECT r.id,r.lead_id,r.token FROM public_lead_requests r JOIN leads l ON l.id=r.lead_id WHERE r.id=:request AND l.customer_id=:customer AND r.request_kind='order' AND ".$scope['where'].' FOR UPDATE');
             $q->execute([':request'=>$request,':customer'=>$customer]+$scope['params']);
-            if (!$q->fetchColumn()) throw new RuntimeException('Transportauftrag nicht gefunden oder kein Zugriff.',404);
-            $q=$this->pdo->prepare('SELECT internal_order_number,price_eur,revision FROM customer_transport_prices WHERE request_id=? FOR UPDATE');$q->execute([$request]);$before=$q->fetch(PDO::FETCH_ASSOC);
+            $order=$q->fetch(PDO::FETCH_ASSOC);
+            if (!$order) throw new RuntimeException('Transportauftrag nicht gefunden oder kein Zugriff.',404);
+            $q=$this->pdo->prepare('SELECT p.internal_order_number,p.price_eur,p.revision,p.updated_by,p.updated_at,(SELECT u.name FROM users u WHERE u.id=p.updated_by) updated_by_name FROM customer_transport_prices p WHERE p.request_id=? FOR UPDATE');$q->execute([$request]);$before=$q->fetch(PDO::FETCH_ASSOC);
             if ((int)($before['revision']??0)!==$revision) throw new RuntimeException('Dieser Auftrag wurde inzwischen geändert. Ihre Eingaben bleiben erhalten. Bitte den aktuellen Stand in einem weiteren Tab vergleichen und diese Seite anschließend neu laden.',409);
             $newRevision=$revision+1;
             $q=$this->pdo->prepare('INSERT INTO customer_transport_prices (request_id,internal_order_number,price_eur,revision,updated_by,updated_at) VALUES (?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE internal_order_number=VALUES(internal_order_number),price_eur=VALUES(price_eur),revision=VALUES(revision),updated_by=VALUES(updated_by),updated_at=NOW()');
             $q->execute([$request,$data['internal_order_number'],$data['price_eur'],$newRevision,$this->actor]);
+            TransportPriceLeadService::append($this->pdo,$order,$actor,$before?:null,$data);
             $audit=['customer'=>$customer,'tenant'=>$this->access?->tenant,'before'=>$before?:null,'after'=>['internal_order_number'=>$data['internal_order_number'],'price_eur'=>$data['price_eur'],'revision'=>$newRevision],'sysadmin'=>Auth::viewAsRoleId()===null && SysadminAccess::allows($this->pdo,$this->actor)];
             $q=$this->pdo->prepare('INSERT INTO audit_logs (user_id,event_type,entity_type,entity_id,ip_address,user_agent,message,new_data,created_at) VALUES (?,?,?,?,?,?,?,?,NOW())');
             $q->execute([$this->actor,'transport_price.updated','transport_order',(string)$request,substr((string)($_SERVER['REMOTE_ADDR']??''),0,45),substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,255),'Interne Auftragsnummer und Transportpreis gepflegt',json_encode($audit,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);

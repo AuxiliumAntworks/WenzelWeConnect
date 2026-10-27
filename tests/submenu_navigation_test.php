@@ -66,6 +66,19 @@ foreach (['','restricted=1','no_settings=1','settings_active=1','user_active=1']
     if ($xpath->query('//div[contains(concat(" ",normalize-space(@class)," ")," wc-nav-panel--leads ")]//'.$target)->length!==0) { throw new RuntimeException('Internal request must not remain in Leads submenu'); }
     if ($xpath->query('//'.$target)->length!==$expected*2) { throw new RuntimeException('Desktop and mobile navigation must both include the permitted Tools link'); }
 }
+// The Tools entry is restricted in the shared catalog before tenant preferences render it.
+foreach (['', 'non_sysadmin=1', 'restricted=1', 'non_sysadmin=1&menu_preview=1'] as $query) {
+    $output=[];$code=0;
+    exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($fixture).' '.escapeshellarg($query),$output,$code);
+    if ($code!==0) throw new RuntimeException('Trailer menu fixture failed');
+    $nav=new DOMDocument();@$nav->loadHTML('<?xml encoding="UTF-8">'.implode("\n",$output));$xpath=new DOMXPath($nav);
+    foreach (['//div[contains(@class,"wc-nav-panel--tools")]', '//details[@data-mobile-nav-group="tools"]'] as $surface) {
+        if ($xpath->query($surface.'//a[@href="/system/tools/trailer-loading"]')->length!==($query==='' ? 2 : 0)) throw new RuntimeException('Trailerauslastung must only appear for sysadmins: '.$query);
+        foreach (['excel-compare','fuel-table','exchange-rates','european-holidays','route-distance'] as $slug) {
+            if ($xpath->query($surface.'//a[@href="/system/tools/'.$slug.'"]')->length!==2) throw new RuntimeException('Other Tools entries must remain: '.$slug);
+        }
+    }
+}
 echo "submenu navigation tests passed\n";
 
 $preview=App\Views\TenantWorkspaceRenderer::render(['id'=>1]);

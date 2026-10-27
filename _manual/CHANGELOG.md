@@ -1,3 +1,23 @@
+## 23.10.2026 – Transportpreisliste: Preis-/Auftragsangaben und Historie im Lead
+
+- Lead-Details zeigen aktuellen Transportpreis, interne Auftragsnummer, Bearbeiter und Zeitpunkt über die bestehende Leadgestaltung; Desktop zweispaltig, mobil einspaltig. Bereits gespeicherte Preise werden direkt angezeigt.
+- Jede erfolgreiche Tabellen-Speicherung ergänzt den Leadverlauf mit Benutzer, Preis und Auftragsnummer sowie dem vorherigen Stand. Preis, Verlauf, Aktualisierungszeit und Audit bleiben in einer Transaktion; Rechte, Mandantengrenzen, Formularschutz, Revisionsprüfung, Status und Originaldokumente erhalten.
+- MariaDB-/HTTP-/Rendering-Regressionen einschließlich Überschreiben, Leeren, bestehender Preise, Kontosperre/Rollenentzug und Rollback bestanden. Desktop/Mobil mit langen Angaben und Suche nach früherer Auftragsnummer geprüft; keine neuen Assets oder Migration. Vier Laufzeitdateien im Projektordner bereitgestellt; kein Upload, produktive Abnahme offen. [Umfang, Nachweise und Upload](transportpreis-lead-verlauf.md).
+
+## 23.10.2026 – Frachtmatrix-PDF: frei ergänzbare Zeilenabstandsstaffeln
+
+- Einstellbare Grenzen „ab Datenzeilen → mm“ für Jahres- und Tagespreisofferten; inklusive Grenzwert, je einzelner Matrix, ohne Tabellenköpfe. Hinzufügen/Entfernen, Dezimalkomma, Null, Sortierung und Feldfehler; bisheriger Sonderwert bleibt als Staffel ab 11 erhalten.
+- Globale und mandantenbezogene Speicherung mit bestehenden Rechten und atomarer Protokollierung, erfasste PDF-Stände und historische Regeln erhalten. Nutzerfreigegebene mobile Breitenkorrektur der Einstellungsseite; neue Feldpaare über `wc-form-grid`/`wc-field`.
+- Isolierte MariaDB-/HTTP-/PDF-Regressionen, 14 mPDF-Muster, Desktop/Mobil und Asset-Hashes geprüft. Zwei ältere Layoutvergleiche scheitern nachweislich bereits im Ausgangsstand. 17 Laufzeitdateien lokal bereitgestellt, keine Migration oder Online-Schreibzugriffe; produktive Abnahme offen. [Umfang, Nachweise und Upload](frachtmatrix-pdf-staffeln.md).
+
+
+## 23.10.2026 – Tools: Trailerauslastung nur für Sysadmins im Menü
+
+- Nutzerauftrag: Menüeintrag für alle außer Sysadmin ausblenden. Gemeinsamer `NavigationCatalog` verwendet die bereits ermittelte aktuelle `Auth::isSysadmin()`-Prüfung (`SysadminAccess`); Desktop und Mobil werden aus demselben gefilterten Katalog erzeugt. Position für Sysadmins, übrige Ziele und bestehende Mandanten-Menüeinstellungen erhalten. Keine zusätzlichen Abfragen, Assets, Routen- oder Fachberechtigungsänderungen; Direktaufruf und bestehender Link in der Transportverwaltung bleiben unverändert. Seitenkopf/Rücksprung nicht betroffen.
+- Isoliert geprüft: Vorher-Reproduktion beim Superadmin ohne Sysadmin-Rolle; nachher Menütests für Sysadmin, Nicht-Sysadmin, eingeschränkten Benutzer und Mandanten-Menüvorschau sowie Erhalt der übrigen Tools. `submenu_navigation_test.php`, `settings_tenant_navigation_test.php`, `tenant_menu_structure_test.php`, `lead_introduction_test.php` und PHP-Syntax bestanden. Bestehende echte `Auth::isSysadmin()`-/`SysadminAccess`-Kette zusätzlich mit SQLite für aktiven/gesperrten Sysadmin, Rollenentzug und Superadmin geprüft. Chromium-Vorher/Nachher auf 1440 und 390 px mit synthetischen Rollen: Sichtbarkeit, bestehende Menükomponenten und kein horizontaler Menüüberlauf geprüft. Testfixture ohne produktives Markenlogo; keine vollständige Zielsystemabnahme.
+- Designprüfung der geänderten Laufzeitdatei bestanden; globaler Grafikcheck meldet unverändert 470 Bestandssignale. Sicherheitsumfang/NIS2: reine Menüsichtbarkeit, bestehende Zugriffsschutzmechanismen erhalten, keine Konformitätsaussage oder neue betriebliche Pflicht abgeleitet.
+- Upload: ausschließlich `app/Admin/NavigationCatalog.php`; keine Migration oder zusätzliche Aktivierung. Tests und dieses Protokoll lokal mitgeführt. Im Projektordner zum Nutzerupload bereitgestellt; kein Online-Schreiben. Tatsächlicher Serverstand, Upload und produktive Desktop-/Mobilabnahme offen.
+
 ## 23.10.2026 – Transportpreisliste: Lead-Datum und bündige Ausrichtung
 
 - Datum aus der gemeinsamen Lead-Datumslogik statt CMR; Lead-Datum mit bestehendem Erstellungsdatum-Fallback und Zeitzonenbehandlung. CMR-Nachpflege für die Anzeige entfällt, bestehende Daten bleiben erhalten.

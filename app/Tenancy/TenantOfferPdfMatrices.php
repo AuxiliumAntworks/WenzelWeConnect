@@ -52,6 +52,7 @@ final class TenantOfferPdfMatrices
             if(!array_key_exists('price',$cell)||$cell['price']===null||!is_numeric($cell['price'])||!is_finite((float)$cell['price']))throw new DomainException('Gespeicherter Matrixpreis fehlt oder ist ungültig.');
             $cells[$matrix][$row][$zone]=$cell;
         }
+        $spacingTiers=\App\Services\FreightMatrixPdfSpacingService::capturedTiers($stand);
         $result=[];
         foreach($matrices as $id=>$matrix){
             $block=(int)($matrix['block_instance_id']??0);
@@ -102,7 +103,7 @@ final class TenantOfferPdfMatrices
             $group['first_column_label']=(new TenantOfferPdfMatrixLabels())->label($stand,$id,$group['first_column_label']);
             if (($matrix['price_basis']??'') === 'PARCEL_COUNTRIES') $group=\App\Services\ParcelCountryMatrixPresentation::apply($group,(string)($matrix['parcel_country_layout']??''));
             $group['bulkiness_rules_json']=(string)($matrix['bulkiness_rules_json']??'');
-            $html=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis], \App\Services\OfferPdfTemplateLayout::kindFromStand($stand));
+            $html=OfferFreightPdfRenderer::html(['groups'=>[$group],'block_data'=>$basis], \App\Services\OfferPdfTemplateLayout::kindFromStand($stand), $spacingTiers);
             $result[$id]=['matrix_id'=>$id,'block_instance_id'=>$block,'html'=>$html];
         }
         return $result;

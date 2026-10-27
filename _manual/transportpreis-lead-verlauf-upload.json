@@ -1,0 +1,25 @@
+{
+  "status": "Lokal geprüft und im Projektordner bereitgestellt; nicht hochgeladen oder produktiv abgenommen",
+  "migration": null,
+  "existing_prerequisite": "467_customer_transport_prices.sql bereits bestehender Preisfunktion",
+  "env_changes": false,
+  "asset_changes": false,
+  "runtime_files": [
+    {
+      "path": "app/Services/CustomerTransportPrices.php",
+      "sha256": "2e5de4994cdeacf9c20ddf1d4ded7ef0dfe9bccbda658b3d19e44594a12a5463"
+    },
+    {
+      "path": "app/Services/TransportPriceLeadService.php",
+      "sha256": "a3cddcf34c615ca9038a4c4c896332973adf0fbd7c8fee8f536a8f6413be6218"
+    },
+    {
+      "path": "app/Admin/lead_master_details.php",
+      "sha256": "dfae174bf442f401ed983010322fecf411b0b2b524a72f9f9e9edb778f08b5c8"
+    },
+    {
+      "path": "app/Views/leads/transport-price-summary.php",
+      "sha256": "07358d1bc56a92740c818803d152aa7a738f02e0e9c7243bfd0ec91a474e27dd"
+    }
+  ]
+}

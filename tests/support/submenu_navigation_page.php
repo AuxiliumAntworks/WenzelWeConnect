@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Auth {
     final class Auth {
         public static function can(string $permission):bool{return empty($_GET['restricted']) && ($permission !== 'offers.templates' || empty($_GET['no_settings']));}
-        public static function isSysadmin(int $id=0):bool{return empty($_GET['restricted']);}
+        public static function isSysadmin(int $id=0):bool{return empty($_GET['restricted']) && empty($_GET['non_sysadmin']);}
         public static function isSuperadmin(int $id=0):bool{return empty($_GET['restricted']);}
         public static function user():array{return ['id'=>1,'name'=>'Test User'];}
     }

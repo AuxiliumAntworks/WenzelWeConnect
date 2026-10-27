@@ -54,7 +54,7 @@ final class OfferFreightPdfRenderer
         return implode('<br>', array_map(static fn($line) => htmlspecialchars($line), $lines));
     }
 
-    public static function html(array $prepared, ?string $templateKind = null): string {
+    public static function html(array $prepared, ?string $templateKind = null, ?array $spacingTiers = null): string {
         require_once dirname(__DIR__).'/Helpers/helpers.php';
         $groups = $prepared['groups'];
         $blockData = $prepared['block_data'];
@@ -126,7 +126,7 @@ final class OfferFreightPdfRenderer
                 && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($basisPallet, 'UTF-8')) {
                 $groupLegendItems[] = $legendShort.' = '.$basisPallet;
             }
-            $html .= (new ViewRenderer())->render('offers/freight/matrix-pdf', compact('group', 'metaHtml', 'basisDescription', 'firstColumnLabel', 'groupLegendItems'));
+            $html .= (new ViewRenderer())->render('offers/freight/matrix-pdf', compact('group', 'metaHtml', 'basisDescription', 'firstColumnLabel', 'groupLegendItems', 'spacingTiers'));
         }
         return $html;
     }

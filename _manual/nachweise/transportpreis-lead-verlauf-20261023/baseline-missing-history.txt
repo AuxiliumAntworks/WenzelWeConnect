@@ -1,0 +1,13 @@
+PHP Fatal error:  Uncaught RuntimeException: Price snapshot missing in lead history in /private/tmp/weconnect-transport-lead-history-20261023/work/tests/support/transport_order_fixture.php:18
+Stack trace:
+#0 /private/tmp/weconnect-transport-lead-history-20261023/work/tests/customer_transport_prices_mariadb_test.php(25): transportCheck(false, 'Price snapshot ...')
+#1 Command line code(1): require('/private/tmp/we...')
+#2 {main}
+  thrown in /private/tmp/weconnect-transport-lead-history-20261023/work/tests/support/transport_order_fixture.php on line 18
+
+Fatal error: Uncaught RuntimeException: Price snapshot missing in lead history in /private/tmp/weconnect-transport-lead-history-20261023/work/tests/support/transport_order_fixture.php:18
+Stack trace:
+#0 /private/tmp/weconnect-transport-lead-history-20261023/work/tests/customer_transport_prices_mariadb_test.php(25): transportCheck(false, 'Price snapshot ...')
+#1 Command line code(1): require('/private/tmp/we...')
+#2 {main}
+  thrown in /private/tmp/weconnect-transport-lead-history-20261023/work/tests/support/transport_order_fixture.php on line 18

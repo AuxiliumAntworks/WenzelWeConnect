@@ -1,0 +1,16 @@
+{
+  "baseline": {
+    "iterations": 500,
+    "elapsed_ms": 132.426375,
+    "peak_bytes": 4194304,
+    "queries": 0,
+    "last_html_bytes": 97176
+  },
+  "work": {
+    "iterations": 500,
+    "elapsed_ms": 139.821959,
+    "peak_bytes": 4194304,
+    "queries": 0,
+    "last_html_bytes": 113555
+  }
+}

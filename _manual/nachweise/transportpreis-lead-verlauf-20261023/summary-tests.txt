@@ -1,0 +1,2 @@
+PASS: empty/unrelated, zero price/number, escaping, deleted actor fallback, timestamp
+Tenant lead detail: escaped content, labels, scoped customer/offer links and empty description passed.

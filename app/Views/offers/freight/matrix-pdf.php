@@ -29,7 +29,9 @@ $firstColStyle = 'width:'.number_format($firstColPct, 6, '.', '').'%;min-width:'
 $zoneColStyle = 'width:'.number_format($zoneColPct, 6, '.', '').'%;min-width:'.number_format($zoneColPct, 6, '.', '').'%;max-width:'.number_format($zoneColPct, 6, '.', '').'%;';
 $matrixColspan = $zoneCount + 1;
 $matrixRuleRow = '<tr><td colspan="'.$matrixColspan.'" style="padding:0;height:0.22mm;line-height:0.22mm;font-size:0;background:#9aa3af;border:0;">&nbsp;</td></tr>';
-$matrixRowClass = count($group['rows']) > 10 ? ' freight-matrix-large' : '';
+$matrixPadding = isset($spacingTiers) ? \App\Services\FreightMatrixPdfSpacingTiers::padding($spacingTiers, count($group['rows'])) : null;
+$matrixDataPadding = $matrixPadding === null ? '' : 'padding-top:'.number_format($matrixPadding, 2, '.', '').'mm;padding-bottom:'.number_format($matrixPadding, 2, '.', '').'mm;';
+$matrixRowClass = !isset($spacingTiers) && count($group['rows']) > 10 ? ' freight-matrix-large' : '';
 $html .= '<table class="data freight-matrix'.$matrixRowClass.'" style="width:100%;table-layout:fixed;border-collapse:collapse;"><colgroup><col style="'.$firstColStyle.'">';
 foreach ($group['zones'] as $_zone) {
     $html .= '<col style="'.$zoneColStyle.'">';
@@ -52,10 +54,10 @@ if ($hasPlzRow) {
 $html .= '</thead><tbody>'.$matrixRuleRow;
 foreach ($group['rows'] as $rowId => $row) {
     $rowLabel = (string)($row['label'] ?? '');
-    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.($isCountryParcel ? 'white-space:normal;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
+    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.$matrixDataPadding.($isCountryParcel ? 'white-space:normal;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
     foreach ($group['zones'] as $zoneId => $zone) {
         $cell = $group['cells'][$rowId][$zoneId] ?? null;
-        $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';
+        $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$matrixDataPadding.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';
     }
     $html .= '</tr>';
 }

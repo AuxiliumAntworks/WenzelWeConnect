@@ -1,0 +1,100 @@
+{
+  "annual-24.pdf": {
+    "pages": 1,
+    "data_rows": 24,
+    "prices": 96,
+    "row_pitch_mm": 5.4571,
+    "header_y_pt": "146.681000"
+  },
+  "annual-25.pdf": {
+    "pages": 1,
+    "data_rows": 25,
+    "prices": 100,
+    "row_pitch_mm": 4.457,
+    "header_y_pt": "146.681000"
+  },
+  "annual-49.pdf": {
+    "pages": 2,
+    "data_rows": 49,
+    "prices": 196,
+    "row_pitch_mm": 4.457,
+    "header_y_pt": "146.681000"
+  },
+  "annual-50.pdf": {
+    "pages": 1,
+    "data_rows": 50,
+    "prices": 200,
+    "row_pitch_mm": 4.0569,
+    "header_y_pt": "146.681000"
+  },
+  "annual-7.pdf": {
+    "pages": 1,
+    "data_rows": 7,
+    "prices": 28,
+    "row_pitch_mm": 6.0568,
+    "header_y_pt": "146.681000"
+  },
+  "annual-8.pdf": {
+    "pages": 1,
+    "data_rows": 8,
+    "prices": 32,
+    "row_pitch_mm": 5.4571,
+    "header_y_pt": "146.681000"
+  },
+  "annual-80.pdf": {
+    "pages": 2,
+    "data_rows": 80,
+    "prices": 320,
+    "row_pitch_mm": 4.0569,
+    "header_y_pt": "146.681000"
+  },
+  "daily-24.pdf": {
+    "pages": 1,
+    "data_rows": 24,
+    "prices": 96,
+    "row_pitch_mm": 5.4571,
+    "header_y_pt": "146.681000"
+  },
+  "daily-25.pdf": {
+    "pages": 1,
+    "data_rows": 25,
+    "prices": 100,
+    "row_pitch_mm": 4.457,
+    "header_y_pt": "146.681000"
+  },
+  "daily-49.pdf": {
+    "pages": 2,
+    "data_rows": 49,
+    "prices": 196,
+    "row_pitch_mm": 4.457,
+    "header_y_pt": "146.681000"
+  },
+  "daily-50.pdf": {
+    "pages": 1,
+    "data_rows": 50,
+    "prices": 200,
+    "row_pitch_mm": 4.0569,
+    "header_y_pt": "146.681000"
+  },
+  "daily-7.pdf": {
+    "pages": 1,
+    "data_rows": 7,
+    "prices": 28,
+    "row_pitch_mm": 6.0568,
+    "header_y_pt": "146.681000"
+  },
+  "daily-8.pdf": {
+    "pages": 1,
+    "data_rows": 8,
+    "prices": 32,
+    "row_pitch_mm": 5.4571,
+    "header_y_pt": "146.681000"
+  },
+  "daily-80.pdf": {
+    "pages": 2,
+    "data_rows": 80,
+    "prices": 320,
+    "row_pitch_mm": 4.0569,
+    "header_y_pt": "146.681000"
+  }
+}

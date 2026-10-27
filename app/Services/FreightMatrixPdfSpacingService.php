@@ -6,7 +6,7 @@ use App\Core\Database;
 use DomainException;
 use PDO;
 
-/** Reads one PDF presentation value per document; renderers use captured values only. */
+/** Reads matrix presentation settings once per document; renderers use captured values only. */
 final class FreightMatrixPdfSpacingService
 {
     public const KEY = 'pdf_freight_matrix_large_row_padding_mm';
@@ -22,12 +22,18 @@ final class FreightMatrixPdfSpacingService
     /** Same live role/permission policy as the existing PDF line settings, with atomic audit. */
     public static function saveLegacy(PDO $pdo, int $actor, array $input): void
     {
-        if (!array_key_exists(self::KEY, $input)) return; // Older open forms preserve this value.
-        $raw = is_scalar($input[self::KEY]) ? str_replace(',', '.', trim((string)$input[self::KEY])) : '';
-        if (!is_numeric($raw) || !is_finite((float)$raw) || (float)$raw < 0 || (float)$raw > 10) {
-            throw new \InvalidArgumentException('Zeilenabstand Frachtmatrix über 10 Zeilen: 0 bis 10 mm erforderlich.');
+        $tierKey = FreightMatrixPdfSpacingTiers::KEY;
+        $values = [];
+        if (array_key_exists($tierKey, $input)) $values[$tierKey] = FreightMatrixPdfSpacingTiers::json($input[$tierKey]);
+        if (!array_key_exists(self::KEY, $input) && !$values) return; // Older open forms preserve these values.
+        if (array_key_exists(self::KEY, $input)) {
+            $raw = is_scalar($input[self::KEY]) ? str_replace(',', '.', trim((string)$input[self::KEY])) : '';
+            if (!is_numeric($raw) || !is_finite((float)$raw) || (float)$raw < 0 || (float)$raw > 10) {
+                throw new \InvalidArgumentException('Zeilenabstand Frachtmatrix über 10 Zeilen: 0 bis 10 mm erforderlich.');
+            }
+            $value = rtrim(rtrim(number_format((float)$raw, 2, '.', ''), '0'), '.');
+            $values[self::KEY] = $value;
         }
-        $value = rtrim(rtrim(number_format((float)$raw, 2, '.', ''), '0'), '.');
         if ($pdo->inTransaction()) throw new \LogicException('Matrix spacing requires its own atomic write');
         $pdo->beginTransaction();
         try {
@@ -36,9 +42,11 @@ final class FreightMatrixPdfSpacingService
                 $query->execute([$actor]);
                 if (!$query->fetchColumn()) throw new DomainException('Keine Berechtigung für PDF-Einstellungen.');
             }
-            OfferSettingStore::save($pdo, self::KEY, $value, 'number', 'PDF-Zeilenabstand Frachtmatrix über 10 Zeilen');
+            foreach ($values as $key => $value) {
+                OfferSettingStore::save($pdo, $key, $value, $key === self::KEY ? 'number' : 'json', 'PDF-Zeilenabstand Frachtmatrix');
+            }
             $query = $pdo->prepare("INSERT INTO audit_logs(user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES(?,'design.pdf_matrix_spacing.updated','settings','pdf_matrix_spacing',?,NOW())");
-            $query->execute([$actor, json_encode([self::KEY => $value], JSON_THROW_ON_ERROR)]);
+            $query->execute([$actor, json_encode($values, JSON_THROW_ON_ERROR)]);
             $pdo->commit();
         } catch (\Throwable $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -56,6 +64,28 @@ final class FreightMatrixPdfSpacingService
     /** The caller supplies the authorized offer tenant, including during snapshot capture. */
     public static function read(PDO $pdo, int $tenant, bool $legacy = false): float
     {
+        return self::readSettings($pdo, $tenant, $legacy)['legacy_mm'];
+    }
+
+    public static function settingsForOffer(?array $offer = null): array
+    {
+        $pdo = Database::optionalPdo();
+        if ($pdo && $offer !== null) return self::readSettings($pdo, (int)($offer['tenant_id'] ?? 0), true);
+        return self::settings([
+            self::KEY => SettingsReader::offer($pdo, self::KEY, (string)self::DEFAULT_MM),
+            FreightMatrixPdfSpacingTiers::KEY => SettingsReader::offer($pdo, FreightMatrixPdfSpacingTiers::KEY, ''),
+        ]);
+    }
+
+    private static function settings(array $values): array
+    {
+        $raw = $values[FreightMatrixPdfSpacingTiers::KEY] ?? null;
+        return ['legacy_mm' => self::normalize($values[self::KEY] ?? self::DEFAULT_MM),
+            'tiers' => $raw === null || $raw === '' ? null : FreightMatrixPdfSpacingTiers::parse($raw)];
+    }
+
+    public static function readSettings(PDO $pdo, int $tenant, bool $legacy = false): array
+    {
         if (TenantPdfFooterTemplateReader::active($pdo)) {
             if ($tenant < 1) throw new DomainException('PDF-Matrixmandant fehlt.');
             $query = $pdo->prepare('SELECT b.values_json base_values,p.values_json own_values FROM app_tenants t JOIN tenant_design_parameter_profiles b ON b.scope_id=0 LEFT JOIN tenant_design_parameter_profiles p ON p.scope_id=t.id WHERE t.id=?');
@@ -65,13 +95,19 @@ final class FreightMatrixPdfSpacingService
             $base = json_decode($row['base_values'], true, 512, JSON_THROW_ON_ERROR);
             $own = json_decode($row['own_values'] ?? '{}', true, 512, JSON_THROW_ON_ERROR);
             if (!is_array($base) || !is_array($own)) throw new DomainException('Ungültiges PDF-Matrixprofil.');
-            return self::normalize(array_replace($base, $own)[self::KEY] ?? self::DEFAULT_MM);
+            return self::settings(array_replace($base, $own));
         }
-        if (!$legacy) return self::DEFAULT_MM;
-        $query = $pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key=? AND is_active=1 LIMIT 1');
-        $query->execute([self::KEY]);
-        $value = $query->fetchColumn();
-        return self::normalize($value === false ? self::DEFAULT_MM : $value);
+        if (!$legacy) return self::settings([]);
+        $query = $pdo->prepare('SELECT setting_key,setting_value FROM offer_settings WHERE setting_key IN (?,?) AND is_active=1 LIMIT 2');
+        $query->execute([self::KEY, FreightMatrixPdfSpacingTiers::KEY]);
+        return self::settings($query->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    public static function capturedTiers(array $stand): ?array
+    {
+        self::captured($stand); // Keep the same captured-tenant integrity check.
+        $raw = $stand['pdf_settings']['freight_matrix_row_spacing_tiers'] ?? null;
+        return $raw === null ? null : FreightMatrixPdfSpacingTiers::parse($raw);
     }
 
     public static function captured(array $stand): ?float

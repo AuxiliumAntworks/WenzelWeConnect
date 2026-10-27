@@ -52,7 +52,7 @@ final class DesignSettingsController extends AbstractController
         'pdf_font_family', 'pdf_font_size_base', 'pdf_font_size_heading', 'pdf_engine', 'pdf_use_letterhead',
         'report_pdf_use_letterhead', 'pdf_footer_enabled', 'pdf_footer_left_template', 'pdf_footer_accent_color',
         'pdf_footer_dark_color', 'pdf_font_size_footer', 'pdf_font_size_description', 'pdf_font_size_offer_terms',
-        'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm', 'pdf_freight_matrix_large_row_padding_mm',
+        'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm', 'pdf_freight_matrix_large_row_padding_mm', 'pdf_freight_matrix_row_spacing_tiers',
         'pdf_customer_logo_max_width_mm', 'pdf_customer_logo_max_height_mm',
         'pdf_destination_pickup_icon', 'pdf_destination_delivery_icon', 'pdf_toc_enabled',
         'customer_document_font_family', 'customer_document_bold_font_family',
@@ -92,9 +92,29 @@ final class DesignSettingsController extends AbstractController
         Auth::requirePermission('settings.design');
 
         $pdo = Database::pdo();
+        $spacingError = '';
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
-            $this->save($pdo);
+            try {
+                if (array_key_exists(\App\Services\FreightMatrixPdfSpacingTiers::KEY, $_POST))
+                    \App\Services\FreightMatrixPdfSpacingTiers::parse($_POST[\App\Services\FreightMatrixPdfSpacingTiers::KEY]);
+            } catch (\InvalidArgumentException $error) {
+                http_response_code(422);
+                $spacingError = $error->getMessage();
+            }
+            if ($spacingError === '') $this->save($pdo);
+        }
+
+        $spacingSubmitted = [];
+        if ($spacingError !== '') {
+            foreach (\App\Tenancy\TenantDesignParameterCatalog::fields() as $key => $field) {
+                if ($field['page'] !== 'design' || $field['type'] === 'asset') continue;
+                if ($field['type'] === 'bool') $spacingSubmitted[$key] = isset($_POST[$key]) ? '1' : '0';
+                elseif (isset($_POST[$key]) && is_scalar($_POST[$key])) $spacingSubmitted[$key] = (string)$_POST[$key];
+            }
+            $spacingSubmitted['seo_noindex_nofollow'] = isset($_POST['seo_noindex_nofollow']) ? '1' : '0';
+            if (isset($_POST['toast_duration_seconds']) && is_scalar($_POST['toast_duration_seconds']))
+                $spacingSubmitted['toast_duration_ms'] = (string)round((float)str_replace(',', '.', (string)$_POST['toast_duration_seconds']) * 1000);
         }
 
         $errors = $_SESSION['design_save_errors'] ?? [];
@@ -132,7 +152,8 @@ final class DesignSettingsController extends AbstractController
             'leadReportDesign' => \App\Services\LeadPdfDesignService::load($pdo),
             'offerSettings' => $this->loadSettings($pdo, 'offer_settings', [...self::OFFER_KEYS,...array_keys(\App\Services\PdfLineStyleService::fields())]),
             'assets' => $this->loadAssets($pdo),
-            'errors' => is_array($errors) ? $errors : [],
+            'errors' => $spacingError !== '' ? [$spacingError] : (is_array($errors) ? $errors : []),
+            'spacingSubmitted' => $spacingSubmitted,
             'savedPdfValues' => is_array($savedPdfValues) ? $savedPdfValues : [],
             'customerDocumentLetterheadAvailable' => $customerDocumentLetterheadAvailable,
             'customerDocumentLetterheadPath' => $customerDocumentLetterheadPath,

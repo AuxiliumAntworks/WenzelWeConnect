@@ -37,7 +37,7 @@
         let key = field.name === 'toast_duration_seconds' ? 'toast_duration_ms' : field.name;
         if (field.type === 'file') key = 'asset:' + config.files[field.name];
         const definition = config.fields[key];
-        if (!definition || seen.has(key) || field.type === 'hidden') return;
+        if (!definition || seen.has(key) || (field.type === 'hidden' && !field.hasAttribute('data-design-compound'))) return;
         seen.add(key);
         if (Object.hasOwn(config.submitted || {}, field.name) && field.type !== 'file') {
           if (field.type === 'checkbox') field.checked = config.submitted[field.name] === '1';
@@ -104,7 +104,7 @@
             if (switching && !own.checked) field.value = JSON.stringify(await field._wenzelEditorJS.save());
           }
           sourceText.textContent = config.scope === 0 ? 'Grundwert' : (own.checked ? 'Eigene Werte' : 'Grundwert verwenden');
-          own.setAttribute('aria-label', 'Eigene Werte: ' + ((field.type === 'file' ? mediaHost?.querySelector(':scope > label')?.textContent : field.labels?.[0]?.textContent)?.trim().split('\n')[0] || key));
+          own.setAttribute('aria-label', 'Eigene Werte: ' + ((field.type === 'file' ? mediaHost?.querySelector(':scope > label')?.textContent : (field.labels?.[0]?.textContent || document.getElementById(field.getAttribute('aria-labelledby'))?.textContent))?.trim().split('\n')[0] || key));
           const disabled = !config.write || !own.checked;
           if (switching && field.type !== 'file') {
             if (!own.checked) { original = field.type === 'checkbox' ? field.checked : field.value; }

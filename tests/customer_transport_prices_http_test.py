@@ -1,7 +1,7 @@
 """Only the explicitly started loopback synthetic fixture; never a production URL."""
-import http.cookiejar, urllib.request, urllib.parse, json, re
+import http.cookiejar, urllib.request, urllib.parse, json, re, os
 from html import unescape
-BASE='http://127.0.0.1:8798'
+BASE='http://127.0.0.1:'+os.environ.get('WC_PRICE_TEST_PORT','8798')
 opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 def get(path):
     return opener.open(BASE+path).read().decode()
@@ -29,6 +29,9 @@ except urllib.error.HTTPError as error: assert error.code==404
 status,result=post(dict(payload,internal_order_number='HTTP-TEST-50',price_eur='74,25'))
 assert status==200 and result['ok'] and result['price_eur']=='74.25'
 assert 'HTTP-TEST-50' in get('/system/customers/transport-prices?id=1'), 'Reload did not retain number'
+lead=get('/system/leads/show?id=50')
+assert 'data-transport-price-summary' in lead and '74,25 €' in lead and 'HTTP-TEST-50' in lead and 'Transportpreis gespeichert' in lead and 'ORD-TEST-50' in lead, 'Lead summary/history missing after HTTP save'
+assert 'Fatal error' not in lead and '<b>Warning</b>' not in lead
 assert post(dict(payload,price_eur='99'))[0]==409, 'Stale form overwrote data'
 fresh=form(get('/system/customers/transport-prices?id=1'),50)
 assert post(dict(fresh,_csrf='forged',price_eur='1'))[0]==419

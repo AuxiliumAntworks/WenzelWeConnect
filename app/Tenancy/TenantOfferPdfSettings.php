@@ -27,7 +27,9 @@ final class TenantOfferPdfSettings
         if ($code===false) throw new DomainException('PDF-Mandant fehlt.');
         $footer = \App\Services\TenantPdfFooterTemplateReader::read($pdo,$tenant);
         $extra = $footer === null ? [] : ['footer_template'=>$footer];
-        $extra['freight_matrix_large_row_padding_mm']=\App\Services\FreightMatrixPdfSpacingService::read($pdo,$tenant,$code==='wenzel');
+        $matrixSpacing=\App\Services\FreightMatrixPdfSpacingService::readSettings($pdo,$tenant,$code==='wenzel');
+        $extra['freight_matrix_large_row_padding_mm']=$matrixSpacing['legacy_mm'];
+        if ($matrixSpacing['tiers'] !== null) $extra['freight_matrix_row_spacing_tiers']=json_encode($matrixSpacing['tiers'],JSON_THROW_ON_ERROR);
         $extra['block_lines_subheadings_only']=true;
         $extra['block_lines_all']=true; // Capture rollout version; historical stands keep their original headings.
         $extra['line_styles']=\App\Services\PdfLineStyleService::read($pdo,$tenant,$code==='wenzel');

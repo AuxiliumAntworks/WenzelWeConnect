@@ -1,0 +1,107 @@
+{
+  "date": "2026-10-23",
+  "status": "lokal geprüft und zum Nutzerupload bereitgestellt; nicht hochgeladen; produktive Abnahme offen",
+  "runtime_files": [
+    {
+      "path": "app/Tenancy/TenantDesignParameterCatalog.php",
+      "sha256": "9ed8dd9eabf4cd8b84450b486ee2ce59b9ed4abbab9e4530ae0958742e17e456",
+      "original_sha256": "2bd4e791fbcd0c8d2798c8fcbff6dc57badf78dc03aef202c0b0d7ce1fe98ee7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "1443c66366a615ef986c97af2e20d264766a6e41725f20c5bbfe58752c1aa6ca",
+      "original_sha256": "1b37fd41e3dd442bb2fafe6352a8fa02c1859eb396501c844b4c1a8c253a0090"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+      "sha256": "d261c28230e7743ef5186c5e4c7f35af72dad3eb4a356cf10512c3e0211a1650",
+      "original_sha256": "be81fe75d360a2db8e3ac0c4c83ae9909224693bdcd620fda7fe5ec2dd893de9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "d77061f24833456d72cb2ddb9d6e320677a4836d4887b904a8f0fda8a2317131",
+      "original_sha256": "9dd1082cea3368bcbca8f4c5ee756eb84e0cad9d82adc5007b5cc548b2cba7da"
+    },
+    {
+      "path": "app/Http/Controller/DesignSettingsController.php",
+      "sha256": "5d31fceea26a12f7a5340793eb0df653080b3c06c52aa6eb07ce9536698c87ca",
+      "original_sha256": "a77f1723a54d72f38ed4289596fb2c48392699e626ff5afb8f6132568668525e"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "030394df7927bcb1f3cfdf78b74aa2d0e79cbf38dfda7127c4f1cdda3e43b0c4",
+      "original_sha256": "e91db6dac22ce980e13bc3df0fa4e201964eb6142a0803fe9aaed7603ff045ee"
+    },
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "9669a520af83284f295b18e03cb3004c9c24213e3a732b0550f3e670b96b6f1a",
+      "original_sha256": "91b387ca105aa9a8dcfc892fd2a2270aac18968c508e99fb9a0f3a2ffdc0834f"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "3bd97355d20074bcbf3bb4d16b6d83ad880a8ab5d17d654405ae0f8378996a37",
+      "original_sha256": "becaeb25b6611fffa32c78daf66e54f0af4a097fbedccbcf71e2fc23256d8568"
+    },
+    {
+      "path": "app/Views/settings/design.php",
+      "sha256": "996f93a08a39ce083144a50460e3cb9ee0ec87b36f4e1dd9ca5f8e58f8c7794a",
+      "original_sha256": "e018d5ede97fef6ea66875b94ef892edb1af44fe6a031967c667cd717113da81"
+    },
+    {
+      "path": "app/Views/settings/freight-matrix-spacing.php",
+      "sha256": "0f3c9752dcd9f65cbba4f98771e6181069defc86329e2ead8546e287a2d145f3",
+      "original_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "e1fc0d761da989b67035fd5d8f184ced0e289caf740badc5b75c867d96c830dd",
+      "original_sha256": "8b4f3d69a8c7b08534bb15eaa77729336aa82509508b99c4231267d9372e6b84"
+    },
+    {
+      "path": "app/Services/FreightMatrixPdfSpacingTiers.php",
+      "sha256": "f4f97a5eba0029ebf0769b517397e4c10675bf2eb6d8365d342d36f618ff50e5",
+      "original_sha256": null
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "f1bf5343eeacdc98d0bda5edb861dbde1ba409a10dd7b79980e33506ad181a18",
+      "original_sha256": "d7966dd5ba9a4e11b6ca70d40013b00e146c924d923928664273dbc10ee8a09f"
+    },
+    {
+      "path": "app/Services/FreightMatrixPdfSpacingService.php",
+      "sha256": "f03112596a0a828498b535b1e11429c5062137148920715b82e53541f911fbc2",
+      "original_sha256": "0276f83e9e963235f87b6914aeedc7c4026d7d4540360917d3de88fb97421503"
+    },
+    {
+      "path": "public/assets/admin/tenant-design-parameters.js",
+      "sha256": "773a15c7a4fd87fff1d93cecc84dc845dea3728cdb3fac8dc254f948127cb0bc",
+      "original_sha256": "8fe8d35d503def692ea1fbad245d8d5646c0d9d5e45a23297ed73927dbfbb13b"
+    },
+    {
+      "path": "public/assets/admin/freight-matrix-spacing.js",
+      "sha256": "d9c63f14335a9f0aac65037db6715210063018db0992662caa5d2c88332a5299",
+      "original_sha256": null
+    },
+    {
+      "path": "public/assets/admin/design-settings.css",
+      "sha256": "4e1e5651bb70bdd8ddfa30b5012386bc9941e6425d28ba15b7fccf0590396d35",
+      "original_sha256": "ed5b8d134321aa4b8876aa71cfd59f96d0af7988fe28360d91933c385b9de98e"
+    }
+  ],
+  "test_files": [
+    "tests/freight_matrix_pdf_tiers_test.php",
+    "tests/support/freight_matrix_pdf_spacing_settings_cases.php",
+    "tests/support/freight_matrix_pdf_spacing_legacy_cases.php",
+    "tests/support/freight_matrix_tiers_preview.php",
+    "tests/freight_matrix_tiers_http_test.py",
+    "tests/support/freight_matrix_tiers_fixture.php"
+  ],
+  "migration": null,
+  "env_changes": false,
+  "templates": [
+    "annual",
+    "daily"
+  ],
+  "engine": "existing mPDF matrix path",
+  "activation": "Nach gemeinsamem Dateiupload verfügbar; alte Regel bis zum ersten Speichern erhalten"
+}

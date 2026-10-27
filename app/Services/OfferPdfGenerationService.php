@@ -106,6 +106,7 @@ final class OfferPdfGenerationService
             $mpdf->SetHTMLHeader(OfferPdfPageHeading::html($pageHeading, $marginLeft));
         }
 
+        $settings['freight_matrix_spacing'] = FreightMatrixPdfSpacingService::settingsForOffer($offer);
         $css = \App\Views\OfferPdfDocumentRenderer::styles($settings, $offer);
         $body = \App\Views\OfferPdfDocumentRenderer::bodyHtml($offer, $rows, $settings, $userId);
         $loadSecuringHtml = OfferPdfDataService::loadSecuringHtml($pdo, $offer);
