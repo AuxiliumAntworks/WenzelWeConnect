@@ -1,0 +1,46 @@
+{
+    "nl": {
+        "checked_at": "2026-10-27T16:39:26+00:00",
+        "status": "imported",
+        "rates": 48,
+        "valid_from": "2026-09-01",
+        "valid_to": "2026-12-31",
+        "source_url": "https://zoek.officielebekendmakingen.nl/stcrt-2026-18058.html",
+        "sha256": "02c12b699617661368c3f2162833a80c2da8cf70cb37b6983ab17e4a5189dfca",
+        "coverage": "partial",
+        "limitations": "Befristete Gesamttarife 01.09.–31.12.2026; keine automatische Fortschreibung nach Ablauf."
+    },
+    "nl-rdw-2026-base": {
+        "checked_at": "2026-10-27T16:39:26+00:00",
+        "status": "imported",
+        "rates": 44,
+        "valid_from": "2026-07-01",
+        "valid_to": "2026-08-31",
+        "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+        "sha256": "2962e5f231b4629e263ad9ca14dd3d956ba24ace85b8e1c01cbdd76c041722e6",
+        "coverage": "partial",
+        "limitations": "RDW-Gesamttarife 01.07.–31.08.2026; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen."
+    },
+    "nl-rdw-2026-reduced": {
+        "checked_at": "2026-10-27T16:39:26+00:00",
+        "status": "imported",
+        "rates": 44,
+        "valid_from": "2026-09-01",
+        "valid_to": "2026-12-31",
+        "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+        "sha256": "2962e5f231b4629e263ad9ca14dd3d956ba24ace85b8e1c01cbdd76c041722e6",
+        "coverage": "partial",
+        "limitations": "RDW-Gesamttarife 01.09.–31.12.2026; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen."
+    },
+    "nl-rdw-2027": {
+        "checked_at": "2026-10-27T16:39:26+00:00",
+        "status": "imported",
+        "rates": 44,
+        "valid_from": "2027-01-01",
+        "valid_to": "2027-12-31",
+        "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+        "sha256": "2962e5f231b4629e263ad9ca14dd3d956ba24ace85b8e1c01cbdd76c041722e6",
+        "coverage": "partial",
+        "limitations": "RDW-Gesamttarife 01.01.–31.12.2027; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen."
+    }
+}

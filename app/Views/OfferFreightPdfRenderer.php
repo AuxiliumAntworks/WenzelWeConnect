@@ -87,12 +87,15 @@ final class OfferFreightPdfRenderer
         }
         $html = '';
         foreach ($groups as $group) {
+            $group = \App\Services\OfferFreightLoadingUnits::group($group, $blockData);
             $meta = [];
             // Gewicht, Abmessungen und Palettenhöhe dürfen im PDF ausschließlich aus den
             // angebotsspezifischen Grunddaten dieser eingefügten Matrix kommen.
             // Kein Fallback auf Stammmatrix/Tarifdaten, damit kundenspezifische
             // Anpassungen nicht durch globale Stammdaten überschrieben wirken.
             $displayPallet = $basisPallet !== '' ? $basisPallet : trim((string)($group['pallet'] ?? ''));
+            $loadingUnits = \App\Services\OfferFreightLoadingUnits::snapshot($blockData);
+            if ($loadingUnits !== null) $displayPallet = implode(', ', array_column($loadingUnits, 'name'));
             $displayWeight = $basisWeight;
             $displayDimensions = $basisDimensions;
             $displayHeight = $basisHeight;
@@ -126,6 +129,7 @@ final class OfferFreightPdfRenderer
                 && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($basisPallet, 'UTF-8')) {
                 $groupLegendItems[] = $legendShort.' = '.$basisPallet;
             }
+            if (array_key_exists('loading_unit_legend', $group)) $groupLegendItems = $group['loading_unit_legend'];
             $html .= (new ViewRenderer())->render('offers/freight/matrix-pdf', compact('group', 'metaHtml', 'basisDescription', 'firstColumnLabel', 'groupLegendItems', 'spacingTiers'));
         }
         return $html;

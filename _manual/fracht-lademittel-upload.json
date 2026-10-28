@@ -1,0 +1,67 @@
+{
+  "status": "locally_verified_prepared_for_user_upload",
+  "uploaded": false,
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "0638e3c2c87b620d5acbc28210de1ac9f50fa0dec883aa3c9f72a582b87ec5c3",
+      "before_sha256": "790d076daea0051f286070779938c9e20ec261289038c10e1ef8004a274472be"
+    },
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "fab31c5232bbdf575765f8f652361c0c2dd00453073b4d67d7ebaae2c11ff929",
+      "before_sha256": "9669a520af83284f295b18e03cb3004c9c24213e3a732b0550f3e670b96b6f1a"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "0c9986a8cdb5b98794c0b1c5c9f1c8651c76222c191073ab574a778836ae1729",
+      "before_sha256": "778d817cf42721cc6ad1a67ee3ed2d14fa0b44501e77e01b7bdef30b01950ab2"
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "4c75f5fa8066c43833a3837d44c86a394c3154e3ff8be38d153874f8c2bec1eb",
+      "before_sha256": "3dd676f8561d1dfdf36b2fb6ea1ffbdfe8ce78357944830938c9ceb7800d5b9a"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-basis.js",
+      "sha256": "12f9fd3000af80906f1162936275509b9eb0277947a5d8d82d95fdb6ddf6167c",
+      "before_sha256": "328f2c9cb9a233121b30e0b7c8f4a79a67cb350f97d0189eee25569092f4242c"
+    },
+    {
+      "path": "app/Services/OfferFreightMatrixService.php",
+      "sha256": "9359a3e6facbc1689ee3146f6d7466ddd2477ecc873cfdceec1ac878dafa0f4c",
+      "before_sha256": "f8d5d017bef03f325d71b9ae796706e97d03141efb1f387155cd806f3326942b"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "29881682722991ab6406c5ef1d44f2c9c879b09f49f192545a51d9a6cc10f80d",
+      "before_sha256": "e1fc0d761da989b67035fd5d8f184ced0e289caf740badc5b75c867d96c830dd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+      "sha256": "fe40f142711234498f2cc4ae693f309ad49e101d97505d3913ef11b33de751ed",
+      "before_sha256": "d261c28230e7743ef5186c5e4c7f35af72dad3eb4a356cf10512c3e0211a1650"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "f9753852c94002e578b8168f6040422221c058a97d1c359f9a5e2dae71f4e5b1",
+      "before_sha256": "2d7969914259f36a7bc1554a4f388f4a5eb1e3e19b89d4c034df98513f524e88"
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "a8fc3b005f4df74fd3116f828f9b3a24e78351bbf5000a240944c6d30ed6cb85",
+      "before_sha256": "7d649e21aa56bc64f4562bcb893f3a4586faf316981df4d344cefbc54e6ac73a"
+    },
+    {
+      "path": "app/Services/OfferFreightLoadingUnits.php",
+      "sha256": "ea1de4beac5cb235e812dfabec41b9021b4f26e489ce8d8d273301c6c94a90e0",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight-loading-units.php",
+      "sha256": "a44b58befacd5e6b777b7eea53d826e71cfc723b81cb85db14dbdcab0cdc3ed9",
+      "before_sha256": null
+    }
+  ]
+}

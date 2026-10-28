@@ -1,0 +1,245 @@
+[
+  {
+    "command": [
+      "php",
+      "tests/european_holiday_source_settings_test.php"
+    ],
+    "exit": 0,
+    "output": "PASS: 32 countries, URL/path guards, pre-fetch rejection, research payload, empty sources, save/reload, invalid/stale writes, old forms and instruction versions.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/european_holiday_ai_test.php"
+    ],
+    "exit": 0,
+    "output": "PASS: year rollover, source/response/date/name/identity validation, duplicates, incomplete/refusal paths, bounded payload, metadata logging\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/european_holiday_verification_test.php"
+    ],
+    "exit": 0,
+    "output": "PASS: independent dates/names/scope, retrieved primary quote, year, country, unavailable source, invented quote, URL/host restrictions, response hash, bounded deduplicated retrieval\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/european_holiday_cron_test.php"
+    ],
+    "exit": 0,
+    "output": "PASS: registered aliases; real controller and shared key parser accept query/header/bearer; absent/wrong/unconfigured key denies worker\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/european_holidays_new_structure_test.php"
+    ],
+    "exit": 0,
+    "output": "european_holidays_new_structure_test: ok\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/ai_settings_service_test.php"
+    ],
+    "exit": 0,
+    "output": "AI settings: environment compatibility, encryption, validation, stale writes, runtime switches and audit protection passed.\nKI-Protokoll: Datenbank nicht verfügbar; Eintrag in storage/logs/ai gesichert.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/ai_settings_controller_test.php"
+    ],
+    "exit": 0,
+    "output": "AI settings controller login, role, CSRF and failed POST redaction passed.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/ai_instruction_editing_test.php"
+    ],
+    "exit": 0,
+    "output": "Editable instructions: automatic defaults, direct editing, real payload, snapshots, reset, activation and validation passed.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/ai_instruction_versions_test.php"
+    ],
+    "exit": 0,
+    "output": "Instruction versions: inactive creation, immutable snapshots, activation/rollback, isolation, legacy baseline, validation and stale writes passed.\n"
+  },
+  {
+    "command": [
+      "php",
+      "-d",
+      "auto_prepend_file=/private/tmp/weconnect-holidays-20261027/route-preload.php",
+      "tests/ai_settings_page_test.php"
+    ],
+    "exit": 0,
+    "output": "AI settings page: credit/failure display, form, escaping, billing link, accordion and route permissions passed.\n"
+  },
+  {
+    "command": [
+      "php",
+      "tests/settings_navigation_test.php"
+    ],
+    "exit": 0,
+    "output": "Settings header navigation passed.\n"
+  },
+  {
+    "command": [
+      "node",
+      "--check",
+      "public/assets/admin/ai-instruction-versions.js"
+    ],
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/EuropeanHolidaySourceSettings.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/EuropeanHolidaySourceSettings.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/EuropeanHolidaySourceValidationException.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/EuropeanHolidaySourceValidationException.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/EuropeanHolidayAiService.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/EuropeanHolidayAiService.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/EuropeanHolidayVerificationService.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/EuropeanHolidayVerificationService.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/EuropeanHolidayRefreshService.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/EuropeanHolidayRefreshService.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/AiRecognitionCatalog.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/AiRecognitionCatalog.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Services/AiSettingsService.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/AiSettingsService.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Http/Controller/AiSettingsController.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Http/Controller/AiSettingsController.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Views/settings/ai.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/settings/ai.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Views/settings/ai-recognition.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/settings/ai-recognition.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "app/Views/settings/ai-holiday-sources.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/settings/ai-holiday-sources.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/european_holiday_ai_test.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/european_holiday_ai_test.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/european_holiday_source_settings_test.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/european_holiday_source_settings_test.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/ai_settings_controller_test.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/ai_settings_controller_test.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/ai_settings_page_test.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/ai_settings_page_test.php\n"
+  },
+  {
+    "command": [
+      "php",
+      "-l",
+      "tests/support/ai_settings_page.php"
+    ],
+    "exit": 0,
+    "output": "No syntax errors detected in tests/support/ai_settings_page.php\n"
+  }
+]

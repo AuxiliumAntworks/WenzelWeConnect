@@ -74,7 +74,8 @@ foreach (['', 'non_sysadmin=1', 'restricted=1', 'non_sysadmin=1&menu_preview=1']
     $nav=new DOMDocument();@$nav->loadHTML('<?xml encoding="UTF-8">'.implode("\n",$output));$xpath=new DOMXPath($nav);
     foreach (['//div[contains(@class,"wc-nav-panel--tools")]', '//details[@data-mobile-nav-group="tools"]'] as $surface) {
         if ($xpath->query($surface.'//a[@href="/system/tools/trailer-loading"]')->length!==($query==='' ? 2 : 0)) throw new RuntimeException('Trailerauslastung must only appear for sysadmins: '.$query);
-        foreach (['excel-compare','fuel-table','exchange-rates','european-holidays','route-distance'] as $slug) {
+        if ($xpath->query($surface.'//a[@href="/system/tools/route-distance"]')->length!==($query==='restricted=1'?0:2)) throw new RuntimeException('Mautrechner permission must match route access');
+        foreach (['excel-compare','fuel-table','exchange-rates','european-holidays'] as $slug) {
             if ($xpath->query($surface.'//a[@href="/system/tools/'.$slug.'"]')->length!==2) throw new RuntimeException('Other Tools entries must remain: '.$slug);
         }
     }

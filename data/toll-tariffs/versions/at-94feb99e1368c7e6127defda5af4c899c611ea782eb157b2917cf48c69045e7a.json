@@ -1,0 +1,503 @@
+{
+    "schema_version": 1,
+    "parser_version": 2,
+    "source_id": "at",
+    "country": "AT",
+    "publisher": "ASFINAG",
+    "source_url": "https://go-maut.at/go-maut-bezahlen/tarife-go-maut/",
+    "source_sha256": "a88c2e022c480fe6df61888a2838ef85c3eb335615a68eada47fd192e286c84e",
+    "coverage": "partial",
+    "limitations": "Lkw-Grundtarife; A12, Streckenmaut und Brenner-Nachttarife nicht enthalten.",
+    "calculation_ready": false,
+    "valid_from": "2026-01-01",
+    "valid_to": null,
+    "rates": [
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 5,
+                "euro_class": "emissionsfrei",
+                "axles": "2"
+            },
+            "amount": "0.0587",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 5",
+                "emissionsfrei",
+                "0,0587",
+                "0,0806",
+                "0,1189"
+            ],
+            "id": "08d5d91e0d8be59c80c52afc02ac0587777ab778b9b6c9d7b85d6c93e0cc9248"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 5,
+                "euro_class": "emissionsfrei",
+                "axles": "3"
+            },
+            "amount": "0.0806",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 5",
+                "emissionsfrei",
+                "0,0587",
+                "0,0806",
+                "0,1189"
+            ],
+            "id": "6cf49091ff8d0bfe7ddef34529bf7f1e0f7f83bd9a4d96845df3c6a0d21430f1"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 5,
+                "euro_class": "emissionsfrei",
+                "axles": "4+"
+            },
+            "amount": "0.1189",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 5",
+                "emissionsfrei",
+                "0,0587",
+                "0,0806",
+                "0,1189"
+            ],
+            "id": "cfc42f9300f8695caadd1245c51e03c06cf01a5470b9335eb4f5d78be711fa24"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 4,
+                "euro_class": "EURO VI",
+                "axles": "2"
+            },
+            "amount": "0.2486",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 4",
+                "EURO VI",
+                "0,2486",
+                "0,3440",
+                "0,5091"
+            ],
+            "id": "c8ee564111731c4a25e4a45690ee4d360b86a103d5807bd94e790d5fa1492926"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 4,
+                "euro_class": "EURO VI",
+                "axles": "3"
+            },
+            "amount": "0.3440",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 4",
+                "EURO VI",
+                "0,2486",
+                "0,3440",
+                "0,5091"
+            ],
+            "id": "bd3d0f04af9193f2dd73b764a92caecee8a2ccebad2ac247f6f66a733781b3b6"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 4,
+                "euro_class": "EURO VI",
+                "axles": "4+"
+            },
+            "amount": "0.5091",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 4",
+                "EURO VI",
+                "0,2486",
+                "0,3440",
+                "0,5091"
+            ],
+            "id": "9f1aebac2404dc0ddae31c096ef16a6a1b30c6642044c8706fa7e47823f70ae2"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 3,
+                "euro_class": "EURO VI",
+                "axles": "2"
+            },
+            "amount": "0.2724",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 3",
+                "EURO VI",
+                "0,2724",
+                "0,3788",
+                "0,5625"
+            ],
+            "id": "89815ad18a75d28b90325d541460d2659880214558787150232afee7b8c331e9"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 3,
+                "euro_class": "EURO VI",
+                "axles": "3"
+            },
+            "amount": "0.3788",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 3",
+                "EURO VI",
+                "0,2724",
+                "0,3788",
+                "0,5625"
+            ],
+            "id": "7d5188ede6640020f8e730a204a11531d3875a00ede6e9b72680a69b8b750afa"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 3,
+                "euro_class": "EURO VI",
+                "axles": "4+"
+            },
+            "amount": "0.5625",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 3",
+                "EURO VI",
+                "0,2724",
+                "0,3788",
+                "0,5625"
+            ],
+            "id": "70184509dcbc8dd12e08d2452c2f9f66453f620f212d282c0f1c4c58b6164ec5"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 2,
+                "euro_class": "EURO VI",
+                "axles": "2"
+            },
+            "amount": "0.2740",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 2",
+                "EURO VI",
+                "0,2740",
+                "0,3810",
+                "0,5657"
+            ],
+            "id": "7b46ffaea905d0678a545233d4d790a98b93617833962f78d5693d4a5bc3240d"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 2,
+                "euro_class": "EURO VI",
+                "axles": "3"
+            },
+            "amount": "0.3810",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 2",
+                "EURO VI",
+                "0,2740",
+                "0,3810",
+                "0,5657"
+            ],
+            "id": "bf3415fb7df7392dacd9008af49b72618fd03586e56830da040069583ef56e21"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 2,
+                "euro_class": "EURO VI",
+                "axles": "4+"
+            },
+            "amount": "0.5657",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 2",
+                "EURO VI",
+                "0,2740",
+                "0,3810",
+                "0,5657"
+            ],
+            "id": "cc5dcb8fe34392a43d3af663e359ec667249a912475d8e6f20bb27225da5a182"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO VI",
+                "axles": "2"
+            },
+            "amount": "0.2774",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO VI",
+                "0,2774",
+                "0,3856",
+                "0,5724"
+            ],
+            "id": "9f2528e1a4047620832bcfdbc3f23a8d9e33f7fdf337422af0b16e8159ec71df"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO VI",
+                "axles": "3"
+            },
+            "amount": "0.3856",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO VI",
+                "0,2774",
+                "0,3856",
+                "0,5724"
+            ],
+            "id": "f1b19ce8b54ce791e3964932c0cddb8047827f60cfb0f12b2f431d77442f2591"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO VI",
+                "axles": "4+"
+            },
+            "amount": "0.5724",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO VI",
+                "0,2774",
+                "0,3856",
+                "0,5724"
+            ],
+            "id": "ce36f7153db91f1e210d344eb4684932dd05facc20378d22330765988c872144"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO V / EEV",
+                "axles": "2"
+            },
+            "amount": "0.2924",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO V / EEV",
+                "0,2924",
+                "0,4086",
+                "0,6024"
+            ],
+            "id": "e30f79c747a738de3b036e242324da82ecd9a12c4864eb5f430ac7e7fd6758fe"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO V / EEV",
+                "axles": "3"
+            },
+            "amount": "0.4086",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO V / EEV",
+                "0,2924",
+                "0,4086",
+                "0,6024"
+            ],
+            "id": "fd651749cdcde4d1c872a18fe5476ad246e3a28c10e73f4928266fe7b504f134"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO V / EEV",
+                "axles": "4+"
+            },
+            "amount": "0.6024",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO V / EEV",
+                "0,2924",
+                "0,4086",
+                "0,6024"
+            ],
+            "id": "87b731c6068c9852a7b60c6c670b2a474caabadd78e5758a27df9c62b6a1e28d"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO IV",
+                "axles": "2"
+            },
+            "amount": "0.3114",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO IV",
+                "0,3114",
+                "0,4296",
+                "0,6324"
+            ],
+            "id": "adbdd1de9b2f8b1dea5e98dee48f2b74f19b1c5b17e1b52cfdca47d364f4ab0a"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO IV",
+                "axles": "3"
+            },
+            "amount": "0.4296",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO IV",
+                "0,3114",
+                "0,4296",
+                "0,6324"
+            ],
+            "id": "dfbe01f2b21115891efd41b0800ee40dbf614910c748d7aea3c68e057f330da6"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO IV",
+                "axles": "4+"
+            },
+            "amount": "0.6324",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO IV",
+                "0,3114",
+                "0,4296",
+                "0,6324"
+            ],
+            "id": "49d0e874760221e4c8c23f331ba80993d668d28d3fb7753cb7dfd3305ddea73f"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO 0 - III",
+                "axles": "2"
+            },
+            "amount": "0.3274",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO 0 - III",
+                "0,3274",
+                "0,4536",
+                "0,6654"
+            ],
+            "id": "278e54fda00dee45904c832dc5a19dd4d9a22bddbec67261aec18ebc16275a11"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO 0 - III",
+                "axles": "3"
+            },
+            "amount": "0.4536",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO 0 - III",
+                "0,3274",
+                "0,4536",
+                "0,6654"
+            ],
+            "id": "40e4ee2292b9b95f067b9705bd6b0e7906965b45532f262d55ac7c049e48850e"
+        },
+        {
+            "dimensions": {
+                "vehicle": "truck",
+                "co2_class": 1,
+                "euro_class": "EURO 0 - III",
+                "axles": "4+"
+            },
+            "amount": "0.6654",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "excludes_20_percent_vat",
+            "source_cells": [
+                "CO₂-Emissionsklasse 1",
+                "EURO 0 - III",
+                "0,3274",
+                "0,4536",
+                "0,6654"
+            ],
+            "id": "360ff8c893c6eb75a48b5eab46afe80807352da06735428c40ddca795b8e2efc"
+        }
+    ],
+    "evidence": [
+        {
+            "url": "https://go-maut.at/go-maut-bezahlen/tarife-go-maut/",
+            "sha256": "a88c2e022c480fe6df61888a2838ef85c3eb335615a68eada47fd192e286c84e",
+            "content_type": "text/html; charset=utf-8"
+        }
+    ]
+}

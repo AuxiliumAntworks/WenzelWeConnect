@@ -1,0 +1,943 @@
+{
+    "schema_version": 1,
+    "parser_version": 2,
+    "source_id": "nl-rdw-2026-base",
+    "country": "NL",
+    "publisher": "RDW / Vrachtwagenheffing",
+    "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+    "source_sha256": "6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90",
+    "coverage": "partial",
+    "limitations": "RDW-Gesamttarife 01.07.–31.08.2026; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen.",
+    "calculation_ready": false,
+    "valid_from": "2026-07-01",
+    "valid_to": "2026-08-31",
+    "rates": [
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "0"
+            },
+            "amount": "0.2720",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "42c8283d6832b52bc36df1d0b5ba8380fb37fa384e2da0dcaeed8382e06341ba"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "1"
+            },
+            "amount": "0.2210",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "02cc9e93b5f008705c6c85481ceead2745256d9f4ed98bef7ca5a90735b61d76"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "2"
+            },
+            "amount": "0.2110",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "46d694f92e063f006f0061cbb12d536c7370f364ec0cb228eaeb468eeb485ebf"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "3"
+            },
+            "amount": "0.1840",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "e904d966a818e080bb51b867982a0d8f059ac54140b7b0e8597afb331b042a26"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "4"
+            },
+            "amount": "0.1620",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "a9725660f07394fcb283fd6a7e6957cdbe7d7f85a3a4e09d47811b85ef281013"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "5"
+            },
+            "amount": "0.1310",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "56ece87cd0872f2aff2ec69e83603b73aac1f1b7cf330f5bfcb5a4f1c4580c3b"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 1,
+                "euro_class": "6"
+            },
+            "amount": "0.1130",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,272",
+                "0,221",
+                "0,211",
+                "0,184",
+                "0,162",
+                "0,131",
+                "0,113"
+            ],
+            "id": "e1c989c98981e0139ae04b57099ce5c5a8e78af9b4b3f8802fd7bf5099f6d7d2"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "0"
+            },
+            "amount": "0.3920",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "4874bdd4d2df3c94351a0c525d46412fda47a00ec1e81503e28844c93db643ed"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "1"
+            },
+            "amount": "0.3150",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "8b12ce736f4853e534a7544ea3bf6682da938739f1ce568d2e5f7291770c3bd7"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "2"
+            },
+            "amount": "0.3000",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "3cba040f02082a4bb15851e5c31826da6245efdfe3c6ecbf5f39148685e51f44"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "3"
+            },
+            "amount": "0.2660",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "0a96a11f9e4a849cdb7d7e8d3a392ce5e31b8f5ade9b03ab3279bf05da6ac0a5"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "4"
+            },
+            "amount": "0.2290",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "c9e3406b7c7ef89e78ebb518458e253af5de30148924b3364b8bf9b95a5238e3"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "5"
+            },
+            "amount": "0.1860",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "80e326eede5695f31546ec70d829bd2b0ac9e5e330f8c6815dba57f25c1e1f72"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 1,
+                "euro_class": "6"
+            },
+            "amount": "0.1600",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,392",
+                "0,315",
+                "0,300",
+                "0,266",
+                "0,229",
+                "0,186",
+                "0,160"
+            ],
+            "id": "9c8000f7ec80111f18d63a4d26fcc359df1f7bcfef5b36aae68f99f0dd8b91bb"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "0"
+            },
+            "amount": "0.4320",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "802ed08fa13c5488984f81d649e3583c7f146395ef063072ad9e45e23d5d637d"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "1"
+            },
+            "amount": "0.3640",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "450bd3d3037cb2154f7a7822b6d489b196e0025a6c6c8d1000ed40efd3f20688"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "2"
+            },
+            "amount": "0.3470",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "e26d16185ec7ebbd697ce10d4b9e5473ab23213db5500e650f2776de79c2da95"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "3"
+            },
+            "amount": "0.3080",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "3b9e67edf986e61005ec3f76acfdbff002118f10873c83d3d1ea3ff97e70631d"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "4"
+            },
+            "amount": "0.2640",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "6e38a307df723c499a3d73de6374f45b66e9d64c5adf640ccc0921ac4694c6a7"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "5"
+            },
+            "amount": "0.2120",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "42b5c51f171cd1a5fbcf386d0106eb43b6243450e137e3dfeaa8ce86a24d28aa"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 1,
+                "euro_class": "6"
+            },
+            "amount": "0.1820",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,432",
+                "0,364",
+                "0,347",
+                "0,308",
+                "0,264",
+                "0,212",
+                "0,182"
+            ],
+            "id": "8ed6a249bb694d1c61148bce224f016a6bdafc261ae0cb0e8e25678ac0a52e5d"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "0"
+            },
+            "amount": "0.4870",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "cd9f4f6981b165bd36ef589379e4b5164aa87ce09eb2a0d8dd04d7e0899544d8"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "1"
+            },
+            "amount": "0.4090",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "cff5faeb20cc1d8a269ffcf059d872ea59f9585f8d7669d7118c032a89a5143d"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "2"
+            },
+            "amount": "0.3920",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "26d34c4a142aadbf0dc4e513b226b79a363969adcee105295f04521bfc37ada5"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "3"
+            },
+            "amount": "0.3490",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "ef8d317bbf0ef8a6d927617468ebb68009eacfe3925c4006f97d98143caa1f63"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "4"
+            },
+            "amount": "0.2980",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "2b5cba0c70351d6d790a8da0019f110255fd08a27e6ad4d0373dccfeefb478c1"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "5"
+            },
+            "amount": "0.2360",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "119129648903a74a00bf5bc4c16814e8bc3189c8d72c33d924d4e7572cf6cf5b"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 1,
+                "euro_class": "6"
+            },
+            "amount": "0.2010",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,487",
+                "0,409",
+                "0,392",
+                "0,349",
+                "0,298",
+                "0,236",
+                "0,201"
+            ],
+            "id": "108fcd150fab26f55a7b6c38075159956d2543c704a34678b09d02c75cdcce8c"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 2,
+                "euro_class": "all"
+            },
+            "amount": "0.1030",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,103",
+                "0,092",
+                "0,063",
+                "0,025"
+            ],
+            "id": "c2ffcf8fd6a0c130ac1f03248b693af873a1b0d445e0a0c8b8a76f8890f139da"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 3,
+                "euro_class": "all"
+            },
+            "amount": "0.0920",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,103",
+                "0,092",
+                "0,063",
+                "0,025"
+            ],
+            "id": "23b4a1430ccc604866e1f60af540263495b38b0ab4afd68903779878f466143f"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 4,
+                "euro_class": "all"
+            },
+            "amount": "0.0630",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,103",
+                "0,092",
+                "0,063",
+                "0,025"
+            ],
+            "id": "be08144becae5689b34547ada18dcfd30c6fadeed4bcaf7d254935badda292ca"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 3.500 tot 12.000",
+                "co2_class": 5,
+                "euro_class": "all"
+            },
+            "amount": "0.0250",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 3.500 tot 12.000",
+                "0,103",
+                "0,092",
+                "0,063",
+                "0,025"
+            ],
+            "id": "c513e12f54035bdc12ad57bb0f78e6a903289746ed79c55245ba3330777385e6"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 2,
+                "euro_class": "all"
+            },
+            "amount": "0.1450",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,145",
+                "0,129",
+                "0,088",
+                "0,035"
+            ],
+            "id": "775741a62d77638cc3727cc6862b668769f621c284b42a45c557af708f46e3b1"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 3,
+                "euro_class": "all"
+            },
+            "amount": "0.1290",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,145",
+                "0,129",
+                "0,088",
+                "0,035"
+            ],
+            "id": "4e1277ba3fff565e69298e0923e1ed432ef60c34b295adcb4ff1370987edddec"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 4,
+                "euro_class": "all"
+            },
+            "amount": "0.0880",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,145",
+                "0,129",
+                "0,088",
+                "0,035"
+            ],
+            "id": "a68dab50f92e7e54ea009ca7d80acfe2c7e863afd46b049b74905095c749cee0"
+        },
+        {
+            "dimensions": {
+                "weight_band": "12.000 tot 18.000",
+                "co2_class": 5,
+                "euro_class": "all"
+            },
+            "amount": "0.0350",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "12.000 tot 18.000",
+                "0,145",
+                "0,129",
+                "0,088",
+                "0,035"
+            ],
+            "id": "e28a573d17ff56c4dc9a34745b06d065917c02c7c01a0b9c4c9b52d203c4bd26"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 2,
+                "euro_class": "all"
+            },
+            "amount": "0.1650",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,165",
+                "0,148",
+                "0,100",
+                "0,037"
+            ],
+            "id": "dabf785fed605a95d363f7425e3386b7a88d987e5ee7ed6c9b2073c7b3c2bd9c"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 3,
+                "euro_class": "all"
+            },
+            "amount": "0.1480",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,165",
+                "0,148",
+                "0,100",
+                "0,037"
+            ],
+            "id": "71be5c3a6454a47d2a530a8828e623228c477db99989ddb2246613430b92cd69"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 4,
+                "euro_class": "all"
+            },
+            "amount": "0.1000",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,165",
+                "0,148",
+                "0,100",
+                "0,037"
+            ],
+            "id": "4b192bbe771ffc2b6814a30a662c7199bd80cf756a74be4d9407544402f00108"
+        },
+        {
+            "dimensions": {
+                "weight_band": "18.000 tot en met 32.000",
+                "co2_class": 5,
+                "euro_class": "all"
+            },
+            "amount": "0.0370",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "18.000 tot en met 32.000",
+                "0,165",
+                "0,148",
+                "0,100",
+                "0,037"
+            ],
+            "id": "495f41afe4cf39407bb503004326e58bb5785e6801f7ffe881599e379a4e2575"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 2,
+                "euro_class": "all"
+            },
+            "amount": "0.1830",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,183",
+                "0,165",
+                "0,111",
+                "0,038"
+            ],
+            "id": "6d032d5906382755b0983fe1d59725b747d697fb7c71d5fb85bbb392b6899726"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 3,
+                "euro_class": "all"
+            },
+            "amount": "0.1650",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,183",
+                "0,165",
+                "0,111",
+                "0,038"
+            ],
+            "id": "d1460087a78e3fd9fd44003dcc03b407a9766b51818811c74a4a4d1ea4b8b10c"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 4,
+                "euro_class": "all"
+            },
+            "amount": "0.1110",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,183",
+                "0,165",
+                "0,111",
+                "0,038"
+            ],
+            "id": "832ff2c9b6ae7e5d7d1f3779b44f9d7fb90562cc31e436387067be19b25fc3a4"
+        },
+        {
+            "dimensions": {
+                "weight_band": "Meer dan 32.000",
+                "co2_class": 5,
+                "euro_class": "all"
+            },
+            "amount": "0.0380",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "Meer dan 32.000",
+                "0,183",
+                "0,165",
+                "0,111",
+                "0,038"
+            ],
+            "id": "c7be861a4d34a73ec82a4b4274f3ebf4f0439f20564349fa125dc2ce7578900d"
+        }
+    ],
+    "evidence": [
+        {
+            "url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+            "sha256": "6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90",
+            "content_type": "text/html; charset=utf-8"
+        }
+    ]
+}

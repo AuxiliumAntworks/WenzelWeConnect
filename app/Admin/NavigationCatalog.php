@@ -33,8 +33,11 @@ final class NavigationCatalog
             ['/system/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
             ['/system/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
             ['/system/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
-            ['/system/tools/route-distance', 'Entfernungsberechnung', 'world'],
+            ...(Auth::can('customers.view') ? [['/system/tools/route-distance', 'Mautrechner', 'world']] : []),
         ];
+        if (\App\Services\FreightConverterAccess::menu($user)) {
+            $toolItems[] = ['/system/tools/freight-converter', 'Frachtdaten-Konverter', 'file-edit'];
+        }
         if (Auth::can('customers.view')) {
             $toolItems[] = ['/system/tools/address-map', 'Adresskarte', 'location'];
         }

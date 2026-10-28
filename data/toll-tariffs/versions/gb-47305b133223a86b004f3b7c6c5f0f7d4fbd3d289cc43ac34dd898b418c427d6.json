@@ -1,0 +1,503 @@
+{
+    "schema_version": 1,
+    "parser_version": 2,
+    "source_id": "gb",
+    "country": "GB",
+    "publisher": "Department for Transport / GOV.UK",
+    "source_url": "https://www.gov.uk/guidance/how-to-use-the-hgv-levy-service",
+    "source_sha256": "a6aed525eb87ae445e90156e6cc70e8a45c42c1f2b6439e65f5e2f7430638243",
+    "coverage": "partial",
+    "limitations": "Nur HGV Levy; Brücken, Tunnel, M6, Umweltzonen und Befreiungen nicht enthalten.",
+    "calculation_ready": false,
+    "valid_from": "2026-04-01",
+    "valid_to": null,
+    "rates": [
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "3.2200",
+            "currency": "GBP",
+            "unit": "day",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£3.22",
+                "£8.05",
+                "£16.10",
+                "£161"
+            ],
+            "id": "c67d35ae2d0137029123e0f5a318b448ebb8080196b2f2d184c55a04027f3877"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "8.0500",
+            "currency": "GBP",
+            "unit": "week",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£3.22",
+                "£8.05",
+                "£16.10",
+                "£161"
+            ],
+            "id": "d10048d20f02d51154f210eff7418ed35d6a08523355dc610eb6f6e87472cdb5"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "16.1000",
+            "currency": "GBP",
+            "unit": "month",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£3.22",
+                "£8.05",
+                "£16.10",
+                "£161"
+            ],
+            "id": "88bac94c95e75af2360f408b9aaea576689703c4c702895ac9f0cc8b54f49507"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "161.0000",
+            "currency": "GBP",
+            "unit": "year",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£3.22",
+                "£8.05",
+                "£16.10",
+                "£161"
+            ],
+            "id": "81cc8de11bfb6f8d962f68a1a176c4049422c452d5f8c56ce7ddd46af0bcacbb"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "7.7400",
+            "currency": "GBP",
+            "unit": "day",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£7.74",
+                "£19.35",
+                "£38.70",
+                "£387"
+            ],
+            "id": "44490264276e1668b9f3f93bb60d8e57723351b134150adf2af46af6c83e4b67"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "19.3500",
+            "currency": "GBP",
+            "unit": "week",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£7.74",
+                "£19.35",
+                "£38.70",
+                "£387"
+            ],
+            "id": "417e58122612a3767ac1953684353bf4050d4b6e4c483ed97b6c75531cbff2b2"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "38.7000",
+            "currency": "GBP",
+            "unit": "month",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£7.74",
+                "£19.35",
+                "£38.70",
+                "£387"
+            ],
+            "id": "cf2986f718f36eddaa3dab6b742d9fde8024c2e88c8e9e94649ca6156e084168"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "387.0000",
+            "currency": "GBP",
+            "unit": "year",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£7.74",
+                "£19.35",
+                "£38.70",
+                "£387"
+            ],
+            "id": "5b8eae43b67bafbe9c2c10123d5354d5a3ddeb55bbac97dccc567eb17f051ace"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "9.6700",
+            "currency": "GBP",
+            "unit": "day",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£9.67",
+                "£30.95",
+                "£61.90",
+                "£619"
+            ],
+            "id": "4205922b5a4e237d116a4f8bdae5c87d5321eb3be501d7ff9db83d24048f15e5"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "30.9500",
+            "currency": "GBP",
+            "unit": "week",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£9.67",
+                "£30.95",
+                "£61.90",
+                "£619"
+            ],
+            "id": "a22ebc82612bf197303be5a2c37f6b349a23fa184deb9d03294e0a48c7a027f8"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "61.9000",
+            "currency": "GBP",
+            "unit": "month",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£9.67",
+                "£30.95",
+                "£61.90",
+                "£619"
+            ],
+            "id": "fd14f509131a6270cca557eac4e15da57c0978e2c6ecd892619b3cf083020375"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 6 or later"
+            },
+            "amount": "619.0000",
+            "currency": "GBP",
+            "unit": "year",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£9.67",
+                "£30.95",
+                "£61.90",
+                "£619"
+            ],
+            "id": "338ff78f7d979189d191cc5b82599c2fea46c8839c338c4de6056818f9252467"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "4.1800",
+            "currency": "GBP",
+            "unit": "day",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£4.18",
+                "£10.45",
+                "£20.90",
+                "£209"
+            ],
+            "id": "ec8b25eee45cefecd00e8da76f06a4d20d2b7cb6509383ab4fc2119181468621"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "10.4500",
+            "currency": "GBP",
+            "unit": "week",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£4.18",
+                "£10.45",
+                "£20.90",
+                "£209"
+            ],
+            "id": "9edcf5c6c2ee54789dfa306fe0c6205b2313c6688cf99150be8c26df2e1d7bfd"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "20.9000",
+            "currency": "GBP",
+            "unit": "month",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£4.18",
+                "£10.45",
+                "£20.90",
+                "£209"
+            ],
+            "id": "43d1fdda6a19a89cea477a1e4d1c4bd0137cd37e9633612decf999f475a00f89"
+        },
+        {
+            "dimensions": {
+                "levy_band": "A",
+                "weight_kg_band": "12,000 to 31,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "209.0000",
+            "currency": "GBP",
+            "unit": "year",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "A",
+                "12,000 to 31,000",
+                "£4.18",
+                "£10.45",
+                "£20.90",
+                "£209"
+            ],
+            "id": "968d033c0dcad7f3455df05ebdd805484496eb954872597fdc66eed73d6d7528"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "10.0600",
+            "currency": "GBP",
+            "unit": "day",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£10.06",
+                "£25.15",
+                "£50.30",
+                "£503"
+            ],
+            "id": "fcc9feda259da1146f806ac89d2522ec0450ef2ac3e7300d934fb925f96657de"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "25.1500",
+            "currency": "GBP",
+            "unit": "week",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£10.06",
+                "£25.15",
+                "£50.30",
+                "£503"
+            ],
+            "id": "33bacad79299918990603c5a3ddf1e0682328e4f6b75ada52093f6968133a208"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "50.3000",
+            "currency": "GBP",
+            "unit": "month",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£10.06",
+                "£25.15",
+                "£50.30",
+                "£503"
+            ],
+            "id": "026ac5e782c102f7cc6bae6be205b7afc49f89a216c2555967532810d4af352c"
+        },
+        {
+            "dimensions": {
+                "levy_band": "B",
+                "weight_kg_band": "31,001 to 38,000",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "503.0000",
+            "currency": "GBP",
+            "unit": "year",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "B",
+                "31,001 to 38,000",
+                "£10.06",
+                "£25.15",
+                "£50.30",
+                "£503"
+            ],
+            "id": "05de9fcc3f314fab8673dd4378bd32b6edc1b0e2cde44ebcfb0abd39f73f3617"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "10.7400",
+            "currency": "GBP",
+            "unit": "day",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£10.74",
+                "£40.20",
+                "£80.40",
+                "£804"
+            ],
+            "id": "a73573504716fe37ced464d3f96b3aa08b92efe003b743e2da736745a224ac7e"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "40.2000",
+            "currency": "GBP",
+            "unit": "week",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£10.74",
+                "£40.20",
+                "£80.40",
+                "£804"
+            ],
+            "id": "3f4ed3bf1f27cd71f5b81e3bdb04d3e6a951a741b835aa5df4078c62f37bc657"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "80.4000",
+            "currency": "GBP",
+            "unit": "month",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£10.74",
+                "£40.20",
+                "£80.40",
+                "£804"
+            ],
+            "id": "b412e0a40dd98de97a23f350408edb06c205ee6fa2f6d1484cb52f7c84b8a25f"
+        },
+        {
+            "dimensions": {
+                "levy_band": "C",
+                "weight_kg_band": "38,001 and over",
+                "euro_class": "Euro 5 or older"
+            },
+            "amount": "804.0000",
+            "currency": "GBP",
+            "unit": "year",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "C",
+                "38,001 and over",
+                "£10.74",
+                "£40.20",
+                "£80.40",
+                "£804"
+            ],
+            "id": "77d7fa218897ef9d7a3f4e63d2374f3cc52694ede019679325c72bb8f18788e0"
+        }
+    ],
+    "evidence": [
+        {
+            "url": "https://www.gov.uk/guidance/how-to-use-the-hgv-levy-service",
+            "sha256": "a6aed525eb87ae445e90156e6cc70e8a45c42c1f2b6439e65f5e2f7430638243",
+            "content_type": "text/html; charset=utf-8"
+        }
+    ]
+}

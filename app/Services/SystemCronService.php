@@ -8,6 +8,14 @@ use App\Core\Database;
 
 final class SystemCronService
 {
+    public function europeanHolidays(): array
+    {
+        $pdo=Database::pdo();
+        $result=(new EuropeanHolidayRefreshService($pdo))->run();
+        CronStatusService::record($pdo, 'european_holidays', $result);
+        return $result;
+    }
+
     public function shippingnetCompanies(): array
     {
         $pdo=Database::pdo();$queue=new ShippingnetAddressQueue($pdo);

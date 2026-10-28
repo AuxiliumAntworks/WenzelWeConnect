@@ -1,0 +1,27 @@
+{
+  "address_fields_unchanged": [
+    {
+      "x": 356,
+      "y": 627.703125,
+      "width": 289,
+      "height": 44
+    },
+    {
+      "x": 1014,
+      "y": 627.703125,
+      "width": 289,
+      "height": 44
+    }
+  ],
+  "desktop": 1440,
+  "mobile": 390,
+  "states": [
+    "empty",
+    "complete",
+    "partial_5m",
+    "unavailable_preserves_total",
+    "changed_during_request"
+  ],
+  "javascript_errors": [],
+  "production": false
+}

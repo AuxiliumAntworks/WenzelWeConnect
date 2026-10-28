@@ -1,0 +1,49 @@
+{
+  "checked_at": "2026-10-28T08:11:02.265780+00:00",
+  "files": {
+    "app/Http/Controller/TollSettingsController.php": {
+      "sha256": "77e1f0a5ab01c94ca30bc225508764f5339fea75d0efa97e1030138a134d6b9e",
+      "matches_local": true
+    },
+    "app/Views/settings/toll.php": {
+      "sha256": "d8d23b61b0037caf807725c6973a35ed9c49ee59a8e3f8b1694189fed25e0a63",
+      "matches_local": true
+    },
+    "public/assets/admin/toll-settings.js": {
+      "sha256": "460353aae6a447c72a30be89a9465acb237427aa37d56fd91b9b7c410c831cef",
+      "matches_local": true
+    },
+    "app/Http/routes.php": {
+      "sha256": "a1bacf533197e394f83b3e118e5d1d51e24434b78719aa4e3994da6aaf8fe710",
+      "matches_local": true
+    },
+    "app/Admin/SettingsNavigationCatalog.php": {
+      "sha256": "adf67b38a130e9a613b55c21ee30fe555a3099932f023afa6577fa1dbf180231",
+      "matches_local": true
+    },
+    "app/Admin/SettingsNavigation.php": {
+      "sha256": "4a18fde122302c23c88aeeaa74218e723d752fcd3af7522ccf2a7828ad569bc4",
+      "matches_local": true
+    },
+    "app/Http/Controller/RouteDistanceController.php": {
+      "sha256": "14138589aa181cea4628e1bd020b1b9fe8d978766fd3049f4c6c9dbf7e65fe2c",
+      "matches_local": true
+    },
+    "app/Services/RouteDistanceService.php": {
+      "sha256": "c064c597438eb994724461a1743e8e2c06fd7c172e21c4a692722a41a610b3b8",
+      "matches_local": true
+    },
+    "app/Services/RouteAddressService.php": {
+      "sha256": "88f4cc6d607ee0c58bc82e9457dc80613cee8f586ca8228e1467c34e71a3246d",
+      "matches_local": true
+    },
+    "app/Views/tools/route-distance.php": {
+      "sha256": "9d6cf7e6318858b03b9a9f61a0b872290b3f2bfeeeaae1fc39e93dbdbfb416e8",
+      "matches_local": true
+    },
+    "public/assets/admin/route-distance.js": {
+      "sha256": "f5aef6677a6ebc9bc51c67cfac0076b3c71360b26c71082edba93fa2098dbd5e",
+      "matches_local": true
+    }
+  }
+}

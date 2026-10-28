@@ -1,0 +1,12 @@
+{
+  "app/Http/routes.php": "8a1959407df435e6878ebba3bfdf6e6590b4e1a6ec75fc2d855b57f2f6ead87d",
+  "app/Http/Controller/FreightConverterTemplateController.php": "dbe90e40e3b4f666b9c62cd335ca087521545bca264f627634615274fa45ea12",
+  "app/Services/FreightConverterTemplates.php": "8e8c8238d1868ff7645c35974e3239786e4f8771896a855daf552decf8dc092c",
+  "app/Services/FreightConverterCustomers.php": "142438229181ba6038ace9cf91d63ac41ffe8119082a90755e6c3ee0a90b3e58",
+  "app/Services/FreightConverterCustomerUnavailable.php": "ced34d58d106c6fce35b62c168c44a60dc2d5eb32af4ac992a2ba3ae28e2d616",
+  "app/Resources/freight-converter/templates.json": "f8738147e6c9c04fcff8816835541eaadf5cc8eebc29730bcee0a4b1db111621",
+  "app/Resources/freight-converter/converter.js": "e14d7cf07dc8dba03a4056226f617002bd66cc58c5beb54fb341d41ecba54be6",
+  "app/Views/tools/freight-converter-templates.php": "71d529742b36cc9d50c27c9c31b7630af7ed3c8f7e002ec118f8ae97b7d02cf4",
+  "public/assets/admin/freight-converter-templates.js": "53cd4b2bdb1e456d181ac66ec89562dd0fdad2b1961c2630924cdc1fdc054d04",
+  "public/assets/admin/freight-converter-templates.css": "39cbf0383445ee05f465bd64f499639a930f552f1420d45b2da0a95ab9e2731f"
+}

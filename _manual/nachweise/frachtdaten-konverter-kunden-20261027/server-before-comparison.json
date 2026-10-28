@@ -1,0 +1,92 @@
+{
+  "app/Http/Controller/FreightConverterTemplateController.php": {
+    "local_sha256": "c69a7da3227f6a5ac5df1789e9eb267dc6d71859ddf4c3cb4fea60d627c51311",
+    "server_sha256": "c69a7da3227f6a5ac5df1789e9eb267dc6d71859ddf4c3cb4fea60d627c51311",
+    "equal": true
+  },
+  "app/Tenancy/TenantCustomerSearch.php": {
+    "local_sha256": "a355ff6e9b79ec7ccc8f50f853234fd9198754de70b759fe08074795a3fc9f91",
+    "server_sha256": "a355ff6e9b79ec7ccc8f50f853234fd9198754de70b759fe08074795a3fc9f91",
+    "equal": true
+  },
+  "public/assets/admin/company-picker.js": {
+    "local_sha256": "eefdd9743e8210078ea86563a98f5aa3decab2da4714a0ed995e37ce46ff2770",
+    "server_sha256": "eefdd9743e8210078ea86563a98f5aa3decab2da4714a0ed995e37ce46ff2770",
+    "equal": true
+  },
+  "public/assets/admin/company-picker.css": {
+    "local_sha256": "8948ec3da1d3e92a9889195647c378dd4682f413990c73e0abea4d02fcbb804d",
+    "server_sha256": "8948ec3da1d3e92a9889195647c378dd4682f413990c73e0abea4d02fcbb804d",
+    "equal": true
+  },
+  "public/assets/admin/freight-converter-templates.css": {
+    "local_sha256": "4902cf26eb27922ad3b1439d8de584f816abf832ddb19c281b1e95268ae06427",
+    "server_sha256": "4902cf26eb27922ad3b1439d8de584f816abf832ddb19c281b1e95268ae06427",
+    "equal": true
+  },
+  "app/Services/FreightConverterTemplates.php": {
+    "local_sha256": "763dfc26df3b559a0333f20c31acb0fb1e417f484df3588587e9a12b3430fdaf",
+    "server_sha256": "763dfc26df3b559a0333f20c31acb0fb1e417f484df3588587e9a12b3430fdaf",
+    "equal": true
+  },
+  "app/Views/tools/freight-converter-templates.php": {
+    "local_sha256": "33cda500b9dfac646c5e73949ba5a423faa32f63829b3ad18446a658af14b268",
+    "server_sha256": "33cda500b9dfac646c5e73949ba5a423faa32f63829b3ad18446a658af14b268",
+    "equal": true
+  },
+  "app/Resources/freight-converter/templates.json": {
+    "local_sha256": "c540096274aef6d32cb1451aa1b71535e772c04942fa8ab8acf2d95889d2f8ce",
+    "server_sha256": "c540096274aef6d32cb1451aa1b71535e772c04942fa8ab8acf2d95889d2f8ce",
+    "equal": true
+  },
+  "public/assets/admin/freight-converter-templates.js": {
+    "local_sha256": "408dd2b8b554d84ea0cd329bc562a74325b42dbb09992006f1a7637117e1ebb0",
+    "server_sha256": "408dd2b8b554d84ea0cd329bc562a74325b42dbb09992006f1a7637117e1ebb0",
+    "equal": true
+  },
+  ".htaccess": {
+    "local_sha256": "f08bfbcc999a3e002f7856ba9643b66a98412ee67ad5b7d1d4a37aa737474309",
+    "server_sha256": "f08bfbcc999a3e002f7856ba9643b66a98412ee67ad5b7d1d4a37aa737474309",
+    "equal": true
+  },
+  "public/.htaccess": {
+    "local_sha256": "965ff14b45206a8fed8724642f9a6f8e6c05105592ee8df7872d4fbe4abb9891",
+    "server_sha256": "965ff14b45206a8fed8724642f9a6f8e6c05105592ee8df7872d4fbe4abb9891",
+    "equal": true
+  },
+  "app/Admin/NavigationCatalog.php": {
+    "local_sha256": "66c4217600a24c416c3e465d2c2dfa04bf05f341226dbc1c449b77c85571c432",
+    "server_sha256": "66c4217600a24c416c3e465d2c2dfa04bf05f341226dbc1c449b77c85571c432",
+    "equal": true
+  },
+  "app/Http/routes.php": {
+    "local_sha256": "4b7a3e35e5666b1d28bca58f06621666d4f5bdf707bb59e5d89e7d962b7533a3",
+    "server_sha256": "4b7a3e35e5666b1d28bca58f06621666d4f5bdf707bb59e5d89e7d962b7533a3",
+    "equal": true
+  },
+  "app/Http/Controller/FreightConverterController.php": {
+    "local_sha256": "b7b2ae26ba810423122e981e2350ffc010e11a71a97e3530eb8e211d7780a4e3",
+    "server_sha256": "b7b2ae26ba810423122e981e2350ffc010e11a71a97e3530eb8e211d7780a4e3",
+    "equal": true
+  },
+  "app/Services/FreightConverterAccess.php": {
+    "local_sha256": "a9f284deecae0b96e668503cb5a56eaad0dc87efdea8891b2f1b0882980f095e",
+    "server_sha256": "a9f284deecae0b96e668503cb5a56eaad0dc87efdea8891b2f1b0882980f095e",
+    "equal": true
+  },
+  "app/Resources/freight-converter/converter.js": {
+    "local_sha256": "adf59ed7c7847096c10a78767a27b20bfa022c0667fdb49a63e5b86a86a2400e",
+    "server_sha256": "adf59ed7c7847096c10a78767a27b20bfa022c0667fdb49a63e5b86a86a2400e",
+    "equal": true
+  },
+  "app/Views/tools/freight-converter.php": {
+    "local_sha256": "5aa9b15421933bb086f3c3dfa3e4fcc16c8ac3d02042e4f88e42ff26eb402fdb",
+    "server_sha256": "5aa9b15421933bb086f3c3dfa3e4fcc16c8ac3d02042e4f88e42ff26eb402fdb",
+    "equal": true
+  },
+  "public/assets/admin/freight-converter.css": {
+    "local_sha256": "66750a99075a4be14cbab01a2000eb8d5a03fe596145a6acca32a4bff8aea191",
+    "server_sha256": "66750a99075a4be14cbab01a2000eb8d5a03fe596145a6acca32a4bff8aea191",
+    "equal": true
+  }
+}

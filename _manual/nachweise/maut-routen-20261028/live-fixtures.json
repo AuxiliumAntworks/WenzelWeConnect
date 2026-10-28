@@ -1,0 +1,118 @@
+{
+    "checks": 27,
+    "routes": [
+        {
+            "name": "brussels-city",
+            "distance_m": 5924,
+            "countries": [
+                {
+                    "country": "BE",
+                    "distance_m": 5924
+                }
+            ],
+            "belgium": [
+                {
+                    "region": "BE-BRU",
+                    "road_type": "urban",
+                    "distance_m": 5924
+                }
+            ],
+            "status": "complete",
+            "unassigned_country_m": 0,
+            "unassigned_belgium_m": 0,
+            "cold_ms": 130.6,
+            "cached_ms": 1.01
+        },
+        {
+            "name": "de-be-fr",
+            "distance_m": 485582,
+            "countries": [
+                {
+                    "country": "DE",
+                    "distance_m": 73275
+                },
+                {
+                    "country": null,
+                    "distance_m": 5
+                },
+                {
+                    "country": "BE",
+                    "distance_m": 190930
+                },
+                {
+                    "country": "FR",
+                    "distance_m": 221372
+                }
+            ],
+            "belgium": [
+                {
+                    "region": "BE-WAL",
+                    "road_type": null,
+                    "distance_m": 190930
+                }
+            ],
+            "status": "partial",
+            "unassigned_country_m": 5,
+            "unassigned_belgium_m": 0,
+            "cold_ms": 112.42,
+            "cached_ms": 1.07
+        },
+        {
+            "name": "at-si-it",
+            "distance_m": 292063,
+            "countries": [
+                {
+                    "country": "AT",
+                    "distance_m": 54982
+                },
+                {
+                    "country": "SI",
+                    "distance_m": 226763
+                },
+                {
+                    "country": "IT",
+                    "distance_m": 10318
+                }
+            ],
+            "belgium": [],
+            "status": "complete",
+            "unassigned_country_m": 0,
+            "unassigned_belgium_m": 0,
+            "cold_ms": 55.72,
+            "cached_ms": 1.12
+        },
+        {
+            "name": "turkey",
+            "distance_m": 443509,
+            "countries": [
+                {
+                    "country": "TR",
+                    "distance_m": 443509
+                }
+            ],
+            "belgium": [],
+            "status": "complete",
+            "unassigned_country_m": 0,
+            "unassigned_belgium_m": 0,
+            "cold_ms": 8.31,
+            "cached_ms": 0.92
+        },
+        {
+            "name": "great-britain",
+            "distance_m": 93746,
+            "countries": [
+                {
+                    "country": "GB",
+                    "distance_m": 93746
+                }
+            ],
+            "belgium": [],
+            "status": "complete",
+            "unassigned_country_m": 0,
+            "unassigned_belgium_m": 0,
+            "cold_ms": 4.12,
+            "cached_ms": 0.97
+        }
+    ],
+    "peak_memory_bytes": 41943040
+}

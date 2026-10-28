@@ -1,0 +1,18 @@
+27.10.2026 — isolierte lokale Prüfung, keine Produktivabnahme
+
+php tests/toll_settings_test.php
+OK: 43 checks — tenant isolation, permissions/revocation, persistence, conflicts, atomic audit, signed context and separate correction.
+
+php tests/settings_navigation_test.php
+Settings header navigation passed.
+
+node tests/toll_settings_browser.cjs (Playwright/Chrome, lokale Testdatenbank)
+OK: browser persistence/reload, tenant isolation, zero, concurrent edits, client/server errors, focus, CSRF, signed context, read-only, impersonation, desktop/mobile, long names, back action and all three navigation surfaces.
+
+PHP-Syntax: 8 PHP-Laufzeitdateien plus 3 Testhilfen bestanden.
+JavaScript-Syntax: toll-settings.js und toll_settings_browser.cjs bestanden.
+Visuelle Prüfung: Desktop, Mobil mit langem Mandantennamen, Pflichtfeldfehler, Konflikt.
+Globale Grafikprüfung: bestehende Warnungen außerhalb des Pakets, keine Meldung für neue Mautdateien.
+Messwerte: performance.json. Keine allgemeine Performance- oder Produktionsaussage.
+Bekannte Vorschaugrenze: vorhandenes Markenlogo in synthetischer Umgebung fehlt.
+Offen: Routenberechnung anbinden, vollständige Tarife/Mautnetze, Nutzerupload/Migration und produktive Abnahme.

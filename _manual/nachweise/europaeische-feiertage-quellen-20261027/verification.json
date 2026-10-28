@@ -1,0 +1,43 @@
+{
+  "status": "local only; production writes/import not performed",
+  "browser": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "mobile": [
+      390,
+      844
+    ],
+    "desktop_field_height": 44,
+    "mobile_field_height": 44,
+    "desktop_paired_top_aligned": true,
+    "horizontal_overflow": false,
+    "error_focus": "holiday-source-AT-0",
+    "correct_tab_and_country_open": true,
+    "valid_correction_clears_error": true,
+    "native_url_error_checked": true,
+    "back_links_in_header": 1,
+    "javascript_errors": []
+  },
+  "database_regressions": [
+    "PDO passed",
+    "AuditedPDO passed"
+  ],
+  "source_setting_storage": "SQLite in memory; save/reload, stale/invalid values, version preservation passed",
+  "production_read_baseline": "9 existing runtime files matched current local baseline",
+  "api_diagnosis": {
+    "original_http": 400,
+    "message": "Parameter 'filters' not supported with model 'gpt-4.1-mini'",
+    "corrected_request_http": 200,
+    "replayed_proposals": 13,
+    "verified": 0,
+    "rejected": 13,
+    "import_executed": false
+  },
+  "limitations": [
+    "Production UI not checked after upload",
+    "No successful production import demonstrated",
+    "Global graphics check has existing out-of-scope warnings"
+  ]
+}

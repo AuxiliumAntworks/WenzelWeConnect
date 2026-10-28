@@ -1,0 +1,11 @@
+offer_freight_spot_pdf_relation_header_test.php
+offer freight SPOT PDF relation header test passed
+
+offer_ftl_positions_test.php
+offer FTL positions test passed
+
+offer_daily_colli_layout_test.php
+daily Colli PDF layout test passed
+
+tenant_offer_pdf_freight_spot_test.php
+Captured tenant Spot PDF: FTL rows, tours, country snapshot, limits and zero live reads passed.

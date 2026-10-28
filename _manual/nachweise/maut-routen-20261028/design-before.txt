@@ -1,0 +1,7 @@
+public/assets/admin/route-distance.js:22 Inline-Style gefunden
+public/assets/admin/route-distance.js:22 Direkte Hex-Farbe außerhalb der Token-Datei
+public/assets/admin/route-distance.js:23 Inline-Style gefunden
+public/assets/admin/route-distance.js:23 Direkte Hex-Farbe außerhalb der Token-Datei
+public/assets/admin/route-distance.js:28 Inline-Style gefunden
+public/assets/admin/route-distance.js:28 Direkte Hex-Farbe außerhalb der Token-Datei
+6 Abweichung(en) gefunden.

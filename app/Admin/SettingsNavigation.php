@@ -18,6 +18,7 @@ final class SettingsNavigation
                 '/system/settings/service-parameters', '/admin/settings/service-parameters',
                 '/system/settings/bulkiness-units', '/admin/settings/bulkiness-units',
                 '/system/settings/freight-price-units', '/admin/settings/freight-price-units',
+                '/system/settings/toll', '/admin/settings/toll',
                 '/system/settings/mail-log/show', '/admin/settings/mail-log/show'], true)) {
             return '';
         }

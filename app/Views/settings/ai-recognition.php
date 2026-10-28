@@ -30,6 +30,8 @@ $showDraft = ($_GET['recognition'] ?? '') === $id && ($_GET['instruction_action'
         </details>
         <?php endif ?>
 
+        <?php if ($id === 'european_holidays'): ?><?= (new \App\Views\ViewRenderer())->render('settings/ai-holiday-sources', ['profile'=>$profile, 'sourceErrors'=>$sourceErrors ?? []]) ?><?php endif; ?>
+
         <details class="wc-accordion uk-margin" data-ai-version-history<?= $showDraft || $versionName !== '' ? ' open' : '' ?>>
             <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="history" aria-hidden="true"></span><span class="wc-accordion__title">Versionen<?= $versions ? ' ('.count($versions).')' : '' ?></span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
             <div class="wc-accordion__body">

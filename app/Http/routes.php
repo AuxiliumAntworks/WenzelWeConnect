@@ -81,7 +81,6 @@ if (($routeSurface ?? '') === 'signature-contact') {
 $router->get('/check', [\App\Http\Controller\AuthenticityController::class, 'show'], Router::PUBLIC, true);
 $router->post('/check/verify', [\App\Http\Controller\AuthenticityController::class, 'verify'], Router::PUBLIC, true);
 
-return $router;
 }
 
 // Fallback when the host forwards nested signature URLs to public/index.php.
@@ -546,6 +545,8 @@ $router->get('/system/settings', [SystemAdministrationController::class, 'settin
 $router->get('/system/settings/block-categories', [SystemAdministrationController::class, 'blockCategories'], 'offers.blocks');
 $router->get('/system/settings/customer-types', [\App\Http\Controller\CustomerTypeSettingsController::class, 'index'], 'settings.view');
 $router->post('/system/settings/customer-types', [\App\Http\Controller\CustomerTypeSettingsController::class, 'index'], ['settings.view','settings.edit']);
+$router->get('/system/settings/toll', [\App\Http\Controller\TollSettingsController::class, 'index'], 'settings.view');
+$router->post('/system/settings/toll', [\App\Http\Controller\TollSettingsController::class, 'index'], 'settings.edit');
 $router->get('/system/settings/customer-defaults', [\App\Http\Controller\CustomerDefaultsController::class, 'index'], 'settings.view');
 $router->post('/system/settings/customer-defaults', [\App\Http\Controller\CustomerDefaultsController::class, 'index'], 'settings.edit');
 $router->get('/system/settings/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN);
@@ -562,6 +563,20 @@ $router->get('/system/settings/tariffs', [OfferSettingsController::class, 'offer
 $router->post('/system/settings/tariffs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');
 $router->get('/system/signature', [UserSignatureController::class, 'index'], Router::LOGIN);
 $router->post('/system/signature', [UserSignatureController::class, 'index'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/templates/document', [\App\Http\Controller\FreightConverterDocumentTemplateController::class, 'index'], Router::LOGIN);
+$router->post('/system/tools/freight-converter/templates/document', [\App\Http\Controller\FreightConverterDocumentTemplateController::class, 'save'], Router::LOGIN);
+$router->post('/system/tools/freight-converter/templates/document/upload', [\App\Http\Controller\FreightConverterDocumentTemplateController::class, 'upload'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/templates/customers', [\App\Http\Controller\FreightConverterTemplateController::class, 'customers'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/templates', [\App\Http\Controller\FreightConverterTemplateController::class, 'index'], Router::LOGIN);
+$router->post('/system/tools/freight-converter/templates', [\App\Http\Controller\FreightConverterTemplateController::class, 'index'], Router::LOGIN);
+$router->get('/system/tools/freight-converter', [\App\Http\Controller\FreightConverterController::class, 'index'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/script', [\App\Http\Controller\FreightConverterController::class, 'script'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/state', [\App\Http\Controller\FreightConverterController::class, 'state'], Router::LOGIN);
+$router->post('/system/tools/freight-converter/state', [\App\Http\Controller\FreightConverterController::class, 'save'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/events', [\App\Http\Controller\FreightConverterController::class, 'events'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/files', [\App\Http\Controller\FreightConverterController::class, 'files'], Router::LOGIN);
+$router->post('/system/tools/freight-converter/files', [\App\Http\Controller\FreightConverterController::class, 'upload'], Router::LOGIN);
+$router->get('/system/tools/freight-converter/download', [\App\Http\Controller\FreightConverterController::class, 'download'], Router::LOGIN);
 $router->get('/system/tools/excel-compare', [ExcelComparisonController::class, 'index'], Router::LOGIN);
 $router->post('/system/tools/excel-compare', [ExcelComparisonController::class, 'compare'], Router::LOGIN);
 $router->get('/system/tools/fuel-table', [ReferenceDataToolsController::class, 'fuelTable'], Router::LOGIN);
@@ -1054,5 +1069,11 @@ $router->get('/system/navigation/leads', [\App\Http\Controller\RecentNavigationC
 // Public proof lookup; no login, download capability or customer record access.
 $router->get('/check', [\App\Http\Controller\AuthenticityController::class, 'show'], Router::PUBLIC, true);
 $router->post('/check/verify', [\App\Http\Controller\AuthenticityController::class, 'verify'], Router::PUBLIC, true);
+
+
+// Authenticated by the shared cron key inside SystemCronController.
+$router->get('/cron/european-holidays', [SystemCronController::class, 'europeanHolidays'], Router::PUBLIC);
+$router->get('/cron/european-holidays/index.php', [SystemCronController::class, 'europeanHolidays'], Router::PUBLIC);
+$router->get('/public/cron/european-holidays/index.php', [SystemCronController::class, 'europeanHolidays'], Router::PUBLIC);
 
 return $router;

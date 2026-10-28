@@ -340,18 +340,17 @@ final class OfferFreightSpotRenderer
                 $groupHtml .= '<span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;">'.$ePdf($freightTypeLabel).'</span>';
                 $groupHtml .= '</td>';
                 $groupHtml .= '<td style="width:28%;padding:7px 9px;text-align:right;vertical-align:middle;">';
-                $groupHtml .= '<span style="display:inline-block;padding:3px 8px;background:#111429;color:#ffffff;font-size:8pt;font-weight:bold;letter-spacing:.3px;">'.$ePdf($typeLabel).'</span>';
                 $groupHtml .= '</td>';
                 $groupHtml .= '</tr></table>';
                 $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:8.9pt;line-height:1.38;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;">';
                 $groupHtml .= '<tr>';
                 $groupHtml .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
                 $groupHtml .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Abgang / Abholung</span><br>';
-                $groupHtml .= '<span style="color:#111429;font-weight:600;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
+                $groupHtml .= '<span style="color:#111429;font-weight:bold;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
                 $groupHtml .= '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
                 $groupHtml .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
                 $groupHtml .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Ziel / Zustellung</span><br>';
-                $groupHtml .= '<span style="color:#111429;font-weight:600;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
+                $groupHtml .= '<span style="color:#111429;font-weight:bold;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
                 $groupHtml .= '</tr></table>';
                 $groupHtml .= '</div>';
             }
@@ -379,13 +378,13 @@ final class OfferFreightSpotRenderer
                     $hasDescription = !empty($descriptionLines);
                     $rowBorder = $hasDescription ? 'border-bottom:0;' : 'border-bottom:0.25mm solid #f0f3f6;';
                     $groupHtml .= '<tr>';
-                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
-                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;line-height:1.42;">'.nl2br($ePdf($vehicleText)).'</td>';
+                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:bold;">'.$ePdf($quantityText).'</td>';
+                    $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#111429;font-size:10pt;font-weight:bold;line-height:1.42;">'.nl2br($ePdf($vehicleText)).'</td>';
                     $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$ePdf($loadingTypeText).'</td>';
                     if ($showGroupUnitPrice) {
                         $rowPriceText = self::rowPriceText($row, $currencyPrefix);
                         $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
-                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:700;white-space:nowrap;">'.$rowPriceHtml.'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:bold;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                     }
                     $groupHtml .= '</tr>';
                     if ($hasDescription) {
@@ -436,7 +435,7 @@ final class OfferFreightSpotRenderer
                     if ($priceUpTo) {
                         $loadingLines[0] = 'Bis '.trim((string)($row['quantity'] ?? '')).' '.($loadingLines[0] ?? 'Lademittel');
                     }
-                    $loadingHtml = $loadingLines ? '<span style="color:#111429;font-weight:600;">'.$ePdf((string)$loadingLines[0]).'</span>' : '<span style="color:#8a94a3;">—</span>';
+                    $loadingHtml = $loadingLines ? '<span style="color:#111429;font-weight:'.($priceUpTo ? 'bold' : '600').';">'.$ePdf((string)$loadingLines[0]).'</span>' : '<span style="color:#8a94a3;">—</span>';
                     if (count($loadingLines) > 1) {
                         $loadingHtml .= '<br><span style="color:#111429;">'.nl2br($ePdf(implode("\n", array_slice($loadingLines, 1)))).'</span>';
                     }
@@ -461,7 +460,7 @@ final class OfferFreightSpotRenderer
                     if ($priceUpTo) {
                         $groupHtml .= '<td colspan="2" style="'.$rowBorder.'padding:8px 7px 8px 0;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
                     } else {
-                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;'.$colliCellPadding.'vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;'.$colliCellPadding.'vertical-align:top;color:#111429;font-size:10pt;font-weight:bold;">'.$ePdf($quantityText).'</td>';
                         $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
                     }
                     $groupHtml .= '<td style="'.$rowBorder.'padding:8px 7px;'.$colliCellPadding.'vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$weightHeightHtml.'</td>';
@@ -472,7 +471,7 @@ final class OfferFreightSpotRenderer
                         $rowPriceText = self::rowPriceText($row, $currencyPrefix);
                         $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
                         if ($hasUpToPrice && $rowPriceText !== '') { $rowPriceHtml .= '<br><span style="font-size:8pt;font-weight:normal;">'.($priceUpTo ? 'pauschal' : 'je Lademittel').'</span>'; }
-                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;'.$colliCellPadding.'vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:600;white-space:nowrap;">'.$rowPriceHtml.'</td>';
+                        $groupHtml .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;'.$colliCellPadding.'vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:bold;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                     }
                     $groupHtml .= '</tr>';
                     if ($hasDescription) {

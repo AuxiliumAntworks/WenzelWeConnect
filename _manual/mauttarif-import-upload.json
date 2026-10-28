@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-27",
+  "status": "locally_prepared_not_uploaded",
+  "runtime_files": [
+    {
+      "path": "app/Services/Toll/HtmlDocument.php",
+      "sha256": "66ee02fed636a273314d385bb61eb1b6e2fe159649bb005f49d29cbddfee1085"
+    },
+    {
+      "path": "app/Services/Toll/Importer.php",
+      "sha256": "77bbd5959afdd931f60ead5fb8e745dcd50fb49fc334ce898606bc5b7da5c0d7"
+    },
+    {
+      "path": "app/Services/Toll/OfficialSourceClient.php",
+      "sha256": "85bb4530293c1e611d04ac2cec912c2173ebce000938c101a48b014a62a70378"
+    },
+    {
+      "path": "app/Services/Toll/PdfText.php",
+      "sha256": "431152adbda14c7dc98ec4fb1f507636e5e571cd0013fb0bd5e67d59c6cb6b7d"
+    },
+    {
+      "path": "app/Services/Toll/SnapshotStore.php",
+      "sha256": "985ce4e25eee76ce1c4081b008c2a73aeca5925fbeee9c08df8e400bc160fc5d"
+    },
+    {
+      "path": "app/Services/Toll/SourceCatalog.php",
+      "sha256": "af04daecea015ffecf96691a667f334c5236a49b472444bf473ad65eb4021c86"
+    },
+    {
+      "path": "app/Services/Toll/TariffParser.php",
+      "sha256": "d4892b6b4b1780a75b433a2d63f04c463143bdea7c5d5f96cb29d3242f58b3bf"
+    },
+    {
+      "path": "tools/import-toll-rates.php",
+      "sha256": "2676dffde3b8fef58b294ab509070759ddf15cd56b1981b0bc9710fd34c965f7"
+    }
+  ],
+  "migrations": [],
+  "activation": "No automatic activation; optional operator CLI. Europe coverage and calculator incomplete."
+}

@@ -4,7 +4,6 @@ $root=dirname(__DIR__);$routes=(string)file_get_contents($root.'/app/Http/routes
 foreach ([
     "->get('/system/settings/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN)"=>$routes,
     "->get('/system/tools/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN)"=>$routes,
-    'EuropeanHolidayService::ensureSeeded'=>$controller,
     'EuropeanHolidayService::upcoming'=>$controller,
     'Keine kommenden Feiertage gefunden.'=>$view,
 ] as $needle=>$haystack){if(!str_contains($haystack,$needle)){throw new RuntimeException('missing european holiday invariant: '.$needle);}}

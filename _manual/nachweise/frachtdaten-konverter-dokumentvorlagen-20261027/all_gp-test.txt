@@ -1,0 +1,1 @@
+All GP browser: OK — all 23 fields/defaults on desktop/mobile, aligned inputs, single header back, no overflow, general XLSX → stored GP → 18/26 CSV with leading zeroes, reset, read-only

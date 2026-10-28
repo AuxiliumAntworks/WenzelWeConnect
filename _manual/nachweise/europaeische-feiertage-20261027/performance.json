@@ -1,0 +1,23 @@
+{
+    "rows": 1143,
+    "iterations": 30,
+    "unit": "milliseconds",
+    "database": "isolated MariaDB Unix socket, no networking/events",
+    "original_sha256": "30bac2f2b161c98281296715576012eb400b323aaa77a23dd28dcb45be5843cd",
+    "before": {
+        "queries": [
+            13
+        ],
+        "median_ms": 4.916,
+        "p95_ms": 5.801
+    },
+    "after": {
+        "queries": [
+            6
+        ],
+        "median_ms": 3.502,
+        "p95_ms": 3.925
+    },
+    "identical_business_results": true,
+    "peak_memory_bytes": 6291456
+}

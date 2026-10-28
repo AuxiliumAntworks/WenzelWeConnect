@@ -1,0 +1,80 @@
+[
+  {
+    "test": "offer_freight_loading_units",
+    "exit": 0,
+    "seconds": 0.151,
+    "output": "PASS loading units: row prefixes/ranges, quantity types, both PDF templates, legends, dimensions, escaping and historical data\n"
+  },
+  {
+    "test": "offer_freight_loading_units_native",
+    "exit": 0,
+    "seconds": 0.421,
+    "output": "\nDeprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-freight-loading-20261028/app/Pdf/SimplePdf.php on line 99\nPASS price units PDF: six defaults, annual-only HTML/native/mPDF, grouped and captured paths, historical/daily unchanged, zero captured live reads, unchanged prices.\nPASS loading units native and captured: annual/daily, preserved prices, zero captured database reads\nPHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-freight-loading-20261028/app/Pdf/SimplePdf.php on line 99\n"
+  },
+  {
+    "test": "offer_freight_pdf_loading_legend",
+    "exit": 0,
+    "seconds": 0.103,
+    "output": "PASS freight PDF legend: editor parity, internal code, dimensions, group isolation, frozen labels, fixed headings and escaping.\n"
+  },
+  {
+    "test": "offer_freight_pdf_renderer",
+    "exit": 0,
+    "seconds": 0.517,
+    "output": "offer freight PDF renderer test passed\n"
+  },
+  {
+    "test": "offer_freight_pdf_dimensions_source",
+    "exit": 0,
+    "seconds": 0.086,
+    "output": "offer freight PDF dimensions source test passed\n"
+  },
+  {
+    "test": "offer_freight_pdf_data_service",
+    "exit": 0,
+    "seconds": 0.082,
+    "output": "offer freight PDF data service test passed\n"
+  },
+  {
+    "test": "offer_freight_row_label",
+    "exit": 0,
+    "seconds": 0.086,
+    "output": "offer freight row label test passed (ab/bis, persistence, PDF, scope, malformed/legacy forms, rollback)\n"
+  },
+  {
+    "test": "offer_freight_scope",
+    "exit": 0,
+    "seconds": 0.063,
+    "output": "Scope formatting and partial/invalid values passed\n"
+  },
+  {
+    "test": "offer_freight_clone_service",
+    "exit": 0,
+    "seconds": 0.079,
+    "output": "offer freight clone service test passed\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\n"
+  },
+  {
+    "test": "freight_matrix_weight_regions_pdf",
+    "exit": 0,
+    "seconds": 0.265,
+    "output": "\nDeprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-freight-loading-20261028/app/Pdf/SimplePdf.php on line 99\nfreight WP native PDF: matrix path preserves rows without automatic legend\nRegion weight PDF: actual native offer renderer and HTML renderer preserve weight rows and unchanged prices and right alignment\nPHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-freight-loading-20261028/app/Pdf/SimplePdf.php on line 99\n"
+  },
+  {
+    "test": "offer_freight_pdf_single_line_prices",
+    "exit": 0,
+    "seconds": 0.107,
+    "output": "offer freight PDF single-line price test passed\n"
+  },
+  {
+    "test": "freight_price_units_pdf",
+    "exit": 0,
+    "seconds": 0.28,
+    "output": "\nDeprecated: App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-freight-loading-20261028/app/Pdf/SimplePdf.php on line 99\nPASS price units PDF: six defaults, annual-only HTML/native/mPDF, grouped and captured paths, historical/daily unchanged, zero captured live reads, unchanged prices.\nPHP Deprecated:  App\\Pdf\\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-freight-loading-20261028/app/Pdf/SimplePdf.php on line 99\n"
+  },
+  {
+    "test": "tenant_offer_pdf_matrices",
+    "exit": 0,
+    "seconds": 0.096,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\n"
+  }
+]

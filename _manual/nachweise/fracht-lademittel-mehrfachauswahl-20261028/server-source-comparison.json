@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-10-28T08:22:29.919851+00:00",
+  "files": {
+    "app/Services/OfferFreightSaveService.php": {
+      "sha256": "790d076daea0051f286070779938c9e20ec261289038c10e1ef8004a274472be",
+      "matches_local": true
+    },
+    "app/Services/OfferFreightBasisScope.php": {
+      "sha256": "28fbd102c10d9c5cd25dbb3a8597dfcfe091f3cdfbddb9d573ae2fd3f051be77",
+      "matches_local": true
+    },
+    "app/Services/OfferFreightPdfDataService.php": {
+      "sha256": "183a5301e72f3a32ace97563f3fc2fce568dcecfa265c887bc828a6260d622a5",
+      "matches_local": true
+    },
+    "app/Views/OfferFreightPdfRenderer.php": {
+      "sha256": "9669a520af83284f295b18e03cb3004c9c24213e3a732b0550f3e670b96b6f1a",
+      "matches_local": true
+    },
+    "app/Views/offers/freight.php": {
+      "sha256": "778d817cf42721cc6ad1a67ee3ed2d14fa0b44501e77e01b7bdef30b01950ab2",
+      "matches_local": true
+    },
+    "app/Views/offers/freight-row-label.php": {
+      "sha256": "3dd676f8561d1dfdf36b2fb6ea1ffbdfe8ce78357944830938c9ceb7800d5b9a",
+      "matches_local": true
+    },
+    "public/assets/admin/offer-freight-basis.js": {
+      "sha256": "328f2c9cb9a233121b30e0b7c8f4a79a67cb350f97d0189eee25569092f4242c",
+      "matches_local": true
+    },
+    "app/Services/OfferFreightMatrixService.php": {
+      "sha256": "f8d5d017bef03f325d71b9ae796706e97d03141efb1f387155cd806f3326942b",
+      "matches_local": true
+    },
+    "app/Views/offers/freight/matrix-pdf.php": {
+      "sha256": "e1fc0d761da989b67035fd5d8f184ced0e289caf740badc5b75c867d96c830dd",
+      "matches_local": true
+    },
+    "app/Tenancy/TenantOfferPdfMatrices.php": {
+      "sha256": "d261c28230e7743ef5186c5e4c7f35af72dad3eb4a356cf10512c3e0211a1650",
+      "matches_local": true
+    },
+    "app/Services/OfferPdfService.php": {
+      "sha256": "2d7969914259f36a7bc1554a4f388f4a5eb1e3e19b89d4c034df98513f524e88",
+      "matches_local": true
+    },
+    "app/Services/OfferBlockDataService.php": {
+      "sha256": "7d649e21aa56bc64f4562bcb893f3a4586faf316981df4d344cefbc54e6ac73a",
+      "matches_local": true
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+    "schema_version": 1,
+    "parser_version": 2,
+    "source_id": "tr-2",
+    "country": "TR",
+    "publisher": "Karayolları Genel Müdürlüğü (KGM)",
+    "source_url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/2-Osmangazi.pdf",
+    "source_sha256": "48a76bc5e4139f6a3586f33a42fb79904b0fbfa3ba8ef8d9222ef2538da12cef",
+    "coverage": "partial",
+    "limitations": "Einzelne Brückentarife einschließlich Steuer; Fahrzeugklasse ist keine Durchfahrtsberechtigung. Autobahnmatrizen nicht enthalten.",
+    "calculation_ready": false,
+    "valid_from": "2026-07-01",
+    "valid_to": null,
+    "rates": [
+        {
+            "dimensions": {
+                "vehicle_class": "1",
+                "bridge": "OSMANGAZİ"
+            },
+            "amount": "1170.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "1                                        1.170,00 ₺"
+            ],
+            "id": "09bafedd57f447fdaafefa0090aed8bfb6cbd824b726c564bc2c40becbcbfb37"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "2",
+                "bridge": "OSMANGAZİ"
+            },
+            "amount": "1870.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "2                                       1.870,00 ₺"
+            ],
+            "id": "19eeeb55e50dcef8bb539f08e969e4f6ba4e7ada97fcbdaa19a3c11a7585446e"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "3",
+                "bridge": "OSMANGAZİ"
+            },
+            "amount": "2225.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "3                                      2.225,00 ₺"
+            ],
+            "id": "4753f3979f84eb005ac5eb40031d18d8a8fd2f180f9e1cfefa55cbaee8cb9967"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "4",
+                "bridge": "OSMANGAZİ"
+            },
+            "amount": "2950.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "4                                     2.950,00 ₺"
+            ],
+            "id": "8c7a4861fdd3b9da09ac03f3a21d09d1ece42a7ea406ac1c66b27617ee1907a9"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "5",
+                "bridge": "OSMANGAZİ"
+            },
+            "amount": "3720.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "5                                    3.720,00 ₺"
+            ],
+            "id": "e75a7432abb40525df4c6156ca1a6c617f869a7c73be6d2f00b5b141c60a611e"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "6",
+                "bridge": "OSMANGAZİ"
+            },
+            "amount": "820.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "6                                    820,00 ₺"
+            ],
+            "id": "605ab93f5c710c88d23435116cfcba4d926b67ffc87c3281e9a5371c4b291f61"
+        }
+    ],
+    "evidence": [
+        {
+            "url": "https://www.kgm.gov.tr/Sayfalar/KGM/SiteTr/Otoyollar/UcretlerYeni.aspx",
+            "sha256": "f3cd1128cd8d6dd215667eca4acaf6d4880c25470b8a4221d0656fcdc321c513",
+            "content_type": "text/html; charset=utf-8"
+        },
+        {
+            "url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/2-Osmangazi.pdf",
+            "sha256": "48a76bc5e4139f6a3586f33a42fb79904b0fbfa3ba8ef8d9222ef2538da12cef",
+            "content_type": "application/pdf"
+        }
+    ]
+}

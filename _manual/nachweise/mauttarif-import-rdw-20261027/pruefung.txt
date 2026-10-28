@@ -1,0 +1,16 @@
+27.10.2026 – lokal bereitgestelltes Ergänzungspaket
+No syntax errors detected in app/Services/Toll/HtmlDocument.php
+No syntax errors detected in app/Services/Toll/Importer.php
+No syntax errors detected in app/Services/Toll/OfficialSourceClient.php
+No syntax errors detected in app/Services/Toll/PdfText.php
+No syntax errors detected in app/Services/Toll/SnapshotStore.php
+No syntax errors detected in app/Services/Toll/SourceCatalog.php
+No syntax errors detected in app/Services/Toll/TariffParser.php
+No syntax errors detected in tools/import-toll-rates.php
+No syntax errors detected in tests/toll_import_test.php
+8 Laufzeitdatei-Hashes stimmen mit Uploadmanifest überein.
+Geänderte Paketdateien stimmen mit der isoliert geprüften Kopie überein.
+Originalreferenz unverändert (SHA-256 geprüft).
+php tests/toll_import_test.php: OK, 168 Prüfungen.
+Live-Import: 4 niederländische Adapter, 180 Tarifdatensätze, 2 HTTP-Abrufe; alle 44 gemeinsamen aktuellen Klassen der Originalveröffentlichungen stimmen überein.
+Keine Produktivaktivierung oder UI-Abnahme; keine Änderung der bestehenden UI.

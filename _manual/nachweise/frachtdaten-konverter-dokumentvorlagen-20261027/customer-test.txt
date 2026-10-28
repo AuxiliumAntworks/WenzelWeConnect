@@ -1,0 +1,1 @@
+Customer browser: OK — all 23 fields desktop/mobile, shared picker, alignment, search/select/keyboard/remove/save/reload, unchanged GP, inline/server errors, permissions/status, bounded lookup, success hint hidden and failure/retry retained

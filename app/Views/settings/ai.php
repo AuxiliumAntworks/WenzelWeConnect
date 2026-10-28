@@ -24,7 +24,7 @@ page_start('KI-Einstellungen', 'KI-Zugang und fachlich getrennte Erkennungsregel
     </nav>
     <?php foreach ($recognitionCatalog as $recognitionId=>$recognitionDefinition): ?>
         <?= (new \App\Views\ViewRenderer())->render('settings/ai-recognition', [
-            'id'=>$recognitionId, 'definition'=>$recognitionDefinition,
+            'id'=>$recognitionId, 'definition'=>$recognitionDefinition, 'sourceErrors'=>$holidaySourceErrors ?? [],
             'profile'=>$settings['recognitions'][$recognitionId],
             'instructions'=>$recognitionInstructions[$recognitionId],
             'editableInstructions'=>$recognitionDefinition['service']::editableInstructions($settings['recognitions'][$recognitionId]),
@@ -96,11 +96,11 @@ page_start('KI-Einstellungen', 'KI-Zugang und fachlich getrennte Erkennungsregel
     <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="info" aria-hidden="true"></span><span class="wc-accordion__title">Einrichtung und Datenverarbeitung</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
     <div class="wc-accordion__body">
         <ol><li>OpenAI-Projekt mit aktiver API-Abrechnung einrichten.</li><li>Modell im Projekt freigeben und einen Projekt-API-Schlüssel mit Zugriff auf die Responses API erstellen.</li><li>Zugang speichern, gewünschte Erkennung aktivieren und im jeweiligen Formular mit fiktiven Daten testen.</li></ol>
-        <p>Eine Übertragung erfolgt erst beim Klick auf die KI-Erkennung. Signaturerkennung: nur eingefügter Text, maximal 12.000 Zeichen und 25 Sekunden Antwortzeit. Lademittelerkennung: Mailtext und Lademittelkatalog, optional die Adressen des Angebotskunden, maximal 20.000 Zeichen und 45 Sekunden Antwortzeit. Pro Erkennungsfunktion sind fünf Versuche je Sitzung und Minute möglich. Die lokalen Erkennungen bleiben ohne API nutzbar.</p>
+        <p>Feiertagsrecherchen laufen bei aktivierter Funktion automatisch über den eingerichteten Cronjob. Die übrigen hier beschriebenen Erkennungen übertragen Daten beim Klick auf die KI-Erkennung. Signaturerkennung: nur eingefügter Text, maximal 12.000 Zeichen und 25 Sekunden Antwortzeit. Lademittelerkennung: Mailtext und Lademittelkatalog, optional die Adressen des Angebotskunden, maximal 20.000 Zeichen und 45 Sekunden Antwortzeit. Pro Erkennungsfunktion sind fünf Versuche je Sitzung und Minute möglich. Die lokalen Erkennungen bleiben ohne API nutzbar.</p>
         <p>Verarbeitungsregion: Signatur-, Lademittel- und Mailerkennung verwenden die unter „OpenAI-Zugang“ gewählte Region. Für die Region Europäische Union verlangt OpenAI ein Projekt mit Region EU sowie eine genehmigte Vereinbarung zu Zero Data Retention oder Modified Abuse Monitoring. Kostenabfrage und Startseiten-Begrüßungen sind davon nicht betroffen.</p>
         <p>Die abrufbare Antwortspeicherung ist deaktiviert (store: false). Das ist keine Zusicherung vollständiger Aufbewahrungsfreiheit bei OpenAI. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI-Datenkontrollen</a></p>
         <p>Jede Erkennungsfunktion hat eigene Regeln, ein eigenes Modell und eine eigene Aktivierung. Der bestehende KI-Zugang für Startseiten-Begrüßungen wird weiterhin dort verwaltet.</p>
     </div>
 </details>
-<script src="/assets/admin/ai-instruction-versions.js?v=3"></script>
+<script src="/assets/admin/ai-instruction-versions.js?v=<?= substr(hash_file('sha256', dirname(__DIR__,3).'/public/assets/admin/ai-instruction-versions.js'),0,12) ?>"></script>
 <?php page_end(); ?>

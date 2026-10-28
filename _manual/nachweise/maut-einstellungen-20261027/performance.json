@@ -1,0 +1,21 @@
+{
+    "fixture": "isolated local MariaDB, two synthetic tenant settings, no network",
+    "measurements": [
+        {
+            "operation": "load already authorized tenant",
+            "iterations": 100,
+            "sql_statements_including_transaction_control": 100,
+            "total_ms": 14.671,
+            "mean_ms": 0.147
+        },
+        {
+            "operation": "save ordinary editor with live rights, revision and audit",
+            "iterations": 100,
+            "sql_statements_including_transaction_control": 1500,
+            "total_ms": 62.71,
+            "mean_ms": 0.627
+        }
+    ],
+    "php_peak_bytes": 2097152,
+    "note": "New feature; no former implementation for before/after comparison. Not a load or production measurement."
+}

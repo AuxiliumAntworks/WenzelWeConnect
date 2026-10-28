@@ -1,0 +1,1343 @@
+{
+    "schema_version": 1,
+    "parser_version": 1,
+    "source_id": "de",
+    "country": "DE",
+    "publisher": "Toll Collect",
+    "source_url": "https://www.toll-collect.de/de/toll_collect/bezahlen/maut_tarife/p1745_mauttarife_07_2024.html",
+    "source_sha256": "aa786474bc640697e48834f50c4c2ca1fb35a0e478ea8e646be64b4ad9073564",
+    "coverage": "partial",
+    "limitations": "Kilometertarife CO₂ 1–4; Befreiungen, Sondermaut und Streckennetz nicht enthalten.",
+    "calculation_ready": false,
+    "valid_from": "2024-07-01",
+    "valid_to": null,
+    "rates": [
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 0/-"
+            },
+            "amount": "0.2480",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "> 3,5 - 7,49 t",
+                "Euro 0/-",
+                "5,2",
+                "10,2",
+                "1,4",
+                "8,0",
+                "24,8"
+            ],
+            "id": "69e1ed1dc36fc561100777e50e53283e67b662a3663a587701a897eb62a3abb4"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 1"
+            },
+            "amount": "0.2480",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 1",
+                "5,2",
+                "10,2",
+                "1,4",
+                "8,0",
+                "24,8"
+            ],
+            "id": "870f7759f5f77f812ab14dada0d2b086344db2bcedffa49d9ff3e8b9614b4fd6"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 2"
+            },
+            "amount": "0.2440",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 2",
+                "5,2",
+                "9,8",
+                "1,4",
+                "8,0",
+                "24,4"
+            ],
+            "id": "96ec028d2d180b2f6fd4178a09b482acbc8051a04bd47abdd86a77363c538a3d"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 3"
+            },
+            "amount": "0.2250",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 3",
+                "5,2",
+                "7,9",
+                "1,4",
+                "8,0",
+                "22,5"
+            ],
+            "id": "dd86fdbeb492891133dd0214ba3b833a34dfad205909e452cc44f0eb18659c9d"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 4"
+            },
+            "amount": "0.2010",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 4",
+                "5,2",
+                "5,5",
+                "1,4",
+                "8,0",
+                "20,1"
+            ],
+            "id": "27912d863512baf713e096856958b07e63c5ebc33cea42429b96a9d5f10699f3"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 5/EEV-Klasse 1"
+            },
+            "amount": "0.1890",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 5/EEV-Klasse 1",
+                "5,2",
+                "4,3",
+                "1,4",
+                "8,0",
+                "18,9"
+            ],
+            "id": "5affad03476cdd4dd60896b7398384842d35518103c2761039185be817824a92"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1510",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 6",
+                "5,2",
+                "1,1",
+                "1,4",
+                "7,4",
+                "15,1"
+            ],
+            "id": "25056bff6e7549eaafc497a2090d07dec855db24a290ea818206271436788951"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 0/-"
+            },
+            "amount": "0.2760",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "7,5 - 11,99 t",
+                "Euro 0/-",
+                "6,6",
+                "11,4",
+                "1,6",
+                "8,0",
+                "27,6"
+            ],
+            "id": "fc6da183d47a0e8156d92ca3d67899bdab9257336e5b70847b7a1ec3a3fcd0c6"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 1"
+            },
+            "amount": "0.2760",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 1",
+                "6,6",
+                "11,4",
+                "1,6",
+                "8,0",
+                "27,6"
+            ],
+            "id": "cc817bc3bbad462594f9f8b73a28a9f9374b49d5017515ae8e360f2f6df3c40e"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 2"
+            },
+            "amount": "0.2750",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 2",
+                "6,6",
+                "11,3",
+                "1,6",
+                "8,0",
+                "27,5"
+            ],
+            "id": "c345568e60714decb9b4a226a499acf767297748e56500ef1cb7c760e20d2dc1"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 3"
+            },
+            "amount": "0.2500",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 3",
+                "6,6",
+                "8,8",
+                "1,6",
+                "8,0",
+                "25,0"
+            ],
+            "id": "0c26059993f36d8de8487bae59b548a8ff1b816fc8df803645200d6113add65c"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 4"
+            },
+            "amount": "0.2210",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 4",
+                "6,6",
+                "5,9",
+                "1,6",
+                "8,0",
+                "22,1"
+            ],
+            "id": "65fbf75ca890fecb9d082edb3b5898d072faca26c46c12cbbccf1a6c52722892"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 5/EEV-Klasse 1"
+            },
+            "amount": "0.2050",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 5/EEV-Klasse 1",
+                "6,6",
+                "4,3",
+                "1,6",
+                "8,0",
+                "20,5"
+            ],
+            "id": "aa46e55436b3d749a854bdd448aeed891c019932efc3bc9be041117cda01a84b"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1770",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 6",
+                "6,6",
+                "1,5",
+                "1,6",
+                "8,0",
+                "17,7"
+            ],
+            "id": "d54a64630135887fa12d1e073b376d807e42dcc5ff6ee4888877b2bed9ecaba9"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 0/-"
+            },
+            "amount": "0.3500",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "12 - 18 t",
+                "Euro 0/-",
+                "10,7",
+                "12,3",
+                "1,6",
+                "10,4",
+                "35,0"
+            ],
+            "id": "f5f916f0c1c08f6b88bfdec79b16b12e11c60a295cb2a9ccc8b728e0d6f686c6"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 1"
+            },
+            "amount": "0.3500",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 1",
+                "10,7",
+                "12,3",
+                "1,6",
+                "10,4",
+                "35,0"
+            ],
+            "id": "7f4c7730db191460a8de855238780db07ab98cfbb339c69d46220f0914d0d91e"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 2"
+            },
+            "amount": "0.3480",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 2",
+                "10,7",
+                "12,1",
+                "1,6",
+                "10,4",
+                "34,8"
+            ],
+            "id": "c899eab3ec97fc95f49506f0a22a2ca9c9df0f90561b212ae57dafc8ac47c5e8"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 3"
+            },
+            "amount": "0.3280",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 3",
+                "10,7",
+                "10,1",
+                "1,6",
+                "10,4",
+                "32,8"
+            ],
+            "id": "5ed52364d4524dd2ea58bf8308e7e883e5d9bc293a9fa0f9eaba533010e595ac"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 4"
+            },
+            "amount": "0.2860",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 4",
+                "10,7",
+                "6,3",
+                "1,6",
+                "10,0",
+                "28,6"
+            ],
+            "id": "24439b5852e5efce16441cac24f0a069e7148d2544a70427c51012a9556d19be"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 5/EEV-Klasse 1"
+            },
+            "amount": "0.2750",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 5/EEV-Klasse 1",
+                "10,7",
+                "5,2",
+                "1,6",
+                "10,0",
+                "27,5"
+            ],
+            "id": "03e9e5f8bfb41cb0a4ece7d598ca6c0a5a1606306095daf312b473cb9f3653d7"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2380",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 6",
+                "10,7",
+                "1,5",
+                "1,6",
+                "10,0",
+                "23,8"
+            ],
+            "id": "39473dab810ad557975ea5c72dbb219b98df566dc6c65347bb58c252ba3d991d"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 0/-"
+            },
+            "amount": "0.4840",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "> 18 t bis 3 Achsen*",
+                "Euro 0/-",
+                "14,1",
+                "16,9",
+                "1,6",
+                "15,8",
+                "48,4"
+            ],
+            "id": "9713e0164afe110ab8cb19359d755ad679ba1764e0f03326aa5c34175eadf4e0"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 1"
+            },
+            "amount": "0.4840",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 1",
+                "14,1",
+                "16,9",
+                "1,6",
+                "15,8",
+                "48,4"
+            ],
+            "id": "c410c8438f1edd26e323cceabd863353769fee0e96c3522773f4240d590c994d"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 2"
+            },
+            "amount": "0.4590",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 2",
+                "14,1",
+                "16,4",
+                "1,6",
+                "13,8",
+                "45,9"
+            ],
+            "id": "aedaaacc5f31dd441c53f0c6458072dc56b45c57f2b15c728ac29bbd123e088a"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 3"
+            },
+            "amount": "0.4290",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 3",
+                "14,1",
+                "13,4",
+                "1,6",
+                "13,8",
+                "42,9"
+            ],
+            "id": "cb4f15672146e3dd1f9e6f2e6773b7679a0b21679879cff22c7a08396b2d999f"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 4"
+            },
+            "amount": "0.3710",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 4",
+                "14,1",
+                "8,0",
+                "1,6",
+                "13,4",
+                "37,1"
+            ],
+            "id": "ad8133e442537de433091d1a3c418ac2f80874b251caed9d904ece1e4fdc1e35"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 5/EEV-Klasse 1"
+            },
+            "amount": "0.3530",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 5/EEV-Klasse 1",
+                "14,1",
+                "6,2",
+                "1,6",
+                "13,4",
+                "35,3"
+            ],
+            "id": "a9fb5a77c90bc763c02b510036dabcc07854cdd42b8dce7dd0834d96dad3358f"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3030",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 6",
+                "14,1",
+                "2,2",
+                "1,6",
+                "12,4",
+                "30,3"
+            ],
+            "id": "1daf99f6583340d8456d4aa44327ae11c0b3c51e7f7f029fba170df1fc0cff2c"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 0/-"
+            },
+            "amount": "0.5120",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "> 18 t mit 4 Achsen*",
+                "Euro 0/-",
+                "15,5",
+                "18,7",
+                "1,2",
+                "15,8",
+                "51,2"
+            ],
+            "id": "4bec13cf4b7896dec301b4de389d13b8f87b259bd40a3061bf6db0f44b411eba"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 1"
+            },
+            "amount": "0.5120",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 1",
+                "15,5",
+                "18,7",
+                "1,2",
+                "15,8",
+                "51,2"
+            ],
+            "id": "3779c4eccce5b85aa6f636f067095d34b69827950351c07c24fa5847065bca15"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 2"
+            },
+            "amount": "0.4870",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 2",
+                "15,5",
+                "18,2",
+                "1,2",
+                "13,8",
+                "48,7"
+            ],
+            "id": "881498dd3e31788b4f7c6f76bb2418dfb1f7dbaf8c8d83a93d0f7e464c2dfe23"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 3"
+            },
+            "amount": "0.4540",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 3",
+                "15,5",
+                "14,9",
+                "1,2",
+                "13,8",
+                "45,4"
+            ],
+            "id": "1c7ead4738ac83335649acdc8386969f5eac486d45eecf3bf746ccbfb6fec833"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 4"
+            },
+            "amount": "0.3880",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 4",
+                "15,5",
+                "8,7",
+                "1,2",
+                "13,4",
+                "38,8"
+            ],
+            "id": "760229a26c3d1f5c5212980fb0ed0ba56350c9b4060a0b3424ca151cae0df30d"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 5/EEV-Klasse 1"
+            },
+            "amount": "0.3630",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 5/EEV-Klasse 1",
+                "15,5",
+                "6,2",
+                "1,2",
+                "13,4",
+                "36,3"
+            ],
+            "id": "abc97d0d873e0dc92ead8a895f8bddc3300f883fbdc99af5acb068044ba41201"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3240",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "13,4",
+                "32,4"
+            ],
+            "id": "ddce9ff1b5b3d798db41fb90647603a262869bddcc885e21d52452fcc3abe30a"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 0/-"
+            },
+            "amount": "0.5160",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "> 18 t ab 5 Achsen*",
+                "Euro 0/-",
+                "15,5",
+                "18,7",
+                "1,2",
+                "16,2",
+                "51,6"
+            ],
+            "id": "9a0ab125e4953d562c506fd7146c37f5132f7964e497b9041024b4bc600cf425"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 1"
+            },
+            "amount": "0.5160",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 1",
+                "15,5",
+                "18,7",
+                "1,2",
+                "16,2",
+                "51,6"
+            ],
+            "id": "003a5e924978187399a0ae2ac172918dd92677122a0882eeaf5aa1a89b075f87"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 2"
+            },
+            "amount": "0.5110",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 2",
+                "15,5",
+                "18,2",
+                "1,2",
+                "16,2",
+                "51,1"
+            ],
+            "id": "50fb5e50b3494bbac51e07f77d22da4ce0061104c3be5d4952dee2fa666f21d6"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 3"
+            },
+            "amount": "0.4780",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 3",
+                "15,5",
+                "14,9",
+                "1,2",
+                "16,2",
+                "47,8"
+            ],
+            "id": "142504cd97ef6798fb1542b9f549163cef9a11c483e253bac84b4d84dcdde729"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 4"
+            },
+            "amount": "0.4140",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 4",
+                "15,5",
+                "8,7",
+                "1,2",
+                "16,0",
+                "41,4"
+            ],
+            "id": "611f13b6e1354eec5e3a901caf4ad5681ada24314b7deda785c13ada5521f871"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 5/EEV-Klasse 1"
+            },
+            "amount": "0.3890",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 5/EEV-Klasse 1",
+                "15,5",
+                "6,2",
+                "1,2",
+                "16,0",
+                "38,9"
+            ],
+            "id": "1603a7458291e5f0d404e6b34d67722dd6df66cee835869658e9c88ecd451d84"
+        },
+        {
+            "dimensions": {
+                "co2_class": 1,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3480",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "1",
+                "",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "15,8",
+                "34,8"
+            ],
+            "id": "30b248fd8ef8db8f7c5b0d5e8f87479942892574bc803cd7c4dafffecee7d183"
+        },
+        {
+            "dimensions": {
+                "co2_class": 2,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1470",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "2",
+                "> 3,5 - 7,49 t",
+                "Euro 6",
+                "5,2",
+                "1,1",
+                "1,4",
+                "7,0",
+                "14,7"
+            ],
+            "id": "41584db5001e9bf3eb3be3fa657193d415e4e9c803d9626db2cca17a6e5e0786"
+        },
+        {
+            "dimensions": {
+                "co2_class": 2,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1730",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "2",
+                "7,5 - 11,99 t",
+                "Euro 6",
+                "6,6",
+                "1,5",
+                "1,6",
+                "7,6",
+                "17,3"
+            ],
+            "id": "64d5e82be7412d1b062fcefd9eef52ac564f7718d94a1f916a35284c25fb599f"
+        },
+        {
+            "dimensions": {
+                "co2_class": 2,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2340",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "2",
+                "12 - 18 t",
+                "Euro 6",
+                "10,7",
+                "1,5",
+                "1,6",
+                "9,6",
+                "23,4"
+            ],
+            "id": "643a095f123eb179b02b3ff1404daf4ea10dbb0a78b147d3046c6a1538d92fff"
+        },
+        {
+            "dimensions": {
+                "co2_class": 2,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2970",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "2",
+                "> 18 t bis 3 Achsen*",
+                "Euro 6",
+                "14,1",
+                "2,2",
+                "1,6",
+                "11,8",
+                "29,7"
+            ],
+            "id": "00697c51af7143e4ef7ad0ce82a5e233975ebf7801b8b37e6eef4aff58e38509"
+        },
+        {
+            "dimensions": {
+                "co2_class": 2,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3180",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "2",
+                "> 18 t mit 4 Achsen*",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "12,8",
+                "31,8"
+            ],
+            "id": "ab685c883d01e281d35187e489ab546a9f41f0b51f7b2ee3bdfaabdd8b2ff4ca"
+        },
+        {
+            "dimensions": {
+                "co2_class": 2,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3400",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "2",
+                "> 18 t ab 5 Achsen*",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "15,0",
+                "34,0"
+            ],
+            "id": "47dfabc63ac2ddb4c3bad08022f8876764664c820fcfdf6ee52ca64d36a80d94"
+        },
+        {
+            "dimensions": {
+                "co2_class": 3,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1440",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "3",
+                "> 3,5 - 7,49 t",
+                "Euro 6",
+                "5,2",
+                "1,1",
+                "1,4",
+                "6,7",
+                "14,4"
+            ],
+            "id": "0edd06b16a9b5ead31dc558ecf8368738f71141c240824c5d9dffef44c1b0c90"
+        },
+        {
+            "dimensions": {
+                "co2_class": 3,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1690",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "3",
+                "7,5 - 11,99 t",
+                "Euro 6",
+                "6,6",
+                "1,5",
+                "1,6",
+                "7,2",
+                "16,9"
+            ],
+            "id": "ccdc4f1358462c31a0649d1d41ade4616a45d80507cee3f722cf58f03f7ff939"
+        },
+        {
+            "dimensions": {
+                "co2_class": 3,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2280",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "3",
+                "12 - 18 t",
+                "Euro 6",
+                "10,7",
+                "1,5",
+                "1,6",
+                "9,0",
+                "22,8"
+            ],
+            "id": "7276e3f4b5ed41ce33a4c86e48f653af6d7998322c016a7045dd5e8a868defd3"
+        },
+        {
+            "dimensions": {
+                "co2_class": 3,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2900",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "3",
+                "> 18 t bis 3 Achsen*",
+                "Euro 6",
+                "14,1",
+                "2,2",
+                "1,6",
+                "11,1",
+                "29,0"
+            ],
+            "id": "20f4e4b0d5cbf73532167d22eb840b9a02cf34c3b8e9ecc3156aa7ca15c76af7"
+        },
+        {
+            "dimensions": {
+                "co2_class": 3,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3100",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "3",
+                "> 18 t mit 4 Achsen*",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "12,0",
+                "31,0"
+            ],
+            "id": "51a39caddc243f0f21cd86aafa1bbd925920ee9d8dda3317cbd50144b87e6580"
+        },
+        {
+            "dimensions": {
+                "co2_class": 3,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.3320",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "3",
+                "> 18 t ab 5 Achsen*",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "14,2",
+                "33,2"
+            ],
+            "id": "be462c57710f2dfb060fccb44a09779cc475af4f0e049ce1d81eab7066dfda12"
+        },
+        {
+            "dimensions": {
+                "co2_class": 4,
+                "weight_axle_band": "> 3,5 - 7,49 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1140",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "4",
+                "> 3,5 - 7,49 t",
+                "Euro 6",
+                "5,2",
+                "1,1",
+                "1,4",
+                "3,7",
+                "11,4"
+            ],
+            "id": "d75c9a316b1f65296eb51378f4aee007677fe7a390aa55185bfff93d9bd6b692"
+        },
+        {
+            "dimensions": {
+                "co2_class": 4,
+                "weight_axle_band": "7,5 - 11,99 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1370",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "4",
+                "7,5 - 11,99 t",
+                "Euro 6",
+                "6,6",
+                "1,5",
+                "1,6",
+                "4,0",
+                "13,7"
+            ],
+            "id": "bfe0baef619fdbddebc1ab4eded255ee701cb0cbdc00dae1fc10a7180ca8b41b"
+        },
+        {
+            "dimensions": {
+                "co2_class": 4,
+                "weight_axle_band": "12 - 18 t",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.1880",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "4",
+                "12 - 18 t",
+                "Euro 6",
+                "10,7",
+                "1,5",
+                "1,6",
+                "5,0",
+                "18,8"
+            ],
+            "id": "a08ca605e44bc79286ff723c32dd45feeb06ba19044aca291cd2ba60ba6f5706"
+        },
+        {
+            "dimensions": {
+                "co2_class": 4,
+                "weight_axle_band": "> 18 t bis 3 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2420",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "4",
+                "> 18 t bis 3 Achsen*",
+                "Euro 6",
+                "14,1",
+                "2,2",
+                "1,6",
+                "6,3",
+                "24,2"
+            ],
+            "id": "12eec1c0ae00f3f8bba2f318bccd116ae9408e3d541514f4691b8bb98a529a58"
+        },
+        {
+            "dimensions": {
+                "co2_class": 4,
+                "weight_axle_band": "> 18 t mit 4 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2580",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "4",
+                "> 18 t mit 4 Achsen*",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "6,8",
+                "25,8"
+            ],
+            "id": "98314ecb29664dd4e7d417d475bd76e5382bd11801502f0a073d98aac8345d97"
+        },
+        {
+            "dimensions": {
+                "co2_class": 4,
+                "weight_axle_band": "> 18 t ab 5 Achsen*",
+                "euro_class": "Euro 6"
+            },
+            "amount": "0.2690",
+            "currency": "EUR",
+            "unit": "km",
+            "tax_treatment": "not_stated_in_table",
+            "source_cells": [
+                "4",
+                "> 18 t ab 5 Achsen*",
+                "Euro 6",
+                "15,5",
+                "2,3",
+                "1,2",
+                "7,9",
+                "26,9"
+            ],
+            "id": "9e75e01a51a3a7bc9a34eba6f61b5668e3945874d30f5e7138b5f33b2e9580a8"
+        }
+    ],
+    "evidence": [
+        {
+            "url": "https://www.toll-collect.de/de/toll_collect/bezahlen/maut_tarife/p1745_mauttarife_07_2024.html",
+            "sha256": "aa786474bc640697e48834f50c4c2ca1fb35a0e478ea8e646be64b4ad9073564",
+            "content_type": "text/html;charset=UTF-8"
+        }
+    ]
+}

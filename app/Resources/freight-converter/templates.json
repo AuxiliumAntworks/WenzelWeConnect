@@ -1,0 +1,2502 @@
+[
+  {
+    "id": "zellstoff-poels",
+    "name": "Zellstoff Pöls AG (Transportauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{9}$",
+        "text": "9 Ziffern"
+      },
+      "ladenummer": {
+        "re": "^\\d{9}$",
+        "text": "9 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Zellstoff Pöls",
+    "headerrow": 1,
+    "regeln": {
+      "absender": {
+        "typ": "block",
+        "label": "Absender/Rechnungsadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "stop": "UID|Electronic",
+        "rechtsform": true
+      },
+      "absenderort": {
+        "typ": "block",
+        "label": "Absender/Rechnungsadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 4,
+        "stop": "UID|Electronic",
+        "rechtsform": true
+      },
+      "ladestelle": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "stop": "Absender|Rechnungsadresse",
+        "von": 1,
+        "zeilen": 1,
+        "rechtsform": true
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "stop": "Absender|Rechnungsadresse",
+        "von": 2,
+        "zeilen": 5,
+        "rechtsform": true
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Tatsächlicher WE",
+        "stop": "Abladezeit|Buchung Zeitfenster",
+        "von": 1,
+        "zeilen": 1,
+        "rechtsform": true
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Tatsächlicher WE",
+        "stop": "Abladezeit|Buchung Zeitfenster",
+        "von": 2,
+        "zeilen": 5,
+        "rechtsform": true
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Ladetermin",
+        "muster": "datum",
+        "zeilen": 2
+      },
+      "ladezeit": {
+        "typ": "block",
+        "label": "Ladezeiten",
+        "von": 1,
+        "zeilen": 3,
+        "trenner": " | ",
+        "stop": "Ladetermin|Zahlungsbedingung"
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Ankunftsdatum",
+        "muster": "datum",
+        "zeilen": 3
+      },
+      "entladezeit": {
+        "typ": "block",
+        "label": "Abladezeit",
+        "von": 1,
+        "zeilen": 3,
+        "trenner": " | ",
+        "stop": "Buchung Zeitfenster|Verladeanweisung|Lieferung"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Transportauftrag\\s+(\\d{5,})"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Transportauftrag\\s+(\\d{5,})"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "label",
+        "label": "Frachtkosten",
+        "muster": "betrag",
+        "zeilen": 2
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "Gesamt\\s+([\\d.,]+)\\s*kg"
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Zellstoff Pöls AG"
+      }
+    },
+    "auftraggeberGp": "300035",
+    "customerId": ""
+  },
+  {
+    "id": "laakirchen-paper",
+    "name": "Laakirchen Papier AG (Transportauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{9}$",
+        "text": "9 Ziffern"
+      },
+      "ladenummer": {
+        "re": "^\\d{9}$",
+        "text": "9 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Laakirchen Paper AG, Laakirchen Papier AG",
+    "headerrow": 1,
+    "regeln": {
+      "absender": {
+        "typ": "block",
+        "label": "Absender/Rechnungsadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "stop": "UID|Electronic",
+        "rechtsform": true
+      },
+      "absenderort": {
+        "typ": "block",
+        "label": "Absender/Rechnungsadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 4,
+        "stop": "UID|Electronic",
+        "rechtsform": true
+      },
+      "ladestelle": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "stop": "Absender|Rechnungsadresse",
+        "von": 1,
+        "zeilen": 1,
+        "rechtsform": true
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "stop": "Absender|Rechnungsadresse",
+        "von": 2,
+        "zeilen": 5,
+        "rechtsform": true
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Tatsächlicher WE",
+        "stop": "Abladezeit|Buchung Zeitfenster",
+        "von": 1,
+        "zeilen": 1,
+        "rechtsform": true
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Tatsächlicher WE",
+        "stop": "Abladezeit|Buchung Zeitfenster",
+        "von": 2,
+        "zeilen": 5,
+        "rechtsform": true
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Ladetermin",
+        "muster": "datum",
+        "zeilen": 2
+      },
+      "ladezeit": {
+        "typ": "block",
+        "label": "Ladezeiten",
+        "von": 1,
+        "zeilen": 3,
+        "trenner": " | ",
+        "stop": "Ladetermin|Zahlungsbedingung"
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Ankunftsdatum",
+        "muster": "datum",
+        "zeilen": 3
+      },
+      "entladezeit": {
+        "typ": "block",
+        "label": "Abladezeit",
+        "von": 1,
+        "zeilen": 3,
+        "trenner": " | ",
+        "stop": "Buchung Zeitfenster|Verladeanweisung|Lieferung"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Transportauftrag\\s+(\\d{5,})"
+      },
+      "entladenummer": {
+        "typ": "leer"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Transportauftrag\\s+(\\d{5,})"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "label",
+        "label": "Frachtkosten",
+        "muster": "betrag",
+        "zeilen": 2
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "Gesamt\\s+([\\d.,]+)\\s*kg"
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Laakirchen Papier AG"
+      }
+    },
+    "auftraggeberGp": "304242",
+    "customerId": ""
+  },
+  {
+    "id": "imerys-calloff",
+    "name": "Imerys / Talc Austria (Call-off)",
+    "adrFeld": true,
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{10}$",
+        "text": "10 Ziffern"
+      },
+      "ladenummer": {
+        "re": "^\\d{10}$",
+        "text": "10 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Call-off Referenz",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "fest",
+        "wert": "Imerys"
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Abholadresse",
+        "stop": "Ressourcencode",
+        "von": 2,
+        "zeilen": 6
+      },
+      "entladestelle": {
+        "typ": "label",
+        "label": "Empfänger",
+        "zeilen": 1
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Lieferanschrift",
+        "stop": "Ressourcencode",
+        "von": 2,
+        "zeilen": 6
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Datum",
+        "muster": "datum",
+        "nr": 1,
+        "zeilen": 2
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Datum",
+        "muster": "datum",
+        "nr": 2,
+        "zeilen": 2
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Call-off Referenz:[ \\t]*(\\d+)"
+      },
+      "adr": {
+        "typ": "regex",
+        "regex": "Gefahrgutsendung:\\s*(Ja|Yes|X)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Call-off Referenz:[ \\t]*(\\d+)"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "Güterbeschreibung:.*P[ \\t]*$"
+      },
+      "anzahlpaletten": {
+        "typ": "regex",
+        "regex": "Gesamtzahl Paletten:[ \\t]*([1-9][0-9]*)"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gesamtbruttogewicht",
+        "muster": "betrag",
+        "nr": 1,
+        "zeilen": 1,
+        "faktor": 1000
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Imerys"
+      }
+    },
+    "auftraggeberGp": "300264",
+    "customerId": ""
+  },
+  {
+    "id": "altesse-lieferplan",
+    "name": "Altesse Fürstenfeld (Lieferplan)",
+    "quelle": "lieferplan",
+    "modus": "plan",
+    "signatur": "Abgehend FÜRSTENFELD, 24hCO",
+    "headerrow": 1,
+    "leerErlaubt": [
+      "gewicht",
+      "abrechnungsreferenz"
+    ],
+    "adrStandard": true,
+    "ladedatumAus": "erste",
+    "fest": {
+      "gewicht": "5000",
+      "ladestelle": "ALTESSE FUERSTENFELD",
+      "ladeort": "Altessestraße 2, A-8280 Fürstenfeld",
+      "ladenummer": "",
+      "entladenummer": "",
+      "abrechnungsreferenz": "",
+      "palettentausch": "Nein",
+      "auftraggeber": "ALTESSE"
+    },
+    "aliase": {
+      "AA": "AA",
+      "AACHEN": "AA",
+      "HB": "HB",
+      "HEINSBERG": "HB"
+    },
+    "ziele": {
+      "HB": {
+        "stelle": "OCB VERTRIEBS GMBH",
+        "ort": "Lise-Meitner-Straße 4, D-52525 Heinsberg"
+      },
+      "AA": {
+        "stelle": "HAMMER AACHEN",
+        "ort": "Charlottenburger Allee 33, D-52068 Aachen"
+      }
+    },
+    "regeln": {},
+    "auftraggeberGp": "303417",
+    "customerId": ""
+  },
+  {
+    "id": "vcl-transport",
+    "name": "VCL Road Transport (Transport Confirmation)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^VN\\d{6}$",
+        "text": "VN + 6 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "VCL Road Transport",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Collect",
+        "genau": true,
+        "eigeneSpalte": true,
+        "stopZelle": "\\d",
+        "schneiden": "\\s*\\bTime\\b.*$",
+        "trenner": " ",
+        "zeilen": 4
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Collect",
+        "genau": true,
+        "eigeneSpalte": true,
+        "startMuster": "\\d",
+        "stopZelle": "\\*\\*\\*|Reference",
+        "schneiden": "\\s*\\bTime\\b.*$",
+        "trenner": " ",
+        "zeilen": 4
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Delivery",
+        "genau": true,
+        "eigeneSpalte": true,
+        "stopZelle": "\\d",
+        "schneiden": "\\s*\\bTime\\b.*$",
+        "trenner": " ",
+        "zeilen": 4
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Delivery",
+        "genau": true,
+        "eigeneSpalte": true,
+        "startMuster": "\\d",
+        "stopZelle": "\\*\\*\\*|Reference",
+        "schneiden": "\\s*\\bTime\\b.*$",
+        "trenner": " ",
+        "zeilen": 4
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Collect",
+        "genau": true,
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "ladezeit": {
+        "typ": "label",
+        "label": "Collect",
+        "genau": true,
+        "muster": "zeit",
+        "zeilen": 4
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Delivery",
+        "genau": true,
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "entladezeit": {
+        "typ": "label",
+        "label": "Delivery",
+        "genau": true,
+        "muster": "zeit",
+        "zeilen": 4
+      },
+      "ladenummer": {
+        "typ": "label",
+        "label": "Collect Reference",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "zahl",
+        "zeilen": 2
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "Delivery Reference",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "muster": "zahl",
+        "zeilen": 2
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "\\b(VN\\d{5,})\\b"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "Pallet exchange\\s*:?\\s*(Yes|No|Ja|Nein)"
+      },
+      "anzahlpaletten": {
+        "typ": "regex",
+        "regex": "(\\d[\\d.,]*)\\s+(?:\\S+\\s+)?PALLETS"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "([\\d.,]+)\\s*EUR"
+      },
+      "gewicht": [
+        {
+          "typ": "regex",
+          "regex": "Gross weight\\s*:?\\s*([\\d.,]+)"
+        },
+        {
+          "typ": "regex",
+          "regex": "Net(?:to)? weight\\s*:?\\s*([\\d.,]+)"
+        }
+      ],
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "VCL Road Transport BV"
+      }
+    },
+    "auftraggeberGp": "400059",
+    "customerId": ""
+  },
+  {
+    "id": "transportex-ladeauftrag",
+    "name": "Transportex Germany (Ladeauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^DFT\\d{7}$",
+        "text": "DFT + 7 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Transportex Germany",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+([^,\\n]+),"
+      },
+      "ladeort": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+[^,\\n]+,[\\s,]*([^\\n]+?)[ \\t]*$"
+      },
+      "entladestelle": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+([^,\\n]+),"
+      },
+      "entladeort": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+[^,\\n]+,[\\s,]*([^\\n]+?)[ \\t]*$"
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "ladezeit": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?\\((\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2})\\)"
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "entladezeit": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?\\((\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2})\\)"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Abholnummer\\s*:?\\s*(\\d+)"
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "Entladenummer",
+        "nurZeile": true
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Tournummer\\s*:?\\s*\\**\\s*([A-Z0-9\\-]{4,})"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "\\bmit\\s+Tauschpalett|\\bmit\\s+Palettentausch"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Frachtpreis[^\\n]*?(\\d[\\d\\s.,]*)\\s*EUR"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gewicht",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "betrag",
+        "zeilen": 2
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Transportex Germany GmbH"
+      }
+    },
+    "auftraggeberGp": "",
+    "customerId": ""
+  },
+  {
+    "id": "jerich-carrier",
+    "name": "JERICH Austria (Carrier Order Confirmation)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{9}$",
+        "text": "9 Ziffern"
+      },
+      "ladenummer": {
+        "re": "^\\d{9}$",
+        "text": "9 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "JERICH Austria",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Ship from",
+        "zelleNachLabel": true,
+        "von": 1,
+        "zeilen": 1,
+        "schneiden": "^\\d+\\s+",
+        "stop": "Ship to"
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Ship from",
+        "zelleNachLabel": true,
+        "von": 2,
+        "zeilen": 3,
+        "stop": "Ship to",
+        "trenner": ", "
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Ship to",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "schneiden": "^\\d+\\s+",
+        "stop": "Attention"
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Ship to",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 3,
+        "schneiden": "^\\d+\\s+",
+        "stop": "Attention",
+        "trenner": ", "
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "Ship from[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "ladezeit": {
+        "typ": "leer"
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "Ship to[^\\n]*\\n[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "entladezeit": {
+        "typ": "leer"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Rechnung\\s+(\\d{5,})"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Rechnung\\s+(\\d{5,})"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "Zug um Zug zu tauschen"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "racht\\(P\\)reis[^\\n]*?([\\d.,]+)\\s*EUR"
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "Ship to[^\\n]*\\n[^\\n]*?(\\d{4,7})[ \\t]*$"
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "JERICH Austria GmbH"
+      }
+    },
+    "auftraggeberGp": "302575",
+    "customerId": ""
+  },
+  {
+    "id": "hamofa-transportorder",
+    "name": "Hamofa Logistics Solutions (Transport Order)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^[A-Z]\\d{8}$",
+        "text": "Buchstabe + 8 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Hamofa Logistics",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "address",
+        "genau": true,
+        "nr": 1,
+        "eigeneSpalte": true,
+        "von": 1,
+        "zeilen": 5,
+        "stopZelle": "\\d|stra(ß|ss)e|street|straat|\\bweg\\b|gasse|\\blaan\\b",
+        "stop": "date\\s*/\\s*time",
+        "trenner": " "
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "address",
+        "genau": true,
+        "nr": 1,
+        "eigeneSpalte": true,
+        "zeilen": 5,
+        "startMuster": "\\d|stra(ß|ss)e|street|straat|\\bweg\\b|gasse|\\blaan\\b",
+        "stop": "date\\s*/\\s*time",
+        "trenner": " "
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "address",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "von": 1,
+        "zeilen": 5,
+        "stopZelle": "\\d|stra(ß|ss)e|street|straat|\\bweg\\b|gasse|\\blaan\\b",
+        "trenner": " "
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "address",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "zeilen": 5,
+        "startMuster": "\\d|stra(ß|ss)e|street|straat|\\bweg\\b|gasse|\\blaan\\b",
+        "trenner": " "
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "Collect[^\\n]*\\n[^\\n]*?(\\d{2}/\\d{2}/\\d{4})"
+      },
+      "ladezeit": {
+        "typ": "regex",
+        "regex": "Collect[^\\n]*\\n[^\\n]*\\n[^\\n]*?(\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2})"
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "Delivery[^\\n]*\\n[^\\n]*?(\\d{2}/\\d{2}/\\d{4})"
+      },
+      "entladezeit": {
+        "typ": "regex",
+        "regex": "Delivery[^\\n]*\\n[^\\n]*\\n[^\\n]*?(\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2})"
+      },
+      "ladenummer": {
+        "typ": "label",
+        "label": "reference(s)",
+        "genau": true,
+        "nr": 1,
+        "eigeneSpalte": true,
+        "muster": "zahl",
+        "zeilen": 2
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "reference(s)",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "muster": "zahl",
+        "zeilen": 2
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "invoice reference[^\\n]*\\n[^\\n]*?\\b([A-Z]\\d{6,})\\b"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "€\\s*([\\d.,]+)"
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "([\\d.,]+)\\s*kg"
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Hamofa Logistics Solutions NV"
+      }
+    },
+    "auftraggeberGp": "",
+    "customerId": ""
+  },
+  {
+    "id": "fernfracht-frachtvertrag",
+    "name": "FERNFRACHT Logistics (Transportauftrag CMR)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{8}$",
+        "text": "8 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "FERNFRACHT Logistics",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladestelle:\\s*([^,\\n]+),"
+      },
+      "ladeort": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladestelle:\\s*[^,\\n]+,\\s*([^\\n]+?)[ \\t]*$"
+      },
+      "entladestelle": {
+        "typ": "regex",
+        "regex": "Entladestelle:\\s*([^,\\n]+),"
+      },
+      "entladeort": {
+        "typ": "regex",
+        "regex": "Entladestelle:\\s*[^,\\n]+,\\s*([^\\n]+?)[ \\t]*$"
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladetermin:[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "ladezeit": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladetermin:[^\\n]*?(\\d{1,2}:\\d{2}\\s+bis\\s+\\d{1,2}:\\d{2})"
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "Entladetermin:[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "entladezeit": {
+        "typ": "regex",
+        "regex": "Entladetermin:[^\\n]*?(\\d{1,2}:\\d{2}\\s+bis\\s+\\d{1,2}:\\d{2})"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Ladenummer:\\s*(\\d+)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Positionsnummer:\\s*(\\d+)"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "Zug um Zug zu tauschen"
+      },
+      "anzahlpaletten": {
+        "typ": "regex",
+        "regex": "(\\d+)\\s*EWP"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Frachtpreis:[^\\n]*?EUR\\s*([\\d.,]+)"
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "([\\d.,]+)\\s*kg"
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "FERNFRACHT Logistics GmbH"
+      }
+    },
+    "auftraggeberGp": "300137",
+    "customerId": ""
+  },
+  {
+    "id": "zugvogel-ladeauftrag",
+    "name": "Zugvogel Speditions GmbH (Ladeauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^FT\\d{8}$",
+        "text": "FT + 8 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Zugvogel",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+([^,\\n]+),"
+      },
+      "ladeort": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+[^,\\n]+,[\\s,]*([^\\n]+?)[ \\t]*$"
+      },
+      "entladestelle": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+([^,\\n]+),"
+      },
+      "entladeort": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?\\)\\s+[^,\\n]+,[\\s,]*([^\\n]+?)[ \\t]*$"
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "ladezeit": {
+        "typ": "regex",
+        "regex": "(?<!Ent)Ladereihenfolge:[^\\n]*\\n[^\\n]*?\\((\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2})\\)"
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "entladezeit": {
+        "typ": "regex",
+        "regex": "Entladereihenfolge:[^\\n]*\\n[^\\n]*?\\((\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2})\\)"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Abholnummer\\s*:?\\s*(\\d+)"
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "Entladenummer",
+        "nurZeile": true
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Tournummer\\s*:?\\s*\\**\\s*([A-Z0-9\\-]{4,})"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "\\bmit\\s+Tauschpalett|\\bmit\\s+Palettentausch"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Frachtpreis[^\\n]*?(\\d[\\d\\s.,]*)\\s*EUR"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gewicht",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "betrag",
+        "zeilen": 2
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Zugvogel Speditions GmbH"
+      }
+    },
+    "auftraggeberGp": "302850",
+    "customerId": ""
+  },
+  {
+    "id": "transporeon",
+    "name": "Transporeon (alle Verlader)",
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Transporeon-ID",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "von": 1,
+        "zeilen": 1,
+        "stopZelle": "^\\d{4}-\\d{2}-\\d{2}"
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "von": 2,
+        "zeilen": 5,
+        "trenner": " ",
+        "schneiden": "^[A-Z0-9]+-[A-Z]{2,4}-\\d+$",
+        "stopZelle": "^\\d{4}-\\d{2}-\\d{2}|^Business Hours|^Abmessungen"
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Entladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "von": 1,
+        "zeilen": 1,
+        "stopZelle": "^\\d{4}-\\d{2}-\\d{2}"
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Entladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "von": 2,
+        "zeilen": 5,
+        "trenner": " ",
+        "schneiden": "^[A-Z0-9]+-[A-Z]{2,4}-\\d+$",
+        "stopZelle": "^\\d{4}-\\d{2}-\\d{2}|^fix eintreffend|^Business Hours|^Verschiedenes"
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Beladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 4
+      },
+      "ladezeit": {
+        "typ": "block",
+        "label": "Beladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "zeilen": 3,
+        "trenner": " ",
+        "startMuster": "Business Hours",
+        "stopZelle": "^Abmessungen|^Verschiedenes|^Gewicht|^Lieferungskommentar|^Weitere Angaben"
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Entladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 4
+      },
+      "entladezeit": {
+        "typ": "block",
+        "label": "Entladestelle",
+        "genau": true,
+        "nr": 2,
+        "eigeneSpalte": true,
+        "zeilen": 3,
+        "trenner": " ",
+        "startMuster": "Business Hours",
+        "stopZelle": "^Abmessungen|^Verschiedenes|^Gewicht|^Lieferungskommentar|^Weitere Angaben"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Transportnr\\.\\s*(\\S+)"
+      },
+      "entladenummer": {
+        "typ": "regex",
+        "regex": "Unloading ID\\s*(\\S+)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Transportnr\\.\\s*(\\S+)"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "regex",
+        "regex": "Transporteinheit\\s*(?:pallets|Paletten)\\s*:\\s*(\\d+)"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Verlader-Referenzpreis\\s*([\\d.,]+)"
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "Gewicht\\s+([\\d.,]+)\\s*kg"
+      },
+      "auftraggeber": {
+        "typ": "label",
+        "label": "Verlader",
+        "genau": true,
+        "eigeneSpalte": true,
+        "zeilen": 2
+      }
+    },
+    "auftraggeberGp": "",
+    "customerId": ""
+  },
+  {
+    "id": "shp-spedition",
+    "name": "SHP Spedition (Ladeauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{11}$",
+        "text": "11 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "SHP Spedition",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Ladestelle",
+        "von": 1,
+        "zeilen": 1,
+        "schneiden": ",\\s*$"
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Ladestelle",
+        "von": 2,
+        "zeilen": 3,
+        "trenner": " ",
+        "stop": "Plane|Abholnummer|CARGOCLIX|EUROPALETTEN"
+      },
+      "entladestelle": {
+        "typ": "label",
+        "label": "Entladestelle",
+        "zeilen": 1,
+        "schneiden": ",\\s*$"
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Entladestelle",
+        "toleranz": 90,
+        "von": 2,
+        "zeilen": 3,
+        "trenner": " ",
+        "stop": "Plane|Abholnummer|CARGOCLIX|EUROPALETTEN"
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Ladedatum",
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "ladezeit": {
+        "typ": "label",
+        "label": "Ladedatum",
+        "muster": "zeit",
+        "zeilen": 1
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Entladedatum",
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "entladezeit": {
+        "typ": "label",
+        "label": "Entladedatum",
+        "muster": "zeit",
+        "zeilen": 1
+      },
+      "ladenummer": {
+        "typ": "label",
+        "label": "Abholnummer",
+        "zeilen": 1
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "Entladenummer",
+        "nurZeile": true
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Tournummer\\s*:?\\s*\\**\\s*([A-Z0-9\\-]{4,})"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "\\bmit\\s+Tauschpalett|\\bmit\\s+Palettentausch"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Frachtpreis[^\\n]*?(\\d[\\d\\s.,]*)\\s*EUR"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gewicht",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "betrag",
+        "zeilen": 2
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "SHP Speditions Ges.m.b.H."
+      }
+    },
+    "auftraggeberGp": "301344",
+    "customerId": ""
+  },
+  {
+    "id": "togo-logistik",
+    "name": "Togo Logistik (Ladeauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^F\\d{9}$",
+        "text": "F + 9 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Togo Logistik",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Ladestelle",
+        "genau": true,
+        "eigeneSpalte": true,
+        "von": 1,
+        "zeilen": 1,
+        "schneiden": ",\\s*$"
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Ladestelle",
+        "genau": true,
+        "eigeneSpalte": true,
+        "von": 2,
+        "zeilen": 2,
+        "trenner": " ",
+        "stop": "Kontakt:|Entladestelle"
+      },
+      "entladestelle": {
+        "typ": "regex",
+        "regex": "Entladestelle:[^\\n]*\\n([^,\\n]+),"
+      },
+      "entladeort": {
+        "typ": "regex",
+        "regex": "Entladestelle:[^\\n]*\\n[^,\\n]+,\\s*([^\\n]+?)(?=\\s{3}|$)"
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Ladedatum",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 2
+      },
+      "ladezeit": {
+        "typ": "label",
+        "label": "Ladedatum",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "zeit",
+        "zeilen": 2
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Entladedatum",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 2
+      },
+      "entladezeit": {
+        "typ": "label",
+        "label": "Entladedatum",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "zeit",
+        "zeilen": 2
+      },
+      "ladenummer": {
+        "typ": "label",
+        "label": "Ladenummer",
+        "genau": true,
+        "eigeneSpalte": true,
+        "zeilen": 2
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "Entladenummer",
+        "genau": true,
+        "eigeneSpalte": true,
+        "stoppLeer": true,
+        "zeilen": 2
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Tournummer\\s*:?\\s*\\**\\s*([A-Z0-9\\-]{4,})"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "regex",
+        "regex": "([\\d.,]+)\\s*EW-?Paletten"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Frachtpreis[^\\n]*?(\\d[\\d\\s.,]*)\\s*EUR"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gewicht",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "betrag",
+        "zeilen": 2
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Togo Logistik GmbH"
+      }
+    },
+    "auftraggeberGp": "304378",
+    "customerId": ""
+  },
+  {
+    "id": "transdanubia",
+    "name": "TRANSDANUBIA (Transportauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{8}$",
+        "text": "8 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "TRANSDANUBIA",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Ladestelle",
+        "von": 1,
+        "zeilen": 1,
+        "schneiden": "^:\\s*"
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Ladestelle",
+        "von": 2,
+        "zeilen": 3,
+        "trenner": ", ",
+        "schneiden": "^:\\s*",
+        "stop": "F\\u00fcr|Anzahl VPE"
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Entladestelle",
+        "von": 1,
+        "zeilen": 1,
+        "schneiden": "^:\\s*"
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Entladestelle",
+        "von": 2,
+        "zeilen": 3,
+        "trenner": ", ",
+        "schneiden": "^:\\s*",
+        "stop": "Anzahl VPE"
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "Beladetermin\\s*:\\s*(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "ladezeit": {
+        "typ": "label",
+        "label": "Beladetermin",
+        "muster": "zeit",
+        "zeilen": 2
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "Entladetermin\\s*:\\s*(\\d{1,2}\\.\\d{1,2}\\.\\d{4})"
+      },
+      "entladezeit": {
+        "typ": "label",
+        "label": "Entladetermin",
+        "muster": "zeit",
+        "zeilen": 2
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Beladereferenz\\s*:\\s*(\\S+)"
+      },
+      "entladenummer": {
+        "typ": "regex",
+        "regex": "Entladereferenz[ \\t]*:[ \\t]*(\\S+)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "f\\u00fcr Tour\\s+(\\S+)"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "Lademitteltausch\\s*:\\s*(JA|Ja)\\b"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "regex",
+        "regex": "Summe Frachtpreis\\s*:\\s*([\\d.,]+)"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gewicht (kg)",
+        "eigeneSpalte": true,
+        "rechtsbuendig": true,
+        "toleranz": 12,
+        "muster": "betrag",
+        "zeilen": 1
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "TRANSDANUBIA Speditionsgesellschaft m.b.H."
+      }
+    },
+    "auftraggeberGp": "300358",
+    "customerId": ""
+  },
+  {
+    "id": "sirl-tour",
+    "name": "Sirl Interaktive Logistik (Tour / Rundlauf)",
+    "absenderModus": "leer",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{10}$",
+        "text": "10 Ziffern"
+      },
+      "ladenummer": {
+        "re": "^\\d{9,10}$",
+        "text": "9–10 Ziffern"
+      },
+      "entladenummer": {
+        "re": "^\\d{10}$",
+        "text": "10 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "abschnitt",
+    "abschnitt": "^\\d{3}\\s+Absender\\s*:",
+    "signatur": "Sirl Interaktive Logistik, sirl-logistik.de",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "adressspalte",
+        "label": "Absender",
+        "rechtsLabel": "Empfänger",
+        "seite": "links",
+        "teil": "name",
+        "ende": "^Auftrag\\s*:"
+      },
+      "ladeort": {
+        "typ": "adressspalte",
+        "label": "Absender",
+        "rechtsLabel": "Empfänger",
+        "seite": "links",
+        "teil": "ort",
+        "ende": "^Auftrag\\s*:"
+      },
+      "entladestelle": {
+        "typ": "adressspalte",
+        "label": "Absender",
+        "rechtsLabel": "Empfänger",
+        "seite": "rechts",
+        "teil": "name",
+        "ende": "^Auftrag\\s*:"
+      },
+      "entladeort": {
+        "typ": "adressspalte",
+        "label": "Absender",
+        "rechtsLabel": "Empfänger",
+        "seite": "rechts",
+        "teil": "ort",
+        "ende": "^Auftrag\\s*:"
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Beladung",
+        "genau": true,
+        "muster": "datum",
+        "nurZeile": true
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Entladung",
+        "genau": true,
+        "muster": "datum",
+        "nurZeile": true
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Auftr\\.-Nr\\.\\s*:?\\s*(\\d+)"
+      },
+      "entladenummer": {
+        "typ": "regex",
+        "regex": "Auftr\\.-Nr\\.\\s*:?\\s*(\\d+)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "\\bTour\\s*:\\s*(\\d+)"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gesamtgewicht",
+        "muster": "betrag",
+        "nurZeile": true
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Sirl Interaktive Logistik GmbH"
+      }
+    },
+    "varianten": [
+      {
+        "wenn": {
+          "feld": "ladeort",
+          "muster": "\\bA\\s*-\\s*\\d{4}\\b"
+        },
+        "regeln": {
+          "ladenummer": {
+            "typ": "regex",
+            "regex": "Best\\.-Nr\\.\\s*:?\\s*(\\d+)"
+          }
+        }
+      }
+    ],
+    "rundlauf": {
+      "export": {
+        "feld": "ladeort",
+        "muster": "\\bA\\s*-\\s*\\d{4}\\b"
+      }
+    },
+    "auftraggeberGp": "333131",
+    "customerId": ""
+  },
+  {
+    "id": "unterer-transportauftrag",
+    "name": "Unterer GmbH (Transportauftrag)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{7}$",
+        "text": "7 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Unterer GmbH, unterer.at",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Ladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "stop": "Ladetermin",
+        "rechtsform": true
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Ladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 4,
+        "stop": "Ladetermin",
+        "rechtsform": true
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Entladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "stop": "Ladetermin",
+        "rechtsform": true
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Entladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 4,
+        "stop": "Ladetermin",
+        "rechtsform": true
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Ladetermin",
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "ladezeit": {
+        "typ": "block",
+        "label": "Ladetermin",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Entladetermin",
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "entladezeit": {
+        "typ": "block",
+        "label": "Entladetermin",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Ladereferenz\\s*:?\\s*(\\S+)"
+      },
+      "entladenummer": {
+        "typ": "regex",
+        "regex": "PO-Nr\\.?\\s*:?\\s*(\\d+)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "\\bTour(?:-Nr)?\\s*:?\\s*(\\d{5,})"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "Palettentausch\\s*:\\s*(JA|NEIN|Ja|Nein)\\b"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gewicht",
+        "genau": true,
+        "eigeneSpalte": true,
+        "muster": "zahl",
+        "zeilen": 1
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Unterer GmbH"
+      }
+    },
+    "auftraggeberGp": "302175",
+    "customerId": ""
+  },
+  {
+    "id": "timotrans",
+    "name": "Timotrans International (Transportauftrag)",
+    "adrFeld": true,
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{6}$",
+        "text": "6 Ziffern"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "Timotrans International, timotrans.de",
+    "headerrow": 1,
+    "regeln": {
+      "ladestelle": {
+        "typ": "block",
+        "label": "Ladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "stop": "Ladenummer",
+        "rechtsform": true
+      },
+      "ladeort": {
+        "typ": "block",
+        "label": "Ladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 4,
+        "stop": "Ladenummer",
+        "rechtsform": true
+      },
+      "entladestelle": {
+        "typ": "block",
+        "label": "Entladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1,
+        "stop": "Ladenummer",
+        "rechtsform": true
+      },
+      "entladeort": {
+        "typ": "block",
+        "label": "Entladeadresse",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 2,
+        "zeilen": 4,
+        "stop": "Ladenummer",
+        "rechtsform": true
+      },
+      "ladedatum": {
+        "typ": "label",
+        "label": "Ladedatum",
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "ladezeit": {
+        "typ": "block",
+        "label": "Ladedatum",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1
+      },
+      "entladedatum": {
+        "typ": "label",
+        "label": "Entladedatum",
+        "eigeneSpalte": true,
+        "muster": "datum",
+        "zeilen": 1
+      },
+      "entladezeit": {
+        "typ": "block",
+        "label": "Entladedatum",
+        "eigeneSpalte": true,
+        "kopfIgnorieren": true,
+        "von": 1,
+        "zeilen": 1
+      },
+      "ladenummer": {
+        "typ": "label",
+        "label": "Ladenummer",
+        "eigeneSpalte": true,
+        "zeilen": 1,
+        "stoppLeer": true
+      },
+      "entladenummer": {
+        "typ": "label",
+        "label": "Entladenummer",
+        "eigeneSpalte": true,
+        "zeilen": 1,
+        "stoppLeer": true
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Tour Nr\\.\\s*:?\\s*(\\d+)"
+      },
+      "adr": {
+        "typ": "regex",
+        "regex": "\\b(UN[ \\t]?\\d{4})\\b"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "label",
+        "label": "Gew. (kg)",
+        "eigeneSpalte": true,
+        "muster": "betrag",
+        "zeilen": 1
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Timotrans International GmbH & Co. KG"
+      }
+    },
+    "auftraggeberGp": "338607",
+    "customerId": ""
+  },
+  {
+    "id": "pengg-abholung",
+    "name": "Pengg Austria Thörl (Abholauftrag Duisburg)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{6} - \\d{4}$",
+        "text": "Auftrag - PIN (6 + 4 Ziffern)"
+      },
+      "ladenummer": {
+        "re": "^\\d{6} - \\d{4}$",
+        "text": "Auftrag - PIN (6 + 4 Ziffern)"
+      }
+    },
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "",
+    "signaturAlle": "Vohwinkelstraße 107, Pengg Austria, Ladungssicherung von Walzdraht",
+    "headerrow": 1,
+    "nachbearbeitung": "pengg",
+    "hinweisLeer": "Ladedatum, Zustelldatum und Gewicht kommen bei Pengg aus dem Excel-Auftrag – bitte das Excel mit hineinziehen.",
+    "regeln": {
+      "ladestelle": {
+        "typ": "fest",
+        "wert": "WHG Duisburg"
+      },
+      "ladeort": {
+        "typ": "fest",
+        "wert": "Vohwinkelstr. 107, DE-47137 Duisburg"
+      },
+      "entladestelle": {
+        "typ": "fest",
+        "wert": "Pengg Austria GmbH"
+      },
+      "entladeort": {
+        "typ": "fest",
+        "wert": "Thörl 35, Werksgelände, A-8621 Thörl"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "Transportauftrag\\s+(\\d+)\\s+PIN\\s+(\\d+)",
+        "format": "$1 - $2"
+      },
+      "entladenummer": {
+        "typ": "leer"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "Transportauftrag\\s+(\\d+)\\s+PIN\\s+(\\d+)",
+        "format": "$1 - $2"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "leer"
+      },
+      "auftraggeber": {
+        "typ": "fest",
+        "wert": "Pengg Austria GmbH"
+      }
+    },
+    "auftraggeberGp": "300094",
+    "customerId": ""
+  },
+  {
+    "id": "pengg-excel",
+    "name": "Pengg Austria Thörl (Excel-Auftrag, ergänzt Abholaufträge)",
+    "quelle": "ergaenzung",
+    "modus": "plan",
+    "signatur": "",
+    "signaturAlle": "Arcelor Mittal Duisburg, Pengg Austria",
+    "headerrow": 1,
+    "regeln": {},
+    "auftraggeberGp": "",
+    "customerId": ""
+  },
+  {
+    "id": "campine-pbdispo",
+    "name": "Campine Recycling Beerse (PbDispo)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{3,7}-\\d{1,4}$",
+        "text": "Nummer-Position, z. B. 40185-10"
+      },
+      "ladenummer": {
+        "re": "^\\d{3,7}-\\d{1,4}$",
+        "text": "Nummer-Position, z. B. 40185-10"
+      }
+    },
+    "quelle": "pbdispo",
+    "modus": "plan",
+    "signatur": "CAMPINE",
+    "headerrow": 1,
+    "leerErlaubt": [
+      "gewicht"
+    ],
+    "adrStandard": true,
+    "laufzeitWerktage": 3,
+    "fest": {
+      "gewicht": "28000",
+      "ladestelle": "CAMPINE RECYCLING BEERSE",
+      "ladeort": "Nijverheidsstraat 2, B-2340 Beerse",
+      "entladestelle": "Banner GmbH Linz",
+      "entladeort": "Bannerstrasse 1, A-4020 Linz",
+      "palettentausch": "Nein",
+      "auftraggeber": "CAMPINE RECYCLING BEERSE"
+    },
+    "regeln": {},
+    "auftraggeberGp": "400040",
+    "customerId": ""
+  },
+  {
+    "id": "umicore-bleidispo",
+    "name": "Umicore Hoboken (Bleidisposition)",
+    "formate": {
+      "abrechnungsreferenz": {
+        "re": "^\\d{2,5}/\\d{1,4}$",
+        "text": "Bestellung/Position, z. B. 114/100"
+      }
+    },
+    "quelle": "bleidispo",
+    "modus": "plan",
+    "signatur": "UMICORE",
+    "headerrow": 1,
+    "leerErlaubt": [
+      "gewicht"
+    ],
+    "adrStandard": true,
+    "spalten": {
+      "lade": 0,
+      "zustell": 1
+    },
+    "nrMuster": "^\\d{2,5}/\\d{1,4}$",
+    "fest": {
+      "gewicht": "28000",
+      "ladestelle": "Umicore NV",
+      "ladeort": "Adolf Greinerstraat 14, BE-2660 Hoboken",
+      "entladestelle": "Banner GmbH",
+      "entladeort": "Bannerstrasse 1, A-4021 Linz",
+      "palettentausch": "Nein",
+      "auftraggeber": "Umicore NV"
+    },
+    "regeln": {},
+    "auftraggeberGp": "400056",
+    "customerId": ""
+  },
+  {
+    "id": "allgemein",
+    "name": "Allgemeine Vorlage (unbekannter Kunde – Werte werden markiert)",
+    "quelle": "pdf",
+    "modus": "dokument",
+    "signatur": "",
+    "headerrow": 1,
+    "allgemein": true,
+    "regeln": {
+      "ladestelle": {
+        "typ": "allgemeinAdresse",
+        "labels": [
+          "Beladestelle",
+          "Ladestelle",
+          "Ladeadresse",
+          "Beladeadresse",
+          "Ladeort",
+          "Beladeort",
+          "Abholadresse",
+          "Abholort",
+          "Abholstelle",
+          "Loading place",
+          "Loading address",
+          "Place of loading",
+          "Pick-up address",
+          "Pickup address",
+          "Collection address",
+          "Ship from",
+          "Absender",
+          "Versender",
+          "Shipper",
+          "Sender",
+          "Abholung",
+          "Loading",
+          "Pick-up",
+          "Pickup",
+          "Collect"
+        ],
+        "teil": "name"
+      },
+      "ladeort": {
+        "typ": "allgemeinAdresse",
+        "labels": [
+          "Beladestelle",
+          "Ladestelle",
+          "Ladeadresse",
+          "Beladeadresse",
+          "Ladeort",
+          "Beladeort",
+          "Abholadresse",
+          "Abholort",
+          "Abholstelle",
+          "Loading place",
+          "Loading address",
+          "Place of loading",
+          "Pick-up address",
+          "Pickup address",
+          "Collection address",
+          "Ship from",
+          "Absender",
+          "Versender",
+          "Shipper",
+          "Sender",
+          "Abholung",
+          "Loading",
+          "Pick-up",
+          "Pickup",
+          "Collect"
+        ],
+        "teil": "ort"
+      },
+      "entladestelle": {
+        "typ": "allgemeinAdresse",
+        "labels": [
+          "Entladestelle",
+          "Entladeadresse",
+          "Entladeort",
+          "Lieferadresse",
+          "Lieferanschrift",
+          "Lieferort",
+          "Anlieferadresse",
+          "Anlieferstelle",
+          "Zustelladresse",
+          "Warenempfänger",
+          "Tatsächlicher WE",
+          "Empfänger",
+          "Unloading place",
+          "Unloading address",
+          "Place of delivery",
+          "Delivery address",
+          "Ship to",
+          "Consignee",
+          "Receiver",
+          "Entladung",
+          "Delivery",
+          "Unloading"
+        ],
+        "teil": "name"
+      },
+      "entladeort": {
+        "typ": "allgemeinAdresse",
+        "labels": [
+          "Entladestelle",
+          "Entladeadresse",
+          "Entladeort",
+          "Lieferadresse",
+          "Lieferanschrift",
+          "Lieferort",
+          "Anlieferadresse",
+          "Anlieferstelle",
+          "Zustelladresse",
+          "Warenempfänger",
+          "Tatsächlicher WE",
+          "Empfänger",
+          "Unloading place",
+          "Unloading address",
+          "Place of delivery",
+          "Delivery address",
+          "Ship to",
+          "Consignee",
+          "Receiver",
+          "Entladung",
+          "Delivery",
+          "Unloading"
+        ],
+        "teil": "ort"
+      },
+      "ladedatum": [
+        {
+          "typ": "allgemeinWert",
+          "labels": [
+            "Ladedatum",
+            "Ladetermin",
+            "Beladedatum",
+            "Beladetermin",
+            "Ladetag",
+            "Abholdatum",
+            "Abholtermin",
+            "Loading date",
+            "Pick-up date",
+            "Pickup date",
+            "Collection date",
+            "Date of loading",
+            "Beladung",
+            "Abholung",
+            "Loading",
+            "Collect"
+          ],
+          "muster": "datum"
+        },
+        {
+          "typ": "allgemeinAdresse",
+          "labels": [
+            "Beladestelle",
+            "Ladestelle",
+            "Ladeadresse",
+            "Beladeadresse",
+            "Ladeort",
+            "Beladeort",
+            "Abholadresse",
+            "Abholort",
+            "Abholstelle",
+            "Loading place",
+            "Loading address",
+            "Place of loading",
+            "Pick-up address",
+            "Pickup address",
+            "Collection address",
+            "Ship from",
+            "Absender",
+            "Versender",
+            "Shipper",
+            "Sender",
+            "Abholung",
+            "Loading",
+            "Pick-up",
+            "Pickup",
+            "Collect"
+          ],
+          "teil": "datum"
+        }
+      ],
+      "ladezeit": {
+        "typ": "allgemeinWert",
+        "labels": [
+          "Ladezeit",
+          "Ladezeiten",
+          "Ladefenster",
+          "Loading time",
+          "Ladedatum",
+          "Ladetermin",
+          "Beladedatum",
+          "Beladetermin",
+          "Abholdatum",
+          "Abholtermin",
+          "Loading date",
+          "Pick-up date",
+          "Pickup date",
+          "Collection date",
+          "Loading",
+          "Collect"
+        ],
+        "alleZeilen": true
+      },
+      "entladedatum": [
+        {
+          "typ": "allgemeinWert",
+          "labels": [
+            "Entladedatum",
+            "Entladetermin",
+            "Liefertermin",
+            "Lieferdatum",
+            "Zustelldatum",
+            "Zustelltermin",
+            "Anliefertermin",
+            "Anlieferung",
+            "Ankunftsdatum",
+            "Ankunft",
+            "Unloading date",
+            "Delivery date",
+            "Date of delivery",
+            "Entladung",
+            "Delivery",
+            "Unloading"
+          ],
+          "muster": "datum"
+        },
+        {
+          "typ": "allgemeinAdresse",
+          "labels": [
+            "Entladestelle",
+            "Entladeadresse",
+            "Entladeort",
+            "Lieferadresse",
+            "Lieferanschrift",
+            "Lieferort",
+            "Anlieferadresse",
+            "Anlieferstelle",
+            "Zustelladresse",
+            "Warenempfänger",
+            "Tatsächlicher WE",
+            "Empfänger",
+            "Unloading place",
+            "Unloading address",
+            "Place of delivery",
+            "Delivery address",
+            "Ship to",
+            "Consignee",
+            "Receiver",
+            "Entladung",
+            "Delivery",
+            "Unloading"
+          ],
+          "teil": "datum"
+        }
+      ],
+      "entladezeit": {
+        "typ": "allgemeinWert",
+        "labels": [
+          "Entladezeit",
+          "Abladezeit",
+          "Anlieferzeit",
+          "Lieferzeit",
+          "Zustellzeit",
+          "Zeitfenster",
+          "Delivery time",
+          "Unloading time",
+          "Entladedatum",
+          "Entladetermin",
+          "Liefertermin",
+          "Lieferdatum",
+          "Zustelldatum",
+          "Anliefertermin",
+          "Anlieferung",
+          "Ankunftsdatum",
+          "Unloading date",
+          "Delivery date",
+          "Delivery",
+          "Unloading"
+        ],
+        "alleZeilen": true
+      },
+      "ladenummer": {
+        "typ": "allgemeinWert",
+        "labels": [
+          "Ladenummer",
+          "Ladereferenz",
+          "Beladereferenz",
+          "Ladenr",
+          "Lade-Nr",
+          "Abholnummer",
+          "Abholreferenz",
+          "Loading reference",
+          "Loading ref",
+          "Loading number",
+          "Pick-up reference",
+          "Pickup reference",
+          "Collect reference",
+          "Collection reference"
+        ],
+        "muster": "referenz"
+      },
+      "entladenummer": {
+        "typ": "allgemeinWert",
+        "labels": [
+          "Entladenummer",
+          "Entladereferenz",
+          "Entlade-Nr",
+          "Lieferreferenz",
+          "Anlieferreferenz",
+          "Delivery reference",
+          "Unloading reference",
+          "Delivery number"
+        ],
+        "muster": "referenz"
+      },
+      "abrechnungsreferenz": [
+        {
+          "typ": "allgemeinWert",
+          "labels": [
+            "Auftragsnummer",
+            "Auftrags-Nr",
+            "Auftragsnr",
+            "Auftrag Nr",
+            "Auftrag-Nr",
+            "Transportauftragsnummer",
+            "Transportnummer",
+            "Transportnr",
+            "Transport-Nr",
+            "Tournummer",
+            "Tour-Nr",
+            "Tour Nr",
+            "Frachtauftrag",
+            "Order number",
+            "Order no",
+            "Transport order",
+            "Unsere Referenz",
+            "Our reference",
+            "Transportauftrag",
+            "Tour",
+            "Referenz",
+            "Reference",
+            "Order"
+          ],
+          "muster": "referenz"
+        },
+        {
+          "typ": "regex",
+          "regex": "(?:Auftrag|Order|Tour|Transport)[^\\n\\d]{0,25}?(\\d{5,})"
+        }
+      ],
+      "adr": {
+        "typ": "regex",
+        "regex": "\\b(UN[ \\t]?\\d{4})\\b"
+      },
+      "palettentausch": {
+        "typ": "regex",
+        "regex": "(?:Palettentausch|Lademitteltausch|Pallet exchange)\\s*:?\\s*(Ja|Nein|Yes|No)\\b"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "allgemeinWert",
+        "labels": [
+          "Bruttogewicht",
+          "Gesamtbruttogewicht",
+          "Gesamtgewicht",
+          "Gross weight",
+          "Total weight",
+          "Gewicht",
+          "Weight",
+          "Brutto"
+        ],
+        "muster": "betrag",
+        "einheit": true
+      },
+      "auftraggeber": {
+        "typ": "allgemeinAdresse",
+        "labels": [
+          "Auftraggeber",
+          "Frachtzahler",
+          "Rechnungsempfänger",
+          "Rechnungsadresse",
+          "Invoice to",
+          "Invoice address",
+          "Bill to"
+        ],
+        "teil": "name"
+      }
+    },
+    "auftraggeberGp": "",
+    "customerId": ""
+  },
+  {
+    "id": "allgemein-excel",
+    "name": "Allgemeine Vorlage für Excel-Listen (Spalten nach Überschrift – Werte werden markiert)",
+    "quelle": "allgemeinExcel",
+    "modus": "plan",
+    "signatur": "",
+    "headerrow": 1,
+    "allgemein": true,
+    "regeln": {},
+    "auftraggeberGp": "",
+    "customerId": ""
+  },
+  {
+    "id": "testformular",
+    "name": "Wenzel Testformular (nur zum Testen)",
+    "test": true,
+    "quelle": "pdf",
+    "modus": "abschnitt",
+    "abschnitt": "^Testfall\\s+\\d+\\.\\d+\\s+[\\u2013-]",
+    "signatur": "WENZEL KONVERTER TESTFORMULAR",
+    "headerrow": 1,
+    "formatAus": "Formatprüfung wie:[ \\t]*([a-z0-9\\-]+)",
+    "heute": "14.10.2026",
+    "ignorieren": "^\\s*▸|^WENZEL KONVERTER TESTFORMULAR|^Wenzel Logistics · interner Test",
+    "ohneKopf": true,
+    "nachbearbeitung": "testformular",
+    "regeln": {
+      "ladestelle": {
+        "typ": "regex",
+        "regex": "(?:^|   )Absender:((?:(?!   ).)*)"
+      },
+      "ladeort": {
+        "typ": "regex",
+        "regex": "(?:^|   )Absender-Adresse:((?:(?!   ).)*)"
+      },
+      "entladestelle": {
+        "typ": "regex",
+        "regex": "(?:^|   )Empfänger:((?:(?!   ).)*)"
+      },
+      "entladeort": {
+        "typ": "regex",
+        "regex": "(?:^|   )Empfänger-Adresse:((?:(?!   ).)*)"
+      },
+      "ladedatum": {
+        "typ": "regex",
+        "regex": "(?:^|   )Ladedatum:((?:(?!   ).)*)"
+      },
+      "ladezeit": {
+        "typ": "regex",
+        "regex": "(?:^|   )Ladezeit:((?:(?!   ).)*)"
+      },
+      "entladedatum": {
+        "typ": "regex",
+        "regex": "(?:^|   )Zustelldatum:((?:(?!   ).)*)"
+      },
+      "entladezeit": {
+        "typ": "regex",
+        "regex": "(?:^|   )Zustellzeit:((?:(?!   ).)*)"
+      },
+      "ladenummer": {
+        "typ": "regex",
+        "regex": "(?:^|   )Absenderreferenz:((?:(?!   ).)*)"
+      },
+      "entladenummer": {
+        "typ": "regex",
+        "regex": "(?:^|   )Empfängerreferenz:((?:(?!   ).)*)"
+      },
+      "abrechnungsreferenz": {
+        "typ": "regex",
+        "regex": "(?:^|   )Frachtzahlerreferenz:((?:(?!   ).)*)"
+      },
+      "adr": {
+        "typ": "regex",
+        "regex": "(?:^|   )ADR:((?:(?!   ).)*)"
+      },
+      "palettentausch": {
+        "typ": "fest",
+        "wert": "Nein"
+      },
+      "anzahlpaletten": {
+        "typ": "leer"
+      },
+      "preis": {
+        "typ": "leer"
+      },
+      "gewicht": {
+        "typ": "regex",
+        "regex": "(?:^|   )Gewicht:((?:(?!   ).)*)"
+      },
+      "auftraggeber": {
+        "typ": "regex",
+        "regex": "^(Testfall\\s+[\\d.]+)"
+      }
+    }
+  }
+]

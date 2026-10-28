@@ -1,0 +1,15 @@
+{
+  "status": "local verified package; no upload or production acceptance",
+  "files": {
+    "_database/migrations/469_freight_converter_storage.sql": "e91056f52f4105fd0d2599dd8a7cad12d7cafd00c325f88b217833995a8a6c2e",
+    "tools/freight-converter-schema.php": "0005c6e506321ca75b0f5dd492bd3bfa8df49d5948606d8339f78762babd1d52",
+    "app/Http/routes.php": "50dce1e2998197eee14fc372e34eb63793c2f0d70ac4f47eb2c957de515bd29b",
+    "app/Http/Controller/FreightConverterController.php": "9f3e5710f5b762a654d27f46b23802c366cf64cf76f21620bf1444d638f7a1b1",
+    "app/Services/FreightConverterAccess.php": "a9f284deecae0b96e668503cb5a56eaad0dc87efdea8891b2f1b0882980f095e",
+    "app/Services/FreightConverterStore.php": "89d5b2ef7ea8be369e0812600c35f8cfced45f1dcd6e0c573558e995e21992f4",
+    "app/Services/FreightConverterFiles.php": "8102cf3508f05d0a6b4427f1327fcdfb0c270639a070c699b49445ca804ae6e3",
+    "app/Views/tools/freight-converter.php": "a88b5454ef17317c04d2acaf4adf3940be21f317e056e2f1da02a80b84625cbb",
+    "app/Resources/freight-converter/converter.js": "f73373ba9127e134b0b33e8c7da4f2a1fc26fcb173636e67c9c8e750fe8afab4",
+    "public/assets/admin/freight-converter.css": "ffe5ed66312d5dfdd74dd32419851dd61e4eb3ff90372ad1b1e8a3cb96655a65"
+  }
+}

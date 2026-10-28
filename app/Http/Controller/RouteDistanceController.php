@@ -53,13 +53,17 @@ final class RouteDistanceController extends AbstractController
         Auth::requirePermission('customers.view');
 
         try {
+            $vehicle = \App\Services\Toll\VehicleProfile::fromPost($_POST);
             $result = RouteDistanceService::calculate(
                 Database::pdo(),
                 \App\Services\RouteAddressService::postAddress($_POST, 'sender'),
                 \App\Services\RouteAddressService::postAddress($_POST, 'recipient'),
                 \App\Services\RouteAddressService::osrmBaseUrl(Database::pdo())
             );
+            if ($vehicle !== null) $result['toll_vehicle'] = $vehicle;
             return $this->json($result);
+        } catch (\App\Services\Toll\VehicleProfileError $e) {
+            return $this->json(['ok' => false, 'message' => $e->getMessage(), 'vehicle_errors' => $e->fields], 422);
         } catch (Throwable $e) {
             error_log('Route calculation failed: '.$e->getMessage());
             return $this->json(['ok' => false, 'message' => $e->getMessage()], 422);
@@ -72,12 +76,23 @@ final class RouteDistanceController extends AbstractController
         Auth::requirePermission('customers.edit');
 
         try {
+            $vehicle = \App\Services\Toll\VehicleProfile::fromPost($_POST);
             $pdo = Database::pdo();
             $sender = \App\Services\RouteAddressService::postAddress($_POST, 'sender');
             $recipient = \App\Services\RouteAddressService::postAddress($_POST, 'recipient');
             $customerId = (int)($sender['customer_id'] ?? 0);
             $calculation = RouteDistanceService::calculate($pdo, $sender, $recipient, \App\Services\RouteAddressService::osrmBaseUrl(Database::pdo()));
-            $saved = RouteDistanceService::saveForCustomer($pdo, $customerId, (string)($_POST['route_name'] ?? ''), $calculation, \current_user_id());
+            if ($vehicle !== null) $calculation['toll_vehicle'] = $vehicle;
+            // Routing can take time: recheck live authority at the actual write.
+            $pdo->beginTransaction();
+            try {
+                if (!Auth::can('customers.edit')) throw new \DomainException('Die Berechtigung zum Speichern wurde geändert.');
+                $saved = RouteDistanceService::saveForCustomer($pdo, $customerId, (string)($_POST['route_name'] ?? ''), $calculation, \current_user_id());
+                $pdo->commit();
+            } catch (Throwable $error) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $error;
+            }
 
             try {
                 Audit::log('customer.route.saved', \current_user_id(), 'customer_route', (string)($saved['id'] ?? 0), [
@@ -94,6 +109,10 @@ final class RouteDistanceController extends AbstractController
                 'saved' => $saved,
                 'customer_id' => $customerId,
             ]);
+        } catch (\App\Services\Toll\VehicleProfileError $e) {
+            return $this->json(['ok' => false, 'message' => $e->getMessage(), 'vehicle_errors' => $e->fields], 422);
+        } catch (\DomainException $e) {
+            return $this->json(['ok' => false, 'message' => $e->getMessage()], 403);
         } catch (Throwable $e) {
             error_log('Customer route save failed: '.$e->getMessage());
             return $this->json(['ok' => false, 'message' => $e->getMessage()], 422);

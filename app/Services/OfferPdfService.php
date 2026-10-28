@@ -234,17 +234,21 @@ final class OfferPdfService
                         $priceUnit = OfferFreightPriceUnit::pdfLabel($blockData, $templateKind);
                         if ($priceUnit !== '') $pdf->paragraph($priceUnit, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2);
                         foreach ($groups as $group) {
+                            $group = OfferFreightLoadingUnits::group($group, $blockData);
                             if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
                                 \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4,$blockData);
                                 continue;
                             }
                             $meta = [];
                             if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
-                            $meta = array_merge($meta, \App\Services\FreightMatrixFormatService::basisMeta($blockData, $group));
+                            $loadingBasis = $blockData;
+                            $loadingUnits = OfferFreightLoadingUnits::snapshot($blockData);
+                            if ($loadingUnits !== null) $loadingBasis['freight_matrix_basis_pallet_type_name'] = implode(', ', array_column($loadingUnits, 'name'));
+                            $meta = array_merge($meta, \App\Services\FreightMatrixFormatService::basisMeta($loadingBasis, $group));
                             if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
                             if ($meta) { foreach (\App\Views\OfferFreightPdfRenderer::metaLines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
                             $weightColumnHeaders = ($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS ? null : \App\Views\FreightMatrixPdfHeaders::weightColumns($group['zones']);
-                            $headers = [\App\Views\FreightMatrixPdfHeaders::rowLabel(\App\Services\OfferFreightPdfDataService::firstColumnLabel($group, $blockData), $weightColumnHeaders)];
+                            $headers = [\App\Views\FreightMatrixPdfHeaders::rowLabel(($group['first_column_label'] ?? \App\Services\OfferFreightPdfDataService::firstColumnLabel($group, $blockData)), $weightColumnHeaders)];
                             $zoneCount = max(1, count($group['zones']));
                             $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                             $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
@@ -272,7 +276,8 @@ final class OfferPdfService
                                 }
                                 $tableRows[] = $tr;
                             }
-                            $pdf->table($headers, $tableRows, $widths, 7.2, 12, (($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS || $weightColumnHeaders !== null) ? range(1, count($group['zones'])) : [], true);
+                            $pdf->table($headers, $tableRows, $widths, 7.2, 12, (($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS || $weightColumnHeaders !== null) ? range(1, count($group['zones'])) : (isset($group['loading_unit_legend']) ? [count($group['zones'])] : []), true);
+                            if (!empty($group['loading_unit_legend'])) $pdf->paragraph('Legende: '.implode(', ', $group['loading_unit_legend']), 8.4, 12);
                             \App\Views\OfferFreightBulkinessRenderer::simplePdf($pdf,$group['bulkiness_rules_json']??null);
                         }
                     } else {

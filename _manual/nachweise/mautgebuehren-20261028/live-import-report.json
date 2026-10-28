@@ -1,0 +1,151 @@
+{
+    "started_at": "2026-10-28T07:45:19+00:00",
+    "mode": "import",
+    "sources": {
+        "de": {
+            "status": "imported",
+            "rates": 60,
+            "valid_from": "2024-07-01",
+            "valid_to": null,
+            "source_url": "https://www.toll-collect.de/de/toll_collect/bezahlen/maut_tarife/p1745_mauttarife_07_2024.html",
+            "sha256": "aa786474bc640697e48834f50c4c2ca1fb35a0e478ea8e646be64b4ad9073564",
+            "coverage": "partial",
+            "limitations": "Kilometertarife CO₂ 1–4; Befreiungen, Sondermaut und Streckennetz nicht enthalten."
+        },
+        "at": {
+            "status": "imported",
+            "rates": 24,
+            "valid_from": "2026-01-01",
+            "valid_to": null,
+            "source_url": "https://go-maut.at/go-maut-bezahlen/tarife-go-maut/",
+            "sha256": "a88c2e022c480fe6df61888a2838ef85c3eb335615a68eada47fd192e286c84e",
+            "coverage": "partial",
+            "limitations": "Lkw-Grundtarife; A12, Streckenmaut und Brenner-Nachttarife nicht enthalten."
+        },
+        "be": {
+            "status": "imported",
+            "rates": 132,
+            "valid_from": "2026-07-01",
+            "valid_to": null,
+            "source_url": "https://www.viapass.be/nl/tarieven/",
+            "sha256": "3e441d8cb241281e661afee6bfd1659890ad6c5781b20c4fe6c0de9b515b9fdd",
+            "coverage": "partial",
+            "limitations": "Kilometerheffing nach Region; Sondermaut und mautpflichtiges Streckennetz nicht enthalten."
+        },
+        "gb": {
+            "status": "imported",
+            "rates": 24,
+            "valid_from": "2026-04-01",
+            "valid_to": null,
+            "source_url": "https://www.gov.uk/guidance/how-to-use-the-hgv-levy-service",
+            "sha256": "a6aed525eb87ae445e90156e6cc70e8a45c42c1f2b6439e65f5e2f7430638243",
+            "coverage": "partial",
+            "limitations": "Nur HGV Levy; Brücken, Tunnel, M6, Umweltzonen und Befreiungen nicht enthalten."
+        },
+        "nl": {
+            "status": "imported",
+            "rates": 48,
+            "valid_from": "2026-09-01",
+            "valid_to": "2026-12-31",
+            "source_url": "https://zoek.officielebekendmakingen.nl/stcrt-2026-18058.html",
+            "sha256": "9c860078ef2054acd9a25127890b4e591fd8356be3af0463ad744da0d3d24044",
+            "coverage": "partial",
+            "limitations": "Befristete Gesamttarife 01.09.–31.12.2026; keine automatische Fortschreibung nach Ablauf."
+        },
+        "nl-rdw-2026-base": {
+            "status": "imported",
+            "rates": 44,
+            "valid_from": "2026-07-01",
+            "valid_to": "2026-08-31",
+            "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+            "sha256": "6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90",
+            "coverage": "partial",
+            "limitations": "RDW-Gesamttarife 01.07.–31.08.2026; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen."
+        },
+        "nl-rdw-2026-reduced": {
+            "status": "imported",
+            "rates": 44,
+            "valid_from": "2026-09-01",
+            "valid_to": "2026-12-31",
+            "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+            "sha256": "6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90",
+            "coverage": "partial",
+            "limitations": "RDW-Gesamttarife 01.09.–31.12.2026; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen."
+        },
+        "nl-rdw-2027": {
+            "status": "imported",
+            "rates": 44,
+            "valid_from": "2027-01-01",
+            "valid_to": "2027-12-31",
+            "source_url": "https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen",
+            "sha256": "6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90",
+            "coverage": "partial",
+            "limitations": "RDW-Gesamttarife 01.01.–31.12.2027; alternative Quelle zum Staatscourant, nicht addieren. Kein Streckennetz, keine Sondermaut oder Befreiungen."
+        },
+        "pl-as": {
+            "status": "imported",
+            "rates": 8,
+            "valid_from": "2026-02-01",
+            "valid_to": null,
+            "source_url": "https://etoll.gov.pl/media/ohaaggtr/a-i-s-en-01022026.pdf",
+            "sha256": "d049a2ade6e0072fa183f529afbb99e3accce13f3407e555f50f0b93d139ca12",
+            "coverage": "partial",
+            "limitations": "e-TOLL-Lkw-Tarife A/S; Konzessionsautobahnen und Streckennetz nicht enthalten."
+        },
+        "pl-g": {
+            "status": "imported",
+            "rates": 8,
+            "valid_from": "2026-02-01",
+            "valid_to": null,
+            "source_url": "https://etoll.gov.pl/media/t05d1vse/g-i-gp-en-01022026.pdf",
+            "sha256": "a5480172fa69983bce9d7d2388e6488172f99635952a8404f1a9353d542fe247",
+            "coverage": "partial",
+            "limitations": "e-TOLL-Lkw-Tarife G/GP; Konzessionsautobahnen und Streckennetz nicht enthalten."
+        },
+        "tr-1": {
+            "status": "imported",
+            "rates": 6,
+            "valid_from": "2026-01-01",
+            "valid_to": null,
+            "source_url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/1-15Temmuz-FSM.pdf",
+            "sha256": "432c81143779b91cb293f5993ab4ca64ec7856fd019b0e94577a266a0528df92",
+            "coverage": "partial",
+            "limitations": "Einzelne Brückentarife einschließlich Steuer; Fahrzeugklasse ist keine Durchfahrtsberechtigung. Autobahnmatrizen nicht enthalten."
+        },
+        "tr-2": {
+            "status": "imported",
+            "rates": 6,
+            "valid_from": "2026-07-01",
+            "valid_to": null,
+            "source_url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/2-Osmangazi.pdf",
+            "sha256": "48a76bc5e4139f6a3586f33a42fb79904b0fbfa3ba8ef8d9222ef2538da12cef",
+            "coverage": "partial",
+            "limitations": "Einzelne Brückentarife einschließlich Steuer; Fahrzeugklasse ist keine Durchfahrtsberechtigung. Autobahnmatrizen nicht enthalten."
+        },
+        "tr-3": {
+            "status": "imported",
+            "rates": 6,
+            "valid_from": "2026-07-01",
+            "valid_to": null,
+            "source_url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/3-YSSKoprusu.pdf",
+            "sha256": "5e894b657a03c81a844c7a277abe3453f7d2d895bf14981eeba0f4b5a718b99a",
+            "coverage": "partial",
+            "limitations": "Einzelne Brückentarife einschließlich Steuer; Fahrzeugklasse ist keine Durchfahrtsberechtigung. Autobahnmatrizen nicht enthalten."
+        },
+        "tr-4": {
+            "status": "imported",
+            "rates": 6,
+            "valid_from": "2026-07-01",
+            "valid_to": null,
+            "source_url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/4-1915Canakkale.pdf",
+            "sha256": "e9f623572c7b794fa121cd1b5f19143292c958ee0f2eb27aadc713abfa2758a0",
+            "coverage": "partial",
+            "limitations": "Einzelne Brückentarife einschließlich Steuer; Fahrzeugklasse ist keine Durchfahrtsberechtigung. Autobahnmatrizen nicht enthalten."
+        }
+    },
+    "ok": true,
+    "calculation_ready": false,
+    "http_requests": 14,
+    "duration_ms": 9149.3,
+    "peak_memory_bytes": 4194304
+}

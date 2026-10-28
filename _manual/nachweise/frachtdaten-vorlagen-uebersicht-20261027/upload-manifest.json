@@ -1,0 +1,14 @@
+{
+  "status": "lokal bereitgestellt, nicht hochgeladen",
+  "migration": null,
+  "files": [
+    {
+      "path": "app/Views/tools/freight-converter-templates.php",
+      "sha256": "04fd2fa97e0a03fa4fb88a4040f2a4d12b7291fcc22f9531797284248a96f2f4"
+    },
+    {
+      "path": "public/assets/admin/freight-converter-templates.css",
+      "sha256": "5c2a497c122449722cd373002d575a61601ce288699394b5743629ee306cb051"
+    }
+  ]
+}

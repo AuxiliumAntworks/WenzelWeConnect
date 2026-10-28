@@ -11,6 +11,7 @@ use Throwable;
 final class AiRequestLogService
 {
     public const OPERATIONS = [
+        'european_holidays'=>'Europäische Feiertage',
         'offer_address'=>'Adresserkennung', 'freight_matrix'=>'Frachtmatrizenimport', 'contact_signature'=>'Kontaktsignatur', 'offer_loading'=>'Lademittelimport', 'mail_offer'=>'Angebot aus Mail',
         'dashboard_greetings'=>'Dashboard-Sprüche', 'openai_costs'=>'OpenAI-Kostenabfrage',
     ];
@@ -19,6 +20,7 @@ final class AiRequestLogService
     public static function tokenPurpose(string $operation): string
     {
         return match ($operation) {
+            'european_holidays' => 'Öffentliche nationale Feiertage mit Webquellen recherchieren.',
             'freight_matrix' => 'Tabellenzellen einer Frachtmatrix zuordnen und anhand der Quelle prüfen.',
             'contact_signature' => 'Kontaktdaten aus Signatur oder Freitext erkennen und strukturieren.',
             'offer_address' => 'Firma, Straße, Land, PLZ und Ort aus einem eingefügten Adresstext erkennen.',

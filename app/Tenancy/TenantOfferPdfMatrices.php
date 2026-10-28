@@ -83,8 +83,9 @@ final class TenantOfferPdfMatrices
             if($json!==null&&$json!==''){
                 try{$data=json_decode($json,true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige Matrixgrunddaten.',0,$error);}
                 if(!is_array($data))throw new DomainException('Ungültige Matrixgrunddaten.');
+                if (isset($data[\App\Services\OfferFreightLoadingUnits::DATA])) $basis[\App\Services\OfferFreightLoadingUnits::DATA] = $data[\App\Services\OfferFreightLoadingUnits::DATA];
                 $basis[\App\Services\OfferFreightPriceUnit::DATA] = \App\Services\OfferFreightPriceUnit::snapshot($data);
-                foreach($data as $key=>$value)if(str_starts_with((string)$key,'freight_matrix_basis_')){
+                foreach($data as $key=>$value)if($key !== \App\Services\OfferFreightLoadingUnits::DATA && str_starts_with((string)$key,'freight_matrix_basis_')){
                     if($value!==null&&!is_scalar($value))throw new DomainException('Ungültiger Matrixgrundwert.');
                     $basis[$key]=$value;
                 }

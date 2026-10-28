@@ -1,0 +1,42 @@
+{
+  "php tests/freight_converter_access_test.php": {
+    "exit": 0,
+    "output": "Freight converter access: OK (member, sysadmin, blocked user, foreign tenant, superadmin, revocation, page + script routes)\n",
+    "stderr": ""
+  },
+  "node tests/freight_converter_test.cjs": {
+    "exit": 0,
+    "output": "Converter regressions: OK (dates, local timezone, CSV escaping, manual GP, scoped storage, invalid history, PDF cleanup, queued imports)\n",
+    "stderr": ""
+  },
+  "php tests/submenu_navigation_test.php": {
+    "exit": 0,
+    "output": "submenu navigation tests passed\n",
+    "stderr": ""
+  },
+  "php tools/check-class-imports.php": {
+    "exit": 0,
+    "output": "Alle App-Klassenimporte sind auflösbar.\n",
+    "stderr": ""
+  },
+  "php tests/php_runtime_policy_test.php": {
+    "exit": 0,
+    "output": "PHP runtime policy: version boundaries, previews, Composer/lock consistency and runtime report passed.\n",
+    "stderr": ""
+  },
+  "php tools/graphics-guidelines-check.php": {
+    "exit": 0,
+    "output": "[INFO] 470 Risikosignale gefunden. /system/offers/ ist die SOLL-Referenz; Treffer sind manuell gegen diese Referenz zu bewerten.",
+    "stderr": ""
+  },
+  "PHP syntax": {
+    "exit": 0,
+    "files": [
+      "app/Services/FreightConverterAccess.php",
+      "app/Http/Controller/FreightConverterController.php",
+      "app/Views/tools/freight-converter.php",
+      "app/Admin/NavigationCatalog.php",
+      "app/Http/routes.php"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+.freight-templates { min-width:0; }
+.freight-template-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--wc-gap-block); align-items:start; }
+.freight-templates .wc-field { min-width:0; display:grid; gap:var(--wc-gap-inline); }
+.freight-templates .wc-section__title,.freight-templates p,.freight-template-rule { overflow-wrap:anywhere; }
+.freight-template-rule { margin-bottom:var(--wc-gap-field); }
+.freight-template-rule dt { font-weight:600; }
+.freight-template-rule dd { margin-left:0; white-space:pre-wrap; }
+.freight-templates [aria-invalid="true"] { border-color:var(--wc-color-danger); }
+.freight-templates .wc-field__error { color:var(--wc-color-danger); }
+@media(max-width:800px) { .freight-template-grid { grid-template-columns:minmax(0,1fr); } }
+@media(min-width:801px) {
+  .freight-templates form .freight-template-grid > .wc-field { grid-template-rows:subgrid; grid-row:span 3; }
+}
+
+/* Share label/control/help rows with the adjacent field, including live-search badges. */
+.freight-template-customer .wc-company-picker { display:contents; }
+.freight-template-customer .wc-company-picker__label { margin-bottom:0; align-items:flex-start; }
+.freight-template-customer .wc-company-picker > * { min-width:0; }
+
+.freight-templates pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.freight-templates output { overflow-wrap:anywhere; }
+
+.freight-template-wide { grid-column:1 / -1; }
+
+.freight-templates .wc-file-picker:has([aria-invalid="true"]) { border-color:var(--wc-color-danger); }
+
+.freight-templates .wc-field__label { display:flex; align-items:flex-start; flex-wrap:wrap; gap:var(--wc-gap-inline); }
+
+.freight-template-grid > article .wc-section__title { flex:1 1 auto; min-width:0; }
+.freight-template-grid > article [data-customer-link] { flex-shrink:0; }
+.freight-template-action { margin-left:auto; }

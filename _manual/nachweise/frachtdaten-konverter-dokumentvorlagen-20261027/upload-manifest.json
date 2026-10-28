@@ -1,0 +1,24 @@
+{
+  "runtime_files": {
+    "app/Resources/freight-converter/converter.js": "7fd297ce01a902efb5924fa9104e35ef1da2b69ed1ae46f96832bbba84dead96",
+    "app/Http/routes.php": "8367121511ae419079f4b9e2167f54a363b888f6ae4398d89d81478abb314b97",
+    "app/Http/Controller/FreightConverterTemplateController.php": "724264020473d5a7e5051945fe34d7eb96b403df3957bd0d40bf7136df33c4d8",
+    "app/Http/Controller/FreightConverterDocumentTemplateController.php": "51973cb821f43d135a6bfc0ee7cce95f65174df34dd103c59462be8f7aac9aec",
+    "app/Http/Controller/FreightConverterController.php": "e228c7ee9336fc933f3ffac1913a1ad1f5f52d037dc917d1ec0cc3e033fc30c6",
+    "app/Views/tools/freight-converter.php": "3d5ea552e364f2bcf51b375a26f49a347a21dfb2b0abd3b0ae1226551773d1e2",
+    "app/Views/tools/freight-converter-templates.php": "48d41d545a01cc7b2c7a47e51399dd8d9a0b554686d7316e94829109d2145da2",
+    "app/Views/tools/freight-converter-document-template.php": "8f99d11312c954cb8e4727a32bae9cb2321bfaad737fa48f55bf5d86a87f6019",
+    "app/Services/FreightConverterDocumentTemplates.php": "cf15d85decfab4bd54f9abd3f1effab8c8114894b0a205f41dbfeb4e350f1f63",
+    "app/Services/FreightConverterTemplateFields.php": "285400516c70dada6e4de93602952ae9f80015789627a411333c17e9d723fb50",
+    "app/Services/FreightConverterTemplates.php": "d4176602c5503079422925409993be09ffe9c118f60a389c3acb08212545b6b8",
+    "public/assets/admin/freight-converter-templates.css": "aef16567141fb7d97abb074aa3b7b8d8eeaf60a7076f4ed55556a6a602bf2261",
+    "public/assets/admin/freight-converter-document-template.js": "aeb334e80bf29f00fb855090de5b6981bc03db808b9d16ee16239e896b772ef6",
+    "public/assets/admin/freight-converter-mapping.js": "cde94666b4db4fcd1ec37a4d8a1cdc637897152e03a5ed7b627d883c2d860158",
+    "public/assets/admin/freight-converter-templates.js": "d682d0bf5bf64b9f7f840903ed1b21f3b8dbff42ab064b26e6c8dac2d651b251",
+    "tools/freight-converter-schema.php": "a93ae6ff36bfc7d3f6771bb40018e60c0558e863f7b29e9681eed528d3cd1562",
+    "_database/migrations/471_freight_converter_document_templates.sql": "7a2b6446838b0f2b201b7dde36f34e438a29fd91e68eec4dcc5a030b6ef4d17b"
+  },
+  "migration": "471_freight_converter_document_templates.sql",
+  "environment_changes": [],
+  "deployment": "user upload; no online writes"
+}

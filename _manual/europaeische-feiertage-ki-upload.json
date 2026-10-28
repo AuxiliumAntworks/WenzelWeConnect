@@ -1,0 +1,131 @@
+{
+  "status": "Gesamtübersicht des lokalen Stands; für die aktuelle Ergänzung ausschließlich incremental_update verwenden. Keine produktive Abnahme dieser Ergänzung.",
+  "date": "2026-10-27",
+  "migration": "_database/migrations/468_european_holiday_ai.sql",
+  "cron": "public/cron/european-holidays/index.php --key=<bestehender System-Cron-Schlüssel>",
+  "schedule": "*/5 * * * *",
+  "runtime_files": [
+    {
+      "path": "app/Services/EuropeanHolidayService.php",
+      "sha256": "e859998e95987a121a867189ae2babe6fa676030148cb87bc5e50c7a3ed5a83c"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "sha256": "1558e23bbe5af68034a022db870b7fd8ad76829b0ed14d11dff4a9358ce923c0"
+    },
+    {
+      "path": "app/Services/AiRecognitionCatalog.php",
+      "sha256": "2780b31cf1d5a60d444bc1f592629942fb1199e4d8e35aa787f5146d744e9297"
+    },
+    {
+      "path": "app/Services/AiRequestLogService.php",
+      "sha256": "e2224d08f2a6d68c7ee4438e49eb69f0320210c7da71ee17f9e851d0092549ee"
+    },
+    {
+      "path": "app/Http/Controller/SystemCronController.php",
+      "sha256": "4db7aab97dcbe6b7837b93a09f777d4c9b02a1b5dc3ee3c542e2ab3d80c58dbe"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "35409751d0b1ea4deaa42962d748b774fd04073586a31ea5049d11c1f071a19d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "50dce1e2998197eee14fc372e34eb63793c2f0d70ac4f47eb2c957de515bd29b"
+    },
+    {
+      "path": "app/Views/system/european-holidays.php",
+      "sha256": "db705bffaf7fc40c2882b88fc91e836dbb351ccb0877ecfabf235cf33ee4ab95"
+    },
+    {
+      "path": "app/Views/system/cron-jobs.php",
+      "sha256": "06cf04eb5be8921743f4c39e0dcdd73669cb9ad675e9ccfcab5218e894a73298"
+    },
+    {
+      "path": "app/Views/DashboardHolidayRenderer.php",
+      "sha256": "1775ac6443b48f057a56a2362ff7dbaa633e357791785566b1b0b8e4912347dc"
+    },
+    {
+      "path": "app/Services/EuropeanHolidayAiService.php",
+      "sha256": "0c5df91f964a6403b61d224536cadd72d546fe799530052fb6453a2a1557a316"
+    },
+    {
+      "path": "app/Services/EuropeanHolidayVerificationService.php",
+      "sha256": "8af239f9bd313e3fa66622afc28cb1fa35dec89a2a8040a982e01b47e5828c99"
+    },
+    {
+      "path": "app/Services/EuropeanHolidayRefreshService.php",
+      "sha256": "3f40186f6725ea5c1251c81cdcbb76ea9185055a7398cdd6cc6bb538ab48e2e6"
+    },
+    {
+      "path": "app/Views/EuropeanHolidaySourcesRenderer.php",
+      "sha256": "90413ff556864c3e5d5091ea61e4f7a4dd8bda550195f9b508e9eb55e5de4569"
+    },
+    {
+      "path": "public/cron/european-holidays/index.php",
+      "sha256": "7f44a9f25cb06b7639fcbcddd66f53f5e2b854f5d19f08b089b40a1256869810"
+    },
+    {
+      "path": "_database/migrations/468_european_holiday_ai.sql",
+      "sha256": "fca5b29fd5beeef1b0ff2c2fde099eb401afb493e9ec73328b996bf3bfccf1d8"
+    },
+    {
+      "path": "app/Services/EuropeanHolidaySourceSettings.php",
+      "sha256": "e80d76ce0dea13bf006be0f6bd44f4ae66cd0c7fa5969f6d32e656924f5d4a0c"
+    },
+    {
+      "path": "app/Services/EuropeanHolidaySourceValidationException.php",
+      "sha256": "cf8cd4d6e1fb75e7d17c664c582632fdc7a9158a5c3875b9f39bfefd013ed456"
+    },
+    {
+      "path": "app/Services/AiSettingsService.php",
+      "sha256": "d875648efb59c6cc4d2ce6347dcce795c82fac339c3c561367cb4563689c2a7e"
+    },
+    {
+      "path": "app/Http/Controller/AiSettingsController.php",
+      "sha256": "c50bfc67fcadc503fdcaaacbc09f27e25f4521b13a6deda6638f146a17177856"
+    },
+    {
+      "path": "app/Views/settings/ai.php",
+      "sha256": "2f9f8ff654ad7ac2e9446031d418824ed9eef93fec7959898fe47b90b3c065c1"
+    },
+    {
+      "path": "app/Views/settings/ai-recognition.php",
+      "sha256": "d8687488565a4b91e4ce9d164eb7ee02b2f30244e6b5c2ed8d84880377db72b7"
+    },
+    {
+      "path": "app/Views/settings/ai-holiday-sources.php",
+      "sha256": "4ed7b73bcdaacdd63a3a0c8b0233c26274a775c19393e89d73132daee168fdd2"
+    },
+    {
+      "path": "public/assets/admin/ai-instruction-versions.js",
+      "sha256": "f5eabdb98c8af3e4adf14a9b47283041006730a063b47bd7926db6048eae8cd0"
+    }
+  ],
+  "supporting_files": [
+    "tests/european_holidays_new_structure_test.php",
+    "_manual/CHANGELOG.md",
+    "_docs/externe-quellen.md",
+    "tests/european_holiday_ai_test.php",
+    "tests/european_holiday_verification_test.php",
+    "tests/european_holiday_refresh_mariadb_test.php",
+    "tests/european_holiday_cron_test.php",
+    "tests/support/european_holidays_preview.php",
+    "tests/support/european_holiday_cron_probe.php",
+    "_manual/europaeische-feiertage-ki.md",
+    "_manual/nachweise/europaeische-feiertage-20261027/server-baseline.json",
+    "_manual/nachweise/europaeische-feiertage-20261027/performance.json",
+    "_manual/nachweise/europaeische-feiertage-20261027/server-final.json"
+  ],
+  "parallel_changes_preserved": [
+    "app/Http/routes.php: zwei vorhandene Frachtdaten-Konverter-Routen",
+    "_manual/CHANGELOG.md: vorhandene Einträge",
+    "app/Http/routes.php enthält zusätzlich sechs parallele Frachtdaten-Konverter-Pfade (state/events/files/download); Datei in dieser Ergänzung nicht geändert und nicht im 12-Dateien-Upload. Gesamtupload mit dem Frachtdaten-Auftrag abgleichen."
+  ],
+  "open_acceptance": [
+    "Upload und produktive Abnahme der Quellenverwaltung/API-Korrektur",
+    "erfolgreicher Produktivimport belegter Feiertage",
+    "vollständige Länderjahre nur soweit belegt"
+  ],
+  "incremental_update": "_manual/europaeische-feiertage-quellen-upload.json"
+}

@@ -1,0 +1,1 @@
+Database browser: OK — migration of old browser values, initials, review persistence, no new browser storage, failed export, retry, archive, cross-browser reload, original bytes, CAS, CSRF and owner guards

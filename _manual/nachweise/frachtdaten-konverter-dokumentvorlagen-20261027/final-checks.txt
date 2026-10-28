@@ -1,0 +1,26 @@
+app/Resources/freight-converter/converter.js: OK
+app/Http/routes.php: OK
+app/Http/Controller/FreightConverterTemplateController.php: OK
+app/Http/Controller/FreightConverterDocumentTemplateController.php: OK
+app/Http/Controller/FreightConverterController.php: OK
+app/Views/tools/freight-converter.php: OK
+app/Views/tools/freight-converter-templates.php: OK
+app/Views/tools/freight-converter-document-template.php: OK
+app/Services/FreightConverterDocumentTemplates.php: OK
+app/Services/FreightConverterTemplateFields.php: OK
+app/Services/FreightConverterTemplates.php: OK
+public/assets/admin/freight-converter-document-template.js: OK
+public/assets/admin/freight-converter-mapping.js: OK
+public/assets/admin/freight-converter-templates.js: OK
+tests/freight_converter_storage_test.php: OK
+tests/freight_converter_documents_browser.cjs: OK
+tests/freight_converter_customer_browser.cjs: OK
+tests/freight_converter_gp_browser.cjs: OK
+tests/freight_converter_all_gp_browser.cjs: OK
+tests/freight_converter_mapping_test.mjs: OK
+tools/freight-converter-schema.php: OK
+Document mapping: OK — dates, duplicate/missing headers, joined addresses, PDF cells/following lines, literal labels, no invented payer
+Converter regressions: OK (dates, local timezone, CSV escaping, manual GP, database-backed memory, invalid history, PDF cleanup, queued imports)
+Design-System-Prüfung erfolgreich.
+Alle App-Klassenimporte sind auflösbar.
+Final visible label text: paired baselines aligned at 1440 px; 390 px no overflow; screenshots visually checked; final CSS design audit passed.

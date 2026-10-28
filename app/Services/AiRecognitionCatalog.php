@@ -50,6 +50,12 @@ final class AiRecognitionCatalog
                 'example'=>'Zum Beispiel: Hausnummernzusätze unverändert in das Straßenfeld übernehmen.',
                 'options'=>[],
             ],
+            'european_holidays'=>[
+                'title'=>'Europäische Feiertage', 'icon'=>'calendar', 'service'=>EuropeanHolidayAiService::class,
+                'description'=>'National gültige Feiertage für das laufende und die nächsten drei Kalenderjahre recherchieren.',
+                'context'=>'Nur Land, Kalenderjahr und vorhandene öffentliche Feiertagsnamen/-daten. Webrecherche mit Quellen; keine Kunden- oder Personendaten.',
+                'example'=>'Zum Beispiel: Nur kompakte amtliche Kalenderzeilen mit vollständigem Datum verwenden.', 'options'=>[],
+            ],
         ];
     }
 
@@ -62,6 +68,7 @@ final class AiRecognitionCatalog
                 $profile[$option] = $key === 'contact_signature' ? ($legacy[$option] ?? $metadata['default']) : $metadata['default'];
             }
             foreach ($definition['text_fields'] ?? [] as $field=>$metadata) { $profile[$field] = $metadata['default']; }
+            if ($key === 'european_holidays') { $profile['official_sources'] = EuropeanHolidaySourceSettings::defaults(); }
             $profiles[$key] = $profile;
         }
         return $profiles;

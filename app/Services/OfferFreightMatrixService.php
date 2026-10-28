@@ -215,6 +215,9 @@ final class OfferFreightMatrixService
             // Werte dürfen beim Materialisieren nicht aus Matrix-/Lademittelstammdaten
             // überschrieben werden.
             $storedBlockData = \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId);
+            if ($replaceExisting && array_key_exists(OfferFreightLoadingUnits::DATA, $storedBlockData)) {
+                OfferBlockInstanceService::setValue($pdo, $blockInstanceId, OfferFreightLoadingUnits::DATA, null);
+            }
             $blockPalletLength = trim((string)(($storedBlockData['freight_matrix_basis_pallet_length_cm'] ?? '') ?: ($storedBlockData['freight_matrix_assistant_length_cm'] ?? '')));
             $blockPalletWidth = trim((string)(($storedBlockData['freight_matrix_basis_pallet_width_cm'] ?? '') ?: ($storedBlockData['freight_matrix_assistant_width_cm'] ?? '')));
 

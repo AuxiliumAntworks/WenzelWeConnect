@@ -2,6 +2,13 @@
 
 Stand: 2026-09-10
 
+## Belegter europäischer Feiertagsimport, 27.10.2026
+
+- Serverseitige Responses-Anfrage über den vorhandenen gemeinsamen OpenAI-Zugang und die gewählte globale/EU-Region, `store=false`. Daten ausschließlich Land, Jahr, öffentliche Feiertagsnamen/-daten und technische Kalender-IDs; keine Kunden-/Personendaten. Amtliche Quellen je Land in den KI-Einstellungen, begrenzt auf das geprüfte Domainregister; konfigurierte Pfade werden vor dem tatsächlichen Belegabruf geprüft. `gpt-4.1-mini` unterstützt den Tool-Parameter `filters` nicht: dort Rechercheanweisung statt technischer Suchfilterung. Andere Modelle behalten den bisherigen Suchfilter. KI-Prompt ist kein Beleg; serverseitige Prüfung bleibt für alle Modelle verpflichtend.
+- `https://nagerholidays.com/api/v4/Holidays/{country}/{year}`: unabhängige Gegenprüfung nationaler öffentlicher Feiertage. Keine Authentifizierung, Cookies oder Schlüsselübertragung. Nur Land/Jahr werden gesendet.
+- Amtliche HTTPS-URLs werden nur auf den für das jeweilige Land in `EuropeanHolidayVerificationService::domains()` freigegebenen Hosts abgerufen. Beispiel: `https://www.gov.uk/bank-holidays.json`. Abruf und exakter kompakter Einzelbeleg sind zwingend; kein Import anhand von Suchtreffern allein. Maximal acht URLs pro Lauf, kein Redirect, 1 MiB/12 Sekunden je Quelle. Änderungen der Domainliste brauchen eine Prüfung ihrer amtlichen Zuständigkeit; neue Quellen werden nicht vom Modell freigeschaltet.
+- Ausschließlich Cron; keine externen Aufrufe beim Betrachten der Kalenderseite. Quellenlinks öffnen die amtliche Seite mit `noopener noreferrer`, keine externen Browser-Assets oder neue CSP-Freigabe. Detailnachweise/Antwort-Hashes atomar in der lokalen Datenbank. Beschreibung und Grenzen: `_manual/europaeische-feiertage-ki.md`.
+
 ## OpenAI-Verarbeitungsregion EU, 14.10.2026
 
 - `https://eu.api.openai.com/v1/responses`: optionaler serverseitiger HTTPS-POST aus `ContactSignatureAiService`, `OfferLoadingImportAiService` und `MailOfferAiService` anstelle von `https://api.openai.com/v1/responses`, ausschließlich wenn in den KI-Einstellungen die Verarbeitungsregion „Europäische Union“ gespeichert ist. Standard bleibt global.
@@ -190,3 +197,14 @@ Bei einer formal abgeschlossenen, aber technisch ungültigen KI-Zuordnung kann d
 ### Frachtmatrix: getrennte Abschrift und Zuordnung (14.10.2026)
 
 Derselbe konfigurierte Responses-Endpunkt erhält beim Screenshot normalerweise zwei, höchstens drei abrechenbare Requests: Bildabschrift, Textzuordnung, gegebenenfalls eine Zuordnungsprüfung. Bei Text höchstens zwei. Korrektur kann auch einen fachlichen Modellabbruch erneut prüfen; tatsächliche Bildlesefehler, Refusal und Providerfehler stoppen vorher. Gemeinsame 180 Sekunden, kein Regions-/Modellwechsel, keine neue Domäne. GPT-5.4 mini mit dokumentierter mittlerer Denkzeit. [Betriebs- und Prüfnachweis](../_manual/frachtmatrix-ki-zuordnung.md), [offizieller Modellvertrag](https://developers.openai.com/api/docs/models/gpt-5.4-mini).
+
+## Offizielle Mauttarife – Importpaket 27.10.2026
+
+`tools/import-toll-rates.php` / `app/Services/Toll/` lesen öffentliche Tarifseiten von Toll Collect, ASFINAG/GO-Maut, Viapass, GOV.UK, Overheid.nl, e-TOLL/KAS und KGM. Feste HTTPS-Quellen und erlaubte Hosts in `SourceCatalog`; keine Zugangsdaten, Kundendaten oder KI-Dienste. Abruf nur beim ausdrücklichen CLI-Aufruf, kein Seitenaufruf- oder Cron-Automatismus. PDF-Extraktion lokal über Poppler `pdftotext`, keine neue Composer-Abhängigkeit. Vollständige Quell-URLs, Datenmodell, Sicherheitsgrenzen, geprüfte Teilabdeckung und offene Länder/Sondertarife: `_manual/mauttarif-import.md`. Laufzeitdateien zum Nutzerupload vorbereitet, nicht online aktiviert.
+
+
+### Mautimport – Ergänzung RDW aus Nutzerreferenz (27.10.2026)
+
+- Offizielle Quelle: https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen (Weiterleitungsziel des Links `/bedragen` aus der beigesteuerten HTML-Datei). Drei veröffentlichte Zeiträume werden getrennt geprüft/importiert: 01.07.–31.08.2026, 01.09.–31.12.2026, 01.01.–31.12.2027, jeweils 44 Fahrzeugkonstellationen.
+- Ein gemeinsamer Abruf je Lauf; keine Browser-Proxys oder Google-Relays. Alternative Veröffentlichung zum Staatscourant; Preise nicht addieren. Alle 44 gemeinsamen aktuellen Klassen im Fixture-Test und realen lokalen Probeimport übereinstimmend. Keine Aussage über vollständiges Mautnetz oder produktive Berechnungsfreigabe.
+- Nachweise und Referenzgrenzen: `_manual/mautrechner-referenz-20261027.md`, `_manual/nachweise/mauttarif-import-rdw-20261027/`.

@@ -1,0 +1,11 @@
+
+Fatal error: Uncaught RuntimeException: Inactive labels remain readable Expected "Åland (AX)"; got "Åland" in /private/tmp/weconnect-toll-calculator-20261027/tests/support/mail_communication_bootstrap.php:17
+Stack trace:
+#0 /private/tmp/weconnect-toll-calculator-20261027/tests/dashboard_tools_services_test.php(15): mailSame('\xC3\x85land (AX)', '\xC3\x85land', 'Inactive labels...')
+#1 {main}
+  thrown in /private/tmp/weconnect-toll-calculator-20261027/tests/support/mail_communication_bootstrap.php on line 17
+PHP Fatal error:  Uncaught RuntimeException: Inactive labels remain readable Expected "Åland (AX)"; got "Åland" in /private/tmp/weconnect-toll-calculator-20261027/tests/support/mail_communication_bootstrap.php:17
+Stack trace:
+#0 /private/tmp/weconnect-toll-calculator-20261027/tests/dashboard_tools_services_test.php(15): mailSame('\xC3\x85land (AX)', '\xC3\x85land', 'Inactive labels...')
+#1 {main}
+  thrown in /private/tmp/weconnect-toll-calculator-20261027/tests/support/mail_communication_bootstrap.php on line 17

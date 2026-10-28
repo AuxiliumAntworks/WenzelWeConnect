@@ -1,0 +1,50 @@
+offer_ftl_positions_test.php
+offer FTL positions test passed
+
+offer_freight_spot_pdf_relation_header_test.php
+offer freight SPOT PDF relation header test passed
+
+offer_ltl_price_up_to_test.php
+
+Fatal error: Uncaught RuntimeException: Textsumme ist falsch. in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:9
+Stack trace:
+#0 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php(33): {closure:/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:8}(false, 'Textsumme ist f...')
+#1 {main}
+  thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php on line 9
+PHP Fatal error:  Uncaught RuntimeException: Textsumme ist falsch. in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:9
+Stack trace:
+#0 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php(33): {closure:/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:8}(false, 'Textsumme ist f...')
+#1 {main}
+  thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php on line 9
+
+BASELINE
+
+Fatal error: Uncaught RuntimeException: Textsumme ist falsch. in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:9
+Stack trace:
+#0 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php(33): {closure:/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:8}(false, 'Textsumme ist f...')
+#1 {main}
+  thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php on line 9
+PHP Fatal error:  Uncaught RuntimeException: Textsumme ist falsch. in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:9
+Stack trace:
+#0 /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php(33): {closure:/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php:8}(false, 'Textsumme ist f...')
+#1 {main}
+  thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/offer_ltl_price_up_to_test.php on line 9
+
+offer_daily_colli_layout_test.php
+daily Colli PDF layout test passed
+
+tenant_offer_pdf_freight_spot_test.php
+Captured tenant Spot PDF: FTL rows, tours, country snapshot, limits and zero live reads passed.
+
+offer_freight_spot_mixed_totals_test.php
+Mixed freight totals: 64 layout/price/visibility combinations passed.
+
+offer_freight_spot_pdf_dimensions_position_test.php
+offer freight SPOT PDF dimension position test passed
+
+offer_freight_spot_relation_total_test.php
+offer freight spot relation total test passed
+
+offer_freight_spot_feature_line_test.php
+SPOT feature line: 192 multi-position relation/option/price combinations passed.
+Independent same-route and legacy FTL relation boundaries passed.

@@ -1,0 +1,42 @@
+{
+  "app/Services/EuropeanHolidayService.php": {
+    "local_equal": true,
+    "sha256": "30bac2f2b161c98281296715576012eb400b323aaa77a23dd28dcb45be5843cd"
+  },
+  "app/Http/Controller/SystemAdministrationController.php": {
+    "local_equal": true,
+    "sha256": "5f9e6927c0f2ade82c0d2e25288c86facc19a943815cb858b7a96c89b3aaf2d3"
+  },
+  "app/Services/AiRecognitionCatalog.php": {
+    "local_equal": true,
+    "sha256": "3d24795cf91835e0664703ac963fb5c51b62c146de11e119e123d31a8354c127"
+  },
+  "app/Services/AiRequestLogService.php": {
+    "local_equal": true,
+    "sha256": "6ce88e8f17de63c021dc29ccae20c42f86368c2e3af10dbc20b4b1b5d6ba775b"
+  },
+  "app/Http/Controller/SystemCronController.php": {
+    "local_equal": true,
+    "sha256": "43df04e45e72d07196bf7b25af34877952d603f9d2b34872af911f3c96413280"
+  },
+  "app/Services/SystemCronService.php": {
+    "local_equal": true,
+    "sha256": "a2393fbd341a4bf8da2dd8cef0fd8f9df48cd66b13bb7ad7e2a69c8c32d55cd2"
+  },
+  "app/Http/routes.php": {
+    "local_equal": false,
+    "sha256": "b61c36ea925adc8dd122c8166bb7dca49f7aace7d3f17af680c008385456dc71"
+  },
+  "app/Views/system/european-holidays.php": {
+    "local_equal": true,
+    "sha256": "3e6813e75af6810d0c72616f2c19bb5d1d08082fcc0e820dce55a095b30cc3ee"
+  },
+  "app/Views/system/cron-jobs.php": {
+    "local_equal": true,
+    "sha256": "957bc93d3659812dfbf9f8cffabf36d059e12a2bba0384843332f2f422970092"
+  },
+  "app/Views/DashboardHolidayRenderer.php": {
+    "local_equal": true,
+    "sha256": "f7a9d09e1d06914480b7bde0c22b5bf38202247c5970595d233878fd5183ed65"
+  }
+}

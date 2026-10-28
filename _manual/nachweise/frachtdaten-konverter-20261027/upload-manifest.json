@@ -1,0 +1,50 @@
+{
+  "app/Admin/NavigationCatalog.php": {
+    "sha256": "66c4217600a24c416c3e465d2c2dfa04bf05f341226dbc1c449b77c85571c432",
+    "bytes": 6289
+  },
+  "app/Http/routes.php": {
+    "sha256": "b61c36ea925adc8dd122c8166bb7dca49f7aace7d3f17af680c008385456dc71",
+    "bytes": 116800
+  },
+  "app/Http/Controller/FreightConverterController.php": {
+    "sha256": "cf5c2bb8d3d4907c3e2a35be047a8760cf3effc6d3c7b10019e5c0d845956b45",
+    "bytes": 1438
+  },
+  "app/Services/FreightConverterAccess.php": {
+    "sha256": "6f2fb95f57bc2b131c8850fa026331b430afdb77b5f8292f45f7bc1513f69ffd",
+    "bytes": 1648
+  },
+  "app/Views/tools/freight-converter.php": {
+    "sha256": "df4c6b9108a62e4e9a0d51bccde59f8a5016ad54363e71df6ac466f8d35fc512",
+    "bytes": 5876
+  },
+  "app/Resources/freight-converter/converter.js": {
+    "sha256": "ca4aecd40e697826562983f82b05aa59ce21964ef30df79e2fc4ed6e9dfb6b48",
+    "bytes": 199431
+  },
+  "public/assets/admin/freight-converter.css": {
+    "sha256": "4b9a911125b26d51e513131c3e6517bb92c26475926aea1c74823cda1a91049b",
+    "bytes": 10635
+  },
+  "public/vendor/freight-converter/PDFJS-LICENSE": {
+    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "bytes": 10174
+  },
+  "public/vendor/freight-converter/SHEETJS-LICENSE": {
+    "sha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64",
+    "bytes": 11355
+  },
+  "public/vendor/freight-converter/pdf-4.10.38.min.mjs": {
+    "sha256": "27fc2a057a00f92a4334ad06e17dbd7259912954e9fb7f76400bcca5fd190a9c",
+    "bytes": 352645
+  },
+  "public/vendor/freight-converter/pdf.worker-4.10.38.min.mjs": {
+    "sha256": "1baa1844c89c80a5b2797c916e75ab29254be46d8e9cb53cb6364d7aad84be36",
+    "bytes": 1375838
+  },
+  "public/vendor/freight-converter/xlsx-0.20.3.min.js": {
+    "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
+    "bytes": 951904
+  }
+}

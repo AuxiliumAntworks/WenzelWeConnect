@@ -35,8 +35,12 @@ aiPageCheck($xpath->query('//details[@data-ai-version-history and @open]')->leng
 aiPageCheck($xpath->query('//details[@data-ai-options and @open]')->length===0, 'Secondary options must start collapsed');
 foreach ($xpath->query('//details') as $details) {
     aiPageCheck(str_contains($details->getAttribute('class'), 'wc-accordion'), 'Global accordion missing');
-    foreach (['summary','icon','title','chevron','body'] as $part) aiPageCheck($xpath->query('.//*[contains(@class,"wc-accordion__'.$part.'")]', $details)->length===1, 'Accordion part missing');
+    foreach (['summary','icon','title','chevron','body'] as $part) aiPageCheck($xpath->query(($part === 'summary' || $part === 'body' ? './*' : './summary/*').'[contains(@class,"wc-accordion__'.$part.'")]', $details)->length===1, 'Accordion part missing');
 }
+aiPageCheck($xpath->query('//*[@data-holiday-source]')->length===256, 'All country source slots missing');
+aiPageCheck($xpath->query('//input[@name="holiday_sources_present"]')->length===1, 'Source form marker missing');
+aiPageCheck($xpath->query('//input|//textarea|//select')->length<1000, 'Form exceeds default PHP max_input_vars');
+aiPageCheck(str_contains($html, 'Nager.Date'), 'Fixed countercheck provider missing');
 $router = require __DIR__.'/../app/Http/routes.php';
 $routes = (new ReflectionProperty($router, 'routes'))->getValue($router);
 foreach (['GET','POST'] as $method) aiPageCheck($routes[$method]['/system/settings/ai']['access']===App\Http\Router::SUPERADMIN && $routes[$method]['/system/settings/ai']['handler']===[App\Http\Controller\AiSettingsController::class,'index'], 'AI settings permission missing');

@@ -1,0 +1,35 @@
+{
+  "checked_at": "2026-10-27T21:14:17.358231+00:00",
+  "files": {
+    "app/Admin/NavigationCatalog.php": {
+      "server_sha256": "66c4217600a24c416c3e465d2c2dfa04bf05f341226dbc1c449b77c85571c432",
+      "local_before_sha256": "593fa83b9684b8c19aac12837c8fb8f1adea85fec39d24e10010bfdf166b7abc",
+      "matches_local": false,
+      "matches_original_deployed_source": true
+    },
+    "app/Http/Controller/RouteDistanceController.php": {
+      "server_sha256": "14138589aa181cea4628e1bd020b1b9fe8d978766fd3049f4c6c9dbf7e65fe2c",
+      "local_before_sha256": "d03c4b2584f63ed316f78dd1d31ac5a91ce7b97ac10cebff4db099247c810f54",
+      "matches_local": false,
+      "matches_original_deployed_source": true
+    },
+    "app/Services/RouteDistanceService.php": {
+      "server_sha256": "320c7acbce6084800a645ce337fb4b0516295b2705d139300ad3b8248dadf041",
+      "local_before_sha256": "03b5419956d20e64ead98318b899529f39e7634c88faca9022b813390b359856",
+      "matches_local": false,
+      "matches_original_deployed_source": true
+    },
+    "app/Views/tools/route-distance.php": {
+      "server_sha256": "83aaee9f89b8358ace0ed93f229ab30f8decba004ceb11a1f18f6ced83b7c7ef",
+      "local_before_sha256": "af84fdf046c1aa6e2e28999e1fa223d3d400e594bac41af5fadd91787baa114a",
+      "matches_local": false,
+      "matches_original_deployed_source": true
+    },
+    "public/assets/admin/route-distance.js": {
+      "server_sha256": "ab733cdcd255a8b81e77d94a5419f3e61c4c32019da1657c8e0be9fbbe1c6d6e",
+      "local_before_sha256": "d501c0437b93a3c175722fe05ea8206aee66124e06289f10e7cc7ad56b68d661",
+      "matches_local": false,
+      "matches_original_deployed_source": true
+    }
+  }
+}

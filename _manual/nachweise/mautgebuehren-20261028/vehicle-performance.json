@@ -1,0 +1,14 @@
+{
+    "environment": "isolated local MariaDB; plain PDO (no production request schema cache); 100 existing-route saves per variant; no external requests",
+    "legacy": {
+        "iterations": 100,
+        "mean_ms": 0.26735333,
+        "sql_per_save": 3
+    },
+    "vehicle": {
+        "iterations": 100,
+        "mean_ms": 5.361089580000001,
+        "sql_per_save": 4
+    },
+    "php_peak_bytes": 2097152
+}

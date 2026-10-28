@@ -1,0 +1,112 @@
+{
+    "schema_version": 1,
+    "parser_version": 1,
+    "source_id": "tr-4",
+    "country": "TR",
+    "publisher": "Karayolları Genel Müdürlüğü (KGM)",
+    "source_url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/4-1915Canakkale.pdf",
+    "source_sha256": "e9f623572c7b794fa121cd1b5f19143292c958ee0f2eb27aadc713abfa2758a0",
+    "coverage": "partial",
+    "limitations": "Einzelne Brückentarife einschließlich Steuer; Fahrzeugklasse ist keine Durchfahrtsberechtigung. Autobahnmatrizen nicht enthalten.",
+    "calculation_ready": false,
+    "valid_from": "2026-07-01",
+    "valid_to": null,
+    "rates": [
+        {
+            "dimensions": {
+                "vehicle_class": "1",
+                "bridge": "1915 ÇANAKKALE"
+            },
+            "amount": "1170.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "1                                         1.170,00 ₺"
+            ],
+            "id": "acde4c6e88717b3d618aeb63457f5bd15b42e9d5e17b6f27a08c6fddf96be228"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "2",
+                "bridge": "1915 ÇANAKKALE"
+            },
+            "amount": "1465.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "2                                        1.465,00 ₺"
+            ],
+            "id": "37b051274dc461239c34359aa19960f25fa887521cb328d29ea1d69d18293ccf"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "3",
+                "bridge": "1915 ÇANAKKALE"
+            },
+            "amount": "2635.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "3                                       2.635,00 ₺"
+            ],
+            "id": "6487cee443f8da82a7031d064d0e0d802cc7762afeac66a3ae568ecab025282e"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "4",
+                "bridge": "1915 ÇANAKKALE"
+            },
+            "amount": "2925.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "4                                      2.925,00 ₺"
+            ],
+            "id": "1c3af57917e86e9b02b05df9c67484d3a9593ac5c97e120d349ef9177f4dfc70"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "5",
+                "bridge": "1915 ÇANAKKALE"
+            },
+            "amount": "5560.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "5                                     5.560,00 ₺"
+            ],
+            "id": "ba93d25dd53434eff331c5549a2b0b69c52ea2eaffcd45ddc55cff6d473bfa3f"
+        },
+        {
+            "dimensions": {
+                "vehicle_class": "6",
+                "bridge": "1915 ÇANAKKALE"
+            },
+            "amount": "295.0000",
+            "currency": "TRY",
+            "unit": "crossing",
+            "tax_treatment": "includes_vat",
+            "source_cells": [
+                "6                                     295,00 ₺"
+            ],
+            "id": "210e4333ebf3efde1f1cd2800c118d93bb8de509f939c86a72215c77db887e6c"
+        }
+    ],
+    "evidence": [
+        {
+            "url": "https://www.kgm.gov.tr/Sayfalar/KGM/SiteTr/Otoyollar/UcretlerYeni.aspx",
+            "sha256": "a99e0fb3ba0535ca9641d8fd30e7a3b33654b24a1b6b143a42f97470f1e159bc",
+            "content_type": "text/html; charset=utf-8"
+        },
+        {
+            "url": "https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Otoyollar/OtoyolKopruUcret/2026Gecis_Ucret/4-1915Canakkale.pdf",
+            "sha256": "e9f623572c7b794fa121cd1b5f19143292c958ee0f2eb27aadc713abfa2758a0",
+            "content_type": "application/pdf"
+        }
+    ]
+}

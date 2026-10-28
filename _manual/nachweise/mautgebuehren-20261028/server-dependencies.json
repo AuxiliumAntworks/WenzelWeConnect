@@ -1,0 +1,37 @@
+{
+  "checked_at": "2026-10-28T08:24:13.883313+00:00",
+  "files": {
+    "app/Services/Toll/Importer.php": {
+      "sha256": "77bbd5959afdd931f60ead5fb8e745dcd50fb49fc334ce898606bc5b7da5c0d7",
+      "matches_local": true
+    },
+    "app/Services/Toll/SourceCatalog.php": {
+      "sha256": "af04daecea015ffecf96691a667f334c5236a49b472444bf473ad65eb4021c86",
+      "matches_local": true
+    },
+    "app/Services/Toll/TariffParser.php": {
+      "sha256": "d4892b6b4b1780a75b433a2d63f04c463143bdea7c5d5f96cb29d3242f58b3bf",
+      "matches_local": true
+    },
+    "app/Services/Toll/PdfText.php": {
+      "sha256": "431152adbda14c7dc98ec4fb1f507636e5e571cd0013fb0bd5e67d59c6cb6b7d",
+      "matches_local": true
+    },
+    "app/Services/Toll/HtmlDocument.php": {
+      "sha256": "66ee02fed636a273314d385bb61eb1b6e2fe159649bb005f49d29cbddfee1085",
+      "matches_local": true
+    },
+    "app/Services/Toll/OfficialSourceClient.php": {
+      "sha256": "85bb4530293c1e611d04ac2cec912c2173ebce000938c101a48b014a62a70378",
+      "matches_local": true
+    },
+    "app/Services/CountryDisplayService.php": {
+      "sha256": "526a4ef6d9b466f447f47632e9dfd02845f770116bbcd33a1db3458f22d9ebb4",
+      "matches_local": true
+    },
+    "app/Services/ShippingnetAddressFormatService.php": {
+      "sha256": "935986b586d3a995dc2d81f2cf7bb96d0897f2031febff2599a4a7a98f14c3fb",
+      "matches_local": true
+    }
+  }
+}

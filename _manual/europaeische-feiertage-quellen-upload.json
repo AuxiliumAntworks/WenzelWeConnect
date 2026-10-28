@@ -1,0 +1,57 @@
+{
+  "status": "Lokal geprüft und zum Nutzerupload bereitgestellt; diese Ergänzung nicht hochgeladen oder produktiv abgenommen.",
+  "date": "2026-10-27",
+  "purpose": "Amtliche Quellen je Land in KI-Einstellungen; Nager.Date fest; gpt-4.1-mini API-Korrektur",
+  "migration": "Keine neue Migration. Die zuvor bereitgestellte Migration 468 bleibt Voraussetzung.",
+  "configuration": "Keine .env-Änderung. Vorbelegte Quellen stammen aus dem bisherigen amtlichen Domainregister. Speicherung über das bestehende KI-Formular.",
+  "runtime_files": [
+    {
+      "path": "app/Services/EuropeanHolidaySourceSettings.php",
+      "sha256": "e80d76ce0dea13bf006be0f6bd44f4ae66cd0c7fa5969f6d32e656924f5d4a0c"
+    },
+    {
+      "path": "app/Services/EuropeanHolidaySourceValidationException.php",
+      "sha256": "cf8cd4d6e1fb75e7d17c664c582632fdc7a9158a5c3875b9f39bfefd013ed456"
+    },
+    {
+      "path": "app/Services/EuropeanHolidayAiService.php",
+      "sha256": "0c5df91f964a6403b61d224536cadd72d546fe799530052fb6453a2a1557a316"
+    },
+    {
+      "path": "app/Services/EuropeanHolidayVerificationService.php",
+      "sha256": "8af239f9bd313e3fa66622afc28cb1fa35dec89a2a8040a982e01b47e5828c99"
+    },
+    {
+      "path": "app/Services/EuropeanHolidayRefreshService.php",
+      "sha256": "3f40186f6725ea5c1251c81cdcbb76ea9185055a7398cdd6cc6bb538ab48e2e6"
+    },
+    {
+      "path": "app/Services/AiRecognitionCatalog.php",
+      "sha256": "2780b31cf1d5a60d444bc1f592629942fb1199e4d8e35aa787f5146d744e9297"
+    },
+    {
+      "path": "app/Services/AiSettingsService.php",
+      "sha256": "d875648efb59c6cc4d2ce6347dcce795c82fac339c3c561367cb4563689c2a7e"
+    },
+    {
+      "path": "app/Http/Controller/AiSettingsController.php",
+      "sha256": "c50bfc67fcadc503fdcaaacbc09f27e25f4521b13a6deda6638f146a17177856"
+    },
+    {
+      "path": "app/Views/settings/ai.php",
+      "sha256": "2f9f8ff654ad7ac2e9446031d418824ed9eef93fec7959898fe47b90b3c065c1"
+    },
+    {
+      "path": "app/Views/settings/ai-recognition.php",
+      "sha256": "d8687488565a4b91e4ce9d164eb7ee02b2f30244e6b5c2ed8d84880377db72b7"
+    },
+    {
+      "path": "app/Views/settings/ai-holiday-sources.php",
+      "sha256": "4ed7b73bcdaacdd63a3a0c8b0233c26274a775c19393e89d73132daee168fdd2"
+    },
+    {
+      "path": "public/assets/admin/ai-instruction-versions.js",
+      "sha256": "f5eabdb98c8af3e4adf14a9b47283041006730a063b47bd7926db6048eae8cd0"
+    }
+  ]
+}

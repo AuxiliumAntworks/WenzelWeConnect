@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-27",
+  "database": "isolated MariaDB 10.11; synthetic schemas only; plain PDO and real AuditedPDO with change_logs",
+  "passed": [
+    "PHP syntax for final package",
+    "freight_converter_storage_test.php (plain and --audited)",
+    "freight_converter_access_test.php",
+    "freight_converter_database_browser.cjs (real AuditedPDO on final run)",
+    "freight_converter_browser.cjs",
+    "freight_converter_test.cjs (default and America/New_York)",
+    "submenu_navigation_test.php",
+    "php_runtime_policy_test.php",
+    "check-class-imports.php"
+  ],
+  "visuals": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "mobile": [
+      390,
+      844
+    ],
+    "checked": [
+      "common header and return action",
+      "empty and populated page",
+      "long filenames",
+      "source views",
+      "database errors",
+      "successful retry",
+      "archive and downloads",
+      "parallel-edit conflict"
+    ]
+  },
+  "graphics": {
+    "existing_warnings": 470,
+    "converter_warnings": 0
+  },
+  "performance": {
+    "gp_lookups": 5000,
+    "mappings": 200,
+    "runs": 5,
+    "median_ms": 8.71,
+    "browser_storage_reads_during_measurement": 0
+  },
+  "reproduced_and_fixed": [
+    "focusing unchanged table cells created an edit",
+    "legacy CSV format applied before migration was not reflected immediately",
+    "AuditedPDO change-log insert IDs displaced converter IDs; fixed with lastInsertIdForTable"
+  ],
+  "not_done": [
+    "production upload/migration/activation",
+    "production UI and upload-limit acceptance",
+    "real customer-format and shipping.NET import acceptance",
+    "Firefox/Safari"
+  ],
+  "parallel_changes": "Current shared routes/changelog preserved; converter migration moved to unused number 469 because parallel holiday package uses 468."
+}

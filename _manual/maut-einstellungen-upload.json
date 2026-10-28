@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-27",
+  "status": "locally_verified_for_user_upload_not_uploaded_not_activated",
+  "migration": "472_tenant_toll_settings.sql",
+  "files": [
+    {
+      "path": "_database/migrations/472_tenant_toll_settings.sql",
+      "sha256": "08b47662807e5452df714e3cd777c2c4aeadbc13b16a7b228765fdcf084d3cd8"
+    },
+    {
+      "path": "app/Services/Toll/InternalCorrection.php",
+      "sha256": "c8df96190db5f8d58f8478cfe15d09af576cc19e0fd24b66d853c9449bdd322c"
+    },
+    {
+      "path": "app/Services/Toll/TenantTollSettings.php",
+      "sha256": "92dfefb6d47342cbd651accec04865c3a1cb50c5d3e4af1d5e69ec87a4802ba6"
+    },
+    {
+      "path": "app/Http/Controller/TollSettingsController.php",
+      "sha256": "77e1f0a5ab01c94ca30bc225508764f5339fea75d0efa97e1030138a134d6b9e"
+    },
+    {
+      "path": "app/Views/settings/toll.php",
+      "sha256": "d8d23b61b0037caf807725c6973a35ed9c49ee59a8e3f8b1694189fed25e0a63"
+    },
+    {
+      "path": "app/Views/settings/toll-error.php",
+      "sha256": "2a370bedd70c02b71ec32754443348d7a9f1e1b94cd8d9e05835f770c05ca526"
+    },
+    {
+      "path": "public/assets/admin/toll-settings.js",
+      "sha256": "460353aae6a447c72a30be89a9465acb237427aa37d56fd91b9b7c410c831cef"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "a1bacf533197e394f83b3e118e5d1d51e24434b78719aa4e3994da6aaf8fe710"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "adf67b38a130e9a613b55c21ee30fe555a3099932f023afa6577fa1dbf180231"
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "4a18fde122302c23c88aeeaa74218e723d752fcd3af7522ccf2a7828ad569bc4"
+    }
+  ]
+}

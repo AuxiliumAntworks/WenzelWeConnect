@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-27",
+  "source_sha256": "197c8cea5cbc85bd9730ad5db8f1dd6b5a7b44af61301f093c4e21f6f419a2b4",
+  "source_bytes": 2544309,
+  "browser": "Local Chrome, isolated profile, actual Layout::pageStart; synthetic Auth/database fixture",
+  "viewport_widths": [
+    1440,
+    390
+  ],
+  "formats_tested": [
+    "xlsx",
+    "xls",
+    "csv",
+    "pdf",
+    "eml",
+    "msg"
+  ],
+  "csv_columns_tested": [
+    18,
+    26
+  ],
+  "original_comparison": "26-column CSV byte-identical for synthetic workbook; invalid date and GP override intentionally corrected",
+  "network": "No POSTs and no external requests in isolated conversion test; local module/assets loaded after normal reload",
+  "performance": {
+    "scenario": "200 locally stored GP mappings; 5,000 lookups, median of 5 runs; Node VM, same machine",
+    "before_ms": 322.08,
+    "after_ms": 8.55,
+    "before_storage_reads": 5000,
+    "after_storage_reads": 0
+  },
+  "live_status": "not uploaded; no productive UI/ShippingNet acceptance"
+}

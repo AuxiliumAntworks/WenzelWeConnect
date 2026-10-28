@@ -1,0 +1,62 @@
+[
+  {
+    "file": "app/Services/OfferFreightSaveService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferFreightSaveService.php\n"
+  },
+  {
+    "file": "app/Views/OfferFreightPdfRenderer.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/OfferFreightPdfRenderer.php\n"
+  },
+  {
+    "file": "app/Views/offers/freight.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight.php\n"
+  },
+  {
+    "file": "app/Views/offers/freight-row-label.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight-row-label.php\n"
+  },
+  {
+    "file": "public/assets/admin/offer-freight-basis.js",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "file": "app/Services/OfferFreightMatrixService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferFreightMatrixService.php\n"
+  },
+  {
+    "file": "app/Views/offers/freight/matrix-pdf.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight/matrix-pdf.php\n"
+  },
+  {
+    "file": "app/Tenancy/TenantOfferPdfMatrices.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Tenancy/TenantOfferPdfMatrices.php\n"
+  },
+  {
+    "file": "app/Services/OfferPdfService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferPdfService.php\n"
+  },
+  {
+    "file": "app/Services/OfferBlockDataService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferBlockDataService.php\n"
+  },
+  {
+    "file": "app/Services/OfferFreightLoadingUnits.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Services/OfferFreightLoadingUnits.php\n"
+  },
+  {
+    "file": "app/Views/offers/freight-loading-units.php",
+    "exit": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight-loading-units.php\n"
+  }
+]

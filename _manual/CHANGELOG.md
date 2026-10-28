@@ -1,3 +1,140 @@
+## 28.10.2026 – Offizielle Mautgebühren in Einstellungen und Fahrzeugangaben
+
+- Bestehende Maut-Einstellungen um gefilterte amtliche Tarifstände, Quelle/Gültigkeit/Abrufstatus und Aktualisierung für aktive globale Sysadmins ergänzt. Unveränderliche Belege/Versionen, signierter Kontext, Revision und atomarer Audit; NL-Korrektur je Mandant erhalten. Frischer Gesamtimport: 14 Adapter, 460 Zeilen, sieben Länder mit Teilabdeckung.
+- Pro Relation Achsen, technische Masse Lkw/Kombination, Euro-/CO₂-Klasse und Fahrtdatum ergänzt. Sichtbare Feldfehler/Fokus, Speicherung/Wiederöffnung, Schutz alter offener Formulare und veralteter asynchroner Antworten. Bestehender OSRM-Routendienst bleibt bestehen.
+- Additive Migrationen 473 (Tarifhistorie) und 474 (nullable Fahrzeugprofil, INSTANT/LOCK=NONE). 46 Tarif-, 30 Fahrzeug-, 168 Import-, 43 NL-Einstellungs- und 7 Routingprüfungen sowie lokale Browser-/Layoutregressionen bestanden. Vorher-/Nachher-Koordinaten bisheriger Formularfelder gleich; gemeinsame Komponenten und Navigation geprüft.
+- Im normalen Projektordner zum Nutzerupload bereitgestellt; keine Onlineänderung/produktive Abnahme dieses Pakets. Vollständige Europaabdeckung, Mautnetz-/Tarifzuordnung und automatische Mautsumme weiter offen. [Uploadumfang, Betrieb und Prüfgrenzen](mautgebuehren-und-fahrzeugangaben.md).
+
+## 28.10.2026 – Mehrere Lademittel je Angebots-Frachtmatrix
+
+- Mehrfachauswahl im bestehenden Formularmuster; erste Spalte „Lademittel“, kommagetrennte Kurzbezeichnungen mit unveränderten Mengen und Legende unter der Tabelle. Ausdrücklich für Jahres- und Tagespreisofferte umgesetzt.
+- Angebotsbezogene Bezeichnungssnapshots, Konfliktschutz und atomare Protokollierung; alte Formulare, Kopieren/Versionieren und historische PDF-Stände berücksichtigt. Keine Preis-/Mengenänderung, keine Migration.
+- Echter isolierter MariaDB-Speicher-/Ladetest und 13 gezielte Regressionen bestanden; Desktop/Mobil und beide PDF-Pfade visuell geprüft. Sechs auch im Ausgangsstand fehlschlagende Bestandstests und produktive Prüfgrenzen dokumentiert.
+- Zwölf Laufzeitdateien für Nutzerupload bereitgestellt; kein Online-Schreibzugriff und keine produktive Abnahme. [Uploadumfang und Nachweise](fracht-lademittel-mehrfachauswahl.md).
+
+## 28.10.2026 – Länderaufteilung: fehlende Geodaten auf dem Server ergänzt
+
+- Produktive Fehlermeldung anhand tatsächlicher PHP-Dateien, Dateibestand und gespeicherter Routengeometrie eingegrenzt: 206 Geodatendateien fehlten, darunter Grenzindex und Grenzmanifest. Keine Ursache im Berechnungscode behauptet.
+- Nach konkreter ausdrücklicher Nutzerfreigabe ausschließlich diese fehlenden, lokal bereits vorhandenen Dateien ergänzt. Alle 2.038 Laufzeit-/Geodatendateien anschließend serverseitig hashgleich zum lokalen Paket geprüft. Keine Datenbank-/Kundendatenänderung.
+- Dieselbe Route serverseitig lesend erfolgreich aufgeteilt: Belgien/Flandern 52.245 m, Niederlande 115.772 m. Cache vor/nach unverändert. Browseransicht benötigt erneute Berechnung; produktive Browserabnahme noch offen. [Nachweise](nachweise/maut-routen-20261028-upload-repair/README.md).
+
+## 28.10.2026 – Mautrechner: Länder und belgische Gebiete aus bestehendem OSRM-Verlauf
+
+- Vorhandenen Routingaufruf um vollständige Geometrie/Abschnittslängen erweitert; Länderaufteilung für 50 Länder und amtliche belgische Regionen, Brüsseler Straßenarten über lokale Geodaten. Kein eigener Router. Unbekannte Anteile einschließlich kleiner Meterreste sichtbar, keine Gleichsetzung mit Mautkilometern.
+- Bestehende Ergebniskarte ergänzt, Eingabe/Kopf-Rücksprung/Speichern erhalten. Versionierter Geometriecache; Datenänderungen ohne zweiten Routingaufruf. Datenstand/Quellen offen ausgewiesen: Länderdateien 2023, Belgische Grenzen/Straßen 2026.
+- 78 Fach-/Fixture-/HTTP-/Serviceprüfungen, Navigation, Syntax, unabhängiger Polygonvergleich und lokale Desktop-/Mobilprüfung erfolgreich. Bestehende Designaudit-Hinweise unverändert; Ressourcen-/Vorher-Nachher-Messung dokumentiert.
+- Sechs Laufzeitdateien plus Geodatenpaket im normalen Projektordner bereitgestellt. Keine Migration, Onlineänderung oder produktive Abnahme. Mautnetz, Fahrzeug-/Tarifzuordnung und Mautsumme weiterhin offen. [Upload, Quellen und Prüfgrenzen](maut-routen.md).
+
+## 27.10.2026 – Korrektur Mautrechner: kein eigener Lkw-Router
+
+- Nutzerpräzisierung „kein eigener lkw router“ umgesetzt: ORS-Anbindung, fünf HGV-Routingfelder, Docker-/Servervorbereitung und abhängige Tests aus dem aktuellen lokalen Paket entfernt. Vorhandenen Entfernungsservice, Controller und JavaScript wiederhergestellt; Tools-Eintrag „Mautrechner“, gemeinsamer Kopf-Rücksprung und Inhalts-Hash erhalten.
+- Sieben isolierte Service-/Speicherprüfungen, gemeinsamer Navigationstest, PHP-/JS-Syntax sowie lokale Desktop-/Mobilprüfung bestanden. Bestehende fünf Serverdateien erneut nur lesend verglichen; weiterhin ursprünglicher Serverstand. Keine Onlineänderung.
+- Der vorangehende ORS-Arbeitsstand ist zurückgezogen. Länder-/Belgien-Aufteilung und Mautsumme sind weiterhin offen und müssen den Verlauf aus dem vorhandenen Routendienst auswerten. Keine Serverbeschaffung oder Routerinstallation erforderlich. Aktueller [Uploadumfang und Prüfgrenzen](maut-routen.md).
+
+## 27.10.2026 – Mautrechner: vorhandenes Streckenwerkzeug und Länderaufteilung
+
+- Tools-Eintrag „Mautrechner“ führt zum bestehenden `/system/tools/route-distance`. Adressen, Relationen und Kundenspeicherung bleiben im vorhandenen Ablauf. Optionale Anbindung eines eigenen HGV-Routers mit fünf Fahrzeugrestriktionen; bei fehlender Konfiguration bleibt der alte OSRM-Weg aktiv.
+- Länderentfernungen und belgische Mautgebiete vorbereitet, Brüssel nach Autobahn/Stadtstraße mit ausdrücklich gekennzeichneter geometrischer Näherung. Keine Gleichsetzung mit mautpflichtigen Kilometern und noch keine Mautsumme. Amtliches Mautnetz, Tarifzuordnung und vollständige Europaabdeckung bleiben offen.
+- 42 Routing-/Profilprüfungen, 14 lokale HTTP-/Service-/Speicherprüfungen und neun Grenzdatenprüfungen bestanden; Navigation, Syntax, YAML und lokale Desktop-/Mobilansichten geprüft. Bestehender Dashboard-Sammeltest scheitert unverändert an einer Länderbeschriftung vor den Routingprüfungen; produktive Abnahme nicht erfolgt.
+- Elf Webdateien und vier gesonderte Server-Vorbereitungsdateien im Projektordner bereitgestellt. Keine Migration, keine tatsächliche `.env`-Änderung, kein Upload/Routerstart. Zielserver, reale Karten-/Grenzdaten, Graphaufbau und Kapazitätsabnahme fehlen. [Uploadumfang, Prüfgrenzen und Einrichtung](maut-routen.md).
+
+## 27.10.2026 – Maut: interne NL-Korrektur je Mandant
+
+- Nutzerentscheidung „Je Mandant getrennt“ umgesetzt: eigener Betrag mit Ausgangswert 12,50 €, 0,00 € zum Deaktivieren; amtliche Tarife unverändert. Separater Cent-Rechenkern begrenzt den Abzug auf die NL-Maut. Routenanbindung noch offen.
+- Additive Migration 472, benannter Controller/Service/Views, gemeinsamer Einstellungsnavigationseintrag, bestehende Kopf-/Formular-/Mandantenmuster. Aktuelle Rechte/Sysadmin, CSRF, signierter Kontext, Revisionskonflikt und atomare Protokollierung.
+- 43 Fach-/MariaDB-Prüfungen, lokale Browserprüfung einschließlich Speichern/Neuladen, Fehlerfokus, langer Namen, Desktop/Mobil und drei Navigationsdarstellungen; Syntax und Rücksprungtest bestanden. Begrenzte lokale Abfrage-/Laufzeitmessung dokumentiert.
+- Zehn Laufzeit-/Migrationsdateien im Projektordner für Nutzerupload bereitgestellt; kein Upload, keine Aktivierung oder produktive Abnahme. [Uploadumfang und Prüfgrenzen](maut-einstellungen.md).
+
+## 27.10.2026 – Mautimport: Nutzerreferenz und RDW-Tarifperioden
+
+- Beigesteuerte HTML-Referenz fachlich ausgewertet; Original und bestehende Weboberfläche unverändert. Grenzen bei Fahrzeugklasse, Mautnetz und Pkw-Ersatzroute dokumentiert. NL-Abzug 12,50 € vom Nutzer als separate interne, in Einstellungen wartbare Korrektur bestätigt; technische Umsetzung und Entscheidung zum Mandanten-Geltungsbereich noch offen.
+- Offizielle RDW-Seite um drei getrennte Importadapter für Juli–August 2026, September–Dezember 2026 und 2027 ergänzt: je 44 Tarifdatensätze, ein gemeinsamer Seitenabruf, Gültigkeits- und Strukturprüfung, keine automatische Tarifaktivierung.
+- 168 Regressionsprüfungen; alle 44 gemeinsamen aktuellen Klassen mit der Staatscourant-Quelle abgeglichen, auch im lokalen Live-Probeimport. Vier NL-Adapter mit 180 Datensätzen und zwei HTTP-Abrufen geprüft. Keine Onlineänderung.
+- Übergabe und offene Punkte: `_manual/mauttarif-import.md`, `_manual/mautrechner-referenz-20261027.md`, Nachweise unter `_manual/nachweise/mauttarif-import-rdw-20261027/`.
+
+## 27.10.2026 – Offizielle Mauttarife: erstes lokales Importpaket
+
+- Eigenes CLI-Skript mit festen offiziellen Quellen, deterministischen HTML-/PDF-Parsern, Gültigkeit, Währung und Tarifmerkmalen. 328 Tarifsätze aus elf Quellen in sieben Ländern lokal importiert; ausdrücklich Teilabdeckung, kein fertiger Europa-Mautrechner.
+- Versionierte Originalbelege und Tarifstände, atomare Verweise, parallele Sperre, erkennbare Importfehler ohne Ersetzen erfolgreicher Vorstände. Keine Web-/Berechtigungs-/Designänderung, kein KI-/Bezahldienst und kein DB-/Produktivzugriff.
+- Originalquellen-, Fehler- und Wiederholungstests sowie Syntaxprüfungen bestanden. Acht neue Laufzeitdateien zum Nutzerupload; keine Migration oder automatische Aktivierung. [Umfang, Nachweise und offene Arbeitsliste](mauttarif-import.md).
+
+## 27.10.2026 – Rechte Frachtartbezeichnung im PDF entfernt
+
+- Rechte dunkle Bezeichnung wie „Komplettladung“ aus dem Frachtkosten-Relationskopf beider Vorlagen entfernt. Linke Überschrift, Inhalte und Fettschrift erhalten.
+- Beide Layoutvarianten lokal als PDF visuell geprüft; vier Regressionen bestanden. Eine Laufzeitdatei zum Nutzerupload bereitgestellt, noch nicht produktiv geprüft. [Nachweis und Upload](frachtkosten-fettschrift.md).
+
+## 27.10.2026 – Frachtkostenwerte in beiden PDF-Vorlagen fett
+
+- Abgang/Ziel, Anzahl, Fahrzeug und Preise im gemeinsamen Frachtkostenrenderer ausdrücklich fett; Jahresofferte und Tagespreisofferte gemäß Nutzerentscheidung. Vorhandene Inhalte, Preisberechnung und Layoutauswahl erhalten.
+- Beide Layoutvarianten lokal als PDF gerendert und visuell geprüft, Fettschrift in PDF-Textobjekten bestätigt. Acht Regressionen bestanden; ein unverändert scheiternder Bestandstest zur Klartextsumme dokumentiert.
+- Eine Laufzeitdatei für Nutzerupload bereitgestellt; keine Migration, kein Upload und keine produktive Abnahme. Details: [Frachtkosten-Fettschrift](frachtkosten-fettschrift.md).
+
+## 27.10.2026 – Frachtdaten: alphabetische Vorlagenübersicht und Kopfaktion
+
+- Alle Vorlagen der Übersicht nach Bezeichnung alphabetisch geordnet, einschließlich Upload-Vorlagen; automatische Dokumenterkennung behält ihre Priorität.
+- „Anzeigen / bearbeiten“ rechts im Kartenkopf als gemeinsames Icon mit Tooltip und Tastaturfokus; lesender Zugriff mit Auge. Unternehmensverknüpfung und Detailziele erhalten.
+- Lokal auf Desktop/Mobil mit Administrator, Leser und globalem Sysadmin geprüft. Zwei Upload-Dateien, keine neue Migration, noch keine produktive Abnahme. Nachweis: `nachweise/frachtdaten-vorlagen-uebersicht-20261027/pruefung.md`.
+
+## 27.10.2026 – Frachtdaten: Dokumentvorlagen, Feldherkunft und Unternehmensbezug
+
+- Dokumentupload mit automatischem Vorschlag, prüfbaren Feldzuordnungen und ausdrücklichem Speichern neuer gemeinsamer Wenzel-Vorlagen; Originaldateien am Server, Definitionen/Audit in der DB. Additive Migration 471, bestehende Admin-/Sysadmin- und Leserrechte, CSRF, Versionsprüfung und aktueller Kundenstatus. Kein externer KI-Aufruf und keine neue Browserpersistenz.
+- Alle 22 Fachfelder in jeder Bestandsvorlage sichtbar; ungenutzte Felder auf ausdrückliche Entscheidung leer und deaktiviert, Import/Berechnung/Ergänzung gekennzeichnet. Ladestelle/Ladeadresse sowie Entladestelle/Entladeadresse jeweils in einer Desktopzeile, mobil untereinander. Gespeicherter Kundenbezug als zugängliches Übersichtssymbol.
+- Lokale synthetische DB-/Browserprüfungen einschließlich zweitem PDF/XLSX-Dokument, bestehender Import-/Exportpfade, 23 Vorlagen auf Desktop/Mobil, Rechteentzug, Versionskonflikten und Protokoll-Rollback bestanden. 17 Laufzeit-/Migrationsdateien für den Nutzerupload; keine Online-Schreibzugriffe, produktive Abnahme offen. [Upload und Nachweise](nachweise/frachtdaten-konverter-dokumentvorlagen-20261027/pruefung.md).
+
+## 27.10.2026 – Frachtdaten-Vorlagen: Kunde aus WeConnect per Livesuche
+
+- Optionaler Kundenbezug in allen 23 Vorlagen mit gemeinsamer CompanyPicker-Livesuche, Auswahlkarte und Entfernen. Ausschließlich Kunden-ID speichern/protokollieren; ausdrücklich keine automatische GP-Übernahme. Alte Vorlagen ohne Bezug bleiben kompatibel.
+- Verifizierter Wenzel-Kontext, bestehender gemeinsamer Kundenkatalog und Wenzel-Statusprüfungen, aktuelle Existenz/Statusprüfung beim Schreiben, vorhandene Adminrechte/CSRF/CAS und atomare Protokolle erhalten. Suchergebnisse begrenzt und auf notwendige Identitätsdaten reduziert.
+- „Einstellungen aus der Datenbank geladen.“ entfernt. Speicher-/Fehlerhinweise und Wiederholen bleiben erhalten. Desktop/Mobil inklusive langer Namen, Feldfluchtung und Fehlerfokus sowie isolierte MariaDB-, Rechte-, Import-/Export- und Speicherregressionen erfolgreich.
+- Zehn Laufzeitdateien lokal zum Nutzerupload bereitgestellt, keine weitere Migration, keine Online-Schreibzugriffe; produktive Abnahme offen. [Upload und Nachweise](nachweise/frachtdaten-konverter-kunden-20261027/pruefung.md).
+
+## 27.10.2026 – Frachtzahlernummer in allen Frachtdaten-Vorlagen
+
+- Feld „Frachtzahler · Geschäftspartnernummer“ auf alle 23 auswählbaren Vorlagen erweitert; 17 vorhandene feste Nummern übernommen, unbekannte/dynamische Werte leer. Datenbankspeicherung, Protokollierung und bisherige Administratorrechte erhalten.
+- Dynamische Auftraggeber und Sonderregeln bei leerem Feld erhalten; Pengg-Ergänzungsnummer nur bei passenden PDF-Auftragspositionen. Alte Vorlagen mit festen Regel-Auftraggebern kompatibel geladen.
+- Alle 23 Speicherpfade und Desktop-/Mobilansichten, vorhandene Sicherheits-/Importregressionen sowie echte CSV-Exporte geprüft. Vier Laufzeitdateien zum Nutzerupload, keine weitere Migration, keine Online-Schreibzugriffe; produktive Abnahme offen. [Nachweise und Uploadumfang](nachweise/frachtdaten-konverter-alle-gp-20261027/pruefung.md).
+
+## 27.10.2026 – Umicore-Frachtzahler in Vorlagenwerten
+
+- Geschäftspartnernummer 400056 als eigenes bearbeitbares Vorlagenfeld; bestehende DB-Speicherung und atomare Änderungsprotokolle. Vorschau/CSV verwenden die Vorgabe, persönliche Korrekturen bleiben vorrangig. Leeren ohne versteckten Standardrückfall; ältere gespeicherte Vorlagen kompatibel behandelt.
+- Gemeinsames Formularmuster und Seitenkopfrücksprung erhalten; Desktop/Mobil, Fehlerfokus, Speichern/Neu laden und echter XLSX-zu-CSV-Ablauf mit führenden Nullen geprüft. Berechtigungs-, Audit- und Importregressionen erfolgreich.
+- Fünf Laufzeitdateien lokal zum Nutzerupload bereitgestellt, keine weitere Migration. Kein Online-Schreiben; produktive Abnahme offen. [Nachweis und Uploadumfang](nachweise/frachtdaten-konverter-gp-20261027/pruefung.md).
+
+## 27.10.2026 – Frachtdaten: Vorlagenverwaltung und Aktionsfläche
+
+- Gemeinsame Aktionsfläche für Originaldateien, Exportprotokolle und Vorlagen; die beauftragten Hinweiszeilen entfernt. Gemeinsamer Seitenkopf/Rücksprung, Importablauf und CSV-Ausgaben erhalten.
+- 23 Vorlagen im Backend; Bezeichnung, Erkennungsbegriffe und feste Werte durch Wenzel-Mandantenadministratoren (`admin`) und globale Sysadmins bearbeitbar. Spezialparser/Regeln vollständig lesend dargestellt, internes Testformular unverändert ausgeblendet. Alle 24 Ausgangsdefinitionen inhaltsgleich übernommen.
+- Gemeinsame Datenbankwerte, Revisionsschutz, CSRF/signierte Formulare und atomare Vorher-/Nachher-Protokolle. Keine neue Browserpersistenz; offene Konverterseiten behalten ihren Stand.
+- Isolierte MariaDB-/AuditedPDO-, Berechtigungs-, Browser- und Parserregressionen bestanden, einschließlich tatsächlicher PDF-Konvertierung mit geänderter Vorlage. Desktop/Tablet/Mobil, Fehlermarkierung/Fokus, Feldfluchtung und Akkordeons visuell geprüft. 14 Dateien plus Migration 470 lokal bereitgestellt; kein Online-Schreiben, produktive Abnahme offen. [Upload und Nachweise](frachtdaten-konverter.md).
+
+## 27.10.2026 – Feiertagsquellen in KI-Einstellungen und Cron-API-Korrektur
+
+- Amtliche HTTPS-Quellen für 32 Länder im bestehenden Feiertagsprofil bearbeiten; Nager.Date als fester Gegenprüfungsanbieter. Gemeinsame Akkordeons/Formularfelder, Fehlerfokus und Asset-Hash; alte Formulare und Anweisungsversionen erhalten Quellen.
+- Auf dem Server nachgewiesene HTTP-400-Ursache: `filters` wird von `gpt-4.1-mini` nicht unterstützt. Lokal korrigiert; technische Quellen-/Originalbelegprüfung bleibt verbindlich. OpenAI-URL-Attribution beim Quellenidentitätsvergleich berücksichtigt.
+- Echte öffentliche Anfrage mit korrigierter Parameterbehandlung HTTP 200; Nachprüfung 13 Vorschläge ohne ausreichenden Beleg verworfen, kein Import. Lokale Einstellungs-/Parser-/Importregressionen sowie Desktop/Mobilprüfung bestanden. 12 Laufzeitdateien zum Nutzerupload; keine neue Migration, keine Online-Änderung, produktive Abnahme offen. [Upload und Nachweise](europaeische-feiertage-quellen.md).
+
+## 27.10.2026 – Europäische Feiertage: rollierender, belegter KI-Import
+
+- Laufendes Jahr plus drei folgende Kalenderjahre; bestehende/historische/inaktive Einträge erhalten. Ungeprüften automatischen Seeder aus den Lesewegen entfernt.
+- Neue Feiertage nur nach unabhängigem nationalem Public-Kalender **und** selbst abgerufenem amtlichem Einzelbeleg. Fehlende/widersprüchliche Belege bleiben offen; atomare Nachweise, Sperre paralleler Worker, begrenzte Wiederholung.
+- Freigegebener Quellenlink in der bestehenden Feiertagsspalte und Startseite über `page_back_action()`. Bestehende KI-/Cron-Verwaltung ergänzt. Additive Migration 468 erforderlich.
+- Isolierte MariaDB-Regressionen mit PDO/AuditedPDO sowie Parser-/Cron-/KI-Regressionen und lokale Desktop-/Mobilprüfung; echter lesender GOV.UK-Abgleich. Noch keine echte OpenAI-Ende-zu-Ende-Prüfung, kein Upload/keine Aktivierung/keine produktive Abnahme. [Umfang, Betrieb und Prüfgrenzen](europaeische-feiertage-ki.md).
+
+## 27.10.2026 – Frachtdaten: Benutzerinitialen, Datenbankprotokoll und Serveroriginale
+
+- Nutzerauftrag: manuelle Initialeneingabe durch authentifizierte Benutzerinitialen ersetzt; Einstellungen, GP-Zuordnungen, Prüfvermerke und Exportgedächtnis in der Datenbank, Originaldateien geschützt am Server. Kein neues Browser-Speichern; bisherige eindeutig zuordenbare Browserwerte erst nach bestätigter Übernahme löschen. Offene Handeingaben bleiben wie vereinbart im Arbeitsspeicher.
+- Verbindliches Exportprotokoll und Exportgedächtnis atomar vor CSV-Ausgabe, serverseitige Identität/Zeit, Revisionskonflikte und idempotente Wiederholung. Geschütztes Datei-/Protokollarchiv; bestehende Wenzel-/Sysadmin-Regel, CSRF und signierte Kontexte auf allen neuen Wegen. Prüfvermerke an Inhalt gebunden; unveränderte Zellfokussierung erzeugt keine falsche Handeingabe.
+- Isolierte MariaDB-, Zugriffs-, Parser- und Chrome-Desktop-/Mobiltests bestanden; Speicherfehler, Wiederholung, geräteübergreifendes Laden, Originalbytes, Kontosperre/Rollenentzug und Konflikte geprüft. Gemeinsamer Seitenkopf/Rücksprung und Formular-/Buttonstile erhalten.
+- Zehn Dateien einschließlich additiver Migration 469 und begrenztem CLI-Installer im lokalen Auftragspaket; keine `.env`-Änderung oder Online-Schreibzugriffe. Der Serverstand vor der Änderung wurde lesend mit dem lokalen Ausgangsstand verglichen. Upload, Migration und produktive Abnahme stehen aus. [Upload, Betrieb und Nachweise](frachtdaten-konverter.md).
+
+
+## 27.10.2026 – Frachtdaten-Konverter unter Tools
+
+- Nutzerfreigegebene Einbindung in das gemeinsame WeConnect-Layout für Wenzel-Benutzer und globale Sysadmins. Neue deklarative Routen, Controller, Zugriffsservice, View und geschütztes JavaScript-Modul; bestehende Tools unverändert.
+- Browserbasierte Verarbeitung und beide CSV-Formate erhalten. Ungültige Datumsnormalisierung, ignorierte manuelle GP-Zuordnung, parallele Importläufe und PDF-Ressourcenfreigabe korrigiert; lokale Parserbibliotheken aktualisiert, Verlauf nach Benutzer/Mandant getrennt und Eingaben validiert.
+- Isolierte Zugriffs-, Import-/Export- und Desktop-/Mobiltests bestanden; synthetischer 26-Spalten-CSV-Export bytegleich zum Original. Bestehender Router-Gesamttest hat einen reproduzierten, unveränderten Login-Whitelistfehler; globale Grafikhinweise unverändert. Reale Kundenvorlagen und produktive Abnahme bleiben offen.
+- Im Projektordner zum Nutzerupload bereitgestellt; keine Migration, keine `.env`-Änderung und kein Online-Schreiben. [Uploadumfang, Tests, Performance, Rückweg und Sicherheitsgrenzen](frachtdaten-konverter.md).
+
 ## 23.10.2026 – Transportpreisliste: Preis-/Auftragsangaben und Historie im Lead
 
 - Lead-Details zeigen aktuellen Transportpreis, interne Auftragsnummer, Bearbeiter und Zeitpunkt über die bestehende Leadgestaltung; Desktop zweispaltig, mobil einspaltig. Bereits gespeicherte Preise werden direkt angezeigt.

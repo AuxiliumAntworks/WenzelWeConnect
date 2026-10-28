@@ -39,11 +39,14 @@ final class SystemAdministrationController extends AbstractController
         $rows = [];
         $upcoming = [];
         if ($ready) {
-            EuropeanHolidayService::ensureSeeded($pdo);
             $countries = EuropeanHolidayService::countries($pdo);
             $rows = EuropeanHolidayService::list($pdo, $year, $country, $query);
             $upcoming = EuropeanHolidayService::upcoming($pdo, 8);
         }
+        $years = EuropeanHolidayService::years($pdo);
+        $sources = EuropeanHolidayService::sources($pdo, $rows);
+        $coverage = \App\Services\EuropeanHolidayRefreshService::coverage($pdo);
+        $coverageYears = \App\Services\EuropeanHolidayRefreshService::years();
         echo $this->render('system/european-holidays', get_defined_vars());
     }
     public function oauthLoginAlias(): never { $this->redirect('/system/system/oauth-login'); }

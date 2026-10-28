@@ -1,0 +1,12 @@
+{
+  "app/Views/tools/freight-converter-templates.php": {
+    "local_sha256": "48d41d545a01cc7b2c7a47e51399dd8d9a0b554686d7316e94829109d2145da2",
+    "server_sha256": "48d41d545a01cc7b2c7a47e51399dd8d9a0b554686d7316e94829109d2145da2",
+    "equal": true
+  },
+  "public/assets/admin/freight-converter-templates.css": {
+    "local_sha256": "aef16567141fb7d97abb074aa3b7b8d8eeaf60a7076f4ed55556a6a602bf2261",
+    "server_sha256": "aef16567141fb7d97abb074aa3b7b8d8eeaf60a7076f4ed55556a6a602bf2261",
+    "equal": true
+  }
+}

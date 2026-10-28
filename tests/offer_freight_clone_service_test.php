@@ -18,6 +18,11 @@ $p->exec("INSERT INTO offer_freight_matrix_cells VALUES (81,61,71,51,902,1,123.4
 $p->exec("INSERT INTO offer_freight_price_adjustments VALUES (91,11,1,61,900,5.5,2.5,'[1,2]','Vereinbart'),(92,11,NULL,NULL,900,3,NULL,'[1]','Gesamt')");
 $p->exec('ALTER TABLE offer_freight_matrices ADD COLUMN parcel_country_layout TEXT');
 $p->exec("UPDATE offer_freight_matrices SET parcel_country_layout='{\"version\":1,\"columns\":{\"8\":{\"kind\":\"collection\",\"weight_to_kg\":31.5}}}' WHERE id=61");
+
+$loadingUnitSnapshot=[['code'=>'EUP','name'=>'Europalette','short_label'=>'EUP'],['code'=>'IBC','name'=>'IBC Container','short_label'=>'IBC']];
+$blockData=json_decode($p->query('SELECT data_json FROM offer_block_instances WHERE id=1')->fetchColumn()?:'{}',true);
+$blockData[App\Services\OfferFreightLoadingUnits::DATA]=$loadingUnitSnapshot;
+$p->prepare('UPDATE offer_block_instances SET data_json=? WHERE id=1')->execute([json_encode($blockData)]);
 $tables = ['offers','offer_block_instances','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_rows','offer_freight_matrix_cells','offer_freight_price_adjustments'];
 $snapshot = static function() use ($p, $tables): array {
     $result = [];
@@ -45,6 +50,8 @@ foreach (['version','version','duplicate'] as $mode) {
     $line = $p->query('SELECT * FROM offer_freight_tariff_lines WHERE offer_id='.$id)->fetch();
     trashSame([$line['id'],null,null], array_column($cells, 'source_offer_line_id'), 'Source line references remapped');
     trashSame($blocks[0], $line['block_instance_id'], 'Line block remapped');
+    $copied=json_decode($p->query('SELECT data_json FROM offer_block_instances WHERE id='.(int)$blocks[0])->fetchColumn(),true);
+    trashSame($loadingUnitSnapshot,$copied[App\Services\OfferFreightLoadingUnits::DATA],'Loading-unit snapshots survive copies and versions');
     $adjustments = $p->query('SELECT * FROM offer_freight_price_adjustments WHERE offer_id='.$id.' ORDER BY id')->fetchAll();
     trashSame([$matrices[0]['id'],null], array_column($adjustments, 'offer_matrix_id'), 'Matrix and offer-wide adjustments copied');
     trashSame([$blocks[0],null], array_column($adjustments, 'block_instance_id'), 'Adjustment blocks remapped');

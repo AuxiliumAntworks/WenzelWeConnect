@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readField,propose,pdfPage} from '../public/assets/admin/freight-converter-mapping.js';
+const column={art:'spalte',wert:'Ladedatum',zeilen:1};
+const date=new Date(2026,9,28);
+assert.equal(readField(column,{kind:'excel',headers:['Ladedatum'],row:[date]}),date);
+assert.equal(readField(column,{kind:'excel',headers:['Ladedatum','Ladedatum'],row:['first','second']}),'','Ambiguous headers must not silently pick a value');
+assert.equal(readField({...column,wert:'Straße | PLZ Ort'},{kind:'excel',headers:['Straße','PLZ Ort'],row:['Testweg 1','A-8010 Graz']}),'Testweg 1, A-8010 Graz');
+const pages=pdfPage({items:[{str:'Gewicht:',transform:[1,0,0,1,10,100],width:45},{str:'2200',transform:[1,0,0,1,100,100],width:20},{str:'Firma:',transform:[1,0,0,1,10,80],width:30},{str:'Test GmbH',transform:[1,0,0,1,10,60],width:60}]});
+assert.equal(readField({art:'label',wert:'Gewicht',zeilen:1},{kind:'pdf',pg:pages}),'2200');
+assert.equal(readField({art:'label',wert:'Firma',zeilen:1},{kind:'pdf',pg:pages}),'Test GmbH');
+assert.equal(readField({art:'label',wert:'Gew.*icht',zeilen:1},{kind:'pdf',pg:pages}),'','Labels are literal, not regular expressions');
+assert.equal(readField({art:'leer',wert:'not applied'},{}),'');
+assert.equal(readField({art:'fest',wert:'<script>alert(1)</script>'},{}),'<script>alert(1)</script>');
+const mapping=propose(['gewicht','preis','auftraggeber'],['Bruttogewicht','Datum'],'excel');
+assert.equal(mapping.gewicht.wert,'Bruttogewicht');assert.equal(mapping.preis.art,'leer');assert.equal(mapping.auftraggeber.art,'leer');
+console.log('Document mapping: OK — dates, duplicate/missing headers, joined addresses, PDF cells/following lines, literal labels, no invented payer');

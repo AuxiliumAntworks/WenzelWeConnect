@@ -60,6 +60,7 @@ final class AiSettingsService
             }
         }
         $settings['recognitions'] = $profiles;
+        $settings['recognitions']['european_holidays']['official_sources'] = EuropeanHolidaySourceSettings::validate($settings['recognitions']['european_holidays']['official_sources']);
         return $settings;
     }
 
@@ -117,7 +118,7 @@ final class AiSettingsService
             }
             foreach (AiRecognitionCatalog::all() as $id=>$definition) {
                 // Already open settings forms predate the new recognition: preserve it.
-                if (in_array($id, ['freight_matrix', 'offer_address'], true) && !array_key_exists($id, $rawProfiles)) { continue; }
+                if (in_array($id, ['freight_matrix', 'offer_address', 'european_holidays'], true) && !array_key_exists($id, $rawProfiles)) { continue; }
                 $rawProfile = $rawProfiles[$id] ?? null;
                 if (!is_array($rawProfile)) { throw new RuntimeException('Bitte alle Erkennungsbereiche übermitteln.'); }
                 $profile = [];
@@ -130,6 +131,11 @@ final class AiSettingsService
                 $profile['additional_instructions'] = self::validRules($rawProfile['additional_instructions'] ?? '');
                 $profile['instructions'] = self::validInstructions($rawProfile['instructions'] ?? ($settings['recognitions'][$id]['instructions'] ?? ''), $id, $settings['recognitions'][$id]);
                 foreach ($definition['text_fields'] ?? [] as $field=>$metadata) { $profile[$field] = self::validRules($rawProfile[$field] ?? $settings['recognitions'][$id][$field]); }
+                if ($id === 'european_holidays') {
+                    $profile['official_sources'] = ($input['holiday_sources_present'] ?? '') === '1'
+                        ? EuropeanHolidaySourceSettings::validate($rawProfile['official_sources'] ?? null)
+                        : $settings['recognitions'][$id]['official_sources'];
+                }
                 $settings['recognitions'][$id] = $profile;
             }
         } else {
@@ -274,6 +280,9 @@ final class AiSettingsService
             if (!is_array($raw)) { continue; }
             foreach (['model','additional_instructions','instructions', ...array_keys($definition['text_fields'] ?? [])] as $field) {
                 if (is_string($raw[$field] ?? null)) { $settings['recognitions'][$id][$field] = mb_substr($raw[$field], 0, $field === 'instructions' ? 20000 : 6000); }
+            }
+            if ($id === 'european_holidays' && ($input['holiday_sources_present'] ?? '') === '1') {
+                $settings['recognitions'][$id]['official_sources'] = EuropeanHolidaySourceSettings::formValues($settings['recognitions'][$id]['official_sources'], $raw['official_sources'] ?? null);
             }
             foreach (['enabled', ...array_keys($definition['options'])] as $field) {
                 $settings['recognitions'][$id][$field] = ($raw[$field] ?? '') === '1';

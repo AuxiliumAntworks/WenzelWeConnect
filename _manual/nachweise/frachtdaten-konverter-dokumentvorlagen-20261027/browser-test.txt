@@ -1,0 +1,1 @@
+Browser integration: OK (real layout desktop/mobile, XLSX/XLS/CSV/PDF/EML/MSG, correction, source views, 18/26 columns, duplicates, history, user isolation, invalid PDF, DB and protected file writes)

@@ -1,0 +1,1 @@
+Document browser: OK — upload/proposal/review/save/reload, multi-sheet XLSX and text PDF reused on different data, independent GP/customer, all mappings visible, disabled unused fields, CAS/CSRF/allowlist/rights, desktop/mobile and no browser persistence

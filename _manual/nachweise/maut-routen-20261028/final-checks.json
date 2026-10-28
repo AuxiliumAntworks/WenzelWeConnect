@@ -1,0 +1,13 @@
+{
+  "local_handover_verified": true,
+  "geometry_checks": 30,
+  "recorded_real_route_checks": 27,
+  "http_service_save_checks": 14,
+  "existing_service_checks": 7,
+  "navigation": "passed",
+  "browser_desktop_mobile": "passed locally",
+  "runtime_files_sha256_verified": 2038,
+  "production_writes": false,
+  "production_ui_accepted": false,
+  "new_toll_total_available": false
+}

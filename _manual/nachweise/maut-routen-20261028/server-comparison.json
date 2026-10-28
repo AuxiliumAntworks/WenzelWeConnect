@@ -1,0 +1,29 @@
+{
+  "checked_at": "2026-10-28T06:53:56.538712+00:00",
+  "files": {
+    "app/Admin/NavigationCatalog.php": {
+      "sha256": "593fa83b9684b8c19aac12837c8fb8f1adea85fec39d24e10010bfdf166b7abc",
+      "matches_local": true
+    },
+    "app/Services/RouteDistanceService.php": {
+      "sha256": "320c7acbce6084800a645ce337fb4b0516295b2705d139300ad3b8248dadf041",
+      "matches_local": true
+    },
+    "app/Http/Controller/RouteDistanceController.php": {
+      "sha256": "14138589aa181cea4628e1bd020b1b9fe8d978766fd3049f4c6c9dbf7e65fe2c",
+      "matches_local": true
+    },
+    "app/Services/RouteAddressService.php": {
+      "sha256": "88f4cc6d607ee0c58bc82e9457dc80613cee8f586ca8228e1467c34e71a3246d",
+      "matches_local": true
+    },
+    "app/Views/tools/route-distance.php": {
+      "sha256": "de493ca9712d1e48476509a6da170f8755e8f13fa4f2b7d873c4e5b458943c84",
+      "matches_local": true
+    },
+    "public/assets/admin/route-distance.js": {
+      "sha256": "ab733cdcd255a8b81e77d94a5419f3e61c4c32019da1657c8e0be9fbbe1c6d6e",
+      "matches_local": true
+    }
+  }
+}

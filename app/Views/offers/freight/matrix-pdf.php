@@ -54,7 +54,7 @@ if ($hasPlzRow) {
 $html .= '</thead><tbody>'.$matrixRuleRow;
 foreach ($group['rows'] as $rowId => $row) {
     $rowLabel = (string)($row['label'] ?? '');
-    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.$matrixDataPadding.($isCountryParcel ? 'white-space:normal;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
+    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.$matrixDataPadding.($isCountryParcel || isset($group['loading_unit_legend']) ? 'white-space:normal;overflow-wrap:break-word;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
     foreach ($group['zones'] as $zoneId => $zone) {
         $cell = $group['cells'][$rowId][$zoneId] ?? null;
         $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$matrixDataPadding.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';

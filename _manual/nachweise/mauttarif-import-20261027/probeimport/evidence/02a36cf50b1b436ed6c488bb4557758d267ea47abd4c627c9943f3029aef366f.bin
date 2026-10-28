@@ -1,0 +1,1706 @@
+
+<!DOCTYPE html>
+
+<html lang="de-DE" lang-h-key="X-UI-Culture">
+<head>
+
+    <script type="text/javascript" src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <meta name="google-site-verification" content="IXN1GKHNRTExnXunNsI8U0fzP1aNLTTbfwHD0EojVmM" />
+
+<script type='text/javascript'>
+  if (!([
+    '/wir-ueber-uns/datenschutzerklaerung/',
+    '/en/about-us/data-privacy-statement/',
+    '/cs/my-o-nas/prohlaseni-o-ochrane-udaju/',
+    '/da/om-os/privatlivspolitik/',
+    '/fr/a-propos-de-nous/declaration-de-protection-des-donnees/',
+    '/hr/o-nama/izjava-o-zastiti-podataka/',
+    '/hu/magunkrol/adatvedelmi-nyilatkozat/',
+    '/it/cosa-diciamo-di-noi/dichiarazione-sulla-protezione-dei-dati/',
+    '/nl/wij-over-ons/privacybeleid/',
+    '/pl/o-nas/oswiadczenie-o-ochronie-danych/',
+    '/ro/despre-noi/politica-de-confidentialitate/',
+    '/tr/hakkimizda/verilerin-gizliligi-beyani/'
+].includes(window.location.pathname))) {
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type = 'text/javascript';
+    g.id = 'truendoAutoBlock';
+    g.src = 'https://cdn.priv.center/pc/truendo_cmp.pid.js';
+    g.setAttribute('data-siteid', 'b144e7bf-fe57-4756-8406-940f7da67881');
+    s.parentNode.insertBefore(g,s);
+}
+</script>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="https://analytics.asfinag.at/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '8']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code -->
+
+    <meta name="viewport" content="width=device-width" />
+
+    
+            <meta property="og:locale" content="de-DE" />
+            <meta property="og:type" content="website" />
+            <meta property="og:title" content="Tarife GO-Maut" />
+            <meta property="og:url" content="http://go-maut.at/go-maut-bezahlen/tarife-go-maut/" />
+
+    
+<title>Tarife GO-Maut | GO-Maut &amp; SelfCare-Portal | ASFINAG</title>
+<meta name="description" content="" />
+    <meta name="keywords" content="Gesamtkosten, externe Kosten, Luftverschmutzung, L&#xE4;rmbelastung, schweres Nutzfahrzeug, leichtes Nutzfahrzeug, Infrastrukturgeb&#xFC;hr, Maut, CO2-Emissionen, Verursacherprinzip, Nutzerprinzip, Feinstaub, Stickstoffdioxid, Stickstoffoxid, Ozon, Auspuffemissionen, Stra&#xDF;enbenutzungsgeb&#xFC;hr, Schadstoffe, Euro-Emissionsklasse, CO2-Emissionsklasse, G&#xFC;ter- und Personenkraftverkehr, Kraftomnibusse, zeitabh&#xE4;ngige Benutzungsgeb&#xFC;hren, entfernungsabh&#xE4;ngige Benutzungsgeb&#xFC;hren, kombiniertes Geb&#xFC;hrensystem, Wegekostenrichtlinie" />
+<link rel="canonical" href="http://go-maut.at/go-maut-bezahlen/tarife-go-maut/" />
+    <meta name="robots" content="index,follow" />
+    <meta name="googlebot" content="index,follow" />
+
+    
+    <link rel="alternate" hreflang="en-US" href="http://go-maut.at/en/paying-the-go-toll/go-toll-rates/" />
+    <link rel="alternate" hreflang="cs-CZ" href="http://go-maut.at/cs/placeni-mytneho-go/tarify-mytneho-go/" />
+    <link rel="alternate" hreflang="da-DK" href="http://go-maut.at/da/betaling-af-vejafgiften/go-vejafgift-tariffer/" />
+    <link rel="alternate" hreflang="de-DE" href="http://go-maut.at/go-maut-bezahlen/tarife-go-maut/" />
+    <link rel="alternate" hreflang="fr-FR" href="http://go-maut.at/fr/payer-le-peage-go/tarifs-peage-go/" />
+    <link rel="alternate" hreflang="hr-HR" href="http://go-maut.at/hr/placanje-go-cestarine/tarife-go-cestarine/" />
+    <link rel="alternate" hreflang="hu-HU" href="http://go-maut.at/hu/go-utdij-befizetese/go-utdij-tarifak/" />
+    <link rel="alternate" hreflang="it-IT" href="http://go-maut.at/it/pagare-il-pedaggio-go/tariffe-pedaggio-go/" />
+    <link rel="alternate" hreflang="nl" href="http://go-maut.at/nl/go-tol-betalen/go-tol-tarieven/" />
+    <link rel="alternate" hreflang="pl-PL" href="http://go-maut.at/pl/uiszczanie-oplaty-drogowej-go/taryfy-oplaty-drogowej-go/" />
+    <link rel="alternate" hreflang="ro-RO" href="http://go-maut.at/ro/plata-taxei-de-autostrada-go/tarifele-de-taxare-go/" />
+    <link rel="alternate" hreflang="tr-TR" href="http://go-maut.at/tr/go-gecis-uecreti-oedeme/go-gecis-uecreti-tarifeleri/" />
+
+
+    <link href="/assets/img/favicons/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+
+    <link rel="stylesheet" href="/assets/css/application.min.css?v=3w5e_Zkzp6fL44xVMOUK-FY81QZ3Jou8oO25PWUsCJo&amp;v=3w5e_Zkzp6fL44xVMOUK-FY81QZ3Jou8oO25PWUsCJo" href="/assets/css/application.min.css" />
+
+    <script>
+        var mtcaptchaConfig = {
+            "sitekey": "MTPublic-WkFpu6u0i",
+            "loadAnimation": "false",
+            "renderQueue": ["mtCaptchaContainerContact", "mtCaptchaContainerGod", "mtCaptchaContainerToll", "mtCaptchaContainerEmotach", "mtCaptchaContainerFaqContact"]
+        };
+        (function () {
+            var mt_service = document.createElement('script'); mt_service.async = true; mt_service.src = 'https://service.mtcaptcha.com/mtcv1/client/mtcaptcha.min.js'; (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(mt_service);
+            var mt_service2 = document.createElement('script'); mt_service2.async = true; mt_service2.src = 'https://service2.mtcaptcha.com/mtcv1/client/mtcaptcha2.min.js'; (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(mt_service2);
+        })();
+    </script>
+
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    
+<style>
+    .logout-form {
+        position: absolute;
+        background: #fff;
+        z-index: 6;
+        top: 67px;
+        padding: 20px 15px;
+        text-align: right;
+        box-shadow: 1px 3px 4px 0 rgba(0,0,0,.33);
+        border: 1px solid #004c8d;
+        transition: .6s ease-in-out;
+    }
+</style>
+<header id="page-header" class="page-header">
+    <div class="container-full-width header-container">
+        <a href="/" class="logo">
+            
+    <img
+        class="logo-img"
+        src="/media/j21gav2l/go-maut-asfinag.svg"
+        alt="Logo GO-Maut &quot;Ein Produkt der ASFINAG&quot;"/>
+
+        </a>
+            <nav class="nav">
+                <button class="nav-menu" type="button" aria-label="Open menu">
+                    <span class="sr-only">Open mobile navigation</span>
+                    <span class="asf-hamburger-navi" aria-hidden="true"></span>
+                </button>
+                <button class="close-nav">
+                    <span class="sr-only">Close mobile navigation</span>
+                    <span class="asf-close" aria-hidden="true"></span>
+                </button>
+                <ul class="nav-list" role="menubar">
+                        <li class="nav-item nav-item__has-children" role="menuitem">
+                            <a href="/unser-go-mautsystem/" class="nav-link" title="Unser GO-Mautsystem">Unser GO-Mautsystem</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                                <div class="nav-content js-nav-content">
+                                    <button class="nav-close" type="button">
+                                        <span class="sr-only">Close navigation</span>
+                                        <span class="asf-x-close" aria-hidden="true"></span>
+                                    </button>
+                                    <div class="nav-content__wrap">
+                                        <div class="nav-content__dropdown">
+                                            <a href="/unser-go-mautsystem/"><h1 class="nav-link__title">Unser GO-Mautsystem</h1></a>
+                                            <ul class="secondary-nav">
+                                                    <li class="secondary-nav__item secondary-nav__has-children">
+                                                        <a href="/unser-go-mautsystem/in-3-schritten-zur-go-maut/" class="secondary-nav__link" title="In 3 Schritten zur GO-Maut">In 3 Schritten zur GO-Maut</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                            <div class="tertiary-list__wrap">
+                                                                <span class="secondary-nav__title">In 3 Schritten zur GO-Maut</span>
+                                                                <ul class="tertiary-list">
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/in-3-schritten-zur-go-maut/go-maut-fuer-lkw/" class="tertiary-link" title="GO-Maut f&#xFC;r Lkw">GO-Maut f&#xFC;r Lkw</a>
+                                                                        </li>
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/in-3-schritten-zur-go-maut/go-maut-fuer-busse/" class="tertiary-link" title="GO-Maut f&#xFC;r Busse">GO-Maut f&#xFC;r Busse</a>
+                                                                        </li>
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/in-3-schritten-zur-go-maut/go-maut-fuer-schwere-wohnmobile/" class="tertiary-link" title="GO-Maut f&#xFC;r schwere Wohnmobile">GO-Maut f&#xFC;r schwere Wohnmobile</a>
+                                                                        </li>
+                                                                </ul>
+                                                            </div>
+                                                    </li>
+                                                    <li class="secondary-nav__item secondary-nav__has-children">
+                                                        <a href="/unser-go-mautsystem/go-box/" class="secondary-nav__link" title="GO-Box">GO-Box</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                            <div class="tertiary-list__wrap">
+                                                                <span class="secondary-nav__title">GO-Box</span>
+                                                                <ul class="tertiary-list">
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/go-box/go-box-holen/" class="tertiary-link" title="GO-Box holen">GO-Box holen</a>
+                                                                        </li>
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/go-box/go-box-montieren/" class="tertiary-link" title="GO-Box montieren">GO-Box montieren</a>
+                                                                        </li>
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/go-box/go-box-richtig-bedienen/" class="tertiary-link" title="GO-Box richtig bedienen">GO-Box richtig bedienen</a>
+                                                                        </li>
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/go-box/go-box-zurueckgeben-oder-tauschen/" class="tertiary-link" title="GO-Box zur&#xFC;ckgeben oder tauschen ">GO-Box zur&#xFC;ckgeben oder tauschen </a>
+                                                                        </li>
+                                                                        <li class="tertiary-item">
+                                                                            <a href="/unser-go-mautsystem/go-box/go-box-guide/" class="tertiary-link" title="GO-Box-Guide">GO-Box-Guide</a>
+                                                                        </li>
+                                                                </ul>
+                                                            </div>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/unser-go-mautsystem/nachweispflichtige-tarifmerkmale/" class="secondary-nav__link" title="Nachweispflichtige Tarifmerkmale">Nachweispflichtige Tarifmerkmale</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/unser-go-mautsystem/go-vertriebsstellen/" class="secondary-nav__link" title="GO-Vertriebsstellen">GO-Vertriebsstellen</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/unser-go-mautsystem/technisch-zulaessige-gesamtmasse/" class="secondary-nav__link" title="Technisch zul&#xE4;ssige Gesamtmasse ">Technisch zul&#xE4;ssige Gesamtmasse </a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/unser-go-mautsystem/tipps-zur-go-maut/" class="secondary-nav__link" title="Tipps zur GO-Maut">Tipps zur GO-Maut</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/unser-go-mautsystem/selfcare-portal/" class="secondary-nav__link" title="SelfCare-Portal">SelfCare-Portal</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                            </ul>
+                                        </div>
+                                            <div class="nav-content__map">
+                                                
+<p class="nav-content__title">Unser GO-Mautsystem</p>
+
+                                                
+    <img
+        class="nav-content__img"
+        src="/media/2yidwieo/098_asfinag_hr_sbg_vertrieb.jpg?width=540&amp;height=360&amp;v=1dd4c147c194270"
+        alt=""/>
+
+
+                                                
+
+                                            </div>
+                                    </div>
+                                </div>
+                        </li>
+                        <li class="nav-item nav-item__has-children active" role="menuitem">
+                            <a href="/go-maut-bezahlen/" class="nav-link" title="GO-Maut bezahlen">GO-Maut bezahlen</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                                <div class="nav-content js-nav-content">
+                                    <button class="nav-close" type="button">
+                                        <span class="sr-only">Close navigation</span>
+                                        <span class="asf-x-close" aria-hidden="true"></span>
+                                    </button>
+                                    <div class="nav-content__wrap">
+                                        <div class="nav-content__dropdown">
+                                            <a href="/go-maut-bezahlen/"><h1 class="nav-link__title">GO-Maut bezahlen</h1></a>
+                                            <ul class="secondary-nav">
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/go-maut-bezahlen/tarife-go-maut/" class="secondary-nav__link" title="Tarife GO-Maut">Tarife GO-Maut</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/go-maut-bezahlen/zahlungsmittel/" class="secondary-nav__link" title="Zahlungsmittel">Zahlungsmittel</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/go-maut-bezahlen/go-maut-nachzahlen/" class="secondary-nav__link" title="GO-Maut nachzahlen">GO-Maut nachzahlen</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/go-maut-bezahlen/ersatzmaut-und-verwaltungsstrafen/" class="secondary-nav__link" title="Ersatzmaut und Verwaltungsstrafen">Ersatzmaut und Verwaltungsstrafen</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                            </ul>
+                                        </div>
+                                            <div class="nav-content__map">
+                                                
+<p class="nav-content__title">GO-Maut bezahlen</p>
+
+                                                
+    <img
+        class="nav-content__img"
+        src="/media/4c4ib2mg/&#xFC;bersichtstafel-maut-&#xF6;sterreich.jpeg?width=540&amp;height=360&amp;v=1dd4c147d423210"
+        alt=""/>
+
+
+                                                
+
+                                            </div>
+                                    </div>
+                                </div>
+                        </li>
+                        <li class="nav-item" role="menuitem">
+                            <a href="/go-direkt/" class="nav-link" title="GO Direkt">GO Direkt</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                        </li>
+                        <li class="nav-item nav-item__has-children" role="menuitem">
+                            <a href="/interoperabilitaet/" class="nav-link" title="Interoperabilit&#xE4;t">Interoperabilit&#xE4;t</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                                <div class="nav-content js-nav-content">
+                                    <button class="nav-close" type="button">
+                                        <span class="sr-only">Close navigation</span>
+                                        <span class="asf-x-close" aria-hidden="true"></span>
+                                    </button>
+                                    <div class="nav-content__wrap">
+                                        <div class="nav-content__dropdown">
+                                            <a href="/interoperabilitaet/"><h1 class="nav-link__title">Interoperabilit&#xE4;t</h1></a>
+                                            <ul class="secondary-nav">
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/interoperabilitaet/toll2go/" class="secondary-nav__link" title="TOLL2GO">TOLL2GO</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                                    <li class="secondary-nav__item">
+                                                        <a href="/interoperabilitaet/eets/" class="secondary-nav__link" title="EETS">EETS</a>
+                                                        <button type="button" class="secondary-nav__plus">
+                                                            <span class="sr-only">Nav plus link</span>
+                                                        </button>
+                                                    </li>
+                                            </ul>
+                                        </div>
+                                            <div class="nav-content__map">
+                                                
+<p class="nav-content__title">Interoperabilität</p>
+
+                                                
+    <img
+        class="nav-content__img"
+        src="/media/tz1c2vty/rastplatz-roggendorf_14710_bearbeitet-2.jpg?width=540&amp;height=360&amp;v=1dd4c147b925f30"
+        alt=""/>
+
+
+                                                
+
+                                            </div>
+                                    </div>
+                                </div>
+                        </li>
+                        <li class="nav-item" role="menuitem">
+                            <a href="/downloads/" class="nav-link" title="Downloads">Downloads</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="menuitem">
+                            <a href="/faq/" class="nav-link" title="FAQ">FAQ</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                        </li>
+                        <li class="nav-item nav-button" role="menuitem">
+                            <a href="/selfcare-portal/" class="nav-button__link self-care btn" title="SelfCare-Portal">SelfCare-Portal</a>
+                            <button type="button" class="nav-link__plus">
+                                <span class="sr-only">Nav plus link</span>
+                            </button>
+                        </li>
+                </ul>
+            </nav>
+            <a href="/" class="mobile-logo">
+                
+    <img
+        class="mobile-logo__img"
+        src="/media/40sjrod0/go_logo_4c_153x70px.png"
+        alt="Logo GO-Maut"/>
+
+            </a>
+        <div class="nav-login">
+                <div class="nav-search">
+                    <a href="javascript:;" class="search-link">
+                        <span class="sr-only">search</span>
+                        <span class="icon asf-search-1" aria-hidden="true"></span>
+                    </a>
+                    <div class="nav-search__open">
+                        <div class="nav-search__input-wrap">
+                            <form action="/suche/" class="form-field phone-field js-header-search-form">
+                                <div class="text-input-wrapper">
+                                    <span class="asf-closeicon clear-field"></span>
+                                    <input class="text-input js-site-search-input" id="site-search-input" name="q" type="text">
+                                    <label class="field-label" for="site-search-input">
+                                        <span>
+                                            Suchen nach ...
+                                        </span>
+                                    </label>
+                                </div>
+
+                                <button class="nav-search__button btn" type="submit">
+                                    <span class="icon asf-search-1" aria-hidden="true"></span>
+                                    Suchen
+                                </button>
+
+                            </form>
+                            <span class="asf-x-close close"></span>
+                        </div>
+                        <button class="asf-close js-close">
+                            <span class="sr-only">Close button</span>
+                        </button>
+                    </div>
+                </div>
+            <ul class="nav-login__list">
+                    <li class="nav-login__item login-user">
+                        <a href="/anmeldung-oder-registrierung/" class="nav-login__link login-user__link js-login-popup">
+                            <span class="icon asf-user" aria-hidden="true"></span>
+                            <span class="nav-login__name">Anmelden</span>
+                        </a>
+                        
+<div class="modal fade js-selfcare-modal" data-backdrop="static" id="passwortform" tabindex="-1" role="dialog" aria-labelledby="passwortform" style="display: none;" aria-hidden="true">
+    <div class="modal-dialog modal-dialog--centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">Benutzername / Passwort anfordern</span>
+            </div>
+            <div class="modal-body">
+                <div class="editor-output">
+                    <p>
+                        Mit * gekennzeichnete Felder sind Pflichtfelder.
+                    </p>
+                    <p>
+                        
+                    </p>
+
+                    <div class="modal-body__alert">
+                        <div class="alert alert--error js-register-alert-error" style="display: none;" role="alert">
+                            <p class="title">Fehler</p>
+                            <p class="js-alert-content"></p>
+                        </div>
+                        <div class="alert alert--success js-register-alert-success" style="display: none;" role="alert">
+                            <p class="title">Aktion erfolgreich</p>
+                            <p class="js-alert-content"></p>
+                        </div>
+                    </div>
+                </div>
+<form action="/umbraco/surface/authentication/Register" autocomplete="off" class="js-register-form" method="post">                    <div class="modal-body__form">
+                        <div class="modal-body__password">
+                            <div class="form-field">
+                                <div class="text-input-wrapper">
+                                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 40!" data-val-length-max="40" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="LastName" maxlength="40" name="LastName" type="text" value="" />
+                                    <label class="field-label" for="LastName">
+                                        Nachname *
+                                    </label>
+                                    <span class="field-validation-valid" data-valmsg-for="LastName" data-valmsg-replace="true"></span>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <div class="text-input-wrapper">
+                                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 40!" data-val-length-max="40" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="FirstName" maxlength="40" name="FirstName" type="text" value="" />
+                                    <label class="field-label" for="FirstName">
+                                        Vorname *
+                                    </label>
+                                    <span class="field-validation-valid" data-valmsg-for="FirstName" data-valmsg-replace="true"></span>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <div class="text-input-wrapper">
+                                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 254!" data-val-length-max="254" data-val-length-min="0" data-val-regex="Das Feld E-Mail enth&#xE4;lt keine g&#xFC;ltige E-Mail-Adresse." data-val-regex-pattern="^(([^&lt;&gt;()[\]\\.,;:\s@&#x27;]&#x2B;(\.[^&lt;&gt;()[\]\\.,;:\s@&#x27;]&#x2B;)*)|(&#x27;.&#x2B;&#x27;))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z0-9&#xE4;&#xF6;&#xFC;&#xC4;&#xD6;&#xDC;&#xDF;\-]&#x2B;\.)&#x2B;[a-zA-Z&#xE4;&#xF6;&#xFC;&#xC4;&#xD6;&#xDC;&#xDF;]{2,}))$" data-val-required="Eingabe erforderlich!" id="Email" maxlength="254" name="Email" type="text" value="" />
+                                    <label class="field-label" for="Email">
+                                        E-Mail-Adresse *
+                                    </label>
+                                    <span class="field-validation-valid" data-valmsg-for="Email" data-valmsg-replace="true"></span>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <span class="field">Kommunikationssprache *</span>
+                                <label class="sr-only" for="LangKey">Kommunikationssprache</label>
+                                <div class="select-wrapper js-select-wrapper">
+                                    <select class="select" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 2!" data-val-length-max="2" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="LangKey" name="LangKey"><option value="D">Deutsch</option>
+<option value="E">Englisch</option>
+<option value="6">Kroatisch</option>
+<option value="I">Italienisch</option>
+<option value="C">Tschechisch</option>
+<option value="H">Ungarisch</option>
+</select>
+                                </div>
+                                <span class="field-validation-valid" data-valmsg-for="LangKey" data-valmsg-replace="true"></span>
+                            </div>
+                            <div class="form-field">
+                                <div class="text-input-wrapper">
+                                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 20!" data-val-length-max="20" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="PanId" maxlength="20" name="PanId" type="text" value="" />
+                                    <label class="field-label" for="PanId">
+                                        PAN *
+                                    </label>
+                                    <span class="field-validation-valid" data-valmsg-for="PanId" data-valmsg-replace="true"></span>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <div class="text-input-wrapper">
+                                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 18!" data-val-length-max="18" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="ObuId" maxlength="18" name="ObuId" type="text" value="" />
+                                    <label class="field-label" for="ObuId">
+                                        Fahrzeugger&#xE4;tenummer *
+                                    </label>
+                                    <span class="field-validation-valid" data-valmsg-for="ObuId" data-valmsg-replace="true"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-dismis btn-grey js-register-dismiss" data-dismiss="modal">
+                            Abbrechen
+                        </button>
+                        <button type="submit" class="btn btn--quaternary">Absenden</button>
+                    </div>
+<input name="__RequestVerificationToken" type="hidden" value="CfDJ8M2R8FMdv4dMlJKCOLKfgLI1IUGr7nq6qA2rdR9hRiIN2WmhINFmfhNecpXFp23BXrcJvymCBtJ5YR5diKVysLeUDEgjOGJCxubUFTP5PxT-0kzGzPXSZOOSO5HkTP1ATKf9-V3lgC0giyg3TyYeV00" /></form>            </div>
+        </div>
+    </div>
+</div>
+                        
+<div class="modal fade js-selfcare-modal" data-backdrop="static" id="passforget" tabindex="-1" role="dialog" aria-labelledby="passforget" style="display: none;" aria-hidden="true">
+    <div class="modal-dialog modal-dialog--centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">Passwort zur&#xFC;cksetzen</span>
+            </div>
+            <div class="modal-body">
+                <div class="editor-output">
+                    <p>
+                        Mit * gekennzeichnete Felder sind Pflichtfelder.
+                    </p>
+                    <p>
+                        
+                    </p>
+                    <div class="modal-body__alert">
+                        <div class="alert alert--error js-ressetpass-alert-error" style="display: none;" role="alert">
+                            <p class="title">Fehler</p>
+                            <p class="js-alert-content"></p>
+                        </div>
+                        <div class="alert alert--success js-ressetpass-alert-success" style="display: none;" role="alert">
+                            <p class="title">Aktion erfolgreich</p>
+                            <p class="js-alert-content"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body__form pass-form">
+                    <div class="modal-body__tabs">
+                        <span class="tab-label">Identifzierung &#xFC;ber</span>
+                        
+<div class="label-wrap">
+    <input class="radio js-radio-input first-radio-tab" type="radio" id="pass1" value=".js-reset-password-email-form" name="reset-password-radio" checked="">
+    <label class="radio-label" for="pass1">Benutzername/E-Mail</label>
+    <div class="modal-tab__content js-content-resetPasswordEmail" id="content1">
+<form action="/umbraco/surface/authentication/ResetPasswordEmail" autocomplete="off" class="js-reset-password-email-form" method="post">            <div class="form-field">
+                <div class="text-input-wrapper">
+                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 10!" data-val-length-max="10" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="resetPassUsername" maxlength="10" name="Username" type="text" value="" />
+                    <label class="field-label" for="resetPassUsername">
+                        Benutzername *
+                    </label>
+                    <span class="field-validation-valid" data-valmsg-for="Username" data-valmsg-replace="true"></span>
+                </div>
+            </div>
+            <div class="form-field">
+                <div class="text-input-wrapper">
+                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 254!" data-val-length-max="254" data-val-length-min="0" data-val-regex="Das Feld E-Mail enth&#xE4;lt keine g&#xFC;ltige E-Mail-Adresse." data-val-regex-pattern="^(([^&lt;&gt;()[\]\\.,;:\s@&#x27;]&#x2B;(\.[^&lt;&gt;()[\]\\.,;:\s@&#x27;]&#x2B;)*)|(&#x27;.&#x2B;&#x27;))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z0-9&#xE4;&#xF6;&#xFC;&#xC4;&#xD6;&#xDC;&#xDF;\-]&#x2B;\.)&#x2B;[a-zA-Z&#xE4;&#xF6;&#xFC;&#xC4;&#xD6;&#xDC;&#xDF;]{2,}))$" data-val-required="Eingabe erforderlich!" id="resetPassEmail" maxlength="254" name="Email" type="text" value="" />
+                    <label class="field-label" for="resetPassEmail">
+                        E-Mail-Adresse *
+                    </label>
+                    <span class="field-validation-valid" data-valmsg-for="Email" data-valmsg-replace="true"></span>
+                </div>
+            </div>
+<input name="__RequestVerificationToken" type="hidden" value="CfDJ8M2R8FMdv4dMlJKCOLKfgLI1IUGr7nq6qA2rdR9hRiIN2WmhINFmfhNecpXFp23BXrcJvymCBtJ5YR5diKVysLeUDEgjOGJCxubUFTP5PxT-0kzGzPXSZOOSO5HkTP1ATKf9-V3lgC0giyg3TyYeV00" /></form>    </div>
+</div>
+                        
+<div class="label-wrap">
+    <input class="radio js-radio-input" type="radio" id="pass2" value=".js-reset-password-form" name="reset-password-radio">
+    <label class="radio-label" for="pass2">PAN/Fahrzeugger&#xE4;tenummer</label>
+    <div class="modal-tab__content js-content-resetPassword" id="content2">
+<form action="/umbraco/surface/authentication/ResetPassword" autocomplete="off" class="js-reset-password-form" method="post">            <div class="form-field">
+                <div class="text-input-wrapper">
+                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 20!" data-val-length-max="20" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="resetPassPanId" maxlength="20" name="PanId" type="text" value="" />
+                    <label class="field-label" for="resetPassPanId">
+                        PAN *
+                    </label>
+                    <span class="field-validation-valid" data-valmsg-for="PanId" data-valmsg-replace="true"></span>
+                </div>
+            </div>
+            <div class="form-field">
+                <div class="text-input-wrapper">
+                    <input class="text-input" data-val="true" data-val-length="Die maximale L&#xE4;nge betr&#xE4;gt 18!" data-val-length-max="18" data-val-length-min="0" data-val-required="Eingabe erforderlich!" id="resetPassObuId" maxlength="18" name="ObuId" type="text" value="" />
+                    <label class="field-label" for="resetPassObuId">
+                        Fahrzeugger&#xE4;tenummer *
+                    </label>
+                    <span class="field-validation-valid" data-valmsg-for="ObuId" data-valmsg-replace="true"></span>
+                </div>
+            </div>
+<input name="__RequestVerificationToken" type="hidden" value="CfDJ8M2R8FMdv4dMlJKCOLKfgLI1IUGr7nq6qA2rdR9hRiIN2WmhINFmfhNecpXFp23BXrcJvymCBtJ5YR5diKVysLeUDEgjOGJCxubUFTP5PxT-0kzGzPXSZOOSO5HkTP1ATKf9-V3lgC0giyg3TyYeV00" /></form>    </div>
+</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a href="javascript:;"
+                       class="btn btn-dismis btn-grey js-reset-password-dismiss"
+                       data-dismiss="modal">
+                        Abbrechen
+                    </a>
+                    <button class="btn btn--quaternary js-reset-password" type="submit">
+                        Absenden
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+                    </li>
+                <li class="nav-login__item nav-login__item--mobile">
+                    <a href="javascript:;" class="nav-login__link nav-contrast">
+                        <span class="icon asf-ccontrast" aria-hidden="true"></span>
+                        <span class="nav-login__name">Kontrast</span>
+                    </a>
+                </li>
+                <li class="nav-login__item nav-login__item--mobile ln">
+<input id="LanguagesText" name="LanguagesText" type="hidden" value="de-Deutsch,en-English,cs-&#x10C;e&#x161;tina,da-Dansk,fr-Fran&#xE7;ais,hr-Hrvatski,hu-Magyar,it-Italiano,nl-Nederlands,pl-Polski,ro-Rom&#xE2;n&#x103;,tr-T&#xFC;rk&#xE7;e" />                        <a href="javascript:;" class="nav-login__link ln-switcher">
+                            <span class="icon-lang current" title="Deutsch">de</span>
+                            <span class="nav-login__name">Sprache</span>
+                        </a>
+                        <ul class="ln-list">
+                                <li class="ln-item"><a href="/en/paying-the-go-toll/go-toll-rates/" class="ln-link" title="English">English</a></li>
+                                <li class="ln-item"><a href="/cs/placeni-mytneho-go/tarify-mytneho-go/" class="ln-link" title="&#x10C;e&#x161;tina">&#x10C;e&#x161;tina</a></li>
+                                <li class="ln-item"><a href="/da/betaling-af-vejafgiften/go-vejafgift-tariffer/" class="ln-link" title="Dansk">Dansk</a></li>
+                                <li class="ln-item"><a href="/fr/payer-le-peage-go/tarifs-peage-go/" class="ln-link" title="Fran&#xE7;ais">Fran&#xE7;ais</a></li>
+                                <li class="ln-item"><a href="/hr/placanje-go-cestarine/tarife-go-cestarine/" class="ln-link" title="Hrvatski">Hrvatski</a></li>
+                                <li class="ln-item"><a href="/hu/go-utdij-befizetese/go-utdij-tarifak/" class="ln-link" title="Magyar">Magyar</a></li>
+                                <li class="ln-item"><a href="/it/pagare-il-pedaggio-go/tariffe-pedaggio-go/" class="ln-link" title="Italiano">Italiano</a></li>
+                                <li class="ln-item"><a href="/nl/go-tol-betalen/go-tol-tarieven/" class="ln-link" title="Nederlands">Nederlands</a></li>
+                                <li class="ln-item"><a href="/pl/uiszczanie-oplaty-drogowej-go/taryfy-oplaty-drogowej-go/" class="ln-link" title="Polski">Polski</a></li>
+                                <li class="ln-item"><a href="/ro/plata-taxei-de-autostrada-go/tarifele-de-taxare-go/" class="ln-link" title="Rom&#xE2;n&#x103;">Rom&#xE2;n&#x103;</a></li>
+                                <li class="ln-item"><a href="/tr/go-gecis-uecreti-oedeme/go-gecis-uecreti-tarifeleri/" class="ln-link" title="T&#xFC;rk&#xE7;e">T&#xFC;rk&#xE7;e</a></li>
+                        </ul>
+                </li>
+                <li class="nav-login__item">
+                    <a href="javascript:;" class="nav-login__link js-menu">
+                        <span class="icon asf-more" aria-hidden="true"></span>
+                        <span class="nav-login__name">Mehr</span>
+                    </a>
+                </li>
+            </ul>
+            <div class="nav-login__wrap">
+                <div class="nav-login__menu">
+                    <button class="js-close asf-close">
+                        <span class="sr-only">Close navigation</span>
+                    </button>
+                    <div class="nav-login__section nav-login__section--mobile">
+                        <div class="nav-login__section-icons">
+                            <span class="nav-login__item">
+                                <a href="javascript:;" class="nav-login__link nav-contrast">
+                                    <span class="icon asf-ccontrast" aria-hidden="true"></span>
+                                    <span class="nav-login__name">Kontrast</span>
+                                </a>
+                            </span>
+                            <span class="nav-login__item ln">
+<input id="LanguagesText" name="LanguagesText" type="hidden" value="de-Deutsch,en-English,cs-&#x10C;e&#x161;tina,da-Dansk,fr-Fran&#xE7;ais,hr-Hrvatski,hu-Magyar,it-Italiano,nl-Nederlands,pl-Polski,ro-Rom&#xE2;n&#x103;,tr-T&#xFC;rk&#xE7;e" />                                    <a href="javascript:;" class="nav-login__link ln-switcher">
+                                        <span class="icon-lang current" title="Deutsch">de</span>
+                                        <span class="nav-login__name">Sprache</span>
+                                    </a>
+                                    <ul class="ln-list">
+                                            <li class="ln-item"><a href="/en/paying-the-go-toll/go-toll-rates/" class="ln-link" title="English">English</a></li>
+                                            <li class="ln-item"><a href="/cs/placeni-mytneho-go/tarify-mytneho-go/" class="ln-link" title="&#x10C;e&#x161;tina">&#x10C;e&#x161;tina</a></li>
+                                            <li class="ln-item"><a href="/da/betaling-af-vejafgiften/go-vejafgift-tariffer/" class="ln-link" title="Dansk">Dansk</a></li>
+                                            <li class="ln-item"><a href="/fr/payer-le-peage-go/tarifs-peage-go/" class="ln-link" title="Fran&#xE7;ais">Fran&#xE7;ais</a></li>
+                                            <li class="ln-item"><a href="/hr/placanje-go-cestarine/tarife-go-cestarine/" class="ln-link" title="Hrvatski">Hrvatski</a></li>
+                                            <li class="ln-item"><a href="/hu/go-utdij-befizetese/go-utdij-tarifak/" class="ln-link" title="Magyar">Magyar</a></li>
+                                            <li class="ln-item"><a href="/it/pagare-il-pedaggio-go/tariffe-pedaggio-go/" class="ln-link" title="Italiano">Italiano</a></li>
+                                            <li class="ln-item"><a href="/nl/go-tol-betalen/go-tol-tarieven/" class="ln-link" title="Nederlands">Nederlands</a></li>
+                                            <li class="ln-item"><a href="/pl/uiszczanie-oplaty-drogowej-go/taryfy-oplaty-drogowej-go/" class="ln-link" title="Polski">Polski</a></li>
+                                            <li class="ln-item"><a href="/ro/plata-taxei-de-autostrada-go/tarifele-de-taxare-go/" class="ln-link" title="Rom&#xE2;n&#x103;">Rom&#xE2;n&#x103;</a></li>
+                                            <li class="ln-item"><a href="/tr/go-gecis-uecreti-oedeme/go-gecis-uecreti-tarifeleri/" class="ln-link" title="T&#xFC;rk&#xE7;e">T&#xFC;rk&#xE7;e</a></li>
+                                    </ul>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="nav-login__section">
+                        <p class="nav-login__title">N&#xFC;tzliche Links</p>
+
+    <a href="https://help.asfinag.at/go-maut/"
+    target="_blank"
+    class="nav-login__btn btn-grey btn cta-link">        ASFINAG-Help-Center
+    </a>
+
+    <a href="/fahrzeugdeklaration/"
+    
+    class="nav-login__btn btn-grey btn cta-link">        Fahrzeugdeklaration
+    </a>
+
+    <a href="/unser-go-mautsystem/go-box/"
+    
+    class="nav-login__btn btn-grey btn cta-link">        GO-Box
+    </a>
+
+    <a href="https://mautkalkulator.asfinag.at/mautkalkulator/"
+    target="_blank"
+    class="nav-login__btn btn-grey btn cta-link">        Mautkalkulator
+    </a>
+
+    <a href="https://mautkalkulator-light.go-maut.at/"
+    
+    class="nav-login__btn btn-grey btn cta-link">        Mautkalkulator light
+    </a>
+                    </div>
+                        <div class="nav-login__section">
+                            <p class="nav-login__title">Mein SelfCare-Portal | Profileinstellungen</p>
+                                <a href="/selfcare-portal/fahrzeugliste/" title="SelfCare-Portal | Handlungsbedarf" class="nav-login__btn btn">
+                                        <span class="icon asf-error"></span>
+                                    SelfCare-Portal | Handlungsbedarf
+                                </a>
+                                <a href="/selfcare-portal/fahrzeugliste/" title="SelfCare-Portal | Fahrzeugliste" class="nav-login__btn btn">
+                                        <span class="icon asf-email"></span>
+                                    SelfCare-Portal | Fahrzeugliste
+                                </a>
+                                <a href="/selfcare-portal/mein-profil/" title="SelfCare-Portal | Mein Profil" class="nav-login__btn btn">
+                                        <span class="icon asf-user-id"></span>
+                                    SelfCare-Portal | Mein Profil
+                                </a>
+                        </div>
+
+                    <div class="nav-login__section">
+                        <p class="nav-login__title">ASFINAG Hotline</p>
+                        <p class="nav-login__subtitle">
+                            
+                        </p>
+                        <div class="nav-login__call">
+                            <a href="tel:0800 400 12 400"
+                               class="nav-login__number">
+                                0800 400 12 400
+                            </a>
+                            <span class="nav-login__info">(kostenlos aus AT, DE)</span>
+                        </div>
+                    </div>
+
+                    <div class="nav-login__section">
+                        <p class="nav-login__title">ASFINAG Go-Direkt</p>
+                        <p class="nav-login__subtitle">
+                            Lorem ipsum dolor sit amet consectetur adipisicing elit. Architecto sit porro totam magni adipisci cumque minu commodi.
+                        </p>
+                        <div class="nav-login__contact">
+                                <a href="/go-direkt/" class="nav-login__contact-link">
+                                    
+    <img
+        class="nav-login__logo"
+        src="/media/iecbq0ef/go_direkt_logo_4c.png"
+        alt="Logo GO Direkt"/>
+
+                                </a>
+                            
+    <a href="/go-direkt/"
+    
+    class="nav-login__contact-btn btn btn-grey cta-link">        GO Direkt
+    </a>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+    <main id="main"
+    >
+        <div class="selfcare-wrap__overlay" role="presentation"></div>
+        
+    <div class="banner-static">
+        <img class="banner-img img-responsive" src="/media/vkojsowf/luftbild-mautstelle.jpg?rxy=0.501603486555382,0.4949075820445115&amp;width=1920&amp;height=400&amp;v=1dd4c147ab2ad90" alt="" loading="lazy" />
+    </div>
+<div class="standard-content">
+    <div class="container">
+        
+    <div class="breadcrumb">
+        <ul class="breadcrumb-list">
+                <li class="breadcrumb-item">
+                    <a class="breadcrumb-link" href="/">Startseite</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a class="breadcrumb-link" href="/go-maut-bezahlen/">GO-Maut bezahlen</a>
+                </li>
+            <li class="breadcrumb-item">
+                <span class="breadcrumb-text">Tarife GO-Maut</span>
+            </li>
+        </ul>
+    </div>
+
+        <div class="editor-output">
+
+    <div class="h1-title padding--bottom-lg padding--top-lg full " id=V87>
+        <div class="container">
+            <div class="h1-box">
+                <div class="box__wrap">
+                    
+<h1 class="h1">GO-Maut-Tarife 2026</h1>
+                    
+<p >Gesamttarife 2026 inklusive der externen Kosten</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="" >
+        
+<div class="rte"><p>Der Gesamttarif für Fahrzeuge mit einer <strong><a href="/unser-go-mautsystem/technisch-zulaessige-gesamtmasse/" title="Technisch zulässige Gesamtmasse">technisch zulässigen Gesamtmasse</a> von mehr als 3,5 Tonnen</strong> setzt sich aus den <strong>Infrastrukturkosten</strong> (differenziert nach CO₂-Emissionsklassen), dem <strong>Tarif zur Anlastung der Kosten der verkehrsbedingten Luftverschmutzung und Lärmbelastung</strong> (differenziert nach EURO-Emissionsklassen) und dem <strong>Tarif zur Anlastung der Kosten der verkehrsbedingten CO<sub>2</sub>-Emissionen</strong>&nbsp;zusammen. <br>Zusätzlich hängt die Höhe der Maut von der <strong>Achsanzahl</strong> und <strong>gefahrenen Mautstrecke</strong> ab. <br>Auf dem Streckenmaut-Abschnitt A 13 Brenner Autobahn gilt zudem ein eigener Nachttarif zwischen 22:00 Uhr und 05:00 Uhr.</p></div>
+    </div>
+
+    <div class="table-module" >
+            <div class="table-module__header">
+                
+<p class="table-module__left-title">Maut für Kfz über 3,5 t technisch zulässiger Gesamtmasse </p>
+                
+<p class="table-module__right-title">gültig ab 1.1.2026</p>
+            </div>
+                <div class="table-module__subheader">
+                    <p class="table-module__subtitle">inkl. der Tarife zur Anlastung der Kosten der verkehrsbedingten Luftverschmutzung und L&#xE4;rmbelastung sowie CO&#x2082;-Emissionen (externe Kosten)</p>
+                </div>
+        <div class="table-module__wrap">
+            <div class="table-module__table">
+                <table border="0" style="height: 529.757px; width: 100%;">
+<tbody>
+<tr style="height: 71.9965px;">
+<td style="height: 71.9965px; width: 17.715%;">Tarife in Euro pro Kilometer, exkl. 20% Umsatzsteuer</td>
+<td style="width: 15.1476%; height: 71.9965px;">&nbsp;</td>
+<td style="height: 71.9965px; width: 22.3363%;"><strong>2 Achsen<br></strong>Kategorie 2</td>
+<td style="height: 71.9965px; width: 22.3363%;"><strong>3 Achsen<br></strong>Kategorie 3</td>
+<td style="height: 71.9965px; width: 22.4647%;"><strong>4 u. mehr Achsen<br></strong>Kategorie 4+</td>
+</tr>
+<tr style="height: 91.9965px;">
+<td style="height: 91.9965px; width: 17.715%; background-color: rgb(191, 223, 255);"><strong>Lkw / Wohnmobil</strong></td>
+<td style="width: 15.1476%; background-color: rgb(191, 223, 255); height: 91.9965px;">&nbsp;</td>
+<td style="width: 22.3363%; height: 91.9965px; background-color: rgb(191, 223, 255);"><img style="vertical-align: bottom;" src="/media/s5imuecb/icon_go-maut-tarife_kategorie-2.png? alt=" alt="" width="40%" height="auto"><img src="/media/azfcccah/icon_go-maut-tarife_kategorie-2.png?rmode=max&amp;width=100" alt="" width="100" height="87"></td>
+<td style="width: 22.3363%; height: 91.9965px; background-color: rgb(191, 223, 255);"><img style="vertical-align: bottom;" src="/media/wy3d4mlj/icon_go-maut-tarife_kategorie-3.png? alt=" alt="" width="50%" height="auto"><img src="/media/tg2phwd4/icon_go-maut-tarife_kategorie-3.png?rmode=max&amp;width=119&amp;height=88" alt="" width="119" height="88"></td>
+<td style="width: 22.4647%; height: 91.9965px; background-color: rgb(191, 223, 255);"><img style="vertical-align: bottom;" src="/media/0appcrmy/icon_go-maut-tarife_kategorie-4.png? alt=" alt="" width="60%" height="auto"><img src="/media/cmjnaydh/icon_go-maut-tarife_kategorie-4.png?rmode=max&amp;width=158&amp;height=79" alt="" width="158" height="79"></td>
+</tr>
+<tr style="height: 77.9861px;">
+<td style="width: 17.715%; height: 77.9861px; background-color: rgb(255, 235, 191);"><strong>Bus </strong></td>
+<td style="width: 15.1476%; height: 77.9861px; background-color: rgb(255, 235, 191);">&nbsp;</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 77.9861px;">
+<p><img src="/media/3xpl0tho/icon_go-maut-tarife_kategorie-2_bus.png?rmode=max&amp;width=100" alt="" width="100" height="42"></p>
+</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 77.9861px;">
+<p><img src="/media/dfzbpyvk/icon_go-maut-tarife_kategorie-3_bus.png?rmode=max&amp;width=100" alt="" width="100" height="37"></p>
+</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 77.9861px;">
+<p><img src="/media/5qfhgxie/icon_go-maut-tarife_kategorie-4_bus.png?rmode=max&amp;width=147&amp;height=41" alt="" width="147" height="41"></p>
+</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 5</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">emissionsfrei</td>
+<td width="113" style="width: 22.3363%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,0587</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,0806</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,1189</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,0587</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,0806</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,1189</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 4</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO VI</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,2486</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,3440</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,5091</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">-</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">&nbsp;-</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">-&nbsp;</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 3</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO VI</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,2724</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,3788</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,5625</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">&nbsp;-</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">&nbsp;-</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">-&nbsp;</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 2</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO VI</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,2740</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,3810</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,5657</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">&nbsp;-</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">&nbsp;-</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">-&nbsp;</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 1</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO VI</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,2774</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,3856</td>
+<td style="height: 17.9861px; width: 22.4647%; background-color: rgb(191, 223, 255); text-align: center;">0,5724</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,2642</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,3680</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,5466</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 1</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO V / EEV</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,2924</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,4086</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,6024</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,2792</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,3910</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,5766</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 1</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO IV</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,3114</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,4296</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,6324</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,2982</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,4120</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,6066</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td rowspan="2" style="height: 35.9722px; width: 17.715%;">CO₂-Emissionsklasse 1</td>
+<td rowspan="2" style="height: 35.9722px; width: 15.1476%;">EURO 0 - III</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,3274</td>
+<td style="height: 17.9861px; width: 22.3363%; background-color: rgb(191, 223, 255); text-align: center;">0,4536</td>
+<td width="113" style="width: 22.4647%; background-color: rgb(191, 223, 255); height: 17.9861px; text-align: center;">0,6654</td>
+</tr>
+<tr style="height: 17.9861px;">
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,3142</td>
+<td style="width: 22.3363%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,4360</td>
+<td style="width: 22.4647%; background-color: rgb(255, 235, 191); height: 17.9861px; text-align: center;">0,6396</td>
+</tr>
+</tbody>
+</table>
+            </div>
+        </div>
+    </div>
+    <div class="related-links version-two" id=V87>
+        <div class="h3-title padding--bottom-xs padding--top-lg">
+            <div class="container">
+                <div class="h3-box">
+                    <div class="box__wrap">
+                        
+<h3 class="h3">Tarife 2026</h3>
+                        
+<p >zum Download</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="links-list__wrap">
+            <ul class="links-list">
+                        <li class="links-item pdf-link">
+                            <a href="/media/c55axkil/go-maut-tarife-2026_de.pdf" target="_blank" class="links-link" >GO-Maut-Tarife 2026</a>
+                            
+<span class="links-link__descript">PDF (.pdf), 2,0 MB</span>
+                        </li>
+                        <li class="links-item pdf-link">
+                            <a href="/media/c5fplhan/go-maut-tarife-2026_streckenmaut_de.pdf" target="_blank" class="links-link" >GO-Maut-Tarife 2026 &#x2013; Streckenmaut</a>
+                            
+<span class="links-link__descript">PDF (.pdf), 2,4 MB</span>
+                        </li>
+            </ul>
+        </div>
+    </div>
+
+
+
+    <div class="h2-title padding--bottom-lg padding--top-lg full " >
+        <div class="container">
+            <div class="h2-box">
+                <div class="box__wrap">
+                    
+<h1 class="h2">Streckenmaut und A 12</h1>
+                    
+<p >Auf Streckenmaut-Abschnitten und der A 12 gelten gesonderte Tarife</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="" >
+        
+<div class="rte"><h4>Hier zahlen Sie Streckenmaut:</h4>
+<ul style="list-style-type: disc;">
+<li>A 9 Pyhrn Autobahn (Gleinalm- und Bosrucktunnel)</li>
+<li>A 10 Tauern Autobahn (Tauern- und Katschbergtunnel)</li>
+<li>A 11 Karawanken Autobahn (Karawankentunnel)</li>
+<li>A 13 Brenner Autobahn </li>
+<li>S 16 Arlberg Schnellstraße (Arlbergtunnel)</li>
+</ul>
+<h4>Zur A 12 Inntal Autobahn:</h4>
+<p>Für die <strong>A 12 </strong>kommt auf der <strong>Unterinntalstrecke</strong> (Staatsgrenze bei Kufstein bis Knoten Innsbruck-Amras) ein <strong>erhöhter Tarif</strong> zur Anwendung (+25 % auf den Grundkilometertarif).</p></div>
+    </div>
+    <div class="related-links version-two" >
+        <div class="h3-title padding--bottom-xs padding--top-lg">
+            <div class="container">
+                <div class="h3-box">
+                    <div class="box__wrap">
+                        
+<h3 class="h3">Weiterführende Links</h3>
+                        
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="links-list__wrap">
+            <ul class="links-list">
+                        <li class="links-item external-link">
+                            <a href="https://mautkalkulator.asfinag.at/mautkalkulator/" target="_blank" class="links-link" >Mautkalkulator</a>
+                            
+
+                        </li>
+                        <li class="links-item external-link">
+                            <a href="https://mautkalkulator-light.go-maut.at/" target="_blank" class="links-link" >Mautkalkulator light</a>
+                            
+
+                        </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="w-accordion js-accordion" >
+
+    </div>
+        </div>
+    </div>
+</div>
+
+    </main>
+
+
+
+<footer id="page-footer" class="w-page-footer" tabindex="-1">
+    <div class="footer-top" style="background-image: url('/media/p51l4uyc/zeitraffer_verkehr01.jpg?cc=0,0.07894736842105256,0,0&amp;width=1920&amp;height=400&amp;v=1dd4c147bb884d0');">
+        <div class="container">
+            <div class="footer-title">
+                    <span class="footer-title__top h4">Gute Fahrt, &#xD6;sterreich!</span>
+            </div>
+        </div>
+        <div class="footer-boxes">
+    <div class="footer-box " >
+        <div class="footer-box__close" tabindex="0">
+            <div class="footer-box__icon">
+                <span class="asf-austria" aria-hidden="true"></span>
+                <span class="sr-only">Footer box icon</span>
+            </div>
+            <span class="footer-box__title"></span>
+            <div class="footer-box__title-content">
+                
+<span class="footer-box__title-top">GO-Vertriebsstellen</span>
+                
+<span class="footer-box__title-bottom">in Ihrer Nähe finden</span>
+                <span class="icon asf-chevron-left" aria-hidden="true"></span>
+                <span class="icon asf-close" aria-hidden="true"></span>
+            </div>
+        </div>
+        <div class="footer-box__open">
+            <div class="footer-box__open-wrap">
+
+
+<div class="footer-box__open-wrap">
+    <form class="footer-box__form js-gobox-search">
+        <div class="form-field">
+            <div class="text-input-wrapper">
+                <input type="text" class="text-input" id="gbs-street" name="street">
+                <label class="field-label" for="gbs-street">
+                    <span>Stra&#xDF;e:</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-field">
+            <div class="text-input-wrapper">
+                <input type="number" class="text-input" id="gbs-postalCode" name="postalCode">
+                <label class="field-label" for="gbs-postalCode">
+                    <span>PLZ:</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-field">
+            <div class="text-input-wrapper">
+                <input type="text" class="text-input" id="gbs-city" name="city">
+                <label class="field-label" for="gbs-city">
+                    <span>Ort:</span>
+                </label>
+            </div>
+        </div>
+    </form>
+</div>
+<a href="/unser-go-mautsystem/go-vertriebsstellen/" class="btn cta-link btn-radius js-gobox-search-btn">Suche</a>
+<button type="button" class="btn-radius btn-radius--small js-gobox-search-reset-btn">
+    <img src="/assets/img/content/refresh-icon.png" alt="icon" class="footer-box__sign loaded"
+         data-src="/assets/img/content/refresh-icon.png" loading="lazy" data-was-processed="true">
+</button>            </div>
+        </div>
+    </div>
+    <div class="footer-box js-traffic-info-box" >
+        <div class="footer-box__close" tabindex="0">
+            <div class="footer-box__icon">
+                <span class="asf-car" aria-hidden="true"></span>
+                <span class="sr-only">Footer box icon</span>
+            </div>
+            <span class="footer-box__title"></span>
+            <div class="footer-box__title-content">
+                
+<span class="footer-box__title-top">Verkehrsinformation</span>
+                
+<span class="footer-box__title-bottom">Aktuelle Verkehrsmeldungen</span>
+                <span class="icon asf-chevron-left" aria-hidden="true"></span>
+                <span class="icon asf-close" aria-hidden="true"></span>
+            </div>
+        </div>
+        <div class="footer-box__open">
+            <div class="footer-box__open-wrap">
+                    <div class="js-traffic-info-items-container traffic-load"></div>
+
+    <a href="https://www.asfinag.at/verkehr/verkehrsmeldungen/"
+    target="_blank"
+    class="btn cta-link btn-radius">        Verkehrsmeldungen
+    </a>
+            </div>
+        </div>
+    </div>
+    <div class="footer-box " >
+        <div class="footer-box__close" tabindex="0">
+            <div class="footer-box__icon">
+                <span class="asf-calculator" aria-hidden="true"></span>
+                <span class="sr-only">Footer box icon</span>
+            </div>
+            <span class="footer-box__title"></span>
+            <div class="footer-box__title-content">
+                
+<span class="footer-box__title-top">Mautkalkulator</span>
+                
+<span class="footer-box__title-bottom">Höhe der GO-Maut berechnen</span>
+                <span class="icon asf-chevron-left" aria-hidden="true"></span>
+                <span class="icon asf-close" aria-hidden="true"></span>
+            </div>
+        </div>
+        <div class="footer-box__open">
+            <div class="footer-box__open-wrap">
+
+<div class="footer-box__open-wrap">
+    <label class="sr-only" for="CalculatorList">CalculatorList</label>
+    
+    <div class="form-field">
+        <span class="field">Mautkalkulator w&#xE4;hlen:</span>
+        <div class="select-wrapper">
+            <select class="select" id="CalculatorList" name="CalculatorList"><option value="https://mautkalkulator.asfinag.at/mautkalkulator">Mautkalkulator</option>
+<option value="https://mautkalkulator-light.go-maut.at/de/">Mautkalkulator light</option>
+</select>
+            <br />
+        </div>
+    </div>
+
+
+    <label class="sr-only" for="BigEmissionClassList">BigEmissionClassList</label>
+    
+    <div class="form-field hide-item">
+        <span class="field">EURO-Emissionsklasse:</span>
+        <div class="select-wrapper">
+            <select class="select js-emission" id="BigEmissionClassList" name="BigEmissionClassList"><option value="EURO_EH2">E/H2</option>
+<option value="EURO_0">EURO I</option>
+<option value="EURO_2">EURO II</option>
+<option value="EURO_3">EURO III</option>
+<option value="EURO_4">EURO IV</option>
+<option value="EURO_5">EURO V</option>
+<option value="EURO_6">EURO VI</option>
+<option value="EURO_EEV">EEV</option>
+<option value=""></option>
+</select>
+            <br />
+        </div>
+    </div>
+
+
+    <label class="sr-only" for="LightEmissionClassList">LightEmissionClassList</label>
+    
+    <div class="form-field hide-item">
+        <span class="field">EURO-Emissionsklasse:</span>
+        <div class="select-wrapper">
+            <select class="select js-emission" id="LightEmissionClassList" name="LightEmissionClassList"><option value="EURO_EH2">E/H2</option>
+<option value="EURO_1">EURO I</option>
+<option value="EURO_2">EURO II</option>
+<option value="EURO_3">EURO III</option>
+<option value="EURO_4">EURO IV</option>
+<option value="EURO_5">EURO V</option>
+<option value="EURO_6">EURO VI</option>
+<option value="EURO_EEV">EEV</option>
+<option value=""></option>
+</select>
+            <br />
+        </div>
+    </div>
+
+
+    <label class="sr-only" for="AxlesNumberList">AxlesNumberList</label>
+    
+    <div class="form-field hide-item">
+        <span class="field">Achsanzahl w&#xE4;hlen:</span>
+        <div class="select-wrapper">
+            <select class="select" id="AxlesNumberList" name="AxlesNumberList"><option value="2Axles">2 Achsen</option>
+<option value="3Axles">3 Achsen</option>
+<option value="4Axles">4 und mehr Achsen</option>
+</select>
+            <br />
+        </div>
+    </div>
+
+
+    <label class="sr-only" for="Co2List">Co2List</label>
+    
+    <div class="form-field hide-item">
+        <span class="field">CO&#x2082;-Emissionklasse:</span>
+        <div class="select-wrapper">
+            <select class="select" id="Co2List" name="Co2List"><option value="1">Klasse 1</option>
+<option value="2">Klasse 2</option>
+<option value="3">Klasse 3</option>
+<option value="4">Klasse 4</option>
+<option value="5">Klasse 5</option>
+<option value="6">Klasse 6</option>
+<option value="7">Klasse 7</option>
+</select>
+            <br />
+        </div>
+    </div>
+
+
+    <label class="sr-only" for="Co2ListLight">Co2ListLight</label>
+    
+    <div class="form-field hide-item">
+        <span class="field">CO&#x2082;-Emissionklasse:</span>
+        <div class="select-wrapper">
+            <select class="select" id="Co2ListLight" name="Co2ListLight"><option value="1">Klasse 1</option>
+<option value="2">Klasse 2</option>
+<option value="3">Klasse 3</option>
+<option value="4">Klasse 4</option>
+<option value="5">Klasse 5</option>
+</select>
+            <br />
+        </div>
+    </div>
+
+</div>
+
+
+<button class="btn cta-link btn-radius js-submit-calculator">Berechnen</button>            </div>
+        </div>
+    </div>
+            
+<div class="footer-box footer-box--contact">
+  <div class="footer-box__close" tabindex="0">
+    <div class="footer-box__icon">
+      <span class="asf-call-operater"></span>
+    </div>
+    <span class="footer-box__title"></span>
+    <div class="footer-box__title-content">
+			<span class="footer-box__title-top">Kontakt</span>
+			<span class="footer-box__title-bottom">Haben Sie Fragen?</span>
+      <span class="icon asf-chevron-left"></span>
+      <span class="icon asf-close"></span>
+    </div>
+  </div>
+  <div class="footer-box__open">
+    <div class="footer-box__open-wrap">
+			<a href="https://help.asfinag.at/go-maut/?lng=de" class="footer-box__contact" title="Helpcenter" target="_blank" >
+        <span class="footer-box__contact-icon">
+          <span class="icon asf-help-faq"></span>
+        </span>
+        <span class="footer-box__contact-title-wrap">
+					<span class="footer-box__contact-title">FAQ</span>
+					<span class="footer-box__contact-subtitle">Bei welchem Thema k&#xF6;nnen wir Sie unterst&#xFC;tzen?</span>
+        </span>
+        <div class="footer-box__contact-arrow">
+          <span class="icon asf-chevron-right"></span>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <div class="container">
+            <div class="footer-bottom__boxes">
+                        <div class="footer-bottom__box">
+                                <div class="footer-bottom__box-wrap">
+                                    <button class="footer-bottom__button" type="button" aria-label="Open accordion"></button>
+                                    <h2 class="footer-botoom__title">GO-Box</h2>
+                                </div>
+                            <div class="footer-bottom__content">
+                                <ul class="footer-bottom__list">
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="/unser-go-mautsystem/go-box/"
+    
+    class="footer-botoom__link cta-link">        GO-Box
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="/unser-go-mautsystem/go-box/go-box-holen/"
+    
+    class="footer-botoom__link cta-link">        GO-Box holen
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="/unser-go-mautsystem/go-box/go-box-montieren/"
+    
+    class="footer-botoom__link cta-link">        GO-Box montieren
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="/unser-go-mautsystem/go-box/go-box-richtig-bedienen/"
+    
+    class="footer-botoom__link cta-link">        GO-Box richtig bedienen
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="/unser-go-mautsystem/go-box/go-box-zurueckgeben-oder-tauschen/"
+    
+    class="footer-botoom__link cta-link">        GO-Box tauschen oder zur&#xFC;ckgeben
+    </a>
+
+                                        </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="footer-bottom__box">
+                                <div class="footer-bottom__box-wrap">
+                                    <button class="footer-bottom__button" type="button" aria-label="Open accordion"></button>
+                                    <h2 class="footer-botoom__title">Weitere ASFINAG-Seiten</h2>
+                                </div>
+                            <div class="footer-bottom__content">
+                                <ul class="footer-bottom__list">
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="https://www.asfinag.at/"
+    target="_blank"
+    class="footer-botoom__link cta-link">        ASFINAG.at
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="https://shop.asfinag.at/"
+    target="_blank"
+    class="footer-botoom__link cta-link">        ASFINAG-Mautshop
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="https://www.asfinag.at/webcams"
+    target="_blank"
+    class="footer-botoom__link cta-link">        ASFINAG-Webcams
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="https://www.asfinag.at/parken-rasten/lkw-stellplaetze/"
+    target="_blank"
+    class="footer-botoom__link cta-link">        ASFINAG-Lkw-Stellplatzinfo
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="https://www.asfinag.at/verkehr/lkw-bus/baustellen-info/"
+    target="_blank"
+    class="footer-botoom__link cta-link">        ASFINAG-Baustelleninfo
+    </a>
+
+                                        </li>
+                                        <li class="footer-botoom__item">
+                                            
+    <a href="https://help.asfinag.at/go-maut/"
+    target="_blank"
+    class="footer-botoom__link cta-link">        ASFINAG-Help-Center
+    </a>
+
+                                        </li>
+                                </ul>
+                            </div>
+                        </div>
+                <div class="footer-bottom__box">
+                    <div class="footer-bottom__box-wrap">
+                        <button class="footer-bottom__button" type="button" aria-label="Open accordion"></button>
+                        <h2 class="footer-botoom__title">Immer gut informiert &#x2013; mit den Newslettern der ASFINAG</h2>
+                    </div>
+                    <div class="footer-bottom__content">
+                        <label for="NewsLetterEmailInput" class="footer-bottom__label">Lorem ipsum dolor:</label>
+                        <input id="NewsLetterEmailInput" type="email" name="E-mail" placeholder="E-Mail-Adresse" class="footer-bottom__email">
+                        <a href="http://www.asfinag.at/newsletteranmeldung/" target="_blank" class="footer-bottom__btn">Newsletter bestellen</a>
+                            <span class="footer-botoom__info">
+                                <div class="text-image-title">Holen Sie sich regelmäßig Informationen und Wissenswertes zur Maut in Österreich direkt in Ihr persönliches E-Mail-Postfach.</div>
+                            </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-copyright">
+            <div class="footer-logo">
+                <img src="/media/tsjlca1m/asf_logo_neu_negativ_rz_480px.png" alt="Logo ASFINAG wei&#xDF;" loading="lazy" data-src="/media/tsjlca1m/asf_logo_neu_negativ_rz_480px.png">
+            </div>
+        <div class="footer-copyright__content">
+                <div class="footer-copyright__top">
+                    <ul class="footer-copyright__list">
+                            <li class="footer-copyright__item">
+                                
+    <a href="/wir-ueber-uns/impressum/"
+    
+    class="footer-copyright__link">        Impressum
+    </a>
+
+                            </li>
+                            <li class="footer-copyright__item">
+                                
+    <a href="/wir-ueber-uns/datenschutzerklaerung/"
+    
+    class="footer-copyright__link">        Datenschutz &amp; Cookies
+    </a>
+
+                            </li>
+                            <li class="footer-copyright__item">
+                                
+    <a href="https://www.asfinag.at/privacy"
+    target="_blank"
+    class="footer-copyright__link">        Datenschutzbestimmungen (DSGVO)
+    </a>
+
+                            </li>
+                            <li class="footer-copyright__item">
+                                
+    <a href="/wir-ueber-uns/nutzungsbedingungen/"
+    
+    class="footer-copyright__link">        Nutzungsbedingungen
+    </a>
+
+                            </li>
+                            <li class="footer-copyright__item">
+                                
+    <a href="/wir-ueber-uns/barrierefreiheit/"
+    
+    class="footer-copyright__link">        Barrierefreiheit
+    </a>
+
+                            </li>
+                            <li class="footer-copyright__item">
+                                
+    <a href="/wir-ueber-uns/kontakt/"
+    
+    class="footer-copyright__link">        Kontakt
+    </a>
+
+                            </li>
+                    </ul>
+                </div>
+                <div class="footer-copyright__bottom">
+                    <p class="footer-copyright__paragraph">
+                        Copyright &#xA9; ASFINAG, 2026. | Autobahnen- und Schnellstra&#xDF;en-Finanzierungs-Aktiengesellschaft | Alle Rechte vorbehalten.
+                    </p>
+                </div>
+        </div>
+            <div class="footer-copyright__links">
+                        <a href="https://blog.asfinag.at/" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">blog</span>
+                            <span class="asf-blog" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://play.google.com/store/apps/details?id=at.asfinag.unterwegs&amp;utm_source=landingpage" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">android</span>
+                            <span class="asf-android" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://apps.apple.com/at/app/unterwegs/id453459323" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">ios</span>
+                            <span class="asf-ios" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://www.instagram.com/asfinag.at" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">instagram</span>
+                            <span class="asf-instagram" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://twitter.com/ASFINAG/" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">twitter</span>
+                            <span class="asf-twitter" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://www.facebook.com/ASFINAG" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">facebook</span>
+                            <span class="asf-facebook" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://www.youtube.com/channel/UCazG_bSmEgfkI8CcjhrE7tw" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">youtube</span>
+                            <span class="asf-youtube" aria-hidden="true"></span>
+                        </a>
+                        <a href="https://www.linkedin.com/company/asfinag" target="_blank" class="footer-copyright__conect">
+                            <span class="sr-only">linkedin</span>
+                            <span class="asf-linkedin" aria-hidden="true"></span>
+                        </a>
+            </div>
+    </div>
+</footer>
+    
+<script>
+    loadjs = function () {
+        function e(e, n) {
+            e = e.push
+                ? e
+                : [e];
+            var t,
+                r,
+                i,
+                c,
+                o = [],
+                f = e.length,
+                a = f;
+            for (t = function (e, t) {
+                t.length && o.push(e),
+                    --a || n(o)
+            }; f--;)
+                r = e[f],
+                    i = s[r],
+                    i
+                        ? t(r, i)
+                        : (c = u[r] = u[r] || [], c.push(t))
+        }
+        function n(e, n) {
+            if (e) {
+                var t = u[e];
+                if (s[e] = n, t)
+                    for (; t.length;)
+                        t[0](e, n),
+                            t.splice(0, 1)
+            }
+        }
+        function t(e, n, r, i) {
+            var o,
+                s,
+                u = document,
+                f = r.async,
+                a = (r.numRetries || 0) + 1,
+                h = r.before || c;
+            i = i || 0,
+                /(^css!|\.css$)/.test(e)
+                    ? (o = !0, s = u.createElement("link"), s.rel = "stylesheet", s.href = e.replace(/^css!/, ""))
+                    : (s = u.createElement("script"), s.src = e, s.async = void 0 === f || f),
+                s.onload = s.onerror = s.onbeforeload = function (c) {
+                    var u = c.type[0];
+                    if (o && "hideFocus" in s)
+                        try {
+                            s.sheet.cssText.length || (u = "e")
+                        } catch (e) {
+                            u = "e"
+                        }
+                    if ("e" == u && (i += 1) < a)
+                        return t(e, n, r, i);
+                    n(e, u, c.defaultPrevented)
+                },
+                h(e, s) !== !1 && u
+                    .head
+                    .appendChild(s)
+        }
+        function r(e, n, r) {
+            e = e.push
+                ? e
+                : [e];
+            var i,
+                c,
+                o = e.length,
+                s = o,
+                u = [];
+            for (i = function (e, t, r) {
+                if ("e" == t && u.push(e), "b" == t) {
+                    if (!r)
+                        return;
+                    u.push(e)
+                }
+                --o || n(u)
+            }, c = 0; c < s; c++)
+                t(e[c], i, r)
+        }
+        function i(e, t, i) {
+            var s,
+                u;
+            if (t && t.trim && (s = t), u = (
+                s
+                    ? i
+                    : t) || {}, s) {
+                if (s in o)
+                    throw "LoadJS";
+                o[s] = !0
+            }
+            r(e, function (e) {
+                e.length
+                    ? (u.error || c)(e)
+                    : (u.success || c)(),
+                    n(s, e)
+            }, u)
+        }
+        var c = function () { },
+            o = {},
+            s = {},
+            u = {};
+        return i.ready = function (n, t) {
+            return e(n, function (e) {
+                e.length
+                    ? (t.error || c)(e)
+                    : (t.success || c)()
+            }),
+                i
+        },
+            i.done = function (e) {
+                n(e, [])
+            },
+            i.reset = function () {
+                o = {},
+                    s = {},
+                    u = {}
+            },
+            i.isDefined = function (e) {
+                return e in o
+            },
+            i
+    }();
+
+    var scriptsToLoad = [
+		'/assets/js/plugin.min.js?v=8CtdMHL5J0srJpy6T0KxJJlMQJa5dSuEUIGKdJQLb0M',
+		'/assets/js/common.min.js?v=LL35J8s2sRc7kfg2QaEQ15jfo4dChgnFN96Sut1M2xQ',
+		'/assets/js/lz-string.min.js?v=O9hoW6k5OVqmK7XhSHJZExKklI5lBH6uYSNy_HBmZQk'
+	];
+
+    var bundlePaths = {
+        validation: '/assets/js/validation.min.js',
+        formValidation: '/bundles/validation',
+		flatFunc: '/assets/js/flatpickr.min.js?v=HDo_vDvoDG1-mY2-AFgYNsB7GM4QS-rIgYn0mMy2eNE',
+		flatpickr: '/assets/flatpickr/flatpickr_de.js?v=DWz__zlzoHNniFmHmoUy9JWWOnT3FvEmCF5tjWPjvzo',
+		co2calculator: '/assets/js/bundle-webpack/co2calculator/co2calculator.js?v=bcBYNYwp2wVvlEV5Xj_OLPWJfSC5TZiajp3WLe_Adq0',
+        prepay: '/assets/js/bundle-webpack/prepay/prepay.js?v=1DFsNMeiNgVq7DgkFer0j23tFVUsvBWgHc_nKZIWBEc',
+		mapRoadworkWidget: 'https://widgets.asfinag.at/roadwork-widget/roadwork-widget.js',
+		mapTravelTimeWidget: 'https://widgets.asfinag.at/map-widgets-second/map-widgets-second.js',
+		mapParkDriveWidget: 'https://widgets.asfinag.at/map-widgets-standalone/park-drive/map-widget-loader.js',
+		mapRestPlaceWidget: 'https://widgets.asfinag.at/map-widgets-standalone/resting-places/map-widget-loader.js',
+		mapTravelTimeWidget: 'https://widgets.asfinag.at/map-widgets-second/map-widgets-second.js',
+		mapRollingRoadWidget: 'https://widgets.asfinag.at/map-widgets-standalone/rola/map-widget-loader.js',
+		mapPointOfSaleWidget: 'https://widgets.asfinag.at/map-widgets-standalone/points-of-sale/map-widget-loader.js',
+		mapWebCamsWidget: 'https://widgets.asfinag.at/map-widgets-standalone/webcams/map-widget-loader.js',
+		mapEtaLightWidget: 'https://eta.asfinag.at/eta-light/map-widget-loader.js',
+		mapEStationsWidget: 'https://widgets.asfinag.at/map-widgets-standalone/estations-internal/map-widget-loader.js',
+		mapCorridorsWidget: 'https://widgets.asfinag.at/map-widgets-standalone/corridors/map-widget-loader.js'
+    };
+    var modules = document.querySelectorAll('[data-js-requires]');
+
+    for (var i = 0; i < modules.length; i++) {
+        var pluginList = modules[i]
+            .getAttribute('data-js-requires')
+            .split(",");
+
+        for (var j = 0; j < pluginList.length; j++) {
+            var pluginId = pluginList[j].trim();
+            var path = bundlePaths[pluginId];
+
+            if (scriptsToLoad.indexOf(path) === -1) {
+                scriptsToLoad.push(path);
+            }
+        }
+    }
+
+    // load the scripts
+    loadjs(scriptsToLoad, {
+        success: function () { },
+        async: false
+    });
+</script>
+
+
+
+    <script src="/bundles/customScripts.js?v=gs8L6MK-dON122eKbKxx3E7COCY"></script>
+
+    
+</body>
+</html>

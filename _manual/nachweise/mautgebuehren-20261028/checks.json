@@ -1,0 +1,30 @@
+{
+  "checked_at": "2026-10-28T08:35:14.463734+00:00",
+  "scope": "local synthetic data and read-only server inspection",
+  "checks": {
+    "official_toll_tariffs_test.php": 46,
+    "toll_vehicle_test.php": 30,
+    "toll_import_test.php": 168,
+    "toll_settings_test.php": 43,
+    "routing_existing_provider_test.php": 7
+  },
+  "browser_passed": [
+    "official_toll_tariffs_browser.cjs",
+    "toll_vehicle_browser.cjs",
+    "toll_settings_visual.cjs",
+    "routing_existing_browser.cjs",
+    "toll_settings_browser.cjs"
+  ],
+  "other_passed": [
+    "settings_navigation_test.php",
+    "new-view design-system audit",
+    "local package PHP/JS syntax",
+    "13 package PHP files linted over stdin with target PHP 8.3.6"
+  ],
+  "scope_limitations": [
+    "No production file/database writes for this package.",
+    "No production UI acceptance.",
+    "Browser authentication bootstrap is synthetic.",
+    "No complete European toll calculation."
+  ]
+}

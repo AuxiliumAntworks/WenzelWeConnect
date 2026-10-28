@@ -1,0 +1,47 @@
+[
+  {
+    "file": "app/Services/EuropeanHolidayAiService.php",
+    "same_as_local": true,
+    "sha256": "93d6d9a1891d8bda28f9e672f9754d1e887033b983c827aebe3009df6e4a57b1"
+  },
+  {
+    "file": "app/Services/EuropeanHolidayVerificationService.php",
+    "same_as_local": true,
+    "sha256": "8fa6d46a9780b86320fd413f5016c0d0ef515a453f5deb4995b071f9ca4388f1"
+  },
+  {
+    "file": "app/Services/EuropeanHolidayRefreshService.php",
+    "same_as_local": true,
+    "sha256": "fab6361dd4a9a9d504ef956ce5bbb8641dc68024f99e63c9ebb0a1b3534aaa5c"
+  },
+  {
+    "file": "app/Services/AiRecognitionCatalog.php",
+    "same_as_local": true,
+    "sha256": "7e715564d3a5c911c41116330298d07ead22cfc42903c27fa493ba4135db0c94"
+  },
+  {
+    "file": "app/Services/AiSettingsService.php",
+    "same_as_local": true,
+    "sha256": "9038cc9b7bf1042bd75b1db3eb5cd753f35a606ac92da8b199e93480b6591672"
+  },
+  {
+    "file": "app/Http/Controller/AiSettingsController.php",
+    "same_as_local": true,
+    "sha256": "5389adb0d9a8ebeae484453ceb8e8e671051132932262ceb74f8501da503980d"
+  },
+  {
+    "file": "app/Views/settings/ai.php",
+    "same_as_local": true,
+    "sha256": "db7484f9e69c99f7efbac43b54cde3f660ce93804486e65d71c92e29f4fbea28"
+  },
+  {
+    "file": "app/Views/settings/ai-recognition.php",
+    "same_as_local": true,
+    "sha256": "526cecab632ccd4a9aeba314628dd148df60d2408b9f026821ec056501620fe9"
+  },
+  {
+    "file": "public/assets/admin/ai-instruction-versions.js",
+    "same_as_local": true,
+    "sha256": "54a751e3edfc1586e11115eb5d72242f3d1cb2230a0cdf069d8172a84e6bcd4f"
+  }
+]

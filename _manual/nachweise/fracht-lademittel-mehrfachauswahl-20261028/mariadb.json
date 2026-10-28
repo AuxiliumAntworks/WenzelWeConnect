@@ -1,0 +1,12 @@
+[
+  {
+    "state": "original_save",
+    "exit": 255,
+    "output": "\nFatal error: Uncaught RuntimeException: Multiple units not saved in /private/tmp/weconnect-freight-loading-20261028/tests/offer_freight_loading_units_mariadb_test.php:14\nStack trace:\n#0 /private/tmp/weconnect-freight-loading-20261028/tests/offer_freight_loading_units_mariadb_test.php(141): check(false, 'Multiple units ...')\n#1 {main}\n  thrown in /private/tmp/weconnect-freight-loading-20261028/tests/offer_freight_loading_units_mariadb_test.php on line 14\nPHP Fatal error:  Uncaught RuntimeException: Multiple units not saved in /private/tmp/weconnect-freight-loading-20261028/tests/offer_freight_loading_units_mariadb_test.php:14\nStack trace:\n#0 /private/tmp/weconnect-freight-loading-20261028/tests/offer_freight_loading_units_mariadb_test.php(141): check(false, 'Multiple units ...')\n#1 {main}\n  thrown in /private/tmp/weconnect-freight-loading-20261028/tests/offer_freight_loading_units_mariadb_test.php on line 14\n"
+  },
+  {
+    "state": "new_save",
+    "exit": 0,
+    "output": "PASS loading units: actual save/reload, catalog snapshots, stale form, removal/empty, legacy forms, unchanged prices, sysadmin/editor/inactive/revoked roles and offer isolation\n"
+  }
+]

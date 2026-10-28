@@ -1,0 +1,8 @@
+{
+  "php": "8.3.6",
+  "dom": true,
+  "curl": true,
+  "mbstring": true,
+  "proc_open": true,
+  "pdftotext_found": true
+}

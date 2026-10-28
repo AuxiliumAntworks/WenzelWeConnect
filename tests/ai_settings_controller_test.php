@@ -29,6 +29,15 @@ namespace {
     if (!str_contains($html, 'Guthaben derzeit nicht verfügbar')) throw new RuntimeException('Missing credit configuration must not fail the page');
     $pdo = new \PDO('sqlite::memory:');
     $pdo->exec('CREATE TABLE offer_settings (setting_key TEXT, setting_value TEXT, is_active INT)');
+    (new \ReflectionProperty(\App\Core\Database::class, 'pdo'))->setValue(null, $pdo);
+    $service = new \App\Services\AiSettingsService($pdo);
+    $data = $service->data(); $profiles = $data['recognitions'];
+    foreach ($profiles as &$profile) { foreach ($profile as &$value) { if (is_bool($value)) $value=$value?'1':''; } unset($value); } unset($profile);
+    $profiles['european_holidays']['official_sources']['AT'] = ['https://invalid.example/'];
+    $_POST = ['_csrf'=>'fixture','revision'=>$data['revision'],'enabled'=>'1','recognition_settings_present'=>'1','holiday_sources_present'=>'1','recognitions'=>$profiles];
+    $html = $controller->index();
+    if (!str_contains($html, 'id="holiday-source-AT-0"') || !str_contains($html, 'aria-invalid="true"') || !str_contains($html, 'https://invalid.example/')) throw new \RuntimeException('Source error must retain and mark the visible field');
+    if ((int)$pdo->query('SELECT COUNT(*) FROM offer_settings')->fetchColumn() !== 0) throw new \RuntimeException('Invalid source changed stored settings');
     $pdo->prepare('INSERT INTO offer_settings VALUES (?, ?, 1)')->execute([\App\Services\AiSettingsService::SETTING, '{"version":2,"secret":"never-render-this-secret']);
     (new \ReflectionProperty(\App\Core\Database::class, 'pdo'))->setValue(null, $pdo);
     $_SERVER['REQUEST_METHOD'] = 'GET'; $_POST = [];

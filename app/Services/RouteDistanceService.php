@@ -147,6 +147,7 @@ final class RouteDistanceService
             'route_cache_key' => (string)$route['cache_key'],
             'cached' => (bool)($route['cached'] ?? false),
             'calculated_at' => date('Y-m-d H:i:s'),
+            'breakdown' => $route['breakdown'] ?? null,
             'warnings' => self::precisionWarnings($senderGeo, $recipientGeo),
         ];
     }
@@ -163,6 +164,23 @@ final class RouteDistanceService
         $customer = $customerStmt->fetch(PDO::FETCH_ASSOC);
         if (!$customer) {
             throw new RuntimeException('Der ausgewählte Kunde wurde nicht gefunden.');
+        }
+
+        // Old open forms omit this key and must not erase a saved vehicle profile.
+        $vehicleColumns = '';
+        $vehicleValue = '';
+        $vehicleUpdate = '';
+        $vehicleParams = [];
+        if (array_key_exists('toll_vehicle', $calculation)) {
+            $vehicle = \App\Services\Toll\VehicleProfile::normalize($calculation['toll_vehicle']);
+            if (\App\Core\DatabaseSchema::hasColumn($pdo, 'customer_routes', 'toll_vehicle_json')) {
+                $vehicleColumns = ',toll_vehicle_json';
+                $vehicleValue = ',:toll_vehicle_json';
+                $vehicleUpdate = 'toll_vehicle_json=:toll_vehicle_json,';
+                $vehicleParams[':toll_vehicle_json'] = $vehicle ? json_encode($vehicle, JSON_THROW_ON_ERROR) : null;
+            } elseif ($vehicle) {
+                throw new RuntimeException('Die Fahrzeugangaben können noch nicht gespeichert werden. Bitte die Datenbankaktualisierung 474 durchführen.');
+            }
         }
 
         $sender = is_array($calculation['sender'] ?? null) ? $calculation['sender'] : [];
@@ -199,7 +217,7 @@ final class RouteDistanceService
         ]);
         $existingId = (int)($duplicate->fetchColumn() ?: 0);
 
-        $params = [
+        $params = $vehicleParams + [
             ':customer_id' => $customerId,
             ':route_name' => mb_substr($routeName, 0, 255, 'UTF-8'),
             ':sender_customer_address_id' => ((int)($sender['customer_address_id'] ?? 0)) > 0 ? (int)$sender['customer_address_id'] : null,
@@ -235,6 +253,7 @@ final class RouteDistanceService
             $updateParams[':uid'] = $userId > 0 ? $userId : null;
             $updateParams[':id'] = $existingId;
             $pdo->prepare("UPDATE customer_routes SET
+                {$vehicleUpdate}
                 route_name=:route_name,
                 sender_customer_address_id=:sender_customer_address_id,
                 recipient_customer_id=:recipient_customer_id,
@@ -275,12 +294,12 @@ final class RouteDistanceService
             customer_id,route_name,sender_customer_address_id,recipient_customer_id,recipient_customer_address_id,
             sender_company,sender_address_label,sender_street,sender_zip,sender_city,sender_country_code,sender_latitude,sender_longitude,
             recipient_company,recipient_address_label,recipient_street,recipient_zip,recipient_city,recipient_country_code,recipient_latitude,recipient_longitude,
-            distance_m,duration_s,route_provider,route_cache_key,sender_precision_code,recipient_precision_code,calculated_at,created_by,updated_by,created_at,updated_at
+            distance_m,duration_s,route_provider,route_cache_key,sender_precision_code,recipient_precision_code,calculated_at,created_by,updated_by,created_at,updated_at{$vehicleColumns}
         ) VALUES (
             :customer_id,:route_name,:sender_customer_address_id,:recipient_customer_id,:recipient_customer_address_id,
             :sender_company,:sender_address_label,:sender_street,:sender_zip,:sender_city,:sender_country_code,:sender_latitude,:sender_longitude,
             :recipient_company,:recipient_address_label,:recipient_street,:recipient_zip,:recipient_city,:recipient_country_code,:recipient_latitude,:recipient_longitude,
-            :distance_m,:duration_s,:route_provider,:route_cache_key,:sender_precision_code,:recipient_precision_code,:calculated_at,:created_by,:updated_by,NOW(),NOW()
+            :distance_m,:duration_s,:route_provider,:route_cache_key,:sender_precision_code,:recipient_precision_code,:calculated_at,:created_by,:updated_by,NOW(),NOW(){$vehicleValue}
         )")->execute($insertParams);
 
         $candidateId = (int)$pdo->lastInsertId();
@@ -430,29 +449,41 @@ final class RouteDistanceService
             number_format($recipientLat, 6, '.', ''),
             number_format($recipientLng, 6, '.', ''),
             $baseUrl,
-            'driving-v1',
+            'driving-v2-full-geometry',
         ]));
 
-        $cached = $pdo->prepare('SELECT distance_m,duration_s,provider FROM route_distance_cache WHERE cache_key=:cache_key LIMIT 1');
+        $cached = $pdo->prepare('SELECT distance_m,duration_s,provider,raw_json FROM route_distance_cache WHERE cache_key=:cache_key LIMIT 1');
         $cached->execute([':cache_key' => $cacheKey]);
         $row = $cached->fetch(PDO::FETCH_ASSOC);
         if ($row) {
+            $raw = json_decode((string)($row['raw_json'] ?? ''), true);
+            $raw = is_array($raw) ? $raw : [];
+            $breakdown = \App\Services\RouteAreas\OsrmRouteBreakdown::safe($raw);
+            if (($breakdown['status'] ?? '') !== 'unavailable' && ($raw['_weconnect_areas'] ?? null) !== $breakdown) {
+                $raw['_weconnect_areas'] = $breakdown;
+                $pdo->prepare('UPDATE route_distance_cache SET raw_json=:raw_json WHERE cache_key=:cache_key')->execute([
+                    ':raw_json'=>json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ':cache_key'=>$cacheKey,
+                ]);
+            }
             return [
                 'distance_m' => (int)$row['distance_m'],
                 'duration_s' => (int)$row['duration_s'],
                 'provider' => (string)$row['provider'],
                 'cache_key' => $cacheKey,
                 'cached' => true,
+                'breakdown' => $breakdown,
             ];
         }
 
         $coords = $senderLng.','.$senderLat.';'.$recipientLng.','.$recipientLat;
         $url = $baseUrl.'/route/v1/driving/'.$coords.'?'.http_build_query([
-            'overview' => 'false',
+            'overview' => 'full',
+            'geometries' => 'geojson',
+            'annotations' => 'distance',
             'steps' => 'false',
             'alternatives' => 'false',
         ]);
-        $response = self::httpGetJson($url, 18);
+        $response = self::httpGetJson($url, 18, [], 16777216);
         if (empty($response['ok'])) {
             throw new RuntimeException((string)($response['message'] ?? 'Routendienst konnte nicht erreicht werden.'));
         }
@@ -466,6 +497,9 @@ final class RouteDistanceService
         if ($distance <= 0) {
             throw new RuntimeException('Der Routendienst lieferte keine verwertbare Straßenentfernung.');
         }
+
+        $breakdown = \App\Services\RouteAreas\OsrmRouteBreakdown::safe($route);
+        $route['_weconnect_areas'] = $breakdown;
 
         $pdo->prepare('REPLACE INTO route_distance_cache (cache_key,sender_latitude,sender_longitude,recipient_latitude,recipient_longitude,distance_m,duration_s,provider,raw_json,created_at,updated_at) VALUES (:cache_key,:sender_latitude,:sender_longitude,:recipient_latitude,:recipient_longitude,:distance_m,:duration_s,:provider,:raw_json,NOW(),NOW())')->execute([
             ':cache_key' => $cacheKey,
@@ -485,6 +519,7 @@ final class RouteDistanceService
             'provider' => self::PROVIDER,
             'cache_key' => $cacheKey,
             'cached' => false,
+            'breakdown' => $breakdown,
         ];
     }
 
@@ -518,7 +553,7 @@ final class RouteDistanceService
     }
 
     /** @return array<string,mixed> */
-    private static function httpGetJson(string $url, int $timeout, array $extraHeaders = []): array
+    private static function httpGetJson(string $url, int $timeout, array $extraHeaders = [], ?int $maxBytes = null): array
     {
         if (!function_exists('curl_init')) {
             return ['ok' => false, 'message' => 'Die PHP-cURL-Erweiterung ist nicht verfügbar.'];
@@ -533,7 +568,17 @@ final class RouteDistanceService
             CURLOPT_USERAGENT => 'Wenzel-WeConnect-RouteTool/1.0',
             CURLOPT_FOLLOWLOCATION => false,
         ]);
+        $limitedBody = ''; $tooLarge = false;
+        if ($maxBytes !== null) {
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
+            curl_setopt($ch, CURLOPT_WRITEFUNCTION, static function($handle, string $chunk) use (&$limitedBody, &$tooLarge, $maxBytes): int {
+                if (strlen($limitedBody) + strlen($chunk) > $maxBytes) { $tooLarge = true; return 0; }
+                $limitedBody .= $chunk; return strlen($chunk);
+            });
+        }
         $body = curl_exec($ch);
+        if ($tooLarge) return ['ok'=>false, 'message'=>'Die Routenantwort überschreitet die unterstützte Größe.'];
+        if ($maxBytes !== null && $body !== false) $body = $limitedBody;
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
         if ($body === false || $status < 200 || $status >= 300) {

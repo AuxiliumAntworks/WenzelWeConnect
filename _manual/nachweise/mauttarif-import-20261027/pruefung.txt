@@ -1,0 +1,8 @@
+27.10.2026 – lokales Paket
+PHP 8.5.7
+php tests/toll_import_test.php: OK, 93 Prüfungen
+php -l: alle 8 Laufzeitdateien sowie isolierter Test syntaxgültig
+Manifest: 8/8 Laufzeitdateihashes stimmen überein
+git diff --check der ergänzten Bestandsdokumentation: erfolgreich
+Realer lokaler Probeimport: 11 Quellen, 328 Tarifsätze, 13 HTTP-Abrufe, 7270.8 ms, 4194304 Bytes PHP-Spitzenspeicher
+Kein vollständiger Europaimport; keine Anbindung an Routen-/Länderentfernung und keine produktive Abnahme.

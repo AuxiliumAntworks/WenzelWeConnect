@@ -1,0 +1,1 @@
+Template GP browser: OK — desktop/mobile alignment, validation/focus, DB save/reload, leading zeroes in real Umicore XLSX → preview → CSV, empty value, reset, read-only

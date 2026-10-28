@@ -11,41 +11,16 @@ final class EuropeanHolidayService
 {
     public static function tableReady(PDO $pdo): bool
     {
-        try {
-            $stmt = $pdo->query("SHOW TABLES LIKE 'european_holidays'");
-            return $stmt && (bool)$stmt->fetchColumn();
-        } catch (Throwable) {
-            return false;
-        }
+        return \App\Core\DatabaseSchema::tableExists($pdo, 'european_holidays');
     }
 
-    public static function ensureSeeded(PDO $pdo): void
+    public static function years(PDO $pdo): array
     {
-        if (!self::tableReady($pdo)) {
-            return;
+        $years = EuropeanHolidayRefreshService::years();
+        if (self::tableReady($pdo)) {
+            $years = array_merge($years, array_map('intval', $pdo->query('SELECT DISTINCT holiday_year FROM european_holidays ORDER BY holiday_year')->fetchAll(PDO::FETCH_COLUMN)));
         }
-        try {
-            $stmt = $pdo->query('SELECT COUNT(*) FROM european_holidays WHERE holiday_year BETWEEN 2026 AND 2028');
-            if ($stmt && (int)$stmt->fetchColumn() >= 800) {
-                return;
-            }
-        } catch (Throwable) {
-            return;
-        }
-
-        $insert = $pdo->prepare('INSERT INTO european_holidays (holiday_year, holiday_date, country_code, country_name, holiday_name, holiday_type, is_active, created_at, updated_at)
-            VALUES (:holiday_year,:holiday_date,:country_code,:country_name,:holiday_name,:holiday_type,1,NOW(),NOW())
-            ON DUPLICATE KEY UPDATE country_name=VALUES(country_name), holiday_type=VALUES(holiday_type), is_active=1, updated_at=NOW()');
-        foreach (self::generateRows(2026, 2028) as $row) {
-            $insert->execute([
-                ':holiday_year' => $row['holiday_year'],
-                ':holiday_date' => $row['holiday_date'],
-                ':country_code' => $row['country_code'],
-                ':country_name' => $row['country_name'],
-                ':holiday_name' => $row['holiday_name'],
-                ':holiday_type' => $row['holiday_type'],
-            ]);
-        }
+        $years = array_values(array_unique($years)); sort($years); return $years;
     }
 
     public static function upcoming(PDO $pdo, int $limit = 12, int $daysAhead = 0): array
@@ -53,7 +28,6 @@ final class EuropeanHolidayService
         if (!self::tableReady($pdo)) {
             return [];
         }
-        self::ensureSeeded($pdo);
         $limit = max(1, min(50, $limit));
         try {
             $dateWhere = 'holiday_date >= CURDATE()';
@@ -68,7 +42,13 @@ final class EuropeanHolidayService
                 ORDER BY holiday_date ASC, holiday_name ASC
                 LIMIT '.$limit);
             $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $sources = self::sources($pdo, $rows);
+            foreach ($rows as &$row) {
+                $row['_sources'] = array_filter($sources, static fn(array $source): bool => $source['holiday_date']===$row['holiday_date'] && $source['holiday_name']===$row['holiday_name']);
+            }
+            unset($row);
+            return $rows;
         } catch (Throwable) {
             return [];
         }
@@ -79,7 +59,6 @@ final class EuropeanHolidayService
         if (!self::tableReady($pdo)) {
             return self::countryNames();
         }
-        self::ensureSeeded($pdo);
         try {
             $rows = $pdo->query('SELECT DISTINCT country_code, country_name FROM european_holidays ORDER BY country_name')->fetchAll(PDO::FETCH_ASSOC) ?: [];
             $countries = [];
@@ -97,10 +76,9 @@ final class EuropeanHolidayService
         if (!self::tableReady($pdo)) {
             return [];
         }
-        self::ensureSeeded($pdo);
         $where = ['is_active=1'];
         $params = [];
-        if ($year >= 2026 && $year <= 2028) {
+        if ($year >= 1900 && $year <= 9999) {
             $where[] = 'holiday_year=:year';
             $params[':year'] = $year;
         }
@@ -109,12 +87,27 @@ final class EuropeanHolidayService
             $params[':country'] = strtoupper($country);
         }
         if (trim($query) !== '') {
-            $where[] = '(holiday_name LIKE :q OR country_name LIKE :q OR country_code LIKE :q)';
-            $params[':q'] = '%'.trim($query).'%';
+            $where[] = '(holiday_name LIKE :q_name OR country_name LIKE :q_country OR country_code LIKE :q_code)';
+            foreach ([':q_name', ':q_country', ':q_code'] as $key) { $params[$key] = '%'.trim($query).'%'; }
         }
         $stmt = $pdo->prepare('SELECT * FROM european_holidays WHERE '.implode(' AND ', $where).' ORDER BY holiday_date ASC, country_name ASC, holiday_name ASC');
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public static function sources(PDO $pdo, array $rows): array
+    {
+        if (!$rows || !\App\Core\DatabaseSchema::tableExists($pdo, 'european_holiday_ai_sources')) { return []; }
+        $dates = array_values(array_unique(array_column($rows, 'holiday_date')));
+        $result = [];
+        foreach (array_chunk($dates, 200) as $chunk) {
+            $stmt = $pdo->prepare('SELECT h.id,h.holiday_date,h.holiday_name,h.country_code,s.source_url FROM european_holidays h JOIN european_holiday_ai_sources s ON s.holiday_id=h.id WHERE h.is_active=1 AND h.holiday_date IN ('.implode(',', array_fill(0,count($chunk),'?')).')');
+            $stmt->execute($chunk);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $source) {
+                if (EuropeanHolidayAiService::sourceUrl($source['source_url'])) { $result[(int)$source['id']]=$source; }
+            }
+        }
+        return $result;
     }
 
     public static function generateRows(int $fromYear, int $toYear): array

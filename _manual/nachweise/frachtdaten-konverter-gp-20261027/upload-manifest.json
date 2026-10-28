@@ -1,0 +1,7 @@
+{
+  "app/Services/FreightConverterTemplates.php": "68986527a398bc1e784a1b159ab6b0675efa9496ad3dc281a5b6e66e9dbb3088",
+  "app/Views/tools/freight-converter-templates.php": "7e005cb6b818a782d637bc97673094675f78f6b176958671aa8b9ffa81bc1f54",
+  "app/Resources/freight-converter/templates.json": "c7aac4b7e9e571ffb1b165c7e9eadc7b83afd0120f3e3e1b5ddfa39a0f1a86ea",
+  "app/Resources/freight-converter/converter.js": "3a2792456c554840abf437a9ca1f7da4ea5b8809e7476586812a9ad40808fcf8",
+  "public/assets/admin/freight-converter-templates.js": "408dd2b8b554d84ea0cd329bc562a74325b42dbb09992006f1a7637117e1ebb0"
+}

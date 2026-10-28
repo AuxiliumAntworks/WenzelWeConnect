@@ -1,0 +1,98 @@
+{
+    "method": "Five isolated runs per version, identical local HTTP fixture, synthetic PDO; query count excludes unchanged DDL. Network to public provider and actual DB engine excluded.",
+    "before_sha256": "320c7acbce6084800a645ce337fb4b0516295b2705d139300ad3b8248dadf041",
+    "after_sha256": "c064c597438eb994724461a1743e8e2c06fd7c172e21c4a692722a41a610b3b8",
+    "runs": [
+        {
+            "version": "before",
+            "cold_ms": 6.43,
+            "cached_ms": 0.06,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 5736,
+            "distance_m": 5924
+        },
+        {
+            "version": "before",
+            "cold_ms": 5.55,
+            "cached_ms": 0.03,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 5736,
+            "distance_m": 5924
+        },
+        {
+            "version": "before",
+            "cold_ms": 5.7,
+            "cached_ms": 0.02,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 5736,
+            "distance_m": 5924
+        },
+        {
+            "version": "before",
+            "cold_ms": 4.17,
+            "cached_ms": 0.01,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 5736,
+            "distance_m": 5924
+        },
+        {
+            "version": "before",
+            "cold_ms": 4.44,
+            "cached_ms": 0.02,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 5736,
+            "distance_m": 5924
+        },
+        {
+            "version": "after",
+            "cold_ms": 136.54,
+            "cached_ms": 1.33,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 6532,
+            "distance_m": 5924
+        },
+        {
+            "version": "after",
+            "cold_ms": 142.65,
+            "cached_ms": 1.08,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 6532,
+            "distance_m": 5924
+        },
+        {
+            "version": "after",
+            "cold_ms": 149.06,
+            "cached_ms": 1.23,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 6532,
+            "distance_m": 5924
+        },
+        {
+            "version": "after",
+            "cold_ms": 135.81,
+            "cached_ms": 1.07,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 6532,
+            "distance_m": 5924
+        },
+        {
+            "version": "after",
+            "cold_ms": 133.73,
+            "cached_ms": 1.03,
+            "cold_prepared_executions": 4,
+            "cached_prepared_executions": 3,
+            "raw_json_bytes": 6532,
+            "distance_m": 5924
+        }
+    ],
+    "process_peak_bytes": 32980992
+}

@@ -11,7 +11,9 @@ final class OfferFreightSaveService
 {
     public function handle(PDO $pdo, int $offerId, int $blockInstanceId, int $lineId): never
     {
-            $_POST = OfferFreightBasisScope::preparePost($pdo, $_POST);
+            if (($_POST[OfferFreightLoadingUnits::FIELD.'_present'] ?? '') !== '1') {
+                $_POST = OfferFreightBasisScope::preparePost($pdo, $_POST);
+            }
             $action = (string)($_POST['action'] ?? 'save_line');
             $matrixSubmitAction = (string)($_POST['matrix_submit_action'] ?? '');
             if (in_array($matrixSubmitAction, ['save_offer_matrix', 'save_offer_matrix_and_previous', 'save_offer_matrix_and_next', 'save_offer_matrix_and_close', 'finish_offer_matrix_and_next', 'sort_offer_matrix_rows_by_label', 'delete_offer_matrix'], true)) {
@@ -1013,9 +1015,10 @@ final class OfferFreightSaveService
             $basisZmStmt->execute([':id'=>$basisZoneModelId]);
             $basisZoneModelName = trim((string)($basisZmStmt->fetchColumn() ?: ''));
         }
+        $_POST = OfferFreightLoadingUnits::save($pdo, $offerId, $blockInstanceId, $_POST, (int)current_user_id());
         $basisPalletName = trim((string)($_POST['matrix_basis_pallet_type_name'] ?? ''));
         $basisPalletCode = trim((string)($_POST['matrix_basis_pallet_type_code'] ?? ''));
-        if ($basisPalletCode !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
+        if (($_POST['_loading_units_resolved'] ?? null) !== true && $basisPalletCode !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
             $basisPalletNameStmt = $pdo->prepare('SELECT name FROM freight_pallet_types WHERE code=:code LIMIT 1');
             $basisPalletNameStmt->execute([':code'=>$basisPalletCode]);
             $basisPalletName = trim((string)($basisPalletNameStmt->fetchColumn() ?: $basisPalletName));

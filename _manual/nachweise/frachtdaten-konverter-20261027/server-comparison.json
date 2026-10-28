@@ -1,0 +1,12 @@
+{
+  "app/Admin/NavigationCatalog.php": {
+    "local_sha256": "1144ad57777791029a927fe06c4ccaf5c8a122d60b54ad972b8def02a20b1b15",
+    "server_sha256": "1144ad57777791029a927fe06c4ccaf5c8a122d60b54ad972b8def02a20b1b15",
+    "equal": true
+  },
+  "app/Http/routes.php": {
+    "local_sha256": "ad88a432fd803b89b474c5a963cda67873919935132e4fd28e3f468bb0e68193",
+    "server_sha256": "ad88a432fd803b89b474c5a963cda67873919935132e4fd28e3f468bb0e68193",
+    "equal": true
+  }
+}

@@ -1,0 +1,47 @@
+{
+  ".htaccess": {
+    "local_sha256": "f08bfbcc999a3e002f7856ba9643b66a98412ee67ad5b7d1d4a37aa737474309",
+    "server_sha256": "f08bfbcc999a3e002f7856ba9643b66a98412ee67ad5b7d1d4a37aa737474309",
+    "equal": true
+  },
+  "public/.htaccess": {
+    "local_sha256": "965ff14b45206a8fed8724642f9a6f8e6c05105592ee8df7872d4fbe4abb9891",
+    "server_sha256": "965ff14b45206a8fed8724642f9a6f8e6c05105592ee8df7872d4fbe4abb9891",
+    "equal": true
+  },
+  "app/Admin/NavigationCatalog.php": {
+    "local_sha256": "66c4217600a24c416c3e465d2c2dfa04bf05f341226dbc1c449b77c85571c432",
+    "server_sha256": "66c4217600a24c416c3e465d2c2dfa04bf05f341226dbc1c449b77c85571c432",
+    "equal": true
+  },
+  "app/Http/routes.php": {
+    "local_sha256": "26b559b50d6acd3918a7d669c6b97b886886395cea31fc0ba7b14263c3bd4850",
+    "server_sha256": "26b559b50d6acd3918a7d669c6b97b886886395cea31fc0ba7b14263c3bd4850",
+    "equal": true
+  },
+  "app/Http/Controller/FreightConverterController.php": {
+    "local_sha256": "cf5c2bb8d3d4907c3e2a35be047a8760cf3effc6d3c7b10019e5c0d845956b45",
+    "server_sha256": "cf5c2bb8d3d4907c3e2a35be047a8760cf3effc6d3c7b10019e5c0d845956b45",
+    "equal": true
+  },
+  "app/Services/FreightConverterAccess.php": {
+    "local_sha256": "6f2fb95f57bc2b131c8850fa026331b430afdb77b5f8292f45f7bc1513f69ffd",
+    "server_sha256": "6f2fb95f57bc2b131c8850fa026331b430afdb77b5f8292f45f7bc1513f69ffd",
+    "equal": true
+  },
+  "app/Resources/freight-converter/converter.js": {
+    "local_sha256": "ca4aecd40e697826562983f82b05aa59ce21964ef30df79e2fc4ed6e9dfb6b48",
+    "server_sha256": "ca4aecd40e697826562983f82b05aa59ce21964ef30df79e2fc4ed6e9dfb6b48",
+    "equal": true
+  },
+  "app/Views/tools/freight-converter.php": {
+    "local_sha256": "df4c6b9108a62e4e9a0d51bccde59f8a5016ad54363e71df6ac466f8d35fc512",
+    "server_sha256": "df4c6b9108a62e4e9a0d51bccde59f8a5016ad54363e71df6ac466f8d35fc512",
+    "equal": true
+  },
+  "public/assets/admin/freight-converter.css": {
+    "local_sha256": "4b9a911125b26d51e513131c3e6517bb92c26475926aea1c74823cda1a91049b",
+    "server_sha256": "4b9a911125b26d51e513131c3e6517bb92c26475926aea1c74823cda1a91049b",
+    "equal": true
+  }
+}

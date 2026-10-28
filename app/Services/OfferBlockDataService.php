@@ -260,6 +260,7 @@ final class OfferBlockDataService
             // nicht auswählbar und die PDF-Ausgabe fiel wieder auf linksbündig zurück.
             'text_align' => \App\Services\OfferTextAlignmentService::normalize($data['text_align'] ?? ($block['default_text_align'] ?? 'left')),
             'post_content' => (string)($data['post_content'] ?? ''),
+            OfferFreightLoadingUnits::DATA => OfferFreightLoadingUnits::snapshot($data),
             OfferFreightPriceUnit::DATA => OfferFreightPriceUnit::snapshot($data),
             'freight_tariff_set_id' => (int)($data['freight_tariff_set_id'] ?? $data['tariff_set_id'] ?? 0),
             'loaded_from_block' => (bool)($data['loaded_from_block'] ?? true),

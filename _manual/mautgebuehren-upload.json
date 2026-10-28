@@ -1,0 +1,200 @@
+{
+  "prepared_at": "2026-10-28",
+  "status": "locally_tested_for_user_upload_not_deployed",
+  "runtime_files": {
+    "_database/migrations/473_official_toll_tariffs.sql": {
+      "sha256": "932b28d99cec377fe72989db383b1436bfae0f3f6324dc2bdaebe583e8aacda5",
+      "bytes": 1843
+    },
+    "_database/migrations/474_customer_route_toll_vehicle.sql": {
+      "sha256": "75cfb3ad2b38c9f0832e69bba80373a4af18f0fa1880cce03207bdc7cd3f41b9",
+      "bytes": 282
+    },
+    "app/Admin/SettingsNavigationCatalog.php": {
+      "sha256": "e867cd814b4c7ff76d475017798a3260c232b1b2270e9bfe52159842829d3809",
+      "bytes": 14847
+    },
+    "app/Http/Controller/RouteDistanceController.php": {
+      "sha256": "1e9f7b55d30486c43463f4244c4ec4fb71cd6cee5080b3a4e30c8820dfafb6ec",
+      "bytes": 6115
+    },
+    "app/Http/Controller/TollSettingsController.php": {
+      "sha256": "8c497ea64651f95c695b8e233d5bd38755a8fee5186e2825f67ddbb6e02299e2",
+      "bytes": 7043
+    },
+    "app/Services/RouteAddressService.php": {
+      "sha256": "98be48777aa93131bfc3d0c629f30ffb97a7a110169103dc5035fec56ecca87e",
+      "bytes": 18299
+    },
+    "app/Services/RouteDistanceService.php": {
+      "sha256": "f89649d7f79f27c1000d5c4d502a1d4250e7a06557b3261c96a98b2c7b0a082d",
+      "bytes": 32612
+    },
+    "app/Services/Toll/OfficialTariffs.php": {
+      "sha256": "bdee2bb74219e20e3cdad7402a4fd44a4eb1b6e8d0e6b7d7341fa8c526ca8ec4",
+      "bytes": 8502
+    },
+    "app/Services/Toll/TariffPresentation.php": {
+      "sha256": "e402d8357e7d8b4a0f148d70c28e74f37762b6fb00b1241c42b6bae0aea02c54",
+      "bytes": 4300
+    },
+    "app/Services/Toll/VehicleProfile.php": {
+      "sha256": "be9dbf6747832793ee14e452e063e3e96077ff4ba87b982d077ef8f73d30b9f8",
+      "bytes": 2993
+    },
+    "app/Services/Toll/VehicleProfileError.php": {
+      "sha256": "b2896e63e7983344b82ce82dd790072b7d8f697ca810e5713d9fd23672e909c2",
+      "bytes": 274
+    },
+    "app/Views/settings/toll-tariffs.php": {
+      "sha256": "d6f4aeef95101895926c36d264b7a311cb201eace02e533dd3383fbe5cbaa5f2",
+      "bytes": 5573
+    },
+    "app/Views/settings/toll.php": {
+      "sha256": "139b9920f4bd6ed5b40c2198cf4e07754d1b9f9d92df107d09fbc01daac86f39",
+      "bytes": 2713
+    },
+    "app/Views/tools/route-distance.php": {
+      "sha256": "ee404df327ba99fcfc37e7ca291acdb5f4e2c7a994a09ba12b5be6bdec93a9fa",
+      "bytes": 7832
+    },
+    "app/Views/tools/toll-vehicle.php": {
+      "sha256": "63580b203604a2d05419baf08d9f94e1c02270447994028e9bf796dbd7d1b8bb",
+      "bytes": 2817
+    },
+    "data/toll-tariffs/evidence/3e441d8cb241281e661afee6bfd1659890ad6c5781b20c4fe6c0de9b515b9fdd.bin": {
+      "sha256": "3e441d8cb241281e661afee6bfd1659890ad6c5781b20c4fe6c0de9b515b9fdd",
+      "bytes": 44916
+    },
+    "data/toll-tariffs/evidence/432c81143779b91cb293f5993ab4ca64ec7856fd019b0e94577a266a0528df92.bin": {
+      "sha256": "432c81143779b91cb293f5993ab4ca64ec7856fd019b0e94577a266a0528df92",
+      "bytes": 131770
+    },
+    "data/toll-tariffs/evidence/48a76bc5e4139f6a3586f33a42fb79904b0fbfa3ba8ef8d9222ef2538da12cef.bin": {
+      "sha256": "48a76bc5e4139f6a3586f33a42fb79904b0fbfa3ba8ef8d9222ef2538da12cef",
+      "bytes": 198600
+    },
+    "data/toll-tariffs/evidence/5e894b657a03c81a844c7a277abe3453f7d2d895bf14981eeba0f4b5a718b99a.bin": {
+      "sha256": "5e894b657a03c81a844c7a277abe3453f7d2d895bf14981eeba0f4b5a718b99a",
+      "bytes": 201363
+    },
+    "data/toll-tariffs/evidence/6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90.bin": {
+      "sha256": "6295d7c4dedf50e9d2808b543ae0fa42d16817a12eb3ac644b603d1509287a90",
+      "bytes": 59341
+    },
+    "data/toll-tariffs/evidence/9c860078ef2054acd9a25127890b4e591fd8356be3af0463ad744da0d3d24044.bin": {
+      "sha256": "9c860078ef2054acd9a25127890b4e591fd8356be3af0463ad744da0d3d24044",
+      "bytes": 133455
+    },
+    "data/toll-tariffs/evidence/a5480172fa69983bce9d7d2388e6488172f99635952a8404f1a9353d542fe247.bin": {
+      "sha256": "a5480172fa69983bce9d7d2388e6488172f99635952a8404f1a9353d542fe247",
+      "bytes": 157386
+    },
+    "data/toll-tariffs/evidence/a6aed525eb87ae445e90156e6cc70e8a45c42c1f2b6439e65f5e2f7430638243.bin": {
+      "sha256": "a6aed525eb87ae445e90156e6cc70e8a45c42c1f2b6439e65f5e2f7430638243",
+      "bytes": 113289
+    },
+    "data/toll-tariffs/evidence/a88c2e022c480fe6df61888a2838ef85c3eb335615a68eada47fd192e286c84e.bin": {
+      "sha256": "a88c2e022c480fe6df61888a2838ef85c3eb335615a68eada47fd192e286c84e",
+      "bytes": 98618
+    },
+    "data/toll-tariffs/evidence/aa786474bc640697e48834f50c4c2ca1fb35a0e478ea8e646be64b4ad9073564.bin": {
+      "sha256": "aa786474bc640697e48834f50c4c2ca1fb35a0e478ea8e646be64b4ad9073564",
+      "bytes": 699166
+    },
+    "data/toll-tariffs/evidence/d049a2ade6e0072fa183f529afbb99e3accce13f3407e555f50f0b93d139ca12.bin": {
+      "sha256": "d049a2ade6e0072fa183f529afbb99e3accce13f3407e555f50f0b93d139ca12",
+      "bytes": 158205
+    },
+    "data/toll-tariffs/evidence/e9f623572c7b794fa121cd1b5f19143292c958ee0f2eb27aadc713abfa2758a0.bin": {
+      "sha256": "e9f623572c7b794fa121cd1b5f19143292c958ee0f2eb27aadc713abfa2758a0",
+      "bytes": 160578
+    },
+    "data/toll-tariffs/evidence/f3cd1128cd8d6dd215667eca4acaf6d4880c25470b8a4221d0656fcdc321c513.bin": {
+      "sha256": "f3cd1128cd8d6dd215667eca4acaf6d4880c25470b8a4221d0656fcdc321c513",
+      "bytes": 101610
+    },
+    "data/toll-tariffs/evidence/f75ae86ced1016555d7eea0b55ad951fc793a00a6006f35b1491568c71db1018.bin": {
+      "sha256": "f75ae86ced1016555d7eea0b55ad951fc793a00a6006f35b1491568c71db1018",
+      "bytes": 268667
+    },
+    "data/toll-tariffs/manifest.json": {
+      "sha256": "cdb78dd9aecf8c7a8e28011c29cdaee7523913a7e7cc15829fda115c731f7079",
+      "bytes": 3545
+    },
+    "data/toll-tariffs/versions/at-94feb99e1368c7e6127defda5af4c899c611ea782eb157b2917cf48c69045e7a.json": {
+      "sha256": "94feb99e1368c7e6127defda5af4c899c611ea782eb157b2917cf48c69045e7a",
+      "bytes": 15863
+    },
+    "data/toll-tariffs/versions/be-8a653cff978de924d4320dfda3c4ec51f01f3beaf68faf5273a60bfc815ed4c6.json": {
+      "sha256": "8a653cff978de924d4320dfda3c4ec51f01f3beaf68faf5273a60bfc815ed4c6",
+      "bytes": 111489
+    },
+    "data/toll-tariffs/versions/de-fed959b125a9d0018d4a10a4f8f5570233eff199938f50f4157ed7226e3a8ccc.json": {
+      "sha256": "fed959b125a9d0018d4a10a4f8f5570233eff199938f50f4157ed7226e3a8ccc",
+      "bytes": 40169
+    },
+    "data/toll-tariffs/versions/gb-47305b133223a86b004f3b7c6c5f0f7d4fbd3d289cc43ac34dd898b418c427d6.json": {
+      "sha256": "47305b133223a86b004f3b7c6c5f0f7d4fbd3d289cc43ac34dd898b418c427d6",
+      "bytes": 16059
+    },
+    "data/toll-tariffs/versions/nl-d83861bf5577e6154a35a050d397959b7c8d94e644dd293f223f17f7baa0f3b4.json": {
+      "sha256": "d83861bf5577e6154a35a050d397959b7c8d94e644dd293f223f17f7baa0f3b4",
+      "bytes": 32675
+    },
+    "data/toll-tariffs/versions/nl-rdw-2026-base-602c372a68bec88a4e6cdd161642f78a57145ad3ed354104435982cb66695862.json": {
+      "sha256": "602c372a68bec88a4e6cdd161642f78a57145ad3ed354104435982cb66695862",
+      "bytes": 29228
+    },
+    "data/toll-tariffs/versions/nl-rdw-2026-reduced-8173f31deed48379b5b00fba1ef67557e45100006ee22549803887ff85fb1bed.json": {
+      "sha256": "8173f31deed48379b5b00fba1ef67557e45100006ee22549803887ff85fb1bed",
+      "bytes": 29231
+    },
+    "data/toll-tariffs/versions/nl-rdw-2027-e80b45bd43ec0ba9f8e2e0a90fd5369c41899618c72c8baf01d1c1d4f79845c1.json": {
+      "sha256": "e80b45bd43ec0ba9f8e2e0a90fd5369c41899618c72c8baf01d1c1d4f79845c1",
+      "bytes": 29223
+    },
+    "data/toll-tariffs/versions/pl-as-4543e084831b30580d3ac42af065420aac170b4f6fbab60cf1ac1b6dab77c34f.json": {
+      "sha256": "4543e084831b30580d3ac42af065420aac170b4f6fbab60cf1ac1b6dab77c34f",
+      "bytes": 6228
+    },
+    "data/toll-tariffs/versions/pl-g-54c12036e1fa3dbd9656f37a4268e619874986cbe76192b9b1d57e642e3d5009.json": {
+      "sha256": "54c12036e1fa3dbd9656f37a4268e619874986cbe76192b9b1d57e642e3d5009",
+      "bytes": 6222
+    },
+    "data/toll-tariffs/versions/tr-1-e61df352d77228df75b14e163e53680a2234d27aa0a27620640c1f8621061622.json": {
+      "sha256": "e61df352d77228df75b14e163e53680a2234d27aa0a27620640c1f8621061622",
+      "bytes": 4711
+    },
+    "data/toll-tariffs/versions/tr-2-4606ab52beeb6afd45478a995becb14aeac4c54eb705e38b78194c73727d594d.json": {
+      "sha256": "4606ab52beeb6afd45478a995becb14aeac4c54eb705e38b78194c73727d594d",
+      "bytes": 4156
+    },
+    "data/toll-tariffs/versions/tr-3-035d3781963a20e310295819d89ecd4ca813af9d99b31bd084fe70338af23c86.json": {
+      "sha256": "035d3781963a20e310295819d89ecd4ca813af9d99b31bd084fe70338af23c86",
+      "bytes": 4212
+    },
+    "data/toll-tariffs/versions/tr-4-4ddaffee2e8224b4f896161859fb336feda50641232e7257e11239e3b83aac2f.json": {
+      "sha256": "4ddaffee2e8224b4f896161859fb336feda50641232e7257e11239e3b83aac2f",
+      "bytes": 4200
+    },
+    "public/assets/admin/route-distance.js": {
+      "sha256": "84f41ce261fa7dcc20018221d9526415822c88050b9febfcf9d39275265f29b3",
+      "bytes": 17471
+    },
+    "public/assets/admin/toll-settings.js": {
+      "sha256": "26b63b1f1ee873dede4c9fdee986619ba1aff82b3d4c9bbbb2c65e7fd5aae971",
+      "bytes": 1460
+    }
+  },
+  "migrations": [
+    "473_official_toll_tariffs.sql",
+    "474_customer_route_toll_vehicle.sql"
+  ],
+  "notes": [
+    "No public/index.php, routes.php, .env, cron or router changes.",
+    "Existing server importer dependencies verified read-only.",
+    "Upload all 29 data/toll-tariffs files; do not upload tests or test configuration.",
+    "Production write authorization for previous missing-geodata repair does not cover this package."
+  ]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "brussels-city",
+    "independent_shapely_metres": {
+      "BE": 5924.0167057424005
+    },
+    "unassigned_metres": 0.0,
+    "within_rounding_of_php": true
+  },
+  {
+    "name": "de-be-fr",
+    "independent_shapely_metres": {
+      "DE": 73274.44018254273,
+      "BE": 190930.36438522846,
+      "FR": 221372.0695353232
+    },
+    "unassigned_metres": 4.9749797348733,
+    "within_rounding_of_php": true
+  },
+  {
+    "name": "at-si-it",
+    "independent_shapely_metres": {
+      "AT": 54982.20875656688,
+      "SI": 226763.26575474057,
+      "IT": 10317.862331417295
+    },
+    "unassigned_metres": 0.0,
+    "within_rounding_of_php": true
+  },
+  {
+    "name": "turkey",
+    "independent_shapely_metres": {
+      "TR": 443508.46476829227
+    },
+    "unassigned_metres": 0.0,
+    "within_rounding_of_php": true
+  },
+  {
+    "name": "great-britain",
+    "independent_shapely_metres": {
+      "GB": 93745.50484424368
+    },
+    "unassigned_metres": 0.0,
+    "within_rounding_of_php": true
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-27",
+  "status": "locally verified; prepared for user upload; not deployed or production accepted",
+  "runtime_files": 14,
+  "migration": 470,
+  "prerequisite": 469,
+  "source_templates": 24,
+  "visible_templates": 23,
+  "default_definition_equality": true,
+  "editing": [
+    "active Wenzel member with explicit tenant admin role",
+    "active global Sysadmin without membership"
+  ],
+  "editable": [
+    "name",
+    "recognition text",
+    "existing fixed values"
+  ],
+  "read_only": [
+    "special parsers",
+    "extraction/validation rules",
+    "template structure"
+  ],
+  "storage": "DB template values and atomic before/after events; no browser persistence",
+  "tests": [
+    "freight_converter_storage_test.php plain PDO and AuditedPDO",
+    "freight_converter_access_test.php including new GET/POST routes",
+    "freight_converter_templates_browser.cjs",
+    "freight_converter_database_browser.cjs",
+    "freight_converter_browser.cjs",
+    "freight_converter_test.cjs default and America/New_York",
+    "submenu_navigation_test.php",
+    "php_runtime_policy_test.php",
+    "check-class-imports.php",
+    "design-system-audit.php",
+    "final PHP and JavaScript syntax"
+  ],
+  "viewports": [
+    [
+      1440,
+      1000
+    ],
+    [
+      900,
+      1000
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "visuals": [
+    "common action surface and header return",
+    "23-template catalog",
+    "editable and readonly forms",
+    "empty required field with red border, message and focus",
+    "long labels/names",
+    "equal input alignment",
+    "expanded rules",
+    "no horizontal mobile page overflow"
+  ],
+  "query_plan": "effective template lookup uses PRIMARY (tenant_id,template_id), LIMIT 100, one batch not per-record",
+  "limitations": [
+    "synthetic local login and database",
+    "production logo absent in fixture",
+    "not all original customer files tested",
+    "production upload/migration/asset acceptance pending",
+    "Firefox/Safari not tested"
+  ],
+  "notes": [
+    "First visual run revealed accordion grid missing its icon column; corrected and retested.",
+    "An initial fixture omitted composer.lock; copied unchanged, runtime policy test passed.",
+    "An initial view used the reserved data variable; renamed catalog, full HTTP/browser flow then passed."
+  ]
+}

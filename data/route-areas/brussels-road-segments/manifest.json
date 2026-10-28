@@ -1,0 +1,28 @@
+{
+  "source": "https://download.bbbike.org/osm/bbbike/Bruessel/Bruessel.osm.pbf",
+  "source_sha256": "bf35b38121ec934d1636db9637e269919811690d4822e6a0d6afab9fb54636f1",
+  "osm_timestamp": "2026-10-24T00:00:00Z",
+  "built_at": "2026-10-28T06:23:11.132400+00:00",
+  "license": "ODbL-1.0",
+  "attribution": "OpenStreetMap contributors; extract by BBBike.org",
+  "files": {
+    "43_508.json": "429e938d25a979c63eab9f72f2e82edacac27cb340d537f1e8fa53c6edfca740",
+    "44_508.json": "145825e0fcb8cd4d11214709e4e0f17b6bcbad69354cc36cbc9210bfb64abae2",
+    "42_508.json": "75e2f32750d20098b2bb562505af603cf12fb8e451d418b302c8c7b7f8d0aaab",
+    "44_509.json": "61dc911ad9e10a85fa9b785ba9b766b231e49fc500ce0b58509e855de603c3b3",
+    "43_507.json": "51a18363b5598bbfcc3ea968f522e4fa1fe69c972fd8e9d4210f8e7f658d4530",
+    "43_509.json": "51a6f275c72445b868793c4f519ec35a72826a11401bcfa828f044513a8157bb",
+    "42_507.json": "203a42f6a27591173cd86aa19153a37ba29736786cee0b206d06caf99c832a27",
+    "44_507.json": "2a160c18a5b952370a74b12c96133297a4f79f1f2cdd4227767144931af6ccc0",
+    "42_509.json": "0a6a90848511e53eae1630914cd94fce108e50bb53e33de32f9f4f80d9a80248"
+  },
+  "pairs": 221242,
+  "motorway_pairs": 4656,
+  "bounds": [
+    4.24,
+    50.76,
+    4.49,
+    50.92
+  ],
+  "matching": "Exact unordered coordinate pairs at OSRM precision (six decimal degrees); unmatched or ambiguous pairs remain unknown."
+}

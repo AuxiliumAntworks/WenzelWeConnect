@@ -1,0 +1,45 @@
+{
+  "missing": [],
+  "different": [],
+  "matched": 2038,
+  "version_check": "passed",
+  "server_analysis": {
+    "version": "9e1b24d0b86f5e38f1070fb7e54b8cde13cb05db178bf6d26bd5a2a8f1c9d799",
+    "status": "complete",
+    "distance_m": 168017,
+    "countries": [
+      {
+        "country": "BE",
+        "distance_m": 52245
+      },
+      {
+        "country": "NL",
+        "distance_m": 115772
+      }
+    ],
+    "belgium": [
+      {
+        "region": "BE-VLG",
+        "road_type": null,
+        "distance_m": 52245
+      }
+    ],
+    "unassigned_country_m": 0,
+    "unassigned_belgium_m": 0,
+    "method": "original_osrm_edge_distance_split_at_geographic_boundaries",
+    "toll_calculation_ready": false,
+    "message": "Die Aufteilung folgt der berechneten Straßenroute. Länder-/Gebietskilometer sind noch keine mautpflichtigen Kilometer.",
+    "boundary_note": "Ländergrenzen: OSM-Extrakte, Dateistand 2023. Belgische Regionsgrenzen: amtliche Versionen 02-06-26, 25-08-26. Straßenart Brüssel: OSM-Straßengeometrie; fehlende Zuordnung bleibt unbekannt.",
+    "road_data_timestamp": null
+  },
+  "route_summary": {
+    "distance": 168016.5,
+    "duration": 7785.6,
+    "geometry_points": 1812,
+    "cached_breakdown_status": "unavailable"
+  },
+  "checked_at": "2026-10-28T07:25:43.113976+00:00",
+  "cached_route_unchanged": true,
+  "local_runtime_hashes_verified": 2038,
+  "production_ui_acceptance": "pending normal user recalculation"
+}

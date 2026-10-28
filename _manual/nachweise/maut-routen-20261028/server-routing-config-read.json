@@ -1,0 +1,6 @@
+{
+  "database_override_set": false,
+  "database_override_host": null,
+  "env_override_present": false,
+  "php": "8.3.6"
+}

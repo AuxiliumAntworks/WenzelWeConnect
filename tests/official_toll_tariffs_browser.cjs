@@ -1,0 +1,28 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
+(async()=>{
+ const base='http://127.0.0.1:8126',out='_manual/nachweise/mautgebuehren-20261028';fs.mkdirSync(out,{recursive:true});
+ const browser=await chromium.launch({channel:'chrome',headless:true}),ctx=await browser.newContext({viewport:{width:1440,height:1000}}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const open=async(query='actor=3&tenant=1&country=DE&test_source_error=0')=>page.goto(base+'/system/settings/toll?'+query);
+ const refresh=async()=>{await Promise.all([page.waitForURL(/tariffs=(updated|error)/),page.locator('[data-tariff-refresh] button').click()]);};
+ const post=async()=>page.locator('[data-tariff-refresh]').evaluate(f=>Object.fromEntries(new FormData(f)));
+ await open();assert.equal(await page.locator('h1').textContent(),'Mautrechner');assert.equal(await page.locator('.wc-page-header__back').count(),1);assert.equal(await page.locator('[data-toll-rates] tbody tr').count(),25);assert.match(await page.locator('[data-toll-rates]').textContent(),/0,2480 EUR/);const correction=await page.locator('#nl-correction').inputValue();await refresh();
+ await page.screenshot({path:out+'/desktop-de.png',fullPage:true});
+ await refresh();await page.reload();assert.match(await page.locator('#official-tariffs').textContent(),/erneut abgerufen/);assert.equal(await page.locator('#nl-correction').inputValue(),correction,'Refresh cannot change internal correction');
+ let f=await post();delete f._csrf;assert.equal((await ctx.request.post(base+'/system/settings/toll?tenant=1&country=DE',{form:f})).status(),419);
+ f=await post();f.signature+='x';assert.equal((await ctx.request.post(base+'/system/settings/toll?tenant=1&country=DE',{form:f})).status(),403);
+ f=await post();assert.equal((await ctx.request.post(base+'/system/settings/toll?tenant=2&country=DE',{form:f})).status(),409);assert.equal((await ctx.request.post(base+'/system/settings/toll?tenant=1&country=BE',{form:f})).status(),409);
+ const old=await post();await refresh();assert.equal((await ctx.request.post(base+'/system/settings/toll?tenant=1&country=DE',{form:old})).status(),409,'Stale source revision rejected');
+ await open('actor=3&tenant=1&country=DE&test_source_error=1');await refresh();assert.match(await page.locator('#official-tariffs').textContent(),/Synthetischer Quellfehler/);assert.match(await page.locator('[data-toll-rates]').textContent(),/0,2480 EUR/);await page.screenshot({path:out+'/source-error-desktop.png',fullPage:true});
+ await open('actor=3&tenant=1&country=BE&test_source_error=0');assert.match(await page.locator('[data-toll-rates]').textContent(),/Wallonien/);await page.locator('#toll-search').fill('CO₂-Klasse: 5');await page.locator('[data-tariff-filter] button').click();assert.match(await page.locator('[data-toll-rates]').textContent(),/CO₂-Klasse: 5/);
+ await open('actor=3&tenant=2&country=BE');await page.setViewportSize({width:390,height:844});await page.screenshot({path:out+'/mobile-be-long-tenant.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);assert.equal(await page.locator('.wc-page-header__back').count(),1);
+ await page.locator('#toll-country').selectOption('FR');await page.waitForURL(/country=FR/);assert.match(await page.locator('#official-tariffs').textContent(),/noch kein geprüfter Tarifimport/);assert.equal(await page.locator('[data-tariff-refresh]').count(),0);
+ await open('actor=3&tenant=1&country=NL&source=nl-rdw-2027');assert.match(await page.locator('#official-tariffs').textContent(),/Zukünftiger Tarifstand/);await page.screenshot({path:out+'/future-mobile.png',fullPage:true});
+ await open('actor=3&tenant=1&country=NL&source=nl-rdw-2026-base');assert.match(await page.locator('#official-tariffs').textContent(),/Abgelaufener Tarifstand/);
+ await open('actor=1&tenant=1&country=DE');assert.equal(await page.locator('[data-tariff-refresh]').count(),0);assert.equal(await page.locator('[data-toll-rates]').count(),1);assert.equal(await page.locator('[data-toll-settings-form] button').count(),1);
+ await open('actor=5&tenant=1&country=DE');assert.equal(await page.locator('[data-tariff-refresh]').count(),0);assert.equal(await page.locator('#nl-correction').isDisabled(),true);
+ await open('actor=3&tenant=1&country=DE&impersonating=1');assert.equal(await page.locator('[data-tariff-refresh]').count(),0);await open('actor=3&tenant=1&country=DE&impersonating=0&view_role=2');assert.equal(await page.locator('[data-tariff-refresh]').count(),0);
+ await open('actor=3&tenant=1&view_role=0');await page.goto(base+'/system/settings/offers');
+ for(const sel of ['.w-settings-offer-card[href="/system/settings/toll"]','#wc-mobile-nav-settings .w-submenu-link[href="/system/settings/toll"]'])assert.equal(await page.locator(sel).count(),1);assert.equal(await page.locator('.w-submenu-link[href="/system/settings/toll"]').count(),2);
+ assert.deepEqual(errors,[]);await browser.close();console.log('OK: official source refresh/reload, preserved correction, CSRF/signature/context/revision, retained data after error, filtering, coverage, validity, roles, desktop/mobile and three navigation surfaces.');
+})().catch(e=>{console.error(e);process.exit(1)});

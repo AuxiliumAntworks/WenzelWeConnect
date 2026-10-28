@@ -56,6 +56,44 @@
       if (parent.tagName === 'DETAILS') parent.open = true;
     }
   }, true);
+  const sourceInputs = Array.from(form.querySelectorAll('[data-holiday-source]'));
+  sourceInputs.forEach(input => {
+    input.addEventListener('invalid', () => {
+      input.setAttribute('aria-invalid', 'true');
+      const message = document.getElementById(input.id + '-error');
+      message.textContent = 'Bitte eine gültige HTTPS-Adresse eingeben.';
+      message.hidden = false;
+    });
+    input.addEventListener('input', () => {
+      const raw = input.value.trim();
+      let valid = raw === '';
+      if (raw !== '' && input.validity.valid) {
+        try {
+          const url = new URL(raw);
+          const hosts = JSON.parse(input.dataset.officialHosts);
+          valid = url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash
+            && !/[\\\s]/.test(raw) && !/%(?:25|2f|5c)/i.test(raw.split('?')[0])
+            && !decodeURIComponent(raw.split('?')[0]).includes('..')
+            && hosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host));
+        } catch (_) { valid = false; }
+      }
+      if (valid) {
+        input.removeAttribute('aria-invalid');
+        const message = document.getElementById(input.id + '-error');
+        message.textContent = '';
+        message.hidden = true;
+      }
+    });
+  });
+  const firstSourceError = sourceInputs.find(input => input.getAttribute('aria-invalid') === 'true');
+  if (firstSourceError) {
+    selectRecognition('european_holidays', false);
+    for (let parent = firstSourceError.parentElement; parent && parent !== form; parent = parent.parentElement) {
+      if (parent.tagName === 'DETAILS') parent.open = true;
+    }
+    firstSourceError.focus();
+    firstSourceError.scrollIntoView({block: 'center'});
+  }
   panels.forEach(panel => {
     panel.addEventListener('input', event => {
       if (!event.target.name?.startsWith('recognitions[')) return;

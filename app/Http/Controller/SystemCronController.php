@@ -12,6 +12,7 @@ use Throwable;
 
 final class SystemCronController extends AbstractController
 {
+    public function europeanHolidays(): never { $this->run(fn(): array=>$this->service()->europeanHolidays(),'european_holidays',true); }
     public function shippingnetCompanies(): never { $this->run(fn(): array=>$this->service()->shippingnetCompanies(),null,true); }
     public function shippingnetCompaniesWorker(): never { $this->run(fn(): array=>$this->service()->shippingnetCompaniesWorker(),null,true); }
     public function monthlyVatCheck(): never { $this->run(fn(): array=>$this->service()->monthlyVatCheck(),'monthly_vat_check'); }
