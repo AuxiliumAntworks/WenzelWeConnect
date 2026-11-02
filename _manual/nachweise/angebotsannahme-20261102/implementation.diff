@@ -1,0 +1,253 @@
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Tenancy/TenantOfferPdfDocument.php	2026-10-15 18:33:58
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferPdfDocument.php	2026-11-02 09:42:26
+@@ -56,7 +56,7 @@
+                 continue;
+             }
+             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
+-            if(!$matrix&&!in_array($kind,['free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
++            if(!$matrix&&!in_array($kind,['acceptance_signature','free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
+             $data=[];
+             if(($block['data_json']??'')!==''){
+                 try{$data=json_decode($block['data_json'],true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
+@@ -131,6 +131,7 @@
+             elseif($kind==='service_options')$html.=(new TenantOfferPdfServices())->render($stand,$block,$serviceItems);
+             elseif($kind==='destination')$html.=(new TenantOfferPdfDestinations())->render($stand,$data);
+             elseif($kind==='scale')$html.=(new TenantOfferPdfScale())->render($block,$data);
++            elseif($kind==='acceptance_signature')$html.=\App\Views\OfferAcceptanceSignatureRenderer::html();
+             elseif($kind==='table')$html.=(new TenantOfferPdfTable())->render($block,$data);
+             elseif($kind==='freight_spot')$html.=(new TenantOfferPdfFreightSpot())->render($stand,$data);
+             elseif($kind==='ftl_price_list')$html.=(new TenantOfferPdfFtlPriceList())->render($stand,$data);
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Pdf/SimplePdf.php	2026-10-15 08:27:09
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Pdf/SimplePdf.php	2026-11-02 09:42:26
+@@ -89,6 +89,12 @@
+         if ($this->y + $needed > $this->height - $this->marginBottom) {
+             $this->addPage();
+         }
++    }
++
++    /** Reserve a small indivisible drawing using the actual footer-aware page bounds. */
++    public function reserveSpace(float $height): void
++    {
++        $this->ensureSpace($height);
+     }
+ 
+     public function setFontSize(float $size): void
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Views/OfferBlockRenderer.php	2026-11-02 09:38:51
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/OfferBlockRenderer.php	2026-11-02 09:42:26
+@@ -7,6 +7,7 @@
+ {
+     public static function structuredHtml(array $block, array $data, array $pdfLayout = []): string {
+         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
++        if ($kind === 'acceptance_signature') { return OfferAcceptanceSignatureRenderer::html(); }
+         if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::html($data['ftl_price_list'] ?? []); }
+         if ($kind === 'warehouse_logistics') { return \App\Views\OfferWarehouseRenderer::pdfHtml($data); }
+         if ($kind === 'intermodal_route') { return \App\Services\IntermodalRenderer::pdfHtml($data['intermodal'] ?? $data); }
+@@ -71,6 +72,7 @@
+ 
+     public static function structuredPlain(array $block, array $data): string {
+         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
++        if ($kind === 'acceptance_signature') { return OfferAcceptanceSignatureRenderer::plain(); }
+         if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::plain($data['ftl_price_list'] ?? []); }
+         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::plain($data['sea_freight'] ?? $data); }
+         if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::plain($data, $block['_destinationPresentation']['countries'] ?? []); }
+
+NEW app/Views/OfferAcceptanceSignatureRenderer.php
+<?php
+declare(strict_types=1);
+
+namespace App\Views;
+
+use App\Pdf\SimplePdf;
+
+/** Blank writing fields only. Never records acceptance or loads signatures/contact data. */
+final class OfferAcceptanceSignatureRenderer
+{
+    public static function html(): string
+    {
+        return (new ViewRenderer())->render('offers/blocks/acceptance-signature-pdf');
+    }
+
+    public static function plain(): string
+    {
+        return "Kunde: Unterschrift, Ort, Datum\nMandant: Unterschrift, Ort, Datum";
+    }
+
+    public static function native(SimplePdf $pdf, float $marginLeftMm, float $marginRightMm): void
+    {
+        $pdf->reserveSpace($pdf->mmToPt(64) + 20);
+        $top = $pdf->getYFromTop();
+        $width = $pdf->mmToPt(210 - $marginLeftMm - $marginRightMm);
+        foreach (['Kunde', 'Mandant'] as $index => $party) {
+            $left = $pdf->mmToPt($marginLeftMm) + $index * $width * 0.53;
+            $right = $left + $width * 0.47;
+            $pdf->text($left, $top + $pdf->mmToPt(5), $party, 10, true);
+            foreach ([25 => 'Unterschrift', 41 => 'Ort', 57 => 'Datum'] as $offset => $label) {
+                $line = $top + $pdf->mmToPt($offset);
+                $pdf->line($left, $line, $right, $line);
+                $pdf->text($left, $line + $pdf->mmToPt(4), $label, 8);
+            }
+        }
+        $pdf->setYFromTop($top + $pdf->mmToPt(64));
+    }
+}
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Views/settings/blocks.php	2026-10-15 11:33:34
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/settings/blocks.php	2026-11-02 09:42:26
+@@ -29,7 +29,7 @@
+     foreach($groups as $g) echo '<option value="'.e($g['code']).'">'.e($g['name']).'</option>';
+     echo '</select></div><div class="uk-width-1-3@m"><label>Sparten</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
+     foreach($sectors as $sector) echo '<label><input class="uk-checkbox" type="checkbox" name="new_block_sector_codes[]" value="'.e($sector['code']).'"'.checked((string)$sector['code']==='general').'> '.e($sector['name']).'</label>';
+-    echo '</div></div><div class="uk-width-1-6@m"><label>Typ</label><select class="uk-select" name="new_block_kind"><option value="free_text">Freitext</option><option value="scale">Staffel</option><option value="table">Tabelle</option><option value="destination">Destinationen</option><option value="service_options">Laufzeiten / Leistungen</option></select></div><div class="uk-width-1-4@m"><button class="uk-button w-primary"><span uk-icon="plus"></span> Baustein anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Neue Bausteine sind wiederholbar und können mehreren Sparten gleichzeitig zugeordnet werden.</div></form>';
++    echo '</div></div><div class="uk-width-1-6@m"><label>Typ</label><select class="uk-select" name="new_block_kind"><option value="free_text">Freitext</option><option value="acceptance_signature">Unterschriftenblock</option><option value="scale">Staffel</option><option value="table">Tabelle</option><option value="destination">Destinationen</option><option value="service_options">Laufzeiten / Leistungen</option></select></div><div class="uk-width-1-4@m"><button class="uk-button w-primary"><span uk-icon="plus"></span> Baustein anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Neue Bausteine sind wiederholbar und können mehreren Sparten gleichzeitig zugeordnet werden.</div></form>';
+ 
+     if ($editBlock) {
+         $pdfTemplatePanel ??= [];
+
+NEW app/Views/offers/blocks/acceptance-signature-pdf.php
+<?php declare(strict_types=1); ?>
+<table class="offer-acceptance-signature">
+    <tbody>
+        <tr><th class="acceptance-party">Kunde</th><td class="acceptance-gap"></td><th class="acceptance-party">Mandant</th></tr>
+        <tr><td class="acceptance-signature-line"><hr class="acceptance-rule"></td><td></td><td class="acceptance-signature-line"><hr class="acceptance-rule"></td></tr>
+        <tr><td class="acceptance-label">Unterschrift</td><td></td><td class="acceptance-label">Unterschrift</td></tr>
+        <tr><td class="acceptance-writing-line"><hr class="acceptance-rule"></td><td></td><td class="acceptance-writing-line"><hr class="acceptance-rule"></td></tr>
+        <tr><td class="acceptance-label">Ort</td><td></td><td class="acceptance-label">Ort</td></tr>
+        <tr><td class="acceptance-writing-line"><hr class="acceptance-rule"></td><td></td><td class="acceptance-writing-line"><hr class="acceptance-rule"></td></tr>
+        <tr><td class="acceptance-label">Datum</td><td></td><td class="acceptance-label">Datum</td></tr>
+    </tbody>
+</table>
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Views/offers/pdf/styles.php	2026-11-02 09:38:51
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/offers/pdf/styles.php	2026-11-02 09:48:13
+@@ -21,6 +21,14 @@
+         h2 { font-size: '.((float)($settings['font_size_heading'] ?? 16)).'pt; margin:0 0 5mm 0; }
+         h3 { font-size: '.max(12, ((float)($settings['font_size_heading'] ?? 16) - 2)).'pt; margin:8mm 0 3mm 0; }
+         .muted { color:#666; font-size:9pt; }
++        table.offer-acceptance-signature { width:100%; border-collapse:collapse; table-layout:fixed; page-break-inside:avoid; margin:4mm 0; font-size:10pt; }
++        .offer-acceptance-signature td, .offer-acceptance-signature th { padding:0; border:0; text-align:left; vertical-align:bottom; }
++        .offer-acceptance-signature .acceptance-party { width:47%; font-weight:bold; }
++        .offer-acceptance-signature .acceptance-gap { width:6%; }
++        .offer-acceptance-signature .acceptance-signature-line { height:20mm; }
++        .offer-acceptance-signature .acceptance-writing-line { height:10mm; }
++        hr.acceptance-rule { margin:0; height:0.2mm; }
++        .offer-acceptance-signature .acceptance-label { padding-top:1mm; font-size:8pt; }
+         .pdf-text-small { font-size:8pt; }
+         td.spot-feature-line { border-top:0.2mm solid; padding:2mm 0; font-size:10pt; line-height:1.42; }
+         .w-icon-list { width:100%; border-collapse:collapse; margin:2.5mm 0 3mm 0; }
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Services/OfferValidationService.php	2026-10-13 17:22:22
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferValidationService.php	2026-11-02 09:47:02
+@@ -125,6 +125,7 @@
+     }
+     
+     public static function blockHasContent(array $block, array $freightCountsByBlock, ?int $visibleContacts = null): bool {
++        if (OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return true; }
+         $blockCode = strtolower(trim((string)($block['block_code'] ?? '')));
+         $groupCode = strtolower(trim((string)($block['group_code'] ?? '')));
+         $type = strtolower(trim((string)($block['block_type'] ?? '')));
+@@ -522,6 +523,7 @@
+     }
+     
+     public static function isDailyTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {
++        if (OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return false; }
+         $area = $layout !== null ? $layout->area($block) : OfferStructureService::area($block);
+         $blob = self::blockBlob($block);
+         $isTerms = $area === 'terms'
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Services/OfferBlockCatalogActionService.php	2026-09-22 19:07:24
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferBlockCatalogActionService.php	2026-11-02 09:42:26
+@@ -227,11 +227,14 @@
+             }
+             if ($action === 'create_block') {
+                 $kind = (string)($_POST['new_block_kind'] ?? 'free_text');
+-                if (!in_array($kind, ['free_text','scale','table','destination','service_options','contact_placeholder'], true)) { $kind = 'free_text'; }
++                if (!in_array($kind, ['free_text','scale','table','destination','service_options','contact_placeholder','acceptance_signature'], true)) { $kind = 'free_text'; }
+                 $name = trim((string)($_POST['new_block_name'] ?? ''));
+                 if ($name === '') {
+                     $name = $kind === 'scale' ? 'Neue Staffel' : ($kind === 'table' ? 'Neue Tabelle' : ($kind === 'destination' ? 'Destinationen' : ($kind === 'service_options' ? 'Laufzeiten' : ($kind === 'contact_placeholder' ? 'Kontakt' : 'Neuer Freitext'))));
+                 }
++                if ($kind === 'acceptance_signature' && trim((string)($_POST['new_block_name'] ?? '')) === '') {
++                    $name = 'Schriftliche Angebotsannahme';
++                }
+                 $baseCode = 'custom.' . ($kind === 'free_text' ? 'text' : ($kind === 'contact_placeholder' ? 'contact' : $kind)) . '.' . \App\Services\OfferBlockNameService::slug($name);
+                 $code = $baseCode;
+                 $i = 2;
+@@ -289,7 +292,7 @@
+                     ':category_id'=>$categoryId,
+                     ':code'=>$code,
+                     ':name'=>$name,
+-                    ':description'=>$kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : 'Individuell angelegter Freitext-Baustein.')))),
++                    ':description'=>$kind === 'acceptance_signature' ? 'Unterschriften von Kunde und Mandant mit jeweils Ort und Datum.' : ($kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : 'Individuell angelegter Freitext-Baustein.'))))),
+                     ':block_type'=>\App\Services\OfferBlockCategoryService::deriveType($groupCode, $kind, $code),
+                     ':group_code'=>$groupCode,
+                     ':default_display_number'=>$defaultDisplayNumber,
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Services/OfferPaymentTermsService.php	2026-10-15 20:51:10
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferPaymentTermsService.php	2026-11-02 09:47:02
+@@ -18,7 +18,7 @@
+     }
+ 
+     public static function isOfferTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {
+-        if (self::isPaymentTermsBlock($block)) { return false; }
++        if (self::isPaymentTermsBlock($block) || OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return false; }
+         $code = mb_strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')), 'UTF-8');
+         if ($code === 'terms.conditions') { return true; }
+         if (\App\Services\OfferValidationService::isDailyTermsBlock($block, $layout)) { return true; }
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Services/OfferPdfService.php	2026-11-02 09:38:51
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferPdfService.php	2026-11-02 09:42:26
+@@ -313,7 +313,9 @@
+                 }
+                 $b = OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, \current_user_id());
+                 $structuredPlain = \App\Views\OfferBlockRenderer::structuredPlain($b, $blockData);
+-                if ($structuredPlain !== '') {
++                if (\App\Services\OfferBlockEditorRegistry::kind($b) === 'acceptance_signature') {
++                    \App\Views\OfferAcceptanceSignatureRenderer::native($pdf, $marginLeft, $marginRight);
++                } elseif ($structuredPlain !== '') {
+                     $structuredPages = OfferServiceOptionsService::isAdditionalServicesBlock($b) && !empty($blockData['additional_transit_page_break_before'])
+                         ? \App\Views\OfferServiceOptionsRenderer::plainPages($b, $b['_serviceItems'] ?? OfferServiceOptionsService::normalizeOptions($blockData), $b['_serviceCountryOptions'] ?? [])
+                         : [$structuredPlain];
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Services/OfferBlockEditorRegistry.php	2026-11-02 09:38:51
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferBlockEditorRegistry.php	2026-11-02 09:44:27
+@@ -10,6 +10,7 @@
+     {
+         return [
+             'free_text' => 'Freitext',
++            'acceptance_signature' => 'Unterschriftenblock',
+             'scale' => 'Staffel',
+             'table' => 'Tabelle',
+             'destination' => 'Destinationen',
+@@ -134,6 +135,9 @@
+     }
+ 
+     public static function kind(array $block): string {
++        if ((OfferBlockDataService::config($block)['editor'] ?? '') === 'acceptance_signature') {
++            return 'acceptance_signature';
++        }
+         if (self::isContactGroup($block)) {
+             return 'contact_group';
+         }
+@@ -233,7 +237,7 @@
+         // v229: Die Erkennung darf nicht an einem einzigen technischen Code hängen.
+         // In alten Angeboten/Bausteinen können Name, Titel, Gruppe oder Code unterschiedlich lauten.
+         $detectedKind = self::kind($block);
+-        if ($detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list') {
++        if ($detectedKind === 'acceptance_signature' || $detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list') {
+             return false;
+         }
+ 
+
+--- /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/baseline/app/Services/OfferBlockCategoryService.php	2026-09-07 17:03:50
++++ /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferBlockCategoryService.php	2026-11-02 09:47:02
+@@ -28,7 +28,7 @@
+         if (in_array($editor, ['logistics_group','contact_group','contact_placeholder','warehouse_logistics','sea_freight'], true)) {
+             return 'custom';
+         }
+-        if (in_array($editor, ['destination','service_options','free_text','table','scale'], true)
++        if (in_array($editor, ['acceptance_signature','destination','service_options','free_text','table','scale'], true)
+             || in_array($code, ['cover.customer','intro.signature','route.destinations'], true)
+             || str_starts_with($code, 'custom.text.')) {
+             return 'content';

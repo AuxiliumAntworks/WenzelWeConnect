@@ -91,6 +91,12 @@ final class SimplePdf
         }
     }
 
+    /** Reserve a small indivisible drawing using the actual footer-aware page bounds. */
+    public function reserveSpace(float $height): void
+    {
+        $this->ensureSpace($height);
+    }
+
     public function setFontSize(float $size): void
     {
         $this->fontSize = $size;

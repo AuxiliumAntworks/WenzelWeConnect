@@ -1,0 +1,90 @@
+{
+  "status": "lokal geprüft; zum Nutzerupload bereitgestellt; nicht hochgeladen",
+  "runtime_files": [
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "7f1ff28f9967e597b8a9e883238a67a75dcdac34d2a74fe401f3d366043527fb",
+      "before_sha256": "fab31c5232bbdf575765f8f652361c0c2dd00453073b4d67d7ebaae2c11ff929"
+    },
+    {
+      "path": "app/Views/PalletTollSimplePdfRenderer.php",
+      "sha256": "ea9ca54284eb3b8be26ad1ec3144ed2214e9fb71011f7151b5ae4b32e1b60ea8",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Views/offers/freight-ai-preview.php",
+      "sha256": "013f366d5e6cdbaccbd749c0e6999f44a72eb46ba7de2093c75a2b4230a0c068",
+      "before_sha256": "7b8b46cfe510041f03c01559a924ada07d51281ef53e447f917571e44f2a4f79"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "27a6d2ed1284452c0e5dd57ecbe8e016856e81c49bcdeab534e38e7ba44e01c2",
+      "before_sha256": "0c9986a8cdb5b98794c0b1c5c9f1c8651c76222c191073ab574a778836ae1729"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "bb76a339282329d427c41db0aca45a3ca9d6ea47e8b38cd3bc35d697b72a3ceb",
+      "before_sha256": "29881682722991ab6406c5ef1d44f2c9c879b09f49f192545a51d9a6cc10f80d"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTollEdit.php",
+      "sha256": "3beeb4d387f5c339c69d746b6c7d4451a5efc2a241273d5861fc041f8ce14203",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixAiService.php",
+      "sha256": "a719b11cfc0a0944236bcb3263246d2b9e66b58f638534c2bafa9b19e8f53857",
+      "before_sha256": "805e90a3519a9002a9486a6497fe6b1536f536250e2882f3d91ef57fc52621fe"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "006d48e0220571d71f934794fd77ad4ac314e7207aa8172b1e97b6d4dc8a9242",
+      "before_sha256": "0638e3c2c87b620d5acbc28210de1ac9f50fa0dec883aa3c9f72a582b87ec5c3"
+    },
+    {
+      "path": "app/Services/FreightMatrixFormatService.php",
+      "sha256": "98d949855c2e58d94284f880a223c864402a06e0caa4033d23079a85e18c88ce",
+      "before_sha256": "092a4e39db40799dc1c8fa7c561df608e5c2848aa1563f9f8507f76b23e61750"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "cbbf465d59c6de629860799c44abfb9fb401114eb14cc7babf4086bfafec4da0",
+      "before_sha256": "ecb6133893603b58d21f3debd0bf60e0a656b53bc0f24c92b80f252e491d9d7e"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "d46d7fa36876180c2ca0ef22d8bd746e42444914f6a0226b1fd1ecd2f26164f6",
+      "before_sha256": "f9753852c94002e578b8168f6040422221c058a97d1c359f9a5e2dae71f4e5b1"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportSelection.php",
+      "sha256": "5a21d19c0edd818ebf2b07bb72165cf65091bfad31bb8156ca110ffb2bdd3297",
+      "before_sha256": "cb797031c2e563671fd7ba5b77a2cd6db26a2f66a5f3caaa373bdebbe104bfd4"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTollStorage.php",
+      "sha256": "f5a1713d06f9f1764f2481dea644c66df601000d7aca01b756f2a71fc3b40387",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixAiDraft.php",
+      "sha256": "baf0e3e2f4ebe065ec0c840bc9c36c4da8f7c78d7eaebe279f3c39500b23e0b4",
+      "before_sha256": "8b927d7cf492c44f5c7b823f1c5682d29219214533cd3e76ff9f64ff94c7ee7e"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "f1e3157a01ebd602c49a418cab80a2da6ad8d6109c29090587c6018200229f08",
+      "before_sha256": "946731c17a50656dfa755498e683e7ec12a0b1ccb35a2e89d03506611a1165bd"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletToll.php",
+      "sha256": "c71c8feae4518e734edbe1c69997735d30af1ebb67446832a987c4fee3592390",
+      "before_sha256": null
+    },
+    {
+      "path": "public/assets/admin/freight-matrix-pallet-toll.js",
+      "sha256": "3e8df8034664f310c2cf2b2b1123a647773c41a5bab7107a629666fd0082e616",
+      "before_sha256": null
+    }
+  ]
+}

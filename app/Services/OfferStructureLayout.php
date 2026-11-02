@@ -60,6 +60,7 @@ final class OfferStructureLayout
         if (\App\Services\OfferBlockNumberingService::isExempt($block)) { return 'front'; }
         if (method_exists(\App\Services\OfferPaymentTermsService::class, 'isPaymentTermsBlock') && \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return 'logistics_payment_terms'; }
         if ($kind === 'logistics_group' || $code === 'logistics.services' || $code === 'logistics.bundle' || str_contains($code, 'logistics.') || str_contains($blob, 'logistik-leistungen')) { return 'logistics_container'; }
+        if ($kind === 'acceptance_signature') { return isset($this->rules['contact_acceptance']) ? 'contact_acceptance' : 'general'; }
         if ($kind === 'contact_group' || $code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'contact.group')) { return 'contact_container'; }
         if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($block)) { return 'contact_company'; }
         if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isPersons') && \App\Services\OfferContactBlockService::isPersons($block)) { return 'contact_persons'; }
@@ -379,6 +380,15 @@ final class OfferStructureLayout
             }
         }
     
+        // An optional signature remains printable when no contact container was selected.
+        if (empty($superblocksByArea['contact_container'])) {
+            foreach ($unassignedChildrenByParentArea['contact_container'] ?? [] as $child) {
+                if ($this->area($child) === 'contact_acceptance') {
+                    $units[] = ['parent'=>$child, 'children'=>[], 'area'=>'contact_acceptance'];
+                }
+            }
+        }
+
         // Hauptbereiche folgen derselben globalen Struktur wie die Bibliothek.
         // Wiederholungen eines Bereichs behalten ihre individuelle Reihenfolge.
         usort($units, function(array $a, array $b): int {

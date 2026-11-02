@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-28",
+  "status": "lokal geprüft und bereitgestellt; Nutzerupload und produktive Abnahme offen",
+  "upload_order": [
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "b228f24cae0244e5484e563d207e70f84ac643f02767eb8df4b7e451fd9808f4"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "9408f5553e976cb224e88b1810e7f563f5cfea6b6c116a820a6874be5a560d6c"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "522fb78448a257802612822008dc1e18afedb1903aa315439a6e978e795230e5"
+    }
+  ],
+  "migration": null,
+  "activation": null,
+  "note": "Bestehende Dateien sichern. In dieser Reihenfolge gemeinsam hochladen; Parser zuletzt. Keine Nachweis-/Testdateien auf den Webserver laden."
+}

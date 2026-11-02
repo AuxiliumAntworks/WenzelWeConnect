@@ -235,6 +235,10 @@ final class OfferPdfService
                         if ($priceUnit !== '') $pdf->paragraph($priceUnit, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2);
                         foreach ($groups as $group) {
                             $group = OfferFreightLoadingUnits::group($group, $blockData);
+                            if (($group['tariff_basis'] ?? '') === FreightMatrixPalletToll::BASIS) {
+                                \App\Views\PalletTollSimplePdfRenderer::render($pdf, $group, 595.28-($marginLeft+$marginRight)*72/25.4, $blockData);
+                                continue;
+                            }
                             if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
                                 \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4,$blockData);
                                 continue;
@@ -309,7 +313,9 @@ final class OfferPdfService
                 }
                 $b = OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, \current_user_id());
                 $structuredPlain = \App\Views\OfferBlockRenderer::structuredPlain($b, $blockData);
-                if ($structuredPlain !== '') {
+                if (\App\Services\OfferBlockEditorRegistry::kind($b) === 'acceptance_signature') {
+                    \App\Views\OfferAcceptanceSignatureRenderer::native($pdf, $marginLeft, $marginRight);
+                } elseif ($structuredPlain !== '') {
                     $structuredPages = OfferServiceOptionsService::isAdditionalServicesBlock($b) && !empty($blockData['additional_transit_page_break_before'])
                         ? \App\Views\OfferServiceOptionsRenderer::plainPages($b, $b['_serviceItems'] ?? OfferServiceOptionsService::normalizeOptions($blockData), $b['_serviceCountryOptions'] ?? [])
                         : [$structuredPlain];
@@ -335,6 +341,10 @@ final class OfferPdfService
                 if ($groups) {
                     $pdf->heading('Frachtkosten', max(12, $pdfFontSizeHeading - 2));
                     foreach ($groups as $group) {
+                            if (($group['tariff_basis'] ?? '') === FreightMatrixPalletToll::BASIS) {
+                                \App\Views\PalletTollSimplePdfRenderer::render($pdf, $group, 595.28-($marginLeft+$marginRight)*72/25.4);
+                                continue;
+                            }
                             if (($group['tariff_basis'] ?? '') === FreightMatrixCountryParcelStorage::BASIS) {
                                 \App\Views\ParcelCountrySimplePdfRenderer::render($pdf,$group,595.28-($marginLeft+$marginRight)*72/25.4);
                                 continue;

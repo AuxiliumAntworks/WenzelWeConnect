@@ -107,7 +107,7 @@ final class RouteDistanceService
     }
 
     /** @return array<string,mixed> */
-    public static function calculate(PDO $pdo, array $senderInput, array $recipientInput, ?string $osrmBaseUrl = null): array
+    public static function calculate(PDO $pdo, array $senderInput, array $recipientInput, ?string $osrmBaseUrl = null, ?string $travelDate = null): array
     {
         self::ensureSchema($pdo);
         $sender = self::normalizeAddress($senderInput);
@@ -123,7 +123,8 @@ final class RouteDistanceService
             (float)$senderGeo['lng'],
             (float)$recipientGeo['lat'],
             (float)$recipientGeo['lng'],
-            $osrmBaseUrl
+            $osrmBaseUrl,
+            $travelDate
         );
 
         return [
@@ -148,6 +149,7 @@ final class RouteDistanceService
             'cached' => (bool)($route['cached'] ?? false),
             'calculated_at' => date('Y-m-d H:i:s'),
             'breakdown' => $route['breakdown'] ?? null,
+            'toll_network' => $route['toll_network'] ?? null,
             'warnings' => self::precisionWarnings($senderGeo, $recipientGeo),
         ];
     }
@@ -425,7 +427,7 @@ final class RouteDistanceService
     }
 
     /** @return array<string,mixed> */
-    private static function roadRoute(PDO $pdo, float $senderLat, float $senderLng, float $recipientLat, float $recipientLng, ?string $osrmBaseUrl): array
+    private static function roadRoute(PDO $pdo, float $senderLat, float $senderLng, float $recipientLat, float $recipientLng, ?string $osrmBaseUrl, ?string $travelDate = null): array
     {
         foreach ([$senderLat, $recipientLat] as $lat) {
             if ($lat < -90 || $lat > 90) {
@@ -472,6 +474,7 @@ final class RouteDistanceService
                 'cache_key' => $cacheKey,
                 'cached' => true,
                 'breakdown' => $breakdown,
+                'toll_network' => \App\Services\TollNetwork\RouteAnalysis::safe($raw, $travelDate),
             ];
         }
 
@@ -520,6 +523,7 @@ final class RouteDistanceService
             'cache_key' => $cacheKey,
             'cached' => false,
             'breakdown' => $breakdown,
+            'toll_network' => \App\Services\TollNetwork\RouteAnalysis::safe($route, $travelDate),
         ];
     }
 

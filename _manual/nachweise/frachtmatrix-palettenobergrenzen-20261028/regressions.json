@@ -1,0 +1,52 @@
+[
+  {
+    "test": "freight_matrix_pallet_unit_tiers_test",
+    "exit": 0,
+    "output": "Pallet unit tier parser: exact user input, 8 formats, unchanged unit prices/upper bounds/postal ranges, invalid cases and 2 zones passed\n"
+  },
+  {
+    "test": "freight_matrix_pallet_tiers_test",
+    "exit": 0,
+    "output": "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared St\u00fcckgut calculation, formats and rejection passed\n"
+  },
+  {
+    "test": "freight_matrix_single_price_import_test",
+    "exit": 0,
+    "output": "freight_matrix_single_price_import_test: six unit prices, quantity column, PLZ, ignored title, formats and invalid input passed\n"
+  },
+  {
+    "test": "freight_matrix_import_selection_test",
+    "exit": 0,
+    "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\nfreight_matrix_einwegpalette_import_test: 36 unit prices, type, limits, postal zones, layouts and invalid inputs passed\nfreight_matrix_import_selection_test: explicit bases, 36 prices, preamble ignored, layouts, zones, old forms and invalid inputs passed\nfreight_matrix_import_selection_test: existing LDM and weight-column data preserved with explicit basis\n"
+  },
+  {
+    "test": "freight_matrix_pallet_toll_test",
+    "exit": 0,
+    "output": "Pallet toll parser: TSV, CSV, Markdown, flat chat, encoding, all 21 expected values, recomputation, basis and malformed inputs passed\nFull source: 14 rows, 28 components, full-load label/amounts, three corrected totals, duplicates and reviewed import passed\n"
+  },
+  {
+    "test": "freight_matrix_weight_plz_test",
+    "exit": 0,
+    "output": "Weight matrix: 105 totals, 21 weights, 5 postal zones, formats and invalid input passed\nAdditional weight tariff: labels, unchanged prices incl. zero, formats, order, duplicates and errors passed\nPasted weight matrix: 100 exact totals, 20 weights, all postal mappings, 12 formats, variable zones and invalid inputs passed\n"
+  },
+  {
+    "test": "freight_matrix_europallet_import_test",
+    "exit": 0,
+    "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\n"
+  },
+  {
+    "test": "freight_matrix_ldm_import_test",
+    "exit": 255,
+    "output": "\nFatal error: Uncaught Error: Class \"App\\Services\\FreightMatrixPalletToll\" not found in /private/tmp/weconnect-tier-import-20261028/work/app/Services/FreightMatrixParser.php:185\nStack trace:\n#0 /private/tmp/weconnect-tier-import-20261028/work/tests/freight_matrix_ldm_import_test.php(27): App\\Services\\FreightMatrixParser::validate('LDM\\tZone 1\\tZone...')\n#1 {main}\n  thrown in /private/tmp/weconnect-tier-import-20261028/work/app/Services/FreightMatrixParser.php on line 185\nPHP Fatal error:  Uncaught Error: Class \"App\\Services\\FreightMatrixPalletToll\" not found in /private/tmp/weconnect-tier-import-20261028/work/app/Services/FreightMatrixParser.php:185\nStack trace:\n#0 /private/tmp/weconnect-tier-import-20261028/work/tests/freight_matrix_ldm_import_test.php(27): App\\Services\\FreightMatrixParser::validate('LDM\\tZone 1\\tZone...')\n#1 {main}\n  thrown in /private/tmp/weconnect-tier-import-20261028/work/app/Services/FreightMatrixParser.php on line 185\n"
+  },
+  {
+    "test": "freight_matrix_destination_country_test",
+    "exit": 0,
+    "output": "{\"match\":null,\"elapsed_ms\":0.596208,\"peak_bytes\":2097152}\ndestination matrix: wildcard/leading zeros, country boundary, exact geography reuse passed\nexplicit destination: defaults, saved source, country filter and conflicting source passed\n"
+  },
+  {
+    "test": "freight_matrix_bundle_test",
+    "exit": 0,
+    "output": "Bundle parser: source formats, one unit, Austria, manual notes, invalid inputs and AI source mapping passed.\n"
+  }
+]

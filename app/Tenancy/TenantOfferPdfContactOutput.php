@@ -32,6 +32,16 @@ final class TenantOfferPdfContactOutput
         $defaults['bookingTextOptions']=$options;
         foreach($blocks as $block)if($company===null&&(OfferContactBlockService::isCompany($block)||(OfferContactBlockService::isGroup($block)&&empty($defaults['suppressed']['company'])&&empty($defaults['company_hidden']))))throw new DomainException('Erfasste Firmenkontaktdaten fehlen.');
         foreach($blocks as &$block){
+            if(OfferBlockEditorRegistry::kind($block)==='acceptance_signature'){
+                $raw=(string)($block['data_json']??'');
+                $data=$raw===''?[]:json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+                if(!is_array($data))throw new DomainException('Ungültige PDF-Bausteindaten.');
+                $align=(string)($data['text_align']??$block['default_text_align']??'left');
+                if(!in_array($align,['left','center','right','justify'],true))throw new DomainException('Ungültige PDF-Textausrichtung.');
+                $block['_acceptanceHtml']=\App\Views\OfferAcceptanceSignatureRenderer::bodyHtml($block,$data,
+                    static fn(string $content):string=>(new TenantOfferPdfRichText())->render($content,$stand));
+                continue;
+            }
             if(!OfferBlockEditorRegistry::isContactPlaceholder($block))continue;
             $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];
             $data=OfferContactBlockService::pdfData($block);
@@ -43,12 +53,13 @@ final class TenantOfferPdfContactOutput
 
     public function block(array $block): string
     {
+        if(OfferBlockEditorRegistry::kind($block)==='acceptance_signature')return $block['_acceptanceHtml'];
         return OfferContactRenderer::childPdfHtml($block,OfferContactBlockService::pdfData($block),[],[]);
     }
 
-    public function group(array $rows,array $block,OfferStructureLayout $layout): string
+    public function group(array $rows,array $block,OfferStructureLayout $layout,?array &$acceptanceTitles=null): string
     {
-        return OfferContactRenderer::groupPdfHtml($rows['blocks'],[], $rows,$block,$layout);
+        return OfferContactRenderer::groupPdfHtml($rows['blocks'],[], $rows,$block,$layout,null,$acceptanceTitles);
     }
 
     private function context(mixed $context,array $stand): array

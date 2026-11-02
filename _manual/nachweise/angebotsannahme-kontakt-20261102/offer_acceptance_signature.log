@@ -1,0 +1,4 @@
+
+Deprecated: App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Pdf/SimplePdf.php on line 105
+PASS: signature type, stored instance, empty content, six writing fields, no render queries/writes, mPDF/native page-end handling.
+PHP Deprecated:  App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Pdf/SimplePdf.php on line 105

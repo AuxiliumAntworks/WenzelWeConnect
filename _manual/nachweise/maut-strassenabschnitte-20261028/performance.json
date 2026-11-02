@@ -1,0 +1,10 @@
+{
+    "geography_only": {
+        "mean_ms": 31.4770354,
+        "peak_bytes": 10485760
+    },
+    "geography_and_network": {
+        "mean_ms": 92.4602125,
+        "peak_bytes": 18874368
+    }
+}

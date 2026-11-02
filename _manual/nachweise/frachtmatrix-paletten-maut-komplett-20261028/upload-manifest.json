@@ -1,0 +1,15 @@
+{
+  "status": "lokal geprüft und zum Nutzerupload bereitgestellt; nicht hochgeladen",
+  "runtime_files": [
+    {
+      "path": "app/Services/FreightMatrixPalletToll.php",
+      "before_sha256": "c71c8feae4518e734edbe1c69997735d30af1ebb67446832a987c4fee3592390",
+      "sha256": "3aabf9c3343cbdf3d6ea21f2db2d5d18d4865e08188243e35b5f172fe35a8dd5"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTollStorage.php",
+      "before_sha256": "f5a1713d06f9f1764f2481dea644c66df601000d7aca01b756f2a71fc3b40387",
+      "sha256": "6c7eaa44307df36c7546f9f1c976e6b300082785dfaa3a46fc36de0005855d15"
+    }
+  ]
+}

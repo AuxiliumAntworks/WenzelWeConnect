@@ -57,7 +57,7 @@ final class TenantOfferPdfMatrices
         foreach($matrices as $id=>$matrix){
             $block=(int)($matrix['block_instance_id']??0);
             if($block>0&&(int)($blocks[$block]['is_enabled']??1)!==1)continue;
-            $group=['tariff_basis'=>(string)($matrix['price_basis']??''),'title'=>(string)($matrix['name']??''),'zones'=>[],'rows'=>[],'cells'=>[]];
+            $group=['tariff_basis'=>\App\Services\FreightMatrixPalletToll::isMatrix($matrix) ? \App\Services\FreightMatrixPalletToll::BASIS : (string)($matrix['price_basis']??''),'title'=>(string)($matrix['name']??''),'zones'=>[],'rows'=>[],'cells'=>[]];
             $currency=null;
             foreach($rows[$id]??[] as $rowId=>$row){
                 $label=trim((string)($row['row_label']??''));

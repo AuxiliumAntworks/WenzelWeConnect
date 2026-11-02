@@ -1,0 +1,334 @@
+--- a/app/Services/OfferStructureService.php
++++ b/app/Services/OfferStructureService.php
+@@ -69,6 +69,7 @@
+             ['area_key'=>'contact_company', 'label'=>'Unternehmen', 'parent_key'=>'contact_container', 'sort_order'=>960, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+             ['area_key'=>'contact_persons', 'label'=>'Ansprechpartner', 'parent_key'=>'contact_container', 'sort_order'=>970, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+             ['area_key'=>'contact_booking', 'label'=>'Auftragskontakt', 'parent_key'=>'contact_container', 'sort_order'=>980, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
++            ['area_key'=>'contact_acceptance', 'label'=>'Schriftliche Angebotsannahme', 'parent_key'=>'contact_container', 'sort_order'=>990, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+             ['area_key'=>'general', 'label'=>'Allgemein / Sonstige Bausteine', 'parent_key'=>'', 'sort_order'=>700, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+             ['area_key'=>'terms', 'label'=>'Bedingungen', 'parent_key'=>'', 'sort_order'=>800, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+         ];
+@@ -96,9 +97,9 @@
+                 ON DUPLICATE KEY UPDATE area_key=area_key');
+     
+             foreach (self::defaultRules() as $rule) {
+-                // Migration 463 places this new rule after the actual additional-services rule.
++                // Migrations 463/476 place new rules after the actual sibling rules.
+                 // Do not seed it at the fallback position during a staged file upload.
+-                if ($rule['area_key'] === 'road_surcharge') { continue; }
++                if (in_array($rule['area_key'], ['road_surcharge', 'contact_acceptance'], true)) { continue; }
+                 $stmt->execute([
+                     ':area_key'=>$rule['area_key'],
+                     ':label'=>$rule['label'],
+@@ -173,7 +174,7 @@
+         }
+         if (isset($rules['payment_terms'])) { $rules['payment_terms']['is_active'] = 0; }
+         if (isset($rules['logistics_payment_terms'])) { $rules['logistics_payment_terms']['is_active'] = 0; }
+-        foreach (['contact_company','contact_persons','contact_booking'] as $contactArea) {
++        foreach (['contact_company','contact_persons','contact_booking','contact_acceptance'] as $contactArea) {
+             if (isset($rules[$contactArea])) { $rules[$contactArea]['parent_key'] = 'contact_container'; }
+         }
+     
+@@ -356,6 +357,7 @@
+             'contact_company' => 'contact_container',
+             'contact_persons' => 'contact_container',
+             'contact_booking' => 'contact_container',
++            'contact_acceptance' => 'contact_container',
+         ];
+         return $parents[$childArea] ?? '';
+     }
+--- a/app/Services/OfferStructureLayout.php
++++ b/app/Services/OfferStructureLayout.php
+@@ -60,6 +60,7 @@
+         if (\App\Services\OfferBlockNumberingService::isExempt($block)) { return 'front'; }
+         if (method_exists(\App\Services\OfferPaymentTermsService::class, 'isPaymentTermsBlock') && \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return 'logistics_payment_terms'; }
+         if ($kind === 'logistics_group' || $code === 'logistics.services' || $code === 'logistics.bundle' || str_contains($code, 'logistics.') || str_contains($blob, 'logistik-leistungen')) { return 'logistics_container'; }
++        if ($kind === 'acceptance_signature') { return isset($this->rules['contact_acceptance']) ? 'contact_acceptance' : 'general'; }
+         if ($kind === 'contact_group' || $code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'contact.group')) { return 'contact_container'; }
+         if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($block)) { return 'contact_company'; }
+         if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isPersons') && \App\Services\OfferContactBlockService::isPersons($block)) { return 'contact_persons'; }
+@@ -379,6 +380,15 @@
+             }
+         }
+     
++        // An optional signature remains printable when no contact container was selected.
++        if (empty($superblocksByArea['contact_container'])) {
++            foreach ($unassignedChildrenByParentArea['contact_container'] ?? [] as $child) {
++                if ($this->area($child) === 'contact_acceptance') {
++                    $units[] = ['parent'=>$child, 'children'=>[], 'area'=>'contact_acceptance'];
++                }
++            }
++        }
++
+         // Hauptbereiche folgen derselben globalen Struktur wie die Bibliothek.
+         // Wiederholungen eines Bereichs behalten ihre individuelle Reihenfolge.
+         usort($units, function(array $a, array $b): int {
+--- a/app/Services/OfferContactBlockService.php
++++ b/app/Services/OfferContactBlockService.php
+@@ -149,13 +149,26 @@
+     }
+ 
+     public static function groupSections(array $blocks, array $contactBlock = [], ?OfferStructureLayout $layout = null): array {
+-        $sections = ['company'=>[], 'persons'=>[], 'booking'=>[]];
++        $sections = ['company'=>[], 'persons'=>[], 'booking'=>[], 'acceptance'=>[]];
+         foreach (($layout ? $layout->sortBlocks($blocks) : \App\Services\OfferStructureService::sortBlocks($blocks)) as $block) {
+             if (($layout ? $layout->area($block) : \App\Services\OfferStructureService::area($block)) === 'contact_container') { continue; }
+             $area = $layout ? $layout->area($block) : \App\Services\OfferStructureService::area($block);
+             if ($area === 'contact_company') { $sections['company'][] = $block; continue; }
+             if ($area === 'contact_persons') { $sections['persons'][] = $block; continue; }
+             if ($area === 'contact_booking') { $sections['booking'][] = $block; continue; }
++            if ($area === 'contact_acceptance' && (int)($block['is_enabled'] ?? 1) === 1) {
++                // Use actual structure ownership, including legacy assignments, for repeated contact groups.
++                $sections['acceptance'][] = $block;
++            }
++        }
++        if ($sections['acceptance'] && (int)($contactBlock['id'] ?? 0) > 0) {
++            $layout ??= new OfferStructureLayout(OfferStructureService::rules());
++            $allowed = [];
++            foreach ($layout->units($blocks) as $unit) {
++                if ((int)($unit['parent']['id'] ?? 0) !== (int)$contactBlock['id']) { continue; }
++                foreach ($unit['children'] as $child) { $allowed[(int)$child['id']] = true; }
++            }
++            $sections['acceptance'] = array_values(array_filter($sections['acceptance'], static fn(array $child): bool => isset($allowed[(int)$child['id']])));
+         }
+         return $sections;
+     }
+--- a/app/Views/OfferContactRenderer.php
++++ b/app/Views/OfferContactRenderer.php
+@@ -88,7 +88,7 @@
+         return self::companyPdfHtml($b['_contactPresentation']['company']);
+     }
+ 
+-    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = [], ?\App\Services\OfferStructureLayout $layout = null): string {
++    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = [], ?\App\Services\OfferStructureLayout $layout = null, ?int $userId = null, ?array &$acceptanceTitles = null): string {
+         /*
+          * v1160: Kontakt-Gesamtbaustein robust rendern.
+          * Ansprechpartner und Auftragskontakt sind fachliche Pflichtausgaben des
+@@ -141,6 +141,19 @@
+             $renderedSections[] = ['title'=>$sectionTitle, 'html'=>$inner];
+         }
+ 
++        foreach ($sections['acceptance'] ?? [] as $child) {
++            $data = isset($child['_acceptanceHtml']) ? json_decode((string)($child['data_json'] ?? '{}'), true) : \App\Services\OfferBlockDataService::effectiveInstanceData($child);
++            $inner = $child['_acceptanceHtml'] ?? OfferAcceptanceSignatureRenderer::bodyHtml($child, $data,
++                static fn(string $content): string => OfferContentRenderer::htmlForPdf($content, $offer, (int)($offer['id'] ?? 0), null, null, $userId));
++            $title = trim((string)($child['title'] ?? '')) ?: 'Schriftliche Angebotsannahme';
++            $title = ($parentNumber !== '' ? $parentNumber.'.'.$childNo.' ' : '').$title;
++            $acceptanceTitles[(int)$child['id']] = $title;
++            $flow = \App\Services\OfferBlockPageFlowService::mode($child, $data);
++            $renderedSections[] = ['title'=>$title, 'html'=>$inner,
++                'break_before'=>in_array($flow, ['before','before_after'], true),
++                'break_after'=>in_array($flow, ['after','before_after'], true)];
++            $childNo++;
++        }
+         return (new ViewRenderer())->render('offers/contact/group-pdf', compact('renderedSections'));
+     }
+ 
+--- a/app/Services/OfferBlockCatalogActionService.php
++++ b/app/Services/OfferBlockCatalogActionService.php
+@@ -244,7 +244,8 @@
+                     if ((int)$check->fetchColumn() === 0) { break; }
+                     $code = $baseCode . '_' . $i++;
+                 }
+-                $categoryId = (int)$pdo->query("SELECT id FROM offer_block_categories WHERE code='terms' LIMIT 1")->fetchColumn();
++                $categoryCode = $kind === 'acceptance_signature' ? 'contact' : 'terms';
++                $categoryId = (int)$pdo->query('SELECT id FROM offer_block_categories WHERE code='.$pdo->quote($categoryCode).' LIMIT 1')->fetchColumn();
+                 if ($categoryId <= 0) { $categoryId = (int)$pdo->query('SELECT id FROM offer_block_categories ORDER BY sort_order,id LIMIT 1')->fetchColumn(); }
+                 $groupCode = trim((string)($_POST['new_block_group_code'] ?? ''));
+                 if ($groupCode === '') { $groupCode = $kind === 'contact_placeholder' ? 'company_contact' : ($kind === 'scale' ? 'surcharges' : 'terms'); }
+--- a/app/Services/OfferManualOrder.php
++++ b/app/Services/OfferManualOrder.php
+@@ -30,6 +30,14 @@
+         $byId = [];
+         foreach ($units as $unit) {
+             $unit['children'] = self::rows($unit['children']);
++            if (OfferContactBlockService::isGroup($unit['parent'])) {
++                $signatures = []; $contacts = [];
++                foreach ($unit['children'] as $child) {
++                    if (OfferBlockEditorRegistry::kind($child) === 'acceptance_signature') $signatures[] = $child;
++                    else $contacts[] = $child;
++                }
++                $unit['children'] = array_merge($contacts, $signatures);
++            }
+             $byId[(int)$unit['parent']['id']] = $unit;
+         }
+         return array_map(static fn($row) => $byId[(int)$row['id']], self::rows(array_column($units, 'parent')));
+@@ -43,7 +51,11 @@
+                 if ($unit['area'] === 'front') return [];
+                 return array_column(array_values(array_filter($units, static fn($u) => $u['area'] !== 'front')), 'parent');
+             }
+-            foreach ($unit['children'] as $child) if ((int)$child['id'] === $id) return $unit['children'];
++            foreach ($unit['children'] as $child) if ((int)$child['id'] === $id) {
++                if (!OfferContactBlockService::isGroup($unit['parent'])) return $unit['children'];
++                if (OfferBlockEditorRegistry::kind($child) === 'acceptance_signature') return [];
++                return array_values(array_filter($unit['children'], static fn(array $row): bool => OfferBlockEditorRegistry::kind($row) !== 'acceptance_signature'));
++            }
+         }
+         throw new DomainException('Baustein gehört nicht zum aktiven Angebot.');
+     }
+--- a/app/Tenancy/TenantOfferPdfContactOutput.php
++++ b/app/Tenancy/TenantOfferPdfContactOutput.php
+@@ -32,6 +32,16 @@
+         $defaults['bookingTextOptions']=$options;
+         foreach($blocks as $block)if($company===null&&(OfferContactBlockService::isCompany($block)||(OfferContactBlockService::isGroup($block)&&empty($defaults['suppressed']['company'])&&empty($defaults['company_hidden']))))throw new DomainException('Erfasste Firmenkontaktdaten fehlen.');
+         foreach($blocks as &$block){
++            if(OfferBlockEditorRegistry::kind($block)==='acceptance_signature'){
++                $raw=(string)($block['data_json']??'');
++                $data=$raw===''?[]:json_decode($raw,true,512,JSON_THROW_ON_ERROR);
++                if(!is_array($data))throw new DomainException('Ungültige PDF-Bausteindaten.');
++                $align=(string)($data['text_align']??$block['default_text_align']??'left');
++                if(!in_array($align,['left','center','right','justify'],true))throw new DomainException('Ungültige PDF-Textausrichtung.');
++                $block['_acceptanceHtml']=\App\Views\OfferAcceptanceSignatureRenderer::bodyHtml($block,$data,
++                    static fn(string $content):string=>(new TenantOfferPdfRichText())->render($content,$stand));
++                continue;
++            }
+             if(!OfferBlockEditorRegistry::isContactPlaceholder($block))continue;
+             $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];
+             $data=OfferContactBlockService::pdfData($block);
+@@ -43,12 +53,13 @@
+ 
+     public function block(array $block): string
+     {
++        if(OfferBlockEditorRegistry::kind($block)==='acceptance_signature')return $block['_acceptanceHtml'];
+         return OfferContactRenderer::childPdfHtml($block,OfferContactBlockService::pdfData($block),[],[]);
+     }
+ 
+-    public function group(array $rows,array $block,OfferStructureLayout $layout): string
++    public function group(array $rows,array $block,OfferStructureLayout $layout,?array &$acceptanceTitles=null): string
+     {
+-        return OfferContactRenderer::groupPdfHtml($rows['blocks'],[], $rows,$block,$layout);
++        return OfferContactRenderer::groupPdfHtml($rows['blocks'],[], $rows,$block,$layout,null,$acceptanceTitles);
+     }
+ 
+     private function context(mixed $context,array $stand): array
+--- a/app/Tenancy/TenantOfferPdfDocument.php
++++ b/app/Tenancy/TenantOfferPdfDocument.php
+@@ -29,6 +29,7 @@
+         $matrixHtml=(new TenantOfferPdfMatrices())->render($selected);$byBlock=[];
+         foreach($matrixHtml as $matrix)$byBlock[$matrix['block_instance_id']]=$matrix['html'];
+         $legacyAdapter=new TenantOfferPdfLegacyContent();$legacy=$legacyAdapter->prepare($stand,$selected);
++        $acceptanceTitles=[];
+         $contacts=new TenantOfferPdfContactOutput();$contactRows=$contacts->prepare($stand,$structure['blocks']);
+         $contactBlocks=$contactRows===null?[]:array_column($contactRows['blocks'],null,'id');$contactChildren=[];
+         foreach($structure['blocks'] as $parent){
+@@ -89,7 +90,7 @@
+                 if($title!=='')$html.='<h3 class="pdf-block-title">'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h3>';
+             }
+             if($kind==='contact_group'){
+-                $html.=$contacts->group($contactRows,$block,$structureLayout);
++                $html.=$contacts->group($contactRows,$block,$structureLayout,$acceptanceTitles);
+                 $contactEndBreak=in_array($mode,['after','before_after'],true);
+                 $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>false];
+                 if(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
+@@ -166,6 +167,12 @@
+                 'offer-intro-content',OfferContentRenderer::textAlignStyle('left')).$introContentHtml;
+         }
+         $introSeparate=\App\Services\OfferPdfTemplateLayout::separate(\App\Services\OfferPdfTemplateLayout::fromStand($stand),$introSeparate);
++        foreach($tocCandidates as &$candidate){
++            $id=(int)$candidate['block']['id'];
++            if(isset($acceptanceTitles[$id])){
++                $candidate['block']['title']=$acceptanceTitles[$id];$candidate['block']['display_number']='';
++            }
++        }unset($candidate);
+         $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
+         $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate,$layout['repeat_page_heading']).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
+         $legacyHtml=$legacyAdapter->render($stand,$legacy);$html.=$legacyHtml;
+--- a/app/Views/OfferAcceptanceSignatureRenderer.php
++++ b/app/Views/OfferAcceptanceSignatureRenderer.php
+@@ -11,6 +11,18 @@
+     public static function html(): string
+     {
+         return (new ViewRenderer())->render('offers/blocks/acceptance-signature-pdf');
++    }
++
++    /** Preserve existing before/after text through the caller's authorized text renderer. */
++    public static function bodyHtml(array $block, array $data, callable $format): string
++    {
++        $align = (string)($data['text_align'] ?? $block['default_text_align'] ?? 'left');
++        $wrap = static function(string $content, string $class) use ($format, $align): string {
++            $html = OfferContentRenderer::applyTextAlign($format(trim($content)), $align);
++            return $html === '' ? '' : OfferContentRenderer::wrapHtmlBlock($html, $class, OfferContentRenderer::textAlignStyle($align));
++        };
++        return $wrap((string)($block['content'] ?? ''), 'offer-text-block') . self::html()
++            . $wrap((string)($data['post_content'] ?? ''), 'offer-text-block offer-text-block-after');
+     }
+ 
+     public static function plain(): string
+--- a/app/Services/OfferBlockCategoryService.php
++++ b/app/Services/OfferBlockCategoryService.php
+@@ -65,6 +65,7 @@
+         $code = strtolower(trim($blockCode));
+ 
+         if ($editor === 'logistics_group' || $code === 'logistics.services') { return 'logistics_services'; }
++        if ($editor === 'acceptance_signature') { return 'acceptance_signature'; }
+         if ($editor === 'contact_group' || $code === 'wenzel.contact_group') { return 'contact_group'; }
+         if ($editor === 'freight_spot' || $code === 'freight.spot') { return 'freight_spot'; }
+         if ($editor === 'sea_freight' || $code === 'sea.freight') { return 'logistics_services'; }
+--- a/app/Services/OfferPdfContactVisibility.php
++++ b/app/Services/OfferPdfContactVisibility.php
+@@ -38,7 +38,12 @@
+     {
+         self::mode(['pdf_contact_blocks_mode'=>$mode]);
+         if ($mode === 'show') return $blocks;
+-        return array_values(array_filter($blocks, static fn(array $block): bool =>
+-            !OfferContactBlockService::isGroup($block) && !OfferBlockEditorRegistry::isContactPlaceholder($block)));
++        return array_values(array_filter($blocks, static function(array $block): bool {
++            if (OfferContactBlockService::isGroup($block) || OfferBlockEditorRegistry::isContactPlaceholder($block)) return false;
++            if (OfferBlockEditorRegistry::kind($block) !== 'acceptance_signature') return true;
++            // Retain explicitly frozen placements from before the contact assignment.
++            $area = trim((string)($block['_structure_area'] ?? $block['structure_fixed_area_key'] ?? $block['library_structure_area_key'] ?? $block['structure_area_key'] ?? ''));
++            return $area !== '' && $area !== 'contact_acceptance';
++        }));
+     }
+ }
+--- a/app/Views/OfferPdfDocumentRenderer.php
++++ b/app/Views/OfferPdfDocumentRenderer.php
+@@ -91,8 +91,21 @@
+         $coverData = \App\Services\OfferPdfDataService::coverData($offer, $processorContact, $salesContact);
+         $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml(), 'coverLayout' => $settings['cover_layout'] ?? null, 'coverRightMm' => (float)($settings['margin_right'] ?? 15), 'introLayout'=>$settings['intro_layout']??null, 'introPaymentTerms'=>$settings['intro_payment_terms']??'', 'introPageMargins'=>['left'=>$settings['margin_left']??15,'right'=>$settings['margin_right']??15,'top'=>$settings['margin_top']??20,'bottom'=>$settings['margin_bottom']??20], 'repeatPageHeading' => !empty($settings['repeat_page_heading']), 'pdfTemplateKind'=>$settings['pdf_template_kind']??null]);
+         $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
++        // Render each contact group once; optional acceptance titles follow visible fallback sections.
++        $contactHtml = []; $acceptanceTitles = [];
++        foreach ($rows['blocks'] ?? [] as $contactParent) {
++            if (!\App\Services\OfferContactBlockService::isGroup($contactParent)) { continue; }
++            $contactHtml[(int)$contactParent['id']] = OfferContactRenderer::groupPdfHtml($rows['blocks'], $offer, $rows, $contactParent, null, $userId, $acceptanceTitles);
++        }
++        $tocBlocks = $rows['blocks'] ?? [];
++        foreach ($tocBlocks as &$tocBlock) {
++            if (isset($acceptanceTitles[(int)($tocBlock['id'] ?? 0)])) {
++                $tocBlock['title'] = $acceptanceTitles[(int)$tocBlock['id']]; $tocBlock['display_number'] = '';
++            }
++        }
++        unset($tocBlock);
+         $tocEnabled = \App\Services\OfferPdfSettingsService::tocEnabled();
+-        $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($rows['blocks'] ?? [])) : '';
++        $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($tocBlocks)) : '';
+         $tocInserted = true;
+         if ($tocHtml !== '') { $html .= $tocHtml.\App\Views\OfferContentRenderer::pageBreakHtml(); }
+         $hasTermsBlock = false;
+@@ -153,7 +166,7 @@
+                 continue;
+             }
+             if (\App\Services\OfferContactBlockService::isGroup($b)) {
+-                $html .= \App\Views\OfferContactRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b);
++                $html .= $contactHtml[(int)$b['id']];
+                 if (in_array($pageFlowMode, ['after','before_after'], true)) {
+                     $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+                     $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+--- a/app/Views/offers/contact/group-pdf.php
++++ b/app/Views/offers/contact/group-pdf.php
+@@ -2,12 +2,14 @@
+     $html = '<div class="contact-group-output" style="margin:0 0 7mm 0;page-break-inside:auto;">';
+     $has = (bool)$renderedSections;
+     foreach ($renderedSections as $section) {
++        if (!empty($section['break_before'])) { $html .= \App\Views\OfferContentRenderer::pageBreakHtml(); }
+         $sectionTitle = $section['title'];
+         $inner = $section['html'];
+         $html .= '<div class="contact-group-section" style="margin:0 0 7mm 0;page-break-inside:avoid;">';
+         $html .= '<div class="pdf-contact-block-heading" style="font-size:10.8pt;line-height:1.25;font-weight:bold;color:#111429;margin:0 0 3mm 0;padding:0 0 1.2mm 0;">'.htmlspecialchars($sectionTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+         $html .= $inner;
+         $html .= '</div>';
++        if (!empty($section['break_after'])) { $html .= \App\Views\OfferContentRenderer::pageBreakHtml(); }
+     }
+     if (!$has) { $html .= '<p class="muted">Noch keine Kontakt-Bausteine für Unternehmen, Ansprechpartner oder Auftragskontakt vorhanden.</p>'; }
+     $html .= '</div>';

@@ -39,7 +39,7 @@ foreach ($group['zones'] as $_zone) {
 $html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$firstCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">'.htmlspecialchars($firstColumnLabel).'</th>';
 foreach ($group['zones'] as $zoneId => $zone) {
     $label = trim((string)($zone['label'] ?? ''));
-    if (!in_array(($group['tariff_basis'] ?? ''), ['PARCEL_COUNTRIES','IBC_DESTINATIONS'], true) && $label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
+    if (!in_array(($group['tariff_basis'] ?? ''), ['PARCEL_COUNTRIES','IBC_DESTINATIONS', \App\Services\FreightMatrixPalletToll::BASIS], true) && $label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
     $headerHtml = $weightColumnHeaders !== null ? nl2br(htmlspecialchars($weightColumnHeaders[$zoneId]), false) : htmlspecialchars($label);
     $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'text-align:right;'.($weightColumnHeaders !== null ? 'vertical-align:top;' : '').'">'.$headerHtml.'</th>';
 }
@@ -57,7 +57,7 @@ foreach ($group['rows'] as $rowId => $row) {
     $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.$matrixDataPadding.($isCountryParcel || isset($group['loading_unit_legend']) ? 'white-space:normal;overflow-wrap:break-word;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
     foreach ($group['zones'] as $zoneId => $zone) {
         $cell = $group['cells'][$rowId][$zoneId] ?? null;
-        $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$matrixDataPadding.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';
+        $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$matrixDataPadding.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : ($zoneId === 'component_total' ? '<strong>'.htmlspecialchars($cell['display_price']).'</strong>' : htmlspecialchars($cell['display_price']))).'</td>';
     }
     $html .= '</tr>';
 }

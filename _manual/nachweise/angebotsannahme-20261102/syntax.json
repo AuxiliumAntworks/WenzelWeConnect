@@ -1,0 +1,82 @@
+[
+  {
+    "file": "app/Tenancy/TenantOfferPdfDocument.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Pdf/SimplePdf.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Views/OfferBlockRenderer.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Views/OfferAcceptanceSignatureRenderer.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Views/settings/blocks.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Views/offers/blocks/acceptance-signature-pdf.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Views/offers/pdf/styles.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Services/OfferValidationService.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Services/OfferBlockCatalogActionService.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Services/OfferPaymentTermsService.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Services/OfferPdfService.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Services/OfferBlockEditorRegistry.php",
+    "exit": 0
+  },
+  {
+    "file": "app/Services/OfferBlockCategoryService.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/offer_acceptance_signature_mpdf_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/offer_acceptance_signature_native_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/offer_acceptance_signature_catalog_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/offer_acceptance_signature_migration_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/offer_acceptance_signature_tenant_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/offer_acceptance_signature_test.php",
+    "exit": 0
+  },
+  {
+    "file": "tests/support/offer_acceptance_catalog_page.php",
+    "exit": 0
+  }
+]

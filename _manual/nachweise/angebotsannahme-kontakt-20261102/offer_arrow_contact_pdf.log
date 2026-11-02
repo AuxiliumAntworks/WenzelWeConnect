@@ -1,0 +1,4 @@
+
+Warning: file_put_contents(/private/tmp/weconnect-order-arrows-20261013/contact-pdf.html): Failed to open stream: No such file or directory in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_arrow_contact_pdf_test.php on line 17
+PASS: actual contact PDF HTML follows manual section order and numbering.
+PHP Warning:  file_put_contents(/private/tmp/weconnect-order-arrows-20261013/contact-pdf.html): Failed to open stream: No such file or directory in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_arrow_contact_pdf_test.php on line 17

@@ -65,6 +65,9 @@ final class FreightMatrixImportService
         }
         FreightMatrixImportPriceBasis::record($pdo,$setId,$priceBasis);
 
+        if (($validation['schema'] ?? '') === FreightMatrixPalletToll::SCHEMA) {
+            return FreightMatrixPalletTollStorage::import($pdo, $setId, $validation, $replacePrices);
+        }
         if (($validation['schema'] ?? '') === 'ibc_destinations') {
             return FreightMatrixDestinationStorage::import($pdo, $setId, $validation, $replacePrices);
         }
@@ -164,7 +167,7 @@ final class FreightMatrixImportService
         $importedRows = 0;
         $importedPrices = 0;
         $sort = 10;
-        $isPalletTier = ($validation['schema'] ?? '') === 'pallet_tier_text_zones';
+        $isPalletTier = in_array(($validation['schema'] ?? ''), ['pallet_tier_text_zones', 'pallet_tier_postal_zones'], true);
         $loadingUnitShortLabel = $isPalletTier ? 'Pal.' : (($validation['schema'] ?? '') === 'pallet_weight_text_zones' ? 'EWP' : \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $set));
     
         foreach ((array)($validation['rows'] ?? []) as $parsedRow) {
@@ -276,7 +279,7 @@ final class FreightMatrixImportService
         $matrixName = trim((string)($basis['matrix_name'] ?? ''));
         if ($matrixName === '') {
             $matrixName = \App\Services\FreightMatrixFormatService::generatedMatrixName([
-                'tariff_basis'=>($validation['schema'] ?? '') === 'ibc_destinations' ? FreightMatrixDestinationParser::BASIS : '',
+                'tariff_basis'=>($validation['schema'] ?? '') === FreightMatrixPalletToll::SCHEMA ? FreightMatrixPalletToll::BASIS : (($validation['schema'] ?? '') === 'ibc_destinations' ? FreightMatrixDestinationParser::BASIS : ''),
                 'country_code'=>$countryCode,
                 'country_scope'=>$senderLocation,
                 'pallet_type_name'=>$loadUnitName,
@@ -301,7 +304,7 @@ final class FreightMatrixImportService
         $stmt->execute([
             ':name'=>$matrixName,
             ':description'=>'',
-            ':tariff_basis'=>$loadUnitCode,
+            ':tariff_basis'=>in_array(($validation['schema'] ?? ''), [FreightMatrixPalletToll::SCHEMA, 'pallet_tier_postal_zones'], true) ? 'custom' : $loadUnitCode,
             ':country_code'=>$countryCode,
             ':country_scope'=>$senderLocation,
             ':pallet_type_code'=>$loadUnitCode,
@@ -366,7 +369,7 @@ final class FreightMatrixImportService
             $pdo->prepare('INSERT INTO freight_tariff_sets (name, description, tariff_basis, country_code, zone_model_id, country_scope, pallet_type_code, pallet_type_name, pallet_length_cm, pallet_width_cm, pallet_height_cm, loading_equipment_code, loading_equipment_name, max_weight_kg, max_weight_from_kg, max_weight_to_kg, matrix_key, valid_from, valid_to, currency, is_default, is_active, created_by, updated_by, created_at, updated_at) VALUES (:name,:description,:tariff_basis,:country_code,:zone_model_id,:country_scope,:pallet_type_code,:pallet_type_name,:pallet_length_cm,:pallet_width_cm,:pallet_height_cm,:loading_equipment_code,:loading_equipment_name,:max_weight_kg,:max_weight_from_kg,:max_weight_to_kg,:matrix_key,:valid_from,:valid_to,:currency,0,1,:created_by,:updated_by,NOW(),NOW())')->execute([
                 ':name' => $newName,
                 ':description' => $description,
-                ':tariff_basis' => (string)($src['tariff_basis'] ?? 'PAL'),
+                ':tariff_basis' => FreightMatrixPalletToll::isMatrix($src) ? 'custom' : (string)($src['tariff_basis'] ?? 'PAL'),
                 ':country_code' => $countryCode,
                 ':zone_model_id' => $zoneModelId > 0 ? $zoneModelId : null,
                 ':country_scope' => $countryScope,

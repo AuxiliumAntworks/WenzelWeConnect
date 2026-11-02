@@ -1,0 +1,1 @@
+Pallet toll native storage (14 rows): import, unchanged per-palette components, derived total, edit/reload, copy, repeat, isolation and rollback passed

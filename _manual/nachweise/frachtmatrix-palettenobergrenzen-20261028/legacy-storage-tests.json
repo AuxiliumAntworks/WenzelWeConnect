@@ -1,0 +1,14 @@
+[
+  {
+    "test": "local_freight_matrix_pallet_tiers_storage_test.php",
+    "exit": 0,
+    "seconds": 1.159784583,
+    "output": "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared St\u00fcckgut calculation, formats and rejection passed\nPallet tier storage: 54 prices/quantities/regions, no PLZ, model separation/reuse, replace/update, synchronization and atomic failure passed\n"
+  },
+  {
+    "test": "local_offer_freight_pallet_tiers_test.php",
+    "exit": 0,
+    "seconds": 3.2194677499999997,
+    "output": "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared St\u00fcckgut calculation, formats and rejection passed\nPallet tier offer storage: 54 totals, snapshots/PDF, repeat/copy, edit/reload, tier preservation, block isolation and rollback passed\n"
+  }
+]

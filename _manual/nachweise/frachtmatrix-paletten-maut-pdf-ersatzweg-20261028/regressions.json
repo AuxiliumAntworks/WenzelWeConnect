@@ -1,0 +1,151 @@
+{
+  "regressions": [
+    {
+      "test": "php tests/offer_freight_pallet_toll_test.php complete",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "015296",
+          "wall_time_seconds": 3.119490125,
+          "exit_code": 0,
+          "original_token_count": 46,
+          "output": "Pallet toll native storage (14 rows): import, unchanged per-palette components, derived total, edit/reload, copy, repeat, broken-reference PDF fallback, isolation and rollback passed\n"
+        }
+      }
+    },
+    {
+      "test": "PALLET_TOLL_AUDITED=1 php tests/offer_freight_pallet_toll_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "7db474",
+          "wall_time_seconds": 2.859930333,
+          "exit_code": 0,
+          "original_token_count": 46,
+          "output": "Pallet toll native storage (7 rows): import, unchanged per-palette components, derived total, edit/reload, copy, repeat, broken-reference PDF fallback, isolation and rollback passed\n"
+        }
+      }
+    },
+    {
+      "test": "php tests/freight_matrix_pallet_toll_pdf_test.php complete",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "303930",
+          "wall_time_seconds": 0.02623225,
+          "exit_code": 0,
+          "original_token_count": 107,
+          "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nPallet toll PDF (14 rows): annual/daily snapshot paths, exact totals, aligned headings, incomplete-source rejection and no live reads passed\n"
+        }
+      }
+    },
+    {
+      "test": "php tests/freight_matrix_pallet_toll_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "4e1ec4",
+          "wall_time_seconds": 0.010107792,
+          "exit_code": 0,
+          "original_token_count": 65,
+          "output": "Pallet toll parser: TSV, CSV, Markdown, flat chat, encoding, all 21 expected values, recomputation, basis and malformed inputs passed\nFull source: 14 rows, 28 components, full-load label/amounts, three corrected totals, duplicates and reviewed import passed\n"
+        }
+      }
+    }
+  ],
+  "existing": [
+    {
+      "test": "php tests/offer_freight_matrix_service_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "e4b33a",
+          "wall_time_seconds": 0.141521167,
+          "exit_code": 0,
+          "original_token_count": 11,
+          "output": "offer freight matrix service test passed\n"
+        }
+      }
+    },
+    {
+      "test": "php tests/offer_freight_row_label_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "16b967",
+          "wall_time_seconds": 0.148721375,
+          "exit_code": 0,
+          "original_token_count": 26,
+          "output": "offer freight row label test passed (ab/bis, persistence, PDF, scope, malformed/legacy forms, rollback)\n"
+        }
+      }
+    },
+    {
+      "test": "php tests/offer_freight_pdf_dimensions_source_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "cd0f51",
+          "wall_time_seconds": 0.143580416,
+          "exit_code": 0,
+          "original_token_count": 12,
+          "output": "offer freight PDF dimensions source test passed\n"
+        }
+      }
+    },
+    {
+      "test": "php tests/offer_freight_loading_units_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "18bac6",
+          "wall_time_seconds": 0.134893333,
+          "exit_code": 0,
+          "original_token_count": 32,
+          "output": "PASS loading units: row prefixes/ranges, quantity types, both PDF templates, legends, dimensions, escaping and historical data\n"
+        }
+      }
+    }
+  ],
+  "native": [
+    {
+      "test": "php tests/_pallet_pdf_offer_freight_parcel_country_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "2b2acd",
+          "wall_time_seconds": 3.18113925,
+          "exit_code": 0,
+          "original_token_count": 33,
+          "output": "Parcel offer: import/reload, snapshots, PDF data, edit, repeat/update/replace, foreign block isolation and atomic rollback passed\n"
+        }
+      }
+    },
+    {
+      "test": "php tests/_pallet_pdf_offer_freight_country_parcel_test.php",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "6adfc4",
+          "wall_time_seconds": 3.504898417,
+          "exit_code": 0,
+          "original_token_count": 137,
+          "output": "Audit failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'weconnect_offer_price_test_6ec3ff642d89.audit_logs' doesn't exist\nAudit failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'weconnect_offer_price_test_6ec3ff642d89.audit_logs' doesn't exist\nVariable countries: offer save/reload, alias update, source markers, PDF and copy passed\nCountry parcel storage: 34 countries/263 exact prices, unavailable, snapshots, repeated import, rollback, country filters, edits, block isolation and on-request migration passed\n"
+        }
+      }
+    },
+    {
+      "test": "PALLET_TOLL_AUDITED=1 php tests/offer_freight_pallet_toll_test.php legacy",
+      "result": {
+        "status": "fulfilled",
+        "value": {
+          "chunk_id": "82395e",
+          "wall_time_seconds": 5.673560875,
+          "exit_code": 0,
+          "original_token_count": 46,
+          "output": "Pallet toll native storage (14 rows): import, unchanged per-palette components, derived total, edit/reload, copy, repeat, broken-reference PDF fallback, isolation and rollback passed\n"
+        }
+      }
+    }
+  ]
+}

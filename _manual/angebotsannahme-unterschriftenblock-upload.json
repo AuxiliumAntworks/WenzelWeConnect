@@ -1,0 +1,121 @@
+{
+  "date": "2026-11-02",
+  "status": "locally_tested_and_prepared_for_user_upload",
+  "scope": "Schriftliche Angebotsannahme als letzter Unterbaustein im Kontakt",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "3de7183b48c6134167e767d5bb2985ab09de8bdbf76c3ef62bedf7c27db47612"
+    },
+    {
+      "path": "app/Services/OfferStructureLayout.php",
+      "sha256": "981628e9f8f8112f2dd0f102b29e55ad4001147e548a214d2fdfb5c38c843721"
+    },
+    {
+      "path": "app/Services/OfferContactBlockService.php",
+      "sha256": "6a830c9af2e7d961bc81bd08e48e9ef96b1922a844e8dacd30c8b4ba20868d64"
+    },
+    {
+      "path": "app/Views/OfferContactRenderer.php",
+      "sha256": "f7cd1267ba700dc919cba064ffbaa8bf07cceb7ace1070d0a16c690b91976337"
+    },
+    {
+      "path": "app/Services/OfferBlockCatalogActionService.php",
+      "sha256": "f09bdc53eb894cd91140db5d7f2e47c5fe281e2b7738fd87587da7352f6400e7"
+    },
+    {
+      "path": "app/Services/OfferManualOrder.php",
+      "sha256": "fb95ebe70a853c13e7f5689926f64c4288ffd88ab32b35fad19cff3a58b072c7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactOutput.php",
+      "sha256": "633a17a2b352f3b2d4521d192fecfbc048892b9c0372839896888e646840f8e5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "76531a7d65123766788d3631e0af4fe968300235b4a1852c369a47d99071bdb3"
+    },
+    {
+      "path": "app/Views/OfferAcceptanceSignatureRenderer.php",
+      "sha256": "d7cd343c2c07978f2ecfafffbf33028e2d230ea55b1c85a038e04595a6cd5832"
+    },
+    {
+      "path": "app/Services/OfferBlockCategoryService.php",
+      "sha256": "9e602f68517a8e7e2d52e200d65fe36705b45cdb51763889e410a22372be3c6f"
+    },
+    {
+      "path": "app/Services/OfferPdfContactVisibility.php",
+      "sha256": "3295658f048cb9ac7f30afe41c6f36bc1b9d96af8c7d9f6cb61fd8e054cb63c1"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "060f062fc09ffa9d9028bfc829d72805ea4b209d1efc5f5f45910d6cb439ed81"
+    },
+    {
+      "path": "app/Views/offers/contact/group-pdf.php",
+      "sha256": "1281d402d111957954efb7b76fcca364eb24cebddbdc295fc3a912405f60e18f"
+    },
+    {
+      "path": "_database/migrations/476_offer_acceptance_contact.sql",
+      "sha256": "5533ecf5ed2ad8ce44a6139dde91e2f5db68a02680ebd7e274c6996593c9c66f"
+    }
+  ],
+  "migration": "476_offer_acceptance_contact.sql",
+  "required_prior_migration": "475_offer_acceptance_signature.sql",
+  "order": "13 PHP-Dateien gemeinsam hochladen; danach Migration 476 über den vorhandenen Migrationsweg ausführen. Migration 475 bleibt unverändert und muss bereits angewendet sein.",
+  "prior_server_file_comparison": "23/23 Ausgangsdateien bytegleich; Datei 475 vorhanden, Datei 476 nicht vorhanden. Datenbank-Migrationsstatus nicht online geprüft.",
+  "cumulative_upload_files": [
+    "app/Tenancy/TenantOfferPdfDocument.php",
+    "app/Pdf/SimplePdf.php",
+    "app/Views/OfferBlockRenderer.php",
+    "app/Views/OfferAcceptanceSignatureRenderer.php",
+    "app/Views/settings/blocks.php",
+    "app/Views/offers/blocks/acceptance-signature-pdf.php",
+    "app/Views/offers/pdf/styles.php",
+    "app/Services/OfferValidationService.php",
+    "app/Services/OfferBlockCatalogActionService.php",
+    "app/Services/OfferPaymentTermsService.php",
+    "app/Services/OfferPdfService.php",
+    "app/Services/OfferBlockEditorRegistry.php",
+    "app/Services/OfferBlockCategoryService.php",
+    "_database/migrations/475_offer_acceptance_signature.sql",
+    "app/Services/OfferStructureService.php",
+    "app/Services/OfferStructureLayout.php",
+    "app/Services/OfferContactBlockService.php",
+    "app/Views/OfferContactRenderer.php",
+    "app/Services/OfferManualOrder.php",
+    "app/Tenancy/TenantOfferPdfContactOutput.php",
+    "app/Services/OfferPdfContactVisibility.php",
+    "app/Views/OfferPdfDocumentRenderer.php",
+    "app/Views/offers/contact/group-pdf.php",
+    "_database/migrations/476_offer_acceptance_contact.sql"
+  ],
+  "tests": [
+    "tests/offer_acceptance_signature_mpdf_test.php",
+    "tests/offer_acceptance_signature_native_test.php",
+    "tests/offer_acceptance_signature_catalog_test.php",
+    "tests/offer_acceptance_signature_migration_test.php",
+    "tests/offer_acceptance_signature_browser.cjs",
+    "tests/offer_acceptance_signature_tenant_test.php",
+    "tests/offer_acceptance_signature_test.php",
+    "tests/support/offer_acceptance_catalog_page.php",
+    "tools/local-test/acceptance-mariadb.sh",
+    "tests/offer_acceptance_contact_test.php",
+    "tests/support/offer_acceptance_contact_fixture.php"
+  ],
+  "documentation": [
+    "_manual/angebotsannahme-unterschriftenblock.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/angebotsannahme-kontakt-20261102/"
+  ],
+  "previews": [
+    "output/pdf/angebotsannahme-kontakt-jahresofferte.pdf",
+    "output/pdf/angebotsannahme-kontakt-tagespreisofferte.pdf"
+  ],
+  "open": [
+    "Nutzerupload der Kontaktkorrektur",
+    "Produktive Migration 476",
+    "Abnahme beider Vorlagen im Zielsystem"
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "test": "freight_matrix_pallet_toll",
+    "code": 0,
+    "output": "Pallet toll parser: TSV, CSV, Markdown, flat chat, encoding, all 21 expected values, recomputation, basis and malformed inputs passed\n"
+  },
+  {
+    "test": "freight_matrix_pallet_toll_pdf",
+    "code": 0,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nPallet toll PDF: annual/daily snapshot paths, exact totals, aligned headings, incomplete-source rejection and no live reads passed\n"
+  },
+  {
+    "test": "freight_matrix_import_selection",
+    "code": 0,
+    "output": "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\nfreight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\nfreight_matrix_einwegpalette_import_test: 36 unit prices, type, limits, postal zones, layouts and invalid inputs passed\nfreight_matrix_import_selection_test: explicit bases, 36 prices, preamble ignored, layouts, zones, old forms and invalid inputs passed\nfreight_matrix_import_selection_test: existing LDM and weight-column data preserved with explicit basis\n"
+  },
+  {
+    "test": "freight_matrix_bundle",
+    "code": 0,
+    "output": "Bundle parser: source formats, one unit, Austria, manual notes, invalid inputs and AI source mapping passed.\n"
+  },
+  {
+    "test": "freight_matrix_parcel_country",
+    "code": 0,
+    "output": "Parcel country parser: source formats, one unit, Austria, manual notes, invalid inputs and AI source mapping passed.\n"
+  },
+  {
+    "test": "freight_matrix_ibc_destinations",
+    "code": 0,
+    "output": "IBC destinations: 40 exact shipment totals, 10 quantity rows/4 destination columns, TSV/CSV/Markdown/chat, repeated parsing and malformed input passed\n"
+  },
+  {
+    "test": "freight_matrix_pallet_tiers",
+    "code": 0,
+    "output": "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared Stückgut calculation, formats and rejection passed\n"
+  },
+  {
+    "test": "freight_matrix_ai",
+    "code": 0,
+    "output": "pallet_fp passed\npallet_vp passed\nldm passed\ntier passed\nweight passed\nregion_weight passed\npallet_weight passed\nparcel passed\nsingle passed\ndestination passed\ncountries passed\nzone_blocks passed\nAI matrix: cell identity, geometry, completeness, numbers, tiers, basis, limits, provider failures and metadata logging passed\n"
+  },
+  {
+    "test": "freight_matrix_ai_draft",
+    "code": 0,
+    "output": "AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n"
+  },
+  {
+    "test": "freight_matrix_ai_image",
+    "code": 0,
+    "output": "Screenshot import: self-contained schema, PNG/JPG/WebP, metadata removal, limits, EU routing, separate transcription/mapping, bounded semantic review, shared deadline, OCR review, exact prices and invalid responses passed\n"
+  },
+  {
+    "test": "freight_matrix_ai_price_preview",
+    "code": 0,
+    "output": "AI price preview: explicit source FP/VP preserved, display-only alternatives, all layouts, cent roundtrip, empty values and versioned price contract passed\n"
+  },
+  {
+    "test": "freight_matrix_format_service",
+    "code": 0,
+    "output": "freight matrix format service test passed\n"
+  },
+  {
+    "test": "offer_freight_clone_service",
+    "code": 0,
+    "output": "offer freight clone service test passed\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\nCustomer activity notification failed: SQLSTATE[HY000]: General error: 1 no such column: c.default_sales_contact_id\n"
+  },
+  {
+    "test": "freight_matrix_pdf_headers",
+    "code": 0,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nCountry PDF: 34 countries, 263 prices, immutable metadata, no-return column, note and no database reads passed\nWeight PDF headers: equal three-line headers, optional collection line, exact weights, numeric alignment, non-weight preservation and tenant renderer passed\n"
+  },
+  {
+    "test": "offer_freight_loading_units",
+    "code": 0,
+    "output": "PASS loading units: row prefixes/ranges, quantity types, both PDF templates, legends, dimensions, escaping and historical data\n"
+  },
+  {
+    "test": "offer_freight_navigation",
+    "code": 255,
+    "output": "\nFatal error: Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such table: freight_tariff_sets in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightSaveService.php:41\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightSaveService.php(41): PDO->prepare('SELECT DISTINCT...')\n#1 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_navigation_test.php(59): App\\Services\\OfferFreightSaveService->handle(Object(Pdo\\Sqlite), 535, 7771, 0)\n#2 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightSaveService.php on line 41\nPHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such table: freight_tariff_sets in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightSaveService.php:41\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightSaveService.php(41): PDO->prepare('SELECT DISTINCT...')\n#1 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_navigation_test.php(59): App\\Services\\OfferFreightSaveService->handle(Object(Pdo\\Sqlite), 535, 7771, 0)\n#2 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightSaveService.php on line 41\n"
+  },
+  {
+    "test": "offer_freight_save_dock_view",
+    "code": 0,
+    "output": "PASS freight dock view: one action group, stored states, empty matrix, header return, existing fields preserved.\n"
+  },
+  {
+    "test": "offer_freight_scope",
+    "code": 0,
+    "output": "Scope formatting and partial/invalid values passed\n"
+  },
+  {
+    "test": "offer_freight_scope_view",
+    "code": 255,
+    "output": "\nFatal error: Uncaught RuntimeException: Rendering error: PHP Warning:  Undefined variable $hasHeaderLogo in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(21) : eval()'d code on line 1\nPHP Warning:  Undefined variable $hasHeaderLogo in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(21) : eval()'d code on line 10\nPHP Warning:  Undefined variable $canOfferAction in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42) : eval()'d code on line 25\nPHP Fatal error:  Uncaught Error: Value of type null is not callable in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42) : eval()'d code:25\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42): eval()\n#1 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42) : eval()'d code on line 25\n in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_scope_view_test.php:3\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_scope_view_test.php(7): scopeAssert(false, 'Rendering error...')\n#1 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_scope_view_test.php on line 3\nPHP Fatal error:  Uncaught RuntimeException: Rendering error: PHP Warning:  Undefined variable $hasHeaderLogo in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(21) : eval()'d code on line 1\nPHP Warning:  Undefined variable $hasHeaderLogo in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(21) : eval()'d code on line 10\nPHP Warning:  Undefined variable $canOfferAction in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42) : eval()'d code on line 25\nPHP Fatal error:  Uncaught Error: Value of type null is not callable in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42) : eval()'d code:25\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42): eval()\n#1 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/support/offer_freight_scope_page.php(42) : eval()'d code on line 25\n in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_scope_view_test.php:3\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_scope_view_test.php(7): scopeAssert(false, 'Rendering error...')\n#1 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_scope_view_test.php on line 3\n"
+  },
+  {
+    "test": "offer_freight_import_price_basis",
+    "code": 255,
+    "output": "\nWarning: file_get_contents(/private/tmp/weconnect-mariadb-501-matrixdest/instance-marker): Failed to open stream: No such file or directory in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php on line 17\n\nFatal error: Uncaught TypeError: trim(): Argument #1 ($string) must be of type string, false given in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php:17\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php(17): trim(false)\n#1 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php on line 17\nPHP Warning:  file_get_contents(/private/tmp/weconnect-mariadb-501-matrixdest/instance-marker): Failed to open stream: No such file or directory in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php on line 17\nPHP Fatal error:  Uncaught TypeError: trim(): Argument #1 ($string) must be of type string, false given in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php:17\nStack trace:\n#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php(17): trim(false)\n#1 {main}\n  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_import_price_basis_test.php on line 17\n"
+  }
+]

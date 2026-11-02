@@ -69,6 +69,7 @@ final class OfferStructureService
             ['area_key'=>'contact_company', 'label'=>'Unternehmen', 'parent_key'=>'contact_container', 'sort_order'=>960, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'contact_persons', 'label'=>'Ansprechpartner', 'parent_key'=>'contact_container', 'sort_order'=>970, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'contact_booking', 'label'=>'Auftragskontakt', 'parent_key'=>'contact_container', 'sort_order'=>980, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+            ['area_key'=>'contact_acceptance', 'label'=>'Schriftliche Angebotsannahme', 'parent_key'=>'contact_container', 'sort_order'=>990, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'general', 'label'=>'Allgemein / Sonstige Bausteine', 'parent_key'=>'', 'sort_order'=>700, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'terms', 'label'=>'Bedingungen', 'parent_key'=>'', 'sort_order'=>800, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
         ];
@@ -96,9 +97,9 @@ final class OfferStructureService
                 ON DUPLICATE KEY UPDATE area_key=area_key');
     
             foreach (self::defaultRules() as $rule) {
-                // Migration 463 places this new rule after the actual additional-services rule.
+                // Migrations 463/476 place new rules after the actual sibling rules.
                 // Do not seed it at the fallback position during a staged file upload.
-                if ($rule['area_key'] === 'road_surcharge') { continue; }
+                if (in_array($rule['area_key'], ['road_surcharge', 'contact_acceptance'], true)) { continue; }
                 $stmt->execute([
                     ':area_key'=>$rule['area_key'],
                     ':label'=>$rule['label'],
@@ -173,7 +174,7 @@ final class OfferStructureService
         }
         if (isset($rules['payment_terms'])) { $rules['payment_terms']['is_active'] = 0; }
         if (isset($rules['logistics_payment_terms'])) { $rules['logistics_payment_terms']['is_active'] = 0; }
-        foreach (['contact_company','contact_persons','contact_booking'] as $contactArea) {
+        foreach (['contact_company','contact_persons','contact_booking','contact_acceptance'] as $contactArea) {
             if (isset($rules[$contactArea])) { $rules[$contactArea]['parent_key'] = 'contact_container'; }
         }
     
@@ -356,6 +357,7 @@ final class OfferStructureService
             'contact_company' => 'contact_container',
             'contact_persons' => 'contact_container',
             'contact_booking' => 'contact_container',
+            'contact_acceptance' => 'contact_container',
         ];
         return $parents[$childArea] ?? '';
     }

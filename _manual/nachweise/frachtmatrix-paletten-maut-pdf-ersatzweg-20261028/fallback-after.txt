@@ -1,0 +1,4 @@
+PHP Deprecated:  App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-pallet-toll-20261028/work/app/Pdf/SimplePdf.php on line 99
+
+Deprecated: App\Pdf\SimplePdf::text(): Implicitly marking parameter $size as nullable is deprecated, the explicit nullable type must be used instead in /private/tmp/weconnect-pallet-toll-20261028/work/app/Pdf/SimplePdf.php on line 99
+Pallet toll native storage (14 rows): import, unchanged per-palette components, derived total, edit/reload, copy, repeat, broken-reference PDF fallback, isolation and rollback passed

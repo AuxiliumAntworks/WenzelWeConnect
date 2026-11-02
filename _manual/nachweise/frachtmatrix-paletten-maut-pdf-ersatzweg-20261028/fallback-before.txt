@@ -1,0 +1,11 @@
+PHP Fatal error:  Uncaught RuntimeException: Fallback lost matrix identity before native dispatch. in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php:14
+Stack trace:
+#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php(112): check(false, 'Fallback lost m...')
+#1 {main}
+  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php on line 14
+
+Fatal error: Uncaught RuntimeException: Fallback lost matrix identity before native dispatch. in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php:14
+Stack trace:
+#0 /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php(112): check(false, 'Fallback lost m...')
+#1 {main}
+  thrown in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php on line 14

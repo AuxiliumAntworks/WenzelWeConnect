@@ -206,7 +206,7 @@ final class Layout
     private static function staticAssetVersion(string $publicPath, string $fallback): string
     {
         $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
-        if (in_array($publicPath, ['assets/admin/country-select.js', 'assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css', 'assets/admin/tenant-toolbar.css', 'assets/admin/tenant-toolbar.js'], true)) {
+        if (in_array($publicPath, ['assets/admin/page-screenshot.js', 'vendor/html2canvas-pro/html2canvas-pro-2.5.2.min.js', 'assets/admin/country-select.js', 'assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css', 'assets/admin/tenant-toolbar.css', 'assets/admin/tenant-toolbar.js'], true)) {
             $hash = @hash_file('sha256', $absolutePath);
             return $hash !== false ? substr($hash, 0, 12) : $fallback;
         }
@@ -900,6 +900,14 @@ final class Layout
             echo '<form method="post" action="/system/system/debug-mode" class="uk-display-inline"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="enabled" value="'.($debugActive ? '0' : '1').'"><input type="hidden" name="return_path" value="'.$returnPath.'"><button class="uk-button uk-button-small '.($debugActive ? 'uk-button-danger' : 'uk-button-default').'" type="submit"><span uk-icon="'.($debugActive ? 'close' : 'bug').'"></span> Debug-Modus '.($debugActive ? 'beenden' : 'aktivieren').'</button></form>';
         }
         echo '<button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Verbesserung vorschlagen</button></div></div>';
+        if ($isSysadmin && Auth::viewAsRoleId() === null) {
+            echo '<div class="w-actions uk-margin-small-top" data-page-screenshot-controls>' . Ui::button('Screenshot kopieren', '', 'secondary', 'camera', [
+                'data-page-screenshot' => '1',
+                'data-renderer-src' => '/vendor/html2canvas-pro/html2canvas-pro-2.5.2.min.js?v=' . self::staticAssetVersion('vendor/html2canvas-pro/html2canvas-pro-2.5.2.min.js', '2.5.2'),
+                'title' => 'Ganze Seite als Bild in die Zwischenablage kopieren',
+            ]) . '<span class="w-small w-muted" role="status" aria-live="polite" data-page-screenshot-status></span></div>';
+            echo '<script defer src="/assets/admin/page-screenshot.js?v=' . self::staticAssetVersion('assets/admin/page-screenshot.js', '1') . '"></script>';
+        }
         if ($debugActive && is_array($user)) { self::renderSysadminDebugPanel($user); }
         echo '</main>';
         $helpVisible = false;

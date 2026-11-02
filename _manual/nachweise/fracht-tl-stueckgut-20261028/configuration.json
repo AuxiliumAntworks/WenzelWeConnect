@@ -1,0 +1,25 @@
+{
+    "date": "2026-10-28",
+    "block_id": 57,
+    "code": "freight.tl",
+    "before": [
+        "ltl",
+        "ftl",
+        "ltl_ftl"
+    ],
+    "after": [
+        "piece_goods",
+        "ltl",
+        "ftl",
+        "ltl_ftl"
+    ],
+    "service_group_terms": 0,
+    "local_database": "/private/tmp/weconnect-freight-tl-piecegoods-20261028/local-config.sqlite",
+    "checks": [
+        "Ausgangssperre reproduziert",
+        "Konfiguration in isolierter SQLite-Konfigurationskopie gespeichert und erneut gelesen",
+        "Alle zehn Leistungsarten gegen Hinzufügen- und Zuordnungsprüfung geprüft",
+        "Bisherige drei Freigaben und sechs übrige Sperren erhalten"
+    ],
+    "online_status": "Nur gelesen; Änderung wartet auf konkrete Nutzerfreigabe"
+}

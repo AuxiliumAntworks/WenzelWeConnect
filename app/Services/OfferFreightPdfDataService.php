@@ -350,11 +350,16 @@ final class OfferFreightPdfDataService
             if ($matrix <= 0) { return $freightRows; }
 
             // Legacy offers can have saved matrix metadata without snapshot cells.
-            // Keep their saved freight prices and carry the same matrix's notes into the PDF.
+            // Keep their saved freight prices and carry the same matrix's notes/type into the PDF.
+            $isPalletToll = FreightMatrixPalletToll::isMatrix($matrixData);
             foreach ($freightRows as &$line) {
                 $lineSetId = (int)($line['tariff_set_id'] ?? 0);
                 if ($lineSetId <= 0 || $lineSetId === (int)($matrixData['source_tariff_set_id'] ?? 0)) {
                     $line['bulkiness_rules_json'] = (string)($matrixData['bulkiness_rules_json'] ?? '');
+                    if ($isPalletToll) {
+                        $line['tariff_basis'] = FreightMatrixPalletToll::BASIS;
+                        $line['parcel_country_layout'] = (string)($matrixData['parcel_country_layout'] ?? '');
+                    }
                 }
             }
             unset($line);
@@ -484,7 +489,7 @@ final class OfferFreightPdfDataService
                     'title' => (string)(($line['tariff_name'] ?? '') ?: ($line['route_label'] ?? 'Frachtkosten')),
                     'country' => trim((string)($line['country_code'] ?? '')),
                     'country_scope' => trim((string)($line['country_scope'] ?? '')),
-                    'tariff_basis' => strtoupper(trim((string)($line['tariff_basis'] ?? 'PAL'))),
+                    'tariff_basis' => FreightMatrixPalletToll::isMatrix($line) ? FreightMatrixPalletToll::BASIS : strtoupper(trim((string)($line['tariff_basis'] ?? 'PAL'))),
                     'pallet_code' => trim((string)(($line['pallet_type_code'] ?? '') ?: ($line['loading_equipment_code'] ?? ''))),
                     'pallet' => trim((string)(($line['pallet_type_name'] ?? '') ?: (($line['loading_equipment_name'] ?? '') ?: (($line['pallet_type_code'] ?? '') ?: ($line['loading_equipment_code'] ?? ''))))),
                     'pallet_height' => \App\Services\FreightMatrixFormatService::palletHeightLabel($line['pallet_height_cm'] ?? ''),

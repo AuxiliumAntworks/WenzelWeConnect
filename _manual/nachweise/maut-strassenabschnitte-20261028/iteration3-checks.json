@@ -1,0 +1,23 @@
+{
+  "integrity": {
+    "annotated_edges": 1106,
+    "changed_tiles": 4,
+    "removed_edges": 0,
+    "changed_old_fields": 0
+  },
+  "network_php_checks": 36,
+  "ndw_registry_tests": 19,
+  "ndw_download_tests": 3,
+  "builder_checks": 7,
+  "zero_rate_checks": 17,
+  "registry_download_checks": 6,
+  "root_deployment": false,
+  "production_tested": false,
+  "design_audit": "passed",
+  "browser_widths": [
+    1440,
+    390
+  ],
+  "source_links": 3,
+  "production_written": false
+}

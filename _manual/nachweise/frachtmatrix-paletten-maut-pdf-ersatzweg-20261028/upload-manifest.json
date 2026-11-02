@@ -1,0 +1,22 @@
+[
+  {
+    "path": "app/Services/OfferFreightPdfDataService.php",
+    "server_before_sha256": "ad6c8dec2f545e8da27d69a752eeb686e06e4d835724607c88fcbc99749562bb",
+    "upload_sha256": "72231dd90f380c1e8db7571c82a1f8fed45270b369ec5faafa83b4812bf5dca7"
+  },
+  {
+    "path": "app/Services/OfferFreightMatrixService.php",
+    "server_before_sha256": "9359a3e6facbc1689ee3146f6d7466ddd2477ecc873cfdceec1ac878dafa0f4c",
+    "upload_sha256": "f606f86ea71295a62c9028dc674f36bab4dab0f7013ed055a7cccc4753058f8e"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletToll.php",
+    "server_before_sha256": "ae6a697a7521c192de059352bb2c6d756134fbb8ed0c7fd098309a22734b4ace",
+    "upload_sha256": "0bdf9af01ed844a8b8571461d9b078e32bdff027896b31d0f21b55f35d2d16ac"
+  },
+  {
+    "path": "app/Views/PalletTollSimplePdfRenderer.php",
+    "server_before_sha256": "ea9ca54284eb3b8be26ad1ec3144ed2214e9fb71011f7151b5ae4b32e1b60ea8",
+    "upload_sha256": "e995d4d83f5093a8692d5a5dd36b08d191112db695f70956197393bdb867e64f"
+  }
+]

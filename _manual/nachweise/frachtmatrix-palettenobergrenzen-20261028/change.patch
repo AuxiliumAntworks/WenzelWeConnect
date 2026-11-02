@@ -1,0 +1,146 @@
+--- a/app/Services/OfferFreightSaveService.php
++++ b/app/Services/OfferFreightSaveService.php
+@@ -209,14 +209,14 @@
+                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', (string)$basis['weight_from']);
+                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', (string)$basis['weight_to']);
+                     }
+-                    if (isset($_POST['freight_ai_token']) || in_array(($validation['schema'] ?? ''), [FreightMatrixPalletToll::SCHEMA,'parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones',...FreightMatrixBundleParser::SCHEMAS], true)) {
++                    if (isset($_POST['freight_ai_token']) || in_array(($validation['schema'] ?? ''), [FreightMatrixPalletToll::SCHEMA,'parcel_country_weights','ibc_destinations','pallet_tier_text_zones','pallet_tier_postal_zones','freight_weight_text_zones',...FreightMatrixBundleParser::SCHEMAS], true)) {
+                         if (OfferFreightMatrixService::syncSnapshot($pdo,$offerId,$tariffSetId,$blockInstanceId,current_user_id())<=0) {
+                             throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
+                         }
+                     }
+                     if (is_string($_POST['freight_ai_token'] ?? null)) { FreightMatrixAiDraft::recordWrite($pdo, $offerId, $blockInstanceId, $tariffSetId, $_POST['freight_ai_token']); }
+                     $pdo->commit();
+-                    if (!isset($_POST['freight_ai_token']) && !in_array(($validation['schema'] ?? ''), [FreightMatrixPalletToll::SCHEMA,'parcel_country_weights','ibc_destinations','pallet_tier_text_zones','freight_weight_text_zones',...FreightMatrixBundleParser::SCHEMAS], true)) {
++                    if (!isset($_POST['freight_ai_token']) && !in_array(($validation['schema'] ?? ''), [FreightMatrixPalletToll::SCHEMA,'parcel_country_weights','ibc_destinations','pallet_tier_text_zones','pallet_tier_postal_zones','freight_weight_text_zones',...FreightMatrixBundleParser::SCHEMAS], true)) {
+                         \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
+                     }
+                     if (is_string($_POST['freight_ai_token'] ?? null)) { FreightMatrixAiDraft::forget($_POST['freight_ai_token']); }
+--- a/app/Services/FreightMatrixImportService.php
++++ b/app/Services/FreightMatrixImportService.php
+@@ -167,7 +167,7 @@
+         $importedRows = 0;
+         $importedPrices = 0;
+         $sort = 10;
+-        $isPalletTier = ($validation['schema'] ?? '') === 'pallet_tier_text_zones';
++        $isPalletTier = in_array(($validation['schema'] ?? ''), ['pallet_tier_text_zones', 'pallet_tier_postal_zones'], true);
+         $loadingUnitShortLabel = $isPalletTier ? 'Pal.' : (($validation['schema'] ?? '') === 'pallet_weight_text_zones' ? 'EWP' : \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $set));
+     
+         foreach ((array)($validation['rows'] ?? []) as $parsedRow) {
+@@ -304,7 +304,7 @@
+         $stmt->execute([
+             ':name'=>$matrixName,
+             ':description'=>'',
+-            ':tariff_basis'=>($validation['schema'] ?? '') === FreightMatrixPalletToll::SCHEMA ? 'custom' : $loadUnitCode,
++            ':tariff_basis'=>in_array(($validation['schema'] ?? ''), [FreightMatrixPalletToll::SCHEMA, 'pallet_tier_postal_zones'], true) ? 'custom' : $loadUnitCode,
+             ':country_code'=>$countryCode,
+             ':country_scope'=>$senderLocation,
+             ':pallet_type_code'=>$loadUnitCode,
+--- a/app/Services/FreightMatrixPalletTierParser.php
++++ b/app/Services/FreightMatrixPalletTierParser.php
+@@ -3,7 +3,7 @@
+ 
+ namespace App\Services;
+ 
+-/** Shipment totals for pallet upper limits and full loads with variable text zones. */
++/** Pallet upper limits: shipment totals with text zones, or explicit unit prices with postal zones. */
+ final class FreightMatrixPalletTierParser
+ {
+     private static function cells(string $line): array
+@@ -14,18 +14,18 @@
+     public static function matches(array $lines): bool
+     {
+         foreach ($lines as $line) {
+-            if (preg_match('/^(?:bis\s+\d+\s*Pal\.?|Komplett(?:ladung)?)$/iu', self::cells($line)[0] ?? '')) { return true; }
++            if (preg_match('/^(?:bis\s+\d+\s*(?:Pal\.?|Palette[n]?)|Komplett(?:ladung)?)$/iu', self::cells($line)[0] ?? '')) { return true; }
+         }
+         return false;
+     }
+ 
+     public static function validate(string $input, array $lines, string $basis = ''): array
+     {
+-        $errors = $zones = $labels = $rows = [];
++        $errors = $zones = $labels = $rows = $postalRows = [];
+         $lastQuantity = 0;
+         $fullLoadSeen = false;
+         $priceCount = 0;
+-        if ($basis !== '' && $basis !== 'VP') {
++        if ($basis !== '' && !in_array($basis, ['VP', 'FP'], true)) {
+             $errors[] = 'Für Palettenstaffeln mit Gesamtpreisen bitte die Preisbasis „Sendungspreise“ auswählen.';
+         }
+         foreach ($lines as $index => $line) {
+@@ -47,12 +47,13 @@
+                 }
+                 continue;
+             }
+-            $definition = FreightMatrixShipmentTierService::definition($first);
++            $definition = FreightMatrixShipmentTierService::definition(preg_replace('/Palette[n]?$/iu', 'Pal.', $first) ?? $first);
+             if ($definition !== null) {
+                 $quantity = $definition['pallet_count'];
+                 if ($fullLoadSeen || ($quantity > 0 && $quantity <= $lastQuantity)) {
+                     $errors[] = 'Zeile '.$lineNo.': Palettengrenzen müssen eindeutig und aufsteigend sein; Komplettladung darf nur einmal am Ende stehen.';
+                 }
++                if ($quantity === 0 && $basis === 'FP') { $errors[] = 'Zeile '.$lineNo.': Komplettladung benötigt einen Sendungspreis, keinen Preis je Palette.'; }
+                 if ($quantity === 0) { $fullLoadSeen = true; } else { $lastQuantity = $quantity; }
+                 $prices = [];
+                 foreach ($zones as $zone => $column) {
+@@ -68,18 +69,22 @@
+                 }
+                 // Use the established Stückgut/LTL upper-quantity calculation: no division.
+                 foreach ($prices as &$price) {
+-                    if ($price !== null) { $price = FreightMatrixShipmentTierService::total($definition, $price); }
++                    if ($price !== null && $basis !== 'FP') { $price = FreightMatrixShipmentTierService::total($definition, $price); }
+                 }
+                 unset($price);
+                 $rows[] = [
+                     'line'=>$lineNo, 'row_key'=>$definition['label'], 'pallet_count'=>$quantity,
+-                    'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>'VP',
++                    'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>$basis === 'FP' ? 'FP' : 'VP',
+                     'label'=>$definition['label'], 'weight_from_kg'=>null, 'weight_to_kg'=>null,
+-                    'info'=>$quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : 'Sendungspreis für eine Palette'),
++                    'info'=>$basis === 'FP' ? 'Preis je Palette bis zur angegebenen Menge' : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : 'Sendungspreis für eine Palette')),
+                     'prices'=>$prices,
+                 ];
+                 $allowed = [0, ...array_values($zones)];
+-            } elseif (!$labels && !$rows && !preg_match('/^(?:bis\b|\d|Komplett)/iu', $first)) {
++            } elseif (!$labels && !$rows && in_array(mb_strtolower($first), ['', 'plz', 'plz.'], true)
++                && self::postalRow($cells, $zones)) {
++                $postalRows[] = array_map(static fn(int $column): string => $cells[$column], array_values($zones));
++                $allowed = [0, ...array_values($zones)];
++            } elseif (!$labels && !$postalRows && !$rows && !preg_match('/^(?:bis\b|\d|Komplett)/iu', $first)) {
+                 // A blank leading cell is optional for the single region row.
+                 $start = $first === '' || preg_match('/^(?:PLZ|Region(?:en)?)$/iu', $first) ? 1 : 0;
+                 $allowed = $start === 1 ? [0] : [];
+@@ -101,15 +106,27 @@
+             }
+         }
+         if (!$zones) { $errors[] = 'Keine Zonen erkannt.'; }
+-        if (!$labels) { $errors[] = 'Die Regionsbezeichnungen der Textzonen fehlen.'; }
++        if (!$labels && !$postalRows) { $errors[] = 'Die Regionsbezeichnungen oder PLZ-Bereiche der Zonen fehlen.'; }
++        if ($basis === 'FP' && !$postalRows) { $errors[] = 'Für Palettenstaffeln mit Gesamtpreisen bitte die Preisbasis „Sendungspreise“ auswählen.'; }
+         if (!$rows) { $errors[] = 'Keine Palettenstaffeln erkannt.'; }
+         return [
+             'ok'=>!$errors, 'errors'=>$errors,
+-            'warnings'=>['Textzonen ohne PLZ-Zuordnung; es werden keine Postleitzahlbereiche abgeleitet.', 'Unveränderte Gesamtpreise je Sendung; „bis“ bezeichnet eine Palettenobergrenze, „Komplett“ eine Komplettladung. Land und Lademittel kommen aus den Importangaben.'],
++            'warnings'=>$postalRows ? ['PLZ-Zuordnung aus der Tabelle; „bis“ bezeichnet die Palettenobergrenze. Preise bleiben unverändert; Land und Lademittel kommen aus den Importangaben.'] : ['Textzonen ohne PLZ-Zuordnung; es werden keine Postleitzahlbereiche abgeleitet.', 'Unveränderte Gesamtpreise je Sendung; „bis“ bezeichnet eine Palettenobergrenze, „Komplett“ eine Komplettladung. Land und Lademittel kommen aus den Importangaben.'],
+             'delimiter'=>FreightMatrixParser::detectDelimiter($lines), 'country_code'=>'',
+             'zone_numbers'=>array_keys($zones), 'rows'=>$rows, 'row_count'=>count($rows), 'price_count'=>$priceCount,
+-            'raw'=>$input, 'schema'=>'pallet_tier_text_zones', 'uses_selected_matrix_country'=>true, 'price_basis'=>'VP',
+-            'metadata'=>['zone_labels'=>$labels, 'preis'=>'Gesamtpreise je Sendung / Palettenstaffel'],
++            'raw'=>$input, 'schema'=>$postalRows ? 'pallet_tier_postal_zones' : 'pallet_tier_text_zones', 'uses_selected_matrix_country'=>true, 'price_basis'=>$basis === 'FP' ? 'FP' : 'VP',
++            'metadata'=>($postalRows ? ['plz_rows'=>$postalRows] : ['zone_labels'=>$labels]) + ['preis'=>$basis === 'FP' ? 'Palettenpreise' : 'Gesamtpreise je Sendung / Palettenstaffel'],
+         ];
+     }
++    /** Require complete postal cells; never extract incidental numbers from region names. */
++    private static function postalRow(array $cells, array $zones): bool
++    {
++        foreach ($zones as $column) {
++            $value = $cells[$column] ?? '';
++            if (!preg_match('/^(?:PLZ\.?\s*)?\d{1,5}x{0,5}(?:\s*[-–—]\s*\d{1,5}x{0,5})?(?:\s*[,;\/]\s*\d{1,5}x{0,5}(?:\s*[-–—]\s*\d{1,5}x{0,5})?)*$/iuD', $value)
++                || !ZoneModelService::parsePostalCodeCell($value)) { return false; }
++        }
++        return (bool)$zones;
++    }
++
+ }

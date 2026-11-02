@@ -8,7 +8,7 @@ page_start('Frachtmatrix · KI-Vorschau','Erkannte Werte prüfen, bevor die Ange
 <div class="uk-alert-danger" role="alert" data-w-toast-ignore="1"><?= e($error) ?></div>
 <p>Es wurden keine Matrixdaten gespeichert. Die Eingaben bleiben im Frachtimport erhalten.</p>
 <?php if($imageSelected??false): ?><p>Bitte den Screenshot beim erneuten Versuch wieder auswählen; die Dateiauswahl wird vom Browser nicht gespeichert.</p><?php endif; ?>
-<?php elseif($result!==null): $preview=$result['preview'];$mapping=$result['mapping'];$priceDisplay=\App\Services\FreightMatrixAiPricePreview::build($result,$post['matrix_import_price_basis']); ?>
+<?php elseif($result!==null): $preview=$result['preview'];$mapping=$result['mapping'];$isPalletToll=$mapping['matrix_type']===\App\Services\FreightMatrixPalletToll::SCHEMA;$priceDisplay=\App\Services\FreightMatrixAiPricePreview::build($result,$post['matrix_import_price_basis']); ?>
 <div class="uk-alert-warning" role="status" data-w-toast-ignore="1"><strong>Noch nicht importiert.</strong> Die Bestätigung ersetzt die bestehende Frachtmatrix dieses Angebotsbausteins.</div>
 <div class="wc-form-grid uk-margin-bottom">
     <div class="wc-field"><span>Preisbasis</span><div class="wc-field__value"><?= e(['FP'=>'Palettenpreise','VP'=>'Sendungspreise','PP'=>'Paketpreise','GW'=>'Gewichtsabhängige Frachtmatrix'][$post['matrix_import_price_basis']]) ?></div></div>
@@ -30,18 +30,19 @@ page_start('Frachtmatrix · KI-Vorschau','Erkannte Werte prüfen, bevor die Ange
     </div>
 </div>
 <?php endif; ?>
-<p class="w-small w-muted">Der Import übernimmt die Quellpreise unverändert mit der gewählten Preisbasis. Die Preisanzeige ändert ausschließlich die Vorschau.</p>
-<div class="w-matrix-scroll uk-margin-bottom" tabindex="0" aria-label="Geprüfte Importpreise"><table class="uk-table uk-table-divider uk-table-hover"><caption data-freight-ai-price-caption aria-live="polite"><?= $priceDisplay['switchable']?($priceDisplay['mode']==='shipment'?'Sendungspreise in EUR':'Palettenpreise in EUR · je Lademittel'):'Geprüfte Importpreise in EUR' ?></caption><thead><tr><th><?= $mapping['matrix_type']==='parcel_countries'?'Land':'Staffel' ?></th>
+<p class="w-small w-muted"><?= $isPalletToll ? 'Fracht und Maut gelten je Palette. Gesamt wird aus beiden Beträgen berechnet.' : 'Der Import übernimmt die Quellpreise unverändert mit der gewählten Preisbasis. Die Preisanzeige ändert ausschließlich die Vorschau.' ?></p>
+<div class="w-matrix-scroll uk-margin-bottom" tabindex="0" aria-label="Geprüfte Importpreise"><table class="uk-table uk-table-divider uk-table-hover"><caption data-freight-ai-price-caption aria-live="polite"><?= $priceDisplay['switchable']?($priceDisplay['mode']==='shipment'?'Sendungspreise in EUR':'Palettenpreise in EUR · je Lademittel'):'Geprüfte Importpreise in EUR' ?></caption><thead><tr><th><?= $isPalletToll ? 'Pal.' : ($mapping['matrix_type']==='parcel_countries'?'Land':'Staffel') ?></th>
 <?php foreach($preview['zone_numbers'] as $zone):
 $geo=[];if($mapping['matrix_type']!=='parcel_countries')foreach($mapping['zones'] as $sourceZone)if($sourceZone['zone_number']===$zone)$geo=array_column($sourceZone['geo_cells'],'t');
-$columnLabel=$preview['metadata']['parcel_country_layout']['columns'][$zone]['label']??('Zone '.$zone);
+$columnLabel=$preview['metadata']['component_labels'][$zone]??$preview['metadata']['parcel_country_layout']['columns'][$zone]['label']??('Zone '.$zone);
 ?><th class="uk-text-right"><?= e($columnLabel) ?><div class="w-small w-muted"><?= e(implode(' / ',$geo)) ?></div></th><?php endforeach; ?>
+<?php if($isPalletToll): ?><th scope="col" class="uk-text-right">Gesamt</th><?php endif; ?>
 </tr></thead><tbody>
 <?php foreach($preview['rows'] as $rowIndex=>$row): ?><tr><th scope="row"><?= e((string)($row['label']??$row['row_key'])) ?></th>
-<?php foreach($preview['zone_numbers'] as $zone): $amounts=$priceDisplay['prices'][$rowIndex][$zone];$value=$amounts[$priceDisplay['mode']]; ?><td class="uk-text-right uk-text-nowrap" data-freight-ai-price data-unit-price="<?= $amounts['unit']===null?'':e(number_format($amounts['unit'],2,'.','')) ?>" data-shipment-price="<?= $amounts['shipment']===null?'':e(number_format($amounts['shipment'],2,'.','')) ?>"><?= $value===null?'—':e(number_format((float)$value,2,',','.')).' €' ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+<?php foreach($preview['zone_numbers'] as $zone): $amounts=$priceDisplay['prices'][$rowIndex][$zone];$value=$amounts[$priceDisplay['mode']]; ?><td class="uk-text-right uk-text-nowrap" data-freight-ai-price data-unit-price="<?= $amounts['unit']===null?'':e(number_format($amounts['unit'],2,'.','')) ?>" data-shipment-price="<?= $amounts['shipment']===null?'':e(number_format($amounts['shipment'],2,'.','')) ?>"><?= $value===null?'—':e(number_format((float)$value,2,',','.')).' €' ?></td><?php endforeach; ?><?php if($isPalletToll): ?><td class="uk-text-right"><strong><?= e(number_format($row['total'],2,',','.')) ?> €</strong></td><?php endif; ?></tr><?php endforeach; ?>
 </tbody></table></div></div>
 <details class="wc-accordion uk-margin"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="table" aria-hidden="true"></span><span class="wc-accordion__title">Quelltabelle</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body"><div class="uk-overflow-auto"><pre><?= e($post['excel_matrix_data']) ?></pre></div></div></details>
-<p class="w-small">Importpreisbasis: <strong><?= e(\App\Services\FreightMatrixImportPriceBasis::label($post['matrix_import_price_basis'])) ?></strong> · Quellpreise unverändert</p>
+<p class="w-small">Importpreisbasis: <strong><?= e(\App\Services\FreightMatrixImportPriceBasis::label($post['matrix_import_price_basis'])) ?></strong> · <?= $isPalletToll ? 'Fracht und Maut unverändert; Gesamt berechnet' : 'Quellpreise unverändert' ?></p>
 <form method="post" action="/system/offers/freight/?offer_id=<?= (int)$offerId ?>&amp;block_instance_id=<?= (int)$blockInstanceId ?>">
 <?= csrf_field() ?><input type="hidden" name="offer_id" value="<?= (int)$offerId ?>"><input type="hidden" name="block_instance_id" value="<?= (int)$blockInstanceId ?>"><input type="hidden" name="freight_ai_token" value="<?= e($token) ?>">
 <button class="uk-button w-primary" name="freight_ai_action" value="confirm"><span uk-icon="check" aria-hidden="true"></span> Geprüfte Matrix importieren</button>

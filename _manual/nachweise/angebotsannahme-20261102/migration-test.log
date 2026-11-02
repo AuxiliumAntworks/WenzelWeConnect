@@ -1,0 +1,2 @@
+PASS: native MariaDB optional catalog seed, repeated execution, administrator changes, existing offers/template selections preserved.
+Isolated socket-only MariaDB stopped after test.

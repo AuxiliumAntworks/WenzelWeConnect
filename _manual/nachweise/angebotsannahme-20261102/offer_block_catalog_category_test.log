@@ -1,0 +1,5 @@
+offer block catalog category test passed
+PHP Warning:  Undefined variable $blocksSupportDeletion in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/settings/blocks.php on line 27
+PHP Warning:  Undefined variable $freightMatrixEditorReady in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/settings/blocks.php on line 167
+PHP Warning:  Undefined variable $blocksSupportDeletion in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/settings/blocks.php on line 27
+PHP Warning:  Undefined variable $freightMatrixEditorReady in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Views/settings/blocks.php on line 167

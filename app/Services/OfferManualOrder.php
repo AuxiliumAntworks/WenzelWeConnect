@@ -30,6 +30,14 @@ final class OfferManualOrder
         $byId = [];
         foreach ($units as $unit) {
             $unit['children'] = self::rows($unit['children']);
+            if (OfferContactBlockService::isGroup($unit['parent'])) {
+                $signatures = []; $contacts = [];
+                foreach ($unit['children'] as $child) {
+                    if (OfferBlockEditorRegistry::kind($child) === 'acceptance_signature') $signatures[] = $child;
+                    else $contacts[] = $child;
+                }
+                $unit['children'] = array_merge($contacts, $signatures);
+            }
             $byId[(int)$unit['parent']['id']] = $unit;
         }
         return array_map(static fn($row) => $byId[(int)$row['id']], self::rows(array_column($units, 'parent')));
@@ -43,7 +51,11 @@ final class OfferManualOrder
                 if ($unit['area'] === 'front') return [];
                 return array_column(array_values(array_filter($units, static fn($u) => $u['area'] !== 'front')), 'parent');
             }
-            foreach ($unit['children'] as $child) if ((int)$child['id'] === $id) return $unit['children'];
+            foreach ($unit['children'] as $child) if ((int)$child['id'] === $id) {
+                if (!OfferContactBlockService::isGroup($unit['parent'])) return $unit['children'];
+                if (OfferBlockEditorRegistry::kind($child) === 'acceptance_signature') return [];
+                return array_values(array_filter($unit['children'], static fn(array $row): bool => OfferBlockEditorRegistry::kind($row) !== 'acceptance_signature'));
+            }
         }
         throw new DomainException('Baustein gehört nicht zum aktiven Angebot.');
     }

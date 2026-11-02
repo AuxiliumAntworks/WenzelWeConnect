@@ -1,0 +1,65 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 1719 >>
+stream
+BT /F1 10 Tf 1 0 0 1 42.52 785.2 Tm (Fracht / Maut) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 768.2 Tm (Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 237.12 768.2 Tm (Fracht) Tj ET
+BT /F1 9 Tf 1 0 0 1 366.4 768.2 Tm (Maut Inl.) Tj ET
+BT /F1 9 Tf 1 0 0 1 521.6 768.2 Tm (Gesamt) Tj ET
+42.52 760.2 m 552.76 760.2 l S
+BT /F1 9 Tf 1 0 0 1 42.52 748.2 Tm (1 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 748.2 Tm (€ 21,58) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 748.2 Tm (€ 0,26) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 748.2 Tm (€ 21,84) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 731.2 Tm (2 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 731.2 Tm (€ 31,83) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 731.2 Tm (€ 0,51) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 731.2 Tm (€ 32,34) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 714.2 Tm (3 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 714.2 Tm (€ 41,54) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 714.2 Tm (€ 0,77) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 714.2 Tm (€ 42,31) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 697.2 Tm (4 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 697.2 Tm (€ 48,01) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 697.2 Tm (€ 1,03) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 697.2 Tm (€ 49,04) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 680.2 Tm (5 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 680.2 Tm (€ 50,49) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 680.2 Tm (€ 1,28) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 680.2 Tm (€ 51,77) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 663.2 Tm (6 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 663.2 Tm (€ 55,56) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 663.2 Tm (€ 1,53) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 663.2 Tm (€ 57,09) Tj ET
+BT /F1 9 Tf 1 0 0 1 42.52 646.2 Tm (7 Pal.) Tj ET
+BT /F1 9 Tf 1 0 0 1 232.8 646.2 Tm (€ 62,58) Tj ET
+BT /F1 9 Tf 1 0 0 1 379.36 646.2 Tm (€ 1,78) Tj ET
+BT /F1 9 Tf 1 0 0 1 517.28 646.2 Tm (€ 64,36) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000001982 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2114
+%%EOF

@@ -1,0 +1,45 @@
+[
+  {
+    "test": [
+      "freight_matrix_pallet_toll_test.php"
+    ],
+    "code": 0,
+    "output": "Pallet toll parser: TSV, CSV, Markdown, flat chat, encoding, all 21 expected values, recomputation, basis and malformed inputs passed\nFull source: 14 rows, 28 components, full-load label/amounts, three corrected totals, duplicates and reviewed import passed\n"
+  },
+  {
+    "test": [
+      "freight_matrix_pallet_toll_pdf_test.php"
+    ],
+    "code": 0,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nPallet toll PDF (7 rows): annual/daily snapshot paths, exact totals, aligned headings, incomplete-source rejection and no live reads passed\n"
+  },
+  {
+    "test": [
+      "freight_matrix_pallet_toll_pdf_test.php",
+      "complete"
+    ],
+    "code": 0,
+    "output": "Matrix selection: direct/latest/ID priority, explicit order, legacy association, ambiguity, disabled blocks and no old-price fallback passed.\nTenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.\nPallet toll PDF (14 rows): annual/daily snapshot paths, exact totals, aligned headings, incomplete-source rejection and no live reads passed\n"
+  },
+  {
+    "test": [
+      "freight_matrix_pallet_toll_draft_test.php"
+    ],
+    "code": 0,
+    "output": "Pallet toll AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n"
+  },
+  {
+    "test": [
+      "freight_matrix_pallet_tiers_test.php"
+    ],
+    "code": 0,
+    "output": "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared Stückgut calculation, formats and rejection passed\n"
+  },
+  {
+    "test": [
+      "offer_freight_loading_units_test.php"
+    ],
+    "code": 0,
+    "output": "PASS loading units: row prefixes/ranges, quantity types, both PDF templates, legends, dimensions, escaping and historical data\n"
+  }
+]

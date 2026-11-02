@@ -1,0 +1,62 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "unchanged_form": [
+        {
+          "x": 1085.21875,
+          "y": 129,
+          "w": 217.78125,
+          "h": 44
+        },
+        {
+          "x": 57,
+          "y": 379,
+          "w": 1246,
+          "h": 364.140625
+        },
+        {
+          "x": 57,
+          "y": 763.140625,
+          "w": 1246,
+          "h": 427.390625
+        }
+      ],
+      "overflow": false,
+      "header_back": 1
+    },
+    {
+      "width": 390,
+      "unchanged_form": [
+        {
+          "x": 25,
+          "y": 224,
+          "w": 209.890625,
+          "h": 44
+        },
+        {
+          "x": 23,
+          "y": 408,
+          "w": 344,
+          "h": 885.15625
+        },
+        {
+          "x": 23,
+          "y": 1313.15625,
+          "w": 344,
+          "h": 894.5625
+        }
+      ],
+      "overflow": false,
+      "header_back": 1
+    }
+  ],
+  "states": [
+    "partial",
+    "date_required",
+    "unavailable",
+    "escaped_long_content"
+  ],
+  "errors": [],
+  "production": false
+}

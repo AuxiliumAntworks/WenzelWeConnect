@@ -91,8 +91,21 @@ final class OfferPdfDocumentRenderer
         $coverData = \App\Services\OfferPdfDataService::coverData($offer, $processorContact, $salesContact);
         $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml(), 'coverLayout' => $settings['cover_layout'] ?? null, 'coverRightMm' => (float)($settings['margin_right'] ?? 15), 'introLayout'=>$settings['intro_layout']??null, 'introPaymentTerms'=>$settings['intro_payment_terms']??'', 'introPageMargins'=>['left'=>$settings['margin_left']??15,'right'=>$settings['margin_right']??15,'top'=>$settings['margin_top']??20,'bottom'=>$settings['margin_bottom']??20], 'repeatPageHeading' => !empty($settings['repeat_page_heading']), 'pdfTemplateKind'=>$settings['pdf_template_kind']??null]);
         $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+        // Render each contact group once; optional acceptance titles follow visible fallback sections.
+        $contactHtml = []; $acceptanceTitles = [];
+        foreach ($rows['blocks'] ?? [] as $contactParent) {
+            if (!\App\Services\OfferContactBlockService::isGroup($contactParent)) { continue; }
+            $contactHtml[(int)$contactParent['id']] = OfferContactRenderer::groupPdfHtml($rows['blocks'], $offer, $rows, $contactParent, null, $userId, $acceptanceTitles);
+        }
+        $tocBlocks = $rows['blocks'] ?? [];
+        foreach ($tocBlocks as &$tocBlock) {
+            if (isset($acceptanceTitles[(int)($tocBlock['id'] ?? 0)])) {
+                $tocBlock['title'] = $acceptanceTitles[(int)$tocBlock['id']]; $tocBlock['display_number'] = '';
+            }
+        }
+        unset($tocBlock);
         $tocEnabled = \App\Services\OfferPdfSettingsService::tocEnabled();
-        $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($rows['blocks'] ?? [])) : '';
+        $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($tocBlocks)) : '';
         $tocInserted = true;
         if ($tocHtml !== '') { $html .= $tocHtml.\App\Views\OfferContentRenderer::pageBreakHtml(); }
         $hasTermsBlock = false;
@@ -153,7 +166,7 @@ final class OfferPdfDocumentRenderer
                 continue;
             }
             if (\App\Services\OfferContactBlockService::isGroup($b)) {
-                $html .= \App\Views\OfferContactRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b);
+                $html .= $contactHtml[(int)$b['id']];
                 if (in_array($pageFlowMode, ['after','before_after'], true)) {
                     $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                     $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();

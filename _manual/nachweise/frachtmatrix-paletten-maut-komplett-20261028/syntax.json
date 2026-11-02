@@ -1,0 +1,27 @@
+[
+  {
+    "path": "app/Services/FreightMatrixPalletToll.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixPalletToll.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletTollStorage.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixPalletTollStorage.php\n"
+  },
+  {
+    "path": "tests/freight_matrix_pallet_toll_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/freight_matrix_pallet_toll_test.php\n"
+  },
+  {
+    "path": "tests/offer_freight_pallet_toll_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/offer_freight_pallet_toll_test.php\n"
+  },
+  {
+    "path": "tests/freight_matrix_pallet_toll_pdf_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/freight_matrix_pallet_toll_pdf_test.php\n"
+  }
+]

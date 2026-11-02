@@ -125,6 +125,7 @@ final class OfferValidationService
     }
     
     public static function blockHasContent(array $block, array $freightCountsByBlock, ?int $visibleContacts = null): bool {
+        if (OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return true; }
         $blockCode = strtolower(trim((string)($block['block_code'] ?? '')));
         $groupCode = strtolower(trim((string)($block['group_code'] ?? '')));
         $type = strtolower(trim((string)($block['block_type'] ?? '')));
@@ -522,6 +523,7 @@ final class OfferValidationService
     }
     
     public static function isDailyTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {
+        if (OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return false; }
         $area = $layout !== null ? $layout->area($block) : OfferStructureService::area($block);
         $blob = self::blockBlob($block);
         $isTerms = $area === 'terms'

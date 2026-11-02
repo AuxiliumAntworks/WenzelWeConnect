@@ -1,0 +1,10 @@
+{
+    "freight_tariff_sets": {
+        "parcel_country_layout": true,
+        "import_price_basis": true
+    },
+    "offer_freight_matrices": {
+        "parcel_country_layout": true,
+        "import_price_basis": true
+    }
+}

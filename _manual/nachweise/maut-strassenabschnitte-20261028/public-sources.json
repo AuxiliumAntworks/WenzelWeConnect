@@ -1,0 +1,59 @@
+{
+  "official_downloads": {
+    "flanders-law.html": {
+      "url": "https://codex.vlaanderen.be/PrintDocument.ashx?datum=2026-10-28&geannoteerd=false&id=1023499&print=true",
+      "bytes": 3351288,
+      "sha256": "4e28611c1201eaf6e6f7945fd00ec238fddf1bbda36b8b631d592c287af172ce",
+      "retrieved_at": "2026-10-28T10:20:05.153811+00:00"
+    },
+    "nl-roads-2026.pdf": {
+      "url": "https://www.vrachtwagenheffing.nl/-/media/trucktol/website/hier-gaat-u-vrachtwagenheffing-betalen/lijst-met-wegen.pdf",
+      "bytes": 96846,
+      "sha256": "42931258eccac551f49173c851ebeb491cd13add713cdbf23f44545ea36b2b1a",
+      "retrieved_at": "2026-10-28T10:20:05.444338+00:00"
+    },
+    "nl-regulation.html": {
+      "url": "https://zoek.officielebekendmakingen.nl/stcrt-2024-13728.html",
+      "bytes": 61283,
+      "sha256": "84fea49495abc9acc091e7a509df0e7f3e8e65e28f9b72cc770017961944a5f1",
+      "retrieved_at": "2026-10-28T10:20:06.870141+00:00"
+    },
+    "nl-amendment-2026.html": {
+      "url": "https://zoek.officielebekendmakingen.nl/stcrt-2026-14696.html",
+      "bytes": 38734,
+      "sha256": "0a8a3bc843721e1785d9187b0db1458cdd4f8ec610a08fd6231232a8a33a116c",
+      "retrieved_at": "2026-10-28T10:20:07.524526+00:00"
+    },
+    "ndw-network.gpkg": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/latest/gpkg/20260901-tollCollectionNetwork.gpkg",
+      "bytes": 7229440,
+      "sha256": "fdfaf2031e3062c31e4cf65fd82cf261af8556b8c9b1fae5aaa6d134c85ca6ba",
+      "retrieved_at": "2026-10-28T10:20:08.181206+00:00"
+    },
+    "wallonia.zip": {
+      "url": "https://geoservices.wallonie.be/geotraitement/spwdatadownload/results/a7e400b6-301f-456c-8eec-8fee01bfaba7/RES_ROUTIER_PEAGE_GEOPACKAGE_31370.zip",
+      "bytes": 1967481,
+      "sha256": "c6ad7555163d68b491d469d136e15d098b1933b05acf365ce3073cf7b0f47f37",
+      "retrieved_at": "2026-10-28T10:20:10.648475+00:00"
+    }
+  },
+  "ndw": {
+    "sections": 19248,
+    "effective_dates": [
+      [
+        "2027-01-01",
+        19248
+      ]
+    ],
+    "activated_for_2026": false
+  },
+  "wallonia": {
+    "sections": 1654,
+    "activated": false
+  },
+  "rules_evidence": {
+    "flanders-law.html": "4e28611c1201eaf6e6f7945fd00ec238fddf1bbda36b8b631d592c287af172ce",
+    "nl-roads-2026.pdf": "42931258eccac551f49173c851ebeb491cd13add713cdbf23f44545ea36b2b1a"
+  },
+  "customer_coordinates_sent": false
+}

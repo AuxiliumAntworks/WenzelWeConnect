@@ -1,0 +1,58 @@
+[
+  {
+    "test": "offer_acceptance_signature_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_acceptance_signature_catalog_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_acceptance_signature_native_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_acceptance_signature_mpdf_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_acceptance_signature_tenant_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_block_catalog_category_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_block_instance_service_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_block_data_service_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_block_edit_status_service_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_payment_terms_service_test",
+    "exit": 0
+  },
+  {
+    "test": "tenant_offer_pdf_payment_terms_test",
+    "exit": 255
+  },
+  {
+    "test": "offer_validation_service_callback_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_pdf_generation_service_test",
+    "exit": 0
+  },
+  {
+    "test": "offer_heading_typography_native_test",
+    "exit": 0
+  }
+]

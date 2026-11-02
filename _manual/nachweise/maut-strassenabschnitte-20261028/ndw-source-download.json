@@ -1,0 +1,36 @@
+{
+  "retrieved_at": "2026-10-28T11:54:54.031332+00:00",
+  "files": {
+    "20260501-tollCollectionNetwork.gpkg": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/20260501/gpkg/20260501-tollCollectionNetwork.gpkg",
+      "bytes": 8093696,
+      "sha256": "1f3af5164857f7f964b159d4216e62d2d7839170bf425b0435c004b7ed65f110"
+    },
+    "20260601-mutationAndStatusReport.csv": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/20260601/csv/20260601-mutationAndStatusReport.csv",
+      "bytes": 239038,
+      "sha256": "2b33f4912a10d5bc22ee421b42d4b34d5729d4d6376d62aa840db472cdf46efd"
+    },
+    "20260701-mutationAndStatusReport.csv": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/20260701/csv/20260701-mutationAndStatusReport.csv",
+      "bytes": 245424,
+      "sha256": "cd0bf549737bb22acdc7aef25c38c0bf89b2ce48433c8c4a07ec53ec029ad105"
+    },
+    "20260801-mutationAndStatusReport.csv": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/20260801/csv/20260801-mutationAndStatusReport.csv",
+      "bytes": 252679,
+      "sha256": "996456bafcae4969aead502f8fcd91e293cde7c93e5b2ae7bebb00046ea9eda5"
+    },
+    "20260901-mutationAndStatusReport.csv": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/20260901/csv/20260901-mutationAndStatusReport.csv",
+      "bytes": 242634,
+      "sha256": "86bbb3bdd06030441d4f818880a4ea46f5e6c6b5692010704451f4155081162a"
+    },
+    "20261001-mutationAndStatusReport.csv": {
+      "url": "https://maps.ndw.nu/api/v1/hgvChargeTollCollectionNetwork/20261001/csv/20261001-mutationAndStatusReport.csv",
+      "bytes": 185089,
+      "sha256": "8fdc65283745b4ff6a43ccb029645c393667e52a90079d3cba9c05f0aaab3c1c"
+    }
+  },
+  "private_route_read": false
+}

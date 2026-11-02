@@ -33,6 +33,8 @@ final class FreightMatrixAiService
     public function extract(string $text,string $basis,array $matrix=[]): array
     {
         if(!in_array($basis,['FP','VP','PP','GW'],true))throw new RuntimeException('Bitte zuerst eine Preisbasis auswählen.',422);
+        $known=FreightMatrixPalletToll::recognized($text,$basis);
+        if($known!==null)return $known;
         $grid=new FreightMatrixAiGrid($text);
         return $this->mapGrid($grid,$basis,$matrix,$this->settings(),microtime(true));
     }
@@ -74,7 +76,7 @@ final class FreightMatrixAiService
             return ['source'=>FreightMatrixAiImage::transcribedSource($data['source_grid'])];
         },$started,false);
         $source=$transcription['source'];
-        $result=$this->mapGrid(new FreightMatrixAiGrid($source),$basis,$matrix,$settings,$started,true);
+        $result=FreightMatrixPalletToll::recognized($source,$basis) ?? $this->mapGrid(new FreightMatrixAiGrid($source),$basis,$matrix,$settings,$started,true);
         $result['preview']['warnings'][]='Aus einem Screenshot erkannt: Jede Zahl und Zuordnung mit dem Bild vergleichen. Die automatische Zellprüfung bezieht sich auf die KI-Abschrift und kann Lesefehler im Bild nicht ausschließen.';
         return $result+['source'=>$source,'source_image'=>$image];
     }

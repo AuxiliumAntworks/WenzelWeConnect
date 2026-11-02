@@ -95,9 +95,9 @@ final class FreightMatrixFormatService
         if (in_array($stack, ['1','true','yes','ja'], true)) { $stack = 'stapelbar'; }
         elseif (in_array($stack, ['0','false','no','nein'], true)) { $stack = 'nicht stapelbar'; }
         else { $stack = ''; }
-        $parts = [($set['tariff_basis'] ?? '') === 'IBC_DESTINATIONS'
+        $parts = [FreightMatrixPalletToll::isMatrix($set) ? $origin.' → '.$dest.' · Fracht / Maut' : (($set['tariff_basis'] ?? '') === 'IBC_DESTINATIONS'
             ? $origin.' → '.$dest.($zoneCount > 0 ? ' · '.$zoneCount.' Orte' : '')
-            : self::generatedZoneModelName($origin, $dest, $zoneCount)];
+            : self::generatedZoneModelName($origin, $dest, $zoneCount))];
         if ($unit !== '') { $parts[] = $unit; }
         if ($wf !== '' || $wt !== '') { $parts[] = trim(($wf !== '' ? $wf : '0').'–'.($wt !== '' ? $wt : 'offen').' kg'); }
         if ($height !== '') { $parts[] = 'Höhe '.$height.' cm'; }

@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-10-30T12:32:58.944917+00:00",
+  "files": {
+    "app/Services/RouteDistanceService.php": {
+      "sha256": "2766f72c111c59bc167f0643d0b8c2b64274a5ceba828a92b06cd691bcdf859c",
+      "matches_local": true,
+      "matches_original_server_reference": false
+    },
+    "app/Http/Controller/RouteDistanceController.php": {
+      "sha256": "d019d8f1cbf998302206cefaabfb057cdb1d455f07fdc7c572938c1d14c3a8e0",
+      "matches_local": true,
+      "matches_original_server_reference": false
+    },
+    "app/Views/tools/route-distance.php": {
+      "sha256": "a3cf9298e791cbde40cb1c086cbefa971bbb9227647984aebc272d2a5f6d29cd",
+      "matches_local": false,
+      "matches_original_server_reference": false
+    },
+    "public/assets/admin/route-distance.js": {
+      "sha256": "c357596c1840e883a9e66da1a2206f7945ae61cfc6fbae9cb19ca1d70a0d407e",
+      "matches_local": false,
+      "matches_original_server_reference": false
+    },
+    "app/Services/TollNetwork/RoadIndex.php": {
+      "sha256": "7fe6a7faaedcea75f1a189d33724afaf85fe14e4f59a5ff89ab41461048c241e",
+      "matches_local": false,
+      "matches_original_server_reference": null
+    },
+    "app/Services/TollNetwork/RouteAnalysis.php": {
+      "sha256": "b4130dee6b09a500659aa0a7baaa9672ba0af93c45c8ddcddb813648e49be75d",
+      "matches_local": true,
+      "matches_original_server_reference": null
+    },
+    "data/toll-network/roads/manifest.json": {
+      "sha256": "8fa5e0b1d93d84efce9f0aacc4490046a387effafc3b7923f0f73f2e0188c77c",
+      "matches_local": false,
+      "matches_original_server_reference": null
+    }
+  }
+}

@@ -88,6 +88,7 @@ final class OfferFreightPdfRenderer
         $html = '';
         foreach ($groups as $group) {
             $group = \App\Services\OfferFreightLoadingUnits::group($group, $blockData);
+            $group = \App\Services\FreightMatrixPalletToll::group($group);
             $meta = [];
             // Gewicht, Abmessungen und Palettenhöhe dürfen im PDF ausschließlich aus den
             // angebotsspezifischen Grunddaten dieser eingefügten Matrix kommen.
@@ -114,7 +115,7 @@ final class OfferFreightPdfRenderer
             unset($zone);
             foreach ($group['cells'] as &$cells) {
                 foreach ($cells as &$cell) {
-                    $cell['display_price'] = (($group['tariff_basis'] ?? '') === 'PARCEL_COUNTRIES' ? '€ ' : '').self::price((float)$cell['price'], (string)($cell['currency'] ?? $group['currency'] ?? 'EUR'));
+                    $cell['display_price'] = (in_array(($group['tariff_basis'] ?? ''), ['PARCEL_COUNTRIES', \App\Services\FreightMatrixPalletToll::BASIS], true) ? '€ ' : '').self::price((float)$cell['price'], (string)($cell['currency'] ?? $group['currency'] ?? 'EUR'));
                 }
                 unset($cell);
             }

@@ -10,6 +10,7 @@ final class OfferBlockEditorRegistry
     {
         return [
             'free_text' => 'Freitext',
+            'acceptance_signature' => 'Unterschriftenblock',
             'scale' => 'Staffel',
             'table' => 'Tabelle',
             'destination' => 'Destinationen',
@@ -134,6 +135,9 @@ final class OfferBlockEditorRegistry
     }
 
     public static function kind(array $block): string {
+        if ((OfferBlockDataService::config($block)['editor'] ?? '') === 'acceptance_signature') {
+            return 'acceptance_signature';
+        }
         if (self::isContactGroup($block)) {
             return 'contact_group';
         }
@@ -233,7 +237,7 @@ final class OfferBlockEditorRegistry
         // v229: Die Erkennung darf nicht an einem einzigen technischen Code hängen.
         // In alten Angeboten/Bausteinen können Name, Titel, Gruppe oder Code unterschiedlich lauten.
         $detectedKind = self::kind($block);
-        if ($detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list') {
+        if ($detectedKind === 'acceptance_signature' || $detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list') {
             return false;
         }
 

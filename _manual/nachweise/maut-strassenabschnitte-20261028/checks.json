@@ -1,0 +1,39 @@
+{
+  "checked_at": "2026-10-28T11:29:48.824996+00:00",
+  "php_network_checks": 29,
+  "compiler_checks": 7,
+  "registry_and_compiler_checks": 17,
+  "download_checks_mock_http": 6,
+  "official_registries": {
+    "awv": 9719,
+    "antwerp": 24580,
+    "nwb_amsterdam": 45870
+  },
+  "browser": "Desktop 1440/mobile 390; zero/paid/unknown, dates/unavailable, escaping/links, existing form and header positions unchanged",
+  "php_83": "All six PHP files linted via stdin; no server writes",
+  "section_equivalence_after_partition": true,
+  "runtime_file_count": 1038,
+  "changed_runtime_count": 540,
+  "sample": {
+    "distance_m": 168017,
+    "tolled_network_m": 161560,
+    "zero_rate_network_m": 5466,
+    "unresolved_m": 991
+  },
+  "performance_old": {
+    "mean_ms": 96.24528145,
+    "peak_bytes": 18874368,
+    "iterations": 20,
+    "http_calls": 0,
+    "database_calls": 0
+  },
+  "performance_partitioned": {
+    "mean_ms": 108.91464589999998,
+    "peak_bytes": 18874368,
+    "iterations": 20,
+    "http_calls": 0,
+    "database_calls": 0
+  },
+  "production_tested": false,
+  "previous_tests": "Vehicle/storage and controller save/reload were passed in iteration 1; unchanged controller/service flow in this extension."
+}

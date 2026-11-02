@@ -1,0 +1,10 @@
+{
+  "app/Services/FreightMatrixPalletToll.php": "3aabf9c3343cbdf3d6ea21f2db2d5d18d4865e08188243e35b5f172fe35a8dd5",
+  "app/Services/FreightMatrixPalletTollStorage.php": "6c7eaa44307df36c7546f9f1c976e6b300082785dfaa3a46fc36de0005855d15",
+  "app/Services/FreightMatrixImportService.php": "f1e3157a01ebd602c49a418cab80a2da6ad8d6109c29090587c6018200229f08",
+  "app/Services/OfferFreightSaveService.php": "006d48e0220571d71f934794fd77ad4ac314e7207aa8172b1e97b6d4dc8a9242",
+  "app/Services/FreightMatrixFormatService.php": "98d949855c2e58d94284f880a223c864402a06e0caa4033d23079a85e18c88ce",
+  "app/Services/OfferFreightPdfDataService.php": "183a5301e72f3a32ace97563f3fc2fce568dcecfa265c887bc828a6260d622a5",
+  "app/Tenancy/TenantOfferPdfMatrices.php": "fe40f142711234498f2cc4ae693f309ad49e101d97505d3913ef11b33de751ed",
+  "app/Views/offers/freight.php": "27a6d2ed1284452c0e5dd57ecbe8e016856e81c49bcdeab534e38e7ba44e01c2"
+}

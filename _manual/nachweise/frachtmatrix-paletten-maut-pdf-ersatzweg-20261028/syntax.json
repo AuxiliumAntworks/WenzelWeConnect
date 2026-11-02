@@ -1,0 +1,27 @@
+[
+  {
+    "path": "app/Services/OfferFreightPdfDataService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightPdfDataService.php\n"
+  },
+  {
+    "path": "app/Services/OfferFreightMatrixService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/OfferFreightMatrixService.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletToll.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-pallet-toll-20261028/work/app/Services/FreightMatrixPalletToll.php\n"
+  },
+  {
+    "path": "app/Views/PalletTollSimplePdfRenderer.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-pallet-toll-20261028/work/app/Views/PalletTollSimplePdfRenderer.php\n"
+  },
+  {
+    "path": "tests/offer_freight_pallet_toll_test.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /private/tmp/weconnect-pallet-toll-20261028/work/tests/offer_freight_pallet_toll_test.php\n"
+  }
+]

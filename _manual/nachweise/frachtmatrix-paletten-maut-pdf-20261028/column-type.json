@@ -1,0 +1,4 @@
+{
+    "tariff_basis_definition": "`tariff_basis` enum('PAL','LDM','KG','custom') NOT NULL DEFAULT 'PAL',",
+    "sql_mode": "ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION"
+}

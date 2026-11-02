@@ -58,7 +58,8 @@ final class RouteDistanceController extends AbstractController
                 Database::pdo(),
                 \App\Services\RouteAddressService::postAddress($_POST, 'sender'),
                 \App\Services\RouteAddressService::postAddress($_POST, 'recipient'),
-                \App\Services\RouteAddressService::osrmBaseUrl(Database::pdo())
+                \App\Services\RouteAddressService::osrmBaseUrl(Database::pdo()),
+                $vehicle['travel_date'] ?? null
             );
             if ($vehicle !== null) $result['toll_vehicle'] = $vehicle;
             return $this->json($result);

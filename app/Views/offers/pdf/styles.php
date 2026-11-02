@@ -21,6 +21,14 @@
         h2 { font-size: '.((float)($settings['font_size_heading'] ?? 16)).'pt; margin:0 0 5mm 0; }
         h3 { font-size: '.max(12, ((float)($settings['font_size_heading'] ?? 16) - 2)).'pt; margin:8mm 0 3mm 0; }
         .muted { color:#666; font-size:9pt; }
+        table.offer-acceptance-signature { width:100%; border-collapse:collapse; table-layout:fixed; page-break-inside:avoid; margin:4mm 0; font-size:10pt; }
+        .offer-acceptance-signature td, .offer-acceptance-signature th { padding:0; border:0; text-align:left; vertical-align:bottom; }
+        .offer-acceptance-signature .acceptance-party { width:47%; font-weight:bold; }
+        .offer-acceptance-signature .acceptance-gap { width:6%; }
+        .offer-acceptance-signature .acceptance-signature-line { height:20mm; }
+        .offer-acceptance-signature .acceptance-writing-line { height:10mm; }
+        hr.acceptance-rule { margin:0; height:0.2mm; }
+        .offer-acceptance-signature .acceptance-label { padding-top:1mm; font-size:8pt; }
         .pdf-text-small { font-size:8pt; }
         td.spot-feature-line { border-top:0.2mm solid; padding:2mm 0; font-size:10pt; line-height:1.42; }
         .w-icon-list { width:100%; border-collapse:collapse; margin:2.5mm 0 3mm 0; }

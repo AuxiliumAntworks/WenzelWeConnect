@@ -1,0 +1,20 @@
+[
+  {
+    "test": "offer_freight_parcel_country_test",
+    "adaptation": "Only socket runtime suffix replaced by -pallettoll; assertions unchanged",
+    "code": 0,
+    "output": "Parcel offer: import/reload, snapshots, PDF data, edit, repeat/update/replace, foreign block isolation and atomic rollback passed\n"
+  },
+  {
+    "test": "offer_freight_country_parcel_test",
+    "adaptation": "Only socket runtime suffix replaced by -pallettoll; assertions unchanged",
+    "code": 0,
+    "output": "Variable countries: offer save/reload, alias update, source markers, PDF and copy passed\nCountry parcel storage: 34 countries/263 exact prices, unavailable, snapshots, repeated import, rollback, country filters, edits, block isolation and on-request migration passed\nAudit failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'weconnect_offer_price_test_484748da6752.audit_logs' doesn't exist\nAudit failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'weconnect_offer_price_test_484748da6752.audit_logs' doesn't exist\n"
+  },
+  {
+    "test": "offer_freight_import_price_basis_test",
+    "adaptation": "Only socket runtime suffix replaced by -pallettoll; assertions unchanged",
+    "code": 0,
+    "output": "PASS saved German wildcard ranges, leading zero, half-pallet prices, exact reuse and separate differing five-zone model\nOffer import request/storage: unchanged FP/VP, 36 prices, explicit basis/snapshots/copy/PDF values, migration repeat/fail-closed, selected dimensions, zone reuse, drafts, invalid input and old forms passed\n"
+  }
+]

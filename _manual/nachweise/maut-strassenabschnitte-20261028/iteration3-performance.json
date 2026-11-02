@@ -1,0 +1,15 @@
+{
+  "iterations_each": 20,
+  "before": {
+    "mean_ms": 107.63621685000001,
+    "peak_bytes": 18874368
+  },
+  "after": {
+    "mean_ms": 106.00951659999998,
+    "peak_bytes": 20971520
+  },
+  "same_cached_route": true,
+  "http_calls": 0,
+  "database_calls": 0,
+  "production_load_test": false
+}

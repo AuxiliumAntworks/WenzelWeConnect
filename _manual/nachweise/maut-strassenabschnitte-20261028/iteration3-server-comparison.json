@@ -1,0 +1,60 @@
+{
+  "checked_at": "2026-10-28T11:59:21.489136+00:00",
+  "read_only": true,
+  "files": {
+    "app/Views/tools/route-distance.php": {
+      "sha256": "a3cf9298e791cbde40cb1c086cbefa971bbb9227647984aebc272d2a5f6d29cd",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "public/assets/admin/route-distance.js": {
+      "sha256": "c357596c1840e883a9e66da1a2206f7945ae61cfc6fbae9cb19ca1d70a0d407e",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "app/Services/TollNetwork/RoadIndex.php": {
+      "sha256": "7fe6a7faaedcea75f1a189d33724afaf85fe14e4f59a5ff89ab41461048c241e",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "data/toll-network/roads/48_523.json": {
+      "sha256": "271d6ad4dde0d71ab9d48b277d83f6c562299b7a1a4eaef9f401f018dc0b82a0",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "data/toll-network/roads/48_524.json": {
+      "sha256": "2a97bf8dc12eeeda905a9c0a6ffa3735bdb23584313219bb5809edc9309343d3",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "data/toll-network/roads/49_523.json": {
+      "sha256": "cf7450244adc033aef1e2eec636a00a38eae248be49afe09bed4f759adc18854",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "data/toll-network/roads/49_524.json": {
+      "sha256": "af029f56d3fbb1737dee60624e795d0f8b2755e9265ebf2ee075bc70b27cb05c",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "data/toll-network/roads/manifest.json": {
+      "sha256": "8fa5e0b1d93d84efce9f0aacc4490046a387effafc3b7923f0f73f2e0188c77c",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    },
+    "data/toll-network/roads/rules.json": {
+      "sha256": "b5c0332412ede48f937edda9ba99863cd9a3531d8260148b79555cd483f72df2",
+      "matches_iteration2": true,
+      "matches_current_project": true,
+      "matches_new_package": false
+    }
+  }
+}

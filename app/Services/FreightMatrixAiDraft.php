@@ -48,7 +48,7 @@ final class FreightMatrixAiDraft
         $d=self::get($token,$offer,$block);
         if(!hash_equals($d['snapshot'],self::snapshot($pdo,$offer,$block,true)))throw new RuntimeException('Das Angebot oder seine Matrix wurde seit der Vorschau geändert. Bitte erneut erkennen; parallele Änderungen bleiben erhalten.',422);
         if(($d['price_contract_version']??null)!==2)throw new RuntimeException('Die Preislogik wurde aktualisiert. Bitte die Matrix erneut erkennen und die unveränderten Quellpreise prüfen.',422);
-        $checked=(new FreightMatrixAiValidation(new FreightMatrixAiGrid($d['source'])))->validate($d['mapping'],$d['post']['matrix_import_price_basis']);
+        $checked=FreightMatrixPalletToll::recognized($d['source'],$d['post']['matrix_import_price_basis']) ?? (new FreightMatrixAiValidation(new FreightMatrixAiGrid($d['source'])))->validate($d['mapping'],$d['post']['matrix_import_price_basis']);
         if(!hash_equals($checked['canonical'],(string)($_POST['excel_matrix_data']??'')))throw new RuntimeException('Die Importdaten stimmen nicht mehr mit der Vorschau überein.',422);
         foreach($d['post'] as $key=>$value){if($key==='excel_matrix_data')continue;if(($_POST[$key]??null)!==$value)throw new RuntimeException('Der Importkontext wurde nach der Vorschau verändert.',422);}
     }

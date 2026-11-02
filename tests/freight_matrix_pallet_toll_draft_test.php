@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/bootstrap.php';
+use App\Services\{FreightMatrixAiDraft as Draft,FreightMatrixAiValidation,FreightMatrixAiGrid};
+function draftCheck(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
+function draftReject(callable $f,string $why):void{try{$f();}catch(RuntimeException|DomainException){return;}throw new LogicException('Accepted '.$why);}
+session_start();$_SESSION=['user_id'=>1];
+$pdo=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
+$pdo->exec("CREATE TABLE users(id INTEGER PRIMARY KEY,status TEXT);INSERT INTO users VALUES(1,'active'),(2,'active'),(3,'active'),(4,'blocked')");
+$pdo->exec("CREATE TABLE roles(id INTEGER PRIMARY KEY,code TEXT,name TEXT);INSERT INTO roles VALUES(1,'sysadmin','Sysadmin'),(2,'user','User')");
+$pdo->exec('CREATE TABLE user_roles(user_id INTEGER,role_id INTEGER);INSERT INTO user_roles VALUES(1,1),(2,2),(4,1)');
+$pdo->exec("CREATE TABLE permissions(id INTEGER,code TEXT);INSERT INTO permissions VALUES(1,'offers.edit')");
+$pdo->exec('CREATE TABLE role_permissions(role_id INTEGER,permission_id INTEGER);INSERT INTO role_permissions VALUES(2,1)');
+$pdo->exec("CREATE TABLE offers(id INTEGER PRIMARY KEY,tenant_id INTEGER,status TEXT);INSERT INTO offers VALUES(1,1,'draft'),(2,2,'draft')");
+$pdo->exec("CREATE TABLE offer_block_instances(id INTEGER PRIMARY KEY,offer_id INTEGER,data_json TEXT);INSERT INTO offer_block_instances VALUES(10,1,'{}'),(20,2,'{}')");
+$pdo->exec('CREATE TABLE offer_freight_tariff_lines(id INTEGER PRIMARY KEY,offer_id INTEGER,block_instance_id INTEGER,net_price REAL);INSERT INTO offer_freight_tariff_lines VALUES(1,1,10,100)');
+$source=file_get_contents(__DIR__.'/fixtures/freight_matrix_pallet_toll.tsv');$basis='FP';
+$result=App\Services\FreightMatrixPalletToll::recognized($source,$basis);$mapping=$result['mapping'];
+$post=['excel_matrix_data'=>$source,'matrix_import_price_basis'=>$basis,'freight_destination_country'=>'DE','freight_sender_country'=>'AT'];
+$make=static fn()=>Draft::remember(1,10,$result+['source'=>$source,'post'=>$post,'snapshot'=>Draft::snapshot($pdo,1,10)]);
+$token=$make();
+$_POST=$post;$_POST['excel_matrix_data']=$result['canonical'];
+$old=$make();unset($_SESSION['freight_matrix_ai_drafts'][$old]['price_contract_version']);$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$old),'old price conversion preview');$pdo->rollBack();
+$pdo->beginTransaction();Draft::assertForWrite($pdo,1,10,$token);$pdo->rollBack();
+$_POST['freight_destination_country']='FR';$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'changed selected destination');$pdo->rollBack();$_POST['freight_destination_country']='DE';
+draftReject(fn()=>Draft::get($token,2,20),'another offer');draftReject(fn()=>Draft::get($token,1,20),'another block');
+$_SESSION['user_id']=2;draftReject(fn()=>Draft::get($token,1,10),'another user');
+$normal=$make();$pdo->beginTransaction();Draft::assertForWrite($pdo,1,10,$normal);$pdo->rollBack();
+$pdo->exec('DELETE FROM role_permissions');$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$normal),'revoked normal permission');$pdo->rollBack();
+$_SESSION['user_id']=1;$pdo->exec("UPDATE users SET status='blocked' WHERE id=1");$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'blocked sysadmin');$pdo->rollBack();
+$pdo->exec("UPDATE users SET status='active' WHERE id=1");$pdo->exec('DELETE FROM user_roles WHERE user_id=1');$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'revoked sysadmin');$pdo->rollBack();$pdo->exec('INSERT INTO user_roles VALUES(1,1)');
+$_SESSION['tenant_workspace']=['actor'=>1,'tenant'=>2];draftReject(fn()=>Draft::get($token,1,10),'workspace change');unset($_SESSION['tenant_workspace']);
+$pdo->exec('UPDATE offer_freight_tariff_lines SET net_price=101 WHERE id=1');$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'concurrent matrix edit');$pdo->rollBack();
+$token=$make();$_POST['freight_sender_country']='DE';$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'altered context');$pdo->rollBack();$_POST['freight_sender_country']='AT';
+$_POST['excel_matrix_data']='INJECTED';$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'altered canonical');$pdo->rollBack();$_POST['excel_matrix_data']=$result['canonical'];
+$pdo->exec("UPDATE offers SET status='sent' WHERE id=1");$pdo->beginTransaction();draftReject(fn()=>Draft::assertForWrite($pdo,1,10,$token),'sent offer');$pdo->rollBack();$pdo->exec("UPDATE offers SET status='draft' WHERE id=1");
+$_SESSION['freight_matrix_ai_drafts'][$token]['expires']=time()-1;draftReject(fn()=>Draft::get($token,1,10),'expired');
+for($i=0;$i<5;$i++)$token=$make();draftCheck(count($_SESSION['freight_matrix_ai_drafts'])===3,'unbounded session cache');Draft::forget($token);draftReject(fn()=>Draft::get($token,1,10),'reused confirmed token');
+$_SESSION['user_id']=4;draftCheck(!App\Auth\Auth::can('offers.edit'),'blocked global admin can write');
+(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);
+echo "Pallet toll AI draft: sysadmin without grants, normal user, blocked/revoked access, workspace/offer/block/session bounds, concurrent changes, tampering, expiry and one-time confirmation passed\n";

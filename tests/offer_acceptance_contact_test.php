@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_pdf_generation_bootstrap.php';
+require __DIR__.'/support/offer_acceptance_contact_fixture.php';
+use App\Services\OfferStructureService as Structure;
+use App\Services\OfferContactBlockService as Contact;
+use App\Views\OfferContactRenderer as Renderer;
+$rows=acceptanceContactRows();
+$units=Structure::units($rows['blocks']);
+$unit=array_values(array_filter($units,fn($u)=>(int)$u['parent']['id']===11))[0];
+contactRoleAssert(array_column($unit['children'],'id')===[12,13,14,15],'Acceptance is not the last contact child.');
+$manual=$rows['blocks'];
+foreach($manual as &$b)if((int)$b['id']>=12)$b['data_json']=json_encode(['offer_manual_order'=>(int)$b['id']===15?1:(int)$b['id']*10]);unset($b);
+$manualUnits=Structure::units($manual);$contactUnit=array_values(array_filter($manualUnits,fn($u)=>(int)$u['parent']['id']===11))[0];
+contactRoleAssert(array_column($contactUnit['children'],'id')===[12,13,14,15],'Manual ordering moved acceptance away from last position.');
+contactRoleAssert(App\Services\OfferManualOrder::siblings($manualUnits,15)===[],'Acceptance can be moved before contact details.');
+$rows=App\Services\OfferContactPresentationService::prepareRows($contactPdo,$rows,10);
+$parent=array_column($rows['blocks'],null,'id')[11];
+$html=Renderer::groupPdfHtml($rows['blocks'],pdfGenerationTestOffer(),$rows,$parent);
+contactRoleAssert(substr_count($html,'offer-acceptance-signature')===1,'Signature omitted/duplicated in contact group.');
+contactRoleAssert(strpos($html,'Schriftliche Angebotsannahme')>strpos($html,'Auftragskontakt'),'Signature must follow booking contact.');
+contactRoleAssert(substr_count($html,'>Unterschrift<')===2 && substr_count($html,'>Ort<')===2 && substr_count($html,'>Datum<')===2,'Writing fields lost.');
+$without=$rows; $without['blocks']=array_values(array_filter($rows['blocks'],fn($b)=>(int)$b['id']!==15));
+$before=Renderer::groupPdfHtml($without['blocks'],pdfGenerationTestOffer(),$without,$parent);
+contactRoleAssert(!str_contains($before,'offer-acceptance-signature'),'Optional signature added without selection.');
+$out=getenv('WECONNECT_ACCEPTANCE_OUTPUT') ?: sys_get_temp_dir().'/weconnect-acceptance-test';if(!is_dir($out))mkdir($out,0700,true);
+file_put_contents($out.'/contact-without.html',$before);file_put_contents($out.'/contact-with.html',$html);
+$duplicate=$rows;
+foreach($rows['blocks'] as $b) if((int)$b['id']>=11){$b['id']+=100;$b['sort_order']+=100;unset($b['display_number']);if(isset($b['structure_parent_id']))$b['structure_parent_id']+=100;$duplicate['blocks'][]=$b;}
+$duplicate['blocks']=App\Services\OfferBlockOrderingService::prepareInstances($duplicate['blocks']);
+foreach([11=>15,111=>115] as $pid=>$sid){
+ $p=array_column($duplicate['blocks'],null,'id')[$pid];$sections=Contact::sectionsForOutput($duplicate['blocks'],$p);
+ contactRoleAssert(array_column($sections['acceptance'],'id')===[$sid],'Signature leaked into another contact group.');
+}
+$hidden=App\Services\OfferPdfContactVisibility::blocks($rows['blocks'],'hide');
+contactRoleAssert(count($hidden)===3,'Hidden contact section still contains acceptance.');
+$frozen=array_column($rows['blocks'],null,'id')[15];$frozen['structure_area_key']='general';$frozen['_structure_area']='general';
+contactRoleAssert(count(App\Services\OfferPdfContactVisibility::blocks([$frozen],'hide'))===1,'Earlier frozen standalone signature was reinterpreted.');
+$disabled=$rows;foreach($disabled['blocks'] as &$b)if((int)$b['id']===15)$b['is_enabled']=0;unset($b);
+contactRoleAssert(!str_contains(Renderer::groupPdfHtml($disabled['blocks'],pdfGenerationTestOffer(),$disabled,$parent),'offer-acceptance-signature'),'Disabled signature rendered.');
+$ids=App\Services\OfferPdfDocumentService::groupedChildIdsForPdf($rows['blocks']);contactRoleAssert(isset($ids[15]),'Main PDF loop would render signature twice.');
+$only=array_column($rows['blocks'],null,'id')[15];unset($only['structure_parent_id']);
+contactRoleAssert(count(Structure::units([$only]))===1,'Signature disappears without contact container.');
+$contactPdo->exec("INSERT OR REPLACE INTO offer_settings(setting_key,setting_value,is_active) VALUES('pdf_toc_enabled','1',1)");
+$GLOBALS['blockDataTestSettings']['pdf_toc_enabled']='1';
+$full=App\Views\OfferPdfDocumentRenderer::bodyHtml(pdfGenerationTestOffer(),$rows,['margin_left'=>15,'margin_right'=>15],104);
+preg_match_all('/[0-9.]+ Schriftliche Angebotsannahme/u',$full,$titles);
+contactRoleAssert(count($titles[0])===2 && count(array_unique($titles[0]))===1,'Visible acceptance heading and TOC differ.');
+$withText=$rows;foreach($withText['blocks'] as &$b)if((int)$b['id']===15){$b['content']='Vor der Unterschrift';$b['data_json']=json_encode(['post_content'=>'Nach der Unterschrift','page_break_mode'=>'before_after']);}unset($b);
+$textHtml=Renderer::groupPdfHtml($withText['blocks'],pdfGenerationTestOffer(),$withText,$parent);
+contactRoleAssert(strpos($textHtml,'Vor der Unterschrift')<strpos($textHtml,'offer-acceptance-signature') && strpos($textHtml,'Nach der Unterschrift')>strpos($textHtml,'offer-acceptance-signature'),'Existing before/after text lost.');
+contactRoleAssert(substr_count($textHtml,App\Views\OfferContentRenderer::pageBreakHtml())===2,'Saved acceptance page breaks lost.');
+echo "PASS: last contact child, numbering, optional/disabled/hidden states, multiple groups, standalone fallback, all writing fields.\n";

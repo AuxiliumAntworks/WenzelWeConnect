@@ -1,0 +1,6 @@
+{
+  "app/Services/OfferFreightPdfDataService.php": "ad6c8dec2f545e8da27d69a752eeb686e06e4d835724607c88fcbc99749562bb",
+  "app/Services/OfferFreightMatrixService.php": "9359a3e6facbc1689ee3146f6d7466ddd2477ecc873cfdceec1ac878dafa0f4c",
+  "app/Services/FreightMatrixPalletToll.php": "ae6a697a7521c192de059352bb2c6d756134fbb8ed0c7fd098309a22734b4ace",
+  "app/Views/PalletTollSimplePdfRenderer.php": "ea9ca54284eb3b8be26ad1ec3144ed2214e9fb71011f7151b5ae4b32e1b60ea8"
+}

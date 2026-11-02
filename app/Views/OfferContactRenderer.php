@@ -88,7 +88,7 @@ final class OfferContactRenderer
         return self::companyPdfHtml($b['_contactPresentation']['company']);
     }
 
-    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = [], ?\App\Services\OfferStructureLayout $layout = null): string {
+    public static function groupPdfHtml(array $blocks, array $offer, array $rows, array $contactBlock = [], ?\App\Services\OfferStructureLayout $layout = null, ?int $userId = null, ?array &$acceptanceTitles = null): string {
         /*
          * v1160: Kontakt-Gesamtbaustein robust rendern.
          * Ansprechpartner und Auftragskontakt sind fachliche Pflichtausgaben des
@@ -141,6 +141,19 @@ final class OfferContactRenderer
             $renderedSections[] = ['title'=>$sectionTitle, 'html'=>$inner];
         }
 
+        foreach ($sections['acceptance'] ?? [] as $child) {
+            $data = isset($child['_acceptanceHtml']) ? json_decode((string)($child['data_json'] ?? '{}'), true) : \App\Services\OfferBlockDataService::effectiveInstanceData($child);
+            $inner = $child['_acceptanceHtml'] ?? OfferAcceptanceSignatureRenderer::bodyHtml($child, $data,
+                static fn(string $content): string => OfferContentRenderer::htmlForPdf($content, $offer, (int)($offer['id'] ?? 0), null, null, $userId));
+            $title = trim((string)($child['title'] ?? '')) ?: 'Schriftliche Angebotsannahme';
+            $title = ($parentNumber !== '' ? $parentNumber.'.'.$childNo.' ' : '').$title;
+            $acceptanceTitles[(int)$child['id']] = $title;
+            $flow = \App\Services\OfferBlockPageFlowService::mode($child, $data);
+            $renderedSections[] = ['title'=>$title, 'html'=>$inner,
+                'break_before'=>in_array($flow, ['before','before_after'], true),
+                'break_after'=>in_array($flow, ['after','before_after'], true)];
+            $childNo++;
+        }
         return (new ViewRenderer())->render('offers/contact/group-pdf', compact('renderedSections'));
     }
 

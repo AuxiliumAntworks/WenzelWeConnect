@@ -99,7 +99,8 @@ final class OfferFreightMatrixService
             } else {
                 $data[':created_by'] = $actorId;
                 $pdo->prepare('INSERT INTO offer_freight_matrices (tenant_id,offer_id,block_instance_id,source_tariff_set_id,zone_model_id,name,origin_label,destination_label,load_unit_code,load_unit_name,weight_from_kg,weight_to_kg,height_cm,stackable,price_basis,currency,valid_from,valid_to,is_customized,created_by,updated_by,created_at,updated_at) VALUES (:tenant_id,:offer_id,:block_instance_id,:source_tariff_set_id,:zone_model_id,:name,:origin_label,:destination_label,:load_unit_code,:load_unit_name,:weight_from_kg,:weight_to_kg,:height_cm,:stackable,:price_basis,:currency,:valid_from,:valid_to,1,:created_by,:updated_by,NOW(),NOW())')->execute($data);
-                $matrixId = (int)$pdo->lastInsertId();
+                $matrixId = (int)($pdo instanceof \App\Core\AuditedPDO && $pdo->auditEnabled()
+                    ? $pdo->lastInsertIdForTable('offer_freight_matrices') : $pdo->lastInsertId());
             }
             if ($matrixId <= 0) { return 0; }
             FreightMatrixImportPriceBasis::snapshot($pdo,$matrixId,$set);
@@ -128,7 +129,9 @@ final class OfferFreightMatrixService
                         ':pallet_count'=>(int)($line['pallet_count'] ?? 0) ?: null,
                         ':sort_order'=>(int)($line['row_sort_order'] ?? $line['sort_order'] ?? 100),
                     ]);
-                    $rowMap[$sourceRowId] = (int)$pdo->lastInsertId();
+                    // Audit inserts change the connection-wide ID; use the captured business-row ID.
+                    $rowMap[$sourceRowId] = (int)($pdo instanceof \App\Core\AuditedPDO && $pdo->auditEnabled()
+                        ? $pdo->lastInsertIdForTable('offer_freight_matrix_rows') : $pdo->lastInsertId());
                 }
                 $insertCell->execute([
                     ':matrix_id'=>$matrixId,

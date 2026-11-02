@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-02",
+  "status": "locally_tested_and_prepared_for_user_upload",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "be3aa2ee770359c9cff15125780ae218a9ebee3e3fca92bf3674b24d92f22e4d"
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "7bb2b0ef37aedb7bf4ade2ef9e6ac02072381c7e5b927a70be0c37677ca000b0"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "41411e0faf6452b5a29937e2cadc218e1b59e4590d113bdc4ced6b22d6b58614"
+    },
+    {
+      "path": "app/Views/OfferAcceptanceSignatureRenderer.php",
+      "sha256": "998902a62093d80314a7101f7378d91f3a01f23a7edd46a93ca62d446adebb82"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "7ad73d1da84a163548a37545592c8a3e1b563c34b531a77e3224e7d9fa4ecf64"
+    },
+    {
+      "path": "app/Views/offers/blocks/acceptance-signature-pdf.php",
+      "sha256": "520e8cf7ce8d698890de1ad8d27583f2ed6b6ffae238c81cf4db0fe7bb0d6f0e"
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "6d2f7a26875bb330c3ab2d8e5b8ec26ded96f9c94b3d9a28671c9e74f3ef7fd8"
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "7323157ff7005f0046d00a6a6fcb00be359cb4fa104145826beb3953e4f95ef8"
+    },
+    {
+      "path": "app/Services/OfferBlockCatalogActionService.php",
+      "sha256": "9df1e67534be817f9d0db34f4a48d598e7088ccfa3e4a0640ec25c5b4640de5e"
+    },
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "97efc548995686a4c4d9680458b366a79564ab926742dcdd39ce2ba8f33f2ab9"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "5b7ca86f6399a5be24cf7e8a630dfb04dcecb42c3e00abb107020187efbde109"
+    },
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "92ccab0294000c18ac4b2618ac74c547e0c2c83919367ab7fcdcb52c5812226e"
+    },
+    {
+      "path": "app/Services/OfferBlockCategoryService.php",
+      "sha256": "160f2dfc99f2d3851d2c1d90278dc97aa417dc73c8e04b1dbbc00d3c40821a40"
+    },
+    {
+      "path": "_database/migrations/475_offer_acceptance_signature.sql",
+      "sha256": "97799596800f24b4e360ad52895ed69a4115d8dae258f9d889d5cb7719189af1"
+    }
+  ],
+  "migration": "475_offer_acceptance_signature.sql",
+  "order": "Upload the complete PHP package first; then apply only migration 475 through the existing migration runner.",
+  "tests": [
+    "tests/offer_acceptance_signature_mpdf_test.php",
+    "tests/offer_acceptance_signature_native_test.php",
+    "tests/offer_acceptance_signature_catalog_test.php",
+    "tests/offer_acceptance_signature_migration_test.php",
+    "tests/offer_acceptance_signature_browser.cjs",
+    "tests/offer_acceptance_signature_tenant_test.php",
+    "tests/offer_acceptance_signature_test.php",
+    "tests/support/offer_acceptance_catalog_page.php",
+    "tools/local-test/acceptance-mariadb.sh"
+  ],
+  "documentation": [
+    "AGENTS.md unchanged",
+    "_manual/angebotsannahme-unterschriftenblock.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/angebotsannahme-20261102/"
+  ],
+  "preview": "output/pdf/unterschriftenblock-angebotsannahme.pdf",
+  "open": [
+    "User upload",
+    "Production migration",
+    "Target-system acceptance"
+  ]
+}

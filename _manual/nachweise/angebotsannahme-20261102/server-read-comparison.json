@@ -1,0 +1,91 @@
+{
+  "mode": "SFTP get only; strict host key checking",
+  "files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "240ccafd57e56ec0c4ff6a8934fa765d4d3c02f1e884e5dc0c692df36f0a7ead",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "1377bc9fda16c5e0de02b41cc6b5b6937e849b3b6429b26b513c57ba95d0ada1",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "a1bacf533197e394f83b3e118e5d1d51e24434b78719aa4e3994da6aaf8fe710",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "030394df7927bcb1f3cfdf78b74aa2d0e79cbf38dfda7127c4f1cdda3e43b0c4",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "cdcf5da145f142834aed297b5c816c393ad061ba2b16315a0d0e35de95a9d28b",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "41624adaf6b30104e4dcb67eeeb2c40f17a8987f2b35c2493468b5a95a6f5e12",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "4faadc6fff18f8b16b4ac420ff756c9773834d5a476215d9cbab379936917e11",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Views/offers/pdf/styles.php",
+      "sha256": "47841d214ee25502a3dcabfb16172cf53b6df5b6205f4da60a966a943adfa01b",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "d4f9a16e6c5bfc2e5babca54be15ecd346243cb7f5efacfab47d8272db2bc1bd",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockCatalogActionService.php",
+      "sha256": "e621ac1582605445e052eda58184c90728a2b4d50b4d67b91419fe1001dd083a",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "8b53e7a6beab43e5c85dc1db38a91602d6ff56751e03aa13825f7ea9877c454e",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "a8fc3b005f4df74fd3116f828f9b3a24e78351bbf5000a240944c6d30ed6cb85",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockInstanceService.php",
+      "sha256": "56bf7043e5f9baee38d579c3f1b0ec0a4b2b179b183ea910c9c2a331d70e94c1",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "d46d7fa36876180c2ca0ef22d8bd746e42444914f6a0226b1fd1ecd2f26164f6",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "c1c30b7c7f7a92535084101a868d473f9b642b0a9d8df4a171826442f342b51d",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "63bbef4ad74fba50f89933e236192e6d1260c532d0dfc5763b84fea6c6bd910f",
+      "matches_local_baseline": true
+    },
+    {
+      "path": "app/Services/OfferBlockCategoryService.php",
+      "sha256": "8fc483165b37bb6ffff8e121b28d29aa3622b1742df61701b8ed15311063d5e5",
+      "matches_local_baseline": true
+    }
+  ],
+  "migration_475_path_present": false
+}

@@ -1,0 +1,11 @@
+{
+  "runs_each": 20,
+  "same_local_route": true,
+  "before_mean_ms": 99.32022705,
+  "after_mean_ms": 97.29531665,
+  "before_peak_mib": 20,
+  "after_peak_mib": 20,
+  "http_calls": 0,
+  "database_calls": 0,
+  "improvement_claim": false
+}

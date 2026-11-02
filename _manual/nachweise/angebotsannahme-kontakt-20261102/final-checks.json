@@ -1,0 +1,32 @@
+{
+  "offer_contact_structure": 0,
+  "offer_catalog_structure_order": 0,
+  "offer_structure_hierarchical_numbering": 0,
+  "offer_structure_offer_numbering": 0,
+  "offer_arrow_order": 0,
+  "offer_arrow_contact_pdf": 0,
+  "offer_contact_pdf_selection": 0,
+  "offer_structure_block_snapshot_pdf": 0,
+  "offer_pdf_generation_service": 0,
+  "offer_acceptance_contact": 0,
+  "offer_acceptance_signature_mpdf": 0,
+  "offer_acceptance_signature_native": 0,
+  "offer_acceptance_signature_catalog": 0,
+  "offer_acceptance_signature_tenant": 0,
+  "offer_acceptance_signature": 0,
+  "syntax": {
+    "app/Services/OfferStructureService.php": 0,
+    "app/Services/OfferStructureLayout.php": 0,
+    "app/Services/OfferContactBlockService.php": 0,
+    "app/Views/OfferContactRenderer.php": 0,
+    "app/Services/OfferBlockCatalogActionService.php": 0,
+    "app/Services/OfferManualOrder.php": 0,
+    "app/Tenancy/TenantOfferPdfContactOutput.php": 0,
+    "app/Tenancy/TenantOfferPdfDocument.php": 0,
+    "app/Views/OfferAcceptanceSignatureRenderer.php": 0,
+    "app/Services/OfferBlockCategoryService.php": 0,
+    "app/Services/OfferPdfContactVisibility.php": 0,
+    "app/Views/OfferPdfDocumentRenderer.php": 0,
+    "app/Views/offers/contact/group-pdf.php": 0
+  }
+}

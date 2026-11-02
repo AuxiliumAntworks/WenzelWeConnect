@@ -149,13 +149,26 @@ final class OfferContactBlockService
     }
 
     public static function groupSections(array $blocks, array $contactBlock = [], ?OfferStructureLayout $layout = null): array {
-        $sections = ['company'=>[], 'persons'=>[], 'booking'=>[]];
+        $sections = ['company'=>[], 'persons'=>[], 'booking'=>[], 'acceptance'=>[]];
         foreach (($layout ? $layout->sortBlocks($blocks) : \App\Services\OfferStructureService::sortBlocks($blocks)) as $block) {
             if (($layout ? $layout->area($block) : \App\Services\OfferStructureService::area($block)) === 'contact_container') { continue; }
             $area = $layout ? $layout->area($block) : \App\Services\OfferStructureService::area($block);
             if ($area === 'contact_company') { $sections['company'][] = $block; continue; }
             if ($area === 'contact_persons') { $sections['persons'][] = $block; continue; }
             if ($area === 'contact_booking') { $sections['booking'][] = $block; continue; }
+            if ($area === 'contact_acceptance' && (int)($block['is_enabled'] ?? 1) === 1) {
+                // Use actual structure ownership, including legacy assignments, for repeated contact groups.
+                $sections['acceptance'][] = $block;
+            }
+        }
+        if ($sections['acceptance'] && (int)($contactBlock['id'] ?? 0) > 0) {
+            $layout ??= new OfferStructureLayout(OfferStructureService::rules());
+            $allowed = [];
+            foreach ($layout->units($blocks) as $unit) {
+                if ((int)($unit['parent']['id'] ?? 0) !== (int)$contactBlock['id']) { continue; }
+                foreach ($unit['children'] as $child) { $allowed[(int)$child['id']] = true; }
+            }
+            $sections['acceptance'] = array_values(array_filter($sections['acceptance'], static fn(array $child): bool => isset($allowed[(int)$child['id']])));
         }
         return $sections;
     }

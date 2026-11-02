@@ -1,0 +1,34 @@
+{
+    "ok": false,
+    "errors": [
+        "Für Gewichtsstaffeln „bis … kg“ bitte die Preisbasis „Paketpreise“ auswählen.",
+        "Zeile 2, Zone 1: Ungültiger PLZ-Bereich (erwartet z. B. 80xx–81xx).",
+        "Zeile 3: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+        "Zeile 4: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+        "Keine Paketpreiszeilen erkannt."
+    ],
+    "warnings": [
+        "Land und Lademittel werden aus den Importangaben übernommen."
+    ],
+    "delimiter": "\t",
+    "country_code": "",
+    "zone_numbers": [
+        1
+    ],
+    "rows": [],
+    "row_count": 0,
+    "price_count": 0,
+    "raw": "\tZone 1\n\t1xxx-9xxx\nbis 15 Paletten \t167,81\nBis 33 Paletten \t341,41\n",
+    "schema": "parcel_weight_zones",
+    "uses_selected_matrix_country": true,
+    "price_basis": "PP",
+    "metadata": {
+        "plz_rows": [
+            [
+                "1xxx-9xxx"
+            ]
+        ],
+        "preis": "Paketpreise je Paket und Gewichtsstaffel",
+        "is_parcel_shipping": 1
+    }
+}

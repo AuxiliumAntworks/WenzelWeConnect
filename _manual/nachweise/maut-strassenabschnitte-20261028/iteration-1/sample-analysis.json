@@ -1,0 +1,131 @@
+{
+    "status": "partial",
+    "date": "2026-10-29",
+    "version": "e13dea037374572f5681d679af4bcd3fd5df3c8a9305968af141d50fe7c73c6a",
+    "distance_m": 168017,
+    "tolled_network_m": 161560,
+    "unresolved_m": 6457,
+    "countries": [
+        {
+            "country": "BE",
+            "distance_m": 52245,
+            "tolled_network_m": 46692,
+            "unresolved_m": 5553
+        },
+        {
+            "country": "NL",
+            "distance_m": 115772,
+            "tolled_network_m": 114868,
+            "unresolved_m": 904
+        }
+    ],
+    "sections": [
+        {
+            "area": "BE-VLG",
+            "status": "unresolved",
+            "road": null,
+            "source_id": null,
+            "start_m": 0,
+            "end_m": 5553,
+            "distance_m": 5553
+        },
+        {
+            "area": "BE-VLG",
+            "status": "tolled_network",
+            "road": "Autobahnverbindung",
+            "source_id": "be-vlg-motorways-20261028",
+            "start_m": 5553,
+            "end_m": 6021,
+            "distance_m": 468
+        },
+        {
+            "area": "BE-VLG",
+            "status": "tolled_network",
+            "road": "R1",
+            "source_id": "be-vlg-motorways-20261028",
+            "start_m": 6021,
+            "end_m": 17783,
+            "distance_m": 11762
+        },
+        {
+            "area": "BE-VLG",
+            "status": "tolled_network",
+            "road": "E19",
+            "source_id": "be-vlg-motorways-20261028",
+            "start_m": 17783,
+            "end_m": 52245,
+            "distance_m": 34462
+        },
+        {
+            "area": "NL",
+            "status": "tolled_network",
+            "road": "A16",
+            "source_id": "nl-motorways-20261028",
+            "start_m": 52245,
+            "end_m": 57031,
+            "distance_m": 4786
+        },
+        {
+            "area": "NL",
+            "status": "tolled_network",
+            "road": "A27",
+            "source_id": "nl-motorways-20261028",
+            "start_m": 57031,
+            "end_m": 113401,
+            "distance_m": 56370
+        },
+        {
+            "area": "NL",
+            "status": "tolled_network",
+            "road": "Autobahnverbindung",
+            "source_id": "nl-motorways-20261028",
+            "start_m": 113401,
+            "end_m": 113424,
+            "distance_m": 23
+        },
+        {
+            "area": "NL",
+            "status": "tolled_network",
+            "road": "A27",
+            "source_id": "nl-motorways-20261028",
+            "start_m": 113424,
+            "end_m": 120490,
+            "distance_m": 7066
+        },
+        {
+            "area": "NL",
+            "status": "tolled_network",
+            "road": "A2",
+            "source_id": "nl-motorways-20261028",
+            "start_m": 120490,
+            "end_m": 164047,
+            "distance_m": 43557
+        },
+        {
+            "area": "NL",
+            "status": "tolled_network",
+            "road": "A10",
+            "source_id": "nl-motorways-20261028",
+            "start_m": 164047,
+            "end_m": 167113,
+            "distance_m": 3066
+        },
+        {
+            "area": "NL",
+            "status": "unresolved",
+            "road": null,
+            "source_id": null,
+            "start_m": 167113,
+            "end_m": 168017,
+            "distance_m": 904
+        }
+    ],
+    "sources": {
+        "be-vlg-motorways-20261028": "https://codex.vlaanderen.be/PrintDocument.ashx?datum=2026-10-28&geannoteerd=false&id=1023499&print=true",
+        "nl-motorways-20261028": "https://www.vrachtwagenheffing.nl/-/media/trucktol/website/hier-gaat-u-vrachtwagenheffing-betalen/lijst-met-wegen.pdf"
+    },
+    "method": "exact_osrm_edge_geometry_and_reviewed_official_motorway_reference",
+    "message": "Teilabdeckung: eindeutig zugeordnete Autobahnabschnitte in Flandern und den Niederlanden. Nicht zuordenbare Straßen/Auffahrten, Sondermaut und weitere Länder bleiben ungeklärt; ungeklärt bedeutet nicht mautfrei.",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0; extracts: Geofabrik. Legal references: Vlaamse Codex / RDW.",
+    "toll_calculation_ready": false
+}

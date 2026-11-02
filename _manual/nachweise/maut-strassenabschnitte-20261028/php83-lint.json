@@ -1,0 +1,32 @@
+{
+  "app/Services/RouteDistanceService.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in Standard input code",
+    "error": ""
+  },
+  "app/Http/Controller/RouteDistanceController.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in Standard input code",
+    "error": ""
+  },
+  "app/Views/tools/route-distance.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in Standard input code",
+    "error": ""
+  },
+  "app/Services/TollNetwork/RoadIndex.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in Standard input code",
+    "error": ""
+  },
+  "app/Services/TollNetwork/RouteAnalysis.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in Standard input code",
+    "error": ""
+  },
+  "tools/toll-network/analyse-route.php": {
+    "exit": 0,
+    "output": "No syntax errors detected in Standard input code",
+    "error": ""
+  }
+}

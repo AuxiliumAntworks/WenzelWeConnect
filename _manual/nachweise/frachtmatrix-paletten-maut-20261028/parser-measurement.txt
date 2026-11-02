@@ -1,0 +1,13 @@
+Pallet toll parser: TSV, CSV, Markdown, flat chat, encoding, all 21 expected values, recomputation, basis and malformed inputs passed
+[
+    {
+        "rows": 7,
+        "mean_ms": 0.0349458,
+        "peak_bytes": 2097152
+    },
+    {
+        "rows": 1000,
+        "mean_ms": 4.4108542,
+        "peak_bytes": 4194304
+    }
+]

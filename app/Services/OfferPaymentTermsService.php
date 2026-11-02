@@ -18,7 +18,7 @@ final class OfferPaymentTermsService
     }
 
     public static function isOfferTermsBlock(array $block, ?OfferStructureLayout $layout = null): bool {
-        if (self::isPaymentTermsBlock($block)) { return false; }
+        if (self::isPaymentTermsBlock($block) || OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return false; }
         $code = mb_strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')), 'UTF-8');
         if ($code === 'terms.conditions') { return true; }
         if (\App\Services\OfferValidationService::isDailyTermsBlock($block, $layout)) { return true; }

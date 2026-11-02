@@ -38,7 +38,12 @@ final class OfferPdfContactVisibility
     {
         self::mode(['pdf_contact_blocks_mode'=>$mode]);
         if ($mode === 'show') return $blocks;
-        return array_values(array_filter($blocks, static fn(array $block): bool =>
-            !OfferContactBlockService::isGroup($block) && !OfferBlockEditorRegistry::isContactPlaceholder($block)));
+        return array_values(array_filter($blocks, static function(array $block): bool {
+            if (OfferContactBlockService::isGroup($block) || OfferBlockEditorRegistry::isContactPlaceholder($block)) return false;
+            if (OfferBlockEditorRegistry::kind($block) !== 'acceptance_signature') return true;
+            // Retain explicitly frozen placements from before the contact assignment.
+            $area = trim((string)($block['_structure_area'] ?? $block['structure_fixed_area_key'] ?? $block['library_structure_area_key'] ?? $block['structure_area_key'] ?? ''));
+            return $area !== '' && $area !== 'contact_acceptance';
+        }));
     }
 }

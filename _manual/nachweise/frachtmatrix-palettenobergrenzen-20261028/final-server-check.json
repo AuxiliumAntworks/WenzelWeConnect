@@ -1,0 +1,12 @@
+{
+    "sha256": {
+        "app\/Services\/FreightMatrixPalletTierParser.php": "3ffd7d8059ca8a440fb334e9dfd925ece031efe38cf03b9db5aaf69296b40416",
+        "app\/Services\/FreightMatrixImportService.php": "8eeca32e3444e52121e6b04cec09fb6b5cc7d78c2e66081376b2080880d41c55",
+        "app\/Services\/OfferFreightSaveService.php": "8d31b0bf7a91965ad1f03cde1d3164850a03e8a3c648a2061de2ae05734baaba"
+    },
+    "existing_tables": {
+        "freight_tariff_deleted_zones": true,
+        "freight_country_zones": true,
+        "freight_country_zone_plz_ranges": true
+    }
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "path": "app/Views/OfferFreightPdfRenderer.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Views/OfferFreightPdfRenderer.php\n"
+  },
+  {
+    "path": "app/Views/PalletTollSimplePdfRenderer.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Views/PalletTollSimplePdfRenderer.php\n"
+  },
+  {
+    "path": "app/Views/offers/freight-ai-preview.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight-ai-preview.php\n"
+  },
+  {
+    "path": "app/Views/offers/freight.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight.php\n"
+  },
+  {
+    "path": "app/Views/offers/freight/matrix-pdf.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Views/offers/freight/matrix-pdf.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletTollEdit.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixPalletTollEdit.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixAiService.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixAiService.php\n"
+  },
+  {
+    "path": "app/Services/OfferFreightSaveService.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/OfferFreightSaveService.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixFormatService.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixFormatService.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixParser.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixParser.php\n"
+  },
+  {
+    "path": "app/Services/OfferPdfService.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/OfferPdfService.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixImportSelection.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixImportSelection.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletTollStorage.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixPalletTollStorage.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixAiDraft.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixAiDraft.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixImportService.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixImportService.php\n"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletToll.php",
+    "code": 0,
+    "output": "No syntax errors detected in app/Services/FreightMatrixPalletToll.php\n"
+  },
+  {
+    "path": "public/assets/admin/freight-matrix-pallet-toll.js",
+    "code": 0,
+    "output": ""
+  },
+  {
+    "path": "tests/freight_matrix_pallet_toll_pdf_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/freight_matrix_pallet_toll_pdf_test.php\n"
+  },
+  {
+    "path": "tests/freight_matrix_pallet_toll_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/freight_matrix_pallet_toll_test.php\n"
+  },
+  {
+    "path": "tests/offer_freight_pallet_toll_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/offer_freight_pallet_toll_test.php\n"
+  },
+  {
+    "path": "tests/freight_matrix_pallet_toll_draft_test.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/freight_matrix_pallet_toll_draft_test.php\n"
+  },
+  {
+    "path": "tests/support/offer_freight_pallet_toll_page.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/support/offer_freight_pallet_toll_page.php\n"
+  },
+  {
+    "path": "tests/support/freight_matrix_pallet_toll_router.php",
+    "code": 0,
+    "output": "No syntax errors detected in tests/support/freight_matrix_pallet_toll_router.php\n"
+  },
+  {
+    "path": "tools/local-test/pallet-toll-mariadb.sh",
+    "code": 0,
+    "output": ""
+  }
+]

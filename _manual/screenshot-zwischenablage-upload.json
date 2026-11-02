@@ -1,0 +1,9 @@
+{
+  "status": "local-ready-not-uploaded",
+  "files": {
+    "app/Admin/Layout.php": "be5295f28c3d38f026455b2ba3df662469c9d839b5ade024b973f90121b50fb6",
+    "public/assets/admin/page-screenshot.js": "c9e30cb6a7358fc420b400ddfe03484515bcc42ef39e618baca21413272607c1",
+    "public/vendor/html2canvas-pro/html2canvas-pro-2.5.2.min.js": "40d4eb47f774247870916129662e17ef0b956c9c39a3e46a0d91f55252264139",
+    "public/vendor/html2canvas-pro/LICENSE": "934c3e7d2b010f3eef0b7fa06899b73e4b82c296f898490958bd5c42654c459c"
+  }
+}

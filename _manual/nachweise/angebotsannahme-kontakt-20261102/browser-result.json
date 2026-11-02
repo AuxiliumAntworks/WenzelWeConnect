@@ -1,0 +1,11 @@
+{
+  "command": "node tests/offer_acceptance_signature_browser.cjs",
+  "exit_code": 0,
+  "widths": [
+    1440,
+    390
+  ],
+  "network_requests_intercepted_locally": true,
+  "contact_order_and_numbering_passed": true,
+  "existing_form_geometry_unchanged": true
+}

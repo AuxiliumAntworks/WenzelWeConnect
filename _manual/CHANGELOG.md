@@ -1,3 +1,85 @@
+## 02.11.2026 – Schriftliche Angebotsannahme als letzter Kontakt-Unterbaustein
+
+- Auf ausdrücklichen Folgeauftrag in Jahres- und Tagespreisofferte unter Kontakt ans Ende eingeordnet. Gemeinsame Kontakt-Unterüberschrift und bestehendes Unterschriftenlayout; sichtbare Nummerierung, Inhaltsverzeichnis, Zusatztexte, Seitenumbrüche und mehrere Kontaktgruppen berücksichtigt.
+- Additive Migration 476 korrigiert die Bibliothekszuordnung; Migration 475 und historische Angebots-/PDF-Stände bleiben erhalten. Optionaler Block, keine Annahme-/Freigabe-/Versandaktion.
+- 15 PHP-Testreihen, native MariaDB-Migration, Desktop/Mobil und PDF-Sichtprüfung bestanden; zwei Kontakt-Bestandsseiten pixelidentisch. Bekannter Vorfehler der allgemeinen PDF-Einstellungsparität dokumentiert.
+- 13 PHP-Dateien plus Migration 476 zum Nutzerupload bereitgestellt. 23 Serverdateien ausschließlich lesend verglichen; keine Onlineänderung, produktive Migration oder Zielsystemabnahme. [Uploadumfang und Nachweise](angebotsannahme-unterschriftenblock.md).
+
+## 02.11.2026 – Unterschriftenblock für die schriftliche Angebotsannahme
+
+- Optionaler Bibliotheksbaustein „Schriftliche Angebotsannahme“ und neuer Typ „Unterschriftenblock“: Kunde/Mandant nebeneinander, jeweils freie Linien für Unterschrift, Ort und Datum. Auf ausdrückliche Bestätigung identisch in Jahresofferte und Tagespreisofferte, einschließlich Mandanten-PDF und nativem Ersatzweg.
+- Additive Migration 475 legt nur den Bibliothekseintrag an; keine automatische Bestandszuordnung, Annahme, Freigabe oder Versendung. Bestehende Webgestaltung und Schutzprüfungen erhalten. Der Block ersetzt keine Tagespreisbedingungen und ergänzt keine Zahlungsbedingungen.
+- Sechs neue PHP-Testreihen, acht weitere Regressionen, Desktop-/Mobilvergleich und Sichtprüfung der PDF-Ausgabe bestanden; zehn Bestandsseiten vor/nach pixelgleich. Drei bereits im Ausgangsstand fehlschlagende Regressionen und die Grenzen der Zielsystemprüfung sind dokumentiert.
+- 13 PHP-Dateien und Migration 475 im Projektordner zum Nutzerupload bereitgestellt. 17 Serverdateien vorher und abschließend ausschließlich lesend verglichen. Kein Upload, keine produktive Migration oder Abnahme. [Uploadumfang, Nachweise und Rückweg](angebotsannahme-unterschriftenblock.md).
+
+## 30.10.2026 – Kurze Maut-Reststrecke kalkulatorisch je Land zuordnen
+
+- Die verbleibenden 489 m der lokal geprüften Route Hoboken–Amsterdam werden auf ausdrücklichen Nutzerauftrag getrennt nach Land als interne Mautannahme angesetzt: 410 m Belgien/Flandern und 79 m Niederlande. Amtlich zugeordnete Abschnitte und belegte Straßen-Nulltarife bleiben unverändert; die Beispielroute weist 162,551 km kalkulatorisch mautpflichtige Strecke aus.
+- Die Annahme gilt nur in den bereits geprüften Gebieten bei höchstens 500 m Rest insgesamt, höchstens 1 % je betroffenem Gebiet und vorhandenem bestätigten Mautabschnitt. Andere Gebiete, größere Reststrecken und Fahrtdaten außerhalb des geprüften Zeitraums bleiben ungeklärt. Eine Euro-Mautsumme wird weiterhin nicht behauptet.
+- Zwei Laufzeitdateien gegenüber dem lokalen Iteration-3-Paket und das kumulierte Paket gegenüber dem zuletzt lesend geprüften Serverstand im Projektordner zum Nutzerupload bereitgestellt. 46 PHP-Prüfungen, lokale Desktop-/Mobilansicht, Syntax, Hashes und Laufzeitvergleich geprüft; keine Onlineänderung oder Migration. [Umfang und Nachweise](maut-strassenabschnitte.md).
+
+## 28.10.2026 – Mautnetz: A10-Abfahrt anhand amtlicher NDW-Daten zuordnen
+
+- Historischen NDW/RDW-Netzstand mit Rechtsgültigkeit ab 01.07.2026 gefunden und gegen aktuelles NWB sowie Änderungs-/Statusberichte Juni–Oktober geprüft. Der Zukunftsstand 2027 bleibt ausgeschlossen. 1.106 öffentliche A10-Rampenkanten erhalten individuelle amtliche Nachweise; konkurrierende/unklare Übergänge bleiben offen.
+- Beispielroute: 162,062 km gebührenpflichtiges Netz, 5,466 km Straßen-Nulltarif und 489 m ungeklärt. Gegenüber dem vorherigen Paket 502 m zusätzlich zugeordnet. Keine vollständige Mautsumme behauptet.
+- 36 PHP-, 19 NDW-, drei neue Downloader- sowie bestehende Compiler-/Registerprüfungen bestanden. Sechs öffentliche Dateien mit fertigem Downloader erneut abgerufen und Hashes verglichen. Bestehendes Tabellenmuster mit zusätzlichem amtlichen Quellenlink bei 1440/390 px geprüft; Formulare und Kopf-Rücksprung unverändert.
+- Neun Laufzeitdateien gegenüber Iteration 2 im Projektordner zum Nutzerupload bereitgestellt; zugehörige Importhelfer, Tests und Nachweise beigefügt. Serverausgangsstand lesend verglichen, keine Onlineänderung oder Migration. Produktive Abnahme, vollständige Länderabdeckung und Mautpreise offen. [Uploadumfang und Prüfgrenzen](maut-strassenabschnitte.md).
+
+## 28.10.2026 – Straßenmaut: belegte Nulltarife getrennt ausweisen
+
+- Amtliche Straßenregister für Antwerpen, AWV und Amsterdam vollständig lesend übernommen; Namen, Straßenklasse, Verwaltung und Geometrie gegen die vorhandenen OSM-Kanten geprüft. Ungeeignet gerundeten AWV-Export verworfen und natives metrisches Koordinatensystem verwendet.
+- Beispielroute weiterhin 161,560 km gebührenpflichtiges Netz; zusätzlich 5,466 km belegter Straßen-Nulltarif. 991 m bleiben ungeklärt und dürfen keine vollständige Mautsumme ergeben. Keine pauschale Mautfreiheit aus fehlenden Daten oder OSM-Tags.
+- Drei getrennte Kategorien im bestehenden Tabellenmuster, Formular und Kopf-Rücksprung erhalten. 29 PHP-, 7 Compiler-, 17 Register-/Compiler- und 6 Downloaderprüfungen sowie Desktop/Mobil bestanden. Kleine zusätzliche Straßendateien halten den isoliert gemessenen Speicherbedarf bei 18 MiB; Abschnittsergebnisse vor/nach unverändert.
+- Aktualisiertes Gesamtpaket mit 1.038 Laufzeitdateien (540 gegenüber dem vorherigen Paket geändert/neu) zum Nutzerupload bereitgestellt. Keine Migration oder Onlineänderung. Produktive Abnahme, vollständige Länderabdeckung und Mautpreise offen. [Uploadumfang, Quellen und verbleibende Strecken](maut-strassenabschnitte.md).
+
+## 28.10.2026 – Palettenpreise mit Mengenobergrenzen importieren
+
+- Fehler mit der originalen Eingabe und servergleichem Parser reproduziert: „bis 15 Paletten“ wurde als Paket-Gewichtsstaffel erkannt. Palettenobergrenzen mit PLZ-Zonen jetzt unterstützt; 167,81/341,41 bleiben bestätigte Preise je Palette.
+- Import, Neuladen, PLZ, Snapshot/PDF-Daten, Kopieren und Rollback mit originalem ENUM und aktiver Auditierung isoliert geprüft; bisherige Sendungspreisstaffeln erhalten. Drei Laufzeitdateien zum Nutzerupload bereitgestellt, keine Migration und keine Onlineänderung. [Uploadumfang und Prüfgrenzen](frachtmatrix-palettenobergrenzen.md).
+
+## 28.10.2026 – Teil-/Komplettladungsbaustein für Stückgut vorbereitet
+
+- Produktive Leistungszuordnung von `freight.tl` (57) lesend geprüft; zusätzlich Stückgut lokal in einer isolierten Konfigurationskopie vorbereitet. Bestehende drei Freigaben erhalten, alle zehn Leistungsarten gegen die gemeinsame Policy geprüft.
+- Keine Laufzeitänderung, kein Upload und noch keine Online-Speicherung. Konkrete Onlinefreigabe und anschließender Werteabgleich offen. [Umfang und Prüfgrenzen](fracht-tl-stueckgut.md).
+
+## 28.10.2026 – Fracht-/Mautsumme im produktiven PDF-Ersatzweg
+
+- Erneuten Nutzerfehler trotz vollständig ausgeliefertem vorigen Paket lesend nachgewiesen: Zellverweise zeigten auf Audit-IDs; der Bestands-PDF-Pfad verwendete dadurch Angebotspositionen ohne Fracht-/Mautkennung. Frühere Tests hatten diesen Pfad nicht abgedeckt.
+- Tabellenspezifische INSERT-IDs unter aktiver Auditierung; gespeicherte Formatkennung auch im PDF-Ersatzweg. Lademittelbezeichnungen in HTML- und nativem PDF erhalten. Beide Vorlagen mit allen 14 Summen geprüft.
+- Fehler vorab mit echtem AuditedPDO und dem bisherigen PDF-Datenleser reproduziert. Vier ergänzende Laufzeitdateien lokal bereitgestellt, keine Online-Datenreparatur oder Migration. Produktive Abnahme nach Nutzerupload offen. [Befund, Uploadumfang und Nachweise](frachtmatrix-paletten-maut-pdf-ersatzweg.md).
+
+## 28.10.2026 – Mautpflichtige Straßenabschnitte: Teilprüfung Flandern/Niederlande
+
+- Bestehende OSRM-Geometrie lokal mit amtlich geprüften Autobahnreferenzen und OSM-Straßenkanten abgeglichen; keine pauschale Multiplikation der Länderentfernungen. Exakte Geometrie, Kontextregeln für Verbindungen und Konfliktprüfung überlagerter Straßen; fehlende Zuordnung bleibt ungeklärt.
+- Beispielroute: 161,560 km zugeordnet, 6,457 km weiterhin ungeklärt. Teilabdeckung und geprüfter Zeitraum ausdrücklich sichtbar; keine Fahrzeugbefreiung, vollständige Europaabdeckung oder Mautsumme behauptet.
+- Gemeinsames Tabellenmuster, bestehendes Formular, Kopf-Rücksprung, Speichern und Asset-Hash erhalten. 21 PHP-/7 Builderprüfungen, vorhandene Fahrzeug-/Routingregressionen, isolierter Controller-Speicherablauf sowie Desktop/Mobil lokal geprüft; Ziel-PHP-Syntax über stdin geprüft.
+- 509 Laufzeitdateien einschließlich Straßenbundle im Projektordner zum Nutzerupload bereitgestellt. Keine Migration, Onlineänderung oder produktive Abnahme. [Uploadumfang, Quellen, Messwerte und offene Arbeit](maut-strassenabschnitte.md).
+
+## 28.10.2026 – Gesamtspalte der Fracht-/Mautmatrix im PDF wiederhergestellt
+
+- Tatsächlich betroffenen Angebotsstand und produktives ENUM lesend geprüft: unzulässiger Matrixtyp war leer gespeichert; vorhandene Formatmetadaten blieben erhalten. Frühere Testaufweitung auf VARCHAR entfernt, Fehler mit Originalschema reproduziert.
+- Eindeutige Metadaten für PDF, Editor und Preisprüfung verwendet; neue Importe/Kopien speichern zulässiges `custom`. Jahres-/Tagesmatrix mit vier Spalten und 14 korrekten Summen isoliert und visuell geprüft, einschließlich leerem Alt-Typ und nativem PDF-Pfad.
+- Acht Laufzeitdateien zum Nutzerupload bereitgestellt; keine Migration und kein erneuter Import nötig. Kein Online-Schreibzugriff; produktive Abnahme nach Upload offen. [Uploadumfang, Nachweise und Prüfgrenzen](frachtmatrix-paletten-maut-pdf.md).
+
+## 28.10.2026 – Fracht-/Mautimport akzeptiert „komplett“
+
+- Ausgelieferten Parser lesend abgeglichen und Nutzerfehler mit der vollständigen Tabelle exakt reproduziert. Komplettladung nun über die vorhandene Definition angenommen, ohne erfundene Palettenanzahl und nach den Mengenstaffeln gespeichert.
+- 14 Zeilen/28 Preisbestandteile; unveränderte Fracht/Maut, Summe bei 12 Paletten korrekt 87,27 €, Komplettladung 115,56 €. Import/Speichern/Neuladen/Kopieren/Rollback und bestehende Nummerierungs-/Umrechnungsausnahmen isoliert geprüft; beide PDF-Matrixausgaben geprüft.
+- Zwei Laufzeitdateien zum Nutzerupload bereitgestellt, keine Migration oder Layoutänderung, keine produktiven Schreibzugriffe. [Korrektur und Uploadumfang](frachtmatrix-paletten-maut-komplett.md).
+
+## 28.10.2026 – Sysadmin: ganze Seite in die Zwischenablage
+
+- „Screenshot kopieren“ am Ende der gemeinsamen Adminseiten, nur für aktive globale Sysadmins in eigener Rollenansicht. PNG der ganzen Dokumentseite, Passwortmaskierung, unveränderte Eingaben/Scrollposition und verständliche Fehlerzustände.
+- Gemeinsamer 44-px-Button, vorhandenes Layout und Kopf-Rücksprünge erhalten. Lokale, erst beim Klick geladene Renderbibliothek mit fester Version und Lizenz; Inhalts-Hashes, begrenzter Canvas und keine serverseitige Bildübertragung.
+- Rechte-/Browser-/Zwischenablageprüfungen und visuelle Desktop-/Mobilprüfung lokal bestanden; Designaudit ohne neue Bestandsmeldungen. Vier Upload-Dateien bereitgestellt, keine Migration und kein Online-Schreibzugriff. Produktive Abnahme sowie Safari/Firefox offen. [Uploadumfang, Nachweise und Grenzen](screenshot-zwischenablage.md).
+
+## 28.10.2026 – Frachtmatrix mit separater Inlandsmaut
+
+- Neuer Import „Pal. | Fracht | Maut Inl. | Gesamt“, alle Preise je Palette. Gesamt aus beiden Komponenten berechnet; bestätigte Korrekturen 21,84 € und 51,77 €.
+- Editor, Importvorschau und ausdrücklich Jahres-/Tagespreis-PDF mit getrennter Aufteilung. Zwei gespeicherte Bestandteile, keine doppelte Gesamtposition; bisherige Matrixtypen und Bedienaktionen erhalten.
+- Parser, native isolierte Speicherung/Neuladen/Rollback, Vorschau-Berechtigungen und beide PDF-Pfade geprüft. Desktop/Mobil im bestehenden Komponentenstil; Feldfehler und Assetversionierung geprüft. Bestehende Testgrenzen dokumentiert.
+- 17 Laufzeitdateien im normalen Projektordner zum Nutzerupload bereitgestellt. Bestehendes Serverschema lesend geprüft, keine neue Migration, kein Upload oder produktiver Schreibtest. [Uploadumfang und Nachweise](frachtmatrix-paletten-maut.md).
+
 ## 28.10.2026 – Offizielle Mautgebühren in Einstellungen und Fahrzeugangaben
 
 - Bestehende Maut-Einstellungen um gefilterte amtliche Tarifstände, Quelle/Gültigkeit/Abrufstatus und Aktualisierung für aktive globale Sysadmins ergänzt. Unveränderliche Belege/Versionen, signierter Kontext, Revision und atomarer Audit; NL-Korrektur je Mandant erhalten. Frischer Gesamtimport: 14 Adapter, 460 Zeilen, sieben Länder mit Teilabdeckung.

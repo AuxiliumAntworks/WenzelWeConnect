@@ -1,0 +1,247 @@
+{
+  "reviewed_at": "2026-10-28T11:04:28.421326+00:00",
+  "files": {
+    "awv-beheer.json": {
+      "sha256": "af61d2848e55796131d3682bf7c2d02dd722b594d042f03a21510c13b65f8370",
+      "bytes": 31225251,
+      "features": 9719,
+      "crs": "EPSG:31370"
+    },
+    "antwerpen-wegen.json": {
+      "sha256": "f24d886666af03a8da6b7085894bc5a7064b6576b30a5d7cab60189d76b41c49",
+      "bytes": 8914831,
+      "features": 10000
+    },
+    "antwerpen-wegen-2.json": {
+      "sha256": "2018058531cc24f16636dc508005fbd2ca379a896884ffe9b3bb7bdc2675e969",
+      "bytes": 8579175,
+      "features": 10000
+    },
+    "antwerpen-wegen-3.json": {
+      "sha256": "9fd68756ae9532d533f2dd42402db3b0e6e5e486a42830b9fb7d07470f714058",
+      "bytes": 3845216,
+      "features": 4580
+    },
+    "nwb-amsterdam-complete.json": {
+      "sha256": "6107f71844a4946835c6c60a6e8d3805616c38df19a54505c8c30cb925924ba4",
+      "bytes": 61386608,
+      "features": 45870
+    }
+  },
+  "public_sources": [
+    {
+      "url": "https://geo.api.vlaanderen.be/Wegenregister/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=Wegenregister%3AWegsegment&count=10000&startIndex=10000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3Ewegbeheerder%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3E11002%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E",
+      "sha256": "2018058531cc24f16636dc508005fbd2ca379a896884ffe9b3bb7bdc2675e969"
+    },
+    {
+      "url": "https://geo.api.vlaanderen.be/Wegenregister/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=Wegenregister%3AWegsegment&count=10000&startIndex=20000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3Ewegbeheerder%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3E11002%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E",
+      "sha256": "9fd68756ae9532d533f2dd42402db3b0e6e5e486a42830b9fb7d07470f714058"
+    },
+    {
+      "url": "https://geo.api.vlaanderen.be/Wegenregister/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=Wegenregister%3AWegsegment&count=30000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3Ewegbeheerder%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3E11002%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E",
+      "sha256": "f24d886666af03a8da6b7085894bc5a7064b6576b30a5d7cab60189d76b41c49"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=1000",
+      "sha256": "51b4d05fe3c7393a79da1202dccee6f8db8109a9095126b100f7ea0d4434028f"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=10000",
+      "sha256": "0c0db5ee0613d830e42cc7573648b7f6886640ec1220d0e15e2cdf1a78ccec8f"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=11000",
+      "sha256": "fbb914bd3da77bf61aa76c5b36b6cfbc7d37d94f13e707d95a02452bb0fd39b2"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=12000",
+      "sha256": "5d9187167d4c33724218e235636cc0bb27b9f04f4e78958adadcacd2b1f874cc"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=13000",
+      "sha256": "b1005a8393f71c9e191a33f6b50ddbd6cadbc0344fcf0a75be2c370a242b3a0c"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=14000",
+      "sha256": "d9df1c6ee2c985fb8bfd3a071dfc81980c97f41d13556520e764d44eca5ed34a"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=15000",
+      "sha256": "0efa759cfb5cbc58e55945330d4def02d2bc72bf9680b11d3e67452351d4e698"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=16000",
+      "sha256": "33430d535a26ad75d0e98670374bf7e81af85e22af2343fe241bc9a123dc632f"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=17000",
+      "sha256": "bbb1b6dec7e8d51784e88ba189328e0d3b24591666d0403da43ab1e66b47a035"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=18000",
+      "sha256": "cda74d7050505d39ac59a236173af55875e0c9bdf5f7538a204180c6b082f7fd"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=19000",
+      "sha256": "dbd2cf059699eae7b88a6df5551c47d6088ef7652e502097540e64e6227e4d60"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=2000",
+      "sha256": "b6a8b72201e50a3cb298be50e6426e82a868862ce5b21c1bf9f31162c0d558fb"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=20000",
+      "sha256": "6d87254735dc89b5500e0cc1fb3e4c2fe84b33e4d8531618de1a0ddfcbac4512"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=21000",
+      "sha256": "7307343543e1e528c15a8eb426c767ff0d9e30e5caf5de073be1d8afae53d501"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=22000",
+      "sha256": "6c2f5663324f74e79dd11d5816721137780c1121442e96d387c33297997ce355"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=23000",
+      "sha256": "7b19b5d940840b7d46555f16bd2e99d2f81cd25a418e91b58f929172b80eb3b0"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=24000",
+      "sha256": "b7b093cb75e787c4bf2047427e370f084e03138dda79affb86c494951f6d9c26"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=25000",
+      "sha256": "c4e5eac3a4e59ee78b4a3b2e48ac6636a293bbf84c45731944d4c8f25cf687ff"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=26000",
+      "sha256": "0eda3e8e02c332113c7bfb27fef053f788ea0a56a7f83079ca1d41e518729133"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=27000",
+      "sha256": "9d4b01e5d1b2c19f5e2d14baecfc2dac51e3e174c243a9e24433da4966a58fc8"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=28000",
+      "sha256": "01f794754669ae92e5a552768c1f7479d732bdd481e331783618a41a79ea9373"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=29000",
+      "sha256": "380f8f51404850b0d98309c977a02de5c79a6cd46c1508f6d0e95a4589843515"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=3000",
+      "sha256": "4be5cc66bf5f25397da06e20d6a77e641c3bc27f2440a3a890293bbe8c07975e"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=30000",
+      "sha256": "2e183ebfb8b2a28c42a4ecdf1e164d04e542f2cf986a29d9ac2d1b1f9c3fb4b9"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=31000",
+      "sha256": "13c9e8fcf8371409faf103fc9c09fb0ce6f93c099b5b0c53df7bdae8be0282a8"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=32000",
+      "sha256": "7e9aa448704445335e1108bcc238f1a64f1df5c1a6c3cfcbfcb37d48d2f27370"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=33000",
+      "sha256": "bd89ed3349037fdfc4dc9cb856a89dcdb2b2f89b48e42d190f317cc4a6372986"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=34000",
+      "sha256": "76d0599637848f4afdb17bc90b6b49d996e9b91adc85d7a45e41ec347e3c48ec"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=35000",
+      "sha256": "0651dbecbbd306f8a4c98f4cad457655099c879aad3449e3c72e58bbc023cc55"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=36000",
+      "sha256": "c9a0daeefc1d8fd97bf4657310731b19ce9b2b79fa694ef69d23f980380560ff"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=37000",
+      "sha256": "d77059c80c0dcfbae68a489bfbf962f562e6e20c767253ee6671f3231c92776b"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=38000",
+      "sha256": "402d7b6b8338f3fd14db94c6f9c8494833176937831d621ee09e4223f4fe53ed"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=39000",
+      "sha256": "06bd27e4ce6f1d6ee303f4bec4780fcba885b6e539157292361dc0ba4c6c03ee"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=4000",
+      "sha256": "b9282b71e243abef6f7a473e5bb192d6986cafd3f0cc3ce15d6373b2aa4ba0d4"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=40000",
+      "sha256": "1f003d2532c6e7dde7ae9b053b52d2b8a59831231e7b0471efc6987da82e3d04"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=41000",
+      "sha256": "2bdd2fcc10a7029003384f4b800726c45d21e386ac5ab7946d11b2a49fc3649a"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=42000",
+      "sha256": "37880a7d0a5cf1564cc8a6b551d2769a38ce4cd06d652d491ffa352c847c1c7a"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=43000",
+      "sha256": "57fe184887c13bb500b0d252686fd954d1ef345739e4a0e1f6ffdb747d982381"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=44000",
+      "sha256": "f3fd000f95ef269eed609c34fcf266487ea02a8cafc618dc0c7f9aaf97ae6fe5"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=45000",
+      "sha256": "9ecd9f792cba0bb457b5b259f6d2ffd4cbba9314891d22b7b80b2ddbf0c833eb"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=46000",
+      "sha256": "e26d3a02297befa9d55c30704396bed5226b2df5da1dd747e7a6fcef9546f25c"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=47000",
+      "sha256": "e26d3a02297befa9d55c30704396bed5226b2df5da1dd747e7a6fcef9546f25c"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=48000",
+      "sha256": "e26d3a02297befa9d55c30704396bed5226b2df5da1dd747e7a6fcef9546f25c"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=5000",
+      "sha256": "21aed4df819252cf6d409cd413f5b559a0e3645bb93d885396dda2871eca03c5"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=6000",
+      "sha256": "ecd2a5c92c01eb3964d6a0c588119baeb5ee0b27ed7e929481e109088d2cebd1"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=7000",
+      "sha256": "956a266f0e97c6fabefeaffbf099e45e9d3bf600ec3ac1075042c00a4d36238a"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=8000",
+      "sha256": "98080c08073ce4d1e874c145fcace81726dd9e9368e508271465ec04b1ffc05c"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=1000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E&startIndex=9000",
+      "sha256": "bc5f4856c8402abebb2f9665176888ff626a424326ef1b4bc2721b816ef04ab0"
+    },
+    {
+      "url": "https://service.pdok.nl/rws/nationaal-wegenbestand-wegen/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=nwbwegen%3Awegvakken&count=10000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&Filter=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3APropertyIsEqualTo%3E%3Cfes%3AValueReference%3EgmeNaam%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EAmsterdam%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E",
+      "sha256": "d64203991170a1ac544eb27c41e2711c70822c475ba06bf74360b20b55647e94"
+    },
+    {
+      "url": "https://opendata.apps.mow.vlaanderen.be/opendata-geoserver/awv/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=awv%3ABeheersegmenten&count=20000&outputFormat=application%2Fjson&srsName=EPSG%3A31370",
+      "sha256": "af61d2848e55796131d3682bf7c2d02dd722b594d042f03a21510c13b65f8370"
+    }
+  ],
+  "customer_coordinates_sent": false,
+  "unsuitable_export": "Geographic AWV export was rounded to 3 decimals and excluded; native EPSG:31370 used instead."
+}

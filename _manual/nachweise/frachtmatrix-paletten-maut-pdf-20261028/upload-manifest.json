@@ -1,0 +1,42 @@
+[
+  {
+    "path": "app/Services/FreightMatrixPalletToll.php",
+    "server_before_sha256": "3aabf9c3343cbdf3d6ea21f2db2d5d18d4865e08188243e35b5f172fe35a8dd5",
+    "upload_sha256": "ae6a697a7521c192de059352bb2c6d756134fbb8ed0c7fd098309a22734b4ace"
+  },
+  {
+    "path": "app/Services/FreightMatrixPalletTollStorage.php",
+    "server_before_sha256": "6c7eaa44307df36c7546f9f1c976e6b300082785dfaa3a46fc36de0005855d15",
+    "upload_sha256": "dfd0bb46b22eda1f82016774dfce33f25218795654a076748fa3fbd4b55d679c"
+  },
+  {
+    "path": "app/Services/FreightMatrixImportService.php",
+    "server_before_sha256": "f1e3157a01ebd602c49a418cab80a2da6ad8d6109c29090587c6018200229f08",
+    "upload_sha256": "8eeca32e3444e52121e6b04cec09fb6b5cc7d78c2e66081376b2080880d41c55"
+  },
+  {
+    "path": "app/Services/OfferFreightSaveService.php",
+    "server_before_sha256": "006d48e0220571d71f934794fd77ad4ac314e7207aa8172b1e97b6d4dc8a9242",
+    "upload_sha256": "8d31b0bf7a91965ad1f03cde1d3164850a03e8a3c648a2061de2ae05734baaba"
+  },
+  {
+    "path": "app/Services/FreightMatrixFormatService.php",
+    "server_before_sha256": "98d949855c2e58d94284f880a223c864402a06e0caa4033d23079a85e18c88ce",
+    "upload_sha256": "cea2235c8851fb097dabefa7a6353725153c0c05aa0f56eb86f9c50660d4ff22"
+  },
+  {
+    "path": "app/Services/OfferFreightPdfDataService.php",
+    "server_before_sha256": "183a5301e72f3a32ace97563f3fc2fce568dcecfa265c887bc828a6260d622a5",
+    "upload_sha256": "ad6c8dec2f545e8da27d69a752eeb686e06e4d835724607c88fcbc99749562bb"
+  },
+  {
+    "path": "app/Tenancy/TenantOfferPdfMatrices.php",
+    "server_before_sha256": "fe40f142711234498f2cc4ae693f309ad49e101d97505d3913ef11b33de751ed",
+    "upload_sha256": "128c0ef7b5af8715e1c2536f7b6cf22c6cfb6f050adccd8310e895422b52a25b"
+  },
+  {
+    "path": "app/Views/offers/freight.php",
+    "server_before_sha256": "27a6d2ed1284452c0e5dd57ecbe8e016856e81c49bcdeab534e38e7ba44e01c2",
+    "upload_sha256": "8ce8d6c83e5a969c5a356176aee5d7cd0e1f9d290059f4b3b52e11e6732b3487"
+  }
+]

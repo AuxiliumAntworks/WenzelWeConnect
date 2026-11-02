@@ -1,0 +1,33 @@
+Europalette, Gewicht: 0–1.000 kg
+Abmessungen: 120 × 80 cm, Palettenhöhe: 200 cm, Stapelbar: Nein
+   Lademittel                  Fracht               Maut Inl.      Gesamt
+
+1 EUP                          € 21,58                 € 0,26      € 21,84
+
+2 EUP                          € 31,83                 € 0,51      € 32,34
+
+3 EUP                          € 41,54                 € 0,77      € 42,31
+
+4 EUP                          € 48,01                 € 1,03      € 49,04
+
+5 EUP                          € 50,49                 € 1,28      € 51,77
+
+6 EUP                          € 55,56                 € 1,53      € 57,09
+
+7 EUP                          € 62,58                 € 1,78      € 64,36
+
+8 EUP                          € 65,60                 € 2,05      € 67,65
+
+9 EUP                          € 70,78                 € 2,29      € 73,07
+
+10 EUP                         € 75,85                 € 2,49      € 78,34
+
+11 EUP                         € 79,95                 € 3,01      € 82,96
+
+12 EUP                         € 83,72                 € 3,55      € 87,27
+
+18 EUP                         € 91,71                 € 5,01      € 96,72
+
+Komplettladung                € 107,89                 € 7,67     € 115,56
+Legende: EUP = Europalette
+

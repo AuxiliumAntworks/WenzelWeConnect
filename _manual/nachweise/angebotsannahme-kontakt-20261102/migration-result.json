@@ -1,0 +1,15 @@
+{
+  "command": "php tests/offer_acceptance_signature_migration_test.php",
+  "exit_code": 0,
+  "database": "isolated socket-only MariaDB",
+  "migrations": [
+    475,
+    476
+  ],
+  "repeat_execution": true,
+  "custom_contact_order": true,
+  "administrator_values_preserved": true,
+  "instance_contents_preserved": true,
+  "database_removed": true,
+  "test_server_stopped": true
+}

@@ -227,10 +227,13 @@ final class OfferBlockCatalogActionService
             }
             if ($action === 'create_block') {
                 $kind = (string)($_POST['new_block_kind'] ?? 'free_text');
-                if (!in_array($kind, ['free_text','scale','table','destination','service_options','contact_placeholder'], true)) { $kind = 'free_text'; }
+                if (!in_array($kind, ['free_text','scale','table','destination','service_options','contact_placeholder','acceptance_signature'], true)) { $kind = 'free_text'; }
                 $name = trim((string)($_POST['new_block_name'] ?? ''));
                 if ($name === '') {
                     $name = $kind === 'scale' ? 'Neue Staffel' : ($kind === 'table' ? 'Neue Tabelle' : ($kind === 'destination' ? 'Destinationen' : ($kind === 'service_options' ? 'Laufzeiten' : ($kind === 'contact_placeholder' ? 'Kontakt' : 'Neuer Freitext'))));
+                }
+                if ($kind === 'acceptance_signature' && trim((string)($_POST['new_block_name'] ?? '')) === '') {
+                    $name = 'Schriftliche Angebotsannahme';
                 }
                 $baseCode = 'custom.' . ($kind === 'free_text' ? 'text' : ($kind === 'contact_placeholder' ? 'contact' : $kind)) . '.' . \App\Services\OfferBlockNameService::slug($name);
                 $code = $baseCode;
@@ -241,7 +244,8 @@ final class OfferBlockCatalogActionService
                     if ((int)$check->fetchColumn() === 0) { break; }
                     $code = $baseCode . '_' . $i++;
                 }
-                $categoryId = (int)$pdo->query("SELECT id FROM offer_block_categories WHERE code='terms' LIMIT 1")->fetchColumn();
+                $categoryCode = $kind === 'acceptance_signature' ? 'contact' : 'terms';
+                $categoryId = (int)$pdo->query('SELECT id FROM offer_block_categories WHERE code='.$pdo->quote($categoryCode).' LIMIT 1')->fetchColumn();
                 if ($categoryId <= 0) { $categoryId = (int)$pdo->query('SELECT id FROM offer_block_categories ORDER BY sort_order,id LIMIT 1')->fetchColumn(); }
                 $groupCode = trim((string)($_POST['new_block_group_code'] ?? ''));
                 if ($groupCode === '') { $groupCode = $kind === 'contact_placeholder' ? 'company_contact' : ($kind === 'scale' ? 'surcharges' : 'terms'); }
@@ -289,7 +293,7 @@ final class OfferBlockCatalogActionService
                     ':category_id'=>$categoryId,
                     ':code'=>$code,
                     ':name'=>$name,
-                    ':description'=>$kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : 'Individuell angelegter Freitext-Baustein.')))),
+                    ':description'=>$kind === 'acceptance_signature' ? 'Unterschriften von Kunde und Mandant mit jeweils Ort und Datum.' : ($kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : 'Individuell angelegter Freitext-Baustein.'))))),
                     ':block_type'=>\App\Services\OfferBlockCategoryService::deriveType($groupCode, $kind, $code),
                     ':group_code'=>$groupCode,
                     ':default_display_number'=>$defaultDisplayNumber,

@@ -1,0 +1,32 @@
+{
+    "sets": [
+        {
+            "id": 133,
+            "tariff_basis": "",
+            "import_price_basis": "FP",
+            "parcel_country_layout": "{\"version\":3,\"kind\":\"pallet_toll\",\"components\":{\"1\":\"Fracht\",\"2\":\"Maut Inl.\"},\"price_basis\":\"FP\"}"
+        }
+    ],
+    "snapshots": [
+        {
+            "id": 153,
+            "block_instance_id": 11284,
+            "source_tariff_set_id": 133,
+            "price_basis": "",
+            "import_price_basis": "FP",
+            "parcel_country_layout": "{\"version\":3,\"kind\":\"pallet_toll\",\"components\":{\"1\":\"Fracht\",\"2\":\"Maut Inl.\"},\"price_basis\":\"FP\"}"
+        }
+    ],
+    "columns": [
+        {
+            "offer_matrix_id": 153,
+            "zone_no": 1,
+            "zone_label": "Fracht"
+        },
+        {
+            "offer_matrix_id": 153,
+            "zone_no": 2,
+            "zone_label": "Maut Inl."
+        }
+    ]
+}

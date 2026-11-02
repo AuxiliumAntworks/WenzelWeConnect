@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-10-28T10:33:07.712214+00:00",
+  "final_package_checks": {
+    "php_network": 21,
+    "python_builder": 7,
+    "browser_network": "passed desktop 1440/mobile 390; unchanged form/header, partial/date/unavailable/escaped text states",
+    "browser_real_controller": "passed calculate/save/reload, validation, CSRF/access and stale response with isolated database",
+    "target_php_83": "all six files passed via stdin without server writes",
+    "road_bundle": "all 502 manifest-listed files SHA-256 checked; 503 including manifest"
+  },
+  "earlier_unchanged_regressions": {
+    "vehicle_storage": 30,
+    "existing_routing": 7
+  },
+  "sample": {
+    "distance_m": 168017,
+    "identified_m": 161560,
+    "unresolved_m": 6457
+  },
+  "production_tested": false
+}

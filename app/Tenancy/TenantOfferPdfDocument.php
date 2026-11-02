@@ -29,6 +29,7 @@ final class TenantOfferPdfDocument
         $matrixHtml=(new TenantOfferPdfMatrices())->render($selected);$byBlock=[];
         foreach($matrixHtml as $matrix)$byBlock[$matrix['block_instance_id']]=$matrix['html'];
         $legacyAdapter=new TenantOfferPdfLegacyContent();$legacy=$legacyAdapter->prepare($stand,$selected);
+        $acceptanceTitles=[];
         $contacts=new TenantOfferPdfContactOutput();$contactRows=$contacts->prepare($stand,$structure['blocks']);
         $contactBlocks=$contactRows===null?[]:array_column($contactRows['blocks'],null,'id');$contactChildren=[];
         foreach($structure['blocks'] as $parent){
@@ -56,7 +57,7 @@ final class TenantOfferPdfDocument
                 continue;
             }
             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
-            if(!$matrix&&!in_array($kind,['free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
+            if(!$matrix&&!in_array($kind,['acceptance_signature','free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
             $data=[];
             if(($block['data_json']??'')!==''){
                 try{$data=json_decode($block['data_json'],true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
@@ -89,7 +90,7 @@ final class TenantOfferPdfDocument
                 if($title!=='')$html.='<h3 class="pdf-block-title">'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h3>';
             }
             if($kind==='contact_group'){
-                $html.=$contacts->group($contactRows,$block,$structureLayout);
+                $html.=$contacts->group($contactRows,$block,$structureLayout,$acceptanceTitles);
                 $contactEndBreak=in_array($mode,['after','before_after'],true);
                 $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>false];
                 if(in_array($mode,['after','before_after'],true))$html.=OfferContentRenderer::pageBreakHtml();
@@ -131,6 +132,7 @@ final class TenantOfferPdfDocument
             elseif($kind==='service_options')$html.=(new TenantOfferPdfServices())->render($stand,$block,$serviceItems);
             elseif($kind==='destination')$html.=(new TenantOfferPdfDestinations())->render($stand,$data);
             elseif($kind==='scale')$html.=(new TenantOfferPdfScale())->render($block,$data);
+            elseif($kind==='acceptance_signature')$html.=\App\Views\OfferAcceptanceSignatureRenderer::html();
             elseif($kind==='table')$html.=(new TenantOfferPdfTable())->render($block,$data);
             elseif($kind==='freight_spot')$html.=(new TenantOfferPdfFreightSpot())->render($stand,$data);
             elseif($kind==='ftl_price_list')$html.=(new TenantOfferPdfFtlPriceList())->render($stand,$data);
@@ -165,6 +167,12 @@ final class TenantOfferPdfDocument
                 'offer-intro-content',OfferContentRenderer::textAlignStyle('left')).$introContentHtml;
         }
         $introSeparate=\App\Services\OfferPdfTemplateLayout::separate(\App\Services\OfferPdfTemplateLayout::fromStand($stand),$introSeparate);
+        foreach($tocCandidates as &$candidate){
+            $id=(int)$candidate['block']['id'];
+            if(isset($acceptanceTitles[$id])){
+                $candidate['block']['title']=$acceptanceTitles[$id];$candidate['block']['display_number']='';
+            }
+        }unset($candidate);
         $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
         $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate,$layout['repeat_page_heading']).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
         $legacyHtml=$legacyAdapter->render($stand,$legacy);$html.=$legacyHtml;
