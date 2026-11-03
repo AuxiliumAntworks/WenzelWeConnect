@@ -1,0 +1,7 @@
+{
+  "code": "custom.acceptance_signature.annahme",
+  "group_code": "acceptance_signature",
+  "is_active": 1,
+  "editor": "acceptance_signature",
+  "read_only_transaction": true
+}

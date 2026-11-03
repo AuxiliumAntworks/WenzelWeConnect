@@ -121,6 +121,8 @@ final class CustomerAddressEditService
                     unset($baseData[':name_addition']);
                 }
                 $pdo->beginTransaction();
+                $addressBefore = $id > 0 ? \App\Services\CustomerMasterAudit::snapshot($pdo, 'address', $id) : null;
+                $addressCreated = $id <= 0;
                 if ($id > 0) {
                     $updateData = $baseData;
                     $updateData[':updated_by'] = current_user_id();
@@ -138,6 +140,8 @@ final class CustomerAddressEditService
                 if ($id <= 0) {
                     throw new RuntimeException('Adress-ID konnte nach dem Speichern nicht ermittelt werden.');
                 }
+                if ($addressCreated) \App\Services\CustomerMasterAudit::created($pdo, 'address', $id, (int)$customerId, current_user_id());
+                else \App\Services\CustomerMasterAudit::updated($pdo, 'address', $id, (int)$customerId, current_user_id(), $addressBefore);
                 \App\Services\CustomerExternalNumberService::saveShippingnet($pdo, $customerId, $id, $shippingnetCustomerNumber, $shippingnetAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id());
                 if ($translogicaSubmitted) {
                     CustomerExternalNumberService::saveTranslogica($pdo, $customerId, $id, $translogicaCustomerNumber, $translogicaAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id(), replaceAddressMapping: true);

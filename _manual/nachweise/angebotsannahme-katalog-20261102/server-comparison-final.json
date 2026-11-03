@@ -1,0 +1,17 @@
+[
+  {
+    "path": "app/Services/OfferServiceGroupPolicy.php",
+    "matches_baseline": true,
+    "sha256": "a5aa6e8edd6bad205bcfd0d230219f3e635baa0d3f406e3d2a1928eeb01ad11f"
+  },
+  {
+    "path": "app/Services/OfferShowDataService.php",
+    "matches_baseline": true,
+    "sha256": "86508714222ff3d8dfdc585957b18feb0cdae43f8565c45edaeb5e9ec8ee93e2"
+  },
+  {
+    "path": "app/Tenancy/TenantOfferBlockCatalog.php",
+    "matches_baseline": true,
+    "sha256": "466ae4e488822d5db3ab0b97b2f0dcdf0e6615dd24c35585bc136422e2216980"
+  }
+]

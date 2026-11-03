@@ -1,0 +1,6 @@
+Abfragezahl je angemeldetem Aufruf (local-admin, Bestandsmandant Wenzel), MariaDB-General-Log der isolierten lokalen Instanz, ungestört, nach Aufwärmaufruf, 02.11.2026:
+Stand Paket A (abgenommen) vs. Paket B-I
+/system/customers          107 107 107  |  107 107 107
+/system/settings/offers    102 102 102  |  102 102 102
+/system/customers/show?id=1 schwankt in beiden Ständen zwischen 285 und 290 (A: 285 285 285 / 290×6, B-I: 285 290 290 / 285×6); kein codebedingter Unterschied messbar.
+Seite Mandantenfreigaben: feste Abfragezahl unabhängig von der Datenmenge (30 -> 30 bei +2000 Kunden/Ausschreibungen, MariaDB-Test).

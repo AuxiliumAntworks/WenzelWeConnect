@@ -38,6 +38,7 @@ final class TenantOfferPdfContactOutput
                 if(!is_array($data))throw new DomainException('Ungültige PDF-Bausteindaten.');
                 $align=(string)($data['text_align']??$block['default_text_align']??'left');
                 if(!in_array($align,['left','center','right','justify'],true))throw new DomainException('Ungültige PDF-Textausrichtung.');
+                $block[\App\Views\OfferAcceptanceSignatureRenderer::PARTY_KEY]=TenantOfferPdfParties::companyName($stand);
                 $block['_acceptanceHtml']=\App\Views\OfferAcceptanceSignatureRenderer::bodyHtml($block,$data,
                     static fn(string $content):string=>(new TenantOfferPdfRichText())->render($content,$stand));
                 continue;

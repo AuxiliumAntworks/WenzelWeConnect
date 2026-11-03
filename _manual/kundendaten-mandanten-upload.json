@@ -1,0 +1,207 @@
+{
+  "date": "2026-11-03",
+  "status": "uploaded_and_migrated_technical_check_passed",
+  "scope": "Paket B-I: Kundendaten für weitere Mandanten (Kundenmodus je Mandant, Kunden-Aktionsrechte, Grundausstattung, Stammdatenprotokoll); Wenzel unverändert",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerMasterAudit.php",
+      "sha256": "ab463d713a27a6ac456b227b884781ad2d5ca9e86fcba5681a9ac1b38936e5b5",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/CustomerActionCatalog.php",
+      "sha256": "da9556d8294fe7ab839a1e10761e1227301572b5234757e6e0afbd768dcbf280",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/CustomerActionPermissionResolver.php",
+      "sha256": "4e87ff9fe142231960ced61e22a9b614c4082b15cc8f79747cb239e5021c77da",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/CustomerReadMode.php",
+      "sha256": "53a4dcd5fac58537de59065d63e87a99e33a3b3f35b1745e96858d0a6d0630d6",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/CustomerTenantGuard.php",
+      "sha256": "6e788624506362873a2b51e513eeeb5de2d6cdbfe1cf4e5d22f15b7a5c740f66",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/TenantBaseSetup.php",
+      "sha256": "b0edbebb7760d46610cb76ab1a8a7044f143361f850d1544add197618d25c453",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/TenantLegacyOwner.php",
+      "sha256": "9d93ed66587d8a8ed77a388abe41401d13871347995111bcd28b24043d7e83d5",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Http/Controller/ContactSignatureController.php",
+      "sha256": "7f2acb1742e9f5085fb3295aa423b79595f8e6b264c1d37955fcbc57a12210cb",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/CustomerAddressController.php",
+      "sha256": "67142b10c40261b4d9fae32fe564b6b9ebe69b1548328bee34b72caa29bd7d42",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/CustomerContactController.php",
+      "sha256": "f122d4f2990a8c0d1cbd00bff67c4b6d8909d3f794ae7658422582e33f8dee26",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "5521c37d3ad164a385ff50296a6689c2de879b99826fcd30b361ed6f44f7da74",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/TenantAreaReleaseController.php",
+      "sha256": "657080894b9f71dddaf29ef66d53ab93fe209d3c4b6f3a70ebc1f1e0edae9857",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "5c3045920c5b416c1c4adb91f1d1e7ab2a1352768573dc4744a8c916417d4d60",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "a7567268ca17c8edfde67f00bfa7cad4a234771295be72ad2ec8c9fc2f92e198",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerAddressDeleteService.php",
+      "sha256": "05e63dc7048ceb049634855871ce246aa0b9fc8c391a7d018c07ad3b49ce9987",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerAddressEditService.php",
+      "sha256": "b4a97d7209a544bf660f4b1d1e2b626b6f0b7ec7684cad9250da697fbd3e7052",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "245035165e3b42358093bc9c65e526bc6bcff297fab8890e422f389cc7ee6138",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerPortalPresentationService.php",
+      "sha256": "114fa42165664a9ae634f48af9dd9f43f217ee37b0aa63d5d6372242e1b8fe20",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferCustomerContactCreateService.php",
+      "sha256": "ada027d11be0dd48f0405e40ac7dfd3d563c7802172f8e1962f6eb42b6d7bf51",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapAccess.php",
+      "sha256": "11d3ae65949999e2fbc9787a9ae12c44f27057cda90b17ecb18f06b2aadfb0ce",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfContext.php",
+      "sha256": "5cfb7be89ef0debf0c00badac8cdf34043f136fb3a72c86f2e8ae89bdb833e23",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "99778a5009e5ce861ace3487ac31b42e05e8856d5470c30a84d0667744de870c",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantCompanyContacts.php",
+      "sha256": "759b6cc0483336b9a751189d2cecd0aa0aef60480c05fb95cb9163f2b4dceec9",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantContactScope.php",
+      "sha256": "290fe22fadc91d5ac5ea7542ca73273a698b1dc97af6fe0cd7e71d1371c62bd8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDefaults.php",
+      "sha256": "a70827228e5b45df83b6477103ee12e3e439c615f8fd67112a18935176560014",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerPaymentTerms.php",
+      "sha256": "92420ce650bbe9d638b04a29855138076f773bd633b72ab0439d1af2997a86c5",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerRelation.php",
+      "sha256": "dc20a7b78db47783be84660634766d20026cca26c9dd08c5012f5084826c2f4a",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/customers/address-maps.php",
+      "sha256": "e19013f924cf3d7676d4eeccf8bae70f0fd0a7b01a8c06f0af4c49a7eed1a188",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "sha256": "271fcca8855b0d0586a4b25e6576bb73d5bc908c73186db04b81c6ec2079f508",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "41434a02eba3e9062441a1d6771ec87bc059b400cb52672396ff11ef7ab120af",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/tenancy/area-releases.php",
+      "sha256": "04aded20d8f8af1654d01ac93dbfb529a7759d0274c10a1103fe99d732f75867",
+      "kind": "geändert"
+    }
+  ],
+  "migration": [
+    "_database/migrations/479_tenant_area_release_audit_setup.sql",
+    "_database/migrations/480_customer_master_audit.sql"
+  ],
+  "migration_sha256": {
+    "_database/migrations/479_tenant_area_release_audit_setup.sql": "48db4117bb8634063a05d30b9ed95db802ee83f4a29fbb21272b958fd8d71d22",
+    "_database/migrations/480_customer_master_audit.sql": "d4c3903a51a250569c9964e859134f5695eae490b254e39e4c798895b3baaf76"
+  },
+  "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261103-kundendaten-mandanten/, vom Agenten angelegt); zuerst die 7 neuen, dann die 24 geänderten Laufzeitdateien hochladen; danach Migration 479, dann 480 einzeln per phpMyAdmin; Prüfabfragen aus _manual/kundendaten-mandanten.md ausführen; Seiten normal neu laden. Code ist vor den Migrationen verhaltensgleich.",
+  "activation": "Keine. TENANT_CUSTOMER_READS bleibt ungesetzt; Freischaltung eines Mandanten erst nach gesonderter ausdrücklicher Freigabe (Live-.env und lokal identisch).",
+  "rollback": "24 Dateien aus der Sicherung hochladen, 7 neue Laufzeitdateien entfernen (LIESMICH.md der Sicherung); Tabelle customer_master_audit, Spalte customer_contacts.created_tenant_id und erweiterte Prüfregeln können bleiben; keine Datenbankrücksicherung.",
+  "local_only": [
+    "_manual/kundendaten-mandanten.md",
+    "tests/contact_signature_controller_test.php",
+    "tests/customer_action_permission_mariadb_test.php",
+    "tests/customer_actions_new_structure_test.php",
+    "tests/customer_address_delete_test.php",
+    "tests/customer_address_edit_new_structure_test.php",
+    "tests/customer_contact_optional_first_name_test.php",
+    "tests/customer_contact_save_sync_test.php",
+    "tests/customer_creation_identity_test.php",
+    "tests/customer_logo_new_structure_test.php",
+    "tests/customer_lookup_new_structure_test.php",
+    "tests/customer_master_audit_mariadb_test.php",
+    "tests/tenant_area_boundary_test.php",
+    "tests/tenant_area_releases_browser_test.js",
+    "tests/tenant_area_releases_mariadb_test.php",
+    "tests/tenant_customers_browser_test.js",
+    "_manual/kundendaten-mandanten-upload.json",
+    "_manual/nachweise/kundendaten-mandanten-20261102/"
+  ],
+  "open": [
+    "Produktive Sicht-/Funktionsabnahme (Wenzel unverändert)",
+    "Freischaltung eines weiteren Mandanten (gesonderte Freigabe)",
+    "B-II Wenzel-Umschaltung",
+    "Paket Zugänge/Preislisten"
+  ],
+  "backup": {
+    "path": "../WeConnect-Sicherungen/20261103-kundendaten-mandanten/",
+    "files": 24,
+    "origin": "Abgenommener Stand Paket A, per lesendem Serverabgleich 03.11.2026 als identisch bestätigt",
+    "database": "nicht nötig (Migrationen ändern keine bestehenden Daten)"
+  },
+  "post_check": "03.11.2026 lesend (vom Nutzer ausgeführt): 33/33 Dateien hashgleich, Prüfregeln 479 mit 'setup', customer_master_audit leer, created_tenant_id vorhanden, TENANT_CUSTOMER_READS ungesetzt, keine Kundenfreigabe, keine Fehlerlogtreffer. Nachweis: nachweise/kundendaten-mandanten-20261102/produktiv-nachpruefung-20261103.txt"
+}

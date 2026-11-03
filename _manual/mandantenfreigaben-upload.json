@@ -1,0 +1,150 @@
+{
+  "date": "2026-11-02",
+  "status": "locally_tested_and_prepared_for_user_upload",
+  "scope": "Mandantenfreigaben A1–A3: Freigaben je Mandant und Bereich, Domains aus Daten, Wirkung je Anfrage",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/TenantAreaReleaseController.php",
+      "sha256": "12990ae1b6fdc8cccd4eea27f6a92af288c4a0c741dfc86768aac34737b07b9c",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "5814b8a68d8e1f94c0c11d723f2de01a0f38c8a6271d367a58cc6ec39a12fb6b",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "75a1a8c654e83c677a6f5b6f80832ecb73f1ab962d2773028dc0ba021e0d4333",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/TenantRequestContext.php",
+      "sha256": "d7a03213030fdd2dcaf2e894f0b9d9e06c327fb641bd39b1bfe46248f1717b46",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Views/tenancy/area-blocked.php",
+      "sha256": "87845242fe07d48513c01c48cc15e0bc00076692e9debc7d99abed55cbee9f8e",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Views/tenancy/area-releases.php",
+      "sha256": "91e93eed9cfa97294b6517584a746012e72580eed5775f5ca8b11c6fbec46672",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "446c847b95a31f962afa1bd8420ba9c89ebc351c99e283fb4bcbad8cd4ba09dc",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Router.php",
+      "sha256": "86e49fab7b32b1caf94679b1cf10e60d03b7a7bafcae33feef7c7769482ff6b0",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "9a3b2a07f27aef87c200babc37ddf390aeae55bc2f9bb622a881cd7e513cf3b7",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/LoginBranding.php",
+      "sha256": "3e2fc7d34ddb77ce827b8e45d2284b3268c1fa0dd53a625ecf57997f4907375e",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/TenderWriteService.php",
+      "sha256": "3d380a7052dccd0c20872ae520e3385c86ff731c87debcb654e12b4b146c09f9",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/OfferReadMode.php",
+      "sha256": "d469c6603c7cba19974305724be3208adc523febf46982fcb08080c9493b8ca0",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantDomain.php",
+      "sha256": "8a4d3cd4b30ea45b77a39ba5f997144cd81fe6aed702df9f5e3744ac57aebc5c",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantLoginAccess.php",
+      "sha256": "7ab4d387d065ceb54fb5d165b383039d66dab1825045a435d5e42048df3e07fa",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderMode.php",
+      "sha256": "c4ff66b04f26513f8967333f25dc8cc52f2f40e61c658e8555bf46de2da65367",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantWorkspace.php",
+      "sha256": "6d121cd50d93db617f8cd6268d6529a69a7a91d10fe36c8c55dd5fa820136436",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/tenancy/registry.php",
+      "sha256": "aa940bc651a66778fc68bcdb5b67e0ce14644b31406e0adca8b51df2d3a474f3",
+      "kind": "geändert"
+    },
+    {
+      "path": "public/admin/_direct_bootstrap.php",
+      "sha256": "ade5d6700abf04d3a948c232be8d3cc93698d362b7bada716024eb1863a1bb1c",
+      "kind": "geändert"
+    },
+    {
+      "path": "public/admin/bootstrap-test/index.php",
+      "sha256": "f1909f6465f74605ba3b4e404c648f0bf59e773af3cd97113bed647c4397ebc3",
+      "kind": "geändert"
+    },
+    {
+      "path": "public/index.php",
+      "sha256": "0b73e09d912772d5b15f54f70c0751b1c8df64ecd793c02ac4fec8b9ce0f0838",
+      "kind": "geändert"
+    },
+    {
+      "path": "public/signatur/index.php",
+      "sha256": "29bd525b3c288af96223537303e2a3063385218f74722a05139cc4937c632fb2",
+      "kind": "geändert"
+    }
+  ],
+  "migration": [
+    "_database/migrations/477_tenant_area_releases.sql",
+    "_database/migrations/478_tenant_domains.sql"
+  ],
+  "migration_sha256": {
+    "_database/migrations/477_tenant_area_releases.sql": "4df34ccfbec9fb92adcaf7ea4c7f835c282c6028ecbdb16d463f1f4e890a15b0",
+    "_database/migrations/478_tenant_domains.sql": "9c7fec36c0860fbc02b40472280efc94356f27b8ba7793518754a90e6739ce46"
+  },
+  "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261102-mandantenfreigaben/, vom Agenten angelegt); zuerst die neuen, dann die geänderten Laufzeitdateien hochladen; danach Migration 477, dann 478 einzeln per phpMyAdmin; Prüfabfragen aus _manual/mandantenfreigaben.md ausführen; Seite normal neu laden. Code ist vor den Migrationen verhaltensgleich.",
+  "activation": "Keine. Freischaltung weiterer Mandanten nur nach gesonderter ausdrücklicher Freigabe.",
+  "rollback": "15 Dateien aus der Sicherung hochladen, 6 neue Dateien entfernen (LIESMICH.md der Sicherung); neue Tabellen können bleiben; keine Datenbankrücksicherung.",
+  "local_only": [
+    "tests/settings_tenant_navigation_test.php",
+    "tests/tenant_administration_view_links_test.php",
+    "tests/tenant_domain_test.php",
+    "tests/tenant_offer_address_map_controller_test.php",
+    "tests/tenant_offer_source_mail_import_controller_test.php",
+    "_manual/mandantenfreigaben.md",
+    "tests/tenant_area_boundary_test.php",
+    "tests/tenant_area_releases_browser_test.js",
+    "tests/tenant_area_releases_mariadb_test.php",
+    "tests/tenant_domain_data_test.php",
+    "tests/tenant_domains_migration_mariadb_test.php",
+    "tests/tender_legacy_create_tenant_test.php"
+  ],
+  "open": [
+    "Nutzerupload und Migrationen 477/478",
+    "Produktive Sicht-/Funktionsabnahme",
+    "Pakete B/C vor Freischaltung von Kunden/Angeboten",
+    "Mandantenneutraler Einrichtungsdienst für Rollenstandards"
+  ],
+  "backup": {
+    "path": "../WeConnect-Sicherungen/20261102-mandantenfreigaben/",
+    "files": 15,
+    "origin": "Commit cc1759be, per lesendem Serverabgleich 02.11.2026 als identisch bestätigt",
+    "database": "nicht nötig (rein additive Migrationen)"
+  }
+}

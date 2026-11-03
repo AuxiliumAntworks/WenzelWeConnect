@@ -33,8 +33,8 @@ final class TenantAddressMapPdfContext
             ||strlen($asset['contents'])>20*1024*1024)throw new DomainException('Ungültiges Kartenbriefpapier.');
         $settings=['font_family'=>'Montserrat','font_size_base'=>10.0,'margin_left'=>15.0,
             'margin_right'=>15.0,'margin_top'=>20.0,'margin_bottom'=>20.0];
-        if($profile['code']==='wenzel'){
-            // Preserve the existing Wenzel layout. This connects only the approved letterhead,
+        if($tenant===TenantLegacyOwner::id($this->pdo)){
+            // Preserve the existing legacy owner (Wenzel) layout. This connects only the approved letterhead,
             // not all currently non-operative design-parameter settings.
             $keys=['pdf_font_family'=>'font_family','pdf_font_size_base'=>'font_size_base',
                 'pdf_margin_left_mm'=>'margin_left','pdf_margin_right_mm'=>'margin_right',

@@ -18,6 +18,7 @@ use App\Http\Router;
 require __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/Helpers/admin.php';
 Env::load(__DIR__ . '/../.env');
+\App\Tenancy\TenantDomain::enforceWorkspaceLock($_SERVER, \App\Core\Database::optionalPdo());
 ErrorDisplay::configureFromEnvironment();
 SecurityHeaders::send();
 

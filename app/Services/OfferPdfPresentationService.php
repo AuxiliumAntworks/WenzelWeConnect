@@ -18,7 +18,12 @@ final class OfferPdfPresentationService
         $rows=OfferContactPresentationService::prepareRows($pdo,$rows,$offerId);
         $destination=null;
         $serviceCountries=null;
+        $acceptanceParty=null;
         foreach ($rows['blocks'] ?? [] as $index=>$block) {
+            if (OfferBlockEditorRegistry::kind($block)==='acceptance_signature' && !isset($block[\App\Views\OfferAcceptanceSignatureRenderer::PARTY_KEY])) {
+                $acceptanceParty ??= self::acceptanceParty($pdo,$offerId);
+                $rows['blocks'][$index][\App\Views\OfferAcceptanceSignatureRenderer::PARTY_KEY]=$acceptanceParty;
+            }
             if (OfferBlockEditorRegistry::kind($block)==='service_options' && !isset($block['_serviceItems'])) {
                 $serviceCountries ??= OfferCountryChoiceService::options($pdo);
                 $rows['blocks'][$index]['_serviceCountryOptions']=$serviceCountries;
@@ -30,5 +35,18 @@ final class OfferPdfPresentationService
             }
         }
         return $rows;
+    }
+
+    /** Same rule as {company.name}: offering company, otherwise the existing signature company name. */
+    public static function acceptanceParty(PDO $pdo, int $offerId): string
+    {
+        try {
+            $fallback=SettingsReader::offer($pdo,'signature_company_name',SettingsReader::offer($pdo,'offer_mail_from_name','Wenzel Logistics'));
+            return trim((string)(OfferCompanySignatureService::values($pdo,['id'=>$offerId],['company'=>$fallback])['company'] ?? ''));
+        } catch (\Throwable $error) {
+            // A missing display name must not block the PDF; the block keeps its previous generic label.
+            error_log('Acceptance party lookup failed for offer '.$offerId.': '.$error->getMessage());
+            return '';
+        }
     }
 }

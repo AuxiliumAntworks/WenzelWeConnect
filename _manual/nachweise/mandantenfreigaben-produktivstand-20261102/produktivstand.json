@@ -1,0 +1,294 @@
+{
+    "flags": {
+        "APP_ENV": "production",
+        "TENANT_WORKSPACE_UI": "1",
+        "TENANT_TENDER_WORKFLOWS": "1",
+        "TENANT_OFFER_READS": null,
+        "TENANT_OFFER_STATUS_WRITES": null,
+        "TENANT_OFFER_TRASH": null,
+        "TENANT_OFFER_COMMENTS": null,
+        "TENANT_PUBLIC_OFFER_LINKS": null,
+        "TENANT_OPERATION_UI": "1",
+        "TENANT_LEAD_WORKFLOWS": null,
+        "TENANT_PERMISSION_UI": "1",
+        "TENANT_DESIGN_UI": null,
+        "TENANT_DESIGN_PARAMETERS": null,
+        "TENANT_TENDER_REMINDERS": null,
+        "TENANT_NEWSLETTER_POLICY_UI": null,
+        "OFFER_SERVICE_GROUPS": "1",
+        "OFFER_PDF_TEMPLATES": null
+    },
+    "tables": {
+        "app_tenants": true,
+        "tenant_workspace_releases": true,
+        "tenant_permission_scopes": true,
+        "tenant_roles": true,
+        "tenant_role_permissions": true,
+        "tenant_user_roles": true,
+        "user_tenant_memberships": true,
+        "tenant_operation_primary": true,
+        "tenant_registry_audit": true,
+        "customer_tenant_relations": true,
+        "customer_tenant_audit": true,
+        "tenant_customer_payment_rollout": true,
+        "tenant_area_releases": false,
+        "tenant_internal_contacts": true,
+        "tenant_number_ranges": true,
+        "tenant_mail_releases": true,
+        "tenant_address_map_write_receipts": true,
+        "tenant_document_legacy_binding": true
+    },
+    "app_tenants_columns": [
+        "id",
+        "code",
+        "name",
+        "access_enabled",
+        "created_at",
+        "revision",
+        "entry_domain"
+    ],
+    "tenants": [
+        {
+            "id": 1,
+            "code": "wenzel",
+            "name": "Wenzel Logistics GmbH",
+            "access_enabled": 1,
+            "entry_domain": "weconnect.wenzel-logistics.com",
+            "revision": 1
+        },
+        {
+            "id": 2,
+            "code": "globalmind",
+            "name": "GlobalMind",
+            "access_enabled": 0,
+            "entry_domain": "weconnect.global-mind.at",
+            "revision": 0
+        },
+        {
+            "id": 3,
+            "code": "wecombi",
+            "name": "WeCombi",
+            "access_enabled": 0,
+            "entry_domain": "weconnect.wenzel-logistics.com",
+            "revision": 1
+        }
+    ],
+    "primary_tenant": [
+        {
+            "tenant_id": 1
+        }
+    ],
+    "workspace_releases": [
+        {
+            "tenant_id": 1,
+            "is_ready": 1
+        }
+    ],
+    "scopes": [
+        {
+            "tenant_id": 1,
+            "scope_code": "customers",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "documents",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "offers",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "offers.delivery.reconcile",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.approval",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.archive",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.delivery",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.delivery.reconcile",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.documents",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.public_link",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.result",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.result.correction",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.submission",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 1,
+            "scope_code": "tenders.submission.correction",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 2,
+            "scope_code": "offers.delivery.reconcile",
+            "is_enabled": 1
+        },
+        {
+            "tenant_id": 3,
+            "scope_code": "offers.delivery.reconcile",
+            "is_enabled": 1
+        }
+    ],
+    "roles_per_tenant": [
+        {
+            "tenant_id": 1,
+            "n": 5,
+            "codes": "admin,disponent,sales_external,sales_internal,viewer"
+        }
+    ],
+    "role_permissions_per_tenant": [
+        {
+            "tenant_id": 1,
+            "area": "customers",
+            "n": 5
+        },
+        {
+            "tenant_id": 1,
+            "area": "documents",
+            "n": 5
+        },
+        {
+            "tenant_id": 1,
+            "area": "offers",
+            "n": 5
+        },
+        {
+            "tenant_id": 1,
+            "area": "tenders",
+            "n": 55
+        }
+    ],
+    "memberships": [
+        {
+            "tenant_id": 1,
+            "active_members": "23",
+            "total": 24
+        },
+        {
+            "tenant_id": 2,
+            "active_members": "4",
+            "total": 5
+        }
+    ],
+    "user_roles_per_tenant": [
+        {
+            "tenant_id": 1,
+            "n": 24
+        }
+    ],
+    "payment_rollout": [
+        {
+            "id": 1,
+            "enabled": 1
+        }
+    ],
+    "customer_relations_per_tenant": [
+        {
+            "tenant_id": 1,
+            "n": 775
+        }
+    ],
+    "tenders_owner": [
+        {
+            "tenant_id": null,
+            "n": 1
+        },
+        {
+            "tenant_id": 1,
+            "n": 226
+        }
+    ],
+    "offers_owner": [
+        {
+            "tenant_id": 1,
+            "n": 864
+        }
+    ],
+    "customers_total": 775,
+    "migrations_390plus": [
+        "390_lead_mail_source_context.sql",
+        "391_lead_newsletter_ownership.sql",
+        "392_lead_microsoft_unicode.sql",
+        "394_lead_microsoft_mailbox_ownership.sql",
+        "395_tenant_internal_contact_settings.sql",
+        "396_tenant_customer_payment_terms.sql"
+    ],
+    "migration_last": [
+        {
+            "migration": "396_tenant_customer_payment_terms.sql",
+            "executed_at": "2026-10-10 16:19:01"
+        },
+        {
+            "migration": "395_tenant_internal_contact_settings.sql",
+            "executed_at": "2026-10-07 11:07:14"
+        },
+        {
+            "migration": "394_lead_microsoft_mailbox_ownership.sql",
+            "executed_at": "2026-10-07 10:43:49"
+        }
+    ],
+    "file_sha256": {
+        "app/Tenancy/TenantDomain.php": "56e47bea2c4de3f72c4d42bb8b4f280c18eb5ce7c16af64443175d48fca8d8b4",
+        "app/Tenancy/TenantWorkspace.php": "8feac5930046d3494d5fe23bbc77b01a783691c0eac23f7742d635ee63868cf3",
+        "app/Tenancy/TenantLoginAccess.php": "6ec074d9b12b17230355aea1dc8da76b4d19a5d10739032ef36e29f2eb0b2ae4",
+        "app/Tenancy/TenantAccess.php": "287afbb695a98cb34feca9daca3e4f10c4bafdaa96fe3f54fef634fff466ed84",
+        "app/Tenancy/OfferReadMode.php": "b15d317a2e8c95919cd339d3c980375ca3b73e014d9a0a88b14d370e7e2710f4",
+        "app/Tenancy/TenantTenderMode.php": "cbfac4ade12c5bd51a85f084b4810bb833abae517a451279b07c09ffb0624a32",
+        "app/Tenancy/TenantTenderActivation.php": "1f3ad6b53772bc27538d48609ad00e32cedaf8e4b680816cb5da23337bca4577",
+        "app/Tenancy/TenantScopeReadFilter.php": "6871c3773581bf3e272ce7f43ca62b3381d3784ed9725806790d4078de0ac418",
+        "app/Tenancy/TenantRegistry.php": "bbc0057f8be404e854e1b39ed1fdb39995821c0f7966cf8a1379fb013abce5c5",
+        "app/Tenancy/TenantAdministrationAuthority.php": "804c4b4bb946c742b9ebc691deb9bc0dc818c499b0d6116214c0d28a73e81dd7",
+        "app/Tenancy/TenantAdministrationAvailability.php": "b14f060855c76ebc2b250b4f30455d36d7471613a0c8bf43a16933b37f2445c0",
+        "app/Http/Controller/TenantRegistryController.php": "de1ce34be1c4942a99c19fe1acb6a70d461ca5fa26187a152b7d716a498163b6",
+        "app/Views/tenancy/registry.php": "4d45df4e56c3791fccba2cdc19cc8f4b5f6a947334d82219a0a4649e13b90f66",
+        "app/Admin/SettingsNavigationCatalog.php": "e867cd814b4c7ff76d475017798a3260c232b1b2270e9bfe52159842829d3809",
+        "app/Http/routes.php": "a1bacf533197e394f83b3e118e5d1d51e24434b78719aa4e3994da6aaf8fe710",
+        "app/Http/Router.php": "bb9f422e1a8c8fc3ad35410193220b663e2243266a71c26fd0cede6ba0363989",
+        "app/Http/TenantOfferRouteBoundary.php": "f1bcb501868ec9a7fee38da4a7c5a461d9cdbb4d179593b6618072c4423554e9",
+        "app/Http/TenantTenderRouteBoundary.php": "eb3ded43562ccdb253329124002b9abb468b4e3f65653592b3aa8bde0a9f78ec",
+        "public/.htaccess": "965ff14b45206a8fed8724642f9a6f8e6c05105592ee8df7872d4fbe4abb9891",
+        ".htaccess": "f08bfbcc999a3e002f7856ba9643b66a98412ee67ad5b7d1d4a37aa737474309"
+    }
+}

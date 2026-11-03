@@ -39,6 +39,7 @@ final class SettingsNavigationCatalog
             '/system/settings/tenant-rights',
             '/system/settings/tenants',
             '/system/settings/tenant-memberships',
+            '/system/settings/tenant-releases',
             '/system/settings/customer-defaults',
             '/system/settings/toll',
             '/system/settings/offer-numbering',
@@ -175,6 +176,7 @@ final class SettingsNavigationCatalog
                 ['/system/settings/tenants','Mandantenpflege','Mandanten, Firmendaten, Firmenkürzel und Einstiegsdomains pflegen.','world'],
                 ['/system/settings/tenant-memberships','Benutzerzuordnung','Benutzer den Mandanten und ihren Rollen zuordnen.','users'],
             ]] + $groups;
+            if (\App\Auth\Auth::isSysadmin()) $groups['Mandanten & Rechte'][] = ['/system/settings/tenant-releases','Mandantenfreigaben','Arbeitsbereich und Fachbereiche je Mandant freischalten.','unlock'];
         }
         if (!\App\Auth\Auth::isSuperadmin()) {
             $groups['Protokollierung']=array_values(array_filter($groups['Protokollierung'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/ai-request-log','/system/settings/mail-log'],true)));

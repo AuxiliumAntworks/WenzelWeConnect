@@ -132,7 +132,7 @@ final class TenantOfferPdfDocument
             elseif($kind==='service_options')$html.=(new TenantOfferPdfServices())->render($stand,$block,$serviceItems);
             elseif($kind==='destination')$html.=(new TenantOfferPdfDestinations())->render($stand,$data);
             elseif($kind==='scale')$html.=(new TenantOfferPdfScale())->render($block,$data);
-            elseif($kind==='acceptance_signature')$html.=\App\Views\OfferAcceptanceSignatureRenderer::html();
+            elseif($kind==='acceptance_signature')$html.=\App\Views\OfferAcceptanceSignatureRenderer::html(TenantOfferPdfParties::companyName($stand));
             elseif($kind==='table')$html.=(new TenantOfferPdfTable())->render($block,$data);
             elseif($kind==='freight_spot')$html.=(new TenantOfferPdfFreightSpot())->render($stand,$data);
             elseif($kind==='ftl_price_list')$html.=(new TenantOfferPdfFtlPriceList())->render($stand,$data);

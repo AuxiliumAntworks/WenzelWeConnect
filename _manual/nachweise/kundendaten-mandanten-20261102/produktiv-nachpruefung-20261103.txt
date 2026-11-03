@@ -1,0 +1,70 @@
+gleich: 33 von 33
+TENANT_CUSTOMER_READS: ungesetzt
+{
+    "audit_checks_479": [
+        {
+            "CONSTRAINT_NAME": "chk_tenant_area_audit_action",
+            "CHECK_CLAUSE": "`action` in ('release','block','migration','setup')"
+        },
+        {
+            "CONSTRAINT_NAME": "chk_tenant_area_audit_actor",
+            "CHECK_CLAUSE": "`actor_id` is not null or `action` = 'migration'"
+        },
+        {
+            "CONSTRAINT_NAME": "chk_tenant_area_audit_area",
+            "CHECK_CLAUSE": "`area` in ('workspace','customers','offers','tenders','setup')"
+        }
+    ],
+    "master_audit_480": [],
+    "master_audit_checks": [
+        {
+            "CONSTRAINT_NAME": "chk_customer_master_audit_action"
+        },
+        {
+            "CONSTRAINT_NAME": "chk_customer_master_audit_entity"
+        }
+    ],
+    "contacts_created_tenant": [
+        {
+            "COLUMN_NAME": "created_tenant_id",
+            "COLUMN_TYPE": "int(10) unsigned",
+            "IS_NULLABLE": "YES"
+        }
+    ],
+    "contacts_by_created_tenant": [
+        {
+            "created_tenant_id": null,
+            "n": 460
+        }
+    ],
+    "area_releases": [
+        {
+            "tenant_id": 1,
+            "area": "tenders",
+            "is_released": 1,
+            "revision": 0
+        }
+    ],
+    "area_audit_last": [
+        {
+            "tenant_id": 1,
+            "area": "tenders",
+            "actor_id": null,
+            "action": "migration",
+            "occurred_at": "2026-11-02 19:11:37.621356"
+        }
+    ],
+    "operation_primary": [
+        {
+            "tenant_id": 1
+        }
+    ],
+    "tenant_customer_scopes": [
+        {
+            "tenant_id": 1,
+            "scope_code": "customers",
+            "is_enabled": 1
+        }
+    ]
+}
+log ../logs/error_log treffer: 0

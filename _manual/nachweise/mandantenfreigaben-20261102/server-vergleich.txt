@@ -1,0 +1,23 @@
+gleich             app/Admin/SettingsNavigationCatalog.php
+gleich             app/Http/Router.php
+gleich             app/Http/routes.php
+gleich             app/Services/LoginBranding.php
+gleich             app/Services/TenderWriteService.php
+gleich             app/Tenancy/OfferReadMode.php
+gleich             app/Tenancy/TenantDomain.php
+gleich             app/Tenancy/TenantLoginAccess.php
+gleich             app/Tenancy/TenantTenderMode.php
+gleich             app/Tenancy/TenantWorkspace.php
+gleich             app/Views/tenancy/registry.php
+gleich             public/admin/_direct_bootstrap.php
+gleich             public/admin/bootstrap-test/index.php
+gleich             public/index.php
+gleich             public/signatur/index.php
+fehlt wie erwartet _database/migrations/477_tenant_area_releases.sql
+fehlt wie erwartet _database/migrations/478_tenant_domains.sql
+fehlt wie erwartet app/Http/Controller/TenantAreaReleaseController.php
+fehlt wie erwartet app/Http/TenantAreaBoundary.php
+fehlt wie erwartet app/Tenancy/TenantAreaReleases.php
+fehlt wie erwartet app/Tenancy/TenantRequestContext.php
+fehlt wie erwartet app/Views/tenancy/area-blocked.php
+fehlt wie erwartet app/Views/tenancy/area-releases.php

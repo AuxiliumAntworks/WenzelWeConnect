@@ -109,6 +109,7 @@ final class CustomerContactController extends AbstractController
 
     public function index(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied((($_SERVER['REQUEST_METHOD']??'GET')==='POST')?'action.customers.contacts.edit':'action.customers.view')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
@@ -171,6 +172,7 @@ final class CustomerContactController extends AbstractController
 
     public function createPage(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.contacts.edit')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.edit');
         $pdo = Database::pdo();
@@ -190,6 +192,7 @@ final class CustomerContactController extends AbstractController
 
     public function edit(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.contacts.edit')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.edit');
 
@@ -319,6 +322,7 @@ final class CustomerContactController extends AbstractController
                 ];
 
                 try {
+                    $contactBefore = $id > 0 ? \App\Services\CustomerMasterAudit::snapshot($pdo, 'contact', $id) : null;
                     if ($id > 0) {
                         $params[':id'] = $id;
                         $stmt = $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation, title=:title, first_name=:first_name, last_name=:last_name, position=:position, department=:department, email=:email, phone=:phone, mobile=:mobile, birthday=:birthday, is_primary=:is_primary, is_offer_contact=:is_offer_contact, is_invoice_contact=:is_invoice_contact, is_operations_contact=:is_operations_contact, note=:note, cas_notes=:cas_notes, status=:status, updated_by=:updated_by, updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
@@ -328,6 +332,8 @@ final class CustomerContactController extends AbstractController
                     }
                     $stmt->execute($params);
                     $savedContactId = $id > 0 ? $id : $this->customerContactInsertId($pdo);
+                    if ($id > 0) \App\Services\CustomerMasterAudit::updated($pdo, 'contact', $id, (int)$customerId, \current_user_id(), $contactBefore);
+                    else \App\Services\CustomerMasterAudit::created($pdo, 'contact', $savedContactId, (int)$customerId, \current_user_id());
                     $this->syncAddressBookAutomatically($savedContactId);
                     $this->redirect('/system/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-contacts');
                 } catch (Throwable $e) {
@@ -423,6 +429,7 @@ final class CustomerContactController extends AbstractController
 
     public function delete(): never
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.delete');
         \require_login();
         Auth::requirePermission('customers.edit');
         \csrf_check();
@@ -469,8 +476,10 @@ final class CustomerContactController extends AbstractController
             }
             if (isset($columns['updated_at'])) { $set[] = 'updated_at=NOW()'; }
 
+            $contactBefore = \App\Services\CustomerMasterAudit::snapshot($pdo, 'contact', $id);
             $update = $pdo->prepare('UPDATE customer_contacts SET '.implode(', ', $set).' WHERE id=:id AND customer_id=:customer_id');
             $update->execute($params);
+            \App\Services\CustomerMasterAudit::updated($pdo, 'contact', $id, (int)$customerId, \current_user_id(), $contactBefore, 'delete');
             Audit::log('customer_contact.deleted', \current_user_id(), 'customer_contact', (string)$id, [
                 'customer_id' => $customerId,
                 'name' => trim((string)($contact['title'] ?? '').' '.(string)($contact['first_name'] ?? '').' '.(string)($contact['last_name'] ?? '')),
@@ -485,6 +494,7 @@ final class CustomerContactController extends AbstractController
 
     public function search(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.view');
 
@@ -682,7 +692,9 @@ final class CustomerContactController extends AbstractController
 
             $stmt = $pdo->prepare('INSERT INTO customer_contacts ('.implode(',', $insertColumns).') VALUES ('.implode(',', $insertPlaceholders).')');
             $stmt->execute($insertParams);
-            $this->syncAddressBookAutomatically($this->customerContactInsertId($pdo));
+            $createdContactId = $this->customerContactInsertId($pdo);
+            \App\Services\CustomerMasterAudit::created($pdo, 'contact', $createdContactId, (int)($insertParams[':customer_id'] ?? 0), \current_user_id());
+            $this->syncAddressBookAutomatically($createdContactId);
             $this->redirect('/system/customer-contacts?saved=1');
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT');

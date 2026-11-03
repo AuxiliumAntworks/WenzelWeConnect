@@ -15,8 +15,8 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$assert(str_contains($routes, "\$router->get('/system/customers/open-by-phone', [CustomerController::class, 'openByPhone'], 'customers.view');"), 'Telefonroute fehlt.');
-$assert(str_contains($routes, "\$router->get('/system/customers/search', [CustomerController::class, 'search'], 'customers.view');"), 'Suchroute fehlt.');
+$assert(str_contains($routes, "\$router->get('/system/customers/open-by-phone', [CustomerController::class, 'openByPhone'], 'customers.view', true);"), 'Telefonroute fehlt.');
+$assert(str_contains($routes, "\$router->get('/system/customers/search', [CustomerController::class, 'search'], 'customers.view', true);"), 'Suchroute fehlt.');
 $assert(str_contains($controller, '(new CustomerLookupService())->openByPhone()'), 'Telefoncontroller verwendet den Service nicht.');
 $assert(str_contains($controller, '(new CustomerLookupService())->search()'), 'Suchcontroller verwendet den Service nicht.');
 $assert(str_contains($service, "render('customers/open-by-phone'"), 'Telefonservice rendert die View nicht.');

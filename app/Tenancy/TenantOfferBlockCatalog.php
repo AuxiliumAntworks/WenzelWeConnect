@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use App\Services\OfferBlockOrderingService;
-use App\Services\OfferBlockSectorSchemaService;
 use App\Services\OfferBlockSectorService;
 use App\Services\OfferStructureLayout;
 use App\Services\OfferValidationService;
@@ -18,11 +17,12 @@ final class TenantOfferBlockCatalog
     {
         $this->authorize($actor,$tenant,$offer);
         $pdo=$this->pdo;
-        $sectorReady=OfferBlockSectorSchemaService::hasLegacyColumn($pdo)&&OfferBlockSectorSchemaService::tableExists($pdo,'offer_block_sectors');
+        $sectorReady=\App\Core\DatabaseSchema::hasColumn($pdo,'offer_blocks','sector_code')&&\App\Core\DatabaseSchema::tableExists($pdo,'offer_block_sectors');
         $sectorSelect=$sectorReady?',b.sector_code,s.name sector_name':',"general" sector_code,"Allgemein" sector_name';
         $sectorJoin=$sectorReady?' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code':'';
         $sectorOrder=$sectorReady?'COALESCE(s.sort_order,10),':'';
-        $rows=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll(PDO::FETCH_ASSOC);
+        // Picker-only metadata keeps existing structure authorization and catalog ordering unchanged.
+        $rows=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.config_json picker_config_json,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll(PDO::FETCH_ASSOC);
         $resources=new TenantOfferResources($pdo);
         $rows=$resources->filter($tenant,'block',$rows);
         $rows=\App\Services\OfferServiceSections::catalogForOffer($rows,\App\Services\OfferServiceSections::forOffer($pdo,$offer));

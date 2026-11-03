@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
+require dirname(__DIR__).'/app/Core/DatabaseSchema.php';
 require dirname(__DIR__).'/app/Tenancy/TenantDomain.php';
 use App\Tenancy\TenantDomain;
 $pdo=new PDO('sqlite::memory:');
-$pdo->exec('CREATE TABLE app_tenants(code TEXT,entry_domain TEXT)');
-$pdo->exec("INSERT INTO app_tenants VALUES('wenzel','weconnect.wenzel-logistics.com'),('globalmind','weconnect.global-mind.at')");
+$pdo->exec('CREATE TABLE app_tenants(id INTEGER PRIMARY KEY,code TEXT,name TEXT,entry_domain TEXT,access_enabled INTEGER NOT NULL DEFAULT 0)');
+$pdo->exec("INSERT INTO app_tenants(id,code,name,entry_domain,access_enabled) VALUES(1,'wenzel','Wenzel Logistics GmbH','weconnect.wenzel-logistics.com',1),(2,'globalmind','GlobalMind','weconnect.global-mind.at',0)");
 function check(bool $ok):void {if(!$ok)throw new RuntimeException('Domain isolation assertion failed');}
 foreach(['weconnect.global-mind.at','WECONNECT.GLOBAL-MIND.AT:443','weconnect.global-mind.at.'] as $host)check(TenantDomain::tenant($host,false,$pdo)==='globalmind');
 check(TenantDomain::tenant('weconnect.wenzel-logistics.com',false,$pdo)==='wenzel');
@@ -13,7 +14,7 @@ check(TenantDomain::tenant('127.0.0.1:8088',true)==='wenzel');
 check(TenantDomain::baseUrl('globalmind',$pdo)==='https://weconnect.global-mind.at');
 check(TenantDomain::baseUrl('wenzel',$pdo)==='https://weconnect.wenzel-logistics.com');
 try{TenantDomain::baseUrl('unknown',$pdo);throw new RuntimeException('Unknown tenant accepted');}catch(DomainException){}
-$pdo->exec("INSERT INTO app_tenants VALUES('wecombi','weconnect.wenzel-logistics.com')");
+$pdo->exec("INSERT INTO app_tenants(id,code,name,entry_domain) VALUES(3,'wecombi','WeCombi','weconnect.wenzel-logistics.com')");
 check(TenantDomain::tenant('weconnect.wenzel-logistics.com',false,$pdo)===null);
 check(TenantDomain::tenants('WECONNECT.WENZEL-LOGISTICS.COM:443',false,$pdo)===['wecombi','wenzel']);
 check(TenantDomain::baseUrl('wecombi',$pdo)===TenantDomain::baseUrl('wenzel',$pdo));

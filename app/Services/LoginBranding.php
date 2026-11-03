@@ -13,9 +13,15 @@ final class LoginBranding
 {
     public static function applies(array $server): bool
     {
+        return (int)(self::domain($server)['login_branding'] ?? 0) === 1;
+    }
+
+    /** Exclusive assignment of the request host (ports 80/443 only, as for link resolution). */
+    private static function domain(array $server, ?PDO $pdo = null): ?array
+    {
         $host = (string)($server['HTTP_HOST'] ?? '');
-        return preg_match('/^wemail\.global-mind\.at\.?(?::(?:80|443))?$/iD', $host) === 1
-            && TenantDomain::dedicatedTenant($host) === 'globalmind';
+        if (!preg_match('/^([a-z0-9.-]+)(?::(?:80|443))?$/iD', $host, $match)) return null;
+        return TenantDomain::exclusive($match[1], $pdo);
     }
 
     public static function authPage(array $server): bool
@@ -26,8 +32,10 @@ final class LoginBranding
 
     public static function load(PDO $pdo): array
     {
-        $s = $pdo->prepare('SELECT t.id,t.name,b.values_json base_values,p.values_json own_values FROM app_tenants t LEFT JOIN tenant_design_parameter_profiles b ON b.scope_id=0 LEFT JOIN tenant_design_parameter_profiles p ON p.scope_id=t.id WHERE t.code=?');
-        $s->execute(['globalmind']);
+        $domain = self::domain($_SERVER, $pdo);
+        if ((int)($domain['login_branding'] ?? 0) !== 1) throw new \DomainException('Login-Design nicht eingerichtet.');
+        $s = $pdo->prepare('SELECT t.id,t.name,b.values_json base_values,p.values_json own_values FROM app_tenants t LEFT JOIN tenant_design_parameter_profiles b ON b.scope_id=0 LEFT JOIN tenant_design_parameter_profiles p ON p.scope_id=t.id WHERE t.id=?');
+        $s->execute([(int)$domain['tenant_id']]);
         $row = $s->fetch(PDO::FETCH_ASSOC);
         if (!$row) throw new \DomainException('Login-Design nicht eingerichtet.');
         $values = array_replace(json_decode($row['base_values'] ?? '{}', true, 512, JSON_THROW_ON_ERROR), json_decode($row['own_values'] ?? '{}', true, 512, JSON_THROW_ON_ERROR));
@@ -50,7 +58,7 @@ final class LoginBranding
             return array_replace($settings, ['admin_brand_title'=>$design['name']], $values);
         } catch (\Throwable) {
             // A missing profile must not impersonate Wenzel or expose diagnostics.
-            return array_replace($settings, ['admin_brand_title'=>'Global Mind','admin_brand_subtitle'=>'','login_brand_subtitle'=>'Backend-Zugang']);
+            return array_replace($settings, ['admin_brand_title'=>(string)(self::domain($_SERVER)['name'] ?? ''),'admin_brand_subtitle'=>'','login_brand_subtitle'=>'Backend-Zugang']);
         }
     }
 
@@ -72,7 +80,7 @@ final class LoginBranding
     {
         if (!self::applies($_SERVER)) return 'Wenzel Angebots- und Kalkulationstool';
         $s = self::settings([]);
-        return trim((string)($s['admin_brand_subtitle'] ?? '')) ?: (string)($s['admin_brand_title'] ?? 'Global Mind');
+        return trim((string)($s['admin_brand_subtitle'] ?? '')) ?: (string)($s['admin_brand_title'] ?? (self::domain($_SERVER)['name'] ?? ''));
     }
 
     /** Only current, host-bound public login media; never accepts an ID, hash or key from a request. */

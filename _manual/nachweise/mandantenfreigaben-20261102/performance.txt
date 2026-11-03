@@ -1,0 +1,5 @@
+Abfragezahl je angemeldetem Aufruf (local-admin, Bestandsmandant Wenzel), MariaDB-General-Log der isolierten lokalen Instanz, je zwei Läufe identisch, 02.11.2026:
+/system/customers        vorher 101  nachher 106
+/system/settings/offers  vorher  95  nachher 101
+/system/tenders          vorher  21  nachher  25   (beide 403 im lokalen Bestand ohne Ausschreibungsrollen)
+Seite Mandantenfreigaben: feste Abfragezahl unabhängig von der Datenmenge (18 -> 18 bei +2000 Kunden/Ausschreibungen, MariaDB-Test, ungecachte Schemaprüfungen).

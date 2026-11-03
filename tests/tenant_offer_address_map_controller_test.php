@@ -30,7 +30,7 @@ namespace App\Http\Controller {
 }
 namespace {
  function csrf_check():void{$GLOBALS['guards'][]='csrf';if($GLOBALS['scenario']==='csrf')throw new RuntimeException('csrf denied');}
- require dirname(__DIR__).'/app/Http/Router.php';require dirname(__DIR__).'/app/Http/TenantOfferRouteBoundary.php';
+ require dirname(__DIR__).'/app/Http/Router.php';require dirname(__DIR__).'/app/Http/TenantOfferRouteBoundary.php';require dirname(__DIR__).'/app/Http/TenantAreaBoundary.php';if(!class_exists(\App\Tenancy\TenantRequestContext::class))require dirname(__DIR__).'/app/Tenancy/TenantRequestContext.php';
  require dirname(__DIR__).'/app/Http/Controller/TenantOfferAddressMapController.php';
  $router=require dirname(__DIR__).'/app/Http/routes.php';
  $routes=(new ReflectionProperty($router,'routes'))->getValue($router);$route=$routes['POST']['/system/offers/address-map'];

@@ -1,0 +1,4 @@
+PASS: legacy sectors=1; real SELECT preserves signature config; service requirement/filter retained; one catalog query.
+PASS: legacy sectors=0; real SELECT preserves signature config; service requirement/filter retained; one catalog query.
+PASS: tenant sectors=1; real SELECT preserves signature config; service requirement/filter retained; one catalog query.
+PASS: tenant sectors=0; real SELECT preserves signature config; service requirement/filter retained; one catalog query.

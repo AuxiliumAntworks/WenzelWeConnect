@@ -314,7 +314,7 @@ final class OfferPdfService
                 $b = OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, \current_user_id());
                 $structuredPlain = \App\Views\OfferBlockRenderer::structuredPlain($b, $blockData);
                 if (\App\Services\OfferBlockEditorRegistry::kind($b) === 'acceptance_signature') {
-                    \App\Views\OfferAcceptanceSignatureRenderer::native($pdf, $marginLeft, $marginRight);
+                    \App\Views\OfferAcceptanceSignatureRenderer::native($pdf, $marginLeft, $marginRight, (string)($b[\App\Views\OfferAcceptanceSignatureRenderer::PARTY_KEY] ?? ''));
                 } elseif ($structuredPlain !== '') {
                     $structuredPages = OfferServiceOptionsService::isAdditionalServicesBlock($b) && !empty($blockData['additional_transit_page_break_before'])
                         ? \App\Views\OfferServiceOptionsRenderer::plainPages($b, $b['_serviceItems'] ?? OfferServiceOptionsService::normalizeOptions($blockData), $b['_serviceCountryOptions'] ?? [])

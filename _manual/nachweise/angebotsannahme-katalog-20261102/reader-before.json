@@ -1,0 +1,228 @@
+[
+  {
+    "mode": "legacy",
+    "sectors": "1",
+    "rows": [
+      {
+        "id": 106,
+        "name": "Nicht freigegeben",
+        "code": "custom.acceptance_signature.gesperrt",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "acceptance_signature",
+        "default_display_number": "",
+        "default_title": "Nicht freigegeben",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Schriftliche Angebotsannahme",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      },
+      {
+        "id": 105,
+        "name": "Schriftliche Angebotsannahme",
+        "code": "custom.acceptance_signature.annahme",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "acceptance_signature",
+        "default_display_number": "",
+        "default_title": "Schriftliche Angebotsannahme",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Schriftliche Angebotsannahme",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      },
+      {
+        "id": 102,
+        "name": "Lagerleistungen",
+        "code": "warehouse.logistics",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "warehouse",
+        "default_display_number": "",
+        "default_title": "Lagerleistungen",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Lagerlogistik",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      }
+    ],
+    "queries": [
+      "SELECT * FROM offer_items WHERE offer_id=:id ORDER BY sort_order,id",
+      "SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.default_data_json library_default_data_json,ob.default_content library_default_content,ob.is_required,\"Baustein\" group_code,\"\" display_number,ob.sort_order document_sort_order,\"open\" edit_status FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.sort_order,obi.id",
+      "SHOW COLUMNS FROM offer_blocks LIKE 'sector_code'",
+      "SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name,\"general\" sector_code,\"Allgemein\" sector_name FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 AND b.code<>\"custom.text.kontaktdaten\" AND COALESCE(b.group_code,\"\")<>\"corporate_contact\" ORDER BY b.group_code,b.sort_order,b.name",
+      "PRAGMA table_info('offers')"
+    ],
+    "catalog_queries": 1
+  },
+  {
+    "mode": "legacy",
+    "sectors": "0",
+    "rows": [
+      {
+        "id": 106,
+        "name": "Nicht freigegeben",
+        "code": "custom.acceptance_signature.gesperrt",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "acceptance_signature",
+        "default_display_number": "",
+        "default_title": "Nicht freigegeben",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Schriftliche Angebotsannahme",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      },
+      {
+        "id": 105,
+        "name": "Schriftliche Angebotsannahme",
+        "code": "custom.acceptance_signature.annahme",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "acceptance_signature",
+        "default_display_number": "",
+        "default_title": "Schriftliche Angebotsannahme",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Schriftliche Angebotsannahme",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      },
+      {
+        "id": 102,
+        "name": "Lagerleistungen",
+        "code": "warehouse.logistics",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "warehouse",
+        "default_display_number": "",
+        "default_title": "Lagerleistungen",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Lagerlogistik",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      }
+    ],
+    "queries": [
+      "SELECT * FROM offer_items WHERE offer_id=:id ORDER BY sort_order,id",
+      "SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.default_data_json library_default_data_json,ob.default_content library_default_content,ob.is_required,\"Baustein\" group_code,\"\" display_number,ob.sort_order document_sort_order,\"open\" edit_status FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.sort_order,obi.id",
+      "SHOW COLUMNS FROM offer_blocks LIKE 'sector_code'",
+      "SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name,\"general\" sector_code,\"Allgemein\" sector_name FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 AND b.code<>\"custom.text.kontaktdaten\" AND COALESCE(b.group_code,\"\")<>\"corporate_contact\" ORDER BY b.group_code,b.sort_order,b.name",
+      "PRAGMA table_info('offers')"
+    ],
+    "catalog_queries": 1
+  },
+  {
+    "mode": "tenant",
+    "sectors": "1",
+    "rows": [
+      {
+        "id": 105,
+        "name": "Schriftliche Angebotsannahme",
+        "code": "custom.acceptance_signature.annahme",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "acceptance_signature",
+        "default_display_number": "",
+        "default_title": "Schriftliche Angebotsannahme",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Schriftliche Angebotsannahme",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      },
+      {
+        "id": 102,
+        "name": "Lagerleistungen",
+        "code": "warehouse.logistics",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "warehouse",
+        "default_display_number": "",
+        "default_title": "Lagerleistungen",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Lagerlogistik",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      }
+    ],
+    "queries": [
+      "SHOW COLUMNS FROM offer_blocks LIKE 'sector_code'",
+      "SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name,\"general\" sector_code,\"Allgemein\" sector_name FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 AND b.code<>\"custom.text.kontaktdaten\" AND COALESCE(b.group_code,\"\")<>\"corporate_contact\" ORDER BY b.group_code,b.sort_order,b.name",
+      "PRAGMA table_info('offers')",
+      "SELECT id,area_key,label,COALESCE(parent_key,'') parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id LIMIT 5001",
+      "SELECT id,area_key,label,COALESCE(parent_key,'') parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id"
+    ],
+    "catalog_queries": 1
+  },
+  {
+    "mode": "tenant",
+    "sectors": "0",
+    "rows": [
+      {
+        "id": 105,
+        "name": "Schriftliche Angebotsannahme",
+        "code": "custom.acceptance_signature.annahme",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "acceptance_signature",
+        "default_display_number": "",
+        "default_title": "Schriftliche Angebotsannahme",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Schriftliche Angebotsannahme",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      },
+      {
+        "id": 102,
+        "name": "Lagerleistungen",
+        "code": "warehouse.logistics",
+        "description": "Synthetischer Katalog",
+        "block_type": "text",
+        "group_code": "warehouse",
+        "default_display_number": "",
+        "default_title": "Lagerleistungen",
+        "sort_order": 10,
+        "category_name": "Kontakt",
+        "group_name": "Lagerlogistik",
+        "sector_code": "general",
+        "sector_name": "Allgemein",
+        "picker_sector_label": "Allgemein",
+        "requires_service_group": true
+      }
+    ],
+    "queries": [
+      "SHOW COLUMNS FROM offer_blocks LIKE 'sector_code'",
+      "SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name,\"general\" sector_code,\"Allgemein\" sector_name FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 AND b.code<>\"custom.text.kontaktdaten\" AND COALESCE(b.group_code,\"\")<>\"corporate_contact\" ORDER BY b.group_code,b.sort_order,b.name",
+      "PRAGMA table_info('offers')",
+      "SELECT id,area_key,label,COALESCE(parent_key,'') parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id LIMIT 5001",
+      "SELECT id,area_key,label,COALESCE(parent_key,'') parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id"
+    ],
+    "catalog_queries": 1
+  }
+]

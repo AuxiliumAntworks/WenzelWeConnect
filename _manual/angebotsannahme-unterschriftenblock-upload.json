@@ -1,9 +1,93 @@
 {
   "date": "2026-11-02",
   "status": "locally_tested_and_prepared_for_user_upload",
-  "scope": "Schriftliche Angebotsannahme als letzter Unterbaustein im Kontakt",
+  "scope": "Vollständige Typweitergabe aus beiden Katalog-Lesediensten an die Einfügeprüfung",
   "online_writes": false,
   "upload_files": [
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "7439100316bc28c2ac49c8fb2c5db49668c12bf364745b8bb03ef7d6fa56d8bb"
+    },
+    {
+      "path": "app/Services/OfferShowDataService.php",
+      "sha256": "6bd6c4efb5013b354b9e8b0962f0ba591d0a57f88c765a3732a3cd96cad6a6b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferBlockCatalog.php",
+      "sha256": "52f21c06d4c49d6b79b36d08d29c3a24ad525d84125318c1bd6dddcfa13411b3"
+    }
+  ],
+  "migration": null,
+  "required_prior_migration": "475_offer_acceptance_signature.sql",
+  "order": "Alle drei aktuellen PHP-Dateien gemeinsam hochladen, einschließlich OfferServiceGroupPolicy.php erneut. Angebotsseite normal neu laden. Keine neue Migration.",
+  "prior_server_file_comparison": "Acht betroffene Dateien lesend verglichen. Frühere Policy-Korrektur ausgeliefert; beide Leser ohne Typinformation. Bibliothekseintrag in READ ONLY-Transaktion als aktiv und acceptance_signature bestätigt.",
+  "cumulative_upload_files": [
+    "app/Tenancy/TenantOfferPdfDocument.php",
+    "app/Pdf/SimplePdf.php",
+    "app/Views/OfferBlockRenderer.php",
+    "app/Views/OfferAcceptanceSignatureRenderer.php",
+    "app/Views/settings/blocks.php",
+    "app/Views/offers/blocks/acceptance-signature-pdf.php",
+    "app/Views/offers/pdf/styles.php",
+    "app/Services/OfferValidationService.php",
+    "app/Services/OfferBlockCatalogActionService.php",
+    "app/Services/OfferPaymentTermsService.php",
+    "app/Services/OfferPdfService.php",
+    "app/Services/OfferBlockEditorRegistry.php",
+    "app/Services/OfferBlockCategoryService.php",
+    "_database/migrations/475_offer_acceptance_signature.sql",
+    "app/Services/OfferStructureService.php",
+    "app/Services/OfferStructureLayout.php",
+    "app/Services/OfferContactBlockService.php",
+    "app/Views/OfferContactRenderer.php",
+    "app/Services/OfferManualOrder.php",
+    "app/Tenancy/TenantOfferPdfContactOutput.php",
+    "app/Services/OfferPdfContactVisibility.php",
+    "app/Views/OfferPdfDocumentRenderer.php",
+    "app/Views/offers/contact/group-pdf.php",
+    "_database/migrations/476_offer_acceptance_contact.sql",
+    "app/Services/OfferServiceGroupPolicy.php",
+    "app/Services/OfferShowDataService.php",
+    "app/Tenancy/TenantOfferBlockCatalog.php"
+  ],
+  "tests": [
+    "tests/offer_acceptance_signature_mpdf_test.php",
+    "tests/offer_acceptance_signature_native_test.php",
+    "tests/offer_acceptance_signature_catalog_test.php",
+    "tests/offer_acceptance_signature_migration_test.php",
+    "tests/offer_acceptance_signature_browser.cjs",
+    "tests/offer_acceptance_signature_tenant_test.php",
+    "tests/offer_acceptance_signature_test.php",
+    "tests/support/offer_acceptance_catalog_page.php",
+    "tools/local-test/acceptance-mariadb.sh",
+    "tests/offer_acceptance_contact_test.php",
+    "tests/support/offer_acceptance_contact_fixture.php",
+    "tests/offer_acceptance_insertion_mariadb_test.php",
+    "tests/support/offer_acceptance_insertion_cases.php",
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/offer_acceptance_insertion_browser_test.js",
+    "tests/support/tenant_offer_group_overview_preview.php",
+    "tests/offer_acceptance_picker_catalog_test.php",
+    "tests/support/offer_acceptance_picker_catalog.php"
+  ],
+  "documentation": [
+    "_manual/angebotsannahme-unterschriftenblock.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/angebotsannahme-kontakt-20261102/",
+    "_manual/nachweise/angebotsannahme-einfuegen-20261102/",
+    "_manual/nachweise/angebotsannahme-katalog-20261102/"
+  ],
+  "previews": [
+    "output/pdf/angebotsannahme-kontakt-jahresofferte.pdf",
+    "output/pdf/angebotsannahme-kontakt-tagespreisofferte.pdf"
+  ],
+  "open": [
+    "Nutzerupload der drei PHP-Dateien zur vollständigen Katalogkorrektur",
+    "Produktiver Migrationsstatus 475/476 ungeprüft",
+    "Produktive Einfüge- und Sichtabnahme",
+    "Vollständige Mandanten-Datenbankregression durch bestehende Testfixtures blockiert"
+  ],
+  "previous_contact_upload_files": [
     {
       "path": "app/Services/OfferStructureService.php",
       "sha256": "3de7183b48c6134167e767d5bb2985ab09de8bdbf76c3ef62bedf7c27db47612"
@@ -61,61 +145,14 @@
       "sha256": "5533ecf5ed2ad8ce44a6139dde91e2f5db68a02680ebd7e274c6996593c9c66f"
     }
   ],
-  "migration": "476_offer_acceptance_contact.sql",
-  "required_prior_migration": "475_offer_acceptance_signature.sql",
-  "order": "13 PHP-Dateien gemeinsam hochladen; danach Migration 476 über den vorhandenen Migrationsweg ausführen. Migration 475 bleibt unverändert und muss bereits angewendet sein.",
-  "prior_server_file_comparison": "23/23 Ausgangsdateien bytegleich; Datei 475 vorhanden, Datei 476 nicht vorhanden. Datenbank-Migrationsstatus nicht online geprüft.",
-  "cumulative_upload_files": [
-    "app/Tenancy/TenantOfferPdfDocument.php",
-    "app/Pdf/SimplePdf.php",
-    "app/Views/OfferBlockRenderer.php",
-    "app/Views/OfferAcceptanceSignatureRenderer.php",
-    "app/Views/settings/blocks.php",
-    "app/Views/offers/blocks/acceptance-signature-pdf.php",
-    "app/Views/offers/pdf/styles.php",
-    "app/Services/OfferValidationService.php",
-    "app/Services/OfferBlockCatalogActionService.php",
-    "app/Services/OfferPaymentTermsService.php",
-    "app/Services/OfferPdfService.php",
-    "app/Services/OfferBlockEditorRegistry.php",
-    "app/Services/OfferBlockCategoryService.php",
-    "_database/migrations/475_offer_acceptance_signature.sql",
-    "app/Services/OfferStructureService.php",
-    "app/Services/OfferStructureLayout.php",
-    "app/Services/OfferContactBlockService.php",
-    "app/Views/OfferContactRenderer.php",
-    "app/Services/OfferManualOrder.php",
-    "app/Tenancy/TenantOfferPdfContactOutput.php",
-    "app/Services/OfferPdfContactVisibility.php",
-    "app/Views/OfferPdfDocumentRenderer.php",
-    "app/Views/offers/contact/group-pdf.php",
-    "_database/migrations/476_offer_acceptance_contact.sql"
+  "required_prior_migrations": [
+    "475_offer_acceptance_signature.sql",
+    "476_offer_acceptance_contact.sql"
   ],
-  "tests": [
-    "tests/offer_acceptance_signature_mpdf_test.php",
-    "tests/offer_acceptance_signature_native_test.php",
-    "tests/offer_acceptance_signature_catalog_test.php",
-    "tests/offer_acceptance_signature_migration_test.php",
-    "tests/offer_acceptance_signature_browser.cjs",
-    "tests/offer_acceptance_signature_tenant_test.php",
-    "tests/offer_acceptance_signature_test.php",
-    "tests/support/offer_acceptance_catalog_page.php",
-    "tools/local-test/acceptance-mariadb.sh",
-    "tests/offer_acceptance_contact_test.php",
-    "tests/support/offer_acceptance_contact_fixture.php"
-  ],
-  "documentation": [
-    "_manual/angebotsannahme-unterschriftenblock.md",
-    "_manual/CHANGELOG.md",
-    "_manual/nachweise/angebotsannahme-kontakt-20261102/"
-  ],
-  "previews": [
-    "output/pdf/angebotsannahme-kontakt-jahresofferte.pdf",
-    "output/pdf/angebotsannahme-kontakt-tagespreisofferte.pdf"
-  ],
-  "open": [
-    "Nutzerupload der Kontaktkorrektur",
-    "Produktive Migration 476",
-    "Abnahme beider Vorlagen im Zielsystem"
+  "previous_policy_upload_files": [
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "a5aa6e8edd6bad205bcfd0d230219f3e635baa0d3f406e3d2a1928eeb01ad11f"
+    }
   ]
 }

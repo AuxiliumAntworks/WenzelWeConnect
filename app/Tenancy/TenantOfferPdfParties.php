@@ -83,6 +83,15 @@ final class TenantOfferPdfParties
         return ['recipient_country_name'=>\App\Services\CountryDisplayService::name($countryName),'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'internal_contact_departments'=>$assignmentDepartments,'company'=>$company];
     }
 
+    /** Offering company from the captured stand; tenant head office only as a fallback. No live reads. */
+    public static function companyName(array $stand): string
+    {
+        $name=trim((string)($stand['parties']['company']['name']??''));
+        if($name!=='')return $name;
+        $contact=$stand['company_contact']??null;
+        return is_array($contact)&&(int)($contact['tenant_id']??0)===(int)($stand['tenant_id']??-1)?trim((string)($contact['central']['company_name']??'')):'';
+    }
+
     private function row(string $table,int $id,array $fields): array
     {
         // Whitelist optional display fields; file paths, private notes and credentials never enter this projection.

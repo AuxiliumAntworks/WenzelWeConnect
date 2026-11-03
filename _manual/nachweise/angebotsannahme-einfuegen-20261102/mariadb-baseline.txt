@@ -1,0 +1,27 @@
+PASS: wiederholbare Migration; additive Vorlagen; individuelle Inhalte erhalten; Gruppen/Zuordnung/Reihenfolge; LVS-Regel; Bedingungen am Ende; Löschen/Wiederherstellen; stale writes; Rechte/Rollenentzug; Angebotsgrenzen; transaktionales Protokoll.
+PASS: explicit group required even for one matching group; missing/empty/zero/negative selection rolls back without events.
+PASS: additive Übernahme einer vorhandenen Vorlage und einmalige allgemeine Standardbausteine.
+PASS: explizite Bestandsgruppenübernahme einschließlich atomarer Ablehnung unpassender Kinder.
+PASS: Sparte Basis getrennt von Allgemein; sechs Systembausteine klassifiziert; Katalog/Angebotsbestand erhalten; Mehrfachauswahl; einmalige Basis-Ladung; Allgemein in Leistungsvorlagen.
+PASS: Ziehen in unveränderte Altgruppe; bisherige Kinder/Inhalte erhalten; PDF-Reihenfolge; Bedingungen am Ende; Rückverschieben; Kopierbezüge; Entfernen ohne Kinderverlust; Rechte, Rollenentzug, stale writes, Rollback.
+PHP Fatal error:  Uncaught DomainException: Bitte eine Leistungsgruppe auswählen. in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php:324
+Stack trace:
+#0 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php(104): App\Services\OfferServiceGroupService->loadBlock(70, 1, Array, Array)
+#1 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php(52): App\Services\OfferServiceGroupService->mutateInContext(1, 70, 'a0707c2df46aa7b...', 'load_block', Array, NULL)
+#2 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_service_groups_mariadb_test.php(46): App\Services\OfferServiceGroupService->mutate(1, 70, 'a0707c2df46aa7b...', 'load_block', Array)
+#3 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/offer_acceptance_insertion_cases.php(11): {closure:/private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_service_groups_mariadb_test.php:46}('load_block', Array, 1, 70)
+#4 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_service_groups_mariadb_test.php(148): require('/private/tmp/we...')
+#5 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_acceptance_insertion_mariadb_test.php(4): require('/private/tmp/we...')
+#6 {main}
+  thrown in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php on line 324
+
+Fatal error: Uncaught DomainException: Bitte eine Leistungsgruppe auswählen. in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php:324
+Stack trace:
+#0 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php(104): App\Services\OfferServiceGroupService->loadBlock(70, 1, Array, Array)
+#1 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php(52): App\Services\OfferServiceGroupService->mutateInContext(1, 70, 'a0707c2df46aa7b...', 'load_block', Array, NULL)
+#2 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_service_groups_mariadb_test.php(46): App\Services\OfferServiceGroupService->mutate(1, 70, 'a0707c2df46aa7b...', 'load_block', Array)
+#3 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/offer_acceptance_insertion_cases.php(11): {closure:/private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_service_groups_mariadb_test.php:46}('load_block', Array, 1, 70)
+#4 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_service_groups_mariadb_test.php(148): require('/private/tmp/we...')
+#5 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/offer_acceptance_insertion_mariadb_test.php(4): require('/private/tmp/we...')
+#6 {main}
+  thrown in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Services/OfferServiceGroupService.php on line 324

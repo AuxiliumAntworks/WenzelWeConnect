@@ -104,7 +104,7 @@ $recovered=$form->process($pdo,1,[],[],[],$state,'GET',7,true,false,[]);
 mailSame('K000012',$recovered['data']['customer']['main_customer_number'],'Recovery cannot replace the displayed number');
 mailSame('Recovered name',$recovered['data']['customer']['name'],'Other recovered input survives');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-mailCheck(str_contains($routes,"post('/system/customers/address-duplicates', [CustomerController::class, 'addressDuplicates'], 'customers.edit')"),'Duplicate API retains explicit access control');
+mailCheck(str_contains($routes,"post('/system/customers/address-duplicates', [CustomerController::class, 'addressDuplicates'], 'customers.edit', true)"),'Duplicate API retains explicit access control');
 foreach (['register'=>'#customer-edit-register','relationships'=>'#customer-company-hierarchy','access'=>'#customer-edit-access','https://example.test/'=>'','invalid'=>''] as $tab=>$fragment) {
     $result=$form->process($pdo,1,[],array_replace($input,['uid_number'=>'ATU87654321','default_sales_contact_id'=>'0','customer_form_tab'=>$tab]),[],$state,'POST',7,true,false,[]);
     mailSame('/system/customers/edit?id=1&saved=1'.$fragment,$result['redirect'],'Save stays in editor with allowed tab only');

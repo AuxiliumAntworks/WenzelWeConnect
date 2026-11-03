@@ -14,7 +14,7 @@ final class TenantWorkspace
         // Only the synthetic local host and hostless CLI tests are neutral.
         $neutral=($host===''&&PHP_SAPI==='cli') || (Env::get('APP_ENV')==='local'&&in_array($host,['127.0.0.1:8088','localhost:8088'],true));
         $codes=$neutral?[]:TenantDomain::tenants($host,false,$this->pdo);
-        return ['neutral'=>$neutral,'codes'=>$codes,'dedicated'=>TenantDomain::dedicatedTenant($host)!==null,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':implode(',', $codes)))];
+        return ['neutral'=>$neutral,'codes'=>$codes,'dedicated'=>TenantDomain::dedicatedTenant($host,$this->pdo)!==null,'key'=>hash('sha256',$host.'|'.($neutral?'local-neutral':implode(',', $codes)))];
     }
     public static function enabled():bool{return Env::get('TENANT_WORKSPACE_UI')==='1';}
     public function available(int $actor):array

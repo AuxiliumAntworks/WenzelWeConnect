@@ -1,0 +1,32 @@
+[
+  {
+    "test": "offer_acceptance_contact_test.php",
+    "exit_code": 0,
+    "output": "PASS: last contact child, numbering, optional/disabled/hidden states, multiple groups, standalone fallback, all writing fields.\n"
+  },
+  {
+    "test": "offer_service_group_structure_order_test.php",
+    "exit_code": 0,
+    "output": "PASS: Central structure inside new and legacy groups; numbering, PDF children, captured rules, terms and stable repeated blocks.\n"
+  },
+  {
+    "test": "offer_service_group_markers_test.php",
+    "exit_code": 0,
+    "output": "PASS: Gruppenkürzel, Zählung je Art, bestehende Struktur, Unterpunkte/Bedingungen, freie Titel, deaktivierte Gruppen und unveränderte Daten.\n"
+  },
+  {
+    "test": "offer_arrow_order_test.php",
+    "exit_code": 0,
+    "output": "PASS: root groups with contents, cross-type children, numbering, reload, legacy PDF, contacts and boundary arrows.\n"
+  },
+  {
+    "test": "tenant_offer_service_group_controller_test.php",
+    "exit_code": 0,
+    "output": "Group controller: 65 cases passed (nine actions, signed context, session/actor/tenant/workspace/version/type/expiry, CSRF, scalar inputs, locks, revocation, errors and 303 return).\n"
+  },
+  {
+    "test": "offer_acceptance_signature_tenant_test.php",
+    "exit_code": 0,
+    "output": "Captured PDF document: cover/text/matrix order, page breaks, real letterhead import, fingerprint and complete rejection of unsupported content passed.\nPASS: captured tenant signature uses common layout, no live reads, disabled instance excluded.\n"
+  }
+]

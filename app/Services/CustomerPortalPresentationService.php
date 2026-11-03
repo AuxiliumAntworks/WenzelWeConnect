@@ -22,8 +22,9 @@ final class CustomerPortalPresentationService
         $name = $s->fetchColumn();
         if (!$name) return $result;
         $result['label'] = $result['footer']['label'] = (string)$name;
-        // The existing portal/logo/footer settings belong to Wenzel only.
-        if ($codes[0] !== 'wenzel') return $result;
+        // The existing portal/logo/footer settings belong to the legacy owner only.
+        try { $ownerCode = \App\Tenancy\TenantLegacyOwner::code($pdo); } catch (\DomainException) { return $result; }
+        if ($codes[0] !== $ownerCode) return $result;
         $result['logo'] = '/asset/portal-logo';
         $result['footer'] = OfferPortalPresentationService::footerSettings($pdo);
         foreach (['website_url','imprint_url'] as $key) {

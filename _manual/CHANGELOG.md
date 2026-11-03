@@ -1,3 +1,77 @@
+## 03.11.2026 – Kundendaten je Mandant (Paket B-I) hochgeladen und migriert
+
+Upload und Migrationen 479/480 hat der Nutzer ausgeführt. Die lesende Nachprüfung ist bestanden:
+- 33/33 Dateien hashgleich;
+- beide Prüfregeln enthalten `setup`;
+- `customer_master_audit` ist vorhanden und leer, `customer_contacts.created_tenant_id` ist vorhanden (460 Bestandskontakte ohne Wert, wie vorgesehen);
+- `TENANT_CUSTOMER_READS` ist ungesetzt, kein weiterer Mandant ist freigeschaltet;
+- im Fehlerlog gibt es keine Treffer zu den neuen Klassen.
+
+Die Sichtprüfung im Live-System und die produktive Abnahme sind offen. Nachweis: `nachweise/kundendaten-mandanten-20261102/produktiv-nachpruefung-20261103.txt`.
+
+## 03.11.2026 – Kundendaten je Mandant (Paket B-I) zum Nutzerupload bereitgestellt
+
+- Weitere Mandanten können nach Freischaltung Kundendaten in ihrem eigenen Kontext pflegen. Dazu gehören:
+  - ein eigener Notschalter `TENANT_CUSTOMER_READS`;
+  - Kunden-Aktionsrechte je Mandant (Rollenstandards wie bei Ausschreibungen, Löschen nur Admin, Sysadmin uneingeschränkt);
+  - der Abschnitt „Grundausstattung“ auf der Seite „Mandantenfreigaben“ (Migration 479);
+  - das Stammdatenprotokoll `customer_master_audit` und der Herkunftsmandant neuer Kontakte (Migration 480).
+- Noch nicht freigegebene Bedienelemente erscheinen bei weiteren Mandanten deaktiviert (Nutzerentscheidung). Für Wenzel ändert sich fachlich nichts. Nach Migration 480 werden aber auch Wenzel-Stammdatenänderungen protokolliert. Sechs fest codierte Rückfälle auf `wenzel` lesen jetzt den Bestandsmandanten aus `tenant_operation_primary`.
+- Lokal isoliert geprüft:
+  - Bestandstests gleich wie im Stand von Paket A, neue Tests grün;
+  - Ablauftest Global Mind auf Desktop und Mobil;
+  - Wenzel-Abfragezahl unverändert.
+- Lesender Serverabgleich (vom Nutzer ausgeführt): Alle 24 Zieldateien sind gleich dem Stand von Paket A. Die Sicherung der 24 Dateien hat der Agent unter `../WeConnect-Sicherungen/20261103-kundendaten-mandanten/` angelegt.
+- 31 Laufzeitdateien und die Migrationen 479/480 liegen im Projektordner. Nicht hochgeladen, keine Migration ausgeführt, kein Mandant freigeschaltet. [Upload, Prüfabfragen, Rückweg](kundendaten-mandanten.md).
+
+## 02.11.2026 – Frachtimport Gewichtsstaffel: einstellige PLZ-Bereiche
+
+- Der Excel-Import einer Gewichtsstaffel (Angebot 855) hat die Zonenzeile „2, 3 | 4, 5 | 6, 7, 1 | 8 | 9“ als „Ungültige Regionsbezeichnung“ abgelehnt. Der Parser hat nur zweistellige PLZ erkannt. Auf Nutzerentscheidung werden ein- und zweistellige PLZ, auch als Listen, jetzt als PLZ-Bereiche gelesen. Ungültige Formen werden weiterhin abgelehnt.
+- Eine PHP-Datei, keine Migration. Lokal geprüft und zum Upload bereitgestellt; Upload und produktive Abnahme offen. [Details](frachtimport-einstellige-plz.md).
+
+## 02.11.2026 – Bausteinauswahl: Struktur-Reihenfolge und Beschriftung ohne Nummer
+
+- Katalog der Angebotsansicht berücksichtigt den in der Bibliothek gepflegten Strukturbereich; „Schriftliche Angebotsannahme“, „Rahmenvereinbarungen“ und Seefracht-Bedingungen stehen nun an ihrer Strukturposition. Mandantenweg bewusst unverändert (fehlende Strukturfreigaben, siehe Details).
+- Auswahl zeigt die Standardnummer nicht mehr vor dem Namen (Nutzerentscheidung), Nummer bleibt suchbar. „Logistik-Leistungen“ bleibt bei aktiven Leistungsgruppen ausgeblendet (Nutzerentscheidung).
+- Zwei PHP-Dateien; vom Nutzer hochgeladen und produktiv abgenommen (Angebot 866). Lesendes Produktiv-Prüfwerkzeug außerhalb des Projektordners eingerichtet. [Details](bausteinauswahl-sortierung.md).
+
+## 02.11.2026 – Mandantenfreigaben (A1–A3) produktiv abgenommen
+
+Upload und Migrationen 477/478 hat der Nutzer ausgeführt. Lesende Nachprüfung: 21/21 Laufzeitdateien hashgleich, Freigabe- und Domaindaten wie erwartet, `weconnect.global-mind.at` liefert 503, Wenzel-Login 200, keine Ausschreibung ohne Mandant. Desktopansicht per Bildschirmfoto, Mobilansicht und Funktionsprüfung ohne Schreibaktion hat der Nutzer bestätigt. Kein weiterer Mandant freigeschaltet. Ungeklärt bleibt die Herkunft der Zuordnung von Ausschreibung 196 (kein Protokolleintrag). [Details](mandantenfreigaben.md).
+
+## 02.11.2026 – Mandantenfreigaben (A1–A3) zum Nutzerupload bereitgestellt
+
+- Neue Sysadmin-Seite „Mandantenfreigaben“ (Einstellungen → Mandanten & Rechte). Sie schaltet je Mandant den Arbeitsbereich und die Fachbereiche Kundendaten, Angebote und Ausschreibungen frei oder sperrt sie, mit Voraussetzungsprüfung, Pflichtbegründung und Protokoll. Domainzuordnungen werden zu Daten (Migration 478).
+- Für andere Mandanten als den Bestandsmandanten sind nur freigeschaltete Bereiche auf mandantenfähigen Routen und die Grundfunktionen erreichbar. Alles andere zeigt einen Hinweis (403). Der bisherige Ausschreibungs-Anlageweg setzt den Bestandsmandanten. Für Wenzel ändert sich fachlich nichts.
+- **Bootstrap-Ausnahme (begründet):** Je eine Zeile `TenantDomain::enforceWorkspaceLock()` direkt nach `Env::load()` in `public/index.php`, `public/admin/_direct_bootstrap.php`, `public/signatur/index.php` und `public/admin/bootstrap-test/index.php`. In `app/bootstrap.php` ist die Datenbank noch nicht verfügbar; die Zeile enthält keine Fachlogik. Die bisherige frühe Global-Mind-Sperre bleibt bestehen.
+- Neue und Bestandstests lokal grün bzw. vorher und nachher gleich. +5 Abfragen je angemeldetem Aufruf gemessen. Desktop/Mobil visuell geprüft. Lesender Serverabgleich aller 23 Zieldateien passt (vom Nutzer ausgeführt). 21 Laufzeitdateien und die Migrationen 477/478 im Projektordner; nicht hochgeladen, keine Migration ausgeführt, kein Mandant freigeschaltet. Sicherung der 15 überschriebenen Dateien vom Agenten unter `../WeConnect-Sicherungen/20261102-mandantenfreigaben/` angelegt. [Upload, Reihenfolge, Rückweg](mandantenfreigaben.md).
+
+## 02.11.2026 – Ausschreibung 196 ohne Mandant: Korrektur vorbereitet
+
+Lesende Produktivprüfung (vom Nutzer ausgeführt): Ausschreibung 196 („3rd party trucking Tender 2026/2027“, angelegt 22.10.2026 11:15:30) hat keinen Mandanten und ist im Mandanten-Ausschreibungsbereich unsichtbar. Möglicher, nicht belegter Entstehungsweg: Rückfall auf den bisherigen Anlageweg ohne `TENANT_TENDER_WORKFLOWS=1`. Auf Nutzerentscheidung Zuordnung zu Wenzel vorbereitet: `_database/operations/20261102_tender_196_wenzel.sql`. **Nachtrag:** Die Ausschreibung war bereits auf anderem, ungeklärtem Weg Wenzel zugeordnet; das Skript hat nichts geändert. Die Datei wurde auf Nutzerwunsch gelöscht. Die Datei ändert nur diese ID, nur ohne bisherigen Mandanten und nur bei unverändertem Stand. Sie verlangt einen aktiven globalen Sysadmin als Akteur (eigene Benutzer-ID in der ersten Zeile eintragen) und schreibt einen Eintrag in `tenant_tender_write_audit`. In isolierter MariaDB geprüft: Zuordnung, Ablehnung von Nicht-Sysadmin, gesperrtem Sysadmin und Platzhalter, wirkungslose Wiederholung, andere Ausschreibungen unverändert. Einspielen per phpMyAdmin durch den Nutzer, danach die Nachprüfung am Dateiende ausführen. Es gibt keine lokale Datenentsprechung, weil die lokale Datenbank synthetisch ist. Nachweise: `nachweise/mandantenfreigaben-produktivstand-20261102/`.
+
+## 02.11.2026 – Globale Rückfragepflicht bei unklaren Vorgaben
+
+Auf ausdrücklichen Nutzerauftrag in `AGENTS.md` verbindlich festgelegt: Nicht klar definierte Punkte vor Umsetzung, Entscheidung oder Ergebnisdarstellung beim Nutzer erfragen; Belegbares weiterhin selbst prüfen. Reine Anweisungsänderung; keine Laufzeitdateien oder Produktivdaten verändert.
+
+## 02.11.2026 – Schriftliche Angebotsannahme: Firmenname statt „Mandant“
+
+- Auf Nutzerentscheidung zeigt der Unterschriftenblock rechts den Namen des anbietenden Unternehmens (Regel wie `{company.name}`) statt „Mandant“ – in Jahres- und Tagespreisofferte, bisherigem und Mandanten-PDF-Weg, nativer Ersatz-PDF und Textfassung. Layout sonst unverändert; archivierte PDFs bleiben unverändert.
+- Zwei neue Regressionen und acht bestehende Annahme-/PDF-Tests bestanden; 46 betroffene Bestandstests auch im Ausgangsstand identisch rot. Vorher/Nachher-Sichtprüfung dokumentiert.
+- Acht PHP-Dateien zum Nutzerupload bereitgestellt, keine Migration oder Assetänderung. Serverabgleich und produktive Abnahme offen. [Details](angebotsannahme-mandantenname.md).
+
+## 02.11.2026 – Verbliebene Leistungsgruppenpflicht in der Bausteinauswahl korrigiert
+
+- Die erste Policy-Korrektur war ausgeliefert, aber beide Katalogabfragen lieferten den Editortyp nicht an die Auswahl. Produktiven Bibliothekseintrag ausschließlich lesend als aktiven Unterschriftenblock bestätigt. Beide Leser laden jetzt gezielte Picker-Metadaten; die Policy wertet sie aus, bestehende Sortier-/Strukturgrundlagen bleiben erhalten.
+- SQL-Leserregression mit SQLite/MariaDB und Abfragezahlvergleich, gemeinsamer MariaDB-Speicherablauf, sechs PHP-Reihen sowie Desktop/Mobil bestanden. Browser-Fixture nutzt nun tatsächliche SQL-Ergebnisse. Vorhandene Grenzen der vollständigen Mandanten-Datenbanksuite bleiben dokumentiert.
+- Drei PHP-Dateien zum Nutzerupload bereitgestellt, keine neue Migration oder Assetänderung. Keine Online-Schreibaktion oder produktive Abnahme. [Aktueller Uploadumfang](angebotsannahme-unterschriftenblock.md).
+
+## 02.11.2026 – Schriftliche Angebotsannahme ohne Leistungsgruppe einfügen
+
+- „Kontakt“ bleibt gemäß Nutzerentscheidung der gemeinsame Überbaustein. Der Unterschriftenblock wird nun in der gemeinsamen Policy als angebotsweit erkannt; die irrtümliche Leistungsgruppenpflicht entfällt in Auswahl und Speicherung.
+- Ein Laufzeit-PHP geändert; keine neue Migration und keine Layout-/Assetänderung. MariaDB-Mutationsregression, sechs weitere PHP-Reihen sowie Desktop-/Mobilvergleich bestanden. Bestehende Fixture-Abbrüche der vollständigen Mandanten-Datenbankprüfung offen und dokumentiert.
+- Datei zum Nutzerupload bereitgestellt; sechs Serverdateien zweimal ausschließlich lesend verglichen. Kein Upload oder produktive Abnahme. [Umfang und Nachweise](angebotsannahme-unterschriftenblock.md).
+
 ## 02.11.2026 – Schriftliche Angebotsannahme als letzter Kontakt-Unterbaustein
 
 - Auf ausdrücklichen Folgeauftrag in Jahres- und Tagespreisofferte unter Kontakt ans Ende eingeordnet. Gemeinsame Kontakt-Unterüberschrift und bestehendes Unterschriftenlayout; sichtbare Nummerierung, Inhaltsverzeichnis, Zusatztexte, Seitenumbrüche und mehrere Kontaktgruppen berücksichtigt.

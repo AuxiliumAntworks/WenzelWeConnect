@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-02",
+  "status": "locally_tested_ready_for_upload (Upload und produktive Abnahme offen)",
+  "scope": "Frachtimport Gewichtsstaffel (GW): ein- und zweistellige PLZ-Bereiche als Listen in der Zonenzeile erkennen, z. B. „2, 3“ (Angebot 855)",
+  "online_writes": false,
+  "upload_files": [
+    { "path": "app/Services/FreightMatrixWeightParser.php", "sha256": "a6eb2f84b41d03ca60246a1e7b3101670a298243b65ae90d73d1f99cdd528632" }
+  ],
+  "baseline_server_sha256": {
+    "app/Services/FreightMatrixWeightParser.php": "b35b947009d7e265af6bf1e6e0bb116c259bce4c3b89230af347d42449739b2a"
+  },
+  "migration": null,
+  "assets_changed": false,
+  "order": "Eine Datei; keine Abhängigkeiten.",
+  "server_comparison": "Vor der Bereitstellung lesend geprüft: Server = Git-HEAD = Basis oben (Server-mtime 2026-10-13). ZoneModelService.php und FreightMatrixImportSelection.php unverändert und mit dem Server identisch.",
+  "acceptance": "Excel-Import in Angebot 855 (Baustein 11871) erneut ausführen: Vorschau ohne Fehler, 5 Zonen, Preise unverändert, Zonenmodell 1: PLZ 2-3, 2: PLZ 4-5, 3: PLZ 1 und 6-7, 4: PLZ 8, 5: PLZ 9.",
+  "local_only": [
+    "tests/freight_matrix_weight_plz_test.php",
+    "_manual/frachtimport-einstellige-plz.md"
+  ],
+  "rollback": "Datei mit Basis-Prüfsumme zurückspielen (git show HEAD:app/Services/FreightMatrixWeightParser.php); keine Datenbankänderung."
+}

@@ -109,6 +109,7 @@ namespace {
             $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
             $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics','/system/settings/pdf-templates']);
             if ($visible) $marked = array_merge(['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'], $marked);
+            if ($visible && \App\Auth\Auth::isSysadmin()) $marked[] = '/system/settings/tenant-releases';
             if ($designParameters) foreach (['design-patterns','design','design-system','project-colors','customer-portal'] as $slug) $marked[] = '/system/settings/'.$slug;
             if ($mailActive) $marked[] = '/system/settings/mail-templates';
             foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) {
@@ -139,7 +140,9 @@ namespace {
         if ($visible) {
             if (array_key_first($groups) !== 'Mandanten & Rechte') throw new \RuntimeException('Tenant navigation must be easy to find');
             $paths = array_column($groups['Mandanten & Rechte'], 0);
-            if ($paths !== ['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships']) throw new \RuntimeException('Missing tenant destination');
+            $expectedPaths = ['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'];
+            if (\App\Auth\Auth::isSysadmin()) $expectedPaths[] = '/system/settings/tenant-releases';
+            if ($paths !== $expectedPaths) throw new \RuntimeException('Missing tenant destination');
         }
     }
     }

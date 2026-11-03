@@ -16,6 +16,7 @@ final class CustomerController extends AbstractController
 {
     public function show(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.view');
 
@@ -53,6 +54,7 @@ final class CustomerController extends AbstractController
 
     public function edit(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.edit')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.edit');
 
@@ -61,6 +63,7 @@ final class CustomerController extends AbstractController
 
     public function create(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.create')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.edit');
 
@@ -114,6 +117,7 @@ final class CustomerController extends AbstractController
 
     public function checkVat(): void
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.edit');
         \App\Auth\Auth::requireLogin();
         \App\Auth\Auth::requirePermission('customers.edit');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { \App\Http\VatJsonResponse::send(['ok'=>false, 'valid'=>false, 'message'=>'Ungültige Anfrage.']); }
@@ -123,6 +127,7 @@ final class CustomerController extends AbstractController
 
     public function addressDuplicates(): void
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.edit');
         \require_login();
         Auth::requirePermission('customers.edit');
         \csrf_check();
@@ -199,21 +204,25 @@ final class CustomerController extends AbstractController
 
     public function openByPhone(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         return (new CustomerLookupService())->openByPhone();
     }
 
     public function search(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         return (new CustomerLookupService())->search();
     }
 
     public function logo(): never
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.view');
         (new CustomerLogoService())->stream();
     }
 
     public function loadSecuringImage(): never
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.view');
         \require_login();
         $image = LoadSecuringService::image(Database::pdo(), (int)($_GET['id'] ?? 0));
         if (!$image) {
@@ -229,6 +238,7 @@ final class CustomerController extends AbstractController
 
     public function index(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         Auth::requireLogin();
         Auth::requirePermission('customers.view');
         try { $data = \App\Services\CustomerListService::data(Database::pdo(), $_GET); }
@@ -239,6 +249,7 @@ final class CustomerController extends AbstractController
 
     public function export(): void
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.export');
         Auth::requireLogin();
         Auth::requirePermission('customers.view');
         try {

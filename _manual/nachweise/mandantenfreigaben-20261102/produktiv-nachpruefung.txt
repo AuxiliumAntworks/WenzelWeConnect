@@ -1,0 +1,104 @@
+gleich     app/Http/Controller/TenantAreaReleaseController.php
+gleich     app/Http/TenantAreaBoundary.php
+gleich     app/Tenancy/TenantAreaReleases.php
+gleich     app/Tenancy/TenantRequestContext.php
+gleich     app/Views/tenancy/area-blocked.php
+gleich     app/Views/tenancy/area-releases.php
+gleich     app/Admin/SettingsNavigationCatalog.php
+gleich     app/Http/Router.php
+gleich     app/Http/routes.php
+gleich     app/Services/LoginBranding.php
+gleich     app/Services/TenderWriteService.php
+gleich     app/Tenancy/OfferReadMode.php
+gleich     app/Tenancy/TenantDomain.php
+gleich     app/Tenancy/TenantLoginAccess.php
+gleich     app/Tenancy/TenantTenderMode.php
+gleich     app/Tenancy/TenantWorkspace.php
+gleich     app/Views/tenancy/registry.php
+gleich     public/admin/_direct_bootstrap.php
+gleich     public/admin/bootstrap-test/index.php
+gleich     public/index.php
+gleich     public/signatur/index.php
+{
+    "area_releases": [
+        {
+            "tenant_id": 1,
+            "area": "tenders",
+            "is_released": 1,
+            "revision": 0
+        }
+    ],
+    "area_audit": [
+        {
+            "tenant_id": 1,
+            "area": "tenders",
+            "actor_id": null,
+            "action": "migration",
+            "occurred_at": "2026-11-02 19:11:37.621356"
+        }
+    ],
+    "domains": [
+        {
+            "domain": "weconnect.global-mind.at",
+            "tenant_id": 2,
+            "is_exclusive": 1,
+            "requires_workspace": 1,
+            "login_branding": 0
+        },
+        {
+            "domain": "wemail.global-mind.at",
+            "tenant_id": 2,
+            "is_exclusive": 1,
+            "requires_workspace": 0,
+            "login_branding": 1
+        },
+        {
+            "domain": "wemail.wenzel-logistics.com",
+            "tenant_id": 1,
+            "is_exclusive": 1,
+            "requires_workspace": 0,
+            "login_branding": 0
+        }
+    ],
+    "tenants": [
+        {
+            "id": 1,
+            "code": "wenzel",
+            "access_enabled": 1,
+            "entry_domain": "weconnect.wenzel-logistics.com"
+        },
+        {
+            "id": 2,
+            "code": "globalmind",
+            "access_enabled": 0,
+            "entry_domain": "weconnect.global-mind.at"
+        },
+        {
+            "id": 3,
+            "code": "wecombi",
+            "access_enabled": 0,
+            "entry_domain": "weconnect.wenzel-logistics.com"
+        }
+    ],
+    "workspace_releases": [
+        {
+            "tenant_id": 1,
+            "is_ready": 1
+        }
+    ],
+    "tenders_without_tenant": [
+        {
+            "n": 0
+        }
+    ],
+    "tender_196": [
+        {
+            "id": 196,
+            "tenant_id": 1,
+            "updated_at": "2026-10-22 11:15:30"
+        }
+    ],
+    "tender_196_audit": []
+}
+global-mind=503
+wenzel-login=200

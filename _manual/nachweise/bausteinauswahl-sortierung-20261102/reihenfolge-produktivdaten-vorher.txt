@@ -1,0 +1,35 @@
+ 1  front                nr=0      sec=Basis        Deckblatt: Kundendaten
+ 2  front                nr=0      sec=Basis        Einleitung mit Unterschrift
+ 3  logistics_container  nr=4      sec=Allgemein    Logistik-Leistungen
+ 4  intermodal_delivery  nr=       sec=Intermodal   Intermodale Zustellung
+ 5  road_destination     nr=2      sec=Straße      Destinationen
+ 6  road_freight         nr=3      sec=Straße      Frachtkosten-Tabelle
+ 7  road_freight         nr=2      sec=Straße      Frachtkosten Tagespreis
+ 8  road_freight         nr=       sec=Straße      Komplettladungs-Preisliste
+ 9  road_freight         nr=3.2    sec=Straße      Frachtkosten Teil- & Komplettladungen
+10  road_freight         nr=3.3    sec=Allgemein    Warenrücksendungen
+11  road_transit         nr=6      sec=Allgemein    Laufzeiten
+12  road_additional      nr=8      sec=Allgemein    Zusatzleistungen
+13  road_surcharge       nr=       sec=Allgemein    Zuschläge
+14  sea                  nr=       sec=Schiff       Seefracht
+15  sea                  nr=9.3    sec=Schiff       Ergänzende Offert- und Übernahmebedingungen f
+16  warehouse_logistics  nr=3      sec=Lager        Lagerlogistik
+17  charges_extra        nr=7      sec=Allgemein    Mehrkosten
+18  charges_surcharge    nr=9      sec=Straße      Übermaße
+19  charges_surcharge    nr=10     sec=Straße      Mautzuschläge
+20  charges_surcharge    nr=11     sec=Straße      Treibstoffzuschläge
+21  charges_surcharge    nr=12     sec=Straße      Tauschgebühren
+22  charges_surcharge    nr=13     sec=Straße      Übermaße und Gewichtsüberschreitungen
+23  charges_surcharge    nr=14     sec=Allgemein    Gefahrgutzuschläge
+24  charges_insurance    nr=15     sec=Allgemein    SVS-Versicherung
+25  charges_insurance    nr=16     sec=Lager        LVS-Versicherung
+26  general              nr=5      sec=Allgemein    Zoll
+27  general              nr=       sec=Allgemein    Schriftliche Angebotsannahme
+28  contact_container    nr=18     sec=Basis        Kontakt
+29  contact_persons      nr=34     sec=Basis        Ansprechpartner
+30  contact_booking      nr=       sec=Basis        Auftragskontakt
+31  contact_company      nr=32     sec=Basis        Unternehmen
+32  terms                nr=17     sec=Allgemein    Lade- & Entladebedingungen
+33  terms                nr=19     sec=Allgemein    Offert- und Übernahmebedingungen
+34  terms                nr=30     sec=Straße      Offert- & Übernahmebedingungen für Tagesprei
+35  terms                nr=       sec=Allgemein    Rahmenvereinbarungen

@@ -1,0 +1,7 @@
+PASS: wiederholbare Migration; additive Vorlagen; individuelle Inhalte erhalten; Gruppen/Zuordnung/Reihenfolge; LVS-Regel; Bedingungen am Ende; Löschen/Wiederherstellen; stale writes; Rechte/Rollenentzug; Angebotsgrenzen; transaktionales Protokoll.
+PASS: explicit group required even for one matching group; missing/empty/zero/negative selection rolls back without events.
+PASS: additive Übernahme einer vorhandenen Vorlage und einmalige allgemeine Standardbausteine.
+PASS: explizite Bestandsgruppenübernahme einschließlich atomarer Ablehnung unpassender Kinder.
+PASS: Sparte Basis getrennt von Allgemein; sechs Systembausteine klassifiziert; Katalog/Angebotsbestand erhalten; Mehrfachauswahl; einmalige Basis-Ladung; Allgemein in Leistungsvorlagen.
+PASS: Ziehen in unveränderte Altgruppe; bisherige Kinder/Inhalte erhalten; PDF-Reihenfolge; Bedingungen am Ende; Rückverschieben; Kopierbezüge; Entfernen ohne Kinderverlust; Rechte, Rollenentzug, stale writes, Rollback.
+PASS: signature insertion without group; custom signature with preselected group remains offer-wide; contact area; duplicate protection; existing rows preserved; service-group requirement retained; permissions and revoked/inactive sysadmin enforced.

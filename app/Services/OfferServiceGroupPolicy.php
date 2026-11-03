@@ -75,6 +75,7 @@ final class OfferServiceGroupPolicy
             || OfferPaymentTermsService::isPaymentTermsBlock($block)
             || OfferPdfDocumentService::isIntroBlock($block)
             || OfferContactBlockService::isGroup($block)
+            || OfferBlockEditorRegistry::kind($block + ['config_json'=>$block['picker_config_json']??null]) === 'acceptance_signature'
             || OfferBlockEditorRegistry::isContactPlaceholder($block);
     }
 

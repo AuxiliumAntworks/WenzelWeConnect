@@ -53,6 +53,18 @@ $r['country_code']='DE';$payload=ZoneModelService::payloadFromValidation($r,'Syn
 foreach([2=>[['01','03']],7=>[['16','16'],['76','79']],12=>[['58','59']]] as $zone=>$ranges){
     weightCheck(array_map(static fn($range)=>[$range['from'],$range['to']],$payload['zones'][$zone]['ranges'])===$ranges,'Variable postal mapping changed.');
 }
+// One-digit PLZ prefixes as lists (Excel import, offer 855): "2, 3" means PLZ 2xxx and 3xxx.
+$single="\t\tZone 1 \tZone 2 \tZone 3\tZone 4\tZone 5\n\t\t2, 3\t4, 5\t 6, 7, 1\t8\t9\nbis\t50\t215,40 €\t215,40 €\t252,30 €\t252,30 €\t252,30 €\nbis\t1750\t€ 532,95\t€ 559,60\t€ 598,77\t€ 718,53\t€ 1.005,94";
+$r=Selection::validate($single,'GW');
+weightCheck($r['ok']&&$r['schema']==='freight_weight_zones'&&$r['zone_numbers']===range(1,5),'One-digit PLZ lists rejected: '.implode('; ',$r['errors']));
+weightCheck(array_values($r['rows'][1]['prices'])===[532.95,559.60,598.77,718.53,1005.94],'One-digit PLZ prices changed.');
+$r['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($r,'Synthetic origin');
+foreach([1=>[['2','3']],2=>[['4','5']],3=>[['1','1'],['6','7']],4=>[['8','8']],5=>[['9','9']]] as $zone=>$ranges){
+    weightCheck(array_map(static fn($range)=>[$range['from'],$range['to']],$payload['zones'][$zone]['ranges'])===$ranges,'One-digit postal mapping changed: '.$zone);
+}
+foreach(['3-2','2,,3','2, 3 Wien','2-35','123'] as $bad){
+    weightCheck(!Selection::validate(str_replace("\t2, 3\t","\t".$bad."\t",$single),'GW')['ok'],'Malformed one-digit PLZ accepted: '.$bad);
+}
 foreach(['PLZ','PLZ x80-85','PLZ 85-80','PLZ 8-85','PLZ 800-850','PLZ 80-85 extra','PLZ PLZ 80-85'] as $bad){
     weightCheck(!Selection::validate(str_replace('PLZ 80-85',$bad,$paste),'GW')['ok'],'Malformed PLZ accepted: '.$bad);
 }

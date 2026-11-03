@@ -60,6 +60,8 @@ if(isset($_GET['destinations'])) {
  $availableBlocks[]=['id'=>103,'code'=>'route.destinations','name'=>'Destinationen','default_title'=>'Destinationen','picker_sector_label'=>'Straße','block_type'=>'destinations','description'=>'Synthetisch','default_display_number'=>'2'];
  $serviceGroupUi['catalog'][103]=['kinds'=>['piece_goods','ltl','sea'],'terms'=>false];
 }
+if(isset($_GET['acceptance']))$availableBlocks[]=['id'=>105,'code'=>'custom.acceptance_signature.annahme','name'=>'Schriftliche Angebotsannahme','default_title'=>'Schriftliche Angebotsannahme','picker_sector_label'=>'Allgemein','sector_code'=>'general','block_type'=>'text','config_json'=>'{"editor":"acceptance_signature"}','structure_area_key'=>'contact_acceptance','description'=>'Synthetischer Unterschriftenblock'];
+if(isset($_GET['catalog_rows']))$availableBlocks=$_GET['catalog_rows'];
 $sentEditQuerySuffix=$sentEditOverrideInput='';
 if(isset($_GET['tenant']))$serviceGroupForms=App\Views\OfferServiceGroupForms::fromOverview(['o'=>$o,'serviceGroupUi'=>$serviceGroupUi],['actor'=>1,'tenant'=>1,'workspace'=>'synthetic-workspace'],str_repeat('k',64));
 if(isset($_GET['recovery'])){

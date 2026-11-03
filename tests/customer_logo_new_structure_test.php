@@ -14,7 +14,7 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$assert(str_contains($routes, '$router->get(\'/system/customers/logo\', [CustomerController::class, \'logo\'], \'customers.view\');'), 'Logo-Route fehlt.');
+$assert(str_contains($routes, '$router->get(\'/system/customers/logo\', [CustomerController::class, \'logo\'], \'customers.view\', true);'), 'Logo-Route fehlt.');
 $assert(str_contains($controller, 'public function logo(): never'), 'Logo-Controller fehlt.');
 $assert(str_contains($controller, '(new CustomerLogoService())->stream()'), 'Controller verwendet den Logo-Service nicht.');
 $assert(str_contains($service, 'Auth::requirePermission(\'customers.view\')'), 'Logo-Berechtigungsprüfung fehlt.');

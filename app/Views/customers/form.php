@@ -365,6 +365,9 @@ if ($id > 0) {
     if ($customerPriceListError !== '') { echo '<div class="uk-alert-danger uk-margin-top" uk-alert>'.e($customerPriceListError).'</div>'; }
     if (isset($_GET['price_list_generated'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Preislistenversion wurde als Entwurf erzeugt. Bitte nach Prüfung ausdrücklich aktivieren.</div>'; }
     if (isset($_GET['price_list_activated'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Preislistenversion wurde aktiviert.</div>'; }
+    // Price lists and access areas follow in a later package; for further tenants shown disabled (user decision 2026-11-02).
+    $customerAccessClosed = !\App\Http\TenantAreaBoundary::opens('/system/customers/price-lists/generate');
+    if ($customerAccessClosed) echo '<fieldset class="uk-fieldset" disabled title="Im aktuellen Mandanten noch nicht freigegeben">';
     echo '<section id="customer-price-lists" class="uk-margin-top"><h2 class="w-card-title uk-margin-remove">Kundenspezifische Preislisten</h2><p class="w-card-subtitle uk-margin-small-top">Preise werden als Version aus einem Angebot kopiert. Spätere Änderungen am Angebot verändern aktivierte Formularpreise nicht.</p>';
     if ($customerPriceListOfferOptions) {
         echo '<form method="post" action="/system/customers/price-lists/generate" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="wc-form-grid"><div class="wc-field wc-form-grid__wide"><label>Quellangebot</label><select class="uk-select" name="offer_id" required><option value="">Bitte Angebot wählen</option>';
@@ -474,6 +477,7 @@ if ($id > 0) {
         echo '<div class="wc-field wc-form-grid__third"><label>Optional gültig bis</label><input class="uk-input" type="date" name="expires_at"></div><div class="wc-form-grid__full"><button class="uk-button w-primary"><span uk-icon="plus-circle"></span> Bestellcode generieren</button></div></div></form>';
     }
     echo '</section>';
+    if ($customerAccessClosed) echo '</fieldset>';
     if (empty($tenantContext) && \App\Services\TransportOrderAccessManagement::available()) require __DIR__.'/document-order-access.php';
     echo '<script>(function(){document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-copy-target]");if(!btn)return;var input=document.getElementById(btn.getAttribute("data-copy-target"));if(!input)return;var text=input.value||"";if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text);}else{input.focus();input.select();document.execCommand("copy");}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"In Zwischenablage kopiert.",status:"success",timeout:1800});}});})();</script>';
     echo '</div></section>';

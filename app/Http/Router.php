@@ -70,6 +70,8 @@ final class Router
         }
 
         $this->enforceAccess($route['access']);
+        $public = in_array(self::PUBLIC, is_array($route['access']) ? $route['access'] : [$route['access']], true);
+        if (!$public && !TenantAreaBoundary::enforce($path, $route['tenantReady'])) { return true; }
         if (!TenantOfferRouteBoundary::enforce($method, $path, $route['tenantReady'])) { return true; }
         if (!TenantTenderRouteBoundary::enforce($path, $route['tenantReady'])) { return true; }
         PageRuntime::markNewStructure();

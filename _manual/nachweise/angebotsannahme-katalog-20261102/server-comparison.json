@@ -1,0 +1,10 @@
+[
+  {
+    "path": "app/Tenancy/TenantOfferBlockCatalog.php",
+    "matches": true
+  },
+  {
+    "path": "app/Services/OfferShowDataService.php",
+    "matches": true
+  }
+]

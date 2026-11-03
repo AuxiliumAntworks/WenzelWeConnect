@@ -15,8 +15,8 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$assert(str_contains($routes, "\$router->get('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'GET-Route fehlt.');
-$assert(str_contains($routes, "\$router->post('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'POST-Route fehlt.');
+$assert(str_contains($routes, "\$router->get('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit', true);"), 'GET-Route fehlt.');
+$assert(str_contains($routes, "\$router->post('/system/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit', true);"), 'POST-Route fehlt.');
 $assert(str_contains($controller, '(new CustomerAddressEditService())->handle()'), 'Controller verwendet den Service nicht.');
 $assert(str_contains($service, 'csrf_check();'), 'CSRF-Prüfung fehlt.');
 $assert(str_contains($service, "lastInsertIdForTable('customer_addresses')"), 'Audit-sichere Adress-ID-Ermittlung fehlt.');

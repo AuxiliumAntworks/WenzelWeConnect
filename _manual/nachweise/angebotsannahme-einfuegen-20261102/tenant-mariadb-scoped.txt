@@ -1,0 +1,30 @@
+Approval persistence: tenant/contact/actor/action boundaries, all/any decisions, stale/replayed commands, revocations and atomic audit rollback passed.
+Sysadmin decisions: non-member all/any override, rejection, actual actor/audit, no invented consent, personal denial, Superadmin exclusion, lock/revocation, gates, stale input and atomic rollback passed.
+Archive reads: tenant/offer/action/hidden/immutable boundaries, byte integrity, path and symlink rejection, audit failure passed.
+PDF rule capture: Global catalog across tenants independent of legacy ownership/grants, read-only transaction and captured values passed.
+PDF design snapshots: explicit offer access, tenant/base inheritance, blank values, revisions, missing profiles and external-logo rejection passed.
+Saved-content snapshots: block/cell changes, foreign-offer exclusion, read-only capture, transaction ownership and stale calculation approval passed.
+Clone resource aliases and malformed block JSON fail closed.
+Calculation references: same-offer children, same-matrix rows, matching tariff zones/prices and explicit grant/revocation passed.
+PDF catalog snapshots: transitive ownership, exact tariff children, price changes, implicit parent references, revoked grants, corrupt prices/JSON and cyclic references passed.
+PDF asset capture: own-company path, immutable bytes/hash, inline logo, no fallback, URL/traversal/symlink/missing/invalid file rejection and explicit grants passed.
+PDF image capture: explicit contact selection, customer relation, revoked contact, MIME mismatch, symlink rejection, self-contained SVG and content changes passed.
+Load securing MariaDB: read-only capture, shared company/private offer split, foreign context denial and captured input drift passed.
+PDF maps: tenant/customer ownership, document access revocation, invalid JSON/PNG, symlink, missing reference and immutable captured values passed.
+
+Fatal error: Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`weconnect_offer_workflow_test_6b9fd65e0240`.`offers`, CONSTRAINT `fk_offer_tenant_customer` FOREIGN KEY (`tenant_id`, `customer_id`) REFERENCES `customers` (`tenant_id`, `id`)) in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php:21
+Stack trace:
+#0 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php(21): PDO->exec('INSERT INTO off...')
+#1 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_service_groups_cases.php(19): GroupMutationTestPdo->exec('INSERT INTO off...')
+#2 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_workflow_mariadb_test.php(172): require('/private/tmp/we...')
+#3 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php(31): require('/private/tmp/we...')
+#4 {main}
+  thrown in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php on line 21
+PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`weconnect_offer_workflow_test_6b9fd65e0240`.`offers`, CONSTRAINT `fk_offer_tenant_customer` FOREIGN KEY (`tenant_id`, `customer_id`) REFERENCES `customers` (`tenant_id`, `id`)) in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php:21
+Stack trace:
+#0 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php(21): PDO->exec('INSERT INTO off...')
+#1 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_service_groups_cases.php(19): GroupMutationTestPdo->exec('INSERT INTO off...')
+#2 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_workflow_mariadb_test.php(172): require('/private/tmp/we...')
+#3 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php(31): require('/private/tmp/we...')
+#4 {main}
+  thrown in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php on line 21

@@ -58,9 +58,7 @@ final class TenantContactScope
 
     public static function legacyTenant(PDO $pdo): int
     {
-        $tenant=(int)$pdo->query("SELECT id FROM app_tenants WHERE code='wenzel'")->fetchColumn();
-        if($tenant<1)throw new DomainException('Wenzel-Mandant fehlt.');
-        return $tenant;
+        return TenantLegacyOwner::id($pdo);
     }
 
     public static function optionPredicate(PDO $pdo,?int $tenant=null): string

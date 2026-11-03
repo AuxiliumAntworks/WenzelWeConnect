@@ -22,9 +22,8 @@ final class TenantCustomerPaymentTerms
 
     public function legacyTenant(): int
     {
-        $id=(int)$this->pdo->query("SELECT id FROM app_tenants WHERE code='wenzel'")->fetchColumn();
-        if ($id<1) throw new RuntimeException('Wenzel-Mandant fehlt.');
-        return $id;
+        try { return TenantLegacyOwner::id($this->pdo); }
+        catch (\DomainException $error) { throw new RuntimeException($error->getMessage()); }
     }
 
     /** Serializes only customer-form requests and the bounded activation, not the application. */

@@ -15,7 +15,7 @@ final class TenantCustomerRelation
     /** Signed writes bind to their verified tenant/revision; read callers may require an explicit URL tenant. */
     public static function context(PDO $pdo, ?int $signedTenant = null, ?string $expectedWorkspace = null, bool $requireExplicitTenant = false, bool $requireWorkspace = true): ?array
     {
-        if(!OfferReadMode::enabled())return null;
+        if(!CustomerReadMode::enabled())return null;
         return self::resolveContext($pdo, $signedTenant, $expectedWorkspace, $requireExplicitTenant, $requireWorkspace);
     }
 

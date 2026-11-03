@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-02",
+  "status": "uploaded_by_user_and_accepted (upload 2026-11-02 15:32 local time by user; productive view of offer 866 confirmed by user)",
+  "scope": "Bausteinauswahl der Angebotsansicht: Bibliotheks-Strukturbereich für die Reihenfolge berücksichtigen (bisheriger Weg) und Standardnummern in der Beschriftung ausblenden",
+  "online_writes": false,
+  "upload_files": [
+    { "path": "app/Services/OfferShowDataService.php", "sha256": "529a641a46f6e73e16d428cb4644cb570baabf811ff6f1fcdba65ccbb120bdd3" },
+    { "path": "app/Views/offers/show.php", "sha256": "22a6163b0a0c61886cdd1f85208b1a9693b8e4c250afd57fc1e4f35c8307f083" }
+  ],
+  "baseline_server_sha256": {
+    "app/Services/OfferShowDataService.php": "6bd6c4efb5013b354b9e8b0962f0ba591d0a57f88c765a3732a3cd96cad6a6b7",
+    "app/Views/offers/show.php": "302ae3c4e791a8d8d009d76eb0817497e8ff3048004c2ba039c72acb121d0ce2"
+  },
+  "migration": null,
+  "assets_changed": false,
+  "order": "Beide Dateien gemeinsam; keine Abhängigkeit untereinander.",
+  "server_comparison": "Vor der Änderung lesend: Server = lokaler Ausgangsstand (Basis oben). Nach Fertigstellung lesend: Server = Upload-Dateien (mtime 2026-11-02 14:32 UTC).",
+  "local_only": [
+    "tests/offer_block_picker_structure_area_test.php",
+    "tests/offer_block_picker_label_browser_test.js",
+    "tests/support/offer_acceptance_picker_catalog.php",
+    "tests/tenant_offer_service_group_recovery_browser_test.js",
+    "_manual/bausteinauswahl-sortierung.md",
+    "_manual/nachweise/bausteinauswahl-sortierung-20261102/"
+  ],
+  "rollback": "Beide Dateien mit den Basis-Prüfsummen zurückspielen (Kopie: ~/.claude/weconnect-prod-read/cache/baseline-20261102/); keine Datenbankänderung."
+}

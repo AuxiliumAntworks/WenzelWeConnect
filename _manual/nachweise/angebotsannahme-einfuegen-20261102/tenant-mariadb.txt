@@ -1,0 +1,54 @@
+Approval persistence: tenant/contact/actor/action boundaries, all/any decisions, stale/replayed commands, revocations and atomic audit rollback passed.
+Sysadmin decisions: non-member all/any override, rejection, actual actor/audit, no invented consent, personal denial, Superadmin exclusion, lock/revocation, gates, stale input and atomic rollback passed.
+Archive reads: tenant/offer/action/hidden/immutable boundaries, byte integrity, path and symlink rejection, audit failure passed.
+PDF rule capture: Global catalog across tenants independent of legacy ownership/grants, read-only transaction and captured values passed.
+PDF design snapshots: explicit offer access, tenant/base inheritance, blank values, revisions, missing profiles and external-logo rejection passed.
+Saved-content snapshots: block/cell changes, foreign-offer exclusion, read-only capture, transaction ownership and stale calculation approval passed.
+Clone resource aliases and malformed block JSON fail closed.
+Calculation references: same-offer children, same-matrix rows, matching tariff zones/prices and explicit grant/revocation passed.
+PDF catalog snapshots: transitive ownership, exact tariff children, price changes, implicit parent references, revoked grants, corrupt prices/JSON and cyclic references passed.
+PDF asset capture: own-company path, immutable bytes/hash, inline logo, no fallback, URL/traversal/symlink/missing/invalid file rejection and explicit grants passed.
+PDF image capture: explicit contact selection, customer relation, revoked contact, MIME mismatch, symlink rejection, self-contained SVG and content changes passed.
+Load securing MariaDB: read-only capture, shared company/private offer split, foreign context denial and captured input drift passed.
+PDF maps: tenant/customer ownership, document access revocation, invalid JSON/PNG, symlink, missing reference and immutable captured values passed.
+PHP Warning:  file_get_contents(/private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/_database/staged/tenant-offer-contact-notifications/offer_contact_notifications_01.sql): Failed to open stream: No such file or directory in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 11
+
+Warning: file_get_contents(/private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/_database/staged/tenant-offer-contact-notifications/offer_contact_notifications_01.sql): Failed to open stream: No such file or directory in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 11
+PHP Warning:  Undefined array key "recipient_contact_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+
+Warning: Undefined array key "recipient_contact_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+PHP Warning:  Undefined array key "approval_entry_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+
+Warning: Undefined array key "approval_entry_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+PHP Warning:  Undefined array key "recipient_contact_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+
+Warning: Undefined array key "recipient_contact_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+PHP Warning:  Undefined array key "approval_entry_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+
+Warning: Undefined array key "approval_entry_id" in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_contact_notification_schema_cases.php on line 15
+Contact notification schema: old data, repeated online DDL, recipient keys and permissions preserved.
+PHP Fatal error:  Uncaught DomainException: Die Schemaerweiterung für kontaktbezogene Freigabebenachrichtigungen fehlt. in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalNotification.php:100
+Stack trace:
+#0 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalNotification.php(19): App\Tenancy\TenantOfferApprovalNotification->planContacts(1, 1, 1, '71cf606d0fb8bda...')
+#1 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalWorkflow.php(58): App\Tenancy\TenantOfferApprovalNotification->plan(1, 1, 1, 'request', 'requested', '71cf606d0fb8bda...')
+#2 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApproval.php(57): App\Tenancy\TenantOfferApprovalWorkflow->{closure:App\Tenancy\TenantOfferApprovalWorkflow::execute():32}(Array, Array, 'request', 'requested')
+#3 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalWorkflow.php(62): App\Tenancy\TenantOfferApproval->execute(1, 1, 1, 'request', 'a8511a2aacbb4f4...', '71cf606d0fb8bda...', Array)
+#4 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_delivery_cases.php(36): App\Tenancy\TenantOfferApprovalWorkflow->execute(1, 1, 1, 'request', 'a8511a2aacbb4f4...', '71cf606d0fb8bda...', Array)
+#5 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_delivery_cases.php(43): {closure:/private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_delivery_cases.php:36}('request', Array)
+#6 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_workflow_mariadb_test.php(172): require('/private/tmp/we...')
+#7 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php(31): require('/private/tmp/we...')
+#8 {main}
+  thrown in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalNotification.php on line 100
+
+Fatal error: Uncaught DomainException: Die Schemaerweiterung für kontaktbezogene Freigabebenachrichtigungen fehlt. in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalNotification.php:100
+Stack trace:
+#0 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalNotification.php(19): App\Tenancy\TenantOfferApprovalNotification->planContacts(1, 1, 1, '71cf606d0fb8bda...')
+#1 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalWorkflow.php(58): App\Tenancy\TenantOfferApprovalNotification->plan(1, 1, 1, 'request', 'requested', '71cf606d0fb8bda...')
+#2 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApproval.php(57): App\Tenancy\TenantOfferApprovalWorkflow->{closure:App\Tenancy\TenantOfferApprovalWorkflow::execute():32}(Array, Array, 'request', 'requested')
+#3 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalWorkflow.php(62): App\Tenancy\TenantOfferApproval->execute(1, 1, 1, 'request', 'a8511a2aacbb4f4...', '71cf606d0fb8bda...', Array)
+#4 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_delivery_cases.php(36): App\Tenancy\TenantOfferApprovalWorkflow->execute(1, 1, 1, 'request', 'a8511a2aacbb4f4...', '71cf606d0fb8bda...', Array)
+#5 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_delivery_cases.php(43): {closure:/private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/support/tenant_offer_delivery_cases.php:36}('request', Array)
+#6 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_workflow_mariadb_test.php(172): require('/private/tmp/we...')
+#7 /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/tests/tenant_offer_service_groups_mariadb_test.php(31): require('/private/tmp/we...')
+#8 {main}
+  thrown in /private/tmp/weconnect-acceptance-20261102-ypwz5x9i/work/app/Tenancy/TenantOfferApprovalNotification.php on line 100

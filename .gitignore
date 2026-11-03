@@ -25,3 +25,5 @@ node_modules/
 /storage/shippingnet-companies-queue/
 /storage/cache/openai-credit/
 /storage/logs/ai/
+
+.claude/settings.local.json

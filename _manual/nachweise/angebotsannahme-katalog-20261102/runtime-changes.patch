@@ -1,0 +1,47 @@
+--- a/app/Services/OfferServiceGroupPolicy.php
++++ b/app/Services/OfferServiceGroupPolicy.php
+@@ -75,7 +75,7 @@
+             || OfferPaymentTermsService::isPaymentTermsBlock($block)
+             || OfferPdfDocumentService::isIntroBlock($block)
+             || OfferContactBlockService::isGroup($block)
+-            || OfferBlockEditorRegistry::kind($block) === 'acceptance_signature'
++            || OfferBlockEditorRegistry::kind($block + ['config_json'=>$block['picker_config_json']??null]) === 'acceptance_signature'
+             || OfferBlockEditorRegistry::isContactPlaceholder($block);
+     }
+ 
+--- a/app/Services/OfferShowDataService.php
++++ b/app/Services/OfferShowDataService.php
+@@ -35,7 +35,7 @@
+         if(\App\Services\OfferBlockReadinessService::blocks($pdo)){
+             try{$check=\App\Services\OfferValidationService::checklist($id);}catch(Throwable $e){$errors[]='Angebotsprüfung: '.$e->getMessage();}
+             try{if(\App\Services\OfferBlockReadinessService::editor($pdo)){$sql='SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.default_data_json library_default_data_json,ob.default_content library_default_content,ob.is_required,ob.structure_area_key library_structure_area_key,ob.group_code library_group_code,COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,"")) group_code,COALESCE(NULLIF(ob.group_code,""),NULLIF(obi.group_code,"")) resolved_group_code FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.document_sort_order,obi.sort_order,obi.id';}else{$sql='SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.default_data_json library_default_data_json,ob.default_content library_default_content,ob.is_required,"Baustein" group_code,"" display_number,ob.sort_order document_sort_order,"open" edit_status FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.sort_order,obi.id';}$stmt=$pdo->prepare($sql);$stmt->execute([':id'=>$id]);$blocks=\App\Services\OfferBlockOrderingService::prepareInstances($stmt->fetchAll());}catch(Throwable $e){$errors[]='Bausteine im Angebot: '.$e->getMessage();}
+-            try{$sectorReady=OfferBlockSectorSchemaService::hasLegacyColumn($pdo)&&OfferBlockSectorSchemaService::tableExists($pdo,'offer_block_sectors');$sectorSelect=$sectorReady?',b.sector_code,s.name sector_name':',"general" sector_code,"Allgemein" sector_name';$sectorJoin=$sectorReady?' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code':'';$sectorOrder=$sectorReady?'COALESCE(s.sort_order,10),':'';$available=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll();$available=\App\Services\OfferBlockOrderingService::sortTemplates($available);}catch(Throwable $e){$errors[]='Bausteinbibliothek: '.$e->getMessage();}
++            try{$sectorReady=\App\Core\DatabaseSchema::hasColumn($pdo,'offer_blocks','sector_code')&&\App\Core\DatabaseSchema::tableExists($pdo,'offer_block_sectors');$sectorSelect=$sectorReady?',b.sector_code,s.name sector_name':',"general" sector_code,"Allgemein" sector_name';$sectorJoin=$sectorReady?' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code':'';$sectorOrder=$sectorReady?'COALESCE(s.sort_order,10),':'';$available=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.config_json picker_config_json,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll();$available=\App\Services\OfferBlockOrderingService::sortTemplates($available);}catch(Throwable $e){$errors[]='Bausteinbibliothek: '.$e->getMessage();}
+         }
+         try{if(\App\Services\FreightMatrixCatalogService::tariffReady()){$stmt=$pdo->prepare('SELECT l.*,s.name tariff_name,s.country_code,z.zone_name,r.row_label FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_sets s ON s.id=l.tariff_set_id LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:id ORDER BY l.sort_order,l.id');$stmt->execute([':id'=>$id]);$freight=$stmt->fetchAll();}}catch(Throwable $e){$errors[]='Frachtpositionen: '.$e->getMessage();}
+         $available = OfferServiceSections::catalogForOffer($available, OfferServiceSections::forOffer($pdo, $id));
+--- a/app/Tenancy/TenantOfferBlockCatalog.php
++++ b/app/Tenancy/TenantOfferBlockCatalog.php
+@@ -3,7 +3,6 @@
+ namespace App\Tenancy;
+ 
+ use App\Services\OfferBlockOrderingService;
+-use App\Services\OfferBlockSectorSchemaService;
+ use App\Services\OfferBlockSectorService;
+ use App\Services\OfferStructureLayout;
+ use App\Services\OfferValidationService;
+@@ -18,11 +17,12 @@
+     {
+         $this->authorize($actor,$tenant,$offer);
+         $pdo=$this->pdo;
+-        $sectorReady=OfferBlockSectorSchemaService::hasLegacyColumn($pdo)&&OfferBlockSectorSchemaService::tableExists($pdo,'offer_block_sectors');
++        $sectorReady=\App\Core\DatabaseSchema::hasColumn($pdo,'offer_blocks','sector_code')&&\App\Core\DatabaseSchema::tableExists($pdo,'offer_block_sectors');
+         $sectorSelect=$sectorReady?',b.sector_code,s.name sector_name':',"general" sector_code,"Allgemein" sector_name';
+         $sectorJoin=$sectorReady?' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code':'';
+         $sectorOrder=$sectorReady?'COALESCE(s.sort_order,10),':'';
+-        $rows=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll(PDO::FETCH_ASSOC);
++        // Picker-only metadata keeps existing structure authorization and catalog ordering unchanged.
++        $rows=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.config_json picker_config_json,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll(PDO::FETCH_ASSOC);
+         $resources=new TenantOfferResources($pdo);
+         $rows=$resources->filter($tenant,'block',$rows);
+         $rows=\App\Services\OfferServiceSections::catalogForOffer($rows,\App\Services\OfferServiceSections::forOffer($pdo,$offer));

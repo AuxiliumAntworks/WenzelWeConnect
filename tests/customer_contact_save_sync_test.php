@@ -64,7 +64,7 @@ try { $service->processQueue(1, 0); throw new LogicException('Invalid contact ac
 catch (RuntimeException $e) { checkSync(!$e instanceof LogicException, 'Invalid ID must not broaden processing'); }
 $controller = file_get_contents(__DIR__.'/../app/Http/Controller/CustomerContactController.php');
 checkSync(str_contains($controller, '$this->syncAddressBookAutomatically($savedContactId)'), 'Edit save hook');
-checkSync(str_contains($controller, '$this->syncAddressBookAutomatically($this->customerContactInsertId($pdo))'), 'Create save hook');
+checkSync(str_contains($controller, '$createdContactId = $this->customerContactInsertId($pdo);') && str_contains($controller, '$this->syncAddressBookAutomatically($createdContactId)'), 'Create save hook');
 $source = file_get_contents(__DIR__.'/../app/Services/CustomerContactAddressBookService.php');
 checkSync(str_contains($source, '$this->processQueue(min(100, $result[\'queued\']), $contactId)'), 'Assigned save processing hook');
 echo "customer_contact_save_sync_test: ok\n";

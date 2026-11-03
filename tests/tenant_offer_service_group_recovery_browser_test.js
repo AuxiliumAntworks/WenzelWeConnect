@@ -24,7 +24,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      if(action==='assign'){await page.selectOption('#group-target','21');await page.selectOption('#block-before','31');}
      if(action==='move_group')await page.selectOption('#group-before','21');
      if(action==='template')await page.selectOption('[name=template_id]','202');
-     if(action==='load_block'){await page.selectOption('#block-target-group','21');await page.fill('#offerBlockPickerFilter','1 · Lagerleistungen (Lager)');await page.selectOption('#offerBlockPickerSelect','102');}
+     if(action==='load_block'){await page.selectOption('#block-target-group','21');await page.fill('#offerBlockPickerFilter','Lagerleistungen (Lager)');await page.selectOption('#offerBlockPickerSelect','102');}
      await page.evaluate(()=>document.activeElement?.blur());
     }
     const selector=overview?(action==='template'?'form:has([name=template_id])':'#offerBlockPickerForm'):'main > form';

@@ -49,7 +49,7 @@ namespace {
  function e(mixed $s):string{return htmlspecialchars((string)$s,ENT_QUOTES);}
  function selected(mixed $a,mixed $b):string{return (string)$a===(string)$b?' selected':'';}
  foreach(['PermissionConflict','PermissionFormContext','TenantOfferSourceMailForm']as$c)require dirname(__DIR__).'/app/Tenancy/'.$c.'.php';
- require dirname(__DIR__).'/app/Http/Router.php';require dirname(__DIR__).'/app/Http/TenantOfferRouteBoundary.php';require dirname(__DIR__).'/app/Http/Controller/TenantOfferSourceMailImportController.php';
+ require dirname(__DIR__).'/app/Http/Router.php';require dirname(__DIR__).'/app/Http/TenantOfferRouteBoundary.php';require dirname(__DIR__).'/app/Http/TenantAreaBoundary.php';if(!class_exists(\App\Tenancy\TenantRequestContext::class))require dirname(__DIR__).'/app/Tenancy/TenantRequestContext.php';require dirname(__DIR__).'/app/Http/Controller/TenantOfferSourceMailImportController.php';
  $router=require dirname(__DIR__).'/app/Http/routes.php';$routes=(new ReflectionProperty($router,'routes'))->getValue($router);
  foreach(['GET','POST']as$method){$r=$routes[$method]['/system/offers/source-mail-attach'];if($r['handler']!==[App\Http\Controller\TenantOfferSourceMailImportController::class,'attach']||$r['access']!=='offers.edit'||!$r['tenantReady'])throw new RuntimeException('Wrong route');}
  $checks=[];

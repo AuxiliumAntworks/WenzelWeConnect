@@ -640,7 +640,8 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
                 $topic = trim((string)($block['default_title'] ?? '')) ?: trim((string)($block['name'] ?? ''));
                 if ($topic === '') { $topic = trim((string)($block['category_name'] ?? 'Allgemein')); }
                 $number = trim((string)($block['default_display_number'] ?? ''));
-                $displayName = trim(($number !== '' ? $number.' · ' : '').(string)$block['name']);
+                // Standardnummern werden in der Auswahl nicht angezeigt, bleiben aber suchbar.
+                $displayName = trim((string)$block['name']);
                 if ($sectorName !== '') { $displayName .= ' ('.$sectorName.')'; }
                 if (isset($seenPickerBlocks[(int)$block['id']])) { continue; }
                 $seenPickerBlocks[(int)$block['id']] = true;
@@ -655,7 +656,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
                     'code' => (string)$block['code'],
                     'number' => $number,
                     'label' => $displayName,
-                    'search' => mb_strtolower(trim($displayName.' '.$sectorName.' '.$typeName.' '.$topic.' '.(string)$block['code'].' '.(string)$block['description']), 'UTF-8'),
+                    'search' => mb_strtolower(trim($number.' '.$displayName.' '.$sectorName.' '.$typeName.' '.$topic.' '.(string)$block['code'].' '.(string)$block['description']), 'UTF-8'),
                 ];
             }
             echo '<form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block/').'" class="uk-margin" id="offerBlockPickerForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.'<input type="hidden" name="block_id" id="offerBlockPickerBlockId" value="">';

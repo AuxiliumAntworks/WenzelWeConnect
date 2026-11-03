@@ -1,0 +1,47 @@
+{
+  "files": [
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "a5aa6e8edd6bad205bcfd0d230219f3e635baa0d3f406e3d2a1928eeb01ad11f"
+    },
+    {
+      "path": "tests/offer_acceptance_insertion_mariadb_test.php",
+      "sha256": "b0504864bf7eb944377bb4142afed927a02dece805819576bbde7ee57efc094c"
+    },
+    {
+      "path": "tests/support/offer_acceptance_insertion_cases.php",
+      "sha256": "083b33b59a48a441c5f93eccd9e0e9fd7c65045ad6b0d4019b09420e48d9a280"
+    },
+    {
+      "path": "tests/offer_service_groups_mariadb_test.php",
+      "sha256": "9e2566355f8c19c744633db644ac155473a772f537ca975b746a63224fe99926"
+    },
+    {
+      "path": "tests/offer_acceptance_insertion_browser_test.js",
+      "sha256": "f11461029b0117dcde3a785a265741632e80e26031467eb0ffe1771f3a4dddc1"
+    },
+    {
+      "path": "tests/support/tenant_offer_group_overview_preview.php",
+      "sha256": "9709ceb0017649a84bbaf70977a201cb10a28c4351ee8a043fd9b73f944307aa"
+    },
+    {
+      "path": "_manual/angebotsannahme-unterschriftenblock.md",
+      "sha256": "a53b5011bb1ae468a3aa1abbe643746a07b6d92f7b01ee74e50b5c18f94780cf"
+    },
+    {
+      "path": "_manual/angebotsannahme-unterschriftenblock-upload.json",
+      "sha256": "f7e3fd697bfde6cd0c3a0009357558d35dc6d33ea8d0366c9aec40333a93b934"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "17ffeb491de587dab97b637dc4fb0ac48cec5f3f03e198d5b7b2595a84bf688d"
+    }
+  ],
+  "online_writes": false,
+  "syntax": "all changed PHP/JS passed",
+  "baseline_reproduction": "Bitte eine Leistungsgruppe auswählen.",
+  "browser_states": 8,
+  "database_mutation_regression": "passed",
+  "additional_php_suites": 6,
+  "tenant_full_database_suite": "blocked by documented baseline fixture errors"
+}

@@ -1,0 +1,246 @@
+{
+    "migrations": {
+        "397_customer_insurance_prohibition.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "398_offer_service_groups.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "402_customer_offer_delivery_preference.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "403_device_registration_requests.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "405_parcel_country_matrix_layout.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "407_system_news.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "408_offer_freight_bulkiness.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "410_customer_tender_originals.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "411_offer_service_piece_goods_scope.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "413_offer_creation_templates.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "414_offer_pdf_templates.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "414_system_news_link.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "417_offer_pdf_template_layout.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "418_offer_template_letterheads.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "419_offer_cover_position_layout.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "420_offer_intro_layout_validity.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "427_public_request_goods_return.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "428_daily_offer_company_section.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "429_offer_pdf_contact_visibility.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "431_freight_matrix_price_basis.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "432_offer_sales_order_mail_default.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "433_offer_contact_pdf_defaults.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "435_offer_pdf_intro_content.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "438_customer_document_responsible_user.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "446_annual_number_sequences.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "449_tenant_cooperation_intro_settings.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "452_cooperation_mail_deliveries.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "453_tenant_document_action_permission_audit.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "454_customer_document_review_notifications.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "455_customer_document_completion.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "456_customer_document_tenant_ownership.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "457_offer_structure_block_insert_defaults.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "460_offer_service_custom_parameters.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "461_customer_address_map_tenant_ownership.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "462_customer_address_map_write_receipts.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "463_offer_service_sections.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "464_public_transport_orders.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "465_customer_time_slot_booking_links.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "466_customer_document_order_form_settings.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "467_customer_transport_prices.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "468_european_holiday_ai.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "469_freight_converter_storage.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "470_freight_converter_templates.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "471_freight_converter_document_templates.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "472_tenant_toll_settings.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "473_official_toll_tariffs.sql": {
+            "status": "angewendet",
+            "missing": []
+        },
+        "474_customer_route_toll_vehicle.sql": {
+            "status": "angewendet",
+            "missing": []
+        }
+    },
+    "tender_columns_available": [
+        "id",
+        "customer_id",
+        "customer_contact_id",
+        "title",
+        "tender_link",
+        "status_code",
+        "category_code",
+        "priority_code",
+        "submission_deadline",
+        "reminder_days_before",
+        "owner_user_id",
+        "processor_contact_id",
+        "sales_contact_id",
+        "description",
+        "created_by",
+        "updated_by",
+        "created_at",
+        "updated_at",
+        "portal_username",
+        "portal_password_encrypted",
+        "price_request_mail_text",
+        "expected_revenue",
+        "expected_revenue_period",
+        "closing_probability",
+        "tenant_id"
+    ],
+    "tenders_without_tenant": [
+        {
+            "id": 196,
+            "tenant_id": null,
+            "title": "3rd party trucking Tender 2026/2027",
+            "customer_id": 33,
+            "created_by": 5,
+            "created_at": "2026-10-22 11:15:30",
+            "updated_at": "2026-10-22 11:15:30"
+        }
+    ],
+    "audit_columns": [
+        "id",
+        "user_id",
+        "event_type",
+        "entity_type",
+        "entity_id",
+        "ip_address",
+        "user_agent",
+        "old_data",
+        "new_data",
+        "message",
+        "created_at"
+    ],
+    "tender_audit": {
+        "196": []
+    }
+}

@@ -145,6 +145,7 @@ try{
  require __DIR__.'/support/offer_legacy_group_drag_cases.php';
  if(defined('DESTINATION_FREIGHT_ORDER_TEST'))require __DIR__.'/support/offer_destination_freight_order_cases.php';
  if(defined('OFFER_ARROW_ORDER_TEST'))require __DIR__.'/support/offer_arrow_order_cases.php';
+ if(defined('OFFER_ACCEPTANCE_INSERTION_TEST'))require __DIR__.'/support/offer_acceptance_insertion_cases.php';
  if(defined('DESTINATION_GROUP_CHOICE_TEST'))require __DIR__.'/support/offer_destination_group_choice_cases.php';
  if($dragUi||in_array('--ui',$argv,true)){
    $pdo->exec('CREATE TABLE offer_block_groups(code VARCHAR(100) PRIMARY KEY,name VARCHAR(100),default_number_prefix VARCHAR(30),sort_order INT)');

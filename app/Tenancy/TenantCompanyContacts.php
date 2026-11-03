@@ -34,8 +34,7 @@ final class TenantCompanyContacts
             $id=(int)$s->fetchColumn();if($id<1)throw new DomainException('Angebotsmandant fehlt.');return $id;
         }
         if(OfferReadMode::enabled())throw new DomainException('Expliziter Mandantenbezug für Firmendaten erforderlich.');
-        $id=(int)$this->pdo->query("SELECT id FROM app_tenants WHERE code='wenzel'")->fetchColumn();
-        if($id<1)throw new DomainException('Wenzel-Mandant fehlt.');return $id;
+        return TenantLegacyOwner::id($this->pdo);
     }
     public function load(int $tenant): array {
         $s=$this->pdo->prepare('SELECT t.id,t.name,c.central_json,c.branches_json,c.pdf_title,c.page_break_mode,c.revision FROM app_tenants t LEFT JOIN tenant_company_contacts c ON c.tenant_id=t.id WHERE t.id=?');$s->execute([$tenant]);$row=$s->fetch(PDO::FETCH_ASSOC);

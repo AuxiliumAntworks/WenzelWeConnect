@@ -1,0 +1,32 @@
+[
+  {
+    "path": "app/Services/OfferServiceGroupPolicy.php",
+    "matches_baseline": true,
+    "sha256": "5c34fb864e6d75c5c4892b9b1fd52cee1c0fb9d1cb0e2b649e57522cbc0d7912"
+  },
+  {
+    "path": "app/Services/OfferServiceGroupService.php",
+    "matches_baseline": true,
+    "sha256": "cda901da71aba452dd88cdeee2ec57a7cc4a00836107373bf17035f340b3f5f1"
+  },
+  {
+    "path": "app/Views/offers/show.php",
+    "matches_baseline": true,
+    "sha256": "302ae3c4e791a8d8d009d76eb0817497e8ff3048004c2ba039c72acb121d0ce2"
+  },
+  {
+    "path": "public/assets/admin/offer-block-group-validation.js",
+    "matches_baseline": true,
+    "sha256": "f5251f5f5737b633509baa4df170847e6baf6c0a6e056a45106824ed7cfdddec"
+  },
+  {
+    "path": "app/Tenancy/TenantOfferServiceGroupForm.php",
+    "matches_baseline": true,
+    "sha256": "5b58367e9d26564c905f5d715c9e99840da8922d379ca9d33c2521cd77bc7227"
+  },
+  {
+    "path": "app/Http/Controller/OfferServiceGroupController.php",
+    "matches_baseline": true,
+    "sha256": "ac4a1e0c0c135dc87acc9dfa5ec3c7913b1bf5a7bcae5392625732d49af8ed1e"
+  }
+]

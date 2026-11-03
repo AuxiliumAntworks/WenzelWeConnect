@@ -1,0 +1,57 @@
+{
+  "files": [
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "7439100316bc28c2ac49c8fb2c5db49668c12bf364745b8bb03ef7d6fa56d8bb"
+    },
+    {
+      "path": "app/Services/OfferShowDataService.php",
+      "sha256": "6bd6c4efb5013b354b9e8b0962f0ba591d0a57f88c765a3732a3cd96cad6a6b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferBlockCatalog.php",
+      "sha256": "52f21c06d4c49d6b79b36d08d29c3a24ad525d84125318c1bd6dddcfa13411b3"
+    },
+    {
+      "path": "tests/offer_acceptance_picker_catalog_test.php",
+      "sha256": "2930d2e1aebdc81008259cf57bc921d06e601c23e1172fad60a8378b07498cba"
+    },
+    {
+      "path": "tests/support/offer_acceptance_picker_catalog.php",
+      "sha256": "243961a069ebfbb83d5f2a019b3e90ba9c64f7c19ae930372b2bcd314b40aae9"
+    },
+    {
+      "path": "tests/support/tenant_offer_group_overview_preview.php",
+      "sha256": "b3d7da22646583b89fa3ea31c2029320092218b9d1bdaeb30986008431eb50f6"
+    },
+    {
+      "path": "tests/offer_acceptance_insertion_browser_test.js",
+      "sha256": "a1b1d319d9fea8500028d7f29c8a5facdc8f6ba618e4ba9b733bc231144427ac"
+    },
+    {
+      "path": "_manual/angebotsannahme-unterschriftenblock.md",
+      "sha256": "b5e4819d8c4cb37667af61d973b83d00c694fba3cf9809336e8187294678525a"
+    },
+    {
+      "path": "_manual/angebotsannahme-unterschriftenblock-upload.json",
+      "sha256": "274166df12d1df67b2671301d834c65840fcdb92cf399e9bf88719d4308b395f"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "ee6e66fbbffdaa7d17a5a8a86414ba98a2009a1b462416cf2364e0a19859c4fc"
+    }
+  ],
+  "runtime_upload_files": [
+    "app/Services/OfferServiceGroupPolicy.php",
+    "app/Services/OfferShowDataService.php",
+    "app/Tenancy/TenantOfferBlockCatalog.php"
+  ],
+  "online_writes": false,
+  "remote_catalog_metadata_verified_read_only": true,
+  "syntax": "passed",
+  "catalog_sqlite_mariadb": "passed",
+  "shared_mutation_mariadb": "passed",
+  "browser_states": 8,
+  "additional_php_suites": 6,
+  "productive_ui_acceptance": "pending upload"
+}

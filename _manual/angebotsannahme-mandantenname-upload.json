@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-02",
+  "status": "locally_tested_and_prepared_for_user_upload",
+  "scope": "Unterschriftenblock „Schriftliche Angebotsannahme“: Name des anbietenden Unternehmens statt „Mandant“ in allen PDF-Vorlagen und Ausgabewegen",
+  "online_writes": false,
+  "upload_files": [
+    { "path": "app/Views/OfferAcceptanceSignatureRenderer.php", "sha256": "58680bd0985fd581f259930e79dd4dba0711263f0b1397bb1191123876dbcd62" },
+    { "path": "app/Views/offers/blocks/acceptance-signature-pdf.php", "sha256": "ad226131d44c354fb866d6318e2b8d45c0494ba02db4de1d741b76214b631ec3" },
+    { "path": "app/Views/OfferBlockRenderer.php", "sha256": "d62602e8583d48256ad722c3543f227473fa5b73208ef89480424b23ad5685a6" },
+    { "path": "app/Services/OfferPdfPresentationService.php", "sha256": "549469f8c1a6e677970f9f784e39893feab735ae4429e7d07cf70d257711fac8" },
+    { "path": "app/Services/OfferPdfService.php", "sha256": "5fca6c5b942a411c974a22f57eceaf351b25d3fa0275687e2fd71b4abecf7229" },
+    { "path": "app/Tenancy/TenantOfferPdfParties.php", "sha256": "c28a5e2d7038dc457be1a2dfd99aa364b6d915567f35a111e4589e5a563e11f9" },
+    { "path": "app/Tenancy/TenantOfferPdfContactOutput.php", "sha256": "d70957cd7b76148d431393e13fd9f9616f4129e1ac04c0f7ae6b9301aebbca78" },
+    { "path": "app/Tenancy/TenantOfferPdfDocument.php", "sha256": "2567906f70d174861f4a932ee5b8a0b1ea6208bbcc46ed8f8b267441be5e9c67" }
+  ],
+  "migration": null,
+  "assets_changed": false,
+  "order": "Alle acht PHP-Dateien gemeinsam hochladen; OfferAcceptanceSignatureRenderer.php zuerst, da die übrigen Dateien dessen neue Konstante PARTY_KEY verwenden. Unabhängig vom noch ausstehenden Paket angebotsannahme-unterschriftenblock-upload.json; keine gemeinsamen Dateien.",
+  "server_comparison": "nicht durchgeführt – lesender Serverzugriff in dieser Sitzung nicht verfügbar; vor Upload Serverstand der acht Dateien gegen HEAD vergleichen",
+  "local_only": [
+    "tests/offer_acceptance_party_name_test.php",
+    "tests/offer_acceptance_party_name_tenant_test.php",
+    "_manual/angebotsannahme-mandantenname.md",
+    "_manual/nachweise/angebotsannahme-mandantenname-20261102/"
+  ],
+  "rollback": "Die acht gesicherten PHP-Ausgangsdateien gemeinsam zurücknehmen; keine Datenbankänderung."
+}

@@ -15,6 +15,7 @@ final class ContactSignatureController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('customers.edit');
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.contacts.edit')){http_response_code(403);return \e($m);}
         return $this->extract();
     }
 

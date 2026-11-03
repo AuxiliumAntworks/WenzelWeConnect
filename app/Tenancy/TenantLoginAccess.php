@@ -10,7 +10,7 @@ final class TenantLoginAccess
     public static function allows(PDO $pdo, int $actor, array $server): bool
     {
         $host=$server['HTTP_HOST']??null;
-        $dedicated = is_string($host) && TenantDomain::dedicatedTenant($host) !== null;
+        $dedicated = is_string($host) && TenantDomain::dedicatedTenant($host, $pdo) !== null;
         if (!TenantWorkspace::enabled()) { return !$dedicated; }
         if ($actor<=0 || !is_string($host) || $host==='') { return false; }
         // Dedicated hosts require their operational workspace even for a sysadmin.

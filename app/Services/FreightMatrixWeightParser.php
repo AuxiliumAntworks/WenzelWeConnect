@@ -84,14 +84,17 @@ final class FreightMatrixWeightParser
                     if ($cell !== '') {
                         // Strip only the optional label; keep source ranges and columns.
                         $cell = preg_replace('/^PLZ\.?\s+/iu', '', $cell) ?? $cell;
-                        $kind = preg_match('/^\d{2}(?:\s*[-–—]\s*\d{2})?$/u', $cell) ? 'postal' : 'region';
+                        // One- or two-digit PLZ prefixes, optionally as ranges of equal width and lists ("2, 3", "6, 7, 1").
+                        $postalItem = '(?:\d(?:\s*[-–—]\s*\d)?|\d{2}(?:\s*[-–—]\s*\d{2})?)';
+                        $kind = preg_match('/^'.$postalItem.'(?:\s*[,;\/]\s*'.$postalItem.')*$/uD', $cell) ? 'postal' : 'region';
                         if ($geography !== null && $geography !== $kind) {
                             $errors[] = 'Zeile '.$lineNo.': PLZ-Bereiche und Regionsbezeichnungen dürfen nicht vermischt werden.';
                         }
                         $geography ??= $kind;
                         if ($kind === 'postal') {
-                            if (preg_match('/^(\d{2})\s*[-–—]\s*(\d{2})$/u', $cell, $range) && (int)$range[1] > (int)$range[2]) {
-                                $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': PLZ-Bereich ist absteigend.';
+                            preg_match_all('/(\d+)\s*[-–—]\s*(\d+)/u', $cell, $ranges, PREG_SET_ORDER);
+                            foreach ($ranges as $range) {
+                                if ((int)$range[1] > (int)$range[2]) { $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': PLZ-Bereich ist absteigend.'; break; }
                             }
                         } else {
                             $label = ZoneModelService::cleanCell($cell);

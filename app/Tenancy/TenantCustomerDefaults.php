@@ -12,17 +12,13 @@ final class TenantCustomerDefaults
     public const KEYS = ['customer_default_payment_terms_days', 'customer_default_invoice_cycle_days'];
     public function __construct(private PDO $pdo) {}
 
-    /** The non-migrated operational application belongs to Wenzel; pilot callers use explicit tenants. */
+    /** The non-migrated operational application belongs to the legacy owner; tenant callers use their context. */
     public function currentTenant(): int
     {
-        if (OfferReadMode::enabled()) {
+        if (CustomerReadMode::enabled()) {
             return TenantCustomerRelation::context($this->pdo)['tenant'];
         }
-        $s = $this->pdo->prepare("SELECT id FROM app_tenants WHERE code='wenzel'");
-        $s->execute();
-        $tenant = (int)$s->fetchColumn();
-        if ($tenant < 1) throw new DomainException('Der Mandant der bisherigen Wenzel-Anwendung fehlt.');
-        return $tenant;
+        return TenantLegacyOwner::id($this->pdo);
     }
 
     public function contexts(int $actor): array

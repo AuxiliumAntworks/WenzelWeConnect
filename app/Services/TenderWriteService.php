@@ -65,6 +65,10 @@ final class TenderWriteService
             ':description'=>trim((string)($input['description'] ?? '')), ':created_by'=>$uid, ':updated_by'=>$uid,
         ]);
         $id = (int)$pdo->lastInsertIdForTable('tenders');
+        // The legacy path only serves the legacy owner; never leave a tender without tenant (finding 2026-11-02).
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'tenders', 'tenant_id') && \App\Core\DatabaseSchema::tableExists($pdo, 'tenant_operation_primary')) {
+            $pdo->prepare('UPDATE tenders SET tenant_id=(SELECT tenant_id FROM tenant_operation_primary WHERE id=1) WHERE id=? AND tenant_id IS NULL')->execute([$id]);
+        }
         TenderSalesPotentialService::write($pdo, $id, $salesPotential);
         return $id;
     }

@@ -12,6 +12,7 @@ final class CustomerAddressController extends AbstractController
 {
     public function delete(): never
     {
+        \App\Tenancy\CustomerTenantGuard::require('action.customers.delete');
         \require_login();
         Auth::requirePermission('customers.edit');
         \csrf_check();
@@ -34,11 +35,13 @@ final class CustomerAddressController extends AbstractController
 
     public function edit(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.addresses.edit')){http_response_code(403);return \e($m);}
         return (new CustomerAddressEditService())->handle();
     }
 
     public function index(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
@@ -80,6 +83,7 @@ final class CustomerAddressController extends AbstractController
 
     public function search(): string
     {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.view')){http_response_code(403);return \e($m);}
         \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();

@@ -61,6 +61,7 @@ if (!$projectRoot) {
 
 require_once $projectRoot . '/app/bootstrap.php';
 Env::load($projectRoot . '/.env');
+\App\Tenancy\TenantDomain::enforceWorkspaceLock($_SERVER, \App\Core\Database::optionalPdo());
 ErrorDisplay::configure(false); // Authentication endpoints never display runtime diagnostics.
 SecurityHeaders::send();
 

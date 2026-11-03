@@ -8,6 +8,7 @@ $target=$panel['target'];
 <nav class="wc-stack" aria-label="Mandantenverwaltung">
 <?= Ui::button('Firmendaten','/system/settings/tenant-company-contact'.($id?'?tenant='.$id:''),'secondary','home') ?>
 <?= Ui::button('Benutzerzuordnung','/system/settings/tenant-memberships'.($id?'?tenant='.$id:''),'secondary','users') ?>
+<?php if(\App\Auth\Auth::isSysadmin()): ?><?= Ui::button('Mandantenfreigaben','/system/settings/tenant-releases'.($id?'?tenant='.$id:''),'secondary','unlock') ?><?php endif; ?>
 <?php if(\App\Http\Controller\TenantOperationSettingsController::enabled()): ?><?= Ui::button('Mailversand','/system/settings/tenant-operations?area=mail','secondary','mail') ?><?= Ui::button('Nummernkreise','/system/settings/tenant-operations?area=numbering','secondary','list') ?><?php endif; ?>
 <?php if(\App\Http\Controller\TenantDesignController::enabled()): ?><?= Ui::button('Mandantendesign','/system/settings/tenant-design','secondary','paint-bucket') ?><?php endif; ?>
 <?= Ui::button('Mandanten & Rechte','/system/settings/tenant-rights','secondary','users') ?>

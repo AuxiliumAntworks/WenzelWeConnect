@@ -5,6 +5,20 @@
 - Ohne konkrete Online-Freigabe gilt weiterhin der lokale Übergabeweg: geprüftes Auftragspaket im normalen Projektordner bereitstellen, Upload durch den Nutzer. Bestehende Autorisierungen für den konkreten Eingriff nicht erneut abfragen.
 - Umgebungsspezifische Abweichungen ausdrücklich benennen; keine vollständige Gleichheit behaupten, wenn Unterschiede bestehen. Secrets nicht ausgeben, parallele Änderungen erhalten und keine vollständige `.env` einer anderen Umgebung ungeprüft übernehmen.
 
+## Globale Sicherungspflicht des Agenten
+
+- Nutzerauftrag 02.11.2026: Sicherungen für Rückwege legt der Agent selbst an, wenn sie notwendig sind. Der Nutzer erstellt keine Sicherungen und wird nicht damit beauftragt.
+- Vor jeder Übergabe zum Upload, vor jeder Migration und vor jedem genehmigten Online-Eingriff alle Dateien und Daten sichern, die überschrieben oder verändert werden. Wenn der Serverstand nachweislich (Hashabgleich) einem lokalen Stand entspricht, die Sicherung aus diesem Stand erstellen. Andernfalls nur lesend vom Server holen, nach den bestehenden Regeln für Produktivzugriffe.
+- Sicherungen mit SHA-256-Manifest, Herkunftsnachweis und Rücksicherungsanleitung außerhalb des uploadfähigen Projektordners ablegen. Keine Secrets in Sicherungen oder Dokumentation aufnehmen. Ablageort und Umfang in der Übergabe nennen.
+- Additive Datenbankänderungen benötigen eine Datensicherung nur, wenn bestehende Daten verändert werden. Dann die betroffenen Datensätze vorher sichern.
+
+## Globale Rückfragepflicht bei unklaren Vorgaben
+
+- Nutzerauftrag 02.11.2026: Ist etwas nicht klar definiert, beim Nutzer nachfragen, bevor der betroffene Teil umgesetzt, entschieden oder als Ergebnis dargestellt wird. Das gilt projektweit für Anforderungen, Begriffe, Umfang, Reihenfolge, gewünschtes Verhalten, Zielgruppe, Datenzuordnung, Rechte und Auswirkungen.
+- Keine eigenmächtige Auslegung, keine Annahme als Ersatz für eine fehlende Festlegung und kein „sinnvoller Standard“ ohne Rückfrage. Was aus Code, Daten oder Dokumentation tatsächlich belegbar ist, selbst prüfen (Globale Fakten- und Prüfpflicht) statt danach zu fragen.
+- Die Rückfrage nennt die konkrete Unklarheit, soweit bekannt die möglichen Lösungen mit ihren Auswirkungen und gegebenenfalls eine begründete Empfehlung. Unabhängige, eindeutig beauftragte Arbeit läuft währenddessen weiter.
+- Bereits ausdrücklich beantwortete Fragen nicht erneut stellen; getroffene Entscheidungen im jeweiligen Arbeitspaket bzw. Projektauftrag dokumentieren.
+
 ## Globale Fakten- und Prüfpflicht
 
 - Nutzerauftrag 22.10.2026: Keine Annahmen, nur Fakten; vor Aussagen, Entscheidungen und Änderungen alle dafür relevanten Grundlagen prüfen. Diese Pflicht gilt projektweit für Diagnose, Entwicklung, Korrekturen, Tests, Bereitstellung und Abschlussberichte.

@@ -26,6 +26,7 @@ echo "Require bootstrap: OK\n";
 
 if (class_exists('App\\Core\\Env')) {
     \App\Core\Env::load($projectRoot . '/.env');
+    \App\Tenancy\TenantDomain::enforceWorkspaceLock($_SERVER, \App\Core\Database::optionalPdo());
     echo "Env class/load: OK\n";
 } else {
     echo "Env class: FEHLT\n";

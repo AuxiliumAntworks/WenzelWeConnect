@@ -1,3 +1,46 @@
+## 02.11.2026 – Ergänzung: Typinformation aus der Katalogabfrage
+
+Die erste Einfügekorrektur war unvollständig. Die Policy-Datei war beim erneuten lesenden Serververgleich bereits ausgeliefert. Beide tatsächlichen Katalog-Lesedienste (`OfferShowDataService` und `TenantOfferBlockCatalog`) lieferten jedoch keine Editor-Konfiguration an die Auswahl. Der frühere Browsertest stellte diese Konfiguration unmittelbar bereit und erfasste die SQL-Projektion nicht. Der neue Test reproduziert den verbliebenen Pflichtfeldfehler über beide tatsächlichen Leserabfragen.
+
+Produktiver Nachweis: acht relevante Serverdateien lesend verglichen; zusätzlich genau den Bibliothekseintrag `custom.acceptance_signature.annahme` in einer ausdrücklich schreibgeschützten Datenbanktransaktion gelesen. Ergebnis: aktiv, Gruppe `acceptance_signature`, Editor `acceptance_signature`. Keine Zugangsdaten, Angebotsdaten oder vollständige Konfiguration ausgegeben; keine Online-Schreibzugriffe.
+
+Korrektur: Beide Katalogabfragen laden die Konfiguration im bestehenden SELECT als `picker_config_json`. Nur die gemeinsame Einfüge-Policy verwendet diese Zusatzinformation. Das bisherige `config_json`-Feld für Strukturermittlung/Sortierung wird nicht ergänzt oder überschrieben; bestehende Sortier- und Strukturprüfungen erhalten ihre bisherigen Eingaben. „Kontakt“ und der letzte Unterbaustein bleiben unverändert. Die zwei betroffenen Spartenschemaprüfungen verwenden gemäß Projektvorgabe nun `DatabaseSchema`; keine Änderung an der gemeinsamen Schema-Implementierung.
+
+Prüfungen: echte SQL-Projektionen auf SQLite und isolierter MariaDB, jeweils bisheriger/Mandanten-Lesedienst mit und ohne Spartenschema; Auswahlpflicht vor/nach reproduziert. Vorhandene Katalogfilter, Pflichtgruppe normaler Leistungsbausteine und eine einzige Katalogabfrage bleiben erhalten. MariaDB-Abfragezahl in der abgegrenzten Leser-Fixture je Lesedienst mit Spartenschema 6 → 6, ohne Spartenschema 5 → 5; keine N+1-Abfrage. Unbeteiligte Workflow-, Berechtigungs- und Sortierabhängigkeiten sind in dieser Leser-Fixture ausdrücklich gedoppelt; die Zahlen sind keine Messung einer vollständigen Produktivseite.
+
+Der Browser bekommt jetzt die Ergebnisse der tatsächlichen SQL-Leserabfragen, keine manuell vollständigen Bausteindaten: acht Vorher-/Nachherzustände bei 1440/390 px, jeweils bisheriges und signiertes Mandantenformular. Einfügen ohne Gruppe, Wechsel von normalem Leistungsbaustein zur Annahme, Fehlermarkierung/Fokus, Kopf-Rücksprung, kein horizontaler Seitenüberlauf und unveränderte Auswahlgeometrie bestanden; Desktop/Mobil visuell geprüft. Das bestehende Formular-/Pflichtfeldmuster bleibt unverändert, keine Assets geändert. Echter gemeinsamer MariaDB-Mutationsablauf erneut bestanden. Sechs PHP-Testreihen einschließlich 65 Controllerfällen und `database_schema_request_cache_test.php` bestanden.
+
+Prüfgrenzen: Die unten dokumentierten bestehenden Hindernisse der vollständigen Mandanten-Datenbanksuite bleiben offen. Die SQL-Fixture ersetzt keine vollständige Mandanten-Schreibabnahme. Keine produktive Formularaktion oder Angebotsänderung ausgeführt; produktive Abnahme nach Upload offen. Beide PDF-Vorlagen wurden in dieser reinen Katalogkorrektur nicht erneut gerendert; deren Ausgabe ist unverändert.
+
+**Aktueller Upload: alle drei Dateien gemeinsam:**
+- `app/Services/OfferServiceGroupPolicy.php` (erneut hochladen)
+- `app/Services/OfferShowDataService.php`
+- `app/Tenancy/TenantOfferBlockCatalog.php`
+
+Keine neue Migration. Voraussetzungen der bisherigen Pakete 475/476 bleiben bestehen; deren Ausführungsstatus wurde nicht neu geprüft. Nach Upload die Angebotsseite normal neu laden. Rückweg: diese drei gesicherten PHP-Ausgangsdateien gemeinsam zurücknehmen; keine Datenbankrücksicherung. Lokale Tests/Dokumentation/Nachweise müssen nicht auf den Webserver. Sicherheit/NIS2: unveränderte Rechte-/Transaktions-/Mandantengrenzen, keine neue Datenquelle oder Aktion; sichere lokale Tests, lesender Produktivnachweis und Rückweg dokumentiert, keine Konformitätsaussage.
+
+Nachweise: `nachweise/angebotsannahme-katalog-20261102/`. Status: lokal geprüft und für Nutzerupload bereitgestellt; nicht hochgeladen oder produktiv abgenommen.
+
+## 02.11.2026 – Einfügen ohne Leistungsgruppe
+
+Nutzerentscheidung: „Kontakt“ bleibt bestehen; keine Umbenennung in „Angebotsgruppe“ und keine zusätzliche Leistungsgruppe. Die schriftliche Angebotsannahme bleibt der letzte Kontakt-Unterbaustein.
+
+Befund: `OfferServiceGroupPolicy::isBasis()` erkannte den konfigurierten Editor `acceptance_signature` nicht als angebotsweit. Das Auswahlfeld erhielt dadurch `requires_service_group=true`, und `OfferServiceGroupService::loadBlock()` verlangte ebenfalls eine Gruppe. Sechs Dateien der betroffenen Kette wurden zu Beginn und vor Bereitstellung ausschließlich lesend mit dem Server verglichen und waren bytegleich. Der tatsächliche produktive Katalogdatensatz und sein Migrationsstatus wurden nicht gelesen; die Reproduktion verwendet synthetische Daten mit dem im Screenshot sichtbaren Code und der bereits implementierten Editor-Konfiguration.
+
+Korrektur: Eine zusätzliche Typprüfung in `app/Services/OfferServiceGroupPolicy.php` erkennt alle entsprechend konfigurierten Unterschriftenbausteine als angebotsweit. Auswahl und Speichern nutzen dieselbe Policy. Keine neue Route, Berechtigung, Schemaänderung, Datenabfrage, automatische Angebotsänderung oder Annahmeaktion. Das gemeinsame bestehende Auswahl-/Pflichtfeldmuster bleibt erhalten; kein CSS-/JavaScript-Upload und keine Asset-Neuversionierung erforderlich. Die zusätzliche Prüfung arbeitet ausschließlich auf bereits geladenen Bausteindaten; kein Performancegewinn wird behauptet.
+
+Prüfungen:
+- Originalfehler über den echten Mutationsservice in isolierter MariaDB reproduziert: „Bitte eine Leistungsgruppe auswählen.“ Mit Korrektur bestehen das Einfügen ohne Gruppe, individuelle Unterschriftenbausteine, eine vorher gewählte Gruppe ohne Fehlzuordnung, wiederholtes Einfügen, unveränderte vorhandene Zeilen, Ablehnung späterer Leistungs-/Altgruppenzuordnung, Pflichtgruppe für normale Leistungen und Berechtigungen einschließlich gesperrtem/entzogenem Sysadmin. Die vorhandene Gruppen-Mutationssuite besteht ebenfalls.
+- Browser mit tatsächlichem PHP-Auswahlbereich und unveränderten Assets, synthetischen Daten und abgefangenen Netzwerkzugriffen: 1440/390 px, bisheriger und signierter Mandantenpfad, Fehler/Fokus bei Leistungsbausteinen, Entfernen der Fehlermarkierung beim Wechsel zur Annahme, Überlauf und Kopf-Rücksprung. Auswahlgeometrie vor/nach identisch; Desktop-/Mobilbilder visuell angesehen.
+- Sechs weitere PHP-Testreihen bestanden: Kontakt-Endposition, Strukturreihenfolge, Gruppenkürzel, Pfeilsortierung, Controller (65 Fälle) und eingefrorene Mandanten-PDF-Ausgabe.
+- Prüfgrenze: Die vollständige `tenant_offer_service_groups_mariadb_test.php` bricht vor den Gruppenfällen wegen fehlendem Testschema für kontaktbezogene Freigabebenachrichtigungen ab, ebenso mit unveränderter Policy. Ein separat angesetzter Gruppenlauf erreicht wegen einer inkonsistenten synthetischen Kunden-/Mandantenzuordnung ebenfalls seine Fälle nicht. Diese Tests werden nicht als bestanden gewertet; keine produktive Ursache daraus abgeleitet, keine unbeteiligte Test-/Produktivlogik umgebaut. Der tatsächliche Mandanten-Schreibweg ist damit in dieser Nachprüfung nicht vollständig datenbankgestützt abgenommen; gemeinsame Mutation, signierte Oberfläche und Controller sind separat geprüft.
+
+Upload für diese Nachkorrektur: **nur `app/Services/OfferServiceGroupPolicy.php`**. Keine neue Migration. Voraussetzungen der vorherigen Unterschriften-/Kontaktpakete (475/476) bleiben bestehen; ihr produktiver Datenbankstatus bleibt ungeprüft. Das kumulierte Manifest enthält alle früheren Paketdateien. Dokumentation, Tests und Nachweise sind lokal beigelegt und müssen nicht auf den Webserver.
+
+Rückweg: die eine Policy-Datei aus der vor dem Upload gesicherten Version zurücknehmen; keine Datenbankrücksicherung. Sicherheit/NIS2: eng begrenzte Typklassifikation, unveränderte Transaktions-, Rechte-, CSRF- und Mandantenschutzpfade; Nachweise und offene Prüfgrenzen sind dokumentiert. Keine neue rechtliche Einordnung oder Konformitätsaussage.
+
+Status: lokal geprüft und im Projektordner für Nutzerupload bereitgestellt. Keine Online-Schreibzugriffe. Upload und produktive Funktions-/Sichtabnahme stehen aus. Nachweise: `nachweise/angebotsannahme-einfuegen-20261102/`.
+
 # Unterschriftenblock für schriftliche Angebotsannahme
 
 Stand: 02.11.2026. Isoliert lokal geprüft und im Projektordner zum Nutzerupload bereitgestellt. Die Kontaktkorrektur wurde nicht hochgeladen oder produktiv aktiviert. Das Grundpaket einschließlich der Datei 475 wurde inzwischen lesend auf dem Server vorgefunden; der Datenbank-Migrationsstatus wurde nicht online geprüft.

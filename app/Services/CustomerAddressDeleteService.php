@@ -29,8 +29,10 @@ final class CustomerAddressDeleteService
                 if ($stmt->fetchColumn()) $used[$table]=$labels[$table] ?? 'weitere verknüpfte Datensätze';
             }
             if ($used) throw new DomainException('Adresse kann nicht gelöscht werden. Sie wird noch verwendet: '.implode(', ',array_unique($used)).'. Bitte die Zuordnungen zuerst prüfen.');
+            $addressBefore=\App\Services\CustomerMasterAudit::snapshot($this->pdo,'address',$addressId)??$address;
             $stmt=$this->pdo->prepare('DELETE FROM customer_addresses WHERE id=? AND customer_id=?');
             $stmt->execute([$addressId,$customerId]);
+            \App\Services\CustomerMasterAudit::deleted($this->pdo,'address',$addressId,$customerId,function_exists('current_user_id')?\current_user_id():null,$addressBefore);
             $this->pdo->commit();return $address;
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();

@@ -37,6 +37,8 @@ final class OfferCustomerContactCreateService
         $columns = array_map(static fn(string $key): string => substr($key, 1), array_keys($data));
         $stmt = $pdo->prepare('INSERT INTO customer_contacts ('.implode(',', $columns).',created_at,updated_at) VALUES ('.implode(',', array_keys($data)).',NOW(),NOW())');
         $stmt->execute($data);
-        return (int)$pdo->lastInsertIdForTable('customer_contacts');
+        $contactId = (int)$pdo->lastInsertIdForTable('customer_contacts');
+        \App\Services\CustomerMasterAudit::created($pdo, 'contact', $contactId, $customerId, $actorId ?: null);
+        return $contactId;
     }
 }

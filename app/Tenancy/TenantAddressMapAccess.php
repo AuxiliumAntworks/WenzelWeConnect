@@ -13,7 +13,12 @@ final class TenantAddressMapAccess
 
     public function resolve(int $actor, int $tenant, string $action): ActionPermissionDecision
     {
-        $required = TenantAddressMapActionCatalog::requiredLevel($action);
+        return $this->resolveCustomerScope($actor, $tenant, $action, TenantAddressMapActionCatalog::requiredLevel($action));
+    }
+
+    /** Shared decision for every action stored in the tenant scope 'customers' (map and customer catalogs). */
+    public function resolveCustomerScope(int $actor, int $tenant, string $action, AccessLevel $required): ActionPermissionDecision
+    {
         $denied = static fn() => new ActionPermissionDecision($action, false, $required,
             AccessLevel::None, false, null, [], false, 'scope_unavailable');
         if (min($actor, $tenant) < 1) return $denied();

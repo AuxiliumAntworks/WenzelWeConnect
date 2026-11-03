@@ -343,7 +343,13 @@ final class CustomerFormService
             foreach($customerData as $column=>$value){ if($column !== 'main_customer_number' && isset($cols[$column])){ $sets[]='`'.$column.'`=:'.$column; $params[':'.$column]=$value; } }
             if(isset($cols['updated_at'])){ $sets[]='`updated_at`='.$nowSql; }
             if(!$sets){ throw new RuntimeException('Keine passenden Kundenspalten zum Aktualisieren gefunden.'); }
+            $masterBefore = \App\Services\CustomerMasterAudit::snapshot($pdo, 'customer', $id);
+            if ($tenantContext !== null && \App\Services\CustomerMasterAudit::diff($masterBefore, $customerData)[0] !== []
+                && !(new \App\Tenancy\CustomerActionPermissionResolver($pdo))->resolve((int)$tenantContext['actor'], (int)$tenantContext['tenant'], 'action.customers.master.edit')->permissionGranted) {
+                throw new RuntimeException('Keine Berechtigung zum Ändern gemeinsamer Stammdaten in diesem Mandanten.', 403);
+            }
             $pdo->prepare('UPDATE customers SET '.implode(',', $sets).' WHERE id=:id')->execute($params);
+            \App\Services\CustomerMasterAudit::updated($pdo, 'customer', $id, $id, $actorId ?: null, $masterBefore);
             try { Audit::log('customer.updated', $actorId, 'customer', (string)$id); } catch (Throwable $auditException) { error_log('Customer audit update failed: '.$auditException->getMessage()); }
         }
         else {
@@ -373,6 +379,7 @@ final class CustomerFormService
             if ($id <= 0) {
                 throw new RuntimeException('Kunde wurde gespeichert, die neue Kunden-ID konnte aber nicht sicher ermittelt werden.');
             }
+            \App\Services\CustomerMasterAudit::created($pdo, 'customer', $id, $id, $actorId ?: null);
             try { Audit::log('customer.created', $actorId,'customer',(string)$id, ['name'=>$customerData['name'], 'main_customer_number'=>$customerData['main_customer_number']]); } catch (Throwable $auditException) { error_log('Customer audit create failed: '.$auditException->getMessage()); }
         }
         if ($tenantContext===null && !$canManageSales && $id > 0) { CustomerOfferContactService::fillUnassignedSales($pdo, $id, $input); }

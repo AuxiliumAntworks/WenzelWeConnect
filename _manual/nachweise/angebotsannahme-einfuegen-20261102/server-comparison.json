@@ -1,0 +1,8 @@
+{
+  "app/Services/OfferServiceGroupPolicy.php": true,
+  "app/Services/OfferServiceGroupService.php": true,
+  "app/Views/offers/show.php": true,
+  "public/assets/admin/offer-block-group-validation.js": true,
+  "app/Tenancy/TenantOfferServiceGroupForm.php": true,
+  "app/Http/Controller/OfferServiceGroupController.php": true
+}

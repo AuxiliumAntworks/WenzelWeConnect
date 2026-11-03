@@ -1,0 +1,647 @@
+{
+    "397_customer_insurance_prohibition.sql": {
+        "tables": [],
+        "columns": [
+            "customers.lvs_prohibited_customer",
+            "customers.svs_prohibited_customer"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "398_offer_service_groups.sql": {
+        "tables": [
+            "offer_service_group_events"
+        ],
+        "columns": [
+            "offer_block_instances.service_group_kind",
+            "offer_block_instances.service_group_id",
+            "offer_block_instances.service_group_order",
+            "offer_block_instances.service_group_terms",
+            "offer_block_instances.service_group_deleted_token",
+            "offer_blocks.service_group_kinds",
+            "offer_blocks.service_group_terms",
+            "offer_block_template_sets.service_groups_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "399_offer_basis_sector.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "400_offer_ftl_price_list.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "401_offer_service_aviso_time_slot.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "401_repair_ftl_price_list_block_type.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "402_customer_offer_delivery_preference.sql": {
+        "tables": [],
+        "columns": [
+            "customers.preferred_offer_delivery"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "403_device_registration_requests.sql": {
+        "tables": [
+            "device_registration_requests",
+            "device_registration_request_events"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "404_offer_service_freight_surcharge.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "405_parcel_country_matrix_layout.sql": {
+        "tables": [],
+        "columns": [
+            "freight_tariff_sets.parcel_country_layout",
+            "offer_freight_matrices.parcel_country_layout"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "406_parcel_island_surcharge.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "407_system_news.sql": {
+        "tables": [
+            "system_news",
+            "system_news_images",
+            "system_news_events"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "408_offer_freight_bulkiness.sql": {
+        "tables": [],
+        "columns": [
+            "offer_freight_matrices.bulkiness_rules_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "409_offer_framework_agreements.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "410_customer_tender_originals.sql": {
+        "tables": [
+            "customer_tender_originals",
+            "customer_tender_original_years",
+            "customer_tender_original_events"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "411_offer_service_piece_goods_scope.sql": {
+        "tables": [],
+        "columns": [
+            "offer_service_options.piece_goods_scope"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "412_offer_service_sms.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "413_offer_creation_templates.sql": {
+        "tables": [],
+        "columns": [
+            "offers.creation_template_id",
+            "offer_block_template_sets.creation_kind"
+        ],
+        "indexes": [
+            "offer_block_template_sets.uq_offer_template_creation_kind"
+        ],
+        "data_only": false
+    },
+    "414_offer_pdf_templates.sql": {
+        "tables": [
+            "offer_pdf_template_events"
+        ],
+        "columns": [
+            "offer_templates.pdf_layout_key"
+        ],
+        "indexes": [
+            "offer_templates.uq_offer_pdf_layout_key"
+        ],
+        "data_only": false
+    },
+    "414_system_news_link.sql": {
+        "tables": [],
+        "columns": [
+            "system_news.link_url"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "415_customer_advisor_labels.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "416_full_load_labels.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "417_offer_pdf_template_layout.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_cover_intro_mode"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "418_offer_template_letterheads.sql": {
+        "tables": [
+            "offer_template_letterheads"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "419_offer_cover_position_layout.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_cover_layout_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "420_offer_intro_layout_validity.sql": {
+        "tables": [],
+        "columns": [
+            "offers.valid_from",
+            "offer_templates.pdf_intro_layout_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "421_offer_heading_typography.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "422_offer_cover_customer_name_weight.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "423_daily_offer_cover_heading.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "423_offer_repeat_page_heading.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "424_daily_offer_cover_typography.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "425_daily_cover_company_lines.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "426_daily_cover_company_separators.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "427_public_request_goods_return.sql": {
+        "tables": [],
+        "columns": [
+            "public_lead_requests.goods_return"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "428_daily_offer_company_section.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_company_section_enabled"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "429_offer_pdf_contact_visibility.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_contact_blocks_mode"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "430_daily_cover_title_content_heading.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "431_freight_matrix_price_basis.sql": {
+        "tables": [],
+        "columns": [
+            "freight_tariff_sets.import_price_basis",
+            "offer_freight_matrices.import_price_basis"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "432_offer_sales_order_mail_default.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_sales_order_mail_default",
+            "offer_templates.pdf_sales_order_mail_position"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "433_offer_contact_pdf_defaults.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_contact_defaults_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "434_daily_offer_validity_range.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "435_offer_pdf_intro_content.sql": {
+        "tables": [],
+        "columns": [
+            "offer_templates.pdf_intro_content"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "436_daily_offer_repeat_page_heading.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "437_daily_offer_compact_colli_layout.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "438_customer_document_responsible_user.sql": {
+        "tables": [],
+        "columns": [
+            "customer_documents.responsible_user_id"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "439_annual_offer_cover_sections.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "440_annual_offer_processor_label.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "441_annual_intro_contact_layout.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "442_annual_intro_title_divider.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "443_annual_cover_customer_logo_gap.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "444_offer_company_footer_spacing.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "445_daily_offer_line_styles.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "446_annual_number_sequences.sql": {
+        "tables": [
+            "number_range_years"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "447_offer_all_block_heading_lines.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "448_offer_service_collection_amount.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "449_tenant_cooperation_intro_settings.sql": {
+        "tables": [
+            "tenant_cooperation_intro_settings",
+            "tenant_cooperation_intro_audit"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "450_daily_cover_processor_label.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "451_annual_intro_payment_terms.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "452_cooperation_mail_deliveries.sql": {
+        "tables": [
+            "cooperation_mail_deliveries"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "453_tenant_document_action_permission_audit.sql": {
+        "tables": [
+            "tenant_document_action_permission_audit"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "454_customer_document_review_notifications.sql": {
+        "tables": [
+            "tenant_document_review_notifications"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "455_customer_document_completion.sql": {
+        "tables": [
+            "tenant_document_operations",
+            "tenant_document_deliveries",
+            "tenant_document_delivery_resolutions",
+            "tenant_document_legacy_binding",
+            "tenant_document_legacy_versions",
+            "tenant_document_request_leases"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "456_customer_document_tenant_ownership.sql": {
+        "tables": [],
+        "columns": [
+            "customer_documents.tenant_id"
+        ],
+        "indexes": [
+            "customer_documents.idx_customer_documents_tenant_customer"
+        ],
+        "data_only": false
+    },
+    "457_offer_structure_block_insert_defaults.sql": {
+        "tables": [
+            "offer_structure_block_defaults"
+        ],
+        "columns": [
+            "offer_block_instances.structure_fixed_area_key"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "458_offer_service_goods_value.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "459_offer_service_package.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "460_offer_service_custom_parameters.sql": {
+        "tables": [],
+        "columns": [
+            "offer_service_options.custom_price_mode"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "461_customer_address_map_tenant_ownership.sql": {
+        "tables": [
+            "tenant_address_map_legacy_binding"
+        ],
+        "columns": [
+            "customer_address_maps.tenant_id"
+        ],
+        "indexes": [
+            "customer_address_maps.idx_tenant_customer_map",
+            "customer_address_maps.idx_customer_map_image",
+            "offer_address_maps.idx_offer_address_map_map",
+            "lead_address_maps.idx_lead_address_map_map"
+        ],
+        "data_only": false
+    },
+    "462_customer_address_map_write_receipts.sql": {
+        "tables": [
+            "tenant_address_map_write_receipts"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "463_offer_service_sections.sql": {
+        "tables": [],
+        "columns": [
+            "offers.service_sections_version"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "464_public_transport_orders.sql": {
+        "tables": [
+            "public_transport_orders",
+            "public_transport_order_parts"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "465_customer_time_slot_booking_links.sql": {
+        "tables": [],
+        "columns": [
+            "customers.time_slot_booking_links_json",
+            "public_transport_orders.booking_link_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "466_customer_document_order_form_settings.sql": {
+        "tables": [],
+        "columns": [
+            "customers.document_order_internal_to",
+            "customers.document_order_booking_link_id"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "467_customer_transport_prices.sql": {
+        "tables": [
+            "customer_transport_prices"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "468_european_holiday_ai.sql": {
+        "tables": [
+            "european_holiday_ai_state",
+            "european_holiday_ai_sources",
+            "european_holiday_ai_runs"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "469_freight_converter_storage.sql": {
+        "tables": [
+            "freight_converter_states",
+            "freight_converter_events",
+            "freight_converter_files"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "470_freight_converter_templates.sql": {
+        "tables": [
+            "freight_converter_templates"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "471_freight_converter_document_templates.sql": {
+        "tables": [
+            "freight_converter_document_templates"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "472_tenant_toll_settings.sql": {
+        "tables": [
+            "tenant_toll_settings",
+            "tenant_toll_settings_audit"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "473_official_toll_tariffs.sql": {
+        "tables": [
+            "official_toll_tariff_versions",
+            "official_toll_tariff_sources",
+            "official_toll_tariff_audit"
+        ],
+        "columns": [],
+        "indexes": [],
+        "data_only": false
+    },
+    "474_customer_route_toll_vehicle.sql": {
+        "tables": [],
+        "columns": [
+            "customer_routes.toll_vehicle_json"
+        ],
+        "indexes": [],
+        "data_only": false
+    },
+    "475_offer_acceptance_signature.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    },
+    "476_offer_acceptance_contact.sql": {
+        "tables": [],
+        "columns": [],
+        "indexes": [],
+        "data_only": true
+    }
+}

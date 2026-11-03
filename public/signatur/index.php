@@ -6,6 +6,7 @@ ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
 require dirname(__DIR__, 2).'/app/bootstrap.php';
 \App\Core\Env::load(dirname(__DIR__, 2).'/.env');
+\App\Tenancy\TenantDomain::enforceWorkspaceLock($_SERVER, \App\Core\Database::optionalPdo());
 \App\Core\SecurityHeaders::send();
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet');
 header('Cache-Control: no-store');

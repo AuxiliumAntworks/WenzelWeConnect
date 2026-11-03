@@ -7,6 +7,7 @@ namespace App\Admin {
 }
 namespace {
     require __DIR__.'/../app/Core/Env.php';
+    require __DIR__.'/../app/Tenancy/TenantRequestContext.php';
     require __DIR__.'/../app/Tenancy/OfferReadMode.php';
     function page_start(...$args): void {}
     function page_end(): void {}

@@ -9,6 +9,7 @@ namespace App\Core {
 }
 namespace App\Services {
  final class CustomerContactSchemaService { static function ensure(\PDO $p): void {} }
+ final class CustomerMasterAudit { static function snapshot(...$a): ?array { return null; } static function created(...$a): void {} static function updated(...$a): void {} }
  final class CustomerProfileService { static function casNotes(mixed $s): string { return trim((string)$s); } }
  final class CustomerContactAddressBookService { function syncAssignedUsers(int $id): array { $GLOBALS['synced'][]=$id; return ['skipped'=>0]; } function status(...$args): array { return []; } }
 }
@@ -19,6 +20,7 @@ namespace App\Http\Controller {
  }
  function finish(): never { echo json_encode(['redirect'=>$GLOBALS['redirect']??'', 'errors'=>$GLOBALS['render']['errors']??[], 'rows'=>$GLOBALS['pdo']->query('SELECT * FROM customer_contacts')->fetchAll(\PDO::FETCH_ASSOC), 'permissions'=>$GLOBALS['permissions']??[], 'csrf'=>$GLOBALS['csrf']??false, 'synced'=>$GLOBALS['synced']??[]]); exit; }
 }
+namespace App\Tenancy { final class CustomerTenantGuard { static function denied(string $a): ?string { return null; } static function require(string $a): void {} } }
 namespace {
 function require_login(): void {}
 function current_user_id(): int { return 1; }
