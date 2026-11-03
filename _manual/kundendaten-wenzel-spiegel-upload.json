@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-03",
+  "status": "accepted_in_production",
+  "scope": "Paket B-II-a: Spiegelbetrieb der Wenzel-Kundenwerte in customer_tenant_relations, Aktion „Bestandswerte übernehmen“, Sperre der Wenzel-Umschaltung bis B-II-b, drei Fehlerbehebungen im Mandantenweg; Darstellung für Wenzel unverändert",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantLegacyCustomerMirror.php",
+      "sha256": "9203d7b39f5dd2938d6f2ffb85dd246245278686c492c7bd95fb942ce97dfd27",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Http/Controller/ContactSettingsController.php",
+      "sha256": "d64704ab05755b028993569dfb72666ba1bbc18048e75abf5cbd62d3ebcad27a",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/TenantAreaReleaseController.php",
+      "sha256": "bc611bbeb9d9fc9d0ef6632f9a9a1f4d352358b35e1c2073e37caa733d357ea8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/Address0ImportAnalysisService.php",
+      "sha256": "18b8439c8c876e2c7964834fed5e9d2b441a93afddb46b352733fc282e7d0151",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerActivityNotificationService.php",
+      "sha256": "9f7b10c9bc286cc7e103c505f84e5422e785c9b33dc84c298a8c919dc0d1f4d8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "c8d5745a24b77fe9525053b11394b057dcd457f419847da2c6c30c69342f3d0c",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/CustomerOfferContactService.php",
+      "sha256": "aed4912c880f759c229f5b602312e2811839939640f69e9b63a35ff5d0ad4b66",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/PublicRequestRepository.php",
+      "sha256": "f76008ae85c4b52dd7c2de1164d543d3ef7d4cb58f45639b6a51297e5bc35f73",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/SalesAssignmentService.php",
+      "sha256": "c38b5165432ff1192e3ec9547229b31dcf72744d1d181d950936c06fdfc022aa",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/UserReassignmentService.php",
+      "sha256": "9702712f73f59fb1820db278431522488c0ca4e15e5605c8d816a437c8f7268b",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "5dd1f455099aacb1d306c4b7462d9822eb060815f20ba02c388185117e0b80a9",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantContactEditor.php",
+      "sha256": "118e85c4fae11b497f412cc96ce49a5b6616dbb6a0635e6fb2a2541bacfc2943",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentLookup.php",
+      "sha256": "5d541c7d40f8fc337047973758d2f71d134a0eda87163d8ce9382d5d5e09179e",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/tenancy/area-releases.php",
+      "sha256": "99405d151faeab75000ef7735d2cdb2847d8fd6d2ad19b5a5c7e72275dd03f3e",
+      "kind": "geändert"
+    }
+  ],
+  "migration": [
+    "_database/migrations/481_tenant_area_release_audit_adopt.sql"
+  ],
+  "migration_sha256": {
+    "_database/migrations/481_tenant_area_release_audit_adopt.sql": "a9d00844ba40888797c5d70f0401e67c1daaf3f8c61e61402082c107e9a88898"
+  },
+  "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261103-kundendaten-wenzel-spiegel/, vom Agenten angelegt); zuerst die neue, dann die 13 geänderten Laufzeitdateien hochladen; danach Migration 481 per phpMyAdmin; Prüfabfragen aus _manual/kundendaten-wenzel-spiegel.md ausführen.",
+  "activation": "Übernahme der Bestandswerte (Schreibaktion in Produktivdaten, 776 Wenzel-Zeilen, nur Nicht-Zahlungsfelder) erst nach gesonderter ausdrücklicher Freigabe über die Seite „Mandantenfreigaben“.",
+  "rollback": "13 Dateien aus der Sicherung hochladen, app/Tenancy/TenantLegacyCustomerMirror.php entfernen; gespiegelte Werte und erweiterte Prüfregel können bleiben; keine Datenbankrücksicherung.",
+  "server_check": "03.11.2026 lesend (vom Nutzer ausgeführt): 13/13 Zieldateien gleich Stand B-I, neue Datei und Migration fehlen; Zahlungs-Rollout aktiv; 11 gespiegelte Felder; 776 Kunden, 776 abweichend, 0 ohne Zeile.",
+  "local_only": [
+    "tests/customer_activity_notification_tenant_test.php",
+    "tests/tenant_area_releases_mariadb_test.php",
+    "tests/tenant_contact_settings_mariadb_test.php",
+    "tests/tenant_customer_document_lookup_defaults_mariadb_test.php",
+    "tests/tenant_legacy_customer_adoption_browser_test.js",
+    "tests/tenant_legacy_customer_mirror_mariadb_test.php",
+    "_manual/kundendaten-wenzel-spiegel.md",
+    "_manual/kundendaten-wenzel-spiegel-upload.json",
+    "_manual/nachweise/kundendaten-wenzel-spiegel-20261103/",
+    "_docs/mandantenfaehigkeit/paket-b2-wenzel-umschaltung-konzept-2026-11-03.md"
+  ],
+  "open": [
+    "B-II-b Umschaltung der Wenzel-Kundenseiten"
+  ],
+  "backup": {
+    "path": "../WeConnect-Sicherungen/20261103-kundendaten-wenzel-spiegel/",
+    "files": 13,
+    "origin": "Stand B-I, per lesendem Serverabgleich 03.11.2026 als identisch bestätigt",
+    "database": "nicht nötig vor Upload (Migration ändert keine Daten); vor der Übernahme sichert der Agent die betroffenen Zeilen lesend"
+  },
+  "post_check": "03.11.2026 lesend (vom Nutzer ausgeführt): 14/14 Dateien hashgleich, Prüfregel 481 mit 'adopt', 775 von 776 Wenzel-Kunden offen (ein Kunde seit Upload gespeichert und gespiegelt), max. revision unverändert 2, keine Kundenfreigabe, keine Übernahme, Zahlungs-Rollout aktiv, keine Fehlerlogtreffer.",
+  "adoption": "03.11.2026 12:21:21 durch Nutzer; Nachprüfung 12:23: 0 offen, 1 Protokoll, revision unverändert. Keine Vorab-Datensicherung (Übernahme vor der Sicherung ausgeführt), vorheriger Stand aus Code abgeleitet.",
+  "acceptance": "03.11.2026: Nutzer bestätigt Wenzel-Kundendetailseite unverändert"
+}

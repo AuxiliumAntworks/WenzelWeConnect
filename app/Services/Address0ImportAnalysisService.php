@@ -1982,6 +1982,7 @@ final class Address0ImportAnalysisService
         $stmt->execute([':number' => $number]);
         $id = (int)($stmt->fetchColumn() ?: 0);
         if ($id <= 0) { throw new RuntimeException('Neue Kunden-ID konnte nach dem Import nicht ermittelt werden.'); }
+        \App\Tenancy\TenantLegacyCustomerMirror::sync($pdo, [$id]);
         return $id;
     }
 

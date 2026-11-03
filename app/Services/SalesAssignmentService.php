@@ -36,6 +36,7 @@ final class SalesAssignmentService
         self::validIds($pdo,[$salesId]);
         $stmt=$pdo->prepare('UPDATE customers SET default_sales_contact_id=:sales WHERE id=:id');
         $stmt->execute([':sales'=>$salesId>0?$salesId:null,':id'=>$customerId]);
+        \App\Tenancy\TenantLegacyCustomerMirror::sync($pdo,[$customerId]);
     }
     public static function saveOffer(PDO $pdo, int $offerId, array $ids, bool $canManage): void
     {

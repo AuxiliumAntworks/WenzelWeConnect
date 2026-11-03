@@ -427,6 +427,7 @@ final class CustomerFormService
             } catch (Throwable $newsletterLinkException) { error_log('Newsletter delivery customer link failed: '.$newsletterLinkException->getMessage()); }
         }
         if($paymentContext!==null)$paymentStore->save($paymentContext,$id,$paymentData['payment_terms_days'],$paymentData['invoice_cycle'],$paymentDiscountTiers);
+        if($tenantContext===null && $id>0)\App\Tenancy\TenantLegacyCustomerMirror::sync($pdo,[$id]);
         if($tenantContext!==null)$relation->save($tenantContext,$id,$tenantData,$paymentDiscountTiers);
         if ($customerSaveOwnsTransaction && $pdo->inTransaction()) { $pdo->commit(); }
         if ($requestedCustomerId===0 && $newsletterDeliveryId>0) { unset($state['customer_form_newsletter_delivery_id']); }

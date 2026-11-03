@@ -1,0 +1,176 @@
+HTTP 200 /system/customers
+
+KUNDEN
+Kunden
+
+Interne Kundenverwaltung als Grundlage für Angebote und Kalkulationen.
+
+?
+Livesuche
+Suchen
+Suche zurücksetzen
+Kunde anlegen
+Suche & Filter
+Alle
+A
+B
+C
+D
+E
+F
+G
+H
+I
+J
+K
+L
+M
+N
+O
+P
+Q
+R
+S
+T
+U
+V
+W
+X
+Y
+Z
+Ä
+Ö
+Ü
+#
+1–2 von 2
+Einträge pro Seite
+100
+250
+500
+‹
+Zurück
+1
+Weiter
+›
+KUNDE
+	SN/TL
+	ORT
+	KUNDENBETREUER
+	ANGELEGT AM
+	STATUS
+	AKTION
+
+Testkunde Alpha – synthetisch…
+LOCAL-001
+	—	—
+—
+	—	02.11.2026	active	
+Details
+
+
+Testkunde Beta – synthetisch
+LOCAL-002
+	—	—
+—
+	—	02.11.2026	active	
+Details
+1–2 von 2
+Einträge pro Seite
+100
+250
+500
+‹
+Zurück
+1
+Weiter
+›
+Wenzel Kalkulation · Professioneller Admin-Bereich · local-admin · 03.11.2026 · hh:mm:ss · Neue Struktur · Impressum
+Debug-Modus aktivieren
+Verbesserung vorschlagen
+Screenshot kopieren
+
+--- Bedienelemente ---
+a |  | /system/help/context?path=%2Fsystem%2Fcustomers | ? | 
+button |  |  | × | 
+button |  |  | Neu laden | 
+button |  |  | × | 
+button |  |  | Alle | 
+button |  |  | Kunden | 
+button |  |  | Kontakte | 
+button |  |  | Leads | 
+button |  |  | Angebote | 
+button |  |  | Ausschreibungen | 
+input |  |  |  | 
+input | q |  |  | 
+button |  |  | Suchen | 
+a |  | /system/customers?_filter_reset=1 | Suche zurücksetzen | 
+a |  | /system/customers/create | Kunde anlegen | 
+select | status |  |  | 
+input |  |  |  | 
+button |  |  |  | 
+select | sales_contact_id |  |  | 
+input | created_since |  |  | 
+input | zip |  |  | 
+input | city |  |  | 
+select | country_code |  |  | 
+input |  |  |  | 
+select | region_id |  |  | 
+button |  |  |  | disabled
+button |  |  |  | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1 | Alle | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=A | A | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=B | B | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=C | C | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=D | D | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=E | E | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=F | F | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=G | G | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=H | H | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=I | I | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=J | J | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=K | K | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=L | L | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=M | M | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=N | N | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=O | O | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=P | P | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=Q | Q | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=R | R | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=S | S | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=T | T | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=U | U | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=V | V | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=W | W | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=X | X | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=Y | Y | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=Z | Z | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=%C3%84 | Ä | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=%C3%96 | Ö | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=%C3%9C | Ü | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=asc&per_page=100&page=1&initial=%23 | # | 
+select | per_page |  | 100
+250
+500 | 
+a |  | /system/customers?revenue_only=0&sort=name&direction=desc&per_page=100&page=1 | KUNDE | 
+a |  | /system/customers?revenue_only=0&sort=system_numbers&direction=asc&per_page=100&page=1 | SN/TL | 
+a |  | /system/customers?revenue_only=0&sort=city&direction=asc&per_page=100&page=1 | ORT | 
+a |  | /system/customers?revenue_only=0&sort=sales&direction=asc&per_page=100&page=1 | KUNDENBETREUER | 
+a |  | /system/customers?revenue_only=0&sort=created_at&direction=asc&per_page=100&page=1 | ANGELEGT AM | 
+a |  | /system/customers?revenue_only=0&sort=status&direction=asc&per_page=100&page=1 | STATUS | 
+a |  | /system/customers/show?id=1 | Testkunde Alpha – synthetisch…
+LOCAL-001 | 
+a |  | /system/customers/show?id=1 | Details | 
+a |  | /system/customers/edit?id=1 |  | 
+button |  |  |  | 
+a |  | /system/customers/show?id=2 | Testkunde Beta – synthetisch
+LOCAL-002 | 
+a |  | /system/customers/show?id=2 | Details | 
+a |  | /system/customers/edit?id=2 |  | 
+button |  |  |  | 
+select | per_page |  | 100
+250
+500 | 
+a |  | /system/impressum | Impressum | 
+button |  |  | Debug-Modus aktivieren | 
+button |  |  | Verbesserung vorschlagen | 
+button |  |  | Screenshot kopieren | 

@@ -27,6 +27,7 @@ final class CustomerOfferContactService
             if(DatabaseSchema::hasColumn($pdo,'customers','updated_at'))$sets[]='updated_at=NOW()';
             if($sets)$pdo->prepare('UPDATE customers SET '.implode(',',$sets).' WHERE id=:id')->execute($params);
             if (!$canManageSales) { self::fillUnassignedSales($pdo, $customerId, $input); }
+            \App\Tenancy\TenantLegacyCustomerMirror::sync($pdo, [$customerId]);
             Audit::log('customer.default_offer_contacts.updated',$actorId,'customer',(string)$customerId,['processor_contact_id'=>$processorId,'sales_contact_id'=>SalesAssignmentService::customerSalesId($pdo,$customerId)]);
             if ($ownsTransaction) { $pdo->commit(); }
         } catch (\Throwable $error) {

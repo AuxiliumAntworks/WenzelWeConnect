@@ -90,13 +90,15 @@ try {
     $w = $service->load(1, 1)['state'];
     areaAssert($w['workspace']['released'] && $w['workspace']['legacy_owner'], 'Wenzel workspace must be released legacy owner');
     areaAssert($w['areas']['tenders']['released'] && !$w['areas']['customers']['released'] && !$w['areas']['offers']['released'], 'Wenzel area state mismatch');
-    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['offers']['missing'], true) && !in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Offers stay blocked until package C; customers implemented (B-I)');
+    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['offers']['missing'], true), 'Offers stay blocked until package C');
+    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Legacy owner customer pages stay on the previous views until B-II-b');
     areaAssert(in_array('Kundendaten freigeschaltet', $w['areas']['offers']['missing'], true), 'Offers must require customers');
     areaAssert($w['workspace']['block_blockers'] === ['zuerst Ausschreibungen sperren'], 'Workspace block must require released areas to be blocked first');
 
     // Global Mind: generic prerequisites, no tenant-specific code paths.
     $g = $service->load(1, 2)['state'];
     areaAssert(!$g['workspace']['released'] && !$g['workspace']['legacy_owner'] && $g['workspace']['missing'] === [], 'Global Mind workspace must be releasable');
+    areaAssert(!in_array('Mandantenweg für alle Funktionen umgesetzt', $g['areas']['customers']['missing'], true), 'Customers implemented for further tenants (B-I)');
     areaAssert(in_array('Arbeitsbereich freigeschaltet', $g['areas']['tenders']['missing'], true), 'Tenders must require the workspace');
     $c = $service->load(1, 3)['state'];
     areaAssert($c['workspace']['missing'] === ['mindestens eine aktive Benutzerzuordnung'], 'WeCombi needs a member before release');
@@ -160,6 +162,11 @@ try {
     $pdo->exec("UPDATE customer_tenant_relations SET status='archived' WHERE customer_id=1");
     $w = $service->load(1, 1)['state'];
     areaAssert(!in_array('Mandantenwerte der Bestandskunden vollständig übernommen (1 fehlend oder abweichend)', $w['areas']['customers']['missing'], true), 'Equal values (NULL-safe) must count as complete');
+    // Payment values are owned by the payment rollout (relation leads, customers column goes stale): not compared.
+    $pdo->exec("UPDATE customer_tenant_relations SET payment_terms_days=45 WHERE customer_id=1");
+    $w = $service->load(1, 1)['state'];
+    areaAssert(in_array('Mandantenwerte der Bestandskunden vollständig übernommen (0 fehlend oder abweichend)', array_column($w['areas']['customers']['checks'], 0), true), 'Payment difference must not count as incomplete takeover');
+    areaAssert($w['adoption'] === ['pending'=>0,'possible'=>false], 'Without active payment rollout no adoption is possible: '.json_encode($w['adoption']));
 
     // Sysadmin revoked between load and save: write must be refused inside the transaction.
     $w = $service->load(1, 1)['state'];
@@ -199,10 +206,32 @@ try {
     areaAssert($enabled === ['tenders.delivery'], 'Block must close tender scopes but keep the mail activation: '.json_encode($enabled));
     areaAssert(in_array('Grundausstattung vollständig', array_column($service->load(1, 2)['state']['areas']['customers']['checks'], 0), true), 'Customers must require base setup');
 
+    // B-II-a adoption (decision B9): migration 481 repeatable, legacy owner only, sysadmin in transaction, audited, repeatable.
+    foreach ([1,2] as $_) $pdo->exec((string)file_get_contents(dirname(__DIR__).'/_database/migrations/481_tenant_area_release_audit_adopt.sql'));
+    $pdo->exec("CREATE TABLE tenant_customer_payment_rollout(id TINYINT UNSIGNED PRIMARY KEY,enabled TINYINT UNSIGNED NOT NULL DEFAULT 0)");
+    $pdo->exec("INSERT INTO tenant_customer_payment_rollout VALUES(1,1)");
+    \App\Core\DatabaseSchema::forget($pdo);
+    $pdo->exec("UPDATE customers SET status='blocked',internal_note='Notiz ä' WHERE id=2");
+    $pdo->exec("DELETE FROM customer_tenant_relations WHERE customer_id=3");
+    $w = $service->load(1, 1)['state'];
+    areaAssert($w['adoption'] === ['pending'=>2,'possible'=>true], 'Two customers pending: '.json_encode($w['adoption']));
+    areaThrows(static fn() => $service->adopt(2, 1, 'Bestandswerte übernehmen', $w['version']), DomainException::class, 'Only sysadmin may adopt');
+    areaThrows(static fn() => $service->adopt(1, 1, 'Bestandswerte übernehmen', 'stale'), PermissionConflict::class, 'Stale adoption must conflict');
+    areaThrows(static fn() => $service->adopt(1, 1, 'ab', $w['version']), InvalidArgumentException::class, 'Adoption needs a reason');
+    areaThrows(static fn() => $service->adopt(1, 2, 'Bestandswerte übernehmen', $service->load(1, 2)['state']['version']), DomainException::class, 'Further tenants have no legacy values');
+    areaAssert($service->adopt(1, 1, 'Bestandswerte übernehmen', $w['version']) === 2, 'Adoption must copy the two pending customers');
+    $rows = $pdo->query('SELECT customer_id,status,internal_note,payment_terms_days FROM customer_tenant_relations WHERE tenant_id=1 AND customer_id IN (1,2,3) ORDER BY customer_id')->fetchAll();
+    areaAssert($rows === [['customer_id'=>1,'status'=>'archived','internal_note'=>null,'payment_terms_days'=>45],['customer_id'=>2,'status'=>'blocked','internal_note'=>'Notiz ä','payment_terms_days'=>null],['customer_id'=>3,'status'=>null,'internal_note'=>null,'payment_terms_days'=>null]], 'Adopted values mismatch (payment untouched): '.json_encode($rows));
+    $w = $service->load(1, 1)['state'];
+    areaAssert($w['adoption']['pending'] === 0 && in_array('adopt', array_column($service->load(1, 1)['history'], 'action'), true), 'Adoption must complete and be audited');
+    areaThrows(static fn() => $service->adopt(1, 1, 'Zweites Mal', $w['version']), PermissionConflict::class, 'Complete adoption must not run again');
+    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Adoption must not make the legacy owner releasable (B-II-b)');
+
     // Performance: fixed number of statements for one page load, independent of data volume.
     $pdo->statements = 0; $service->load(1, 1); $small = $pdo->statements;
     $pdo->exec('INSERT INTO customers(id) SELECT seq+100 FROM seq_1_to_2000');
     $pdo->exec('INSERT INTO customer_tenant_relations(tenant_id,customer_id) SELECT 1,seq+100 FROM seq_1_to_2000');
+    areaAssert(\App\Tenancy\TenantLegacyCustomerMirror::pending($pdo, 1) === 0, 'Bulk rows equal');
     $pdo->exec('INSERT INTO tenders SELECT seq+1000,1 FROM seq_1_to_2000');
     $pdo->statements = 0; $service->load(1, 1); $large = $pdo->statements;
     $pdo->statements = 0; $service->load(1, 2); $other = $pdo->statements;

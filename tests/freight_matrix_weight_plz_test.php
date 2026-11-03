@@ -65,6 +65,36 @@ foreach([1=>[['2','3']],2=>[['4','5']],3=>[['1','1'],['6','7']],4=>[['8','8']],5
 foreach(['3-2','2,,3','2, 3 Wien','2-35','123'] as $bad){
     weightCheck(!Selection::validate(str_replace("\t2, 3\t","\t".$bad."\t",$single),'GW')['ok'],'Malformed one-digit PLZ accepted: '.$bad);
 }
+// Four-digit PLZ ranges beside two-digit prefixes; Excel cells with comma plus line break (03.11.2026).
+$four="\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\tZone 6\n\t8061-8795\t\"10-28,\n70-75,\n88-94\"\t\"30-37, \n43-57 ,\n95-98 \"\t\"38-42,\n60-69\"\t\"58-59,\n99\"\t8010-8059\n50\t11,70\t13,89\t17,56\t21,21\t17,56\t8,77\n4000\t274,93\t341,47\t413,78\t494,84\t413,78\t202,75";
+$r=Selection::validate($four,'GW');
+weightCheck($r['ok']&&$r['schema']==='freight_weight_zones'&&$r['zone_numbers']===range(1,6),'Four-digit PLZ rejected: '.implode('; ',$r['errors']));
+weightCheck(array_values($r['rows'][1]['prices'])===[274.93,341.47,413.78,494.84,413.78,202.75],'Four-digit PLZ prices changed.');
+$r['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($r,'Synthetic origin');
+foreach([1=>[['8061','8795']],2=>[['10','28'],['70','75'],['88','94']],3=>[['30','37'],['43','57'],['95','98']],4=>[['38','42'],['60','69']],5=>[['58','59'],['99','99']],6=>[['8010','8059']]] as $zone=>$ranges){
+    weightCheck(array_map(static fn($range)=>[$range['from'],$range['to']],$payload['zones'][$zone]['ranges'])===$ranges,'Four-digit postal mapping changed: '.$zone);
+}
+foreach(['70-75- 88-94','80-8059','8059-8010','8010-805','12345','8010 Graz'] as $bad){
+    weightCheck(!Selection::validate(str_replace("\t8010-8059\n","\t".$bad."\n",$four),'GW')['ok'],'Malformed four-digit PLZ accepted: '.$bad);
+}
+// Same matrix as pasted from Excel without quotes: manual line breaks split the PLZ row.
+$unquoted=str_replace('"','',$four);
+$r=Selection::validate($unquoted,'GW');
+weightCheck($r['ok']&&$r['zone_numbers']===range(1,6)&&$r['row_count']===2,'Unquoted line-broken PLZ cells rejected: '.implode('; ',$r['errors']));
+weightCheck(array_values($r['rows'][0]['prices'])===[11.70,13.89,17.56,21.21,17.56,8.77]&&$r['rows'][0]['weight_to_kg']===50.0,'Unquoted line-broken PLZ changed prices.');
+weightCheck($r['raw']===$unquoted&&Selection::validate($r['raw'],'GW')===$r,'Unquoted source or repeat changed.');
+$r['country_code']='AT';$joinedPayload=ZoneModelService::payloadFromValidation($r,'Synthetic origin');
+weightCheck($joinedPayload['zones']===$payload['zones'],'Unquoted PLZ mapping differs from quoted Excel cells.');
+foreach([
+    'too few columns'=>str_replace("\t8010-8059\n","\n",$unquoted),
+    'too many columns'=>str_replace("\t8010-8059\n","\t8010-8059\t8060\n",$unquoted),
+    'continuation starts empty'=>str_replace("\n99\t","\n\t99\t",$unquoted),
+    'break in price row'=>str_replace("50\t11,70\t13,89","50\t11,70\n\t13,89",$four),
+    'break before header'=>"Zone\nliste\n".$unquoted,
+] as $case=>$bad){
+    $x=Selection::validate($bad,'GW');
+    weightCheck(!$x['ok']||($case==='break before header'&&array_column($x['rows'],'prices')===array_column($r['rows'],'prices')),'Line-broken PLZ guessed: '.$case);
+}
 foreach(['PLZ','PLZ x80-85','PLZ 85-80','PLZ 8-85','PLZ 800-850','PLZ 80-85 extra','PLZ PLZ 80-85'] as $bad){
     weightCheck(!Selection::validate(str_replace('PLZ 80-85',$bad,$paste),'GW')['ok'],'Malformed PLZ accepted: '.$bad);
 }

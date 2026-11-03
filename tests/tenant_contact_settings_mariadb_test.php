@@ -110,7 +110,13 @@ try{
 
  $pdo->exec('DELETE FROM user_roles WHERE user_id=1');$denied(fn()=>$editor->save(1,2,$b,1,$post));
  $pdo->exec('INSERT INTO user_roles VALUES(1,1)');$denied(fn()=>$editor->delete(2,1,$a,1));
+ // B-II-a: a globally deleted contact is no customer default in any tenant relation (bug: relations kept it).
+ $pdo->exec('CREATE TABLE customer_tenant_relations(tenant_id INT UNSIGNED,customer_id INT UNSIGNED,default_processor_contact_id INT UNSIGNED NULL,default_sales_contact_id INT UNSIGNED NULL,revision INT UNSIGNED NOT NULL DEFAULT 0,PRIMARY KEY(tenant_id,customer_id))');
+ $pdo->prepare('INSERT INTO customer_tenant_relations VALUES(1,1,?,?,4),(2,1,NULL,?,7),(2,2,?,?,1)')->execute([$b,$a,$b,$a,$a]);
+ App\Core\DatabaseSchema::forget($pdo);
  $editor->delete(1,2,$b,1);contactTenantAssert(!empty(TenantContactScope::requireContact($pdo,2,$b,false)['deleted_at']),'Scoped soft delete');
+ $relations=$pdo->query('SELECT tenant_id,customer_id,default_processor_contact_id p,default_sales_contact_id s,revision FROM customer_tenant_relations ORDER BY tenant_id,customer_id')->fetchAll(PDO::FETCH_ASSOC);
+ contactTenantAssert(array_map(static fn($r)=>array_map('intval',$r),$relations)===[['tenant_id'=>1,'customer_id'=>1,'p'=>0,'s'=>$a,'revision'=>4],['tenant_id'=>2,'customer_id'=>1,'p'=>0,'s'=>0,'revision'=>7],['tenant_id'=>2,'customer_id'=>2,'p'=>$a,'s'=>$a,'revision'=>1]],'Deleted contact cleared in all relations, others and revision kept: '.json_encode($relations));
  contactTenantAssert((int)$departments->departments(1)[0]['order_mail_contact_id']===$a,'Other tenant survives delete');
  $newDepartment=App\Services\ContactDepartmentSettingsService::save($pdo,['name'=>'Neue globale Abteilung','sort_order'=>100,'is_active'=>1],'departments',1,1);
  contactTenantAssert($newDepartment>11,'Global department creation uses real insert ID');

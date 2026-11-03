@@ -1,0 +1,8 @@
+Paket B-II-a – Messungen lokal, isolierte MariaDB 10.11, synthetische Daten, 03.11.2026
+
+Spiegel je Schreibvorgang (TenantLegacyCustomerMirror::sync, ein Kunde):
+- 8 Anweisungen auf einfacher PDO-Verbindung ohne Schemacache (im Betrieb über AuditedPDO weniger, Schemaprüfungen je Anfrage gecacht)
+- konstant: 8 Anweisungen bei 3 und bei 3003 Kunden
+Übernahme (syncAll) von 3000 Kunden: 42 ms in einer Anweisung (INSERT … SELECT … ON DUPLICATE KEY UPDATE)
+Seite „Mandantenfreigaben“, Bestandsmandant: 30 → 35 Anweisungen je Aufruf (einfache PDO-Verbindung), unabhängig von der Datenmenge (35 → 35 bei +2000 Kunden); andere Mandanten unverändert 26.
+Benachrichtigung Kundenaktivität: +1 Spaltenprüfung (gecacht); nur bei Datensätzen weiterer Mandanten +1 Abfrage Bestandsmandant und +1 Abfrage Beziehung.

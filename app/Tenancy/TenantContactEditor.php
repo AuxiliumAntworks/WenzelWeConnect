@@ -73,6 +73,7 @@ final class TenantContactEditor
             if(DatabaseSchema::cachedTableExists($this->pdo,'customers'))foreach(['default_processor_contact_id','default_sales_contact_id'] as $column) {
                 if(DatabaseSchema::hasColumn($this->pdo,'customers',$column))$this->pdo->prepare('UPDATE customers SET '.$column.'=NULL WHERE '.$column.'=?')->execute([$id]);
             }
+            self::clearCustomerDefaults($this->pdo,$id);
             $this->pdo->prepare('UPDATE wenzel_contact_departments SET order_mail_contact_id=NULL,updated_at=NOW() WHERE order_mail_contact_id=?')->execute([$id]);
             // No historical offer assignment or PDF is removed.
             TenantContactScope::audit($this->pdo,$actor,$tenant,'contact.deleted',$id,$before,TenantContactScope::requireContact($this->pdo,$tenant,$id,false));
@@ -123,5 +124,11 @@ final class TenantContactEditor
         $data['signature_height_mm']=max(4,min(50,(float)str_replace(',','.',(string)($post['signature_height_mm']??8))));
         $data['signature_offset_y_mm']=max(0,min(30,(float)str_replace(',','.',(string)($post['signature_offset_y_mm']??0))));
         return $data;
+    }
+    /** A globally deleted internal contact is no customer default in any tenant relation; revision stays (payment form guard). */
+    public static function clearCustomerDefaults(PDO $pdo,int $contact): void
+    {
+        if(!DatabaseSchema::tableExists($pdo,'customer_tenant_relations'))return;
+        foreach(['default_processor_contact_id','default_sales_contact_id'] as $column)$pdo->prepare('UPDATE customer_tenant_relations SET '.$column.'=NULL WHERE '.$column.'=?')->execute([$contact]);
     }
 }

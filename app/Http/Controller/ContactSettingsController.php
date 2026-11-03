@@ -166,6 +166,8 @@ final class ContactSettingsController extends AbstractController
                                 }
                             }
                         }
+                        // The contact is deleted globally: no tenant keeps it as default (incl. the mirrored legacy owner).
+                        \App\Tenancy\TenantContactEditor::clearCustomerDefaults($pdo, $contactId);
                         if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_departments') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'wenzel_contact_departments', 'order_mail_contact_id')) {
                             $pdo->prepare('UPDATE wenzel_contact_departments SET order_mail_contact_id=NULL, updated_at=NOW() WHERE order_mail_contact_id=:id')
                                 ->execute([':id'=>$contactId]);

@@ -86,6 +86,8 @@ final class UserReassignmentService
         if (!DatabaseSchema::tableExists($pdo, $table) || !DatabaseSchema::hasColumn($pdo, $table, $column)) { return 0; }
         $stmt = $pdo->prepare('UPDATE `'.str_replace('`', '``', $table).'` SET `'.str_replace('`', '``', $column).'`=:target_user_id WHERE `'.str_replace('`', '``', $column).'`=:source_user_id');
         $stmt->execute([':target_user_id'=>$targetUserId, ':source_user_id'=>$sourceUserId]);
-        return (int)$stmt->rowCount();
+        $changed = (int)$stmt->rowCount();
+        if ($table === 'customers' && $changed > 0) { \App\Tenancy\TenantLegacyCustomerMirror::syncAll($pdo); }
+        return $changed;
     }
 }

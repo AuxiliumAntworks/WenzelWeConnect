@@ -1,0 +1,58 @@
+HTTP 200 /system/customer-addresses?customer_id=1
+
+ADRESSEN
+Adressen
+
+Zentrale Suche und Verwaltung von Kundenadressen
+
+?
+Adressen
+
+Zentrale Suche und Verwaltung von Kundenadressen inklusive Shipping.net-Nummern.
+
+Unternehmen
+Adresse anlegen
+
+Unternehmen per Livesuche auswählen und Adresse anlegen.
+
+Adresse anlegen
+Unternehmen
+Livesuche
+⌕
+Tippen genügt. Die Trefferliste reagiert sofort.
+Bitte wählen
+Nach Unternehmensname, Kundennummer oder Ort suchen.
+Suche 
+Suche zurücksetzen
+0 von 0 Adressen
+ADRESSE	UNTERNEHMEN	TYP	SN-KUNDENNUMMER	STATUS	AKTION
+
+Noch keine Adressen angelegt.
+Wenzel Kalkulation · Professioneller Admin-Bereich · local-admin · 03.11.2026 · hh:mm:ss · Neue Struktur · Impressum
+Debug-Modus aktivieren
+Verbesserung vorschlagen
+Screenshot kopieren
+
+--- Bedienelemente ---
+a |  | /system/help/context?path=%2Fsystem%2Fcustomer-addresses%3Fcustomer_id%3D1 | ? | 
+button |  |  | × | 
+button |  |  | Neu laden | 
+button |  |  | × | 
+button |  |  | Alle | 
+button |  |  | Kunden | 
+button |  |  | Kontakte | 
+button |  |  | Leads | 
+button |  |  | Angebote | 
+button |  |  | Ausschreibungen | 
+input |  |  |  | 
+a |  | /system/customers | Unternehmen | 
+button |  |  | Adresse anlegen | 
+input |  |  |  | 
+button |  |  | × | 
+select | customer_id |  | Bitte wählen | 
+input |  |  |  | 
+button |  |  | Suche zurücksetzen | 
+a |  | /system/impressum | Impressum | 
+button |  |  | Debug-Modus aktivieren | 
+button |  |  | Verbesserung vorschlagen | 
+button |  |  | Screenshot kopieren | 

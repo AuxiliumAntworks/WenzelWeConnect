@@ -20,6 +20,8 @@ final class TenantAreaReleases
     private const REQUIRES = ['customers'=>'workspace','offers'=>'customers','tenders'=>'workspace'];
     /** Complete tenant paths for the released routes; offers (Paket C) are still open. Customers: Paket B-I. */
     private const IMPLEMENTED = ['customers'=>true,'offers'=>false,'tenders'=>true];
+    /** The legacy owner's customer pages still show the previous views; switching them is Paket B-II-b. */
+    private const LEGACY_OWNER_PENDING = ['customers'];
     /** Global emergency switches (user decision 9); an area cannot be released while its switch is off. */
     public const SWITCHES = ['customers'=>'TENANT_CUSTOMER_READS','offers'=>'TENANT_OFFER_READS','tenders'=>'TENANT_TENDER_WORKFLOWS'];
     /** Scopes opened on release and closed on block; tender mail scopes keep their separate activation. */
@@ -87,6 +89,35 @@ final class TenantAreaReleases
         }
     }
 
+    /**
+     * B-II-a (user decision B9): copies the legacy owner's customer tenant values into its relation rows.
+     * Repeatable; only missing or differing rows are written; the display of the legacy owner does not change.
+     */
+    public function adopt(int $actor, int $tenant, string $reason, string $expected): int
+    {
+        $reason=trim(preg_replace('/\s+/u',' ',$reason)??'');
+        if(mb_strlen($reason)<5 || mb_strlen($reason)>255)throw new InvalidArgumentException('Bitte eine Begründung mit 5 bis 255 Zeichen angeben.');
+        $this->pdo->beginTransaction();
+        try {
+            $this->authorize($actor,true);
+            $state=$this->state($tenant,true);
+            if(!hash_equals($state['version'],$expected))throw new PermissionConflict('Die Freigaben dieses Mandanten wurden inzwischen geändert. Bitte neu laden.');
+            if(!$state['workspace']['legacy_owner'])throw new DomainException('Bestandswerte gibt es nur beim Bestandsmandanten.');
+            if(!$state['adoption']['possible'])throw new DomainException('Übernahme nicht möglich: Zahlungs-Rollout nicht aktiviert.');
+            if($state['adoption']['pending']===0)throw new PermissionConflict('Die Bestandswerte sind bereits vollständig übernommen. Bitte neu laden.');
+            $copied=TenantLegacyCustomerMirror::syncAll($this->pdo);
+            $left=TenantLegacyCustomerMirror::pending($this->pdo,$tenant);
+            if($left!==0)throw new DomainException('Bestandswerte konnten nicht vollständig übernommen werden ('.$left.' abweichend).');
+            $this->pdo->prepare("INSERT INTO tenant_area_release_audit(tenant_id,area,actor_id,action,reason,before_json,after_json) VALUES(?,'customers',?,'adopt',?,?,?)")
+                ->execute([$tenant,$actor,$reason,json_encode(['pending'=>$state['adoption']['pending']],JSON_THROW_ON_ERROR),json_encode(['copied'=>$copied,'pending'=>0],JSON_THROW_ON_ERROR)]);
+            $this->pdo->commit();
+            return $copied;
+        } catch(Throwable $e) {
+            if($this->pdo->inTransaction())$this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
     /** Current state and prerequisites from one consistent read; $lock serializes writers per tenant. */
     private function state(int $tenant, bool $lock=false): array
     {
@@ -113,7 +144,7 @@ final class TenantAreaReleases
             $checks=[];
             $requires=self::REQUIRES[$area];
             $checks[]=[$requires==='workspace'?'Arbeitsbereich freigeschaltet':self::AREAS[$requires].' freigeschaltet',$released[$requires]];
-            $checks[]=['Mandantenweg für alle Funktionen umgesetzt',self::IMPLEMENTED[$area]];
+            $checks[]=['Mandantenweg für alle Funktionen umgesetzt',self::IMPLEMENTED[$area] && !($facts['legacy_owner'] && in_array($area,self::LEGACY_OWNER_PENDING,true))];
             $checks[]=['Globaler Schalter '.self::SWITCHES[$area].' eingeschaltet',\App\Core\Env::get(self::SWITCHES[$area])==='1'];
             if($area==='customers') {
                 $checks[]=['Kundenbeziehungen eingerichtet',$facts['customer_relations_table']];
@@ -139,8 +170,9 @@ final class TenantAreaReleases
         foreach(self::AREAS as $area=>$label)if($released[$area] && self::REQUIRES[$area]==='workspace')$workspaceBlockers[]='zuerst '.$label.' sperren';
         $workspace=['released'=>$workspaceReleased,'checks'=>[['Aktive Benutzerzuordnungen ('.$facts['members'].')',$facts['members']>0],['Einstiegsdomain hinterlegt',($row['entry_domain']??'')!=='']],
             'missing'=>$workspaceMissing,'block_blockers'=>$workspaceBlockers,'legacy_owner'=>$facts['legacy_owner']];
+        $adoption=['pending'=>$facts['customers_without_relation'],'possible'=>$facts['legacy_mirror']];
         $version=hash('sha256',json_encode([(int)$row['revision'],(int)$row['access_enabled'],$ready,array_map(static fn($a)=>[$a['released'],$a['revision']],$areas)],JSON_THROW_ON_ERROR));
-        return ['tenant'=>['id'=>(int)$row['id'],'code'=>$row['code'],'name'=>$row['name'],'entry_domain'=>$row['entry_domain']],'workspace'=>$workspace,'areas'=>$areas,'version'=>$version];
+        return ['tenant'=>['id'=>(int)$row['id'],'code'=>$row['code'],'name'=>$row['name'],'entry_domain'=>$row['entry_domain']],'workspace'=>$workspace,'areas'=>$areas,'adoption'=>$adoption,'version'=>$version];
     }
 
     /** Fixed number of queries per tenant, independent of data volume (aggregates only). */
@@ -159,13 +191,11 @@ final class TenantAreaReleases
         }
         $relations=DatabaseSchema::tableExists($this->pdo,'customer_tenant_relations');
         $withoutRelation=0;
+        $legacyMirror=false;
         if($legacyOwner && $relations) {
-            // Complete takeover: a relation row for every customer and every tenant value equal to the legacy column.
-            $shared=array_values(array_intersect(TenantCustomerRelation::FIELDS,array_keys(DatabaseSchema::columns($this->pdo,'customers')),array_keys(DatabaseSchema::columns($this->pdo,'customer_tenant_relations'))));
-            // Byte-exact (tables use different collations); a differing representation counts as not taken over.
-            $differs=$shared?' OR NOT ('.implode(' AND ',array_map(static fn($f)=>"BINARY CONCAT(r.`$f`) <=> BINARY CONCAT(c.`$f`)",$shared)).')':'';
-            $s=$this->pdo->prepare('SELECT COUNT(*) FROM customers c LEFT JOIN customer_tenant_relations r ON r.tenant_id=? AND r.customer_id=c.id WHERE r.customer_id IS NULL'.$differs);
-            $s->execute([$tenant]);$withoutRelation=(int)$s->fetchColumn();
+            // Complete takeover (B-II-a): a relation row for every customer with all mirrored tenant values equal.
+            $withoutRelation=TenantLegacyCustomerMirror::pending($this->pdo,$tenant);
+            $legacyMirror=TenantLegacyCustomerMirror::tenant($this->pdo)===$tenant;
         }
         $tendersWithoutTenant=$legacyOwner?(int)$this->pdo->query('SELECT COUNT(*) FROM tenders WHERE tenant_id IS NULL')->fetchColumn():0;
         $offerNumbers=false;
@@ -175,6 +205,6 @@ final class TenantAreaReleases
         }
         $baseSetup=(new TenantBaseSetup($this->pdo))->state($tenant)['complete'];
         return ['base_setup_complete'=>$baseSetup,'members'=>$members,'role_levels'=>$levels,'tender_scopes'=>$tenderScopes,'legacy_owner'=>$legacyOwner,
-            'customer_relations_table'=>$relations,'customers_without_relation'=>$withoutRelation,'tenders_without_tenant'=>$tendersWithoutTenant,'offer_numbers'=>$offerNumbers];
+            'customer_relations_table'=>$relations,'customers_without_relation'=>$withoutRelation,'legacy_mirror'=>$legacyMirror,'tenders_without_tenant'=>$tendersWithoutTenant,'offer_numbers'=>$offerNumbers];
     }
 }

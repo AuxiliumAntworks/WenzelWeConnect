@@ -1,0 +1,111 @@
+HTTP 200 /system/customer-contact/edit?customer_id=1
+
+ANSPRECHPARTNER
+Ansprechpartner anlegen
+
+Kontaktdaten, Zuständigkeiten und interne Notizen übersichtlich pflegen
+
+?
+Zugeordnetes Unternehmen
+Testkunde Alpha – synthetisch (GM geprüft)
+Kundennummer LOCAL-001
+Zum Unternehmen
+Signatur oder kopierten Text einfügen 
+Kontaktdaten aus Signatur auslesen
+Die Felder darunter können danach manuell korrigiert werden.
+Mit OpenAI erkennen
+
+Dabei wird nur der eingefügte Text an OpenAI übertragen. Nur leere Kontaktfelder werden ergänzt. Bitte die Vorschläge vor dem Speichern prüfen.
+
+OpenAI ist noch nicht eingerichtet. Die lokale Signaturerkennung bleibt verfügbar.
+
+Person
+Anrede und vollständiger Name des Ansprechpartners.
+Pflichtangaben
+Anrede * 
+Bitte wählen
+Frau
+Herr
+Divers
+Firma
+Titel 
+Vorname 
+Nachname * 
+Funktion und Kontakt
+Rolle im Unternehmen und direkte Kontaktwege.
+Position 
+Abteilung 
+E-Mail * 
+Telefon 
+Mobil 
+Zuständigkeiten
+Legt fest, in welchen Abläufen dieser Kontakt vorgeschlagen wird.
+Hauptkontakt
+Angebote
+Rechnungen
+Dispo / Operativ
+Status 
+Aktiv
+Inaktiv
+Archiviert
+Details
+Ergänzende persönliche Angaben zum Ansprechpartner.
+Geburtstag 
+Notizen
+Interne Informationen und aus CAS übernommene Hinweise.
+Interne Notiz
+Notizen CAS
+Abbrechen
+Ansprechpartner anlegen
+Wenzel Kalkulation · Professioneller Admin-Bereich · local-admin · 03.11.2026 · hh:mm:ss · Neue Struktur · Impressum
+Debug-Modus aktivieren
+Verbesserung vorschlagen
+Screenshot kopieren
+
+--- Bedienelemente ---
+a |  | /system/help/context?path=%2Fsystem%2Fcustomer-contact%2Fedit%3Fcustomer_id%3D1 | ? | 
+button |  |  | × | 
+button |  |  | Neu laden | 
+button |  |  | × | 
+button |  |  | Alle | 
+button |  |  | Kunden | 
+button |  |  | Kontakte | 
+button |  |  | Leads | 
+button |  |  | Angebote | 
+button |  |  | Ausschreibungen | 
+input |  |  |  | 
+a |  | /system/customers/show?id=1#customer-tab-panel-contacts | Zum Unternehmen | 
+textarea |  |  |  | 
+button |  |  | Kontaktdaten aus Signatur auslesen | 
+button |  |  | Mit OpenAI erkennen | disabled
+select | salutation |  | Bitte wählen
+Frau
+Herr
+Divers
+Firma | 
+input | title |  |  | 
+input | first_name |  |  | 
+input | last_name |  |  | 
+input | position |  |  | 
+input | department |  |  | 
+input | email |  |  | 
+input | phone |  |  | 
+input | mobile |  |  | 
+input | is_primary |  | on | 
+input | is_offer_contact |  | on | 
+input | is_invoice_contact |  | on | 
+input | is_operations_contact |  | on | 
+select | status |  | Aktiv
+Inaktiv
+Archiviert | 
+input | birthday |  |  | 
+textarea | note |  |  | 
+input |  |  |  | 
+textarea | cas_notes |  |  | 
+input |  |  |  | 
+a |  | /system/customers/show?id=1#customer-tab-panel-contacts | Abbrechen | 
+button |  |  | Ansprechpartner anlegen | 
+a |  | /system/impressum | Impressum | 
+button |  |  | Debug-Modus aktivieren | 
+button |  |  | Verbesserung vorschlagen | 
+button |  |  | Screenshot kopieren | 

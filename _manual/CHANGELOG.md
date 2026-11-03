@@ -1,3 +1,59 @@
+## 03.11.2026 – Frachtmatrix (Gewicht): PLZ-Zellen mit Zeilenumbruch
+
+- **Anlass:** PLZ-Zellen mit manuellem Zeilenumbruch kamen ohne Anführungszeichen im Importfeld an und zerrissen die PLZ-Zeile.
+- **Änderung (Nutzerfreigabe):** Der Gewichtsmatrix-Import setzt solche Zeilen wieder zusammen, aber nur vor der ersten Gewichtszeile und nur bei exakt passender Spaltenzahl. Andernfalls bleibt die Fehlermeldung.
+- **Stand:** Beide Stufen sind hochgeladen (hashgleich) und produktiv abgenommen; der Nutzer hat den erfolgreichen Import bestätigt. Sicherung: `../WeConnect-Sicherungen/20261103-frachtmatrix-zeilenumbruch-plz/`. [Details](frachtmatrix-vierstellige-plz.md).
+
+## 03.11.2026 – Frachtmatrix (Gewicht): vierstellige PLZ-Bereiche zulassen
+
+- **Anlass:** Der Excel-Import einer Gewichtsmatrix lehnte `8061-8795` und `8010-8059` als „Ungültige Regionsbezeichnung“ ab.
+- **Änderung (Nutzerentscheidung A):** Vierstellige PLZ und Bereiche gleicher Stellenzahl sind neben ein-/zweistelligen Präfixen zulässig. Drei-/fünfstellige Angaben, gemischte Stellenzahlen und Text bleiben abgelehnt.
+- **Lokal geprüft:** Gewichtsmatrix-Tests grün; die übrigen Frachtmatrix-Tests sind identisch zum unveränderten Stand.
+- **Stand:** Nicht hochgeladen, keine Migration. Sicherung: `../WeConnect-Sicherungen/20261103-frachtmatrix-vierstellige-plz/`. [Details](frachtmatrix-vierstellige-plz.md).
+
+## 03.11.2026 – Kundendaten Pakete B-I und B-II-a produktiv abgenommen
+
+Der Nutzer hat bestätigt, dass die Wenzel-Kundendetailseite unverändert aussieht. Sein Bildschirmfoto der Seite „Mandantenfreigaben“ zeigt die Grundausstattung, die übernommenen Bestandswerte (0 offen) und die weiterhin gesperrten Kundendaten. Kein weiterer Mandant ist freigeschaltet. [B-I](kundendaten-mandanten.md) · [B-II-a](kundendaten-wenzel-spiegel.md).
+
+## 03.11.2026 – Kundendaten Wenzel: Bestandswerte übernommen
+
+- Der Nutzer hat die Übernahme am 03.11.2026 um 12:21:21 über die Seite „Mandantenfreigaben“ ausgeführt (Begründung „Mandantenumstellung“). Die Seite zeigt „0 fehlend oder abweichend“.
+- Eine Sicherung der Wenzel-Zeilen vor der Übernahme wurde nicht erstellt, weil die Übernahme vorher ausgeführt wurde. Der vorherige Stand der Nicht-Zahlungsfelder ist nur aus dem Code abgeleitet (leer, da nur der Zahlungs-Rollout diese Zeilen geschrieben hat).
+- Für den Rückweg ist dieser Stand nicht nötig; Zahlungsdaten waren nicht betroffen.
+- Lesende Nachprüfung (12:23) bestanden: 0 offen, 1 Protokoll, `revision` unverändert, keine Kundenfreigabe, keine Fehlerlogtreffer. Offen ist nur noch die Sichtbestätigung der Wenzel-Kundendetailseite. [Details](kundendaten-wenzel-spiegel.md).
+
+## 03.11.2026 – Kundendaten Wenzel (Paket B-II-a) hochgeladen und migriert
+
+- Upload und Migration 481 hat der Nutzer ausgeführt.
+- Die lesende Nachprüfung ist bestanden:
+  - 14/14 Dateien hashgleich, Prüfregel mit `adopt`.
+  - Der Spiegel wirkt live: 775 von 776 Wenzel-Kunden sind noch offen; ein seit dem Upload gespeicherter Kunde ist bereits gespiegelt.
+  - `revision` ist unverändert, Kundendaten sind für keinen Mandanten freigeschaltet.
+  - Keine Fehlerlogtreffer.
+- Die Übernahme der Bestandswerte ist noch nicht ausgeführt; die produktive Abnahme ist offen.
+
+## 03.11.2026 – SVG-Uploads: Standard-DOCTYPE aus Grafikprogrammen zulassen
+
+- **Anlass:** Das Kundenlogo `stec.svg` (Illustrator-Export) wurde wegen seiner DOCTYPE-Zeile abgelehnt („SVG-Dokumente mit DTD oder Entitäten sind nicht erlaubt.“).
+- **Änderung (Nutzerfreigabe):** `SvgSanitizer` entfernt eine reine Standard-DOCTYPE vor der Prüfung. Interne DTD-Teile, Entitäten und weitere DOCTYPEs bleiben gesperrt; die DTD wird nie geladen. Gilt für alle zentralen SVG-Uploads.
+- **Lokal geprüft:** SVG-Sanitizer-Test (erweitert) und PDF-Signaturtest grün.
+- **Stand:** `app/Services/SvgSanitizer.php` liegt im Projektordner, nicht hochgeladen, keine Migration. Sicherung: `../WeConnect-Sicherungen/20261103-svg-doctype/`. Offen: Toast der Fehlermeldung erscheint laut Nutzer online nicht. [Details](svg-doctype.md).
+
+## 03.11.2026 – Kundendaten Wenzel: Spiegelbetrieb und Übernahme (Paket B-II-a) zum Nutzerupload bereitgestellt
+
+- **Spiegelbetrieb (Nutzerentscheidung B8):** Alle bisherigen Wenzel-Schreibwege für Kundendaten halten die Mandantenwerte des Bestandsmandanten in derselben Transaktion gleich.
+  - Gespiegelt werden 11 Felder; Zahlungsdaten und `revision` bleiben unberührt.
+  - Ohne aktiven Zahlungs-Rollout ist der Spiegel wirkungslos.
+- **Übernahme (B9):** Neue Aktion „Bestandswerte übernehmen“ auf der Seite „Mandantenfreigaben“ beim Bestandsmandanten, mit Bestätigung, Begründung und Protokoll (Migration 481).
+- **Sperre:** Kundendaten lassen sich für Wenzel bis B-II-b nicht freischalten. Die Darstellung für Wenzel bleibt unverändert; der Ablauftest vergleicht die Detailseite vor und nach der Übernahme.
+- **Drei Fehler im Mandantenweg behoben:** Kontaktlöschung, Dokument-Kontaktsuche, Kundenaktivitäts-Benachrichtigung.
+- **Lokal geprüft:**
+  - 228 betroffene Bestandstests gleich wie im Stand B-I, neue Tests grün;
+  - Ablauftest zweimal grün; B-I-Ablauftest mit aktivem Zahlungs-Rollout wiederholt.
+- **Lesender Serverabgleich (vom Nutzer ausgeführt):** 13/13 Zieldateien gleich Stand B-I; 776 Wenzel-Kunden zur Übernahme offen.
+- **Sicherung:** Der Agent hat die 13 überschriebenen Dateien unter `../WeConnect-Sicherungen/20261103-kundendaten-wenzel-spiegel/` gesichert.
+- **Stand:** 14 Laufzeitdateien und Migration 481 liegen im Projektordner. Nicht hochgeladen, keine Migration, keine Übernahme. [Upload, Prüfabfragen, Rückweg](kundendaten-wenzel-spiegel.md).
+
 ## 03.11.2026 – Kundendaten je Mandant (Paket B-I) hochgeladen und migriert
 
 Upload und Migrationen 479/480 hat der Nutzer ausgeführt. Die lesende Nachprüfung ist bestanden:

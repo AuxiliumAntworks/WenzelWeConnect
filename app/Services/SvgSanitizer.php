@@ -28,6 +28,9 @@ final class SvgSanitizer
         if (!class_exists(DOMDocument::class)) {
             throw new RuntimeException('Die PHP-DOM-Erweiterung ist für sichere SVG-Uploads erforderlich.');
         }
+        // Grafikprogramme (z. B. Illustrator) exportieren eine reine Standard-DOCTYPE ohne internen Teil.
+        // Nur diese wird entfernt; die DTD wird nie geladen, interne Teile und Entitäten bleiben gesperrt.
+        $source = (string)preg_replace('/<!DOCTYPE\s+svg(?:\s+PUBLIC\s+(?:"[^"<>\[\]]*"|\'[^\'<>\[\]]*\')\s+(?:"[^"<>\[\]]*"|\'[^\'<>\[\]]*\')|\s+SYSTEM\s+(?:"[^"<>\[\]]*"|\'[^\'<>\[\]]*\'))?\s*>/i', '', $source, 1);
         if (preg_match('/<!DOCTYPE|<!ENTITY/i', $source)) {
             throw new RuntimeException('SVG-Dokumente mit DTD oder Entitäten sind nicht erlaubt.');
         }

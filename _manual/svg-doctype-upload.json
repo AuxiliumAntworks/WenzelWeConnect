@@ -1,0 +1,24 @@
+{
+    "date": "2026-11-03",
+    "status": "locally_tested_and_prepared_for_user_upload",
+    "scope": "SVG-Uploads: reine Standard-DOCTYPE (z. B. Adobe-Illustrator-Export) wird vor der Prüfung entfernt statt die Datei abzulehnen; interne DTD-Teile und Entitäten bleiben gesperrt. Anlass: Kundenlogo stec.svg bei Kunde 15808.",
+    "online_writes": false,
+    "upload_files": [
+        {
+            "path": "app/Services/SvgSanitizer.php",
+            "sha256": "13a6c27167c8e40f2000159121a65772165e6bdcf810e23a6702908af6e0fb2b",
+            "kind": "geändert"
+        }
+    ],
+    "not_uploaded_local_only": [
+        {
+            "path": "tests/svg_branding_sanitizer_test.php",
+            "sha256": "27cfc14e7c82d3f5051a7e71987af75bfd458e7dbcdbd9bd0c2d4da0483b0983",
+            "kind": "Regressionstest"
+        }
+    ],
+    "migration": null,
+    "order": ["app/Services/SvgSanitizer.php hochladen", "Kundenlogo bei Kunde 15808 erneut hochladen"],
+    "backup": "../WeConnect-Sicherungen/20261103-svg-doctype/",
+    "server_baseline": "app/Services/SvgSanitizer.php am 03.11.2026 lesend hashgleich mit HEAD"
+}

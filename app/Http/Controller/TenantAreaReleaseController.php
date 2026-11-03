@@ -29,6 +29,7 @@ final class TenantAreaReleaseController extends AbstractController
                 $tenant=$c['tenant'];$reason=$_POST['reason'];
                 try {
                     if($c['target']==='setup')(new TenantBaseSetup(Database::pdo()))->apply($actor,$tenant,$reason,$c['expected']);
+                    elseif($c['target']==='adopt')$service->adopt($actor,$tenant,$reason,$c['expected']);
                     else $service->change($actor,$tenant,$c['target'],$c['release'],$reason,$c['expected']);
                     $this->redirect('/system/settings/tenant-releases?'.http_build_query(['tenant'=>$tenant,'saved'=>1]),303);
                 } catch(InvalidArgumentException $e){http_response_code(422);$reasonError=$e->getMessage();$confirm=['target'=>$c['target'],'release'=>$c['release']];}
@@ -41,6 +42,8 @@ final class TenantAreaReleaseController extends AbstractController
                 if($target==='workspace'||isset(TenantAreaReleases::AREAS[$target]))$confirm=['target'=>$target,'release'=>$_GET['action']==='release'];
             } elseif($confirm===null && ($_GET['confirm']??null)==='setup' && ($_GET['action']??null)==='apply' && !$panel['setup']['complete']) {
                 $confirm=['target'=>'setup','release'=>true];
+            } elseif($confirm===null && ($_GET['confirm']??null)==='adopt' && ($_GET['action']??null)==='apply' && $panel['state']['workspace']['legacy_owner'] && $panel['state']['adoption']['possible'] && $panel['state']['adoption']['pending']>0) {
+                $confirm=['target'=>'adopt','release'=>true];
             }
         } catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}

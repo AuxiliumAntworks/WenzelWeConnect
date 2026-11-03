@@ -1,6 +1,6 @@
 {
   "date": "2026-11-03",
-  "status": "uploaded_and_migrated_technical_check_passed",
+  "status": "accepted_in_production",
   "scope": "Paket B-I: Kundendaten für weitere Mandanten (Kundenmodus je Mandant, Kunden-Aktionsrechte, Grundausstattung, Stammdatenprotokoll); Wenzel unverändert",
   "online_writes": false,
   "upload_files": [
@@ -192,7 +192,6 @@
     "_manual/nachweise/kundendaten-mandanten-20261102/"
   ],
   "open": [
-    "Produktive Sicht-/Funktionsabnahme (Wenzel unverändert)",
     "Freischaltung eines weiteren Mandanten (gesonderte Freigabe)",
     "B-II Wenzel-Umschaltung",
     "Paket Zugänge/Preislisten"
@@ -203,5 +202,6 @@
     "origin": "Abgenommener Stand Paket A, per lesendem Serverabgleich 03.11.2026 als identisch bestätigt",
     "database": "nicht nötig (Migrationen ändern keine bestehenden Daten)"
   },
-  "post_check": "03.11.2026 lesend (vom Nutzer ausgeführt): 33/33 Dateien hashgleich, Prüfregeln 479 mit 'setup', customer_master_audit leer, created_tenant_id vorhanden, TENANT_CUSTOMER_READS ungesetzt, keine Kundenfreigabe, keine Fehlerlogtreffer. Nachweis: nachweise/kundendaten-mandanten-20261102/produktiv-nachpruefung-20261103.txt"
+  "post_check": "03.11.2026 lesend (vom Nutzer ausgeführt): 33/33 Dateien hashgleich, Prüfregeln 479 mit 'setup', customer_master_audit leer, created_tenant_id vorhanden, TENANT_CUSTOMER_READS ungesetzt, keine Kundenfreigabe, keine Fehlerlogtreffer. Nachweis: nachweise/kundendaten-mandanten-20261102/produktiv-nachpruefung-20261103.txt",
+  "acceptance": "03.11.2026: Nutzer bestätigt Wenzel-Kundendetailseite unverändert"
 }

@@ -1,0 +1,36 @@
+{
+    "date": "2026-11-03",
+    "status": "uploaded_and_accepted_by_user",
+    "scope": "Gewichtsabhängige Frachtmatrix (GW), Stufe 2: PLZ-Zellen mit manuellem Zeilenumbruch, die ohne Anführungszeichen ankommen, werden wieder zu einer PLZ-Zeile zusammengesetzt, aber nur, wenn sich exakt die Spaltenzahl der Zonenüberschrift ergibt. Stufe 1 (vierstellige PLZ-Bereiche, Variante A) ist bereits hochgeladen.",
+    "online_writes": false,
+    "upload_files": [
+        {
+            "path": "app/Services/FreightMatrixWeightParser.php",
+            "sha256": "b8c3d680aba9e652caa338ba9a6bb0dafefffe575ede02c7bd2e68de8bfcdd90",
+            "kind": "geändert"
+        }
+    ],
+    "not_uploaded_local_only": [
+        {
+            "path": "tests/freight_matrix_weight_plz_test.php",
+            "sha256": "eca48ccf44ace3c7f424603c9ceba4e1843557cb5c64aeeff15de72b230a25e9",
+            "kind": "Regressionstest"
+        }
+    ],
+    "migration": null,
+    "order": [
+        "app/Services/FreightMatrixWeightParser.php hochladen",
+        "Importfeld leeren, Matrix aus Excel neu einfügen und importieren"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261103-frachtmatrix-zeilenumbruch-plz/",
+    "server_baseline": "Stufe 1 hochgeladen (Server-mtime 2026-11-03T12:18:01Z, SHA-256 63c6b942…); Sicherung lesend vom Server geholt",
+    "history": [
+        {
+            "stage": 1,
+            "sha256": "63c6b942860363c7a8fe478fb021a690f9eb9fc343dd654c0d06fa52807a595b",
+            "status": "uploaded_by_user",
+            "backup": "../WeConnect-Sicherungen/20261103-frachtmatrix-vierstellige-plz/"
+        }
+    ],
+    "production_check": "03.11.2026: Server hashgleich mit lokalem Stand (Server-mtime 2026-11-03T12:29:43Z); Import der Matrix vom Nutzer erfolgreich bestätigt."
+}

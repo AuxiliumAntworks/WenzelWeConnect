@@ -15,6 +15,7 @@ final class FreightMatrixWeightParser
         $lastWeight = 0.0;
         $priceCount = 0;
         $additionalRowFound = false;
+        $lines = self::joinBrokenPostalCells($lines);
         foreach ($lines as $index => $line) {
             $cells = array_map(static fn(string $cell): string => preg_replace('/^\*\*(.*)\*\*$/us', '$1', $cell) ?? $cell, FreightMatrixImportSelection::cells($line));
             if (!array_filter($cells, static fn(string $cell): bool => $cell !== '')) { continue; }
@@ -84,8 +85,8 @@ final class FreightMatrixWeightParser
                     if ($cell !== '') {
                         // Strip only the optional label; keep source ranges and columns.
                         $cell = preg_replace('/^PLZ\.?\s+/iu', '', $cell) ?? $cell;
-                        // One- or two-digit PLZ prefixes, optionally as ranges of equal width and lists ("2, 3", "6, 7, 1").
-                        $postalItem = '(?:\d(?:\s*[-–—]\s*\d)?|\d{2}(?:\s*[-–—]\s*\d{2})?)';
+                        // One-, two- or four-digit PLZ, optionally as ranges of equal width and lists ("2, 3", "6, 7, 1", "8010-8059").
+                        $postalItem = '(?:\d(?:\s*[-–—]\s*\d)?|\d{2}(?:\s*[-–—]\s*\d{2})?|\d{4}(?:\s*[-–—]\s*\d{4})?)';
                         $kind = preg_match('/^'.$postalItem.'(?:\s*[,;\/]\s*'.$postalItem.')*$/uD', $cell) ? 'postal' : 'region';
                         if ($geography !== null && $geography !== $kind) {
                             $errors[] = 'Zeile '.$lineNo.': PLZ-Bereiche und Regionsbezeichnungen dürfen nicht vermischt werden.';
@@ -147,5 +148,46 @@ final class FreightMatrixWeightParser
             'uses_selected_matrix_country'=>true, 'price_basis'=>'GW',
             'metadata'=>array_merge($labels ? ['zone_labels'=>$labels] : ['plz_rows'=>$postalRows], ['preis'=>'Gesamtpreise je Sendung und Gewichtsstaffel']),
         ];
+    }
+
+    /**
+     * Excel cells with manual line breaks may arrive unquoted and split one PLZ row into
+     * several lines. Rejoin only tab rows between the zone header and the first weight
+     * row, and only when the parts add up to exactly the header column count.
+     * Original line numbers (keys) are kept; anything else stays untouched.
+     */
+    private static function joinBrokenPostalCells(array $lines): array
+    {
+        $columns = null;
+        $zoneStart = 1;
+        $keys = array_keys($lines);
+        for ($i = 0, $n = count($keys); $i < $n; $i++) {
+            $line = $lines[$keys[$i]];
+            if (!str_contains($line, "\t")) { continue; }
+            $cells = FreightMatrixImportSelection::cells($line);
+            if ($columns === null) {
+                if (preg_match('/^Zone\s+[1-9]\d*$/iu', $cells[1] ?? '')) { $columns = count($cells); }
+                elseif (preg_match('/^Zone\s+[1-9]\d*$/iu', $cells[2] ?? '')) { $columns = count($cells); $zoneStart = 2; }
+                continue;
+            }
+            if (($cells[$zoneStart - 1] ?? '') !== '') { break; }
+            if (count($cells) >= $columns) { continue; }
+            $joined = $line;
+            $count = count($cells);
+            $j = $i;
+            while ($count < $columns && ++$j < $n) {
+                $next = $lines[$keys[$j]];
+                $nextCells = FreightMatrixImportSelection::cells($next);
+                // A continuation starts with the rest of the broken cell, never with an empty cell.
+                if (($nextCells[0] ?? '') === '' || count($nextCells) >= $columns) { break; }
+                $joined .= "\n".$next;
+                $count = count(FreightMatrixImportSelection::cells($joined));
+            }
+            if ($count !== $columns || $j === $i) { break; }
+            $lines[$keys[$i]] = $joined;
+            for ($k = $i + 1; $k <= $j; $k++) { unset($lines[$keys[$k]]); }
+            $i = $j;
+        }
+        return $lines;
     }
 }

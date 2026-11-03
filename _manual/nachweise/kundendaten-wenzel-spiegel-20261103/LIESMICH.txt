@@ -1,0 +1,8 @@
+Nachweise Paket B-II-a (lokal, synthetische Webinstanz mit aktivem Zahlungs-Rollout wie live)
+01  Wenzel-Kundendetail vor der Übernahme
+02  Mandantenfreigaben Wenzel: Kundendaten „Mandantenweg … umgesetzt“ fehlt (B-II-b), Button „Bestandswerte übernehmen“
+03  Bestätigung mit Auswirkung und Pflichtbegründung
+04  Nach der Übernahme: 0 fehlend oder abweichend, Button entfällt, Historie
+05  Mobilansicht ohne seitliches Scrollen
+06  Wenzel-Kundendetail nach der Übernahme – Text identisch mit 01 (Test vergleicht automatisch, nur Fußzeilen-Uhrzeit ausgenommen)
+Die Historie in 02–05 enthält mehrere Übernahmen aus wiederholten Testläufen.

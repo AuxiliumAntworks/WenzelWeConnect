@@ -17,8 +17,14 @@ final class CustomerActivityNotificationService
             $isOffer=$event==='customer_offer_created';
             $table=$isOffer?'offers':'leads';
             $title=$isOffer?'title':'subject';
-            $stmt=$pdo->prepare('SELECT e.id,e.'.$title.' AS title,e.customer_id,c.name AS customer_name,c.default_sales_contact_id FROM '.$table.' e JOIN customers c ON c.id=e.customer_id WHERE e.id=:id');
+            $tenantSelect=DatabaseSchema::cachedHasColumn($pdo,$table,'tenant_id')?'e.tenant_id':'NULL';
+            $stmt=$pdo->prepare('SELECT e.id,e.'.$title.' AS title,e.customer_id,'.$tenantSelect.' AS tenant_id,c.name AS customer_name,c.default_sales_contact_id FROM '.$table.' e JOIN customers c ON c.id=e.customer_id WHERE e.id=:id');
             $stmt->execute([':id'=>$entityId]);$row=$stmt->fetch(PDO::FETCH_ASSOC);
+            // Records of a further tenant notify that tenant's customer manager; the legacy owner keeps its customers column (B-II-a).
+            if ($row && (int)$row['tenant_id']>0 && DatabaseSchema::cachedTableExists($pdo,'customer_tenant_relations') && (int)$row['tenant_id']!==\App\Tenancy\TenantLegacyOwner::id($pdo)) {
+                $relation=$pdo->prepare('SELECT default_sales_contact_id FROM customer_tenant_relations WHERE tenant_id=? AND customer_id=?');
+                $relation->execute([(int)$row['tenant_id'],(int)$row['customer_id']]);$row['default_sales_contact_id']=(int)($relation->fetchColumn()?:0);
+            }
             if (!$row || (int)$row['default_sales_contact_id']<1) { return []; }
             $contactId=(int)$row['default_sales_contact_id'];
             if (!OfferContactRoleService::isValid($pdo,$contactId,'sales')) { return []; }

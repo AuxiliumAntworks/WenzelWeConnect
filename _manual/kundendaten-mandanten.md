@@ -1,6 +1,6 @@
 # Kundendaten je Mandant (Paket B-I)
 
-Stand 03.11.2026. Vom Nutzer hochgeladen, Migrationen 479/480 eingespielt, lesende Nachprüfung bestanden (`nachweise/kundendaten-mandanten-20261102/produktiv-nachpruefung-20261103.txt`). **Kein Mandant freigeschaltet; Sichtprüfung und produktive Abnahme offen.** Konzept und Nutzerentscheidungen B1–B6: `_docs/mandantenfaehigkeit/paket-b-kundendaten-konzept-2026-11-02.md`. Grundlage ist Paket A (`mandantenfreigaben.md`, produktiv abgenommen).
+Stand 03.11.2026. Vom Nutzer hochgeladen, Migrationen 479/480 eingespielt, lesende Nachprüfung bestanden (`nachweise/kundendaten-mandanten-20261102/produktiv-nachpruefung-20261103.txt`). **Kein Mandant freigeschaltet. Produktiv abgenommen am 03.11.2026:** Die Wenzel-Kundendetailseite ist unverändert (Nutzerbestätigung). Die Seite „Mandantenfreigaben“ zeigt die Grundausstattung und den Schalter `TENANT_CUSTOMER_READS` als nicht erfüllt (Bildschirmfoto des Nutzers). Konzept und Nutzerentscheidungen B1–B6: `_docs/mandantenfaehigkeit/paket-b-kundendaten-konzept-2026-11-02.md`. Grundlage ist Paket A (`mandantenfreigaben.md`, produktiv abgenommen).
 
 ## Was das Paket kann
 

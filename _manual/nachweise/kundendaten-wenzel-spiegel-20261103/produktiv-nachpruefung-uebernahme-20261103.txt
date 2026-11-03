@@ -1,0 +1,31 @@
+gleich: 14 von 14
+{
+    "audit_action_check_481": [
+        {
+            "CHECK_CLAUSE": "`action` in ('release','block','migration','setup','adopt')"
+        }
+    ],
+    "legacy_pending": [
+        {
+            "n": 0
+        }
+    ],
+    "relations_tenant1": [
+        {
+            "n": 776,
+            "max_revision": 2
+        }
+    ],
+    "customer_area_releases": [],
+    "adopt_audit": [
+        {
+            "n": 1
+        }
+    ],
+    "payment_rollout": [
+        {
+            "enabled": 1
+        }
+    ]
+}
+log treffer: 0

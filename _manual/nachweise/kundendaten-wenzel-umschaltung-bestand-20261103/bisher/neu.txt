@@ -1,0 +1,189 @@
+HTTP 200 /system/customers/create
+
+KUNDEN
+Kunde anlegen
+
+Unternehmen mit den erforderlichen Basisdaten anlegen.
+
+Zum Übersicht
+Speichern
+?
+Stammdaten
+Finanzen
+Unternehmensstruktur
+Angebote & Darstellung
+Logistik
+Status & Notizen
+Stammdaten
+
+Unternehmensbezeichnung, Hauptkundennummer, Hauptadresse und Kontakt.
+
+UID-Nummer
+Prüfen
+UID / Ausnahmegrund
+UID vorhanden
+Keine UID – Kleinunternehmer
+Keine UID – Verwaltungsorganisation
+Keine UID – Verein
+Keine UID – Privatperson
+
+Bei Neuanlage ist eine UID erforderlich. Liegt keine UID vor, wählen Sie den zutreffenden Ausnahmegrund.
+
+UID eingeben und Firmendaten aus EU-VIES übernehmen.
+Kundenbezeichnung *
+Hauptkundennummer
+Wird bei leerem Feld automatisch aus dem Nummernkreis vergeben. Vorschau: K00001
+Rechtlicher Name *
+Ergänzender Firmenname
+Kundenart *
+Bitte auswählen
+Unternehmen
+Verein
+Privatperson
+Hauptadresse & Kontakt
+Straße
+Straße 2. Zeile
+PLZ
+Ort
+Land
+Österreich (AT)
+Deutschland (DE)
+Polen (PL)
+Bundesland / Region
+Kein Bundesland / keine Region
+Optional. Die Auswahl richtet sich nach dem gewählten Land.
+E-Mail
+Telefon
+Website
+Änderungen speichern
+Wenzel Kalkulation · Professioneller Admin-Bereich · local-admin · 03.11.2026 · hh:mm:ss · Neue Struktur · Impressum
+Debug-Modus aktivieren
+Verbesserung vorschlagen
+Screenshot kopieren
+
+--- Bedienelemente ---
+a |  | /system/customers | Zum Übersicht | 
+button |  |  | Speichern | 
+a |  | /system/help/context?path=%2Fsystem%2Fcustomers%2Fcreate | ? | 
+button |  |  | × | 
+button |  |  | Neu laden | 
+button |  |  | × | 
+button |  |  | Alle | 
+button |  |  | Kunden | 
+button |  |  | Kontakte | 
+button |  |  | Leads | 
+button |  |  | Angebote | 
+button |  |  | Ausschreibungen | 
+input |  |  |  | 
+a |  | #customer-edit-master | Stammdaten | 
+a |  | #customer-edit-register | Finanzen | 
+a |  | #customer-company-hierarchy | Unternehmensstruktur | 
+a |  | #customer-edit-offers | Angebote & Darstellung | 
+a |  | #customer-edit-logistics | Logistik | 
+a |  | #customer-edit-status | Status & Notizen | 
+input | uid_number |  |  | 
+button |  |  | Prüfen | 
+select | uid_absence_reason |  | UID vorhanden
+Keine UID – Kleinunternehmer
+Keine UID – Verwa | 
+input | name |  |  | 
+input | main_customer_number |  |  | 
+input | legal_name |  |  | 
+input | name_addition |  |  | 
+select | customer_type_code |  | Bitte auswählen
+Unternehmen
+Verein
+Privatperson | 
+input | street |  |  | 
+input | street_addition |  |  | 
+input | zip |  |  | 
+input | city |  |  | 
+select | country_code |  | Österreich (AT)
+Deutschland (DE)
+Polen (PL) | 
+input |  |  | Österreich (AT) | 
+select | region_id |  | Kein Bundesland / keine Region | disabled
+input | email |  |  | 
+input | phone |  |  | 
+input | website |  |  | 
+input | company_register_number |  |  | 
+button |  |  | OpenFirmenbuch öffnen | disabled
+input | zvr_number |  |  | 
+button |  |  | Verein suchen | 
+input | industry |  |  | 
+textarea | general_info |  |  | 
+input |  |  |  | 
+input | financial_data_source |  |  | 
+textarea | financial_data |  |  | 
+input |  |  |  | 
+a |  | /system/customers/create?payment_tenant=1#customer-edit-register | Wenzel Logistics GmbH | 
+a |  | /system/customers/create?payment_tenant=2#customer-edit-register | GlobalMind | 
+a |  | /system/customers/create?payment_tenant=3#customer-edit-register | WeCombi | 
+input | bmd_debitor_number |  |  | 
+input | payment_terms_days |  | 30 | 
+select | invoice_cycle_mode |  | pro Auftrag
+                      pro Zeitraum | 
+input | invoice_cycle |  | 30 | 
+button |  |  | Skontostufe | 
+input |  |  |  | 
+button |  |  | × | 
+button |  |  |  | 
+select | preferred_offer_delivery |  | Keine Vorauswahl
+                Link per E-Mail
+            | disabled
+input | customer_logo_file |  |  | 
+input |  |  |  | 
+button |  |  | × | 
+select | default_processor_contact_id |  | Kein Standard-Innendienst | 
+input |  |  |  | 
+button |  |  | × | 
+select | default_sales_contact_id |  | Bitte wählen
+                Kein Standard-Kundenbetreuer | 
+select | lvs_prohibited_customer |  | Nein
+                Ja | 
+select | svs_prohibited_customer |  | Nein
+                Ja | 
+input | shippingnet_customer_number |  |  | 
+input | system_TL |  |  | 
+select | default_delivery_equipment |  | Keine Voreinstellung
+                Rampe
+                S | 
+input | booking_links[0][label] |  |  | disabled
+input | booking_links[0][url] |  |  | disabled
+button |  |  | Buchungslink entfernen | disabled
+input | default_loading_schedule[mon][from][] |  |  | 
+input | default_loading_schedule[mon][to][] |  |  | 
+button |  |  |  | 
+button |  |  | Zeitfenster | 
+input | default_loading_schedule[tue][from][] |  |  | 
+input | default_loading_schedule[tue][to][] |  |  | 
+button |  |  |  | 
+button |  |  | Zeitfenster | 
+input | default_loading_schedule[wed][from][] |  |  | 
+input | default_loading_schedule[wed][to][] |  |  | 
+button |  |  |  | 
+button |  |  | Zeitfenster | 
+input | default_loading_schedule[thu][from][] |  |  | 
+input | default_loading_schedule[thu][to][] |  |  | 
+button |  |  |  | 
+button |  |  | Zeitfenster | 
+input | default_loading_schedule[fri][from][] |  |  | 
+input | default_loading_schedule[fri][to][] |  |  | 
+button |  |  |  | 
+button |  |  | Zeitfenster | 
+textarea | default_loading_note |  |  | 
+input |  |  |  | 
+textarea | load_securing_requirements |  |  | 
+input | load_securing_images[] |  |  | 
+select | status |  | aktiv
+                            inaktiv
+                   | 
+textarea | internal_note |  |  | 
+input |  |  |  | 
+textarea | cas_notes |  |  | 
+input |  |  |  | 
+button |  |  | Änderungen speichern | 
+a |  | /system/impressum | Impressum | 
+button |  |  | Debug-Modus aktivieren | 
+button |  |  | Verbesserung vorschlagen | 
+button |  |  | Screenshot kopieren | 

@@ -68,6 +68,12 @@ Korrekturen gegenüber der obigen Tabelle bzw. älteren Dokumenten:
   2. Freischaltung eines Mandanten nur nach gesonderter Freigabe (`TENANT_CUSTOMER_READS=1` live und lokal).
   3. Danach B-II (Wenzel-Umschaltung), Paket Zugänge/Preislisten, Paket C (Angebote) und Paket D (Ausschreibungen).
 
+**Paket B-II-a (Wenzel-Datenbasis, Spiegelbetrieb) – Stand 03.11.2026:**
+- **Entscheidungen B7–B9:** `mandantenfaehigkeit/paket-b2-wenzel-umschaltung-konzept-2026-11-03.md`. Übergabe: `_manual/kundendaten-wenzel-spiegel.md`.
+- **Stand:** Hochgeladen, Migration 481 eingespielt; die lesende Nachprüfung vom 03.11.2026 ist bestanden. Der Spiegel wirkt live. **Die Übernahme hat der Nutzer am 03.11.2026 um 12:21 ausgeführt; die Seite zeigt 0 offene Kunden.** Die lesende Nachprüfung ist bestanden (0 offen, `revision` unverändert). **B-II-a und B-I sind am 03.11.2026 produktiv abgenommen.**
+- **Nächste Schritte:**
+  1. B-II-b auf Nutzerentscheidung B12 vom 03.11.2026 zurückgestellt (Bestandsaufnahme und Entscheidungen B10/B11 im Konzept). Weiter mit Paket C (Angebote für weitere Mandanten).
+
 **Lokaler Git-Stand 02.11.2026:** letzter Commit `cc1759be Mandant45`; die drei Annahme-Pakete vom 02.11. (16 geänderte, mehrere neue Test-/Nachweisdateien) sind noch nicht committet. Git ist nur lokale Versionierung, kein Bereitstellungsweg.
 
 **Nächster fachlicher Schwerpunkt (aus den offenen Abschlusskriterien abgeleitet, Reihenfolge vom Nutzer zu bestätigen):** (1) Kartenwerkzeug (`AddressMapController`) mandantengebunden absichern und Adresskarten-Rechte samt Wenzel-Erstbelegung anbinden; (2) Migrationen 461/462 und Bestandszuordnung als kontrollierter Schritt; (3) vollständige Angebots-Dokumentseite an Route/Controller anschließen; (4) Angebotsdetail-Gesamtanbindung (OP-008) und Versand-HTTP-Restparität; (5) getrennter Aktivierungsweg und Global-Mind-Live-Test (OP-010).

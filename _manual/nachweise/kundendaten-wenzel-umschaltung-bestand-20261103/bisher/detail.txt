@@ -1,0 +1,503 @@
+HTTP 200 /system/customers/show?id=1
+
+UNTERNEHMEN
+Testkunde Alpha – synthetisch (GM geprüft)
+
+Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.
+
+Zur Übersicht
+?
+KUNDENAKT
+Kundenaktionen
+Status: aktiv
+Anfragezugang: nicht eingerichtet
+PRIMÄRE NÄCHSTE SCHRITTE
+Angebot anlegen
+Ausschreibung anlegen
+Lead erfassen
+HAUPTNUMMER
+LOCAL-001
+KUNDENART
+Unternehmen
+BRANCHE
+offen
+RECHTLICHER NAME
+Testkunde Alpha GmbH
+ORT
+—
+ANFRAGEZUGANG
+nicht eingerichtet
+UID
+—
+STAMMDATEN
+Kundendaten bearbeiten
+ERFASSEN
+Angebot anlegen
+Ausschreibung anlegen
+Lead erfassen
+PRÜFEN & TOOLS
+UID prüfen
+Entfernung
+VERLAUF
+Leads
+Angebote & Ausschreibungen
+1
+Dokumente
+0
+Alle zentralen Kundenaktionen sind hier gebündelt. Der Firmenname bleibt im Seitenkopf.
+Übersicht
+Leads
+Angebote & Ausschreib.
+1
+Dokumente
+Umsätze
+Ansprechpartner
+1
+Adressen
+1
+Finanzdaten
+Beziehungen
+Leads
+0
+Einträge
+Angebote & Ausschreibungen
+1
+1 Angebote · 0 Ausschreibungen
+Dokumente
+0
+Anschreiben, Uploads und Karten
+Umsatz
+0 EUR
+0 Buchungen
+Ansprechpartner
+1
+Kontakte
+Adressen
+1
+Adressen
+Routen
+0
+Routen
+Stammdaten
+ADRESSE
+—
+KONTAKTDATEN
+kunde1@example.invalid
+—
+UID
+—
+REGISTER
+—
+Vereinsregister öffnen
+Unternehmensprofil
+ALLGEMEINE INFOS
+
+—
+
+FINANZDATEN
+
+—
+
+Quelle: Manuell · Aktualisiert: 03.11.2026 10:01
+Systemnummern
+Keine Nummern hinterlegt.
+Interne Notiz
+—
+Ladungssicherung
+Bearbeiten
+Keine besonderen Anforderungen hinterlegt.
+Notizen CAS
+—
+Zuständigkeit Angebote
+Vordefinierter Innendienst und Kundenbetreuer für neue Angebote dieses Kunden.
+Ansprechpartner verwalten
+INNENDIENST STANDARD
+—
+KUNDENBETREUER STANDARD
+—
+Innendienst Standard
+Livesuche
+⌕
+Tippen genügt. Die Trefferliste reagiert sofort.
+Kundenbetreuer Standard
+Livesuche
+⌕
+Tippen genügt. Die Trefferliste reagiert sofort.
+Zuständigkeit speichern
+Wenzel Kalkulation · Professioneller Admin-Bereich · local-admin · 03.11.2026 · hh:mm:ss · Neue Struktur · Impressum
+Debug-Modus aktivieren
+Verbesserung vorschlagen
+Screenshot kopieren
+
+### Reiter overview
+Leads
+0
+Einträge
+Angebote & Ausschreibungen
+1
+1 Angebote · 0 Ausschreibungen
+Dokumente
+0
+Anschreiben, Uploads und Karten
+Umsatz
+0 EUR
+0 Buchungen
+Ansprechpartner
+1
+Kontakte
+Adressen
+1
+Adressen
+Routen
+0
+Routen
+Stammdaten
+ADRESSE
+—
+KONTAKTDATEN
+kunde1@example.invalid
+—
+UID
+—
+REGISTER
+—
+Vereinsregister öffnen
+Unternehmensprofil
+ALLGEMEINE INFOS
+
+—
+
+FINANZDATEN
+
+—
+
+Quelle: Manuell · Aktualisiert: 03.11.2026 10:01
+Systemnummern
+Keine Nummern hinterlegt.
+Interne Notiz
+—
+Ladungssicherung
+Bearbeiten
+Keine besonderen Anforderungen hinterlegt.
+Notizen CAS
+—
+
+### Reiter leads
+Leads & Aktivitäten
+Telefonate, Termine, Kommentare und automatisch protokollierte Angebotsmails. Zeitangaben: Europe/Vienna.
+Vorstellungsvorlage anlegen
+Alle öffnen
+Lead erfassen
+Noch keine Leads vorhanden.
+
+### Reiter offers
+Angebote & Ausschreibungen
+Kommerzielle Vorgänge dieses Unternehmens mit direktem Zugriff auf Angebote und Ausschreibungen.
+Auswertung
+Livesuche
+Status
+Alle Stati
+Entwurf
+Angelegt
+In Prüfung
+Warte auf Freigabe
+Freigegeben
+Gesendet
+Zugestellt
+Heruntergeladen
+Gesehen
+Änderung angefordert
+Angenommen
+Abgelehnt
+Abgelaufen
+Storniert
+Archiviert
+Anbietendes Unternehmen
+Livesuche
+⌕
+Tippen genügt. Die Trefferliste reagiert sofort.
+ 
+Zurücksetzen
+In Angebotsliste öffnen
+Angebot anlegen
+1 von 1 geladen (1 gesamt)
+ANGEBOT	ANBIETENDE FIRMA	INHABER	PROJEKT	ANGEBOTSDATUM
+GÜLTIG BIS	STATUS	AKTION
+LOCAL-TEST-001
+Lokales Beispielangebot – syn…
+	Wenzel Logistics GmbH	LT	—	—
+gültig bis —
+	Entwurf	
+Details
+Ausschreibungen
+Ausschreibungen dieses Unternehmens, nach Einreichfrist und letzter Änderung gereiht.
+In Ausschreibungsliste öffnen
+Ausschreibung anlegen
+Für dieses Unternehmen ist noch keine Ausschreibung vorhanden.
+Ausschreibungen werden hier gemeinsam mit den Angeboten dargestellt.
+Ausschreibung anlegen
+
+### Reiter documents
+Dokumente
+Anschreiben, hochgeladene Dokumente und gespeicherte Adresskarten dieses Unternehmens.
+Alle Dokumente
+Neues Anschreiben
+Adresskarten 0
+
+Gespeicherte Kartenstände mit Standortliste. In Angeboten und Leads unter „Dokumente“ auswählbar.
+
+Adresskarten öffnen
+
+Noch keine Adresskarte bei diesem Kunden gespeichert.
+
+Dokumente hochladen
+Dateien auswählen
+Dateien hier ablegen oder auswählen
+PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG) · maximal 25 MB je Datei
+Hochladen
+Für dieses Unternehmen sind noch keine Anschreiben oder Uploads vorhanden.
+Erstelle ein Kundenanschreiben oder lade ein Dokument in die Kundenakte.
+Anschreiben erstellen
+
+### Reiter revenue
+Umsätze & Deckungsbeiträge
+Jahr 2026 · Shipping.net und Translogica getrennt sowie kumuliert.
+Unternehmensauswertung
+Konzernauswertung
+Buchungen
+Externe Nummern
+ZEITRAUM
+Gesamt
+2026
+UMSATZ UNTERNEHMEN
+0,00 €
+0 Buchungen
+DB UNTERNEHMEN
+—
+0,00 €
+UMSATZ KONZERN
+0,00 €
+0 Buchungen
+DB KONZERN
+—
+0,00 €
+Umsatz und Deckungsbeitrag · 2026
+
+Monatliche Entwicklung des ausgewählten Unternehmens.
+
+Für Jahr 2026 sind keine Monatswerte vorhanden.
+Umsatz nach Teams · 2026
+
+Anteil der Teams am positiven Nettoumsatz des Unternehmens.
+
+Für Jahr 2026 sind keine positiven Teamumsätze vorhanden.
+Quellenvergleich · 2026
+QUELLE	UMSATZ	KOSTEN	DB	DB %
+Für Jahr 2026 sind keine Umsätze für dieses Unternehmen vorhanden.
+Externe Kundennummern
+QUELLE	KUNDENNUMMER	ADRESSE
+Noch keine Shipping.net- oder Translogica-Kundennummer zugeordnet.
+Adressen und externe Nummern · 2026
+ADRESSE / QUELLE	BUCHUNGEN	UMSATZ	KOSTEN	DB	DB %
+Für Jahr 2026 sind keine Adressumsätze vorhanden.
+
+### Reiter contacts
+Ansprechpartner
+Alle dem Unternehmen zugeordneten Ansprechpartner und Kontaktkanäle.
+Ansprechpartner anlegen
+NAME	FUNKTION	KONTAKT	AKTION
+
+Mandantentest, Gerda
+	—	 gerda@example.test	
+
+### Reiter addresses
+Adressen
+Adresskarten
+Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Kundennummern.
+Adresse anlegen
+BEZEICHNUNG	TYP	ADRESSE	SN-KUNDENNUMMER	AKTION
+Hauptadresse
+Testkunde Alpha – synthetisch (GM geprüft)
+	Hauptadresse	—
+Österreich
+	—	
+Bearbeiten
+
+Noch keine Zusatzadressen vorhanden.
+
+### Reiter financial
+Finanzdaten
+UID-Prüfung, Firmenbuch, Zahlungsziel und Fakturenlauf.
+UID prüfen
+Daten bearbeiten
+Wenzel Logistics GmbH
+GlobalMind
+WeCombi
+Registerdaten
+UID-NUMMER
+—
+FIRMENBUCHNUMMER
+—
+ZVR-ZAHL / VEREINSREGISTER
+—
+ Vereinsregister öffnen
+Abrechnung · Wenzel Logistics GmbH
+BMD-DEBITORENNUMMER
+—
+ZAHLUNGSBEDINGUNG
+—
+FAKTURENLAUF
+—
+Finanzdaten
+—
+Quelle: Manuell · Aktualisiert: 03.11.2026 10:01
+UID-Prüfprotokoll
+Chronologische Liste aller VIES-Prüfungen zu diesem Kunden.
+DATUM/UHRZEIT	UID	UID	FIRMENNAME	ADRESSE	VIES-DATEN	MELDUNG
+Noch keine UID-Prüfung gespeichert.
+
+### Reiter relationships
+Unternehmensbeziehungen
+Mutter- und Tochterzuordnungen werden gespeichert; alle weiteren Beziehungen werden automatisch abgeleitet.
+0 verbundene Gesellschaften
+Beziehungen bearbeiten
+ ÜBERGEORDNETE GESELLSCHAFTEN
+Keine Muttergesellschaft – dieses Unternehmen ist die Konzernspitze oder eigenständig.
+ GLEICHE EBENE
+Testkunde Alpha – synthetisch (GM geprüft)
+Eigenständiges Unternehmen
+Aktuelles Unternehmen
+LOCAL-001
+ UNTERGEORDNETE GESELLSCHAFTEN
+Keine Tochtergesellschaften vorhanden.
+
+--- Bedienelemente ---
+a |  | /system/customers | Zur Übersicht | 
+a |  | /system/help/context?path=%2Fsystem%2Fcustomers%2Fshow%3Fid%3D1 | ? | 
+button |  |  |  | 
+button |  |  | × | 
+button |  |  | Neu laden | 
+button |  |  | × | 
+button |  |  | Alle | 
+button |  |  | Kunden | 
+button |  |  | Kontakte | 
+button |  |  | Leads | 
+button |  |  | Angebote | 
+button |  |  | Ausschreibungen | 
+input |  |  |  | 
+a |  | /system/offers/create?customer_id=1 | Angebot anlegen | 
+a |  | /system/tenders/create?customer_id=1 | Ausschreibung anlegen | 
+a |  | /system/leads/create?customer_id=1 | Lead erfassen | 
+a |  | /system/customers/edit?id=1 | Kundendaten bearbeiten | 
+a |  | /system/offers/create?customer_id=1 | Angebot anlegen | 
+a |  | /system/tenders/create?customer_id=1 | Ausschreibung anlegen | 
+a |  | /system/leads/create?customer_id=1 | Lead erfassen | 
+a |  | /system/tools/route-distance?customer_id=1 | Entfernung | 
+a |  | /system/leads?customer_id=1 | Leads | 
+a |  | #customer-tab-offers | Angebote & Ausschreibungen
+1 | 
+a |  | #customer-tab-documents | Dokumente
+0 | 
+button |  |  | Übersicht | 
+button |  |  | Leads | 
+button |  |  | Angebote & Ausschreib.
+1 | 
+button |  |  | Dokumente | 
+button |  |  | Umsätze | 
+button |  |  | Ansprechpartner
+1 | 
+button |  |  | Adressen
+1 | 
+button |  |  | Finanzdaten | 
+button |  |  | Beziehungen | 
+a |  | #customer-tab-leads | Leads
+              0
+              Einträge | 
+a |  | #customer-tab-offers | Angebote & Ausschreibungen
+              1
+              1 A | 
+a |  | #customer-tab-documents | Dokumente
+              0
+              Anschreiben, Uploads | 
+a |  | #customer-tab-revenue | Umsatz
+              0 EUR
+              0 Buchungen | 
+a |  | #customer-tab-contacts | Ansprechpartner
+              1
+              Kontakte | 
+a |  | #customer-tab-addresses | Adressen
+              1
+              Adressen | 
+a |  | #customer-routes | Routen
+              0
+              Routen | 
+a |  | https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug | Vereinsregister öffnen | 
+a |  | /system/customers/edit?id=1#customer-load-securing | Bearbeiten | 
+a |  | /system/customers/edit?id=1#customer-company-hierarchy | Beziehungen bearbeiten | 
+a |  | /system/customers/show?id=1 | Testkunde Alpha – synthetisch (GM geprüft)
+Eigenständiges Un | 
+a |  | /system/settings/contacts | Ansprechpartner verwalten | 
+input |  |  |  | 
+button |  |  | × | 
+select | default_processor_contact_id |  | Kein Standard-Innendienst | 
+input |  |  |  | 
+button |  |  | × | 
+select | default_sales_contact_id |  | Kein Standard-Kundenbetreuer | 
+button |  |  | Zuständigkeit speichern | 
+button |  |  | UID prüfen | disabled
+a |  | /system/customers/edit?id=1&payment_tenant=1#customer-edit-register | Daten bearbeiten | 
+a |  | /system/customers/show?id=1&payment_tenant=1#customer-tab-financial | Wenzel Logistics GmbH | 
+a |  | /system/customers/show?id=1&payment_tenant=2#customer-tab-financial | GlobalMind | 
+a |  | /system/customers/show?id=1&payment_tenant=3#customer-tab-financial | WeCombi | 
+a |  | https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug | Vereinsregister öffnen | 
+textarea |  |  | — | 
+input |  |  |  | 
+a |  | /system/customer-contact/edit?customer_id=1 | Ansprechpartner anlegen | 
+a |  | mailto:gerda@example.test | gerda@example.test | 
+a |  | /system/customer-contact/edit?customer_id=1&id=8 |  | 
+button |  |  |  | 
+button |  |  |  | 
+a |  | /system/tools/address-map?customer_id=1 | Adresskarten | 
+a |  | /system/customer-address/edit?customer_id=1 | Adresse anlegen | 
+a |  | /system/customers/edit?id=1 | Bearbeiten | 
+a |  | /system/tools/route-distance?customer_id=1 | Entfernung berechnen | 
+a |  | /system/customers/offer-analysis?customer_id=1 | Auswertung | 
+input |  |  |  | 
+select |  |  | Alle Stati
+                                      Entwurf
+    | 
+input |  |  |  | 
+button |  |  | × | 
+select |  |  | Alle Unternehmen
+                                      Wenze | 
+button |  |  | Zurücksetzen | 
+a |  | /system/offers?q=Testkunde%20Alpha%20%E2%80%93%20synthetisch%20%28GM%20gepr%C3%BCft%29 | In Angebotsliste öffnen | 
+a |  | /system/offers/create?customer_id=1 | Angebot anlegen | 
+a |  | /system/offers/pdf?id=1 |  | 
+a |  | /system/offers/show?id=1 | Details | 
+a |  | /system/offers/edit?id=1 |  | 
+button |  |  |  | 
+button |  |  |  | 
+a |  | /system/tenders?customer_id=1 | In Ausschreibungsliste öffnen | 
+a |  | /system/tenders/create?customer_id=1 | Ausschreibung anlegen | 
+a |  | /system/tenders/create?customer_id=1 | Ausschreibung anlegen | 
+a |  | /system/documents?customer_id=1 | Alle Dokumente | 
+a |  | /system/documents/edit?customer_id=1 | Neues Anschreiben | 
+a |  | /system/tools/address-map?customer_id=1 | Adresskarten öffnen | 
+input | documents[] |  |  | 
+button |  |  | Hochladen | 
+a |  | /system/documents/edit?customer_id=1 | Anschreiben erstellen | 
+a |  | /system/revenue?period=custom&from=2026-01-01&to=2026-12-31&customer_id=1 | Unternehmensauswertung | 
+a |  | /system/revenue?period=custom&from=2026-01-01&to=2026-12-31&group_customer_id=1 | Konzernauswertung | 
+a |  | /system/revenue/bookings?period=custom&from=2026-01-01&to=2026-12-31&customer_id=1 | Buchungen | 
+a |  | /system/revenue/customer-mappings?customer_id=1 | Externe Nummern | 
+a |  | /system/customers/show?id=1&revenue_year=all#customer-tab-revenue | Gesamt | 
+a |  | /system/customers/show?id=1&revenue_year=2026#customer-tab-revenue | 2026 | 
+a |  | /system/newsletters/templates/create?category=presentation | Vorstellungsvorlage anlegen | 
+a |  | /system/leads?customer_id=1 | Alle öffnen | 
+a |  | /system/leads/create?customer_id=1 | Lead erfassen | 
+a |  | /system/customers/transport-prices?id=1 | Transportpreisliste | 
+a |  | /system/impressum | Impressum | 
+button |  |  | Debug-Modus aktivieren | 
+button |  |  | Verbesserung vorschlagen | 
+button |  |  | Screenshot kopieren | 

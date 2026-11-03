@@ -46,4 +46,26 @@ try {
     // expected
 }
 
+$illustrator = '<?xml version="1.0" encoding="utf-8"?>'."\n"
+    .'<!-- Generator: Adobe Illustrator 15.0.0, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->'."\n"
+    .'<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'."\n"
+    .'<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92.268 51.075"><rect fill="#2e5294" width="92.268" height="51.075"/></svg>';
+$cleanIllustrator = SvgSanitizer::sanitize($illustrator);
+if (stripos($cleanIllustrator, '<!DOCTYPE') !== false || !str_contains($cleanIllustrator, 'fill="#2e5294"')) {
+    $fail('plain Illustrator DOCTYPE must be removed and the graphic kept');
+}
+foreach ([
+    'internal subset' => '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "svg11.dtd" [<!ENTITY a "x">]><svg xmlns="http://www.w3.org/2000/svg">&a;</svg>',
+    'second doctype' => '<!DOCTYPE svg><!DOCTYPE svg SYSTEM "file:///etc/passwd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'other root doctype' => '<!DOCTYPE html SYSTEM "x.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'entity only' => '<!ENTITY a "x"><svg xmlns="http://www.w3.org/2000/svg"/>',
+] as $label => $unsafe) {
+    try {
+        SvgSanitizer::sanitize($unsafe);
+        $fail('unsafe DOCTYPE accepted: '.$label);
+    } catch (RuntimeException) {
+        // expected
+    }
+}
+
 fwrite(STDOUT, "SVG branding sanitizer tests passed\n");
