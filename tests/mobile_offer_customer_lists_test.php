@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$offerView = (string)file_get_contents($root.'/app/Views/offers/index.php');
+$offerView = (string)file_get_contents($root.'/app/Views/offers/index.php').(string)file_get_contents($root.'/app/Views/offers/list-table.php');
 $customerView = (string)file_get_contents($root.'/app/Views/customers/index.php');
 $css = (string)file_get_contents($root.'/public/assets/admin/mobile-entity-lists.css');
 

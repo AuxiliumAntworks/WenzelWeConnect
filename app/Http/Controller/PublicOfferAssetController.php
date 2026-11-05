@@ -11,6 +11,11 @@ final class PublicOfferAssetController
         $tenantMode=\App\Tenancy\OfferReadMode::enabled();
         if($tenantMode){\App\Tenancy\TenantPublicOfferAccess::headers();}
         $token=is_string($_GET['token']??null)?$_GET['token']:'';
+        // Decision V4: customer link of any tenant via the verified session grant; the token form stays unchanged.
+        if($tenantMode&&array_key_exists('link',$_GET)&&!array_key_exists('token',$_GET)){
+            $token=\App\Tenancy\TenantOfferLinkGrant::fromSession($_GET['link']);
+            if($token===null){http_response_code(404);return;}
+        }
         $contactId=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);
         $asset=PublicOfferAssetService::photo(Database::pdo(),$token,$contactId&&$contactId>0?$contactId:0,dirname(__DIR__,3));
         if(!$asset){http_response_code(404);return;}

@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-05",
+  "status": "accepted_in_production",
+  "scope": "Korrektur nach Befund 05.11.2026: Wenzels bisheriger Angebotsweg blendet Angebots- und Textvorlagen anderer Mandanten aus (Mustertexte inkl. Bearbeiten/Deaktivieren, Textauswahl im Baustein, automatische Einleitung, Vorlagenauswahl). Startwerte kopieren Standardangebot und Textvorlagen bis C-II nicht mehr (Nutzerentscheidung 05.11.2026); Jahres-/Tagespreisofferte werden weiter freigegeben; Anzeige „Folgt mit Angeboten“.",
+  "online_writes": false,
+  "migration": [],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/LegacyOfferResourceFilter.php",
+      "sha256": "6e799b6d89480ace859edaeaa301fde11eac63fd5a4e865141a68dc1e3e2f161"
+    },
+    {
+      "path": "app/Services/OfferTextTemplateService.php",
+      "sha256": "33d6f52a18b3cab4aec544dcc48784885cad81bfe2e5cbb057f8e92e72092d53"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "70549e58c796d98a9fb54971422a57457991ee3d380f0c5a787351af4d17d277"
+    },
+    {
+      "path": "app/Tenancy/TenantStartValues.php",
+      "sha256": "30a6c429045f0261ca01a4e25e6743e98ae39fee7a7df3dde97747b9eaa71ec1"
+    },
+    {
+      "path": "app/Views/tenancy/area-releases.php",
+      "sha256": "e9e8d7e1303520a78bbf46e744dadb9e02b9db8befb5eb9a2c753ace96a043b2"
+    }
+  ],
+  "order": "Zuerst app/Tenancy/LegacyOfferResourceFilter.php, dann die übrigen vier Dateien. Keine Migration. Bis zum Upload „Startwerte übernehmen“ und Mandantenanlage nicht ausführen.",
+  "backup": "../WeConnect-Sicherungen/20261105-startwerte-korrektur/ (4 Dateien, SHA256SUMS, LIESMICH); Serverabgleich prod-probe26",
+  "tests_local": [
+    "tests/legacy_offer_resource_filter_web_test.php (vorher rot, nachher grün)",
+    "tests/tenant_start_values_browser_test.js (2x grün, Desktop/Mobil)",
+    "tests/tenant_start_values_registry_web_test.php (grün)",
+    "Regressionsvergleich 120 betroffene Tests gleich wie hochgeladener Stand"
+  ],
+  "evidence": "_manual/nachweise/startwerte-mandanten-20261105/",
+  "acceptance": "05.11.2026: prod-probe27 (6 Textvorlagen, keine fremden, keine Kopien, Freigaben Global Mind, WeCombi unverändert, Fehlerlog ohne Treffer) und Sichtprüfung des Nutzers (Mustertexte, Mandantenfreigaben Global Mind) bestanden.",
+  "upload_note": "05.11.2026 vom Nutzer hochgeladen; prod-probe26: alle 5 Serverdateien hashgleich mit dieser Liste. Lesende Nachprüfung prod-probe27 und Sichtprüfung offen."
+}

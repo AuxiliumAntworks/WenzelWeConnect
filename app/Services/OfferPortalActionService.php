@@ -22,7 +22,7 @@ final class OfferPortalActionService
      * Adapters receive the verified pre-decision offer, action, reason, customer name, email and the committed decision receipt.
      * Only the bearer binding determines offer/tenant; input IDs and login state confer no access.
      */
-    public static function applyPublic(PDO $pdo,string $token,array $input,array $server,callable $archive,callable $notify): array
+    public static function applyPublic(PDO $pdo,string|\App\Tenancy\TenantOfferLinkGrant $token,array $input,array $server,callable $archive,callable $notify): array
     {
         return self::applyResolved($pdo,static function()use($pdo,$token,$server):?array {
             try{return \App\Tenancy\TenantPublicOfferAccess::offer($pdo,$token,(string)($server['HTTP_HOST']??''),true);}

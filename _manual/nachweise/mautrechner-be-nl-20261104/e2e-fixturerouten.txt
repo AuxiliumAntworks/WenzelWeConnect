@@ -1,0 +1,14 @@
+route 485.6 km, network partial, estimate incomplete, total 39.14 € (min 0.00), open 3
+  Deutschland                         open           73.274 km   Für dieses Land ist noch keine Mautberechnung hinterlegt.
+  Belgien · Wallonien                calculated    190.931 km  39,14 € 
+  Land nicht zugeordnet               open            0.005 km   Abschnitt ohne eindeutige Länderzuordnung (z. B. Grenzbereich); nicht berechnet.
+  Frankreich                          open          221.372 km   Für dieses Land ist noch keine Mautberechnung hinterlegt.
+Laufzeit: breakdown 183 ms, network 142 ms, estimate 4.19 ms; Peak 31.6 MB
+route 5.9 km, network partial, estimate complete, total 1.61 € (min 0.00), open 0
+  Belgien · Brüssel                 calculated      5.924 km  1,61 € 
+Laufzeit: breakdown 154 ms, network 25 ms, estimate 0.98 ms; Peak 28.4 MB
+route 292.1 km, network partial, estimate incomplete, total 0.00 € (min 0.00), open 3
+  Österreich                         open           54.982 km   Für dieses Land ist noch keine Mautberechnung hinterlegt.
+  Slowenien                           open          226.763 km   Für dieses Land ist noch keine Mautberechnung hinterlegt.
+  Italien                             open           10.318 km   Für dieses Land ist noch keine Mautberechnung hinterlegt.
+Laufzeit: breakdown 82 ms, network 59 ms, estimate 0.72 ms; Peak 17.5 MB

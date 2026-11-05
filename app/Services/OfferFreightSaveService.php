@@ -26,6 +26,9 @@ final class OfferFreightSaveService
                 OfferFreightTextService::remember($offerId, $blockInstanceId, $_POST, '');
             }
             $postedSetId=(int)($_POST['tariff_set_id'] ?? 0);
+            // Further tenants: no writes to shared catalogs (decision C5); own tariff sets stay editable.
+            if (in_array($action, ['push_offer_matrix_to_general','save_offer_matrix_as_new_general'], true)) \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Das Übernehmen in den allgemeinen Tarifkatalog');
+            \App\Tenancy\LegacyOfferTenantGate::tariff($postedSetId, in_array($action, ['save_price_matrix','renumber_offer_matrix_rows','move_offer_matrix_row','add_offer_matrix_row'], true));
             $countryParcel=false;
             $palletToll=false;
             $hasMatrixLayout = ($postedSetId > 0 || !empty($_POST['offer_line_price']))

@@ -1,0 +1,101 @@
+{
+  "date": "2026-11-05",
+  "status": "provided_locally_tested",
+  "scope": "Paket C-II-a: Kundenportal für jeden Mandanten am sicheren Kundenlink (V4) mit Kundenrückmeldung, Kontaktfotos, Download; Gestaltung aus dem Mandantendesign mit Rückfall Mandantenname (V2/V5); Leistungsauflösung (C11) auf dem öffentlichen Weg; Behebung Primärfarbe und Statusbezeichnung „Freigegeben“ im bestehenden Kundenportal (auch Wenzel). Wirkt für weitere Mandanten erst nach Freischaltung (Schalter bleiben aus, V3).",
+  "online_writes": false,
+  "migration": [],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferLinkGrant.php",
+      "sha256": "d411d3bddc18ea7cbc895b1f3eb5945a296ea88df7deaf8b419485443b1e037e"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPortalDesign.php",
+      "sha256": "3dee3f2b87df7e45ce1688f0a1b6cf60d7841c29486e6ede32935d44ce152512"
+    },
+    {
+      "path": "app/Http/Controller/PublicOfferAssetController.php",
+      "sha256": "d3b8a96f968d146a09ca57482c269473e980e22be58451a93823ffcf28f70bc3"
+    },
+    {
+      "path": "app/Http/Controller/TenantPublicOfferController.php",
+      "sha256": "adac5de759964ad1604f1f5379ee83b7d0d0212969acca06f125a93862993119"
+    },
+    {
+      "path": "app/Services/OfferPortalActionService.php",
+      "sha256": "b45abb0ce34103ff11363c928cdbb2f2ff25112ab93be47adb2d2e93b7760fd3"
+    },
+    {
+      "path": "app/Services/OfferPortalPresentationService.php",
+      "sha256": "d0c1beafb8e3ab0b1fb7295c36a1f9b96680580d0a928e8d8b6456e64dfdef63"
+    },
+    {
+      "path": "app/Services/PublicOfferAssetService.php",
+      "sha256": "d6705ae758b443a2d8ebb0ad65ae0f01f64cd76b7376fe9c220f23b4a3b2efa4"
+    },
+    {
+      "path": "app/Services/TenantWarehouseCatalogReader.php",
+      "sha256": "de79bcbd0ed2af87ac161545251e67dccd5ecb6b3a3aa15c855838a14dcf5653"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerAcceptanceArchive.php",
+      "sha256": "43ea011387cdf10c9aada1473ebb9a3c11d1fcabc33948a7ee8d05375e608f92"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerNotification.php",
+      "sha256": "fe5ec71a2aebfa3a60b1162f6c584862b4bd8fb695c28cb711f071e7b0907a22"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferCustomerResponse.php",
+      "sha256": "028f5d1253e6434f1245f0c42d6089b42ee8db874aad37522c0616a7fe56fa03"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDesign.php",
+      "sha256": "288b1e53bf3c4be737e13323ac4b5ca467e0a9013c80ac993e78526391a8c4e9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMaps.php",
+      "sha256": "36eda8a03923079e31e56afbabdfd05a93a9bbd4f7cfbda36d660c128c139618"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "fec9493f3197101aa02f0710ecbdd71a4b51269d5f256c9877f618be9b51c4aa"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPublicPortal.php",
+      "sha256": "d4eeee4f22143b6d5c22abccbdf3105f9b8c321ee9f166b21dedbcf08b43b671"
+    },
+    {
+      "path": "app/Tenancy/TenantPublicOfferAccess.php",
+      "sha256": "2f489b99283866a6ac137502e66ee7071c3bef4c837fb44abc8587514e586ada"
+    },
+    {
+      "path": "app/Views/OfferPortalRenderer.php",
+      "sha256": "cfdc0b302a2970c0b4e7f5a0e901c63e16a1c75adfe39b8f6b406add45cd5029"
+    },
+    {
+      "path": "app/Views/offers/public-portal.php",
+      "sha256": "f6bf2574740734a184cc9f008373e00d84ddb45f1b5d7a83a861ea55ec86735a"
+    },
+    {
+      "path": "app/Views/tenancy/public-offer.php",
+      "sha256": "46d5e95a72d0f2d1ffa4fb918882fe133aee27991f15221d7fab776e329d8b93"
+    },
+    {
+      "path": "public/assets/admin/tenant-offer-public-document.js",
+      "sha256": "745bc172174c861eed9b6bec0a44415cebc3d35d4852a0b752fb0cc51aa92140"
+    }
+  ],
+  "order": "Zuerst die zwei neuen Dateien (app/Tenancy/TenantOfferLinkGrant.php, app/Tenancy/TenantOfferPortalDesign.php), dann die übrigen 18. Keine Migration, keine .env-Änderung.",
+  "backup": "../WeConnect-Sicherungen/20261105-angebote-versand-c2a/ (18 Dateien, SHA256SUMS, LIESMICH, Serverabgleich prod-probe29/30)",
+  "effect_in_production": "Wenzel-Kundenportal: Schaltfläche „Angebot herunterladen“ im Kopf wieder sichtbar und „PDF herunterladen“ in Primärfarbe; Status „approved“ als „Freigegeben“. Sonst keine Wirkung, solange TENANT_OFFER_READS/TENANT_PUBLIC_OFFER_LINKS aus sind.",
+  "tests_local": [
+    "tests/tenant_offer_link_portal_mariadb_test.php (vorher rot, nachher grün)",
+    "tests/tenant_offer_link_portal_browser_test.js (synthetische Webinstanz, mehrfach grün, Desktop/Mobil)",
+    "tests/tenant_offer_delivery_switch_test.php",
+    "Regressionsvergleich 35 betroffene Bestandstests gleich",
+    "Wenzel-Portal-HTML vorher/nachher byte-gleich bis auf Primärfarbe"
+  ],
+  "evidence": "_manual/nachweise/angebote-versand-c2a-20261105/",
+  "acceptance": "offen: nach Upload Wenzel-Kundenportal ansehen (Kopf-Schaltfläche, Status) – Abnahme Mandanten-Portal erst mit Freischaltung Global Mind"
+}

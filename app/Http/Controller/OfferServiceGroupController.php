@@ -13,6 +13,8 @@ final class OfferServiceGroupController extends AbstractController
 {
     public function index(): string
     {
+        // Further tenants: signed, tenant-bound service groups (Paket C-I); the previous path stays unchanged.
+        if(\App\Tenancy\OfferReadMode::enabled())return (new TenantOfferServiceGroupController())->index();
         \require_login();Auth::requirePermission('offers.edit');\App\Http\OfferModuleAccess::requireReady();
         $pdo=Database::pdo();$service=new OfferServiceGroupService($pdo);
         $offerId=(int)($_POST['offer_id']??$_GET['offer_id']??0);

@@ -52,6 +52,8 @@ try {
         "CREATE TABLE tenant_action_policies(tenant_id INT UNSIGNED,scope_code VARCHAR(100),is_enabled TINYINT UNSIGNED NOT NULL DEFAULT 0,PRIMARY KEY(tenant_id,scope_code)) ENGINE=InnoDB",
         "CREATE TABLE tenant_role_action_permissions(tenant_id INT UNSIGNED,role_id INT UNSIGNED,scope_code VARCHAR(100),action_code VARCHAR(150),is_allowed TINYINT UNSIGNED NOT NULL,PRIMARY KEY(tenant_id,role_id,scope_code,action_code)) ENGINE=InnoDB",
         "CREATE TABLE tenant_number_ranges(tenant_id INT UNSIGNED,kind ENUM('offers','customers','cooperations'),PRIMARY KEY(tenant_id,kind)) ENGINE=InnoDB",
+        // As migration 340 (FK to tenant_roles omitted like the other synthetic tables).
+        "CREATE TABLE tenant_role_offer_scopes(tenant_id INT UNSIGNED NOT NULL,role_id INT UNSIGNED NOT NULL,scope_mode ENUM('own','all_read','all_write') NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 1,PRIMARY KEY(tenant_id,role_id)) ENGINE=InnoDB",
     ] as $sql) $pdo->exec($sql);
     // Synthetic copy of the production state read on 2026-11-02 (counts reduced).
     $pdo->exec("INSERT INTO users VALUES(1,'Sysadmin Eins','active'),(2,'Admin Zwei','active'),(3,'Gesperrt Drei','disabled'),(4,'Mitglied Vier','active')");
@@ -193,6 +195,12 @@ try {
     areaAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_permission_scopes WHERE tenant_id=3 AND is_enabled=1 AND (scope_code='customers' OR scope_code LIKE 'tenders%')")->fetchColumn() === 0 && (int)$pdo->query("SELECT is_enabled FROM tenant_action_policies WHERE tenant_id=3 AND scope_code='customers'")->fetchColumn() === 0, 'Scopes and policy must be created closed');
     areaAssert($pdo->query("SELECT COUNT(*) FROM user_tenant_memberships WHERE tenant_id=3")->fetchColumn() == 0 && $pdo->query("SELECT COUNT(*) FROM tenant_area_releases WHERE tenant_id=3")->fetchColumn() == 0, 'Setup must not assign users or release areas');
     areaThrows(static fn() => $setup->apply(1, 3, 'Zweites Mal', $setup->state(3)['version']), PermissionConflict::class, 'Complete setup must not run again');
+    // Offers (2026-11-03): closed scope/policy, data tier, object scope (Kundenbetreuer/Leser all_read) and 39 actions per role as for the legacy owner.
+    $offerScopes = $pdo->query("SELECT r.code,s.scope_mode FROM tenant_role_offer_scopes s JOIN tenant_roles r ON r.id=s.role_id WHERE s.tenant_id=3 ORDER BY r.code")->fetchAll(PDO::FETCH_KEY_PAIR);
+    areaAssert($offerScopes === ['admin'=>'all_write','disponent'=>'all_write','sales_external'=>'all_read','sales_internal'=>'all_write','viewer'=>'all_read'], 'Offer object scopes: '.json_encode($offerScopes));
+    areaAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_role_action_permissions WHERE tenant_id=3 AND scope_code='offers'")->fetchColumn() === 5 * count(\App\Tenancy\OfferActionCatalog::LABELS), 'All offer action values per role');
+    areaAssert($pdo->query("SELECT CONCAT(s.is_enabled,p.is_enabled) FROM tenant_permission_scopes s JOIN tenant_action_policies p ON p.tenant_id=s.tenant_id AND p.scope_code=s.scope_code WHERE s.tenant_id=3 AND s.scope_code='offers'")->fetchColumn() === '00', 'Offer scope and policy created closed');
+    areaAssert((int)$pdo->query("SELECT access_level FROM tenant_role_permissions p JOIN tenant_roles r ON r.id=p.role_id WHERE p.tenant_id=3 AND r.code='viewer' AND p.scope_code='offers'")->fetchColumn() === 2, 'Viewer offer data tier 2');
     areaAssert(in_array('setup', array_column($service->load(1, 3)['history'], 'action'), true), 'Setup must be audited');
     // Release opens the area scopes, block closes them; tender mail scopes stay untouched.
     $pdo->exec("INSERT INTO user_tenant_memberships VALUES(4,3,'active')");

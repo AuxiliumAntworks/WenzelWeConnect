@@ -1,4 +1,4 @@
-<?php $addressAiConfigured = \App\Services\OfferAddressAiService::configured(); ?>
+<?php $addressAiTenantClosed = !\App\Http\TenantAreaBoundary::opens('/system/offers/address-ai/extract'); $addressAiConfigured = !$addressAiTenantClosed && \App\Services\OfferAddressAiService::configured(); ?>
 <dialog hidden id="spotAddressAiDialog" class="w-loading-import uk-card uk-card-default uk-card-body" aria-labelledby="spotAddressAiTitle" data-configured="<?= $addressAiConfigured ? '1' : '0' ?>">
     <h3 id="spotAddressAiTitle">Adresse mit KI erkennen</h3>
     <p class="w-small">Eine Firmenadresse aus einer E-Mail oder einem anderen Text einfügen. Die KI erhält ausschließlich diesen Text. Vorschläge prüfen und bei Bedarf korrigieren.</p>
@@ -6,7 +6,7 @@
     <textarea id="spotAddressAiText" class="uk-textarea" rows="5" maxlength="12000" data-editorjs="on" data-editor-preserve-lines<?= \App\Services\EditorVariableCatalogService::attributes('offer-text') ?> placeholder="Musterfirma GmbH&#10;Musterstraße 12&#10;01234 Musterstadt&#10;Deutschland"></textarea>
     <p class="w-small w-muted">Variablen werden als Platzhalter eingefügt. Für die Erkennung bitte die tatsächlichen Adressangaben verwenden.</p>
     <div class="w-actions uk-margin-small-top"><button type="button" class="uk-button w-primary" data-address-ai-extract<?= $addressAiConfigured ? '' : ' disabled' ?>>Mit KI erkennen</button></div>
-    <?php if (!$addressAiConfigured): ?><p class="w-small w-muted">Die Adresserkennung ist deaktiviert oder noch nicht eingerichtet. Bitte unter KI-Einstellungen prüfen.</p><?php endif; ?>
+    <?php if ($addressAiTenantClosed): ?><p class="w-small w-muted"><span uk-icon="icon: lock; ratio: 0.8"></span> Adresserkennung mit KI: Im aktuellen Mandanten noch nicht freigegeben.</p><?php elseif (!$addressAiConfigured): ?><p class="w-small w-muted">Die Adresserkennung ist deaktiviert oder noch nicht eingerichtet. Bitte unter KI-Einstellungen prüfen.</p><?php endif; ?>
     <p data-address-ai-feedback role="status" aria-live="polite"></p>
     <div data-address-ai-preview hidden>
         <div class="wc-form-grid">

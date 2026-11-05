@@ -1,3 +1,79 @@
+## 05.11.2026 – Intermodal-Baustein: erweiterte Relationen, Katalog „Enthaltene Leistungen“, Stornogebühren
+
+- **Inhalt:** Baustein „Intermodale Zustellung“ mit Angebotsvariante Direkt/Neutral, Lademittel aus dem Katalog (Kategorie Intermodal, ersetzt Trailer-Freitext), Preisvarianten mit/ohne Fixplatz × beladen/unbeladen/k. A., vice versa (PDF „A ⇄ B“), ADR mit Zuschlag (% vom Relationspreis oder € je Lademittel, Anzeige wählbar), Fixplätze Mo–Fr, enthaltene Leistungen, Ladungssicherung/Besonderheiten (Editor.js mit Variablen), Regellaufzeit je Relation. PDF ohne Karte und Transportdiagramm, ohne Gesamtpreis. Neuer Katalog unter Einstellungen → Intermodal; neuer Baustein „Stornogebühren Intermodal“ (Editortyp Tabelle, nur Leistungsgruppe Intermodal).
+- **Migrationen:** `483_intermodal_included_services.sql`, `484_intermodal_cancellation_fees_block.sql` (additiv, wiederholbar). Keine neue Route, keine `.env`-Änderung. `editorjs-init.js` ergänzt um `window.WenzelEditorJs.init()` für nachträglich eingefügte Felder.
+- **Betrieb:** Nach Upload Intermodal-Lademittel im Lademittelkatalog anlegen/zuordnen (produktiv nur „Sonderformat“), Katalog und Storno-Vorbelegung pflegen.
+- **Stand:** lokal geprüft (PHP-, MariaDB- und Browsertests, Desktop/Mobil, mPDF), im Projektordner bereitgestellt, nicht hochgeladen. [Details](intermodal-relationen.md), Uploadliste `intermodal-relationen-upload.json`, Sicherung `../WeConnect-Sicherungen/20261105-intermodal-relationen/`.
+
+## 05.11.2026 – Intermodal-Einstellungen in der Einstellungsnavigation
+
+- Neuer Eintrag „Intermodal-Einstellungen“ (`/system/settings/intermodal`) in Gruppe „Bausteine & Preise“ vor „Intermodal-Umschlagplätze“, über `SettingsNavigationCatalog` in Übersicht und Menü (Desktop/Mobil). Seite, Rechte (`offers.templates`) und Route unverändert. **Stand:** lokal geprüft, bereitgestellt, nicht hochgeladen (`app/Admin/SettingsNavigationCatalog.php`). Details `intermodal-firmensperre.md`.
+
+## 05.11.2026 – Intermodal-Firmensperre per Schalter aufhebbar
+
+- **Inhalt:** Neuer globaler Schalter unter Einstellungen → Intermodal („Intermodal-Firmensperre“, Standard: gesperrt). Aufgehoben dürfen Intermodal-Bausteine auch bei Firmen ohne Intermodal-Regel angelegt, gespeichert, als PDF erzeugt und versendet werden, damit die Bausteinkonfiguration möglich ist, solange der Intermodal-Mandant nicht betriebsbereit ist. Standardleistungen bei Intermodal-Firmen bleiben gesperrt; die Angebotsprüfung meldet weiterhin „Falsches Unternehmen für Intermodal“.
+- **Rechte/Protokoll:** Nur aktive Sysadmins in eigener Rollenansicht; Prüfung in der Schreibtransaktion, Audit `settings.intermodal_company_lock.changed`.
+- **Technik:** `App\Services\IntermodalCompanyLockOverride`, Einstellung `offer_intermodal_company_lock_lifted`. Keine Migration, keine neue Route, keine `.env`-Änderung.
+- **Stand:** lokal geprüft (Tests, Browser Desktop/Mobil), im Projektordner bereitgestellt, nicht hochgeladen. [Details](intermodal-firmensperre.md), Uploadliste `intermodal-firmensperre-upload.json`, Sicherung `../WeConnect-Sicherungen/20261105-intermodal-firmensperre/`.
+
+## 05.11.2026 – Mautrechner entfernt
+
+- **Inhalt:** Werkzeug heißt wieder „Entfernungsberechnung“; Fahrzeugangaben, Maut-Richtwert, Mautnetz- und Länderaufteilung entfallen. Einstellung `/system/settings/toll`, Tarifimport `tools/import-toll-rates.php`, `tools/route-areas/`, `tools/toll-network/` und `data/` (Geo-/Tarifdaten) entfernt. Entfernungsberechnung und Kundenrouten unverändert, Paletten-Maut der Frachtmatrix unberührt.
+- **Technik:** Klassen `Toll\*`, `TollNetwork\*`, `RouteAreas\*`, `TollSettingsController` gelöscht; OSRM wieder ohne Geometrie. Keine Migration, Tabellen/Spalte bleiben ungenutzt bestehen. Keine `.env`-/Cron-/Rechteänderung.
+- **Stand:** lokal geprüft (Tests, Browser Desktop/Mobil vorher/nachher), im Projektordner bereitgestellt, nicht hochgeladen. Nach Upload Serverordner löschen. [Details](mautrechner-entfernung.md), Uploadliste `mautrechner-entfernung-upload.json`.
+
+## 05.11.2026 – C-II-a: Kundenportal am sicheren Kundenlink, Portal-Darstellung
+
+- Kundenportal (Download, Annehmen/Änderung/Ablehnen, Ansprechpartner) für jeden Mandanten am sicheren Kundenlink; Gestaltung aus dem Mandantendesign, Rückfall Mandantenname; Leistungsauflösung auf dem öffentlichen Weg. Im bestehenden Kundenportal (auch Wenzel) Primärfarbe ergänzt (Kopf-Schaltfläche sichtbar) und Status „Freigegeben“. Keine Migration; Schalter bleiben aus. **Stand:** lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen. Details: `angebote-versand-c2a.md`, Uploadliste `angebote-versand-c2a-upload.json`.
+
+## 05.11.2026 – Startwerte: Korrektur Wenzel-Weg, Vorlagenkopien mit C-II
+
+- Wenzels bisheriger Angebotsweg blendet Angebots- und Textvorlagen anderer Mandanten aus (Mustertexte, Textauswahl, automatische Einleitung, Vorlagenauswahl; `LegacyOfferResourceFilter`). Startwerte kopieren „Standardangebot“ und Textvorlagen bis C-II nicht mehr (Nutzerentscheidung); Anzeige „Folgt mit Angeboten“. Keine Migration. **Stand:** lokal geprüft, vom Nutzer hochgeladen, Serverdateien hashgleich, lesende Nachprüfung und Sichtprüfung bestanden. Danach Übernahme für WeCombi (11:47) ausgeführt und lesend nachgeprüft. Details: `startwerte-mandanten.md`, Uploadliste `startwerte-korrektur-upload.json`.
+
+## 05.11.2026 – Startwerte: Übernahme Global Mind, Fehler im Wenzel-Weg, Rücknahme der Vorlagenkopien
+
+- Übernahme für Global Mind ausgeführt (Nutzer), vorher lesende Datensicherung. Wenzels bisheriger Angebotsweg liest Angebots- und Textvorlagen ohne Mandantenfilter; die Kopien erschienen bei Wenzel doppelt. Nach Nutzerfreigabe Kopien (Vorlage 4, Textvorlagen 7–12, ungenutzt) entfernt und protokolliert; übrige Startwerte bleiben. Weitere Übernahmen erst nach Korrektur. Details: `startwerte-mandanten.md`.
+
+## 04.11.2026 – Startwerte neuer Mandanten (Paket Startwerte)
+
+- **Inhalt:** Weitere Mandanten erhalten eine einmalige, eigene Kopie der Startwerte des Bestandsmandanten (Angebotsvorlage „Standardangebot“, Textvorlagen, Mailvorlagen ohne interne Empfänger, 29 Angebots-PDF-Designwerte ohne Medien, Lagerlogistik ohne Standorte, KV-Einleitung). Jahres- und Tagespreisofferte werden freigegeben (systemweit einmalig). Nur Fehlendes wird ergänzt. Neue Mandanten automatisch bei der Anlage; bestehende über „Mandantenfreigaben“ → „Startwerte übernehmen“ mit Begründung und Protokoll; Prüfliste der Texte mit „Wenzel“.
+- **Neu:** `App\Tenancy\TenantStartValues`, Migration `482_tenant_start_values.sql` (additiv). Keine neuen `.env`-Werte.
+- **Stand:** lokal geprüft (Ablauftest, Anlagetest, 861/861 Tests gleich), am 04.11.2026 hochgeladen, Migration 482 eingespielt und lesend nachgeprüft (7/7 hashgleich, keine Fehlerlogtreffer). Übernahme für bestehende Mandanten noch offen. Uploadliste `startwerte-mandanten-upload.json`, Beschreibung `startwerte-mandanten.md`, Sicherung `../WeConnect-Sicherungen/20261104-startwerte/`.
+- **Entscheidungen:** S1–S9 in `_docs/mandantenfaehigkeit/paket-startwerte-konzept-2026-11-04.md`.
+
+## 04.11.2026 – Mautrechner: Maut-Richtwert Belgien und Niederlande
+
+- **Inhalt:** Der Streckenrechner zeigt „Mautkosten (Richtwert)“ je Land/Mautgebiet aus amtlichen Viapass-/RDW-Tarifen und der bestehenden Abschnittsprüfung. Nicht sicher zugeordnete Kilometer werden „vorsichtig hoch“ voll bewertet, mit Spanne; Länder ohne Tarif bleiben „offen“, die Summe gilt dann als unvollständig. Keine interne NL-Korrektur, Pkw-Route gekennzeichnet.
+- **Technik:** neue Klassen `Toll\KilometreTariffs`, `Toll\RouteTollEstimate`; `route-distance.css` wird jetzt mit Inhalts-Hash statt `?v=1` geladen. Keine Migration, keine neue Route, keine Rechteänderung.
+- **Stand:** lokal geprüft (27 neue und 7 bestehende Testskripte, Browser Desktop/Mobil), im Projektordner bereitgestellt, nicht hochgeladen. [Details](mautrechner-be-nl.md), Uploadliste `mautrechner-be-nl-upload.json`.
+
+## 04.11.2026 – Angebotslisten inhaltlich gleich (Kunden-Tab mit Disponenten)
+
+- **Inhalt:** Der Kunden-Tab „Angebote & Ausschreibungen“ verwendet jetzt denselben Tabellenbaustein wie `/system/offers` (`offers/list-table.php`, `OfferListRowService`), im Wenzel- und im Mandantenpfad. Neu sichtbar sind Kundenbetreuer und Disponent, die Aktionen und Mobilkarten entsprechen der zentralen Liste, nur der Kundenname entfällt. Entfallen sind „Anbietende Firma“, Versionskennzeichnung und Papierkorb-Button (Nutzerentscheidung). In schmalen mobilen Angebotskarten stehen Vom/Bis untereinander.
+- **Globale Regel:** `AGENTS.md`, „Globale Gleichheit der Angebotslisten“. Designregel ergänzt.
+- **Stand:** lokal geprüft (Byte-Vergleich der zentralen Liste, Regressionstests, Browser Desktop/Mobil in beiden Pfaden), im Projektordner bereitgestellt, nicht hochgeladen. Keine Migration. [Details](angebotslisten-gleich.md)
+
+## 04.11.2026 – Paket C-I: Angebote für weitere Mandanten (bis PDF und Freigabe)
+
+- **Inhalt:** Weitere Mandanten nutzen die bestehenden Angebots-, Baustein- und Frachtwege mit Mandanten- und Rechteprüfung (`LegacyOfferTenantGate`). Nicht freigegebene Funktionen erscheinen deaktiviert mit Schloss. Mandanten-PDF löst Laufzeiten/Zusatzleistungen wie das Wenzel-PDF aus dem Leistungskatalog auf (`TenantOfferPdfServiceResolution`). Zonenmodelle sind ein gemeinsamer Katalog. Wenzel bleibt unverändert auf dem bisherigen Weg.
+- **Neuer Schalter:** `TENANT_OFFER_DELIVERY` (standardmäßig aus) für den späteren Versandschritt. Keine Migration.
+- **Grundausstattung:** zusätzlich Bereich/Richtlinie Angebote, Angebots-Rollenstandards, leerer Lagerlogistik-Katalog (nur fehlende Zeilen).
+- **Stand:** lokal geprüft (Ablauftest, Wenzel-Vergleich Seiten/PDF, 670/671 Tests gleich), am 04.11.2026 hochgeladen und lesend nachgeprüft (38/38 hashgleich, keine Fehlerlogtreffer), Sichtprüfung Wenzel vom Nutzer bestätigt; nicht aktiviert. Uploadliste `angebote-mandanten-c1-upload.json`, Beschreibung `angebote-mandanten-c1.md`, Sicherung `../WeConnect-Sicherungen/20261104-angebote-mandanten-c1/`.
+- **Entscheidungen 04.11.2026:** C11–C14 (Leistungsauflösung im PDF, Testdaten, Startwerte neuer Mandanten als Kopie, Zonenmodelle gemeinsam, Tarifsätze nur lesend) im Paketkonzept dokumentiert.
+
+## 03.11.2026 – Gesamtabgleich Projektordner/Server und Aufräumen des Servers
+
+- **Gesamtabgleich** (lesend, vom Nutzer ausgeführt): Die Programmdateien in `app/`, `public/`, `tools/` und `_database/` stimmen bis auf eine lokale Testhilfe überein (3070 gleich). Die Statusangaben „lokal bereitgestellt, nicht hochgeladen“ vieler älterer Angebotspakete sind damit überholt; ihr Code liegt identisch auf dem Server. 185 Migrationsdateien liegen erwartungsgemäß nur lokal (Einspielen per phpMyAdmin).
+- **Nur auf dem Server lagen 51 Dateien.** Auf Nutzerentscheidung wurden 27 davon entfernt:
+  - ein zurückgelassenes Diagnoseskript im öffentlichen Ordner (über ein festes Kennwort Lesezugriff auf Angebotsbausteine und den Leistungskatalog);
+  - eine öffentlich abrufbare Gestaltungsvorschau;
+  - 25 tote Kopien (`*.sidebar-e1fd8be13e15.*`, `*.codex-backup-*`, `._*`) sowie das erledigte Korrekturskript für Ausschreibung 196.
+- **Ablauf:** Der Agent hat die Dateien vorher lesend gesichert (`../WeConnect-Sicherungen/20261103-server-aufraeumen/`, mit Prüfsummen). Gelöscht wurde nur bei unveränderter Prüfsumme; Ergebnis 27 von 27. Lokal gab es die Dateien nicht.
+- **Übernommen in den Projektordner:** Die gewollten Backup-Werkzeuge `public/backup-requirements-check.php`, `tools/check-backup-requirements.php` und `tools/configure-backup-password.sh` sind unverändert vom Server übernommen (tokengeschützt, keine eingetragenen Geheimnisse).
+- **Offen:**
+  - Weitere 21 Nur-Server-Dateien bleiben bewusst unangetastet: `public/addon` (Outlook-Add-in), Hosting-Dateien `.php-ini`/`.php-version`/`.well-known`, `_database/staged/*.sql`, `app/Views/offers/price-request-edit-footer.php`, `public/assets/admin/mobile-entity-lists.js`.
+  - `public/signatur/.htaccess` fehlt auf dem Server; Punktdateien sind trotzdem gesperrt (404 geprüft).
+
 ## 03.11.2026 – Frachtmatrix (Gewicht): PLZ-Zellen mit Zeilenumbruch
 
 - **Anlass:** PLZ-Zellen mit manuellem Zeilenumbruch kamen ohne Anführungszeichen im Importfeld an und zerrissen die PLZ-Zeile.

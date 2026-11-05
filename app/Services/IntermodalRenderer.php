@@ -22,12 +22,13 @@ final class IntermodalRenderer
         return implode(', ', $parts);
     }
     
-    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0): string {
+    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0, array $equipment = [], array $includedCatalog = []): string {
         return (new \App\Views\ViewRenderer())->render('intermodal/form', [
             'intermodalData'=>IntermodalOfferService::effectiveData($data), 'connections'=>$connections,
             'countries'=>$countries ?: IntermodalOfferService::countryOptions(), 'post'=>$post,
             'customerAddresses'=>$customerAddresses, 'customerAddressError'=>$customerAddressError,
             'terminalOptions'=>$terminalOptions, 'customerId'=>$customerId,
+            'equipment'=>$equipment, 'includedCatalog'=>$includedCatalog,
         ]);
     }
 
@@ -232,21 +233,22 @@ final class IntermodalRenderer
         return $html;
     }
     
-    public static function pdfHtml(array $rawData): string {
-        return self::renderPdf($rawData, null, null, false);
+    /** @param ?callable(string):string $richText löst Editor.js-Texte samt Variablen für das Angebot auf */
+    public static function pdfHtml(array $rawData, ?callable $richText = null): string {
+        return self::renderPdf($rawData, null, null, false, $richText);
     }
 
     /** Pure PDF path for a captured tenant stand. */
-    public static function capturedPdfHtml(array $rawData, array $countryOptions, array $diagramPresentation): string {
-        return self::renderPdf($rawData, $countryOptions, $diagramPresentation, true);
+    public static function capturedPdfHtml(array $rawData, array $countryOptions, array $diagramPresentation, ?callable $richText = null): string {
+        return self::renderPdf($rawData, $countryOptions, $diagramPresentation, true, $richText);
     }
 
-    private static function renderPdf(array $rawData, ?array $countryOptions, ?array $diagramPresentation, bool $captured): string {
+    private static function renderPdf(array $rawData, ?array $countryOptions, ?array $diagramPresentation, bool $captured, ?callable $richText = null): string {
         $data = IntermodalOfferService::effectiveData($rawData);
         if (($data['entry_mode'] ?? '')==='ftl_terminals') {
-            $presentation=$diagramPresentation ?? IntermodalDiagramPresentationService::data(\App\Core\Database::pdo());
-            return \App\Views\OfferFreightSpotRenderer::html(IntermodalQuickEntryService::freightData($data), $countryOptions)
-                .\App\Views\IntermodalTransportDiagramRenderer::html(IntermodalQuickEntryService::relations($data), $presentation);
+            // Karte und Transportdiagramm entfallen generell (Nutzerentscheidung 05.11.2026).
+            $theme=$diagramPresentation['theme'] ?? IntermodalDiagramPresentationService::theme(\App\Core\Database::pdo());
+            return \App\Views\IntermodalRelationPdfRenderer::html($data, IntermodalQuickEntryService::relations($data), $countryOptions, $theme, $richText);
         }
         $targetNumber = max(3, count($data['rail_connection']['terminals'] ?? []) + 1);
         $pickupCount=count(IntermodalFtlService::roadStops($data,'pickup'));
@@ -285,7 +287,6 @@ final class IntermodalRenderer
         if (!empty($data['rail_connection']['terminals'])) {
             $html .= '<p><strong>Bahnverbindung:</strong> '.e((string)$data['rail_connection']['name']).'<br>'.e(implode(' → ', array_column($data['rail_connection']['terminals'], 'name'))).'</p>';
         }
-        $html .= $captured ? IntermodalRenderer::capturedPdfMapHtml($data, $countryOptions ?? []) : IntermodalRenderer::pdfMapHtml($data);
         $html .= '</div>';
         return $html;
     }
@@ -293,11 +294,7 @@ final class IntermodalRenderer
     public static function plain(array $rawData): string {
         $data = IntermodalOfferService::effectiveData($rawData);
         if (($data['entry_mode'] ?? '')==='ftl_terminals') {
-            $lines=[\App\Views\OfferFreightSpotRenderer::plain(IntermodalQuickEntryService::freightData($data))];
-            foreach (IntermodalQuickEntryService::relations($data) as $index=>$relation) {
-                $lines[]='Relation '.($index+1).' · Startterminal: '.($relation['from_terminal']['name'] ?? '').' · Zielterminal: '.($relation['to_terminal']['name'] ?? '');
-            }
-            return implode("\n",$lines);
+            return \App\Views\IntermodalRelationPdfRenderer::plain($data, IntermodalQuickEntryService::relations($data));
         }
         $lines = [$data['title']];
         if (isset($data['ftl'])) { $lines[]=\App\Views\OfferFreightSpotRenderer::plain(IntermodalFtlService::freightData($data)); }

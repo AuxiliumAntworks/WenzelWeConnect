@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-04",
+  "status": "locally_verified_for_user_upload_not_uploaded_not_activated",
+  "migration": null,
+  "upload_files": [
+    {
+      "path": "app/Services/Toll/KilometreTariffs.php",
+      "sha256": "4bd2687b0822ac652bca7650e41634ddb7a1f1ce093a53c37c749c8fb16a63a4"
+    },
+    {
+      "path": "app/Services/Toll/RouteTollEstimate.php",
+      "sha256": "461780d555fdb0aa318c94e408a172ee59d110d9608e98ed51dcf8d68dc07bff"
+    },
+    {
+      "path": "app/Services/RouteDistanceService.php",
+      "sha256": "8662f8a6459f835abd6dd2c5870c22ca292202a326fbc11583d8addcd59bed42"
+    },
+    {
+      "path": "app/Http/Controller/RouteDistanceController.php",
+      "sha256": "4ca8cf196de238e611c3a1a54922c6a376ee13b790086aee38c2f15ff5c9e40f"
+    },
+    {
+      "path": "app/Views/tools/route-distance.php",
+      "sha256": "6b027dceb68a79100b72e11497d2d518755b7c6cf7503ed898199bc23b47168f"
+    },
+    {
+      "path": "app/Views/tools/toll-vehicle.php",
+      "sha256": "2d62274de42608e0be87d0096d2e67f6c90fa582392d92583058828521907b74"
+    },
+    {
+      "path": "public/assets/admin/route-distance.js",
+      "sha256": "c7e4fd687004dd2832c657a6cb9827e15a0a2b2e20374fad495858f1542f67d7"
+    },
+    {
+      "path": "public/assets/admin/route-distance.css",
+      "sha256": "956fbca6a74c87acf754339a5e59af11d67d5fac3fdd3fd229b0040c8f7e0f45"
+    }
+  ],
+  "order": [
+    "app/Services/Toll/KilometreTariffs.php",
+    "app/Services/Toll/RouteTollEstimate.php",
+    "app/Services/RouteDistanceService.php",
+    "app/Http/Controller/RouteDistanceController.php",
+    "app/Views/tools/toll-vehicle.php",
+    "public/assets/admin/route-distance.css",
+    "public/assets/admin/route-distance.js",
+    "app/Views/tools/route-distance.php"
+  ],
+  "order_note": "Neue Klassen zuerst, View zuletzt; der Rechner zeigt den neuen Bereich erst, wenn View und JS beide neu sind.",
+  "not_uploaded": [
+    "tests/route_toll_estimate_test.php",
+    "_manual/nachweise/mautrechner-be-nl-20261104/"
+  ],
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/_sicherungen/mautrechner-be-nl-20261104 (außerhalb Projektordner, SHA256SUMS, README mit Rücksicherung)",
+  "server_baseline": "04.11.2026 prod-read hash: alle 6 überschriebenen Dateien = HEAD, 2 neue Dateien auf Server nicht vorhanden",
+  "settings_or_env": "keine",
+  "database": "keine Änderung; liest gebündelte Tarifdaten (data/toll-tariffs) bzw. importierte Tarifversionen",
+  "after_upload_check": "prod-read hash der 8 Dateien; /system/tools/route-distance normal neu laden, route-distance.js/.css mit neuem ?v=-Hash prüfen; Relation BE/NL mit Fahrtdatum und Fahrzeugangaben berechnen (keine Speicherung nötig)"
+}

@@ -28,6 +28,8 @@ final class TenantOfferPdfDocument
         $selected=(new TenantOfferPdfMatrixSelection())->select($stand,$structure['freight_block_ids']);
         $matrixHtml=(new TenantOfferPdfMatrices())->render($selected);$byBlock=[];
         foreach($matrixHtml as $matrix)$byBlock[$matrix['block_instance_id']]=$matrix['html'];
+        // Same as the existing PDF (OfferFreightPdfRenderer): a freight block without saved matrix prints the shared notice.
+        foreach($structure['freight_block_ids'] as $freightId)if(!isset($byBlock[(int)$freightId]))$byBlock[(int)$freightId]=(new \App\Views\ViewRenderer())->render('offers/freight/empty-pdf');
         $legacyAdapter=new TenantOfferPdfLegacyContent();$legacy=$legacyAdapter->prepare($stand,$selected);
         $acceptanceTitles=[];
         $contacts=new TenantOfferPdfContactOutput();$contactRows=$contacts->prepare($stand,$structure['blocks']);

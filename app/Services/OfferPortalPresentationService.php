@@ -8,7 +8,13 @@ use App\Services\OfferSettingStore;
 
 final class OfferPortalPresentationService
 {
-    public static function style(PDO $pdo): array { return ['colors'=>self::actionColors($pdo),'logo_height'=>self::logoHeight($pdo)]; }
+    public static function style(PDO $pdo): array { return ['colors'=>self::actionColors($pdo),'logo_height'=>self::logoHeight($pdo),'primary'=>self::primaryColor()]; }
+
+    /** User request 05.11.2026: the portal's primary buttons use the central primary colour (design rules: no page copy). */
+    public static function primaryColor(): string {
+        $value = trim((string)(\App\Admin\Layout::settings()['color_primary'] ?? ''));
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtoupper($value) : '#82BC21';
+    }
 
     public static function contactName(array $offer): string {
         return trim((string)(($offer['contact_title'] ?? '') ? $offer['contact_title'].' ' : '') . (string)($offer['contact_first_name'] ?? '') . ' ' . (string)($offer['contact_last_name'] ?? ''));
@@ -102,6 +108,7 @@ final class OfferPortalPresentationService
             'rejected' => 'Abgelehnt',
             'review' => 'In Prüfung',
             'sent' => 'Gesendet',
+            'approved' => 'Freigegeben',
             'draft' => 'Entwurf',
             'new' => 'Neu',
             'open' => 'Offen',

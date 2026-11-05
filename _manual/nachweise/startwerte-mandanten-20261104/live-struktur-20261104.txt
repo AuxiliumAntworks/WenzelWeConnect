@@ -1,0 +1,39 @@
+PRIMARY 1	wenzel
+AUDIT_COLS area	varchar(20)
+AUDIT_COLS action	varchar(10)
+AUDIT_CHECKS chk_tenant_area_audit_actor	`actor_id` is not null or `action` = 'migration'
+AUDIT_CHECKS chk_tenant_area_audit_area	`area` in ('workspace','customers','offers','tenders','setup')
+AUDIT_CHECKS chk_tenant_area_audit_action	`action` in ('release','block','migration','setup','adopt')
+COPIES_TABLE 0
+LAYOUT_KEYS -	1
+LAYOUT_KEYS annual	1
+LAYOUT_KEYS daily	1
+GRANT_COLS resource_kind
+GRANT_COLS resource_id
+GRANT_COLS tenant_id
+GRANT_COLS created_by
+GRANT_COLS created_at
+WAREHOUSE_AUDIT_COLS id	NO
+WAREHOUSE_AUDIT_COLS tenant_id	NO
+WAREHOUSE_AUDIT_COLS actor_id	NO
+WAREHOUSE_AUDIT_COLS before_values	YES
+WAREHOUSE_AUDIT_COLS after_values	NO
+WAREHOUSE_AUDIT_COLS occurred_at	NO
+MAIL_AUDIT_COLS id
+MAIL_AUDIT_COLS tenant_id
+MAIL_AUDIT_COLS actor_id
+MAIL_AUDIT_COLS before_values
+MAIL_AUDIT_COLS after_values
+MAIL_AUDIT_COLS occurred_at
+DESIGN_HIST_COLS id
+DESIGN_HIST_COLS scope_id
+DESIGN_HIST_COLS actor_id
+DESIGN_HIST_COLS before_values
+DESIGN_HIST_COLS after_values
+DESIGN_HIST_COLS reason
+DESIGN_HIST_COLS occurred_at
+TEMPLATE_COLS id,name,description,template_type,intro_text,footer_text,terms_text,is_default,is_active,created_by,updated_by,created_at,updated_at,pdf_layout_key,pdf_cover_intro_mode,pdf_cover_layout_json,pdf_intro_layout_json,pdf_company_section_enabled,pdf_contact_blocks_mode,pdf_sales_order_mail_default,pdf_sales_order_mail_position,pdf_contact_defaults_json,pdf_intro_content
+TEXT_TEMPLATE_COLS id,block_id,title,freight_type,content,text_align,is_default,is_active,sort_order,created_by,updated_by,created_at,updated_at
+UNIQUE_TEXT_TEMPLATES PRIMARY	id
+UNIQUE_TEXT_TEMPLATES uq_offer_pdf_layout_key	pdf_layout_key
+UNIQUE_TEXT_TEMPLATES PRIMARY	id

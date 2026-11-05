@@ -50,14 +50,16 @@ final class CustomerDetailSections
         $customerOfferCount = (int)($offerCountStmt->fetchColumn() ?: 0);
         $offerOwnerSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'created_by') ? ',owner.name AS owner_name,owner.email AS owner_email' : ',NULL AS owner_name,NULL AS owner_email';
         $offerOwnerJoin = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
-        $offerStmt = $pdo->prepare('SELECT o.*,oc.name AS offer_company_name,oc.number_prefix AS offer_company_prefix'.$offerOwnerSelect.' FROM offers o LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$offerOwnerJoin.' WHERE '.$offerWhere.' ORDER BY COALESCE(o.updated_at,o.created_at) DESC,o.id DESC LIMIT 100');
+        $offerStmt = $pdo->prepare('SELECT o.*,c.name AS customer_name,c.main_customer_number,oc.name AS offer_company_name,oc.number_prefix AS offer_company_prefix'.$offerOwnerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$offerOwnerJoin.' WHERE '.$offerWhere.' ORDER BY COALESCE(o.updated_at,o.created_at) DESC,o.id DESC LIMIT 100');
         $offerStmt->execute([':id'=>$id]);
         $customerOffers = $offerStmt->fetchAll();
     }
+    // Gleiche Zeilenaufbereitung wie /system/offers (Nutzerauftrag 04.11.2026: beide Angebotslisten inhaltlich gleich).
+    ['offers'=>$customerOffers, 'canViewOfferSalesPotential'=>$customerCanViewOfferSalesPotential] = (new OfferListRowService())->prepare($pdo, $customerOffers, $offerContext!==null ? (int)$offerContext['tenant'] : 0);
     $customerOfferCompanies=[];
     foreach($customerOffers as $customerOffer){$companyId=(int)($customerOffer['offer_company_id']??0);if($companyId>0)$customerOfferCompanies[$companyId]=(string)($customerOffer['offer_company_name']??'');}
     asort($customerOfferCompanies,SORT_NATURAL|SORT_FLAG_CASE);
-        return array_intersect_key(get_defined_vars(),array_flip(['customerOffers','customerOfferCount','customerOfferCompanies']));
+        return array_intersect_key(get_defined_vars(),array_flip(['customerOffers','customerOfferCount','customerOfferCompanies','customerCanViewOfferSalesPotential']));
     }
     public function tenders(int $id,array $query,array $permissions): array
     {

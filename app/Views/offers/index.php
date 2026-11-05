@@ -7,7 +7,7 @@ $tenantSuffix = $tenantId ? '&tenant='.(int)$tenantId : '';
 \page_start($title, $subtitle);
 echo $offerRowViews->render('offers/detail-pane');
 if ($tenantId) {
-    echo \App\Admin\Ui::alert('Übersicht, Suche und Grunddaten berücksichtigen den Mandanten und Ihre Angebotsrechte. Weitere Angebotsaktionen werden schrittweise angeschlossen.', 'info', 'Lokaler Mandantenmodus');
+    // Pilot hint removed for released tenants (user decision 2026-11-03); the tenant badge stays.
     echo \App\Admin\Ui::badge($tenant['name'], 'neutral', 'world');
     if(!empty($canViewTenantTrash))echo \App\Admin\Ui::button('Papierkorb','/system/offers/trash?tenant='.(int)$tenantId,'secondary','trash');
 }
@@ -73,69 +73,7 @@ echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views"
 if (!$tenantId) { echo '<div class="w-offer-list-secondary-actions">'.$analysisButton.'<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a>'.$salesDefaultAction.'</div></details></div>'; }
 echo '</div></div></details></div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
 echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
-$ownerInitials = static function (string $name): string {
-    $parts = preg_split('/\s+/u', trim($name)) ?: [];
-    $parts = array_values(array_filter($parts, static fn(string $part): bool => $part !== ''));
-    if (!$parts) { return '—'; }
-    $first = mb_substr($parts[0], 0, 1, 'UTF-8');
-    $last = count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1, 'UTF-8') : '';
-    return mb_strtoupper($first.$last, 'UTF-8');
-};
-$roleAvatars = static function (array $names, string $roleClass) use ($ownerInitials): string {
-    $names = array_values(array_unique(array_filter(array_map(static fn(mixed $name): string => trim((string)$name), $names))));
-    if (!$names) { return '<span class="wc-owner-avatar wc-owner-avatar--empty" title="Nicht zugeordnet">—</span>'; }
-    $html = '<span class="wc-offer-role-avatars" aria-label="'.e(implode(', ', $names)).'">';
-    foreach ($names as $name) {
-        $html .= '<span class="wc-owner-avatar '.e($roleClass).'" title="'.e($name).'" uk-tooltip="title: '.e($name).'; pos: top">'.e($ownerInitials($name)).'</span>';
-    }
-    return $html.'</span>';
-};
-echo '<div class="uk-card uk-card-default w-card w-table-card w-entity-mobile-list-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle w-entity-mobile-list w-offer-list-table"><thead><tr><th>Angebot</th><th class="wc-owner-cell">Inh.</th><th class="wc-owner-cell" title="Kundenbetreuer">KB</th><th class="wc-owner-cell" title="Disponent">D</th><th>Kunde / Projekt / Angebot</th><th>Datum<br><span class="w-small w-muted">Gültig bis</span></th>'.($canViewOfferSalesPotential ? '<th>Umsatzpotenzial</th>' : '').'<th class="uk-text-right">Status / Aktion</th></tr></thead><tbody>';
-foreach ($offers as $offer) {
-    $rowSearch = trim(implode(' ', array_filter([(string)($offer['offer_number'] ?? ''), (string)($offer['main_customer_number'] ?? ''), (string)($offer['customer_name'] ?? ''), (string)($offer['title'] ?? ''), (string)($offer['project_name'] ?? ''), (string)($offer['offer_date'] ?? ''), (string)($offer['valid_until'] ?? ''), (string)($offer['status'] ?? ''), (string)($statusOptions[(string)($offer['status'] ?? '')] ?? '')])));
-    $approvalBadge = $approvalAction = '';
-    if ($approvalScopeActive) {
-        $meta = \App\Services\OfferApprovalService::statusMeta(\App\Services\OfferApprovalService::status($offer));
-        $approvalBadge = '<div class="uk-margin-small-top"><span class="uk-label '.e((string)$meta['class']).'">Freigabe: '.e((string)$meta['label']).'</span></div>';
-        $approvalAction = '<a class="uk-button uk-button-primary uk-button-small" title="Freigabe prüfen" aria-label="Freigabe prüfen" href="/system/offers/approval?id='.(int)$offer['id'].'"><span uk-icon="check"></span><span class="w-offer-list-desktop-label">Freigabe</span><span class="w-offer-list-mobile-label">Freigabe prüfen</span></a>';
-    }
-    $offerDate = !empty($offer['offer_date']) ? date('d.m.Y', strtotime((string)$offer['offer_date'])) : '—';
-    $validUntil = !empty($offer['valid_until']) ? date('d.m.Y', strtotime((string)$offer['valid_until'])) : '—';
-    $mobileOfferDate = !empty($offer['offer_date']) ? date('d.m.Y', strtotime((string)$offer['offer_date'])) : '—';
-    $mobileValidUntil = !empty($offer['valid_until']) ? date('d.m.Y', strtotime((string)$offer['valid_until'])) : '—';
-    $rowClass = match ($offer['status_key']) { 'accepted' => ' w-offer-list-row--accepted', 'rejected' => ' w-offer-list-row--rejected', default => '' };
-    $ownerName = \App\Services\PersonNameService::admin(['name'=>$offer['owner_name'] ?? '']);
-    $ownerLabel = $ownerName !== '' ? $ownerName : 'Datensatzinhaber nicht hinterlegt';
-    $ownerAvatar = '<span class="wc-owner-avatar'.($ownerName === '' ? ' wc-owner-avatar--empty' : '').'" title="'.e($ownerLabel).'" uk-tooltip="title: '.e($ownerLabel).'; pos: top">'.e($ownerInitials($ownerName)).'</span>';
-    $salesNames = (array)($offer['sales_contact_names'] ?? []);
-    $dispatcherNames = (array)($offer['dispatcher_contact_names'] ?? []);
-    $roleSearch = implode(' ', array_merge($salesNames, $dispatcherNames));
-    $detailsAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button w-offer-list-open-action" href="/system/offers/show?id='.(int)$offer['id'].$tenantSuffix.'" title="Angebot öffnen" aria-label="Angebot öffnen"><span uk-icon="eye"></span></a>';
-    $pdfAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button w-offer-list-secondary-action" href="/system/offers/pdf?id='.(int)$offer['id'].'" target="wc-offer-pdf-'.(int)$offer['id'].'" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span><span class="w-offer-list-mobile-label">PDF</span></a>';
-    $editAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button w-offer-list-secondary-action" href="/system/offers/edit?id='.(int)$offer['id'].'&return_to='.$returnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span><span class="w-offer-list-mobile-label">Bearbeiten</span></a>';
-    if ($tenantId) { $pdfAction = $editAction = $approvalAction = ''; }
-    $actions = '<div class="w-table-actions w-offer-list-actions'.($approvalAction !== '' ? ' has-approval-action' : '').'"><div class="w-offer-list-actions__row w-offer-list-actions__row--primary">'.$approvalAction.$detailsAction.$pdfAction.$editAction.'</div></div>';
-    $mobilePdfAction = '<a class="w-mobile-offer-quick-action" href="/system/offers/pdf?id='.(int)$offer['id'].'" target="wc-offer-pdf-'.(int)$offer['id'].'" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a>';
-    $mobileEditAction = '<a class="w-mobile-offer-quick-action" href="/system/offers/edit?id='.(int)$offer['id'].'&return_to='.$returnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a>';
-    $mobileApprovalAction = $approvalAction !== '' ? '<a class="w-mobile-offer-approval-action" href="/system/offers/approval?id='.(int)$offer['id'].'"><span uk-icon="check"></span> Freigabe prüfen</a>' : '';
-    if ($tenantId) { $mobilePdfAction = $mobileEditAction = $mobileApprovalAction = ''; }
-    $offerSalesPotentialHtml = $canViewOfferSalesPotential ? $offerRowViews->render('offers/sales-potential-list', ['offer'=>$offer]) : '';
-    $mobilePeople = [
-        ['label'=>'Inhaber', 'short'=>'INH', 'names'=>$ownerName !== '' ? $ownerName : 'Nicht zugeordnet', 'avatars'=>$ownerAvatar],
-        ['label'=>'Kundenbetreuer', 'short'=>'KB', 'names'=>$salesNames ? implode(', ', $salesNames) : 'Nicht zugeordnet', 'avatars'=>$roleAvatars($salesNames, 'wc-owner-avatar--sales')],
-        ['label'=>'Disposition', 'short'=>'DISPO', 'names'=>$dispatcherNames ? implode(', ', $dispatcherNames) : 'Nicht zugeordnet', 'avatars'=>$roleAvatars($dispatcherNames, 'wc-owner-avatar--dispatcher')],
-    ];
-    $mobileCustomerNumber = trim((string)($offer['main_customer_number'] ?? ''));
-    $mobileOfferNumber = '<span class="w-mobile-offer-number">'.e((string)$offer['offer_number']).'</span>'.($mobileCustomerNumber !== '' ? '<span class="w-mobile-offer-customer-number">Kd. '.e($mobileCustomerNumber).'</span>' : '');
-    $mobileProjectName = trim((string)($offer['project_name'] ?? ''));
-    $offerTitleHtml = \App\Views\TextDisplay::truncated((string)($offer['title'] ?? ''), 50, '');
-    $offerDescriptionLine = implode(' | ', array_filter([e($mobileProjectName), $offerTitleHtml], static fn(string $value): bool => $value !== ''));
-    $mobileOfferSummary = '<div class="w-mobile-offer-summary"><a class="w-mobile-offer-card-link" href="/system/offers/show?id='.(int)$offer['id'].$tenantSuffix.'" aria-label="Angebot '.e((string)$offer['offer_number']).' von '.e((string)($offer['customer_name'] ?? '')).' öffnen"></a><div class="w-mobile-list-summary__head"><span class="w-mobile-list-summary__eyebrow">'.$mobileOfferNumber.'</span><div class="w-mobile-offer-summary__status">'.$offer['status_html'].'</div></div><div class="w-mobile-offer-heading"><div class="w-mobile-offer-summary__main"><strong class="w-mobile-list-summary__title">'.e((string)($offer['customer_name'] ?? '')).'</strong><div class="w-mobile-list-summary__subtitle">'.$offerDescriptionLine.'</div></div><div class="w-mobile-offer-quick-actions">'.$mobilePdfAction.$mobileEditAction.'</div></div><div class="w-mobile-offer-context"><div class="w-mobile-offer-dates"><div class="w-mobile-offer-dates__point"><span>Vom</span><strong>'.e($mobileOfferDate).'</strong></div><span class="w-mobile-offer-dates__line" aria-hidden="true"></span><div class="w-mobile-offer-dates__point"><span>Bis</span><strong>'.e($mobileValidUntil).'</strong></div></div><div class="w-mobile-offer-team" aria-label="Zuständigkeiten"><span class="w-mobile-offer-team__heading">Team</span><div class="w-mobile-offer-team__roster">';
-    foreach ($mobilePeople as $person) { $mobileOfferSummary .= '<span class="w-mobile-offer-team__person" title="'.e((string)$person['label'].': '.(string)$person['names']).'"><span class="w-mobile-offer-team__avatars">'.$person['avatars'].'</span><small>'.e((string)$person['short']).'</small></span>'; }
-    $mobileOfferSummary .= '</div></div></div>'.$mobileApprovalAction.$approvalBadge.$offerSalesPotentialHtml.'</div>';
-    echo '<tr id="offer-'.(int)$offer['id'].'" class="js-offer-row'.$rowClass.'" data-row-link="/system/offers/show?id='.(int)$offer['id'].$tenantSuffix.'" data-search="'.e(mb_strtolower($rowSearch.' '.$ownerName.' '.$roleSearch.' '.(string)($offer['offer_company_name']??''))).'"><td><div class="w-desktop-list-cell"><strong class="w-offer-number-nowrap">'.e($offer['offer_number']).'</strong><div class="w-small w-muted">'.e($offer['main_customer_number'] ?: '—').'</div></div>'.$mobileOfferSummary.'</td><td class="wc-owner-cell w-mobile-list-secondary-cell">'.$ownerAvatar.'</td><td class="wc-owner-cell w-mobile-list-secondary-cell">'.$roleAvatars($salesNames, 'wc-owner-avatar--sales').'</td><td class="wc-owner-cell w-mobile-list-secondary-cell">'.$roleAvatars($dispatcherNames, 'wc-owner-avatar--dispatcher').'</td><td class="w-mobile-list-secondary-cell w-offer-list-description"><div class="w-offer-list-customer">'.\App\Views\TextDisplay::truncated((string)($offer['customer_name'] ?? '')).'</div><div class="w-small w-muted w-offer-list-title">'.$offerDescriptionLine.'</div></td><td class="w-mobile-list-secondary-cell">'.e($offerDate).'<div class="w-small w-muted w-offer-list-valid-until">gültig bis '.e($validUntil).'</div></td>'.($canViewOfferSalesPotential ? '<td class="w-mobile-list-secondary-cell">'.$offerSalesPotentialHtml.'</td>' : '').'<td class="w-mobile-list-action-cell"><div class="w-offer-list-status-actions"><div class="w-offer-list-status">'.$offer['status_html'].$approvalBadge.'</div>'.$actions.'</div></td></tr>';
-}
-if (!$offers) { echo '<tr><td colspan="'.($canViewOfferSalesPotential ? 8 : 7).'"><div class="w-empty">Keine Angebote für die gewählten Filter gefunden.</div></td></tr>'; }
-echo '</tbody></table></div>'.\App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
+echo $offerRowViews->render('offers/list-table', ['offers'=>$offers, 'canViewOfferSalesPotential'=>$canViewOfferSalesPotential, 'tenantId'=>$tenantId, 'statusOptions'=>$statusOptions, 'approvalScopeActive'=>$approvalScopeActive, 'returnParam'=>$returnParam]);
+echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 echo \App\Views\PaginationRenderer::liveSearchScript('offersLiveSearch');
 \page_end();

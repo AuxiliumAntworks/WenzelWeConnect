@@ -432,37 +432,9 @@ if ($offerContext!==null) {
     echo '</select></div><div><label for="customerOfferCompanyFilter">Anbietendes Unternehmen</label><select class="uk-select" id="customerOfferCompanyFilter"><option value="">Alle Unternehmen</option>';
     foreach($customerOfferCompanies as $companyId=>$companyName)echo '<option value="'.(int)$companyId.'">'.e($companyName).'</option>';
     echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="refresh"></span> Zurücksetzen</button></div></div><div class="w-actions">'.($tenantOpen('/system/offers') ? '<a class="uk-button uk-button-default" href="/system/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a>' : '<button class="uk-button uk-button-default" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="list"></span> In Angebotsliste öffnen</button>').''.($tenantOpen('/system/offers/create') ? '<a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a>' : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Angebot anlegen</button>').'</div></div><div class="w-muted w-small uk-margin-small-bottom" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</div>';
-    $customerOfferOwnerInitials = static function (string $name): string {
-        $parts = preg_split('/\s+/u', trim($name)) ?: [];
-        $parts = array_values(array_filter($parts, static fn(string $part): bool => $part !== ''));
-        if (!$parts) { return '—'; }
-        $first = mb_substr($parts[0], 0, 1, 'UTF-8');
-        $last = count($parts) > 1 ? mb_substr($parts[count($parts)-1], 0, 1, 'UTF-8') : '';
-        return mb_strtoupper($first.$last, 'UTF-8');
-    };
-    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Anbietende Firma</th><th>Inhaber</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    foreach ($customerOffers as $offerRow) {
-        $offerStatusCode = $offerRow['status_key'];
-        $offerStatusLabel = $customerOfferStatusLabels[$offerStatusCode] ?? $offerStatusCode;
-        $offerDate = !empty($offerRow['offer_date']) ? date('d.m.Y', strtotime((string)$offerRow['offer_date'])) : '—';
-        $offerValidUntil = !empty($offerRow['valid_until']) ? date('d.m.Y', strtotime((string)$offerRow['valid_until'])) : '—';
-        $offerTitle = trim((string)($offerRow['title'] ?? ''));
-        $offerProject = trim((string)($offerRow['project_name'] ?? ''));
-        $offerOwnerName = trim((string)($offerRow['owner_name'] ?? ''));
-        $offerOwnerLabel = $offerOwnerName !== '' ? $offerOwnerName : 'Datensatzinhaber nicht hinterlegt';
-        $offerOwnerAvatar = '<span class="wc-owner-avatar'.($offerOwnerName === '' ? ' wc-owner-avatar--empty' : '').'" title="'.e($offerOwnerLabel).'" uk-tooltip="title: '.e($offerOwnerLabel).'; pos: top">'.e($customerOfferOwnerInitials($offerOwnerName)).'</span>';
-        $offerSearch = mb_strtolower(trim((string)($offerRow['offer_number'] ?? '').' '.$offerTitle.' '.$offerProject.' '.$offerDate.' '.$offerValidUntil.' '.$offerStatusLabel.' '.$offerStatusCode.' '.$offerOwnerName),'UTF-8');
-        $versionNumber = max(1, (int)($offerRow['version_number'] ?? 1));
-        $versionRootId = (int)($offerRow['version_root_id'] ?? 0);
-        $versionMeta = '';
-        if ($versionNumber > 1) {
-            $versionMeta = '<div class="w-small"><span class="uk-label w-badge-active">Version '.(int)$versionNumber.'</span>'.($versionRootId > 0 ? ' <a class="w-muted" href="/system/offers/show?id='.$versionRootId.'">Basisangebot</a>' : '').'</div>';
-        } elseif ($versionRootId === (int)$offerRow['id'] && $versionRootId > 0) {
-            $versionMeta = '<div class="w-small"><span class="uk-label">Version 1</span></div>';
-        }
-        echo '<tr id="customer-offer-'.(int)$offerRow['id'].'" class="w-customer-offer-row js-offer-row" data-status="'.e($offerStatusCode).'" data-company="'.(int)($offerRow['offer_company_id']??0).'" data-search="'.e($offerSearch.' '.mb_strtolower((string)($offerRow['offer_company_name']??''),'UTF-8')).'"><td><strong>'.e((string)($offerRow['offer_number'] ?: 'Angebot ohne Angebotsnummer')).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.\App\Views\TextDisplay::truncated($offerTitle !== '' ? $offerTitle : '—').'</div></td><td>'.e((string)($offerRow['offer_company_name']??'—')).'</td><td class="wc-owner-cell">'.$offerOwnerAvatar.'</td><td>'.e($offerProject !== '' ? $offerProject : '—').'</td><td>'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($offerValidUntil).'</div></td><td>'.$offerRow['status_html'].'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/offers/pdf?id='.(int)$offerRow['id'].'" target="wc-offer-pdf-'.(int)$offerRow['id'].'" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/system/offers/show?id='.(int)$offerRow['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/offers/edit?id='.(int)$offerRow['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/system/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerRow['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
-    }
-    echo '</tbody></table></div><div class="w-empty uk-margin-small-top" id="customerOfferNoMatches" hidden>Keine passenden Angebote gefunden.</div>';
+    // Gemeinsamer Tabellenbaustein mit /system/offers (Nutzerauftrag 04.11.2026); nur der Kundenname entfällt.
+    echo (new \App\Views\ViewRenderer())->render('offers/list-table-assets').(new \App\Views\ViewRenderer())->render('offers/list-table', ['offers'=>$customerOffers, 'canViewOfferSalesPotential'=>!empty($customerCanViewOfferSalesPotential), 'tenantId'=>0, 'statusOptions'=>$customerOfferStatusLabels, 'showCustomer'=>false, 'rowIdPrefix'=>'customer-offer-', 'rowClass'=>'w-customer-offer-row']);
+    echo '<div class="w-empty uk-margin-small-top" id="customerOfferNoMatches" hidden>Keine passenden Angebote gefunden.</div>';
 } else {
     echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch kein Angebot vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Lege das erste Angebot direkt mit diesem Unternehmen als Kunde an.</div></div>'.($tenantOpen('/system/offers/create') ? '<a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a>' : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Angebot anlegen</button>').'</div>';
 }

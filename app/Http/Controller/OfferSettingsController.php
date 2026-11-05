@@ -360,6 +360,7 @@ final class OfferSettingsController extends AbstractController
 
         $offerId = (int)($_GET['offer_id'] ?? 0);
         $blockInstanceId = (int)($_GET['block_instance_id'] ?? 0);
+        \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         $selectedZoneModelId = (int)($_GET['template_zone_model_id'] ?? 0);
         $selectedLoadUnit = trim((string)($_GET['template_load_unit_code'] ?? ''));
         $priceRows = max(1, min(200, (int)($_GET['template_price_rows'] ?? 10)));
@@ -434,6 +435,9 @@ final class OfferSettingsController extends AbstractController
             }
         }
 
+        // Further tenants (offer mode): own offer and block only; no cross-tenant list of recent offers.
+        \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
+        if ($blockInstanceId > 0) \App\Tenancy\LegacyOfferTenantGate::block($offerId, $blockInstanceId);
         if ($offerId <= 0) {
             page_start('Frachtkosten', 'Bitte zuerst ein Angebot auswählen. Die Frachtkosten-Matrix ist immer einem konkreten Angebot und optional einem Frachtkosten-Baustein zugeordnet.');
             echo '<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten / Matrix laden</h2><p class="w-card-subtitle">Diese Seite benötigt eine Angebots-ID. Öffne zuerst ein Angebot und dort den Baustein „Frachtkosten“.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/system/offers"><span uk-icon="list"></span> Angebote öffnen</a><a class="uk-button uk-button-default" href="/system/offers/tariff-matrix"><span uk-icon="table"></span> Tarifmatrix verwalten</a></div></div>';
@@ -493,6 +497,7 @@ final class OfferSettingsController extends AbstractController
                 http_response_code(422);
                 $freightImportDraft = \App\Services\OfferFreightImportValidation::draft($_POST);
             } elseif (isset($_POST['freight_ai_action'])) {
+                \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Die KI-Übernahme');
                 echo (new FreightMatrixAiImportController())->handle($pdo, $offerId, $blockInstanceId);
                 return;
             } else {
@@ -505,6 +510,9 @@ final class OfferSettingsController extends AbstractController
         $matrixDestinationCountry = \App\Services\OfferFreightImportCountry::forBlock($freightBlockData, $recipientCountry);
         $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
         $sets = \App\Services\OfferFreightImportCountry::setsForBlock($sets, $matrixDestinationCountry, $freightBlockData);
+        // Further tenants: only tariff sets owned by or granted to them (decision C5; the tenant PDF requires it).
+        $freightResourceTenant = \App\Tenancy\LegacyOfferTenantGate::tenant();
+        if ($freightResourceTenant !== null) { $sets = (new \App\Tenancy\TenantOfferResources($pdo))->filter($freightResourceTenant, 'tariff', $sets); }
         $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
         $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
         $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
@@ -516,6 +524,8 @@ final class OfferSettingsController extends AbstractController
             $stmt->execute([':id'=>$lineId, ':offer_id'=>$offerId]);
             $selectedSetId = (int)$stmt->fetchColumn();
         }
+        // A tariff set chosen via URL must be readable for the tenant as well (no price view of non-granted catalogs).
+        \App\Tenancy\LegacyOfferTenantGate::tariff($selectedSetId, false);
 
         $countryOptions = [];
         try { $countryOptions = \App\Services\CountryCatalogService::options(\App\Core\Database::pdo(), true); } catch (Throwable) { $countryOptions = []; }
@@ -540,7 +550,9 @@ final class OfferSettingsController extends AbstractController
             try {
                 $zmStmt = $pdo->prepare('SELECT id, name, sender_location_label, is_active FROM freight_zone_models WHERE country_code=:country AND is_active=1 ORDER BY sort_order, name, id');
                 $zmStmt->execute([':country'=>$selectedCountry]);
-                foreach ($zmStmt->fetchAll() as $zmRow) {
+                $zmRows = $zmStmt->fetchAll();
+                if ($freightResourceTenant !== null) { $zmRows = (new \App\Tenancy\TenantOfferResources($pdo))->filter($freightResourceTenant, 'zone_model', $zmRows); }
+                foreach ($zmRows as $zmRow) {
                     $label = trim((string)($zmRow['name'] ?? ''));
                     $sender = trim((string)($zmRow['sender_location_label'] ?? ''));
                     if ($sender !== '' && stripos($label, $sender) === false) { $label .= ' · '.$sender; }

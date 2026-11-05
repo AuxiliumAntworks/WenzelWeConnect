@@ -40,7 +40,9 @@ final class TenantAreaBoundary
         if ($context === null || $context['legacy_owner']) return true;
         if (in_array($path, self::NEUTRAL, true)) return true;
         $area = self::area($path);
-        return $area !== null && $context['areas'][$area];
+        // Same rule as enforce(): the target route itself must be tenant-ready (unknown/prefix paths: area rule only).
+        return $area !== null && $context['areas'][$area] && Router::tenantReadyPath($path) !== false
+            && !TenantOfferRouteBoundary::deliveryClosed((string)parse_url($path, PHP_URL_PATH));
     }
 
     public static function area(string $path): ?string

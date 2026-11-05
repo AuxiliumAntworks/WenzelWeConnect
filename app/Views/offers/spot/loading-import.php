@@ -1,4 +1,4 @@
-<?php $loadingAi = \App\Services\OfferLoadingImportAiService::availability(); $loadingAiConfigured = $loadingAi['configured']; ?>
+<?php $loadingAi = \App\Services\OfferLoadingImportAiService::availability(); $loadingAiTenantClosed = !\App\Http\TenantAreaBoundary::opens('/system/offers/loading-import/extract'); $loadingAiConfigured = !$loadingAiTenantClosed && $loadingAi['configured']; ?>
 <template id="spotLoadingImportTemplate">
     <dialog class="w-loading-import uk-card uk-card-default uk-card-body" aria-labelledby="spotLoadingImportTitle">
         <h3 id="spotLoadingImportTitle">Lademittel importieren</h3>
@@ -11,7 +11,7 @@
             <button type="button" class="uk-button w-primary" data-import-ai<?= $loadingAiConfigured ? '' : ' disabled' ?>>Mit KI erkennen</button>
         </div>
         <p class="w-small w-muted">Die KI erhält den eingefügten Text und den Lademittelkatalog. <?= $loadingAi['use_customer_addresses'] ? 'Zusätzlich werden die Adressen des Angebotskunden zur Zuordnung von Absender und Empfänger übergeben.' : 'Kundenadressen werden nicht übergeben.' ?> Bitte Vorschläge prüfen und bei Bedarf korrigieren. Fehlende Angaben bleiben offen.</p>
-        <?php if (!$loadingAiConfigured): ?><p class="w-small w-muted">Die Lademittelerkennung ist deaktiviert oder OpenAI ist noch nicht eingerichtet. Die Administration kann sie unter KI-Einstellungen aktivieren.</p><?php endif; ?>
+        <?php if ($loadingAiTenantClosed): ?><p class="w-small w-muted"><span uk-icon="icon: lock; ratio: 0.8"></span> Lademittelerkennung mit KI: Im aktuellen Mandanten noch nicht freigegeben.</p><?php elseif (!$loadingAiConfigured): ?><p class="w-small w-muted">Die Lademittelerkennung ist deaktiviert oder OpenAI ist noch nicht eingerichtet. Die Administration kann sie unter KI-Einstellungen aktivieren.</p><?php endif; ?>
         <div class="uk-grid-small uk-margin-small-top" uk-grid>
             <label class="uk-width-1-2@s">Gewicht im Text (lokale Erkennung)
                 <select class="uk-select" data-import-weight><option value="position">Gesamtgewicht je Zeile</option><option value="unit">Gewicht je Lademittel</option></select>

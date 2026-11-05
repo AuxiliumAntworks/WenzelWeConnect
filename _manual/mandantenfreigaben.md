@@ -30,6 +30,7 @@ Ein Mandant soll unabhängig von der Anzahl der Mandanten über Daten und protok
 - Migration 477 übernimmt den bestehenden Ausschreibungsbetrieb (Arbeitsbereich bereit, Scope `tenders` aktiv) als freigegeben.
 - `TENANT_OFFER_READS` ist produktiv nicht gesetzt (lesend geprüft am 02.11.2026), Angebote und Kunden laufen weiter auf dem bisherigen Weg.
 - Kundendaten und Angebote lassen sich auf der Seite noch nicht freischalten, weil die Voraussetzung „Mandantenweg für alle Funktionen umgesetzt“ bis zu den Paketen B und C bewusst nicht erfüllt ist.
+- **Nachtrag 04.11.2026 (Paket C-I, siehe `angebote-mandanten-c1.md`):** Für weitere Mandanten ist der Angebotsweg bis PDF und Freigabe umgesetzt. Neue Freigabevoraussetzungen für Angebote: anbietendes Unternehmen und Angebotsvorlage für den Mandanten, Mandantendesign eingerichtet. Die Grundausstattung ergänzt Bereich/Richtlinie Angebote, Angebots-Rollenstandards und einen leeren Lagerlogistik-Katalog (nur fehlende Zeilen). Für Wenzel bleiben Kundendaten und Angebote gesperrt (`LEGACY_OWNER_PENDING`). Versand (PDF-/Link-/interne Mail, Kooperationsmail) bleibt für weitere Mandanten hinter dem neuen, standardmäßig ausgeschalteten Schalter `TENANT_OFFER_DELIVERY` gesperrt.
 
 ## Upload und Reihenfolge
 
@@ -98,7 +99,7 @@ Das ist eine technisch notwendige Änderung am frühen Bootstrap ohne Fachlogik,
 
 ## Bekannte Grenzen und offene Punkte
 
-- **Kunden und Angebote:** Diese Fachbereiche lassen sich erst nach den Paketen B (Kunden) und C (Angebote) freischalten. Rollenstandards für weitere Mandanten legt der mandantenneutrale Einrichtungsdienst an; er ist noch offen.
+- **Kunden und Angebote:** Weitere Mandanten können Angebote seit Paket C-I nutzen (bis PDF und Freigabe; Versand folgt). Für Wenzel bleiben beide Fachbereiche bis zur Wenzel-Umschaltung auf dem bisherigen Weg. Rollenstandards für weitere Mandanten legt der mandantenneutrale Einrichtungsdienst an; er ist noch offen.
 - **Domainsperre für Global Mind:** Die feste Sperre (`bootstrap.php`, `.htaccess`) wird erst beim ausdrücklich freigegebenen Freischaltschritt von Global Mind entfernt. Eine Pflegeoberfläche für Domains entsteht erst bei Bedarf (Entscheidung 10).
 - **Anmeldedesign im Fehlerfall:** Kann das Mandanten-Designprofil nicht geladen werden, zeigt die Anmeldeseite auf `wemail.global-mind.at` jetzt den hinterlegten Mandantennamen „GlobalMind“ statt des bisher fest codierten „Global Mind“. Im Normalbetrieb gibt es keinen Unterschied.
 - **Lokale Logo-Darstellung:** Lokal fehlt im Global-Mind-Kontext das Logo, auch auf der unveränderten Mandanten-Startseite. Ursache ist der synthetische Bestand ohne Global-Mind-Design; das ist kein Teil dieses Pakets.

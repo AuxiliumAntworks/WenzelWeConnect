@@ -5,12 +5,13 @@ namespace App\Views;
 
 final class OfferBlockRenderer
 {
-    public static function structuredHtml(array $block, array $data, array $pdfLayout = []): string {
+    /** @param ?callable(string):string $richText Variablen-Textrenderer des Angebots (derzeit für Intermodal-Relationstexte) */
+    public static function structuredHtml(array $block, array $data, array $pdfLayout = [], ?callable $richText = null): string {
         $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
         if ($kind === 'acceptance_signature') { return OfferAcceptanceSignatureRenderer::html((string)($block[OfferAcceptanceSignatureRenderer::PARTY_KEY] ?? '')); }
         if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::html($data['ftl_price_list'] ?? []); }
         if ($kind === 'warehouse_logistics') { return \App\Views\OfferWarehouseRenderer::pdfHtml($data); }
-        if ($kind === 'intermodal_route') { return \App\Services\IntermodalRenderer::pdfHtml($data['intermodal'] ?? $data); }
+        if ($kind === 'intermodal_route') { return \App\Services\IntermodalRenderer::pdfHtml($data['intermodal'] ?? $data, $richText); }
         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::pdfHtml($data['sea_freight'] ?? $data); }
         if ($kind === 'contact_placeholder') {
             $source = \App\Services\OfferContactBlockService::placeholderSource($block, $data);

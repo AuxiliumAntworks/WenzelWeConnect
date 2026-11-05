@@ -30,6 +30,7 @@ final class IntermodalQuickEntryService
     {
         $raw=$post['spot_request_ftl_relations'] ?? [];
         $relations=[];
+        $variant=IntermodalRelationData::variantFromPost($post,$data);
         foreach (array_slice(is_array($raw)?$raw:[],0,51) as $row) {
             if (!is_array($row)) { continue; }
             $relation=[];
@@ -38,12 +39,14 @@ final class IntermodalQuickEntryService
             }
             foreach (['sender','recipient'] as $side) {
                 $stops=is_array($row[$side.'_stops'] ?? null)?$row[$side.'_stops']:[];
-                $relation[$side.'_stops']=SpotPriceRequestService::relationStops([$side.'_stops'=>array_slice($stops,0,51)],$side,true);
+                // Neutral: Terminal zu Terminal, Vor- und Nachlauf entfallen vollständig.
+                $relation[$side.'_stops']=$variant==='neutral' ? [] : SpotPriceRequestService::relationStops([$side.'_stops'=>array_slice($stops,0,51)],$side,true);
             }
-            $relations[]=$relation;
+            $relations[]=$relation+IntermodalRelationData::fromPost($row);
         }
         $data['ftl_relations']=$relations;
         $data['entry_mode']='ftl_terminals';
+        $data['variant']=$variant;
         return $data;
     }
 
@@ -52,8 +55,26 @@ final class IntermodalQuickEntryService
         $data=self::formData($existing,$post);
         if (!$data['ftl_relations'] || count($data['ftl_relations'])>50) { throw new DomainException('Bitte 1 bis 50 Komplettladung-Relationen erfassen.'); }
         $terminals=array_column(self::terminals($pdo),null,'id');
+        $equipment=array_column(LoadEquipmentCatalogService::optionsForCategory($pdo,'rail_intermodal'),null,'code');
         $old=self::relations($existing);
         foreach ($data['ftl_relations'] as $index=>&$relation) {
+            IntermodalRelationData::validate($relation,$index);
+            $code=(string)$relation['load_equipment_code'];
+            $saved=self::savedEquipment($old,$code);
+            if ($code!=='' && isset($equipment[$code])) {
+                $relation['load_equipment_label']=(string)$equipment[$code]['name'];
+            } elseif ($code!=='' && $saved!==null) {
+                $relation['load_equipment_label']=$saved; // inzwischen deaktiviert: gespeicherte Zuordnung bleibt speicherbar
+            } elseif ($code!=='') {
+                throw new DomainException('Relation '.($index+1).': Das gewählte Lademittel ist nicht mehr verfügbar.');
+            } elseif (trim((string)($relation['trailer'] ?? ''))==='') {
+                throw new DomainException('Relation '.($index+1).': Bitte ein Lademittel auswählen.');
+            } else {
+                $relation['load_equipment_label']='';
+            }
+            // Bisherige Felder für einen Rückweg lesbar mitschreiben; die neue Ausgabe nutzt sie nicht.
+            $relation['price']=(string)($relation['prices'][0]['price'] ?? '');
+            if ($relation['load_equipment_label']!=='') { $relation['trailer']=$relation['load_equipment_label']; }
             foreach (['sender_stops','recipient_stops'] as $key) {
                 if (count($relation[$key])>50) { throw new DomainException('Höchstens 50 Adressen je Relation und Seite sind möglich.'); }
             }
@@ -72,6 +93,18 @@ final class IntermodalQuickEntryService
         unset($relation);
         // Keep historical rail snapshots untouched; quick-entry output does not use them.
         return $data;
+    }
+
+    /** Gespeicherte Lademittelbezeichnung einer bisherigen Relation mit demselben Code. */
+    private static function savedEquipment(array $old, string $code): ?string
+    {
+        if ($code==='') { return null; }
+        foreach ($old as $relation) {
+            if (is_array($relation) && strtoupper((string)($relation['load_equipment_code'] ?? ''))===$code && trim((string)($relation['load_equipment_label'] ?? ''))!=='') {
+                return (string)$relation['load_equipment_label'];
+            }
+        }
+        return null;
     }
 
     public static function freightData(array $data): array

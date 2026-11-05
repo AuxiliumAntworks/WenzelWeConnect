@@ -12,7 +12,8 @@ final class TenantOfferResources
         'block_template'=>'offer_block_template_sets','text_template'=>'offer_text_templates',
         'structure_rule'=>'offer_structure_rules','tariff'=>'freight_tariff_sets','zone_model'=>'freight_zone_models',
     ];
-    public const GLOBAL_KINDS=['service','block','block_template','structure_rule'];
+    // zone_model: user decision C14 (2026-11-04) – zone models apply to all tenants; freight imports create missing ones.
+    public const GLOBAL_KINDS=['service','block','block_template','structure_rule','zone_model'];
 
     public static function isGlobal(string $kind): bool
     {

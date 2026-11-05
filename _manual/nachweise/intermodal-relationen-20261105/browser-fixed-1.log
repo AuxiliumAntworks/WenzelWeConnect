@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+false !== true
+
+    at /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/tests/intermodal_fixed_browser_test.js:134:46 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

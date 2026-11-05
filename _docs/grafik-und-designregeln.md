@@ -316,7 +316,7 @@ Farbsemantik der Bausteinbearbeitung:
 - Für beauftragte Formularüberarbeitungen gelten zusätzlich die verbindlichen Abnahmekriterien in `AGENTS.md`, Abschnitt „Verbindliche Abnahme von Formularen und ausgelieferten Oberflächen“: kompakte Zweispaltigkeit, fluchtende Feldpaare, geprüfte Auswahlzustände, Inhaltsversionierung von Assets und Prüfung des tatsächlich ausgelieferten Stands.
 
 - Zusammengehörige Felder verwenden `wc-form-grid` mit `wc-field`. Labels, Eingaben und optionale Hilfetexte teilen sich je Zeile die Rasterhöhen (Subgrid), damit mehrzeilige Beschriftungen Eingaben nicht gegeneinander verschieben. Standard: zwei Spalten ab 800 px, darunter eine Spalte; `wc-form-grid__third`, `wc-form-grid__wide` und `wc-form-grid__full` bilden Drittel-, Zweidrittel- und volle Breite. Nicht editierbare Werte verwenden `wc-field__value` und dürfen mehrzeilig umbrechen.
-- Bausteinbearbeitung: gemeinsame Sections für Position und Textbereiche, separate Akkordeons für Vorlagen/Texthilfen/Einstellungen. Intermodal gliedert sich in Bahnverbindung, Vorlauf, Terminalpaar, Nachlauf und Karte/PDF-Ausgabe. Keine äußere Formular-Karte um diese Sections. Die Speicherleiste behält Aktionsreihenfolge und Farbsemantik, verwendet jedoch eine deckende Fläche ohne Unschärfe.
+- Bausteinbearbeitung: gemeinsame Sections für Position und Textbereiche, separate Akkordeons für Vorlagen/Texthilfen/Einstellungen. Intermodal (Nutzerfreigabe 05.11.2026) gliedert sich in die Section „Angebotsvariante“ (Direkt/Neutral für den ganzen Baustein) und die Section „Komplettladung-Daten“ mit einer Karte je Relation: Terminalpaar und vice versa, Vor-/Nachlauf (nur Direkt), Lademittel/Anzahl, Beladung/Beschreibung/Regellaufzeit, Preise (Fixplatz × Zustand), Fixplätze Mo–Fr (nur bei Fixplatz-Preis), ADR, enthaltene Leistungen, Ladungssicherung und Besonderheiten (Editor.js mit Variablen). Tabellen als `wc-table--responsive`; keine Karte und kein Transportdiagramm. Keine äußere Formular-Karte um diese Sections. Die Speicherleiste behält Aktionsreihenfolge und Farbsemantik, verwendet jedoch eine deckende Fläche ohne Unschärfe.
 - Formulare werden in klare Arbeitsschritte gegliedert, wenn der Prozess mehr als eine fachliche Entscheidung enthält.
 - Direkte visuelle Auswahlkarten sind einem schwer erfassbaren Dropdown vorzuziehen, wenn die Anzahl der Optionen überschaubar ist.
 - Eingabeflächen, Abstände und Gruppen müssen konsistent bleiben.
@@ -376,6 +376,7 @@ Moderne Detailseiten sind fokussierte Arbeitsoberflächen statt langer Datensamm
 - Tabellen, Karten, Filter und Buttonleisten dürfen keine horizontalen Überlagerungen erzeugen.
 - Text darf Bedienelemente nicht sprengen; lange Wörter und Werte müssen umbrechen oder verkleinert werden. Namen dürfen alternativ gemäß der globalen Regel mit Auslassungszeichen gekürzt werden.
 - Mobile Ansichten brauchen dieselbe fachliche Reihenfolge wie Desktop, nur vertikal sortiert.
+- Angebotslisten (Nutzerauftrag 04.11.2026): `/system/offers` und der Kunden-Tab „Angebote & Ausschreibungen“ nutzen denselben Baustein `app/Views/offers/list-table.php` und sind inhaltlich gleich; im Kunden-Tab entfällt nur der Kundenname (Spalte „Projekt / Angebot“, mobile Kartenüberschrift = Projekt | Titel). Wird eine mobile Angebotskarte schmal (Innenbreite ≤ 300 px, z. B. im Kunden-Tab), stehen „Vom“/„Bis“ untereinander statt mit Verbindungslinie (Container-Abfrage `wc-offer-card` in `mobile-entity-lists.css`).
 
 ## PDF- und Grafikregeln
 
@@ -528,8 +529,10 @@ Hinweise verlieren.
 - Nutzen verlinkte Tabellenzeilen das globale Zeilenlink-Muster (`Details` bzw. einzige Option, Hover-Feedback)?
 
 
-### Intermodaler Transportablauf im Angebots-PDF
+### Intermodal-Relationen im Angebots-PDF
 
-Im FTL-Terminalmodus zeigt jede Relation vier Kreise: Beladestelle, Terminal Vorlauf, Terminal Nachlauf, Entladestelle. Die verbindenden Abschnitte tragen LKW-, Lok- und LKW-Symbol; Schiene nutzt die zentrale Primärfarbe, Straße die dunkle Markenfarbe. Stationen zeigen gespeicherte Namen und Adressangaben, lange Texte umbrechen ohne Verschiebung der Grafik. Die Darstellung ist schematisch und unabhängig von Kartendiensten. Weitere Straßenstopps werden ausdrücklich erwähnt; vollständige Angaben bleiben in der FTL-Relation.
+Nutzerentscheidung 05.11.2026: Karte und Transportdiagramm entfallen im Intermodal-Baustein generell, auch bei neu erzeugten PDFs bestehender Angebote; versendete und archivierte PDFs bleiben unverändert. Gilt nur für Angebote mit Intermodal-Bausteinen, unabhängig von der PDF-Vorlage (Jahres- oder Tagespreisofferte).
 
-LKW-/Lok-Symbole werden zentral unter Design → PDF-Ausgabe → Intermodal-Icons gepflegt und proportional in einer einheitlichen Größenbegrenzung dargestellt. Für mPDF bleiben die Zeichenanweisungen und Tabellenmaße in der abgegrenzten PDF-View; Farben werden aus den zentralen Designwerten übergeben.
+Jede Relation beginnt mit einem kompakten Kopf („Relation 01 · Intermodal Direkt/Neutral“, Startterminal → bzw. bei vice versa ⇄ Zielterminal) mit Akzentlinie in der Primärfarbe des Mandantendesigns; nur dieser Kopf bleibt zusammen. Bei Direkt folgen Abholung/Zustellung wie bei Tagespreisen. Danach Anzahl/Lademittel/Beladungsart mit Beschreibung, Regellaufzeit, ADR-Text und Leistungsmerkmalen, die Preistabelle „Preisvariante | Preis“ (`pdf.table.numeric`, ADR je Relation wahlweise als Zuschlagszeile oder Endpreis inkl. ADR, kein Gesamtpreis), Fixplätze je Werktag (nur bei Fixplatz-Preis), enthaltene Leistungen sowie Ladungssicherung und Besonderheiten mit aufgelösten Variablen. Alle Tabellen sind umbrechbar; Renderer: `App\Views\IntermodalRelationPdfRenderer` (Wenzel- und Mandantenweg gemeinsam).
+
+Die zentral gepflegten LKW-/Lok-Symbole (Design → PDF-Ausgabe → Intermodal-Icons) bleiben als Einstellung erhalten, werden im Intermodal-PDF aber nicht mehr ausgegeben.

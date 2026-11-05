@@ -21,7 +21,7 @@ final class TenantOfferPdfMaps
         return $this->forOffer($offer,$action==='cooperation.open'?null:$actor);
     }
 
-    public function capturePublic(string $token,string $host):array
+    public function capturePublic(string|TenantOfferLinkGrant $token,string $host):array
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('Public PDF maps require snapshot transaction.');
         return $this->forOffer(TenantPublicOfferAccess::offer($this->pdo,$token,$host),null);

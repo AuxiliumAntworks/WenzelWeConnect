@@ -12,7 +12,8 @@ final class OfferTextTemplateService
     public static function deactivate(PDO $pdo, int $id, ?int $userId): void
     {
         if ($id <= 0) { return; }
-        $pdo->prepare('UPDATE offer_text_templates SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')
+        // Text templates of another tenant stay unchangeable on this page (LegacyOfferResourceFilter).
+        $pdo->prepare('UPDATE offer_text_templates SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 'offer_text_templates'))
             ->execute([':user'=>$userId, ':id'=>$id]);
     }
 
@@ -34,7 +35,7 @@ final class OfferTextTemplateService
         ];
         if ($id > 0) {
             $params[':id'] = $id;
-            $pdo->prepare('UPDATE offer_text_templates SET block_id=:block_id,title=:title,freight_type=:freight_type,content=:content,text_align=:text_align,is_default=:is_default,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($params);
+            $pdo->prepare('UPDATE offer_text_templates SET block_id=:block_id,title=:title,freight_type=:freight_type,content=:content,text_align=:text_align,is_default=:is_default,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 'offer_text_templates'))->execute($params);
         } else {
             $params[':created_by'] = $userId;
             $pdo->prepare('INSERT INTO offer_text_templates (block_id,title,freight_type,content,text_align,is_default,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:block_id,:title,:freight_type,:content,:text_align,:is_default,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW())')->execute($params);
@@ -47,7 +48,7 @@ final class OfferTextTemplateService
     {
         $edit = null;
         if ($editId > 0) {
-            $stmt = $pdo->prepare('SELECT * FROM offer_text_templates WHERE id=:id');
+            $stmt = $pdo->prepare('SELECT t.* FROM offer_text_templates t WHERE t.id=:id'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 't'));
             $stmt->execute([':id'=>$editId]);
             $edit = $stmt->fetch() ?: null;
         }
@@ -57,7 +58,7 @@ final class OfferTextTemplateService
             'freightTypes'=>self::freightTypes(),
             'alignments'=>OfferTextAlignmentService::options(),
             'blocks'=>$pdo->query('SELECT id,name,code FROM offer_blocks WHERE is_active=1 ORDER BY sort_order,name')->fetchAll(),
-            'rows'=>$pdo->query('SELECT t.*,b.name AS block_name,b.code AS block_code FROM offer_text_templates t LEFT JOIN offer_blocks b ON b.id=t.block_id ORDER BY t.is_active DESC,t.freight_type,t.sort_order,t.title')->fetchAll(),
+            'rows'=>$pdo->query('SELECT t.*,b.name AS block_name,b.code AS block_code FROM offer_text_templates t LEFT JOIN offer_blocks b ON b.id=t.block_id WHERE 1=1'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 't').' ORDER BY t.is_active DESC,t.freight_type,t.sort_order,t.title')->fetchAll(),
         ];
     }
 
@@ -83,7 +84,7 @@ final class OfferTextTemplateService
         try {
             $pdo = Database::pdo();
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_text_templates')) { return []; }
-            $where = ['is_active=1'];
+            $where = ['t.is_active=1'];
             $params = [];
             if ($blockId && $blockId > 0) {
                 $where[] = '(block_id IS NULL OR block_id=:block_id)';
@@ -96,7 +97,9 @@ final class OfferTextTemplateService
                 $where[] = '(freight_type="general" OR freight_type=:freight_type)';
                 $params[':freight_type'] = $freightType;
             }
-            $stmt = $pdo->prepare('SELECT * FROM offer_text_templates WHERE '.implode(' AND ', $where).' ORDER BY is_default DESC, sort_order, title');
+            // Previous path only; tenant mode filters by ownership/grant in the caller (OfferController).
+            $legacy = \App\Tenancy\LegacyOfferTenantGate::active() ? '' : \App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 't');
+            $stmt = $pdo->prepare('SELECT t.* FROM offer_text_templates t WHERE '.implode(' AND ', $where).$legacy.' ORDER BY t.is_default DESC, t.sort_order, t.title');
             $stmt->execute($params);
             return $stmt->fetchAll();
         } catch (Throwable) { return []; }
@@ -107,10 +110,11 @@ final class OfferTextTemplateService
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_text_templates')) { return null; }
         $title = $profile === 'daily_price' ? 'Einleitung * Tagespreis' : 'Einleitung * Standard';
         try {
-            $stmt = $pdo->prepare('SELECT *
-            FROM offer_text_templates
-            WHERE is_active=1 AND LOWER(TRIM(title))=LOWER(TRIM(:title))
-            ORDER BY (block_id IS NOT NULL) DESC, is_default DESC, sort_order, id
+            $legacy = \App\Tenancy\LegacyOfferTenantGate::active() ? '' : \App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 't');
+            $stmt = $pdo->prepare('SELECT t.*
+            FROM offer_text_templates t
+            WHERE t.is_active=1 AND LOWER(TRIM(t.title))=LOWER(TRIM(:title))'.$legacy.'
+            ORDER BY (t.block_id IS NOT NULL) DESC, t.is_default DESC, t.sort_order, t.id
             LIMIT 1');
             $stmt->execute([':title'=>$title]);
             return $stmt->fetch() ?: null;

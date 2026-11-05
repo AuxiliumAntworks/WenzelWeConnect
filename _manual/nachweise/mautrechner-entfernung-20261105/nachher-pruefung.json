@@ -1,0 +1,33 @@
+{
+ "phase": "nachher",
+ "toolStatus": 200,
+ "h1": "Entfernungsberechnung",
+ "back": 1,
+ "toolNav": [
+  {
+   "scope": ".wc-nav-panel--tools",
+   "count": 2,
+   "text": "Entfernungsberechnung"
+  },
+  {
+   "scope": "details[data-mobile-nav-group=\"tools\"]",
+   "count": 2,
+   "text": "Entfernungsberechnung"
+  }
+ ],
+ "vehicleFields": 0,
+ "tollSections": 0,
+ "scripts": "/assets/admin/route-distance.js?v=8c160a7b9f59156b",
+ "resultVisible": 1,
+ "calcPostHasVehicle": false,
+ "distance": "185,0 km",
+ "mobileScrollWidth": 390,
+ "settingsStatus": 200,
+ "settingsOverviewToll": 0,
+ "allTollLinks": 0,
+ "settingsLinksTotal": 284,
+ "tollSettingsStatus": 404,
+ "customerStatus": 403,
+ "customerRoutesSection": 0,
+ "errors": []
+}

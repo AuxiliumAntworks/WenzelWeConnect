@@ -10,7 +10,7 @@ final class TenantOfferCustomerResponse
 {
     public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?\Closure $render=null,private readonly ?\App\Services\MailTransport $transport=null) {}
 
-    public function apply(string $token,array $input,array $server,?callable $notify=null):array
+    public function apply(string|TenantOfferLinkGrant $token,array $input,array $server,?callable $notify=null):array
     {
         $archive=new TenantOfferCustomerAcceptanceArchive($this->pdo,$this->root,$this->render);
         $notification=new TenantOfferCustomerNotification($this->pdo,$this->transport);

@@ -19,7 +19,7 @@ final class TenantOfferPdfDesign
         return $this->forTenant($tenant);
     }
 
-    public function forPublicOffer(string $token,string $host):array
+    public function forPublicOffer(string|TenantOfferLinkGrant $token,string $host):array
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('Public PDF design requires snapshot transaction.');
         $offer=TenantPublicOfferAccess::offer($this->pdo,$token,$host);

@@ -26,6 +26,10 @@ $customerAddresses=[
  ['name'=>'Niederlassung Süd','street'=>'Hafenstraße 9','zip'=>'','city'=>'Beograd','country'=>'RS','label'=>'Niederlassung Süd','type_label'=>'Niederlassung'],
 ];
 $pdo->exec('CREATE TABLE offer_intermodal_terminals (id INTEGER PRIMARY KEY,name TEXT,street TEXT,zip TEXT,city TEXT,country_code TEXT,is_active INTEGER)');
+// Intermodal-Lademittel (Kategorie rail_intermodal) für die erweiterte Relation (05.11.2026).
+$pdo->exec('CREATE TABLE freight_pallet_types (id INTEGER PRIMARY KEY,code TEXT,name TEXT,short_label TEXT,description TEXT,category_codes_json TEXT,is_active INTEGER,sort_order INTEGER)');
+$pdo->exec("INSERT INTO freight_pallet_types (code,name,short_label,description,category_codes_json,is_active,sort_order) VALUES ('IM_SATTEL','Sattelauflieger kranbar','','','[\"rail_intermodal\"]',1,10),('IM_C45','Container 45 Fuß','','','[\"rail_intermodal\"]',1,20)");
+$intermodalEquipment=App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo,'rail_intermodal');
 $insert=$pdo->prepare('INSERT INTO offer_intermodal_terminals VALUES (?,?,?,?,?,?,?)');
 foreach($terminals as $terminal)$insert->execute([$terminal['id'],$terminal['name'],$terminal['street'],$terminal['zip'],$terminal['city'],$terminal['country_code'],1]);
 if(($argv[1] ?? '')==='save'){
@@ -36,6 +40,7 @@ if(in_array(($argv[1] ?? ''),['settings','rail','wien'],true)){
  $segments=[['id'=>1,'name'=>'Süd','from_terminal_id'=>1,'to_terminal_id'=>2,'geometry_json'=>json_encode($coordsA),'source_note'=>'Testdaten','status'=>'verified','is_active'=>1,'revision'=>1],['id'=>2,'name'=>'Nord','from_terminal_id'=>2,'to_terminal_id'=>3,'geometry_json'=>json_encode($coordsB),'source_note'=>'Testdaten','status'=>'functional','is_active'=>1,'revision'=>1]];
  if (($argv[1] ?? '')==='rail') { $actual=App\Services\IntermodalConnectionService::templates()['graz_wels']['path'];$segments[0]['name']='Graz → Wels';$segments[0]['geometry_json']=json_encode($actual);$segments[0]['status']='unreviewed';$segments[0]['source_note']='Korrigierte OSM-Gleisgeometrie'; }
  if (($argv[1] ?? '')==='wien') { $segments[0]['name']='Wels → Wiencont';$segments[0]['geometry_json']=json_encode(App\Services\IntermodalConnectionService::templates()['wels_wien_terminals']['path']);$segments[0]['status']='unreviewed'; }
+ $includedServicesReady=true;$includedServices=[['id'=>1,'label'=>'Kranhub','default_quantity'=>'2','is_default'=>true],['id'=>2,'label'=>'Schienenfracht inklusive Terminalhandling und Abstellung bis 48 Stunden','default_quantity'=>'','is_default'=>false]];
  $connections=[['id'=>1,'name'=>'Süd → Nord','segment_ids_json'=>'[1,2]','is_active'=>1]];$segment=$segments[0];$connection=$connections[0];$templates=['fixture_rail'=>['stations'=>['Süd','Mitte']]];$availableConnectionIds=[1];$error='';$post=[];
  require __DIR__.'/../../app/Views/settings/intermodal.php';exit;
 }
@@ -52,7 +57,7 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
  $editorKind=($argv[1] ?? '')==='block-text'?'free_text':'intermodal_route';
  $block=['id'=>7340,'block_id'=>1,'title'=>'Intermodale Zustellung – Österreich / Niederlassung mit ausführlicher Bezeichnung','library_name'=>'Intermodal','group_name'=>'Transportleistungen','group_code'=>'transport','block_code'=>'intermodal.delivery','content'=>'Einleittext mit Umlauten: Österreich, Straße, Übergabe.','edit_status'=>'open'];
  $blockData=['intermodal'=>$data,'post_content'=>'Ausleittext bleibt erhalten.'];
- $intermodalTerminals=$terminals;$intermodalConnections=$connections;$intermodalCustomerAddresses=$customerAddresses;$countryOptions=['AT'=>'Österreich','DE'=>'Deutschland','BA'=>'Bosnien und Herzegowina'];
+ $intermodalTerminals=$terminals;$intermodalConnections=$connections;$intermodalIncludedCatalog=[];$intermodalCustomerAddresses=$customerAddresses;$countryOptions=['AT'=>'Österreich','DE'=>'Deutschland','BA'=>'Bosnien und Herzegowina'];
  if (($argv[1] ?? '')==='block-empty') {$blockData['intermodal']=App\Services\IntermodalOfferService::emptyData();$intermodalConnections=[];$intermodalCustomerAddresses=[];}
  if (($argv[1] ?? '')==='block-spot') {
   $editorKind='freight_spot';$block['block_code']='freight.spot';$block['title']='FTL-Test';
@@ -109,5 +114,5 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
 }
 if (($argv[1] ?? '')==='ftl-reference') { echo App\Services\SpotPriceRequestRenderer::ftlFormHtml(App\Services\IntermodalQuickEntryService::relations($data));exit; }
 page_start();echo '<form method="post" action="/save"><div class="uk-grid-small" uk-grid>';
-echo App\Services\IntermodalRenderer::formHtml($data,$connections,['AT'=>'Österreich','DE'=>'Deutschland'],[],$customerAddresses,'',$terminals,1);
+echo App\Services\IntermodalRenderer::formHtml($data,$connections,['AT'=>'Österreich','DE'=>'Deutschland'],[],$customerAddresses,'',$terminals,1,$intermodalEquipment);
 echo '</div><button class="uk-button w-primary uk-margin-top" type="submit">Baustein speichern</button></form>';page_end();

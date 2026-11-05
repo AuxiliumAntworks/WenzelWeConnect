@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-04",
+  "status": "accepted_in_production",
+  "scope": "Paket C-I: Angebote für weitere Mandanten bis PDF und Freigabe über die bestehenden Wenzel-Wege mit Mandanten- und Rechteprüfung (C1–C14). Ohne TENANT_OFFER_READS keine Wirkung auf den Angebotsbetrieb; Wenzel bleibt auf dem bisherigen Weg.",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Tenancy/LegacyOfferTenantGate.php",
+      "sha256": "ee89f9525d0270e4e80ce672bcc88bb15b214832c9ba2fd80f29d82ef644ef91",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServiceResolution.php",
+      "sha256": "55c7f3d5de6a91a6e296859a5884f81eba47dc1d6f7fc090bd95c2a74aa49da6",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "f05817b7b9981d1ed28664ef2bedb3e4e23836ec93aabf7b6143068d82f37a84",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/OfferReadController.php",
+      "sha256": "afee922d5cc6e838c26bc26903a1d48ea475449d98be8af4133880a2c61f9731",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceGroupController.php",
+      "sha256": "fae9ab5c965793c9198500518378b5720f5433afc1f92369951d3e1898f52eaa",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "39741e88a89f4ac13bb58f7d16cbabb0619622e89a1114246b703076f052a7c9",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferFormController.php",
+      "sha256": "344b44dc9324cabecd96e18736dee293fd05d6983583cf568bee877abd19d8ae",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Router.php",
+      "sha256": "b6e0ec26db5e44fa1bf08abcf9cb7fc02cbc7b94ce8d9a777e41c0482493abe9",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "454815acbfc25dd77180c480b1d4905849daf17f7c18eb1b0998d06719b9121a",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/TenantOfferRouteBoundary.php",
+      "sha256": "39811254525ad0afb1ff67d8d4b7f05b2aed8655b169bd3dbb0a37c493d37913",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "0fcf9af036f8037e087d5bddb7ec01b6ed3e4f714117d112d3594ccd149edbf8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferBlockActionService.php",
+      "sha256": "08394d5b91553e20b780bf49567882bdecf45efef4c0339ab5297d2ecc2fddba",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "8dfa40555f8c916fb4aed800aaf56bcad5b181b122736e0deedfa61510029506",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferContactAssignmentService.php",
+      "sha256": "7f8ece0fcb45ecf474c42666b9c713229c236845aab9a58a5663af77f66691d0",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferFreightBulkinessService.php",
+      "sha256": "04938c3f9ce707f6b7723ee5478970b3edf127683dfa2606987c36ea67a8d588",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferFreightLoadingUnits.php",
+      "sha256": "973eb58a15e75e1fab065ffcc6d1e2c7315e6bf04518cb98eaa32c1e9e51839f",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferFreightPriceUnit.php",
+      "sha256": "7fd0a491badd68a234d190ffbedd0da419020070f30be5273b2d9512dbbe0c70",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "9410e057c5b71a4d3528de45ed1e0268d3d3242ffc2884977f49d32833bdc7c8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Services/OfferFreightTextService.php",
+      "sha256": "7127571f66da03a7cbb52787d2dd63905675e67b2e17f289d9d3f751fedd9224",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "cc5c5dda8065b1dcd93ad2f30f270c1f199a7eb947e698f0f44a27525b4ca85a",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantBaseSetup.php",
+      "sha256": "2b38813a12b57043a81d19d650f88c35e2c55706848e0c980811201db35fdc7f",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "6292053269a7d3b638bba5fc5f5f1268e9030dda93ba2f04f383f9dcb5cd1ba1",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfMatrixSelection.php",
+      "sha256": "74036198037a44dfa6565208debc5496aca92ef6d0eddcfe5daba05e813029d3",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "16ded456b82119c2a4057bffeb95c3c57d0a7cdf8f821f699c0db813b48bc4f8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfStructure.php",
+      "sha256": "07101827f0443cd6e7275772d494320890d0ec884262a3f87aff3589c2926a2f",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferResources.php",
+      "sha256": "4ded0542fa005816a8784175252ab8457199baa43cd863de25879391004cb897",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/approval.php",
+      "sha256": "0866ec08bf23359d2f48ad736137e0b50f15f27c3d49e6a18729a5e4b14e2c72",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "1eff9ce79a893b67061bc0598a3f5484e499b5acdd37da2a28befa68aa522640",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/comments.php",
+      "sha256": "67b0ef48f8bbcd36aa74be182a2c9b07cc9282617bc509a15d4a77887a2b815f",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/customer-delivery-actions.php",
+      "sha256": "12de95152669f47a50b3f7cebc98693b02ad03fcb518c350305d7176b3b44441",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/edit-locked.php",
+      "sha256": "cd6e9ae7209f1e33c1ce35b915047054dfce7d2bb5865c7c7192c198cc8c912a",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "6fc9080827d78e5c1cf80e83afeb3ba7fcfbbc30cf360d2fe14e7385051a0a3b",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "754812645ad91ab7be6a2b6aeb515d361f42e989746fbaebaee468a85277ee79",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/index.php",
+      "sha256": "a6201e63125b91ccea3b4910a231b2332b838cd908d449a276a1efab9ce2c3d5",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "155c3f53e1678c47090ed76d7d02dcfc79aaad6249f750b0ea2b38a0a2662cf4",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/spot/address-ai.php",
+      "sha256": "40bf5829fb3b6c6c5e24054b477fa98d2ef7709570cc02dd2d1bc26ddc3916aa",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/spot/loading-import.php",
+      "sha256": "24ada3400ca02c8dc1173dff0c554cbd217359616cdcaa37cc263dd16752cfb8",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/offers/spot/tour-stop.php",
+      "sha256": "f5f5934b98c62091fb5e7c6a65384a8d1c567b22884300adfb1f8a35db7ba9f5",
+      "kind": "geändert"
+    }
+  ],
+  "migration": [],
+  "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261104-angebote-mandanten-c1/, vom Agenten angelegt, hashgleich mit dem Server). Zuerst die 2 neuen, dann die 36 geänderten Laufzeitdateien hochladen. Keine Migration. Danach die lesende Nachprüfung aus _manual/angebote-mandanten-c1.md.",
+  "activation": "Keine Aktivierung mit dem Upload. TENANT_OFFER_READS bleibt produktiv ungesetzt. Die Freischaltung für Global Mind (Grundausstattung anwenden, eigenes anbietendes Unternehmen, Vorlage, Tariffreigaben, Design, Schalter, Freigabe Angebote) ist ein gesonderter, ausdrücklich freizugebender Schritt.",
+  "rollback": "43 Dateien aus der Sicherung hochladen, app/Tenancy/LegacyOfferTenantGate.php und app/Tenancy/TenantOfferPdfServiceResolution.php entfernen; keine Datenbankrücksicherung.",
+  "server_check": "04.11.2026 lesend (prod-probe18, vom Nutzer ausgeführt): 36/36 geänderte Laufzeitdateien und 7 Testdateien hashgleich mit dem Ausgangsstand, die 4 neuen Dateien fehlen; TENANT_OFFER_READS, TENANT_OFFER_DELIVERY, TENANT_CUSTOMER_READS nicht gesetzt; TENANT_TENDER_WORKFLOWS=1; nur Wenzel-Ausschreibungen freigeschaltet; 879 Angebote, alle tenant_id=1.",
+  "local_only": [
+    "tests/offer_loading_ai_routes_test.php",
+    "tests/support/tenant_offer_group_overview_preview.php",
+    "tests/tenant_area_releases_mariadb_test.php",
+    "tests/tenant_offer_global_catalogs_test.php",
+    "tests/tenant_offer_paket_c_browser_test.js",
+    "tests/tenant_offer_pdf_matrix_presentation_test.php",
+    "tests/tenant_offer_pdf_service_resolution_test.php",
+    "tests/tenant_offer_resource_ownership_mariadb_test.php",
+    "tests/tenant_route_policy_test.php",
+    "_manual/angebote-mandanten-c1.md",
+    "_manual/angebote-mandanten-c1-upload.json",
+    "_manual/nachweise/angebote-mandanten-c1-20261104/",
+    "_docs/mandantenfaehigkeit/paket-c-angebote-konzept-2026-11-03.md"
+  ],
+  "backup": {
+    "files": 43,
+    "origin": "Projektordner, per lesendem Serverabgleich 04.11.2026 als hashgleich bestätigt",
+    "database": "nicht nötig (keine Migration, keine Datenänderung beim Upload)"
+  },
+  "open": [
+    "Freischaltung Global Mind (gesondert)",
+    "Versand für weitere Mandanten (C3 Schritt 2, TENANT_OFFER_DELIVERY)",
+    "Startwerte-Paket (C13/C14)",
+    "Wenzel-Umschaltung (B-II-b, Angebote)"
+  ],
+  "post_check": "04.11.2026 lesend (prod-probe19, vom Nutzer ausgeführt): 38/38 Dateien hashgleich; TENANT_OFFER_READS, TENANT_OFFER_DELIVERY, TENANT_CUSTOMER_READS nicht gesetzt; Fehlerprotokoll (letzte Schreibung 08:51) ohne Treffer zu geänderten Programmteilen, 0 schwere Fehler am 04.11.2026.",
+  "acceptance": "04.11.2026: Nutzer bestätigt Sichtprüfung Wenzel (Liste, Detail, Baustein-Editor, Frachtseite, PDF) unverändert"
+}

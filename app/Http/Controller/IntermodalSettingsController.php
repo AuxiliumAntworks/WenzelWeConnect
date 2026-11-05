@@ -4,6 +4,7 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
 use App\Core\Audit;
+use App\Services\IntermodalCompanyLockOverride;
 use App\Services\IntermodalConnectionService;
 use App\Services\IntermodalMapService;
 use App\Services\IntermodalRouteProposalService;
@@ -62,6 +63,16 @@ final class IntermodalSettingsController extends AbstractController
                     Audit::log('intermodal.connections.generated',\current_user_id(),'offer_intermodal_connections',null,$result);
                     $_SESSION['intermodal_generation_result']=$result;
                     $this->redirect('/system/settings/intermodal#connections');
+                } elseif (($post['action'] ?? '')==='company_lock') {
+                    if (!Auth::isSysadmin() || Auth::viewAsRoleId() !== null || Auth::isImpersonating()) {
+                        http_response_code(403); echo 'Diese Einstellung darf nur ein Sysadmin ändern.'; return;
+                    }
+                    IntermodalCompanyLockOverride::save($pdo,(int)\current_user_id(),$post['company_lock_lifted'] ?? null,$post['company_lock_expected'] ?? null,$_SESSION);
+                    $this->redirect('/system/settings/intermodal?saved=1#company-lock');
+                } elseif (($post['action'] ?? '')==='included_services') {
+                    $result=\App\Services\IntermodalIncludedServiceCatalog::save($pdo,$post['included_services'] ?? [],(int)\current_user_id());
+                    Audit::log('intermodal.included_services.saved',\current_user_id(),\App\Services\IntermodalIncludedServiceCatalog::TABLE,null,$result);
+                    $this->redirect('/system/settings/intermodal?saved=1#included-services');
                 } elseif (($post['action'] ?? '')==='services') {
                     $profile=strtolower(trim((string)($post['intermodal_rail_router_profile'] ?? '')));
                     if ($profile!=='' && !preg_match('/^[a-z_]{1,30}$/',$profile)) { throw new DomainException('Ungültiges Bahn-Router-Profil (nur Kleinbuchstaben und _).'); }
@@ -99,6 +110,11 @@ final class IntermodalSettingsController extends AbstractController
             'router'=>IntermodalRoutingService::railRouterBaseUrl(),
             'profile'=>IntermodalRoutingService::railRouterProfile(),
         ];
+        $includedServicesReady=\App\Services\IntermodalIncludedServiceCatalog::ready($pdo);
+        $includedServices=\App\Services\IntermodalIncludedServiceCatalog::rows($pdo);
+        if ($error!=='' && ($post['action'] ?? '')==='included_services') { $includedServices=array_values(array_filter((array)($post['included_services'] ?? []),'is_array')); }
+        $companyLockLifted=IntermodalCompanyLockOverride::lifted($pdo);
+        $canManageCompanyLock=Auth::isSysadmin() && Auth::viewAsRoleId()===null && !Auth::isImpersonating();
         echo $this->render('settings/intermodal',get_defined_vars());
     }
 }

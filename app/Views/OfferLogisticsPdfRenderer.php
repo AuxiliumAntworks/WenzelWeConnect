@@ -105,7 +105,7 @@ final class OfferLogisticsPdfRenderer
             $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'offer-text-block', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
         }
         $b = \App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, $userId);
-        $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData, $pdfLayout);
+        $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData, $pdfLayout, static fn(string $text): string => \App\Views\OfferContentRenderer::htmlForPdf($text, $offer, (int)$offer['id'], null, null, $userId));
         if ($structuredHtml !== '') { $html .= $structuredHtml; }
         $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, $userId);
         $postContentHtml = \App\Views\OfferContentRenderer::applyTextAlign($postContentHtml, (string)($blockData['text_align'] ?? 'left'));

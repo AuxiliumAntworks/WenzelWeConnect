@@ -1,0 +1,23 @@
+/* Intermodal-Baustein: Abstände und Tabellendetails der Relationsbearbeitung (nur Design-Tokens). */
+[data-intermodal-form] [hidden] { display: none !important; }
+.w-intermodal-relation__block { margin-top: var(--wc-gap-section); }
+.w-intermodal-relation > .wc-check { margin-top: var(--wc-gap-field); }
+.w-intermodal-relation [data-intermodal-direct-only] { margin-top: var(--wc-gap-field); }
+.w-intermodal-relation .wc-table-heading__title { margin: 0; }
+.w-intermodal-relation .wc-table-wrap + template + .w-small,
+.w-intermodal-relation .wc-table-wrap + template + .w-small + .wc-actions,
+.w-intermodal-relation .wc-table-wrap + template + .wc-actions,
+.w-intermodal-relation [data-intermodal-services-empty] + .wc-actions { margin-top: var(--wc-gap-field); }
+.w-intermodal-table th { text-align: left; }
+.w-intermodal-table th.w-intermodal-table__numeric { text-align: right; }
+.w-intermodal-table td:last-child { width: 1%; white-space: nowrap; }
+.wc-actions > .w-intermodal-catalog-select { width: auto; min-width: 18rem; max-width: 100%; }
+@media (min-width: 1001px) {
+  .w-intermodal-table__quantity { width: 8rem; }
+  .w-intermodal-table__check { width: 17rem; }
+  .w-intermodal-table__action { width: 8rem; }
+}
+@media (max-width: 1000px) {
+  .w-intermodal-table td:last-child { width: 100%; white-space: normal; }
+  .wc-actions > .w-intermodal-catalog-select { min-width: 0; width: 100%; }
+}

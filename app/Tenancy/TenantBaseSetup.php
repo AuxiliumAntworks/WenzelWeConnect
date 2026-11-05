@@ -8,8 +8,8 @@ use PDO;
 use Throwable;
 
 /**
- * Generic base setup for any tenant (decision B6): the five roles, the scopes of customers and tenders
- * (created closed) and the confirmed role standards. Only missing rows are added; existing tenant values,
+ * Generic base setup for any tenant (decision B6, offers added 2026-11-03): the five roles, the scopes of customers,
+ * offers and tenders (created closed) and the confirmed role standards (offers: as applied live for Wenzel, OP-004). Only missing rows are added; existing tenant values,
  * memberships and releases are never changed. Area release opens the scopes (TenantAreaReleases).
  */
 final class TenantBaseSetup
@@ -27,12 +27,19 @@ final class TenantBaseSetup
         $levels = [];
         foreach ($this->rows('SELECT role_id,scope_code FROM tenant_role_permissions WHERE tenant_id=?'.$forUpdate, [$tenant]) as $r) $levels[$r['role_id'].'|'.$r['scope_code']] = true;
         $actions = [];
-        foreach ($this->rows("SELECT role_id,action_code FROM tenant_role_action_permissions WHERE tenant_id=? AND scope_code='customers'".$forUpdate, [$tenant]) as $r) $actions[$r['role_id'].'|'.$r['action_code']] = true;
+        foreach ($this->rows("SELECT role_id,action_code FROM tenant_role_action_permissions WHERE tenant_id=? AND scope_code IN ('customers','offers')".$forUpdate, [$tenant]) as $r) $actions[$r['role_id'].'|'.$r['action_code']] = true;
+        $offerScopes = [];
+        foreach ($this->rows('SELECT role_id FROM tenant_role_offer_scopes WHERE tenant_id=?'.$forUpdate, [$tenant]) as $r) $offerScopes[(int)$r['role_id']] = true;
 
         $tenderScopes = array_keys(TenantTenderPermissionCatalog::LABELS);
-        $customerLevels = 0; $customerActions = 0; $customerActionTotal = 0; $tenderLevels = 0; $tenderTotal = 0;
+        $customerLevels = 0; $customerActions = 0; $customerActionTotal = 0; $tenderLevels = 0; $tenderTotal = 0; $offerDone = 0; $offerTotal = 0;
         foreach (TenantTenderRoleStandardCatalog::ROLES as $code => $_) {
             $id = $roleIds[$code] ?? null;
+            $offerTotal += 2 + count(OfferActionCatalog::LABELS);
+            if ($id !== null) {
+                $offerDone += (int)isset($levels[$id.'|offers']) + (int)isset($offerScopes[(int)$id]);
+                foreach (OfferActionCatalog::LABELS as $key => $_label) $offerDone += (int)isset($actions[$id.'|action.offers.'.$key]);
+            }
             if ($id !== null && isset($levels[$id.'|customers'])) $customerLevels++;
             foreach (CustomerActionCatalog::roleActions()[$code] as $action) { $customerActionTotal++; if ($id !== null && isset($actions[$id.'|'.$action])) $customerActions++; }
             foreach (TenantTenderRoleStandardCatalog::LEVELS[$code] as $scope => $_level) { $tenderTotal++; if ($id !== null && isset($levels[$id.'|'.$scope])) $tenderLevels++; }
@@ -44,7 +51,14 @@ final class TenantBaseSetup
             ['label'=>'Bereiche Ausschreibungen', 'done'=>count(array_intersect($tenderScopes, $scopes)), 'total'=>count($tenderScopes)],
             ['label'=>'Rollenstandards Kunden', 'done'=>$customerLevels + $customerActions, 'total'=>count(TenantTenderRoleStandardCatalog::ROLES) + $customerActionTotal],
             ['label'=>'Rollenstandards Ausschreibungen', 'done'=>$tenderLevels, 'total'=>$tenderTotal],
+            ['label'=>'Bereich und Richtlinie Angebote', 'done'=>(int)in_array('offers', $scopes, true) + (int)in_array('offers', $policies, true), 'total'=>2],
+            ['label'=>'Rollenstandards Angebote', 'done'=>$offerDone, 'total'=>$offerTotal],
         ];
+        // Empty warehouse catalog (user decision 2026-11-03): every block editor needs one; maintenance follows with the settings.
+        if (\App\Core\DatabaseSchema::tableExists($this->pdo, 'tenant_warehouse_catalogs')) {
+            $warehouse = $this->rows('SELECT tenant_id FROM tenant_warehouse_catalogs WHERE tenant_id=?'.$forUpdate, [$tenant]);
+            $items[] = ['label'=>'Lagerlogistik-Katalog', 'done'=>count($warehouse), 'total'=>1];
+        }
         $complete = array_reduce($items, static fn(bool $c, array $i): bool => $c && $i['done'] === $i['total'], true);
         return ['items'=>$items, 'complete'=>$complete, 'version'=>hash('sha256', json_encode($items, JSON_THROW_ON_ERROR))];
     }
@@ -67,12 +81,21 @@ final class TenantBaseSetup
             foreach (TenantTenderRoleStandardCatalog::ROLES as $code => $name) $add('INSERT IGNORE INTO tenant_roles(tenant_id,code,name) VALUES(?,?,?)', [$tenant, $code, $name], 'roles');
             foreach (['customers', ...array_keys(TenantTenderPermissionCatalog::LABELS)] as $scope) $add('INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,?,0)', [$tenant, $scope], 'scopes');
             $add("INSERT IGNORE INTO tenant_action_policies(tenant_id,scope_code,is_enabled) VALUES(?,'customers',0)", [$tenant], 'policies');
+            $add("INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,'offers',0)", [$tenant], 'scopes');
+            if (\App\Core\DatabaseSchema::tableExists($this->pdo, 'tenant_warehouse_catalogs')) {
+                $add("INSERT IGNORE INTO tenant_warehouse_catalogs(tenant_id,values_json,revision) VALUES(?,JSON_OBJECT('locations_json','[]','services_json','[]','module_types_text','','unit_options_text','','storage_types_text',''),1)", [$tenant], 'scopes');
+            }
+            $add("INSERT IGNORE INTO tenant_action_policies(tenant_id,scope_code,is_enabled) VALUES(?,'offers',0)", [$tenant], 'policies');
             $roleIds = array_column($this->rows('SELECT id,code FROM tenant_roles WHERE tenant_id=?', [$tenant]), 'id', 'code');
             foreach (TenantTenderRoleStandardCatalog::ROLES as $code => $_) {
                 $role = (int)$roleIds[$code];
                 $add("INSERT IGNORE INTO tenant_role_permissions(tenant_id,role_id,scope_code,access_level) VALUES(?,?,'customers',?)", [$tenant, $role, CustomerActionCatalog::ROLE_LEVELS[$code]], 'role_levels');
                 foreach (TenantTenderRoleStandardCatalog::LEVELS[$code] as $scope => $level) $add('INSERT IGNORE INTO tenant_role_permissions(tenant_id,role_id,scope_code,access_level) VALUES(?,?,?,?)', [$tenant, $role, $scope, $level], 'role_levels');
                 foreach (CustomerActionCatalog::roleActions()[$code] as $action) $add("INSERT IGNORE INTO tenant_role_action_permissions(tenant_id,role_id,scope_code,action_code,is_allowed) VALUES(?,?,'customers',?,1)", [$tenant, $role, $action], 'role_actions');
+                // Offers: confirmed standards as applied live for the legacy owner (data tier, object scope, 39 actions).
+                $add("INSERT IGNORE INTO tenant_role_permissions(tenant_id,role_id,scope_code,access_level) VALUES(?,?,'offers',?)", [$tenant, $role, $code === 'viewer' ? 2 : 3], 'role_levels');
+                $add('INSERT IGNORE INTO tenant_role_offer_scopes(tenant_id,role_id,scope_mode,revision) VALUES(?,?,?,1)', [$tenant, $role, in_array($code, ['viewer','sales_external'], true) ? 'all_read' : 'all_write'], 'role_levels');
+                foreach (OfferRoleDraftCatalog::proposed($code) as $key => $decision) $add("INSERT IGNORE INTO tenant_role_action_permissions(tenant_id,role_id,scope_code,action_code,is_allowed) VALUES(?,?,'offers',?,?)", [$tenant, $role, 'action.offers.'.$key, (int)($decision === 'allow')], 'role_actions');
             }
             $after = $this->state($tenant, true);
             if (!$after['complete']) throw new DomainException('Grundausstattung konnte nicht vollständig eingerichtet werden.');

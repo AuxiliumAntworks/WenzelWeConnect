@@ -229,6 +229,12 @@ Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaub
 - Ausschließlich Bezeichnungen ändern. Layouts, Funktionen, fachliche Abläufe, Rechte, Zuordnungen und technische Kennungen (z. B. `sales`, `sales_external`, `aussendienst` in bestehenden Vorlagenvariablen) unverändert erhalten. Historische Dokumente, Versandnachweise und Auditdaten nicht umschreiben.
 
 
+## Globale Gleichheit der Angebotslisten
+
+- Nutzerauftrag 04.11.2026: Die Angebotsliste `/system/offers` und die Angebotsliste im Unternehmensbereich (Kunde → „Angebote & Ausschreibungen“) sind inhaltlich gleich – Spalten, Zeileninhalt (Inhaber, Kundenbetreuer, Disponent, Projekt/Angebot, Datum, Umsatzpotenzial, Status) und Aktionen, Desktop und Mobil. Einzige Ausnahme: Im Unternehmensbereich entfällt der Kundenname.
+- Beide Listen verwenden den gemeinsamen Baustein `app/Views/offers/list-table.php` und die gemeinsame Zeilenaufbereitung `App\Services\OfferListRowService`, im Wenzel- wie im Mandantenpfad. Änderungen an einer der Listen immer in beiden abstimmen und ausschließlich dort vornehmen; abgesichert durch `tests/offer_lists_shared_table_test.php`.
+- Filterleiste, Seitenblättern bzw. Ladebegrenzung und Sortierung der jeweiligen Liste bleiben eigenständig. Bewusst nicht in den Listen: Spalte „Anbietende Firma“, Versionskennzeichnung, Papierkorb-Button (Nutzerentscheidung 04.11.2026).
+
 ## Globale ausgeschriebene Transportarten
 
 - Nutzerauftrag 13.10.2026: Sichtbare Bezeichnungen projektweit ausschreiben: „LTL“ → „Teilladung“, „FTL“ → „Komplettladung“, „LTL/FTL“ (auch mit Leerzeichen um den Schrägstrich) → „Teil- und Komplettladung“.

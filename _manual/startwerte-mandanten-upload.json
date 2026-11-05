@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-04",
+  "status": "accepted_in_production",
+  "scope": "Paket Startwerte: einmalige Kopie der Startwerte des Bestandsmandanten für weitere Mandanten (S1–S9): Angebotsvorlagen (Jahres-/Tagespreisofferte freigegeben), Textvorlagen, Mailvorlagen, Angebots-PDF-Design, Lagerlogistik ohne Standorte, KV-Einleitung; Abschnitt auf „Mandantenfreigaben“ mit Prüfliste; automatische Kopie bei Mandantenanlage. Wenzel unverändert.",
+  "online_writes": true,
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantStartValues.php",
+      "sha256": "874baf2b3b2c23bc33b42fb5247e8da1788673f13fcbf6fb9decbc0fdfae0178",
+      "kind": "neu"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "d6c7a7b095d7bad8414338b2dc6d21344c75de869089323ff61bab42f2d0e38a",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Http/Controller/TenantAreaReleaseController.php",
+      "sha256": "e6193c5a99dcdaad307e899bc7e492269a6f4b8844e8b0f587fb94b303780bbf",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Views/tenancy/area-releases.php",
+      "sha256": "3fe103588a1eeb76e9137c1ce3d8e2c71b95a8f0a5baeba1ab882e86093bc763",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantCooperationIntroSettings.php",
+      "sha256": "af1595f8eea4cb0af267c7b8240a953f56237ed58caec8b528ebf1bc66db0fff",
+      "kind": "geändert"
+    },
+    {
+      "path": "app/Tenancy/TenantRegistry.php",
+      "sha256": "553ea99724c9ca5dfdf5657f5ee1b87e98e7e189ec59645b64bef95cb3035d2c",
+      "kind": "geändert"
+    }
+  ],
+  "migration": [
+    "_database/migrations/482_tenant_start_values.sql"
+  ],
+  "migration_sha256": {
+    "_database/migrations/482_tenant_start_values.sql": "515927587db50df1c8031fcfac2823647430ba7a78f77f9eb4b6d5657f192cf0"
+  },
+  "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261104-startwerte/, hashgleich mit dem Server). Dateien in der Reihenfolge der Liste hochladen (TenantStartValues.php zuerst). Danach Migration 482 einzeln einspielen; Prüfabfragen aus _manual/startwerte-mandanten.md.",
+  "activation": "Keine automatische Datenänderung beim Upload/der Migration. Die Übernahme für Global Mind oder WeCombi ist eine Schreibaktion in Produktivdaten und erfolgt nur nach gesonderter Freigabe (vorher lesende Sicherung der betroffenen Zeilen durch den Agenten). Neue Mandanten erhalten die Startwerte ab der Migration automatisch.",
+  "rollback": "5 Dateien aus der Sicherung hochladen, app/Tenancy/TenantStartValues.php entfernen; Tabelle tenant_start_value_copies und erweiterte Prüfregeln können bleiben; übernommene Startwerte bleiben Daten des Mandanten.",
+  "server_check": "04.11.2026 lesend (prod-probe21, vom Nutzer ausgeführt): 5/5 geänderte Dateien hashgleich mit dem Ausgangsstand; TenantStartValues.php und Migration 482 fehlen; Bestandsmandant wenzel; tenant_area_release_audit area varchar(20), action varchar(10), Prüfregeln bis 'adopt'; offer_templates nur pdf_layout_key eindeutig (annual/daily je 1).",
+  "local_only": [
+    "tests/tenant_start_values_browser_test.js",
+    "tests/tenant_start_values_registry_web_test.php",
+    "_manual/startwerte-mandanten.md",
+    "_manual/startwerte-mandanten-upload.json",
+    "_manual/nachweise/startwerte-mandanten-20261104/",
+    "_docs/mandantenfaehigkeit/paket-startwerte-konzept-2026-11-04.md"
+  ],
+  "tests": "Ablauftest zweimal grün, Anlagetest grün, Regressionsvergleich 861/861 gleich wie Ausgangsstand.",
+  "backup": {
+    "files": 5,
+    "origin": "Projektordner, per lesendem Serverabgleich 04.11.2026 als hashgleich bestätigt",
+    "database": "nicht nötig vor Upload/Migration (additiv, keine Datenänderung)"
+  },
+  "open": [
+    "Übernahme Global Mind/WeCombi (gesondert freizugeben)",
+    "C-II fehlende Angebotsfunktionen und Versand"
+  ],
+  "post_check": "04.11.2026 lesend (prod-probe22, vom Nutzer ausgeführt): 7/7 Dateien inkl. Migrationsdatei hashgleich; Migration 482 wirksam (Tabelle vorhanden, Prüfregeln mit startvalues/start); 0 Kopien, 0 Startwerte-Protokolle; Fehlerprotokoll (letzte Schreibung 14:55) ohne Treffer, 0 schwere Fehler am 04.11.2026.",
+  "acceptance": "05.11.2026: Sichtprüfung Mandantenfreigaben durch den Nutzer bestanden; Übernahme Global Mind und WeCombi lesend nachgeprüft. Offen: prod-probe25 (Nachweis unveränderter bisheriger Designwerte Global Mind).",
+  "production_log": [
+    "2026-11-05 10:03 lesende Datensicherung vor Übernahme (prod-probe23)",
+    "2026-11-05 10:29 Übernahme Global Mind durch den Nutzer; Nachprüfung prod-probe24 ohne Befund",
+    "2026-11-05 Fehler: Wenzel-Weg liest Angebots-/Textvorlagen ohne Mandantenfilter, Kopien erschienen bei Wenzel doppelt",
+    "2026-11-05 10:37 nach Nutzerfreigabe Kopien Vorlage 4 und Textvorlagen 7–12 entfernt (Agent-Skript, audit_logs tenant.startvalues.copies_removed); identisch lokal ausgeführt",
+    "Korrektur hochgeladen und abgenommen (startwerte-korrektur-upload.json)",
+    "2026-11-05 11:47 Übernahme WeCombi durch den Nutzer nach lesender Sicherung; prod-probe28: 14 PDF-Designwerte ergänzt (22→36, ohne Briefpapier verwenden), 75 Mailwerte ohne interne Empfänger, Lagerkatalog ohne Standorte, KV-Einleitung, Freigabe Jahres-/Tagespreisofferte, keine Vorlagenkopien, 6 Textvorlagen ohne fremde, Fehlerlog ohne Treffer"
+  ]
+}

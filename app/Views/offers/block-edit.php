@@ -17,9 +17,15 @@
     echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/offers/pdf?id='.(int)$offerId.'" target="wc-offer-pdf-'.(int)$offerId.'" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
     if ($isFreightBlock) echo '<a class="uk-button w-primary" href="/system/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'"><span uk-icon="table"></span> Matrix laden</a>';
     if ($editorKind === 'freight_spot') {
+        // Further tenants: price requests to dispatchers are not released yet (decision C7); shown disabled.
+        if (\App\Http\TenantAreaBoundary::opens('/system/offers/price-requests/create')) {
         echo '<button type="submit" form="offerBlockEditForm" name="spot_price_request_start" value="1" class="uk-button w-primary" title="Speichert den Baustein und öffnet das vorausgefüllte Anfrageformular"><span uk-icon="mail"></span> Preisanfrage anfragen</button>';
         $spotSearchUrl = '/system/offers/price-requests/search-for-spot?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'&popup=1';
         echo '<a class="uk-button uk-button-default js-spot-search-popup" href="'.e($spotSearchUrl).'" target="_blank" rel="noopener"><span uk-icon="pull"></span> Preisanfrage laden</a>';
+        } else {
+        echo '<button type="button" class="uk-button w-primary" disabled title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="lock"></span> Preisanfrage anfragen</button>';
+        echo '<button type="button" class="uk-button uk-button-default" disabled title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="lock"></span> Preisanfrage laden</button>';
+        }
     }
     if ((int)($block['block_id'] ?? 0) > 0) {
         echo '<form method="post" action="/system/offers/block-edit/" class="uk-margin-remove" onsubmit="return confirm(&quot;Bausteinstandard laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button type="submit" class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Bausteinstandard laden</button></form>';
@@ -183,9 +189,12 @@
             ]);
         }
         $spotAddressHoursTemplatesJson = json_encode($spotAddressHoursTemplates, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE);
+        // Further tenants: loading customer addresses runs over the not yet released price-request path (shown disabled).
+        $spotCustomerAddressClosedJs = \App\Http\TenantAreaBoundary::opens('/system/offers/price-requests/customer-master-address') ? 'false' : 'true';
         echo <<<HTML
 <script>(function(){
   const addressHoursTemplates={$spotAddressHoursTemplatesJson};
+  const customerAddressClosed={$spotCustomerAddressClosedJs};
   const luOpts={$spotLoadingUnitOptionsJson};
   const countryOpts={$spotCountryOptionsJson};
   function hydrateSpotOptions(root){
@@ -314,7 +323,7 @@
       }
     });
     rel.querySelectorAll(".w-spot-stop-editor").forEach(function(editor){
-      const load=editor.querySelector(".js-spot-load-customer-address"); if(load)load.onclick=function(){loadCustomerAddress(load);};
+      const load=editor.querySelector(".js-spot-load-customer-address"); if(load&&customerAddressClosed){load.disabled=true;load.title="Im aktuellen Mandanten noch nicht freigegeben";load.querySelector("[uk-icon]")?.setAttribute("uk-icon","lock");} else if(load)load.onclick=function(){loadCustomerAddress(load);};
       const add=editor.querySelector(".js-spot-stop-add"); if(add)add.onclick=function(){const body=editor.querySelector(".js-spot-stops"),tpl=editor.querySelector(".js-spot-stop-template"); if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,String(body.querySelectorAll(".js-spot-stop").length))); hydrateSpotOptions(body.lastElementChild); renumberStopEditors(rel); bindStopEditors(rel,prefix,Number(rel.dataset.relIndex||idx)); if(window.UIkit&&window.UIkit.update)window.UIkit.update(body);}};
       editor.querySelectorAll(".js-spot-stop-remove").forEach(function(btn){btn.onclick=function(){const body=editor.querySelector(".js-spot-stops"),row=btn.closest(".js-spot-stop"),rows=body?[...body.querySelectorAll(".js-spot-stop")]:[]; if(rows.length>1&&row){row.remove();}else if(row){row.querySelectorAll("input").forEach(i=>i.value="");row.querySelectorAll("select").forEach(s=>s.value="AT");}renumberStopEditors(rel);};});
     });
@@ -421,7 +430,7 @@ HTML;
         $spotTakeoverHint = 'Saubere Tagespreis-Logik. In diesem Baustein gibt es nur Direktwerte und die Übernahme aus beantworteten Schnell-Preisanfragen. Dadurch bleibt der Dispo-Workflow getrennt vom Angebot, während die Ergebniswerte einfach in Frachtkosten SPOT übernommen werden.';
         echo '<div><div class="uk-flex uk-flex-middle"><h3 class="w-section-title uk-margin-remove">Werte aus Schnell-Preisanfrage übernehmen</h3><span class="uk-margin-small-left" data-spot-takeover-info role="img" tabindex="0" aria-label="Hinweis zur Tagespreis-Übernahme" title="'.e($spotTakeoverHint).'" uk-icon="info" uk-tooltip></span></div><p class="w-card-subtitle uk-margin-small-top">Über „Preisanfrage anfragen“ und „Preisanfrage laden“ in der Aktionsfläche können Sie eine Anfrage vorbereiten oder bestehende Werte übernehmen.</p></div>';
         echo '</div><div class="w-soft uk-margin-small-top" style="padding:12px 14px;border-radius:14px"><div class="w-small w-muted">Die Übernahme bringt Transportdaten, Positionen, vorhandene Positionspreise und – falls vorhanden – den Bearbeiter der Preisantwort in diesen Baustein. Bei manueller Preiseingabe kann optional ein zuständiger Disponent hinterlegt werden.</div></div>';
-        echo '<div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-2@m"><label><strong>Disponent suchen</strong></label><input class="uk-input" type="search" id="spotDispatcherSearch" autocomplete="off" placeholder="Name oder E-Mail durchsuchen"></div><div class="uk-width-1-2@m"><label><strong>Zuständiger Disponent (optional)</strong></label><select class="uk-select" id="spotDispatcherSelect" name="spot_dispatcher_user_id"><option value="">Kein Disponent ausgewählt</option>';
+        echo '<div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-2@m"><label><strong>Disponent suchen</strong></label><input class="uk-input" type="search" id="spotDispatcherSearch" autocomplete="off" placeholder="Name oder E-Mail durchsuchen"'.(!empty($spotDispatcherClosed) ? ' disabled' : '').'></div><div class="uk-width-1-2@m"><label><strong>Zuständiger Disponent (optional)</strong></label><select class="uk-select" id="spotDispatcherSelect" name="spot_dispatcher_user_id"'.(!empty($spotDispatcherClosed) ? ' disabled title="Im aktuellen Mandanten noch nicht freigegeben"' : '').'><option value="">Kein Disponent ausgewählt</option>';
         foreach (\App\Services\PersonNameService::forList($spotDispatcherUsers) as $dispatcherUser) {
             $dispatcherUserId = (int)($dispatcherUser['id'] ?? 0);
             $dispatcherName = trim((string)($dispatcherUser['name'] ?? ''));
@@ -431,7 +440,7 @@ HTML;
             echo '<option value="'.$dispatcherUserId.'"'.selected($selectedSpotDispatcherUserId, $dispatcherUserId).'>'.e($dispatcherLabel).'</option>';
         }
         echo '</select><div class="w-small w-muted">'.($spotDispatcherSource === 'price_request' && $spotPriceRequestId > 0 ? 'Automatisch aus Schnell-Preisanfrage #'.$spotPriceRequestId.' übernommen. Die Auswahl kann entfernt werden.' : 'Die Auswahl ist optional.').'</div></div></div>';
-        if (!$spotDispatcherUsers) { echo '<div class="uk-alert-warning uk-margin-small-top" uk-alert>Keine aktiven Benutzer mit der Rolle Disponent gefunden. Bitte zuerst die Benutzerrolle pflegen.</div>'; }
+        if (!empty($spotDispatcherClosed)) { echo '<div class="w-small w-muted uk-margin-small-top"><span uk-icon="icon: lock; ratio: 0.8"></span> Disponentenauswahl: Im aktuellen Mandanten noch nicht freigegeben.</div>'; } elseif (!$spotDispatcherUsers) { echo '<div class="uk-alert-warning uk-margin-small-top" uk-alert>Keine aktiven Benutzer mit der Rolle Disponent gefunden. Bitte zuerst die Benutzerrolle pflegen.</div>'; }
         echo '</div></div>';
         echo '<script>(function(){document.querySelectorAll(".js-spot-search-popup").forEach(function(a){a.addEventListener("click",function(ev){ev.preventDefault();var w=window.open(a.href,"wenzel_spot_request_search","width=1180,height=820,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes"); if(w){w.focus();}else{window.open(a.href,"_blank");}});});var input=document.getElementById("spotDispatcherSearch"),select=document.getElementById("spotDispatcherSelect");if(input&&select){var options=[].slice.call(select.options,1);function norm(value){return String(value||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");}input.addEventListener("input",function(){var query=norm(input.value).trim();options.forEach(function(option){option.hidden=!!query&&norm(option.textContent).indexOf(query)===-1&&!option.selected;});});}})();</script>';
     } elseif ($editorKind === 'logistics_group' && \App\Services\OfferServiceGroupPolicy::isGroup($block)) {
@@ -597,7 +606,7 @@ HTML;
     }
     if ($editorKind === 'intermodal_route') {
         if (!empty($intermodalError)) { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" role="alert">'.e($intermodalError).'</div></div>'; }
-        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock);
+        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock, $intermodalEquipment ?? [], $intermodalIncludedCatalog ?? []);
     }
     if ($editorKind === 'sea_freight') {
         $seaEditorData = $blockData['sea_freight'] ?? $blockData;
@@ -630,7 +639,7 @@ HTML;
             if ($sr['goods_value_to'] !== null) $range = 'bis € '.number_format((float)$sr['goods_value_to'],2,',','.');
             echo '<tr><td>'.e($range).'</td><td>'.($sr['requires_request'] ? '<span class="uk-label w-badge-locked">auf Anfrage</span>' : '€ '.number_format((float)$sr['price_per_shipment'],2,',','.')).'</td><td>'.e($sr['note']).'</td></tr>';
         }
-        echo '</tbody></table></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/system/offers/svs-insurance">SVS-Staffel bearbeiten</a></div></div></div>';
+        echo '</tbody></table></div><div class="uk-margin-small-top">'.(\App\Http\TenantAreaBoundary::opens('/system/offers/svs-insurance') ? '<a class="uk-button uk-button-default uk-button-small" href="/system/offers/svs-insurance">SVS-Staffel bearbeiten</a>' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="lock"></span> SVS-Staffel bearbeiten</button>').'</div></div></div>';
     }
     if ($isSvsBlock) {
         echo '<script src="/assets/admin/offer-svs-prohibited.js?v='.substr(hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-svs-prohibited.js'), 0, 12).'"></script>';

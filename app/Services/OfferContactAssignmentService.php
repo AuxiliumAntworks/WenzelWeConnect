@@ -456,6 +456,11 @@ final class OfferContactAssignmentService
         }
         $processorId = \App\Services\OfferContactDefaultService::userProcessorId($pdo, $userId);
         if ($processorId <= 0) { return false; }
+        // Further tenants (decision C6): only an internal contact assigned to the workspace tenant.
+        if (($tenant = \App\Tenancy\LegacyOfferTenantGate::tenant()) !== null) {
+            try { (new \App\Tenancy\TenantOfferAccess($pdo))->contact($tenant, $processorId); }
+            catch (\DomainException) { return false; }
+        }
         try {
             \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
             $pdfExpr = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')

@@ -99,6 +99,32 @@ final class TenantCooperationIntroSettings
         }
     }
 
+    /**
+     * Start values (decision S5): inside the caller's transaction. Stores the source tenant's previous text for that
+     * tenant first (same audit wording as seedWenzel), then returns it as the copy source.
+     */
+    public function sourceTextWithin(int $actor,int $source): string
+    {
+        if (!$this->pdo->inTransaction()) throw new LogicException('Die Übernahme der KV-Einleitung benötigt die Transaktion des Aufrufers.');
+        $snapshot=$this->snapshot($source,true);
+        if ($snapshot['source']==='tenant') return $snapshot['template'];
+        $this->validate($snapshot['template']);
+        $this->pdo->prepare('INSERT INTO tenant_cooperation_intro_settings(tenant_id,template_text,revision,updated_by) VALUES(?,?,1,?)')->execute([$source,$snapshot['template'],$actor]);
+        $this->pdo->prepare("INSERT INTO tenant_cooperation_intro_audit(tenant_id,actor_id,before_template,after_template,reason) VALUES(?,?,?,?,'Wenzel-Bestandstext übernommen')")->execute([$source,$actor,null,$snapshot['template']]);
+        return $snapshot['template'];
+    }
+
+    /** Start values (decision S5): copies the text only when the tenant has no own text yet. */
+    public function copyWithin(int $actor,int $tenant,string $template): bool
+    {
+        if (!$this->pdo->inTransaction()) throw new LogicException('Die Übernahme der KV-Einleitung benötigt die Transaktion des Aufrufers.');
+        $this->validate($template);
+        if ($this->stored($tenant,true)) return false;
+        $this->pdo->prepare('INSERT INTO tenant_cooperation_intro_settings(tenant_id,template_text,revision,updated_by) VALUES(?,?,1,?)')->execute([$tenant,$template,$actor]);
+        $this->pdo->prepare("INSERT INTO tenant_cooperation_intro_audit(tenant_id,actor_id,before_template,after_template,reason) VALUES(?,?,?,?,'Startwerte übernommen')")->execute([$tenant,$actor,null,$template]);
+        return true;
+    }
+
     private function requireWrite(int $actor,int $tenant): void
     {
         if (!$this->globalBlocksPermission($actor,true)) throw new DomainException('Keine Berechtigung für Angebotsbausteine.');

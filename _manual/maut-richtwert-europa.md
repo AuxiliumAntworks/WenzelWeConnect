@@ -1,5 +1,7 @@
 # Maut-Richtwert für Europa – Berechnungsmodell (30.10.2026)
 
+> **Stand 04.11.2026:** Nutzerentscheidung für das eigene Modell (kein externer Anbieter), Lückenregel „vorsichtig hoch“, Reihenfolge BE + NL → AT + DE → Osteuropa → West-/Südeuropa. Erstes Paket (BE + NL) lokal geprüft und bereitgestellt: [mautrechner-be-nl.md](mautrechner-be-nl.md). Der Europa-Benchmark-Zweig ist nicht beauftragt; Länder ohne Tarif bleiben „offen“.
+
 ## Befund im aktuellen Projektstand
 
 Das Streckenwerkzeug zerlegt die vorhandene OSRM-Routengeometrie bereits in Länder für 50 Staaten einschließlich Großbritannien und Türkei. Belgien wird zusätzlich in Flandern, Wallonien und Brüssel gegliedert; für Brüssel ist die Straßenart nur dort belastbar, wo eine Straßenkante zugeordnet ist. Der lokale Mautnetzindex enthält bislang eine Teilmenge für Flandern und die Niederlande. Die Tarifimporte enthalten 14 Quellstände für sieben Länder (DE, AT, BE, GB, NL, PL, TR), aber keine vollständige länder- und fahrzeugabhängige Preiswahl. Die aktuelle Route liefert deshalb noch keinen Euro-Betrag. Der Server wurde für dieses Modell nicht geändert.

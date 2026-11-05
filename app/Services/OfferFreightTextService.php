@@ -5,7 +5,6 @@ namespace App\Services;
 
 use App\Auth\Auth;
 use App\Auth\SysadminAccess;
-use App\Tenancy\LegacyOfferAccess;
 use DomainException;
 use PDO;
 
@@ -77,7 +76,8 @@ final class OfferFreightTextService
         // Old open freight forms do not contain these fields and must leave texts alone.
         if (!array_key_exists('freight_text_present', $post)) return;
         if (!$pdo->inTransaction()) throw new \LogicException('Frachttexte benötigen die Speichertransaktion.');
-        LegacyOfferAccess::requireLegacy();
+        // Further tenants: the offer must belong to the workspace tenant (Paket C-I); previous path unchanged.
+        \App\Tenancy\LegacyOfferTenantGate::requireOffer($offer);
         SysadminAccess::allows($pdo, $actor, true);
         if (!Auth::can('offers.edit') || (int)(Auth::user()['id'] ?? 0) !== $actor) throw new DomainException('Zugriff verweigert.');
         $s = $pdo->prepare('SELECT * FROM offers WHERE id=:offer FOR UPDATE');

@@ -15,7 +15,7 @@ final class OfferBlockActionService
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/system/offers'); }
         csrf_check();
-        $offerId=(int)($_POST['offer_id'] ?? 0);
+        $offerId=(int)($_POST['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         if (OfferServiceGroupPolicy::ready($pdo) || OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) { redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks'); }
         $groupCode=trim((string)($_POST['group_code'] ?? ''));
         $blockId=(int)($_POST['block_id'] ?? 0);
@@ -65,7 +65,7 @@ final class OfferBlockActionService
             page_end(); exit;
         }
         OfferContactCatalogService::ensureContactGroup($pdo);
-        $offerId = (int)($_POST['offer_id'] ?? 0);
+        $offerId = (int)($_POST['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         if (OfferServiceGroupPolicy::ready($pdo) || OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) { redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks'); }
         $blockId = (int)($_POST['block_id'] ?? 0);
         $stmt=$pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id AND is_active=1');
@@ -103,7 +103,7 @@ final class OfferBlockActionService
     public function ensureDefaults(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks();
-        $offerId=(int)($_GET['offer_id'] ?? 0);
+        $offerId=(int)($_GET['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         if ($offerId) {
             \App\Services\OfferBlockInstanceService::ensureDefaults(Database::pdo(), $offerId, current_user_id());
             Audit::log('offer.blocks.default_loaded', current_user_id(), 'offer', (string)$offerId);
@@ -114,7 +114,7 @@ final class OfferBlockActionService
     public function remove(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
-        $offerId=(int)($_GET['offer_id'] ?? 0);
+        $offerId=(int)($_GET['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         $id=(int)($_GET['id'] ?? 0);
         if ($offerId && \App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
             \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
@@ -172,7 +172,7 @@ final class OfferBlockActionService
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/system/offers');
         }
-        $offerId=(int)($_POST['offer_id'] ?? 0);
+        $offerId=(int)($_POST['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         if (!$offerId) {
             redirect('/system/offers');
         }
@@ -192,7 +192,7 @@ final class OfferBlockActionService
     public function renumber(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
-        $offerId = (int)($_POST['offer_id'] ?? $_GET['offer_id'] ?? 0);
+        $offerId = (int)($_POST['offer_id'] ?? $_GET['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         if ($offerId) { \App\Services\OfferStructureService::applyAuto($pdo, $offerId, false); }
         redirect('/system/offers/show?id='.$offerId.'&saved=1');
     }
@@ -200,7 +200,7 @@ final class OfferBlockActionService
     public function move(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
-        $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
+        $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         $blockId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
         if (!$offerId || !$blockId || !in_array($direction, ['up','down'], true)) { redirect('/system/offers/show?id='.$offerId); }
@@ -218,7 +218,7 @@ final class OfferBlockActionService
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         csrf_check();
-        $offerId = (int)($_POST['offer_id'] ?? 0);
+        $offerId = (int)($_POST['offer_id'] ?? 0); \App\Tenancy\LegacyOfferTenantGate::offer($offerId);
         if (OfferServiceGroupPolicy::ready($pdo) || OfferServiceGroupPolicy::offerHasGroups($pdo,$offerId)) { redirect('/system/offers/show?id='.$offerId.'&service_groups_reload=1#offer-blocks'); }
         $templateId = (int)($_POST['template_id'] ?? 0);
         if (!$offerId || !$templateId || !\App\Services\OfferBlockReadinessService::templates($pdo)) {

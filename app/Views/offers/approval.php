@@ -65,7 +65,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
     <div><a class="uk-button uk-button-default" href="<?= e($approvalUrls['show']) ?>"><span uk-icon="arrow-left"></span> Zur Angebotsseite</a></div>
     <div>
         <?php if ($canViewApprovalPdf): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['pdf']) ?>" target="wc-offer-pdf-<?= (int)$id ?>"><span uk-icon="file-pdf"></span> PDF prüfen</a><?php endif; echo "\n"; ?>
-        <?php if ($canSendApprovalInternally): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['internal']) ?>"><span uk-icon="mail"></span> intern senden</a><?php endif; echo "\n"; ?>
+        <?php if ($canSendApprovalInternally && \App\Http\TenantAreaBoundary::opens('/system/offers/send-internal-mail')): ?><a class="uk-button uk-button-default" href="<?= e($approvalUrls['internal']) ?>"><span uk-icon="mail"></span> intern senden</a><?php elseif ($canSendApprovalInternally): ?><button class="uk-button uk-button-default" type="button" disabled title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="lock"></span> intern senden</button><?php endif; echo "\n"; ?>
     </div>
 </div>
 

@@ -12,7 +12,7 @@ final class TenantOfferPublicPortal
 {
     public function __construct(private readonly PDO $pdo) {}
 
-    public function page(string $token, array $query, string $host): array
+    public function page(string|TenantOfferLinkGrant $token, array $query, string $host): array
     {
         if ($this->pdo->inTransaction()) { throw new \LogicException('Portal owns its read-only capture.'); }
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');

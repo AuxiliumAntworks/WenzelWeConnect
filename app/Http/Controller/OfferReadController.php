@@ -22,6 +22,11 @@ final class OfferReadController extends AbstractController
         if (!self::enabled()) { return (new OfferController())->index(); }
         Auth::requireLogin();
         header('Cache-Control: no-store');
+        // Links without tenant (e.g. from the customer page) open the list of the current workspace tenant; access is checked below.
+        if (!isset($_GET['tenant']) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $target = \App\Views\TenantWorkspaceRenderer::offersUrl('/system/offers'.(($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?'.$_SERVER['QUERY_STRING'] : ''), Auth::user());
+            if (str_contains($target, 'tenant=') || $target === '/system/tenant-home') { $this->redirect($target, 303); }
+        }
         if (Auth::isViewAsActive() || Auth::isImpersonating()) {
             http_response_code(403); return 'Mandantenprüfung ist im Ansichtswechsel gesperrt.';
         }
@@ -51,6 +56,7 @@ final class OfferReadController extends AbstractController
         if (!self::enabled()) { (new OfferController())->show(); return null; }
         if (!isset($_GET['id'])) { http_response_code(404); return 'Angebot nicht gefunden.'; }
         // Never invoke legacy detail maintenance, token creation or GET-based unlock here.
-        return (new TenantOfferController())->index('/system/offers');
+        // Paket C-I (decision C4): the unchanged full view with tenant data and rights.
+        return (new TenantOfferFullPageController())->show();
     }
 }

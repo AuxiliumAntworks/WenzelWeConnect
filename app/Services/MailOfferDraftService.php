@@ -35,7 +35,7 @@ final class MailOfferDraftService
         foreach($blocks as $block)if(!empty($block['deleted_at']))throw new \InvalidArgumentException('Ein Pflichtbaustein der Vorlage ist gelöscht. Bitte die Vorlage prüfen.');
         $company=OfferCompanyService::find($pdo,(int)($input['offer_company_id']??0),true);
         if(!$company)throw new OfferFormValidationException('offer_company_invalid');
-        OfferCompanyService::assertServiceScopeAllowsRows((string)$company['service_scope'],$blocks);
+        OfferCompanyService::assertServiceScopeAllowsRows((string)$company['service_scope'],$blocks,$pdo);
         // offer.template_id refers to a different, legacy document catalogue.
         $input['template_id']=0;
         if(!array_key_exists('ai_assistant_note',$input))throw new \InvalidArgumentException('Bitte das Formular erneut öffnen. Das Feld für die KI-Auswertung fehlt.');

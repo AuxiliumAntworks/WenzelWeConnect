@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $controller = file_get_contents($root.'/app/Services/OfferListPageService.php');
-$view = file_get_contents($root.'/app/Views/offers/index.php');
+$view = file_get_contents($root.'/app/Views/offers/index.php').file_get_contents($root.'/app/Views/offers/list-table.php');
 $css = file_get_contents($root.'/public/assets/admin/admin-pro.css');
 if (!is_string($controller) || !is_string($view) || !is_string($css)) {
     throw new RuntimeException('offer owner initials sources unavailable');
@@ -23,9 +23,10 @@ foreach (['$ownerInitials', 'wc-owner-avatar', 'uk-tooltip', '<th class="wc-owne
 if (!str_contains($css, '.wc-owner-avatar')) {
     throw new RuntimeException('offer owner avatar styling missing');
 }
-$customerShowService = file_get_contents($root.'/app/Services/CustomerShowService.php');
+// Kundenbereich nutzt seit 04.11.2026 den gemeinsamen Tabellenbaustein (Inhaber-Initialen dort).
+$customerShowService = file_get_contents($root.'/app/Services/CustomerDetailSections.php');
 $customerShowView = file_get_contents($root.'/app/Views/customers/show.php');
-if (!is_string($customerShowService) || !is_string($customerShowView) || !str_contains($customerShowView, 'customerOfferOwnerInitials') || !str_contains($customerShowService, 'owner.name AS owner_name') || !str_contains($customerShowView, 'customer-tab-panel-offers')) {
+if (!is_string($customerShowService) || !is_string($customerShowView) || !str_contains($customerShowView, "render('offers/list-table'") || !str_contains($customerShowService, 'owner.name AS owner_name') || !str_contains($customerShowView, 'customer-tab-panel-offers')) {
     throw new RuntimeException('customer offer tab owner initials missing');
 }
 

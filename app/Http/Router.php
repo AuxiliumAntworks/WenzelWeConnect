@@ -14,6 +14,8 @@ final class Router
 
     /** @var array<string,array<string,array{handler:callable|array{0:class-string,1:string},access:string|list<string>}>> */
     private array $routes = [];
+    /** @var array<string,bool> path => tenant-ready for every registered method (for links in views) */
+    private static array $tenantReadyPaths = [];
 
     public function get(string $path, callable|array $handler, string|array $access, bool $tenantReady = false): self
     {
@@ -33,7 +35,16 @@ final class Router
             throw new RuntimeException('Route benötigt eine explizite Access-Deklaration: '.$method.' '.$path);
         }
         $this->routes[$method][$this->normalizePath($path)] = ['handler'=>$handler, 'access'=>$access, 'tenantReady'=>$tenantReady];
+        $normalized = $this->normalizePath($path);
+        self::$tenantReadyPaths[$normalized] = (self::$tenantReadyPaths[$normalized] ?? true) && $tenantReady;
         return $this;
+    }
+
+    /** null when the path is not registered (e.g. prefix routes); otherwise whether further tenants may use it. */
+    public static function tenantReadyPath(string $path): ?bool
+    {
+        $path = parse_url($path, PHP_URL_PATH) ?: '/';
+        return self::$tenantReadyPaths[$path === '/' ? '/' : rtrim($path, '/')] ?? null;
     }
 
     public function dispatch(string $method, string $path): bool

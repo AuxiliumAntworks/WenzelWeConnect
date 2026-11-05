@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$controller = file_get_contents($root.'/app/Services/OfferListPageService.php');
+$controller = file_get_contents($root.'/app/Services/OfferListPageService.php').file_get_contents($root.'/app/Services/OfferListRowService.php');
 $service = file_get_contents($root.'/app/Services/OfferListContactService.php');
-$view = file_get_contents($root.'/app/Views/offers/index.php');
+$view = file_get_contents($root.'/app/Views/offers/index.php').file_get_contents($root.'/app/Views/offers/list-table.php');
 $css = file_get_contents($root.'/public/assets/admin/admin-pro.css');
 foreach ([$controller, $service, $view, $css] as $source) {
     if (!is_string($source)) { throw new RuntimeException('Offer list contact source unavailable'); }

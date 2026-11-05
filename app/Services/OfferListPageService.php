@@ -78,9 +78,8 @@ final class OfferListPageService
         $projection = $tenantId ? 'o.id,o.offer_number,o.title,o.project_name,o.offer_date,o.valid_until,o.status,o.created_at,o.spot_dispatcher_user_id' : 'o.*';
         $stmt = $pdo->prepare('SELECT '.$projection.',c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC,o.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
-        $offers = (new OfferListContactService())->enrich($pdo, $stmt->fetchAll() ?: []);
-        if (!$tenantId) { $offers = (new OfferListApprovalService())->enrich($pdo, $offers); }
-        if (!$tenantId) { $offers = (new OfferListDownloadService())->enrich($pdo, $offers); }
+        // Gemeinsame Zeilenaufbereitung mit der Angebotsliste im Kundenbereich (Nutzerauftrag 04.11.2026).
+        ['offers'=>$offers, 'canViewOfferSalesPotential'=>$canViewOfferSalesPotential] = (new OfferListRowService())->prepare($pdo, $stmt->fetchAll() ?: [], $tenantId);
 
         $title = 'Angebote';
         $subtitle = 'Vorbereitung für Angebots- und Kalkulationsprozesse mit Kundenverknüpfung, Status und Angebotsnummern.';
@@ -92,11 +91,6 @@ final class OfferListPageService
             $subtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
         }
 
-        $canViewOfferSalesPotential = !$tenantId && OfferSalesPotentialAccess::allowed() && OfferSalesPotentialService::ready($pdo);
-        if (!$canViewOfferSalesPotential) {
-            foreach ($offers as &$offer) { unset($offer['expected_revenue'], $offer['expected_revenue_period'], $offer['closing_probability']); }
-            unset($offer);
-        }
         $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions, \App\Services\OfferStatusColorService::load($pdo));
 
         return [

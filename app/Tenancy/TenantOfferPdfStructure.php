@@ -25,6 +25,7 @@ final class TenantOfferPdfStructure
         if(!is_array($saved))throw new DomainException('Erfasste Angebotsbausteine fehlen.');
         $blocks=[];$seen=[];
         foreach($saved as $block){
+            $block=TenantOfferPdfServiceResolution::row($stand,$block); // decision C11: bound catalog services
             $id=(int)($block['id']??0);
             if($id<1||isset($seen[$id])||(int)($block['offer_id']??0)!==(int)$stand['offer_id'])throw new DomainException('Ungültiger PDF-Bausteinbezug.');
             $seen[$id]=true;

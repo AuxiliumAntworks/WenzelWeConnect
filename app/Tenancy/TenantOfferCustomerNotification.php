@@ -19,7 +19,7 @@ final class TenantOfferCustomerNotification
 {
     public function __construct(private readonly PDO $pdo, private readonly ?MailTransport $transport = null) {}
 
-    public function notify(string $token, array $server, array $receipt): void
+    public function notify(string|TenantOfferLinkGrant $token, array $server, array $receipt): void
     {
         if ($this->pdo->inTransaction()) { throw new \LogicException('Kundenbenachrichtigung erst nach dem Commit.'); }
         $snapshot = $receipt['offer'] ?? [];
@@ -64,7 +64,9 @@ final class TenantOfferCustomerNotification
                 $offerUrl = TenantOfferUrl::internal($this->pdo, $offerId);
                 if ($offerUrl === '') { throw new DomainException('Angebotsdomain ist nicht verfügbar.'); }
                 $pdfUrl = '';
-                if ($action === 'accepted') {
+                // A customer link grant (decision V4) is bound to the customer's browser session; the internal
+                // recipients use the offer URL instead of a public PDF link.
+                if ($action === 'accepted' && is_string($token)) {
                     $public = TenantPublicOfferAccess::find($this->pdo, $token, (string)($server['HTTP_HOST'] ?? ''));
                     if ($public && (int)$public['tenant_id'] === $tenant && (int)$public['id'] === $offerId) {
                         $base = substr($offerUrl, 0, (int)strpos($offerUrl, '/system/'));

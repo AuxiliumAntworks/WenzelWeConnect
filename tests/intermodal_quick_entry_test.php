@@ -25,7 +25,8 @@ must($saved['ftl_relations'][0]['from_terminal']['name']==='Wiencont','Terminal 
 must($saved['rail_connection']===$data['rail_connection'],'Historic rail geometry preserved unchanged');
 must($saved['ftl_relations'][0]['sender_stops'][0]['zip']==='01234','FTL address data retained');
 $html=QuickRenderer::pdfHtml($saved);
-must(str_contains($html,'5.002,00') && str_contains($html,'Wiencont'),'FTL prices and selected terminals rendered');
+// Seit 05.11.2026: Einzelpreise je Preisvariante, kein Gesamtpreis (Anzahl × Preis) mehr im Intermodal-PDF.
+must(str_contains($html,'€ 1.250,50') && str_contains($html,'Wiencont → Wels') && !str_contains($html,'5.002,00'),'FTL prices and selected terminals rendered');
 must(!str_contains($html,'Bahnverbindung:') && !str_contains($html,'Kartendaten'),'No rail/map output or dependency in quick mode');
 $invalid=$post;$invalid['spot_request_ftl_relations'][0]['to_terminal_id']=2;
 rejects(fn()=>(new QuickBlock())->saveData($quickPdo,$saved,$invalid),'unterschiedliche');

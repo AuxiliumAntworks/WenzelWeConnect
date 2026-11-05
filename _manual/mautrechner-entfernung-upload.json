@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-05",
+  "topic": "mautrechner-entfernung",
+  "scope": "Mautrechner entfernt: Werkzeug wieder 'Entfernungsberechnung' (Strecke + Kundenrouten bleiben), Fahrzeugangaben/Mautschätzung/Mautnetz- und Länderaufteilung, Einstellung /system/settings/toll, Tarifimport und Geo-/Tarifdaten entfallen. Paletten-Maut der Frachtmatrix unverändert.",
+  "status": "tested_prepared_for_user_upload",
+  "server_uploaded": false,
+  "migration": null,
+  "schema_change": false,
+  "env_change": false,
+  "database": "Keine Änderung. tenant_toll_settings(+_audit), official_toll_tariff_* und customer_routes.toll_vehicle_json bleiben ungenutzt bestehen (Nutzerentscheidung 05.11.2026).",
+  "order": [
+    "1. Alle upload_files hochladen (danach referenziert kein Code mehr die entfernten Klassen).",
+    "2. Erst danach auf dem Server die Ordner delete_directories_on_server vollständig und die Dateien delete_files_on_server löschen.",
+    "3. /system/tools/route-distance und /system/settings/offers normal neu laden und prüfen."
+  ],
+  "upload_files": [
+    {
+      "path": "app/Admin/NavigationCatalog.php",
+      "sha256": "ae5c78814d3b5624efbd66e3a30f3e038552e6b4e1b30798edcaf7e8624cb1cc",
+      "server_baseline_sha256": "593fa83b9684b8c19aac12837c8fb8f1adea85fec39d24e10010bfdf166b7abc"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "57e3ba2dfe8628eba5a482b259e95553005372c1bef0ee45327d3be1d7964444",
+      "server_baseline_sha256": "446c847b95a31f962afa1bd8420ba9c89ebc351c99e283fb4bcbad8cd4ba09dc"
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "137ee775c3de6e980cf1247c8d00e4e8550396909231a9f10c2100a9d7145ab3",
+      "server_baseline_sha256": "4a18fde122302c23c88aeeaa74218e723d752fcd3af7522ccf2a7828ad569bc4"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "e582a4ff5dcc2153f8643451b2e6e472b967d8f334f2e420c7cc610e7be3be5b",
+      "server_baseline_sha256": "0fcf9af036f8037e087d5bddb7ec01b6ed3e4f714117d112d3594ccd149edbf8"
+    },
+    {
+      "path": "app/Http/Controller/RouteDistanceController.php",
+      "sha256": "ba7c98e0e9e059deb1124fb688d8d88c0a04afdade95b055dec850568a1dcdcb",
+      "server_baseline_sha256": "4ca8cf196de238e611c3a1a54922c6a376ee13b790086aee38c2f15ff5c9e40f"
+    },
+    {
+      "path": "app/Services/RouteDistanceService.php",
+      "sha256": "730c6be543f51402c118fb199e07823cc721567aff33f8887dfa134e03c7c0fa",
+      "server_baseline_sha256": "8662f8a6459f835abd6dd2c5870c22ca292202a326fbc11583d8addcd59bed42"
+    },
+    {
+      "path": "app/Services/RouteAddressService.php",
+      "sha256": "88f4cc6d607ee0c58bc82e9457dc80613cee8f586ca8228e1467c34e71a3246d",
+      "server_baseline_sha256": "98be48777aa93131bfc3d0c629f30ffb97a7a110169103dc5035fec56ecca87e"
+    },
+    {
+      "path": "app/Views/tools/route-distance.php",
+      "sha256": "813a4201d824b79613972a9ee8e7185e78f9db03e7e5235f78f4ab9f7a534415",
+      "server_baseline_sha256": "6b027dceb68a79100b72e11497d2d518755b7c6cf7503ed898199bc23b47168f"
+    },
+    {
+      "path": "public/assets/admin/route-distance.js",
+      "sha256": "8c160a7b9f59156bbe1b173e262e14bf0c557656a0f6b9e55984d58827831e9f",
+      "server_baseline_sha256": "c7e4fd687004dd2832c657a6cb9827e15a0a2b2e20374fad495858f1542f67d7"
+    },
+    {
+      "path": "public/assets/admin/route-distance.css",
+      "sha256": "5458700a2aead308dda907eec3ba4c0a9fb444452db0f8b1b2a862dbd6550f42",
+      "server_baseline_sha256": "956fbca6a74c87acf754339a5e59af11d67d5fac3fdd3fd229b0040c8f7e0f45"
+    }
+  ],
+  "delete_directories_on_server": [
+    "app/Services/Toll/",
+    "app/Services/TollNetwork/",
+    "app/Services/RouteAreas/",
+    "tools/route-areas/",
+    "tools/toll-network/",
+    "data/route-areas/",
+    "data/toll-network/",
+    "data/toll-tariffs/"
+  ],
+  "delete_files_on_server": [
+    "app/Http/Controller/TollSettingsController.php",
+    "app/Views/settings/toll-tariffs.php",
+    "app/Views/settings/toll.php",
+    "app/Views/tools/toll-vehicle.php",
+    "tools/import-toll-rates.php"
+  ],
+  "deleted_file_count_local": 3135,
+  "not_for_upload": [
+    "tests/*",
+    "_manual/*",
+    "tools/local-test/toll-mariadb.sh (lokale Testhilfe, gelöscht)"
+  ],
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261105-mautrechner-entfernung",
+  "evidence": "_manual/nachweise/mautrechner-entfernung-20261105/"
+}

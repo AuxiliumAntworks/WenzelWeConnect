@@ -242,9 +242,13 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.EditorJS) { console.warn('Editor.js wurde nicht geladen.'); return; }
     var editorsByForm = new Map();
-    var textareas = document.querySelectorAll('textarea[data-editorjs="on"], textarea.uk-textarea:not([data-editorjs="off"])');
+    var boundForms = new Set();
+    var editorSelector = 'textarea[data-editorjs="on"], textarea.uk-textarea:not([data-editorjs="off"])';
+    var textareas = document.querySelectorAll(editorSelector);
+    var editorIndex = 0;
 
-    textareas.forEach(function (textarea, index) {
+    function initTextarea(textarea) {
+      var index = editorIndex++;
       if (textarea.hasAttribute('data-signature-source')) return;
       if (textarea.dataset.editorjsInitialized === '1') return;
       textarea.dataset.editorjsInitialized = '1';
@@ -277,9 +281,26 @@
         if (!editorsByForm.has(form)) editorsByForm.set(form, []);
         editorsByForm.get(form).push({ editor: editor, textarea: textarea });
       }
-    });
+    }
 
-    editorsByForm.forEach(function (items, form) {
+    textareas.forEach(initTextarea);
+    editorsByForm.forEach(bindForm);
+
+    // Nachträglich eingefügte Formularteile (z. B. neue Intermodal-Relationen) erhalten
+    // denselben Editor samt Variablenauswahl; bereits gebundene Formulare bleiben unverändert.
+    window.WenzelEditorJs = {
+      init: function (root) {
+        (root || document).querySelectorAll(editorSelector).forEach(function (textarea) {
+          if (textarea.closest('template')) return;
+          initTextarea(textarea);
+        });
+        editorsByForm.forEach(bindForm);
+      }
+    };
+
+    function bindForm(items, form) {
+      if (boundForms.has(form)) return;
+      boundForms.add(form);
       if (form.hasAttribute('data-pdf-template-form')) return;
       form.addEventListener('submit', function (ev) {
         if (form.dataset.editorjsSubmitting === '1') return;
@@ -297,6 +318,7 @@
           }
         });
         Promise.all(items.map(function (item) {
+          if (!item.textarea.isConnected) return Promise.resolve();
           if (item.textarea.disabled && item.textarea.hasAttribute('data-mail-template-field')) return Promise.resolve();
           return item.editor.isReady.then(function () { return item.editor.save(); }).then(function (data) {
             item.textarea.value = JSON.stringify(data);
@@ -330,6 +352,6 @@
           }
         });
       });
-    });
+    }
   });
 })();

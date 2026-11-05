@@ -10,7 +10,7 @@ final class TenantOfferCustomerAcceptanceArchive
 {
     public function __construct(private readonly PDO $pdo,private readonly string $root,private readonly ?\Closure $render=null) {}
 
-    public function capture(string $token,array $server,array $receipt):int
+    public function capture(string|TenantOfferLinkGrant $token,array $server,array $receipt):int
     {
         if($this->pdo->inTransaction())throw new \LogicException('Acceptance archive owns transaction.');
         $expected=$receipt['offer']??null;$decision=(int)($receipt['action_id']??0);

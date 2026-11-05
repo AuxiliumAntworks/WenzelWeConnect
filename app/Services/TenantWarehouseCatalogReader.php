@@ -14,6 +14,21 @@ final class TenantWarehouseCatalogReader
     private const PREFIX = 'warehouse_logistics_';
     private const KEYS = ['locations_json', 'services_json', 'module_types_text', 'unit_options_text', 'storage_types_text'];
     private static ?\WeakMap $cache = null;
+    /** Tenant of a verified public binding while its PDF is resolved (no session workspace there). */
+    private static ?int $bound = null;
+
+    /**
+     * Decision C11 on the public customer link (05.11.2026): the PDF service resolution of a link-bound offer reads
+     * the warehouse catalog of the offer's tenant. Only catalog reads inside $run are affected - no permission,
+     * session or workspace context changes.
+     */
+    public static function within(int $tenant, callable $run): mixed
+    {
+        if ($tenant < 1) { throw new DomainException('Ungültiger Mandant für Lagerlogistik.'); }
+        $previous = self::$bound;
+        self::$bound = $tenant;
+        try { return $run(); } finally { self::$bound = $previous; }
+    }
 
     public static function contains(string $key): bool
     {
@@ -33,7 +48,7 @@ final class TenantWarehouseCatalogReader
         if (!self::contains($key) && !in_array($key, ['warehouse_logistics_locations_json','warehouse_logistics_external_locations_json'], true)) { throw new \InvalidArgumentException('Unbekannte Lagerlogistik-Einstellung.'); }
         // The operational legacy path belongs to Wenzel. Pilot callers resolve their
         // verified context, and explicitly captured PDF catalogs remain independent.
-        $tenant ??= (new TenantCustomerDefaults($pdo))->currentTenant();
+        $tenant ??= self::$bound ?? (new TenantCustomerDefaults($pdo))->currentTenant();
         if ($tenant < 1) { throw new DomainException('Ungültiger Mandant für Lagerlogistik.'); }
         self::$cache ??= new \WeakMap();
         $connection = self::$cache[$pdo] ?? [];

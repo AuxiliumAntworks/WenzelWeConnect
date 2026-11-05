@@ -22,7 +22,7 @@ final class TenantOfferFormController extends AbstractController
             $access=new TenantOfferAccess($pdo);if(!$id)$access->requireAction($actor,$tenant,'create');
             $numberingDefaults=(new \App\Tenancy\TenantOfferNumberingSettings($pdo))->defaults($tenant);
             $offer=$id?$access->editable($actor,$tenant,$id):[
-                'offer_number'=>'','customer_id'=>0,'customer_address_id'=>0,'customer_contact_id'=>0,'template_id'=>0,
+                'offer_number'=>'','customer_id'=>filter_var($_GET['customer_id']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0,'customer_address_id'=>0,'customer_contact_id'=>0,'template_id'=>0,
                 'offer_company_id'=>0,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),
                 'valid_until'=>date('Y-m-d',strtotime('+'.(int)$numberingDefaults['default_validity_days'].' days')),'currency'=>$numberingDefaults['default_currency'],'internal_note'=>'','customer_note'=>'',
                 'load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>0,'sales_reminder_days'=>0,

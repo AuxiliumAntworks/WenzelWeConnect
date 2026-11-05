@@ -907,6 +907,17 @@
   }
 }
 
+/* Nutzerfreigabe 04.11.2026: In schmalen Angebotskarten (Kunden-Tab, sehr kleine Displays) stehen
+   Vom/Bis untereinander, damit das Datum nicht in den Team-Bereich ragt. Maßgeblich ist die Kartenbreite. */
+.w-mobile-offer-summary { container: wc-offer-card / inline-size; }
+@container wc-offer-card (max-width: 300px) {
+  .w-mobile-offer-dates {
+    grid-template-columns: auto;
+    gap: 4px;
+  }
+  .w-mobile-offer-dates__line { display: none; }
+}
+
 
 /* Offers: heading, two aligned filter rows, then navigation and actions. */
 .w-actionbar.w-offers-actionbar.w-mobile-list-toolbar {

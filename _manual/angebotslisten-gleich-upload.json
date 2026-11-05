@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-04",
+  "topic": "angebotslisten-gleich",
+  "scope": "Kunden-Tab Angebote: gleicher Tabellenbaustein wie /system/offers (inkl. KB/Disponent), nur ohne Kundenname; mobile Datumsstapelung in schmalen Karten",
+  "status": "tested_prepared_for_user_upload",
+  "server_uploaded": false,
+  "migration": null,
+  "schema_change": false,
+  "env_change": false,
+  "order": "Dateien in der angegebenen Reihenfolge hochladen (neue Klassen/Views zuerst, CSS zuletzt).",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferListRowService.php",
+      "sha256": "8a150857afffcc2fd3c1cfa9f30acbc9436d419c8840895a900594b3d40c9613",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/list-table.php",
+      "sha256": "298c3c086c585edf742c399e4fbd3cdae2b4276e6bc6b9702af1e631d8271ff9",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/list-table-assets.php",
+      "sha256": "c5e3993e2ee7c8458307b4ff4e8f9e8b901b6999fb8782dd56174e3df8dfeaf5",
+      "server_baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferListPageService.php",
+      "sha256": "29cea32450c92fce3c1f1f6cb205628181b1f2ac13a8f177b4cf31ec3c4e26a9",
+      "server_baseline_sha256": "829a6a4c90c9c0044e77e38522c34eabbf79f55c336e99ab4d45bd6e7f79e2cd"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "b2e44cbc907ea29cb16aadb85a7285c6ec88778f6a7ebba2c7279689cbb8ad69",
+      "server_baseline_sha256": "0e599826252dff3257ecd00636cfac99fc464c4037b065857cf51f7ea889257e"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerOffers.php",
+      "sha256": "7fe89598dd83d7d24129d3d2a3bb8f7cb477b5c7cf15d11dc29c669a88ee8bf0",
+      "server_baseline_sha256": "138dea4c95b19cc7e64529968e394cfc3a7369914e39158bddf23674c21e226d"
+    },
+    {
+      "path": "app/Views/offers/index.php",
+      "sha256": "e1de0083afbd6a6b8548362da758b2c43c9079beaface6c1900753ef800c8abf",
+      "server_baseline_sha256": "a6201e63125b91ccea3b4910a231b2332b838cd908d449a276a1efab9ce2c3d5"
+    },
+    {
+      "path": "app/Views/customers/tenant-offers.php",
+      "sha256": "08a03c144e4d75a077ae4f5df7e298dd4e6be1aa722d883e5695a6719140aefe",
+      "server_baseline_sha256": "43588f5463c855426aa9f7070ee8dbaf27ea1eb998d06b4f62b8961b089c5337"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "517085da2a305d089b7e3c019066bb60a733be451111af951b74f07f8bc71ffc",
+      "server_baseline_sha256": "41434a02eba3e9062441a1d6771ec87bc059b400cb52672396ff11ef7ab120af"
+    },
+    {
+      "path": "public/assets/admin/mobile-entity-lists.css",
+      "sha256": "4da841ca7a66c9d70637ecc4979766b806701026f601460942135ef1e641aa4d",
+      "server_baseline_sha256": "1b64175dc2f6c87ddcc90b427db8bf2eedcc90b3f186e0ee23c95fea5934296f"
+    }
+  ],
+  "backup": "../WeConnect-Sicherungen/20261104-angebotslisten-gleich/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/angebotslisten-gleich-20261104/",
+  "instructions": "_manual/angebotslisten-gleich.md"
+}

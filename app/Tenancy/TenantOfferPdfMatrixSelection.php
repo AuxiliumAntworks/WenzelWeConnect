@@ -46,7 +46,8 @@ final class TenantOfferPdfMatrixSelection
                 $tariff=(int)$raw;
                 if($tariff>0)$candidates=array_filter($matrices,static fn($m)=>(int)($m['block_instance_id']??0)===0&&(int)($m['source_tariff_set_id']??0)===$tariff);
             }
-            if(!$candidates)throw new DomainException('Keine gespeicherte Angebotsmatrix für den Baustein verfügbar.');
+            // Same as the existing PDF: a freight block without saved matrix is not an error; TenantOfferPdfDocument prints the shared notice.
+            if(!$candidates)continue;
             usort($candidates,static fn($a,$b)=>strcmp((string)($b['updated_at']??''),(string)($a['updated_at']??''))?:((int)$b['id']<=>(int)$a['id']));
             $matrix=$candidates[0];$matrixId=(int)$matrix['id'];
             if(isset($used[$matrixId]))throw new DomainException('Eine unzugeordnete Matrix passt zu mehreren Bausteinen. Bitte ausdrücklich zuordnen.');

@@ -4,9 +4,10 @@ namespace App\Services;
 use Throwable;
 final class PublicOfferAssetService
 {
-    public static function photo(\PDO $pdo,string $token,int $contactId,string $projectRoot): ?array
+    public static function photo(\PDO $pdo,string|\App\Tenancy\TenantOfferLinkGrant $token,int $contactId,string $projectRoot): ?array
     {
         if (!\App\Tenancy\OfferReadMode::enabled()) {
+            if (!is_string($token)) { return null; }
             $offer = OfferPortalTokenService::find($pdo, $token);
             return $offer && $contactId > 0 ? self::photoForOffer($pdo, $offer, $contactId, $projectRoot) : null;
         }

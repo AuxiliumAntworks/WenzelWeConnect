@@ -192,7 +192,7 @@ final class OfferCompanyService
         $blocks->execute([':id'=>$offerId]);
         $rows = array_merge($rows, $blocks->fetchAll() ?: []);
         $scope = (string)($offer['service_scope'] ?? 'all');
-        self::assertServiceScopeAllowsRows($scope, $rows);
+        self::assertServiceScopeAllowsRows($scope, $rows, $pdo);
     }
 
     public static function assertCompanyChangeAllowed(PDO $pdo, int $offerId, array $company): void
@@ -200,10 +200,11 @@ final class OfferCompanyService
         if ($offerId <= 0) return;
         $blocks = $pdo->prepare('SELECT block_code,group_code,structure_area AS structure_area_key,data_json FROM offer_block_instances WHERE offer_id=:id AND COALESCE(is_enabled,1)=1');
         $blocks->execute([':id'=>$offerId]);
-        self::assertServiceScopeAllowsRows((string)($company['service_scope'] ?? 'all'), $blocks->fetchAll() ?: []);
+        self::assertServiceScopeAllowsRows((string)($company['service_scope'] ?? 'all'), $blocks->fetchAll() ?: [], $pdo);
     }
 
-    public static function assertServiceScopeAllowsRows(string $scope, array $rows): void
+    /** $overridePdo: Verbindung zum Lesen des globalen Schalters IntermodalCompanyLockOverride (nur bei Bedarf gelesen). */
+    public static function assertServiceScopeAllowsRows(string $scope, array $rows, ?PDO $overridePdo = null): void
     {
         $hasIntermodal = false;
         $hasOtherService = false;
@@ -231,6 +232,7 @@ final class OfferCompanyService
             throw new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit Komplettladung, Teilladung, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
         }
         if ($scope !== 'intermodal' && $hasIntermodal) {
+            if ($overridePdo !== null && IntermodalCompanyLockOverride::lifted($overridePdo)) return;
             throw new OfferCompanyRuleViolation('Intermodal-Leistungen dürfen ausschließlich über eine dafür konfigurierte Intermodal-Firma angeboten werden.');
         }
     }

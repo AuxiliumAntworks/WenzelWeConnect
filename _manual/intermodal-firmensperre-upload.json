@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-05",
+  "status": "partially_uploaded",
+  "scope": "Globaler Sysadmin-Schalter „Intermodal-Firmensperre“ unter Einstellungen → Intermodal: hebt bei Bedarf die Sperre „Intermodal-Leistungen nur über Intermodal-Firma“ auf (Bausteine anlegen/speichern/übernehmen, Firmenwechsel, PDF, Mail-Entwurf/Versand). Gegenrichtung und Angebotsprüfung unverändert. Standard: gesperrt. Nachtrag: Eintrag „Intermodal-Einstellungen“ in Einstellungsübersicht und Einstellungsmenü (Desktop/Mobil) über SettingsNavigationCatalog.",
+  "online_writes": false,
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalCompanyLockOverride.php",
+      "sha256": "a837cd6fecbf0e9b6d42f95f6148137feb4c6517ec44c378f84909a95648d1be",
+      "kind": "neu",
+      "uploaded": "2026-11-05 (lesend hashgleich bestätigt)"
+    },
+    {
+      "path": "app/Services/OfferCompanyService.php",
+      "sha256": "bbcb3f9cd3906b061b4cdf9134e83da5f7c6d7075f7e8674f7ab6ca69920e966",
+      "kind": "geändert",
+      "uploaded": "2026-11-05 (lesend hashgleich bestätigt)"
+    },
+    {
+      "path": "app/Services/MailOfferDraftService.php",
+      "sha256": "7b05b8a1cf86672407039d9a1bcf16e550958e714949bd103172626379a9d307",
+      "kind": "geändert",
+      "uploaded": "2026-11-05 (lesend hashgleich bestätigt)"
+    },
+    {
+      "path": "app/Http/Controller/IntermodalSettingsController.php",
+      "sha256": "a0da040cff736dfa7eb518fab451cd71178f2347e18ce7a2fc9b3078fda124ca",
+      "kind": "geändert",
+      "uploaded": "2026-11-05 (lesend hashgleich bestätigt)"
+    },
+    {
+      "path": "app/Views/settings/intermodal.php",
+      "sha256": "9120cd4b81d984b89f36d54b892aeabf9e6fc3320d71eb4335503c8255bb0915",
+      "kind": "geändert",
+      "uploaded": "2026-11-05 (lesend hashgleich bestätigt)"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "6e0e0be97f983dbc8a31db457ff1cd3e5fecdab67ecd361ae1498a4c9616b174",
+      "kind": "geändert",
+      "uploaded": false
+    }
+  ],
+  "migration": [],
+  "order": "Erste 5 Dateien bereits hochgeladen. Offen: app/Admin/SettingsNavigationCatalog.php (unabhängig, beliebiger Zeitpunkt).",
+  "activation": "Nach dem Upload unverändertes Verhalten (Sperre aktiv). Aufheben nur durch einen Sysadmin in eigener Rollenansicht: /system/settings/intermodal#company-lock → „Sperre aufgehoben“ → „Firmensperre speichern“. Schreibt eine Zeile in offer_settings und einen audit_logs-Eintrag.",
+  "rollback": "4 Dateien aus ../WeConnect-Sicherungen/20261105-intermodal-firmensperre/files/ hochladen, IntermodalCompanyLockOverride.php entfernen. Schalterzeile offer_settings 'offer_intermodal_company_lock_lifted' kann bleiben (ohne Aufrufer wirkungslos). Navigation: ../WeConnect-Sicherungen/20261105-intermodal-firmensperre/files-navigation/app/Admin/SettingsNavigationCatalog.php hochladen.",
+  "server_check": "05.11.2026 lesend (prod-read.py hash): 4/4 geänderte Dateien hashgleich mit git HEAD; IntermodalCompanyLockOverride.php auf dem Server nicht vorhanden. Nachtrag 05.11.2026: 5/5 Dateien auf dem Server = lokaler Stand (Upload 11:08–11:09 UTC); SettingsNavigationCatalog.php vor dem Nachtrag = lokaler Stand (inkl. Mautrechner-Entfernung).",
+  "local_only": [
+    "tests/intermodal_company_lock_override_test.php",
+    "_manual/intermodal-firmensperre.md",
+    "_manual/intermodal-firmensperre-upload.json",
+    "_manual/nachweise/intermodal-firmensperre-20261105/"
+  ],
+  "tests": "intermodal_company_lock_override_test, offer_company_service_scope_test, offer_companies_test, offer_block_previous_save_test, offer_pdf_attachment_service_test, sysadmin_device_policy_test grün. Browser (lokale isolierte Webkopie, synthetische Daten): Anzeige, Speichern/Neuladen beider Zustände, Desktop 1440 px und Mobil 390 px, kein horizontales Scrollen. monolith_growth_guard (styles.php), router_declarative_permissions und tenant_route_policy (MySQL-Verbindung über TenantCustomerDocumentMode) lokal rot, betroffene Dateien unverändert. Navigation: settings_navigation_test grün; Browser lokal: Eintrag in Übersicht /system/settings/offers sowie Desktop- und Mobilmenü gleich oft wie „Intermodal-Umschlagplätze“, direkt davor, 1440/390 px ohne horizontales Scrollen.",
+  "backup": {
+    "files": 4,
+    "path": "../WeConnect-Sicherungen/20261105-intermodal-firmensperre/",
+    "origin": "git HEAD, per lesendem Serverabgleich 05.11.2026 als hashgleich bestätigt",
+    "database": "nicht nötig (keine Migration, keine Datenänderung durch Upload)",
+    "navigation": "files-navigation/ (Serverstand vor Nachtrag, hashbasiert hergeleitet)"
+  },
+  "open": [
+    "Upload app/Admin/SettingsNavigationCatalog.php durch den Nutzer",
+    "Produktive Sichtprüfung Firmensperre und Navigationseintrag (Desktop/Mobil)",
+    "Geltungsbereich-Kennzeichen (G) für den Eintrag offen – Nutzerentscheidung",
+    "Schalter nach Betriebsbereitschaft wieder auf „Gesperrt“ stellen"
+  ]
+}

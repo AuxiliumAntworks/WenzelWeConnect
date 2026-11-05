@@ -71,6 +71,8 @@ if(isset($_GET['recovery'])){
 }
 page_back_action('/system/offers/','Zurück zur Übersicht');page_start('Angebot SYNTHETIC-9','Synthetische Leistungsgruppen');
 $view=(isset($_GET['baseline'])?$baselineRoot:$testRoot).'/app/Views/offers/show.php';
+// Same view-level helpers as the head of show.php (Paket C-I, decisions C4/C7); unused by older views.
+$tenantOpen=static fn(string $path): bool => \App\Http\TenantAreaBoundary::opens($path);$tenantClosed='Im aktuellen Mandanten noch nicht freigegeben';
 $source=file_get_contents($view);$start=strpos($source,'    if ($blocksReady) {');$end=strpos($source,'    // Fracht-/Tarifpositionen werden',$start);if($start===false||$end===false)throw new RuntimeException('Offer block section moved');
 eval(str_replace('__DIR__',var_export(dirname($view),true),substr($source,$start,$end-$start)));page_end();
 }

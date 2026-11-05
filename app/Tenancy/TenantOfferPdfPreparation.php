@@ -31,14 +31,31 @@ final class TenantOfferPdfPreparation
             ['id'=>$id,'number'=>$number]);
     }
 
-    public function capturePublic(string $token,string $host):array
+    public function capturePublic(string|TenantOfferLinkGrant $token,string $host):array
     {
         return $this->captureAuthorized(null,null,null,'pdf.download',$token,$host);
     }
 
-    private function captureAuthorized(?int $actor,?int $tenant,?int $offerId,string $action,?string $token,string $host,?array $cooperationRef=null):array
+    private function captureAuthorized(?int $actor,?int $tenant,?int $offerId,string $action,string|TenantOfferLinkGrant|null $token,string $host,?array $cooperationRef=null):array
     {
         if($this->pdo->inTransaction())throw new \LogicException('PDF preparation owns its read-only transaction');
+        // Decision C11: catalog-referenced services are resolved with the existing output code before the snapshot
+        // transaction (that code may run schema DDL); access is checked first and again inside the transaction.
+        // Only for signed-in actors: the existing block data code needs the session workspace. The public link path
+        // stays unchanged (delivery for further tenants is deferred, decision C3).
+        $serviceResolution=null;
+        if($token===null){
+            (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offerId,$action);
+            $serviceResolution=(new TenantOfferPdfServiceResolution($this->pdo))->resolve($offerId);
+        }else{
+            // Public binding (customer link or token): the verified offer determines the tenant whose catalog the
+            // resolution reads; it is bound again inside the snapshot transaction below.
+            $public=TenantPublicOfferAccess::find($this->pdo,$token,$host);
+            if($public){
+                $publicOffer=(int)$public['id'];
+                $serviceResolution=\App\Services\TenantWarehouseCatalogReader::within((int)$public['tenant_id'],fn()=>(new TenantOfferPdfServiceResolution($this->pdo))->resolve($publicOffer));
+            }
+        }
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
         $this->pdo->beginTransaction();
         try {
@@ -62,6 +79,7 @@ final class TenantOfferPdfPreparation
             }
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offerId);
             foreach($snapshot as $table=>$rows)if($rows===null)throw new DomainException('PDF-Datenschema ist unvollständig: '.$table);
+            $boundServices=$serviceResolution===null?[]:(new TenantOfferPdfServiceResolution($this->pdo))->bind($tenant,$snapshot,$serviceResolution);
             (new TenantOfferCalculationAccess($this->pdo))->validate($tenant,$snapshot);
             $resources=new TenantOfferResources($this->pdo);
             $resources->require($tenant,'company',(int)($offer['offer_company_id']??0));
@@ -91,6 +109,7 @@ final class TenantOfferPdfPreparation
             if(empty($snapshot['offer']['offer_date']))$result['date_fallback']=date('Y-m-d');
             $result['load_securing']=(new TenantOfferPdfLoadSecuring())->capture($this->pdo,$tenant,$snapshot['offer'],$this->projectRoot??dirname(__DIR__,2));
             $result['structure_rules']=(new TenantOfferPdfRules($this->pdo))->capture($tenant);
+            if($boundServices)$result['service_resolution']=$boundServices;
             $result['structure']=(new TenantOfferPdfStructure())->build($result);
             $result['matrix_presentation']=(new TenantOfferPdfMatrixPresentation())->capture($this->pdo,$result);
             $result['matrix_labels']=(new TenantOfferPdfMatrixLabels())->capture($this->pdo,$result);

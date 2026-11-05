@@ -427,7 +427,12 @@ final class OfferController extends AbstractController
     public function loadBlockGroup(): void { (new OfferBlockActionService())->loadGroup(); }
     public function loadBlock(): void { (new OfferBlockActionService())->loadBlock(); }
     public function ensureDefaultBlocks(): void { (new OfferBlockActionService())->ensureDefaults(); }
-    public function removeBlock(): void { (new OfferBlockActionService())->remove(); }
+    public function removeBlock(): void
+    {
+        // Further tenants: signed, tenant-bound removal (Paket C-I); the previous path stays unchanged.
+        if (\App\Tenancy\OfferReadMode::enabled()) { echo (new \App\Http\Controller\TenantOfferBlockRemovalController())->remove(); return; }
+        (new OfferBlockActionService())->remove();
+    }
     public function clearBlocks(): void { (new OfferBlockActionService())->clear(); }
     public function renumberBlocks(): void { (new OfferBlockActionService())->renumber(); }
     public function moveBlock(): void { (new OfferBlockActionService())->move(); }
@@ -663,6 +668,8 @@ final class OfferController extends AbstractController
         if (!$offerId || !$blockInstanceId) {
             redirect('/system/offers');
         }
+        // Further tenants: the block must belong to an offer of the workspace tenant (before any write, incl. intro).
+        \App\Tenancy\LegacyOfferTenantGate::block($offerId, $blockInstanceId);
 
         $automaticIntroTemplateApplied = 0;
         $automaticIntroTemplateTitle = '';
@@ -847,6 +854,8 @@ final class OfferController extends AbstractController
                 $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
                 $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
                 $freightSets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($freightSets, $recipientCountry);
+                // Further tenants choose only tariff sets owned by or granted to them (the tenant PDF requires it).
+                if (($resourceTenant = \App\Tenancy\LegacyOfferTenantGate::tenant()) !== null) { $freightSets = (new \App\Tenancy\TenantOfferResources($pdo))->filter($resourceTenant, 'tariff', $freightSets); }
                 $countryOptions = [];
                 foreach ($freightSets as $set) {
                     $country = strtoupper(trim((string)($set['country_code'] ?? '')));
@@ -962,8 +971,12 @@ final class OfferController extends AbstractController
         $intermodalTerminals = [];
         $intermodalCustomerAddresses = [];
         $intermodalCustomerAddressError = '';
+        $intermodalEquipment = [];
+        $intermodalIncludedCatalog = [];
         if ($editorKind === 'intermodal_route') {
             $intermodalTerminals = \App\Services\IntermodalQuickEntryService::terminals($pdo);
+            $intermodalEquipment = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'rail_intermodal');
+            $intermodalIncludedCatalog = \App\Services\IntermodalIncludedServiceCatalog::rows($pdo);
             if (isset($intermodalError)) {
                 $blockData['intermodal'] = \App\Services\IntermodalBlockService::formData($blockData['intermodal'] ?? $blockData, $_POST);
             }
@@ -972,7 +985,9 @@ final class OfferController extends AbstractController
         if ($editorKind === 'freight_spot') {
             $defaultTrailerName = (new \App\Services\TransportVehicleService($pdo))->defaultTrailerName();
             $loadingUnits = \App\Services\LoadEquipmentCatalogService::labels($pdo);
-            $spotDispatcherUsers = \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
+            // Global dispatcher list stays closed for further tenants (decision C7).
+            $spotDispatcherClosed = \App\Tenancy\LegacyOfferTenantGate::active();
+            $spotDispatcherUsers = $spotDispatcherClosed ? [] : \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
             $selectedSpotDispatcherUserId = (int)($blockData['spot_dispatcher_user_id'] ?? 0);
             if ($selectedSpotDispatcherUserId <= 0) {
                 $selectedSpotDispatcherUserId = \App\Services\OfferSpotDispatcherService::userId($pdo, (int)$offerId);
@@ -992,6 +1007,7 @@ final class OfferController extends AbstractController
             $seaFreightCatalogs['load_equipment_options'] = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'sea_freight');
         }
         $textTemplates = \App\Services\OfferTextTemplateService::forBlock((int)($block['block_id'] ?? 0), (string)($block['sector_code'] ?? ''));
+        if (($resourceTenant = \App\Tenancy\LegacyOfferTenantGate::tenant()) !== null) { $textTemplates = (new \App\Tenancy\TenantOfferResources($pdo))->filter($resourceTenant, 'text_template', $textTemplates); }
         $globalVariables = [];
         try {
             if (\App\Services\OfferTextVariableService::globalVariablesReady()) {

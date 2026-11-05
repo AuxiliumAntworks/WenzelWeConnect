@@ -207,7 +207,7 @@ final class OfferPdfDocumentRenderer
                 : '';
             $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));
             $b = \App\Services\OfferAdditionalTransitService::resolvePdfDescriptions($b, $offer, $userId);
-            $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData, $pdfLayout);
+            $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData, $pdfLayout, static fn(string $text): string => \App\Views\OfferContentRenderer::htmlForPdf($text, $offer, (int)$offer['id'], null, null, $userId));
             if (\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
                 $introHtml = $contentHtml . $structuredHtml;
                 if ($introOverrideHtml !== '' && !$introOverrideUsed) {

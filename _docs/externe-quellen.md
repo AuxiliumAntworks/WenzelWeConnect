@@ -198,13 +198,6 @@ Bei einer formal abgeschlossenen, aber technisch ungültigen KI-Zuordnung kann d
 
 Derselbe konfigurierte Responses-Endpunkt erhält beim Screenshot normalerweise zwei, höchstens drei abrechenbare Requests: Bildabschrift, Textzuordnung, gegebenenfalls eine Zuordnungsprüfung. Bei Text höchstens zwei. Korrektur kann auch einen fachlichen Modellabbruch erneut prüfen; tatsächliche Bildlesefehler, Refusal und Providerfehler stoppen vorher. Gemeinsame 180 Sekunden, kein Regions-/Modellwechsel, keine neue Domäne. GPT-5.4 mini mit dokumentierter mittlerer Denkzeit. [Betriebs- und Prüfnachweis](../_manual/frachtmatrix-ki-zuordnung.md), [offizieller Modellvertrag](https://developers.openai.com/api/docs/models/gpt-5.4-mini).
 
-## Offizielle Mauttarife – Importpaket 27.10.2026
+## Offizielle Mauttarife (entfernt 05.11.2026)
 
-`tools/import-toll-rates.php` / `app/Services/Toll/` lesen öffentliche Tarifseiten von Toll Collect, ASFINAG/GO-Maut, Viapass, GOV.UK, Overheid.nl, e-TOLL/KAS und KGM. Feste HTTPS-Quellen und erlaubte Hosts in `SourceCatalog`; keine Zugangsdaten, Kundendaten oder KI-Dienste. Abruf nur beim ausdrücklichen CLI-Aufruf, kein Seitenaufruf- oder Cron-Automatismus. PDF-Extraktion lokal über Poppler `pdftotext`, keine neue Composer-Abhängigkeit. Vollständige Quell-URLs, Datenmodell, Sicherheitsgrenzen, geprüfte Teilabdeckung und offene Länder/Sondertarife: `_manual/mauttarif-import.md`. Laufzeitdateien zum Nutzerupload vorbereitet, nicht online aktiviert.
-
-
-### Mautimport – Ergänzung RDW aus Nutzerreferenz (27.10.2026)
-
-- Offizielle Quelle: https://www.vrachtwagenheffing.nl/dit-gaat-u-betalen (Weiterleitungsziel des Links `/bedragen` aus der beigesteuerten HTML-Datei). Drei veröffentlichte Zeiträume werden getrennt geprüft/importiert: 01.07.–31.08.2026, 01.09.–31.12.2026, 01.01.–31.12.2027, jeweils 44 Fahrzeugkonstellationen.
-- Ein gemeinsamer Abruf je Lauf; keine Browser-Proxys oder Google-Relays. Alternative Veröffentlichung zum Staatscourant; Preise nicht addieren. Alle 44 gemeinsamen aktuellen Klassen im Fixture-Test und realen lokalen Probeimport übereinstimmend. Keine Aussage über vollständiges Mautnetz oder produktive Berechnungsfreigabe.
-- Nachweise und Referenzgrenzen: `_manual/mautrechner-referenz-20261027.md`, `_manual/nachweise/mauttarif-import-rdw-20261027/`.
+Der Mauttarifimport (`tools/import-toll-rates.php`, `app/Services/Toll/`) und die Mautnetz-/Geodaten wurden mit dem Mautrechner entfernt; es bestehen keine Laufzeitabrufe von Mauttarifquellen mehr. Historie: `_manual/mautrechner-entfernung.md`.

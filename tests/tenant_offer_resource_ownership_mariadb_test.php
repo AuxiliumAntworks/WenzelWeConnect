@@ -45,13 +45,15 @@ try {
         $pdo->exec('INSERT INTO `'.$table.'` VALUES(1),(2)');
     }
 
+    // Two rows per tenant-scoped kind; global catalogs (C14: incl. zone models) are never registered.
+    $scoped = 2 * (count(TenantOfferResources::TABLES) - count(TenantOfferResources::GLOBAL_KINDS));
     $service = new TenantOfferResourceOwnership($pdo);
     $plan = $service->inspect();
-    ownershipAssert($plan['can_apply'] && $plan['totals']['source'] === 10 && $plan['totals']['missing'] === 10, 'Initial ownership plan is wrong');
+    ownershipAssert($plan['can_apply'] && $plan['totals']['source'] === $scoped && $plan['totals']['missing'] === $scoped, 'Initial ownership plan is wrong');
     ownershipAssert($plan['ready_workspaces'] === 0 && $plan['existing_grants'] === 0, 'Initial activation state is wrong');
     $result = $service->apply();
-    ownershipAssert($result['inserted']['total'] === 10, 'Not all existing resources were assigned');
-    ownershipAssert($result['after']['totals']['owned_by_target'] === 10 && $result['after']['totals']['missing'] === 0, 'Ownership verification failed');
+    ownershipAssert($result['inserted']['total'] === $scoped, 'Not all existing resources were assigned');
+    ownershipAssert($result['after']['totals']['owned_by_target'] === $scoped && $result['after']['totals']['missing'] === 0, 'Ownership verification failed');
     ownershipAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_resource_grants')->fetchColumn() === 0, 'Implicit resource grant created');
     ownershipAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_workspace_releases WHERE is_ready=1')->fetchColumn() === 0, 'Workspace activated');
     $access = new TenantOfferResources($pdo);
@@ -60,7 +62,7 @@ try {
         ownershipAssert($access->permitted($globalMind, $kind, 1)===TenantOfferResources::isGlobal($kind), 'Global/scoped resource boundary wrong: '.$kind);
     }
     ownershipAssert($service->apply()['inserted']['total'] === 0, 'Idempotent rerun inserted rows');
-    ownershipAssert(count($plan['global_catalogs'])===4,'Global catalogs absent from inventory');
+    ownershipAssert(count($plan['global_catalogs'])===count(TenantOfferResources::GLOBAL_KINDS),'Global catalogs absent from inventory');
     foreach(TenantOfferResources::GLOBAL_KINDS as $kind)ownershipAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_resources WHERE resource_kind=".$pdo->quote($kind))->fetchColumn()===0,'Global catalog registered by ownership tool');
     $pdo->exec("INSERT INTO tenant_offer_resources VALUES('block',1,$globalMind)");
     $legacyGlobal=$pdo->query("SELECT * FROM tenant_offer_resources WHERE resource_kind='block'")->fetchAll();

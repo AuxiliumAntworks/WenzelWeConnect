@@ -4,7 +4,7 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Tenancy\{TenantAdministrationAvailability,TenantAreaReleases,TenantBaseSetup,PermissionFormContext,PermissionConflict};
+use App\Tenancy\{TenantAdministrationAvailability,TenantAreaReleases,TenantBaseSetup,TenantStartValues,PermissionFormContext,PermissionConflict};
 use DomainException;
 use InvalidArgumentException;
 
@@ -30,6 +30,7 @@ final class TenantAreaReleaseController extends AbstractController
                 try {
                     if($c['target']==='setup')(new TenantBaseSetup(Database::pdo()))->apply($actor,$tenant,$reason,$c['expected']);
                     elseif($c['target']==='adopt')$service->adopt($actor,$tenant,$reason,$c['expected']);
+                    elseif($c['target']==='startvalues')(new TenantStartValues(Database::pdo()))->apply($actor,$tenant,$reason,$c['expected']);
                     else $service->change($actor,$tenant,$c['target'],$c['release'],$reason,$c['expected']);
                     $this->redirect('/system/settings/tenant-releases?'.http_build_query(['tenant'=>$tenant,'saved'=>1]),303);
                 } catch(InvalidArgumentException $e){http_response_code(422);$reasonError=$e->getMessage();$confirm=['target'=>$c['target'],'release'=>$c['release']];}
@@ -42,13 +43,15 @@ final class TenantAreaReleaseController extends AbstractController
                 if($target==='workspace'||isset(TenantAreaReleases::AREAS[$target]))$confirm=['target'=>$target,'release'=>$_GET['action']==='release'];
             } elseif($confirm===null && ($_GET['confirm']??null)==='setup' && ($_GET['action']??null)==='apply' && !$panel['setup']['complete']) {
                 $confirm=['target'=>'setup','release'=>true];
+            } elseif($confirm===null && ($_GET['confirm']??null)==='startvalues' && ($_GET['action']??null)==='apply' && $panel['start']['available'] && !$panel['start']['complete']) {
+                $confirm=['target'=>'startvalues','release'=>true];
             } elseif($confirm===null && ($_GET['confirm']??null)==='adopt' && ($_GET['action']??null)==='apply' && $panel['state']['workspace']['legacy_owner'] && $panel['state']['adoption']['possible'] && $panel['state']['adoption']['pending']>0) {
                 $confirm=['target'=>'adopt','release'=>true];
             }
         } catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}
         $fields=null;
-        if($confirm!==null)$fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tenant_area_release','target'=>$confirm['target'],'release'=>$confirm['release'],'expected'=>$confirm['target']==='setup'?$panel['setup']['version']:$panel['state']['version']],$secret);
+        if($confirm!==null)$fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tenant_area_release','target'=>$confirm['target'],'release'=>$confirm['release'],'expected'=>$confirm['target']==='setup'?$panel['setup']['version']:($confirm['target']==='startvalues'?$panel['start']['version']:$panel['state']['version'])],$secret);
         return $this->render('tenancy/area-releases',compact('panel','tenant','confirm','fields','error','reasonError','reason'));
     }
 }

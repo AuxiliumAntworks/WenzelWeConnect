@@ -21,6 +21,17 @@ $quickData=['editor'=>'intermodal_route','intermodal'=>[
         'recipient_stops'=>[['name'=>'Werk Hamburg','street'=>'Prüfstraße 2','zip'=>'20095','city'=>'Hamburg','country'=>'DE']],
         'from_terminal'=>['terminal_id'=>11,'name'=>'Terminal Werndorf','street'=>'Terminalstraße 1','zip'=>'8402','city'=>'Werndorf','country'=>'AT'],
         'to_terminal'=>['terminal_id'=>12,'name'=>'Terminal Hamburg','street'=>'Hafenweg 1','zip'=>'20457','city'=>'Hamburg','country'=>'DE'],
+    ],[
+        'quantity'=>'3','load_equipment_code'=>'IM_SATTEL','load_equipment_label'=>'Sattelauflieger kranbar','loading_type'=>'crane','description'=>'','transit_time'=>'48 Stunden',
+        'vice_versa'=>'1','adr'=>'1','adr_text'=>'UN 1203 Benzin','adr_surcharge'=>'10','adr_unit'=>'percent','adr_display'=>'surcharge','b2c'=>'0','aviso'=>'0','pallet_exchange'=>'0',
+        'prices'=>[['fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.100,00'],['fixed_slot'=>'1','load_state'=>'empty','price'=>'900']],
+        'fixed_slots'=>['mon'=>['export'=>'2','import'=>'1'],'tue'=>['export'=>'2','import'=>''],'wed'=>['export'=>'','import'=>''],'thu'=>['export'=>'1','import'=>'1'],'fri'=>['export'=>'2','import'=>'2']],
+        'included_services'=>[['source_id'=>'1','quantity'=>'2','text'=>'Kranhub'],['source_id'=>'0','quantity'=>'','text'=>'Schienenfracht']],
+        'load_securing'=>json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Sicherung gemäß Angebot {offer.number}']]]],JSON_THROW_ON_ERROR),
+        'special_notes'=>'',
+        'from_terminal_id'=>'11','to_terminal_id'=>'12','sender_stops'=>[],'recipient_stops'=>[],
+        'from_terminal'=>['terminal_id'=>11,'name'=>'Terminal Werndorf','street'=>'Terminalstraße 1','zip'=>'8402','city'=>'Werndorf','country'=>'AT'],
+        'to_terminal'=>['terminal_id'=>12,'name'=>'Terminal Hamburg','street'=>'Hafenweg 1','zip'=>'20457','city'=>'Hamburg','country'=>'DE'],
     ]],
 ],'post_content'=>'Intermodal-Ausleittext.'];
 
@@ -77,8 +88,15 @@ $guard=new class extends PDO{public int $calls=0;public function __construct(){}
 
 $composer=new App\Tenancy\TenantOfferPdfDocument();$composed=$composer->compose($stand);
 if($debug=getenv('TENANT_INTERMODAL_TEST_HTML'))file_put_contents($debug,$composed['body_html']);
-foreach(['Intermodal FTL','Werk Graz, Testweg 1, Österreich','Werk Hamburg, Prüfstraße 2, Deutschland','€ 1.250,00','Transportablauf · Relation 1','Terminal Werndorf','Terminal Hamburg','Intermodal-Ausleittext.','Intermodal Route','Gespeicherter Bahnverlauf','Werndorf – Hamburg','Schematischer Verlauf aus dem gespeicherten Angebotsstand'] as $text){
+foreach(['Intermodal FTL','Werk Graz, Testweg 1, Österreich','Werk Hamburg, Prüfstraße 2, Deutschland','€ 1.250,00','Megatrailer','Terminal Werndorf → Terminal Hamburg','Intermodal-Ausleittext.','Intermodal Route','Gespeicherter Bahnverlauf','Werndorf – Hamburg',
+    // Erweiterte Relation (Nutzerauftrag 05.11.2026)
+    'Terminal Werndorf ⇄ Terminal Hamburg','Sattelauflieger kranbar','ohne Fixplatz · beladen','€ 1.100,00','zzgl. ADR-Zuschlag 10 %','€ 110,00','mit Fixplatz · unbeladen','€ 900,00','€ 90,00',
+    'Fixplätze je Werktag','Export (Terminal Werndorf → Terminal Hamburg)','Import (Terminal Hamburg → Terminal Werndorf)','2 × Kranhub · Schienenfracht','UN 1203 Benzin','48 Stunden','Sicherung gemäß Angebot TEST-IM-007'] as $text){
     intermodalPdfAssert(str_contains($composed['body_html'],$text),'Intermodal-PDF-Inhalt fehlt: '.$text);
+}
+// Karte und Transportdiagramm entfallen generell (Nutzerentscheidung 05.11.2026).
+foreach(['Transportablauf · Relation','Schematischer Verlauf aus dem gespeicherten Angebotsstand','{offer.number}'] as $text){
+    intermodalPdfAssert(!str_contains($composed['body_html'],$text),'Intermodal-PDF enthält entfallenen Inhalt: '.$text);
 }
 intermodalPdfAssert(!str_contains($composed['body_html'],'openstreetmap')&&!str_contains($composed['body_html'],'leaflet')&&!str_contains($composed['body_html'],'overpass'),'Erfasste Intermodal-Ausgabe enthält eine Live-Kartenabhängigkeit.');
 $sign=static function(array $value):array{unset($value['sha256']);$value['sha256']=hash('sha256',json_encode($value,JSON_THROW_ON_ERROR));return $value;};

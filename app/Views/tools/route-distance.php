@@ -6,7 +6,7 @@
 \page_back_action('/system', 'Zurück zur Übersicht');
 \page_start('Entfernungsberechnung');
 ?>
-<link rel="stylesheet" href="/assets/admin/route-distance.css?v=1">
+<link rel="stylesheet" href="/assets/admin/route-distance.css?v=<?= e(substr(hash_file('sha256', dirname(__DIR__,3).'/public/assets/admin/route-distance.css'),0,16)) ?>">
 <div class="w-route-shell">
     <div class="w-route-summary" id="routeDistanceSummary">
         <div><span>Gesamtsumme aller berechneten Relationen</span><strong id="routeDistanceTotal">0,0 km</strong></div>
@@ -66,7 +66,6 @@
                     </section>
                 <?php endforeach; ?>
             </div>
-            <?php require __DIR__.'/toll-vehicle.php'; ?>
             <div class="w-route-actions">
                 <div class="w-route-actions-main">
                     <button type="button" class="uk-button w-primary" data-route-calculate><span uk-icon="world"></span> Straßenentfernung berechnen</button>
@@ -79,21 +78,6 @@
                     <div><h4 data-result-title>Route berechnet</h4><div class="w-route-result-route" data-result-route></div></div>
                     <div class="w-route-kpi"><strong data-result-distance>—</strong><span>Straßenentfernung</span></div>
                     <div class="w-route-kpi"><strong data-result-duration>—</strong><span>Richtwert Fahrzeit</span></div>
-                </div>
-                <div data-route-breakdown hidden class="uk-margin-top">
-                    <h4>Entfernung nach Land und belgischem Mautgebiet</h4>
-                    <p class="w-small" data-route-breakdown-message></p>
-                    <div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-light"><thead><tr><th>Land / Mautgebiet</th><th class="uk-text-right">Entfernung</th></tr></thead><tbody data-route-breakdown-rows></tbody></table></div>
-                    <p class="w-small" data-route-geodata-note></p>
-                    <p class="w-small">Geodaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="uk-link-text">OpenStreetMap-Mitwirkende</a>, Extrakte von <a href="https://openstreetdata.org/" target="_blank" rel="noopener" class="uk-link-text">OpenStreetData</a> und <a href="https://download.bbbike.org/osm/bbbike/Bruessel/" target="_blank" rel="noopener" class="uk-link-text">BBBike</a>; belgische Grenzen: <a href="https://financien.belgium.be/nl/experten-partners/open-patrimoniumdata/datasets/administratieve-eenheden" target="_blank" rel="noopener" class="uk-link-text">FOD Financiën / CadGIS (CC BY 4.0)</a>.</p>
-                </div>
-                <div data-toll-network hidden class="uk-margin-top">
-                    <h4>Straßenabschnitte nach Mautstatus · Teilprüfung</h4>
-                    <p class="w-small" data-toll-network-message></p>
-                    <p data-toll-network-summary></p>
-                    <div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-light"><thead><tr><th>Straßenabschnitt</th><th class="uk-text-right">Entfernung</th></tr></thead><tbody data-toll-network-rows></tbody></table></div>
-                    <p class="w-small" data-toll-network-sources></p>
-                    <p class="w-small">Straßengeometrie: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="uk-link-text">OpenStreetMap-Mitwirkende</a>, Extrakte von <a href="https://download.geofabrik.de/" target="_blank" rel="noopener" class="uk-link-text">Geofabrik</a> (ODbL). Registerabgleich: Digitaal Vlaanderen (Wegenregister), Agentschap Wegen en Verkeer und Rijkswaterstaat/PDOK (NWB). Ergänzender Mautnetznachweis: NDW/RDW (2026). Nulltarif bezeichnet die streckenbezogene Kilometermaut; andere Pflichten bleiben bestehen. Die Zuordnung zum Mautnetz berücksichtigt noch keine Fahrzeugbefreiung oder Tarifberechnung.</p>
                 </div>
                 <div data-result-warnings></div>
                 <div class="w-route-save-row">

@@ -19,9 +19,10 @@ final class TenantAreaReleases
     /** Area that must be released first (and may only be blocked after its dependants). */
     private const REQUIRES = ['customers'=>'workspace','offers'=>'customers','tenders'=>'workspace'];
     /** Complete tenant paths for the released routes; offers (Paket C) are still open. Customers: Paket B-I. */
-    private const IMPLEMENTED = ['customers'=>true,'offers'=>false,'tenders'=>true];
-    /** The legacy owner's customer pages still show the previous views; switching them is Paket B-II-b. */
-    private const LEGACY_OWNER_PENDING = ['customers'];
+    /** Offers for further tenants up to PDF/archive (Paket C-I); delivery stays behind TENANT_OFFER_DELIVERY (C3). */
+    private const IMPLEMENTED = ['customers'=>true,'offers'=>true,'tenders'=>true];
+    /** The legacy owner keeps its previous customer pages (B-II-b, deferred) and offer paths (Paket C covers further tenants only). */
+    private const LEGACY_OWNER_PENDING = ['customers','offers'];
     /** Global emergency switches (user decision 9); an area cannot be released while its switch is off. */
     public const SWITCHES = ['customers'=>'TENANT_CUSTOMER_READS','offers'=>'TENANT_OFFER_READS','tenders'=>'TENANT_TENDER_WORKFLOWS'];
     /** Scopes opened on release and closed on block; tender mail scopes keep their separate activation. */
@@ -49,7 +50,7 @@ final class TenantAreaReleases
         $state=$this->state($tenant);
         $s=$this->pdo->prepare('SELECT a.area,a.action,a.reason,a.occurred_at,a.actor_id,u.name actor_name FROM tenant_area_release_audit a LEFT JOIN users u ON u.id=a.actor_id WHERE a.tenant_id=? ORDER BY a.id DESC LIMIT 20');
         $s->execute([$tenant]);
-        return ['tenants'=>$tenants,'tenant'=>$tenant,'state'=>$state,'setup'=>(new TenantBaseSetup($this->pdo))->state($tenant),'history'=>$s->fetchAll(PDO::FETCH_ASSOC)];
+        return ['tenants'=>$tenants,'tenant'=>$tenant,'state'=>$state,'setup'=>(new TenantBaseSetup($this->pdo))->state($tenant),'start'=>(new TenantStartValues($this->pdo))->state($tenant),'history'=>$s->fetchAll(PDO::FETCH_ASSOC)];
     }
 
     /** @param string $target 'workspace' or an AREAS key */
@@ -78,7 +79,7 @@ final class TenantAreaReleases
                 $scopes=self::AREA_SCOPES[$target];
                 $this->pdo->prepare('UPDATE tenant_permission_scopes SET is_enabled=? WHERE tenant_id=? AND scope_code IN ('.implode(',',array_fill(0,count($scopes),'?')).')')
                     ->execute([(int)$release,$tenant,...$scopes]);
-                if($target==='customers')$this->pdo->prepare("UPDATE tenant_action_policies SET is_enabled=? WHERE tenant_id=? AND scope_code='customers'")->execute([(int)$release,$tenant]);
+                if(in_array($target,['customers','offers'],true))$this->pdo->prepare('UPDATE tenant_action_policies SET is_enabled=? WHERE tenant_id=? AND scope_code=?')->execute([(int)$release,$tenant,$target]);
             }
             $this->pdo->prepare('INSERT INTO tenant_area_release_audit(tenant_id,area,actor_id,action,reason,before_json,after_json) VALUES(?,?,?,?,?,?,?)')
                 ->execute([$tenant,$target,$actor,$release?'release':'block',$reason,json_encode($before,JSON_THROW_ON_ERROR),json_encode(['released'=>$release],JSON_THROW_ON_ERROR)]);
@@ -153,6 +154,9 @@ final class TenantAreaReleases
                 if($facts['legacy_owner'])$checks[]=['Mandantenwerte der Bestandskunden vollständig übernommen ('.$facts['customers_without_relation'].' fehlend oder abweichend)',$facts['customers_without_relation']===0];
             } elseif($area==='offers') {
                 $checks[]=['Nummernkreis für Angebote',$facts['offer_numbers']];
+                $checks[]=['Anbietendes Unternehmen für den Mandanten',$facts['offer_resources']['company']];
+                $checks[]=['Angebotsvorlage für den Mandanten',$facts['offer_resources']['template']];
+                $checks[]=['Mandantendesign eingerichtet',$facts['offer_design']];
                 $checks[]=['Rollen mit Angebotsrechten',$facts['role_levels']['offers']>0];
             } else {
                 $checks[]=['Ausschreibungsbereiche angelegt ('.$facts['tender_scopes'].' von '.count(TenantTenderPermissionCatalog::LABELS).')',$facts['tender_scopes']===count(TenantTenderPermissionCatalog::LABELS)];
@@ -203,8 +207,21 @@ final class TenantAreaReleases
             $s=$this->pdo->prepare("SELECT 1 FROM tenant_number_ranges WHERE tenant_id=? AND kind='offers'");
             $s->execute([$tenant]);$offerNumbers=(bool)$s->fetchColumn();
         }
+        // Offer creation needs an offering company and an offer template owned by or granted to the tenant (TenantOfferWriter).
+        $offerResources=['company'=>false,'template'=>false];
+        if(DatabaseSchema::tableExists($this->pdo,'tenant_offer_resources') && DatabaseSchema::tableExists($this->pdo,'tenant_offer_resource_grants')) {
+            $s=$this->pdo->prepare("SELECT r.resource_kind FROM tenant_offer_resources r WHERE r.resource_kind IN ('company','template') AND (r.owner_tenant_id=? OR EXISTS(SELECT 1 FROM tenant_offer_resource_grants g WHERE g.resource_kind=r.resource_kind AND g.resource_id=r.resource_id AND g.tenant_id=?)) GROUP BY r.resource_kind");
+            $s->execute([$tenant,$tenant]);
+            foreach($s->fetchAll(PDO::FETCH_COLUMN) as $kind)$offerResources[$kind]=true;
+        }
+        // The tenant offer PDF needs the base design and the tenant's own design profile (TenantOfferPdfDesign).
+        $offerDesign=false;
+        if(DatabaseSchema::tableExists($this->pdo,'tenant_design_profiles')) {
+            $s=$this->pdo->prepare('SELECT COUNT(*) FROM tenant_design_profiles WHERE (scope_id=? AND tenant_id=?) OR (scope_id=0 AND tenant_id IS NULL)');
+            $s->execute([$tenant,$tenant]);$offerDesign=(int)$s->fetchColumn()===2;
+        }
         $baseSetup=(new TenantBaseSetup($this->pdo))->state($tenant)['complete'];
         return ['base_setup_complete'=>$baseSetup,'members'=>$members,'role_levels'=>$levels,'tender_scopes'=>$tenderScopes,'legacy_owner'=>$legacyOwner,
-            'customer_relations_table'=>$relations,'customers_without_relation'=>$withoutRelation,'legacy_mirror'=>$legacyMirror,'tenders_without_tenant'=>$tendersWithoutTenant,'offer_numbers'=>$offerNumbers];
+            'customer_relations_table'=>$relations,'customers_without_relation'=>$withoutRelation,'legacy_mirror'=>$legacyMirror,'tenders_without_tenant'=>$tendersWithoutTenant,'offer_numbers'=>$offerNumbers,'offer_resources'=>$offerResources,'offer_design'=>$offerDesign];
     }
 }

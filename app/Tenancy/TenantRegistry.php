@@ -64,9 +64,12 @@ final class TenantRegistry
                 // AuditedPDO can insert its own audit row after the tenant insert.
                 $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE code=?');$s->execute([$code]);$id=(int)$s->fetchColumn();
                 if ($template > 0) $setup=(new TenantSetupTemplates($this->pdo))->applyToNewTenant($actor,$id,$template,$templateHash);
+                // Decision S1 (2026-11-04): a new tenant starts with its own copy of the legacy owner's start values.
+                $startValues=(new TenantStartValues($this->pdo))->copyForNewTenant($actor,$id);
             }
             $after=['code'=>$code,'name'=>$name,'entry_domain'=>$entryDomain,'access_enabled'=>(int)($before['access_enabled']??0),'revision'=>$before?((int)$before['revision']+1):0];
             if ($setup !== null) $after['setup_template']=$setup;
+            if (isset($startValues)) $after['start_values']=$startValues;
             $s=$this->pdo->prepare('INSERT INTO tenant_registry_audit (tenant_id,actor_id,before_values,after_values) VALUES (?,?,?,?)');
             $s->execute([$id,$actor,$before?json_encode($before,JSON_THROW_ON_ERROR):null,json_encode($after,JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();return $id;

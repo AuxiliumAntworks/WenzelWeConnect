@@ -72,7 +72,7 @@ final class TenantOfferPdfIntermodal
         if(!is_array($countries))throw new DomainException('Erfasste PDF-Ländernamen fehlen.');
         foreach($this->countryCodes($data) as $code)if(!isset($countries[$code])||!is_string($countries[$code])||trim($countries[$code])==='')throw new DomainException('Erfasster Ländername für Intermodal fehlt.');
         $presentation=$this->presentation($stand);$presentation['countries']=$countries;
-        return IntermodalRenderer::capturedPdfHtml($data,$countries,$presentation);
+        return IntermodalRenderer::capturedPdfHtml($data,$countries,$presentation,static fn(string $text): string=>(new TenantOfferPdfText())->render($text,$stand));
     }
 
     private function presentation(array $stand): array

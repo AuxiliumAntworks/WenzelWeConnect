@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Auth\Auth;
 use App\Auth\SysadminAccess;
-use App\Tenancy\LegacyOfferAccess;
 use DomainException;
 use PDO;
 
@@ -98,7 +97,8 @@ final class OfferFreightLoadingUnits
             return self::applyPost($post, self::snapshot($data));
         }
         if (!$pdo->inTransaction()) throw new \LogicException('Speichertransaktion erforderlich.');
-        LegacyOfferAccess::requireLegacy();
+        // Further tenants: the offer must belong to the workspace tenant (Paket C-I); previous path unchanged.
+        \App\Tenancy\LegacyOfferTenantGate::requireOffer($offer);
         SysadminAccess::allows($pdo, $actor, true);
         if (!Auth::can('offers.edit') || (int)(Auth::user()['id'] ?? 0) !== $actor) throw new DomainException('Zugriff verweigert.');
         $q=$pdo->prepare('SELECT * FROM offers WHERE id=? FOR UPDATE'); $q->execute([$offer]);

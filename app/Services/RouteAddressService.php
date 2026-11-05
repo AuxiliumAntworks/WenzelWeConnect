@@ -17,7 +17,6 @@ final class RouteAddressService
                 $customerId = (int)($savedRoute['customer_id'] ?? 0);
                 $initialRelations[] = [
                     'route_name' => (string)($savedRoute['route_name'] ?? ''),
-                    'toll_vehicle' => \App\Services\Toll\VehicleProfile::fromStored($savedRoute['toll_vehicle_json'] ?? null),
                     'sender' => self::savedRouteAddress($savedRoute, 'sender'),
                     'recipient' => self::savedRouteAddress($savedRoute, 'recipient'),
                     'calculation' => [

@@ -93,9 +93,8 @@ $contactPdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('tariff',50,7
 $contactPdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='tariff'");$reject(fn()=>$capturePresentation($test));
 $contactPdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=7 WHERE resource_kind='tariff'");
 if($zoneCase==='model'){
- $contactPdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=9 WHERE resource_kind='zone_model'");$reject(fn()=>$capturePresentation($test));
- $contactPdo->exec("INSERT INTO tenant_offer_resource_grants VALUES('zone_model',5,7)");contactRoleAssert(is_array($capturePresentation($test)),'Explicit model grant lost');
- $contactPdo->exec("DELETE FROM tenant_offer_resource_grants WHERE resource_kind='zone_model'");$reject(fn()=>$capturePresentation($test));
+ // Decision C14: zone models are a shared catalog; another owner or a missing grant no longer hides them.
+ $contactPdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=9 WHERE resource_kind='zone_model'");contactRoleAssert(is_array($capturePresentation($test)),'Shared zone model rejected');
  $contactPdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=7 WHERE resource_kind='zone_model'");
 }
 $contactPdo->prepare('UPDATE freight_tariff_price_rows SET row_label=? WHERE id=7001')->execute([$zoneCase==='modes'?'10 EUP':'1 EUP']);
