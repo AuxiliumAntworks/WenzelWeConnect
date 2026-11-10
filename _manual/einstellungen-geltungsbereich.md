@@ -39,7 +39,7 @@ Die Bestätigung umfasst die gepflegten Katalogwerte einschließlich ihrer bishe
 
 ## Bestehende M-Zuordnung
 
-Mandanten & Rechte, Mandantenpflege, Benutzerzuordnung, Unternehmen, Nummernkreise, Lagerlogistik, Mandantendesign und Menüstruktur je Mandant. Die fünf Seiten im Bereich Design tragen M bei aktiviertem `TENANT_DESIGN_PARAMETERS`; die Design-Musterseite außerdem weiterhin beim älteren aktivierten Mandantendesign. Mailvorlagen tragen M nur bei tatsächlich aktivem `TenantMailTemplateStore`; bei nicht verfügbarer Datenbank wird keine Fähigkeit behauptet. Bestehende Eintrags- und Berechtigungsfilter bleiben unverändert.
+Mandanten & Rechte, Mandantenpflege, Benutzerzuordnung, Unternehmen, Nummernkreise, Lagerlogistik, Mustertexte (Nutzerentscheidung T1 vom 06.11.2026, Paket C-II-c1), Mandantendesign und Menüstruktur je Mandant. Die fünf Seiten im Bereich Design tragen M bei aktiviertem `TENANT_DESIGN_PARAMETERS`; die Design-Musterseite außerdem weiterhin beim älteren aktivierten Mandantendesign. Mailvorlagen tragen M nur bei tatsächlich aktivem `TenantMailTemplateStore`; bei nicht verfügbarer Datenbank wird keine Fähigkeit behauptet. Bestehende Eintrags- und Berechtigungsfilter bleiben unverändert.
 
 ## Darstellung und Pflege
 

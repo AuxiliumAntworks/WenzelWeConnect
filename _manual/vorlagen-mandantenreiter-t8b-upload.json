@@ -1,0 +1,27 @@
+{
+    "date": "2026-11-06",
+    "status": "provided_locally_tested",
+    "scope": "T8-Korrektur: Sysadmins sehen in den Mandantenreitern von Mustertexte/PDF-Vorlagen auch Mandanten in Einrichtung (Zugang gesperrt, z. B. Global Mind), wie bei den Design-Einstellungen; Briefpapier für Sysadmin auch bei gesperrtem Mandanten pflegbar",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantOfferTemplateMaintenance.php",
+            "sha256": "2f7e5f48166266b0dd95fdb7555d97db75d294662a5867c5e2a6fa19ab3dd4d5"
+        },
+        {
+            "path": "app/Services/OfferTemplateLetterheadService.php",
+            "sha256": "d72b92dc2367e5e539987ec062e6b8b17ecb9e0af1d012dd5840c64e83e1a582"
+        }
+    ],
+    "backup": "../WeConnect-Sicherungen/20261106-vorlagen-mandantenreiter-t8b/",
+    "tests_local": [
+        "tests/tenant_template_tabs_browser_test.js erweitert (Mandant in Einrichtung), vorher rot, nachher grün",
+        "PHP-Vergleich 115 Tests gleich"
+    ],
+    "acceptance": {
+        "upload_check": "open",
+        "visual_check": "open"
+    }
+}

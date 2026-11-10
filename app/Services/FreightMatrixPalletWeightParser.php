@@ -22,6 +22,7 @@ final class FreightMatrixPalletWeightParser
     public static function validate(string $input, array $lines, string $basis = ''): array
     {
         $errors = $zones = $labels = $rows = [];
+        $hintColumn = null;
         $lastWeight = 0.0;
         $priceCount = 0;
         if ($basis !== '' && $basis !== 'FP') {
@@ -36,6 +37,7 @@ final class FreightMatrixPalletWeightParser
                 if (!preg_match('/^Zone\s+[1-9]\d*$/iu', $cells[1] ?? '')) { continue; }
                 foreach (array_slice($cells, 1, null, true) as $column => $cell) {
                     if ($cell === '') { continue; }
+                    if (FreightMatrixRowHint::takeHeader($cell, $column, $zones ? max($zones) : null, $hintColumn, $errors)) { continue; }
                     if (!preg_match('/^Zone\s+([1-9]\d*)$/iu', $cell, $match)) {
                         $errors[] = 'Ungültige Zonenüberschrift in Spalte '.($column + 1).'.'; continue;
                     }
@@ -69,8 +71,9 @@ final class FreightMatrixPalletWeightParser
                     'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>'FP',
                     'label'=>FreightMatrixCatalogService::weightTierLabel(null, $weight),
                     'weight_from_kg'=>null, 'weight_to_kg'=>$weight, 'info'=>'EWP', 'prices'=>$prices,
+                    'hint'=>FreightMatrixRowHint::fromCells($cells, $hintColumn, $lineNo, $errors),
                 ];
-                $allowed = [0, ...array_values($zones)];
+                $allowed = [0, ...array_values($zones), ...($hintColumn !== null ? [$hintColumn] : [])];
             } elseif (!$labels && !$rows && !preg_match('/^EWP\b/iu', $first)) {
                 // A blank leading cell is optional for the single region row.
                 $start = $first === '' || preg_match('/^(?:PLZ|Region(?:en)?)$/iu', $first) ? 1 : 0;
@@ -79,7 +82,9 @@ final class FreightMatrixPalletWeightParser
                     $position = $column - 1 + $start;
                     $allowed[] = $position;
                     $label = ZoneModelService::cleanCell($cells[$position] ?? '');
-                    if ($label === '' || mb_strlen($label) > 120 || !preg_match('/\p{L}/u', $label) || preg_match('/[<>\x00-\x1f]|^Zone\s+\d+$|^\d+xx/iu', $label)) {
+                    // Nutzerentscheidung 09.11.2026: in a row with free text, unclear and
+                    // PLZ-like cells are text; a pure PLZ row has no storage here.
+                    if (!FreightMatrixZoneText::validLabel($label)) {
                         $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': Regionsbezeichnung fehlt oder ist ungültig (maximal 120 Zeichen).';
                     }
                     $labels[$zone] = $label;
@@ -94,6 +99,9 @@ final class FreightMatrixPalletWeightParser
         }
         if (!$zones) { $errors[] = 'Keine Zonen erkannt.'; }
         if (!$labels) { $errors[] = 'Die Regionsbezeichnungen der Textzonen fehlen.'; }
+        elseif (FreightMatrixZoneText::allPostal($labels)) {
+            $errors[] = 'Die Regionsbezeichnungen der Textzonen fehlen; reine PLZ-Angaben sind für EWP-Gewichtsstaffeln nicht vorgesehen.';
+        }
         if (!$rows) { $errors[] = 'Keine EWP-Gewichtsstaffeln erkannt.'; }
         return [
             'ok'=>!$errors, 'errors'=>$errors,

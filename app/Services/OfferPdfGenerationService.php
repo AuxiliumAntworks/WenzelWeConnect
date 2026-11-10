@@ -19,11 +19,13 @@ final class OfferPdfGenerationService
         $settings['intro_layout'] = OfferPdfIntroLayout::forOffer($pdo, $offer);
         $settings['cover_intro_mode'] = OfferPdfTemplateLayout::forOffer($pdo, $offer);
         $settings['cover_layout'] = OfferPdfCoverLayout::forOffer($pdo, $offer);
+        $settings['cover_company_lines'] = OfferPdfCoverArrangement::companyLines(OfferPdfCoverArrangement::companyForOffer($pdo, $offer, $settings['cover_layout']));
         $settings['block_lines_all']=true;
         $settings['block_lines_subheadings_only']=true;
         if (($settings['cover_layout']['metadata_line_style']??'legacy')!=='legacy'||($settings['cover_layout']['block_line_style']??'02')!=='legacy') $settings['line_styles']=PdfLineStyleService::forOffer($pdo,$offer);
         $settings['pdf_template_kind'] = OfferPdfTemplateLayout::kindForOffer($pdo, $offer);
         $settings['intro_payment_terms'] = OfferPdfIntroPayment::forOffer($pdo, $offer, $settings['intro_layout'], $settings['pdf_template_kind']);
+        $settings['validity_revocation_row'] = OfferValidityRevocation::pdfRow($pdo, $offer, $settings['pdf_template_kind']);
         $stageAt = self::debugStage((int)($offer['id'] ?? 0), 'recipient', $stageAt);
         $rows['blocks'] = OfferPdfContactVisibility::blocks($rows['blocks'] ?? [], OfferPdfContactVisibility::forOffer($pdo, $offer));
         $rows = OfferPdfPresentationService::prepareRows($pdo, $rows, (int)($offer['id'] ?? 0));
@@ -42,6 +44,7 @@ final class OfferPdfGenerationService
             $marginTop = OfferPdfPageHeading::contentTopMm($pageHeading, $marginTop);
             $settings['margin_top'] = $marginTop;
             $settings['repeat_page_heading'] = true;
+            if (OfferPdfPageHeading::skipsFirstPage($pageHeading)) $settings['page_heading_deferred'] = true;
         }
 
         // Komplexe Angebote mit vielen Bausteinen/Tabellen duerfen nicht an der Standard-30s-Grenze abbrechen.
@@ -102,7 +105,10 @@ final class OfferPdfGenerationService
             $mpdf->setAutoBottomMargin = 'stretch';
             $mpdf->SetHTMLFooter($footerHtml);
         }
-        if ($pageHeading !== null) {
+        if ($pageHeading !== null && OfferPdfPageHeading::skipsFirstPage($pageHeading)) {
+            // Cover-only arrangement: the cover switches this named heading on for the following pages.
+            $mpdf->DefHTMLHeaderByName(OfferPdfPageHeading::DEFERRED_HEADER_NAME, OfferPdfPageHeading::html($pageHeading, $marginLeft));
+        } elseif ($pageHeading !== null) {
             $mpdf->SetHTMLHeader(OfferPdfPageHeading::html($pageHeading, $marginLeft));
         }
 

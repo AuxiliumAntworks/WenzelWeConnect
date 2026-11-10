@@ -78,6 +78,7 @@ namespace {
         $pdo->exec('CREATE TABLE role_permissions(role_id INT,permission_id INT)');
         $pdo->exec('INSERT INTO role_permissions VALUES(2,1)');
         $pdo->exec('CREATE TABLE audit_logs(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(100),entity_type VARCHAR(40),entity_id VARCHAR(40),new_data LONGTEXT,created_at DATETIME)');
+        $pdo->exec('CREATE TABLE offer_settings(setting_key VARCHAR(120) PRIMARY KEY,setting_value LONGTEXT,is_active INT)'); // Price-unit catalog read by the import since 09.11.2026.
         $migration=file_get_contents(dirname(__DIR__).'/_database/migrations/408_offer_freight_bulkiness.sql');
         for($repeat=0;$repeat<2;$repeat++)foreach(App\Database\MigrationRunner::splitStatements($migration) as $sql)$pdo->exec($sql);
         $result=$request($post+['matrix_import_price_basis'=>'FP']);check(str_contains($result['url'],'excel_imported=1'),'Fixture import failed');

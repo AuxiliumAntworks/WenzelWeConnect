@@ -27,6 +27,8 @@ foreach([
     str_replace('10,64 €','',$singleZoneInput),str_replace('10,64 €','bad 10,64 €',$singleZoneInput),
     str_replace('bis 5 kg','bis 3 kg',$singleZoneInput),str_replace('bis 3 kg','bis 0 kg',$singleZoneInput),str_replace('bis 5 kg','bis 5 lb',$singleZoneInput),
     str_replace("\tZone\n","\tZone\tZone 2\n",$singleZoneTsv),$singleZoneTsv."\n bis 40 kg\t30,00 €\t99,00 €",
-    str_replace("\tZone\n","\tZone\n\tinvalid PLZ\n",$singleZoneTsv),
 ] as $invalid){parcelAssert(!Selection::validate($invalid,'PP')['ok'],'Invalid/ambiguous single-zone template accepted.');}
+// Nutzerentscheidung 09.11.2026: a non-PLZ zone row is the free-text zone name.
+$text=Selection::validate(str_replace("\tZone\n","\tZone\n\tSpar Wels\n",$singleZoneTsv),'PP');
+parcelAssert($text['ok']&&$text['metadata']['zone_labels']===[1=>'Spar Wels']&&!isset($text['metadata']['plz_rows']),'Single-zone free text not imported.');
 echo "single-zone parcel: exact Markdown, TSV/CSV, seven weights/prices, no fabricated PLZ, repeat and invalid input passed\n";

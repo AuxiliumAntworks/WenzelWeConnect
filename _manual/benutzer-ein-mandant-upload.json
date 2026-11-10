@@ -1,0 +1,84 @@
+{
+    "date": "2026-11-09",
+    "status": "accepted",
+    "scope": "Ein Mandant je Benutzer (Nutzerentscheidung 09.11.2026): Benutzerformular mit Feldern „Mandant“ und „Rolle im Mandanten“ statt „Zulässige Mandanten“/„Hauptmandant“; Server erzwingt genau einen aktiven Mandanten (Benutzerformular und Mitgliedschaftsseite); Sysadmin nur Startmandant ohne Mitgliedschaft",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "data_change": {
+        "file": "_manual/benutzer-ein-mandant-bereinigung-2026-11-09.sql",
+        "rows": "4 Mitgliedschaften + 4 Auditzeilen",
+        "run_after_upload": true,
+        "backup": "mitgliedschaften-vorher.json"
+    },
+    "upload_files": [
+        {
+            "path": "app/Tenancy/UserTenantAssignment.php",
+            "sha256": "160c32770c9249b30e302be40f331ed300b8e1d6a3cb594e76d19ff02fc34b7f"
+        },
+        {
+            "path": "app/Tenancy/TenantMembershipAdministration.php",
+            "sha256": "ecd0887b8176a009ab1b93c99e442e14891f51f80bf351f5a6c00e1046d3445b"
+        },
+        {
+            "path": "app/Services/UserAccountEditorService.php",
+            "sha256": "6970709bac28b3ba1dd50f599887f420dc2f7ed18f72c3cfbed4ecdbeaf619b9"
+        },
+        {
+            "path": "app/Services/UserEditPageService.php",
+            "sha256": "fc88ff8d58d7fff3943c5436dd6f3a9f53c525070019064d6832e9d1a3b1f070"
+        },
+        {
+            "path": "app/Views/users/tenant-assignment.php",
+            "sha256": "c5b8e0cc3fafb1435af3e59a2ee0b83d05dee2533e0bb98562c7d2e171e4983d"
+        },
+        {
+            "path": "public/assets/admin/user-tenant-assignment.js",
+            "sha256": "01cda8556af1ef8cd0d1dd1c1f7f10b5ef2951963abffdd95b947da6c4b8e9b9"
+        },
+        {
+            "path": "public/assets/admin/user-microsoft-assignment.js",
+            "sha256": "72acbeda720a6118089684b7bf67df06d61bfd224511ba53f4e825af95b87061"
+        },
+        {
+            "path": "tests/user_primary_tenant_mariadb_test.php",
+            "sha256": "4b1d3da7e2e7a2f700c8f953c69c8bcab86bf5637f5719341660c7d548c54e8b"
+        },
+        {
+            "path": "tests/support/user_tenant_editor_cases.php",
+            "sha256": "9cdd553d0a08ec55d81aef6788bd43d36e0fb0075cc5ffcb6acc36a5c6cf1dc9"
+        },
+        {
+            "path": "tests/support/lead_microsoft_binding_cases.php",
+            "sha256": "7812b165d6be369b68e218873ee12ca84b4e5adb127b086e767377b2bc853131"
+        },
+        {
+            "path": "tests/tenant_membership_mariadb_test.php",
+            "sha256": "8006b0918a1b53f6fecf742826af20e52ececb6a9906fd34c99981a2cf9acd53"
+        }
+    ],
+    "order": [
+        "Dateien hochladen",
+        "SQL ausführen (Kontrollabfrage: keine Zeile)",
+        "Benutzer j.kaltzin@wecombi-intermodal.com öffnen: Mandant WeCombi, Rolle im Mandanten „Innendienst“ wählen, speichern",
+        "Ein Wenzel-Benutzer öffnen: Mandant und Rolle vorbelegt, Speichern ohne Änderung"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-benutzer-ein-mandant/",
+    "evidence": "_manual/nachweise/benutzer-ein-mandant-20261109/",
+    "tests_local": [
+        "tests/user_primary_tenant_mariadb_test.php neu gefasst (inkl. Editor-, Microsoft-, Postfachfälle): grün auf isolierter MariaDB 10.11 (/private/tmp/weconnect-mariadb-501-users)",
+        "tests/tenant_membership_mariadb_test.php um Ein-Mandant-Regel erweitert: vorher rot, nachher grün (isolierte Instanz)",
+        "17 weitere betroffene Tests vorher/nachher gleich",
+        "Browserprüfung des echten Formularteils mit echten CSS/JS (Desktop 1440, Mobil 390; neu/bestehend/Doppelmitgliedschaft/Sysadmin; Pflichtfeldfehler rot, Meldung, Fokus; Rollenliste je Mandant; Mandantenwechsel setzt fremde Rolle zurück)",
+        "composer check grün; Grafikrichtlinien-Check ohne Treffer im geänderten Teil"
+    ],
+    "not_tested": [
+        "Vollständige Benutzerseite im Browser: gemeinsame lokale Web-/MariaDB-Testinstanz defekt (Systemtabellen fehlen) – Prüfung erfolgte an einer Prüfseite mit dem echten Formularteil",
+        "Mitgliedschaftsseite im Browser (nur Dienst-/Datenbanktest)"
+    ],
+    "acceptance": {
+        "upload_check": "ok (prod-read hash 09.11.2026: 11/11 gleich)",
+        "sql_executed": "ok (lesend bestätigt: 4 Mitgliedschaften deaktiviert, 4 Auditzeilen, kein Benutzer mit mehreren aktiven Mandanten)",
+        "user_form_check": "ok (Nutzer 09.11.2026: „Passt“; lesend: j.kaltzin@wecombi -> WeCombi/Innendienst, jkaltzin -> Wenzel/Innendienst)"
+    }
+}

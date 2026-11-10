@@ -18,7 +18,7 @@ $fail = static function (string $message): never {
     exit(1);
 };
 
-if (!str_contains($routeSource, "\$router->get('/system/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');")) {
+if (!str_contains($routeSource, "\$router->get('/system/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view', tenantReady: true);")) {
     $fail('/system/offers/price-requests must be declaratively protected by offers.view');
 }
 $methodStart = strpos($controllerSource, 'public function priceRequests(): string');
@@ -31,7 +31,7 @@ if ($login === false || $guard === false || $database === false || !($login < $g
     $fail('/system/offers/price-requests controller must require offers.view before database access');
 }
 
-if (!str_contains($routeSource, "\$router->get('/system/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');")) {
+if (!str_contains($routeSource, "\$router->get('/system/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit', tenantReady: true);")) {
     $fail('/system/offers/price-requests/create must be declaratively protected by offers.edit');
 }
 if (!str_contains($controllerSource, 'public function priceRequestCreate(): void') || !str_contains($controllerSource, '->createPage();')) {
@@ -52,7 +52,8 @@ $declarativeRoutes = [
 ];
 foreach ($declarativeRoutes as $route => [$handler, $serviceMethod, $permission, $methods]) {
     foreach ($methods as $httpMethod) {
-        $declaration = "\$router->".$httpMethod."('".$route."', [OfferController::class, '".$handler."'], '".$permission."');";
+        // Paket C-II-b2: open in the tenant path behind TenantPriceRequestAccess.
+        $declaration = "\$router->".$httpMethod."('".$route."', [OfferController::class, '".$handler."'], '".$permission."', tenantReady: true);";
         if (!str_contains($routeSource, $declaration)) {
             $fail(strtoupper($httpMethod).' '.$route.' must be declaratively protected by '.$permission);
         }
@@ -71,7 +72,7 @@ foreach ($declarativeRoutes as $route => [$handler, $serviceMethod, $permission,
     }
 }
 
-$unlockRoute="\$router->post('/system/offers/price-requests/unlock', [OfferController::class, 'priceRequestUnlock'], 'offers.edit');";
+$unlockRoute="\$router->post('/system/offers/price-requests/unlock', [OfferController::class, 'priceRequestUnlock'], 'offers.edit', tenantReady: true);";
 if(!str_contains($routeSource,$unlockRoute)||!str_contains($controllerSource,'public function priceRequestUnlock(): void')){$fail('price request unlock must be handled declaratively by OfferController');}
 if(str_contains($source,"if (\$path === '/system/offers/price-requests/unlock'")){$fail('price request unlock remains in legacy route dispatch');}
 

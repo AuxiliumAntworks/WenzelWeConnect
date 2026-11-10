@@ -35,8 +35,10 @@ $sources = (string)file_get_contents(dirname(__DIR__).'/public/index.php')
 foreach (['main_logo', 'site_favicon', 'login_background_image', 'pdf_destination_pickup_icon_file', 'pdf_destination_delivery_icon_file'] as $uploadKey) {
     if (!str_contains($sources, $uploadKey)) { $fail('branding upload is not covered: '.$uploadKey); }
 }
-if (substr_count($sources, 'SvgSanitizer::sanitizeFile') < 1) {
-    $fail('design controller must use the central SVG sanitizer');
+// Nutzerentscheidung 09.11.2026: Branding-Uploads werden verweisfrei umgerechnet; der Umrechner bereinigt zuerst zentral.
+if (substr_count($sources, 'SvgSelfContained::fromFile') < 1
+    || !str_contains((string)file_get_contents(dirname(__DIR__).'/app/Services/SvgSelfContained.php'), 'SvgSanitizer::sanitizeFile($path)')) {
+    $fail('design controller must use the central SVG sanitizer and self-contained conversion');
 }
 
 try {

@@ -1,0 +1,39 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_locally_tested_partly_auto_synced",
+    "scope": "Nutzerentscheidung 09.11.2026: Hochgeladene SVGs werden beim Upload verweisfrei umgerechnet (keine href/src, kein url(...), kein @import – auch keine internen Verweise). Gilt für Kundenlogo, Kontaktfoto, Unterschrift, Wenzel-Branding, Mandanten-Designmedien und Mandanten-Designlogo. Die strenge PDF-Prüfung bleibt unverändert.",
+    "online_writes": "none by agent; local files were synced to the server automatically (see sync_state)",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {"path": "app/Services/SvgSelfContained.php", "sha256": "e396c8df9a574fa0dd5ae11a6599b0581165483b02cdb0f567e12549a8fbb465"},
+        {"path": "app/Services/CustomerContactImageService.php", "sha256": "121b1038fab09be3d0e8f16e212eeb940b77b69fa64b1cb152a67a7fdfc401cb"},
+        {"path": "app/Http/Controller/DesignSettingsController.php", "sha256": "9ff8d1d8f5b42772bb38282da35e7b705f9cb9c0d6edb56bb18fe92639183dc1"},
+        {"path": "app/Tenancy/TenantDesignParameterAssets.php", "sha256": "48f3d7e6899c2a360b702a5f0a0d20ea778091f0a9049370f0eaa2b222060ae8"},
+        {"path": "app/Tenancy/TenantDesignCatalog.php", "sha256": "fd97806457772b69473b71be9f17069eef9561409d6dde1dd5440c6fcf3dab9a"},
+        {"path": "app/Tenancy/TenantOfferPdfImages.php", "sha256": "77a6ee58227b0de05bf159bb346f277b0b997df42982199964b406280f253135", "note": "= git HEAD; nimmt die versehentlich online gelangte Lockerung url(#…) zurück"},
+        {"path": "tests/svg_self_contained_test.php", "sha256": "c182f0aac9b91143741dc245916b7922f85a0b4a73ec414705ecd2d499a4ddd9"},
+        {"path": "tests/svg_branding_sanitizer_test.php", "sha256": "c029b3da4b0671d8d4ca1027a634d9c52a46950b1e2201c1cf2497aff5ca6ab8"},
+        {"path": "tests/support/tenant_offer_pdf_image_cases.php", "sha256": "bb4975c2b0a4e38fc60d54e52696c7ce4d2e7b6a36b1b1cd97e74149b35b0d17", "note": "= git HEAD"}
+    ],
+    "remove_on_server": ["_manual/pdf-svg-interne-verweise-upload.json", "_manual/pdf-svg-interne-verweise.md"],
+    "order": [
+        "1. Umrechnung ist online bereits aktiv (hashgleich). Talke-Logo bei Kunde 15812 in der Kundenbearbeitung mit der Originaldatei neu hochladen; es wird verweisfrei gespeichert",
+        "2. Danach app/Tenancy/TenantOfferPdfImages.php (HEAD-Stand) hochladen; erst dann ist die strenge PDF-Prüfung online wieder aktiv",
+        "3. WeCombi: WEC26-00001 PDF generieren, Logo im Deckblatt prüfen"
+    ],
+    "sync_state": "09.11.2026 13:03–13:07 UTC: SvgSelfContained.php, die vier Aufrufer und beide Tests per Hashabgleich auf dem Server = lokal, ohne Agenten-Upload. TenantOfferPdfImages.php und tenant_offer_pdf_image_cases.php stehen online noch auf der verworfenen ersten Fassung (Server-mtime 12:53 UTC); die lokale Rücknahme wurde nicht synchronisiert.",
+    "backup": "../WeConnect-Sicherungen/20261109-svg-upload-umrechnung/",
+    "tests_local": [
+        "tests/svg_self_contained_test.php grün (neu): Zuschnitt auf ganze Zeichenfläche, <use>, <a>, unbenutzte Definitionen, Ablehnungen (Verlauf, Teil-Zuschnitt, Zuschnitt in transformiertem Raum, eingebettete/externe Bilder, externe Paint/use, fehlender/zirkulärer Verweis, skaliertes Symbol), Idempotenz, Upload Kundenlogo/Unterschrift, Mandanten-Designlogo",
+        "Produktivlogo (Talke): umgerechnet, strenge PDF-Prüfung besteht, mPDF-Rendering und Chromium-Darstellung pixelgleich mit Original",
+        "svg_branding_sanitizer, security_customer_images, tenant_design_mariadb, tenant_design_parameters_mariadb, tenant_offer_pdf_cover, tenant_offer_pdf_signature, tenant_offer_workflow_mariadb, composer check grün",
+        "tenant_offer_pdf_settings_parity (und davon abhängig offer_customer_logo_pdf) sowie customer_document_tool ohne dieses Paket ebenfalls rot (Bestand)"
+    ],
+    "open": [
+        "Bestehende SVG-Dateien mit Verweisen bleiben unverändert, bis sie neu hochgeladen werden; Anzahl unbekannt (storage nicht lesend prüfbar)",
+        "Branding-Upload (DesignSettingsController) zeigt bei Ablehnung weiterhin nur die bisherige allgemeine Meldung 'Datei konnte nicht gespeichert werden.'; Grund steht im Fehlerprotokoll",
+        "Produktive Abnahme"
+    ],
+    "acceptance": {"logo_reupload": "open", "strict_pdf_check_online": "open", "pdf_wecombi": "open"}
+}

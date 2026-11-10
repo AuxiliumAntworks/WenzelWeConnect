@@ -1,0 +1,49 @@
+{
+    "date": "2026-11-06",
+    "status": "uploaded_hash_verified",
+    "scope": "T8: Mandantenreiter auf Mustertexte und PDF-Vorlagen (Briefpapier) wie Nummernkreise/Design; Wenzel pflegt Vorlagen anderer Mandanten ohne Arbeitsbereichswechsel; im Arbeitsbereich weiterer Mandanten nur deren Reiter",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantOfferTemplateMaintenance.php",
+            "sha256": "415dbca08a29163e481df0240436ec448e832be866f82ea9cfe0fec9ded0c559"
+        },
+        {
+            "path": "app/Services/OfferTextTemplateService.php",
+            "sha256": "c17606ef863f30a1e4d99fde7b336c658157943d6c0a4809367ead06079904fa"
+        },
+        {
+            "path": "app/Http/Controller/OfferSettingsController.php",
+            "sha256": "37002da6409d69f8d070e04d65d92ed52895f8448947b826b12f2292f9483ae7"
+        },
+        {
+            "path": "app/Http/Controller/OfferTemplateLetterheadController.php",
+            "sha256": "1f9688cd56c091cff59f0b4887edd600f09ea1f251e5687a120e4500e7526fa2"
+        },
+        {
+            "path": "app/Views/settings/text-templates.php",
+            "sha256": "3b9e6c3acfbe2ee18e0eec1d5af0f7a6318f7cdbdef87cf653c1d8b6e52b485d"
+        },
+        {
+            "path": "app/Views/settings/pdf-template-letterhead.php",
+            "sha256": "96af1ef01c922cb1adcf9890637b0696529692e3fcaee097b3e1444866802c6e"
+        }
+    ],
+    "order": [
+        "app/Tenancy/TenantOfferTemplateMaintenance.php zuerst, dann die übrigen"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261106-vorlagen-mandantenreiter-t8/ (6 Dateien gleich dem Server)",
+    "effect_in_production": "Wenzel: Mustertexte und PDF-Vorlagen zeigen oben Mandantenreiter (Wenzel vorausgewählt, weitere Mandanten nur mit Angebots-Administration bzw. als Sysadmin); Inhalte im Wenzel-Reiter unverändert.",
+    "tests_local": [
+        "tests/tenant_template_tabs_browser_test.js (neu, vorher rot, nachher grün)",
+        "PHP-Vergleich 133 Tests gleich",
+        "Einstellungsnavigation, Startwerte grün"
+    ],
+    "evidence": "_manual/nachweise/vorlagen-mandantenreiter-t8-20261106/",
+    "acceptance": {
+        "upload_check": "06.11.2026 prod-read hash: 6/6 equal",
+        "visual_check": "06.11.2026 user: PDF-Vorlagen tabs fine, Global Mind tab missing (tenant access disabled) -> correction vorlagen-mandantenreiter-t8b"
+    }
+}

@@ -39,6 +39,10 @@ namespace App\Services {
         public static function payloadPriceItems(array $payload): array { return []; }
     }
 }
+namespace App\Tenancy {
+    // Previous path: the price request gate has no effect here (Paket C-II-b2; covered by tenant_price_request_* tests).
+    final class TenantPriceRequestAccess { public static function requireRequest(\PDO $pdo, int $id, string $action): void {} public static function current(): ?self { return null; } public static function display(string $action): bool { return true; } public static function scope(\PDO $pdo, string $alias = 'spr'): string { return ''; } }
+}
 namespace App\Views {
     final class ViewRenderer
     {

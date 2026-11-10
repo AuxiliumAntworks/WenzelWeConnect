@@ -74,7 +74,7 @@ final class TenantOfferPdfParties
         unset($contact);
         $companyId=(int)$offer['offer_company_id'];
         (new TenantOfferResources($this->pdo))->require($tenant,'company',$companyId);
-        $company=$this->row('offer_companies',$companyId,['id','name','sender_name','sender_address','document_place','signature_address','signature_extra','signature_phone','signature_uid','signature_company_register','signature_court','signature_legal_notes','signature_certifications']);
+        $company=$this->row('offer_companies',$companyId,['id','name','sender_name','sender_address','document_place','signature_address','signature_extra','signature_phone','signature_uid','signature_company_register','signature_court','signature_legal_notes','signature_certifications',...\App\Services\OfferValidityRevocation::COMPANY_COLUMNS]);
         $countryName=trim((string)($recipient['country_code']??''));
         if($countryName!=='' && DatabaseSchema::tableExists($this->pdo,'freight_countries')){
             $query=$this->pdo->prepare('SELECT name FROM freight_countries WHERE country_code=?');$query->execute([$countryName]);

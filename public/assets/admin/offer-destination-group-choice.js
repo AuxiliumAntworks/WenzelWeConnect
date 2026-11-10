@@ -42,7 +42,8 @@
         }
         var allowed = data.libraries[blockId];
         Array.from(existing.options).forEach(function (option) {
-            var unavailable = option.value !== '' && allowed.length > 0 && allowed.indexOf(option.dataset.kind) < 0;
+            // Legacy logistics headings have no kind and accept every non-basis block.
+            var unavailable = option.value !== '' && !option.dataset.legacyGroup && allowed.length > 0 && allowed.indexOf(option.dataset.kind) < 0;
             option.disabled = unavailable;
             option.hidden = unavailable;
         });

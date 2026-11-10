@@ -90,10 +90,18 @@ $composer=new App\Tenancy\TenantOfferPdfDocument();$composed=$composer->compose(
 if($debug=getenv('TENANT_INTERMODAL_TEST_HTML'))file_put_contents($debug,$composed['body_html']);
 foreach(['Intermodal FTL','Werk Graz, Testweg 1, Österreich','Werk Hamburg, Prüfstraße 2, Deutschland','€ 1.250,00','Megatrailer','Terminal Werndorf → Terminal Hamburg','Intermodal-Ausleittext.','Intermodal Route','Gespeicherter Bahnverlauf','Werndorf – Hamburg',
     // Erweiterte Relation (Nutzerauftrag 05.11.2026)
-    'Terminal Werndorf ⇄ Terminal Hamburg','Sattelauflieger kranbar','ohne Fixplatz · beladen','€ 1.100,00','zzgl. ADR-Zuschlag 10 %','€ 110,00','mit Fixplatz · unbeladen','€ 900,00','€ 90,00',
+    'Terminal Werndorf ⇄ Terminal Hamburg','Sattelauflieger kranbar','>ohne Fixplatz</td>','>load</td>','€ 1.100,00','zzgl. ADR-Zuschlag 10 %','€ 110,00','>mit Fixplatz</td>','>empty</td>','€ 900,00','€ 90,00',
     'Fixplätze je Werktag','Export (Terminal Werndorf → Terminal Hamburg)','Import (Terminal Hamburg → Terminal Werndorf)','2 × Kranhub · Schienenfracht','UN 1203 Benzin','48 Stunden','Sicherung gemäß Angebot TEST-IM-007'] as $text){
-    intermodalPdfAssert(str_contains($composed['body_html'],$text),'Intermodal-PDF-Inhalt fehlt: '.$text);
+    $flat=trim(preg_replace('/\s+/u',' ',str_replace("\u{00A0}",' ',html_entity_decode(strip_tags($composed['body_html']),ENT_QUOTES|ENT_HTML5,'UTF-8'))));
+    intermodalPdfAssert(str_contains($composed['body_html'],$text)||str_contains($flat,$text),'Intermodal-PDF-Inhalt fehlt: '.$text);
 }
+intermodalPdfAssert(!str_contains($composed['body_html'],'border-top:0.9mm'),'Keine dicke Linie über dem Relationskopf');
+intermodalPdfAssert(preg_match('~>Lademittel</td><td[^>]*>2 × Megatrailer</td>~u',$composed['body_html'])===1 && preg_match('~>Lademittel</td><td[^>]*>3 × Sattelauflieger kranbar</td>~u',$composed['body_html'])===1,'Einheit mit Anzahl als Zeile „Lademittel“ (Nutzerentscheidung 10.11.2026)');
+intermodalPdfAssert(str_contains($composed['body_html'],'font-size:15pt;font-weight:bold;line-height:1;">&#8644;</span>'),'Größeres Richtungssymbol');
+// Relationskopf: „vice versa“ als Text nur bei vice versa, nur im PDF-Kopf (Nutzerentscheidung 05.11.2026).
+intermodalPdfAssert(substr_count($flat,'Terminal Werndorf ⇄ Terminal Hamburg vice versa')===1,'Relationskopf mit „vice versa“');
+intermodalPdfAssert(!str_contains($flat,'Terminal Werndorf → Terminal Hamburg vice versa'),'Kein „vice versa“ ohne vice versa');
+intermodalPdfAssert(!str_contains(App\Services\IntermodalRelationData::routeLabel(['from_terminal'=>['name'=>'A'],'to_terminal'=>['name'=>'B']],['vice_versa'=>'1']),'vice versa'),'Textfassung/Zuschläge unverändert');
 // Karte und Transportdiagramm entfallen generell (Nutzerentscheidung 05.11.2026).
 foreach(['Transportablauf · Relation','Schematischer Verlauf aus dem gespeicherten Angebotsstand','{offer.number}'] as $text){
     intermodalPdfAssert(!str_contains($composed['body_html'],$text),'Intermodal-PDF enthält entfallenen Inhalt: '.$text);
@@ -114,6 +122,22 @@ $tooMany=$stand;$tooManyData=$regularData;$tooManyData['intermodal']['rail_conne
 try{$composer->compose($tooMany);throw new RuntimeException('Zu viele Intermodal-Bahnabschnitte wurden akzeptiert.');}catch(DomainException){}
 $gapped=$stand;$gappedData=$regularData;$gappedData['intermodal']['rail_connection']['segments'][0]['coords']=[[46.924,15.48],[53.54,9.99]];$gapped['content']['offer_block_instances'][2]['data_json']=json_encode($gappedData,JSON_THROW_ON_ERROR);
 try{$composer->compose($gapped);throw new RuntimeException('Lückenhafter Intermodal-Gleisverlauf wurde akzeptiert.');}catch(DomainException){}
+
+// Intermodal-Zuschläge „je Relation berechnen“ (Nutzerauftrag 05.11.2026, fünfte Runde): Beträge aus den
+// erfassten Relationen derselben Gruppe, ohne Livedaten; „nur ausweisen“ bleibt ohne Relationszeilen.
+$surchargeBlock=['id'=>52,'offer_id'=>7,'block_code'=>'surcharge.catalog','config_json'=>'{"editor":"service_options"}','title'=>'Zuschläge','content'=>'','data_json'=>json_encode(['editor'=>'service_options','additional_services_offer_specific'=>true,'service_options'=>[
+    ['title'=>'Infrastrukturbeitrag','description'=>'','service_type'=>'surcharge','price_mode'=>'percent_freight','price_value'=>'3.00','minimum_value'=>'','countries'=>[],'relation_calculation'=>'per_relation'],
+    ['title'=>'ADR-Zuschlag Katalog','description'=>'','service_type'=>'surcharge','price_mode'=>'absolute','price_value'=>'45.00','minimum_value'=>'','countries'=>[]],
+]],JSON_THROW_ON_ERROR),'structure_parent_id'=>49,'sort_order'=>4];
+$withSurcharge=$stand;$withSurcharge['content']['offer_block_instances'][]=$surchargeBlock;
+$composedSurcharge=$composer->compose($withSurcharge)['body_html'];
+$surchargeFlat=trim(preg_replace('/\s+/u',' ',str_replace("\u{00A0}",' ',html_entity_decode(strip_tags(str_replace('<',' <',$composedSurcharge)),ENT_QUOTES|ENT_HTML5,'UTF-8'))));
+$surchargeStart=(int)strpos($surchargeFlat,'Infrastrukturbeitrag');$surchargePart=substr($surchargeFlat,$surchargeStart,(int)strpos($surchargeFlat,'Intermodal FTL',$surchargeStart)-$surchargeStart);
+foreach(['Relation 01: Terminal Werndorf → Terminal Hamburg · ohne Fixplatz · k. A. € 37,50','Relation 02: Terminal Werndorf ⇄ Terminal Hamburg · ohne Fixplatz · load € 33,00','Relation 02: Terminal Werndorf ⇄ Terminal Hamburg · mit Fixplatz · empty € 27,00'] as $text){
+    intermodalPdfAssert(str_contains($surchargePart,$text),'Berechneter Intermodal-Zuschlag fehlt: '.$text.' in '.$surchargePart);
+}
+intermodalPdfAssert(substr_count($surchargePart,'Relation 0')===3&&str_contains($surchargePart,'ADR-Zuschlag Katalog € 45,00'),'Nur ausweisen darf keine Relationszeilen erzeugen.');
+intermodalPdfAssert($guard->calls===0,'Intermodal-Zuschläge führten Live-Datenbankabfragen aus.');
 
 if($path=getenv('TENANT_INTERMODAL_TEST_PDF'))file_put_contents($path,$pdf);
 echo "Captured tenant Intermodal PDF: FTL terminals, saved rail route, countries, symbols, limits and zero live reads passed.\n";

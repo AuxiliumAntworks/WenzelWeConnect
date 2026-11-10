@@ -1,6 +1,6 @@
 # Angebotsversand im Mandantenweg – Kundenportal (Paket C-II-a)
 
-Stand 05.11.2026: lokal isoliert geprüft, im Projektordner bereitgestellt, **nicht hochgeladen**. Konzept, Entscheidungen V1–V5 und Prüfstand: `_docs/mandantenfaehigkeit/paket-c2a-versand-konzept-2026-11-05.md`.
+Stand 05.11.2026: lokal isoliert geprüft, hochgeladen, lesend nachgeprüft (20/20 Hashes, PHP-Syntax, Schalter produktiv aus, Fehlerlog ohne Befund) und im Wenzel-Kundenportal vom Nutzer abgenommen. Das Portal für weitere Mandanten bleibt bis zur gesonderten Freischaltung inaktiv. Konzept, Entscheidungen V1–V5 und Prüfstand: `_docs/mandantenfaehigkeit/paket-c2a-versand-konzept-2026-11-05.md`.
 
 ## Was sich ändert
 

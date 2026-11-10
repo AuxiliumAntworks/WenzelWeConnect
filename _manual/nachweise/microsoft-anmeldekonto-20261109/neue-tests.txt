@@ -1,0 +1,15 @@
+microsoft_login_account_mariadb_test: OK
+Outlook labels: saved calendar/tenant names, unchanged Wenzel wording/colors and system-note exclusion passed.
+Outlook conversion: scoped reads/writes, source inheritance, responsibility change, idempotency and rollback passed.
+Calendar mutation and mailbox context: live write revocation and explicit source tenant passed.
+Calendar webhooks: client state, source account revocation and historical/default source separation passed.
+Calendar scheduling: retained event identity, historical sources and leads-only reminder repairs passed.
+Outlook legacy repair and direct inbox access: tenant/source-owner matching, read-only redirect, authorized repair and live global sysadmin passed.
+Legacy Microsoft inventory: read-only snapshot, bounded pages, original inbox owner, ambiguous manual origin and no network/content exposure passed.
+Legacy source adoption: explicit proof, changed snapshot, transactional audit, restart, duplicate preservation, actor/account revocation and no network passed.
+Calendar tenancy: repeatable native migration, per-account cursors/inbox, reconciliation isolation, retained owner and live revocation passed.
+Microsoft binding: explicit account/calendar, cross-tenant source ownership, stale saves, history, revocation and atomic audit passed.
+Full user editor: create with tenant/role, tenant change, missing role, old forms (one/several tenants), stale inputs and denied writes passed.
+Mailbox provisioning: repeatable schema, own/shared target, partial retry, no duplicates, alias tenant isolation, saved context, owner cancellation/import, shared polling and live revocation passed.
+Microsoft-Anmeldekonto im Benutzerformular: Recht, Fehler am Feld, Speichern, Protokoll, Neuladen, Versionsschutz und Ansicht geprüft.
+User tenant assignment: one tenant with its role, tenant switch, double memberships, membership page, old forms, sysadmin without membership, stale saves and atomic audit passed.

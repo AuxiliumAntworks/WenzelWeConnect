@@ -1,0 +1,59 @@
+{
+ "date": "2026-11-05",
+ "status": "provided_not_uploaded",
+ "scope": "Intermodal-Baustein (Bausteinbearbeitung, z. B. /system/offers/block-edit/?offer_id=894&id=12358): jede Komplettladung-Relation als wc-accordion mit Kurzinfo im Kopf (Terminalpaar · Lademittel · Preisanzahl). Gespeicherte Relationen starten eingeklappt, neue aufgeklappt; Pflichtfeldfehler und Serverfehler „Relation N: …“ öffnen die betroffene Relation. „Relation entfernen“ unten im Inhalt. Kompakte Zeilen: Start-/Zielterminal + vice versa, Lademittel/Anzahl/Beladung/Beschreibung/Regellaufzeit, ADR-Felder, ADR/B2C/Aviso/Lademitteltausch, Absender und Empfänger nebeneinander, niedrigeres Lade-/Entladezeitenfeld. Nur Intermodal; gemeinsamer Adresseditor und Spot-Anfrage unverändert. Nutzerentscheidungen 05.11.2026. Zusätzlich enthalten (Sitzung wenzel-weconnect-43, Nutzerauftrag 05.11.2026): Button „Bausteinstandard laden“ in der Editorleiste (neben „Variablen“) von „Ladungssicherung“ und „Besonderheiten“ jeder Relation – lädt nur dieses Feld aus der Bausteinvorbelegung (form.php Attribute data-intermodal-default-*, relation.php Feldkennzeichnung, intermodal-relations.js/.css). Zugehörig: intermodal-vorbelegung-ladungssicherung-upload.json. Ferner (Nutzerauftrag 05.11.2026): Button „Relation duplizieren“ vor „Relation entfernen“ – Kopie mit allen aktuellen Eingaben direkt darunter (inkl. Editorinhalten, Preis-/Leistungszeilen, Vor-/Nachlauf, Länderauswahl), erst mit „Baustein speichern“ gespeichert; „Relation entfernen“ nach Designregel (destruktive Aktion) als uk-button-danger.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Views/intermodal/form.php",
+   "sha256": "ebfa0ab468fa46e0be9b493c4f2681fc8000b716b003e300de089ee5e3f3ded2",
+   "kind": "geändert",
+   "server_before_sha256": "c8ec50babc5037036edeeea8226230b85c45436eca847d60ba87fc6566100e94"
+  },
+  {
+   "path": "app/Views/intermodal/relation.php",
+   "sha256": "443fafba4a31c241c0f960d08f7206ec1e74354a12e2217bb754db133b68b5a5",
+   "kind": "geändert",
+   "server_before_sha256": "64596187aab8b5b18cd53411aec49a5f699e30808e958e739dc8a966f9e30696"
+  },
+  {
+   "path": "app/Views/offers/block-edit.php",
+   "sha256": "ccae901526ba9bc44ed07441858eefce2d83014d927e9c337391e50abcdd41ba",
+   "kind": "geändert",
+   "server_before_sha256": "078295705b87c7f127460bb2715e407f46138d30da5bd0fd5e3bb1d473820eec"
+  },
+  {
+   "path": "public/assets/admin/intermodal-relations.css",
+   "sha256": "2376deb2ad95ade0b0aafb98b610596d6b4b613a32c31459e68b4618905a0d46",
+   "kind": "geändert",
+   "server_before_sha256": "4034293ffe51d207aa67e559603e5acf8a8f9a999dc8e38442b2a61e11b6f246"
+  },
+  {
+   "path": "public/assets/admin/intermodal-relations.js",
+   "sha256": "054866d37ce2eac899d2daa3ebd46c530acaaa722f88bc13f3841df65cc416f3",
+   "kind": "geändert",
+   "server_before_sha256": "a1add36879c766f3e0068b61189a4e54776db5f578f6dfa3c1a511801930aa37"
+  }
+ ],
+ "migration": [],
+ "order": "Alle 5 Dateien gemeinsam hochladen (relation.php, form.php und intermodal-relations.js/.css gehören zusammen).",
+ "activation": "Sofort aktiv; Asset-Version über Inhaltshash, normales Neuladen genügt. Keine Datenänderung, Speicherformat unverändert.",
+ "rollback": "Dateien aus ../WeConnect-Sicherungen/20261105-intermodal-relationen-akkordeon/server/ hochladen.",
+ "server_check": "05.11.2026 lesend: alle 5 Serverdateien byte-gleich mit dem lokalen Ausgangsstand (form.php inkl. Vorbelegung Ladungssicherung).",
+ "local_only": [
+  "tests/intermodal_relation_extension_browser_test.js (Akkordeon, Kurzinfo, Startzustand, kompakte Zeilen, Pflicht-/Serverfehler)",
+  "tests/intermodal_fixed_browser_test.js (gespeicherte Relation vor Bearbeitung aufklappen)",
+  "tests/support/intermodal_relation_page.php (Modus legacy-error)",
+  "tests/intermodal_load_securing_default_browser_test.js und tests/support/intermodal_relation_page.php (Modus defaults/empty-defaults) – Button „Bausteinstandard laden“",
+  "tests/intermodal_relation_duplicate_browser_test.js – Relation duplizieren"
+ ],
+ "tests": "Browser: intermodal_relation_extension, intermodal_fixed, intermodal_service_surcharge grün (1440/1000/390 px, ohne Überlauf, Speichern im Rundlauf inkl. PDF). PHP: alle intermodal_*_test, tenant_offer_pdf_intermodal, offer_block_edit_* grün; monolith_growth_guard (pdf/styles.php) und offer_block_editor_registry bereits im Ausgangsstand rot.",
+ "evidence": "_manual/nachweise/intermodal-relationen-akkordeon-20261105/",
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261105-intermodal-relationen-akkordeon/",
+  "files": 5
+ },
+ "open": [
+  "Produktivprüfung nach Upload (Baustein 12358, Desktop/Mobil) steht aus."
+ ]
+}

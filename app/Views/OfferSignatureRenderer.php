@@ -75,7 +75,7 @@ final class OfferSignatureRenderer
         return implode("\n", $lines);
     }
 
-    public static function htmlForRole(?int $offerId, string $role, bool $withGreeting, ?int $userId): string {
+    public static function htmlForRole(?int $offerId, string $role, bool $withGreeting, ?int $userId, bool $withFunction = true): string {
         if (!in_array($role, ['processor', 'sales'], true)) {
             return '';
         }
@@ -89,11 +89,11 @@ final class OfferSignatureRenderer
         $reservedGraphicHeightMm = min(80.0, max(0.0, $graphicHeightMm + $offsetMm));
 
         $graphicHtml = $graphicHeightMm > 0 ? self::graphicHtml($contact, $reservedGraphicHeightMm) : '';
-        $textHtml = self::textHtml($contact);
+        $textHtml = self::textHtml($contact, $withFunction);
         return (new ViewRenderer())->render('offers/signature/role', compact('withGreeting','graphicHeightMm','reservedGraphicHeightMm','graphicHtml','textHtml'));
     }
 
-    public static function html(?int $offerId = null): string {
+    public static function html(?int $offerId = null, bool $withFunction = true): string {
         $contacts = \App\Services\OfferSignatureService::visibleContacts($offerId);
         $data = compact('contacts');
         if (count($contacts) >= 2) {
@@ -113,8 +113,8 @@ final class OfferSignatureRenderer
 
             $leftGraphicHtml = self::graphicHtml($left, $reservedGraphicHeightMm);
             $rightGraphicHtml = self::graphicHtml($right, $reservedGraphicHeightMm);
-            $leftTextHtml = self::textHtml($left);
-            $rightTextHtml = self::textHtml($right);
+            $leftTextHtml = self::textHtml($left, $withFunction);
+            $rightTextHtml = self::textHtml($right, $withFunction);
             $data += compact('reservedGraphicHeightMm','leftGraphicHtml','rightGraphicHtml','leftTextHtml','rightTextHtml');
         } elseif ($contacts) {
             $contact = $contacts[0]['contact'];
@@ -122,7 +122,7 @@ final class OfferSignatureRenderer
             $offsetSingleMm = \App\Services\StoredAssetService::contact($contact, 'signature_svg_path') ? self::graphicOffsetMm($contact) : 0.0;
             $reservedSingleGraphicHeightMm = min(80.0, max(0.0, $graphicHeightMm + $offsetSingleMm));
             $singleGraphicHtml = $graphicHeightMm > 0 ? self::graphicHtml($contact, $reservedSingleGraphicHeightMm) : '';
-            $singleTextHtml = self::textHtml($contact);
+            $singleTextHtml = self::textHtml($contact, $withFunction);
             $data += compact('graphicHeightMm','reservedSingleGraphicHeightMm','singleGraphicHtml','singleTextHtml');
         }
         return (new ViewRenderer())->render('offers/signature/combined', $data);
@@ -178,8 +178,10 @@ final class OfferSignatureRenderer
         return (new ViewRenderer())->render('offers/signature/graphic', compact('reservedGraphicHeightMm','topSpacerMm','src','graphicHeightMm','offsetMm'));
     }
 
-    public static function textHtml(?array $contact): string {
+    public static function textHtml(?array $contact, bool $withFunction = true): string {
         $lines = self::displayLines($contact);
+        // Angebotsweise PDF-Auswahl: Zeile mit genau der hinterlegten Funktion entfällt.
+        if (!$withFunction) { $lines = \App\Services\OfferContactFunctionPdfService::stripFunctionLines($lines, $contact); }
         if (!$lines) { return ''; }
         $signatureTextFontSize = self::textFontSize();
         $safe = array_map(fn($line) => htmlspecialchars((string)$line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines);

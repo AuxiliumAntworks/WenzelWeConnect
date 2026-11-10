@@ -1,7 +1,7 @@
 {
  "date": "2026-11-05",
- "status": "provided_not_uploaded",
- "scope": "Intermodal-Baustein Pakete 1+2: erweiterte Relationen (Direkt/Neutral, Lademittel aus Katalog, Preisvarianten Fixplatz × Zustand, vice versa, ADR mit Zuschlag/Anzeige, Fixplätze Mo–Fr, enthaltene Leistungen, Ladungssicherung/Besonderheiten mit Editor und Variablen, Regellaufzeit), PDF ohne Karte/Transportdiagramm, Katalog „Enthaltene Leistungen“ unter Einstellungen → Intermodal, neuer Baustein „Stornogebühren Intermodal“.",
+ "status": "uploaded_pending_deletions",
+ "scope": "Intermodal-Baustein Pakete 1+2: erweiterte Relationen (Direkt/Neutral, Lademittel aus Katalog, Preisvarianten Fixplatz × Zustand, vice versa, ADR mit Zuschlag/Anzeige, Fixplätze Mo–Fr, enthaltene Leistungen, Ladungssicherung/Besonderheiten mit Editor und Variablen, Regellaufzeit), PDF ohne Karte/Transportdiagramm, Katalog „Enthaltene Leistungen“ unter Einstellungen → Intermodal, neuer Baustein „Stornogebühren Intermodal“. Zusätzlich (Nutzerentscheidung 05.11.2026): Strecken- und Kartenverwaltung aus der Oberfläche entfernt (Kartendienste, Streckenabschnitte, Bahnverbindungen, Streckensuche, Intermodal-Icons, Terminal-Adresssuche/Koordinaten) und Routen place-search, road-route, geocode, pdf-map-diagnostics, settings/intermodal/proposal|template abgeschaltet; Daten und Services bleiben. Ferner: ungenutzte Altdateien der Kartenansicht gelöscht; Rücksprung der Terminalseite über page_back_action im Seitenkopf.",
  "online_writes": false,
  "upload_files": [
   {
@@ -57,7 +57,7 @@
   },
   {
    "path": "app/Services/IntermodalRenderer.php",
-   "sha256": "462612aa94ec3df4b80815a1d4409d7981ca5ce5f7b88b6515690c0758a7f9ad",
+   "sha256": "9d0d7618acbe65756e83ed723202c74f09a27b4a2218853cff37d4b7f2114de2",
    "kind": "geändert",
    "server_before_sha256": "ae8865cd9aba6d460c41655388380b72e1e8070125d73cd309637dc31e1b2ade"
   },
@@ -117,15 +117,51 @@
   },
   {
    "path": "app/Http/Controller/IntermodalSettingsController.php",
-   "sha256": "ec49a4419121f4209caee1a24ed93f09f2784369b7ad4509cb5ca3b158f98a47",
+   "sha256": "e2b679653048ae01fdb8c206d48619e1b91b11a6a62493e89c277407a5af35c7",
    "kind": "geändert",
    "server_before_sha256": "a0da040cff736dfa7eb518fab451cd71178f2347e18ce7a2fc9b3078fda124ca"
   },
   {
    "path": "app/Views/settings/intermodal.php",
-   "sha256": "b5d6264ffb6e9fec3206ff4eb327ff7dec0d7158f87d14717c12a166c82ebd20",
+   "sha256": "3d52ce2a6c64f1289a0af330e7ea71468ec38eb65e371e6a2af3a296c9af1945",
    "kind": "geändert",
    "server_before_sha256": "9120cd4b81d984b89f36d54b892aeabf9e6fc3320d71eb4335503c8255bb0915"
+  },
+  {
+   "path": "app/Http/routes.php",
+   "sha256": "b929085cb79ec30764c4f63fac573e62a496fb19ccd0fdfe8adf7b5a35975dc7",
+   "kind": "geändert",
+   "server_before_sha256": "e582a4ff5dcc2153f8643451b2e6e472b967d8f334f2e420c7cc610e7be3be5b"
+  },
+  {
+   "path": "app/Views/settings/design.php",
+   "sha256": "ca6f0c8a4947f188b6ac2c3e079d8ffcb25573386d61d64a250ddb0b41063544",
+   "kind": "geändert",
+   "server_before_sha256": "996f93a08a39ce083144a50460e3cb9ee0ec87b36f4e1dd9ca5f8e58f8c7794a"
+  },
+  {
+   "path": "app/Http/Controller/DesignSettingsController.php",
+   "sha256": "0f6308f77a19f6a023d6e18a4b3cadf961449c1567f3d229507b0c3b33238c88",
+   "kind": "geändert",
+   "server_before_sha256": "5d31fceea26a12f7a5340793eb0df653080b3c06c52aa6eb07ce9536698c87ca"
+  },
+  {
+   "path": "app/Admin/SettingsNavigationCatalog.php",
+   "sha256": "94cb0ab81778e3b9bc58b9676bdbf62867df34c3339e33e1432efa7bc11cb46b",
+   "kind": "geändert",
+   "server_before_sha256": "6e0e0be97f983dbc8a31db457ff1cd3e5fecdab67ecd361ae1498a4c9616b174"
+  },
+  {
+   "path": "app/Http/Controller/OfferSettingsController.php",
+   "sha256": "8bd9212519415315535abc8b7a7b21cf2ab652128f1b72b454c5c5bcbacc3858",
+   "kind": "geändert",
+   "server_before_sha256": "39741e88a89f4ac13bb58f7d16cbabb0619622e89a1114246b703076f052a7c9"
+  },
+  {
+   "path": "app/Views/settings/intermodal-terminals.php",
+   "sha256": "c76875fbc7b8041a4f1ee79815bc738b259ca8eebcb5bb4b12a9459fa83f4a9d",
+   "kind": "geändert",
+   "server_before_sha256": "b24f6a158a0b8b6f9aeb0be55f3f40fd95f0488021b593cd5d738e6fc818304b"
   },
   {
    "path": "_database/migrations/483_intermodal_included_services.sql",
@@ -146,10 +182,10 @@
   "_database/migrations/483_intermodal_included_services.sql": "2d717caed381dd5e0d6d6129f1c0e86ff05c7ff1e4aaf1c4df9f13ab14f88e21",
   "_database/migrations/484_intermodal_cancellation_fees_block.sql": "de5e4c24841da08e7bfbe65db2764f7910450ca8e7997fdd5549849227bfab52"
  },
- "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261105-intermodal-relationen/, 13 Dateien, hashgleich mit dem Server 05.11.2026). Zuerst die 9 neuen Dateien, dann die 13 geänderten Dateien, dann die beiden Migrationsdateien hochladen und Migration 483, danach 484 einspielen. Die Reihenfolge Dateien/Migrationen ist unkritisch: ohne 483 zeigt die Einstellungsseite nur einen Hinweis, 484 wird vom Code nicht vorausgesetzt.",
+ "order": "Sicherung liegt bereit (../WeConnect-Sicherungen/20261105-intermodal-relationen/, 28 Dateien, hashgleich mit dem Server 05.11.2026). 1) die 9 neuen Dateien, 2) die 19 geänderten Dateien hochladen, 3) die 9 Dateien aus delete_on_server auf dem Server löschen, 4) Migrationsdateien hochladen und Migration 483, danach 484 einspielen. Reihenfolge unkritisch: Die gelöschten Dateien werden nach Schritt 2 nicht mehr referenziert.",
  "activation": "Sofort nach Upload aktiv (keine Schalter). Vorher bzw. direkt danach im Lademittelkatalog Intermodal-Lademittel anlegen/der Kategorie „Intermodal“ zuordnen (produktiv nur „Sonderformat“), sonst ist für neue Relationen nur „Sonderformat“ wählbar. Katalog „Enthaltene Leistungen“ und Vorbelegung „Stornogebühren Intermodal“ pflegen. Bestehende Angebote: PDF bei Neuerzeugung ohne Diagramm/Gesamtpreis (Nutzerentscheidung); versendete PDFs unverändert.",
- "rollback": "13 Dateien aus der Sicherung hochladen, die 9 neuen Dateien entfernen. Tabelle offer_intermodal_included_services kann bleiben. Baustein intermodal.cancellation_fees bei Verwendung nicht löschen, sondern deaktivieren. Neu gespeicherte Relationen bleiben mit erstem Preis und Lademittel als Trailer-Text lesbar.",
- "server_check": "05.11.2026 lesend (prod-read hash/get): 9 Dateien = HEAD, 4 Dateien (OfferController.php, block-edit.php, IntermodalSettingsController.php, settings/intermodal.php) = lokaler Stand ohne diese Änderung (parallele Pakete bereits online); 9 neue Dateien und beide Migrationen auf dem Server nicht vorhanden.",
+ "rollback": "28 Dateien aus der Sicherung hochladen (stellt auch die 9 gelöschten wieder her), die 9 neuen Dateien entfernen. Tabelle offer_intermodal_included_services kann bleiben. Baustein intermodal.cancellation_fees bei Verwendung nicht löschen, sondern deaktivieren. Neu gespeicherte Relationen bleiben mit erstem Preis und Lademittel als Trailer-Text lesbar; Terminalkoordinaten wurden nie verändert.",
+ "server_check": "05.11.2026 lesend (prod-read hash/get): 9 Dateien = HEAD, 4 Dateien (OfferController.php, block-edit.php, IntermodalSettingsController.php, settings/intermodal.php) = lokaler Stand ohne diese Änderung (parallele Pakete bereits online); 9 neue Dateien und beide Migrationen auf dem Server nicht vorhanden. Zusätzlich 05.11.2026: 6 weitere geänderte und 6 zu löschende Dateien = HEAD = Server.",
  "local_only": [
   "tests/intermodal_relation_extension_test.php",
   "tests/intermodal_relation_migrations_mariadb_test.php",
@@ -165,17 +201,64 @@
   "_manual/intermodal-relationen.md",
   "_manual/intermodal-relationen-upload.json",
   "_manual/CHANGELOG.md",
-  "_manual/nachweise/intermodal-relationen-20261105/"
+  "_manual/nachweise/intermodal-relationen-20261105/",
+  "tests/intermodal_controller_structure_test.php (angepasst)",
+  "tests/intermodal_connection_generation_test.php (angepasst)",
+  "tests/intermodal_diagram_icons_test.php (neu gefasst)",
+  "tests/intermodal_diagram_settings_browser_test.js (gelöscht)",
+  "tests/support/intermodal_diagram_settings_page.php (gelöscht)",
+  "_docs/externe-quellen.md",
+  "_manual/01-systemueberblick.md",
+  "_manual/06-integrationen.md"
  ],
- "tests": "Regressionsvergleich 118 PHP-Tests identisch zum Ausgangsstand (85 grün, übrige bereits vorher rot); neue PHP-, MariaDB- und Browsertests grün; 9 Browsertests auf gemeinsamem Gerüst wie Ausgangsstand; intermodal_fixed_browser_test.js zeitweise rot im unveränderten Zeitlimit-Abschnitt, auch im Ausgangsstand.",
+ "tests": "Regressionsvergleich 121 PHP-Tests identisch zum Ausgangsstand (88 grün, übrige bereits vorher rot); neue PHP-, MariaDB- und Browsertests grün; 9 Browsertests auf gemeinsamem Gerüst wie Ausgangsstand; intermodal_fixed_browser_test.js nach Entfernen der Streckensuche 4/4 grün.",
  "backup": {
-  "files": 13,
+  "files": 28,
   "path": "../WeConnect-Sicherungen/20261105-intermodal-relationen/",
-  "origin": "9 Dateien aus Git-HEAD (Server hashgleich), 4 Dateien lesend vom Server geholt (hashgleich mit lokalem Stand ohne diese Änderung)",
+  "origin": "9 Dateien aus Git-HEAD vor Mandant48 (Server hashgleich), 4 lesend vom Server (hashgleich mit lokalem Stand ohne diese Änderung), 12 aus HEAD Mandant48 (Server hashgleich), 3 weitere Altdateien aus HEAD Mandant48 (Server hashgleich)",
   "database": "nicht nötig (Migrationen additiv, keine Änderung bestehender Zeilen)"
  },
  "open": [
   "Paket 3: Intermodal-Laufzeiten je Zielland im Baustein „Laufzeiten“",
   "Produktive Abnahme nach Upload (Formular Desktop/Mobil, PDF eines Testangebots)"
- ]
+ ],
+ "delete_on_server": [
+  {
+   "path": "app/Http/Controller/IntermodalController.php",
+   "server_sha256": "f2d6182b326f9f011ffba6a2898716680621c0ac383421c0b8408fa8fe37c69a"
+  },
+  {
+   "path": "app/Views/intermodal/pdf-map-diagnostics.php",
+   "server_sha256": "cdf5c234bcd4754792cbda3b269d3856e456b0fdc3576c97bd5b60494a897d65"
+  },
+  {
+   "path": "app/Views/settings/intermodal-icons.php",
+   "server_sha256": "e04cd8debf94fd292d0d2cdc62da08bd9b42e1987f3da3996dd5c194a1c56ffb"
+  },
+  {
+   "path": "public/assets/admin/intermodal-terminal-settings.js",
+   "server_sha256": "cf7641ee617dfac15312429382132b3177d655583540102898d402fd230415a9"
+  },
+  {
+   "path": "public/assets/admin/intermodal-settings.js",
+   "server_sha256": "0bb863c05f83f1de7ccbd5bbb119731ef33046d5cc8153da687fc27f322ca9a2"
+  },
+  {
+   "path": "public/assets/admin/intermodal-rail-geometry.js",
+   "server_sha256": "4e95011c458443a241e906a1a131f2f71990cf1d4f301670a25e4e2f9d31ada2"
+  },
+  {
+   "path": "public/assets/admin/intermodal-form.js",
+   "server_sha256": "19338b045e7606393535fc6003bd1b2e34845420e690cad5f5e2a7bdd8ff6f4d"
+  },
+  {
+   "path": "public/assets/admin/intermodal-map.js",
+   "server_sha256": "74569c2176208fc4de2d6a6369fe8e5e9c963eb5eee58b622b0be86e037bdbb0"
+  },
+  {
+   "path": "app/Views/intermodal/map.php",
+   "server_sha256": "bdbc717d7af92fe1587d1aa9419f509b70e4d545fb2e8ae08cc169d87aae6786"
+  }
+ ],
+ "production_log": "05.11.2026 lesend bestätigt: alle Uploaddateien hashgleich, Migrationen 483/484 eingespielt (Katalog 2 Einträge, Baustein intermodal.cancellation_fees vorhanden); die 9 Dateien aus delete_on_server noch auf dem Server (unreferenziert), Löschung durch Nutzer offen."
 }

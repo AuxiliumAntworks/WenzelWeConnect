@@ -112,23 +112,30 @@ final class OfferFreightMatrixService
             $lineWhereBlock = $blockInstanceId > 0 ? ' AND l.block_instance_id=:block_instance_id' : ' AND l.block_instance_id IS NULL';
             $lineParams = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
             if ($blockInstanceId > 0) { $lineParams[':block_instance_id'] = $blockInstanceId; }
-            $lineStmt = $pdo->prepare('SELECT l.*, z.zone_number, z.zone_name, r.row_label AS master_row_label, r.sort_order AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$lineWhereBlock.' ORDER BY COALESCE(r.sort_order,l.sort_order), l.price_row_id, COALESCE(z.sort_order,z.zone_number), l.id');
+            // Nutzerauftrag 09.11.2026: the row hint is copied into the offer snapshot once both columns exist (migration 491).
+            $copyHints = FreightMatrixRowHint::ready($pdo) && FreightMatrixRowHint::snapshotReady($pdo);
+            $lineStmt = $pdo->prepare('SELECT l.*, z.zone_number, z.zone_name, r.row_label AS master_row_label, r.sort_order AS row_sort_order'.($copyHints ? ', r.hint_text AS master_hint_text' : '').' FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$lineWhereBlock.' ORDER BY COALESCE(r.sort_order,l.sort_order), l.price_row_id, COALESCE(z.sort_order,z.zone_number), l.id');
             $lineStmt->execute($lineParams);
             $rowMap = [];
-            $insertRow = $pdo->prepare('INSERT INTO offer_freight_matrix_rows (offer_matrix_id,source_price_row_id,row_label,pallet_count,sort_order,created_at,updated_at) VALUES (:matrix_id,:source_price_row_id,:row_label,:pallet_count,:sort_order,NOW(),NOW())');
+            $insertRow = $pdo->prepare('INSERT INTO offer_freight_matrix_rows (offer_matrix_id,source_price_row_id,row_label,pallet_count,sort_order'.($copyHints ? ',hint_text' : '').',created_at,updated_at) VALUES (:matrix_id,:source_price_row_id,:row_label,:pallet_count,:sort_order'.($copyHints ? ',:hint_text' : '').',NOW(),NOW())');
             $insertCell = $pdo->prepare('INSERT INTO offer_freight_matrix_cells (offer_matrix_id,offer_matrix_row_id,source_zone_id,source_offer_line_id,zone_no,zone_label,price,currency,created_at,updated_at) VALUES (:matrix_id,:row_id,:source_zone_id,:source_offer_line_id,:zone_no,:zone_label,:price,:currency,NOW(),NOW())');
             foreach ($lineStmt->fetchAll() as $line) {
                 $sourceRowId = (int)($line['price_row_id'] ?? 0);
                 if ($sourceRowId <= 0) { continue; }
                 if (!isset($rowMap[$sourceRowId])) {
                     $rowLabel = trim((string)($line['from_text'] ?: $line['master_row_label'] ?: $line['route_label'] ?: ('Zeile '.$sourceRowId)));
-                    $insertRow->execute([
+                    $rowParams = [
                         ':matrix_id'=>$matrixId,
                         ':source_price_row_id'=>$sourceRowId,
                         ':row_label'=>$rowLabel,
                         ':pallet_count'=>(int)($line['pallet_count'] ?? 0) ?: null,
                         ':sort_order'=>(int)($line['row_sort_order'] ?? $line['sort_order'] ?? 100),
-                    ]);
+                    ];
+                    if ($copyHints) {
+                        $hint = FreightMatrixRowHint::clean((string)($line['master_hint_text'] ?? ''));
+                        $rowParams[':hint_text'] = $hint !== '' ? $hint : null;
+                    }
+                    $insertRow->execute($rowParams);
                     // Audit inserts change the connection-wide ID; use the captured business-row ID.
                     $rowMap[$sourceRowId] = (int)($pdo instanceof \App\Core\AuditedPDO && $pdo->auditEnabled()
                         ? $pdo->lastInsertIdForTable('offer_freight_matrix_rows') : $pdo->lastInsertId());

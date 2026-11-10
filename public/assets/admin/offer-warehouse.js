@@ -84,9 +84,10 @@
       '<details class="w-warehouse-module wc-accordion" data-warehouse-module open>',
         '<summary class="wc-accordion__summary"><button type="button" class="wc-accordion__handle" data-accordion-sort-handle disabled aria-label="Reihenfolge ändern" aria-pressed="false" title="Reihenfolge ändern: ziehen oder Pfeiltasten verwenden; Escape bricht ab"><span class="wc-accordion__icon" uk-icon="database" aria-hidden="true"></span></button><span class="wc-accordion__heading"><span class="wc-accordion__title uk-text-break" data-warehouse-summary-title>' + esc(title || 'Neues Modul') + '</span><span class="wc-accordion__subtitle uk-text-break" data-warehouse-summary-price></span></span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>',
         '<div class="wc-accordion__body">',
-        '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">',
-          '<strong>Modul <span data-module-no></span></strong>',
-          '<button type="button" class="uk-button uk-button-default uk-button-small" data-remove-warehouse-module><span uk-icon="trash"></span> Entfernen</button>',
+        '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom">',
+          '<strong class="uk-text-nowrap">Modul <span data-module-no></span></strong>',
+          '<div class="wc-actions"><button type="button" class="uk-button uk-button-default uk-button-small" data-duplicate-warehouse-module title="Kopie dieses Moduls mit allen Eingaben direkt darunter anlegen"><span uk-icon="copy" aria-hidden="true"></span> Duplizieren</button>',
+          '<button type="button" class="uk-button uk-button-default uk-button-small" data-remove-warehouse-module><span uk-icon="trash"></span> Entfernen</button></div>',
         '</div>',
         '<div class="uk-grid-small" uk-grid>',
           '<div class="uk-width-1-3@m"><label>Modulart</label><select class="uk-select" name="warehouse_module_type[]" data-warehouse-module-type required aria-label="Modulart">' + typeOptions(type) + '</select><div class="w-small w-muted" data-module-hint>' + esc(hint) + '</div></div>',
@@ -128,6 +129,38 @@
     if (window.UIkit && typeof UIkit.update === 'function') UIkit.update();
   }
 
+  function fieldValue(item, name) {
+    var field = item.querySelector('[name="' + name + '[]"]');
+    return field ? field.value : '';
+  }
+
+  // Kopie mit den aktuellen Eingaben direkt unter dem Quellmodul; gespeichert wird erst mit dem Formular.
+  function duplicateWarehouseModule(source) {
+    if (!source) return;
+    var sourceTitle = source.querySelector('[data-warehouse-module-title]');
+    var row = {
+      type: fieldValue(source, 'warehouse_module_type'),
+      title: fieldValue(source, 'warehouse_module_title'),
+      unit: fieldValue(source, 'warehouse_module_unit'),
+      price_value: fieldValue(source, 'warehouse_module_price_value'),
+      quantity: fieldValue(source, 'warehouse_module_quantity'),
+      loading_unit: fieldValue(source, 'warehouse_module_loading_unit'),
+      storage_type: fieldValue(source, 'warehouse_module_storage_type'),
+      storage_location: fieldValue(source, 'warehouse_module_storage_location'),
+      description: fieldValue(source, 'warehouse_module_description')
+    };
+    var box = source.parentNode;
+    if (box) box.querySelectorAll('[data-warehouse-module]').forEach(function(item) { item.open = false; });
+    source.insertAdjacentHTML('afterend', moduleCard(row));
+    var copy = source.nextElementSibling;
+    var copyTitle = copy && copy.querySelector('[data-warehouse-module-title]');
+    if (copyTitle && sourceTitle) {
+      copyTitle.value = sourceTitle.value;
+      copyTitle.setAttribute('data-warehouse-title-auto', sourceTitle.getAttribute('data-warehouse-title-auto') || '0');
+    }
+    renumberWarehouseModules();
+  }
+
   document.addEventListener('click', function(event) {
     var addButton = event.target.closest('[data-add-warehouse-module]');
     if (addButton) {
@@ -138,6 +171,14 @@
       box.querySelectorAll('[data-warehouse-module]').forEach(function(item) { item.open = false; });
       box.insertAdjacentHTML('beforeend', moduleCard({}));
       renumberWarehouseModules();
+      return;
+    }
+
+    var duplicateButton = event.target.closest('[data-duplicate-warehouse-module]');
+    if (duplicateButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      duplicateWarehouseModule(duplicateButton.closest('[data-warehouse-module]'));
       return;
     }
 

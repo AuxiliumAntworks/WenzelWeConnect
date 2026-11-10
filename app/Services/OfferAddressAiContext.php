@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Auth\Auth;
-use App\Tenancy\LegacyOfferAccess;
+use App\Tenancy\LegacyOfferTenantGate;
 use PDO;
 use RuntimeException;
 
@@ -12,8 +12,9 @@ final class OfferAddressAiContext
 {
     public function requireEditable(PDO $pdo, int $offerId, int $blockId): void
     {
-        LegacyOfferAccess::requireLegacy();
         if (!Auth::can('offers.edit')) { throw new RuntimeException('Zugriff verweigert.', 403); }
+        // Paket C-II-b (W2): in the tenant offer path the offer and block must belong to the current tenant.
+        LegacyOfferTenantGate::requireBlock($offerId, $blockId);
         $query = $pdo->prepare('SELECT * FROM offers WHERE id=:offer');
         $query->execute([':offer'=>$offerId]);
         $offer = $query->fetch(PDO::FETCH_ASSOC);

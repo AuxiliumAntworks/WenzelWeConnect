@@ -80,7 +80,7 @@ if (direct_offer_setting_value('auth_m365_enabled','0') === '1') {
     echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/system/login/microsoft/start">Mit Microsoft 365 anmelden</a></p>';
 } else {
     echo '<form method="post" action="/system/login/">' . direct_csrf_field();
-    echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus autocomplete="username"></div>';
+    echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" value="' . e(\App\Auth\AccountLinkService::sessionLoginHint($_SESSION)) . '" required autofocus autocomplete="username"></div>';
     echo '<div class="uk-margin"><label>Passwort</label><input class="uk-input" type="password" name="password" required autocomplete="current-password"></div>';
     echo '<button class="uk-button w-primary uk-width-1-1">Einloggen</button>';
     echo '</form>';

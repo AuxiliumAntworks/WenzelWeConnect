@@ -64,7 +64,7 @@ final class TenantDesignCatalog
     {
         if(strlen($bytes)>524288)throw new InvalidArgumentException('Logo maximal 512 KB.');
         if($mime==='image/svg+xml') {
-            try{$bytes=SvgSanitizer::sanitize($bytes);}catch(\RuntimeException $e){throw new InvalidArgumentException($e->getMessage());}
+            try{$bytes=\App\Services\SvgSelfContained::fromUpload($bytes);}catch(\RuntimeException $e){throw new InvalidArgumentException($e->getMessage());}
             // Logos must be self-contained; never fetch external resources.
             if(preg_match('~(?:href|src)\s*=\s*["\'](?!#)|url\s*\(|@import~i',$bytes))throw new InvalidArgumentException('SVG-Logo darf keine externen Referenzen enthalten.');
         } else {

@@ -52,9 +52,28 @@ $savePreset(17000,$input); // live global sysadmin, no membership or individual 
 $pdo->exec("UPDATE users SET status='locked' WHERE id=1");$rejectPreset(fn()=>$savePreset(17000,$input));
 $pdo->exec("UPDATE users SET status='active' WHERE id=1; DELETE FROM user_roles WHERE user_id=1 AND role_id=90");$rejectPreset(fn()=>$savePreset(17000,$input));
 $pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w; INSERT IGNORE INTO user_roles VALUES(1,90)");$setGroupRight(1);
+// User decision 09.11.2026: a new tenant offer receives the same six starting blocks as a Wenzel offer.
+$pdo->exec('CREATE TABLE IF NOT EXISTS audit_logs(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT,event_type VARCHAR(80),entity_type VARCHAR(40),entity_id VARCHAR(40),new_data TEXT,created_at DATETIME)');
+$offerCount=static fn():int=>(int)$pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn();
+$countBefore=$offerCount();
+$rejectPreset(fn()=>$savePreset(0,$input)); // Incomplete starting catalog: nothing is created.
+repairAssert($offerCount()===$countBefore,'Incomplete starting catalog created an offer');
+$contactLib=$pdo->prepare('INSERT INTO offer_blocks(id,code,name,default_title,default_content,default_data_json,config_json,group_code,is_active,block_type,sort_order) VALUES(?,?,?,?,NULL,\'{}\',\'{}\',\'corporate_contact\',1,\'text\',?)');
+foreach([[17157,'wenzel.contact_group',20],[17158,'wenzel.contact_placeholder',21],[17159,'wenzel.contact_persons_placeholder',22],[17160,'wenzel.booking_contact_placeholder',23]] as [$lid,$code,$sort])$contactLib->execute([$lid,$code,$code,$code,$sort]);
 $new=$savePreset(0,$input);$newId=(int)$new['id'];
 repairAssert((int)$pdo->query('SELECT tenant_id FROM offers WHERE id='.$newId)->fetchColumn()===$w,'Wrong tenant on created offer');
-repairAssert((int)$pdo->query('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id='.$newId)->fetchColumn()===0,'PDF template unexpectedly materialized blocks');
+$startRows=array_column($pdo->query('SELECT id,block_code,data_json,structure_parent_id FROM offer_block_instances WHERE offer_id='.$newId.' ORDER BY id')->fetchAll(),null,'block_code');
+$startCodes=array_keys($startRows);sort($startCodes);$expectedStart=App\Services\OfferInitialBlocksService::CODES;sort($expectedStart);
+repairAssert($startCodes===$expectedStart,'Tenant offer lacks the starting blocks: '.implode(',',$startCodes));
+$startGroup=$startRows['wenzel.contact_group'];$startChildren=json_decode((string)$startGroup['data_json'],true)['contact_child_ids']??[];
+repairAssert(count($startChildren)===3,'Tenant contact group children missing');
+foreach(array_slice(App\Services\OfferInitialBlocksService::CODES,3) as $code)repairAssert((int)$startRows[$code]['structure_parent_id']===(int)$startGroup['id'],'Tenant contact parent missing');
+$startAudit=json_decode((string)$pdo->query("SELECT new_data FROM audit_logs WHERE event_type='offer.blocks.initialized' AND entity_id='".$newId."'")->fetchColumn(),true);
+repairAssert(($startAudit['tenant_id']??0)===$w,'Tenant starting blocks not audited');
+// Revoked create right: no offer and no starting blocks.
+$countBefore=$offerCount();$pdo->exec("DELETE FROM user_roles WHERE user_id=1 AND role_id=90");$pdo->exec("DELETE FROM tenant_role_action_permissions WHERE tenant_id=$w AND role_id=1 AND action_code='action.offers.create'");
+$rejectPreset(fn()=>$savePreset(0,$input));repairAssert($offerCount()===$countBefore,'Revoked create right created an offer');
+$pdo->exec("INSERT INTO tenant_role_action_permissions VALUES($w,1,'offers','action.offers.create',1)");$pdo->exec("INSERT IGNORE INTO user_roles VALUES(1,90)");
 $rejectPreset(fn()=>$savePreset(0,array_replace($input,['template_id'=>2]))); // Foreign existing PDF template.
 $pdo->exec("DELETE FROM user_roles WHERE user_id=1 AND role_id=90");
-echo "PASS: tenant creation and assignment-only edit; transaction ownership/no DDL; foreign tenant/object/PDF template; historical PDF catalog fingerprints; sysadmin without membership; denied/locked/revoked actors; failure rollback.\n";
+echo "PASS: tenant creation with six starting blocks (contact group, audit, incomplete catalog and revoked right roll back) and assignment-only edit; transaction ownership/no DDL; foreign tenant/object/PDF template; historical PDF catalog fingerprints; sysadmin without membership; denied/locked/revoked actors; failure rollback.\n";

@@ -1,0 +1,476 @@
+{
+ "filled-1440": {
+  "grids": [
+   {
+    "cls": "wc-design-grid wc-design-grid--four",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 99,
+      "w": 332,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo Standard"
+     },
+     {
+      "x": 389,
+      "y": 99,
+      "w": 332,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo für Mail"
+     },
+     {
+      "x": 736,
+      "y": 99,
+      "w": 332,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo dunkle Navbar"
+     },
+     {
+      "x": 1084,
+      "y": 99,
+      "w": 332,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Icon"
+     }
+    ]
+   },
+   {
+    "cls": "wc-design-grid wc-design-grid--three",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 656,
+      "w": 447,
+      "h": 291,
+      "pvTop": 656,
+      "pvH": 160,
+      "label": "Hintergrundbild Login"
+     },
+     {
+      "x": 504,
+      "y": 656,
+      "w": 447,
+      "h": 291,
+      "pvTop": 656,
+      "pvH": 112,
+      "label": "Icon als SVG hochladen"
+     },
+     {
+      "x": 968,
+      "y": 656,
+      "w": 447,
+      "h": 291,
+      "pvTop": 656,
+      "pvH": 112,
+      "label": "Logo für Mail – dunkler Balken"
+     }
+    ]
+   }
+  ],
+  "overflow": true,
+  "errs": []
+ },
+ "filled-1100": {
+  "grids": [
+   {
+    "cls": "wc-design-grid wc-design-grid--four",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 99,
+      "w": 334,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo Standard"
+     },
+     {
+      "x": 391,
+      "y": 99,
+      "w": 334,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo für Mail"
+     },
+     {
+      "x": 741,
+      "y": 99,
+      "w": 334,
+      "h": 533,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo dunkle Navbar"
+     },
+     {
+      "x": 41,
+      "y": 648,
+      "w": 334,
+      "h": 264,
+      "pvTop": 648,
+      "pvH": 112,
+      "label": "Icon"
+     }
+    ]
+   },
+   {
+    "cls": "wc-design-grid wc-design-grid--three",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 936,
+      "w": 334,
+      "h": 326,
+      "pvTop": 936,
+      "pvH": 160,
+      "label": "Hintergrundbild Login"
+     },
+     {
+      "x": 391,
+      "y": 936,
+      "w": 334,
+      "h": 326,
+      "pvTop": 936,
+      "pvH": 112,
+      "label": "Icon als SVG hochladen"
+     },
+     {
+      "x": 741,
+      "y": 936,
+      "w": 334,
+      "h": 326,
+      "pvTop": 936,
+      "pvH": 112,
+      "label": "Logo für Mail – dunkler Balken"
+     }
+    ]
+   }
+  ],
+  "overflow": true,
+  "errs": []
+ },
+ "filled-390": {
+  "grids": [
+   {
+    "cls": "wc-design-grid wc-design-grid--four",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 99,
+      "w": 324,
+      "h": 264,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo Standard"
+     },
+     {
+      "x": 41,
+      "y": 379,
+      "w": 324,
+      "h": 547,
+      "pvTop": 379,
+      "pvH": 112,
+      "label": "Logo für Mail"
+     },
+     {
+      "x": 41,
+      "y": 942,
+      "w": 324,
+      "h": 264,
+      "pvTop": 942,
+      "pvH": 112,
+      "label": "Logo dunkle Navbar"
+     },
+     {
+      "x": 41,
+      "y": 1222,
+      "w": 324,
+      "h": 264,
+      "pvTop": 1222,
+      "pvH": 112,
+      "label": "Icon"
+     }
+    ]
+   },
+   {
+    "cls": "wc-design-grid wc-design-grid--three",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 1509,
+      "w": 324,
+      "h": 326,
+      "pvTop": 1509,
+      "pvH": 160,
+      "label": "Hintergrundbild Login"
+     },
+     {
+      "x": 41,
+      "y": 1851,
+      "w": 324,
+      "h": 278,
+      "pvTop": 1851,
+      "pvH": 112,
+      "label": "Icon als SVG hochladen"
+     },
+     {
+      "x": 41,
+      "y": 2145,
+      "w": 324,
+      "h": 321,
+      "pvTop": 2145,
+      "pvH": 112,
+      "label": "Logo für Mail – dunkler Balken"
+     }
+    ]
+   }
+  ],
+  "overflow": true,
+  "errs": []
+ },
+ "empty-1440": {
+  "grids": [
+   {
+    "cls": "wc-design-grid wc-design-grid--four",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 99,
+      "w": 332,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo Standard"
+     },
+     {
+      "x": 389,
+      "y": 99,
+      "w": 332,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo für Mail"
+     },
+     {
+      "x": 736,
+      "y": 99,
+      "w": 332,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo dunkle Navbar"
+     },
+     {
+      "x": 1084,
+      "y": 99,
+      "w": 332,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Icon"
+     }
+    ]
+   },
+   {
+    "cls": "wc-design-grid wc-design-grid--three",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 625,
+      "w": 447,
+      "h": 277,
+      "pvTop": 625,
+      "pvH": 160,
+      "label": "Hintergrundbild Login"
+     },
+     {
+      "x": 504,
+      "y": 625,
+      "w": 447,
+      "h": 277,
+      "pvTop": 625,
+      "pvH": 112,
+      "label": "Icon als SVG hochladen"
+     },
+     {
+      "x": 968,
+      "y": 625,
+      "w": 447,
+      "h": 277,
+      "pvTop": 625,
+      "pvH": 112,
+      "label": "Logo für Mail – dunkler Balken"
+     }
+    ]
+   }
+  ],
+  "overflow": true,
+  "errs": []
+ },
+ "empty-1100": {
+  "grids": [
+   {
+    "cls": "wc-design-grid wc-design-grid--four",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 99,
+      "w": 334,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo Standard"
+     },
+     {
+      "x": 391,
+      "y": 99,
+      "w": 334,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo für Mail"
+     },
+     {
+      "x": 741,
+      "y": 99,
+      "w": 334,
+      "h": 502,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo dunkle Navbar"
+     },
+     {
+      "x": 41,
+      "y": 617,
+      "w": 334,
+      "h": 250,
+      "pvTop": 617,
+      "pvH": 112,
+      "label": "Icon"
+     }
+    ]
+   },
+   {
+    "cls": "wc-design-grid wc-design-grid--three",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 891,
+      "w": 334,
+      "h": 298,
+      "pvTop": 891,
+      "pvH": 160,
+      "label": "Hintergrundbild Login"
+     },
+     {
+      "x": 391,
+      "y": 891,
+      "w": 334,
+      "h": 298,
+      "pvTop": 891,
+      "pvH": 112,
+      "label": "Icon als SVG hochladen"
+     },
+     {
+      "x": 741,
+      "y": 891,
+      "w": 334,
+      "h": 298,
+      "pvTop": 891,
+      "pvH": 112,
+      "label": "Logo für Mail – dunkler Balken"
+     }
+    ]
+   }
+  ],
+  "overflow": true,
+  "errs": []
+ },
+ "empty-390": {
+  "grids": [
+   {
+    "cls": "wc-design-grid wc-design-grid--four",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 99,
+      "w": 324,
+      "h": 250,
+      "pvTop": 99,
+      "pvH": 112,
+      "label": "Logo Standard"
+     },
+     {
+      "x": 41,
+      "y": 365,
+      "w": 324,
+      "h": 516,
+      "pvTop": 365,
+      "pvH": 112,
+      "label": "Logo für Mail"
+     },
+     {
+      "x": 41,
+      "y": 897,
+      "w": 324,
+      "h": 250,
+      "pvTop": 897,
+      "pvH": 112,
+      "label": "Logo dunkle Navbar"
+     },
+     {
+      "x": 41,
+      "y": 1163,
+      "w": 324,
+      "h": 250,
+      "pvTop": 1163,
+      "pvH": 112,
+      "label": "Icon"
+     }
+    ]
+   },
+   {
+    "cls": "wc-design-grid wc-design-grid--three",
+    "tiles": [
+     {
+      "x": 41,
+      "y": 1436,
+      "w": 324,
+      "h": 298,
+      "pvTop": 1436,
+      "pvH": 160,
+      "label": "Hintergrundbild Login"
+     },
+     {
+      "x": 41,
+      "y": 1750,
+      "w": 324,
+      "h": 278,
+      "pvTop": 1750,
+      "pvH": 112,
+      "label": "Icon als SVG hochladen"
+     },
+     {
+      "x": 41,
+      "y": 2044,
+      "w": 324,
+      "h": 307,
+      "pvTop": 2044,
+      "pvH": 112,
+      "label": "Logo für Mail – dunkler Balken"
+     }
+    ]
+   }
+  ],
+  "overflow": true,
+  "errs": []
+ }
+}

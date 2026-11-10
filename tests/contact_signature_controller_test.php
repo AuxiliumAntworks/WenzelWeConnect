@@ -8,7 +8,7 @@ namespace App\Auth {
         }
     }
 }
-namespace App\Tenancy { final class CustomerTenantGuard { static function denied(string $a): ?string { return null; } } }
+namespace App\Tenancy { final class CustomerTenantGuard { static function denied(string $a): ?string { return null; } } final class LegacyOfferTenantGate { static function active(): bool { return false; } } }
 namespace {
     require __DIR__.'/../app/Core/Env.php';
     require __DIR__.'/../app/Services/ContactSignatureAiService.php';

@@ -28,7 +28,8 @@ for($i=0;$i<100;$i++)$pdo->exec('INSERT INTO offer_freight_tariff_lines(offer_id
 $pdo->queries=[];$pdo->beginTransaction();$clone=new App\Tenancy\TenantOfferCloneChildren($pdo);$clone->copy(1,10,20,[],1);$pdo->commit();
 batchAssert((int)$pdo->query('SELECT COUNT(*) FROM offer_freight_tariff_lines WHERE offer_id=20')->fetchColumn()===100,'Clone rows lost');
 $parents=array_filter($pdo->queries,static fn(string $sql):bool=>str_starts_with($sql,'SELECT id,tariff_set_id FROM freight_tariff_'));
-$grants=array_filter($pdo->queries,static fn(string $sql):bool=>str_starts_with($sql,'SELECT r.resource_id'));
+// Tariff resources use their own query since the shared catalog tariff rule (09.11.2026); still one batch query.
+$grants=array_filter($pdo->queries,static fn(string $sql):bool=>str_starts_with($sql,'SELECT r.resource_id')||str_starts_with($sql,'SELECT item.id FROM freight_tariff_sets'));
 batchAssert(count($parents)===2&&count($grants)===1,'Clone reference N+1 returned');
 $pdo->exec("UPDATE tenant_offer_resources SET owner_tenant_id=2 WHERE resource_kind='tariff'");
 $pdo->beginTransaction();try{$clone->copy(1,10,30,[],1);throw new RuntimeException('Clone reused stale grant');}catch(DomainException){}finally{$pdo->rollBack();}

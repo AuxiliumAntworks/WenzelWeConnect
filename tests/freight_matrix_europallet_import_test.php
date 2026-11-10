@@ -48,15 +48,19 @@ foreach ([
     str_replace("2\tPal.", "1\tPal.", $input), str_replace("2\tPal.", "2.5\tPal.", $input),
     str_replace('Pal.', 'kg', $input), str_replace('€ 41,06', '', $input),
     str_replace('€ 41,06', 'unknown 41,06', $input), str_replace('€ 41,06', '41,06,99', $input), str_replace('€ 41,06', '4EUR1,06', $input),
-    str_replace('PLZ 65-69', '', $input), str_replace('Plz 80-85', 'Plz unknown 80-85', $input),
+    str_replace('PLZ 65-69', '', $input),
     str_replace('Paletten Tarif AT', 'Paletten Tarif', $input),
     str_replace("\t\tZone 1", "\tZone 1", $input),
     str_replace('€ 41,06', '€ 1e3', $mergedTab),
-    str_replace('Plz 80-85', 'not a postal code', $mergedTab),
     str_replace('Zone 6', 'Zone 7', str_replace('Zone 5', '', $mergedTab)),
     $input."\n7\tPal.\t1\t2\t3\t4\t5\t6\t99",
     $input."\n\t\tPlz 16-19",
 ] as $invalid) { euroAssert(!Parser::validate($invalid)['ok'], 'Invalid/ambiguous matrix accepted.'); }
+// Nutzerentscheidung 09.11.2026: an unclear PLZ is free text; then all zones are text zones.
+foreach ([str_replace('Plz 80-85', 'Plz unknown 80-85', $input), str_replace('Plz 80-85', 'not a postal code', $mergedTab)] as $text) {
+    $result = Parser::validate($text);
+    euroAssert($result['ok'] && !empty($result['metadata']['text_zones']) && !isset($result['metadata']['plz_rows']) && count($result['metadata']['zone_labels']) === 6, 'Unclear Europallet PLZ not free text: '.implode('; ', $result['errors']));
+}
 $zero = Parser::validate(str_replace('€ 41,06', '€ 0,00', $input));
 euroAssert($zero['ok'] && $zero['rows'][0]['prices'][1] === 0.0, 'Zero price lost.');
 echo "freight_matrix_europallet_import_test: 36 prices, all postal ranges, formats and invalid input passed\n";
@@ -91,10 +95,11 @@ foreach ([$input1100, $quoted1100, $markdown1100, $short1100, str_replace("\t", 
 foreach ([
     str_replace('PLZ 65-69', '', $input1100),
     str_replace("\tPlz 80-85", "unexpected\tPlz 80-85", $input1100),
-    str_replace('Plz 80-85', 'Plz invalid', $input1100),
     str_replace('PLZ 65-69', "PLZ 65-69\tPLZ 16-19", $input1100),
     str_replace('€ 43,45', '', $input1100),
     str_replace('Zone 6', 'Zone 5', $input1100),
     $input1100."7\tPal.\t1\t2\t3\t4\t5\t6\t99",
 ] as $invalid) { euroAssert(!Parser::validate($invalid)['ok'], 'Invalid 1100 kg matrix accepted.'); }
+$result = Parser::validate(str_replace('Plz 80-85', 'Plz invalid', $input1100));
+euroAssert($result['ok'] && !empty($result['metadata']['text_zones']) && str_contains(implode('|', $result['metadata']['zone_labels']), 'Plz invalid'), '1100 kg unclear PLZ not free text.');
 echo "freight_matrix_europallet_import_test: 1100 kg paste, 36 unit prices and all postal mappings passed\n";

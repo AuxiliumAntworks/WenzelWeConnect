@@ -22,24 +22,16 @@ final class IntermodalRenderer
         return implode(', ', $parts);
     }
     
-    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0, array $equipment = [], array $includedCatalog = []): string {
+    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0, array $equipment = [], array $includedCatalog = [], array $relationDefaults = []): string {
         return (new \App\Views\ViewRenderer())->render('intermodal/form', [
             'intermodalData'=>IntermodalOfferService::effectiveData($data), 'connections'=>$connections,
             'countries'=>$countries ?: IntermodalOfferService::countryOptions(), 'post'=>$post,
             'customerAddresses'=>$customerAddresses, 'customerAddressError'=>$customerAddressError,
             'terminalOptions'=>$terminalOptions, 'customerId'=>$customerId,
-            'equipment'=>$equipment, 'includedCatalog'=>$includedCatalog,
+            'equipment'=>$equipment, 'includedCatalog'=>$includedCatalog, 'relationDefaults'=>$relationDefaults,
         ]);
     }
 
-    public static function leafletPreviewHtml(array $rawData): string {
-        $points=IntermodalMapService::mapPoints($rawData);
-        return (new \App\Views\ViewRenderer())->render('intermodal/map', [
-            'points'=>$points, 'missing'=>IntermodalMapService::missingCoordinateLabels($rawData),
-            'missingRail'=>!IntermodalMapService::hasFixedRailRoute($rawData),
-            'tileUrl'=>IntermodalRoutingService::osmTileUrl(),
-        ]);
-    }
 
     public static function pdfMapCell(string $content = '', string $style = ''): string {
         return '<td style="height:18mm;border:0.2mm solid #dfe5ec;background:#f5f7fa;text-align:center;vertical-align:middle;'.$style.'">'.$content.'</td>';

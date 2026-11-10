@@ -55,12 +55,12 @@ final class BrandAssetService
         }
     }
 
-    public function mailLogo(mixed $tenant = null): never
+    public function mailLogo(mixed $tenant = null, mixed $variant = null): never
     {
         if ($tenant !== null) {
             $id=filter_var($tenant,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-            if ($id===false) $this->notFound();
-            try {$asset=TenantMailLogoService::asset(Database::pdo(),$id);}
+            if ($id===false || !is_string($variant ?? '') || !isset(TenantMailLogoService::VARIANTS[$variant ?? ''])) $this->notFound();
+            try {$asset=TenantMailLogoService::asset(Database::pdo(),$id,(string)($variant ?? ''));}
             catch (\Throwable) {$asset=null;}
             if (!$asset) $this->notFound();
             header('Content-Type: '.$asset['mime_type']);

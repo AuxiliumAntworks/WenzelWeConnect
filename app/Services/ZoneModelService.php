@@ -217,7 +217,7 @@ final class ZoneModelService
             if ($zoneNumber <= 0) { continue; }
             $zones[$zoneNumber] = ['number'=>$zoneNumber, 'name'=>'Zone '.$zoneNumber, 'ranges'=>[]];
         }
-        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones', ...FreightMatrixBundleParser::SCHEMAS], true)) {
+        if (FreightMatrixZoneText::isTextZones($validation)) {
             $labels = (array)($validation['metadata']['zone_labels'] ?? []);
             if ($countryCode === '' || !$zones || count($labels) !== count($zones)) { return []; }
             foreach ($zones as $zoneNumber => &$zone) {

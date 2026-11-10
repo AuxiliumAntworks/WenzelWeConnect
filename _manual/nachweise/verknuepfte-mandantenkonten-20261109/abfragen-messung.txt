@@ -1,0 +1,9 @@
+Abfragen je Request (General Log, nur Webverbindung), gleicher Projektstand mit (8093) und ohne (8094) Paket, Testdatenbank mit Produktivschema, 09.11.2026
+/system/profile port=8094 (vorher) max.wenzel: 160
+/system/profile port=8093 (nachher) max.wenzel: 165
+/system/profile port=8094 (vorher) jk.wecombi: 158
+/system/profile port=8093 (nachher) jk.wecombi: 163
+/system/tenant-home port=8094 (vorher) max.wenzel: 117
+/system/tenant-home port=8093 (nachher) max.wenzel: 119
+/system/tenant-home port=8094 (vorher) jk.wecombi: 115
+/system/tenant-home port=8093 (nachher) jk.wecombi: 117

@@ -97,7 +97,7 @@ final class OfferListPageService
             'canViewOfferSalesPotential'=>$canViewOfferSalesPotential,
             'personFilters'=>$personFilters,
             'personFilterOptions'=>$personFilterOptions,
-            'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>$tenantId ? $this->companies($pdo, $filter) : OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
+            'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>$tenantId ? $this->companies($pdo, $filter) : OfferCompanyService::legacyPathAll($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
             'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,
             'offerListScope'=>$offerListScope, 'offers'=>$offers, 'total'=>$total,

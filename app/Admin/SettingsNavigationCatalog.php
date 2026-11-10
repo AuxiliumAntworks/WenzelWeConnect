@@ -44,6 +44,8 @@ final class SettingsNavigationCatalog
             '/system/settings/offer-numbering',
             '/system/settings/warehouse-logistics',
             '/system/settings/pdf-templates',
+            // Paket C-II-c1 (decision T1, 06.11.2026): text templates are maintained per tenant.
+            '/system/settings/text-templates',
             '/system/settings/tenant-design',
             '/system/settings/tenant-menu',
             '/system/settings/newsletter-types',
@@ -60,6 +62,8 @@ final class SettingsNavigationCatalog
             '/system/settings/contact-roles',
             '/system/settings/tariff-countries',
             '/system/settings/country-regions',
+            // Nutzerentscheidung C14 (04.11.2026): Zonenmodelle gelten für alle Mandanten.
+            '/system/settings/zone-models',
             '/system/settings/offer-statuses',
             '/system/settings/tender-statuses',
             '/system/settings/lead-statuses',
@@ -98,6 +102,8 @@ final class SettingsNavigationCatalog
                 ['/system/settings/offer-validation','Angebotsprüfung','Globale Grundprüfungen und modulare Prüfungslogik administrieren.','check'],
                 ['/system/settings/tariff-countries','Länder','Länder als Basis für Zonenmodelle pflegen.','world'],
                 ['/system/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],
+                // Nutzerauftrag 09.11.2026: beim Umbau auf diesen Katalog (Mandant04) entfallen; Position wie im früheren Menü.
+                ['/system/settings/zone-models','Zonenmodelle','Landbezogene Zonenmodelle mit Standort- und PLZ-Logik verwalten.','location'],
                 ['/system/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
                 ['/system/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
                 ['/system/settings/offer-rejection-reasons','Ablehnungsgründe','Gründe für abgelehnte Angebote anlegen, sortieren und aktivieren.','ban'],
@@ -139,7 +145,7 @@ final class SettingsNavigationCatalog
                 ['/system/settings/service-parameters','Leistungsparameter','Auswahl- und Ausgabetexte der Preisparameter pflegen.','settings'],
                 ['/system/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
                 ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
-                ['/system/settings/intermodal','Intermodal-Einstellungen','Streckenabschnitte, Bahnverbindungen, Kartendienste und Firmensperre pflegen.','git-fork'],
+                ['/system/settings/intermodal','Intermodal-Einstellungen','Firmensperre und enthaltene Leistungen pflegen.','git-fork'],
                 ['/system/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
                 ['/system/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
                 ['/system/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
@@ -196,6 +202,17 @@ final class SettingsNavigationCatalog
         }
         if (!\App\Auth\Auth::can('offers.tariffs')) {
             $groups['Bausteine & Preise'] = array_values(array_filter($groups['Bausteine & Preise'], static fn(array $card): bool => $card[0] !== '/system/settings/bulkiness-units'));
+            // Same permission as the zone-models route.
+            $groups['Grundeinstellungen'] = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] !== '/system/settings/zone-models'));
+        }
+        // Paket C-II-c1 (T5): in a further tenant's workspace overview and both menus list only reachable settings
+        // (same rule as the route boundary); the legacy owner and contexts without tenant keep the full catalogue.
+        $context = \App\Tenancy\TenantRequestContext::current();
+        if ($context !== null && !$context['legacy_owner']) {
+            foreach ($groups as $section => $cards) {
+                $groups[$section] = array_values(array_filter($cards, static fn(array $card): bool => \App\Http\TenantAreaBoundary::opens($card[0])));
+                if ($groups[$section] === []) unset($groups[$section]);
+            }
         }
         return $groups;
     }

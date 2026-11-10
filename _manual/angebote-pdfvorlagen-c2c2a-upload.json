@@ -1,0 +1,52 @@
+{
+    "date": "2026-11-06",
+    "status": "accepted_in_production",
+    "scope": "Paket C-II-c2a: eigene Jahres-/Tagespreisofferte je Mandant technisch ermöglichen (T2): Eindeutigkeit des PDF-Vorlagenschlüssels je Mandant (Migration 488), Auswahl/Briefkopf/PDF-Bereich nach Kontext (eigene Kopie vor Freigabe, Wenzel ohne Mandantenkopien), Startwerte-Kopie inkl. Briefkopf bei eingeschaltetem Schalter (Schalter bleibt aus)",
+    "online_writes": "none",
+    "migration": {
+        "file": "_database/migrations/488_offer_pdf_template_key_per_tenant.sql",
+        "sha256": "863a75395735f392be47924f0adef71de4152527030e952e8bdc99197ac071dc",
+        "how": "nach dem Dateiupload einzeln einspielen (phpMyAdmin), nicht tools/migrate.php",
+        "effect": "nur Indizes: idx_offer_pdf_layout_key anlegen, uq_offer_pdf_layout_key entfernen; keine Zeilen"
+    },
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantPdfTemplates.php",
+            "sha256": "f284a8b50fd90175c0ae06fa02791152345931cfd1624650b7e4a4e314ae46b2"
+        },
+        {
+            "path": "app/Tenancy/TenantStartValues.php",
+            "sha256": "4cf487609f622c0dcdd9efce0d3926556a4c99a40613c3d6d26ac2b9a408e46f"
+        },
+        {
+            "path": "app/Services/OfferCreationTemplateCatalog.php",
+            "sha256": "69d94ce4933bd3b9239a6976816bbc0fbf582d21c3fdda8c2ef766ad0f4ac2bc"
+        },
+        {
+            "path": "app/Services/OfferTemplateLetterheadService.php",
+            "sha256": "db39135174a3baf1ec01aac7798ad22e9e848b45d9cf90070e5374dc0fb7dc51"
+        },
+        {
+            "path": "app/Services/OfferPdfTemplateSettings.php",
+            "sha256": "d810e3f92071403383789a8224728052f53c39b63cf471f943e9454b85f6cdf3"
+        }
+    ],
+    "order": [
+        "app/Tenancy/TenantPdfTemplates.php zuerst",
+        "übrige Dateien",
+        "danach Migration 488"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261106-angebote-pdfvorlagen-c2c2a/ (4 Dateien gleich dem Server)",
+    "effect_in_production": "Keine sichtbare Änderung: es gibt noch keine Mandantenkopien (Schalter OWN_TEMPLATE_COPIES bleibt false bis T3).",
+    "tests_local": [
+        "tests/tenant_pdf_templates_web_test.php (neu, grün; Ausgangsstand rot)",
+        "PHP-Vergleich 129 Tests: 128 gleich, neuer Test vorher rot/nachher grün",
+        "Browser: Startwerte, Paket-C-Angebotsablauf, Vorlagenpflege grün; offer_template_assignment_browser_test.js bereits im Ausgangsstand fehlerhaft"
+    ],
+    "acceptance": {
+        "upload_check": "06.11.2026 prod-read hash: 5/5 files and migration file equal; login/portal HTTP 200",
+        "migration_check": "06.11.2026 prod-read sql: only idx_offer_pdf_layout_key (non unique) on pdf_layout_key, uq index removed, 3 templates unchanged",
+        "visual_check": "not required: no visible change until T3"
+    }
+}

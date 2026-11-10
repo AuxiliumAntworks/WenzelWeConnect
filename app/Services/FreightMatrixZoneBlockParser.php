@@ -8,7 +8,7 @@ final class FreightMatrixZoneBlockParser
 {
     public static function validate(string $input, array $lines, string $delimiter, string $priceBasis = ''): array
     {
-        $errors = $warnings = $blocks = $metadata = [];
+        $errors = $warnings = $blocks = $metadata = $postalDescending = [];
         $country = '';
         $cells = array_map(static fn(string $line): array => FreightMatrixParser::splitCells($line, $delimiter), $lines);
         $cells = array_values(array_filter($cells, static fn(array $row): bool => (bool)array_filter($row, static fn(string $value): bool => $value !== '')));
@@ -26,8 +26,11 @@ final class FreightMatrixZoneBlockParser
             }
             $zone = (int)$match[1];
             $postal = trim(implode(' ', array_filter(array_slice($row, 1), static fn(string $value): bool => $value !== '')));
-            if ($zone < 1 || !preg_match('/^(?:PLZ\.?\s*)?\d{1,5}(?:\s*[-–\/,;]\s*\d{1,5})*$/iu', $postal)) {
+            // Nutzerentscheidung 09.11.2026: an unclear PLZ list is free text (checked after the loop).
+            if ($zone < 1 || $postal === '') {
                 $errors[] = $label.' Zonennummer oder PLZ-Liste ist ungültig.';
+            } elseif (FreightMatrixZoneText::isPostal($postal) && FreightMatrixZoneText::hasDescendingRange($postal)) {
+                $postalDescending[] = $label.' PLZ-Bereich ist absteigend.';
             }
             $counts = $cells[$i + 1] ?? [];
             $prices = $cells[$i + 2] ?? [];
@@ -109,14 +112,17 @@ final class FreightMatrixZoneBlockParser
         ksort($rows, SORT_NUMERIC);
         if (!$rows) { $errors[] = 'Keine Preiszeilen erkannt.'; }
         if ($country === '') { $warnings[] = 'Land ist nicht in der Tabelle enthalten und wird aus den Importangaben übernommen.'; }
+        $labels = FreightMatrixZoneText::labels([$plz], $zones, $errors);
+        if ($labels === null) { array_push($errors, ...$postalDescending); }
         $metadata['plz_rows'] = [$plz];
         $metadata['preis'] = $priceBasis === 'FP' ? 'Palettenpreise; unverändert' : 'Sendungspreise; unverändert je Sendung';
         if ($country !== '') { $metadata['land'] = $country; }
-        return [
+        $result = [
             'ok'=>!$errors, 'errors'=>$errors, 'warnings'=>$warnings, 'delimiter'=>$delimiter,
             'country_code'=>$country, 'zone_numbers'=>$zones, 'rows'=>array_values($rows),
             'row_count'=>count($rows), 'price_count'=>$priceCount, 'raw'=>$input,
             'metadata'=>$metadata, 'schema'=>'zone_blocks',
         ];
+        return $labels === null ? $result : FreightMatrixZoneText::apply($result, $labels);
     }
 }

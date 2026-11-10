@@ -32,11 +32,12 @@ final class TenantStartValues
     /** S3: warehouse catalog content without own or external locations. */
     public const WAREHOUSE_KEYS = ['services_json','module_types_text','unit_options_text','storage_types_text'];
     /**
-     * User decision 05.11.2026: own copies of offer templates ("Standardangebot") and text templates follow with C-II
-     * together with their tenant-specific maintenance (the previous path showed them as duplicates). Until then only the
-     * shared annual/daily templates are granted (S9); state shows the copies as deferred.
+     * User decision 05.11.2026 (S10): own copies of offer templates ("Standardangebot") and text templates follow with
+     * C-II together with their tenant-specific maintenance. Decision T3 (06.11.2026): switched on after C-II-c1/c2 –
+     * tenant maintenance, own annual/daily templates (T2) and the previous path's filters are live. Copies are made per
+     * tenant through "Startwerte übernehmen"; the annual/daily grants stay for existing offers.
      */
-    public const OWN_TEMPLATE_COPIES = false;
+    public const OWN_TEMPLATE_COPIES = true;
 
     public function __construct(private readonly PDO $pdo) {}
 
@@ -56,7 +57,8 @@ final class TenantStartValues
         if (self::OWN_TEMPLATE_COPIES) {
             foreach ([['template','Angebotsvorlagen'],['text_template','Textvorlagen']] as [$kind,$label]) {
                 $sources = $this->sourceResources($source,$kind);$done = 0;
-                foreach ($sources as $id) if ($this->copiedTarget($tenant,$kind,$id,$lock) !== null || ($kind === 'template' && $this->sharedPdfTemplate($id) && $this->granted($tenant,$id,$lock))) $done++;
+                // Decision T2 (06.11.2026): annual/daily PDF templates are copied as well (own layout per tenant).
+                foreach ($sources as $id) if ($this->copiedTarget($tenant,$kind,$id,$lock) !== null) $done++;
                 $items[] = ['key'=>$kind,'label'=>$label,'done'=>$done,'total'=>count($sources)];
             }
         } else {
@@ -139,20 +141,21 @@ final class TenantStartValues
             $s = $this->pdo->prepare('SELECT * FROM offer_templates WHERE id=? FOR UPDATE');$s->execute([$id]);
             $row = $s->fetch(PDO::FETCH_ASSOC);
             if (!$row) continue;
-            // Decision S9: annual/daily PDF templates are system-wide singletons (uq_offer_pdf_layout_key); they are
-            // granted for shared use instead of copied. Letterheads stay per tenant (offer_template_letterheads).
-            if ($this->sharedPdfTemplate($id)) {
-                if (!$this->granted($tenant,$id,true)) {
-                    $this->pdo->prepare("INSERT INTO tenant_offer_resource_grants(resource_kind,resource_id,tenant_id,created_by) VALUES('template',?,?,?)")->execute([$id,$tenant,$actor]);
-                    $copied++;
-                }
-                continue;
+            // Decision S9: annual/daily PDF templates are granted (existing offers of the tenant keep rendering with them).
+            // Letterheads stay per tenant (offer_template_letterheads).
+            $shared = $this->sharedPdfTemplate($id);
+            if ($shared && !$this->granted($tenant,$id,true)) {
+                $this->pdo->prepare("INSERT INTO tenant_offer_resource_grants(resource_kind,resource_id,tenant_id,created_by) VALUES('template',?,?,?)")->execute([$id,$tenant,$actor]);
+                if (!self::OWN_TEMPLATE_COPIES) $copied++;
             }
             if (!self::OWN_TEMPLATE_COPIES) continue;
+            // Decision T2 (06.11.2026): with the own copies the tenant also gets its own annual/daily template (same
+            // pdf_layout_key; uniqueness per owner since migration 488) and keeps an uploaded letterhead.
             unset($row['id']);
             $row['created_by'] = $actor;$row['updated_by'] = $actor;$row['created_at'] = date('Y-m-d H:i:s');$row['updated_at'] = $row['created_at'];
             $target = $this->insertRow('offer_templates',$row);
             $this->register($tenant,'template',$id,$target,$actor);
+            if ($shared) $this->copyLetterhead($tenant,$id,$target);
             $copied++;
         }
         return $copied;
@@ -297,6 +300,21 @@ final class TenantStartValues
         $s = $this->pdo->prepare('SELECT pdf_layout_key FROM offer_templates WHERE id=?');$s->execute([$template]);
         $key = $s->fetchColumn();
         return is_string($key) && $key !== '';
+    }
+
+    /** T2: an existing letterhead of the tenant for the shared template is kept for its own copy. */
+    private function copyLetterhead(int $tenant, int $source, int $target): void
+    {
+        if (!$this->hasTable('offer_template_letterheads')) return;
+        $s = $this->pdo->prepare('SELECT * FROM offer_template_letterheads WHERE tenant_id=? AND template_id=? FOR UPDATE');
+        $s->execute([$tenant,$source]);
+        $row = $s->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return;
+        $row['template_id'] = $target;
+        // Composite key (tenant_id, template_id): no generated id, so not through insertRow().
+        $row = array_intersect_key($row,DatabaseSchema::columns($this->pdo,'offer_template_letterheads'));
+        $keys = array_keys($row);
+        $this->pdo->prepare('INSERT INTO offer_template_letterheads (`'.implode('`,`',$keys).'`) VALUES ('.implode(',',array_fill(0,count($keys),'?')).')')->execute(array_values($row));
     }
 
     private function granted(int $tenant, int $template, bool $lock): bool

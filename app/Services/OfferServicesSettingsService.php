@@ -39,6 +39,7 @@ final class OfferServicesSettingsService
 
     $parameterTexts = OfferServiceParameterTexts::current($pdo);
     $customParametersReady = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_service_options', 'custom_price_mode');
+    $relationCalculationReady = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_service_options', IntermodalServiceSurcharge::KEY);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -122,6 +123,14 @@ final class OfferServicesSettingsService
             $scopeUpdate = ', piece_goods_scope=:piece_goods_scope';
             $scopeColumns = ',piece_goods_scope';
             $scopeValues = ',:piece_goods_scope';
+        }
+        // Vorgabe „Berechnung“ für Intermodal-Zuschläge; alte offene Formulare ohne Feld setzen nichts zurück.
+        $relationCalculationPosted = array_key_exists(IntermodalServiceSurcharge::KEY, $_POST);
+        if ($relationCalculationReady && ($relationCalculationPosted || $id <= 0)) {
+            $params[':relation_calculation'] = IntermodalServiceSurcharge::normalize($_POST[IntermodalServiceSurcharge::KEY] ?? '') ?: null;
+            $scopeUpdate .= ',relation_calculation=:relation_calculation';
+            $scopeColumns .= ',relation_calculation';
+            $scopeValues .= ',:relation_calculation';
         }
         if ($customParametersReady) {
             $params[':custom_price_mode'] = $customKind !== null ? $requestedMode : null;

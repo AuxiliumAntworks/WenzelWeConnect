@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-10",
+  "status": "on_server_via_unexplained_sync_pending_acceptance",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_visual_check_/system/users",
+  "scope": "Benutzerliste /system/users: Spalte „Mandant“ mit aktivem Mandanten und Mandantenrolle, Badges „Kein Mandant“ und „Alle Mandanten (Sysadmin)“ (Nutzerauftrag 10.11.2026).",
+  "runtime_effect": "Neue Spalte sofort sichtbar, sobald die Dateien geladen sind; keine Daten- oder Rechteänderung.",
+  "online_writes": "none by agent",
+  "env_changes": "none",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/benutzerliste-mandantenspalte.md",
+  "server_state_check": "2026-11-10 07:15 UTC prod-read hash: alle Dateien = lokaler Arbeitsstand",
+  "backup": "../WeConnect-Sicherungen/20261110-benutzerliste-mandant/",
+  "order": [
+    "1. app/Services/UserTenantFilter.php",
+    "2. app/Http/Controller/SystemAdministrationController.php",
+    "3. app/Views/system/users.php",
+    "4. public/assets/admin/admin-pro.css",
+    "5. tests/user_list_tenant_filter_test.php (optional)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/UserTenantFilter.php",
+      "sha256": "602d4339544eb57b919520a4a0acba1283ef3bf497f6dc295e2cce0b42ae05ce",
+      "baseline_sha256": "5374712be837e27a90320c5e46a8ad1e189a77f9c0a0cc3163983aee6828720f"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "sha256": "95f153a2d311f8a230b042f9e46a3d2f2effa9cf08699290d97eeddd20fec919",
+      "baseline_sha256": "aefceb06163d55b2f9dcca4874745f774969d3da13aab83da56d5c2a25277312"
+    },
+    {
+      "path": "app/Views/system/users.php",
+      "sha256": "f57ee45c3ba1d3c3f09b5d683281224ac0e1eb87af03316adad06c9e8d1bbec2",
+      "baseline_sha256": "8d00080e0b33e0fe74ba4dcfe4de50e833c2395b32ebb65f7be72406a90a4084"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "8e11051650be0fb3a424e0b4bc84caa4f5b5ca027f3d030618bf94928680ee66",
+      "baseline_sha256": "1f453a4567d6cbac8cfbf72c2b48ba8a90701ae4096540bf9925da8ca6337c7b"
+    },
+    {
+      "path": "tests/user_list_tenant_filter_test.php",
+      "sha256": "697067334eef082895691e5816bb7d14c05ae103ae8de65ed100dc46944c901e",
+      "baseline_sha256": "a74f5b8c355402b6ccc6c80f1ba74b2ff4739a430da357284602677cadd9ef86"
+    }
+  ]
+}

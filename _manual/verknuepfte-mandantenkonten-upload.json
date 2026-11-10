@@ -1,0 +1,59 @@
+{
+    "date": "2026-11-09",
+    "status": "uploaded_migrated_acceptance_open",
+    "scope": "Verknüpfte Mandantenkonten: Eine Person mit eigenen Konten in mehreren Mandanten (z. B. Wenzel und WeCombi) verknüpft diese selbst im Profil und wechselt über das Icon in der Kopfzeile zwischen den Mandantendomains. Abmelden beendet alle verknüpften Konten (Nutzerentscheidungen 09.11.2026).",
+    "online_writes": "none",
+    "migration": "492_user_account_links.sql",
+    "env_changes": "none",
+    "upload_files": [
+        {"path": "_database/migrations/492_user_account_links.sql", "sha256": "60a7a7df450ba2e9e9391d88c169089699a4ee04ef56103806e1d76955e85f5a"},
+        {"path": "app/Auth/AccountLinkService.php", "sha256": "1e2cda941466609bd5e0c3534687d99d0ccc3565fcc95b80032844d07f8483a2"},
+        {"path": "app/Http/Controller/AccountLinkController.php", "sha256": "ae5be27adcd971854dbd46f9c660424663e8764025533fb434e9fc7fe00ef8d1"},
+        {"path": "app/Views/users/account-links.php", "sha256": "c7246cc07358776203e6d035e3ccb713472f8380c84f077d092fdb76d7e66e13"},
+        {"path": "app/Views/users/account-link-confirm.php", "sha256": "717aa2ac97d3d3241f0a02a0590c3cd26043bc3ee75aa7576c7efe7599ce7ef7"},
+        {"path": "app/Views/users/account-link-forward.php", "sha256": "14267963b1a520a345b49dfd8dd0b9790efad27a3bc93ce087dafd0c8cd4ee0a"},
+        {"path": "public/assets/admin/account-links.js", "sha256": "e0180b78f73e1790012c1697c38cc16b1400610fc41446ac2417ccbd1375eac2"},
+        {"path": "public/assets/admin/account-links.css", "sha256": "6cc6dca1ff4e189d25cd558651a258f44c48381761ece63fe90eb11a70d51bc2"},
+        {"path": "app/Admin/Layout.php", "sha256": "cda6914fc5b33983e85c1f362132074a19c0b3e126a1e96b6b046d54fe533689"},
+        {"path": "app/Auth/Auth.php", "sha256": "18c4b1dbbe264484222f42aaff3c28911b8e0898237572ba900d9ed1defd5d89"},
+        {"path": "app/Http/Controller/AuthenticationController.php", "sha256": "a7b034beea40b8cd7f011063d8bd57288637c1a648eb05a0b157073c5fa98dc6"},
+        {"path": "app/Http/Controller/UserAdministrationController.php", "sha256": "60f2af277d42a72400245512b66367315b41ca02f4fcb9eb4bbc7eade908d6af"},
+        {"path": "app/Http/TenantAreaBoundary.php", "sha256": "8014907a63b834aaf62b07d2b21966aec27d496d69244c99dd8a1d436538d0cc"},
+        {"path": "app/Http/routes.php", "sha256": "ce1ebc5efac6a1b04fdc4595b3ddb33b82153d2da58f9e33e2ed4d2bf5a01ab2"},
+        {"path": "app/Services/MicrosoftLoginFlowService.php", "sha256": "c1bd5883643ce4d7986f1c8cffda324621e85b83135a1d43373ff044bc9762a3"},
+        {"path": "app/Tenancy/TenantLoginAccess.php", "sha256": "72b0ac500204b43c8e147ebf3784fc0c570eacc94882ebe6c0ef0760b2fe1e19"},
+        {"path": "app/Views/TenantWorkspaceRenderer.php", "sha256": "9a4eaa54bd8f4c00f27dec732f4452f0155d353866e01a869e1f21355201ed47"},
+        {"path": "app/Views/tenancy/workspace-switch.php", "sha256": "5d829c337b591cdb0f7a83da0c4ea2297bbd4182e8442b39322d1ea757ad3bd6"},
+        {"path": "app/Views/users/profile.php", "sha256": "e076508d1bf1aaa5b65db59db3f06ef26f567bf935aae528b1557e03e4b1725b"},
+        {"path": "public/admin/login/index.php", "sha256": "22bdd8ce0dd0372bd23a49647818ae67c938003af1b4fbfc1b218a30c12c6b00"},
+        {"path": "tests/account_links_mariadb_test.php", "sha256": "025fc88464030a354f81938d1dad9a9beca5dba0d009e65db73e3da39b8a13be"},
+        {"path": "tests/account_links_routes_test.php", "sha256": "a46d5cd9e1888becb134cf79a70ff278596f2a9ceccf132e439dd7f966ad9fad"},
+        {"path": "tests/router_declarative_permissions_test.php", "sha256": "5f318832a0a18fd07bb8622fb9c62f8dcc553596031d051a5efb491e573bc094"}
+    ],
+    "order": [
+        "1. Alle Code- und Asset-Dateien hochladen (Reihenfolge innerhalb egal). Ohne Migration 492 bleibt die Funktion unsichtbar: kein Icon, kein Profilabschnitt, Bestätigungsroute 404, Anmelden/Abmelden unverändert (lokal geprüft).",
+        "2. Migrationsdatei hochladen und php tools/migrate.php migrate ausführen (additiv: drei neue Tabellen, neue NULL-Spalte users.account_link_logout_at mit ALGORITHM=INSTANT, keine Sperrzeit).",
+        "3. Testdateien optional (laufen nur lokal).",
+        "4. Abnahme: siehe acceptance."
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-verknuepfte-mandantenkonten/",
+    "server_state_before": "Alle 13 überschriebenen Dateien laut prod-read hash hashgleich mit dem lokalen Stand vor der Übernahme (09.11.2026); neue Dateien und Migration 492 auf dem Server nicht vorhanden. Produktiv: TENANT_WORKSPACE_UI=1, auth_m365_enabled=1, WeCombi-Domain weconnect.wecombi-intermodal.com erreichbar und freigegeben.",
+    "tests_local": [
+        "account_links_mariadb_test (isolierte MariaDB): Migration zweimal, Start/Bestätigung/Lösen, falsche Domain, gleiches Konto, gesperrtes Konto, verbrauchter/abgelaufener Code, nur Hash gespeichert, ein Konto je Mandant, Dreiergruppe, gemeinsames Abmelden, Startbegrenzung, Anmeldehinweis-Filter: grün",
+        "account_links_routes_test: Routen, Zugriffsregeln, CSRF in Formularen, Inhaltsversion der Assets, Impersonationsschutz beim Abmelden: grün",
+        "Migration 492 gegen Kopie des Produktivschemas (nur Schema, lesend geholt): zweimal fehlerfrei, ALGORITHM=INSTANT bestätigt, migrate --dry-run listet 492",
+        "Browserprüfung (Playwright, zwei Testdomains, eigene lokale Instanz): 30 Prüfungen grün, Nachweis _manual/nachweise/verknuepfte-mandantenkonten-20261109/",
+        "Ohne Migration 492: Seiten unverändert, keine Fehler im PHP-Log",
+        "Regressionsvergleich gegen denselben Projektstand ohne Paket: tenant_workspace_mariadb, tenant_login_access, sysadmin_global_access_mariadb, user_controller_access, user_login_services, device_registration_request_login, password_login_throttle, two_factor_rate_limit, user_preferences, submenu_navigation, design_tag_picker, database_schema_request_cache, tenant_area_boundary, system_url, tenant_backend_design: grün wie vorher",
+        "Vorher und nachher gleich rot (nicht durch dieses Paket): router_declarative_permissions (device-request), tenant_route_policy und tenant_dashboard_design_preview_mariadb (Testumgebung), monolith_growth_guard (styles.php), wemail_surface",
+        "composer check grün"
+    ],
+    "performance": "Gleicher Projektstand mit/ohne Paket: normale Seite +2 Abfragen (1 Tabellenprüfung je Request, 1 Indexabfrage), Profilseite +5. EXPLAIN: Primärschlüssel/Gruppenindex. Messung: _manual/nachweise/verknuepfte-mandantenkonten-20261109/abfragen-messung.txt",
+    "open": [
+        "Tab-Wechsel: Ein bereits offenes Fenster des anderen Mandanten wird ohne Neuladen angesprochen (geprüft). Ob der Browser den Tab sichtbar nach vorn holt, ist browserabhängig und automatisiert nicht nachweisbar; sonst erscheint ein Hinweis. Abnahme in Chrome/Edge/Safari offen.",
+        "Microsoft-Anmeldung mit Kontohinweis (login_hint) auf weconnect.wecombi-intermodal.com: lokal nicht prüfbar (Microsoft extern gesperrt), produktive Abnahme offen.",
+        "Produktive Abnahme insgesamt offen."
+    ],
+    "uploaded_check_20261109": "Alle 23 Dateien laut prod-read hash = lokaler Stand; Tabellen user_account_link_* (create_time 2026-11-09 13:06 Serverzeit) und Spalte users.account_link_logout_at vorhanden, leer; kein schema_migrations-Eintrag (bekanntes unvollständiges Protokoll). HTTP lesend: Login 200, /system/account-links/open 303 zur Anmeldung, confirm ohne Login 302 zur Anmeldung, account-links.js 200 auf beiden Domains.",
+    "acceptance": {"upload_check": "done", "migration_492": "done", "link_wenzel_wecombi": "open", "jump_both_directions": "open", "logout_both": "open", "microsoft_login_hint": "open"}
+}

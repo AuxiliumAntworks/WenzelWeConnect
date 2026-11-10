@@ -7,6 +7,10 @@
 /** @var list<int> $selected */
 /** @var array<int,array{number:string,is_child:bool,parent_label:string}> $templateNumberMap */
 /** @var list<string> $mandatoryCodes */
+/** @var array<string,string> $fieldErrors */
+/** @var array<int,array<int,int>> $serviceOrder */
+$fieldErrors = $fieldErrors ?? [];
+$serviceOrder = $serviceOrder ?? [];
 
 $selectedSet = array_flip($selected);
 $hiddenSelectedBasisIds = [];
@@ -66,7 +70,8 @@ $blocks = array_values(array_filter($blocks, static function (array $block) use 
 
                         <div class="uk-margin-small">
                             <label for="template-name">Name</label>
-                            <input class="uk-input" id="template-name" name="name" value="<?= e((string)$form['name']) ?>" placeholder="Standard Stückgut Österreich">
+                            <input class="uk-input" id="template-name" name="name" value="<?= e((string)$form['name']) ?>" placeholder="Standard Stückgut Österreich"<?= isset($fieldErrors['name']) ? ' aria-invalid="true" aria-describedby="template-name-error"' : '' ?>>
+                            <?php if (isset($fieldErrors['name'])): ?><p class="wc-field__error uk-margin-remove-bottom" id="template-name-error" data-template-field-error="name"><?= e($fieldErrors['name']) ?></p><?php endif; ?>
                         </div>
                         <div class="uk-margin-small">
                             <label for="template-code">Code</label>
@@ -153,7 +158,7 @@ $blocks = array_values(array_filter($blocks, static function (array $block) use 
                                 <?php if($serviceGroupsReady): ?><td data-label="Leistungsgruppen / Reihenfolge" data-block-name="<?= e((string)$block['name']) ?>" data-template-membership="<?= $blockId ?>" data-service-kinds="<?= e(json_encode(\App\Services\OfferServiceGroupPolicy::kinds($block))) ?>">
                                   <?php foreach($serviceGroups as $key=>$g): $position=array_search($blockId,array_map('intval',$g['block_ids']),true); ?>
                                   <div data-membership-key="<?= (int)$key ?>"><label><input class="uk-checkbox" type="checkbox" aria-label="<?= e($block['name'].' zuordnen: '.$g['title']) ?>" name="service_membership[<?= $blockId ?>][]" value="<?= (int)$key ?>" <?= $position!==false?'checked':'' ?>> <span><?= e($g['title']) ?></span></label>
-                                  <label class="w-template-order"><span class="w-small w-muted">Reihenfolge</span><input class="uk-input uk-form-width-xsmall" type="number" min="1" name="service_order[<?= $blockId ?>][<?= (int)$key ?>]" value="<?= $position===false?100:($position+1)*10 ?>" aria-label="<?= e('Reihenfolge '.$block['name'].' in '.$g['title']) ?>"></label></div>
+                                  <label class="w-template-order"><span class="w-small w-muted">Reihenfolge</span><input class="uk-input uk-form-width-xsmall" type="number" min="1" name="service_order[<?= $blockId ?>][<?= (int)$key ?>]" value="<?= (int)($serviceOrder[$blockId][(int)$key] ?? ($position===false?100:($position+1)*10)) ?>" aria-label="<?= e('Reihenfolge '.$block['name'].' in '.$g['title']) ?>"></label></div>
                                   <?php endforeach ?>
                                 </td><?php endif ?>
                             </tr>

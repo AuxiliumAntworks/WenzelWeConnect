@@ -25,7 +25,7 @@ final class FreightMatrixImportService
         return $validation;
     }
 
-    public function import(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = '', ?string $priceBasis = null, ?string $destinationCountry = null): array
+    public function import(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = '', ?string $priceBasis = null, ?string $destinationCountry = null, ?array $prevalidated = null): array
     {
         if (method_exists($pdo, 'auditEnabled') && method_exists($pdo, 'withoutAudit') && $pdo->auditEnabled()) {
             return $pdo->withoutAudit(fn(PDO $db): array => $this->import(
@@ -36,7 +36,8 @@ final class FreightMatrixImportService
                 $createMissingZones,
                 $senderLocation,
                 $priceBasis,
-                $destinationCountry
+                $destinationCountry,
+                $prevalidated
             ));
         }
         if ($setId <= 0) { throw new RuntimeException('Keine Matrix ausgewählt.'); }
@@ -45,10 +46,15 @@ final class FreightMatrixImportService
         $set = $setStmt->fetch();
         if (!$set) { throw new RuntimeException('Matrix wurde nicht gefunden.'); }
     
-        $validation = OfferFreightImportCountry::apply(FreightMatrixImportSelection::validate($input, $priceBasis), $destinationCountry);
+        // Neuer KI-Importablauf: das bereits geprüfte Ergebnis (FreightMatrixLayoutImport) wird übernommen, nicht der Text erneut gelesen.
+        $validation = OfferFreightImportCountry::apply($prevalidated ?? FreightMatrixImportSelection::validate($input, $priceBasis), $destinationCountry);
         if (empty($validation['ok'])) {
             throw new RuntimeException(implode("\n", $validation['errors'] ?? ['CSV ist nicht importfähig.']));
         }
+        FreightMatrixRowHint::assertImportable($pdo, $validation);
+        // Nutzerentscheidung 09.11.2026: tier load units must match the matrix before anything is written.
+        $tierUnit = FreightMatrixTierUnit::resolve($pdo, $set, $validation);
+        if ($tierUnit !== null) { $validation = FreightMatrixTierUnit::apply($validation, $tierUnit); }
     
         if (in_array(($validation['schema'] ?? ''), FreightMatrixBundleParser::SCHEMAS, true)) {
             FreightMatrixBundleParser::assertMatrix($set, $validation['schema']);
@@ -60,10 +66,11 @@ final class FreightMatrixImportService
             FreightMatrixCatalogService::deletedZoneGuardReady($pdo);
             FreightPalletSchemaService::ensureShortLabel($pdo);
             $pdo->beginTransaction();
-            try{$result=$this->import($pdo,$setId,$input,$replacePrices,$createMissingZones,$senderLocation,$priceBasis,$destinationCountry);$pdo->commit();return $result;}
+            try{$result=$this->import($pdo,$setId,$input,$replacePrices,$createMissingZones,$senderLocation,$priceBasis,$destinationCountry,$prevalidated);$pdo->commit();return $result;}
             catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
         }
         FreightMatrixImportPriceBasis::record($pdo,$setId,$priceBasis);
+        if ($tierUnit !== null) { FreightMatrixTierUnit::assign($pdo, $setId, $tierUnit); }
 
         if (($validation['schema'] ?? '') === FreightMatrixPalletToll::SCHEMA) {
             return FreightMatrixPalletTollStorage::import($pdo, $setId, $validation, $replacePrices);
@@ -76,10 +83,10 @@ final class FreightMatrixImportService
         }
 
         // Text-zone imports must never leave prices, names and geographic mappings half updated.
-        if (in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones', ...FreightMatrixBundleParser::SCHEMAS], true) && !$pdo->inTransaction()) {
+        if (FreightMatrixZoneText::isTextZones($validation) && !$pdo->inTransaction()) {
             $pdo->beginTransaction();
             try {
-                $result = $this->import($pdo, $setId, $input, $replacePrices, $createMissingZones, $senderLocation, $priceBasis, $destinationCountry);
+                $result = $this->import($pdo, $setId, $input, $replacePrices, $createMissingZones, $senderLocation, $priceBasis, $destinationCountry, $prevalidated);
                 $pdo->commit();
                 return $result;
             } catch (Throwable $error) {
@@ -87,7 +94,7 @@ final class FreightMatrixImportService
                 throw $error;
             }
         }
-        $textZoneLabels = in_array(($validation['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones', ...FreightMatrixBundleParser::SCHEMAS], true)
+        $textZoneLabels = FreightMatrixZoneText::isTextZones($validation)
             ? (array)$validation['metadata']['zone_labels'] : [];
 
         $countryCode = strtoupper((string)($validation['country_code'] ?? ''));
@@ -167,6 +174,10 @@ final class FreightMatrixImportService
         $importedRows = 0;
         $importedPrices = 0;
         $sort = 10;
+        // Hints are written only when the import carries them, so a re-import
+        // without a „Hinweis“ column keeps manually maintained hints.
+        $hintUpdate = FreightMatrixRowHint::hasHints($validation)
+            ? $pdo->prepare('UPDATE freight_tariff_price_rows SET hint_text=:hint WHERE id=:id AND tariff_set_id=:set_id') : null;
         $isPalletTier = in_array(($validation['schema'] ?? ''), ['pallet_tier_text_zones', 'pallet_tier_postal_zones'], true);
         $loadingUnitShortLabel = $isPalletTier ? 'Pal.' : (($validation['schema'] ?? '') === 'pallet_weight_text_zones' ? 'EWP' : \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $set));
     
@@ -217,6 +228,10 @@ final class FreightMatrixImportService
             }
             if ($rowId <= 0 || !\App\Services\ZoneModelService::rowExists($pdo, 'freight_tariff_price_rows', $rowId)) {
                 throw new RuntimeException('Die neu angelegte Preiszeile konnte nicht eindeutig ermittelt werden.');
+            }
+            if ($hintUpdate !== null) {
+                $hint = FreightMatrixRowHint::clean((string)($parsedRow['hint'] ?? ''));
+                $hintUpdate->execute([':hint'=>$hint !== '' ? $hint : null, ':id'=>$rowId, ':set_id'=>$setId]);
             }
     
             $importedRows++;
@@ -437,6 +452,9 @@ final class FreightMatrixImportService
                     ':sort_order' => $r['sort_order'],
                 ]);
                 $rowMap[(int)$r['id']] = (int)$pdo->lastInsertId();
+                if (trim((string)($r['hint_text'] ?? '')) !== '') {
+                    $pdo->prepare('UPDATE freight_tariff_price_rows SET hint_text=:hint WHERE id=:id')->execute([':hint'=>$r['hint_text'], ':id'=>$rowMap[(int)$r['id']]]);
+                }
             }
     
             if ($copyPrices) {

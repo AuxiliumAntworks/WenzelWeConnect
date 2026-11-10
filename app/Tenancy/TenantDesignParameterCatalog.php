@@ -65,7 +65,7 @@ final class TenantDesignParameterCatalog
         'customer_document_meta_rows', 'customer_document_place', 'customer_document_sender_line',
     ];
     public const ASSET_KEYS = [
-        'main_logo', 'main_logo_mail', 'main_logo_dark', 'main_icon', 'site_favicon', 'login_background_image',
+        'main_logo', 'main_logo_mail', 'main_logo_mail_dark', 'main_logo_dark', 'main_icon', 'site_favicon', 'login_background_image',
         'offer_letterhead_pdf', 'cooperation_letterhead_pdf', 'report_letterhead_pdf',
         'pdf_destination_pickup_icon_asset', 'pdf_destination_delivery_icon_asset',
         'pdf_intermodal_truck_icon_asset', 'pdf_intermodal_train_icon_asset',
@@ -138,7 +138,7 @@ final class TenantDesignParameterCatalog
     public const SPACING = ['spacing_inline_px','spacing_field_px','spacing_block_px','spacing_section_px','spacing_page_px'];
     public const PORTAL = ['customer_portal_logo_height','customer_portal_footer_label','customer_portal_footer_text','customer_portal_footer_website_label','customer_portal_footer_website_url','customer_portal_footer_imprint_label','customer_portal_footer_imprint_url'];
     public const FILES = [
-        'main_logo'=>'main_logo', 'main_logo_mail'=>'main_logo_mail', 'main_logo_dark'=>'main_logo_dark',
+        'main_logo'=>'main_logo', 'main_logo_mail'=>'main_logo_mail', 'main_logo_mail_dark'=>'main_logo_mail_dark', 'main_logo_dark'=>'main_logo_dark',
         'main_icon'=>'main_icon', 'site_favicon'=>'site_favicon', 'login_background_image'=>'login_background_image',
         'offer_letterhead_pdf'=>'offer_letterhead_pdf','cooperation_letterhead_pdf'=>'cooperation_letterhead_pdf','report_letterhead_pdf'=>'report_letterhead_pdf',
         'customer_document_letterhead_pdf'=>'customer_document_letterhead_pdf','customer_document_following_letterhead_pdf'=>'customer_document_following_letterhead_pdf',

@@ -1,0 +1,51 @@
+{
+    "date": "2026-11-09",
+    "status": "provided",
+    "scope": "Angebotsformular: Schritt „Anbietendes Unternehmen wählen“ entfällt bei genau einem zulässigen Unternehmen (feste Mandantenzuteilung); bei mehreren bleibt die Auswahl (Nutzerentscheidungen 09.11.2026)",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "data_change": null,
+    "upload_files": [
+        {
+            "path": "app/Views/offers/form.php",
+            "sha256": "2c343f988641f099b8036c1bda8735a92bd9632b57bd3ea5ef0ea68bbacce054"
+        },
+        {
+            "path": "app/Services/OfferFormDataService.php",
+            "sha256": "f0254e29a2910f3242403836bc4856e0d3ea27fa7ccc33e843ceeb00772230ac"
+        },
+        {
+            "path": "tests/offer_form_fixed_company_test.php",
+            "sha256": "ca544074feffb88ca487b0d47e91153f27576386a8ca543b154ac68f0faf2a99"
+        },
+        {
+            "path": "tests/tenant_offer_paket_c_browser_test.js",
+            "sha256": "c60d89326b5d132ebc334ae6723d2e389b07619085684b6f72d99b4568105ac0"
+        }
+    ],
+    "order": [
+        "Dateien hochladen (beliebige Reihenfolge; keine Migration, keine Einstellung)",
+        "Wenzel: „Neues Angebot“ normal neu laden – kein Abschnitt „Anbietendes Unternehmen wählen“, „1 · Angebotsempfänger“, Angebotsnummer mit Präfix WEL"
+    ],
+    "server_baseline": "form.php und OfferFormDataService.php vor der Änderung hashgleich mit dem lokalen Stand (Server-mtime 2026-11-09T08:27:08Z)",
+    "backup": "../WeConnect-Sicherungen/20261109-angebot-feste-firma/",
+    "evidence": "_manual/nachweise/angebot-feste-firma-20261109/",
+    "tests_local": [
+        "php tests/offer_form_fixed_company_test.php",
+        "php tests/offer_companies_test.php",
+        "php tests/legacy_offer_company_tenant_filter_test.php",
+        "php tests/offer_form_data_service_test.php",
+        "php tests/offer_form_save_service_test.php",
+        "php tests/offer_company_service_scope_test.php",
+        "php tests/offer_validity_revocation_test.php",
+        "composer check",
+        "Browser lokal (synthetisch): Anlegen mit einer bzw. zwei aktiven Firmen, 1440 und 390 px"
+    ],
+    "not_verified": [
+        "Speichern und erneutes Laden im Browser: lokale synthetische Datenbank ohne Grundbausteine (Vorprüfung bricht vor dem Anlegen ab)",
+        "tests/tenant_offer_paket_c_browser_test.js nicht ausgeführt (Mandanten-Testbestand in der neu aufgebauten Testdatenbank nicht eingerichtet)",
+        "tests/monolith_growth_guard_test.php rot im Ausgangsstand (app/Views/offers/pdf/styles.php, unverändert)",
+        "Produktive Sichtprüfung nach Upload offen"
+    ]
+}

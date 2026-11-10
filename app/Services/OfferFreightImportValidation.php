@@ -17,6 +17,8 @@ final class OfferFreightImportValidation
             'freight_load_unit_code' => 'Bitte ein Lademittel auswählen.',
             'freight_destination_country' => 'Bitte das Bestimmungsland auswählen.',
             'excel_matrix_data' => 'Bitte die Excel-Tabelle einfügen oder für die KI-Erkennung eine Datei auswählen.',
+            // Nur im neuen Importablauf sichtbar und nur für „Mit KI erkennen“ erforderlich (E4, E10).
+            'matrix_import_zone_kind' => 'Bitte die Zonenangaben wählen.',
         ];
     }
 
@@ -35,6 +37,7 @@ final class OfferFreightImportValidation
         foreach (self::messages() as $field => $message) {
             if ($field === 'freight_destination_country' && !array_key_exists($field, $post)) continue;
             if ($field === 'excel_matrix_data' && $fileSelected) continue;
+            if ($field === 'matrix_import_zone_kind') continue;
             $value = $post[$field] ?? '';
             if (!is_string($value) || trim($value) === '') $errors[$field] = $message;
         }
@@ -44,6 +47,10 @@ final class OfferFreightImportValidation
         if (!is_string($post['freight_sender_country'] ?? null)
             || !preg_match('/^[A-Z]{2}$/D', $post['freight_sender_country'])) {
             $errors['freight_sender_country'] = self::messages()['freight_sender_country'];
+        }
+        if (array_key_exists('matrix_import_zone_kind', $post) && ($post['freight_ai_action'] ?? null) === 'recognize'
+            && !in_array($post['matrix_import_zone_kind'], FreightMatrixLayoutImport::ZONE_KINDS, true)) {
+            $errors['matrix_import_zone_kind'] = self::messages()['matrix_import_zone_kind'];
         }
         if (array_key_exists('freight_destination_country', $post)) {
             try { OfferFreightImportCountry::fromPost($post); }
@@ -61,7 +68,7 @@ final class OfferFreightImportValidation
         ]);
         $draft = [];
         foreach ($fields as $field) {
-            if ($field === 'freight_destination_country' && !array_key_exists($field, $post)) continue;
+            if (in_array($field, ['freight_destination_country', 'matrix_import_zone_kind'], true) && !array_key_exists($field, $post)) continue;
             $draft[$field] = is_string($post[$field] ?? null) ? $post[$field] : '';
         }
         return $draft;

@@ -13,7 +13,7 @@
 | OpenAI | Kontaktdaten aus Signaturen oder kopiertem Text erkennen | optionaler Projekt-API-Key, API-Abrechnung, cURL, ausgehendes HTTPS |
 | EU-VIES | UID-Prüfung | ausgehendes HTTPS/cURL |
 | HMRC | britische VAT-Prüfung | HMRC-App, Client ID/Secret, cURL/OpenSSL |
-| OSRM/Nominatim/OSM/Overpass | Routing, Geocoding und Intermodal-Karten | ausgehendes HTTPS/cURL, Browserzugriff für Tiles |
+| OSRM/Nominatim/OSM/Overpass | Routing, Geocoding, Adresskarte (Intermodal-Karten seit 05.11.2026 entfernt) | ausgehendes HTTPS/cURL, Browserzugriff für Tiles |
 | EZB/BMWET | Kurse und Treibstoffdaten | ausgehendes HTTPS oder manuelle Pflege |
 
 Die verbindliche Liste externer URLs und Auslöser steht in `_docs/externe-quellen.md`.
@@ -158,6 +158,8 @@ Unter **Unternehmensauswahl → Nur aktive Unternehmen prüfen** lässt sich die
 
 
 ## Routing und Karten
+
+> **Stand 05.11.2026:** Karte, Transportdiagramm, Streckenabschnitte, Bahnverbindungen, Streckensuche, Kartendienst-Einstellungen, Intermodal-Icons und die Terminal-Adresssuche sind auf Nutzerentscheidung aus der Oberfläche entfernt; die zugehörigen Routen sind abgeschaltet, gespeicherte Daten bleiben unverändert. Die folgenden Absätze beschreiben den früheren Stand. Aktuell: [intermodal-relationen.md](intermodal-relationen.md).
 
 **Automatische Abschnittssuche:** `IntermodalRouteProposalService` verwendet zuerst passende aktive funktionale/geprüfte Abschnitte (der aktuelle Bearbeitungsdatensatz ist ausgeschlossen), dann durch `IntermodalCatalogRouteService` verknüpfte Ketten und vollständige lokale Vorlagen. Ketten verwenden dieselben Terminal-IDs und physisch zusammenfallende Gleisenden (höchstens 1 m Rundungsabweichung). Erst bei Bedarf folgen Bahn-Router und Overpass mit einem gemeinsamen Budget von 10 Sekunden einschließlich Netzgraph; der optionale Router erhält bei automatischer Suche höchstens 4 Sekunden. Einzelne Vergleichsabfragen bleiben ebenfalls innerhalb von 10 Sekunden, der Browser beendet jede Variante nach 13 Sekunden und bietet Abbrechen an. Erfolge aller externen Varianten werden 24 Stunden unter `storage/generated/intermodal-maps/proposals` gecacht; Fehler werden 120 Sekunden gespeichert. Ein nicht blockierender Dateilock verhindert parallele identische Anfragen. Der Ordner muss für PHP beschreibbar sein, sonst entfallen Cache und Parallelitätsschutz. Neue Terminalpositionen oder Änderungen an Router/Profil/Overpass-URL verwenden andere Schlüssel. Aktuelle Katalogentscheidungen werden immer vor dem automatischen Cache geprüft. Erfolgscaches können bei Bedarf gelöscht werden; aktive `.lock`-Dateien nicht während einer Ermittlung entfernen.
 

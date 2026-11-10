@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "Importformular im Angebot: Feld „Zonenangaben“ nur bei eingeschaltetem Schalter „Neuen Importablauf verwenden“ (KI-Einstellungen, standardmäßig aus). Bei ausgeschaltetem Schalter unverändert. Der Wert wird noch nicht an die KI übergeben (Schritt 6).",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-zonenangaben.md",
+  "order": [
+    "app/Services/FreightMatrixAiService.php",
+    "app/Services/OfferFreightImportValidation.php",
+    "public/assets/admin/offer-freight-import-validation.js",
+    "app/Views/offers/freight.php"
+  ],
+  "upload_files": [
+    {"path": "app/Services/FreightMatrixAiService.php", "sha256": "3387e5bd33b5921d4e81edd36a753b1e5b315d60bbf3824fe44564438c30fda9", "baseline_sha256": "ee654f7a805d8a27f3be74a2fc5da9155731a56eee01b6d9ea0d6fa9a4a89020", "server_sha256_before": "a719b11cfc0a0944236bcb3263246d2b9e66b58f638534c2bafa9b19e8f53857"},
+    {"path": "app/Services/OfferFreightImportValidation.php", "sha256": "1b6a3a40052ccb2605efbf58e1f6ee0dddb7dbe9b26601c16a6a4366b98ca06c", "baseline_sha256": "1ca2777055202abeb1a75321257fc628ebd752164bd9a32b8f3b9307cd1c1320"},
+    {"path": "public/assets/admin/offer-freight-import-validation.js", "sha256": "cfd8d9fdfd4b4b8bd2c00260fa4cf11896d16c8d76939489e8f951ef420e1097", "baseline_sha256": "5fcaa8f13eb1856ebeb36274e53848dc53d54919d610b7642b6e62caad4002f0"},
+    {"path": "app/Views/offers/freight.php", "sha256": "58e147f3a0a5161b3a6ad559afbade47ad8403bcdbc614da04500e4526173b64", "baseline_sha256": "8ce8d6c83e5a969c5a356176aee5d7cd0e1f9d290059f4b3b52e11e6732b3487"}
+  ],
+  "test_files_not_required_on_server": [
+    {"path": "tests/offer_freight_import_validation_test.php", "sha256": "6e6182d0c8892b6bbf059de56769f3a0421ffaa5b4713d27df3977f274a54368"},
+    {"path": "tests/support/offer_freight_import_price_basis_page.php", "sha256": "68f7a35aedabaa8af91baed0b3dad8cf5ad05392ffa92e47c7b78e4ddb95f532"}
+  ],
+  "requires": "_manual/frachtmatrix-lageerkennung-upload.json (FreightMatrixAiService.php enthält dessen Stand; AiRecognitionCatalog.php mit dem Schalter)",
+  "asset_version": "offer-freight-import-validation.js wird in freight.php per Inhalts-Hash versioniert",
+  "backup": "../WeConnect-Sicherungen/20261109-frachtmatrix-zonenangaben/",
+  "evidence": "_manual/nachweise/frachtmatrix-zonenangaben-20261109/"
+}

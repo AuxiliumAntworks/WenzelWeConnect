@@ -42,11 +42,16 @@ foreach($variants as $variant)foreach([null,'PP'] as $basis){
 parcelAssert(Selection::fromRequest(['matrix_import_price_basis'=>'PP'])==='PP','Request option rejected.');
 foreach(['FP','VP'] as $basis){parcelAssert(!Selection::validate($input,$basis)['ok'],'Conflicting price basis accepted.');}
 foreach([
-    str_replace('Zone 5','Zone 4',$input),str_replace('80xx-81xx','',$input),str_replace('60xx-61xx','wrong 60xx-61xx',$input),str_replace('80xx-81xx','81xx-80xx',$input),
+    str_replace('Zone 5','Zone 4',$input),str_replace('80xx-81xx','',$input),str_replace('80xx-81xx','81xx-80xx',$input),
     str_replace('bis 5 kg','bis 3 kg',$input),str_replace('bis 5 kg','bis 2 kg',$input),str_replace('bis 3 kg','bis 0 kg',$input),str_replace('bis 5 kg','bis 5 lb',$input),str_replace('bis 5 kg','bis 5,1234 kg',$input),
     str_replace('12,45 €','',$input),str_replace('12,45 €','bad 12,45 €',$input),str_replace('12,45 €','12,45,00 €',$input),str_replace('12,45 €','1EUR2,45',$input),
     $input."bis 40 kg\t1\t2\t3\t4\t5\t999",$input."\n80xx-81xx",str_replace("80xx-81xx\t", "80xx-81xx\t\t", $input),
 ] as $invalid){parcelAssert(!Selection::validate($invalid,'PP')['ok'],'Invalid parcel input accepted: '.$invalid);}
+// Nutzerentscheidung 09.11.2026: an unclear PLZ is free text; then all zones are text zones.
+$text=Selection::validate(str_replace('60xx-61xx','wrong 60xx-61xx',$input),'PP');
+parcelAssert($text['ok']&&$text['schema']==='parcel_weight_zones'&&!empty($text['metadata']['text_zones'])&&!isset($text['metadata']['plz_rows'])&&str_contains(implode('|',$text['metadata']['zone_labels']??[]),'wrong 60xx-61xx'),'Unclear parcel PLZ not free text.');
+$text['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($text,'Synthetic origin');
+parcelAssert(!empty($payload['text_zones'])&&!array_filter(array_column($payload['zones'],'ranges')),'Free-text parcel zones got postal ranges.');
 foreach(['0,00'=>0.0,'-1,50'=>-1.5,'1.450,00'=>1450.0,'1.450'=>1450.0,'1 450,00'=>1450.0] as $raw=>$expected){
     $r=Selection::validate(str_replace('10,64',$raw,$input),'PP');parcelAssert($r['ok']&&$r['rows'][0]['prices'][1]===$expected,'Price notation differs.');
 }

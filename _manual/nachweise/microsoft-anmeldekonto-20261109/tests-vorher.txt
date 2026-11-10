@@ -1,0 +1,15 @@
+account_links_mariadb_test rc=0 :: account_links_mariadb_test: OK
+account_links_routes_test rc=0 :: account links routes test passed
+contact_user_email_duplicate_test rc=255 ::   thrown in base/tests/contact_user_email_duplicate_test.php on line 9
+device_registration_request_login_test rc=0 :: device request direct login tests passed
+external_access_allowed_removal_test rc=255 ::   thrown in base/tests/external_access_allowed_removal_test.php on line 8
+monolith_growth_guard_test rc=1 :: PDF-Templates dürfen keine Services selbst aufrufen: app/Views/offers/pdf/styles.php
+sales_assignment_user_settings_test rc=0 :: sales assignment user settings test passed
+superadmin_deleted_people_filter_test rc=0 :: superadmin deleted people filter test passed
+tenant_tender_historical_assignment_mariadb_test rc=0 :: Tenant tender historical assignment: guarded preview, preservation, evidence, idempotency and conflict stops passed.
+totp_secret_encryption_test rc=1 :: newly generated admin TOTP secrets must be encrypted before persistence
+user_administration_services_test rc=0 :: user administration services tests passed
+user_login_services_test rc=0 :: user login services tests passed
+user_primary_tenant_mariadb_test rc=0 :: User tenant assignment: one tenant with its role, tenant switch, double memberships, membership page, old forms, sysadmin without membership, stale saves and at
+tenant_membership_mariadb_test rc=0 :: Memberships: authorization, self-protection, account/tenant/role boundaries, one tenant per user, revision conflicts, no-op, preserved exceptions, audit and rol
+router_declarative_permissions_test rc=255 ::   thrown in base/app/Core/AuditedPDO.php on line 16

@@ -36,7 +36,7 @@ final class OfferPdfPageHeading
         if (($cover['repeat_heading_pages'] ?? 'cover_only') !== 'all_pages') return null;
         if ($templateKind === 'daily' && $cover['layout'] !== 'heading_top') return null;
         $daily = $templateKind === 'daily';
-        return [
+        $heading = [
             'title' => $daily ? OfferPdfCoverLayout::headingTopText('Angebot', $cover) : 'ANGEBOT',
             'number' => $daily
                 ? OfferPdfCoverLayout::headingTopText((string)($offer['offer_number'] ?? ''), $cover)
@@ -48,6 +48,23 @@ final class OfferPdfPageHeading
                 ? OfferPdfCoverLayout::headingTopNumberFontSize($cover)
                 : OfferPdfCoverLayout::numberFontSize($cover),
         ];
+        // The cover prints heading and number at its own position; the repeated heading starts on page 2.
+        if (OfferPdfCoverArrangement::customHeading($cover)) $heading['skip_first_page'] = true;
+        return $heading;
+    }
+
+    /** mPDF name of the repeated heading when it must not appear on the cover page. */
+    public const DEFERRED_HEADER_NAME = 'wcOfferPageHeading';
+
+    public static function skipsFirstPage(?array $heading): bool
+    {
+        return !empty($heading['skip_first_page']);
+    }
+
+    /** Cover markup switching the deferred repeated heading on for the following pages (mPDF only). */
+    public static function deferredSwitchHtml(): string
+    {
+        return '<sethtmlpageheader name="'.self::DEFERRED_HEADER_NAME.'" value="on" />';
     }
 
     public static function contentTopMm(array $heading, float $currentTop): float

@@ -55,6 +55,10 @@ Einladungsmails verwenden die vorhandenen Vorlagen, Absender und Versandwege. Di
 
 Vor Bereitstellung registrierte Geräte für extern arbeitende Bestandsbenutzer und aktive Standort-IP-Regeln prüfen. Die Regel greift auch bei bestehenden Sitzungen ohne Gerätebeleg. Rollen, Mandantenzugriff, OAuth-Domainprüfung und CSRF bleiben unverändert. Die bestehenden technischen Passwort-/TOTP-Altendpunkte werden in diesem Arbeitspaket nicht vollständig entfernt; neue Standardanmeldungen erzeugen keine TOTP-Sitzung.
 
+### Konto eines weiteren Mandanten mit freigegebenem Postfach (ab 09.11.2026)
+
+Hat eine Person für einen weiteren Mandanten nur ein **freigegebenes Postfach** (z. B. `a.goedl@wecombi-intermodal.com` zum Microsoft-Konto `a.goedl@wenzel-logistics.com`), gibt es dafür keine eigene Microsoft-Anmeldung. Ein Sysadmin trägt beim Benutzer dieses Mandanten im Abschnitt **Mandant** das Feld **Microsoft-Anmeldekonto** mit der persönlichen Microsoft-Adresse ein. Die Anmeldung wählt bei mehreren Konten zur selben Microsoft-Adresse das Konto, das auf der aufgerufenen Domain zugelassen ist. Mandanten-, Geräte- und MFA-Prüfung laufen danach unverändert. Das Postfach wird anschließend unter „Microsoft verbinden“ wie andere freigegebene Postfächer ausgewählt. Konten mit eigenem Postfach und eigener Anmeldung brauchen keinen Eintrag. Details: `microsoft-anmeldekonto.md`.
+
 
 ### Fehler 500 beim Öffnen der Microsoft-Login-Einstellungen
 
@@ -78,6 +82,19 @@ gespeichert. Zwei Web Redirect URIs sind erforderlich:
 https://<weconnect-domain>/admin/login/microsoft/callback
 https://<weconnect-domain>/admin/leads/microsoft/callback
 ```
+
+Microsoft-Login auf Mandantendomains (09.11.2026): Wird der Login auf einer eingetragenen Einstiegs- oder Zusatzdomain
+eines Mandanten gestartet (`app_tenants.entry_domain`, `tenant_domains.domain`), leitet Microsoft auf dieselbe Domain
+zurück, weil nur dort die Sitzung mit dem OAuth-State liegt. Für jede solche Domain zusätzlich in derselben
+App-Registrierung unter Authentifizierung → Web eintragen, z. B.
+`https://weconnect.wecombi-intermodal.com/admin/login/microsoft/callback`. Fehlt der Eintrag, meldet Microsoft
+AADSTS50011. Alle anderen Hosts verwenden unverändert `APP_URL`.
+
+Die Verbindung persönlicher Mailkonten („Microsoft-Mailkonten“, Profil) verwendet eine eigene Callback-URI der
+aktuellen Domain, solange in den Einstellungen keine `app_url` gesetzt ist: `https://<domain>/admin/leads/microsoft/callback`.
+Für jede Mandantendomain diese URI zusätzlich eintragen, z. B.
+`https://weconnect.wecombi-intermodal.com/admin/leads/microsoft/callback`. Die Mailkonten-Seite ist in jedem Mandanten erreichbar
+(Grundfunktion, 09.11.2026, `_manual/mailkonten-mandanten.md`).
 
 Keinen Slash anhängen. `APP_URL` und die in den Einstellungen gespeicherte `app_url` müssen zur öffentlich erreichbaren HTTPS-Domain passen.
 

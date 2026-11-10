@@ -1,0 +1,88 @@
+{
+    "date": "2026-11-09",
+    "status": "uploaded",
+    "scope": "Angebot: je Angebot abschaltbar, ob die Funktion der Personen in der Einleitung bzw. in der Signatur des PDFs angedruckt wird (Kasten „Ansprechpartner im PDF“). Standard angedruckt; Deckblatt und E-Mails unverändert.",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "data_change": null,
+    "server_state_20261109": {
+        "note": "Lesender Hashabgleich nach Upload 08:27 UTC: alle Dateien des Pakets auf dem Server. OfferContactFunctionPdfService.php, OfferContentRenderer.php und die zwei neuen Tests weichen vom aktuellen lokalen Stand nur durch den Nachtrag kontakt-funktion-pdf-variablen ab.",
+        "superseded_by": "_manual/kontakt-funktion-pdf-variablen-upload.json"
+    },
+    "upload_files": [
+        {
+            "path": "app/Services/OfferContactFunctionPdfService.php",
+            "sha256": "b6a4a1921debefeb4326a3ef1095259a1c144a3e4dbc114ec2d9ff53124254aa"
+        },
+        {
+            "path": "app/Services/OfferContactPdfService.php",
+            "sha256": "eb6d7333a9ff158974cf8b04f939255c60708b25b173501b2b6426db12fcc803"
+        },
+        {
+            "path": "app/Services/OfferCreationTemplatePostback.php",
+            "sha256": "d9509a9f1b291f8475171870d0f7986a1e2dbadd3abab630c39fcaa81491e05a"
+        },
+        {
+            "path": "app/Services/OfferFormDataService.php",
+            "sha256": "b1e175201da1ab813e16a59fb24a95360031277cb920aa2ad9267f1b10299374"
+        },
+        {
+            "path": "app/Services/OfferPdfIntroduction.php",
+            "sha256": "4de7d16ef393e3075d018f6cb0cba7beeb1a3387129c23c88e984d4930b603bf"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferPdfCover.php",
+            "sha256": "cb4d25924ea20ee3a4177b46fcbff356fb292c295230205ef596863232993f3a"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferPdfPersons.php",
+            "sha256": "6bac6ec6de42b8cbbbb5debf9afb8519b382af42c6a37343ad4f47452528a4aa"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferPdfSignature.php",
+            "sha256": "af56a2663ce136bd4fe82714b24e385853976095f72fcd22970ffaa5c72d4f4b"
+        },
+        {
+            "path": "app/Views/OfferContentRenderer.php",
+            "sha256": "4608a0af1301bbd17853dbfcd3db87c4769c2931a0d83db249f55ee6b7486624"
+        },
+        {
+            "path": "app/Views/OfferSignatureRenderer.php",
+            "sha256": "13bf7cb339da6147c64fa6597d75b329feec175f0fd5c340b26ab6b5ee2fbc87"
+        },
+        {
+            "path": "app/Views/offers/contact/pdf-controls.php",
+            "sha256": "a7bfb3425663a1a3416c38798858c0988aadd20f7e08c1a187467a36ea1f76df"
+        },
+        {
+            "path": "app/Views/offers/form.php",
+            "sha256": "d9d00cd02ec89d3601752858ed50e8c0e3e6e2f83e03cd8352a4487401e9d2d4"
+        },
+        {
+            "path": "tests/offer_contact_function_pdf_test.php",
+            "sha256": "392f29cc7a1dd359c2bb25a343101e41423da04237e689984d1456a8a4009e90"
+        },
+        {
+            "path": "tests/offer_contact_function_pdf_render_test.php",
+            "sha256": "08e0292f14889cf5ca221ab67dbb0869abb079aa2269e72631786b34c3c62087"
+        },
+        {
+            "path": "tests/offer_contact_pdf_controls_test.php",
+            "sha256": "3b9be223b56a89dc8cded76b2354d4df705ec1b47bba038a14d6eb5767972abd"
+        }
+    ],
+    "order": "beliebig",
+    "backup": "../WeConnect-Sicherungen/20261109-kontakt-funktion-pdf/",
+    "rollback": "siehe kontakt-funktion-pdf.md, Abschnitt „Sicherung und Rückweg“ (TenantOfferPdfPersons.php und Service behalten)",
+    "docs": [
+        "_manual/kontakt-funktion-pdf.md",
+        "_manual/CHANGELOG.md"
+    ],
+    "evidence": "_manual/nachweise/kontakt-funktion-pdf-20261109/",
+    "open": [
+        "Sichtprüfung im ausgelieferten Angebotsformular (Desktop/Mobil, Haken-Zustand)",
+        "Sichtprüfung eines erzeugten PDFs (Jahresofferte gruppiert, Inline-Anordnung, Signatur) nach Abwahl an einem freigegebenen Testangebot",
+        "SimplePdf-Notfallweg (ohne mPDF) nicht abgedeckt"
+    ]
+}

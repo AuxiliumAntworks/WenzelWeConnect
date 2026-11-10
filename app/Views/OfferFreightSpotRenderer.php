@@ -331,9 +331,8 @@ final class OfferFreightSpotRenderer
             $groupHtml .= '<div style="margin:'.($showRelationHeader ? '14' : '4').'px 0 9px 0;">';
             if ($showRelationHeader) {
                 $groupHtml .= '<div style="page-break-inside:avoid;">';
-                // Die grüne Linie gehört zum kompakten Kopfblock und kann daher nicht allein
-                // am unteren Seitenrand zurückbleiben.
-                $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid #82BC21;">';
+                // Ohne dicke Linie über dem Relationskopf (Nutzerentscheidung 05.11.2026).
+                $groupHtml .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;">';
                 $groupHtml .= '<tr>';
                 $groupHtml .= '<td style="width:72%;padding:7px 9px;vertical-align:middle;">';
                 $groupHtml .= '<span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.$ePdf($relationLabel).'</span><br>';

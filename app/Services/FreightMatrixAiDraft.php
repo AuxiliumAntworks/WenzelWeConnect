@@ -47,6 +47,13 @@ final class FreightMatrixAiDraft
         if(!Auth::can('offers.edit'))throw new RuntimeException('Die Bearbeitungsberechtigung besteht nicht mehr.',403);
         $d=self::get($token,$offer,$block);
         if(!hash_equals($d['snapshot'],self::snapshot($pdo,$offer,$block,true)))throw new RuntimeException('Das Angebot oder seine Matrix wurde seit der Vorschau geändert. Bitte erneut erkennen; parallele Änderungen bleiben erhalten.',422);
+        if(($d['price_contract_version']??null)===3){
+            // Neuer Importablauf: Lage erneut prüfen; das Ergebnis muss der bestätigten Vorschau entsprechen.
+            $checked=(new FreightMatrixLayoutImport(new FreightMatrixAiGrid($d['source'])))->validate($d['layout'],$d['post']['matrix_import_price_basis'],$d['zone_kind']);
+            if(empty($checked['ok'])||!hash_equals(self::fingerprint($d['preview']),self::fingerprint($checked)))throw new RuntimeException('Die Importdaten stimmen nicht mehr mit der Vorschau überein.',422);
+            foreach($d['post'] as $key=>$value){if($key==='excel_matrix_data')continue;if(($_POST[$key]??null)!==$value)throw new RuntimeException('Der Importkontext wurde nach der Vorschau verändert.',422);}
+            return;
+        }
         if(($d['price_contract_version']??null)!==2)throw new RuntimeException('Die Preislogik wurde aktualisiert. Bitte die Matrix erneut erkennen und die unveränderten Quellpreise prüfen.',422);
         $checked=FreightMatrixPalletToll::recognized($d['source'],$d['post']['matrix_import_price_basis']) ?? (new FreightMatrixAiValidation(new FreightMatrixAiGrid($d['source'])))->validate($d['mapping'],$d['post']['matrix_import_price_basis']);
         if(!hash_equals($checked['canonical'],(string)($_POST['excel_matrix_data']??'')))throw new RuntimeException('Die Importdaten stimmen nicht mehr mit der Vorschau überein.',422);
@@ -58,7 +65,8 @@ final class FreightMatrixAiDraft
         $d=self::get($token,$offer,$block);
         $data=['offer_id'=>$offer,'block_instance_id'=>$block,'tariff_set_id'=>$set,'price_basis'=>$d['post']['matrix_import_price_basis'],'source_sha256'=>hash('sha256',$d['source'])];
         if(isset($d['source_image']['sha256'])){$data['source_type']='screenshot';$data['image_sha256']=$d['source_image']['sha256'];}
-        if(in_array($d['mapping']['matrix_type'],['pallet_quantity','loading_meter','destination_quantity'],true)){
+        if(($d['price_contract_version']??null)===3){$data['flow']='layout';$data['zone_kind']=$d['zone_kind'];}
+        if(isset($d['mapping'])&&in_array($d['mapping']['matrix_type'],['pallet_quantity','loading_meter','destination_quantity'],true)){
             $prefixes=[];
             foreach($d['mapping']['tiers'] as $tier){
                 $label=(string)($tier['label_cell']['t']??'');
@@ -76,6 +84,11 @@ final class FreightMatrixAiDraft
         // Do not use the best-effort Audit::log: an unrecorded AI import must roll back.
         $q=$pdo->prepare('INSERT INTO audit_logs (user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)');
         $q->execute([$d['context']['actor'],'freight.matrix.ai.imported','offer',(string)$offer,json_encode($data,JSON_THROW_ON_ERROR)]);
+    }
+    /** Speicherrelevante Teile eines Importergebnisses (ohne Hinweise und Land, die nachträglich ergänzt werden). */
+    public static function fingerprint(array $validation): string
+    {
+        return hash('sha256',json_encode([$validation['schema']??'',$validation['zone_numbers']??[],$validation['rows']??[],$validation['metadata']??[]],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
     }
     public static function forget(string $token): void {unset($_SESSION['freight_matrix_ai_drafts'][$token]);}
 }

@@ -96,6 +96,8 @@ final class TenantBaseSetup
                 $add("INSERT IGNORE INTO tenant_role_permissions(tenant_id,role_id,scope_code,access_level) VALUES(?,?,'offers',?)", [$tenant, $role, $code === 'viewer' ? 2 : 3], 'role_levels');
                 $add('INSERT IGNORE INTO tenant_role_offer_scopes(tenant_id,role_id,scope_mode,revision) VALUES(?,?,?,1)', [$tenant, $role, in_array($code, ['viewer','sales_external'], true) ? 'all_read' : 'all_write'], 'role_levels');
                 foreach (OfferRoleDraftCatalog::proposed($code) as $key => $decision) $add("INSERT IGNORE INTO tenant_role_action_permissions(tenant_id,role_id,scope_code,action_code,is_allowed) VALUES(?,?,'offers',?,?)", [$tenant, $role, 'action.offers.'.$key, (int)($decision === 'allow')], 'role_actions');
+                // Decision W5/W7: separately granted price request actions (own catalog, not part of the 39-action standard).
+                foreach (TenantOfferPriceRequestActionCatalog::ROLE_STANDARDS[$code] ?? [] as $key) $add("INSERT IGNORE INTO tenant_role_action_permissions(tenant_id,role_id,scope_code,action_code,is_allowed) VALUES(?,?,'offers',?,1)", [$tenant, $role, 'action.offers.'.$key], 'role_actions');
             }
             $after = $this->state($tenant, true);
             if (!$after['complete']) throw new DomainException('Grundausstattung konnte nicht vollständig eingerichtet werden.');

@@ -12,10 +12,16 @@ final class OfferFreightPriceUnit
 {
     public const FIELD = 'matrix_basis_price_unit';
     public const DATA = 'freight_matrix_price_unit';
+    /**
+     * Nutzerentscheidung 09.11.2026: the import choice names the stored prices.
+     * VP prices are divided by the tier quantity during import, so they are per loading unit.
+     */
+    public const IMPORT_BASIS_UNITS = ['FP'=>'load_unit','VP'=>'load_unit','PP'=>'package','GW'=>'shipment'];
 
+    /** Nutzerentscheidung 09.11.2026: annual and daily offers; other layouts unchanged. */
     public static function pdfLabel(array $data, ?string $templateKind): string
     {
-        if ($templateKind !== 'annual') return '';
+        if (!in_array($templateKind, ['annual', 'daily'], true)) return '';
         $label = self::snapshot($data)['label'];
         return $label !== '' ? 'Preis der Matrix: '.$label : '';
     }
@@ -47,6 +53,35 @@ final class OfferFreightPriceUnit
             'revision'=>self::revision($offer,$block,$saved),
             'catalogRevision'=>FreightPriceUnitCatalog::revision($catalog),
         ];
+    }
+
+    /**
+     * A new import replaces the matrix, so its explicit price basis replaces the label.
+     * Runs inside the import transaction on the already validated block; prices stay untouched.
+     */
+    public static function applyImport(PDO $pdo, int $offer, int $block, ?string $basis, int $actor): void
+    {
+        if ($block <= 0) return;
+        if (!$pdo->inTransaction()) throw new \LogicException('Speichertransaktion erforderlich.');
+        $code = self::IMPORT_BASIS_UNITS[(string)$basis] ?? null;
+        if ($code === null) return;
+        // The import action already validated offer, block and edit lock; only the row is locked here.
+        $q = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE id=? AND offer_id=? FOR UPDATE');
+        $q->execute([$block,$offer]);
+        $raw = $q->fetchColumn();
+        if ($raw === false) return;
+        $data = json_decode((string)($raw ?: '{}'),true,512,JSON_THROW_ON_ERROR);
+        if (!is_array($data)) $data = [];
+        $saved = self::snapshot($data);
+        $options = FreightPriceUnitCatalog::options(FreightPriceUnitCatalog::read($pdo));
+        // An inactive or removed unit must not leave the label of the replaced matrix behind.
+        $next = isset($options[$code]) ? ['code'=>$code,'label'=>$options[$code]] : ['code'=>'','label'=>''];
+        if ($next === $saved) return;
+        $data[self::DATA] = $next;
+        $pdo->prepare('UPDATE offer_block_instances SET data_json=?,updated_by=?,updated_at=NOW() WHERE id=? AND offer_id=?')
+            ->execute([json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$actor,$block,$offer]);
+        $pdo->prepare('INSERT INTO audit_logs(user_id,event_type,entity_type,entity_id,new_data,created_at) VALUES(?,?,?,?,?,NOW())')
+            ->execute([$actor,'offer.freight_price_unit.changed','offer',(string)$offer,json_encode(['block_instance_id'=>$block,'source'=>'import','import_price_basis'=>$basis,'before'=>$saved,'after'=>$next],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
     }
 
     public static function save(PDO $pdo, int $offer, int $block, array $post, int $actor): void

@@ -79,6 +79,23 @@ final class OfferCompanyService
         return $pdo->query('SELECT * FROM offer_companies'.$where.' ORDER BY is_default DESC,sort_order,name,id')->fetchAll() ?: [];
     }
 
+    /** Previous (legacy owner) path, decision E1 (09.11.2026): companies owned by another tenant are not offered. */
+    public static function legacyPathAll(PDO $pdo, bool $activeOnly = true): array
+    {
+        self::ensureSchema($pdo);
+        $where = ' WHERE 1=1'.($activeOnly ? ' AND c.is_active=1' : '').\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'company', 'c');
+        return $pdo->query('SELECT c.* FROM offer_companies c'.$where.' ORDER BY c.is_default DESC,c.sort_order,c.name,c.id')->fetchAll() ?: [];
+    }
+
+    /** Same rule as legacyPathAll() for a single company (saving on the previous path). */
+    public static function legacyPathAllows(PDO $pdo, int $id): bool
+    {
+        if ($id < 1) return false;
+        $stmt = $pdo->prepare('SELECT 1 FROM offer_companies c WHERE c.id=?'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'company', 'c'));
+        $stmt->execute([$id]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     public static function find(PDO $pdo, int $id, bool $activeOnly = false): ?array
     {
         self::ensureSchema($pdo);

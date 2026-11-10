@@ -16,6 +16,8 @@ final class OfferLogisticsReuseService
 {
     public function preview(PDO $pdo, int $sourceOfferId): array
     {
+        // Tenant offer path (Paket C-II-b): source must be an offer of the current tenant with logistics.reuse.
+        \App\Tenancy\TenantOfferLogisticsReuse::current()?->source($sourceOfferId);
         $source = $this->sourceOffer($pdo, $sourceOfferId);
         $blocks = $this->logisticsBlocks($pdo, $sourceOfferId);
         $blockIds = array_map(static fn(array $block): int => (int)$block['id'], $blocks);
@@ -34,15 +36,20 @@ final class OfferLogisticsReuseService
         if ($targetCustomerId <= 0) {
             return [];
         }
+        $tenant = \App\Tenancy\TenantOfferLogisticsReuse::current();
+        $tenant?->source($sourceOfferId);
         $source = $this->sourceOffer($pdo, $sourceOfferId);
         if ($targetCustomerId === (int)($source['customer_id'] ?? 0)) {
             return [];
+        }
+        if ($tenant) {
+            try { $tenant->customer($targetCustomerId); } catch (\DomainException) { return []; }
         }
 
         $columns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offers');
         // Vollständigen Datensatz laden, damit neben dem Status auch eine bereits
         // erfolgte Kundenzustellung durch OfferEditLockService::isLocked erkannt wird.
-        $sql = 'SELECT o.* FROM offers o WHERE o.customer_id=:customer_id AND o.id<>:source_id';
+        $sql = 'SELECT o.* FROM offers o WHERE o.customer_id=:customer_id AND o.id<>:source_id'.($tenant ? ' AND o.tenant_id='.$tenant->tenant() : '');
         if (isset($columns['hidden_at'])) { $sql .= ' AND o.hidden_at IS NULL'; }
         $sql .= ' ORDER BY '.(isset($columns['offer_date']) ? 'o.offer_date DESC,' : '').'o.id DESC LIMIT 100';
         $stmt = $pdo->prepare($sql);
@@ -51,6 +58,7 @@ final class OfferLogisticsReuseService
         $targets = [];
         foreach ($stmt->fetchAll() ?: [] as $offer) {
             if (\App\Services\OfferEditLockService::isLocked($offer)) { continue; }
+            if ($tenant && !$tenant->targetAllowed($offer)) { continue; }
             $targets[] = [
                 'id' => (int)$offer['id'],
                 'offer_number' => trim((string)($offer['offer_number'] ?? '')),
@@ -68,10 +76,13 @@ final class OfferLogisticsReuseService
             throw new RuntimeException('Bitte wählen Sie Unternehmen und Zielangebot aus.');
         }
 
+        $tenant = \App\Tenancy\TenantOfferLogisticsReuse::current();
+        $tenant?->source($sourceOfferId);
         $source = $this->sourceOffer($pdo, $sourceOfferId);
         if ($targetCustomerId === (int)($source['customer_id'] ?? 0)) {
             throw new RuntimeException('Bitte wählen Sie ein anderes Unternehmen als im Ausgangsangebot.');
         }
+        $tenant?->target($targetCustomerId, $targetOfferId);
         $targetStmt = $pdo->prepare('SELECT * FROM offers WHERE id=:id AND customer_id=:customer_id LIMIT 1');
         $targetStmt->execute([':id' => $targetOfferId, ':customer_id' => $targetCustomerId]);
         $target = $targetStmt->fetch();
@@ -87,6 +98,8 @@ final class OfferLogisticsReuseService
             throw new RuntimeException('Das Ausgangsangebot enthält keine übernehmbaren Logistikbausteine.');
         }
 
+        $tenant?->references($blocks, []);
+
         // Die Gesellschafts- und Strukturprüfung muss vor der Kopiertransaktion laufen.
         // MySQL führt bei DDL aus älteren Schema-Ensures einen impliziten Commit aus.
         OfferCompanyService::ensureSchema($pdo);
@@ -101,7 +114,7 @@ final class OfferLogisticsReuseService
 
         try {
             $blockMap = $this->copyBlocks($pdo, $blocks, $targetOfferId, $userId);
-            $snapshotCounts = $this->copyFreightSnapshots($pdo, $sourceOfferId, $targetOfferId, $blocks, $blockMap, $userId);
+            $snapshotCounts = $this->copyFreightSnapshots($pdo, $sourceOfferId, $targetOfferId, $blocks, $blockMap, $userId, $tenant);
 
             if ($startedTransaction) {
                 if (!$pdo->inTransaction()) {
@@ -232,7 +245,7 @@ final class OfferLogisticsReuseService
         return (string)json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    private function copyFreightSnapshots(PDO $pdo, int $sourceOfferId, int $newOfferId, array $blocks, array $blockMap, int $userId): array
+    private function copyFreightSnapshots(PDO $pdo, int $sourceOfferId, int $newOfferId, array $blocks, array $blockMap, int $userId, ?\App\Tenancy\TenantOfferLogisticsReuse $tenant = null): array
     {
         $sourceBlockIds = array_keys($blockMap);
         $freightBlockIds = [];
@@ -248,6 +261,7 @@ final class OfferLogisticsReuseService
 
         if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_tariff_lines')) {
             foreach ($this->offerRows($pdo, 'offer_freight_tariff_lines', $sourceOfferId, $sourceBlockIds, $legacyTargetBlockId > 0) as $row) {
+                $tenant?->references([], [$row]);
                 $oldId = (int)$row['id'];
                 $oldBlockId = (int)($row['block_instance_id'] ?? 0);
                 $row['offer_id'] = $newOfferId;
@@ -262,6 +276,7 @@ final class OfferLogisticsReuseService
 
         if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_matrices')) {
             foreach ($this->offerRows($pdo, 'offer_freight_matrices', $sourceOfferId, $sourceBlockIds, $legacyTargetBlockId > 0) as $row) {
+                $tenant?->references([], [$row]);
                 $oldId = (int)$row['id'];
                 $oldBlockId = (int)($row['block_instance_id'] ?? 0);
                 $row['offer_id'] = $newOfferId;
@@ -299,6 +314,7 @@ final class OfferLogisticsReuseService
 
         if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_freight_price_adjustments')) {
             foreach ($this->offerRows($pdo, 'offer_freight_price_adjustments', $sourceOfferId, $sourceBlockIds, $legacyTargetBlockId > 0) as $row) {
+                $tenant?->references([], [$row]);
                 $oldBlockId = (int)($row['block_instance_id'] ?? 0);
                 $oldMatrixId = (int)($row['offer_matrix_id'] ?? 0);
                 $row['offer_id'] = $newOfferId;

@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-10",
+  "status": "superseded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_pdf_check",
+  "scope": "Intermodal-Baustein im PDF: sichtbare mittelgraue Linie (#c3cad3, 0,35 mm) unter den Kopfzeilen „Preisvariante … Preis“ und „Fixplätze je Werktag … Fr“ (Nutzerentscheidung 10.11.2026: alle PDF-Vorlagen, Variante Mittelgrau). Zeilenlinien unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-pdf-kopflinie.md",
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "58806f57cbf716c3b6be2d5548434b24669b3108490ab6c70aff551c5d7e8802",
+      "baseline_sha256": "cda96a82d5274d504eaa2742dec682057b6269d1b0f6dceb4cdadd34a5247d27"
+    }
+  ],
+  "order": [
+    "1. app/Views/IntermodalRelationPdfRenderer.php"
+  ],
+  "not_uploaded": [],
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-pdf-kopflinie-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)",
+  "superseded_by": "_manual/intermodal-relation-seitenumbruch-upload.json",
+  "note": "Die Datei enthält inzwischen auch den Seitenumbruch je Relation; Upload ausschließlich über das neue Paket."
+}

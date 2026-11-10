@@ -1,0 +1,54 @@
+{
+ "date": "2026-11-09",
+ "status": "provided_not_uploaded",
+ "scope": "Angebots-PDF Auftragskontakt: Platzhalter „Wird bei Beauftragung bekanntgegeben.“ entfällt für Lagerabteilungen (Name von Abteilung/Bereich mit Lager-Stichwort), wenn der Lagerlogistik-Baustein eine Buchungsmail liefert. Tippfehler im Standardtext korrigiert.",
+ "online_writes": false,
+ "migration": null,
+ "activation": "keine – wirkt nach dem Upload bei neu erzeugten PDFs",
+ "order": [
+  "app/Services/OfferStructureService.php",
+  "app/Services/OfferBookingFallbackService.php",
+  "app/Services/OfferContactDataService.php"
+ ],
+ "upload_files": [
+  {
+   "path": "app/Services/OfferStructureService.php",
+   "sha256": "589788d026225f83243259bde7c36fe572cf6c80cb818d82e979caa1431b18be",
+   "kind": "geändert",
+   "server_before_sha256": "3de7183b48c6134167e767d5bb2985ab09de8bdbf76c3ef62bedf7c27db47612"
+  },
+  {
+   "path": "app/Services/OfferBookingFallbackService.php",
+   "sha256": "56d83f660313408a3ba490cc29b7c842907293072ecf4e84b31ea718ba042975",
+   "kind": "geändert",
+   "server_before_sha256": "0b12c4d4200781c58fb0e7e86ae2177f290ff582b88d09c800e157de6c97e245"
+  },
+  {
+   "path": "app/Services/OfferContactDataService.php",
+   "sha256": "b813c432ed158d89208841530abc2afa2af7e6adc4660c5ec15d3177f1101370",
+   "kind": "geändert",
+   "server_before_sha256": "aeb8453075bda21354fd4b83f23e37be611562c05fd6ef311ee483cfbadef686"
+  }
+ ],
+ "order_note": "Alle drei Dateien gemeinsam hochladen; OfferBookingFallbackService nutzt OfferStructureService::isWarehouseLabel.",
+ "not_uploaded_local_only": [
+  {
+   "path": "tests/offer_booking_fallback_test.php",
+   "sha256": "585dadd149e13341bea1763a35e01ecdecd45246c010f88f7028579e2a9434d6",
+   "reason": "Test"
+  }
+ ],
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261109-auftragskontakt-lager-platzhalter/",
+  "source": "git HEAD, hashgleich mit Server am 09.11.2026"
+ },
+ "tests": {
+  "tests/offer_booking_fallback_test.php": "grün (Gegenprobe ohne Korrektur rot)",
+  "composer check": "grün",
+  "angrenzende Tests": "53 ausgeführt; 13 rot identisch zur Baseline (u. a. *_mariadb_test ohne laufende lokale MariaDB, monolith_growth_guard)"
+ },
+ "open": [
+  "438 Produktivangebote speichern den alten Text mit Tippfehler als eigenen Wert – unverändert; Korrektur nur per Migration nach Nutzerentscheidung",
+  "Produktive Abnahme am echten Angebots-PDF nach Upload"
+ ]
+}

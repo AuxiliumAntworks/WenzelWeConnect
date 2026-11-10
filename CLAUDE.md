@@ -95,7 +95,9 @@ Never point workers or tests at the project `.env` (production credentials).
   note. Evidence (screenshots, logs) goes to `_manual/nachweise/<topic>-<YYYYMMDD>/`.
   The user uploads; report clearly what is locally tested vs. provided vs. uploaded vs. accepted.
 - **No new logic in `public/index.php` or `RouteHandlers/`**; new paths only in `routes.php`.
-- **Schema checks** only via `App\Core\DatabaseSchema`; schema changes only as migrations.
+- **Schema checks** only via `App\Core\DatabaseSchema`. **Every DB change** (schema and one-off
+  data changes/backfills/cleanups) only as a numbered migration in `_database/migrations/`;
+  no new runtime DDL, no ad-hoc SQL. The user uploads and runs `tools/migrate.php`.
 - **Sysadmin:** use `App\Auth\SysadminAccess`; re-check account state inside write transactions.
 - **Design is frozen:** no layout/label/flow changes without explicit approval; read
   `_docs/grafik-und-designregeln.md` before any UI change; back links via `page_back_action()`.

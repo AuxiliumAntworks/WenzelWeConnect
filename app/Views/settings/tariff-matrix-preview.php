@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 use App\Services\FreightMatrixParser;
-$isPalletTier = ($preview['schema'] ?? '') === 'pallet_tier_text_zones';
+// Nutzerentscheidung 09.11.2026: tiers with Palettenpreise are prices per load unit, not shipment totals.
+$isPalletTier = ($preview['schema'] ?? '') === 'pallet_tier_text_zones' && ($preview['price_basis'] ?? '') !== 'FP';
 
 \page_back_action('/system/settings/tariff-matrix?set_id='.(int)$setId, 'Zurück');
 \page_start('Matrix-Import testen / Vorschau', 'CSV-/Excel-Import prüfen, bevor Daten geschrieben werden.');
@@ -22,7 +23,7 @@ if ($zoneModelPayload && $senderForPreview === '') {
 } elseif ($zoneModelPayload && $matchedZoneModel) {
     echo '<div class="uk-alert-success" uk-alert><strong>Zentrales Zonenmodell erkannt:</strong> '.\e((string)($matchedZoneModel['name'] ?? ('ID '.$matchedZoneModel['id']))).'. Die Matrix wird beim Import automatisch diesem Modell zugeordnet.</div>';
 } elseif ($zoneModelPayload) {
-    echo '<div class="uk-alert-primary" uk-alert><strong>Zonenmodell-Erkennung:</strong> Die '.(in_array(($preview['schema'] ?? ''), ['pallet_weight_text_zones', 'pallet_tier_text_zones', 'freight_weight_text_zones', ...\App\Services\FreightMatrixBundleParser::SCHEMAS], true) ? 'Textzonen-Struktur' : 'PLZ-Struktur').' ist importfähig, aber noch keinem aktiven zentralen Zonenmodell zugeordnet. Mit aktivierter Option unten wird <code>'.\e($suggestedZoneModelName).'</code> zentral angelegt und später wiedererkannt.</div>';
+    echo '<div class="uk-alert-primary" uk-alert><strong>Zonenmodell-Erkennung:</strong> Die '.(\App\Services\FreightMatrixZoneText::isTextZones($preview) ? 'Textzonen-Struktur' : 'PLZ-Struktur').' ist importfähig, aber noch keinem aktiven zentralen Zonenmodell zugeordnet. Mit aktivierter Option unten wird <code>'.\e($suggestedZoneModelName).'</code> zentral angelegt und später wiedererkannt.</div>';
 } else {
     echo '<div class="uk-alert-warning" uk-alert><strong>Zonenmodell-Erkennung:</strong> Keine PLZ-Struktur im Import gefunden. Es wird kein Zonenmodell automatisch erkannt.</div>';
 }

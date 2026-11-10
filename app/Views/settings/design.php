@@ -494,8 +494,6 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
                     <?php endforeach; ?>
                 </div>
                 <hr>
-                <?php require __DIR__.'/intermodal-icons.php'; ?>
-                <hr>
                 <h3 class="wc-card__title">Engine und Ausgabe</h3>
                 <div class="wc-design-grid wc-design-grid--two">
                     <label class="wc-design-field"><span>PDF-Engine</span><?= Ui::dropdown('pdf_engine', ['auto' => 'Automatisch: mPDF, sonst Fallback', 'mpdf' => 'mPDF erzwingen', 'native' => 'Native Ausgabe'], $offerValue('pdf_engine', 'auto'), 'pdf-engine') ?></label>

@@ -239,23 +239,41 @@ final class OfferSettingsController extends AbstractController
             echo $this->render('settings/migration-required', ['title'=>'Mustertexte noch nicht installiert','subtitle'=>'Die Mustertexte benötigen ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);
             return;
         }
+        // CSRF first for POST (before any tenant lookup), as before.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { csrf_check(); }
+        // Paket C-II-c1/T8: tenant tabs; the selected tenant's offer administration maintains its own text templates.
+        $tenant = null; $tenantContexts = []; $tenantSuffix = '';
+        if (\App\Tenancy\TenantOfferTemplateMaintenance::tabsReady($pdo)) {
+            $actor = (int)(Auth::user()['id'] ?? 0);
+            try {
+                $tenantContexts = \App\Tenancy\TenantOfferTemplateMaintenance::contexts($pdo, $actor);
+                $tenant = \App\Tenancy\TenantOfferTemplateMaintenance::selected($pdo, $actor, $tenantContexts);
+            } catch (\DomainException $error) { http_response_code(403); echo \e($error->getMessage()); return; }
+            \App\Tenancy\TenantOfferTemplateMaintenance::requireTenant($pdo, $actor, $tenant);
+            $tenantSuffix = '&tenant='.$tenant;
+        } else {
+            \App\Tenancy\TenantOfferTemplateMaintenance::requireAdministration();
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            csrf_check();
             $action = (string)($_POST['action'] ?? 'save_template');
             $id = (int)($_POST['id'] ?? 0);
             $userId = current_user_id();
             if ($action === 'delete_template') {
-                \App\Services\OfferTextTemplateService::deactivate($pdo, $id, $userId);
-                redirect('/system/settings/text-templates?saved=1');
+                \App\Services\OfferTextTemplateService::deactivate($pdo, $id, $userId, $tenant);
+                redirect('/system/settings/text-templates?saved=1'.$tenantSuffix);
             }
             if ($action === 'apply_justify_existing_texts') {
+                // Changes the shared block library and all offer instances: previous path only.
+                if (\App\Tenancy\TenantOfferTemplateMaintenance::active() || ($tenant !== null && $tenant !== \App\Tenancy\TenantLegacyOwner::id($pdo))) { http_response_code(403); echo \e('Die Blocksatz-Übernahme für alle Texte ist nur für den Bestandsmandanten auf dem bisherigen Weg verfügbar.'); return; }
                 $counts = \App\Services\OfferTextAlignmentService::justifyAll($userId);
-                redirect('/system/settings/text-templates?saved=1&bulk_justify=1&blocks='.$counts['blocks'].'&instances='.$counts['instances']);
+                redirect('/system/settings/text-templates?saved=1&bulk_justify=1&blocks='.$counts['blocks'].'&instances='.$counts['instances'].$tenantSuffix);
             }
-            $id = \App\Services\OfferTextTemplateService::save($pdo, $id, $_POST, $userId);
-            redirect('/system/settings/text-templates?edit='.$id.'&saved=1');
+            $id = \App\Services\OfferTextTemplateService::save($pdo, $id, $_POST, $userId, $tenant);
+            redirect('/system/settings/text-templates?edit='.$id.'&saved=1'.$tenantSuffix);
         }
-        echo $this->render('settings/text-templates', \App\Services\OfferTextTemplateService::settingsData($pdo, (int)($_GET['edit'] ?? 0)));
+        $tenantTabs = $tenant === null ? '' : \App\Tenancy\TenantOfferTemplateMaintenance::tabs($tenantContexts, $tenant, '/system/settings/text-templates', 'Mandanten');
+        $legacyTenantSelected = !\App\Tenancy\TenantOfferTemplateMaintenance::active() && ($tenant === null || $tenant === \App\Tenancy\TenantLegacyOwner::id($pdo));
+        echo $this->render('settings/text-templates', \App\Services\OfferTextTemplateService::settingsData($pdo, (int)($_GET['edit'] ?? 0), $tenant) + compact('tenantTabs', 'tenant', 'legacyTenantSelected'));
     }
 
     public function intermodalTerminals(): void
@@ -265,9 +283,9 @@ final class OfferSettingsController extends AbstractController
             csrf_check();$id=(int)($_POST['id']??0);
             if(($_POST['action']??'')==='delete'){if($id<=0){redirect('/system/settings/intermodal-terminals?error=delete');}try{$stmt=$pdo->prepare('SELECT name FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$id]);$name=(string)($stmt->fetchColumn()?:'');$pdo->prepare('DELETE FROM offer_intermodal_terminals WHERE id=:id LIMIT 1')->execute([':id'=>$id]);Audit::log('intermodal_terminal.deleted',current_user_id(),'offer_intermodal_terminals',(string)$id,['name'=>$name]);redirect('/system/settings/intermodal-terminals?deleted=1');}catch(Throwable $e){error_log('intermodal terminal delete failed: '.$e->getMessage());redirect('/system/settings/intermodal-terminals?error=delete');}}
             $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:\App\Services\OfferBlockSectorService::codeFromName($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(\App\Services\IntermodalOfferService::directionOptions()[$direction])){$direction='both';}if($name===''){redirect('/system/settings/intermodal-terminals?error=required');}
-            $decimal=static fn(string $value): ?float=>is_numeric(str_replace(',','.',$value))?(float)str_replace(',','.',$value):null;
-            $params=[':code'=>$code,':name'=>$name,':direction'=>$direction,':street'=>trim((string)($_POST['street']??'')),':zip'=>trim((string)($_POST['zip']??'')),':city'=>trim((string)($_POST['city']??'')),':country_code'=>strtoupper(substr(trim((string)($_POST['country_code']??'')),0,5)),':latitude'=>$decimal(trim((string)($_POST['latitude']??''))),':longitude'=>$decimal(trim((string)($_POST['longitude']??''))),':notes'=>trim((string)($_POST['notes']??'')),':sort_order'=>(int)($_POST['sort_order']??100),':is_active'=>isset($_POST['is_active'])?1:0];
-            try{$check=$pdo->prepare('SELECT 1 FROM offer_intermodal_terminals WHERE code=:code'.($id>0?' AND id<>:id':'').' LIMIT 1');$checkParams=[':code'=>$code];if($id>0){$checkParams[':id']=$id;}$check->execute($checkParams);if($check->fetchColumn()){redirect('/system/settings/intermodal-terminals?error=duplicate');}if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_intermodal_terminals SET code=:code,name=:name,direction=:direction,street=:street,zip=:zip,city=:city,country_code=:country_code,latitude=:latitude,longitude=:longitude,notes=:notes,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE id=:id')->execute($params);}else{$pdo->prepare('INSERT INTO offer_intermodal_terminals (code,name,direction,street,zip,city,country_code,latitude,longitude,notes,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:direction,:street,:zip,:city,:country_code,:latitude,:longitude,:notes,:sort_order,:is_active,NOW(),NOW())')->execute($params);}}catch(Throwable $e){error_log('intermodal terminal save failed: '.$e->getMessage());redirect('/system/settings/intermodal-terminals?error=save');}redirect('/system/settings/intermodal-terminals?saved=1');
+            // Koordinaten werden seit 05.11.2026 nicht mehr gepflegt; gespeicherte Werte bleiben unverändert.
+            $params=[':code'=>$code,':name'=>$name,':direction'=>$direction,':street'=>trim((string)($_POST['street']??'')),':zip'=>trim((string)($_POST['zip']??'')),':city'=>trim((string)($_POST['city']??'')),':country_code'=>strtoupper(substr(trim((string)($_POST['country_code']??'')),0,5)),':notes'=>trim((string)($_POST['notes']??'')),':sort_order'=>(int)($_POST['sort_order']??100),':is_active'=>isset($_POST['is_active'])?1:0];
+            try{$check=$pdo->prepare('SELECT 1 FROM offer_intermodal_terminals WHERE code=:code'.($id>0?' AND id<>:id':'').' LIMIT 1');$checkParams=[':code'=>$code];if($id>0){$checkParams[':id']=$id;}$check->execute($checkParams);if($check->fetchColumn()){redirect('/system/settings/intermodal-terminals?error=duplicate');}if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_intermodal_terminals SET code=:code,name=:name,direction=:direction,street=:street,zip=:zip,city=:city,country_code=:country_code,notes=:notes,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE id=:id')->execute($params);}else{$pdo->prepare('INSERT INTO offer_intermodal_terminals (code,name,direction,street,zip,city,country_code,notes,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:direction,:street,:zip,:city,:country_code,:notes,:sort_order,:is_active,NOW(),NOW())')->execute($params);}}catch(Throwable $e){error_log('intermodal terminal save failed: '.$e->getMessage());redirect('/system/settings/intermodal-terminals?error=save');}redirect('/system/settings/intermodal-terminals?saved=1');
         }
         $edit=null;$editId=(int)($_GET['edit']??0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
         echo $this->render('settings/intermodal-terminals',['edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_intermodal_terminals ORDER BY is_active DESC,sort_order,name')->fetchAll(),'directions'=>\App\Services\IntermodalOfferService::directionOptions(),'countries'=>\App\Services\IntermodalOfferService::countryOptions()]);
@@ -317,6 +335,9 @@ final class OfferSettingsController extends AbstractController
             csrf_check();$action=(string)($_POST['action']??'');
             if($action==='save_zone_model'){$id=(int)($_POST['id']??0);$country=strtoupper(substr(trim((string)($_POST['country_code']??'AT')),0,2))?:'AT';$name=trim((string)($_POST['name']??''));if($name==='')redirect('/system/settings/zone-models?error=missing_name');$data=[':country'=>$country,':name'=>$name,':sender'=>trim((string)($_POST['sender_location_label']??''))?:null,':description'=>trim((string)($_POST['description']??''))?:null,':parcel'=>isset($_POST['is_parcel_shipping'])?1:0,':active'=>isset($_POST['is_active'])?1:0,':sort'=>(int)($_POST['sort_order']??100),':user'=>current_user_id()];if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_models SET country_code=:country,name=:name,sender_location_label=:sender,description=:description,is_parcel_shipping=:parcel,is_active=:active,sort_order=:sort,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute($data);}else{$data[':created']=$data[':user'];$pdo->prepare('INSERT INTO freight_zone_models (country_code,name,sender_location_label,description,is_parcel_shipping,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:country,:name,:sender,:description,:parcel,:active,:sort,:created,:user,NOW(),NOW())')->execute($data);}redirect('/system/settings/zone-models?saved=1&country='.urlencode($country));}
             if($action==='toggle_zone_model'){$pdo->prepare('UPDATE freight_zone_models SET is_active=IF(is_active=1,0,1),updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':id'=>(int)($_POST['id']??0),':user'=>current_user_id()]);redirect('/system/settings/zone-models?saved=1');}
+            // Nutzerauftrag 09.11.2026: zone with its PLZ ranges in one step; errors keep the input on the page.
+            if($action==='save_zone'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$zoneResult=\App\Services\ZoneModelZoneEditor::save($pdo,$modelId,$_POST);if($zoneResult['ok'])redirect('/system/settings/zone-models?edit='.$modelId.'&saved=1&zone='.$zoneResult['zone_id'].'#zone-'.$zoneResult['zone_id']);http_response_code(422);$zoneForm=$zoneResult;}
+            if($action==='delete_zone'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$deleted=\App\Services\ZoneModelZoneEditor::delete($pdo,$modelId,(int)($_POST['zone_id']??0));redirect('/system/settings/zone-models?edit='.$modelId.($deleted?'&zone_deleted=1':'&zone_delete_failed=1').'#zones');}
             if($action==='save_model_zone'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$id=(int)($_POST['id']??0);$data=[':model'=>$modelId,':number'=>(int)($_POST['zone_number']??1),':name'=>trim((string)($_POST['zone_name']??'')),':description'=>trim((string)($_POST['description']??''))?:null,':sort'=>(int)($_POST['sort_order']??100)];if($modelId<=0||$data[':name']==='')redirect('/system/settings/zone-models?edit='.$modelId.'&error=zone');if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_model_zones SET zone_model_id=:model,zone_number=:number,zone_name=:name,description=:description,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}else{$pdo->prepare('INSERT INTO freight_zone_model_zones (zone_model_id,zone_number,zone_name,description,sort_order,created_at,updated_at) VALUES (:model,:number,:name,:description,:sort,NOW(),NOW())')->execute($data);}redirect('/system/settings/zone-models?edit='.$modelId.'&saved=1#zones');}
             if($action==='save_model_range'&&$tablesReady){$modelId=(int)($_POST['zone_model_id']??0);$id=(int)($_POST['id']??0);$data=[':zone'=>(int)($_POST['zone_id']??0),':from'=>trim((string)($_POST['plz_from']??'')),':to'=>trim((string)($_POST['plz_to']??'')),':label'=>trim((string)($_POST['label']??''))?:null,':sort'=>(int)($_POST['sort_order']??100)];if($modelId<=0||$data[':zone']<=0||$data[':from']===''||$data[':to']==='')redirect('/system/settings/zone-models?edit='.$modelId.'&error=range');if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_zone_model_plz_ranges SET zone_id=:zone,plz_from=:from,plz_to=:to,label=:label,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}else{$pdo->prepare('INSERT INTO freight_zone_model_plz_ranges (zone_id,plz_from,plz_to,label,sort_order,created_at,updated_at) VALUES (:zone,:from,:to,:label,:sort,NOW(),NOW())')->execute($data);}redirect('/system/settings/zone-models?edit='.$modelId.'&saved=1#ranges');}
         }
@@ -325,7 +346,7 @@ final class OfferSettingsController extends AbstractController
         $where=[];$params=[];if($country!==''){$where[]='zm.country_code=:country';$params[':country']=$country;}if($search!==''){$where[]='(zm.name LIKE :search OR zm.sender_location_label LIKE :search OR zm.description LIKE :search)';$params[':search']='%'.$search.'%';}$join=$tablesReady?'LEFT JOIN freight_zone_model_zones z ON z.zone_model_id=zm.id':'';$stmt=$pdo->prepare('SELECT zm.*,'.($tablesReady?'COUNT(DISTINCT z.id)':'0').' AS zone_count FROM freight_zone_models zm '.$join.' '.($where?'WHERE '.implode(' AND ',$where):'').' GROUP BY zm.id ORDER BY zm.country_code,zm.sort_order,zm.name LIMIT 300');$stmt->execute($params);
         $edit=['id'=>0,'country_code'=>$country?:'AT','name'=>'','sender_location_label'=>'','description'=>'','is_parcel_shipping'=>0,'sort_order'=>100,'is_active'=>1];if($editId>0){$query=$pdo->prepare('SELECT * FROM freight_zone_models WHERE id=:id');$query->execute([':id'=>$editId]);$edit=$query->fetch()?:$edit;}
         $zones=$ranges=[];$zoneEdit=['id'=>0,'zone_number'=>1,'zone_name'=>'','description'=>'','sort_order'=>100];$rangeEdit=['id'=>0,'zone_id'=>0,'plz_from'=>'','plz_to'=>'','label'=>'','sort_order'=>100];if($editId>0&&$tablesReady){$query=$pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE zone_model_id=:id ORDER BY sort_order,zone_number');$query->execute([':id'=>$editId]);$zones=$query->fetchAll();$rangeEdit['zone_id']=$zones[0]['id']??0;$zoneEditId=(int)($_GET['zone_edit']??0);if($zoneEditId>0){$query=$pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE id=:id AND zone_model_id=:model');$query->execute([':id'=>$zoneEditId,':model'=>$editId]);$zoneEdit=$query->fetch()?:$zoneEdit;}$query=$pdo->prepare('SELECT r.*,z.zone_number,z.zone_name FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE z.zone_model_id=:id ORDER BY z.sort_order,r.sort_order,r.plz_from');$query->execute([':id'=>$editId]);$ranges=$query->fetchAll();$rangeEditId=(int)($_GET['range_edit']??0);if($rangeEditId>0){$query=$pdo->prepare('SELECT r.* FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE r.id=:id AND z.zone_model_id=:model');$query->execute([':id'=>$rangeEditId,':model'=>$editId]);$rangeEdit=$query->fetch()?:$rangeEdit;}}
-        echo $this->render('settings/zone-models',['countries'=>$pdo->query('SELECT country_code,name FROM freight_countries WHERE is_active=1 ORDER BY name')->fetchAll(),'models'=>$stmt->fetchAll(),'edit'=>$edit,'editId'=>$editId,'country'=>$country,'search'=>$search,'tablesReady'=>$tablesReady,'zones'=>$zones,'ranges'=>$ranges,'zoneEdit'=>$zoneEdit,'rangeEdit'=>$rangeEdit]);
+        echo $this->render('settings/zone-models',['countries'=>$pdo->query('SELECT country_code,name FROM freight_countries WHERE is_active=1 ORDER BY name')->fetchAll(),'models'=>$stmt->fetchAll(),'edit'=>$edit,'editId'=>$editId,'country'=>$country,'search'=>$search,'tablesReady'=>$tablesReady,'zones'=>$zones,'ranges'=>$ranges,'zoneEdit'=>$zoneEdit,'rangeEdit'=>$rangeEdit,'zoneForm'=>$zoneForm??null]);
     }
 
     public function zoneModelImport(): void
@@ -497,7 +518,6 @@ final class OfferSettingsController extends AbstractController
                 http_response_code(422);
                 $freightImportDraft = \App\Services\OfferFreightImportValidation::draft($_POST);
             } elseif (isset($_POST['freight_ai_action'])) {
-                \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Die KI-Übernahme');
                 echo (new FreightMatrixAiImportController())->handle($pdo, $offerId, $blockInstanceId);
                 return;
             } else {
@@ -508,7 +528,7 @@ final class OfferSettingsController extends AbstractController
         $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
         $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
         $matrixDestinationCountry = \App\Services\OfferFreightImportCountry::forBlock($freightBlockData, $recipientCountry);
-        $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+        $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1'.\App\Tenancy\LegacyOfferResourceFilter::scope($pdo, 'tariff', 's').' ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
         $sets = \App\Services\OfferFreightImportCountry::setsForBlock($sets, $matrixDestinationCountry, $freightBlockData);
         // Further tenants: only tariff sets owned by or granted to them (decision C5; the tenant PDF requires it).
         $freightResourceTenant = \App\Tenancy\LegacyOfferTenantGate::tenant();
@@ -710,6 +730,19 @@ final class OfferSettingsController extends AbstractController
             : '';
         $bulkiness=\App\Services\OfferFreightBulkinessService::formData($pdo,$offerId,$blockInstanceId,$selectedSetId);
         $freightTexts = $blockInstanceId > 0 ? \App\Services\OfferFreightTextService::formData($pdo, $offerId, $blockInstanceId) : null;
+        // Nutzerauftrag 09.11.2026: zone model overview under "Weitere Einstellungen" only for active global sysadmins.
+        $freightZoneModel = is_array($freightTexts) && !Auth::viewAsRoleId() && Auth::isSysadmin()
+            ? \App\Services\OfferFreightZoneModelOverview::load($pdo, \App\Services\OfferFreightZoneModelOverview::zoneModelId($freightBlockData, $selectedSet), \App\Http\TenantAreaBoundary::opens(\App\Services\OfferFreightZoneModelOverview::SETTINGS_PATH))
+            : null;
+        // Nutzerauftrag 09.11.2026: comparison matrix PLZ ↔ zone model and copy action (sysadmin, open offer, exclusive tariff set).
+        $freightZoneSync = null;
+        if ($freightZoneModel !== null && $freightZoneModel['model'] !== null && $selectedSetId > 0 && $blockInstanceId > 0) {
+            $freightZoneSync = \App\Services\OfferFreightZonePlzSync::preview($pdo, $offerId, $blockInstanceId, (int)$selectedSetId, (int)$freightZoneModel['model']['id']);
+            $freightZoneSync['allowed'] = \App\Http\TenantAreaBoundary::opens('/system/offers/freight/zone-plz-sync');
+            $freightZoneSync['tariff_set_id'] = (int)$selectedSetId;
+            $freightZoneSync['error'] = isset($_GET['zone_plz_failed']) ? (string)($_SESSION['freight_zone_plz_error'] ?? 'Die PLZ konnten nicht übernommen werden.') : '';
+            unset($_SESSION['freight_zone_plz_error']);
+        }
         $freightPriceUnit = $blockInstanceId > 0 && $lines && $zones && $customerRows
             ? \App\Services\OfferFreightPriceUnit::form($offerId, $blockInstanceId, $freightBlockData, \App\Services\FreightPriceUnitCatalog::read($pdo), $freightTexts['draft'] ?? []) : null;
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
@@ -731,6 +764,26 @@ final class OfferSettingsController extends AbstractController
     public function blockGroups(): void { (new OfferBlockGroupSettingsService())->handle(); }
     public function services(): void { (new OfferServicesSettingsService())->handle('/system/settings/services'); }
     public function legacyServices(): void { (new OfferServicesSettingsService())->handle('/system/offers/services'); }
+    /** T6/T7: PDF template settings of the workspace tenant, reachable through the blocks having template settings. */
+    private function tenantPdfTemplates(\PDO $pdo): void
+    {
+        \App\Tenancy\TenantOfferTemplateMaintenance::requireAdministration();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Die Pflege der gemeinsamen Bausteinbibliothek');
+        }
+        header('Cache-Control: no-store');
+        $blocks = array_values(array_filter($pdo->query('SELECT * FROM offer_blocks WHERE is_active=1'.(\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_blocks', 'deleted_at') ? ' AND deleted_at IS NULL' : '').' ORDER BY sort_order,name,id')->fetchAll(\PDO::FETCH_ASSOC),
+            static fn(array $block): bool => \App\Services\OfferBlockPdfTemplatePanel::supports($block)));
+        $editBlock = null;
+        foreach ($blocks as $block) if ((int)$block['id'] === (int)($_GET['edit'] ?? 0)) $editBlock = $block;
+        $pdfTemplatePanel = $editBlock ? \App\Services\OfferBlockPdfTemplatePanel::load($pdo, $editBlock) : [];
+        if ($editBlock && empty($pdfTemplatePanel['notice']) && (int)($pdfTemplatePanel['selected'] ?? 0) === 0 && !empty($pdfTemplatePanel['templates'])) {
+            $pdfTemplatePanel['selected'] = (int)$pdfTemplatePanel['templates'][0]['id'];
+        }
+        echo $this->render('settings/blocks-tenant-pdf', compact('blocks', 'editBlock', 'pdfTemplatePanel'));
+    }
+
     public function blocks(): void
     {
         \require_login();
@@ -750,6 +803,10 @@ final class OfferSettingsController extends AbstractController
             ]);
             return;
         }
+
+        // Paket C-II-c2b (decision T6): in a further tenant's workspace this page only maintains the tenant's own PDF
+        // templates; the shared block library is neither shown nor changeable there.
+        if (\App\Tenancy\TenantOfferTemplateMaintenance::furtherTenant()) { $this->tenantPdfTemplates($pdo); return; }
 
         $tenantIntroError = '';
         $tenantIntroDraft = null;
@@ -1132,6 +1189,15 @@ final class OfferSettingsController extends AbstractController
                 } catch (RuntimeException $e) {
                     redirect($matrixBasePath.'?set_id='.$setId.'&zone_error='.urlencode($e->getMessage()));
                 }
+                // Nutzerauftrag 09.11.2026: separate PDF row hint („Hinweis“) next to „Info“.
+                $hintUpdate = null;
+                if (is_array($postedRows) && \App\Services\FreightMatrixRowHint::ready($pdo)) {
+                    foreach ($postedRows as $rowData) {
+                        $hintError = is_array($rowData) && array_key_exists('hint_text', $rowData) ? \App\Services\FreightMatrixRowHint::error((string)$rowData['hint_text']) : null;
+                        if ($hintError !== null) { redirect($matrixBasePath.'?set_id='.$setId.'&zone_error='.urlencode($hintError)); }
+                    }
+                    $hintUpdate = $pdo->prepare('UPDATE freight_tariff_price_rows SET hint_text=:hint WHERE id=:row_id AND tariff_set_id=:set_id');
+                }
                 if (is_array($postedRows)) {
                     $rowUpdate = $pdo->prepare('UPDATE freight_tariff_price_rows SET pallet_count=:pallet_count, weight_from_kg=:weight_from_kg, weight_to_kg=:weight_to_kg, row_label=:row_label, info_text=:info_text, sort_order=:sort_order, updated_at=NOW() WHERE id=:row_id AND tariff_set_id=:set_id');
                     foreach ($postedRows as $rowId => $rowData) {
@@ -1159,6 +1225,10 @@ final class OfferSettingsController extends AbstractController
                                 ':row_id' => $rowId,
                                 ':set_id' => $setId,
                             ]);
+                            if ($hintUpdate !== null && array_key_exists('hint_text', $rowData)) {
+                                $hintText = \App\Services\FreightMatrixRowHint::clean((string)$rowData['hint_text']);
+                                $hintUpdate->execute([':hint' => $hintText !== '' ? $hintText : null, ':row_id' => $rowId, ':set_id' => $setId]);
+                            }
                         } catch (Throwable $e) {
                             // Bei doppelter Palettenanzahl die Zeile nicht abbrechen lassen; die Preise werden trotzdem gespeichert.
                         }
@@ -1283,7 +1353,7 @@ final class OfferSettingsController extends AbstractController
                             $zoneMap=[]; $zones=$pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY CAST(zone_number AS UNSIGNED) ASC, sort_order ASC, id ASC'); $zones->execute([':id'=>$sourceId]);
                             foreach($zones->fetchAll() as $z){ $pdo->prepare('INSERT INTO freight_tariff_zones (tariff_set_id, zone_number, zone_name, description, sort_order, created_at, updated_at) VALUES (:set,:zone_number,:zone_name,:description,:sort_order,NOW(),NOW())')->execute([':set'=>$newSetId, ':zone_number'=>$z['zone_number'], ':zone_name'=>$z['zone_name'], ':description'=>$z['description'], ':sort_order'=>$z['sort_order']]); $newZone=(int)$pdo->lastInsertId(); $zoneMap[(int)$z['id']]=$newZone; $plz=$pdo->prepare('SELECT * FROM freight_tariff_zone_plz_ranges WHERE zone_id=:id'); $plz->execute([':id'=>(int)$z['id']]); foreach($plz->fetchAll() as $pr){ $pdo->prepare('INSERT INTO freight_tariff_zone_plz_ranges (zone_id,country_code,plz_from,plz_to,label,sort_order,created_at,updated_at) VALUES (:zone,:country_code,:plz_from,:plz_to,:label,:sort_order,NOW(),NOW())')->execute([':zone'=>$newZone, ':country_code'=>$countryCode, ':plz_from'=>$pr['plz_from'], ':plz_to'=>$pr['plz_to'], ':label'=>$pr['label'], ':sort_order'=>$pr['sort_order']]); } }
                             $rowMap=[]; $rows=$pdo->prepare('SELECT * FROM freight_tariff_price_rows WHERE tariff_set_id=:id ORDER BY sort_order,pallet_count'); $rows->execute([':id'=>$sourceId]);
-                            foreach($rows->fetchAll() as $r){ $pdo->prepare('INSERT INTO freight_tariff_price_rows (tariff_set_id,pallet_count,weight_from_kg,weight_to_kg,row_label,info_text,sort_order,created_at,updated_at) VALUES (:set,:pallet_count,:weight_from_kg,:weight_to_kg,:row_label,:info_text,:sort_order,NOW(),NOW())')->execute([':set'=>$newSetId, ':pallet_count'=>$r['pallet_count'], ':weight_from_kg'=>$r['weight_from_kg'] ?? null, ':weight_to_kg'=>$r['weight_to_kg'] ?? null, ':row_label'=>$r['row_label'], ':info_text'=>$r['info_text'] ?? null, ':sort_order'=>$r['sort_order']]); $rowMap[(int)$r['id']]=(int)$pdo->lastInsertId(); }
+                            foreach($rows->fetchAll() as $r){ $pdo->prepare('INSERT INTO freight_tariff_price_rows (tariff_set_id,pallet_count,weight_from_kg,weight_to_kg,row_label,info_text,sort_order,created_at,updated_at) VALUES (:set,:pallet_count,:weight_from_kg,:weight_to_kg,:row_label,:info_text,:sort_order,NOW(),NOW())')->execute([':set'=>$newSetId, ':pallet_count'=>$r['pallet_count'], ':weight_from_kg'=>$r['weight_from_kg'] ?? null, ':weight_to_kg'=>$r['weight_to_kg'] ?? null, ':row_label'=>$r['row_label'], ':info_text'=>$r['info_text'] ?? null, ':sort_order'=>$r['sort_order']]); $rowMap[(int)$r['id']]=(int)$pdo->lastInsertId(); if(trim((string)($r['hint_text'] ?? ''))!==''){ $pdo->prepare('UPDATE freight_tariff_price_rows SET hint_text=:hint WHERE id=:id')->execute([':hint'=>$r['hint_text'], ':id'=>$rowMap[(int)$r['id']]]); } }
                             $prices=$pdo->prepare('SELECT * FROM freight_tariff_prices WHERE tariff_set_id=:id'); $prices->execute([':id'=>$sourceId]);
                             foreach($prices->fetchAll() as $pr){ if(isset($rowMap[(int)$pr['price_row_id']],$zoneMap[(int)$pr['zone_id']])){ $pdo->prepare('INSERT INTO freight_tariff_prices (tariff_set_id,price_row_id,zone_id,net_price,currency,created_at,updated_at) VALUES (:set,:row,:zone,:price,:currency,NOW(),NOW())')->execute([':set'=>$newSetId, ':row'=>$rowMap[(int)$pr['price_row_id']], ':zone'=>$zoneMap[(int)$pr['zone_id']], ':price'=>$pr['net_price'], ':currency'=>$pr['currency']]); } }
                             $pdo->commit(); redirect('/system/settings/tariff-matrix?set_id='.$newSetId.'&created=1');

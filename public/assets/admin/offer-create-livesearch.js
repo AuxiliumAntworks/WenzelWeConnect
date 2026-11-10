@@ -22,6 +22,8 @@
   var openCustomerButton = document.getElementById('offer-open-customer-button');
   var customerPicker = document.getElementById('offerCustomerPicker');
   var contactPicker = document.getElementById('offerContactPicker');
+  var contactNoneBox = document.getElementById('offer-contact-none');
+  var contactRequiredMark = document.getElementById('offer-contact-required-mark');
   var customerUrl = form.getAttribute('data-customer-search-url') || '/system/offers/customer-search';
   var contactUrl = form.getAttribute('data-contact-search-url') || '/system/offers/contact-search';
   var addressUrl = form.getAttribute('data-address-search-url') || '/system/offers/address-search';
@@ -215,14 +217,23 @@
     return card;
   }
 
+  function contactNone() {
+    return !!(contactNoneBox && contactNoneBox.checked);
+  }
+
   function renderSelected() {
     customerSelected.innerHTML = '';
     contactSelected.innerHTML = '';
 
+    if (contactNone()) {
+      // "Kein Ansprechpartner": keine Kontaktauswahl mitsenden, auch nicht nach automatischer Vorbelegung.
+      contactSelect.value = '';
+      Array.prototype.forEach.call(contactIdsSelect.options, function (option) { option.selected = false; });
+    }
     var customerOption = selectedOption(customerSelect);
     var contactOption = selectedOption(contactSelect);
-    contactInput.setCustomValidity(contactOption ? '' : 'Bitte mindestens einen Ansprechpartner aus der Livesuche auswählen.');
-    if (contactOption) contactInput.setAttribute('aria-invalid', 'false');
+    contactInput.setCustomValidity(contactOption || contactNone() ? '' : 'Bitte mindestens einen Ansprechpartner aus der Livesuche auswählen.');
+    if (contactOption || contactNone()) contactInput.setAttribute('aria-invalid', 'false');
 
     if (customerOption) {
       var customerName = text(customerOption.dataset.customerName || customerOption.textContent);
@@ -675,7 +686,7 @@
     }
     customerInput.setCustomValidity('');
     customerInput.setAttribute('aria-invalid', 'false');
-    if (!contactSelect.value) {
+    if (!contactSelect.value && !contactNone()) {
       event.preventDefault();
       contactInput.setCustomValidity('Bitte mindestens einen Ansprechpartner aus der Livesuche auswählen.');
       contactInput.reportValidity();
@@ -686,6 +697,30 @@
 
   if (addressSelect) addressSelect.addEventListener('change', renderAddressSchedule);
   renderAddressSchedule();
+
+  function applyContactNone() {
+    var none = contactNone();
+    if (none) {
+      contactInput.value = '';
+      closeResults(contactResults);
+    }
+    contactInput.disabled = none;
+    contactInput.setAttribute('aria-required', none ? 'false' : 'true');
+    if (contactRequiredMark) contactRequiredMark.hidden = none;
+    if (contactClear) contactClear.hidden = none;
+  }
+  if (contactNoneBox) {
+    contactNoneBox.addEventListener('change', function () {
+      applyContactNone();
+      if (contactNone()) {
+        clearContact(false);
+      } else {
+        renderSelected();
+        contactInput.focus();
+      }
+    });
+    applyContactNone();
+  }
 
   var initialCustomer = selectedOption(customerSelect);
   var initialContact = selectedOption(contactSelect);

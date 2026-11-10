@@ -17,6 +17,9 @@ final class OfferPriceRequestService
         header('Content-Type: application/json; charset=utf-8');
         try {
             $customerId = (int)($_GET['customer_id'] ?? 0);
+            // Paket C-II-b2: view right and a customer usable in the tenant's offers.
+            try { \App\Tenancy\TenantPriceRequestAccess::current()?->customer($customerId); \App\Tenancy\TenantPriceRequestAccess::current()?->requireAction('view'); }
+            catch (\DomainException $e) { http_response_code(403); echo json_encode(['ok'=>false, 'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
             $addresses = \App\Services\SpotPriceRequestService::customerMasterAddresses($pdo, $customerId);
             if (!$addresses) {
                 echo json_encode(['ok'=>false, 'message'=>'Für diesen Kunden wurde keine Stammdatenadresse gefunden.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -33,6 +36,7 @@ final class OfferPriceRequestService
     public function createPage(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        \App\Tenancy\TenantPriceRequestAccess::guard('create');
         try {
             $blockPrefill = OfferBlockPriceRequestService::load($pdo, $_GET);
             $mailPrefill = $blockPrefill ?? MailOfferPricePrefillService::load($pdo, $_SESSION, $_GET, (int)current_user_id());
@@ -42,10 +46,10 @@ final class OfferPriceRequestService
         try {
             $customerNumberExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'customer_number') ? 'customer_number' : (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'main_customer_number') ? 'main_customer_number' : '""');
             $cityExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'city') ? 'city' : '""';
-            $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers ORDER BY name LIMIT 2500')->fetchAll() ?: [];
+            $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers WHERE 1=1'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customers.id').' ORDER BY name LIMIT 2500')->fetchAll() ?: [];
         } catch (Throwable) {}
         $customerContacts = [];
-        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","") ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
+        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","")'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customer_contacts.customer_id').' ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
         if ($mailPrefill['customer_id'] > 0) {
             // Keep a recognised customer/contact visible even beyond the legacy list limits.
             if (!in_array($mailPrefill['customer_id'], array_map('intval', array_column($customers, 'id')), true)) {
@@ -66,6 +70,7 @@ final class OfferPriceRequestService
     public function create(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        $tenantAccess = \App\Tenancy\TenantPriceRequestAccess::guard('create');
         try {
             $blockPrefill = OfferBlockPriceRequestService::load($pdo, $_POST);
             MailOfferPricePrefillService::validatePost($_POST);
@@ -74,6 +79,7 @@ final class OfferPriceRequestService
             $dispatchers = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['spot_dispatcher_user_ids'] ?? [])), static fn($v)=>$v>0)));
             $customerId = (int)($_POST['spot_customer_id'] ?? 0);
             $contactId = (int)($_POST['spot_customer_contact_id'] ?? 0);
+            $tenantAccess?->customer($customerId);
             if ($customerId <= 0) {
                 $customerId = 0;
                 $contactId = 0;
@@ -105,6 +111,7 @@ final class OfferPriceRequestService
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)($_GET['id'] ?? 0);
+        \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'create');
         $r=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
         $payload=(array)($r['payload'] ?? []);
@@ -118,10 +125,10 @@ final class OfferPriceRequestService
         try {
             $customerNumberExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'customer_number') ? 'customer_number' : (\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'main_customer_number') ? 'main_customer_number' : '""');
             $cityExpr = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'customers', 'city') ? 'city' : '""';
-            $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers ORDER BY name LIMIT 2500')->fetchAll() ?: [];
+            $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers WHERE 1=1'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customers.id').' ORDER BY name LIMIT 2500')->fetchAll() ?: [];
         } catch (Throwable) {}
         $customerContacts=[];
-        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","") ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
+        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","")'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customer_contacts.customer_id').' ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
         $dispatcherUsers=\App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
         $selectedDispatchers=[];
         foreach((array)($r['dispatchers'] ?? []) as $d){ $selectedDispatchers[(int)($d['user_id'] ?? 0)] = true; }
@@ -162,13 +169,14 @@ final class OfferPriceRequestService
     public function update(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
-        $id=(int)($_POST['id'] ?? 0); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){redirect('/system/offers/price-requests');}
+        $id=(int)($_POST['id'] ?? 0); \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'create'); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){redirect('/system/offers/price-requests');}
         try {
             $payload=\App\Services\SpotPriceRequestService::payloadFromPost((array)($r['payload'] ?? []));
             $payload['requested_price_mode'] = SpotPriceResponseService::requestedMode($_POST);
             $dispatchers=array_values(array_unique(array_filter(array_map('intval',(array)($_POST['spot_dispatcher_user_ids'] ?? [])),static fn($v)=>$v>0)));
             $customerId=(int)($_POST['spot_customer_id'] ?? 0);
             $contactId=(int)($_POST['spot_customer_contact_id'] ?? 0);
+            \App\Tenancy\TenantPriceRequestAccess::current()?->customer($customerId);
             if($customerId<=0){$customerId=0;$contactId=0;}
             elseif($contactId>0){$chk=$pdo->prepare('SELECT COUNT(*) FROM customer_contacts WHERE id=:id AND customer_id=:customer_id LIMIT 1'); $chk->execute([':id'=>$contactId, ':customer_id'=>$customerId]); if((int)$chk->fetchColumn()<=0){throw new RuntimeException('Der ausgewählte Ansprechpartner gehört nicht zum ausgewählten Kunden. Bitte Kunde und Ansprechpartner neu auswählen.');}}
             \App\Services\SpotPriceRequestService::update($pdo,$id,$payload,$dispatchers,$customerId ?: null,$contactId ?: null);
@@ -188,7 +196,7 @@ final class OfferPriceRequestService
             \App\Services\SpotPriceRequestService::notifyCreatorStatus($pdo, $id, $oldStatus, $status, 'update');
             redirect('/system/offers/price-requests/show?id='.$id.'&saved=1&request_updated=1');
         } catch (Throwable $e) {
-            http_response_code($e instanceof \InvalidArgumentException ? 422 : 500); page_start('Preisanfrage konnte nicht aktualisiert werden'); echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div><p><a class="uk-button uk-button-default" href="/system/offers/price-requests/edit?id='.$id.'">Zurück zur Bearbeitung</a></p>'; page_end(); exit;
+            http_response_code($e instanceof \DomainException ? 403 : ($e instanceof \InvalidArgumentException ? 422 : 500)); page_start('Preisanfrage konnte nicht aktualisiert werden'); echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div><p><a class="uk-button uk-button-default" href="/system/offers/price-requests/edit?id='.$id.'">Zurück zur Bearbeitung</a></p>'; page_end(); exit;
         }
     }
 
@@ -202,6 +210,7 @@ final class OfferPriceRequestService
             page_end(); exit;
         }
         $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
+        \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'create');
         try {
             $deleted = \App\Services\SpotPriceRequestService::delete($pdo, $id);
             redirect('/system/offers/price-requests'.($deleted ? '?deleted=1' : '?delete_missing=1'));
@@ -217,6 +226,7 @@ final class OfferPriceRequestService
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $id=(int)(($_POST['id'] ?? $_GET['id'] ?? 0));
+        \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'respond');
         $r=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'){
@@ -237,7 +247,7 @@ final class OfferPriceRequestService
     public function show(): void
     {
         require_login(); Auth::requirePermission('offers.view'); \App\Http\OfferModuleAccess::requireReady(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
-        $id=(int)($_GET['id'] ?? 0); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
+        $id=(int)($_GET['id'] ?? 0); \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'view'); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
         $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
         $loadSecuringHtml = LoadSecuringService::snapshotHtml((array)($payload['load_securing'] ?? []));
         $typeLabel = \App\Services\SpotPriceRequestService::typeLabel((string)($r['request_type'] ?? ($payload['type'] ?? 'ltl')));
@@ -251,8 +261,9 @@ final class OfferPriceRequestService
         page_back_action('/system/offers/price-requests', 'Zurück zur Übersicht');
         page_start('Preisanfrage Tagespreis', (string)($r['customer_name'] ?? '').' · '.e($typeLabel)); alert_saved();
         if(isset($_GET['status_rejected'])) echo '<div class="uk-alert-success" uk-alert>Ihre Antwort wurde als abgelehnt gespeichert.</div>';
-        $rejectAction = '<a class="uk-button uk-button-danger" href="/system/offers/price-requests/reject?id='.$id.'"><span uk-icon="ban"></span> Ablehnen</a>';
-        echo '<div class="w-actionbar"><div class="w-actions"><a class="uk-button uk-button-default" href="/system/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$rejectAction.(((int)($r['offer_id'] ?? 0)>0)?'<a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$r['offer_id'].'"><span uk-icon="file-text"></span> Angebot</a>':'').'</div></div>';
+        // Paket C-II-b2: actions shown with the tenant price request rights (previous path unchanged).
+        $rejectAction = \App\Tenancy\TenantPriceRequestAccess::display('respond') ? '<a class="uk-button uk-button-danger" href="/system/offers/price-requests/reject?id='.$id.'"><span uk-icon="ban"></span> Ablehnen</a>' : '';
+        echo '<div class="w-actionbar"><div class="w-actions">'.(\App\Tenancy\TenantPriceRequestAccess::display('create') ? '<a class="uk-button uk-button-default" href="/system/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>' : '').$rejectAction.(((int)($r['offer_id'] ?? 0)>0)?'<a class="uk-button uk-button-default" href="/system/offers/show?id='.(int)$r['offer_id'].'"><span uk-icon="file-text"></span> Angebot</a>':'').'</div></div>';
         echo (new \App\Views\ViewRenderer())->render('offers/price-request-detail-summary', compact('r', 'payload', 'id', 'typeLabel', 'statusLabel', 'routeLabel', 'responseCounts', 'priceLabel'));
         echo \App\Services\SpotPriceRequestRenderer::detailMetaHtml($r);
         $conversationFlash = $_SESSION['price_request_conversation'][$id] ?? [];
@@ -272,7 +283,7 @@ final class OfferPriceRequestService
         $conversationHtml = (new \App\Views\ViewRenderer())->render('offers/price-request-conversation', [
             'requestId' => $id, 'messages' => $conversationMessages, 'flash' => $conversationFlash,
             'conversationState' => $conversationState,
-            'loadError' => $conversationLoadError, 'canWrite' => Auth::can('offers.edit'),
+            'loadError' => $conversationLoadError, 'canWrite' => Auth::can('offers.edit') && (($priceAccess = \App\Tenancy\TenantPriceRequestAccess::current()) === null || $priceAccess->allows('create') || $priceAccess->allows('respond')),
             'currentUserId' => (int)current_user_id(),
         ]);
         echo (new \App\Views\ViewRenderer())->render('offers/price-request-detail-panels', compact('r', 'payload', 'loadSecuringHtml', 'offerLabel', 'conversationHtml'));
@@ -282,7 +293,7 @@ final class OfferPriceRequestService
     public function respond(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); \App\Http\OfferModuleAccess::requireReady(); csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
-        $id=(int)($_POST['id'] ?? 0); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){redirect('/system/offers/price-requests');}
+        $id=(int)($_POST['id'] ?? 0); \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'respond'); $r=\App\Services\SpotPriceRequestService::full($pdo,$id); if(!$r){redirect('/system/offers/price-requests');}
         $uid=(int)(current_user_id() ?: 0);
         $status=trim((string)($_POST['response_status'] ?? 'pending')); if(!isset(\App\Services\SpotPriceRequestService::responseStatuses()[$status])){$status='pending';}
         try {
@@ -306,6 +317,8 @@ final class OfferPriceRequestService
         $offerId = (int)($_GET['offer_id'] ?? 0);
         $blockInstanceId = (int)($_GET['block_instance_id'] ?? $_GET['id'] ?? 0);
         if ($offerId <= 0 || $blockInstanceId <= 0) { redirect('/system/offers'); }
+        // Paket C-II-b2: takeover into a tenant offer block needs the block of the tenant's offer and the create right.
+        if (\App\Tenancy\TenantPriceRequestAccess::guard('create')) { \App\Tenancy\LegacyOfferTenantGate::block($offerId, $blockInstanceId); }
     
         $defaultTextAlignSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
         $defaultDataSelect = \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'offer_blocks', 'default_data_json') ? ', ob.default_data_json AS library_default_data_json' : ', NULL AS library_default_data_json';
@@ -338,6 +351,8 @@ final class OfferPriceRequestService
         $offerId = (int)($_POST['offer_id'] ?? 0);
         $blockInstanceId = (int)($_POST['block_instance_id'] ?? $_POST['id'] ?? 0);
         $requestId = (int)($_POST['spot_request_id'] ?? 0);
+        if (\App\Tenancy\TenantPriceRequestAccess::guard('create')) { \App\Tenancy\LegacyOfferTenantGate::block($offerId, $blockInstanceId); }
+        if ($requestId > 0) { \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $requestId, 'view'); }
         $result = \App\Services\SpotPriceRequestService::applyToBlock($pdo, $offerId, $blockInstanceId, $requestId, $_POST);
         if (($result['error'] ?? '') === 'invalid_target') { redirect('/system/offers'); }
         $targetUrl = \App\Services\SpotPriceRequestService::applyRedirectUrl($offerId, $blockInstanceId, $result, $requestId);

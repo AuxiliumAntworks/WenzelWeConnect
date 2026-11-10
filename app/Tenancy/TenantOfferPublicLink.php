@@ -69,7 +69,7 @@ final class TenantOfferPublicLink
             $pdf=$binding['binary'];
             if(strlen($pdf)<5||strlen($pdf)>self::LIMIT||!str_starts_with($pdf,'%PDF-'))throw new DomainException('Freigegebenes PDF ist nicht verfügbar.');
             $token=bin2hex(random_bytes(32));$stored=$this->write($offer,$pdf);$expires=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->add(new DateInterval('P'.$validDays.'D'))->format('Y-m-d H:i:s.u');
-            $number=preg_replace('/[^A-Za-z0-9_-]+/','-',trim((string)$row['offer_number']))?:$offer;$fileName=UploadFilename::normalize('angebot-'.$number.'.pdf');$sha=hash('sha256',$pdf);
+            $number=preg_replace('/[^A-Za-z0-9_-]+/','-',trim((string)$row['offer_number']))?:$offer;$fileName=UploadFilename::normalize('ANGEBOT-'.$number.'.pdf');$sha=hash('sha256',$pdf);
             $s=$this->pdo->prepare('INSERT INTO tenant_offer_customer_links(tenant_id,offer_id,document_id,created_by,recipient_contact_id,recipient_name,recipient_email,request_key,payload_hash,token_hash,storage_path,file_name,size_bytes,document_sha256,business_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$tenant,$offer,(int)$binding['document_id'],$actor,$contact,$name,$email,$key,$payload,hash('sha256',$token),$stored['relative'],$fileName,strlen($pdf),$sha,(string)$binding['business_hash'],$expires]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_offer_customer_links WHERE tenant_id=? AND created_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();if($id<1)throw new \RuntimeException('Kundenlink konnte nicht bestätigt werden.');

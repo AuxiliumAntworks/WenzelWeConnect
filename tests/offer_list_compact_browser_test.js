@@ -75,6 +75,19 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
     if(length>50)assert.equal(await page.locator(selector+' [title]').getAttribute('title'),'Ä'.repeat(length),'Full title available in tooltip');
    }
   }
+  // Widerrufszusatz (06.11.2026) als eigene Zeile: darf die Datumsspalte nicht verbreitern und die Karte nicht überlaufen.
+  for(const text of ['und bis auf Widerruf','Widerruf bei veränderter Marktlage, Treibstoffpreisen oder Mautänderungen ausdrücklich vorbehalten']) {
+   await page.goto('http://offers.test/system/offers?layout_rows=1&sales_access=1&revocation='+encodeURIComponent(text));
+   for(const width of [1440,1280]) {
+    await page.setViewportSize({width,height:1000});
+    const r=await page.locator('#offer-1').evaluate(row=>{const card=row.closest('.w-table-card'),v=row.querySelector('.w-offer-list-valid-until'),range=document.createRange();range.selectNodeContents(v);
+     return {fits:card.scrollWidth<=card.clientWidth,valid:v.textContent,lines:range.getClientRects().length,rev:row.querySelector('.w-offer-list-valid-until-revocation')?.textContent};});
+    assert.equal(r.valid,'gültig bis 05.10.2026','Date line unchanged');assert.equal(r.lines,1,'Date stays one line');
+    assert.equal(r.rev,text,'Revocation shown below date');assert.ok(r.fits,'Offer table fits its card with revocation at '+width);
+   }
+   await page.setViewportSize({width:390,height:1000});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Mobile has no overflow with revocation');
+  }
   await page.goto('http://offers.test/system/offers?layout_rows=1&no_project=1');
   assert.deepEqual(await page.locator('#offer-1 .w-offer-list-description > div').allTextContents(),['Musterkunde Logistik GmbH','Transportangebot']);
   await page.goto('http://offers.test/system/offers');

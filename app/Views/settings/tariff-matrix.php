@@ -163,6 +163,10 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
             echo '<label><span>Gewicht von kg</span><input class="uk-input uk-form-small" type="number" min="0" step="0.001" name="row['.(int)$r['id'].'][weight_from_kg]" value="'.e((string)($r['weight_from_kg'] ?? '')).'"></label>';
             echo '<label><span>Gewicht bis kg</span><input class="uk-input uk-form-small" type="number" min="0" step="0.001" name="row['.(int)$r['id'].'][weight_to_kg]" value="'.e((string)($r['weight_to_kg'] ?? '')).'"></label>';
             echo '<label><span>Info</span><input class="uk-input uk-form-small" maxlength="500" name="row['.(int)$r['id'].'][info_text]" value="'.e((string)($r['info_text'] ?? '')).'" placeholder="Optionaler Hinweis"></label>';
+            // Nutzerauftrag 09.11.2026: PDF-Hinweis je Zeile; erst nach Migration 491 vorhanden.
+            if (array_key_exists('hint_text', $r)) {
+                echo '<label><span>Hinweis (PDF)</span><input class="uk-input uk-form-small" maxlength="500" name="row['.(int)$r['id'].'][hint_text]" value="'.e((string)($r['hint_text'] ?? '')).'" placeholder="z. B. 1/4 LKW"></label>';
+            }
             echo '</div><button class="uk-button uk-button-default uk-button-small w-row-delete" name="delete_row_id" value="'.(int)$r['id'].'" formnovalidate onclick="return confirm(&quot;Diese Matrix-Zeile inklusive Preise löschen?&quot;)"><span uk-icon="trash"></span> Löschen</button></td>';
             foreach($zones as $z) {
                 $pr = $priceMap[$r['id'].'_'.$z['id']] ?? null;

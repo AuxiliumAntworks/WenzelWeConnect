@@ -37,7 +37,8 @@ $newControls=(new App\Views\ViewRenderer())->render('offers/contact/pdf-controls
 $dom=new DOMDocument();@$dom->loadHTML($newControls);$posted=[];
 foreach($dom->getElementsByTagName('input') as $input){
     if($input->getAttribute('type')==='checkbox' && $input->hasAttribute('checked')){
-        preg_match('/^offer_contact_pdf\[([^]]+)\]$/',$input->getAttribute('name'),$match);
+        // Nur Rollenfelder; die Funktionsauswahl (offer_contact_function) ist ein eigenes Feld.
+        if(!preg_match('/^offer_contact_pdf\[([^]]+)\]$/',$input->getAttribute('name'),$match))continue;
         $posted[$match[1]]=1;
     }
 }
@@ -52,6 +53,7 @@ orderingAssertSame(false,in_array(4,array_column(Assignment::personsForPdf($cont
 Pdf::save($contactPdo,1,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$all]);
 orderingAssertSame(true,in_array(4,array_column(Assignment::personsForPdf($contactPdo,1),'id'),true),'Re-enabled leadership must return to PDF persons.');
 $controls=(new App\Views\ViewRenderer())->render('offers/contact/pdf-controls',['contactPdfRoles'=>['sales'=>0,'processor'=>1]]);
-orderingAssertSame(4,substr_count($controls,'type="checkbox"'),'Four PDF function controls required.');
+orderingAssertSame(4,substr_count($controls,'name="offer_contact_pdf['),'Four PDF function controls required.');
+orderingAssertSame(2,substr_count($controls,'name="offer_contact_function['),'Two function display controls required.');
 orderingAssertSame(true,str_contains($controls,'id="offer-contact-pdf"'),'Deep link target missing.');
 echo "offer contact PDF controls tests passed\n";

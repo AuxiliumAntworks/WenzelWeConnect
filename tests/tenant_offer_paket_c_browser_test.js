@@ -55,7 +55,8 @@ const closed = 'Im aktuellen Mandanten noch nicht freigegeben';
 
     // 1. Create: only the tenant's company is offered; the offer belongs to the tenant.
     await page.goto(`${base}/system/offers/create?customer_id=${customer}`, {timeout: 120000});
-    const companies = await page.locator('[name="offer_company_id"] option').evaluateAll(options => options.map(o => o.value).filter(Boolean));
+    // Fixed tenant assignment (09.11.2026): a single permitted company is sent as a hidden field instead of a select.
+    const companies = await page.locator('[name="offer_company_id"]').evaluateAll(fields => fields.flatMap(f => f.tagName === 'SELECT' ? [...f.options].map(o => o.value) : [f.value]).filter(Boolean));
     assert.deepEqual(companies.map(Number), [company], 'Only the tenant company may be offered');
     const title = 'C-I Ablauftest ' + Date.now();
     await page.evaluate(([companyId, offerTitle]) => {
@@ -102,13 +103,13 @@ const closed = 'Im aktuellen Mandanten noch nicht freigegeben';
     }
     assert.ok(saved > 0, 'No block form saved');
 
-    // 4. Freight: granted set usable, foreign set refused, AI recognition disabled (decision C7).
+    // 4. Freight: granted set usable, foreign set refused, AI recognition open (Paket C-II-b1, decision W2).
     const freightBlock = Number(sql(`SELECT MIN(id) FROM offer_block_instances WHERE offer_id=${offer} AND is_enabled=1 AND block_code LIKE 'freight.%'`));
     if (freightBlock > 0) {
       const denied = await page.request.get(`${base}/system/offers/freight?offer_id=${offer}&block_instance_id=${freightBlock}&tariff_set_id=${foreignSet}`);
       assert.equal(denied.status(), 403, 'Foreign tariff set must be refused');
       await page.goto(`${base}/system/offers/freight?offer_id=${offer}&block_instance_id=${freightBlock}&tariff_set_id=${ownSet}`, {timeout: 120000});
-      assert.ok(await page.locator('[name="freight_ai_action"][value="recognize"]').isDisabled(), 'AI recognition must be disabled');
+      assert.ok(!(await page.locator('[name="freight_ai_action"][value="recognize"]').isDisabled()), 'AI recognition must be open');
       const insert = page.locator('form:has([name=action][value=insert_matrix])');
       if (await insert.count()) assert.equal((await submit(insert.first())).status(), 200, 'Insert matrix');
       const store = page.locator('form:has([name=action][value=save_offer_matrix])');

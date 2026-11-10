@@ -53,6 +53,22 @@ $_ENV['OFFER_SERVICE_GROUPS']='1';
 $remaining=array_values(array_filter($svc->rows(16),fn($b)=>(int)$b['is_enabled']===1));
 $projection->units($remaining);
 sgAssert(count($remaining)===count($copyMap)-1 && (int)array_values(array_filter($remaining,fn($b)=>(int)$b['id']===$copyMap[$fuelId]))[0]['service_group_id']===0,'Altgruppe entfernen verliert Kind oder lässt ungültige Zuordnung.');
+// "Baustein laden" offers and accepts the unchanged legacy heading as target (same rule as assign).
+$targets=\App\Services\OfferServiceGroupViewData::forOffer($pdo,15,true)['targets'];
+sgAssert((int)$targets[0]['id']===$legacyId && in_array((int)$newTarget,array_map('intval',array_column($targets,'id')),true),'Altgruppe fehlt in der Ladeauswahl oder steht nicht vor benannten Gruppen.');
+sgAssert(!in_array($oldChild,array_map('intval',array_column($targets,'id')),true),'Normaler Baustein als Ladeziel angeboten.');
+$beforeLoad=$svc->rows(15);
+$loadedLegacy=$run('load_block',['block_id'=>5,'group_id'=>$legacyId],1,15);
+$afterLoad=$svc->rows(15);$loadedRow=array_values(array_filter($afterLoad,fn($b)=>(int)$b['id']===(int)$loadedLegacy['block_id']))[0];
+sgAssert(count($afterLoad)===count($beforeLoad)+1 && array_slice($afterLoad,0,count($beforeLoad))===$beforeLoad,'Laden in Altgruppe verändert bestehende Bausteine.');
+sgAssert((int)$loadedRow['service_group_id']===$legacyId && (int)$loadedRow['structure_parent_id']===$legacyId && !Policy::isGroup($afterLoad[0]),'Geladener Baustein nicht der unveränderten Altgruppe zugeordnet.');
+$loadUnit=array_values(array_filter($projection->units($afterLoad),fn($u)=>(int)$u['parent']['id']===$legacyId))[0];
+sgAssert(in_array((int)$loadedLegacy['block_id'],array_map('intval',array_column($loadUnit['children'],'id')),true),'Geladener Baustein fehlt unter der Altgruppe.');
+foreach([['block_id'=>1,'group_id'=>$legacyId],['block_id'=>5,'group_id'=>$oldChild],['block_id'=>5,'group_id'=>999999]] as $invalidLoad)
+  sgReject(fn()=>$run('load_block',$invalidLoad,1,15),'Unzulässiges Ladeziel akzeptiert: '.json_encode($invalidLoad));
+foreach([3,4] as $actor)sgReject(fn()=>$run('load_block',['block_id'=>5,'group_id'=>$legacyId],$actor,15),'Unberechtigtes Konto lädt in Altgruppe.');
+sgAssert($svc->rows(15)===$afterLoad,'Abgelehntes Laden hinterlässt Änderungen.');
+echo "PASS: Baustein laden in unveränderte Altgruppe; Zielauswahl, Zuordnung, Gruppen-/Bausteinablehnung, Rechte.\n";
 echo "PASS: Ziehen in unveränderte Altgruppe; bisherige Kinder/Inhalte erhalten; PDF-Reihenfolge; Bedingungen am Ende; Rückverschieben; Kopierbezüge; Entfernen ohne Kinderverlust; Rechte, Rollenentzug, stale writes, Rollback.\n";
 if($dragUi){
  $insertLegacy->execute([10,1,'logistics.services','Bestehende Logistik-Leistungen','Eigener Gruppentext','{}',10,10,'logistics_container','logistics_container',null,'complete']);

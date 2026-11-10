@@ -17,6 +17,8 @@ final class OfferCustomerContactCreateService
     public function save(PDO $pdo, int $customerId, array $input, int $actorId): int
     {
         if (!$this->customer($pdo, $customerId)) { throw new InvalidArgumentException('Das Unternehmen wurde nicht gefunden.'); }
+        // Own tenant check of the service (decision W3), independent of the route boundary.
+        \App\Tenancy\LegacyOfferTenantGate::requireCustomerContact($customerId);
         $data = [];
         foreach (['salutation','title','first_name','last_name','position','department','email','phone','mobile'] as $field) {
             $data[':'.$field] = is_scalar($input[$field] ?? '') ? trim((string)($input[$field] ?? '')) : '';

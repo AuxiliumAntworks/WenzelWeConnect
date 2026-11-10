@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen (Serverabgleich 09.11.2026: neue Dateien fehlen, geänderte Dateien = Vorstand); produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/ZoneModelZoneEditor.php",
+    "app/Services/OfferFreightZonePlzSync.php",
+    "app/Http/Controller/OfferFreightZoneSyncController.php",
+    "app/Views/settings/zone-models/zones.php",
+    "public/assets/admin/zone-model-zones.js",
+    "app/Http/Controller/OfferSettingsController.php",
+    "app/Http/routes.php",
+    "app/Views/settings/zone-models.php",
+    "app/Views/offers/freight/zone-model.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/ZoneModelZoneEditor.php",
+      "sha256": "de5e86872c0e2dfe27d2543c424552376e1302b4daa13479175dfe21c8e6cc98",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Services/OfferFreightZonePlzSync.php",
+      "sha256": "f7de20e6b6073b5f7faf1225c975542398212f9a7390e17e665f3c261dc79b02",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/OfferFreightZoneSyncController.php",
+      "sha256": "e18236b67a8278ce3a6300e659001cdec3929efda6f9052ed06c2e046294d4a7",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Views/settings/zone-models/zones.php",
+      "sha256": "47b2f9492759531aac8570002fe1722f116f916c1213d380e79e92378a7d6399",
+      "before_sha256": null
+    },
+    {
+      "path": "public/assets/admin/zone-model-zones.js",
+      "sha256": "996861cb74a4f0b05de504bfecb39b1ece698f45e24e8ea5219bd3809b303e55",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "7c6c0c50ebfc2002d34efe5c57dd1493f68e9d91b1e72c9150dcf5c0e7a10fcc",
+      "before_sha256": "3d1f8e20b925c3be7f261f26ba5dae938e5c068dd24dac605e5a5485a0bc328d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c730f55b73e6155b2d43b665fd71bbf64c2bbc388e70fe13afb879856927246e",
+      "before_sha256": "fec0d66d7d495baaa3bbd8de0a5f169201ece8143b4076b9bc6badc8efb0cc0a"
+    },
+    {
+      "path": "app/Views/settings/zone-models.php",
+      "sha256": "eef6860cce68a2da1a6c2f0efc901847b3fd0963d25faf2da9df6781baa0a49a",
+      "before_sha256": "d8254e4d395f1aa3cf38f73909b6caa4f2b12da1896646ee47482b2a8beba448"
+    },
+    {
+      "path": "app/Views/offers/freight/zone-model.php",
+      "sha256": "2843bddc71855813b362ea90194ac8234b88a2d1be03828e1e98529d61bb8a05",
+      "before_sha256": "ed22007f1fcd0e894631b8873189a93216402f2ae3cb582500b19561e84a4869"
+    }
+  ],
+  "order_reason": "Neue Klassen/Views/Assets zuerst; Controller vor routes.php (Route verweist auf neuen Controller); Views zuletzt (neue Formulare brauchen die neuen Controller-Aktionen).",
+  "not_for_upload": [
+    "tests/zone_model_zone_editor_test.php",
+    "tests/zone_model_zones_browser_test.cjs",
+    "tests/offer_freight_zone_plz_sync_test.php",
+    "tests/offer_freight_zone_model_overview_test.php",
+    "tests/support/zone_model_fixture.php",
+    "tests/support/zone_models_page.php",
+    "tests/support/offer_freight_zone_sync_fixture.php",
+    "tests/support/offer_freight_texts_page.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-zonen-plz-bearbeiten/",
+  "open": [
+    "Produktive Sichtprüfung /system/settings/zone-models?edit=23 (Desktop/Mobil): Akkordeon je Zone, PLZ bearbeiten, Zone/PLZ löschen",
+    "Produktive Prüfung Angebot 658 Baustein 9021 als Sysadmin: Vergleich Matrix ↔ Zonenmodell; Übernahme erst nach Änderung am Zonenmodell und nur bei offenem Angebot",
+    "tenant_route_policy_test/router_declarative_permissions_test lokal nicht ausführbar (keine MySQL-Verbindung)"
+  ]
+}

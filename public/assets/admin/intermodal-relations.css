@@ -1,8 +1,49 @@
 /* Intermodal-Baustein: Abstände und Tabellendetails der Relationsbearbeitung (nur Design-Tokens). */
 [data-intermodal-form] [hidden] { display: none !important; }
 .w-intermodal-relation__block { margin-top: var(--wc-gap-section); }
-.w-intermodal-relation > .wc-check { margin-top: var(--wc-gap-field); }
+/* Relation als wc-accordion (Nutzerfreigabe 05.11.2026): Kopf mit Kurzinfo, kompakte Zeilen nur im Intermodal-Baustein. */
+.w-intermodal-relation > .wc-accordion__body { container-type: inline-size; }
+.w-intermodal-relation__route { display: grid; gap: var(--wc-gap-field); }
+/* Seitenumbruch im PDF oben im Relationsinhalt (Nutzerentscheidung 10.11.2026). */
+.w-intermodal-relation__page-break { margin-bottom: var(--wc-gap-field); }
+.w-intermodal-relation__route > .wc-form-grid { margin-top: 0 !important; }
+.w-intermodal-relation__route > .wc-form-grid > .wc-field { grid-row: auto; }
 .w-intermodal-relation [data-intermodal-direct-only] { margin-top: var(--wc-gap-field); }
+.w-intermodal-relation__adr-fields { margin-top: var(--wc-gap-field); }
+.w-intermodal-relation__flags { column-gap: var(--wc-gap-section); }
+/* Vor-/Nachlauf: Darstellung der Adresskarten wie bisher (gemeinsamer Adresseditor bleibt unverändert). */
+.w-intermodal-relation .w-spot-stop-editor { padding-left: 0 !important; padding-right: 0 !important; }
+.w-intermodal-relation .w-spot-stop-editor .js-spot-stop {
+  padding: var(--wc-space-4) !important;
+  background: var(--wc-color-surface-muted);
+  border: 1px solid var(--wc-color-border);
+  box-shadow: none;
+}
+.w-intermodal-relation [data-spot-address-hours-input] { height: calc(var(--wc-control-height) * 1.5); min-height: var(--wc-control-height); }
+@container (min-width: 48rem) {
+  /* Startterminal, Zielterminal und vice versa in einer Zeile. */
+  .w-intermodal-relation__route { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .w-intermodal-relation__vice-versa { min-height: var(--wc-control-height); align-items: center; }
+}
+@container (min-width: 56rem) {
+  /* ADR – Text, Zuschlag, Zuschlag in, Anzeige im PDF in einer Zeile. */
+  .w-intermodal-relation__adr-fields > * { grid-column: span 3; }
+}
+@container (min-width: 64rem) {
+  /* Lademittel, Anzahl, Beladung, Beschreibung, Regellaufzeit in einer Zeile. */
+  .w-intermodal-relation__load > .w-intermodal-relation__equipment { grid-column: span 3; }
+  .w-intermodal-relation__load > .w-intermodal-relation__quantity { grid-column: span 1; }
+  .w-intermodal-relation__load > .w-intermodal-relation__loading { grid-column: span 2; }
+  .w-intermodal-relation__load > .w-intermodal-relation__pair { grid-column: span 3; }
+  [data-intermodal-variant="neutral"] .w-intermodal-relation__load > .w-intermodal-relation__equipment { grid-column: span 4; }
+  [data-intermodal-variant="neutral"] .w-intermodal-relation__load > .w-intermodal-relation__quantity { grid-column: span 2; }
+  [data-intermodal-variant="neutral"] .wc-form-grid.w-intermodal-relation__load > .w-intermodal-relation__pair { grid-column: span 3; }
+  /* Absender und Empfänger nebeneinander; Adressfelder je Karte in zwei Zeilen. */
+  .w-intermodal-relation [data-intermodal-direct-only] > .uk-width-1-1 { width: 50%; }
+  .w-intermodal-relation .js-spot-stop > .uk-grid > .uk-width-1-4\@m { width: 50%; }
+  .w-intermodal-relation .js-spot-stop > .uk-grid > .uk-width-1-6\@m:nth-child(3) { width: calc(100% / 3); }
+  .w-intermodal-relation .js-spot-stop > .uk-grid > .uk-width-1-6\@m:nth-child(4) { width: 25%; }
+}
 .w-intermodal-relation .wc-table-heading__title { margin: 0; }
 .w-intermodal-relation .wc-table-wrap + template + .w-small,
 .w-intermodal-relation .wc-table-wrap + template + .w-small + .wc-actions,
@@ -12,6 +53,11 @@
 .w-intermodal-table th.w-intermodal-table__numeric { text-align: right; }
 .w-intermodal-table td:last-child { width: 1%; white-space: nowrap; }
 .wc-actions > .w-intermodal-catalog-select { width: auto; min-width: 18rem; max-width: 100%; }
+/* Neutral: Beladung entfällt (nur ausgeblendet, Wert bleibt erhalten); Beschreibung/Regellaufzeit teilen die Zeile. */
+[data-intermodal-variant="neutral"] [data-intermodal-direct-visible] { display: none !important; }
+@media (min-width: 50rem) {
+  [data-intermodal-variant="neutral"] .wc-form-grid > .w-intermodal-relation__pair { grid-column: span 6; }
+}
 @media (min-width: 1001px) {
   .w-intermodal-table__quantity { width: 8rem; }
   .w-intermodal-table__check { width: 17rem; }
@@ -21,3 +67,7 @@
   .w-intermodal-table td:last-child { width: 100%; white-space: normal; }
   .wc-actions > .w-intermodal-catalog-select { min-width: 0; width: 100%; }
 }
+
+/* „Bausteinstandard laden“ in der Editorleiste neben „Variablen“ (Nutzerauftrag 05.11.2026); mobil umbrechen. */
+[data-intermodal-form] .w-editorjs-holder > .w-editor-variable-toolbar { flex-wrap: wrap; }
+[data-intermodal-form] .w-editor-variable-toolbar > .w-intermodal-default-button:disabled { opacity: .5; cursor: not-allowed; background: #fff; border-color: var(--w-border, #e7e9ee); }

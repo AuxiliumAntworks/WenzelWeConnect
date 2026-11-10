@@ -1,0 +1,40 @@
+{
+    "date": "2026-11-09",
+    "status": "provided",
+    "scope": "Benutzerliste /system/users: Filter „Mandant“ (Nutzerauftrag 09.11.2026). Filtert nach aktiver Mandantenmitgliedschaft; Sichtbarkeit und Rechte unverändert.",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Services/UserTenantFilter.php",
+            "sha256": "5374712be837e27a90320c5e46a8ad1e189a77f9c0a0cc3163983aee6828720f"
+        },
+        {
+            "path": "app/Http/Controller/SystemAdministrationController.php",
+            "sha256": "aefceb06163d55b2f9dcca4874745f774969d3da13aab83da56d5c2a25277312"
+        },
+        {
+            "path": "app/Views/system/users.php",
+            "sha256": "8d00080e0b33e0fe74ba4dcfe4de50e833c2395b32ebb65f7be72406a90a4084"
+        },
+        {
+            "path": "public/assets/admin/admin-pro.css",
+            "sha256": "1f453a4567d6cbac8cfbf72c2b48ba8a90701ae4096540bf9925da8ca6337c7b"
+        }
+    ],
+    "order": [
+        "1. app/Services/UserTenantFilter.php",
+        "2. app/Http/Controller/SystemAdministrationController.php",
+        "3. public/assets/admin/admin-pro.css",
+        "4. app/Views/system/users.php"
+    ],
+    "not_uploaded": [
+        "tests/user_list_tenant_filter_test.php"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-benutzerliste-mandantenfilter/ (Serverstand per Hash bestätigt, SHA256SUMS, README)",
+    "evidence": "_manual/nachweise/benutzerliste-mandantenfilter-20261109/",
+    "open": [
+        "Abnahme im Zielsystem nach Upload: Filter Desktop/Mobil, Auswahl Wenzel/WeCombi/GlobalMind"
+    ]
+}

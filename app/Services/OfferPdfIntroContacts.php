@@ -28,7 +28,7 @@ final class OfferPdfIntroContacts
         return $groups;
     }
 
-    public static function native(SimplePdf $pdf,float $left,float $width,float &$top,array $offer,array $layout,?array $sales,?array $processor,bool $skipDates=false): void
+    public static function native(SimplePdf $pdf,float $left,float $width,float &$top,array $offer,array $layout,?array $sales,?array $processor,bool $skipDates=false,?array $revocationRow=null): void
     {
         if (!$skipDates) {
             $pdf->positionedParagraph($left,$width,$top,'Gültigkeit',10,12,true);
@@ -38,6 +38,7 @@ final class OfferPdfIntroContacts
                 $pdf->positionedParagraph($left+self::DATE_INDENT_MM,$width-self::DATE_INDENT_MM,$valueTop,$date,10,12);
                 $top=max($labelTop,$valueTop);
             }
+            if ($revocationRow!==null) $pdf->positionedParagraph($left,$width,$top,OfferValidityRevocation::groupedText($revocationRow),10,12);
         }
         foreach (self::groups($sales,$processor) as $group) {
             $top+=$pdf->mmToPt($layout['date_contact_gap_mm']);

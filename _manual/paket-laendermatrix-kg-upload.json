@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen; produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/FreightMatrixCountryParcelParser.php",
+    "app/Services/ParcelCountryMatrixPresentation.php"
+  ],
+  "order_note": "Reihenfolge beliebig; beide Dateien gemeinsam hochladen.",
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixCountryParcelParser.php",
+      "sha256": "7bbe9759812c616796d5f2b0a38e9793efcb7639ddac329ea458c42ec2b3a180",
+      "before_sha256": "f1ab421c95e32a6e1f7f481ebeefc030d4174e9376ee68a09cc2cfd1a73cb544"
+    },
+    {
+      "path": "app/Services/ParcelCountryMatrixPresentation.php",
+      "sha256": "adeb4434d10458918327b76d6d96bd77f909d5ade77c4d08839dec0bfff28939",
+      "before_sha256": "3392f97d8a540eca48af43f7d4eecc4708a6af9a2baf4965c776207be7f1a8ec"
+    }
+  ],
+  "not_uploaded": [
+    "tests/freight_matrix_country_parcel_plain_weights_test.php",
+    "tests/fixtures/freight_matrix_country_parcel_plain_weights.tsv"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-paket-laendermatrix-kg/",
+  "notes": "paket-laendermatrix-kg.md"
+}

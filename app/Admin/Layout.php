@@ -80,7 +80,7 @@ final class Layout
         $cacheKey=\App\Tenancy\TenantDesignParameterContext::active()?'design-preview':'operative';
         $settings=$settingsCache[$cacheKey]??null;
         if ($settings !== null) {
-            return \App\Services\LoginBranding::settings(\App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? [])));
+            return \App\Services\LoginBranding::settings(self::tenantBackendDesign(\App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? []))));
         }
 
         $settings = [
@@ -187,7 +187,13 @@ final class Layout
         }
 
         $settingsCache[$cacheKey]=$settings;
-        return \App\Services\LoginBranding::settings(\App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? [])));
+        return \App\Services\LoginBranding::settings(self::tenantBackendDesign(\App\Tenancy\TenantDesignParameterContext::layout(array_replace($settings, self::$designPreview ?? []))));
+    }
+
+    /** User decision 09.11.2026: further tenants see their own design in the backend; previews keep their values. */
+    private static function tenantBackendDesign(array $settings): array
+    {
+        return self::$designPreview === null ? \App\Tenancy\TenantBackendDesign::settings($settings) : $settings;
     }
 
     public static function assetUrl(string $key, string $fallback = '/asset/public-logo'): string
@@ -200,13 +206,14 @@ final class Layout
         if (self::$designPreview !== null && in_array($key, ['main_logo', 'main_logo_dark'], true)) {
             return self::$designPreview['logo'] ?: 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
         }
+        if (self::$designPreview === null && ($tenantUrl = \App\Tenancy\TenantBackendDesign::assetUrl($key)) !== null) return $tenantUrl;
         return '/system/asset?key=' . rawurlencode($key) . '&fallback=' . rawurlencode($fallback);
     }
 
     private static function staticAssetVersion(string $publicPath, string $fallback): string
     {
         $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
-        if (in_array($publicPath, ['assets/admin/page-screenshot.js', 'vendor/html2canvas-pro/html2canvas-pro-2.5.2.min.js', 'assets/admin/country-select.js', 'assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css', 'assets/admin/tenant-toolbar.css', 'assets/admin/tenant-toolbar.js'], true)) {
+        if (in_array($publicPath, ['assets/admin/page-screenshot.js', 'vendor/html2canvas-pro/html2canvas-pro-2.5.2.min.js', 'assets/admin/country-select.js', 'assets/design-system/wc-design-system.css', 'assets/admin/responsive-admin.js', 'assets/admin/admin-pro.css', 'assets/admin/tenant-toolbar.css', 'assets/admin/tenant-toolbar.js', 'assets/admin/account-links.css', 'assets/admin/account-links.js'], true)) {
             $hash = @hash_file('sha256', $absolutePath);
             return $hash !== false ? substr($hash, 0, 12) : $fallback;
         }
@@ -393,7 +400,7 @@ final class Layout
         if (($s['seo_noindex_nofollow'] ?? '1') === '1') {
             echo '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">';
         }
-        echo '<link rel="icon" href="' . e(\App\Services\LoginBranding::assetUrl('site_favicon', '/asset/favicon')) . '">';
+        echo '<link rel="icon" href="' . e(\App\Tenancy\TenantBackendDesign::assetUrl('site_favicon', false) ?? \App\Services\LoginBranding::assetUrl('site_favicon', '/asset/favicon')) . '">';
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{'
@@ -431,6 +438,8 @@ final class Layout
         echo '<link rel="stylesheet" href="/assets/admin/offer-pane.css?v=' . self::staticAssetVersion('assets/admin/offer-pane.css', '1') . '">';
         if (\App\Tenancy\TenantWorkspace::enabled()) {
             echo '<link rel="stylesheet" href="/assets/admin/tenant-workspace.css"><script src="/assets/admin/tenant-workspace.js" defer></script>';
+            // Verknüpfte Mandantenkonten: Wechsel-Icon und Bestätigungsdialog (Inhaltsversion).
+            echo '<link rel="stylesheet" href="/assets/admin/account-links.css?v=' . self::staticAssetVersion('assets/admin/account-links.css', '1') . '"><script src="/assets/admin/account-links.js?v=' . self::staticAssetVersion('assets/admin/account-links.js', '1') . '" defer' . (\App\Auth\AccountLinkService::sessionHasLinks(\App\Core\Database::pdo()) ? ' data-account-links="1"' : '') . '></script>';
         }
         echo '<link rel="stylesheet" href="/assets/admin/helpdesk.css?v=' . self::staticAssetVersion('assets/admin/helpdesk.css', '1') . '">';
         echo '<link rel="stylesheet" href="/assets/admin/editor-variables.css?v=' . self::staticAssetVersion('assets/admin/editor-variables.css', '1') . '"><script src="/assets/admin/editor-variables.js?v=' . self::staticAssetVersion('assets/admin/editor-variables.js', '1') . '"></script>';
@@ -474,7 +483,7 @@ final class Layout
         $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));
         $isSuperadmin = $user && Auth::isSuperadmin((int)($user['id'] ?? 0));
 
-        $navigation = \App\Tenancy\TenantMenuPresentation::navigation(NavigationCatalog::groups($user), $user);
+        $navigation = \App\Tenancy\TenantNavigationFilter::navigation(\App\Tenancy\TenantMenuPresentation::navigation(NavigationCatalog::groups($user), $user));
         $mainItems = array_merge(...array_values($navigation['main']['sections']));
         $customerItems = array_merge(...array_values($navigation['customers']['sections']));
         $leadSections = $navigation['leads']['sections'];
@@ -559,7 +568,7 @@ final class Layout
         $brandTitle = trim((string)($brandSettings['admin_brand_title'] ?? 'Wenzel Admin')) ?: 'Wenzel Admin';
         $brandSubtitle = trim((string)($brandSettings['admin_brand_subtitle'] ?? 'Angebots- und Kalkulationstool')) ?: 'Angebots- und Kalkulationstool';
         echo '<nav class="uk-navbar-container w-top uk-light"><div class="uk-container w-container" uk-navbar>';
-        echo '<div class="uk-navbar-left"><a class="uk-navbar-item uk-logo" href="/system"><div class="w-brand-lockup"><img class="w-logo" src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" alt="Wenzel"><div class="w-brand-copy"><strong>' . e($brandTitle) . '</strong><span>' . e($brandSubtitle) . '</span></div></div></a></div>';
+        echo '<div class="uk-navbar-left"><a class="uk-navbar-item uk-logo" href="/system"><div class="w-brand-lockup"><img class="w-logo" src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" alt="' . e(\App\Tenancy\TenantBackendDesign::name('Wenzel')) . '"><div class="w-brand-copy"><strong>' . e($brandTitle) . '</strong><span>' . e($brandSubtitle) . '</span></div></div></a></div>';
         echo '<div class="uk-navbar-right"><ul class="uk-navbar-nav">';
 
         foreach ($mainItems as [$href, $label, $icon]) {
@@ -568,8 +577,10 @@ final class Layout
             echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span class="w-nav-icon" uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
         }
 
+        $customersHref = \App\Tenancy\TenantNavigationFilter::parent('/system/customers', $navigation['customers']['sections']);
+        if ($customersHref !== null) {
         echo '<li' . ($customerActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/system/customers"><span class="w-nav-icon" uk-icon="users"></span><span>Kunden</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<a href="' . e($customersHref) . '"><span class="w-nav-icon" uk-icon="users"></span><span>Kunden</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--customers">';
         echo '<div class="w-dropdown-intro"><strong>Kunden</strong><span>Unternehmen, Ansprechpartner und Adressen</span></div><ul class="uk-nav uk-navbar-dropdown-nav">';
         foreach ($navigation['customers']['sections'] as $sectionLabel => $sectionItems) {
@@ -577,9 +588,12 @@ final class Layout
             foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '</ul>' . \App\Views\RecentNavigationRenderer::columns() . '</div></li>';
+        }
 
+        $leadsHref = \App\Tenancy\TenantNavigationFilter::parent('/system/leads', $leadSections);
+        if ($leadsHref !== null) {
         echo '<li' . ($leadActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/system/leads"><span class="w-nav-icon" uk-icon="comments"></span><span>Leads</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<a href="' . e($leadsHref) . '"><span class="w-nav-icon" uk-icon="comments"></span><span>Leads</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--leads"><div class="w-dropdown-intro"><strong>Leads</strong><span>Aktivitäten und Termine</span></div>';
         foreach ($leadSections as $sectionLabel => $sectionItems) {
             echo '<ul class="uk-nav uk-navbar-dropdown-nav wc-nav-lead-section">';
@@ -593,8 +607,10 @@ final class Layout
         }
         echo \App\Views\RecentNavigationRenderer::leadColumn();
         echo '</div></li>';
+        }
 
-        $offersMainHref = $user ? \App\Views\TenantWorkspaceRenderer::offersUrl('/system/offers?scope=mine', $user) : '/system/offers?scope=mine';
+        $offersMainHref = \App\Tenancy\TenantNavigationFilter::parent($user ? \App\Views\TenantWorkspaceRenderer::offersUrl('/system/offers?scope=mine', $user) : '/system/offers?scope=mine', $offerSections);
+        if ($offersMainHref !== null) {
         echo '<li' . ($offerActive ? ' class="uk-active"' : '') . '>';
         echo '<a href="' . e($offersMainHref) . '"><span class="w-nav-icon" uk-icon="file-text"></span><span>Angebote</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-mega wc-nav-mega--offers">';
@@ -608,9 +624,12 @@ final class Layout
             echo '</ul></div>';
         }
         echo '</div></div></li>';
+        }
 
+        $toolsHref = \App\Tenancy\TenantNavigationFilter::parent('/system/tools/fuel-table', $navigation['tools']['sections']);
+        if ($toolsHref !== null) {
         echo '<li' . ($toolsActive ? ' class="uk-active"' : '') . '>';
-        echo '<a href="/system/tools/fuel-table"><span class="w-nav-icon" uk-icon="grid"></span><span>Tools</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<a href="' . e($toolsHref) . '"><span class="w-nav-icon" uk-icon="grid"></span><span>Tools</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--tools w-tools-navbar-dropdown">';
         echo '<div class="w-dropdown-intro"><strong>Tools</strong><span>Aktuelle Tabellen und Berechnungen</span></div>';
         $hasToolGroups = array_keys($navigation['tools']['sections']) !== [''];
@@ -624,6 +643,7 @@ final class Layout
             echo '</ul>';
         }
         echo '</div></li>';
+        }
 
         echo '</ul>';
 
@@ -643,6 +663,7 @@ final class Layout
             if ($isSysadmin && \App\Http\Controller\TenantDesignController::enabled()) { $userItems[] = ['/system/settings/tenant-design', 'Mandantendesign & Menüstruktur', 'paint-bucket']; }
             if ($isSuperadmin) { $userItems[] = ['/system/system/view-as-role', 'Ansicht als Funktion', 'eye']; }
             if ($isSysadmin) { $userItems[] = ['/system/system/test-500', '500-Fehlerseite testen', 'bolt']; }
+            $userItems = \App\Tenancy\TenantNavigationFilter::items($userItems);
             foreach ($userItems as [$href]) {
                 if ($isActive($href)) { $userActive = true; break; }
             }
@@ -653,12 +674,12 @@ final class Layout
             $nameParts = preg_split('/\s+/u', $name !== '' ? $name : 'A');
             $initial = mb_strtoupper(mb_substr($nameParts[0], 0, 1) . (count($nameParts) > 1 ? mb_substr($nameParts[count($nameParts) - 1], 0, 1) : ''));
             echo '<div class="wc-nav-actions">';
-            echo (new \App\Views\ViewRenderer())->render('workspace/search-trigger');
-            if (Auth::can('customers.edit')) {
+            if (\App\Tenancy\TenantNavigationFilter::allows('/system/workspace/search')) echo (new \App\Views\ViewRenderer())->render('workspace/search-trigger');
+            if (Auth::can('customers.edit') && \App\Tenancy\TenantNavigationFilter::allows('/mail')) {
                 echo '<a class="wc-nav-control wc-nav-mail" href="/mail" target="wenzel-wemail" title="WeMail öffnen" aria-label="WeMail öffnen"><span uk-icon="mail" aria-hidden="true"></span></a>';
             }
             echo \App\Views\TenantWorkspaceRenderer::render($user);
-            if (Auth::can('offers.templates')) {
+            if (Auth::can('offers.templates') && \App\Tenancy\TenantNavigationFilter::allows('/system/settings/offers')) {
                 echo '<div class="wc-nav-settings">';
                 echo '<button type="button" class="wc-nav-control' . ($settingsActive ? ' uk-active' : '') . '" title="Einstellungen" aria-label="Einstellungsmenü öffnen" aria-controls="wc-settings-menu" aria-haspopup="true"><span uk-icon="cog" aria-hidden="true"></span></button>';
                 echo '<div id="wc-settings-menu" class="uk-navbar-dropdown w-navbar-dropdown w-settings-dropdown wc-nav-panel" uk-drop="mode: click; pos: bottom-right">';
@@ -687,7 +708,7 @@ final class Layout
         echo '</div></div></nav>';
 
         echo '<div id="w-offcanvas" uk-offcanvas="overlay:true; flip:true"><div class="uk-offcanvas-bar">';
-        echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
+        echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="' . e(\App\Tenancy\TenantBackendDesign::name('Wenzel')) . '">';
         echo '<div class="wc-mobile-nav-actions"><div class="wc-nav-actions" data-mobile-nav-actions></div></div>';
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
         $mobileGroups = [
@@ -695,13 +716,14 @@ final class Layout
             'leads' => ['title'=>'Leads', 'icon'=>'comments', 'active'=>$leadActive, 'sections'=>$leadSections],
             'offers' => ['title'=>'Angebote', 'icon'=>'file-text', 'active'=>$offerActive, 'sections'=>$offerSections],
         ];
-        if ($user && Auth::can('offers.templates')) {
+        if ($user && Auth::can('offers.templates') && \App\Tenancy\TenantNavigationFilter::allows('/system/settings/offers')) {
             $mobileGroups['settings'] = ['title'=>'Einstellungen', 'icon'=>'settings', 'active'=>$settingsActive, 'sections'=>$settingsSections];
         }
         $mobileGroups['tools'] = ['title'=>'Tools', 'icon'=>'grid', 'active'=>$toolsActive, 'sections'=>$navigation['tools']['sections']];
         if ($user) {
             $mobileGroups['user'] = ['title'=>'Benutzermenü', 'icon'=>'user', 'active'=>$userActive, 'sections'=>[''=>$userItems], 'userName'=>$name];
         }
+        $mobileGroups = \App\Tenancy\TenantNavigationFilter::mobileGroups($mobileGroups);
         echo (new \App\Views\ViewRenderer())->render('navigation/mobile-groups', ['mainItems'=>$mainItems, 'groups'=>$mobileGroups, 'isActive'=>$isActive]);
         if (!$user) { echo '<li class="uk-nav-divider"></li><li><a href="/system/logout">Logout</a></li>'; }
         echo '</ul></div></div>';
@@ -742,7 +764,7 @@ final class Layout
         $headerAsideHtml = trim(SettingsNavigation::backButton((string)($_SERVER['REQUEST_URI'] ?? '')) . ' ' . $headerAsideHtml);
         $helpVisible = false;
         try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
-        if ($helpVisible) {
+        if ($helpVisible && \App\Tenancy\TenantNavigationFilter::allows('/system/help/context')) {
             $helpPath = (string)($_SERVER['REQUEST_URI'] ?? '/system');
             $helpButton = '<a class="w-help-context-button wc-helper-icon" href="/system/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol wc-helper-icon__symbol" aria-hidden="true">?</span></a>';
             $headerAsideHtml = trim($headerAsideHtml . ' ' . $helpButton);
@@ -895,11 +917,12 @@ final class Layout
         $footerTextHtml = self::adminFooterTextHtml(self::settings(), is_array($user) ? $user : null);
         $csrf = htmlspecialchars(\csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $returnPath = htmlspecialchars((string)($_SERVER['REQUEST_URI'] ?? '/system'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        echo '<div class="uk-margin-large-top w-footer-note"><span>'.$footerTextHtml.$architectureStatus.' · <a href="/system/impressum">Impressum</a></span><div class="w-actions">';
+        echo '<div class="uk-margin-large-top w-footer-note"><span>'.$footerTextHtml.$architectureStatus.(\App\Tenancy\TenantNavigationFilter::allows('/system/impressum') ? ' · <a href="/system/impressum">Impressum</a>' : '').'</span><div class="w-actions">';
         if ($isSysadmin) {
             echo '<form method="post" action="/system/system/debug-mode" class="uk-display-inline"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="enabled" value="'.($debugActive ? '0' : '1').'"><input type="hidden" name="return_path" value="'.$returnPath.'"><button class="uk-button uk-button-small '.($debugActive ? 'uk-button-danger' : 'uk-button-default').'" type="submit"><span uk-icon="'.($debugActive ? 'close' : 'bug').'"></span> Debug-Modus '.($debugActive ? 'beenden' : 'aktivieren').'</button></form>';
         }
-        echo '<button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Verbesserung vorschlagen</button></div></div>';
+        if (\App\Tenancy\TenantNavigationFilter::allows('/system/improvement-suggestions/create')) echo '<button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Verbesserung vorschlagen</button>';
+        echo '</div></div>';
         if ($isSysadmin && Auth::viewAsRoleId() === null) {
             echo '<div class="w-actions uk-margin-small-top" data-page-screenshot-controls>' . Ui::button('Screenshot kopieren', '', 'secondary', 'camera', [
                 'data-page-screenshot' => '1',

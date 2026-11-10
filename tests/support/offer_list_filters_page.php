@@ -35,6 +35,7 @@ if ($offers && !empty($_GET['download_tooltip'])) {
     $offers = (new App\Services\OfferListDownloadService())->enrich($pdo, $offers);
     $offers = App\Views\OfferStatusRenderer::rows($offers, []);
 }
+if ($offers && isset($_GET['revocation'])) { $offers[0]['validity_revocation_text'] = (string)$_GET['revocation']; }
 $canViewOfferSalesPotential = !empty($_GET['sales_access']);
 if ($offers) { $offers[0] += ['expected_revenue'=>'25000.50','expected_revenue_period'=>'month','closing_probability'=>75]; }
 $personFilters=App\Services\OfferListPersonFilterService::input($_GET);

@@ -98,6 +98,7 @@ final class OfferServiceGroupService
                 'assign'=>$this->assign($offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
                 'move_group'=>$this->moveGroup($offer,$actor,$rows,$input),
                 'move_arrow'=>OfferManualOrder::move($this->pdo,$offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
+                'move_drop'=>OfferManualOrder::moveTo($this->pdo,$offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
                 'delete'=>$this->deleteGroup($offer,$actor,$rows,$input),
                 'restore'=>$this->restoreGroup($offer,$actor,$rows,$input),
                 'template'=>$this->loadTemplate($offer,$actor,$rows,(int)($input['template_id']??0)),
@@ -323,7 +324,10 @@ final class OfferServiceGroupService
         if ($gid < 1) {
             throw new DomainException('Bitte eine Leistungsgruppe auswählen.');
         }
-        $group=$this->group($rows,$gid);OfferServiceGroupPolicy::assertAssignment($lib,$group['service_group_kind']);
+        // Same target rule as "Gruppe zuordnen": named groups by kind, unchanged legacy headings for non-basis blocks.
+        $group=$this->block($rows,$gid);
+        if(!OfferServiceGroupPolicy::isGroup($group)&&!OfferServiceGroupPolicy::isLegacyGroup($group))throw new DomainException('Leistungsgruppe nicht gefunden.');
+        OfferServiceGroupPolicy::assertTargetAssignment($lib,$group);
         $id=$this->insert($offer,$actor,$lib,$this->nextOrder($rows));
         $this->attach($offer,$id,$gid,$this->nextOrder(OfferServiceGroupLayout::children($rows,$gid,true)),OfferServiceGroupPolicy::terms($lib));
         return ['block_id'=>$id,'group_id'=>$gid];

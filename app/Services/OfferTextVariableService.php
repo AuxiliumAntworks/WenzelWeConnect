@@ -152,6 +152,7 @@ final class OfferTextVariableService
         $signature = \App\Views\OfferSignatureRenderer::plain($offerId);
         $processorSignature = \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, $userId);
         $salesSignature = \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'sales', false, $userId);
+        $validityRevocable = \App\Services\OfferValidityRevocation::flagged($offer) ? \App\Services\OfferValidityRevocation::text(\App\Core\Database::pdo(), $offer) : '';
         $map = [
             '{{customer_briefanrede}}' => self::letterSalutation($offer),
             '{{customer_letter_salutation}}' => self::letterSalutation($offer),
@@ -221,6 +222,7 @@ final class OfferTextVariableService
             '{offer.project_name}' => (string)($offer['project_name'] ?? ''),
             '{offer.date}' => (string)($offer['offer_date'] ?? ''),
             '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
+            '{offer.valid_until_revocable}' => $validityRevocable,
             '{offer.version}' => (string)($offer['version_label'] ?? ''),
             '{user.name}' => (string)($wenzelContact['name'] ?? ''),
             '{user.email}' => (string)($wenzelContact['email'] ?? ''),
@@ -240,6 +242,7 @@ final class OfferTextVariableService
             '{{offer.project_name}}' => (string)($offer['project_name'] ?? ''),
             '{{offer.date}}' => (string)($offer['offer_date'] ?? ''),
             '{{offer.valid_until}}' => (string)($offer['valid_until'] ?? ''),
+            '{{offer.valid_until_revocable}}' => $validityRevocable,
             '{{offer.version}}' => (string)($offer['version_label'] ?? ''),
         ];
         // Reserve both generations of tenant tokens before adding custom values.
@@ -298,6 +301,7 @@ final class OfferTextVariableService
             ['category'=>'Angebot', 'key'=>'offer.project_name', 'display'=>'{offer.project_name}', 'label'=>'Projektname', 'example'=>'Distributionslogistik 2026', 'description'=>'Im Angebot hinterlegtes Projekt.'],
             ['category'=>'Angebot', 'key'=>'offer.date', 'display'=>'{offer.date}', 'label'=>'Angebotsdatum', 'example'=>'16.07.2026', 'description'=>'Datum des Angebots.'],
             ['category'=>'Angebot', 'key'=>'offer.valid_until', 'display'=>'{offer.valid_until}', 'label'=>'Gültig bis', 'example'=>'31.12.2026', 'description'=>'Gültigkeitsdatum des Angebots.'],
+            ['category'=>'Angebot', 'key'=>'offer.valid_until_revocable', 'display'=>'{offer.valid_until_revocable}', 'label'=>'Gültigkeit bis auf Widerruf', 'example'=>'bis auf Widerruf', 'description'=>'Text des Widerrufsvorbehalts, wenn im Angebot „bis auf Widerruf“ gesetzt ist; sonst leer.'],
             ['category'=>'Angebot', 'key'=>'offer.customer_payment_terms', 'display'=>'{offer.customer_payment_terms}', 'label'=>'Kundenspezifische Zahlungsbedingungen', 'example'=>'Kundenspezifische Zahlungsbedingungen: 30 Tage netto', 'description'=>'Gibt die beim Kunden hinterlegten Zahlungsbedingungen innerhalb der Offert- und Übernahmebedingungen aus.'],
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.name', 'display'=>'{company.name}', 'label'=>'Firmenname', 'example'=>'Muster Logistik GmbH', 'description'=>'Name des anbietenden Unternehmens; ohne passende Unternehmenszuordnung Firmenname der Mandantenzentrale. Alias: {company}.'],
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.address', 'display'=>'{company.address}', 'label'=>'Firmenadresse', 'example'=>'Musterstraße 1 | 1010 Wien | Österreich', 'description'=>'Signaturadresse des anbietenden Unternehmens; sonst Adresse der Mandantenzentrale.'],

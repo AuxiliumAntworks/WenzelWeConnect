@@ -23,9 +23,14 @@ $id = (new App\Tenancy\TenantRegistry($pdo))->save($actor, 0, 0, $code, 'Startwe
 $source = App\Tenancy\TenantLegacyOwner::id($pdo);
 $state = (new App\Tenancy\TenantStartValues($pdo))->state($id);
 registryAssert($state['available'] && $state['complete'], 'New tenant must start with complete start values: '.json_encode($state['items']));
-// User decision 05.11.2026: own template copies follow with C-II; annual/daily templates are granted (S9).
-$s = $pdo->prepare("SELECT COUNT(*) FROM tenant_offer_resources WHERE owner_tenant_id=? AND resource_kind IN ('template','text_template')"); $s->execute([$id]);
-registryAssert((int)$s->fetchColumn() === 0, 'No own template copies before C-II');
+// Decision T3 (06.11.2026): own copies of all legacy-owner templates (incl. annual/daily, T2) and text templates;
+// annual/daily stay granted as well (S9).
+foreach (['template','text_template'] as $kind) {
+    $s = $pdo->prepare('SELECT COUNT(*) FROM tenant_offer_resources WHERE owner_tenant_id=? AND resource_kind=?');
+    $s->execute([$source,$kind]);$sources = (int)$s->fetchColumn();
+    $s->execute([$id,$kind]);
+    registryAssert((int)$s->fetchColumn() === $sources, 'Own copies of '.$kind);
+}
 $s = $pdo->prepare("SELECT COUNT(*) FROM tenant_offer_resource_grants g JOIN offer_templates t ON t.id=g.resource_id WHERE g.resource_kind='template' AND g.tenant_id=? AND t.pdf_layout_key IN ('annual','daily')"); $s->execute([$id]);
 registryAssert((int)$s->fetchColumn() === 2, 'Annual and daily templates must be granted');
 $s = $pdo->prepare("SELECT after_values FROM tenant_registry_audit WHERE tenant_id=? ORDER BY id DESC LIMIT 1"); $s->execute([$id]);

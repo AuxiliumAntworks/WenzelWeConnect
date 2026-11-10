@@ -30,6 +30,15 @@ page_start('Mandanten · Firmendaten', 'Firmenkontakt, Niederlassungen und Signa
         echo '<div class="uk-width-1-2@m"><label>Firmenbuchgericht</label><input class="uk-input" name="company_signature['.$companyId.'][court]" value="'.e((string)($company['signature_court']??'')).'"></div>';
         echo '<div class="uk-width-1-1"><label>Weitere rechtliche Angaben</label><textarea class="uk-textarea" rows="3" name="company_signature['.$companyId.'][legal_notes]" data-editorjs="off" data-plain-text="1">'.e((string)($company['signature_legal_notes']??'')).'</textarea></div>';
         echo '<div class="uk-width-1-1"><label>Zertifizierungen</label><textarea class="uk-textarea" rows="3" name="company_signature['.$companyId.'][certifications]" data-editorjs="off" data-plain-text="1" placeholder="z. B. ISO 9001:2015">'.e((string)($company['signature_certifications']??'')).'</textarea></div>';
+        if (!empty($validityRevocationReady)) {
+            $revocation = \App\Services\OfferValidityRevocation::companySettings($company);
+            $revocationName = 'company_validity['.$companyId.']';
+            echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-small-top">Angebotsgültigkeit „bis auf Widerruf“</h4><div class="w-small w-muted">Widerrufsvorbehalt innerhalb der Gültigkeit; das Datum „Gültig bis“ bleibt maßgeblich. Ausgabe als eigene Zeile im PDF der Jahresofferte. Gilt für dieses anbietende Unternehmen in allen Mandanten.</div><input type="hidden" name="'.$revocationName.'[present]" value="1"></div>';
+            echo '<div class="uk-width-1-2@m"><label class="wc-check"><input class="wc-check__control" type="checkbox" name="'.$revocationName.'[enabled]" value="1"'.($revocation['enabled']?' checked':'').'><span class="wc-check__text">Checkbox im Angebot anbieten</span></label></div>';
+            echo '<div class="uk-width-1-2@m"><label class="wc-check"><input class="wc-check__control" type="checkbox" name="'.$revocationName.'[default]" value="1"'.($revocation['default']?' checked':'').'><span class="wc-check__text">Bei neuen Angeboten vorbelegen</span></label></div>';
+            echo '<div class="uk-width-1-2@m"><label>Bezeichnung im PDF</label><input class="uk-input" name="'.$revocationName.'[label]" maxlength="'.\App\Services\OfferValidityRevocation::LABEL_MAX.'" value="'.e($revocation['label_raw']).'" placeholder="'.e(\App\Services\OfferValidityRevocation::DEFAULT_LABEL).'"></div>';
+            echo '<div class="uk-width-1-2@m"><label>Text im PDF</label><input class="uk-input" name="'.$revocationName.'[text]" maxlength="'.\App\Services\OfferValidityRevocation::TEXT_MAX.'" value="'.e($revocation['text_raw']).'" placeholder="'.e(\App\Services\OfferValidityRevocation::DEFAULT_TEXT).'"></div>';
+        }
         echo '</div></div>';
     }
     echo '</div>';

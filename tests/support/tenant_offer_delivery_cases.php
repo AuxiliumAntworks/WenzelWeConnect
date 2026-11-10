@@ -87,7 +87,7 @@ try{
  foreach(['cc_email','bcc_email','reply_to_email'] as $field){$changedMail=$mail;$changedMail[$field]='changed@example.invalid';try{$send->send(1,$w,1,$expected,$key,$changedMail);throw new RuntimeException('Changed envelope reused request');}catch(App\Tenancy\PermissionConflict){}}
  repairAssert(count($transport->messages)===1,'Changed envelope caused replay delivery');
  repairAssert($transport->messages[0]->attachments[0]['content']===$binary,'Sent PDF differs from approved snapshot');
- repairAssert($transport->messages[0]->attachments[0]['name']==='angebot-OWN-CREATOR.pdf','Customer attachment uses database ID instead of offer number');
+ repairAssert($transport->messages[0]->attachments[0]['name']==='ANGEBOT-OWN-CREATOR.pdf','Customer attachment uses database ID instead of offer number');
  $sentDocument=(int)$pdo->query('SELECT document_id FROM tenant_offer_deliveries ORDER BY id LIMIT 1')->fetchColumn();
  $pdo->beginTransaction();
  try{

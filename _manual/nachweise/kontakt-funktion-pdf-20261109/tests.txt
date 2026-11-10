@@ -1,0 +1,89 @@
+Testlauf 09.11.2026 (lokal, SQLite-Fixtures, PHP 8.5.12)
+offer_contact_function_pdf_test: OK
+offer_contact_function_pdf_render_test: OK
+offer_contact_pdf_controls_test: OK
+
+Regressionslauf (62 Tests, Auswahl Signatur/Einleitung/Kontakt-PDF/Formular):
+OK   annual_intro_contacts_native_test.php
+OK   annual_intro_contacts_pdf_test.php
+OK   annual_intro_payment_native_test.php
+OK   annual_intro_payment_pdf_test.php
+OK   annual_intro_revision_native_test.php
+OK   annual_intro_revision_pdf_test.php
+ROT  annual_offer_processor_label_test.php
+OK   cooperation_intro_editor_pdf_test.php
+OK   daily_cover_company_native_test.php
+ROT  daily_cover_company_pdf_test.php
+ROT  daily_cover_processor_label_native_test.php
+ROT  daily_cover_processor_label_test.php
+OK   daily_cover_title_native_test.php
+ROT  daily_cover_title_pdf_test.php
+ROT  monolith_growth_guard_test.php
+OK   offer_contact_assignment_service_test.php
+OK   offer_contact_block_service_test.php
+OK   offer_contact_catalog_service_test.php
+OK   offer_contact_data_service_test.php
+OK   offer_contact_defaults_assignment_test.php
+OK   offer_contact_function_pdf_render_test.php
+OK   offer_contact_function_pdf_test.php
+OK   offer_contact_function_variable_test.php
+OK   offer_contact_initialization_service_test.php
+ROT  offer_contact_pdf_controls_test.php
+ROT  offer_contact_pdf_defaults_native_test.php
+ROT  offer_contact_pdf_defaults_pdf_test.php
+OK   offer_contact_pdf_defaults_test.php
+OK   offer_contact_pdf_priority_test.php
+OK   offer_contact_pdf_selection_test.php
+OK   offer_contact_renderer_test.php
+OK   offer_contact_role_area_service_test.php
+OK   offer_contact_selection_form_test.php
+OK   offer_contact_structure_test.php
+OK   offer_creation_template_form_test.php
+OK   offer_daily_colli_layout_test.php
+ROT  offer_daily_order_mail_native_test.php
+ROT  offer_daily_order_mail_pdf_test.php
+OK   offer_daily_order_mail_test.php
+OK   offer_daily_price_contact_rules_test.php
+OK   offer_form_data_service_test.php
+OK   offer_form_save_service_test.php
+OK   offer_intro_layout_pdf_test.php
+OK   offer_intro_library_reload_test.php
+OK   offer_intro_native_test.php
+OK   offer_intro_two_contacts_test.php
+OK   offer_logistics_pdf_renderer_test.php
+OK   offer_order_mail_pdf_test.php
+ROT  offer_sales_order_mail_native_test.php
+ROT  offer_sales_order_mail_pdf_test.php
+OK   offer_sales_order_mail_test.php
+OK   offer_sales_signature_fallback_test.php
+OK   offer_signature_image_variable_test.php
+OK   offer_signature_renderer_test.php
+OK   offer_signature_service_test.php
+OK   offer_text_variable_render_cache_test.php
+OK   offer_text_variable_service_test.php
+OK   tenant_offer_pdf_document_test.php
+OK   tenant_offer_pdf_intro_parity_test.php
+OK   tenant_offer_pdf_persons_test.php
+OK   tenant_offer_pdf_signature_image_test.php
+OK   tenant_offer_pdf_signature_test.php
+
+Einordnung der roten Einträge im Regressionslauf:
+- daily_cover_*_test, offer_contact_pdf_defaults_native_test, offer_daily_order_mail_native_test,
+  offer_sales_order_mail_native_test: brauchen ein Ausgabeverzeichnis (WECONNECT_COMPANY_OUTPUT /
+  WECONNECT_CONTACT_OUTPUT / SALES_MAIL_TEST_OUTPUT). Mit gesetztem Verzeichnis erneut ausgeführt: alle 7 OK.
+- offer_contact_pdf_controls_test: zählte alle angehakten Checkboxen des Kastens als Rollen. Test auf die
+  Rollenfelder eingegrenzt und um die zwei neuen Felder erweitert: OK.
+- annual_offer_processor_label_test, offer_contact_pdf_defaults_pdf_test, offer_daily_order_mail_pdf_test,
+  offer_sales_order_mail_pdf_test (sowie tenant_offer_order_mail_pdf_test): brechen in der vorgeschalteten
+  tenant_offer_pdf_settings_parity_test mit „Page/font settings differ from existing path“ ab. Ursache: Der
+  Wenzel-Pfad liefert zusätzliche Einstellungsschlüssel (cover_layout, pdf_template_kind,
+  block_lines_subheadings_only, block_lines_all, line_styles), die die Testerwartung nicht kennt. Kein Bezug
+  zu dieser Änderung; schon vorher rot. Ihre späteren Prüfschritte laufen deshalb nicht.
+- monolith_growth_guard_test: „PDF-Templates dürfen keine Services selbst aufrufen: app/Views/offers/pdf/styles.php“.
+  Die Datei ist von dieser Änderung nicht berührt (letzte Änderung 02.11.2026). Schon vorher rot.
+- composer check: OK.
+
+Nachtrag Funktions-Variablen (09.11.2026): offer_contact_function_pdf_test OK, offer_contact_function_pdf_render_test OK.
+Erweiterte Regression (68 Tests inkl. Textvariablen, Mandanten-Text/Rich-Text, Signatur, Einleitung): rot nur
+offer_contact_pdf_defaults_pdf_test, offer_daily_order_mail_pdf_test, offer_sales_order_mail_pdf_test,
+tenant_offer_pdf_text_flow_parity_test – alle wegen des bekannten Altfehlers „Page/font settings differ“. composer check OK.

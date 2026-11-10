@@ -112,6 +112,10 @@ final class OfferServiceOptionsService
             if ($code !== '') { $clean[$code] = $code; }
         }
         $base['countries'] = array_values($clean);
+        // Nur gesetzt bei „je Relation berechnen“; bestehende Angebotskopien bleiben unverändert.
+        if (IntermodalServiceSurcharge::normalize($item[IntermodalServiceSurcharge::KEY] ?? '') === IntermodalServiceSurcharge::PER_RELATION) {
+            $base[IntermodalServiceSurcharge::KEY] = IntermodalServiceSurcharge::PER_RELATION;
+        }
         return $base;
     }
 
@@ -449,6 +453,7 @@ final class OfferServiceOptionsService
         $countryTexts = $post[$prefix.'_countries_text'] ?? [];
         $categoryTexts = $post[$prefix.'_category_codes_text'] ?? [];
         $types = $post[$prefix.'_service_type'] ?? [];
+        $relationCalculations = $post[$prefix.'_'.IntermodalServiceSurcharge::KEY] ?? [];
         if (!is_array($titles)) { $titles = []; }
         $out = [];
         $max = max(count($titles), count((array)$descriptions), count((array)$modes), count((array)$values));
@@ -468,6 +473,7 @@ final class OfferServiceOptionsService
                     ? $countries[$i]
                     : (is_array($countryTexts) ? (string)($countryTexts[$i] ?? '') : ''),
                 'category_codes' => is_array($categoryTexts) ? (string)($categoryTexts[$i] ?? '') : '',
+                IntermodalServiceSurcharge::KEY => is_array($relationCalculations) ? ($relationCalculations[$i] ?? '') : '',
             ];
             if (is_array($types) && isset($types[$i]) && $types[$i] !== '') {
                 $item['service_type'] = is_string($types[$i]) ? $types[$i] : 'additional_service';
@@ -575,6 +581,8 @@ final class OfferServiceOptionsService
             if ($isAdditionalServicesContext && OfferAdditionalServiceFilter::typeValue($contextBlock) === 'surcharge') $emptyItem['service_type'] = 'surcharge';
             $items = [$emptyItem];
         }
-        return ['view' => 'edit-form', 'items' => $items, 'prefix' => $prefix, 'isAdditionalServicesContext' => $isAdditionalServicesContext];
+        $relationCalculationContext = $isAdditionalServicesContext && $prefix === 'service'
+            && self::automaticAdditionalFreightType($contextBlock) === IntermodalServiceSurcharge::FREIGHT_TYPE;
+        return ['view' => 'edit-form', 'items' => $items, 'prefix' => $prefix, 'isAdditionalServicesContext' => $isAdditionalServicesContext, 'relationCalculationContext' => $relationCalculationContext];
     }
 }

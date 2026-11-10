@@ -249,6 +249,7 @@ final class UserAccountEditorService
     $originalPolicyValue = $originalPolicyExpected;
 
     $approvalPolicyAvailable=(new ApprovalRequirementService($pdo))->available();
+    $microsoftLoginError='';
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $devicePolicySubmitted = array_key_exists('device_authentication_required', $input);
         if ($devicePolicySubmitted) {
@@ -355,6 +356,19 @@ final class UserAccountEditorService
         if (!$formErrors) {
             try {
                 $microsoftSources=null;
+                // Microsoft-Anmeldekonto (09.11.2026): nur gesendet, wenn das Feld für einen Sysadmin angezeigt wurde.
+                $microsoftLoginSubmitted=array_key_exists('microsoft_login_account_expected',$input);
+                $microsoftLoginValue=null;$microsoftLoginChange=null;
+                if($microsoftLoginSubmitted) {
+                    if(!is_string($input['microsoft_login_account_expected'])) throw new \DomainException('Ungültiges Microsoft-Anmeldekonto.');
+                    $microsoftLoginRaw=$input['microsoft_login_account']??'';
+                    // Unverändert gesendeter Wert: nichts prüfen oder schreiben.
+                    if(is_string($microsoftLoginRaw) && strtolower(trim($microsoftLoginRaw))===strtolower(trim($input['microsoft_login_account_expected']))) {
+                        $microsoftLoginSubmitted=false;
+                    } else {
+                        $microsoftLoginValue=UserMicrosoftLoginAccount::normalize($pdo,$microsoftLoginRaw);
+                    }
+                }
                 if(array_key_exists('microsoft_assignment_expected',$input)) {
                     if(!is_string($input['microsoft_assignment_expected']) || !is_array($input['microsoft_assignment']??[])) throw new \DomainException('Ungültige Microsoft-Zuordnung.');
                     $microsoftSources=(new UserMicrosoftAssignmentService($pdo))->prepare((int)$actorId,$id,$input['microsoft_assignment_expected'],$input['microsoft_assignment']??[]);
@@ -473,11 +487,24 @@ final class UserAccountEditorService
                 }
 
                 if(array_key_exists('tenant_assignment_expected',$input)) {
-                    $allowedRaw=$input['allowed_tenants']??[];
-                    $primary=filter_var($input['primary_tenant_id']??0,FILTER_VALIDATE_INT);
-                    if(!is_array($allowedRaw)||!is_string($input['tenant_assignment_expected'])||$primary===false)throw new \DomainException('Ungültige Mandantenauswahl.');
-                    $allowed=[];foreach($allowedRaw as $value){$tenant=filter_var($value,FILTER_VALIDATE_INT);if($tenant===false||$tenant<1)throw new \DomainException('Ungültige Mandantenauswahl.');$allowed[]=$tenant;}
-                    (new \App\Tenancy\UserTenantAssignment($pdo))->save((int)$actorId,$id,$input['tenant_assignment_expected'],$allowed,$primary);
+                    if(!is_string($input['tenant_assignment_expected']))throw new \DomainException('Ungültige Mandantenauswahl.');
+                    // Decision 09.11.2026: exactly one tenant and its role. Forms opened before carry allowed_tenants[]:
+                    // accepted with exactly one tenant (role unchanged), otherwise reload required.
+                    if(array_key_exists('tenant_id',$input)) {
+                        $tenant=filter_var($input['tenant_id'],FILTER_VALIDATE_INT);$role=($input['tenant_role_id']??'')===''?0:filter_var($input['tenant_role_id'],FILTER_VALIDATE_INT);
+                        if(!is_string($input['tenant_id'])||$input['tenant_id']==='')throw new \DomainException('Bitte einen Mandanten auswählen.');
+                        if($tenant===false||$tenant<1)throw new \DomainException('Ungültige Mandantenauswahl.');
+                        if($role===false||$role<0)throw new \DomainException('Ungültige Rolle im Mandanten.');
+                        $roleExpected=is_string($input['tenant_role_expected']??null)?$input['tenant_role_expected']:null;
+                    } else {
+                        $allowedRaw=$input['allowed_tenants']??[];
+                        if(!is_array($allowedRaw))throw new \DomainException('Ungültige Mandantenauswahl.');
+                        $allowed=[];foreach($allowedRaw as $value){$t=filter_var($value,FILTER_VALIDATE_INT);if($t===false||$t<1)throw new \DomainException('Ungültige Mandantenauswahl.');$allowed[]=$t;}
+                        $allowed=array_values(array_unique($allowed));
+                        if(count($allowed)!==1)throw new \DomainException('Ein Benutzer kann nur einem Mandanten zugeordnet werden. Bitte die Seite neu laden.');
+                        $tenant=$allowed[0];$role=null;$roleExpected=null;
+                    }
+                    (new \App\Tenancy\UserTenantAssignment($pdo))->assign((int)$actorId,$id,$input['tenant_assignment_expected'],$tenant,$role,$roleExpected);
                 }
                 if($microsoftSources!==null) {
                     (new \App\Tenancy\LeadMicrosoftBindings($pdo))->save((int)$actorId,$id,$input['microsoft_assignment_expected'],$microsoftSources);
@@ -485,8 +512,15 @@ final class UserAccountEditorService
                     $current=(new \App\Tenancy\LeadMicrosoftBindings($pdo))->snapshot($id);
                     if(!hash_equals(\App\Tenancy\UserTenantAssignment::version($current),$input['microsoft_assignment_expected'])) throw new \App\Tenancy\PermissionConflict('Die Microsoft-Zuordnung wurde inzwischen geändert. Bitte neu laden.');
                 }
+                if($microsoftLoginSubmitted) {
+                    // Nach der Mandantenzuordnung: die Eindeutigkeit gilt je Mandant des Benutzers.
+                    $microsoftLoginChange=UserMicrosoftLoginAccount::save($pdo,(int)$actorId,$id,$input['microsoft_login_account_expected'],$microsoftLoginValue);
+                }
                 (new ApprovalRequirementService($pdo))->save((int)$actorId,'user',$id,$approvalValues,$approvalExpected);
                 $pdo->commit();
+                if($microsoftLoginChange!==null) {
+                    Audit::log('user.microsoft_login_account_changed',$actorId,'user',(string)$id,$microsoftLoginChange);
+                }
                 $targetHasSysadminRole = $sysadminRoleId > 0 && in_array($sysadminRoleId, $userRoles, true);
                 if ($targetHasSysadminRole !== $targetWasSysadmin) {
                     Audit::log(
@@ -519,6 +553,7 @@ final class UserAccountEditorService
                     $formErrors[] = 'Benutzername oder E-Mail-Adresse ist bereits vergeben.';
                 } elseif($e instanceof \DomainException || $e instanceof \App\Tenancy\PermissionConflict) {
                     $formErrors[]=$e->getMessage();
+                    if($e instanceof UserMicrosoftLoginAccountException) { $microsoftLoginError=$e->getMessage(); }
                 } else {
                     $formErrors[] = 'Benutzer konnte nicht gespeichert werden. Fehlerreferenz: '.$reference;
                 }

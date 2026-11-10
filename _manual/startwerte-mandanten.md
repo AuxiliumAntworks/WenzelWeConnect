@@ -67,3 +67,7 @@ Erwartet: Tabelle vorhanden; Bereich enthält `'startvalues'`, Aktion enthält `
 
 - Jahres- und Tagespreisofferte sind gemeinsam genutzt (S9); Änderungen durch Wenzel wirken bei weiteren Mandanten mit. Eine eigene Kopie je Mandant wäre ein eigenes Paket.
 - Mailvorlagen und PDF-Design der Mandanten wirken nur, wo der jeweilige Mandantenweg diese Werte liest (Mailvorlagen-Bindung live aktiv; `TENANT_DESIGN_PARAMETERS` live nicht gesetzt).
+
+## Ergänzung 06.11.2026 – Vorlagenkopien (T3)
+
+Mit dem Schalter `OWN_TEMPLATE_COPIES = true` (Uploadliste `startwerte-vorlagenkopien-t3-upload.json`) erscheinen bei bestehenden Mandanten unter „Startwerte“ wieder offene Punkte „Angebotsvorlagen“ und „Textvorlagen“. „Startwerte übernehmen“ legt die Kopien an (Standardangebot, Jahres-/Tagespreisofferte samt Briefpapier, Mustertexte); Pflege danach im Mandanten-Arbeitsbereich (Mustertexte, PDF-Vorlagen, Bausteine → PDF-Vorlagen). Rückweg-SQL: `WeConnect-Sicherungen/20261106-startwerte-vorlagenkopien-t3/LIESMICH.md`.

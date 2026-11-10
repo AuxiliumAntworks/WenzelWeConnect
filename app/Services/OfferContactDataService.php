@@ -185,7 +185,21 @@ final class OfferContactDataService
             $pdo = $connection ?? Database::pdo();
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances') || !\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'data_json')) { return []; }
             $enabledSql = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_block_instances', 'is_enabled') ? ' AND COALESCE(is_enabled,1)=1' : '';
-            $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id'.$enabledSql.' ORDER BY sort_order,id');
+            if ($strict) {
+                // Strict (tenant) path: every saved block carries an empty "warehouse" structure, so only
+                // Lagerlogistik blocks may need the captured catalog – the same rule as TenantOfferPdfWarehouseCatalog.
+                $columns = \App\Core\DatabaseSchema::columns($pdo, 'offer_block_instances');
+                $select = 'i.data_json'.(isset($columns['block_code']) ? ',i.block_code' : '');
+                $join = '';
+                if (isset($columns['block_id']) && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_blocks')) {
+                    $libraryColumns = \App\Core\DatabaseSchema::columns($pdo, 'offer_blocks');
+                    $select .= (isset($libraryColumns['code']) ? ',b.code AS library_code' : '').(isset($libraryColumns['config_json']) ? ',b.config_json' : '');
+                    $join = ' LEFT JOIN offer_blocks b ON b.id=i.block_id';
+                }
+                $stmt = $pdo->prepare('SELECT '.$select.' FROM offer_block_instances i'.$join.' WHERE i.offer_id=:offer_id'.($enabledSql !== '' ? ' AND COALESCE(i.is_enabled,1)=1' : '').' ORDER BY i.sort_order,i.id');
+            } else {
+                $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id'.$enabledSql.' ORDER BY sort_order,id');
+            }
             $stmt->execute([':offer_id'=>$offerId]);
             $rows = [];
             $seen = [];
@@ -194,6 +208,7 @@ final class OfferContactDataService
                 if ($raw === '' || !str_contains($raw, 'warehouse')) { continue; }
                 $decoded = json_decode($raw, true);
                 if (!is_array($decoded)) { continue; }
+                if ($strict && !self::isWarehouseBookingSource($blockRow)) { continue; }
                 if ($strict && !$warehouseCatalog) { throw new \DomainException('Erfasster Lagerkatalog für Auftragskontakte fehlt.'); }
                 $warehouse = \App\Services\OfferWarehouseService::effectiveData($decoded, $warehouseCatalog);
                 $bookingLocations=\App\Services\OfferWarehouseLocations::selected($warehouse);
@@ -214,6 +229,14 @@ final class OfferContactDataService
             error_log('wenzel_offer_warehouse_booking_contacts failed: '.$e->getMessage());
             return [];
         }
+    }
+
+    /** Strict path only: block kind as used by the tenant PDF structure; undeterminable rows stay candidates. */
+    private static function isWarehouseBookingSource(array $blockRow): bool {
+        if (!array_key_exists('block_code', $blockRow) && !array_key_exists('library_code', $blockRow) && !array_key_exists('config_json', $blockRow)) { return true; }
+        $code = trim((string)($blockRow['block_code'] ?? ''));
+        if ($code === '') { $code = (string)($blockRow['library_code'] ?? ''); }
+        return \App\Services\OfferBlockEditorRegistry::kind(['block_code' => $code, 'config_json' => $blockRow['config_json'] ?? null, 'data_json' => $blockRow['data_json'] ?? '']) === 'warehouse_logistics';
     }
 
     public static function groupPersons(array $rows, string $processorLabel = 'Innendienst'): array {
@@ -315,6 +338,7 @@ final class OfferContactDataService
         if ($offerId !== null && $offerId > 0) {
             $fallbackRows = OfferBookingFallbackService::rowsWhenMissing($pdo, $offerId, (bool)$warehouseBookingRows);
             if ($fallbackRows) {
+                $fallbackRows = OfferBookingFallbackService::withoutWarehouseCovered($pdo, $fallbackRows, (bool)$warehouseBookingRows);
                 $hasDepartmentMail = OfferContactAreaService::orderMailContextsForDispatchers($pdo, array_column(
                     OfferContactAssignmentService::contactsByRole($offerId, 'dispatcher', $pdo), 'id'
                 ), false, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);

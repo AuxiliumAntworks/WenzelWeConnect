@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsprüfung: Erlaubt der Mandant „Angebote ohne Ansprechpartner“ (Einstellung offer_contact_optional, produktiv aktiv für WeCombi), ist „Kunden-Ansprechpartner fehlt“ nur ein Hinweis (gelb) statt eines blockierenden Punkts. Generisch je Mandant, kein Mandanten-Sondercode. Ohne Einstellung unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/angebotspruefung-ansprechpartner-hinweis.md",
+  "upload_files": [
+    {"path": "app/Services/OfferValidationSnapshot.php", "sha256": "c26e5d791b6b9945a495bb8ce4a373de893c9bf038375e05e9d724ad811007e2", "baseline_sha256": "9fa3d9749c784c6ca337a9660780718d87653e9a73d7e1fba3f82c269a0b0906"},
+    {"path": "app/Services/OfferValidationService.php", "sha256": "7c7df2478423baa13d7f795e0493942b5c60bb64bd9fd55cf631166aa963a968", "baseline_sha256": "7323157ff7005f0046d00a6a6fcb00be359cb4fa104145826beb3953e4f95ef8"},
+    {"path": "app/Tenancy/TenantOfferChecklist.php", "sha256": "b37ed94eba0582a5d6f180b4579a39fb1573b653b68bc14096968b40a53fb538", "baseline_sha256": "2507a612fee8e831906ba6c0cdc4df9ccfe7622df2586dd099225a7aa1c3a112"}
+  ],
+  "order": ["1. app/Services/OfferValidationSnapshot.php", "2. app/Services/OfferValidationService.php", "3. app/Tenancy/TenantOfferChecklist.php"],
+  "server_state_check": "2026-11-10: alle drei Dateien vor der Übernahme serverseitig hashgleich mit Git-HEAD/Basis; nach der Übernahme Server weiterhin = HEAD (kein automatischer Sync beobachtet)",
+  "not_uploaded": ["tests/support/tenant_offer_validation_snapshot_cases.php"],
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-angebotspruefung-ansprechpartner-hinweis/ (Stand vorher, = Server; SHA256SUMS, LIESMICH.md)"
+}

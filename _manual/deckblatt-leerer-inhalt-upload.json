@@ -1,0 +1,27 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_not_uploaded",
+    "scope": "Angebots-PDF im Mandantenpfad: Die Meldung „Zusätzlicher Deckblattinhalt ist noch nicht angeschlossen.“ erscheint nicht mehr, wenn der Deckblatt-Baustein nur das gespeicherte leere Editor-Dokument ({\"blocks\":[]}) enthält. Das ist der Standardinhalt; produktiv betrifft es alle 1.102 befüllten Deckblatt-Bausteine. Echter Deckblattinhalt bricht weiterhin ab. Anlass: WeCombi-Angebot 917.",
+    "online_writes": "none",
+    "migration": "none",
+    "env_changes": "none",
+    "upload_files": [
+        {"path": "app/Tenancy/TenantOfferPdfDocument.php", "sha256": "b8e909d25a5c5440128367ba9b1d231cc9afbe5316524edbc7a7f2f6e33f1602"},
+        {"path": "tests/tenant_offer_pdf_cover_empty_content_test.php", "sha256": "8290818fb09812b0a6f4a7feb96345e189692297b8ba94fafc9fbf4ae2d55799"}
+    ],
+    "order": [
+        "1. app/Tenancy/TenantOfferPdfDocument.php hochladen.",
+        "2. Testdatei optional (läuft nur lokal).",
+        "3. Abnahme: https://weconnect.wecombi-intermodal.com/system/offers/pdf?id=917 erneut aufrufen."
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-deckblatt-leerer-inhalt/",
+    "server_state_before": "app/Tenancy/TenantOfferPdfDocument.php laut prod-read hash hashgleich mit dem lokalen Stand vor der Korrektur (Server-mtime 2026-11-09T08:27:08Z).",
+    "local_checks": [
+        "Neuer Test: rot mit altem Code, grün mit neuem Code (leeres Editor-Dokument gilt als leer; Text, Absätze, ungültiges JSON und Dokument ohne blocks gelten weiterhin als Inhalt).",
+        "37 Tests, die TenantOfferPdfDocument verwenden, mit altem und neuem Code: Ergebnisse identisch, abgesehen vom neuen Test. Darunter tenant_offer_pdf_document_test.php (Ablehnung nicht unterstützter Inhalte) grün."
+    ],
+    "open": [
+        "19 dieser Tests sind schon im unveränderten Stand rot, überwiegend wegen „Page/font settings differ from existing path“. Ein vollständiger PDF-Durchlauf mit einem nachgebildeten Angebot 917 ist lokal nicht nachgewiesen.",
+        "Produktive Abnahme offen; weitere, bisher nicht ausgelöste Abbrüche im Mandanten-PDF-Pfad sind möglich."
+    ]
+}

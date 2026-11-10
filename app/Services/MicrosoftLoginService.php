@@ -24,7 +24,17 @@ final class MicrosoftLoginService
         ]);
     }
 
-    public static function findUserByEmail(PDO $pdo, string $email): ?array {
+    /**
+     * Aktives Benutzerkonto zur Microsoft-Adresse.
+     *
+     * Nutzerauftrag 09.11.2026 (Microsoft-Anmeldekonto): Ein Microsoft-Zugang kann mehreren Konten gehören,
+     * z. B. dem Wenzel-Konto und dem WeCombi-Konto mit freigegebenem Postfach. Bei genau einem Treffer bleibt
+     * das bisherige Verhalten. Bei mehreren Treffern entscheidet dieselbe Mandantenprüfung wie bei der
+     * Anmeldung (`TenantLoginAccess::allows`) für die aufgerufene Domain; bleiben mehrere zulässig oder keiner,
+     * gilt das Konto, dessen eigene E-Mail-Adresse die Microsoft-Adresse ist. Es entsteht kein Zugang, den die
+     * nachfolgenden Anmeldeprüfungen nicht ohnehin gewähren.
+     */
+    public static function findUserByEmail(PDO $pdo, string $email, array $server = []): ?array {
         $email = strtolower(trim($email));
         if ($email === '') { return null; }
         $cols = DatabaseSchema::columns($pdo, 'users');
@@ -38,10 +48,17 @@ final class MicrosoftLoginService
             $params[':email_m365'] = $email;
         }
 
-        $stmt = $pdo->prepare('SELECT * FROM users WHERE ('.$where.') AND status="active" LIMIT 1');
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE ('.$where.') AND status="active" ORDER BY id LIMIT 20');
         $stmt->execute($params);
-        $user = $stmt->fetch();
-        return $user ?: null;
+        $users = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        if (count($users) <= 1) { return $users[0] ?? null; }
+
+        $own = static fn(array $user): bool => strtolower(trim((string)($user['email'] ?? ''))) === $email;
+        $allowed = array_values(array_filter($users, static fn(array $user): bool
+            => \App\Tenancy\TenantLoginAccess::allows($pdo, (int)$user['id'], $server)));
+        if (count($allowed) === 1) { return $allowed[0]; }
+        foreach ($allowed ?: $users as $user) { if ($own($user)) { return $user; } }
+        throw new RuntimeException('Für '.$email.' sind mehrere Benutzer hinterlegt. Bitte die Zuordnung des Microsoft-Anmeldekontos prüfen lassen.');
     }
 
     public static function recordLogin(PDO $pdo, array $server, array $user, string $email, array $graphUser = []): void {

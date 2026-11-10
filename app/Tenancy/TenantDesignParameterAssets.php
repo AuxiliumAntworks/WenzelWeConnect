@@ -21,7 +21,7 @@ final class TenantDesignParameterAssets
             if($ext!=='pdf'||!str_starts_with($bytes,'%PDF-'))throw new DomainException('Briefpapier muss eine PDF-Datei sein.');
             $mime='application/pdf';
         }elseif($ext==='svg'){
-            try {$bytes=SvgSanitizer::sanitize($bytes);}
+            try {$bytes=\App\Services\SvgSelfContained::fromUpload($bytes);}
             catch (\RuntimeException $e) {throw new DomainException($e->getMessage(),0,$e);}
             if(preg_match('~(?:href|src)\s*=\s*["\'](?!#)|url\s*\(|@import~i',$bytes))throw new DomainException('SVG darf keine externen Verweise enthalten.');
             $mime='image/svg+xml';
@@ -31,7 +31,7 @@ final class TenantDesignParameterAssets
             $allowed=['png'=>'image/png','jpg'=>'image/jpeg','jpeg'=>'image/jpeg','webp'=>'image/webp'];
             if(!isset($allowed[$ext])||$mime!==$allowed[$ext]||$size[0]>12000||$size[1]>12000)throw new DomainException('Ungültiges Bildformat.');
         }
-        if($key==='main_logo_mail'&&!in_array($mime,['image/png','image/jpeg'],true))throw new DomainException('Das Mail-Logo muss PNG oder JPEG sein.');
+        if(in_array($key,['main_logo_mail','main_logo_mail_dark'],true)&&!in_array($mime,['image/png','image/jpeg'],true))throw new DomainException('Das Mail-Logo muss PNG oder JPEG sein.');
         if($key==='site_favicon'&&$mime!=='image/svg+xml')throw new DomainException('Das Favicon muss eine SVG-Datei sein.');
         if(strlen($bytes)+4096>(int)$this->pdo->query('SELECT @@max_allowed_packet')->fetchColumn())throw new DomainException('Die Datenbank-Paketgröße reicht für dieses Medium nicht aus. Für Briefpapier bis 20 MB ist max_allowed_packet=64M vorzusehen.');
         $sha=hash('sha256',$bytes);

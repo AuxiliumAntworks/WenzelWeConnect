@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "not_applicable_inactive_code",
+  "runtime_effect": "none: new classes are not called by any route, controller or service yet",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-gemeinsame-pruefung.md",
+  "order": [
+    "app/Services/FreightMatrixRowRule.php",
+    "app/Services/FreightMatrixLayoutImport.php"
+  ],
+  "upload_files": [
+    {"path": "app/Services/FreightMatrixRowRule.php", "sha256": "b5e9b04a7977020ebefe230331232d26256cae6b49a7ac89e4311f43ce92db4a", "baseline_sha256": null},
+    {"path": "app/Services/FreightMatrixLayoutImport.php", "sha256": "5208ac9516350415f2bb67826766e57374954586e8b06413ddb72848f3b123d6", "baseline_sha256": null}
+  ],
+  "test_files_not_required_on_server": [
+    {"path": "tests/freight_matrix_import_reference_test.php", "sha256": "7e5e92dcee3c44297e7f0b9da8d4cbd30269ff2f1c9f6e9880dba86e428df701"},
+    {"path": "tests/freight_matrix_layout_import_test.php", "sha256": "e49c549acec9d1a1205dd6bd1e045379f68e7a3cf342ef93a6441c37c298cefc"},
+    {"path": "tests/support/freight_matrix_import_reference.php", "sha256": "4234e4d360525854ff18e3d541211314a69f8e98d9dd0814645ada2e363dc841"},
+    {"path": "tests/fixtures/freight_matrix_import_reference.json", "sha256": "c6d5a5464f1f1a18e8a852feda65bd938a7c4e2ff98ce8b2289f25ff81114011"},
+    {"path": "tests/fixtures/freight_matrix_sections_synthetic.tsv", "sha256": "4636dc00464fcf91a14a1836978b47b6a7410ef2a4fdd90569d60c66820aaec9"}
+  ],
+  "backup": "not required: all files are new, nothing is overwritten"
+}

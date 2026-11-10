@@ -41,6 +41,8 @@ $publicAdminRoutes = [
     '/system/login/invite',
     '/system/2fa',
     '/system/device-pairing',
+    // Wechselziel verknüpfter Mandantenkonten: leitet nur zur Startseite oder zur Anmeldung weiter.
+    '/system/account-links/open',
 ];
 foreach ($routes as $method => $methodRoutes) {
     foreach ($methodRoutes as $path => $definition) {

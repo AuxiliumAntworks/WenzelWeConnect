@@ -10,3 +10,5 @@
     .wc-design-settings > form,
     .wc-design-settings .wc-stack--vertical { grid-template-columns:minmax(0,1fr); min-width:0; }
 }
+/* Logo für Mail – dunkler Balken: Vorschau im festen Mailkopf-Hintergrund des SystemMailRenderer (09.11.2026). */
+.wc-design-upload__preview--mail-dark-bar{border-style:solid;border-color:#111429;background:#111429;color:#fff}.wc-design-upload__preview--mail-dark-bar img{width:min(220px,80%);height:72px;object-fit:contain}

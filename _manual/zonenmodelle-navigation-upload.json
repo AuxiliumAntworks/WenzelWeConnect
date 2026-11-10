@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft; Datei bereits ohne Agentenupload auf dem Server (Hash gleich lokal, Server-mtime 2026-11-09T08:39:39Z); produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Admin/SettingsNavigationCatalog.php"
+  ],
+  "upload_files": [
+    {"path": "app/Admin/SettingsNavigationCatalog.php", "sha256": "a32b809c3b69d305e2e4b55fe2456234ee4520fd2a47dd44351b2e85ee52da5a", "before_sha256": "8111b191a78832eec8e356203693e6c4d5d130ffe302431d219a5ab6b7bbd8ed"}
+  ],
+  "not_for_upload": [
+    "tests/settings_tenant_navigation_test.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-zonenmodelle-navigation/",
+  "open": [
+    "Produktive Sichtprüfung: Einstellungsübersicht, Desktop- und Mobilmenü zeigen 'Zonenmodelle' nach 'Bundesländer & Regionen'",
+    "Ursache der automatischen Serversynchronisierung ungeklärt"
+  ]
+}

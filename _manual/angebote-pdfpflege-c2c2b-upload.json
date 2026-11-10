@@ -1,0 +1,50 @@
+{
+    "date": "2026-11-06",
+    "status": "accepted_in_production",
+    "scope": "Paket C-II-c2b: PDF-Layout-Pflege im Arbeitsbereich weiterer Mandanten (T6, T7): Seite Bausteine zeigt dort nur Bausteine mit PDF-Vorlageneinstellungen und die eigenen Vorlagen; gemeinsame Bibliothek weder sichtbar noch änderbar; Wenzel unverändert",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Views/settings/blocks-tenant-pdf.php",
+            "sha256": "fe763581eefbf52bf16730e71a8f580baf92efa73cff63b56b18304df793135c"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferTemplateMaintenance.php",
+            "sha256": "7e7da60ccccfc5960c9bbca2b8906b74db5ccdc7620e575b9d1bf33ba27042db"
+        },
+        {
+            "path": "app/Http/Controller/OfferSettingsController.php",
+            "sha256": "67186150ef597463e2cb4f68df24bf2d58d73004e9f4b1040fafd08209cca6d0"
+        },
+        {
+            "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+            "sha256": "4bd2c0a3302f96b6bbcb150439d3e43ed9958f21aa25b2401b69f9ea26ee89b8"
+        },
+        {
+            "path": "app/Http/TenantAreaBoundary.php",
+            "sha256": "b43f01b241dca73e5f34c912a7f1a7c8bc808c871ab81d5686ae61c91418689d"
+        },
+        {
+            "path": "app/Http/routes.php",
+            "sha256": "fec0d66d7d495baaa3bbd8de0a5f169201ece8143b4076b9bc6badc8efb0cc0a"
+        }
+    ],
+    "order": [
+        "neue Ansicht und TenantOfferTemplateMaintenance zuerst, app/Http/routes.php zuletzt"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261106-angebote-pdfpflege-c2c2b/ (5 Dateien gleich dem Server)",
+    "effect_in_production": "Wenzel: unverändert. Weitere Mandanten: Eintrag Bausteine in Einstellungen öffnet die PDF-Vorlagenpflege; bis zur Übernahme eigener Vorlagen (T3) Hinweis „Noch keine eigenen PDF-Vorlagen“.",
+    "tests_local": [
+        "tests/tenant_pdf_template_settings_browser_test.js (neu, vorher rot, nachher grün)",
+        "tests/tenant_offer_template_maintenance_browser_test.js angepasst (Bausteine jetzt erreichbar)",
+        "PHP-Vergleich 188 Tests gleich",
+        "Einstellungsnavigation, Navigationsbereiche, Startwerte grün"
+    ],
+    "evidence": "_manual/nachweise/angebote-pdfpflege-c2c2b-20261106/",
+    "acceptance": {
+        "upload_check": "06.11.2026 prod-read hash: 6/6 equal; login/portal HTTP 200",
+        "visual_check": "06.11.2026 confirmed by user: Wenzel Bausteine unchanged"
+    }
+}

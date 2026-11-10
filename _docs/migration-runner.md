@@ -3,6 +3,11 @@
 Schemaänderungen werden als nummerierte SQL-Dateien unter `_database/migrations/`
 abgelegt und ausschließlich per CLI ausgeführt.
 
+Seit 09.11.2026 gilt das für jede Datenbankänderung, also auch für einmalige
+Datenänderungen wie Backfills, Startwerte, Bereinigungen und Korrekturen. Ad-hoc-SQL
+und neue Laufzeit-DDL sind nicht zulässig (Regel in `AGENTS.md`, „Globale
+Datenbankänderungen nur als Migration“).
+
 ## Bestehende Installation übernehmen
 
 Vor der ersten Verwendung wird eine Kopie der Produktionsdatenbank erstellt und

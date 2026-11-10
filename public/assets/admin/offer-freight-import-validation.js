@@ -41,8 +41,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function missing(name, ai) {
         const {field, visible} = controls.get(name);
         if (name === 'excel_matrix_data' && ai && picker.files.length) return '';
+        // Zonenangaben gelten nur für „Mit KI erkennen“ im neuen Importablauf.
+        if (name === 'matrix_import_zone_kind' && !ai) return '';
         const value = field.value.trim();
-        const allowed = {freight_type: ['piece_goods', 'ltl', 'ftl'], matrix_import_price_basis: ['FP', 'VP', 'PP', 'GW']};
+        const allowed = {freight_type: ['piece_goods', 'ltl', 'ftl'], matrix_import_price_basis: ['FP', 'VP', 'PP', 'GW'], matrix_import_zone_kind: ['postal', 'text', 'none']};
         if (!value || (name === 'freight_destination_country' && (!visible.value.trim() || visible.validity.customError)) || (allowed[name] && !allowed[name].includes(value))
             || (['freight_sender_country', 'freight_destination_country'].includes(name) && !/^[A-Z]{2}$/.test(value))) return requiredMessages[name];
         return '';

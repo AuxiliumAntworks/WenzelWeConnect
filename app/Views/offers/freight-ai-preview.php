@@ -8,7 +8,7 @@ page_start('Frachtmatrix · KI-Vorschau','Erkannte Werte prüfen, bevor die Ange
 <div class="uk-alert-danger" role="alert" data-w-toast-ignore="1"><?= e($error) ?></div>
 <p>Es wurden keine Matrixdaten gespeichert. Die Eingaben bleiben im Frachtimport erhalten.</p>
 <?php if($imageSelected??false): ?><p>Bitte den Screenshot beim erneuten Versuch wieder auswählen; die Dateiauswahl wird vom Browser nicht gespeichert.</p><?php endif; ?>
-<?php elseif($result!==null): $preview=$result['preview'];$mapping=$result['mapping'];$isPalletToll=$mapping['matrix_type']===\App\Services\FreightMatrixPalletToll::SCHEMA;$priceDisplay=\App\Services\FreightMatrixAiPricePreview::build($result,$post['matrix_import_price_basis']); ?>
+<?php elseif($result!==null): $preview=$result['preview'];$isLayout=($result['price_contract_version']??null)===3;$mapping=$result['mapping']??['matrix_type'=>'','zones'=>[],'tiers'=>[]];$isPalletToll=$mapping['matrix_type']===\App\Services\FreightMatrixPalletToll::SCHEMA;$priceDisplay=\App\Services\FreightMatrixAiPricePreview::build($result,$post['matrix_import_price_basis']); ?>
 <div class="uk-alert-warning" role="status" data-w-toast-ignore="1"><strong>Noch nicht importiert.</strong> Die Bestätigung ersetzt die bestehende Frachtmatrix dieses Angebotsbausteins.</div>
 <div class="wc-form-grid uk-margin-bottom">
     <div class="wc-field"><span>Preisbasis</span><div class="wc-field__value"><?= e(['FP'=>'Palettenpreise','VP'=>'Sendungspreise','PP'=>'Paketpreise','GW'=>'Gewichtsabhängige Frachtmatrix'][$post['matrix_import_price_basis']]) ?></div></div>
@@ -33,7 +33,8 @@ page_start('Frachtmatrix · KI-Vorschau','Erkannte Werte prüfen, bevor die Ange
 <p class="w-small w-muted"><?= $isPalletToll ? 'Fracht und Maut gelten je Palette. Gesamt wird aus beiden Beträgen berechnet.' : 'Der Import übernimmt die Quellpreise unverändert mit der gewählten Preisbasis. Die Preisanzeige ändert ausschließlich die Vorschau.' ?></p>
 <div class="w-matrix-scroll uk-margin-bottom" tabindex="0" aria-label="Geprüfte Importpreise"><table class="uk-table uk-table-divider uk-table-hover"><caption data-freight-ai-price-caption aria-live="polite"><?= $priceDisplay['switchable']?($priceDisplay['mode']==='shipment'?'Sendungspreise in EUR':'Palettenpreise in EUR · je Lademittel'):'Geprüfte Importpreise in EUR' ?></caption><thead><tr><th><?= $isPalletToll ? 'Pal.' : ($mapping['matrix_type']==='parcel_countries'?'Land':'Staffel') ?></th>
 <?php foreach($preview['zone_numbers'] as $zone):
-$geo=[];if($mapping['matrix_type']!=='parcel_countries')foreach($mapping['zones'] as $sourceZone)if($sourceZone['zone_number']===$zone)$geo=array_column($sourceZone['geo_cells'],'t');
+$geo=[];if($isLayout){$position=array_search($zone,$preview['zone_numbers'],true);$geo=isset($preview['metadata']['zone_labels'][$zone])?[$preview['metadata']['zone_labels'][$zone]]:array_values(array_filter(array_map(static fn($plzRow)=>(string)($plzRow[$position]??''),$preview['metadata']['plz_rows']??[]),static fn($cell)=>$cell!==''));}
+elseif($mapping['matrix_type']!=='parcel_countries')foreach($mapping['zones'] as $sourceZone)if($sourceZone['zone_number']===$zone)$geo=array_column($sourceZone['geo_cells'],'t');
 $columnLabel=$preview['metadata']['component_labels'][$zone]??$preview['metadata']['parcel_country_layout']['columns'][$zone]['label']??('Zone '.$zone);
 ?><th class="uk-text-right"><?= e($columnLabel) ?><div class="w-small w-muted"><?= e(implode(' / ',$geo)) ?></div></th><?php endforeach; ?>
 <?php if($isPalletToll): ?><th scope="col" class="uk-text-right">Gesamt</th><?php endif; ?>

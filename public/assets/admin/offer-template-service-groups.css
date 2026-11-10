@@ -7,3 +7,6 @@
 [data-template-membership]>div+div{border-top:1px solid var(--wc-color-border);padding-top:var(--wc-gap-inline)}
 .wc-design-system [data-template-membership] input[type=number]{width:88px;min-width:0;max-width:100%}
 @media(max-width:800px){.w-template-service-group{grid-template-columns:1fr}.w-template-service-group button{justify-self:start}}
+/* Pflichtfeldfehler der Leistungsgruppen: gemeinsame Fehlerfarbe am sichtbaren Bereich. */
+.wc-card[data-template-services].is-invalid{border-color:var(--wc-color-danger)}
+[data-template-services] [data-template-field-error]{margin:0 0 var(--wc-space-3,12px)}

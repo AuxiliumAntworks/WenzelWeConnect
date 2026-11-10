@@ -9,6 +9,8 @@ final class OfferLoadingImportContextService
 {
     public function load(PDO $pdo, int $offerId, int $blockId): array
     {
+        // Paket C-II-b (W2): own tenant check of the service; offer and block must belong to the current tenant.
+        \App\Tenancy\LegacyOfferTenantGate::requireBlock($offerId, $blockId);
         $query = $pdo->prepare('SELECT o.customer_id FROM offers o JOIN offer_block_instances b ON b.offer_id=o.id WHERE o.id=:offer AND b.id=:block AND COALESCE(b.is_enabled,1)=1');
         $query->execute([':offer'=>$offerId, ':block'=>$blockId]);
         $customerId = $query->fetchColumn();

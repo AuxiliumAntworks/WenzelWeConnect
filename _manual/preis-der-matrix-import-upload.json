@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft, im Projektordner bereitgestellt, nicht durch den Agenten hochgeladen; produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/OfferFreightPriceUnit.php",
+    "app/Services/OfferFreightSaveService.php"
+  ],
+  "order_note": "OfferFreightPriceUnit.php zuerst (neue Methode applyImport), danach OfferFreightSaveService.php als Aufrufer. Beide zusammen hochladen.",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferFreightPriceUnit.php",
+      "sha256": "66a875a9881607c3eacf754ec388ab85305c12b0eb71d28cb93366f2301c685c",
+      "before_sha256": "7fd0a491badd68a234d190ffbedd0da419020070f30be5273b2d9512dbbe0c70"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "2ef20176102b49061c9ee51eaf6f715f74743764a3b426f3ad6941975df45203",
+      "before_sha256": "be9dcb9ece62508187853abb4f920d742732bc4bdf15221d901b2c37cac80d69"
+    }
+  ],
+  "not_for_upload": [
+    "tests/freight_price_unit_import_mariadb_test.php",
+    "tests/freight_price_units_pdf_test.php",
+    "tests/offer_freight_basis_weight_mariadb_test.php",
+    "tests/offer_freight_loading_units_mariadb_test.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-preis-der-matrix-import/",
+  "activation": "Keine. Wirkt nach dem Upload für neue Importe; bestehende Angebote bleiben unverändert."
+}

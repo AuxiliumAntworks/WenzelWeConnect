@@ -1,0 +1,49 @@
+{
+ "date": "2026-11-05",
+ "status": "provided_not_uploaded",
+ "scope": "Baustein „Intermodale Zustellung“ (Baustein 55): (1) Vorbelegung „Ladungssicherung (neue Relationen)“ in den Bausteineinstellungen – bereits online (hashgleich, nicht durch den Agenten hochgeladen). (2) Korrektur: IntermodalOfferService::routeBlockSeed() legt den Baustein nur noch an, wenn er fehlt, und überschreibt ihn nicht mehr bei jedem Aufruf (Nutzerentscheidung 05.11.2026). Bisher gingen dadurch Vorbelegungen (Ladungssicherung, Besonderheiten) sowie Name/Beschreibung/Sortierung/Aktiv-Status aus der Bausteinpflege sofort wieder verloren. (3) Button „Bausteinstandard laden“ in der Editorleiste (neben „Variablen“) von „Ladungssicherung“ und „Besonderheiten“ jeder Relation, lädt nur dieses Feld aus der Bausteinvorbelegung (Nutzerauftrag 05.11.2026) – Dateien im gemeinsamen Paket intermodal-relationen-akkordeon-upload.json. (4) Button „Relation duplizieren“ neben „Relation entfernen“, Entfernen rot nach Designregel – ebenfalls im Akkordeon-Paket.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Services/IntermodalOfferService.php",
+   "sha256": "4064bce3eb82ca771390c885eb4a3cb507d9897e30fabc8bb4e8bbb935f47721",
+   "kind": "geändert",
+   "server_before_sha256": "0a1d2a49c066b2af15d56457ba91e17bf85f30c91586e035b3e65e3863ef5975"
+  }
+ ],
+ "related_upload_list": "_manual/intermodal-relationen-akkordeon-upload.json (relation.php, form.php, intermodal-relations.js/.css, block-edit.php – enthält den Button)",
+ "already_online": [
+  {
+   "path": "app/Services/IntermodalRelationData.php",
+   "sha256": "b1bef7e8c7f05a662c6e936cc67b1cf498c19583f57a23aac2759ee35c4d73c5"
+  },
+  {
+   "path": "app/Views/settings/blocks.php",
+   "sha256": "62a82ef297c14c9844369e3a8fbb0cd03d8b6c66ccb0791a6b1fb9dd7b191ea7"
+  }
+ ],
+ "migration": [],
+ "order": "IntermodalOfferService.php hochladen (unabhängig, sofort wirksam). Das Akkordeon-Paket gemeinsam hochladen (Button). Danach in den Bausteineinstellungen von Baustein 55 „Vorbelegung Ladungssicherung“ und „Vorbelegung Besonderheiten“ einmal pflegen und speichern – die bisher gespeicherten Werte wurden vom alten Seed bereits überschrieben.",
+ "activation": "Sofort aktiv, keine Schalter, keine Datenänderung. Bestehende Relationen in Angeboten bleiben unverändert; neue Relationen übernehmen die Vorbelegung, bestehende über den Button.",
+ "rollback": "IntermodalOfferService.php aus ../WeConnect-Sicherungen/20261105-intermodal-vorbelegung-ladungssicherung/ hochladen (dann wieder Überschreiben bei jedem Aufruf). Button: siehe Rückweg des Akkordeon-Pakets.",
+ "server_check": "05.11.2026 lesend (prod-read): IntermodalOfferService.php = HEAD = Sicherung; IntermodalRelationData.php und settings/blocks.php = lokaler Stand (bereits online, Server-mtime 15:58 MEZ). Nachweis des Überschreibens online: created_at/updated_at von Baustein 55 sprangen zwischen zwei Abfragen von 15:56:12 auf 15:57:32, intermodal_defaults fehlt in default_data_json.",
+ "local_only": [
+  "tests/intermodal_block_seed_test.php",
+  "tests/intermodal_relation_extension_test.php (Vorbelegung Ladungssicherung, Button, Feld-Standard)",
+  "tests/intermodal_load_securing_default_browser_test.js",
+  "tests/support/intermodal_relation_page.php (Modus defaults/empty-defaults)",
+  "tests/intermodal_relation_duplicate_browser_test.js"
+ ],
+ "tests": "PHP: intermodal_block_seed (mit altem Stand rot, mit Korrektur grün), intermodal_relation_extension grün. Browser: intermodal_load_securing_default (Button in der Editorleiste beider Felder, Desktop 1440/Mobil 390 mit Umbruch der Leiste, leeres Feld ohne Rückfrage, vorhandener Text nur nach Bestätigung, Abbrechen behält Text, Besonderheiten/übrige Daten unverändert, neue Relation vorbelegt, leere Vorbelegung deaktiviert, Speichern im Rundlauf) 3× grün; intermodal_relation_extension, intermodal_fixed, intermodal_service_surcharge grün. Lokale Webkopie: Bausteineinstellungen Baustein 55 speichern → Neuladen zeigt die Vorbelegung (mit SQL-Modus und TENANT_OFFER_READS wie produktiv, danach zurückgesetzt). Unabhängig rot: monolith_growth_guard, offer_block_editor_registry, offer_block_overview, offer_block_renderer, offer_block_sector_presentation, zwei MariaDB-Tests (Testumgebung) – keine davon berührt geänderte Dateien. Duplizieren: intermodal_relation_duplicate_browser_test (Werte, Editoren, Länderauswahl, eindeutige IDs/Namen, Kopie unabhängig, Speichern im Rundlauf, Desktop/Mobil) 3× grün.",
+ "evidence": "_manual/nachweise/intermodal-vorbelegung-ladungssicherung-20261105/",
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261105-intermodal-vorbelegung-ladungssicherung/",
+  "files": 9,
+  "manifest": "MANIFEST.md",
+  "database": "nicht nötig (keine Änderung bestehender Zeilen)"
+ },
+ "open": [
+  "Upload durch den Nutzer und Produktivprüfung: Bausteineinstellungen speichern/neu laden, Button in Baustein 12358 (Desktop/Mobil).",
+  "„Bausteinstandard laden“ ersetzt weiterhin den ganzen Baustein (unverändert)."
+ ]
+}

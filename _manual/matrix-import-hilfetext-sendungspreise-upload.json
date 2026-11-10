@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-09",
+  "status": "locally_checked_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/matrix-import-hilfetext-sendungspreise.md",
+  "order": ["app/Views/settings/tariff-matrix-import-options.php"],
+  "upload_files": [
+    {
+      "path": "app/Views/settings/tariff-matrix-import-options.php",
+      "sha256": "253030acea5c8493f8b446d235711ce625caf3875e748dc9402cb584275b57b6",
+      "baseline_sha256": "2e55ce04680f2a5b5a7795c107ec85dbfc6defb37f5c7915440cfa97f5a68e79"
+    }
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-matrix-import-hilfetext-sendungspreise/"
+}

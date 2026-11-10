@@ -334,6 +334,7 @@ final class FreightMatrixParser
         $weightFromColumn = null;
         $weightToColumn = null;
         $infoColumn = null;
+        $hintColumn = null;
         $seenZones = [];
         for ($i=$zoneStart; $i<count($head); $i++) {
             $rawZone = trim((string)$head[$i]);
@@ -341,7 +342,9 @@ final class FreightMatrixParser
             $headerKey = self::headerKey($rawZone);
             if (in_array($headerKey, ['gewichtvon','gewichtvonkg','weightfrom','weightfromkg'], true)) { $weightFromColumn = $i; continue; }
             if (in_array($headerKey, ['gewichtbis','gewichtbiskg','weightto','weighttokg'], true)) { $weightToColumn = $i; continue; }
-            if (in_array($headerKey, ['info','information','hinweis','bemerkung'], true)) { $infoColumn = $i; continue; }
+            // Nutzerentscheidung 09.11.2026: „Hinweis“ is the PDF row hint; Info/Bemerkung stay „Info“.
+            if (in_array($headerKey, ['hinweis','hinweise'], true)) { $hintColumn = $i; continue; }
+            if (in_array($headerKey, ['info','information','bemerkung'], true)) { $infoColumn = $i; continue; }
             $num = (int)preg_replace('/\D+/', '', $rawZone);
             if ($num <= 0) {
                 $errors[] = 'Kopfzeile, Spalte '.($i+1).': ungültige Zone „'.$rawZone.'“.';
@@ -382,7 +385,13 @@ final class FreightMatrixParser
                         $packageRowKey = self::headerKey((string)($possiblePlzRow[0] ?? ''));
                         if (!in_array($packageRowKey, ['plz', 'postleitzahl', 'postcode', 'zip'], true)) { break; }
                     }
-                    if (!self::isPostalCodeRow($possiblePlzRow)) { break; }
+                    // Nutzerentscheidung 09.11.2026: zone rows may hold free text instead of PLZ.
+                    $isTextZoneRow = in_array(self::headerKey((string)($possiblePlzRow[0] ?? '')), ['', 'plz', 'postleitzahl', 'region', 'regionen'], true)
+                        && (bool)array_filter($zoneColumns, static fn(int $column): bool => FreightMatrixZoneText::hasText((string)($possiblePlzRow[$column] ?? '')));
+                    // The hint column is free text and must not make a price row look like a PLZ row.
+                    $plzCheckRow = $possiblePlzRow;
+                    if ($hintColumn !== null) { unset($plzCheckRow[$hintColumn]); }
+                    if (!$isTextZoneRow && !self::isPostalCodeRow(array_values($plzCheckRow))) { break; }
                     $plzRow = [];
                     foreach ($zoneNumbers as $zoneNumber) { $plzRow[] = (string)($possiblePlzRow[$zoneColumns[$zoneNumber]] ?? ''); }
                     $plzRows[] = $plzRow;
@@ -465,6 +474,7 @@ final class FreightMatrixParser
                 $errors[] = 'Zeile '.$lineNo.': Gewicht von darf nicht größer als Gewicht bis sein.';
             }
             $info = $infoColumn !== null ? trim((string)($cells[$infoColumn] ?? '')) : '';
+            $hint = FreightMatrixRowHint::fromCells($cells, $hintColumn, $lineNo, $errors);
             if (mb_strlen($info) > 500) {
                 $warnings[] = 'Zeile '.$lineNo.': Info wurde auf 500 Zeichen gekürzt.';
                 $info = mb_substr($info, 0, 500);
@@ -498,11 +508,13 @@ final class FreightMatrixParser
                 'weight_to_kg'=>$weightTo,
                 'info'=>$info,
                 'prices'=>$prices,
+                'hint'=>$hint,
             ];
         }
         if (!$rows) { $errors[] = 'Keine Preiszeilen erkannt.'; }
+        $zoneLabels = FreightMatrixZoneText::labels((array)($metadata['plz_rows'] ?? []), $zoneNumbers, $errors);
     
-        return [
+        $result = [
             'ok'=>empty($errors),
             'errors'=>$errors,
             'warnings'=>$warnings,
@@ -516,6 +528,7 @@ final class FreightMatrixParser
             'metadata'=>$metadata,
             'schema'=>$schema ?: 'excel_metadata',
         ];
+        return $zoneLabels === null ? $result : FreightMatrixZoneText::apply($result, $zoneLabels);
     }
 
 

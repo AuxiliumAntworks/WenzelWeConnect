@@ -1,0 +1,95 @@
+{
+    "date": "2026-11-09",
+    "status": "live_by_unexpected_sync_locally_tested",
+    "scope": "Neue Berechtigungen: „Angebote löschen“ (offers.trash) und „Ausschreibungen löschen“ (tenders.delete) als Zusatzrollen in der Benutzerverwaltung. Sie steuern Papierkorb verschieben, Papierkorb ansehen und Wiederherstellen. Superadmin automatisch, Sysadmin immer. Das bisherige offers.delete (Grundrollen) gewährt den Papierkorb nicht.",
+    "online_writes": false,
+    "note": "Alle Dateien und die Migrationen 490/491 waren am 09.11.2026 (09:53–10:0x UTC) ohne Agenten-Upload bereits produktiv (Hashabgleich, DB-Lesung). 490/491 fehlen in schema_migrations; ein regulärer Lauf führt sie wiederholbar erneut aus, das Ergebnis ist identisch (lokal geprüft).",
+    "migration": [
+        "490_offer_tender_delete_permissions.sql",
+        "491_offer_trash_permission.sql"
+    ],
+    "order": [
+        "1. Migrationsdateien 490 und 491",
+        "2. app/Auth/TrashPermission.php",
+        "3. übrige App-Dateien",
+        "4. php tools/migrate.php migrate (führt 489–491 nach; wiederholbar)"
+    ],
+    "upload_files": [
+        {
+            "path": "_database/migrations/490_offer_tender_delete_permissions.sql",
+            "sha256": "fd3d1a859493313f71d227197fee88056a63854d4e5991d1335844e051d123e6"
+        },
+        {
+            "path": "_database/migrations/491_offer_trash_permission.sql",
+            "sha256": "6aff0eb41d7092e385843edbc7432030667e5bc8c3d541a335f8c8a0c87f4571"
+        },
+        {
+            "path": "app/Auth/TrashPermission.php",
+            "sha256": "07f61c314790384949473cef60eb625857a54761ce4c7615fed5b393e9879669"
+        },
+        {
+            "path": "app/Tenancy/TenantTenderTrash.php",
+            "sha256": "209f4c8966c98f7da990528f6a5f6b2a83b3935a794abfcd09ab024efaa5eab3"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferTrash.php",
+            "sha256": "cc71308cfabf58a0a988abeec431b56b83f3fb33e50f8ca39fa9f87411423fe2"
+        },
+        {
+            "path": "app/Http/Controller/TenantTenderDeleteController.php",
+            "sha256": "d72259210148168511443fcca88f79d3cbff3c7ef70b4c30b0f0549eeaf31702"
+        },
+        {
+            "path": "app/Http/Controller/TenantTenderController.php",
+            "sha256": "e16774d08354c6ab80744c1d8c7ef9a3b17fb07439c898dc2191c12a23e0b202"
+        },
+        {
+            "path": "app/Services/OfferLifecycleActionService.php",
+            "sha256": "6e3228e7c5b0308e1207c68b1757d8daa6d8e4e324c8c4ee8724611a424bf80a"
+        },
+        {
+            "path": "app/Http/Controller/OfferController.php",
+            "sha256": "94a0b2d54d61993326787e3edaa668166a4909d2de53ec1c7f44bc3332603bcf"
+        },
+        {
+            "path": "app/Http/Controller/OfferReadController.php",
+            "sha256": "32add3bac204109af52095c18f7dfabf3eb50cb53408419277aeceaa9a682b39"
+        },
+        {
+            "path": "app/Admin/NavigationCatalog.php",
+            "sha256": "a6b5cd1316659dfbe3074b0dc82c5e2a355582b07318d5b999c113a97c28efce"
+        },
+        {
+            "path": "app/Views/offers/index.php",
+            "sha256": "681d26eb3cb566798e0a795deb1888edf98739330d5408e6db4507688bffddd7"
+        },
+        {
+            "path": "app/Views/offers/show.php",
+            "sha256": "973de0494cf3c4289ae9a54d8320c3fb3e1dc332b654ae38115616e8f1ec2a63"
+        },
+        {
+            "path": "app/Http/routes.php",
+            "sha256": "e7b5c86a4f984623620eb3108a8d638c8b89815e6b062a7385a1d6ca29a9eee3"
+        }
+    ],
+    "test_files_not_for_upload": [
+        {
+            "path": "tests/trash_permission_mariadb_test.php",
+            "sha256": "1901a93fc5a57dab9ef59cc73333d7fc3eb201a7cc43ec0cf53555b76429c9c5"
+        },
+        {
+            "path": "tests/tender_delete_controller_test.php",
+            "sha256": "2a94e55d33aca801a215dcfbc0d9c0e76102a09dac133162f1cad8b5251ebfd6"
+        },
+        {
+            "path": "tests/support/tenant_tender_trash_cases.php",
+            "sha256": "fe46facec1dd285d9ce80cc9f78e8ff27fa9a2ed5db11fa783d44578260ef062"
+        },
+        {
+            "path": "tests/tenant_offer_trash_mariadb_test.php",
+            "sha256": "fb038ff72bd437fa74cee6160cdcaf28b807259bc010f460e14457c0394d7c76"
+        }
+    ],
+    "evidence": "_manual/nachweise/loeschberechtigung-20261109/",
+    "backup": "/Users/wernermoritz/WeConnect-Sicherungen/loeschberechtigung-20261109/ (außerhalb des Projektordners)"
+}

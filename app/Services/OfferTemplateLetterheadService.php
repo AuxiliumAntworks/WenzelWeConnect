@@ -26,10 +26,13 @@ final class OfferTemplateLetterheadService
     {
         if ($lock && !$this->pdo->inTransaction()) throw new \LogicException('Transaktion erforderlich.');
         $suffix = $lock ? ' FOR UPDATE' : '';
-        $q = $this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? AND access_enabled=1'.$suffix);
+        $q = $this->pdo->prepare('SELECT access_enabled FROM app_tenants WHERE id=?'.$suffix);
         $q->execute([$tenant]);
-        if (!$q->fetchColumn()) throw new DomainException('Mandant nicht verfügbar.');
+        $enabled = $q->fetchColumn();
+        if ($enabled === false) throw new DomainException('Mandant nicht verfügbar.');
+        // Decision T8: an active global sysadmin also maintains a tenant still in setup (access not yet enabled).
         if (SysadminAccess::allows($this->pdo, $actor, $lock)) return true;
+        if (!(int)$enabled) throw new DomainException('Mandant nicht verfügbar.');
         $q = $this->pdo->prepare("SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id
             LEFT JOIN role_permissions rp ON rp.role_id=r.id LEFT JOIN permissions p ON p.id=rp.permission_id
             JOIN user_tenant_memberships m ON m.user_id=u.id AND m.tenant_id=? AND m.status='active'
@@ -42,8 +45,10 @@ final class OfferTemplateLetterheadService
     public function annual(int $actor, int $tenant): array
     {
         $global = $this->authorize($actor,$tenant);
-        $q = $this->pdo->query("SELECT id,name FROM offer_templates WHERE pdf_layout_key='annual' AND is_active=1");
-        $row = $q->fetch(PDO::FETCH_ASSOC);
+        // Decision T2: the annual template of the tenant (own copy preferred, otherwise the granted one); the legacy owner
+        // keeps its previous rule.
+        $row = \App\Tenancy\TenantPdfTemplates::forKey($this->pdo, $tenant === \App\Tenancy\TenantLegacyOwner::id($this->pdo) ? null : $tenant, 'annual', 't.name,t.is_active');
+        if ($row && empty($row['is_active'])) $row = null;
         if (!$row) throw new DomainException('Die PDF-Vorlage Jahresofferte ist nicht verfügbar.');
         if (!$global) (new TenantOfferResources($this->pdo))->require($tenant,'template',(int)$row['id']);
         return $row;

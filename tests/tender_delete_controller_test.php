@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace App\Auth {
     final class Auth {
+        /** Steht für die Berechtigung „Ausschreibungen löschen“ (tenders.delete); Superadmin/Sysadmin: tests/trash_permission_mariadb_test.php */
         public static bool $sysadmin = true;
+        public static array $checked = [];
         public static bool $viewAs = false;
         public static bool $impersonating = false;
         public static function requireLogin(): void {}
-        public static function isSysadmin(?int $id = null): bool { return self::$sysadmin; }
+        public static function isSysadmin(?int $id = null): bool { throw new \LogicException('Delete access must use TrashPermission'); }
+        public static function can(string $permission): bool { self::$checked[] = $permission; return self::$sysadmin && $permission === 'tenders.delete'; }
         public static function isViewAsActive(): bool { return self::$viewAs; }
         public static function isImpersonating(): bool { return self::$impersonating; }
     }
@@ -56,7 +59,7 @@ namespace {
     $context = PermissionFormContext::verify($fields['context'], $fields['signature'], $_SESSION['tenant_permission_form_key'], 1);
     checkDelete($context['subject'] === 137 && $context['tenant'] === 2 && $context['workspace'] === 'revision-2', 'Form context mismatch');
     checkDelete($context['expected'] === TenantTenderWorkspace::version($row), 'Missing stale-record binding');
-    foreach (['normal-user', 'superadmin', 'blocked-user', 'revoked', 'view-as', 'impersonating'] as $mode) {
+    foreach (['normal-user', 'blocked-user', 'revoked', 'view-as', 'impersonating'] as $mode) {
         Auth::$sysadmin = in_array($mode, ['view-as', 'impersonating'], true);
         Auth::$viewAs = $mode === 'view-as';
         Auth::$impersonating = $mode === 'impersonating';
@@ -66,8 +69,8 @@ namespace {
     Auth::$sysadmin=true;Auth::$viewAs=false;Auth::$impersonating=false;
     $fields=TenantTenderDeleteController::fields(1,2,'revision-2',$row+['expected'=>TenantTenderWorkspace::version($row)],$restore);
     $context=PermissionFormContext::verify($fields['context'],$fields['signature'],$_SESSION['tenant_permission_form_key'],1);
-    foreach (['allowed', 'normal-user', 'superadmin', 'blocked-user', 'revoked', 'view-as', 'impersonating', 'mode-off', 'get', 'csrf', 'bad-signature', 'array-context', 'id-swap', 'tenant-swap', 'actor-swap', 'workspace-swap', 'expired', 'wrong-type', 'extra-field'] as $mode) {
-        Auth::$sysadmin = !in_array($mode, ['normal-user', 'superadmin', 'blocked-user', 'revoked'], true);
+    foreach (['allowed', 'normal-user', 'blocked-user', 'revoked', 'view-as', 'impersonating', 'mode-off', 'get', 'csrf', 'bad-signature', 'array-context', 'id-swap', 'tenant-swap', 'actor-swap', 'workspace-swap', 'expired', 'wrong-type', 'extra-field'] as $mode) {
+        Auth::$sysadmin = !in_array($mode, ['normal-user', 'blocked-user', 'revoked'], true);
         Auth::$viewAs = $mode === 'view-as';
         Auth::$impersonating = $mode === 'impersonating';
         TenantTenderMode::$enabled = $mode !== 'mode-off';
@@ -102,5 +105,6 @@ namespace {
         }
     }
     }
+    checkDelete(array_unique(Auth::$checked) === ['tenders.delete'], 'Wrong permission key checked');
     echo "Tender delete/restore controller: form visibility, POST/CSRF, signed actor/tenant/record/workspace, expiry and role/view restrictions passed.\n";
 }

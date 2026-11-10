@@ -39,6 +39,8 @@ final class OfferFormSaveService
         $offerCompanyChanged=$id>0&&$offerCompanyId!==$previousOfferCompanyId;
         $offerCompany=OfferCompanyService::find($pdo,$offerCompanyId,$id<=0||$offerCompanyChanged);
         if(!$offerCompany)throw new OfferFormValidationException('offer_company_invalid');
+        // Decision E1 (09.11.2026): the previous path cannot newly select a company owned by another tenant.
+        if($tenantId===null&&($id<=0||$offerCompanyChanged)&&!OfferCompanyService::legacyPathAllows($pdo,$offerCompanyId))throw new OfferFormValidationException('offer_company_invalid');
         if($offerCompanyChanged){
             try{OfferCompanyService::assertCompanyChangeAllowed($pdo,$id,$offerCompany);}
             catch(OfferCompanyRuleViolation $e){throw new OfferFormValidationException('offer_company_scope_'.OfferCompanyService::violationCode($e));}
@@ -47,7 +49,11 @@ final class OfferFormSaveService
         $previousOwnerId=(int)($offer['created_by']??0);$ownerId=$previousOwnerId;$ownerChanged=false;
         if($customerId<=0)throw new OfferFormValidationException('customer_required');
         $check=$pdo->prepare('SELECT COUNT(*) FROM customers WHERE id=:id');$check->execute([':id'=>$customerId]);if((int)$check->fetchColumn()<=0)throw new OfferFormValidationException('customer_invalid');
-        if($contactId<=0)throw new OfferFormValidationException('contact_required');
+        // Nutzerauftrag 09.11.2026: "Kein Ansprechpartner" nur bei ausdrücklicher Auswahl und aktiver Mandanteneinstellung.
+        if(($post['customer_contact_none']??'')==='1'){
+            if(!\App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,$tenantId))throw new OfferFormValidationException('contact_required');
+            $contactId=0;$post['customer_contact_ids']=[];$post['customer_contact_email_ids']=[];
+        } elseif($contactId<=0)throw new OfferFormValidationException('contact_required');
         if($contactId>0){$check=$pdo->prepare('SELECT COUNT(*) FROM customer_contacts WHERE id=:id AND customer_id=:customer');$check->execute([':id'=>$contactId,':customer'=>$customerId]);if((int)$check->fetchColumn()<=0)throw new OfferFormValidationException('contact_invalid');}
         if($addressId>0&&!\App\Services\CustomerAddressService::isValidBranch($pdo,$customerId,$addressId))throw new OfferFormValidationException('address_invalid');
         if($id>0&&\App\Core\DatabaseSchema::hasColumn($pdo, 'offers','created_by')&&\current_user_is_superadmin()&&array_key_exists('owner_user_id',$post)){
@@ -59,6 +65,13 @@ final class OfferFormSaveService
         }
         if($tenantId===null)LoadSecuringService::ensureSchema($pdo);
         $loadSecuringMode=strtolower(trim((string)($post['load_securing_mode']??'customer')));if(!in_array($loadSecuringMode,['customer','custom','none'],true))$loadSecuringMode='customer';
+        // Nutzerauftrag 10.11.2026: Zahlungsbedingungen je Angebot übersteuern. Nur auswerten, wenn das Formular den
+        // Abschnitt enthält; andere Speicherwege lassen eine bestehende Übersteuerung unverändert. Prüfung vor Nummernvergabe.
+        $paymentOverride=[];
+        if(array_key_exists('payment_override_mode',$post)&&OfferPaymentTermsService::overrideAvailable($pdo)){
+            try{$paymentOverride=OfferPaymentTermsService::overrideFromPost($post);}
+            catch(RuntimeException $e){throw new OfferCreationTemplateException('Zahlungsbedingungen: '.$e->getMessage().' Ihre Eingaben bleiben erhalten.',0,$e);}
+        }
         $offerNumber=$id?(string)($offer['offer_number']??''):($tenantId!==null?\App\Tenancy\TenantNumberService::reserve($pdo,$tenantId,'offers'):\App\Services\OfferNumberService::reserve($pdo,(string)$offerCompany['number_prefix']));
         if($tenantId===null && $offerCompanyChanged){
             $previousCompany=OfferCompanyService::find($pdo,$previousOfferCompanyId);
@@ -71,7 +84,10 @@ final class OfferFormSaveService
         if($isNew && $serviceSectionsVersion!==null){$optional[OfferServiceSections::KEY]=':service_sections_version';$data[':service_sections_version']=$serviceSectionsVersion;}
         foreach($validityStart as $column=>$value){$optional[$column]=':'.$column;$data[':'.$column]=$value;}
         if($aiNote!==null){$optional['ai_assistant_note']=':ai_assistant_note';$data[':ai_assistant_note']=$aiNote;}
+        $validityRevocable=OfferValidityRevocation::postedValue($post,$offer,$offerCompany);
+        if($validityRevocable!==null){$optional['valid_until_revocable']=':valid_until_revocable';$data[':valid_until_revocable']=$validityRevocable;}
         if($ownershipTenantId!==null){$optional['tenant_id']=':tenant_id';$data[':tenant_id']=$ownershipTenantId;}
+        foreach($paymentOverride as $column=>$value){$optional[$column]=':'.$column;$data[':'.$column]=$value;}
         // Persist estimates in the same INSERT/UPDATE as the master data.
         foreach ($salesPotential ?? [] as $column => $value) {
             $optional[$column] = ':'.$column;
@@ -82,7 +98,7 @@ final class OfferFormSaveService
             // Capture the creating actor before the legacy owner can ever be changed.
             // Schema preparation and number reservation above keep their existing order.
             $registerCreator = $tenantId === null && OfferCreatorRegistration::available($pdo);
-            $ownsTransaction = ($registerCreator || ($tenantId===null && ($initializeCommonBlocks || OfferServiceGroupPolicy::ready($pdo)))) && !$pdo->inTransaction();
+            $ownsTransaction = ($registerCreator || $initializeCommonBlocks || ($tenantId===null && OfferServiceGroupPolicy::ready($pdo))) && !$pdo->inTransaction();
             if ($ownsTransaction) $pdo->beginTransaction();
             try {
                 $columns=['offer_number','offer_company_id','customer_id','title','created_at','updated_at'];
@@ -108,7 +124,8 @@ final class OfferFormSaveService
                 }
                 if ($id<=0) throw new RuntimeException('Die neue Angebots-ID konnte nicht ermittelt werden.');
                 if ($registerCreator) OfferCreatorRegistration::register($pdo, (int)$ownershipTenantId, $id, $userId);
-                if ($tenantId===null && $initializeCommonBlocks) OfferInitialBlocksService::create($pdo,$id,$userId);
+                // User decision 09.11.2026: further tenants receive the same starting content as Wenzel offers.
+                if ($initializeCommonBlocks) OfferInitialBlocksService::create($pdo,$id,$userId,$tenantId);
                 elseif ($tenantId===null && OfferServiceGroupPolicy::ready($pdo)) OfferBlockInstanceService::ensureDefaults($pdo,$id,$userId);
                 if ($ownsTransaction) $pdo->commit();
             } catch (Throwable $e) {

@@ -1,12 +1,20 @@
 <?php declare(strict_types=1);
 page_start('Ansprechpartner anlegen', 'Die Angebotsmaske bleibt im ursprünglichen Fenster geöffnet.');
-if (!$customer) {
-    echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst in der Angebotsmaske ein Unternehmen auswählen.</div>';
+$resultPanel = static function (string $status, string $title, string $message): void {
+    $version = substr((string)hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/window-close.js'), 0, 16);
+    echo '<div class="w-form-panel" data-window-close-scope>'.\App\Admin\Ui::alert($message, $status, $title)
+        .'<div class="w-actions uk-margin-top"><button class="uk-button w-primary" type="button" data-window-close><span uk-icon="close"></span> Fenster schließen</button></div>'
+        .'<p class="w-small w-muted uk-margin-small-top" data-window-close-hint role="status" hidden>Der Browser lässt das Schließen nicht zu. Bitte diesen Tab manuell schließen.</p></div>'
+        .'<script src="/assets/admin/window-close.js?v='.e($version).'" defer></script>';
+};
+$failure = (string)($failure ?? '');
+if ($failure !== '' || !$customer) {
+    $resultPanel('danger', 'Ansprechpartner nicht angelegt', $failure !== '' ? $failure : 'Bitte zuerst in der Angebotsmaske ein Unternehmen auswählen.');
     page_end();
     return;
 }
 if ($contactId > 0) {
-    echo '<div class="uk-alert-success" uk-alert><strong>Ansprechpartner gespeichert.</strong><p>Wechseln Sie zurück zur geöffneten Angebotsmaske und wählen Sie den neuen Ansprechpartner über die Livesuche aus. Dieses Fenster kann geschlossen werden.</p></div>';
+    $resultPanel('success', 'Ansprechpartner gespeichert', 'Der Ansprechpartner wurde bei „'.(string)$customer['name'].'“ angelegt. Wechseln Sie zurück zur geöffneten Angebotsmaske und wählen Sie ihn über die Livesuche aus.');
     page_end();
     return;
 }

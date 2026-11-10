@@ -19,7 +19,10 @@ final class TenantWorkspaceRenderer
         $designPreviews=[];
         try{$designPreviews=(new \App\Tenancy\TenantDashboardDesignPreview(Database::pdo()))->available($actor);}catch(\Throwable){}
         $previewTenant=\App\Tenancy\TenantDesignParameterContext::panel()['dashboard_preview']??null;
-        return (new ViewRenderer())->render('tenancy/workspace-switch',compact('state','forms','actor','designPreviews','previewTenant'));
+        // Verknüpfte Mandantenkonten (Nutzerauftrag 09.11.2026); ohne Migration 492 leer.
+        $accountLinks=[];
+        try{$accountLinks=(new \App\Auth\AccountLinkService(Database::pdo()))->linked($actor,isset($state['current']['id'])?(int)$state['current']['id']:null);}catch(\Throwable){}
+        return (new ViewRenderer())->render('tenancy/workspace-switch',compact('state','forms','actor','designPreviews','previewTenant','accountLinks'));
     }
     public static function offersUrl(string $href,array $user):string
     {

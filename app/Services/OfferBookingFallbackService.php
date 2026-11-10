@@ -8,7 +8,7 @@ use Throwable;
 
 final class OfferBookingFallbackService
 {
-    public const DEFAULT_TEXT = 'Wird bei Beauftragung bekanntgegben.';
+    public const DEFAULT_TEXT = 'Wird bei Beauftragung bekanntgegeben.';
     public const MAX_LENGTH = 2000;
 
     public static function text(PDO $pdo, int $offerId): string
@@ -45,9 +45,11 @@ final class OfferBookingFallbackService
         }
         $contexts = OfferContactAreaService::orderMailContextsForDispatchers($pdo, $ids, true, OfferContactDepartmentService::stored($pdo,$offerId)['dispatcher']??[]);
         $names = [];
+        $departmentIds = [];
         foreach ($contexts as $context) {
             if (trim((string)($context['email'] ?? '')) === '') {
                 $names[] = (string)$context['department_name'];
+                $departmentIds[(string)$context['department_name']] = (int)($context['department_id'] ?? 0);
             }
         }
         if (!$contexts) {
@@ -62,7 +64,40 @@ final class OfferBookingFallbackService
         $text = self::text($pdo, $offerId);
         return array_map(static fn(string $name): array => [
             'title'=>'Beauftragung', 'area_name'=>$name, 'email'=>'', 'phone'=>'', 'note'=>'',
-            'is_active'=>1, 'fallback_text'=>$text,
+            'is_active'=>1, 'fallback_text'=>$text, 'fallback_department_id'=>$departmentIds[$name] ?? 0,
         ], array_values(array_unique($names)));
+    }
+
+    /**
+     * Nutzerentscheidung 09.11.2026: Liefert der Lagerbaustein eine Buchungsmail, entfällt
+     * der Platzhalter für Lagerabteilungen. Erkennung über den Namen der Abteilung bzw.
+     * ihres zugeordneten Bereichs (gemeinsame Lager-Stichwörter). Andere Abteilungen bleiben.
+     */
+    public static function withoutWarehouseCovered(PDO $pdo, array $rows, bool $hasWarehouseMail): array
+    {
+        if (!$hasWarehouseMail || !$rows) { return $rows; }
+        $departmentIds = array_values(array_unique(array_filter(array_map(
+            static fn(array $row): int => (int)($row['fallback_department_id'] ?? 0), $rows
+        ))));
+        $areaNames = [];
+        if ($departmentIds && DatabaseSchema::cachedTableExists($pdo, 'wenzel_department_area_assignment')
+            && DatabaseSchema::cachedTableExists($pdo, 'wenzel_contact_areas')) {
+            try {
+                $stmt = $pdo->prepare('SELECT a.department_id, area.name FROM wenzel_department_area_assignment a
+                    JOIN wenzel_contact_areas area ON area.id=a.area_id
+                    WHERE a.department_id IN ('.implode(',', array_fill(0, count($departmentIds), '?')).')');
+                $stmt->execute($departmentIds);
+                foreach ($stmt->fetchAll(PDO::FETCH_NUM) ?: [] as [$departmentId, $areaName]) {
+                    $areaNames[(int)$departmentId] = (string)$areaName;
+                }
+            } catch (Throwable $e) {
+                error_log('Booking fallback area lookup failed: '.$e->getMessage());
+            }
+        }
+        return array_values(array_filter($rows, static function (array $row) use ($areaNames): bool {
+            $departmentId = (int)($row['fallback_department_id'] ?? 0);
+            return !OfferStructureService::isWarehouseLabel((string)($row['area_name'] ?? ''))
+                && !OfferStructureService::isWarehouseLabel($areaNames[$departmentId] ?? '');
+        }));
     }
 }

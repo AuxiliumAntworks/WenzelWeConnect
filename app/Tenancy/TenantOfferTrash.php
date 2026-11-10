@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Tenancy;
+use App\Auth\TrashPermission;
 use App\Core\Env;
 use PDO;
 use DomainException;
@@ -12,6 +13,8 @@ final class TenantOfferTrash
     public static function enabled():bool{return OfferReadMode::enabled()&&TenantWorkspace::enabled()&&Env::get('TENANT_OFFER_TRASH')==='1';}
     private function offer(int $actor,int $tenant,int $offer,bool $restore,bool $lock=false):array
     {
+        // Nutzerauftrag 09.11.2026: zusätzlich globale Berechtigung „Angebote löschen“ (live, beim Schreiben gesperrt).
+        if(!TrashPermission::allows($this->pdo,$actor,TrashPermission::OFFERS,$lock))throw new DomainException('Keine Berechtigung zum Löschen von Angeboten.');
         $p=new OfferObjectPermission($this->pdo);
         $actions=['view',$restore?'trash.restore':'trash.move'];if($restore)$actions[]='trash.view';
         foreach($actions as $action)if(!$p->permits($actor,$tenant,$offer,'action.offers.'.$action))throw new DomainException('Keine Berechtigung für diese Papierkorbaktion.');
@@ -45,6 +48,7 @@ final class TenantOfferTrash
     {
         if($after<0||!mb_check_encoding($query,'UTF-8')||mb_strlen($query)>200)throw new InvalidArgumentException('Ungültige Suche.');
         (new TenantAccess($this->pdo))->requireForUser($actor,$tenant);
+        if(!TrashPermission::allows($this->pdo,$actor,TrashPermission::OFFERS))throw new DomainException('Kein Leserecht für diesen Papierkorb.');
         $resolver=new OfferActionPermissionResolver($this->pdo);foreach(['view','trash.view'] as $a)if(!$resolver->resolve($actor,$tenant,'action.offers.'.$a)->permissionGranted)throw new DomainException('Kein Leserecht für diesen Papierkorb.');
         $view=OfferReadFilter::forUser($actor,$tenant);$trash=OfferReadFilter::forAction($actor,$tenant,'action.offers.trash.view','trash_');
         $where=implode(' AND ',array_merge($view['where'],$trash['where']));

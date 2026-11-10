@@ -8,11 +8,12 @@ final class FreightMatrixSinglePriceParser
 {
     public static function validate(string $input, array $lines, string $delimiter): array
     {
-        $errors = $zones = $postalRows = $rows = [];
+        $errors = $zones = $postalRows = $rows = $postalDescending = [];
         $headerFound = false;
         $ignoredTitle = false;
         $priceCount = 0;
         $zoneStart = 0;
+        $hintColumn = null;
         foreach ($lines as $index => $line) {
             $tableLine = trim($line);
             if (str_starts_with($tableLine, '|') && str_ends_with($tableLine, '|')) {
@@ -39,6 +40,7 @@ final class FreightMatrixSinglePriceParser
                 $zoneStart = $candidateStart;
                 foreach (array_slice($cells, $zoneStart, null, true) as $column => $cell) {
                     if ($cell === '') { continue; }
+                    if (FreightMatrixRowHint::takeHeader($cell, $column, $zones ? max($zones) : null, $hintColumn, $errors)) { continue; }
                     if (!preg_match('/^Zone\s+([1-9]\d*)$/iu', $cell, $zone)) { $errors[] = 'Ungültige Zonenüberschrift in Spalte '.($column + 1).'.'; continue; }
                     $number = (int)$zone[1];
                     if (isset($zones[$number])) { $errors[] = 'Zone '.$number.' kommt mehrfach vor.'; }
@@ -48,16 +50,23 @@ final class FreightMatrixSinglePriceParser
                 continue;
             }
             foreach ($cells as $column => $cell) {
+                // The hint column belongs to the price row only (checked there).
+                if ($column === $hintColumn) { continue; }
                 if (!($zoneStart === 1 && $column === 0) && !in_array($column, $zones, true) && $cell !== '') { $errors[] = 'Zeile '.$lineNo.': Wert ohne Zonenüberschrift in Spalte '.($column + 1).'.'; }
             }
             if ($rows) { $errors[] = 'Zeile '.$lineNo.': Für die Vorlage ohne Mengenangabe ist genau eine abschließende Preiszeile zulässig.'; continue; }
             $hasPostalLabel = (bool)array_filter($cells, static fn(string $cell): bool => (bool)preg_match('/^PLZ\b/iu', $cell));
-            if ($hasPostalLabel) {
+            // Nutzerentscheidung 09.11.2026: zone rows may also hold free text;
+            // with a quantity column, an empty first cell marks a zone row.
+            $isZoneRow = $hasPostalLabel || ($zoneStart === 1 && ($cells[0] ?? '') === '')
+                || (bool)array_filter(array_map(static fn(int $column): string => (string)($cells[$column] ?? ''), $zones), FreightMatrixZoneText::hasText(...));
+            if ($isZoneRow) {
+                if ($hintColumn !== null && trim((string)($cells[$hintColumn] ?? '')) !== '') { $errors[] = 'Zeile '.$lineNo.': Wert ohne Zonenüberschrift in Spalte '.($hintColumn + 1).'.'; }
                 if ($zoneStart === 1 && ($cells[0] ?? '') !== '') { $errors[] = 'Zeile '.$lineNo.': Die Mengenspalte muss bei PLZ-Angaben leer sein.'; }
                 $postal = [];
                 foreach ($zones as $zone => $column) {
                     $cell = (string)($cells[$column] ?? '');
-                    if ($cell !== '' && !preg_match('/^PLZ\.?\s*\d{1,5}(?:\s*[-–—,;\/]\s*\d{1,5})*$/iu', $cell)) { $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': Ungültige PLZ-Angabe.'; }
+                    if ($cell !== '' && FreightMatrixZoneText::isPostal($cell) && FreightMatrixZoneText::hasDescendingRange($cell)) { $postalDescending[] = 'Zeile '.$lineNo.', Zone '.$zone.': PLZ-Bereich ist absteigend.'; }
                     $postal[] = $cell;
                 }
                 $postalRows[] = $postal;
@@ -86,19 +95,23 @@ final class FreightMatrixSinglePriceParser
                 'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>'FP',
                 'label'=>FreightMatrixCatalogService::priceRowLabel(1, 'Lademittel'),
                 'weight_from_kg'=>null, 'weight_to_kg'=>null, 'info'=>'', 'prices'=>$prices,
+                'hint'=>FreightMatrixRowHint::fromCells($cells, $hintColumn, $lineNo, $errors),
             ];
         }
         if (!$zones) { $errors[] = 'Keine Zonennummern erkannt.'; }
         if (!$rows) { $errors[] = 'Keine Preiszeile erkannt.'; }
-        foreach (array_keys($zones) as $offset => $zone) {
+        $labels = FreightMatrixZoneText::labels($postalRows, array_keys($zones), $errors);
+        if ($labels === null) { array_push($errors, ...$postalDescending); }
+        foreach ($labels === null ? array_keys($zones) : [] as $offset => $zone) {
             if (!array_filter(array_column($postalRows, $offset))) { $errors[] = 'PLZ-Zuordnung für Zone '.$zone.' fehlt.'; }
         }
-        return [
+        $result = [
             'ok'=>!$errors, 'errors'=>$errors,
             'warnings'=>['Land ist nicht in der Tabelle enthalten und wird aus den Importangaben übernommen.'],
             'delimiter'=>$delimiter, 'country_code'=>'', 'zone_numbers'=>array_keys($zones),
             'rows'=>$rows, 'row_count'=>count($rows), 'price_count'=>$priceCount, 'raw'=>$input,
             'metadata'=>['plz_rows'=>$postalRows, 'preis'=>'Preis je Lademittel'], 'schema'=>'single_price_zones',
         ];
+        return $labels === null ? $result : FreightMatrixZoneText::apply($result, $labels);
     }
 }

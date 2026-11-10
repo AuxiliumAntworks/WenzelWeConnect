@@ -34,8 +34,8 @@ foreach (['destination_group_choice','group_id','kind','title'] as $field) {
                     <label for="destination-existing-group">Bestehende Leistungsgruppe</label>
                     <select class="uk-select" id="destination-existing-group" name="group_id" required>
                         <option value="">Bitte auswählen</option>
-                        <?php foreach ($serviceGroupUi['groups'] as $group): ?>
-                        <option value="<?= (int)$group['id'] ?>" data-kind="<?= e($group['service_group_kind']) ?>"><?= e(($serviceGroupMarkers[(int)$group['id']]['text'] ?? '').' · '.$group['title']) ?></option>
+                        <?php foreach (($serviceGroupUi['targets'] ?? $serviceGroupUi['groups']) as $group): ?>
+                        <option value="<?= (int)$group['id'] ?>" data-kind="<?= e((string)$group['service_group_kind']) ?>"<?= OfferServiceGroupPolicy::isLegacyGroup($group) ? ' data-legacy-group="1"' : '' ?>><?= e(($serviceGroupMarkers[(int)$group['id']]['text'] ?? '').' · '.$group['title']) ?></option>
                         <?php endforeach ?>
                     </select>
                 </div>

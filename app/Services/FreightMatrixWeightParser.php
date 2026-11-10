@@ -8,9 +8,10 @@ final class FreightMatrixWeightParser
 {
     public static function validate(string $input, array $lines): array
     {
-        $errors = $zones = $postalRows = $rows = $regionParts = [];
+        $errors = $zones = $postalRows = $rows = $regionParts = $postalDescending = $regionErrors = [];
         $zoneStart = 1;
         $geography = null;
+        $hintColumn = null;
         $headerFound = false;
         $lastWeight = 0.0;
         $priceCount = 0;
@@ -31,6 +32,7 @@ final class FreightMatrixWeightParser
                 $headerFound = true;
                 foreach (array_slice($cells, $zoneStart, null, true) as $column => $cell) {
                     if ($cell === '') { continue; }
+                    if (FreightMatrixRowHint::takeHeader($cell, $column, $zones ? max($zones) : null, $hintColumn, $errors)) { continue; }
                     if (!preg_match('/^Zone\s+([1-9]\d*)$/iu', $cell, $match)) {
                         $errors[] = 'Ungültige Zonenüberschrift in Spalte '.($column + 1).'.'; continue;
                     }
@@ -74,8 +76,9 @@ final class FreightMatrixWeightParser
                     'label'=>$isAdditional ? 'je weitere 100 kg' : FreightMatrixCatalogService::weightTierLabel(null, $weight),
                     'is_additional_weight'=>$isAdditional,
                     'weight_from_kg'=>null, 'weight_to_kg'=>$weight, 'info'=>'', 'prices'=>$prices,
+                    'hint'=>FreightMatrixRowHint::fromCells($cells, $hintColumn, $lineNo, $errors),
                 ];
-                $allowedColumns = [...range(0, $zoneStart - 1), ...array_values($zones)];
+                $allowedColumns = [...range(0, $zoneStart - 1), ...array_values($zones), ...($hintColumn !== null ? [$hintColumn] : [])];
             } elseif (!$rows && $first === '') {
                 // Preserve the source columns, including empty cells. Never shift PLZ.
                 $postal = [];
@@ -83,27 +86,20 @@ final class FreightMatrixWeightParser
                 foreach ($zones as $zone => $column) {
                     $cell = $cells[$column] ?? '';
                     if ($cell !== '') {
+                        // Nutzerentscheidung 09.11.2026: a clear PLZ stays PLZ; anything
+                        // else is free text, and one free-text cell makes all zones text.
+                        $kind = FreightMatrixZoneText::isPostal($cell) ? 'postal' : 'region';
+                        $geography = $geography === 'region' ? 'region' : $kind;
+                        if ($kind === 'postal' && FreightMatrixZoneText::hasDescendingRange($cell)) {
+                            $postalDescending[] = 'Zeile '.$lineNo.', Zone '.$zone.': PLZ-Bereich ist absteigend.';
+                        }
+                        $label = ZoneModelService::cleanCell($cell);
+                        if (!FreightMatrixZoneText::validLabel($label)) {
+                            $regionErrors[] = 'Zeile '.$lineNo.', Zone '.$zone.': Ungültige Regionsbezeichnung.';
+                        }
+                        $regionParts[$zone][] = $label;
                         // Strip only the optional label; keep source ranges and columns.
-                        $cell = preg_replace('/^PLZ\.?\s+/iu', '', $cell) ?? $cell;
-                        // One-, two- or four-digit PLZ, optionally as ranges of equal width and lists ("2, 3", "6, 7, 1", "8010-8059").
-                        $postalItem = '(?:\d(?:\s*[-–—]\s*\d)?|\d{2}(?:\s*[-–—]\s*\d{2})?|\d{4}(?:\s*[-–—]\s*\d{4})?)';
-                        $kind = preg_match('/^'.$postalItem.'(?:\s*[,;\/]\s*'.$postalItem.')*$/uD', $cell) ? 'postal' : 'region';
-                        if ($geography !== null && $geography !== $kind) {
-                            $errors[] = 'Zeile '.$lineNo.': PLZ-Bereiche und Regionsbezeichnungen dürfen nicht vermischt werden.';
-                        }
-                        $geography ??= $kind;
-                        if ($kind === 'postal') {
-                            preg_match_all('/(\d+)\s*[-–—]\s*(\d+)/u', $cell, $ranges, PREG_SET_ORDER);
-                            foreach ($ranges as $range) {
-                                if ((int)$range[1] > (int)$range[2]) { $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': PLZ-Bereich ist absteigend.'; break; }
-                            }
-                        } else {
-                            $label = ZoneModelService::cleanCell($cell);
-                            if (!preg_match('/\p{L}/u', $label) || preg_match('/[<>\x00-\x1f]|^Zone\s+\d+$|^\d/iu', $label)) {
-                                $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': Ungültige Regionsbezeichnung.';
-                            }
-                            $regionParts[$zone][] = $label;
-                        }
+                        if ($kind === 'postal') { $cell = preg_replace('/^PLZ\.?\s+/iu', '', $cell) ?? $cell; }
                     }
                     $postal[] = $cell;
                 }
@@ -121,6 +117,7 @@ final class FreightMatrixWeightParser
         if (!$zones) { $errors[] = 'Keine Zonen erkannt.'; }
         if (!$rows) { $errors[] = 'Keine Frachtpreiszeilen erkannt.'; }
         $labels = [];
+        array_push($errors, ...($geography === 'region' ? $regionErrors : $postalDescending));
         foreach (array_keys($zones) as $offset => $zone) {
             if ($geography === 'region') {
                 $parts = $regionParts[$zone] ?? [];
@@ -168,6 +165,8 @@ final class FreightMatrixWeightParser
             if ($columns === null) {
                 if (preg_match('/^Zone\s+[1-9]\d*$/iu', $cells[1] ?? '')) { $columns = count($cells); }
                 elseif (preg_match('/^Zone\s+[1-9]\d*$/iu', $cells[2] ?? '')) { $columns = count($cells); $zoneStart = 2; }
+                // An optional trailing „Hinweis“ column is empty in PLZ rows.
+                if ($columns !== null && FreightMatrixRowHint::isHeader((string)end($cells))) { $columns--; }
                 continue;
             }
             if (($cells[$zoneStart - 1] ?? '') !== '') { break; }

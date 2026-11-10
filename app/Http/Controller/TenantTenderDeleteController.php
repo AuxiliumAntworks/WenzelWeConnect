@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 
 use App\Auth\Auth;
+use App\Auth\TrashPermission;
 use App\Core\Database;
 use App\Tenancy\PermissionConflict;
 use App\Tenancy\PermissionFormContext;
@@ -14,9 +15,15 @@ use App\Tenancy\TenantTenderWorkspace;
 
 final class TenantTenderDeleteController extends AbstractController
 {
+    /** Löschen, Papierkorb und Wiederherstellen: Berechtigung „Ausschreibungen löschen“, keine Rollenansicht/Impersonation. */
+    public static function allowed(): bool
+    {
+        return TrashPermission::can(TrashPermission::TENDERS) && !Auth::isViewAsActive() && !Auth::isImpersonating();
+    }
+
     public static function fields(int $actor, int $tenant, string $workspace, array $row, bool $restore = false): array
     {
-        if (!Auth::isSysadmin($actor) || Auth::isViewAsActive() || Auth::isImpersonating()) {
+        if (!self::allowed()) {
             return [];
         }
         $_SESSION['tenant_permission_form_key'] ??= bin2hex(random_bytes(32));
@@ -34,7 +41,7 @@ final class TenantTenderDeleteController extends AbstractController
     public function index(): string
     {
         Auth::requireLogin();
-        if (!TenantTenderMode::enabled() || !Auth::isSysadmin() || Auth::isViewAsActive() || Auth::isImpersonating()) {
+        if (!TenantTenderMode::enabled() || !self::allowed()) {
             http_response_code(403); return 'Kein Zugriff auf den Ausschreibungs-Papierkorb.';
         }
         header('Cache-Control: private, no-store');
@@ -56,8 +63,8 @@ final class TenantTenderDeleteController extends AbstractController
         header('Cache-Control: private, no-store');
         try {
             Auth::requireLogin();
-            if (!Auth::isSysadmin() || Auth::isViewAsActive() || Auth::isImpersonating()) {
-                throw new \DomainException('Nur aktive globale Sysadmins dürfen Ausschreibungen löschen.');
+            if (!self::allowed()) {
+                throw new \DomainException('Keine Berechtigung zum Löschen von Ausschreibungen.');
             }
             if (!TenantTenderMode::enabled()) {
                 throw new \DomainException('Mandantenfähige Ausschreibungen sind nicht aktiviert.');

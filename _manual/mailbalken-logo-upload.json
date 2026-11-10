@@ -1,0 +1,46 @@
+{
+ "date": "2026-11-09",
+ "status": "provided_not_uploaded",
+ "scope": "Neues Designmedium „Logo für Mail – dunkler Balken“ (main_logo_mail_dark, PNG/JPEG) unter Design → Markenmedien; automatisch im dunklen Kopfbalken der Systemmails, wenn keine Logo-URL für den Mailkopf eingetragen ist; zusätzlich als Vorschlag in der Mailkopf-Logoauswahl.",
+ "online_writes": false,
+ "migration": null,
+ "activation": "keine – wirkt nach dem Upload; Logo je Mandant unter Design → Markenmedien hochladen",
+ "order_note": "Reihenfolge einhalten: SystemMailTemplateService.php ruft TenantMailLogoService::darkBarUrl() auf und darf nicht vor TenantMailLogoService.php online sein.",
+ "order": [
+  "app/Tenancy/TenantDesignParameterCatalog.php",
+  "app/Tenancy/TenantDesignParameterAssets.php",
+  "app/Services/TenantMailLogoService.php",
+  "app/Services/BrandAssetService.php",
+  "app/Http/Controller/BrandAssetController.php",
+  "app/Services/TenantMailHeaderLogoService.php",
+  "app/Services/SystemMailTemplateService.php",
+  "public/assets/admin/design-settings.css",
+  "app/Views/settings/design-branding.php"
+ ],
+ "upload_files": [
+  {"path": "app/Tenancy/TenantDesignParameterCatalog.php", "sha256": "a084a0d8cdff25c58e2b3c3a6c7d3b81790d7ee6d0fc1277496a5a31ba9a8a82", "kind": "geändert"},
+  {"path": "app/Tenancy/TenantDesignParameterAssets.php", "sha256": "ebc1807ea9576ed2ec20356b057ef1f0bbf6b387b1949910416aba55b0f2abf4", "kind": "geändert"},
+  {"path": "app/Services/TenantMailLogoService.php", "sha256": "6097b666850ab6623e591cfa05a9ca2d4c38a3edea086231e7961ef20d15dc4f", "kind": "geändert"},
+  {"path": "app/Services/BrandAssetService.php", "sha256": "37582cc3ed301cb05f8e3aa52fe779e940262575bdcb78c16ac7a0621e57435b", "kind": "geändert"},
+  {"path": "app/Http/Controller/BrandAssetController.php", "sha256": "a4b57ea5283e73f560bd17ad1d6a7e906ccfc71750b56386dfdd3baa5d628ccf", "kind": "geändert"},
+  {"path": "app/Services/TenantMailHeaderLogoService.php", "sha256": "2fcbefed702e5efc63b527fcffa75b622cf13d7f433cd277ffb69776f05b9105", "kind": "geändert (enthält das Paket mailkopf-logovorschlag)"},
+  {"path": "app/Services/SystemMailTemplateService.php", "sha256": "9418d4b9c34b886a38ae9d48685653e8d43a7a235c0a36d1a3a821d8a6391f09", "kind": "geändert"},
+  {"path": "public/assets/admin/design-settings.css", "sha256": "753c175a212700be584d86c240bd3d87f7e5e8ffe7453175ec032d7d5f74fd54", "kind": "geändert (Inhalts-Hash-Version in design.php)"},
+  {"path": "app/Views/settings/design-branding.php", "sha256": "23fdd8b84340c2d8ff162602fdfcc3dbba4287b210ac407b96d801d47d44159f", "kind": "geändert"}
+ ],
+ "not_uploaded_local_only": [
+  {"path": "tests/support/tenant_mail_dark_bar_logo_cases.php", "sha256": "01762a5ef18cbbd9c13ad103b40e18963364fc5b9e8f7d542485ca249751b17b", "reason": "Test"},
+  {"path": "tests/tenant_mail_configuration_mariadb_test.php", "sha256": "b378e165000f3d5b9d2d87b0f48687f6a1a8cfef8a712a34b98090a5697a4d7d", "reason": "Test"}
+ ],
+ "backup": {"path": "../WeConnect-Sicherungen/20261109-mailbalken-logo/", "files": 10, "source": "git HEAD bzw. Arbeitsstand von TenantMailHeaderLogoService.php; am 09.11.2026 per Hash hashgleich mit Server"},
+ "tests": {
+  "tests/tenant_mail_configuration_mariadb_test.php": "grün (inkl. neuer Fälle dunkler Balken)",
+  "tests/tenant_design_parameters_mariadb_test.php": "grün",
+  "mail_logo_asset, tenant_mail_settings_controller, mail_header_logo_controller, admin_asset_fallback, mail_template_services, settings_tenant_navigation": "grün",
+  "composer check": "grün",
+  "tenant_wemail_design_mariadb, editorjs_small_text_mariadb, global_mail_footers_mariadb, offer_sales_sent_notification_delivery": "rot wie Baseline HEAD",
+  "tools/design-system-audit.php --strict design-branding.php": "3 Hinweise wie Baseline, keine neuen"
+ },
+ "evidence": "_manual/nachweise/mailbalken-logo-20261109/",
+ "open": ["Sichtprüfung online nach Upload (Design → Markenmedien Desktop/Mobil, Upload eines PNG, Mailvorschau unter Einstellungen → Mail)", "Logos je Mandant hochladen (Nutzer)"]
+}

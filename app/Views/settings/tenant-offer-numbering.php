@@ -18,15 +18,19 @@
     echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="cooperation_number_next" value="'.e($settings['cooperation_number_next']['setting_value'] ?? '1').'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Vorschau</label><input class="uk-input" value="'.e($cooperationNumberPreview).'" readonly aria-readonly="true"></div>';
     echo '</div></div>';
-    echo '<div class="w-form-section"><h3 class="w-section-title">Kundennummern</h3><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-3@m"><label>Präfix</label><input class="uk-input" name="customer_number_prefix" value="'.e($settings['customer_number_prefix']['setting_value'] ?? 'K').'"></div>';
-    echo '<div class="uk-width-1-3@m"><label>Format der Kundennummer</label><input class="uk-input" name="customer_number_format" value="'.e($customerNumberFormat).'"><div class="w-small w-muted uk-margin-small-top">Beispiel: <code>K{number:5}</code> erzeugt <code>K00003</code>. Bei Kundenanlage wird die Nummer automatisch vergeben, wenn das Feld leer bleibt.</div></div>';
-    echo '<div class="uk-width-1-6@m"><label>Stellen</label><input class="uk-input" type="number" min="1" max="10" name="customer_number_digits" value="'.e($settings['customer_number_digits']['setting_value'] ?? '5').'"></div>';
-    echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="customer_number_next" value="'.e($settings['customer_number_next']['setting_value'] ?? '1').'"></div>';
+    // User decision 09.11.2026: one customer number range for all tenants; further tenants see it read-only.
+    $sharedCustomers=!empty($panel['sharedCustomers']);
+    $customerField=static fn(string $name):string=>$sharedCustomers?' readonly aria-readonly="true" aria-describedby="customer-number-shared"':' name="'.$name.'"';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Kundennummern</h3>'.($sharedCustomers?'<p class="w-small w-muted" id="customer-number-shared">Gemeinsamer Kundennummernkreis aller Mandanten, Pflege im Mandanten '.e((string)$panel['sharedOwner']).'.</p>':'').'<div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-3@m"><label>Präfix</label><input class="uk-input"'.$customerField('customer_number_prefix').' value="'.e($settings['customer_number_prefix']['setting_value'] ?? 'K').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Format der Kundennummer</label><input class="uk-input"'.$customerField('customer_number_format').' value="'.e($customerNumberFormat).'"><div class="w-small w-muted uk-margin-small-top">Beispiel: <code>K{number:5}</code> erzeugt <code>K00003</code>. Bei Kundenanlage wird die Nummer automatisch vergeben, wenn das Feld leer bleibt.</div></div>';
+    echo '<div class="uk-width-1-6@m"><label>Stellen</label><input class="uk-input" type="number" min="1" max="10"'.$customerField('customer_number_digits').' value="'.e($settings['customer_number_digits']['setting_value'] ?? '5').'"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1"'.$customerField('customer_number_next').' value="'.e($settings['customer_number_next']['setting_value'] ?? '1').'"></div>';
     echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Angebots-Grundwerte</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-3@m"><label>Standard-Gültigkeit Tage</label><input class="uk-input" type="number" name="default_validity_days" value="'.e($settings['default_validity_days']['setting_value'] ?? '14').'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Standardwährung</label><input class="uk-input" maxlength="3" name="default_currency" value="'.e($settings['default_currency']['setting_value'] ?? 'EUR').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label for="offerContactOptional">Kunden-Ansprechpartner</label><div class="uk-margin-small-top"><label><input class="uk-checkbox" type="checkbox" id="offerContactOptional" name="offer_contact_optional" value="1"'.checked(($settings['offer_contact_optional']['setting_value'] ?? '0') === '1').'> Angebote ohne Ansprechpartner erlauben</label></div><div class="w-small w-muted">Im Angebot erscheint dann die Auswahl „Kein Ansprechpartner“.</div></div>';
     echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Standard-Wenzel-Ansprechpartner für Einleitung / Signatur</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Standard-Ansprechpartner</label><select class="uk-select" name="default_wenzel_contact_id"><option value="0">Automatisch ersten aktiven Bearbeiter verwenden</option>';

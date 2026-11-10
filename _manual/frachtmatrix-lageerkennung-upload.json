@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_settings_page_check",
+  "runtime_effect": "KI-Einstellungen: neues Akkordeon „Anweisung Lageerkennung (neuer Importablauf)“ und Schalter „Neuen Importablauf verwenden“ (aus). Importablauf unverändert: die neuen Methoden werden noch nicht aufgerufen (Schritt 6).",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-lageerkennung.md",
+  "order": [
+    "app/Services/FreightMatrixAiLayout.php",
+    "app/Services/FreightMatrixAiService.php",
+    "app/Services/AiRecognitionCatalog.php",
+    "app/Views/settings/ai-recognition.php"
+  ],
+  "upload_files": [
+    {"path": "app/Services/FreightMatrixAiLayout.php", "sha256": "7ba53845483e841676eda6f18f6857753f98daedc2cecefb5edc1c5b05d18bca", "baseline_sha256": null},
+    {"path": "app/Services/FreightMatrixAiService.php", "sha256": "ee654f7a805d8a27f3be74a2fc5da9155731a56eee01b6d9ea0d6fa9a4a89020", "baseline_sha256": "a719b11cfc0a0944236bcb3263246d2b9e66b58f638534c2bafa9b19e8f53857"},
+    {"path": "app/Services/AiRecognitionCatalog.php", "sha256": "fbd79fefb2599c587a830a691f5866191b63bf247dd65f8b32b0a45c5935b531", "baseline_sha256": "2780b31cf1d5a60d444bc1f592629942fb1199e4d8e35aa787f5146d744e9297"},
+    {"path": "app/Views/settings/ai-recognition.php", "sha256": "b111f4afc99d4b6fe2d8276e7332c76448bba3d8efb1475ed462ac1c523d6bb6", "baseline_sha256": "d8687488565a4b91e4ce9d164eb7ee02b2f30244e6b5c2ed8d84880377db72b7"}
+  ],
+  "test_files_not_required_on_server": [
+    {"path": "tests/freight_matrix_ai_layout_test.php", "sha256": "a403898482196234b780b3f553a90e7a662aa79cf26fff1304da07f34442f158"}
+  ],
+  "requires": "_manual/frachtmatrix-gemeinsame-pruefung-upload.json (FreightMatrixRowRule.php, FreightMatrixLayoutImport.php)",
+  "backup": "../WeConnect-Sicherungen/20261109-frachtmatrix-lageerkennung/",
+  "evidence": "_manual/nachweise/frachtmatrix-lageerkennung-20261109/"
+}

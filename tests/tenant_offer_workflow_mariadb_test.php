@@ -111,6 +111,7 @@ try {
     if(defined('TENANT_OFFER_SOURCE_MAIL_IMPORT_TEST')){require __DIR__.'/support/tenant_offer_source_mail_import_cases.php';return;}
     if(defined('TENANT_OFFER_DOCUMENT_SOURCES_TEST')){require __DIR__.'/support/tenant_offer_document_sources_cases.php';return;}
     if(defined('TENANT_OFFER_ADDRESS_MAP_TEST')){require __DIR__.'/support/tenant_offer_address_map_cases.php';return;}
+    if(defined('TENANT_OFFER_FULL_STATUS_TEST')){require __DIR__.'/support/tenant_offer_full_status_cases.php';return;}
     if(defined('TENANT_OFFER_NOTE_TEST'))require __DIR__.'/support/tenant_offer_note_cases.php';
     if(defined('TENANT_OFFER_BLOCKS_FINISH_TEST'))require __DIR__.'/support/tenant_offer_blocks_finish_cases.php';
     if(defined('TENANT_OFFER_OPERATIONAL_TEST'))require __DIR__.'/support/tenant_offer_operational_cases.php';

@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/freight_matrix_weight_import_test.php';
+function weightPlzOutcome(callable $input,array $invalid,array $text,array $postal,int $zone): void {
+    foreach($invalid as $v)weightCheck(!App\Services\FreightMatrixImportSelection::validate($input($v),'GW')['ok'],'Malformed PLZ accepted: '.$v);
+    foreach($text as $v){$r=App\Services\FreightMatrixImportSelection::validate($input($v),'GW');weightCheck($r['ok']&&$r['schema']==='freight_weight_text_zones'&&str_starts_with($r['metadata']['zone_labels'][$zone],$v),'Unclear PLZ not free text: '.$v);}
+    foreach($postal as $v){$r=App\Services\FreightMatrixImportSelection::validate($input($v),'GW');weightCheck($r['ok']&&$r['schema']==='freight_weight_zones'&&isset($r['metadata']['plz_rows']),'Clear PLZ not kept: '.$v);}
+}
 use App\Services\FreightMatrixImportSelection as Selection;
 use App\Services\ZoneModelService;
 function pastedWeightLimits(): array { return [40,50,60,70,80,90,100,120,140,160,180,200,300,400,500,600,700,800,900,1000]; }
@@ -62,9 +67,8 @@ $r['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($r,'Syn
 foreach([1=>[['2','3']],2=>[['4','5']],3=>[['1','1'],['6','7']],4=>[['8','8']],5=>[['9','9']]] as $zone=>$ranges){
     weightCheck(array_map(static fn($range)=>[$range['from'],$range['to']],$payload['zones'][$zone]['ranges'])===$ranges,'One-digit postal mapping changed: '.$zone);
 }
-foreach(['3-2','2,,3','2, 3 Wien','2-35','123'] as $bad){
-    weightCheck(!Selection::validate(str_replace("\t2, 3\t","\t".$bad."\t",$single),'GW')['ok'],'Malformed one-digit PLZ accepted: '.$bad);
-}
+// Nutzerentscheidung 09.11.2026: descending ranges stay errors; unclear PLZ are free text; 1-5 digits are PLZ.
+weightPlzOutcome(fn(string $v):string=>str_replace("\t2, 3\t","\t".$v."\t",$single),['3-2'],['2,,3','2, 3 Wien','2-35'],['123'],1);
 // Four-digit PLZ ranges beside two-digit prefixes; Excel cells with comma plus line break (03.11.2026).
 $four="\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\tZone 6\n\t8061-8795\t\"10-28,\n70-75,\n88-94\"\t\"30-37, \n43-57 ,\n95-98 \"\t\"38-42,\n60-69\"\t\"58-59,\n99\"\t8010-8059\n50\t11,70\t13,89\t17,56\t21,21\t17,56\t8,77\n4000\t274,93\t341,47\t413,78\t494,84\t413,78\t202,75";
 $r=Selection::validate($four,'GW');
@@ -74,9 +78,7 @@ $r['country_code']='AT';$payload=ZoneModelService::payloadFromValidation($r,'Syn
 foreach([1=>[['8061','8795']],2=>[['10','28'],['70','75'],['88','94']],3=>[['30','37'],['43','57'],['95','98']],4=>[['38','42'],['60','69']],5=>[['58','59'],['99','99']],6=>[['8010','8059']]] as $zone=>$ranges){
     weightCheck(array_map(static fn($range)=>[$range['from'],$range['to']],$payload['zones'][$zone]['ranges'])===$ranges,'Four-digit postal mapping changed: '.$zone);
 }
-foreach(['70-75- 88-94','80-8059','8059-8010','8010-805','12345','8010 Graz'] as $bad){
-    weightCheck(!Selection::validate(str_replace("\t8010-8059\n","\t".$bad."\n",$four),'GW')['ok'],'Malformed four-digit PLZ accepted: '.$bad);
-}
+weightPlzOutcome(fn(string $v):string=>str_replace("\t8010-8059\n","\t".$v."\n",$four),['8059-8010'],['70-75- 88-94','80-8059','8010-805','8010 Graz'],['12345'],6);
 // Same matrix as pasted from Excel without quotes: manual line breaks split the PLZ row.
 $unquoted=str_replace('"','',$four);
 $r=Selection::validate($unquoted,'GW');
@@ -95,9 +97,7 @@ foreach([
     $x=Selection::validate($bad,'GW');
     weightCheck(!$x['ok']||($case==='break before header'&&array_column($x['rows'],'prices')===array_column($r['rows'],'prices')),'Line-broken PLZ guessed: '.$case);
 }
-foreach(['PLZ','PLZ x80-85','PLZ 85-80','PLZ 8-85','PLZ 800-850','PLZ 80-85 extra','PLZ PLZ 80-85'] as $bad){
-    weightCheck(!Selection::validate(str_replace('PLZ 80-85',$bad,$paste),'GW')['ok'],'Malformed PLZ accepted: '.$bad);
-}
+weightPlzOutcome(fn(string $v):string=>str_replace('PLZ 80-85',$v,$paste),['PLZ 85-80'],['PLZ','PLZ x80-85','PLZ 8-85','PLZ 80-85 extra','PLZ PLZ 80-85'],['PLZ 800-850'],1);
 foreach(['0','-40','40 lb','40,1234','40x','1e2','1000000000'] as $bad){
     weightCheck(!Selection::validate(str_replace("\n40\t","\n".$bad."\t",$paste),'GW')['ok'],'Malformed weight accepted: '.$bad);
 }

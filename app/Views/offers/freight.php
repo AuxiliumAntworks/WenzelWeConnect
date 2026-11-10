@@ -110,6 +110,9 @@
     $importInvalidAttr = static fn (string $field): string => isset($freightImportErrors[$field]) ? ' aria-invalid="true"' : '';
     $draftExcelMatrix = (string)($importDraft['excel_matrix_data'] ?? '');
     $draftImportPriceBasis = (string)($importDraft['matrix_import_price_basis'] ?? ($selectedSet['import_price_basis'] ?? ''));
+    // Nutzerentscheidung 09.11.2026 (E4, E10, E11): Feld „Zonenangaben“ nur bei eingeschaltetem neuen Importablauf.
+    $freightLayoutImportEnabled ??= \App\Services\FreightMatrixAiService::layoutImportEnabled();
+    $draftImportZoneKind = (string)($importDraft['matrix_import_zone_kind'] ?? '');
     if (array_key_exists('freight_destination_country', $importDraft)) { $importDestinationCountry = (string)$importDraft['freight_destination_country']; }
     if (isset($importDraft['freight_sender_country'])) { $senderCountry = (string)$importDraft['freight_sender_country']; }
     if (isset($importDraft['freight_sender_zip'])) { $senderZip = (string)$importDraft['freight_sender_zip']; }
@@ -174,8 +177,17 @@
     echo '<div class="uk-width-1-5@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="freight_length_cm" value="'.e($assistantLength).'" placeholder="120"></div>';
     echo '<div class="uk-width-1-5@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="freight_width_cm" value="'.e($assistantWidth).'" placeholder="80"></div>';
     echo '<div class="uk-width-1-5@m"><label>Höhe cm</label><input class="uk-input" type="number" step="0.01" name="freight_height_cm" value="'.e($assistantHeight).'" placeholder="180"></div>';
-    echo '<div class="uk-width-1-1"><div class="wc-form-grid"><div class="wc-field"><label for="freight-import-stackable">Stapelbar</label><select class="uk-select" id="freight-import-stackable" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
-    echo '<div class="wc-field"><label for="freight_destination_country">Bestimmungsland</label>'.\App\Views\CountrySelectRenderer::select($freightCountryOptions, 'freight_destination_country', $importDestinationCountry, true, true, 'Bitte auswählen', 'id="freight_destination_country"'.$importInvalidAttr('freight_destination_country')).$importFieldError('freight_destination_country').'</div></div></div>';
+    $thirdClass = $freightLayoutImportEnabled ? ' wc-form-grid__third' : '';
+    echo '<div class="uk-width-1-1"><div class="wc-form-grid"><div class="wc-field'.$thirdClass.'"><label for="freight-import-stackable">Stapelbar</label><select class="uk-select" id="freight-import-stackable" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
+    echo '<div class="wc-field'.$thirdClass.'"><label for="freight_destination_country">Bestimmungsland</label>'.\App\Views\CountrySelectRenderer::select($freightCountryOptions, 'freight_destination_country', $importDestinationCountry, true, true, 'Bitte auswählen', 'id="freight_destination_country"'.$importInvalidAttr('freight_destination_country')).$importFieldError('freight_destination_country').'</div>';
+    if ($freightLayoutImportEnabled) {
+        echo '<div class="wc-field wc-form-grid__third"><label for="freight-import-zone-kind">Zonenangaben</label><select class="uk-select" id="freight-import-zone-kind" name="matrix_import_zone_kind"'.$importInvalidAttr('matrix_import_zone_kind').'><option value="">Bitte auswählen</option>';
+        foreach (['postal'=>'PLZ', 'text'=>'Freitext (Regionen, Orte)', 'none'=>'Keine Zonenangaben'] as $zoneKindValue => $zoneKindLabel) {
+            echo '<option value="'.e($zoneKindValue).'"'.selected($draftImportZoneKind, $zoneKindValue).'>'.e($zoneKindLabel).'</option>';
+        }
+        echo '</select><div class="w-small w-muted">'.$importFieldError('matrix_import_zone_kind').'Was unter den Zonenköpfen steht. Bei PLZ werden unklare Angaben als Fehler gemeldet.</div></div>';
+    }
+    echo '</div></div>';
     echo '</div>';
     echo '<hr><div><h3 class="w-section-title uk-margin-remove">Excel-Tabelle einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Format: A1 Land, danach optional „Gewicht von kg“ und „Gewicht bis kg“, anschließend die Zonen und optional „Info“. Für Paketpreislisten darf jede Preiszeile 1 Lademittel enthalten; die Gewichtsgrenzen unterscheiden die Staffeln.</p></div>';
     echo '<textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data"'.$importInvalidAttr('excel_matrix_data').' aria-label="Tabellentext für Frachtmatriximport" aria-describedby="freight-ai-message" rows="10" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4	Zone 5&#10;PLZ	10	20	30	40	50&#10;1 Lademittel	€ 72,00	€ 72,00	€ 80,00	€ 80,00	€ 99,00&#10;2 Lademittel	€ 108,00	€ 108,00	€ 120,00	€ 120,00	€ 148,50" required>'.e($draftExcelMatrix).'</textarea>'.$importFieldError('excel_matrix_data');
@@ -184,9 +196,7 @@
     echo '<div data-freight-ai-selected class="uk-margin-small-top" hidden><div class="wc-actions"><span class="w-small uk-text-break" data-freight-ai-filename></span><button type="button" class="uk-button uk-button-default" data-freight-ai-remove><span uk-icon="close" aria-hidden="true"></span> Datei entfernen</button></div><img class="uk-responsive-width uk-height-max-medium uk-margin-small-top" data-freight-ai-preview alt="Ausgewählter Screenshot der Frachtmatrix" hidden></div>';
     echo '<div class="w-small uk-margin-small-top" id="freight-ai-message" data-freight-ai-message role="status" aria-live="polite" hidden></div>';
     echo '<div class="uk-alert-primary uk-margin-small-top" data-freight-ai-progress role="status" aria-live="polite" data-w-toast-ignore="1" hidden><strong>KI-Erkennung läuft …</strong><div>Die Matrix wird geprüft. Das kann bis zu 3 Minuten dauern.</div></div>';
-    // Further tenants: AI recognition is not released yet (decision C7); shown disabled, the controller denies it too.
-    $freightAiClosed = \App\Tenancy\LegacyOfferTenantGate::active();
-    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-top"><div class="w-small w-muted">Passende Zonenmodelle werden wiederverwendet, fehlende automatisch angelegt.</div><div class="wc-actions"><button class="uk-button uk-button-default" name="freight_ai_action" value="recognize" formnovalidate'.($freightAiClosed ? ' disabled title="Im aktuellen Mandanten noch nicht freigegeben"' : '').'><span uk-icon="'.($freightAiClosed ? 'lock' : 'search').'" aria-hidden="true"></span> <span data-freight-ai-spinner uk-spinner="ratio: .6" aria-hidden="true" hidden></span><span data-freight-ai-label>Mit KI erkennen</span></button><button class="uk-button w-primary" data-freight-ai-direct><span uk-icon="upload"></span> Matrix importieren</button></div></div>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-top"><div class="w-small w-muted">Passende Zonenmodelle werden wiederverwendet, fehlende automatisch angelegt.</div><div class="wc-actions"><button class="uk-button uk-button-default" name="freight_ai_action" value="recognize" formnovalidate><span uk-icon="search" aria-hidden="true"></span> <span data-freight-ai-spinner uk-spinner="ratio: .6" aria-hidden="true" hidden></span><span data-freight-ai-label>Mit KI erkennen</span></button><button class="uk-button w-primary" data-freight-ai-direct><span uk-icon="upload"></span> Matrix importieren</button></div></div>';
     echo '</form></details>';
     echo '<script src="/assets/admin/offer-freight-import-validation.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-import-validation.js').'" defer></script>';
     $freightAiAsset = dirname(__DIR__, 3).'/public/assets/admin/freight-matrix-ai-import.js';

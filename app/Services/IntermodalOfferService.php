@@ -77,7 +77,9 @@ final class IntermodalOfferService
             $cols = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_blocks');
             $stmt = $pdo->prepare('SELECT id FROM offer_blocks WHERE code=:code LIMIT 1');
             $stmt->execute([':code'=>'intermodal.delivery']);
-            $id = (int)$stmt->fetchColumn();
+            // Nutzerentscheidung 05.11.2026: nur anlegen, wenn der Baustein fehlt. Ein vorhandener Baustein wird
+            // nicht mehr überschrieben, sonst gingen Bausteinpflege und Vorbelegungen bei jedem Aufruf verloren.
+            if ((int)$stmt->fetchColumn() > 0) { return; }
             $cat = 0;
             try {
                 if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_categories')) {
@@ -108,14 +110,8 @@ final class IntermodalOfferService
                 'created_at'=>date('Y-m-d H:i:s'),
                 'updated_at'=>date('Y-m-d H:i:s'),
             ];
-            if ($id) {
-                $sets=[]; $params=[':id'=>$id];
-                foreach ($data as $k=>$v) { if ($k !== 'code' && isset($cols[$k])) { $sets[]='`'.$k.'`=:'.$k; $params[':'.$k]=$v; } }
-                if ($sets) { $pdo->prepare('UPDATE offer_blocks SET '.implode(',', $sets).' WHERE id=:id')->execute($params); }
-            } else {
-                $keys=array_values(array_filter(array_keys($data), static fn($k)=>isset($cols[$k])));
-                if ($keys) { $params=[]; foreach($keys as $k){$params[':'.$k]=$data[$k];} $pdo->prepare('INSERT INTO offer_blocks (`'.implode('`,`',$keys).'`) VALUES (:'.implode(',:',$keys).')')->execute($params); }
-            }
+            $keys=array_values(array_filter(array_keys($data), static fn($k)=>isset($cols[$k])));
+            if ($keys) { $params=[]; foreach($keys as $k){$params[':'.$k]=$data[$k];} $pdo->prepare('INSERT INTO offer_blocks (`'.implode('`,`',$keys).'`) VALUES (:'.implode(',:',$keys).')')->execute($params); }
         } catch (Throwable $e) {
             error_log('offer intermodal block seed failed: '.$e->getMessage());
         }

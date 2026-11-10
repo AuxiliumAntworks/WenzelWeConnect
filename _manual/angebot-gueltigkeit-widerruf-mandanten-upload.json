@@ -1,0 +1,66 @@
+{
+ "date": "2026-11-09",
+ "status": "uploaded",
+ "scope": "Checkbox „bis auf Widerruf“ zusätzlich im Mandanten-Angebotspfad (z. B. WeCombi) – wie im Wenzel-Weg.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Services/OfferFormDataService.php",
+   "sha256": "9ce392867b554016c249315cb396b1ff0f25a435dd8851cd7625f8c4ddf2799a",
+   "kind": "geändert",
+   "server_sha256_before": "9a6922d0d66b6a771c62ec38aad625f73cebd36c2e13390638433617e46ee713"
+  },
+  {
+   "path": "app/Services/OfferFormSaveService.php",
+   "sha256": "838d4e2438b4a3fc028251c8ed0350e3b1b5f1ce0c055ba0d88addf0c2ab1bc9",
+   "kind": "geändert",
+   "server_sha256_before": "3379bfb0d4e98099dc3cb37924071636410f26ced56f70e83f582d250bc019d2"
+  }
+ ],
+ "optional_files": [
+  {
+   "path": "tests/offer_validity_revocation_test.php",
+   "sha256": "c54e10fefcdb3b65551ff8faadf4e7d8254f373aa89b5333bc433689dede4f3a",
+   "note": "Regressionstest, für den Betrieb nicht erforderlich"
+  },
+  {
+   "path": "tests/tenant_offer_validity_revocation_pdf_test.php",
+   "sha256": "3875d993143dec6bb0b80727a53903ab2ac6f9cd78740471c1074aacbe94da08",
+   "note": "Regressionstest Mandanten-PDF"
+  }
+ ],
+ "migration": null,
+ "order": [
+  "app/Services/OfferFormDataService.php",
+  "app/Services/OfferFormSaveService.php"
+ ],
+ "backup": "../WeConnect-Sicherungen/20261109-wecombi-gueltigkeit-widerruf/",
+ "note_20261109_pdf": "Formulardateien hashgleich auf dem Server (09.11.2026, 13:49 UTC, lesend geprüft). PDF-Nachtrag: siehe upload_files_pdf.",
+ "upload_files_pdf": [
+  {
+   "path": "app/Services/OfferValidityRevocation.php",
+   "sha256": "ca0c053488fd2918bab49f879e9122333192fa7a804f4768921ee8727b4aa571",
+   "kind": "geändert",
+   "server_sha256_before": "483599a0abe823afce695ab6b1289f74dd2708b43c62cdae8f46a5169de6ad6e"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfParties.php",
+   "sha256": "1455d7e74f9ea01351beb0d8a03357b9558cf0569f3fea8049c3c9b02e3c179b",
+   "kind": "geändert",
+   "server_sha256_before": "c28a5e2d7038dc457be1a2dfd99aa364b6d915567f35a111e4589e5a563e11f9"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfCover.php",
+   "sha256": "d3b3a6800075b75396175e4c294aab599ae63ea19c601208870dbc97e1563fce",
+   "kind": "geändert",
+   "server_sha256_before": "cb4d25924ea20ee3a4177b46fcbff356fb292c295230205ef596863232993f3a"
+  }
+ ],
+ "status_pdf": "provided",
+ "order_pdf": [
+  "app/Services/OfferValidityRevocation.php",
+  "app/Tenancy/TenantOfferPdfParties.php",
+  "app/Tenancy/TenantOfferPdfCover.php"
+ ],
+ "backup_pdf": "../WeConnect-Sicherungen/20261109-wecombi-gueltigkeit-widerruf-pdf/"
+}

@@ -4,17 +4,22 @@ $variant=\App\Services\IntermodalRelationData::variant($intermodalData);
 $equipment=is_array($equipment ?? null) ? $equipment : [];
 $includedCatalog=is_array($includedCatalog ?? null) ? $includedCatalog : [];
 $relationView=new \App\Views\ViewRenderer();
-$newRelation=['sender_country'=>'AT','recipient_country'=>'AT','loading_type'=>'side','included_services'=>\App\Services\IntermodalIncludedServiceCatalog::defaults($includedCatalog)];
+$relationDefaults=is_array($relationDefaults ?? null) ? $relationDefaults : [];
+$newRelation=['sender_country'=>'AT','recipient_country'=>'AT','loading_type'=>'side','included_services'=>\App\Services\IntermodalIncludedServiceCatalog::defaults($includedCatalog),
+    'load_securing'=>is_string($relationDefaults['load_securing'] ?? null) ? $relationDefaults['load_securing'] : '',
+    'special_notes'=>is_string($relationDefaults['special_notes'] ?? null) ? $relationDefaults['special_notes'] : ''];
 // Leerer Baustein ohne gespeicherte Relationen, Komplettladungsdaten oder Terminals: neue, vorbelegte Relation
 // statt der Altdatenabbildung mit Standardtrailer.
 $hasStoredRelation=isset($intermodalData['ftl_relations']) || isset($intermodalData['ftl'])
     || (int)($intermodalData['stops']['road_to_rail']['terminal_id'] ?? 0)>0 || (int)($intermodalData['stops']['rail_to_road']['terminal_id'] ?? 0)>0;
-if (!$relations || !$hasStoredRelation) { $relations=[$newRelation]; }
+// Akkordeon: gespeicherte Relationen starten eingeklappt, eine neue (vorbelegte) Relation aufgeklappt.
+$openRelations=!$relations || !$hasStoredRelation;
+if ($openRelations) { $relations=[$newRelation]; }
 $assetVersion=static fn(string $file): string => substr(hash_file('sha256',__DIR__.'/../../../public/assets/admin/'.$file) ?: '',0,12);
-$relationArgs=static fn(string $index,array $relation): array => ['index'=>$index,'relation'=>$relation,'terminals'=>$terminalOptions,'equipment'=>$equipment,'includedCatalog'=>$includedCatalog];
+$relationArgs=static fn(string $index,array $relation,bool $open=false): array => ['index'=>$index,'relation'=>$relation,'terminals'=>$terminalOptions,'equipment'=>$equipment,'includedCatalog'=>$includedCatalog,'open'=>$open];
 ?>
 <link rel="stylesheet" href="/assets/admin/intermodal-relations.css?v=<?= e($assetVersion('intermodal-relations.css')) ?>">
-<div class="uk-width-1-1 wc-stack wc-stack--vertical" data-intermodal-form data-intermodal-variant="<?= e($variant) ?>">
+<div class="uk-width-1-1 wc-stack wc-stack--vertical" data-intermodal-form data-intermodal-variant="<?= e($variant) ?>" data-intermodal-default-load_securing="<?= e($newRelation['load_securing']) ?>" data-intermodal-default-special_notes="<?= e($newRelation['special_notes']) ?>">
     <input type="hidden" name="intermodal_form_present" value="1">
     <input type="hidden" name="intermodal_ftl_quick_present" value="1">
     <input type="hidden" id="intermodalFtlType" value="ftl">
@@ -35,12 +40,12 @@ $relationArgs=static fn(string $index,array $relation): array => ['index'=>$inde
         </header>
         <div class="wc-section__body">
             <input type="hidden" name="spot_request_ftl_relations_marker" value="1">
-            <div class="js-spot-ftl-relations wc-stack wc-stack--vertical">
+            <div class="js-spot-ftl-relations wc-accordion-list">
                 <?php foreach (array_values($relations) as $i=>$relation): ?>
-                <?= $relationView->render('intermodal/relation',$relationArgs((string)$i,is_array($relation)?$relation:[])) ?>
+                <?= $relationView->render('intermodal/relation',$relationArgs((string)$i,is_array($relation)?$relation:[],$openRelations)) ?>
                 <?php endforeach; ?>
             </div>
-            <template class="js-spot-ftl-relation-template"><?= $relationView->render('intermodal/relation',$relationArgs('__FTL_INDEX__',$newRelation)) ?></template>
+            <template class="js-spot-ftl-relation-template"><?= $relationView->render('intermodal/relation',$relationArgs('__FTL_INDEX__',$newRelation,true)) ?></template>
         </div>
     </section>
     <?= \App\Services\SpotPriceRequestRenderer::formScript('intermodalFtlType') ?>

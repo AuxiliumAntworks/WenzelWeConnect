@@ -1,0 +1,45 @@
+{
+    "date": "2026-11-09",
+    "status": "uploaded_hash_verified",
+    "scope": "Eigene Microsoft-Mailkonten (/system/leads/mail-accounts samt Aktionen, Microsoft connect/callback) als Grundfunktion in jedem Mandanten erreichbar; Rechteprüfung unverändert; Button 'E-Mail einlesen' nur, wo der Lead-Posteingang freigegeben ist",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Http/TenantAreaBoundary.php",
+            "sha256": "e8c2bb13b89adec19ed42363332e2460d5c8f39144968c93c15eae82dba1546d"
+        },
+        {
+            "path": "app/Views/leads/mail-accounts.php",
+            "sha256": "6b46c5155e6f08bcb667ed9c4106da5875c338717c40b17d5d2b26458c2bd9e0"
+        },
+        {
+            "path": "tests/tenant_area_boundary_test.php",
+            "sha256": "fd355d20079ba444bf33b478f10d9431e547affbe975b271923a2d3cbf81e4e6"
+        }
+    ],
+    "order": [
+        "Entra (gleiche App wie Microsoft-Login): https://weconnect.wecombi-intermodal.com/admin/leads/microsoft/callback als Web-Redirect-URI eintragen",
+        "Dateien hochladen",
+        "Auf weconnect.wecombi-intermodal.com anmelden: Weiterleitung auf Microsoft-Mailkonten, 'Mailkonto verbinden' ausführen",
+        "Danach Postfach unter /system/settings/mail-senders für Mandant WeCombi freigeben"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-mailkonten-mandanten/",
+    "tests_local": [
+        "tests/tenant_area_boundary_test.php erweitert: am alten Code rot (PERSONAL_MAIL fehlt), am neuen grün; übriger Inhalt vorher/nachher grün",
+        "View-Rendering Wenzel/WeCombi: Wenzel unverändert (Button vorhanden), WeCombi ohne 'E-Mail einlesen', 'Zusätzliches Mailkonto verbinden' in beiden",
+        "monolith_growth_guard_test, router_declarative_permissions_test vorher/nachher gleiche Ausgabe (bekannt rot im Bestand)",
+        "tenant_route_policy_test lokal nicht ausführbar (braucht Datenbank; gemeinsame lokale MariaDB defekt), vorher/nachher gleich"
+    ],
+    "open": [
+        "Sichtprüfung der Seite mit vollständigem Layout (Desktop/Mobil) nicht lokal möglich; auf der WeCombi-Domain nach Upload prüfen",
+        "Hauptmenü zeigt in WeCombi weiterhin Lead-Einträge, die auf die Sperrseite führen (Bestand, nicht geändert)"
+    ],
+    "acceptance": {
+        "upload_check": "open",
+        "connect_wecombi": "open",
+        "wenzel_unchanged": "open"
+    },
+    "upload_note": "09.11.2026: alle drei Dateien hashgleich auf dem Server (Server-mtime 11:19–11:41 UTC). TenantAreaBoundary.php wird im Paket mandanten-backend-darstellung um /system/tenant-design-media ergänzt."
+}

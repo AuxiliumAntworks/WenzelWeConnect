@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use App\Auth\SysadminAccess;
+use App\Auth\TrashPermission;
 use App\Core\DatabaseSchema;
 use App\Services\PaginationService;
 use PDO;
@@ -36,8 +37,8 @@ final class TenantTenderTrash
 
     public function authorize(int $actor, int $tenant, bool $lock = false): void
     {
-        if (!SysadminAccess::allows($this->pdo, $actor, $lock)) {
-            throw new \DomainException('Nur aktive globale Sysadmins dürfen den Ausschreibungs-Papierkorb verwenden.');
+        if (!TrashPermission::allows($this->pdo, $actor, TrashPermission::TENDERS, $lock)) {
+            throw new \DomainException('Keine Berechtigung zum Löschen von Ausschreibungen.');
         }
         if (!self::ready($this->pdo)) throw new \DomainException('Der Ausschreibungs-Papierkorb ist noch nicht eingerichtet.');
         (new TenantTenderWorkspace($this->pdo))->requireWrite($actor, $tenant);
@@ -87,7 +88,7 @@ final class TenantTenderTrash
             $this->pdo->prepare('INSERT INTO tender_activity_log(tender_id,actor_user_id,event_type,message,metadata_json,created_at) VALUES(?,?,?,?,?,NOW(6))')
                 ->execute([$tender, $actor, $restore ? 'tender.trash_restored' : 'tender.trashed',
                     $restore ? 'Ausschreibung aus dem Papierkorb wiederhergestellt' : 'Ausschreibung in den Papierkorb verschoben',
-                    json_encode(['tenant'=>$tenant,'request'=>$request,'revision'=>$revision,'sysadmin'=>true], JSON_THROW_ON_ERROR)]);
+                    json_encode(['tenant'=>$tenant,'request'=>$request,'revision'=>$revision,'sysadmin'=>SysadminAccess::allows($this->pdo, $actor)], JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();
         } catch (\Throwable $error) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
@@ -119,8 +120,8 @@ final class TenantTenderTrash
         if (!is_string($query) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query) > 120) throw new \InvalidArgumentException('Ungültige Suche.');
         $query = trim($query);
         $from = ' FROM tenant_tender_trash trash JOIN tenders t ON t.id=trash.tender_id AND t.tenant_id=trash.tenant_id JOIN customers c ON c.id=t.customer_id LEFT JOIN users u ON u.id=trash.deleted_by';
-        $where = " WHERE trash.tenant_id=? AND trash.deleted_at IS NOT NULL AND CONCAT_WS(' ',t.id,t.title,c.name) LIKE ? ESCAPE '!' AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND ".SysadminAccess::USER_SQL.")";
-        $params = [$tenant, '%'.strtr($query, ['!'=>'!!','%'=>'!%','_'=>'!_']).'%', $actor];
+        $where = " WHERE trash.tenant_id=? AND trash.deleted_at IS NOT NULL AND CONCAT_WS(' ',t.id,t.title,c.name) LIKE ? ESCAPE '!' AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND ".TrashPermission::userSql().")";
+        $params = [$tenant, '%'.strtr($query, ['!'=>'!!','%'=>'!%','_'=>'!_']).'%', $actor, TrashPermission::TENDERS];
         $s = $this->pdo->prepare('SELECT COUNT(*)'.$from.$where); $s->execute($params);
         $pagination = PaginationService::state($input, (int)$s->fetchColumn());
         $s = $this->pdo->prepare('SELECT t.id,t.title,t.status_code,c.name AS customer_name,trash.deleted_at,u.name AS deleted_by_name'.$from.$where.' ORDER BY trash.deleted_at DESC,t.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);

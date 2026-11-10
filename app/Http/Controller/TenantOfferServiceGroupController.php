@@ -53,7 +53,7 @@ final class TenantOfferServiceGroupController extends AbstractController
             $serviceGroupReturnUrl = '/system/offers/show?tenant='.$tenant.'&id='.$offerId.'#offer-blocks';
             $action = $input['action'] ?? 'create';
             $dialogs = ['create','assign','move_group','delete'];
-            if (!in_array($action, $posting ? [...$dialogs,'restore','remove_legacy','template','load_block','move_arrow'] : $dialogs, true)) {
+            if (!in_array($action, $posting ? [...$dialogs,'restore','remove_legacy','template','load_block','move_arrow','move_drop'] : $dialogs, true)) {
                 throw new DomainException('Unbekannte Gruppenaktion.');
             }
             $scope = TenantOfferServiceGroupDraft::scope($actor, $tenant, $offerId, $context['workspace']);

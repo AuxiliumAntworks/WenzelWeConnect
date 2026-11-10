@@ -34,7 +34,7 @@ final class OfferPdfCoverLayout
             try { $raw = json_decode($raw,true,16,JSON_THROW_ON_ERROR); }
             catch (\JsonException $e) { throw new \InvalidArgumentException('Ungültige Deckblatteinstellungen.',0,$e); }
         }
-        if (!is_array($raw) || array_diff(array_keys($raw),['layout',...array_keys(self::FIELDS),...array_keys(self::OPTIONAL_FIELDS),...self::TYPOGRAPHY_KEYS,...OfferPdfCoverCompany::KEYS,'repeat_heading_pages','colli_layout'])) throw new \InvalidArgumentException('Ungültige Deckblatteinstellungen.');
+        if (!is_array($raw) || array_diff(array_keys($raw),['layout',...array_keys(self::FIELDS),...array_keys(self::OPTIONAL_FIELDS),...self::TYPOGRAPHY_KEYS,...OfferPdfCoverCompany::KEYS,...OfferPdfCoverArrangement::KEYS,'repeat_heading_pages','colli_layout'])) throw new \InvalidArgumentException('Ungültige Deckblatteinstellungen.');
         $mode=$raw['layout']??'legacy';
         if (!is_string($mode) || !isset(self::MODES[$mode])) throw new \InvalidArgumentException('Bitte eine gültige Deckblattanordnung wählen.');
         $result=['layout'=>$mode];
@@ -98,7 +98,7 @@ final class OfferPdfCoverLayout
             if (!is_string($raw[$lineKey]) || !isset(PdfLineStyleService::SELECTIONS[$raw[$lineKey]])) throw new \InvalidArgumentException('Ungültige Linienart.');
             $result[$lineKey]=$raw[$lineKey];
         }
-        return $result + OfferPdfCoverCompany::values($raw);
+        return $result + OfferPdfCoverCompany::values($raw) + OfferPdfCoverArrangement::values($raw);
     }
 
     /** Existing metadata row; absent template settings preserve old documents. */

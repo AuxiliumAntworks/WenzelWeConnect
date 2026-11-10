@@ -15,7 +15,7 @@ use App\Services\SpotPriceRequestService;
 final class IntermodalRelationPdfRenderer
 {
     private const LABEL='font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;';
-    private const TH='border-bottom:0.35mm solid #e9edf2;padding:5px 7px;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;';
+    private const TH='padding:3px 7px;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;';
 
     /** @param array{dark?:string,primary?:string} $theme */
     public static function html(array $data, array $relations, ?array $countryOptions, array $theme, ?callable $richText=null): string
@@ -23,9 +23,17 @@ final class IntermodalRelationPdfRenderer
         $primary=self::color($theme['primary'] ?? '','#82BC21');
         $neutral=RelationData::variant($data)==='neutral';
         $html=self::intro($data);
+        // Seitenumbruch je Relation wie im SPOT-Baustein (Nutzerentscheidung 10.11.2026, alle Vorlagen):
+        // „vor“, „nach“ oder beides; aufeinanderfolgende Umbrüche werden nur einmal gesetzt.
+        $previousBreakAfter=false;
         foreach (array_values($relations) as $index=>$relation) {
             if (!is_array($relation)) { continue; }
-            $html.=self::relation($relation,$index,$neutral,$countryOptions,$primary,$richText);
+            $pageBreak=OfferFreightSpotService::relationPageBreak($relation['relation_page_break'] ?? null);
+            $breakBefore=in_array($pageBreak,['before','both'],true);
+            if ($breakBefore && !$previousBreakAfter) { $html.=OfferContentRenderer::pageBreakHtml(); }
+            $html.=self::relation($relation,$index,$neutral,$countryOptions,$primary,$richText,$breakBefore || $previousBreakAfter);
+            $previousBreakAfter=in_array($pageBreak,['after','both'],true);
+            if ($previousBreakAfter) { $html.=OfferContentRenderer::pageBreakHtml(); }
         }
         return $html;
     }
@@ -46,7 +54,7 @@ final class IntermodalRelationPdfRenderer
             }
             $lines[]='Lademittel: '.($view['load_equipment_label']!=='' ? $view['load_equipment_label'] : '—').' · Anzahl: '.(trim((string)($relation['quantity'] ?? ''))?:'—');
             if ($view['transit_time']!=='') { $lines[]='Regellaufzeit: '.$view['transit_time']; }
-            foreach (self::priceLines($view) as $line) { $lines[]=$line['label'].': '.$line['amount'].($line['note']!==''?' ('.$line['note'].')':''); }
+            foreach (self::priceLines($view,self::unitText($relation,$view)) as $line) { $lines[]=$line['label'].': '.$line['amount'].($line['note']!==''?' ('.$line['note'].')':''); }
             if ($view['adr']==='1' && $view['adr_text']!=='') { $lines[]='ADR: '.$view['adr_text']; }
             if (self::showFixedSlots($view)) {
                 foreach (RelationData::SLOT_DIRECTIONS as $direction=>$label) {
@@ -76,94 +84,150 @@ final class IntermodalRelationPdfRenderer
         return $html.'</tr></table>';
     }
 
-    private static function relation(array $relation, int $index, bool $neutral, ?array $countryOptions, string $primary, ?callable $richText): string
+    private static function relation(array $relation, int $index, bool $neutral, ?array $countryOptions, string $primary, ?callable $richText, bool $startsPage=false): string
     {
+        // Kompakte Darstellung (Nutzerfreigabe 05.11.2026): Lademittel im Kopf, Details als Label-Wert-Zeilen.
         $view=RelationData::view($relation);
-        $html='<div style="margin:14px 0 9px 0;">';
+        // Grüne senkrechte Linie entlang der ganzen Relation (Primärfarbe des Designs; Nutzerentscheidung 05.11.2026).
+        // Die Linie hängt an jedem Teilblock, damit beim Seitenumbruch kein leeres Linienstück zurückbleibt.
+        $line='border-left:0.9mm solid '.$primary.';padding-left:2.5mm;';
+        $wrap=static fn(string $inner): string => $inner==='' ? '' : '<div style="'.$line.'">'.$inner.'</div>';
+        // Mehr Abstand zwischen den Relationen (Nutzerwunsch 05.11.2026).
+        // Nach einem Relations-Seitenumbruch oben wie die erste Relation.
+        $html='<div style="margin:'.($index===0 || $startsPage?'3':'8').'mm 0 0 0;">';
         // Nur der kleine Kopf bleibt zusammen; Tabellen darunter dürfen umbrechen.
-        $html.='<div style="page-break-inside:avoid;">';
-        $html.='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;border-top:0.9mm solid '.$primary.';"><tr>';
-        $html.='<td style="padding:7px 9px;vertical-align:middle;"><span style="font-size:7.6pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.e('Relation '.str_pad((string)($index+1),2,'0',STR_PAD_LEFT).' · Intermodal '.($neutral?'Neutral':'Direkt')).'</span><br>';
-        $html.='<span style="font-size:11.2pt;color:#111429;font-weight:700;line-height:1.3;">'.e(self::route($relation,$view)).'</span></td></tr></table>';
+        $html.='<div style="page-break-inside:avoid;'.$line.'">';
+        $html.='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;background:#f4f7f9;font-size:10pt;"><tr>';
+        $html.='<td style="padding:5px 8px;vertical-align:middle;"><span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;letter-spacing:.45px;font-weight:bold;">'.e('Relation '.str_pad((string)($index+1),2,'0',STR_PAD_LEFT)).'</span><br>';
+        $html.='<span style="font-size:11pt;color:#111429;font-weight:700;line-height:1.3;">'.self::routeHtml($relation,$view).'</span>';
+        $load=self::loadLine($relation,$view,$neutral);
+        if ($load!=='') { $html.='<br><span style="font-size:9.4pt;color:#202634;font-weight:600;">'.e($load).'</span>'; }
+        $html.='</td></tr></table>';
         if (!$neutral) {
             $sender=SpotPriceRequestService::stopsFullLabel(SpotPriceRequestService::relationStops($relation,'sender'),"\n",$countryOptions);
             $recipient=SpotPriceRequestService::stopsFullLabel(SpotPriceRequestService::relationStops($relation,'recipient'),"\n",$countryOptions);
-            $html.='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 7px 0;font-size:8.9pt;line-height:1.38;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;"><tr>';
-            $html.='<td style="width:46%;padding:8px 9px;vertical-align:top;"><span style="'.self::LABEL.'">Abgang / Abholung</span><br><span style="color:#111429;font-weight:bold;">'.($sender!==''?nl2br(e($sender)):'—').'</span></td>';
-            $html.='<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;color:'.$primary.';font-size:15pt;font-weight:bold;">&#8594;</td>';
-            $html.='<td style="width:46%;padding:8px 9px;vertical-align:top;"><span style="'.self::LABEL.'">Ziel / Zustellung</span><br><span style="color:#111429;font-weight:bold;">'.($recipient!==''?nl2br(e($recipient)):'—').'</span></td>';
+            $html.='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:8.9pt;line-height:1.35;border-left:0.25mm solid #e1e6ec;border-right:0.25mm solid #e1e6ec;border-bottom:0.25mm solid #e1e6ec;"><tr>';
+            $html.='<td style="width:46%;padding:5px 8px;vertical-align:top;"><span style="'.self::LABEL.'">Abgang / Abholung</span><br><span style="color:#111429;font-weight:bold;">'.($sender!==''?nl2br(e($sender)):'—').'</span></td>';
+            $html.='<td style="width:8%;padding:5px 2px;vertical-align:middle;text-align:center;color:'.$primary.';font-size:14pt;font-weight:bold;">&#8594;</td>';
+            $html.='<td style="width:46%;padding:5px 8px;vertical-align:top;"><span style="'.self::LABEL.'">Ziel / Zustellung</span><br><span style="color:#111429;font-weight:bold;">'.($recipient!==''?nl2br(e($recipient)):'—').'</span></td>';
             $html.='</tr></table>';
         }
         $html.='</div>';
-        $html.=self::details($relation,$view);
-        $html.=self::prices($view);
-        $html.=self::fixedSlots($relation,$view);
-        if ($view['included_services']) {
-            $html.='<p style="margin:7px 0 0 0;font-size:9.3pt;line-height:1.42;color:#202634;"><span style="'.self::LABEL.'">Enthaltene Leistungen</span><br>'.e(implode(' · ',array_map([self::class,'serviceText'],$view['included_services']))).'</p>';
-        }
-        foreach (['load_securing'=>'Ladungssicherung','special_notes'=>'Besonderheiten'] as $key=>$label) {
-            if ($view[$key]==='' || !editorjs_has_visible_content($view[$key])) { continue; }
-            $body=$richText ? (string)$richText($view[$key]) : editorjs_html($view[$key]);
-            if (trim(strip_tags($body,'<img>'))==='') { continue; }
-            $html.='<div style="margin:7px 0 0 0;font-size:9.3pt;line-height:1.42;color:#202634;"><span style="'.self::LABEL.'">'.e($label).'</span>'.$body.'</div>';
-        }
+        $html.=$wrap(self::details($relation,$view,$richText,$neutral));
+        $html.=$wrap(self::prices($view));
+        $html.=$wrap(self::fixedSlots($relation,$view));
         return $html.'</div>';
     }
 
-    private static function details(array $relation, array $view): string
+    /** Kopfzeile unter der Strecke: bei Direkt eine definierte Beladungsart; Einheit/Anzahl stehen in der Zeile „Lademittel“. */
+    private static function loadLine(array $relation, array $view, bool $neutral): string
     {
-        $loading=\App\Services\FreightLoadingTypeService::label((string)($relation['loading_type'] ?? 'define'),(string)($relation['loading_type_other'] ?? ''));
-        $quantity=trim((string)($relation['quantity'] ?? ''));
-        $html='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;"><thead><tr>';
-        $html.='<th style="width:12%;'.self::TH.'padding-left:0;text-align:left;white-space:nowrap;">Anzahl</th>';
-        $html.='<th style="width:44%;'.self::TH.'text-align:left;">Lademittel</th>';
-        $html.='<th style="width:44%;'.self::TH.'text-align:left;">Beladungsart</th></tr></thead><tbody><tr>';
-        $html.='<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-weight:bold;">'.e($quantity!==''?$quantity:'—').'</td>';
-        $html.='<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#111429;font-weight:bold;">'.e($view['load_equipment_label']!==''?$view['load_equipment_label']:'—').'</td>';
-        $html.='<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;">'.e($loading).'</td></tr>';
-        $extra=[];
-        $description=trim((string)($relation['description'] ?? ''));
-        if ($description!=='') { $extra['Beschreibung']=$description; }
-        if ($view['transit_time']!=='') { $extra['Regellaufzeit']=$view['transit_time']; }
-        if ($view['adr']==='1' && $view['adr_text']!=='') { $extra['ADR']=$view['adr_text']; }
-        foreach ($extra as $label=>$value) {
-            $html.='<tr><td style="border-bottom:0.25mm solid #f0f3f6;padding:6px 6px 6px 0;"></td><td colspan="2" style="border-bottom:0.25mm solid #f0f3f6;padding:6px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;"><span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">'.e($label).'</span><br>'.nl2br(e($value)).'</td></tr>';
+        $parts=[];
+        $loadingType=(string)($relation['loading_type'] ?? 'define');
+        if (!$neutral && $loadingType!=='' && $loadingType!=='define') {
+            $parts[]=\App\Services\FreightLoadingTypeService::label($loadingType,(string)($relation['loading_type_other'] ?? ''));
         }
-        $html.=(new ViewRenderer())->render('offers/spot/feature-line',['columnCount'=>3,'features'=>OfferFreightSpotService::relationOptionLines($relation+['spot_type'=>'ftl'])]);
-        return $html.'</tbody></table>';
+        return implode(' · ',$parts);
     }
 
-    /** @return list<array{label:string,amount:string,note:string,sub:bool}> */
-    private static function priceLines(array $view): array
+    private static function details(array $relation, array $view, ?callable $richText, bool $neutral=false): string
+    {
+        $rows=[];
+        $description=trim((string)($relation['description'] ?? ''));
+        if ($description!=='') { $rows['Beschreibung']=nl2br(e($description)); }
+        // „Anzahl × Lademittel“ als eigene Zeile, seit die Preistabelle getrennte Spalten hat (Nutzerentscheidung 10.11.2026).
+        $unit=self::unitText($relation,$view);
+        if ($unit!=='') { $rows['Lademittel']=e($unit); }
+        if ($view['transit_time']!=='') { $rows['Regellaufzeit']=e($view['transit_time']); }
+        $features=OfferFreightSpotService::relationOptionLines($relation+['spot_type'=>'ftl']);
+        if ($neutral) {
+            // Neutral (Terminal zu Terminal): keine Zustellung, daher keine Angabe B2B/B2C.
+            $features=array_values(array_filter($features,static fn(string $line): bool => !str_starts_with($line,'Zustellung B2')));
+        }
+        if ($view['adr']==='1' && $view['adr_text']!=='') {
+            $features=array_map(static fn(string $line): string => $line==='Gefahrengut (ADR)' ? $line.': '.$view['adr_text'] : $line,$features);
+        }
+        $rows['Merkmale']=e(implode(' · ',$features));
+        if ($view['included_services']) { $rows['Leistungen']=e(implode(' · ',array_map([self::class,'serviceText'],$view['included_services']))); }
+        foreach (['load_securing'=>'Ladungssicherung','special_notes'=>'Besonderheiten'] as $key=>$label) {
+            if ($view[$key]==='' || !editorjs_has_visible_content($view[$key])) { continue; }
+            $body=$richText ? (string)$richText($view[$key]) : editorjs_html($view[$key]);
+            if (trim(strip_tags($body,'<img>'))!=='') { $rows[$label]=$body; }
+        }
+        $html='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:4px 0 0 0;font-size:9.3pt;line-height:1.38;">';
+        foreach ($rows as $label=>$value) {
+            $html.='<tr><td style="width:22%;padding:3px 7px 3px 0;vertical-align:top;'.self::LABEL.'">'.e($label).'</td><td style="padding:3px 0;vertical-align:top;color:#202634;">'.$value.'</td></tr>';
+        }
+        return $html.'</table>';
+    }
+
+    /** @return list<array{label:string,weight:string,fixed_slot:string,load_state:string,amount:string,note:string,sub:bool}> */
+    private static function priceLines(array $view, string $unit=''): array
     {
         $lines=[];
+        $prefix=$unit!=='' ? $unit.' · ' : '';
         $adrLabel=RelationData::adrSurchargeLabel($view);
         foreach ($view['prices'] as $price) {
             $amount=OfferFreightSpotService::priceFloat((string)$price['price']);
             $adr=RelationData::adrAmount($view,$amount);
+            $cells=['weight'=>trim((string)($price['weight'] ?? '')),'fixed_slot'=>RelationData::fixedSlotLabel($price),'load_state'=>RelationData::loadStateLabel($price)];
             if ($adr!==null && $view['adr_display']==='total') {
-                $lines[]=['label'=>RelationData::priceLabel($price),'amount'=>OfferFreightSpotRenderer::moneyText($amount+$adr,true),'note'=>'inkl. ADR-Zuschlag '.$adrLabel,'sub'=>false];
+                $lines[]=['label'=>$prefix.RelationData::priceLabel($price),'amount'=>OfferFreightSpotRenderer::moneyText($amount+$adr,true),'note'=>'inkl. ADR-Zuschlag '.$adrLabel,'sub'=>false]+$cells;
                 continue;
             }
-            $lines[]=['label'=>RelationData::priceLabel($price),'amount'=>OfferFreightSpotRenderer::moneyText($amount,true),'note'=>'','sub'=>false];
-            if ($adr!==null) { $lines[]=['label'=>'zzgl. ADR-Zuschlag '.$adrLabel,'amount'=>OfferFreightSpotRenderer::moneyText($adr,true),'note'=>'','sub'=>true]; }
+            $lines[]=['label'=>$prefix.RelationData::priceLabel($price),'amount'=>OfferFreightSpotRenderer::moneyText($amount,true),'note'=>'','sub'=>false]+$cells;
+            if ($adr!==null) { $lines[]=['label'=>'zzgl. ADR-Zuschlag '.$adrLabel,'amount'=>OfferFreightSpotRenderer::moneyText($adr,true),'note'=>'','sub'=>true,'weight'=>'','fixed_slot'=>'','load_state'=>'']; }
         }
         return $lines;
     }
 
+    /**
+     * Preistabelle mit getrennten Spalten Gewicht | Fixplatz | Zustand | Preis (Nutzerentscheidung 10.11.2026,
+     * alle Vorlagen). „Gewicht“ wird nur gedruckt, wenn mindestens ein Preis der Relation ein Gewicht hat.
+     * ADR: „inkl.“-Hinweis unter dem Betrag, „zzgl.“-Folgezeile über die Textspalten.
+     */
     private static function prices(array $view): string
     {
         $lines=self::priceLines($view);
         if (!$lines) { return ''; }
-        $html='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:9px 0 0 0;font-size:10pt;"><thead><tr>';
-        $html.='<th style="'.self::TH.'padding-left:0;text-align:left;">Preisvariante</th>';
-        $html.='<th class="pdf-table-numeric" style="width:30%;'.self::TH.'padding-right:0;text-align:right;white-space:nowrap;">Preis</th></tr></thead><tbody>';
+        $columns=RelationData::hasWeight($view)
+            ? ['weight'=>['Gewicht','22%'],'fixed_slot'=>['Fixplatz','26%'],'load_state'=>['Zustand','22%']]
+            : ['fixed_slot'=>['Fixplatz','40%'],'load_state'=>['Zustand','30%']];
+        $html='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:5px 0 0 0;font-size:10pt;"><thead><tr>';
+        $first=true;
+        foreach ($columns as [$label,$width]) {
+            $html.='<th style="width:'.$width.';'.self::TH.($first?'padding-left:0;':'').'text-align:left;">'.e($label).'</th>';
+            $first=false;
+        }
+        $html.='<th class="pdf-table-numeric" style="width:30%;'.self::TH.'padding-right:0;text-align:right;white-space:nowrap;">Preis</th></tr>'.self::headDivider(count($columns)+1).'</thead><tbody>';
+        $border='border-bottom:0.25mm solid #f0f3f6;';
         foreach ($lines as $line) {
             $size=$line['sub'] ? 'font-size:8.8pt;color:#4a5260;font-weight:normal;' : 'font-size:10pt;color:#111429;';
-            $html.='<tr><td style="border-bottom:0.25mm solid #f0f3f6;padding:'.($line['sub']?'3px 7px 6px 12px':'7px 7px 7px 0').';vertical-align:top;'.$size.'">'.e($line['label']).($line['note']!==''?'<br><span style="font-size:8pt;color:#6d7785;">'.e($line['note']).'</span>':'').'</td>';
-            $html.='<td class="pdf-table-numeric" style="border-bottom:0.25mm solid #f0f3f6;padding:'.($line['sub']?'3px 0 6px 7px':'7px 0 7px 7px').';vertical-align:top;text-align:right;white-space:nowrap;'.$size.($line['sub']?'':'font-weight:bold;').'">'.e($line['amount']).'</td></tr>';
+            $html.='<tr>';
+            if ($line['sub']) {
+                $html.='<td colspan="'.count($columns).'" style="'.$border.'padding:2px 7px 4px 12px;vertical-align:top;'.$size.'">'.e($line['label']).'</td>';
+            } else {
+                $first=true;
+                foreach (array_keys($columns) as $key) {
+                    $html.='<td style="'.$border.'padding:4px 7px 4px '.($first?'0':'7px').';vertical-align:top;'.$size.'">'.e($line[$key]).'</td>';
+                    $first=false;
+                }
+            }
+            $html.='<td class="pdf-table-numeric" style="'.$border.'padding:'.($line['sub']?'2px 0 4px 7px':'4px 0 4px 7px').';vertical-align:top;text-align:right;white-space:nowrap;'.$size.($line['sub']?'':'font-weight:bold;').'">'.e($line['amount']);
+            if ($line['note']!=='') { $html.='<br><span style="font-size:8pt;color:#6d7785;font-weight:normal;">'.e($line['note']).'</span>'; }
+            $html.='</td></tr>';
         }
         return $html.'</tbody></table>';
+    }
+
+    /**
+     * Mittelgraue Linie unter den Kopfzeilen der Preistabelle/„Fixplätze je Werktag“ (Nutzerentscheidung 10.11.2026,
+     * alle Vorlagen). Beide PDF-Wege rendern mit mPDF simpleTables, das Zellrahmen ignoriert; deshalb wie in
+     * Lager-/Zusatzleistungs-PDFs als HR-Zeile im Tabellenkopf (wird bei Seitenumbruch mit dem Kopf wiederholt).
+     */
+    private static function headDivider(int $columns): string
+    {
+        return '<tr><td colspan="'.$columns.'" style="padding:0;border:0;font-size:0;line-height:0;"><hr style="margin:0;height:0.35mm;border:0;color:#c3cad3;background-color:#c3cad3;"></td></tr>';
     }
 
     private static function showFixedSlots(array $view): bool
@@ -175,26 +239,43 @@ final class IntermodalRelationPdfRenderer
     {
         if (!self::showFixedSlots($view)) { return ''; }
         $from=self::terminal($relation,'from');$to=self::terminal($relation,'to');
-        $html='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:9px 0 0 0;font-size:9.6pt;"><thead><tr>';
+        $html='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:5px 0 0 0;font-size:9.3pt;"><thead><tr>';
         $html.='<th style="width:40%;'.self::TH.'padding-left:0;text-align:left;">Fixplätze je Werktag</th>';
         foreach (RelationData::DAYS as $label) { $html.='<th style="width:12%;'.self::TH.'text-align:right;">'.e($label).'</th>'; }
-        $html.='</tr></thead><tbody>';
+        $html.='</tr>'.self::headDivider(1+count(RelationData::DAYS)).'</thead><tbody>';
         foreach (['export'=>[$from,$to],'import'=>[$to,$from]] as $direction=>[$a,$b]) {
             $label=RelationData::SLOT_DIRECTIONS[$direction].($a!=='' && $b!=='' ? ' ('.$a.' → '.$b.')' : '');
-            $html.='<tr><td style="border-bottom:0.25mm solid #f0f3f6;padding:6px 7px 6px 0;color:#202634;">'.e($label).'</td>';
+            $html.='<tr><td style="border-bottom:0.25mm solid #f0f3f6;padding:3px 7px 3px 0;color:#202634;">'.e($label).'</td>';
             foreach (RelationData::DAYS as $day=>$dayLabel) {
                 $value=$view['fixed_slots'][$day][$direction];
-                $html.='<td style="border-bottom:0.25mm solid #f0f3f6;padding:6px 7px;text-align:right;color:#111429;font-weight:bold;">'.e($value!==''?$value:'–').'</td>';
+                $html.='<td style="border-bottom:0.25mm solid #f0f3f6;padding:3px 7px;text-align:right;color:#111429;font-weight:bold;">'.e($value!==''?$value:'–').'</td>';
             }
             $html.='</tr>';
         }
         return $html.'</tbody></table>';
     }
 
-    private static function route(array $relation, array $view): string
+    /** „1 × Lademittel“ (Nutzerentscheidung 05.11.2026); im PDF als Zeile „Lademittel“, im Textfallback vor der Preisvariante. */
+    private static function unitText(array $relation, array $view): string
+    {
+        $quantity=trim((string)($relation['quantity'] ?? ''));
+        $equipment=$view['load_equipment_label'];
+        if ($equipment==='') { return $quantity!=='' ? 'Anzahl '.$quantity : ''; }
+        return ($quantity!=='' ? $quantity.' × ' : '').$equipment;
+    }
+
+    private static function routeHtml(array $relation, array $view): string
     {
         $from=self::terminal($relation,'from');$to=self::terminal($relation,'to');
-        return ($from!==''?$from:'—').($view['vice_versa']==='1'?' ⇄ ':' → ').($to!==''?$to:'—');
+        $viceVersa=$view['vice_versa']==='1';
+        $arrow=$viceVersa ? '&#8644;' : '&#8594;';
+        // Bei vice versa den Text „vice versa“ anhängen – nur im PDF-Relationskopf (Nutzerentscheidung 05.11.2026).
+        return e($from!==''?$from:'—').'&nbsp; <span style="font-size:15pt;font-weight:bold;line-height:1;">'.$arrow.'</span> &nbsp;'.e($to!==''?$to:'—').($viceVersa ? ' vice versa' : '');
+    }
+
+    private static function route(array $relation, array $view): string
+    {
+        return RelationData::routeLabel($relation,$view);
     }
 
     private static function terminal(array $relation, string $side): string

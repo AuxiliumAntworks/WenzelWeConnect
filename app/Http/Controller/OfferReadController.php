@@ -44,7 +44,7 @@ final class OfferReadController extends AbstractController
             }
             if (mb_strlen((string)($_GET['q'] ?? '')) > 200) { throw new InvalidArgumentException('Suchtext ist zu lang.'); }
             $canCreateTenantOffer=Auth::can('offers.edit')&&(new OfferActionPermissionResolver($pdo))->resolve($user,$tenantId,'action.offers.create')->permissionGranted;
-            $canViewTenantTrash=\App\Tenancy\TenantOfferTrash::enabled()&&(new OfferActionPermissionResolver($pdo))->resolve($user,$tenantId,'action.offers.trash.view')->permissionGranted;
+            $canViewTenantTrash=\App\Tenancy\TenantOfferTrash::enabled()&&\App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS)&&(new OfferActionPermissionResolver($pdo))->resolve($user,$tenantId,'action.offers.trash.view')->permissionGranted;
             return $this->render('offers/index', (new OfferListPageService())->data($pdo, $_GET, $user, $actor, $tenantId) + compact('tenant','tenantId','canViewTenantTrash','canCreateTenantOffer'));
         } catch (\App\Tenancy\PermissionConflict $e) { http_response_code(409); return \e($e->getMessage()); }
         catch (DomainException $e) { http_response_code(403); return \e($e->getMessage()); }

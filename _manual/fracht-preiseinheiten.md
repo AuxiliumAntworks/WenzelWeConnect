@@ -19,7 +19,7 @@ Unter **Einstellungen → Bausteine & Preise → Preiseinheiten** (`/system/sett
 
 Die Auswahl wird als Code und Bezeichnung im jeweiligen Angebotsbaustein gespeichert. Umbenennen oder Deaktivieren im Katalog verändert bestehende Angebote nicht. Eine inzwischen abweichende Einheit bleibt als „… (gespeichert)“ auswählbar; erst eine ausdrückliche neue Auswahl übernimmt eine aktuelle Bezeichnung. Bereits geöffnete alte Formulare ohne das neue Feld löschen keine Einheit. Gleichzeitige Änderungen am Katalog oder an der Angebotsauswahl werden über Versionswerte erkannt; Eingaben werden im vorhandenen Fehlerentwurf erhalten.
 
-**PDF-Entscheidung des Nutzers: nur Jahresofferte.** Die gespeicherte Bezeichnung erscheint oberhalb der Frachtmatrix nur bei `pdf_layout_key=annual`. Tagespreisofferten und unbekannte Vorlagenarten erhalten keine neue Ausgabe. Die Preiszellen, Rechenlogik und rechtsbündigen numerischen Spalten bleiben unverändert. Bestehende PDFs/Archive werden nicht neu erzeugt oder überschrieben.
+**Aktualisiert 09.11.2026:** Die Zeile erscheint jetzt in Jahres- und Tagespreisofferte, und der Import füllt das Feld aus der Preisbasis, siehe [preis-der-matrix-import.md](preis-der-matrix-import.md). Ursprüngliche Fassung: **PDF-Entscheidung des Nutzers: nur Jahresofferte.** Die gespeicherte Bezeichnung erscheint oberhalb der Frachtmatrix nur bei `pdf_layout_key=annual`. Tagespreisofferten und unbekannte Vorlagenarten erhalten keine neue Ausgabe. Die Preiszellen, Rechenlogik und rechtsbündigen numerischen Spalten bleiben unverändert. Bestehende PDFs/Archive werden nicht neu erzeugt oder überschrieben.
 
 ## Technik und Schutz
 

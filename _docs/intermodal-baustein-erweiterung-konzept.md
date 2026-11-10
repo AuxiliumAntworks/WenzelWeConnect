@@ -49,7 +49,7 @@ ftl_relations[]:
   sender_stops[], recipient_stops[]       // nur bei direct
   quantity, load_equipment_code (+ load_equipment_label Snapshot), loading_type, description
   trailer                                 // Altwert, nur lesend/anzeigend erhalten
-  prices[]: { fixed_slot: bool, load_state: "loaded"|"empty"|"na", price }
+  prices[]: { weight (Freitext, ab 10.11.2026), fixed_slot: bool, load_state: "loaded"|"empty"|"na", price }
   price                                   // Altwert = prices[0] {fixed_slot:false, load_state:"na"}
   adr: { enabled, text, surcharge_value, surcharge_unit: "percent"|"eur_per_unit" }
   fixed_slots: { mon..fri: { export: n, import: n } }
@@ -102,6 +102,48 @@ unverändert bleiben.
   des Zielterminals), jeweils mit Länderbezeichnung. Dafür neue Kategorie „Intermodal“ im
   Laufzeiten-Katalog (`offer_service_categories`; heute nur ftl, ltl, piece_goods, tl, warehouse).
 
+## Nutzerentscheidungen 05.11.2026 (fünfte Runde): Intermodal-Zuschläge im Leistungskatalog
+
+Anlass: Im Leistungskatalog (Einstellungen → Leistungen) fehlen Zuschläge für die Intermodale Zustellung –
+ADR-Zuschlag in % oder € je Lademittel, Infrastrukturbeitrag in € oder % des Frachtpreises.
+
+1. Pflege im Leistungskatalog: neue Frachtart „Intermodal“; Einträge vom Typ „Zuschläge“ erscheinen im
+   Baustein „Zusatzleistungen“ der Leistungsgruppe Intermodal (PDF: Zuschlagstabelle).
+2. Der ADR-Zuschlag je Relation im Intermodal-Baustein (Paket 1) bleibt unverändert.
+3. Einheit (% oder €) und Wert je Angebot wählbar (angebotsspezifische Kopie im Baustein Zusatzleistungen);
+   der Katalog liefert den Standard.
+4. Je Zuschlag im Angebot einstellbar: „nur ausweisen“ oder „je Relation berechnen“; der Katalogeintrag
+   liefert die Vorgabe.
+5. Berechnete Beträge erscheinen in der Zuschlagstabelle des Bausteins Zusatzleistungen (je Relation und
+   Preisvariante); die Relationspreistabelle bleibt unverändert.
+6. Basis: jeweils der reine Relationspreis je Preisvariante, Zuschläge nicht aufeinander; € je Lademittel
+   wird je Preisvariante ausgewiesen.
+7. ADR: Die Relation hat Vorrang – ist ADR in der Relation angehakt, rechnet nur der ADR-Zuschlag der Relation;
+   der Katalog-ADR-Zuschlag wird nur als Satz ausgewiesen (kein doppelter ADR-Betrag).
+8. Infrastrukturbeitrag mit „je Relation berechnen“: für alle Relationen des Angebots.
+
+## Nutzerentscheidungen 05.11.2026 (sechste Runde): Akkordeon und kompakte Bearbeitung
+
+- Relation als `wc-accordion`, Kopf „Relation N“ + Kurzinfo (Terminalpaar · Lademittel · Preisanzahl).
+- Startzustand: gespeicherte Relationen eingeklappt, neue aufgeklappt; Fehler öffnen die betroffene Relation.
+- „Relation entfernen“ unten im Inhalt, keine Aktion im Kopf.
+- Kompaktere Zeilen (nur „Felder in eine Zeile“ gewählt; nicht gewählt: Texte zweispaltig, kleinere Abstände, kleine Tabelleneingaben).
+- Vor-/Nachlauf nur im Intermodal-Baustein verdichten (Absender/Empfänger nebeneinander); Spot-Anfrage unverändert.
+- Umsetzung: `_manual/intermodal-relationen-akkordeon.md`.
+
+## Nutzerentscheidungen 10.11.2026: Gewicht je Preis
+
+- Neues Feld „Gewicht“ (Freitext) je Preiszeile, Reihenfolge im Editor: Gewicht | Fixplatz | Zustand | Preis €.
+- PDF-Preistabelle mit getrennten Spalten Gewicht | Fixplatz | Zustand | Preis (statt „Preisvariante | Preis“);
+  „Gewicht“ wird je Relation nur gedruckt, wenn mindestens ein Preis der Relation ein Gewicht hat.
+- „Anzahl × Lademittel“ steht im PDF als eigene Detailzeile „Lademittel“ (nicht mehr in der Preiszeile).
+- ADR: „inkl. ADR-Zuschlag …“ klein unter dem Betrag; Folgezeile „zzgl. ADR-Zuschlag …“ über die Textspalten.
+- Überschrift der Preisspalte im PDF bleibt „Preis“.
+- Eindeutigkeit je Relation: Gewicht × Fixplatz × Zustand (Gewicht ohne Groß-/Kleinschreibung verglichen).
+- Zuschläge „je Relation berechnen“: Gewicht in der Bezeichnung, wenn erfasst.
+- Gilt für alle PDF-Vorlagen.
+- Umsetzung: `_manual/intermodal-gewicht.md`.
+
 ## Arbeitspakete
 
 1. Relationen: Variante, Lademittel, Preistabelle, vice versa, ADR, Fixplätze, enthaltene Leistungen
@@ -115,6 +157,7 @@ unverändert bleiben.
   (`_manual/intermodal-relationen.md`, `_manual/intermodal-relationen-upload.json`).
   Bezeichnungen „Komplettladung-Relation“, „Komplettladung-Daten“ und „Komplettladung-Relation hinzufügen“
   aus dem Bestand beibehalten (nicht Teil der Freigabe).
+- Intermodal-Zuschläge (fünfte Runde): lokal geprüft, Code bereits auf dem Server, Migration 486 offen (`_manual/intermodal-zuschlaege.md`). Die Frachtart „Intermodal“ der Leistungsgruppe ist damit auch für Paket 3 vorhanden.
 - Paket 3: offen. Befund: Der Laufzeiten-Baustein filtert heute nach genau einem Empfängerland und zeigt eine
   ausgewählte Laufzeit plus optionale weitere; für die Leistungsgruppe Intermodal wird die Frachtart nicht
   erkannt (`freightTypeOptions` ohne „intermodal“) und kein Zielland ermittelt.

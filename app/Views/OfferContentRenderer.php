@@ -174,6 +174,7 @@ final class OfferContentRenderer
             return '';
         }
 
+        $content = self::withoutDeselectedFunctionVariables($content, $offer, $offerId);
         [$content, $contactColumnMarker] = OfferMiniTableRenderer::prepareContactColumns($content);
         [$content, $signatureImages] = \App\Services\OfferSignatureImageVariable::prepare($content,
             static fn(string $role): string => \App\Services\OfferSignatureImageVariable::source($offerId, $userId, $role));
@@ -206,10 +207,11 @@ final class OfferContentRenderer
         $html = self::applyPageBreakTokensToHtml($html);
         $html = OfferMiniTableRenderer::html($html, $contactColumnMarker);
 
+        $signatureWithFunction = !str_contains($html, '__WENZEL_SIGNATURE_') || \App\Services\OfferContactFunctionPdfService::fromOffer($offer + ['id' => $offerId])['signature'];
         $signatureHtmlByToken = [
-            '__WENZEL_SIGNATURE_HTML__' => \App\Views\OfferSignatureRenderer::html($offerId),
-            '__WENZEL_SIGNATURE_PROCESSOR_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'processor', false, $userId),
-            '__WENZEL_SIGNATURE_SALES_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'sales', false, $userId),
+            '__WENZEL_SIGNATURE_HTML__' => \App\Views\OfferSignatureRenderer::html($offerId, $signatureWithFunction),
+            '__WENZEL_SIGNATURE_PROCESSOR_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'processor', false, $userId, $signatureWithFunction),
+            '__WENZEL_SIGNATURE_SALES_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'sales', false, $userId, $signatureWithFunction),
         ];
         foreach ($signatureHtmlByToken as $token => $signatureHtml) {
             $html = str_replace('<p>'.$token.'</p>', $signatureHtml, $html);
@@ -224,14 +226,24 @@ final class OfferContentRenderer
         return strtr($html, $signatureImages);
     }
 
+    /** Angebotsweise Auswahl „Funktion in der Signatur“ gilt auch für {mandant_innendienst_funktion}/{mandant_aussendienst_funktion} im PDF. */
+    private static function withoutDeselectedFunctionVariables(string $content, array $offer, int $offerId): string {
+        if (!\App\Services\OfferContactFunctionPdfService::containsFunctionVariable($content)) { return $content; }
+        if (\App\Services\OfferContactFunctionPdfService::fromOffer($offer + ['id' => $offerId])['signature']) { return $content; }
+        return \App\Services\OfferContactFunctionPdfService::removeFunctionVariables($content);
+    }
+
     public static function plainForPdf(string $content, array $offer, int $offerId, ?int $userId): string {
         $content = trim($content);
         if ($content === '') {
             return '';
         }
+        $content = self::withoutDeselectedFunctionVariables($content, $offer, $offerId);
         $content = \App\Services\OfferSignatureImageVariable::plain($content);
         $content = self::markPageBreakPlaceholders($content);
-        return self::removePageBreakTokensFromPlain(editorjs_plain_text(\App\Services\OfferTextVariableService::replace($content, $offer, $offerId, $userId)));
+        $plain = self::removePageBreakTokensFromPlain(editorjs_plain_text(\App\Services\OfferTextVariableService::replace($content, $offer, $offerId, $userId)));
+        // Steuerzeilen für Tabellenbreiten („[Breiten 30 | 70]“) sind keine Inhalte.
+        return trim(preg_replace('/^[ \t]*\[[ \t]*Breiten[ \t]+[^\]\n]*\][ \t]*(?:\r?\n|$)/miu', '', $plain) ?? $plain);
     }
 
     public static function textAlignStyle(string $align): string {

@@ -1,0 +1,82 @@
+{
+ "date": "2026-11-09",
+ "status": "uploaded",
+ "scope": "Microsoft-Anmeldekonto: Konto eines weiteren Mandanten mit freigegebenem Postfach meldet sich mit dem persönlichen Microsoft-Zugang an (Anlass: Anja Gödl, WeCombi-Konto #31). Neues Sysadmin-Feld im Benutzerformular, domainabhängige Kontowahl bei der Microsoft-Anmeldung, Kontovorauswahl beim Kontowechsel.",
+ "online_writes": "none",
+ "migration": null,
+ "env_changes": "none",
+ "data_change": null,
+ "upload_files": [
+  {
+   "path": "app/Services/MicrosoftLoginService.php",
+   "sha256": "572fddf5fcd9b309bbb7dc7926caff2ef2a3c58590740a9065fb8e7e054107e8"
+  },
+  {
+   "path": "app/Services/MicrosoftLoginFlowService.php",
+   "sha256": "ec8ffe53f681b1d40cfe3c4a8e91623f1a31650d366f7d45b750254860980368"
+  },
+  {
+   "path": "app/Services/UserMicrosoftLoginAccount.php",
+   "sha256": "8575decc4065653d1f3bc253243498d74bf2171184c5079450b8f17cce084148"
+  },
+  {
+   "path": "app/Services/UserMicrosoftLoginAccountException.php",
+   "sha256": "0466a477c5ff6dfc384ad107a810c984a3e94816fe6decc3b9ccb6f59880959c"
+  },
+  {
+   "path": "app/Services/UserAccountEditorService.php",
+   "sha256": "13485ec5910d2a526d0bd09d921f46108a37e7c82abb506a6b10515e71cf2030"
+  },
+  {
+   "path": "app/Services/UserEditPageService.php",
+   "sha256": "79f9519f9a32488f7bf1f5cf590ac1076dce52119342965eabf105da96ee45ed"
+  },
+  {
+   "path": "app/Views/users/tenant-assignment.php",
+   "sha256": "ac01880ddb841cfc6d65e72dc3485bd3154dfcbda195f2ad38dea3cd80d7d3bd"
+  },
+  {
+   "path": "app/Auth/AccountLinkService.php",
+   "sha256": "243a26cc59926fc23d2d857d05455c6bf1aa10ac9787971714fa7b27e0f8570b"
+  },
+  {
+   "path": "tests/microsoft_login_account_mariadb_test.php",
+   "sha256": "c0519b7708cc7aa349cf84a815413aa6108e0a31a2985aec62f77ceed712a712"
+  },
+  {
+   "path": "tests/support/user_microsoft_login_editor_cases.php",
+   "sha256": "11840ce334fad2b44c21975905afddfb268f48a69d362c263f5e475ec7d8980b"
+  },
+  {
+   "path": "tests/user_primary_tenant_mariadb_test.php",
+   "sha256": "183c37ed0ca068ee9b542fee897cd9424b1c4feeff26e369489f711f420014b1"
+  }
+ ],
+ "order": [
+  "Dateien hochladen (alle 11; die beiden tests/-Dateien werden im Webbetrieb nicht geladen)",
+  "Als Sysadmin Benutzer #31 a.goedl@wecombi-intermodal.com öffnen: Microsoft-Anmeldekonto a.goedl@wenzel-logistics.com eintragen, speichern",
+  "Als Sysadmin Benutzer #30 j.kaltzin@wecombi-intermodal.com öffnen: Microsoft-Anmeldekonto j.kaltzin@wenzel-logistics.com eintragen, speichern",
+  "Anja Gödl: Anmeldung auf https://weconnect.wecombi-intermodal.com mit Microsoft a.goedl@wenzel-logistics.com; erwartet WeCombi-Konto",
+  "Anja Gödl: Anmeldung auf der Wenzel-Domain weiterhin als Wenzel-Konto prüfen",
+  "Danach als #31 unter Microsoft verbinden das freigegebene Postfach a.goedl@wecombi-intermodal.com auswählen"
+ ],
+ "backup": "../WeConnect-Sicherungen/20261109-microsoft-anmeldekonto/",
+ "evidence": "_manual/nachweise/microsoft-anmeldekonto-20261109/",
+ "tests_local": [
+  "tests/microsoft_login_account_mariadb_test.php neu: grün auf isolierter MariaDB 10.11 (native Prepares, Produktiv-sql_mode); Gegenprobe mit altem MicrosoftLoginService bzw. AccountLinkService rot",
+  "tests/user_primary_tenant_mariadb_test.php inkl. neuer Editor-Fälle (user_microsoft_login_editor_cases.php): grün",
+  "15 betroffene Bestandstests vorher/nachher gleich (5 bereits im Ausgangsstand rot, siehe tests-vorher.txt)",
+  "composer check grün; Grafikrichtlinien-Check unverändert (468 Signale, kein Treffer im geänderten Teil)",
+  "Browser Chromium 1440/390 px: Prüfseite mit echtem Abschnitt tenant-assignment.php und echten Stylesheets (befüllt, leer, Fehler mit langer Adresse, Sysadmin-Ziel); Feldpaare fluchten, kein Überlauf"
+ ],
+ "not_tested": [
+  "Vollständige Benutzerseite /system/users/edit im Browser (gemeinsame Web-Testinstanz nicht genutzt)",
+  "Echte Microsoft-Anmeldung und Postfachbindung (lokal keine Microsoft-Anbindung) - Abnahme über die Schritte in order"
+ ],
+ "acceptance": {
+  "upload_check": "ok (09.11.2026 15:13 UTC: alle 11 Serverdateien per SHA-256 gleich Manifest)",
+  "justyna_kaltzin_30": "ok – Feld gesetzt 16:15:33 (Audit), Anmeldung WeCombi-Domain als #30 16:16:22, Wenzel-Domain weiter #6, Konten verknüpft 16:16:27; Nutzer: „Funktioniert“",
+  "anja_goedl_31": "offen – Microsoft-Anmeldekonto noch nicht eingetragen",
+  "postfachbindung": "offen – nicht geprüft"
+ }
+}

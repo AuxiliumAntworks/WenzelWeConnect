@@ -17,8 +17,8 @@
     echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/offers/pdf?id='.(int)$offerId.'" target="wc-offer-pdf-'.(int)$offerId.'" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
     if ($isFreightBlock) echo '<a class="uk-button w-primary" href="/system/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'"><span uk-icon="table"></span> Matrix laden</a>';
     if ($editorKind === 'freight_spot') {
-        // Further tenants: price requests to dispatchers are not released yet (decision C7); shown disabled.
-        if (\App\Http\TenantAreaBoundary::opens('/system/offers/price-requests/create')) {
+        // Paket C-II-b2: active with the tenant right "Preisanfrage stellen" (previous path unchanged), otherwise disabled.
+        if (\App\Http\TenantAreaBoundary::opens('/system/offers/price-requests/create') && \App\Tenancy\TenantPriceRequestAccess::display('create')) {
         echo '<button type="submit" form="offerBlockEditForm" name="spot_price_request_start" value="1" class="uk-button w-primary" title="Speichert den Baustein und öffnet das vorausgefüllte Anfrageformular"><span uk-icon="mail"></span> Preisanfrage anfragen</button>';
         $spotSearchUrl = '/system/offers/price-requests/search-for-spot?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'&popup=1';
         echo '<a class="uk-button uk-button-default js-spot-search-popup" href="'.e($spotSearchUrl).'" target="_blank" rel="noopener"><span uk-icon="pull"></span> Preisanfrage laden</a>';
@@ -190,7 +190,7 @@
         }
         $spotAddressHoursTemplatesJson = json_encode($spotAddressHoursTemplates, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE);
         // Further tenants: loading customer addresses runs over the not yet released price-request path (shown disabled).
-        $spotCustomerAddressClosedJs = \App\Http\TenantAreaBoundary::opens('/system/offers/price-requests/customer-master-address') ? 'false' : 'true';
+        $spotCustomerAddressClosedJs = \App\Http\TenantAreaBoundary::opens('/system/offers/price-requests/customer-master-address') && \App\Tenancy\TenantPriceRequestAccess::display('view') ? 'false' : 'true';
         echo <<<HTML
 <script>(function(){
   const addressHoursTemplates={$spotAddressHoursTemplatesJson};
@@ -605,8 +605,8 @@ HTML;
         echo \App\Views\OfferWarehouseRenderer::formHtml((isset($blockData['warehouse']) && is_array($blockData['warehouse'])) ? $blockData['warehouse'] : \App\Services\OfferWarehouseService::effectiveData($blockData));
     }
     if ($editorKind === 'intermodal_route') {
-        if (!empty($intermodalError)) { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" role="alert">'.e($intermodalError).'</div></div>'; }
-        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock, $intermodalEquipment ?? [], $intermodalIncludedCatalog ?? []);
+        if (!empty($intermodalError)) { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" role="alert" data-intermodal-error>'.e($intermodalError).'</div></div>'; }
+        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock, $intermodalEquipment ?? [], $intermodalIncludedCatalog ?? [], $intermodalRelationDefaults ?? []);
     }
     if ($editorKind === 'sea_freight') {
         $seaEditorData = $blockData['sea_freight'] ?? $blockData;

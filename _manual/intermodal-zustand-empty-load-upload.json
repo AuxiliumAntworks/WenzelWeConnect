@@ -1,0 +1,21 @@
+{
+ "date": "2026-11-05",
+ "status": "provided_not_uploaded",
+ "scope": "Intermodal: Zustandsbezeichnungen „beladen“ → „load“, „unbeladen“ → „empty“; „k. A.“ unverändert. Gilt überall (Nutzerentscheidung 05.11.2026): PDF-Preiszeile, Textfassung, Zuschlagszeilen und Auswahlliste „Zustand“ im Relationsformular. Gespeicherte Codes (loaded/empty/na) unverändert, keine Datenänderung.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Services/IntermodalRelationData.php",
+   "sha256": "63861bd55080c1a4a9ea787efbf681911d1e71fa008d0e46547dc34c7fdb0290",
+   "kind": "geändert",
+   "server_before_sha256": "f25083af068a07630b405fc44d535278e1e052aabcb0972b894293d20e4a410c"
+  }
+ ],
+ "migration": [],
+ "order": "Einzeldatei.",
+ "rollback": "Datei aus ../WeConnect-Sicherungen/20261105-intermodal-zustand-empty-load/server/ hochladen.",
+ "server_check": "05.11.2026 lesend: Serverdatei = lokaler Stand vor dieser Änderung (Diff nur Zeile 19, LOAD_STATES).",
+ "local_only": ["tests/intermodal_relation_extension_test.php", "tests/intermodal_service_surcharge_test.php", "tests/tenant_offer_pdf_intermodal_test.php (Erwartungen auf load/empty angepasst)"],
+ "tests": "intermodal_relation_extension_test, intermodal_service_surcharge_test, tenant_offer_pdf_intermodal_test grün.",
+ "backup": {"path": "../WeConnect-Sicherungen/20261105-intermodal-zustand-empty-load/", "files": 1}
+}

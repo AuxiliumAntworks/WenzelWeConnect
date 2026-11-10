@@ -36,4 +36,16 @@ foreach(['0,00'=>0.0,'1.450,00'=>1450.0,'1.450'=>1450.0,'1 450,00'=>1450.0,'30,4
 $r=Selection::validate(str_replace('Graz','Anderer Ort – Werk Süd',$input),'VP');tierAssert($r['ok']&&$r['metadata']['zone_labels'][1]==='Anderer Ort – Werk Süd','Locations fixed.');
 tierAssert(Tier::total(Tier::definition('bis 3 Pal.'),72.07)===72.07,'Existing up-to calculation not used.');
 tierAssert(Tier::total(Tier::definition('Komplett'),278.02)===278.02,'Full-load total.');
+// Nutzerentscheidung 09.11.2026: „Eup“ wie „Pal.“; Folgezeilen der Zonenbezeichnung mit Komma verbinden.
+$eup="\tZone 1\tZone 2\tZone 3\tZone 4\tZone 5\n\tBilla 2355 Wr.Neudorf\tBilla 4694 Ohlsdorf\tSpar 4600 Wels\tSpar 3100 St.Pölten\tSpar Ebergassing\n\t\t\tSpar 4614 Marchtrenk\t\t\nbis 33 Eup\t€ 545,00\t€ 685,00\t€ 685,00\t€ 595,00\t€ 545,00\n";
+foreach([null,'VP'] as $basis){
+ $r=Selection::validate($eup,$basis);tierAssert($r['ok']&&$r['schema']==='pallet_tier_text_zones',implode('; ',$r['errors']));
+ tierAssert($r['metadata']['zone_labels']===[1=>'Billa 2355 Wr.Neudorf',2=>'Billa 4694 Ohlsdorf',3=>'Spar 4600 Wels, Spar 4614 Marchtrenk',4=>'Spar 3100 St.Pölten',5=>'Spar Ebergassing'],'Multi-line labels.');
+ tierAssert(count($r['rows'])===1&&$r['rows'][0]['label']==='bis 33 Pal.'&&$r['rows'][0]['pallet_count']===33&&$r['rows'][0]['prices']===[1=>545.0,2=>685.0,3=>685.0,4=>595.0,5=>545.0],'Eup tier.');
+}
+foreach(['bis 33 EUP','bis 33 Eup.','bis 33 Europaletten'] as $unit)tierAssert(Selection::validate(str_replace('bis 33 Eup',$unit,$eup),'VP')['rows'][0]['label']==='bis 33 Pal.','Eup variant '.$unit);
+foreach([str_replace("\t\t\tSpar 4614 Marchtrenk","\t\t\t".str_repeat('X',110),$eup),str_replace('Spar 4614 Marchtrenk','<b>x</b>',$eup),$eup."\t\t\tNachzügler\t\t\n",str_replace("\t\t\tSpar 4614 Marchtrenk\t\t","\t\t\tSpar 4614 Marchtrenk\t\t\tX",$eup)] as $invalid)tierAssert(!Selection::validate($invalid,'VP')['ok'],'Invalid multi-line label accepted.');
+// Nutzerentscheidung 09.11.2026: Palettenpreise (FP) are unchanged prices per load unit, also with text zones.
+$fp=Selection::validate($eup,'FP');tierAssert($fp['ok']&&$fp['rows'][0]['label']==='bis 33 Pal.'&&$fp['rows'][0]['mode']==='FP'&&$fp['rows'][0]['prices'][1]===545.0,'FP Eup tier not kept per load unit.');
+tierAssert(!Selection::validate($eup,'PP')['ok'],'Wrong basis accepted for Eup.');
 echo "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared Stückgut calculation, formats and rejection passed\n";

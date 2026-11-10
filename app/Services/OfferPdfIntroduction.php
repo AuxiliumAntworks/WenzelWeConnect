@@ -51,9 +51,19 @@ final class OfferPdfIntroduction
             return $html.' />';
         };
         $offer=$data['offer'];
+        [$salesContact,$processorContact,$processorLines]=self::functionContacts($data['contactFunctionPdf']??$offer,$data['salesContact']??null,$data['processorContact']??null,$data['processorLines']??[]);
         return $page(array_replace($margins,['top'=>!empty($data['repeatPageHeading']) ? $margins['top'] : $cover['top_mm']]))
-            .(new ViewRenderer())->render('offers/pdf/introduction',['headingLayout'=>$cover,'title'=>(string)($offer['title']??''),'dateRows'=>self::dateRows($offer,$data['pdfTemplateKind']??null),'paymentTerms'=>OfferPdfIntroPayment::enabled($layout,$data['pdfTemplateKind']??null)?(string)($data['introPaymentTerms']??''):'','contactLines'=>self::contactLines($data['processorLines']??[]),'contactGroups'=>OfferPdfIntroContacts::groups(($layout['sales_contact_display']??'show')==='show'?($data['salesContact']??null):null,$data['processorContact']??null),'documentLabel'=>$data['documentLabel'],'documentNumber'=>$data['documentNumber'],'content'=>$content,'layout'=>$layout,'leftOffsetMm'=>$cover['left_mm']-$margins['left'],'repeatPageHeading'=>!empty($data['repeatPageHeading'])])
+            .(new ViewRenderer())->render('offers/pdf/introduction',['headingLayout'=>$cover,'title'=>(string)($offer['title']??''),'dateRows'=>self::dateRows($offer,$data['pdfTemplateKind']??null),'revocationRow'=>$data['validityRevocationRow']??null,'revocationGroupedText'=>!empty($data['validityRevocationRow'])?OfferValidityRevocation::groupedText($data['validityRevocationRow']):'','paymentTerms'=>OfferPdfIntroPayment::enabled($layout,$data['pdfTemplateKind']??null)?(string)($data['introPaymentTerms']??''):'','contactLines'=>self::contactLines($processorLines),'contactGroups'=>OfferPdfIntroContacts::groups(($layout['sales_contact_display']??'show')==='show'?$salesContact:null,$processorContact),'documentLabel'=>$data['documentLabel'],'documentNumber'=>$data['documentNumber'],'content'=>$content,'layout'=>$layout,'leftOffsetMm'=>$cover['left_mm']-$margins['left'],'repeatPageHeading'=>!empty($data['repeatPageHeading'])])
             .$page($margins);
+    }
+    /** Angebotsweise Auswahl: Funktion der Personen nur in der Einleitung ausblenden, Deckblatt bleibt unverändert. */
+    /** $source: bereits ermittelte Auswahl (erfasster Mandantenstand) oder die Angebotszeile. */
+    private static function functionContacts(array $source,?array $sales,?array $processor,array $processorLines): array
+    {
+        $selection=array_keys($source)===array_keys(OfferContactFunctionPdfService::DEFAULTS) ? OfferContactFunctionPdfService::normalize($source) : OfferContactFunctionPdfService::fromOffer($source);
+        if ($selection['intro']) return [$sales,$processor,$processorLines];
+        $processor=OfferContactFunctionPdfService::withoutFunction($processor);
+        return [OfferContactFunctionPdfService::withoutFunction($sales),$processor,$processor!==null?OfferPdfDocumentService::coverContactLines($processor):$processorLines];
     }
     private static function nativeTextGap(SimplePdf $pdf,float $left,float $width,float &$top,array $layout): void
     {
@@ -64,8 +74,9 @@ final class OfferPdfIntroduction
             $top+=$gap/2+$pdf->mmToPt(0.35);
         } else $top+=$gap;
     }
-    public static function native(SimplePdf $pdf,array $offer,array $layout,array $cover,float $right,float $heading,array $processor,string $content,bool $repeatPageHeading=false, ?float $repeatHeadingNumberSize=null, ?string $templateKind=null, ?array $salesContact=null, ?array $processorContact=null, string $paymentTerms=''): void
+    public static function native(SimplePdf $pdf,array $offer,array $layout,array $cover,float $right,float $heading,array $processor,string $content,bool $repeatPageHeading=false, ?float $repeatHeadingNumberSize=null, ?string $templateKind=null, ?array $salesContact=null, ?array $processorContact=null, string $paymentTerms='', ?array $revocationRow=null): void
     {
+        [$salesContact,$processorContact,$processor]=self::functionContacts($offer,$salesContact,$processorContact,$processor);
         $top=$pdf->mmToPt($cover['top_mm']);$left=$cover['left_mm'];$width=210-$left-max(5,min(80,$right));
         if($repeatPageHeading)$top+=($heading+4)*1.1;
         else $pdf->positionedParagraph($left,$width,$top,self::headingText('Angebot',$cover),$heading+4,($heading+4)*1.1);
@@ -76,14 +87,14 @@ final class OfferPdfIntroduction
         if (($layout['title_display']??'show')==='show') $pdf->positionedParagraph($left,$width,$top,(string)($offer['title']??''),10,12);
         $top+=$pdf->mmToPt($layout['title_date_gap_mm']);
         $hasPayment=OfferPdfIntroPayment::enabled($layout,$templateKind) && $paymentTerms!=='';
-        if ($hasPayment) OfferPdfIntroPayment::native($pdf,$left,$width,$top,$offer,$paymentTerms);
+        if ($hasPayment) OfferPdfIntroPayment::native($pdf,$left,$width,$top,$offer,$paymentTerms,$revocationRow);
         if (($layout['contact_layout']??'inline')==='grouped') {
-            OfferPdfIntroContacts::native($pdf,$left,$width,$top,$offer,$layout,($layout['sales_contact_display']??'show')==='show'?$salesContact:null,$processorContact,$hasPayment);
+            OfferPdfIntroContacts::native($pdf,$left,$width,$top,$offer,$layout,($layout['sales_contact_display']??'show')==='show'?$salesContact:null,$processorContact,$hasPayment,$revocationRow);
             self::nativeTextGap($pdf,$left,$width,$top,$layout);
             $pdf->positionedParagraph($left,$width,$top,$content,10,14);
             return;
         }
-        foreach($hasPayment?[]:self::dateRows($offer,$templateKind) as [$label,$date]){
+        foreach($hasPayment?[]:array_merge(self::dateRows($offer,$templateKind),$revocationRow!==null?[[$revocationRow[0].':',$revocationRow[1]]]:[]) as [$label,$date]){
             $labelTop=$top;$dateTop=$top;
             $pdf->positionedParagraph($left,self::VALUE_INDENT_MM,$labelTop,$label,10,12);
             $pdf->positionedParagraph($left+self::VALUE_INDENT_MM,$width-self::VALUE_INDENT_MM,$dateTop,$date,10,12);

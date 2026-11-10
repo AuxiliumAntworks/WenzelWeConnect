@@ -9,7 +9,7 @@ if(!is_string($freightNoticeView)||!str_contains($freightNoticeView,'\\page_star
 $zoneImportView=file_get_contents($root.'/app/Views/settings/zone-model-import.php');
 if(!is_string($zoneImportView)||!str_contains($zoneImportView,'\\page_start(')||!str_contains($zoneImportView,'\\page_end();')||!str_contains($zoneImportView,'wc-table')){throw new RuntimeException('zone model import must use the complete new page structure');}
 $expected=[
-    "\$router->get('/system/settings/offers', [OfferSettingsController::class, 'index'], 'offers.templates');",
+    "\$router->get('/system/settings/offers', [OfferSettingsController::class, 'index'], 'offers.templates', tenantReady: true);",
     "\$router->get('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');",
     "\$router->post('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');",
     "\$router->get('/system/settings/country-regions', [OfferSettingsController::class, 'countryRegions'], 'offers.tariffs');",
@@ -30,8 +30,9 @@ $expected=[
     "\$router->post('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates');",
     "\$router->get('/system/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
     "\$router->post('/system/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
-    "\$router->get('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates');",
-    "\$router->post('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates');",
+    // Paket C-II-c1 (T5): tenant-ready behind TenantOfferTemplateMaintenance.
+    "\$router->get('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates', tenantReady: true);",
+    "\$router->post('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates', tenantReady: true);",
     "\$router->get('/system/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates');",
     "\$router->post('/system/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates');",
     "\$router->get('/system/settings/offer-structure', [OfferSettingsController::class, 'offerStructure'], 'settings.view');",

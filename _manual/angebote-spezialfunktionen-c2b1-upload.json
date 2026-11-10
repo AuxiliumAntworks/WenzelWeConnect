@@ -1,0 +1,98 @@
+{
+    "date": "2026-11-05",
+    "status": "accepted_in_production",
+    "scope": "Paket C-II-b1: Ansprechpartner anlegen, Logistik übernehmen, KI-Adress-/Lademittel-/Signaturerkennung, Frachtmatrix-KI und Import mit Tarifsatz-Eigentum im Mandantenweg (W2-W4); Tarifsatz-Auswahllisten nach Eigentum gefiltert",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Http/Controller/ContactSignatureController.php",
+            "sha256": "e8d84ae4e2b9128a9c17bda3db97829e2e2390e42f775cb9ba2a04b129479dc8"
+        },
+        {
+            "path": "app/Http/Controller/FreightMatrixAiImportController.php",
+            "sha256": "0010e824954a62e3136a08188483bf5bdb59909a2b0108cb394db5ddfee7be0e"
+        },
+        {
+            "path": "app/Http/Controller/OfferController.php",
+            "sha256": "70023b9d82eb8a5f1bf98f51e8984be1a7cce2d28dc61a826bb90f491b596a1a"
+        },
+        {
+            "path": "app/Http/Controller/OfferLoadingImportController.php",
+            "sha256": "f63affcf4d5140fdaff9ebb0699fa21415e1cda40d31e0198a492c5c9b69c5c1"
+        },
+        {
+            "path": "app/Http/Controller/OfferSettingsController.php",
+            "sha256": "b8757904b9ea27ca07d263daab32a1e408d8129a289486f0cf7b0fab1cdf7153"
+        },
+        {
+            "path": "app/Http/routes.php",
+            "sha256": "d8f3b611f9e19af13b387c2b66ee5dc896363e57fc92f6225ba638023750f665"
+        },
+        {
+            "path": "app/Services/OfferAddressAiContext.php",
+            "sha256": "2c6de0ba0c42b8f0e7f76e23d3dc3eeeda7d754b7e309a6d18ed36161ad051d6"
+        },
+        {
+            "path": "app/Services/OfferCustomerContactCreateService.php",
+            "sha256": "f0d6193cbc77b823c3aa588b11d34df3f955bc9df21d7cc8ef8497279424305f"
+        },
+        {
+            "path": "app/Services/OfferFreightSaveService.php",
+            "sha256": "023242f18a2d02efe8af6c2f345ba404f5f2b8046bdcafd3dec405b822d61708"
+        },
+        {
+            "path": "app/Services/OfferLoadingImportContextService.php",
+            "sha256": "1da23844986fff9b427d5199eefcded94e1b70c87eafd7871b335f22a1869979"
+        },
+        {
+            "path": "app/Services/OfferLogisticsReuseService.php",
+            "sha256": "c8a82de13d9945631478537c9631c51c7245caa9715705cbe1bfd1fff61c8e04"
+        },
+        {
+            "path": "app/Tenancy/LegacyOfferResourceFilter.php",
+            "sha256": "2220413dae055d6ded7bbbbb664993b19d702d83640339f261c8741359f502f3"
+        },
+        {
+            "path": "app/Tenancy/LegacyOfferTenantGate.php",
+            "sha256": "c2d40291d546371e531378b1b51e476d65e171cb3180efb6a9b4748d45b2e13b"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferLogisticsReuse.php",
+            "sha256": "724318c086daabfebd261e6db42adec3ffed25203a5f6cd5b1e555ea37998d21"
+        },
+        {
+            "path": "app/Views/offers/form.php",
+            "sha256": "94eacd35dfa58446db7f3314d2c772a8476757937144c2c6e16c58953cd87a87"
+        },
+        {
+            "path": "app/Views/offers/freight.php",
+            "sha256": "8ce8d6c83e5a969c5a356176aee5d7cd0e1f9d290059f4b3b52e11e6732b3487"
+        },
+        {
+            "path": "app/Views/offers/show.php",
+            "sha256": "a1505704d8a53ef20699879deb8b31258771f198ed0bb18ae32fa9f9dc4f12a9"
+        }
+    ],
+    "order": [
+        "app/Tenancy/TenantOfferLogisticsReuse.php",
+        "app/Tenancy/LegacyOfferTenantGate.php",
+        "app/Tenancy/LegacyOfferResourceFilter.php",
+        "übrige Dateien",
+        "app/Http/routes.php zuletzt"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261105-angebote-spezialfunktionen-c2b1/ (16 Dateien hashgleich mit Server laut prod-probe32)",
+    "effect_in_production": "Wenzel: keine sichtbare Änderung (Tarifsatzlisten blenden nur Sätze anderer Mandanten aus, derzeit keine). Weitere Mandanten: wirksam erst nach Freischaltung des Angebotsmodus.",
+    "tests_local": [
+        "tests/tenant_offer_special_functions_browser_test.js (vorher rot, nachher grün)",
+        "tests/legacy_offer_resource_filter_web_test.php (vorher rot, nachher grün)",
+        "tenant_offer_paket_c, offer_customer_contact, offer_address_ai, offer_loading_ai Browsertests grün",
+        "PHP-Regressionsvergleich 333 betroffene Tests vorher/nachher: 328 gleich, 5 abweichend nur vor Anpassung an den geöffneten Stand; nach Anpassung alle 6 angepassten Tests in beiden Ständen grün"
+    ],
+    "evidence": "_manual/nachweise/angebote-spezialfunktionen-c2b1-20261105/",
+    "acceptance": {
+        "upload_check": "05.11.2026 prod-probe33 (read-only): 17/17 hashes equal, PHP lint 0 errors, tenant offer switches not set in production .env, error log 05.11.2026: 0 package-related entries, 0 Fatal/500",
+        "visual_check": "05.11.2026 confirmed by user on a Wenzel offer: Logistik übernehmen, Neuen Ansprechpartner anlegen, Mit KI erkennen active, matrix choice unchanged"
+    }
+}

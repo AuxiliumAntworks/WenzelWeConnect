@@ -403,7 +403,11 @@ final class SimplePdf
 
         if ($this->pageHeading !== null) {
             $headingContent = $this->pageHeadingContent();
-            foreach ($this->pages as $index => $content) $this->pages[$index] = $headingContent . $content;
+            foreach ($this->pages as $index => $content) {
+                // A cover with its own heading position keeps page 1 free of the repeated heading.
+                if ($index === 0 && !empty($this->pageHeading['skip_first_page'])) continue;
+                $this->pages[$index] = $headingContent . $content;
+            }
         }
 
         if ($this->footerEnabled) {

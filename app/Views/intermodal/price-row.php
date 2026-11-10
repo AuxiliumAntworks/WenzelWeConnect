@@ -3,6 +3,7 @@ use App\Services\IntermodalRelationData as RelationData;
 $name=$base.'[prices]['.$row.']';
 ?>
 <tr data-intermodal-price-row>
+    <td data-label="Gewicht"><input class="uk-input" aria-label="Gewicht" maxlength="<?= RelationData::MAX_WEIGHT ?>" placeholder="z. B. bis 24 t" name="<?= e($name) ?>[weight]" value="<?= e((string)($price['weight'] ?? '')) ?>"></td>
     <td data-label="Fixplatz"><select class="uk-select" aria-label="Fixplatz" name="<?= e($name) ?>[fixed_slot]" data-intermodal-fixed-slot>
         <option value="0"<?= selected((string)$price['fixed_slot'],'0') ?>>ohne Fixplatz</option>
         <option value="1"<?= selected((string)$price['fixed_slot'],'1') ?>>mit Fixplatz</option>

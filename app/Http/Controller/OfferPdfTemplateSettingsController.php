@@ -18,6 +18,8 @@ final class OfferPdfTemplateSettingsController extends AbstractController
         header('Cache-Control: no-store');
         if (Auth::isViewAsActive() || Auth::isImpersonating()) { http_response_code(403); return 'Vorlagenpflege im Ansichtswechsel gesperrt.'; }
         \csrf_check();
+        // Paket C-II-c2b (T7): in a further tenant's workspace only its offer administration maintains its PDF templates.
+        \App\Tenancy\TenantOfferTemplateMaintenance::requireAdministration();
         $json = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
         $pdo = Database::pdo();
         $service = new OfferPdfTemplateSettings($pdo);

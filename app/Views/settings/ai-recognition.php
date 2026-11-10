@@ -19,12 +19,12 @@ $showDraft = ($_GET['recognition'] ?? '') === $id && ($_GET['instruction_action'
 
         <?php if (!empty($definition['text_fields'])): ?>
         <details class="wc-accordion uk-margin" data-ai-service-definitions>
-            <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="file-edit" aria-hidden="true"></span><span class="wc-accordion__title">Leistungsdefinitionen und Rückfragen</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
+            <summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="file-edit" aria-hidden="true"></span><span class="wc-accordion__title"><?= e($definition['text_fields_title'] ?? 'Leistungsdefinitionen und Rückfragen') ?></span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
             <div class="wc-accordion__body">
-                <p>Hier die betrieblichen Begriffe, Anforderungen und Rückfrageregeln je Leistungsart festlegen. Die Regeln werden bei jeder Mailanalyse berücksichtigt und gemeinsam mit der Anweisung versioniert. Fahrzeugkapazitäten sind keine tatsächlichen Ladungsgewichte. Die vollständige Angebotsvorlage wird anschließend auf der Prüfseite gewählt.</p>
+                <p><?= e($definition['text_fields_intro'] ?? 'Hier die betrieblichen Begriffe, Anforderungen und Rückfrageregeln je Leistungsart festlegen. Die Regeln werden bei jeder Mailanalyse berücksichtigt und gemeinsam mit der Anweisung versioniert. Fahrzeugkapazitäten sind keine tatsächlichen Ladungsgewichte. Die vollständige Angebotsvorlage wird anschließend auf der Prüfseite gewählt.') ?></p>
                 <?php foreach ($definition['text_fields'] as $field=>$metadata): ?>
                 <div class="uk-margin"><label class="uk-form-label" for="ai-<?= e($field) ?>"><?= e($metadata['label']) ?></label>
-                <textarea class="uk-textarea" id="ai-<?= e($field) ?>" name="<?= e($prefix) ?>[<?= e($field) ?>]" rows="5" maxlength="6000" data-ai-definition data-ai-definition-default="<?= e($metadata['default']) ?>" data-editorjs="off" data-plain-text="1"><?= e($profile[$field] ?? $metadata['default']) ?></textarea></div>
+                <textarea class="uk-textarea" id="ai-<?= e($field) ?>" name="<?= e($prefix) ?>[<?= e($field) ?>]" rows="<?= (int)($metadata['rows'] ?? 5) ?>" maxlength="6000" data-ai-definition data-ai-definition-default="<?= e($metadata['default']) ?>" data-editorjs="off" data-plain-text="1"><?= e($profile[$field] ?? $metadata['default']) ?></textarea></div>
                 <?php endforeach ?>
             </div>
         </details>

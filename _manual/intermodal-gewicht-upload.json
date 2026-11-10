@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_editor_and_pdf_check",
+  "scope": "Intermodal-Baustein: Gewicht (Freitext) je Preiszeile vor Fixplatz/Zustand/Preis; PDF-Preistabelle mit getrennten Spalten Gewicht | Fixplatz | Zustand | Preis, Spalte Gewicht nur bei erfasstem Gewicht; Lademittel als Detailzeile; Gewicht Teil der Eindeutigkeit und der Zuschlagsbezeichnung; alle PDF-Vorlagen (Nutzerentscheidungen 10.11.2026).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-gewicht.md",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "57c5f75b3a167566f4ff6b92fbdb327f7e5c0c62d38644ffae1ced096cf95e27",
+      "baseline_sha256": "28e0cd53b273b0034c5645d933409e79a01903f3ed0a2ebd9540f1815d91ac3d"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "8ed9b384f688450ae2a21ef5fe5fa527f63ee841fcadd948158ab2dfd27e432a",
+      "baseline_sha256": "52a73362e694baa5d10dc3b19184e8fdc19d2076c733ac7e9b82be455d14e937"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "14d5912cea2c1d5e12d6395446edf069b22bef0f8901a808b6a06113f53f17c5",
+      "baseline_sha256": "16c41dae9982ff1fc21230188f45dde0418ea315fa280193ded0fd610255bdb9"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "5627f44315498aa2ef8ab4b7fbdb1ebdf5564c623e6e7d624752055bfb450835",
+      "baseline_sha256": "f38a72353aa2614d6bcacbaac4a8357f7c7947f4becb24c7dd15ad8b2b1484e3"
+    }
+  ],
+  "order": [
+    "1. app/Services/IntermodalRelationData.php",
+    "2. app/Views/IntermodalRelationPdfRenderer.php",
+    "3. app/Views/intermodal/price-row.php",
+    "4. app/Views/intermodal/relation.php"
+  ],
+  "not_uploaded": [
+    "tests/intermodal_relation_extension_test.php",
+    "tests/intermodal_service_surcharge_test.php",
+    "tests/intermodal_relation_page_break_test.php",
+    "tests/tenant_offer_pdf_intermodal_test.php",
+    "tests/intermodal_relation_extension_browser_test.js",
+    "tests/intermodal_relation_duplicate_browser_test.js",
+    "tests/intermodal_fixed_browser_test.js",
+    "_docs/intermodal-baustein-erweiterung-konzept.md"
+  ],
+  "evidence": "_manual/nachweise/intermodal-gewicht-20261110/",
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-gewicht-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)"
+}

@@ -64,6 +64,20 @@ try {
     filterAssert(count($choice) > 0, 'Template choice must keep the legacy templates');
     $source = (string)file_get_contents($root.'/app/Services/OfferFormDataService.php');
     filterAssert(str_contains($source, "WHERE t.is_active=1'.(\$tenantId===null?\\App\\Tenancy\\LegacyOfferResourceFilter::condition(\$pdo,'template','t')"), 'Form data must filter the template choice on the previous path');
+    // Decision W4 (05.11.2026): a tariff set imported in another tenant's offer stays out of the legacy selection lists
+    // (freight page, block editor, automatic set choice); unregistered sets keep their visibility.
+    $set = $pdo->query("SELECT * FROM freight_tariff_sets WHERE is_active=1 ORDER BY id LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    filterAssert(is_array($set), 'Tariff set fixture missing');
+    unset($set['id']);$set['name'] = 'Fremder Importsatz';$set['matrix_key'] = 'offer_import_test_'.bin2hex(random_bytes(4));
+    $pdo->prepare('INSERT INTO freight_tariff_sets('.implode(',', array_keys($set)).') VALUES('.implode(',', array_fill(0, count($set), '?')).')')->execute(array_values($set));
+    $foreignSet = (int)$pdo->lastInsertIdForTable('freight_tariff_sets');
+    $own->execute(['tariff', $foreignSet, $other]);
+    $sets = array_map('intval', $pdo->query('SELECT s.id FROM freight_tariff_sets s WHERE s.is_active=1'.App\Tenancy\LegacyOfferResourceFilter::scope($pdo, 'tariff', 's'))->fetchAll(PDO::FETCH_COLUMN));
+    filterAssert(!in_array($foreignSet, $sets, true), 'Legacy tariff list shows a set of another tenant');
+    filterAssert(count($sets) > 0, 'Legacy tariff list must keep unregistered sets');
+    foreach (['app/Http/Controller/OfferSettingsController.php','app/Http/Controller/OfferController.php','app/Services/OfferFreightSaveService.php'] as $file) {
+        filterAssert(str_contains((string)file_get_contents($root.'/'.$file), "LegacyOfferResourceFilter::scope(\$pdo, 'tariff', 's')"), 'Tariff list without scope: '.$file);
+    }
 } finally {
     if ($pdo->inTransaction()) $pdo->rollBack();
 }

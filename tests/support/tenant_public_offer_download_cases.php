@@ -47,7 +47,7 @@ $reset=static function(string $status='sent')use($pdo):void{
 $row=static fn():array=>$pdo->query('SELECT * FROM offers WHERE id=9901')->fetch();
 $counts=static fn():array=>[$pdo->query('SELECT COUNT(*) FROM offer_public_pdf_access_log')->fetchColumn(),$pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn()];
 $reset();$result=$download->create($token,$http);
-repairAssert($result===['binary'=>$pdfBytes,'filename'=>'angebot-PUBLIC-TEST.pdf'],'Returned bytes or legacy filename changed');
+repairAssert($result===['binary'=>$pdfBytes,'filename'=>'ANGEBOT-PUBLIC-TEST.pdf'],'Returned bytes or legacy filename changed');
 $after=$row();$log=$pdo->query('SELECT * FROM offer_public_pdf_access_log')->fetch();
 repairAssert($after['status']==='downloaded'&&$after['sent_at']==='2026-10-01 12:00:00'&&$after['downloaded_at']!==null&&$after['delivered_at']!==null,'Download status/timestamps differ');
 repairAssert($after['sales_reminder_days']===3&&$after['customer_reminder_days']===4,'Reminder settings came from ambient tenant');

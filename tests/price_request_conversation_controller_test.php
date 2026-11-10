@@ -23,7 +23,7 @@ namespace App\Http\Controller {
         protected function redirect(string $url,int $status=302): never { throw new \LogicException($url,$status); }
     }
 }
-namespace App\Tenancy { final class OfferReadMode { public static function enabled(): bool { return true; } } }
+namespace App\Tenancy { final class OfferReadMode { public static function enabled(): bool { return true; } } final class TenantPriceRequestAccess { public static function requireRequest(\PDO $pdo, int $id, string $action): void {} public static function current(): ?self { return null; } public static function display(string $action): bool { return true; } public static function scope(\PDO $pdo, string $alias = 'spr'): string { return ''; } } final class TenantPriceRequestMail { public static function tenantOf(\PDO $pdo, array|int $request): ?int { return null; } } }
 namespace {
     require __DIR__.'/support/price_request_conversation_mail_fake.php';
     require __DIR__.'/../app/Services/PriceRequestConversationNotificationService.php';
@@ -81,10 +81,12 @@ namespace {
     $_POST['id']='999'; ob_start(); $controller->create(); ob_end_clean();
     checkConversation(http_response_code()===404,'Missing request is 404');
     checkConversation(count(\App\Services\MailDeliveryService::$sent)===3,'Missing request does not send mail');
-    ob_start(); $allowed=\App\Http\TenantOfferRouteBoundary::enforce('POST','/system/offers/price-requests/messages'); ob_end_clean();
-    checkConversation(!$allowed && http_response_code()===403,'New route remains blocked in tenant mode');
+    // Paket C-II-b2: the route is tenant-ready; access is decided by TenantPriceRequestAccess::requireRequest.
+    ob_start(); $allowed=\App\Http\TenantOfferRouteBoundary::enforce('POST','/system/offers/price-requests/messages',true); ob_end_clean();
+    checkConversation($allowed,'Tenant-ready route passes the route boundary');
+    checkConversation(substr_count((string)file_get_contents(__DIR__.'/../app/Http/Controller/PriceRequestConversationController.php'),"TenantPriceRequestAccess::requireRequest(\$pdo, \$requestId, 'participate')")===2,'Conversation gate missing');
     $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-    checkConversation(str_contains($routes,"\$router->post('/system/offers/price-requests/messages', [PriceRequestConversationController::class, 'create'], ['offers.view', 'offers.edit']);"),'Explicit route permissions and default tenant boundary');
+    checkConversation(str_contains($routes,"\$router->post('/system/offers/price-requests/messages', [PriceRequestConversationController::class, 'create'], ['offers.view', 'offers.edit'], tenantReady: true);"),'Explicit route permissions and tenant-ready route');
     $GLOBALS['loggedIn']=true; \App\Auth\Auth::$denied='';
     $_POST=['id'=>18,'last_message_id'=>3,'action'=>'complete','_csrf'=>'fixture','user_id'=>1];
     foreach (['login','offers.view','offers.edit','csrf'] as $denied) {
@@ -127,7 +129,7 @@ namespace {
         $_POST['action']='reopen';
         try { $controller->status(); } catch (LogicException) {}
     }
-    checkConversation(str_contains($routes,"\$router->post('/system/offers/price-requests/conversation-status', [PriceRequestConversationController::class, 'status'], ['offers.view', 'offers.edit']);"),'Status route explicitly protected');
+    checkConversation(str_contains($routes,"\$router->post('/system/offers/price-requests/conversation-status', [PriceRequestConversationController::class, 'status'], ['offers.view', 'offers.edit'], tenantReady: true);"),'Status route explicitly protected');
     ob_start(); $allowed=\App\Http\TenantOfferRouteBoundary::enforce('POST','/system/offers/price-requests/conversation-status'); ob_end_clean();
     checkConversation(!$allowed,'Status action remains inside tenant boundary');
     echo "Price request conversation controller: login, permissions, CSRF, author, validation, redirect and tenant boundary passed.\n";

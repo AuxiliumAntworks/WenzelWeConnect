@@ -44,12 +44,17 @@ foreach ([
     str_replace('Zone 6', 'Zone 5', $input), str_replace('Zone 6', '', $input),
     str_replace('€ 25,00', '', $input), str_replace('€ 25,00', 'unknown 25,00', $input),
     str_replace('€ 25,00', '2EUR5,00', $input), str_replace('€ 25,00', '25,00,99', $input),
-    str_replace('PLZ 65-69', '', $input), str_replace('Plz 80-85', 'Plz unknown 80-85', $input),
+    str_replace('PLZ 65-69', '', $input),
     str_replace('€ 74,77', "€ 74,77\t€ 99,99", $input),
     $input."\n€ 1\t€ 2\t€ 3\t€ 4\t€ 5\t€ 6",
     $input."\nPlz 16-19", "Second title\n".$input,
     substr($input, 0, strpos($input, '€ 25,00')),
 ] as $invalid) { singleAssert(!Parser::validate($invalid)['ok'], 'Invalid/incomplete table accepted.'); }
+// Nutzerentscheidung 09.11.2026: an unclear PLZ is free text; then all zones are text zones.
+$text = Parser::validate(str_replace('Plz 80-85', 'Plz unknown 80-85', $input));
+singleAssert($text['ok'] && $text['schema'] === 'single_price_zones' && !empty($text['metadata']['text_zones']) && !isset($text['metadata']['plz_rows']) && $text['metadata']['zone_labels'][1] === 'Plz unknown 80-85, Plz 74-75', 'Unclear single-price PLZ not free text.');
+$text = Parser::validate("\tZone 1\tZone 2\n\tBilla Wr.Neudorf\tSpar Wels\n1 HP\t€ 545,00\t€ 685,00");
+singleAssert($text['ok'] && $text['metadata']['zone_labels'] === [1=>'Billa Wr.Neudorf', 2=>'Spar Wels'], 'Single-price text zones rejected: '.implode('; ', $text['errors']));
 foreach (['0,00'=>0.0, '-1,50'=>-1.5, '€ 1.450,00'=>1450.0, '€ 1.450'=>1450.0, '€ 1 450,00'=>1450.0] as $raw => $expected) {
     $result = Parser::validate(str_replace('€ 25,00', $raw, $input));
     singleAssert($result['ok'] && $result['rows'][0]['prices'][1] === $expected, 'Numeric price changed.');

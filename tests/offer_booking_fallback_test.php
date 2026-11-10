@@ -51,4 +51,25 @@ orderingAssertSame(true,str_contains($html,'Luft &amp; See') && str_contains($ht
 orderingAssertSame(1,substr_count($html,'data-offer-booking-fallback="1"'),'One fallback per missing department.');
 $contactPdo->exec("UPDATE wenzel_contact_departments SET order_mail_contact_id=NULL WHERE id=10");
 orderingAssertSame(['Transport','Luft & See'],array_column(Data::bookingRowsForPdf(1),'area_name'),'All missing departments remain individually visible.');
+// Nutzerentscheidung 09.11.2026: Lager-Buchungsmail aus dem Lagerbaustein ersetzt den Platzhalter
+// nur für Lagerabteilungen (Erkennung über Abteilungs- oder Bereichsnamen).
+orderingAssertSame('Wird bei Beauftragung bekanntgegeben.',Fallback::DEFAULT_TEXT,'Standardtext ohne Tippfehler.');
+$contactPdo->exec("INSERT INTO wenzel_contact_departments (id,name,sort_order,is_active) VALUES (30,'Lagerlogistik',30,1),(40,'Betrieb Werndorf',40,1)");
+$contactPdo->exec('CREATE TABLE wenzel_department_area_assignment (department_id INTEGER PRIMARY KEY, area_id INTEGER)');
+$contactPdo->exec('INSERT INTO wenzel_department_area_assignment VALUES (40,2),(10,1)');
+$contactPdo->exec("INSERT INTO wenzel_contacts (id,name,email,role_id,department_id,area_id,is_active,show_on_pdf_default,sort_order,role_title) VALUES (30,'Lagerdispo','lagerdispo@example.test',3,30,2,1,0,10,'Disposition'),(31,'Werndorfdispo','werndorfdispo@example.test',3,40,2,1,0,10,'Disposition')");
+$contactPdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role,show_on_pdf) VALUES (1,30,'dispatcher',0),(1,31,'dispatcher',0)");
+App\Core\DatabaseSchema::forget($contactPdo);
+$withoutWarehouse=array_column(Data::bookingRowsForPdf(1),'area_name');
+orderingAssertSame(true,in_array('Lagerlogistik',$withoutWarehouse,true) && in_array('Betrieb Werndorf',$withoutWarehouse,true),'Ohne Lager-Buchungsmail bleibt der Platzhalter der Lagerabteilungen.');
+$contactPdo->exec("INSERT INTO offer_block_instances (id,offer_id,is_enabled,sort_order,data_json) VALUES (900,1,1,10,'{\"warehouse_location\":\"Werndorf\",\"warehouse_order_email\":\"lager.werndorf@example.test\"}')");
+$rows=Data::bookingRowsForPdf(1);
+orderingAssertSame(['Transport','Luft & See','Lagerlogistik'],array_column($rows,'area_name'),'Lagerabteilungen (Name bzw. Bereich) ohne Platzhalter, andere Abteilungen unverändert, Lager-Buchungsmail erhalten.');
+orderingAssertSame(['','','lager.werndorf@example.test'],array_column($rows,'email'),'Nur die Lager-Buchungsmail ersetzt die Lager-Platzhalter.');
+orderingAssertSame(2,substr_count(Renderer::bookingPdfHtml(App\Services\OfferContactPresentationService::booking(1)),'data-offer-booking-fallback="1"'),'Platzhalter nur für Nicht-Lagerabteilungen.');
+$contactPdo->exec("DELETE FROM offer_contact_assignments WHERE offer_id=1 AND contact_id IN (3,8) AND assignment_role='dispatcher'");
+$rows=Data::bookingRowsForPdf(1);
+orderingAssertSame(['lager.werndorf@example.test'],array_column($rows,'email'),'Nur Lagerabteilungen fehlen: keine Platzhalter, keine fremden Disponentenmails.');
+$contactPdo->exec('UPDATE offer_block_instances SET is_enabled=0');
+orderingAssertSame(['Lagerlogistik','Betrieb Werndorf'],array_column(Data::bookingRowsForPdf(1),'area_name'),'Deaktivierter Lagerbaustein: Platzhalter wieder sichtbar.');
 echo "offer booking fallback tests passed\n";

@@ -23,9 +23,21 @@ final class UserEditPageService
         $data['tenantAssignmentData']=$actor>0?(new \App\Tenancy\UserTenantAssignment($pdo))->page($actor,$id):null;
         if($data['tenantAssignmentData'] && isset($data['input']['tenant_assignment_expected'])) {
             $submitted=$data['input'];
-            $data['tenantAssignmentData']['allowed']=array_map('intval',is_array($submitted['allowed_tenants']??null)?$submitted['allowed_tenants']:[]);
-            $data['tenantAssignmentData']['primary']=(int)($submitted['primary_tenant_id']??0);
+            $data['tenantAssignmentData']['tenant']=is_scalar($submitted['tenant_id']??null)?(int)$submitted['tenant_id']:0;
+            $data['tenantAssignmentData']['role']=is_scalar($submitted['tenant_role_id']??null)?(int)$submitted['tenant_role_id']:0;
+            $data['tenantAssignmentData']['allowed']=$data['tenantAssignmentData']['tenant']>0?[$data['tenantAssignmentData']['tenant']]:[];
             $data['tenantAssignmentData']['expected']=(string)$submitted['tenant_assignment_expected'];
+            if(is_string($submitted['tenant_role_expected']??null))$data['tenantAssignmentData']['role_expected']=$submitted['tenant_role_expected'];
+        }
+        if($data['tenantAssignmentData'] && \App\Services\UserMicrosoftLoginAccount::editable($pdo,$actor)) {
+            // Microsoft-Anmeldekonto (09.11.2026): nur für aktive Sysadmins sichtbar und bearbeitbar.
+            $stored=\App\Services\UserMicrosoftLoginAccount::value((array)($data['u']??[]));
+            $submitted=$data['input']??[];
+            $data['tenantAssignmentData']['microsoftLogin']=[
+                'value'=>is_string($submitted['microsoft_login_account']??null)?$submitted['microsoft_login_account']:$stored,
+                'expected'=>is_string($submitted['microsoft_login_account_expected']??null)?$submitted['microsoft_login_account_expected']:$stored,
+                'error'=>(string)($data['microsoftLoginError']??''),
+            ];
         }
         $data['microsoftAssignmentData']=$data['tenantAssignmentData']?(new \App\Tenancy\LeadMicrosoftBindings($pdo))->page($actor,$id):null;
         if($data['microsoftAssignmentData']) {

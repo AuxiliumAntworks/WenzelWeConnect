@@ -1,0 +1,57 @@
+{
+    "date": "2026-11-06",
+    "status": "accepted_in_production",
+    "scope": "Paket C-II-c1: Mustertexte und Briefkopf je Mandant im eigenen Arbeitsbereich (T1, T4, T5, T7), Übersicht/Menüs im Mandanten-Arbeitsbereich nur erreichbare Einstellungen, Mustertexte als M gekennzeichnet",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantOfferTemplateMaintenance.php",
+            "sha256": "f7e5cbf9d274bdc87caeeb15f7e41eb421c13a77681e16e04ea5acfd048adba4"
+        },
+        {
+            "path": "app/Admin/SettingsNavigationCatalog.php",
+            "sha256": "8111b191a78832eec8e356203693e6c4d5d130ffe302431d219a5ab6b7bbd8ed"
+        },
+        {
+            "path": "app/Http/Controller/OfferSettingsController.php",
+            "sha256": "a628feb3911fba443bb50641952ed7b77e0793e59ef569ddc42516b0adf4514b"
+        },
+        {
+            "path": "app/Http/Controller/OfferTemplateLetterheadController.php",
+            "sha256": "9c70fb45e1556e78c873558c170e4e8f81d6ba1f099b197017baebb1df12d6e5"
+        },
+        {
+            "path": "app/Http/TenantAreaBoundary.php",
+            "sha256": "eb889b35333915dbd257eabf9caa677a84593783c76a60cbf90cc821f63e4ebb"
+        },
+        {
+            "path": "app/Services/OfferTextTemplateService.php",
+            "sha256": "e26837235f046d9e1fd03fbb08cac4f9037f4e793cb3be3afaa540ae7b7b9019"
+        },
+        {
+            "path": "app/Views/settings/text-templates.php",
+            "sha256": "55bbf6fa52e4b974cb0702051dd3869e44c9b6f379ee0fcbd610378820a932bc"
+        },
+        {
+            "path": "app/Http/routes.php",
+            "sha256": "2d1a9c7288ad143dc8ab00b4c173a34be47f80a0a8ddea748a18e1fd8c269997"
+        }
+    ],
+    "order": [
+        "in Reihenfolge von upload_files (neue Klasse zuerst, app/Http/routes.php zuletzt)"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261106-angebote-vorlagenpflege-c2c1/ (7 Dateien, gleich dem Server laut prod-read hash)",
+    "effect_in_production": "Wenzel: unverändert bis auf Kennzeichnung M bei Mustertexte; neue Wenzel-Mustertexte werden Wenzel zugeordnet. Weitere Mandanten: wirksam erst nach Freischaltung des Angebotsbereichs.",
+    "tests_local": [
+        "tests/tenant_offer_template_maintenance_browser_test.js (vorher rot, nachher grün)",
+        "PHP-Vergleich 118 Tests gleich (2 angepasst)",
+        "Einstellungsnavigation, Navigationsbereiche, Startwerte-Browsertest grün; 2 Browsertests bereits im Ausgangsstand rot"
+    ],
+    "evidence": "_manual/nachweise/angebote-vorlagenpflege-c2c1-20261106/",
+    "acceptance": {
+        "upload_check": "06.11.2026 prod-read hash: 8/8 equal (after the upload finished; during the transfer 08:50-08:51 UTC the site briefly answered HTTP 500, afterwards login/portal 200); also 127 locally changed files since 05.11.2026 equal to the server",
+        "visual_check": "06.11.2026 confirmed by user: Wenzel Mustertexte unchanged with M marker"
+    }
+}

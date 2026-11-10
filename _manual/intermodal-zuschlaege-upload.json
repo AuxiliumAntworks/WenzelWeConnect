@@ -1,0 +1,114 @@
+{
+ "date": "2026-11-05",
+ "status": "files_on_server_migration_pending",
+ "scope": "Intermodal-Zuschläge im Leistungskatalog: Frachtart „Intermodal“ (Leistungsgruppe Intermodal filtert Laufzeiten/Zusatzleistungen/Zuschläge danach), Vorgabe je Katalogeintrag und Auswahl je Angebotszeile „nur ausweisen“/„je Relation berechnen“, berechnete Beträge je Relation und Preisvariante als Folgezeilen der Zuschlagstabelle (Wenzel- und Mandanten-PDF, Textfallback). ADR je Relation im Intermodal-Baustein unverändert.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Services/IntermodalServiceSurcharge.php",
+   "sha256": "61668a7a838c023182bb75564e8964a3261f3b31644a3fa12343a683fbe773f2",
+   "kind": "neu"
+  },
+  {
+   "path": "app/Services/IntermodalRelationData.php",
+   "sha256": "f25083af068a07630b405fc44d535278e1e052aabcb0972b894293d20e4a410c",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Views/IntermodalRelationPdfRenderer.php",
+   "sha256": "45196a45772afeeb0c7b6ac42060516f1dd4bcfa7d218e85c564ee285392fc3d",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Services/OfferLogisticsContextService.php",
+   "sha256": "5089d3b42165da86d4bd8e674e5cd6a7ffbe9693e01c48bc369ab20f46e8c7c8",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Services/OfferServiceOptionsService.php",
+   "sha256": "3fc1d67cb5e600da0a1d28d5718d4c37f6662a3a7191d548b64678618bb771c3",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Views/OfferServiceOptionsRenderer.php",
+   "sha256": "f74f3c4761210346382c1c76601ed8c605973042ebdec8f0019e06d6b377160d",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Views/offers/service-options/edit-form.php",
+   "sha256": "e8404b5bbba033799e7de28b6d2cf0cc024cf08aa1064d7764a04acaa51becc1",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Views/offers/service-options/row.php",
+   "sha256": "9fa1591b7ec2cb0bb5c40cd919d94fa267a0d9cbf2717204b14048cd11ac5601",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Views/offers/service-options/pdf.php",
+   "sha256": "3c5302e2814312f433105ec0d2083abcc2126ad491bef45ba09b0169fa0a4cf9",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Services/OfferPdfPresentationService.php",
+   "sha256": "44dceb5b429a7c46ec184f6a765f7ca1353a4397c9cce40441b1d3c5d4d2cf2d",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfDocument.php",
+   "sha256": "09b541b7b5fa7af975d9cc15318851e1b22c7bdf40e17c7e99a9528df79ed073",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Services/OfferServicesSettingsService.php",
+   "sha256": "9fa2ae98cc17c131cbbb56eb9047245cf2aa41eab778ab5c8cd8c04bb104b811",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Services/OfferServiceCatalogService.php",
+   "sha256": "133fd2e0c4290c9b64446d215daaffc8cab5a6f040994a6d5cffcc0080fe17ea",
+   "kind": "geändert"
+  },
+  {
+   "path": "app/Views/settings/services.php",
+   "sha256": "e50bebf56005f84570ee44798d799720a4f3ca039f592cbbf152e7f1d05502e7",
+   "kind": "geändert"
+  },
+  {
+   "path": "_database/migrations/486_intermodal_service_surcharges.sql",
+   "sha256": "e8b5502903c0b5020a15c2c1bab385387ed5d09c86c1f216b5e62d8d8d12fb20",
+   "kind": "neu (Migration)"
+  }
+ ],
+ "migration": [
+  "_database/migrations/486_intermodal_service_surcharges.sql"
+ ],
+ "order": "Dateien liegen bereits hashgleich auf dem Server (Upload 05.11.2026 15:02–15:06, nicht durch den Agenten). Offen: Migration 486 einspielen (php tools/migrate.php migrate). Danach im Katalog die Intermodal-Zuschläge anlegen.",
+ "activation": "Code sofort aktiv. Ohne Migration: Feld „Berechnung (Intermodal)“ ausgeblendet, Frachtart Intermodal nicht wählbar; Zuschlags-/Zusatzleistungs-/Laufzeitbausteine in Leistungsgruppen Intermodal zeigen nur Katalogeinträge der Frachtart Intermodal (bisher alle). Produktiv betroffen: nur Angebot 702 (Entwurf, Baustein 12350, bisher 14 Zuschläge ungefiltert, jetzt keine). Nach der Migration: Einstellungen → Leistungen: Einträge „ADR-Zuschlag“ (Berechnung: nur ausweisen; ADR je Relation hat Vorrang) und „Infrastrukturbeitrag“ (Typ Zuschläge, Frachtart Intermodal) anlegen; für „€ je Lademittel“ unter Parametertexte einen eigenen €-Parameter mit Einheit „je Lademittel“ anlegen.",
+ "rollback": "../WeConnect-Sicherungen/20261105-intermodal-zuschlaege/LIESMICH.md (13 Dateien, SHA-256; zwei Intermodal-Dateien über ../20261105-intermodal-abstand/server/). Migration 486 kann bleiben.",
+ "server_check": "05.11.2026 lesend (prod-read hash): alle 15 Dateien = lokaler Stand; Spalte relation_calculation fehlt (Migration 486 nicht eingespielt).",
+ "tests": "Neu: tests/intermodal_service_surcharge_test.php, tests/intermodal_service_surcharge_browser_test.js (Desktop 1440/Mobil 390, Katalogübernahme, Speichern, Einstellungen), erweitert: tests/tenant_offer_pdf_intermodal_test.php (Mandanten-PDF, keine Live-Abfragen). Regressionsvergleich 151 Tests: 114 grün, 37 rot – identisch im rekonstruierten Ausgangsstand. Migration 486 auf isolierter lokaler MariaDB 10.11.18 zweimal ausgeführt (wiederholbar, ALGORITHM=INSTANT, vorhandene Kategorie/Bestandszeilen unverändert, Testdatenbank entfernt).",
+ "local_only": [
+  "tests/intermodal_service_surcharge_test.php",
+  "tests/intermodal_service_surcharge_browser_test.js",
+  "tests/support/intermodal_service_surcharge_page.php",
+  "tests/tenant_offer_pdf_intermodal_test.php (erweitert)",
+  "_docs/intermodal-baustein-erweiterung-konzept.md",
+  "_docs/grafik-und-designregeln.md",
+  "_manual/intermodal-zuschlaege.md",
+  "_manual/intermodal-zuschlaege-upload.json",
+  "_manual/CHANGELOG.md",
+  "_manual/nachweise/intermodal-zuschlaege-20261105/"
+ ],
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261105-intermodal-zuschlaege/",
+  "files": 13,
+  "database": "nicht nötig (Migration additiv)"
+ },
+ "open": [
+  "Migration 486 einspielen (Nutzer)",
+  "Katalogeinträge und €-Parameter „je Lademittel“ anlegen (Daten, Nutzer)",
+  "Produktive Abnahme: Formular Desktop/Mobil, PDF eines Testangebots mit Intermodal-Relationen",
+  "Paket 3 (Intermodal-Laufzeiten je Zielland) weiterhin offen"
+ ]
+}

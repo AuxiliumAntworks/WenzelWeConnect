@@ -51,7 +51,7 @@ final class OfferPdfService
         $pdfEngine = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_engine', 'auto');
         $useLetterhead = \App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'pdf_use_letterhead', '1') === '1';
         $letterheadPath = $useLetterhead ? OfferCompanyService::letterheadPath($pdo, $offer) : null;
-        $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
+        $filename = 'ANGEBOT-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
         $stageAt = OfferPdfGenerationService::debugStage($id, 'settings', $stageAt);
     
         $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
@@ -96,7 +96,7 @@ final class OfferPdfService
             $coverProcessorLabel=OfferContactPdfDefaults::coverProcessorLabel(OfferContactPdfDefaults::forTemplate($pdo,(int)($offer['template_id']??0)));
     
             if ($coverLayout['layout'] === 'stacked') {
-                OfferPdfStackedCover::native($pdf, $offer, $coverLayout, $marginRight, $pdfFontSizeHeading, $pageHeading !== null);
+                OfferPdfStackedCover::native($pdf, $offer, $coverLayout, $marginRight, $pdfFontSizeHeading, $pageHeading !== null, OfferPdfCoverArrangement::companyLines(OfferPdfCoverArrangement::companyForOffer($pdo, $offer, $coverLayout)));
             } else {
             if (method_exists($pdf, 'setYFromTop')) {
                 $pdf->setYFromTop($nativeIntroSeparate ? 470 : 55);
@@ -159,6 +159,8 @@ final class OfferPdfService
             $pdf->labelValue('Angebotsdatum', (string)($offer['offer_date'] ?: date('Y-m-d')), 8.8);
             $validityRow = OfferPdfCoverLayout::validityRow($offer, $coverLayout);
             if ($validityRow !== null) $pdf->labelValue($validityRow[0], $validityRow[1], 8.8);
+            $revocationRow = OfferValidityRevocation::pdfRow($pdo, $offer, $templateKind);
+            if ($revocationRow !== null) $pdf->labelValue($revocationRow[0], $revocationRow[1], 8.8);
             if ($processorContact) {
                 $lines = \App\Services\OfferPdfDocumentService::coverContactLines($processorContact);
                 if ($lines) {
@@ -181,7 +183,7 @@ final class OfferPdfService
             if ($nativeIntroSeparate) {
                 $pdf->pageBreak();
                 if ($nativeIntroPlain !== '') {
-                    if($nativeIntroLayout['layout']==='metadata') OfferPdfIntroduction::native($pdf,$offer,$nativeIntroLayout,$coverLayout,$marginRight,$pdfFontSizeHeading,OfferPdfDocumentService::coverContactLines($processorContact),$nativeIntroPlain,$pageHeading !== null,$pageHeading['number_size_pt']??null,OfferPdfTemplateLayout::kindForOffer($pdo,$offer),$salesContact,$processorContact,OfferPdfIntroPayment::forOffer($pdo,$offer,$nativeIntroLayout,OfferPdfTemplateLayout::kindForOffer($pdo,$offer)));
+                    if($nativeIntroLayout['layout']==='metadata') OfferPdfIntroduction::native($pdf,$offer,$nativeIntroLayout,$coverLayout,$marginRight,$pdfFontSizeHeading,OfferPdfDocumentService::coverContactLines($processorContact),$nativeIntroPlain,$pageHeading !== null,$pageHeading['number_size_pt']??null,OfferPdfTemplateLayout::kindForOffer($pdo,$offer),$salesContact,$processorContact,OfferPdfIntroPayment::forOffer($pdo,$offer,$nativeIntroLayout,OfferPdfTemplateLayout::kindForOffer($pdo,$offer)),OfferValidityRevocation::pdfRow($pdo,$offer,$templateKind));
                     else $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                     $pdf->pageBreak();
                 }
@@ -256,13 +258,15 @@ final class OfferPdfService
                             $zoneCount = max(1, count($group['zones']));
                             $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                             $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
-                            $zoneWidth = max(28.0, ($usableWidth - $firstWidth) / $zoneCount);
+                            $hintWidth = !empty($group['has_hints']) ? $usableWidth * ($zoneCount >= 6 ? 0.14 : 0.20) : 0.0; // Nutzerauftrag 09.11.2026: Hinweis rechts
+                            $zoneWidth = max(28.0, ($usableWidth - $firstWidth - $hintWidth) / $zoneCount);
                             $widths = [$firstWidth];
                             foreach ($group['zones'] as $zoneId => $zone) {
                                 // Kopfzeile bewusst nur mit Zonenname: PLZ-/Beschreibungstexte stehen ausschließlich in der separaten PLZ-Zeile.
                                 $headers[] = $weightColumnHeaders[$zoneId] ?? trim((string)($zone['label'] ?? ''));
                                 $widths[] = $zoneWidth;
                             }
+                            if ($hintWidth > 0) { $headers[] = 'Hinweis'; $widths[] = $hintWidth; }
                             $tableRows = [];
                             $hasPlzRow = false;
                             foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
@@ -278,6 +282,7 @@ final class OfferPdfService
                                     $priceValue = is_array($value) ? ($value['price'] ?? null) : $value;
                                     $tr[] = $priceValue === null ? '-' : \App\Views\TextDisplay::price((float)$priceValue);
                                 }
+                                if ($hintWidth > 0) { $tr[] = (string)($row['hint'] ?? ''); }
                                 $tableRows[] = $tr;
                             }
                             $pdf->table($headers, $tableRows, $widths, 7.2, 12, (($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS || $weightColumnHeaders !== null) ? range(1, count($group['zones'])) : (isset($group['loading_unit_legend']) ? [count($group['zones'])] : []), true);
@@ -362,9 +367,11 @@ final class OfferPdfService
                         $zoneCount = max(1, count($group['zones']));
                         $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                         $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
-                        $zoneWidth = max(28.0, ($usableWidth - $firstWidth) / $zoneCount);
+                        $hintWidth = !empty($group['has_hints']) ? $usableWidth * ($zoneCount >= 6 ? 0.14 : 0.20) : 0.0; // Nutzerauftrag 09.11.2026: Hinweis rechts
+                        $zoneWidth = max(28.0, ($usableWidth - $firstWidth - $hintWidth) / $zoneCount);
                         $widths = [$firstWidth];
                         foreach ($group['zones'] as $zoneId => $zone) { $headers[] = $weightColumnHeaders[$zoneId] ?? trim((string)($zone['label'] ?? '')); $widths[] = $zoneWidth; }
+                        if ($hintWidth > 0) { $headers[] = 'Hinweis'; $widths[] = $hintWidth; }
                         $tableRows = [];
                         foreach ($group['rows'] as $rowId => $row) {
                             $tr = [$row['label']];
@@ -373,6 +380,7 @@ final class OfferPdfService
                                 $priceValue = is_array($value) ? ($value['price'] ?? null) : $value;
                                 $tr[] = $priceValue === null ? '-' : \App\Views\TextDisplay::price((float)$priceValue);
                             }
+                            if ($hintWidth > 0) { $tr[] = (string)($row['hint'] ?? ''); }
                             $tableRows[] = $tr;
                         }
                         $pdf->table($headers, $tableRows, $widths, 7.2, 12, (($group['tariff_basis'] ?? '') === FreightMatrixDestinationParser::BASIS || $weightColumnHeaders !== null) ? range(1, count($group['zones'])) : [], true);

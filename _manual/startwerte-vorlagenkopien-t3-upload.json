@@ -1,0 +1,32 @@
+{
+    "date": "2026-11-06",
+    "status": "uploaded_hash_verified",
+    "scope": "T3: Schalter OWN_TEMPLATE_COPIES einschalten – „Startwerte übernehmen“ kopiert Standardangebot, Jahres-/Tagespreisofferte (mit Briefpapier) und Mustertexte als Eigentum des Mandanten; Freigaben bleiben",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantStartValues.php",
+            "sha256": "43e8a095c733663f4d1099ed5449e78dc99535341603e85520fd58a7fb1303cb"
+        }
+    ],
+    "after_upload": [
+        "je Mandant (Global Mind, WeCombi) unter Einstellungen → Mandantenfreigaben „Startwerte übernehmen“ durch Sysadmin",
+        "danach lesende Nachprüfung"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261106-startwerte-vorlagenkopien-t3/ (Datei gleich dem Server, lesender Datenstand vor der Übernahme, Rückweg-SQL)",
+    "effect_in_production": "Bis zur Übernahme nur Anzeige: Startwerte bei Global Mind/WeCombi wieder „offen“ (Vorlagen, Mustertexte). Wenzel unverändert.",
+    "tests_local": [
+        "tests/tenant_start_values_browser_test.js angepasst und grün (Übernahme mit Kopien)",
+        "tests/tenant_start_values_registry_web_test.php angepasst und grün (neuer Mandant erhält Kopien)",
+        "Wenzels bisheriger Weg nach Kopien ohne Dubletten (Vorlagenauswahl 3, Mustertexte 6, Briefpapier)",
+        "Kontextauswahl nach Kopien: Wenzel 2/3, Global Mind eigene Kopien",
+        "PHP-Vergleich 41 Tests: 40 gleich, Registry-Test angepasst"
+    ],
+    "acceptance": {
+        "upload_check": "06.11.2026 prod-read hash: equal (09:23 UTC)",
+        "apply_globalmind": "06.11.2026 prod-read: 3 templates + 6 text templates copied for tenant 2",
+        "apply_wecombi": "06.11.2026 prod-read: 3 templates + 6 text templates copied for tenant 3"
+    }
+}

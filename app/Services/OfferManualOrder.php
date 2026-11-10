@@ -104,4 +104,32 @@ final class OfferManualOrder
         self::save($pdo, $offer, $actor, $siblings);
         return ['block_id'=>$id, 'direction'=>$direction, 'moved'=>true];
     }
+
+    /**
+     * Mouse drop: same sibling scope and saved order as the arrows, but to any
+     * position before/after a sibling. Groups only move among groups; offer-wide
+     * units (front matter, terms, contacts) keep their existing arrow-only order.
+     */
+    public static function moveTo(PDO $pdo, int $offer, int $actor, array $rows, array $input, ?int $tenant): array
+    {
+        $id = (int)($input['block_id'] ?? 0); $target = (int)($input['target_id'] ?? 0); $position = (string)($input['position'] ?? '');
+        if ($id <= 0 || $target <= 0 || $target === $id || !in_array($position, ['before','after'], true)) throw new DomainException('Ungültige Zielposition.');
+        $active = array_values(array_filter($rows, static fn($row) => (int)$row['is_enabled'] === 1));
+        $units = self::layout($pdo, $tenant)->units($active);
+        $siblings = self::siblings($units, $id);
+        $ids = array_map('intval', array_column($siblings, 'id'));
+        $from = array_search($id, $ids, true);
+        if ($from === false || !in_array($target, $ids, true)) throw new DomainException('Der Baustein kann nur innerhalb seines Bereichs verschoben werden.');
+        $topLevel = in_array($id, array_map(static fn($unit) => (int)$unit['parent']['id'], $units), true);
+        $moving = $siblings[$from];
+        if ($topLevel && (!OfferServiceGroupPolicy::isGroup($moving) || !OfferServiceGroupPolicy::isGroup($siblings[array_search($target, $ids, true)]))) {
+            throw new DomainException('Leistungsgruppen können nur vor oder hinter andere Leistungsgruppen gezogen werden.');
+        }
+        array_splice($siblings, $from, 1);
+        $index = array_search($target, array_map('intval', array_column($siblings, 'id')), true) + ($position === 'after' ? 1 : 0);
+        array_splice($siblings, $index, 0, [$moving]);
+        if (array_map('intval', array_column($siblings, 'id')) === $ids) return ['block_id'=>$id, 'target_id'=>$target, 'position'=>$position, 'moved'=>false];
+        self::save($pdo, $offer, $actor, $siblings);
+        return ['block_id'=>$id, 'target_id'=>$target, 'position'=>$position, 'moved'=>true];
+    }
 }

@@ -1,0 +1,83 @@
+{
+ "date": "2026-11-05",
+ "status": "uploaded",
+ "scope": "Intermodal-Folgepaket: kompaktere PDF-Darstellung je Relation (Mischung der Varianten: Anzahl × Lademittel im Kopf, Label-Wert-Zeilen, ADR-Text einmal in den Merkmalen, engere Tabellen); Beladungsart bei Neutral in Formular (nur ausgeblendet, Wert bleibt) und PDF entfallen; „Stornogebühren Intermodal“ auf Standard-Editor umgestellt („|“-Zeilen werden im PDF zur Tabelle), gepflegte Zeilen per Migration 485 in Vorbelegung und Baustein 12349 (Angebot 702) übernommen. Ergänzt: Steuerzeile „[Breiten 30 | 70]“ für Spaltenbreiten je |-Tabelle (nur die folgende Tabelle, ohne Steuerzeile unverändert; projektweit verfügbar, aber nur dort wirksam, wo sie geschrieben wird).",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Views/IntermodalRelationPdfRenderer.php",
+   "sha256": "580627e6c8608c3d224d0b9f3360f4154d58dff3d339f225db7f80361fa19e3f",
+   "kind": "geändert",
+   "server_before_sha256": "ee5176307579c4442f9349e0a26ccf5fb2f412407bb078a5daec9512c0d94567",
+   "online": "nein"
+  },
+  {
+   "path": "app/Views/OfferContentRenderer.php",
+   "sha256": "72be77c9b88915ab830eb4cfcf9913876c5c88d6d746a0714e60c67e15d3267f",
+   "kind": "geändert",
+   "server_before_sha256": "9e8d4e998680f29c6634a0fa6f01dafbfbb7dced84876324902a0aea2fae7d89",
+   "online": "nein"
+  },
+  {
+   "path": "app/Views/OfferMiniTableRenderer.php",
+   "sha256": "911c217bb89a31bff37dd5bfb29ea34d075b1e69468d57cc1472f73fc3f2ee7e",
+   "kind": "geändert",
+   "server_before_sha256": "e0fcb323cdc471f3ced4df240e377dfb0858f9bff67b65c8366d0fa541671de2",
+   "online": "nein"
+  },
+  {
+   "path": "app/Views/intermodal/relation.php",
+   "sha256": "b69e805da9a85db44e33c11e4d8858db89c7f3000c9cbcac6663cdaed6870392",
+   "kind": "geändert",
+   "server_before_sha256": "1447ee90b90ca674478982365a8fe06e1c55aaf68ddfadbf70ab411e163d0d9a",
+   "online": "bereits hochgeladen (05.11.2026 13:00, hashgleich)"
+  },
+  {
+   "path": "public/assets/admin/intermodal-relations.css",
+   "sha256": "4034293ffe51d207aa67e559603e5acf8a8f9a999dc8e38442b2a61e11b6f246",
+   "kind": "geändert",
+   "server_before_sha256": "ecee42be131314e0950e9c7b109d9533ad8b6f6715db592d41b70ab86a7d1b60",
+   "online": "bereits hochgeladen (05.11.2026 13:00, hashgleich)"
+  },
+  {
+   "path": "_database/migrations/485_intermodal_cancellation_fees_editor.sql",
+   "sha256": "58c4c91327def3d97bfa8db9facb613bb475e60c37345f73f3f275288db0762e",
+   "kind": "neu (Migration)",
+   "online": "nein"
+  }
+ ],
+ "migration": [
+  "_database/migrations/485_intermodal_cancellation_fees_editor.sql"
+ ],
+ "migration_sha256": {
+  "_database/migrations/485_intermodal_cancellation_fees_editor.sql": "58c4c91327def3d97bfa8db9facb613bb475e60c37345f73f3f275288db0762e"
+ },
+ "order": "IntermodalRelationPdfRenderer.php, OfferMiniTableRenderer.php und OfferContentRenderer.php hochladen. relation.php und intermodal-relations.css sind bereits online. Migration 485 ist produktiv nicht nötig (Baustein bereits vom Nutzer auf Standard-Editor umgestellt und gepflegt, 05.11.2026 14:09/14:13); sie bleibt nur zur Angleichung anderer Umgebungen im Projekt und ändert produktiv nichts, da sie nur bei Editortyp „table“ wirkt.",
+ "activation": "Sofort aktiv nach Upload des Renderers. Keine Datenänderung.",
+ "rollback": "Dateien aus der Sicherung hochladen; Daten bei Bedarf aus daten/*.json zurückschreiben (siehe LIESMICH). Tabellenwerte bleiben in data_json erhalten.",
+ "server_check": "05.11.2026 lesend: IntermodalRelationPdfRenderer.php = HEAD; relation.php und intermodal-relations.css bereits = lokaler Stand; Migration 485 nicht vorhanden; Baustein 66 Editortyp table mit 10 Zeilen, eine Instanz 12349. Nachtrag 14:20: Baustein 66 produktiv bereits free_text, Vorbelegung und Instanz 12349 vom Nutzer gepflegt (Fixplätze/Allgemeine Buchungen); ergibt im PDF zwei getrennte Tabellen mit je 4 Zeilen (lokal mit dem Produktivinhalt gerendert).",
+ "local_only": [
+  "tests/intermodal_relation_extension_test.php",
+  "tests/intermodal_relation_extension_browser_test.js",
+  "tests/intermodal_relation_migrations_mariadb_test.php",
+  "_manual/intermodal-kompakt-storno.md",
+  "_manual/intermodal-kompakt-storno-upload.json",
+  "_manual/CHANGELOG.md",
+  "tests/offer_mini_table_widths_test.php"
+ ],
+ "tests": "Intermodal-PHP-Tests, Mandanten-PDF (mPDF), MariaDB-Migrationstest (485 zweifach, echte Zeilen, Tabellenausgabe), beide Intermodal-Browsertests grün; PDF Direkt/Neutral visuell geprüft.",
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261105-intermodal-kompakt-storno/",
+  "files": 5,
+  "database_rows": [
+   "offer_blocks id 66",
+   "offer_block_instances id 12349"
+  ],
+  "origin": "Dateien aus HEAD (Serverstand vor dem Teilupload), Daten lesend per SELECT"
+ },
+ "open": [
+  "Produktive Abnahme: PDF Angebot 702 nach Upload des Renderers",
+  "Paket 3 Laufzeiten je Zielland"
+ ],
+ "production_log": "05.11.2026 lesend bestätigt: Uploaddateien hashgleich; Migration 485 nicht eingespielt (nicht erforderlich)."
+}

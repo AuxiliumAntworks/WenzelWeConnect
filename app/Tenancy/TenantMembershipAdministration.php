@@ -51,6 +51,9 @@ final class TenantMembershipAdministration
             $s=$this->pdo->prepare('SELECT user_id FROM user_tenant_memberships WHERE tenant_id=? AND user_id=? FOR UPDATE');$s->execute([$tenant,$user]);$s->fetchColumn();
             $before=$this->snapshot($tenant,$user);
             if(!hash_equals(self::version($before),$expected))throw new PermissionConflict('Die Zuordnung wurde inzwischen geändert. Bitte neu laden.');
+            // Decision 09.11.2026: one tenant per user; a further company needs a separate user. Only a newly activated
+            // membership is checked, so role changes of existing members stay possible.
+            if($status==='active'&&$before['status']!=='active'){$s=$this->pdo->prepare("SELECT tenant_id FROM user_tenant_memberships WHERE user_id=? AND tenant_id<>? AND status='active' FOR UPDATE");$s->execute([$user,$tenant]);if($s->fetchColumn())throw new DomainException('Ein Benutzer kann nur einem Mandanten zugeordnet sein. Für einen weiteren Mandanten bitte einen eigenen Benutzer anlegen.');}
             $s=$this->pdo->prepare('SELECT id FROM tenant_roles WHERE tenant_id=? FOR UPDATE');$s->execute([$tenant]);$valid=array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));
             if(array_diff($roles,$valid))throw new DomainException('Rollen müssen zum ausgewählten Mandanten gehören.');
             if($before['status']===$status&&$before['roles']===$roles){$this->pdo->commit();return;}

@@ -49,7 +49,8 @@ final class TenantCompanyContacts
         $extra=$resource?" OR EXISTS(SELECT 1 FROM tenant_offer_resources r WHERE r.resource_kind='company' AND r.resource_id=c.id AND r.owner_tenant_id=:owner) OR EXISTS(SELECT 1 FROM tenant_offer_resource_grants g WHERE g.resource_kind='company' AND g.resource_id=c.id AND g.tenant_id=:grantee)":'';
         $identity=DatabaseSchema::cachedTableExists($this->pdo,'tenant_company_identity_assignments');
         $identityFilter=$identity?' AND NOT EXISTS(SELECT 1 FROM tenant_company_identity_assignments a WHERE a.company_id=c.id AND a.tenant_id<>:identity_tenant)':'';
-        $s=$this->pdo->prepare('SELECT c.id,c.name,c.number_prefix,c.is_active,s.values_json FROM offer_companies c LEFT JOIN tenant_company_signatures s ON s.company_id=c.id AND s.tenant_id=:tenant WHERE (s.company_id IS NOT NULL'.$extra.')'.$identityFilter.' ORDER BY c.id');
+        $validity=\App\Services\OfferValidityRevocation::companyReady($this->pdo)?',c.'.implode(',c.',\App\Services\OfferValidityRevocation::COMPANY_COLUMNS):'';
+        $s=$this->pdo->prepare('SELECT c.id,c.name,c.number_prefix,c.is_active'.$validity.',s.values_json FROM offer_companies c LEFT JOIN tenant_company_signatures s ON s.company_id=c.id AND s.tenant_id=:tenant WHERE (s.company_id IS NOT NULL'.$extra.')'.$identityFilter.' ORDER BY c.id');
         $params=$resource?['tenant'=>$tenant,'owner'=>$tenant,'grantee'=>$tenant]:['tenant'=>$tenant];
         if($identity)$params['identity_tenant']=$tenant;
         $s->execute($params);
@@ -76,6 +77,9 @@ final class TenantCompanyContacts
         $title=$input['pdf_title']??'Firmenkontakt';$mode=$input['page_break_mode']??'none';
         if(!is_string($title)||trim($title)===''||mb_strlen($title)>190||!is_string($mode)||!array_key_exists($mode,OfferBlockPageFlowService::options()))throw new InvalidArgumentException('Ungültige PDF-Einstellungen.');
         $signatures=$input['company_signature']??[];if(!is_array($signatures))throw new InvalidArgumentException('Ungültige Signaturdaten.');
+        $validityInput=$input['company_validity']??[];if(!is_array($validityInput))throw new InvalidArgumentException('Ungültige Gültigkeitseinstellungen.');
+        $validity=[];foreach($validityInput as $id=>$values){if(!ctype_digit((string)$id))throw new InvalidArgumentException('Ungültige Gültigkeitseinstellungen.');$validity[(int)$id]=\App\Services\OfferValidityRevocation::cleanCompanyInput($values);}
+        if($validity&&!\App\Services\OfferValidityRevocation::companyReady($this->pdo))throw new DomainException('Die Gültigkeitseinstellungen benötigen das Datenbankupdate 489_offer_validity_revocable.sql.');
         $this->pdo->beginTransaction();
         try {
             $this->authorize($actor,true);
@@ -86,6 +90,7 @@ final class TenantCompanyContacts
             $before['signatures']=$companies;
             $json=static fn($v)=>json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
             $this->pdo->prepare('INSERT INTO tenant_company_contacts(tenant_id,central_json,branches_json,pdf_title,page_break_mode,revision) VALUES(?,?,?,?,?,1) ON DUPLICATE KEY UPDATE central_json=VALUES(central_json),branches_json=VALUES(branches_json),pdf_title=VALUES(pdf_title),page_break_mode=VALUES(page_break_mode),revision=revision+1')->execute([$tenant,$json($central),$json($clean),trim($title),$mode]);
+            foreach($validity as $id=>$v){if(!in_array($id,array_map('intval',$allowed),true))throw new DomainException('Anbietendes Unternehmen gehört nicht zum Mandanten.');$this->pdo->prepare('UPDATE offer_companies SET validity_revocable_enabled=?,validity_revocable_default=?,validity_revocable_label=?,validity_revocable_text=? WHERE id=?')->execute([$v['validity_revocable_enabled'],$v['validity_revocable_default'],$v['validity_revocable_label'],$v['validity_revocable_text'],$id]);}
             foreach($sig as $id=>$v)$this->pdo->prepare('INSERT INTO tenant_company_signatures(tenant_id,company_id,values_json) VALUES(?,?,?) ON DUPLICATE KEY UPDATE values_json=VALUES(values_json)')->execute([$tenant,$id,$json($v)]);
             $after=$this->load($tenant);$after['signatures']=$this->companies($tenant);
             $this->pdo->prepare('INSERT INTO tenant_company_contact_audit(tenant_id,actor_id,before_values,after_values) VALUES(?,?,?,?)')->execute([$tenant,$actor,$json($before),$json($after)]);

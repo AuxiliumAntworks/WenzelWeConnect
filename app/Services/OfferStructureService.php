@@ -913,6 +913,18 @@ final class OfferStructureService
         return ['general'=>true];
     }
     
+    /** Shared warehouse keywords for area/department labels (contact filter, booking fallback). */
+    public const WAREHOUSE_LABEL_MARKERS = ['lagerlogistik','lager','warehouse','kontraktlogistik'];
+
+    public static function isWarehouseLabel(string $label): bool {
+        $label = mb_strtolower(trim($label), 'UTF-8');
+        if ($label === '') { return false; }
+        foreach (self::WAREHOUSE_LABEL_MARKERS as $marker) {
+            if (str_contains($label, $marker)) { return true; }
+        }
+        return false;
+    }
+
     public static function contactMatchesProfiles(array $row, array $profiles): bool {
         $areaBlob = mb_strtolower(trim((string)($row['area_name'] ?? '')), 'UTF-8');
         $fullBlob = mb_strtolower(implode(' ', array_map('strval', [
@@ -936,7 +948,7 @@ final class OfferStructureService
         };
     
         $markers = [
-            'warehouse' => ['lagerlogistik','lager','warehouse','kontraktlogistik'],
+            'warehouse' => self::WAREHOUSE_LABEL_MARKERS,
             'piece_goods' => ['stückgut','stueckgut','piece goods','groupage','sammelgut'],
             'rail' => ['schiene','rail'],
             'sea' => ['seefracht','see','sea','schiff'],

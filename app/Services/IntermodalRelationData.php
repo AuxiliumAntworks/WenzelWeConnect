@@ -6,7 +6,7 @@ use DomainException;
 
 /**
  * Erweiterte Relationsdaten des Intermodal-Bausteins (Nutzerauftrag 05.11.2026):
- * Variante Direkt/Neutral, Lademittel, Preisvarianten (Fixplatz × Zustand), vice versa,
+ * Variante Direkt/Neutral, Lademittel, Preisvarianten (Gewicht × Fixplatz × Zustand), vice versa,
  * ADR mit Zuschlag, Fixplätze je Werktag, enthaltene Leistungen, Ladungssicherung,
  * Besonderheiten und Regellaufzeit.
  *
@@ -16,12 +16,14 @@ use DomainException;
 final class IntermodalRelationData
 {
     public const VARIANTS=['direct'=>'Direkt','neutral'=>'Neutral'];
-    public const LOAD_STATES=['loaded'=>'beladen','empty'=>'unbeladen','na'=>'k. A.'];
+    public const LOAD_STATES=['loaded'=>'load','empty'=>'empty','na'=>'k. A.'];
     public const DAYS=['mon'=>'Mo','tue'=>'Di','wed'=>'Mi','thu'=>'Do','fri'=>'Fr'];
     public const SLOT_DIRECTIONS=['export'=>'Export','import'=>'Import'];
     public const ADR_UNITS=['percent'=>'%','eur_per_unit'=>'€ je Lademittel'];
     public const ADR_DISPLAYS=['surcharge'=>'Zuschlagsbetrag je Preis','total'=>'Endpreis inkl. ADR'];
     public const MAX_PRICES=12;
+    /** Gewicht je Preis als Freitext (Nutzerauftrag 10.11.2026), z. B. „bis 24 t“. */
+    public const MAX_WEIGHT=60;
     public const MAX_SERVICES=30;
     public const MAX_RICH_TEXT=50000;
 
@@ -45,6 +47,8 @@ final class IntermodalRelationData
             'load_equipment_code'=>strtoupper($text($row['load_equipment_code'] ?? '',80)),
             'transit_time'=>$text($row['transit_time'] ?? '',200),
             'vice_versa'=>self::flag($row['vice_versa'] ?? '0'),
+            // Seitenumbruch je Relation wie im SPOT-Baustein (Nutzerentscheidung 10.11.2026); ohne Feld „Kein Umbruch“.
+            'relation_page_break'=>OfferFreightSpotService::relationPageBreak($row['relation_page_break'] ?? null),
             'adr_text'=>$text($row['adr_text'] ?? '',500),
             'adr_surcharge'=>$text($row['adr_surcharge'] ?? '',40),
             'adr_unit'=>isset(self::ADR_UNITS[$row['adr_unit'] ?? '']) ? (string)$row['adr_unit'] : 'percent',
@@ -57,12 +61,13 @@ final class IntermodalRelationData
         ];
         // Vor der Umstellung geöffnete Formulare senden nur den bisherigen Positionspreis.
         $rawPrices=$row['prices'] ?? null;
-        if (!is_array($rawPrices) && $text($row['price'] ?? '',40)!=='') { $rawPrices=[['fixed_slot'=>'0','load_state'=>'na','price'=>$row['price']]]; }
+        if (!is_array($rawPrices) && $text($row['price'] ?? '',40)!=='') { $rawPrices=[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>$row['price']]]; }
         foreach (array_slice(is_array($rawPrices)?array_values($rawPrices):[],0,self::MAX_PRICES+1) as $price) {
             if (!is_array($price)) { continue; }
             $amount=$text($price['price'] ?? '',40);
             if ($amount==='') { continue; }
             $relation['prices'][]=[
+                'weight'=>$text($price['weight'] ?? '',self::MAX_WEIGHT),
                 'fixed_slot'=>self::flag($price['fixed_slot'] ?? '0'),
                 'load_state'=>isset(self::LOAD_STATES[$price['load_state'] ?? '']) ? (string)$price['load_state'] : 'na',
                 'price'=>$amount,
@@ -95,13 +100,14 @@ final class IntermodalRelationData
             foreach ($relation['prices'] as $price) {
                 if (!is_array($price) || trim((string)($price['price'] ?? ''))==='') { continue; }
                 $prices[]=[
+                    'weight'=>is_scalar($price['weight'] ?? null) ? trim((string)$price['weight']) : '',
                     'fixed_slot'=>self::flag($price['fixed_slot'] ?? '0'),
                     'load_state'=>isset(self::LOAD_STATES[$price['load_state'] ?? '']) ? (string)$price['load_state'] : 'na',
                     'price'=>trim((string)$price['price']),
                 ];
             }
         } elseif (trim((string)($relation['price'] ?? ''))!=='') {
-            $prices[]=['fixed_slot'=>'0','load_state'=>'na','price'=>trim((string)$relation['price'])];
+            $prices[]=['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>trim((string)$relation['price'])];
         }
         $slots=[];
         foreach (self::DAYS as $day=>$label) {
@@ -122,6 +128,7 @@ final class IntermodalRelationData
             'legacy_trailer'=>$code==='' ? trim((string)($relation['trailer'] ?? '')) : '',
             'transit_time'=>trim((string)($relation['transit_time'] ?? '')),
             'vice_versa'=>self::flag($relation['vice_versa'] ?? '0'),
+            'relation_page_break'=>OfferFreightSpotService::relationPageBreak($relation['relation_page_break'] ?? null),
             'adr'=>self::flag($relation['adr'] ?? '0'),
             'adr_text'=>trim((string)($relation['adr_text'] ?? '')),
             'adr_surcharge'=>trim((string)($relation['adr_surcharge'] ?? '')),
@@ -144,8 +151,9 @@ final class IntermodalRelationData
         $seen=[];
         foreach ($relation['prices'] ?? [] as $price) {
             if (!self::isAmount((string)$price['price'])) { throw new DomainException($prefix.'Bitte einen gültigen Preis angeben (z. B. 1.250,00).'); }
-            $key=$price['fixed_slot'].'|'.$price['load_state'];
-            if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Fixplatz und Zustand darf nur einmal vorkommen.'); }
+            // Gewicht ist Teil der Eindeutigkeit (Nutzerentscheidung 10.11.2026); Vergleich ohne Groß-/Kleinschreibung.
+            $key=mb_strtolower(trim((string)($price['weight'] ?? ''))).'|'.$price['fixed_slot'].'|'.$price['load_state'];
+            if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Gewicht, Fixplatz und Zustand darf nur einmal vorkommen.'); }
             $seen[$key]=true;
         }
         if (($relation['adr'] ?? '0')==='1' && trim((string)($relation['adr_surcharge'] ?? ''))!=='') {
@@ -167,10 +175,48 @@ final class IntermodalRelationData
         }
     }
 
+    /**
+     * Bausteinpflege „Intermodale Zustellung“: vorhandene Intermodal-Vorbelegung erhalten und
+     * „Ladungssicherung“ und „Besonderheiten“ für neue Relationen übernehmen (Nutzerauftrag 05.11.2026).
+     */
+    public static function libraryDefaults(array $defaultData, array $existingDefaultData, array $post): array
+    {
+        $defaultData['editor']='intermodal_route';
+        if (isset($existingDefaultData['intermodal']) && is_array($existingDefaultData['intermodal'])) {
+            $defaultData['intermodal']=$existingDefaultData['intermodal'];
+        }
+        $existing=is_array($existingDefaultData['intermodal_defaults'] ?? null) ? $existingDefaultData['intermodal_defaults'] : [];
+        $value=static fn(string $field,string $key): string => array_key_exists($field,$post) && is_scalar($post[$field])
+            ? mb_substr(trim((string)$post[$field]),0,self::MAX_RICH_TEXT)
+            : (string)($existing[$key] ?? '');
+        $defaultData['intermodal_defaults']=array_replace($existing,[
+            'load_securing'=>$value('default_intermodal_load_securing','load_securing'),
+            'special_notes'=>$value('default_intermodal_special_notes','special_notes'),
+        ]);
+        return $defaultData;
+    }
+
     public static function hasFixedSlotPrice(array $view): bool
     {
         foreach ($view['prices'] ?? [] as $price) { if (($price['fixed_slot'] ?? '0')==='1') { return true; } }
         return false;
+    }
+
+    /** Mindestens ein Preis der Relation hat ein Gewicht; sonst entfällt die PDF-Spalte „Gewicht“. */
+    public static function hasWeight(array $view): bool
+    {
+        foreach ($view['prices'] ?? [] as $price) { if (trim((string)($price['weight'] ?? ''))!=='') { return true; } }
+        return false;
+    }
+
+    public static function fixedSlotLabel(array $price): string
+    {
+        return ($price['fixed_slot'] ?? '0')==='1' ? 'mit Fixplatz' : 'ohne Fixplatz';
+    }
+
+    public static function loadStateLabel(array $price): string
+    {
+        return self::LOAD_STATES[$price['load_state'] ?? 'na'] ?? 'k. A.';
     }
 
     public static function hasFixedSlotValues(array $view): bool
@@ -200,9 +246,19 @@ final class IntermodalRelationData
             : '€ '.number_format($number,2,',','.').' je Lademittel';
     }
 
+    /** „Start → Ziel“ bzw. bei vice versa „Start ⇄ Ziel“ (gemeinsam für Relations-PDF und Zuschläge). */
+    public static function routeLabel(array $relation, array $view): string
+    {
+        $from=trim((string)($relation['from_terminal']['name'] ?? ''));
+        $to=trim((string)($relation['to_terminal']['name'] ?? ''));
+        return ($from!==''?$from:'—').(($view['vice_versa'] ?? '0')==='1'?' ⇄ ':' → ').($to!==''?$to:'—');
+    }
+
+    /** „Gewicht · Fixplatz · Zustand“; ohne erfasstes Gewicht unverändert „Fixplatz · Zustand“. */
     public static function priceLabel(array $price): string
     {
-        return (($price['fixed_slot'] ?? '0')==='1' ? 'mit Fixplatz' : 'ohne Fixplatz').' · '.(self::LOAD_STATES[$price['load_state'] ?? 'na'] ?? 'k. A.');
+        $weight=trim((string)($price['weight'] ?? ''));
+        return ($weight!=='' ? $weight.' · ' : '').self::fixedSlotLabel($price).' · '.self::loadStateLabel($price);
     }
 
     public static function isAmount(string $value): bool

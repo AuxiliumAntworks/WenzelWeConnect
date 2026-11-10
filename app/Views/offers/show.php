@@ -256,7 +256,8 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
 
     echo '<div class="w-offer-action-facts" aria-label="Angebotsdaten">';
     echo '<div><span>Angebotsdatum</span><strong>'.e($fmtDate($o['offer_date'] ?? '')).'</strong></div>';
-    echo '<div><span>Gültig bis</span><strong>'.e($fmtDate($o['valid_until'] ?? '')).'</strong></div>';
+    $validityRevocationText = (string)($o['validity_revocation_text'] ?? '');
+    echo '<div><span>Gültig bis</span><strong>'.e($fmtDate($o['valid_until'] ?? '')).'</strong>'.($validityRevocationText !== '' ? '<small>'.e($validityRevocationText).'</small>' : '').'</div>';
     echo '<div><span>Freigabe</span><strong>'.e((string)$approvalMeta['label']).'</strong><small>'.e($approvalApproverLabel).'</small></div>';
     echo '<div><span>Zustellung</span><strong>'.e($deliveryStatus).'</strong><small>'.e($fmtDateTime($deliveredAt)).'</small></div>';
     echo '<div><span>Letzter Download</span><strong>'.e($fmtDateTime($downloadedAt)).'</strong></div>';
@@ -279,7 +280,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
         echo '<button class="w-offer-action-button" type="button" uk-toggle="target: #offer-previous-versions"><span uk-icon="history"></span><span>Die vorigen Angebote zeigen</span></button>';
     }
     if (empty($o['hidden_at']) && Auth::can('offers.edit') && $canOfferAction('logistics.reuse')) {
-        echo $tenantOpen('/system/offers/reuse-logistics') ? '<a class="w-offer-action-button'.($offerBlocksLocked ? ' is-primary' : '').'" href="/system/offers/reuse-logistics?source_id='.(int)$o['id'].'"><span uk-icon="forward"></span><span>Logistik übernehmen</span></a>' : '<span class="w-offer-action-button'.($offerBlocksLocked ? ' is-primary' : '').' is-disabled" title="'.$tenantClosed.'"><span uk-icon="lock"></span><span>Logistik übernehmen</span></span>';
+        echo $tenantOpen('/system/offers/reuse-logistics') && $canOfferAction('logistics.reuse') ? '<a class="w-offer-action-button'.($offerBlocksLocked ? ' is-primary' : '').'" href="/system/offers/reuse-logistics?source_id='.(int)$o['id'].'"><span uk-icon="forward"></span><span>Logistik übernehmen</span></a>' : '<span class="w-offer-action-button'.($offerBlocksLocked ? ' is-primary' : '').' is-disabled" title="'.$tenantClosed.'"><span uk-icon="lock"></span><span>Logistik übernehmen</span></span>';
     }
     echo '</div></div>';
 
@@ -334,9 +335,10 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
         if ($canOfferAction('version.create')) echo '<form method="get" action="/system/offers/create-version"><input type="hidden" name="source_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="copy"></span><span>Neue Version anlegen</span></button></form>';
         if ($canOfferAction('duplicate')) echo '<form method="get" action="/system/offers/duplicate"><input type="hidden" name="source_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="copy"></span><span>Duplizieren</span></button></form>';
     }
-    if (empty($o['hidden_at']) && $canOfferAction('trash.move')) {
+    $canTrashOffer = \App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS);
+    if (empty($o['hidden_at']) && $canTrashOffer && $canOfferAction('trash.move')) {
         echo '<form method="post" action="/system/offers/hide" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="return_to" value="show"><button type="submit"><span uk-icon="trash"></span><span>In den Papierkorb</span></button></form>';
-    } elseif (!empty($o['hidden_at']) && $canOfferAction('trash.restore')) {
+    } elseif (!empty($o['hidden_at']) && $canTrashOffer && $canOfferAction('trash.restore')) {
         echo '<form method="post" action="/system/offers/restore">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="refresh"></span><span>Wiederherstellen</span></button></form>';
     }
     if (!$offerBlocksLocked && $canOfferAction('edit')) {
@@ -452,64 +454,8 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
     // Kommentare und Notizen werden bei Bedarf im rechten Offcanvas geöffnet.
 
     if ($blocksReady && count($blockInstances) > 0) {
-        $validationStatus = (string)($check['status'] ?? ($check['ready'] ? 'green' : 'red'));
-        $validationMeta = \App\Services\OfferValidationService::statusMeta($validationStatus);
-        $issues = is_array($check['issues'] ?? null) ? $check['issues'] : [];
-        $redCount = (int)($check['red_count'] ?? 0);
-        $yellowCount = (int)($check['yellow_count'] ?? 0);
-        $greenCount = (int)($check['green_count'] ?? 0);
-        $validationHasProblems = in_array($validationStatus, ['yellow', 'red'], true);
-        echo '<div id="validation" class="uk-card uk-card-default uk-card-body w-card w-validation-card w-validation-compact w-validation-ultra-compact '.e((string)($validationMeta['class'] ?? '')).' uk-margin-bottom">';
-        echo '<div class="w-validation-compact-head"><div><h2 class="w-card-title uk-margin-remove">Angebotsprüfung</h2>';
-        if ($validationHasProblems) {
-            $moduleLabels = is_array($check['module_labels'] ?? null) ? $check['module_labels'] : [];
-            echo '<p class="w-card-subtitle uk-margin-remove">Prüfmodule: '.e(implode(' + ', $moduleLabels) ?: 'Basis').' · Es bestehen Hinweise oder blockierende Punkte.</p>';
-        }
-        echo '</div>';
-        echo '<div class="w-validation-compact-meta"><span class="uk-label '.e((string)($validationMeta['badge'] ?? 'w-badge-locked')).'"><span uk-icon="'.e((string)($validationMeta['icon'] ?? 'warning')).'"></span> '.e((string)($validationMeta['label'] ?? 'Status')).' · '.e((string)($validationMeta['title'] ?? '')).'</span>';
-        if ($validationHasProblems) {
-            echo '<span class="w-validation-mini-kpi w-validation-mini-red"><strong>'.(int)$redCount.'</strong> blockierend</span>';
-            echo '<span class="w-validation-mini-kpi w-validation-mini-yellow"><strong>'.(int)$yellowCount.'</strong> Hinweise</span>';
-        }
-        echo '</div></div>';
-        $validationSummary = trim((string)($check['summary'] ?? ''));
-        if ($validationHasProblems && $validationSummary !== '') { echo '<div class="w-validation-compact-summary">'.e($validationSummary).'</div>'; }
-        $visibleIssues = $validationHasProblems
-            ? array_values(array_filter($issues, static function($issue): bool { return in_array((string)($issue['level'] ?? 'yellow'), ['yellow', 'red'], true); }))
-            : [];
-        $renderIssue = function(array $issue) use ($issueGroupCandidates, $o, $canOfferAction, $tenantOpen, $tenantClosed): void {
-            $level = (string)($issue['level'] ?? 'yellow');
-            $meta = \App\Services\OfferValidationService::statusMeta($level);
-            echo '<div class="w-validation-issue w-validation-issue-'.e($level).'"><div class="w-validation-issue-main"><span class="uk-label '.e((string)($meta['badge'] ?? 'w-badge-disabled')).'"><span uk-icon="'.e((string)($meta['icon'] ?? 'warning')).'"></span> '.e((string)($meta['label'] ?? $level)).'</span><div><strong>'.e((string)($issue['title'] ?? '')).'</strong><div class="w-small w-muted">'.e((string)($issue['message'] ?? '')).'</div></div></div>';
-            if ($canOfferAction('edit') && ($issue['action_type'] ?? '') === 'load_group' && !empty($issue['group_code'])) {
-                $groupCodeIssue = (string)$issue['group_code'];
-                $candidates = ($issueGroupCandidates[$groupCodeIssue] ?? []);
-                if ($candidates) {
-                    echo '<form method="post" action="/system/offers/load-block-group/" class="w-validation-add-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="return_url" value="/system/offers/show/?id='.(int)$o['id'].'&amp;validation_updated=1#validation"><input type="hidden" name="group_code" value="'.e($groupCodeIssue).'">';
-                    if (count($candidates) === 1) {
-                        echo '<input type="hidden" name="block_id" value="'.(int)$candidates[0]['id'].'"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="plus"></span> Baustein hinzufügen</button>';
-                    } else {
-                        echo '<div class="uk-flex uk-flex-middle uk-flex-wrap" style="gap:6px"><select class="uk-select uk-form-small" name="block_id" style="max-width:220px">';
-                        foreach ($candidates as $candidate) {
-                            $label = trim(((string)($candidate['default_display_number'] ?? '') !== '' ? (string)$candidate['default_display_number'].' · ' : '').(string)$candidate['name']);
-                            echo '<option value="'.(int)$candidate['id'].'">'.e($label).'</option>';
-                        }
-                        echo '</select><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="plus"></span> Hinzufügen</button></div>';
-                    }
-                    echo '</form>';
-                } else {
-                    echo $tenantOpen('/system/offers/blocks') ? '<a class="uk-button uk-button-default uk-button-small" href="/system/offers/blocks?group_code='.rawurlencode($groupCodeIssue).'">Baustein anlegen</a>' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="lock"></span> Baustein anlegen</button>';
-                }
-            } elseif ($canOfferAction('edit') && !empty($issue['action_url'])) { echo '<a class="uk-button uk-button-default uk-button-small" href="'.e((string)$issue['action_url']).'">'.e((string)($issue['action_label'] ?? 'Öffnen')).'</a>'; }
-            echo '</div>';
-        };
-        if ($validationHasProblems && $visibleIssues) {
-            echo '<div class="w-validation-issues uk-margin-small-top">';
-            foreach (array_slice($visibleIssues, 0, 4) as $issue) { $renderIssue($issue); }
-            echo '</div>';
-            if (count($visibleIssues) > 4) { echo '<details class="w-validation-more"><summary>'.(count($visibleIssues)-4).' weitere Prüfpunkte anzeigen</summary><div class="w-validation-issues uk-margin-small-top">'; foreach (array_slice($visibleIssues, 4) as $issue) { $renderIssue($issue); } echo '</div></details>'; }
-        }
-        echo '</div>';
+        // Nutzerauftrag 10.11.2026: gruppierte Darstellung der Angebotsprüfung.
+        require __DIR__.'/validation-panel.php';
     }
 
     if ($blocksReady) {
@@ -665,8 +611,8 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
             echo '<form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block/').'" class="uk-margin" id="offerBlockPickerForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.'<input type="hidden" name="block_id" id="offerBlockPickerBlockId" value="">';
             if (!empty($serviceGroupUi)) {
                 echo $serviceGroupFields.'<input type="hidden" name="action" value="load_block"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'"><div class="uk-margin-small"><label for="block-target-group">Leistungsgruppe</label><select class="uk-select" id="block-target-group" name="group_id" required><option value="">Bitte auswählen</option>';
-                echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('load_block','group_id'), ['','0',...array_column($serviceGroupUi['groups'],'id')]);
-                foreach ($serviceGroupUi['groups'] as $g) echo '<option value="'.(int)$g['id'].'"'.(($serviceGroupForms?->value('load_block','group_id'))===(string)$g['id']?' selected':'').'>'.e($g['title']).'</option>';
+                echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('load_block','group_id'), ['','0',...array_column(($serviceGroupUi['targets'] ?? $serviceGroupUi['groups']),'id')]);
+                foreach (($serviceGroupUi['targets'] ?? $serviceGroupUi['groups']) as $g) echo '<option value="'.(int)$g['id'].'"'.(($serviceGroupForms?->value('load_block','group_id'))===(string)$g['id']?' selected':'').'>'.e($g['title']).'</option>';
                 echo '</select><div id="block-target-group-error" class="w-small uk-text-danger" hidden>Bitte eine Leistungsgruppe auswählen.</div></div>';
             }
             echo '<div class="uk-margin-small"><label>Baustein suchen</label><input class="uk-input" id="offerBlockPickerFilter" type="search" autocomplete="off" placeholder="Bezeichnung, Sparte, Typ oder Code eingeben …"><div class="w-small w-muted">Die Sparte wird direkt hinter der Baustein-Bezeichnung in Klammern angezeigt.</div></div>';

@@ -3,35 +3,30 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $routes = file_get_contents($root.'/app/Http/routes.php');
-$controller = file_get_contents($root.'/app/Http/Controller/IntermodalController.php');
 $legacy = file_get_contents($root.'/public/index.php');
 $offerService = file_get_contents($root.'/app/Services/IntermodalOfferService.php');
 $routingService = file_get_contents($root.'/app/Services/IntermodalRoutingService.php');
 $mapService = file_get_contents($root.'/app/Services/IntermodalMapService.php');
 $renderer = file_get_contents($root.'/app/Services/IntermodalRenderer.php');
 $diagnostics = file_get_contents($root.'/app/Services/IntermodalDiagnosticsService.php');
-$diagnosticsView = file_get_contents($root.'/app/Views/intermodal/pdf-map-diagnostics.php');
-if (!is_string($routes) || !is_string($controller) || !is_string($legacy)
+if (!is_string($routes) || !is_string($legacy)
     || !is_string($offerService) || !is_string($routingService) || !is_string($mapService)
-    || !is_string($renderer) || !is_string($diagnostics) || !is_string($diagnosticsView)) {
+    || !is_string($renderer) || !is_string($diagnostics)) {
     throw new RuntimeException('intermodal structure sources unavailable');
 }
 
-foreach ([
-    "\$router->get('/system/intermodal/place-search', [IntermodalController::class, 'placeSearch'], 'offers.edit');",
-    "\$router->get('/system/intermodal/road-route', [IntermodalController::class, 'roadRoute'], 'offers.edit');",
-    "\$router->get('/system/intermodal/geocode', [IntermodalController::class, 'geocode'], 'offers.edit');",
-    "\$router->get('/system/intermodal/pdf-map-diagnostics', [IntermodalController::class, 'pdfMapDiagnostics'], 'offers.edit');",
-] as $route) {
-    if (!str_contains($routes, $route)) {
-        throw new RuntimeException('declarative intermodal route missing: '.$route);
+// Seit 05.11.2026 (keine Karte/kein Transportdiagramm): Karten-, Such- und Diagnoserouten sowie die
+// Streckenvorschläge der Einstellungen sind entfernt; die Services bleiben ohne HTTP-Zugang bestehen.
+foreach (['/system/intermodal/place-search','/system/intermodal/road-route','/system/intermodal/geocode','/system/intermodal/pdf-map-diagnostics','/system/settings/intermodal/proposal','/system/settings/intermodal/template'] as $path) {
+    if (str_contains($routes, "'".$path."'")) {
+        throw new RuntimeException('removed intermodal route still registered: '.$path);
     }
 }
-
-foreach (['placeSearch', 'roadRoute', 'geocode', 'pdfMapDiagnostics'] as $method) {
-    if (!str_contains($controller, 'function '.$method.'(')) {
-        throw new RuntimeException('intermodal controller method missing: '.$method);
-    }
+if (is_file($root.'/app/Http/Controller/IntermodalController.php') || str_contains($routes, 'IntermodalController::class')) {
+    throw new RuntimeException('IntermodalController must be removed');
+}
+if (is_file($root.'/app/Views/intermodal/pdf-map-diagnostics.php')) {
+    throw new RuntimeException('intermodal diagnostics view must be removed');
 }
 
 foreach ([
@@ -51,16 +46,23 @@ foreach ([
 if (str_contains($legacy, 'function offer_intermodal_')) {
     throw new RuntimeException('intermodal global functions must not remain in public/index.php');
 }
-if (preg_match('/\\?offer_intermodal_[a-z0-9_]+\s*\(/i', $controller)) {
-    throw new RuntimeException('IntermodalController must use the extracted services');
+// Terminalverwaltung ohne Adresssuche und Koordinaten; gespeicherte Koordinaten werden nie überschrieben.
+$terminalController = (string)file_get_contents($root.'/app/Http/Controller/OfferSettingsController.php');
+$terminalView = (string)file_get_contents($root.'/app/Views/settings/intermodal-terminals.php');
+if (preg_match('/UPDATE offer_intermodal_terminals SET[^\'"]*latitude/', $terminalController) || str_contains($terminalController, "\$_POST['latitude']")) {
+    throw new RuntimeException('terminal save must not change stored coordinates');
 }
-if (!str_contains($controller, 'IntermodalDiagnosticsService::build($_GET)')
-    || !str_contains($controller, "render('intermodal/pdf-map-diagnostics'")) {
-    throw new RuntimeException('intermodal diagnostics must be separated into service and view');
+if (str_contains($terminalView, 'latitude') || str_contains($terminalView, 'intermodalTerminalSearch') || is_file($root.'/public/assets/admin/intermodal-terminal-settings.js')) {
+    throw new RuntimeException('terminal search/coordinates must be removed from the UI');
 }
-if (!str_contains($diagnosticsView, 'Intermodal PDF-Karte: Diagnose')) {
-    throw new RuntimeException('intermodal diagnostics view is incomplete');
+
+if (!str_starts_with($terminalView, "<?php \\page_back_action('/system/settings/intermodal','Zur Intermodal-Übersicht');page_start(") || str_contains($terminalView, 'href="/system/settings/intermodal"><span uk-icon="arrow-left">')) {
+    throw new RuntimeException('terminal page back action must use page_back_action in the page header');
 }
+foreach (['public/assets/admin/intermodal-form.js','public/assets/admin/intermodal-map.js','app/Views/intermodal/map.php'] as $legacyFile) {
+    if (is_file($root.'/'.$legacyFile)) { throw new RuntimeException('unused legacy map file must be removed: '.$legacyFile); }
+}
+if (str_contains($renderer, 'leafletPreviewHtml')) { throw new RuntimeException('map preview renderer must be removed'); }
 
 require_once $root.'/vendor/autoload.php';
 $emptyData = \App\Services\IntermodalOfferService::emptyData();

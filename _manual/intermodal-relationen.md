@@ -13,7 +13,7 @@ Upload-Umfang: `_manual/intermodal-relationen-upload.json`.
 - Je Relation: Start-/Zielterminal, **vice versa** (PDF „A ⇄ B“), **Lademittel** aus dem Lademittelkatalog
   (nur aktive Einträge der Kategorie „Intermodal“; ersetzt den Trailer-Freitext), Anzahl, Beladung,
   Beschreibung, **Regellaufzeit** (Freitext).
-- **Preise**: beliebig viele Preisvarianten „mit/ohne Fixplatz × beladen/unbeladen/k. A.“, jede Kombination
+- **Preise**: beliebig viele Preisvarianten „mit/ohne Fixplatz × load/empty/k. A.“ (Anzeige seit 05.11.2026 „load“/„empty“ statt „beladen“/„unbeladen“), jede Kombination
   einmal. Kein Gesamtpreis (Anzahl × Preis) mehr im PDF.
 - **Fixplätze je Werktag** Mo–Fr, Export (Start → Ziel) und Import (Ziel → Start); nur sichtbar und im PDF,
   wenn mindestens ein Preis „mit Fixplatz“ erfasst ist.
@@ -38,6 +38,29 @@ in den Bausteineinstellungen gepflegt; die Migration legt nur leere Platzhalter 
 
 Treibstoffkostenzuschlag: unverändert der bestehende Baustein `surcharge.fuel`, bereits in der
 Leistungsgruppe Intermodal verwendbar.
+
+## Entfernte Strecken- und Kartenverwaltung (Nutzerentscheidung 05.11.2026)
+
+Da es keine Karte und kein Transportdiagramm mehr gibt, ist aus der Oberfläche entfernt:
+
+- Einstellungen → Intermodal: Kartendienste, Streckenabschnitte (inkl. Streckensuche/Vorschau),
+  Bahnverbindungen (inkl. „Alle Bahnverbindungen erstellen“), Links „PDF-Symbole verwalten“ und „Bahnnetz prüfen“.
+  Die Seite enthält nur noch Firmensperre und „Enthaltene Leistungen“; sie setzt keine Bahn-Migration mehr voraus.
+- Design → PDF-Ausgabe: Abschnitt „Intermodal-Icons“ (Uploads werden nicht mehr verarbeitet).
+- Intermodal-Umschlagplätze: Terminalsuche, „Koordinaten aus Adresse“, Felder Latitude/Longitude und die
+  Koordinatenspalte. Speichern lässt gespeicherte Koordinaten unverändert.
+- Routen `/system/intermodal/place-search`, `/road-route`, `/geocode`, `/pdf-map-diagnostics`,
+  `/system/settings/intermodal/proposal` und `/template`; Controller `IntermodalController`, Diagnoseansicht,
+  Skripte `intermodal-settings.js`, `intermodal-rail-geometry.js`, `intermodal-terminal-settings.js`, Teilansicht
+  `settings/intermodal-icons.php`.
+
+Unverändert bleiben: Datenbanktabellen (Abschnitte, Verbindungen, Terminals inkl. Koordinaten, Icon-Assets),
+gespeicherte Bahnverläufe in Bestandsangeboten (Textausgabe „Bahnverbindung:“ ohne Karte), die zugehörigen
+Services ohne HTTP-Zugang sowie die Kartendienste anderer Bereiche (Adresskarte, Entfernungsberechnung).
+Auf Nutzerauftrag ebenfalls gelöscht: die bereits vorher nicht mehr eingebundenen Altdateien
+`intermodal-form.js`, `intermodal-map.js`, `app/Views/intermodal/map.php` und `IntermodalRenderer::leafletPreviewHtml()`.
+Die Terminalseite führt „Zur Intermodal-Übersicht“ jetzt über `page_back_action()` im Seitenkopf (Ziel und Text
+unverändert, Desktop/Mobil geprüft). Bestehender, nicht geänderter Befund: Die Terminaltabelle läuft mobil rechts aus.
 
 ## Bestand und Übergang
 
@@ -87,18 +110,23 @@ keine Datensicherung erforderlich.
 - `php tests/intermodal_quick_entry_test.php` (angepasst: kein Gesamtpreis mehr).
 - `node tests/intermodal_relation_extension_browser_test.js` und `node tests/intermodal_fixed_browser_test.js`
   (angepasst) mit Playwright 1.63 – Bedienung, Editor in neuen Relationen, Fluchten, Desktop 1440/Mobil 390.
-- Regressionsvergleich 118 PHP-Tests (Intermodal, PDF, Editor, Architekturwächter): gleiches Ergebnis wie
-  der Ausgangsstand ohne diese Änderungen; 9 Browsertests auf dem gemeinsamen Gerüst: gleich.
+- Regressionsvergleich 121 PHP-Tests (Intermodal, PDF, Editor, Einstellungen, Architekturwächter): gleiches
+  Ergebnis wie der Ausgangsstand ohne diese Änderungen (88 grün, übrige bereits vorher rot); 9 Browsertests auf
+  dem gemeinsamen Gerüst: gleich.
+- Angepasst an die Entfernung: `intermodal_controller_structure_test.php` (Routen/Controller entfernt,
+  Koordinaten bleiben), `intermodal_connection_generation_test.php`, `intermodal_diagram_icons_test.php`
+  (Uploads ignoriert, Standardsymbole unverändert); entfernt: `intermodal_diagram_settings_browser_test.js`
+  mit Gerüst `support/intermodal_diagram_settings_page.php` (prüfte nur die entfernte Icon-Pflege).
 
 Nicht geprüft: Darstellung im tatsächlich ausgelieferten System (erst nach Upload), Wenzel-PDF-Weg über mPDF
 (HTML identisch zum geprüften Mandantenweg, nur Farbquelle verschieden), echter Mehrbenutzerbetrieb.
-`intermodal_fixed_browser_test.js` ist im Zeitlimit-Abschnitt der Bahnstrecken-Suche (unverändert) zeitweise
-rot, auch im Ausgangsstand (mit Änderungen 7/9 grün, ohne 8/9); Details im Nachweisordner.
+Der zeitweise rote Abschnitt „Bahnstrecken-Suche“ in `intermodal_fixed_browser_test.js` ist mit der Funktion
+entfallen; der Test prüft jetzt die verbliebene Einstellungsseite (danach 4/4 Läufe grün).
 
 ## Rücksicherung
 
-Sicherung: `../WeConnect-Sicherungen/20261105-intermodal-relationen/` (13 Serverdateien, SHA-256, Anleitung).
-Dateien zurückspielen und die neuen Dateien entfernen. Tabelle aus 483 kann bleiben. Baustein aus 484 nicht
+Sicherung: `../WeConnect-Sicherungen/20261105-intermodal-relationen/` (28 Serverdateien, SHA-256, Anleitung).
+Dateien zurückspielen (auch die neun gelöschten), die neuen Dateien entfernen. Tabelle aus 483 kann bleiben. Baustein aus 484 nicht
 löschen, wenn er in Angeboten verwendet wird; stattdessen in den Bausteineinstellungen deaktivieren.
 Beim Speichern werden die bisherigen Felder mitgeschrieben (erster Preis als Positionspreis, Lademittel als
 Trailer-Text); der alte Stand zeigt solche Relationen daher weiter mit einem Preis an. Weitere Preisvarianten,

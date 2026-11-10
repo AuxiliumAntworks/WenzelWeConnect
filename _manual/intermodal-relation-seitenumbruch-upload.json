@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_editor_and_pdf_check",
+  "scope": "Intermodal-Baustein: (1) Seitenumbruch je Relation wie im SPOT-Baustein (Kein/Vor/Nach/Vor und nach), Feld oben im Relationsinhalt, alle PDF-Vorlagen (Nutzerentscheidung 10.11.2026). (2) Sichtbare mittelgraue Linie #c3cad3 unter den PDF-Tabellenköpfen „Preisvariante … Preis“ und „Fixplätze je Werktag … Fr“ (ersetzt Paket intermodal-pdf-kopflinie).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-relation-seitenumbruch.md",
+  "upload_files": [
+    {"path": "app/Views/IntermodalRelationPdfRenderer.php", "sha256": "a64961b1b060f5d4246dd478e9c4596e30ab25dfa806953a917047113c3b1480", "baseline_sha256": "cda96a82d5274d504eaa2742dec682057b6269d1b0f6dceb4cdadd34a5247d27"},
+    {"path": "app/Services/IntermodalRelationData.php", "sha256": "28e0cd53b273b0034c5645d933409e79a01903f3ed0a2ebd9540f1815d91ac3d", "baseline_sha256": "b1bef7e8c7f05a662c6e936cc67b1cf498c19583f57a23aac2759ee35c4d73c5"},
+    {"path": "app/Views/intermodal/relation.php", "sha256": "f38a72353aa2614d6bcacbaac4a8357f7c7947f4becb24c7dd15ad8b2b1484e3", "baseline_sha256": "443fafba4a31c241c0f960d08f7206ec1e74354a12e2217bb754db133b68b5a5"},
+    {"path": "public/assets/admin/intermodal-relations.css", "sha256": "4de03e49f8378702df2d45936d9008fd173dc2fa630943265f5e3477a1ab33d8", "baseline_sha256": "2376deb2ad95ade0b0aafb98b610596d6b4b613a32c31459e68b4618905a0d46"}
+  ],
+  "order": ["1. app/Services/IntermodalRelationData.php", "2. app/Views/IntermodalRelationPdfRenderer.php", "3. public/assets/admin/intermodal-relations.css", "4. app/Views/intermodal/relation.php"],
+  "not_uploaded": ["tests/intermodal_relation_page_break_test.php", "tests/intermodal_relation_page_break_browser_test.js", "_docs/grafik-und-designregeln.md"],
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-relation-seitenumbruch-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)"
+}

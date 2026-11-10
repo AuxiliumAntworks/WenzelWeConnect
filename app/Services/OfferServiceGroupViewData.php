@@ -9,8 +9,11 @@ final class OfferServiceGroupViewData
         if(!OfferServiceGroupPolicy::ready($pdo))return [];
         $rows=(new OfferServiceGroupService($pdo))->rows($offer);
         $catalog=[];foreach($pdo->query('SELECT id,code,service_group_kinds,service_group_terms FROM offer_blocks')->fetchAll(PDO::FETCH_ASSOC) as $b)$catalog[(int)$b['id']]=['kinds'=>OfferServiceGroupPolicy::kinds($b),'terms'=>OfferServiceGroupPolicy::terms($b)];
+        $groups=OfferServiceGroupLayout::ordered(array_values(array_filter($rows,fn($r)=>OfferServiceGroupPolicy::isGroup($r)&&(int)$r['is_enabled']===1)));
+        // Load targets: unchanged legacy logistics headings (decision 08.10.2026) precede named groups, as in the document.
+        $legacy=array_values(array_filter($rows,fn($r)=>OfferServiceGroupPolicy::isLegacyGroup($r)&&(int)$r['is_enabled']===1));
         return ['catalog'=>$catalog,'revision'=>OfferServiceGroupService::revision($rows),'canEdit'=>$canEdit,
-            'groups'=>OfferServiceGroupLayout::ordered(array_values(array_filter($rows,fn($r)=>OfferServiceGroupPolicy::isGroup($r)&&(int)$r['is_enabled']===1))),
+            'groups'=>$groups,'targets'=>array_merge($legacy,$groups),
             'deleted'=>array_values(array_filter($rows,fn($r)=>OfferServiceGroupPolicy::isGroup($r)&&(int)$r['is_enabled']===0&&!empty($r['service_group_deleted_token'])))];
     }
     /** Display only: use the existing topology, never infer or persist new ownership. */

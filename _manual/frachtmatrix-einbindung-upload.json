@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_switch_on_and_real_table_test",
+  "runtime_effect": "Bei eingeschaltetem Schalter „Neuen Importablauf verwenden“ (KI-Einstellungen, für alle Benutzer) nutzt „Mit KI erkennen“ im Angebot die Lageerkennung; Vorschau und Speichern übernehmen das geprüfte Ergebnis. Schalter aus (Standard): bisheriger Ablauf unverändert.",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-einbindung.md",
+  "order": [
+    "app/Services/FreightMatrixImportService.php",
+    "app/Services/FreightMatrixAiDraft.php",
+    "app/Services/FreightMatrixAiPricePreview.php",
+    "app/Services/OfferFreightSaveService.php",
+    "app/Views/offers/freight-ai-preview.php",
+    "app/Http/Controller/FreightMatrixAiImportController.php"
+  ],
+  "upload_files": [
+    {"path": "app/Services/FreightMatrixImportService.php", "sha256": "fe7352912a29d286ecd9a4c1f71c3a92539199ad7dfe2a1219f81a6321f49172", "baseline_sha256": "9220f1a5fbf67505d6e5221ef25745b8f0c7232bb140eb22578a1e94b850df44"},
+    {"path": "app/Services/FreightMatrixAiDraft.php", "sha256": "a23ca16ccaff44190a2b6479950fcfd30c94b04216f1d7eda47582ce9ab734bb", "baseline_sha256": "baf0e3e2f4ebe065ec0c840bc9c36c4da8f7c78d7eaebe279f3c39500b23e0b4"},
+    {"path": "app/Services/FreightMatrixAiPricePreview.php", "sha256": "436e59cedc4914a24634584c2f5cd94c8b55c7f8c582523c9dc6a053a8cf9073", "baseline_sha256": "4ace61870598553eb7e2801c6aa195b0e0855e081a688b5e9387463506dbecdf"},
+    {"path": "app/Services/OfferFreightSaveService.php", "sha256": "9cb3cc1b521375ca8e1a596999ade0e5859e487888c357183d9ff87f00d744cc", "baseline_sha256": "2ef20176102b49061c9ee51eaf6f715f74743764a3b426f3ad6941975df45203"},
+    {"path": "app/Views/offers/freight-ai-preview.php", "sha256": "cd0a19aef0a70aa5cf85dec69e227e2c429851def73f1d701fabc5f79656bd72", "baseline_sha256": "013f366d5e6cdbaccbd749c0e6999f44a72eb46ba7de2093c75a2b4230a0c068"},
+    {"path": "app/Http/Controller/FreightMatrixAiImportController.php", "sha256": "cc1948d84377eaf75c65c13bbdbb1e6946a03fcd77f6f1bff913e05045b9ef5b", "baseline_sha256": "0010e824954a62e3136a08188483bf5bdb59909a2b0108cb394db5ddfee7be0e"}
+  ],
+  "test_files_not_required_on_server": [
+    {"path": "tests/freight_matrix_ai_layout_storage_test.php", "sha256": "5933dc10797e59163f82e06429ef4b4e06d1aa411f0950bec9fd61caaeeaa8b1"},
+    {"path": "tests/freight_matrix_ai_layout_controller_test.php", "sha256": "6d2456368ff3ca4e85c3da2c1d0e9ca60b27b0809b3f782fdca9dfc9dfb21e1f"},
+    {"path": "tests/support/freight_matrix_ai_page.php", "sha256": "9e15efd8ddb626b6fe28e619e69d81dd66154ca284eeff7c587f79cd5138c8c6"}
+  ],
+  "requires": [
+    "_manual/frachtmatrix-gemeinsame-pruefung-upload.json",
+    "_manual/frachtmatrix-lageerkennung-upload.json",
+    "_manual/frachtmatrix-zonenangaben-upload.json"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-frachtmatrix-einbindung/",
+  "evidence": "_manual/nachweise/frachtmatrix-einbindung-20261109/"
+}

@@ -37,7 +37,7 @@ final class OfferLoadingImportController extends AbstractController
             return $this->json(['ok'=>false,'error'=>$e->getMessage()], 422);
         } catch (RuntimeException $e) {
             $status = $e->getCode();
-            return $this->json(['ok'=>false,'error'=>in_array($status, [404,422,429,502,503], true) ? $e->getMessage() : 'Die Erkennung ist derzeit nicht verfügbar.'], in_array($status, [404,422,429,502,503], true) ? $status : 502);
+            return $this->json(['ok'=>false,'error'=>in_array($status, [403,404,422,429,502,503], true) ? $e->getMessage() : 'Die Erkennung ist derzeit nicht verfügbar.'], in_array($status, [403,404,422,429,502,503], true) ? $status : 502);
         } catch (Throwable) {
             return $this->json(['ok'=>false,'error'=>'Die Erkennung ist derzeit nicht verfügbar. Bitte später erneut versuchen.'], 502);
         }

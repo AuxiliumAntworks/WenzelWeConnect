@@ -180,6 +180,9 @@ final class OfferServiceOptionsRenderer
                 foreach (\App\Services\OfferServiceOptionsService::scaleRowsNormalize($item['scale_rows'] ?? ($item['scale_json'] ?? [])) as $scale) {
                     $lines[] = implode(' · ', array_filter($scale, static fn($value) => $value !== ''));
                 }
+                foreach ((array)($item[\App\Services\IntermodalServiceSurcharge::AMOUNTS_KEY] ?? []) as $amountLine) {
+                    if (is_array($amountLine)) { $lines[] = trim((string)($amountLine['label'] ?? '')).': '.trim((string)($amountLine['amount'] ?? '')); }
+                }
                 $lines[] = 'Gültig für Länder: ' . self::countriesLabel($item, $countryOptions);
                 $out[] = implode("\n", $lines);
             }
@@ -203,8 +206,19 @@ final class OfferServiceOptionsRenderer
         return $html;
     }
 
-    public static function rowHtml(array $item, int|string $index, string $prefix, bool $accordion = false, array $referenceServices = []): string
+    public static function rowHtml(array $item, int|string $index, string $prefix, bool $accordion = false, array $referenceServices = [], bool $relationCalculation = false): string
     {
-        return (new ViewRenderer())->render('offers/service-options/row', compact('item', 'index', 'prefix', 'accordion', 'referenceServices'));
+        return (new ViewRenderer())->render('offers/service-options/row', compact('item', 'index', 'prefix', 'accordion', 'referenceServices', 'relationCalculation'));
+    }
+
+    /** Auswahl „Berechnung“ für Zuschläge der Leistungsgruppe Intermodal (Katalog und Angebotskopie). */
+    public static function relationCalculationOptionsHtml(mixed $selected): string
+    {
+        $selected = \App\Services\IntermodalServiceSurcharge::normalize($selected);
+        $html = '';
+        foreach (\App\Services\IntermodalServiceSurcharge::OPTIONS as $value => $label) {
+            $html .= '<option value="'.htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'"'.($selected === $value ? ' selected' : '').'>'.htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</option>';
+        }
+        return $html;
     }
 }

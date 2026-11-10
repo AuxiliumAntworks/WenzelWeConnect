@@ -1,0 +1,121 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft (Parser, SQLite-Kette Snapshot→PDF, MariaDB-Speichertest, PDF-Sichtprüfung mPDF), im Projektordner bereitgestellt, nicht hochgeladen; Migration 491 vom Nutzer bereits ausgeführt (Spalten produktiv lesend bestätigt); produktive Abnahme offen",
+  "migration": "_database/migrations/491_freight_matrix_row_hints.sql",
+  "migration_required": true,
+  "migration_status": "Vom Nutzer am 09.11.2026 ausgeführt; beide Spalten hint_text produktiv vorhanden (lesend geprüft). Kein Eintrag in schema_migrations (Produktivtabelle endet bei 396).",
+  "order": [
+    "app/Services/FreightMatrixRowHint.php",
+    "app/Services/FreightMatrixPalletTierParser.php",
+    "app/Services/FreightMatrixParcelParser.php",
+    "app/Services/FreightMatrixSinglePriceParser.php",
+    "app/Services/FreightMatrixEuropalletParser.php",
+    "app/Services/FreightMatrixWeightParser.php",
+    "app/Services/FreightMatrixPalletWeightParser.php",
+    "app/Services/FreightMatrixParser.php",
+    "app/Services/FreightMatrixImportService.php",
+    "app/Services/OfferFreightMatrixService.php",
+    "app/Services/OfferFreightPdfDataService.php",
+    "app/Services/OfferPdfService.php",
+    "app/Views/offers/freight/matrix-pdf.php",
+    "app/Views/settings/tariff-matrix.php",
+    "app/Http/Controller/OfferSettingsController.php",
+    "public/assets/admin/admin-pro.css"
+  ],
+  "order_note": "FreightMatrixRowHint.php zuerst; alle übrigen Dateien verwenden die neue Klasse. Setzt Paket 1 (frachtmatrix-zonen-freitext, hochgeladen) voraus.",
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixRowHint.php",
+      "sha256": "e0ac74a75e4dcb4c8a149daec753ef97d6bc55f191894b84751405a2c2d2a737",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "0bcba6d85ea1f920c30dfd728849ad78e9150a5456693cf44c36bf94f0b1cd11",
+      "before_sha256": "b6e2b79ce86d7b3acd782efc4d34ef3129da2e6f46607dd86b2dc797efff4b39"
+    },
+    {
+      "path": "app/Services/FreightMatrixParcelParser.php",
+      "sha256": "ce0e17ef386c4bfe54b5f236b52c61881f259aeecee511dfc7abdda807b1ff56",
+      "before_sha256": "73b6a19514e38ea59a60402b26da68b96e514d16d08c5cf5ad190140aee628f5"
+    },
+    {
+      "path": "app/Services/FreightMatrixSinglePriceParser.php",
+      "sha256": "1f75732a704caf0febbe0da3b00f43f9f51612e83871f9b07d3008a0d9bdf698",
+      "before_sha256": "7fd14cd0b02c82e1a404003d42afc4805dd3b950951d9acfa7c7a672b92e46d7"
+    },
+    {
+      "path": "app/Services/FreightMatrixEuropalletParser.php",
+      "sha256": "5eafdd4d5f44ea393ff96c2ebc53d4280b1ed59a6c8b32b7fe889d3271c74fd6",
+      "before_sha256": "c0c640dee55b2aed423a9b415d9bf98b9e3f3e4936dfc9a5ee83572078850afa"
+    },
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "96c2cc59d703de4cfe15e1caf110ddd726693aa770a92252679ee58b4a32b326",
+      "before_sha256": "409d973e7d51bc577dcf5f9185b67149b8da1f1c219a02b1322cb6dda6c3f187"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletWeightParser.php",
+      "sha256": "73cc2c586fbebed0b1225471a071f631a9cd3de8b58dc8d8c9386f3dd9f5f176",
+      "before_sha256": "62ec81271774293ca3e3949eb45d49a7686c4c33c2999c8b8d1fa216018d4f61"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "7a9eb65a20081ad43e9863479fe62d52d1382d860fa24f245642d2831c743a46",
+      "before_sha256": "2efbe5700c29f4d8447403acde68c5a23790c841386ae5b2f77834ee00dfcee3"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "426f46d76424673b2ebea4cfda2cc60e650c812abc384e51b389c0b9f2f7b7b3",
+      "before_sha256": "9a8c69411983677c711b4a7cf7c8bf2e1dc63209bcb0b65aeeb30270c1ba34fb"
+    },
+    {
+      "path": "app/Services/OfferFreightMatrixService.php",
+      "sha256": "54db2b8d293d0a60dc0815f955d47db7df9c744364bb96af883fab16f0c8e662",
+      "before_sha256": "f606f86ea71295a62c9028dc674f36bab4dab0f7013ed055a7cccc4753058f8e"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "4b583ecab0c4da0a7f2e86276e13b2f60167f58afe57ee1ac4d7514429a9f17e",
+      "before_sha256": "72231dd90f380c1e8db7571c82a1f8fed45270b369ec5faafa83b4812bf5dca7"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "a1d042e84a533b6265f2b891148c817fbf856032db6b2129c1ffb8792b508086",
+      "before_sha256": "d1a046928bfe3c771d7d7c4aa0904a9964d43d056c1634bc93b0f959776147d6"
+    },
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "59aff41fdf51060bf7713ef4a97b0899bb807a2bf72541a62b503185f21f4f3e",
+      "before_sha256": "bb76a339282329d427c41db0aca45a3ca9d6ea47e8b38cd3bc35d697b72a3ceb"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix.php",
+      "sha256": "fe6e0784696aa36ebed7b4e29d4806bdf5dfcd14a02ea5cd05830fd457d3522f",
+      "before_sha256": "e93842b11adbb931f970ccc427dfef1333828040a583c2798013b3811326dde5"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "088b22d1d90427c6c3c35af1186e87a938bbc4d50e8e8bf2475f9c5c059c1926",
+      "before_sha256": "7c6c0c50ebfc2002d34efe5c57dd1493f68e9d91b1e72c9150dcf5c0e7a10fcc"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "a0f38aec1a31613a7bb0f9a9fdf43d3ac8fb1249ad3bccc7d48349f8a9affa9a",
+      "before_sha256": "7e66baa88f9cc44e54a1434148035569a61984a6aabf4d028930ec44e2bfcb40"
+    }
+  ],
+  "not_for_upload": [
+    "tests/freight_matrix_row_hint_test.php",
+    "tests/freight_matrix_zone_text_storage_test.php",
+    "_manual/nachweise/frachtmatrix-hinweisspalte-20261109/"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-frachtmatrix-hinweisspalte/",
+  "open": [
+    "Produktiv: Matrix mit Spalte „Hinweis“ importieren, Feld „Hinweis (PDF)“ im Matrix-Editor prüfen (Desktop/Mobil), Angebot übernehmen und PDF prüfen",
+    "Matrix-Editor (neues Feld) lokal nicht visuell geprüft",
+    "SimplePdf-Fallback nicht visuell geprüft",
+    "Matrix kopieren (copyTariffMatrix, Einstellungen-Kopie) übernimmt Hinweise – Code ergänzt, nicht automatisiert getestet",
+    "Nicht abgedeckt: Länder-Paket, Bündel, Palettenmaut, IBC-Ortsmatrix, Zonenblöcke, KI-Import"
+  ]
+}

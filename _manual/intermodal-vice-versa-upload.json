@@ -1,0 +1,21 @@
+{
+ "date": "2026-11-05",
+ "status": "provided_not_uploaded",
+ "scope": "Intermodal-PDF: Im Relationskopf bei gesetztem „vice versa“ den Text „vice versa“ anhängen (Terminal A ⇄ Terminal B vice versa). Ohne vice versa unverändert „→“. Nur PDF-Relationskopf; Textfassung und Zuschlagszeilen unverändert. Gilt für alle PDF-Vorlagen mit Intermodal (Nutzerentscheidung 05.11.2026).",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Views/IntermodalRelationPdfRenderer.php",
+   "sha256": "cda96a82d5274d504eaa2742dec682057b6269d1b0f6dceb4cdadd34a5247d27",
+   "kind": "geändert",
+   "server_before_sha256": "45196a45772afeeb0c7b6ac42060516f1dd4bcfa7d218e85c564ee285392fc3d"
+  }
+ ],
+ "migration": [],
+ "order": "Einzeldatei.",
+ "rollback": "Datei aus ../WeConnect-Sicherungen/20261105-intermodal-vice-versa/server/ hochladen.",
+ "server_check": "05.11.2026 lesend: Serverdatei = lokaler Stand vor dieser Änderung (Diff nur routeHtml).",
+ "local_only": ["tests/tenant_offer_pdf_intermodal_test.php (Prüfung vice versa ergänzt)"],
+ "tests": "tenant_offer_pdf_intermodal_test, intermodal_relation_extension_test, intermodal_service_surcharge_test grün; Relationskopf im mPDF-PDF visuell geprüft.",
+ "backup": {"path": "../WeConnect-Sicherungen/20261105-intermodal-vice-versa/", "files": 1}
+}

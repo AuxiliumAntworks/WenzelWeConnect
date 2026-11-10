@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_migration_and_check_on_offer_917",
+  "scope": "Zahlungsbedingungen je Angebot übersteuern (Nutzerauftrag 10.11.2026): Netto-Zahlungsziel, Skontostaffel, Fakturenlauf im Angebotsformular; PDF/Variablen verwenden die Übersteuerung; neue Version übernimmt sie, Kopie nicht.",
+  "runtime_effect": "Bis zur Ausführung von Migration 495 ist der Code wirkungslos (Abschnitt ausgeblendet, Ausgabe unverändert). Nach der Migration erscheint der Abschnitt im Angebotsformular; bestehende Angebote bleiben auf Unternehmensstandard.",
+  "online_writes": "none",
+  "env_changes": "none",
+  "migration": "_database/migrations/495_offer_payment_terms_override.sql",
+  "migration_required": true,
+  "instructions": "_manual/zahlungsziel-angebot.md",
+  "order": [
+    "1. alle app/-Dateien hochladen (zuerst app/Views/offers/payment-terms-field.php, dann übrige Services, zuletzt app/Views/offers/form.php)",
+    "2. _database/migrations/495_offer_payment_terms_override.sql hochladen",
+    "3. php tools/migrate.php migrate --dry-run",
+    "4. php tools/migrate.php migrate"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/OfferPaymentTermsService.php",
+      "sha256": "1230eda3273a6515e31ef823f8bb1889fb0b2b7bdc57d01b5dc3f0b241562e05",
+      "baseline_sha256": "97efc548995686a4c4d9680458b366a79564ab926742dcdd39ce2ba8f33f2ab9"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "55dd5e6982941a1ef093020824ce74a74f266c5cb530550ac9e8066d21458bd5",
+      "baseline_sha256": "84df922a4a08fd4eb4e4b6ba40c7e04097417611163e2fa1422eba4db10b8eb7"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplateCatalog.php",
+      "sha256": "6ae19acffba171071765aaf69661e454079a40aed851061f36ce5ecf78aeb55f",
+      "baseline_sha256": "69d94ce4933bd3b9239a6976816bbc0fbf582d21c3fdda8c2ef766ad0f4ac2bc"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "171124247a37893bda2c05fbaee4ef48ff57ad911ba05f5c469168d8aa4659e7",
+      "baseline_sha256": "838d4e2438b4a3fc028251c8ed0350e3b1b5f1ce0c055ba0d88addf0c2ab1bc9"
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "d01cce970a11cc6e1df24673cce4e3e77a2c8f790b0ed3a836662972be3bb46d",
+      "baseline_sha256": "9394b1a19fab9cf7983e069bdc85893f4dee9407a52535e90ef1b0e52cd8e3e4"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "355e7a5e3e007f4b6df46855d7e01e6537e07bd43ef6fea7526e3aa8f0c7ed28",
+      "baseline_sha256": "9ce392867b554016c249315cb396b1ff0f25a435dd8851cd7625f8c4ddf2799a"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "aaeeb9be97af7f6f428ce9d327add8ba983d38438edfa8eeef839fb00e8b7100",
+      "baseline_sha256": "d9509a9f1b291f8475171870d0f7986a1e2dbadd3abab630c39fcaa81491e05a"
+    },
+    {
+      "path": "app/Views/offers/payment-terms-field.php",
+      "sha256": "bd2affa1761692d930673afbf44bfb05adf6bc2656e2fed7543ce1d574e28360",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "d02831a881fe68523c2ff57f12a1d34e9955b94aa78f784fdca6365f3edd9076",
+      "baseline_sha256": "c686dda2af5e4aef561d76d1d2bbe75a56d245c0c66b48ff685f5fe08de935ea"
+    },
+    {
+      "path": "_database/migrations/495_offer_payment_terms_override.sql",
+      "sha256": "dff0f88b5ba280cbd34f6b0d7a9e27090b9e4495406618c262ecdda1b101dfd8",
+      "baseline_sha256": null
+    }
+  ],
+  "not_uploaded": [
+    "tests/offer_payment_terms_override_test.php",
+    "tests/offer_payment_terms_override_clone_test.php",
+    "tests/offer_payment_terms_override_mariadb_test.php",
+    "tests/offer_payment_terms_field_browser_test.js",
+    "tests/support/offer_payment_terms_field_page.php",
+    "tests/fixtures/offers_schema_20261110.sql"
+  ],
+  "backup": "../WeConnect-Sicherungen/zahlungsziel-angebot-20261110/ (/Users/wernermoritz/WeConnect-Sicherungen/…; Serverstand per Hash bestätigt, SHA256SUMS, README mit Rücksicherung); keine Datensicherung nötig (additive Migration)",
+  "evidence": "_manual/nachweise/zahlungsziel-angebot-20261110/"
+}

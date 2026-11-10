@@ -12,10 +12,14 @@ final class OfferFormDataService
     {
         if(\App\Core\DatabaseSchema::hasColumn($pdo,'offers','ai_assistant_note'))$offer['ai_assistant_note']??='';
         OfferCompanyService::ensureSchema($pdo);
-        $offerCompanies=OfferCompanyService::all($pdo,true);
-        if((int)($offer['offer_company_id']??0)<=0)$offer['offer_company_id']=$offerId>0
-            ? OfferCompanyService::defaultId($pdo)
-            : OfferCompanyService::defaultIdForUser($pdo, (int)(\current_user_id() ?: 0));
+        // Decision E1 (09.11.2026): on the previous path companies of another tenant are neither listed nor preselected.
+        $offerCompanies=$tenantId===null?OfferCompanyService::legacyPathAll($pdo,true):OfferCompanyService::all($pdo,true);
+        if((int)($offer['offer_company_id']??0)<=0){
+            $offer['offer_company_id']=$offerId>0
+                ? OfferCompanyService::defaultId($pdo)
+                : OfferCompanyService::defaultIdForUser($pdo, (int)(\current_user_id() ?: 0));
+            if($tenantId===null&&$offerCompanies&&!in_array((int)$offer['offer_company_id'],array_map('intval',array_column($offerCompanies,'id')),true))$offer['offer_company_id']=(int)$offerCompanies[0]['id'];
+        }
         $selectedOfferCompanyId=(int)($offer['offer_company_id']??0);
         if($selectedOfferCompanyId>0&&!array_filter($offerCompanies,static fn(array $company):bool=>(int)$company['id']===$selectedOfferCompanyId)){
             $inactiveCompany=OfferCompanyService::find($pdo,$selectedOfferCompanyId);if($inactiveCompany)$offerCompanies[]=$inactiveCompany;
@@ -52,6 +56,8 @@ final class OfferFormDataService
             foreach($offerCompanies as &$company)$company['number_preview']=$offerId?$offer['offer_number']:\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value'],$numberDate);unset($company);
             if(!$offerId)$offer['offer_number']=\App\Tenancy\TenantNumberService::preview($range['prefix'],$range['format'],(int)$range['next_value'],$numberDate);
         }
+        // Fixed tenant assignment (09.11.2026): a new offer uses the only permitted company; the form then omits the choice.
+        if($offerId<=0&&count($offerCompanies)===1)$offer['offer_company_id']=(int)$offerCompanies[0]['id'];
         $creationTemplateChoices=OfferCreationTemplateCatalog::enabled($pdo)?OfferCreationTemplateCatalog::choices($pdo,$tenantId,$offerId?(int)($offer['template_id']??0):0):null;
         if($creationTemplateChoices!==null)UserViewPreferenceService::applyOfferDefault($pdo,(int)(\current_user_id()?:0),$offerId,(string)($_SERVER['REQUEST_METHOD']??'GET'),$offer,$creationTemplateChoices);
         $contactDefaults=OfferContactPdfDefaults::form($pdo,$offerId,$offer,$derivedOrderMailContexts);
@@ -62,7 +68,13 @@ final class OfferFormDataService
         $dailyOrderMail=$tenantId===null ? OfferDailyOrderMailService::form($pdo,$offerId,$offer,$creationTemplateChoices??$templates) : [];
         // The daily switch controls suppression; normal automatic choices remain available when off.
         if (!empty($dailyOrderMail['visible'])) $contactDefaults['hiddenOrderMails']=OfferOrderMailPdfService::stored($pdo,$offerId);
-        return $contactDefaults + ['dailyOrderMail'=>$dailyOrderMail,'contactTemplateDefaults'=>$contactTemplateDefaults,'salesOrderMailDefaults'=>$salesOrderMailDefaults,'validFromEnabled'=>\App\Core\DatabaseSchema::hasColumn($pdo,'offers','valid_from'),'creationTemplateChoices'=>$creationTemplateChoices,'orderMailPdfEnabled'=>$tenantId===null,'salesOrderMailChoices'=>$tenantId===null?OfferSalesOrderMailService::forForm($pdo,$offerId,$offer):[],'offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
+        // Nutzerauftrag 10.11.2026: Übersteuerung nur nach Migration 495; Hinweis zeigt den gespeicherten Unternehmensstandard.
+        $offerPaymentOverrideEnabled=OfferPaymentTermsService::overrideAvailable($pdo);$offerPaymentStandard='';
+        if($offerPaymentOverrideEnabled&&$offerId>0){
+            try{$standard=OfferPaymentTermsService::snapshot($pdo,$offerId,true);$offerPaymentStandard=(string)$standard['payment_terms_text'].((string)$standard['invoice_cycle_text']!==''?' · Fakturenlauf: '.$standard['invoice_cycle_text']:'');}
+            catch(\Throwable $e){error_log('Offer payment standard hint failed: '.$e->getMessage());}
+        }
+        return $contactDefaults + ['offerPaymentOverrideEnabled'=>$offerPaymentOverrideEnabled,'offerPaymentStandard'=>$offerPaymentStandard,'offerContactOptional'=>\App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,$tenantId),'contactFunctionPdf'=>OfferContactFunctionPdfService::forOffer($pdo,$offerId),'dailyOrderMail'=>$dailyOrderMail,'contactTemplateDefaults'=>$contactTemplateDefaults,'salesOrderMailDefaults'=>$salesOrderMailDefaults,'validFromEnabled'=>\App\Core\DatabaseSchema::hasColumn($pdo,'offers','valid_from'),'validityRevocationEnabled'=>OfferValidityRevocation::offerReady($pdo)&&OfferValidityRevocation::companyReady($pdo),'creationTemplateChoices'=>$creationTemplateChoices,'orderMailPdfEnabled'=>$tenantId===null,'salesOrderMailChoices'=>$tenantId===null?OfferSalesOrderMailService::forForm($pdo,$offerId,$offer):[],'offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
     }
 
     private function ownerUsers(PDO $pdo,int $offerId,array $offer): array

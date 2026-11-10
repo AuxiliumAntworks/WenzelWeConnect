@@ -27,6 +27,8 @@ if (($argv[2]??'')==='filled') {
     $_SESSION['freight_import_draft_1_0']=['excel_matrix_data'=>"AT\tZone 1\nPLZ\t80-85\n1 EUP\t10,50",'create_missing_zone_model'=>''];
 }
 $_SESSION['freight_import_draft_1_0']['matrix_import_price_basis']=$argv[3]??'';
+// Konzept Frachtmatrix-Vereinheitlichung, Schritt 4: neuer Importablauf mit Feld „Zonenangaben“.
+if (($argv[4]??'')==='layout') { $freightLayoutImportEnabled=true; $_SESSION['freight_import_draft_1_0']['matrix_import_zone_kind']=$argv[5]??''; }
 $root=dirname(__DIR__,2);
 if (($argv[1]??'')==='before') { $root=getenv('OFFER_IMPORT_BASELINE_ROOT') ?: $root.'/baseline'; }
 $source=file_get_contents($root.'/app/Views/offers/freight.php');

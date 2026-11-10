@@ -1,0 +1,157 @@
+{
+ "date": "2026-11-06",
+ "status": "provided",
+ "scope": "Angebotsgültigkeit „bis auf Widerruf“: Checkbox im Angebotsformular (Wenzel-Weg), Einstellung je anbietendem Unternehmen in den Firmendaten, eigene PDF-Zeile nur Jahresofferte, Zusatz in Listen/Ansicht, Variable {offer.valid_until_revocable}.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Views/offers/form.php",
+   "sha256": "38b7281d2c0e76438d1ef34d0349c008d4f5235c5593af05564fa2069c170763",
+   "kind": "geändert",
+   "server_sha256_before": "dbef1042cfb10d4a0e6c2bd844fd9374f7048d36ec6624d7826560f67211e8fa",
+   "note": "Korrektur Skriptposition; Serverfassung ist Zwischenstand"
+  }
+ ],
+ "already_on_server_hash_equal": [
+  {
+   "path": "_database/migrations/489_offer_validity_revocable.sql",
+   "sha256": "7f6b462be5cff63ff829c58e9cfd8b7ff9e06a2b2e9a8e908de908e43c54ff26"
+  },
+  {
+   "path": "app/Services/OfferValidityRevocation.php",
+   "sha256": "483599a0abe823afce695ab6b1289f74dd2708b43c62cdae8f46a5169de6ad6e"
+  },
+  {
+   "path": "app/Views/settings/company-contact.php",
+   "sha256": "21cbb95ab8a8096f0d3f48a1d703eb5be0a6dd50976d3db434c20eea70f40607"
+  },
+  {
+   "path": "app/Tenancy/TenantCompanyContacts.php",
+   "sha256": "d022a9c6b36b739a8d2179ef9ed41e010c0cb3935e0da9aa64e83dbe335b32cc"
+  },
+  {
+   "path": "app/Http/Controller/TenantCompanyContactController.php",
+   "sha256": "685e96c3f40fb03bc1b6f495c2416d4418938391899ea343c4323a3d198ed991"
+  },
+  {
+   "path": "app/Services/OfferFormDataService.php",
+   "sha256": "8cd95442e4c8d0437c51f45a3f00c8834239b0859172898a48e8abb700dafb68"
+  },
+  {
+   "path": "app/Services/OfferCreationTemplatePostback.php",
+   "sha256": "540b7d7ea76a09b808602adcacdcd7ebd6de816764a2c60428d9cb6b7804c4fa"
+  },
+  {
+   "path": "app/Services/OfferCloneService.php",
+   "sha256": "9394b1a19fab9cf7983e069bdc85893f4dee9407a52535e90ef1b0e52cd8e3e4"
+  },
+  {
+   "path": "app/Services/OfferFormSaveService.php",
+   "sha256": "533115002b394ea42f819e872bd35a375b2a53626f1d4796230a68f349640c53"
+  },
+  {
+   "path": "app/Services/OfferPdfGenerationService.php",
+   "sha256": "46a9b67374ead905f88a5a62c08f8ef231f9a89ac3f58f4fbc98e4b2d644d23e"
+  },
+  {
+   "path": "app/Views/OfferPdfDocumentRenderer.php",
+   "sha256": "f29e87d251887a4666bf86ed80903b4464fae43d57e592ca3e4c147b0ffebce9"
+  },
+  {
+   "path": "app/Views/offers/pdf/cover.php",
+   "sha256": "69b571a4568f42dae7d9cd4918773c51a90c8fcb6433b29464601c6992e502f4"
+  },
+  {
+   "path": "app/Services/OfferPdfIntroduction.php",
+   "sha256": "1bc3d7bdff16711446c05f2de7334a1568ef7a8d7ce91101894150ebd2253346"
+  },
+  {
+   "path": "app/Views/offers/pdf/introduction.php",
+   "sha256": "40a8505a94d184dd10b9a5971879fbf7ff93a03621e0eebdc252f07fd17e80b3"
+  },
+  {
+   "path": "app/Views/offers/pdf/introduction-contacts.php",
+   "sha256": "93ffa30d170603c1ff901232eb2a575f74c7482921e3508fd815dd176e26784c"
+  },
+  {
+   "path": "app/Views/offers/pdf/introduction-payment.php",
+   "sha256": "55c332ed3bcdca825455500970aaeb757df3190e3066b6c481c83956ae1c76bd"
+  },
+  {
+   "path": "app/Services/OfferPdfService.php",
+   "sha256": "d1a046928bfe3c771d7d7c4aa0904a9964d43d056c1634bc93b0f959776147d6"
+  },
+  {
+   "path": "app/Services/OfferPdfIntroPayment.php",
+   "sha256": "6a8e91d41fc6bb81d906402268dbe46d2813d35432b617503a6604833f44d68b"
+  },
+  {
+   "path": "app/Services/OfferPdfIntroContacts.php",
+   "sha256": "2e96bbed2b7109a9bf64435a7803a5f1b528ed4d05360adaecc049d57fa97a99"
+  },
+  {
+   "path": "app/Services/OfferTextVariableService.php",
+   "sha256": "6510e6fc771a08aa284cc044632eb942531c070f05e39d76922c00fd960ec256"
+  },
+  {
+   "path": "app/Services/OfferMailVariableMap.php",
+   "sha256": "d390317769d929525807f14c962290a5fbd732875f47870d93d1fa338348c882"
+  },
+  {
+   "path": "app/Services/EditorVariableCatalogService.php",
+   "sha256": "87eae81ceb064b77702510f72fc988c07647fe28d434f09560254ff28f0468d2"
+  },
+  {
+   "path": "app/Views/offers/list-table.php",
+   "sha256": "f0b73a8f5874957cb431b416d8661a22b1380e3c79e45d4ada846bfbfffde7fc"
+  },
+  {
+   "path": "public/assets/admin/mobile-entity-lists.css",
+   "sha256": "248195db441f9c399b93bb6e83014f242052db0ef38eb429ce5069383333e650"
+  },
+  {
+   "path": "app/Views/offers/show.php",
+   "sha256": "acbf857820c4e79d2be3e25b32151141383ac55c1f5ee0a2a4d5bfb4e9f70626"
+  },
+  {
+   "path": "app/Services/OfferListRowService.php",
+   "sha256": "1cf79a4e84330ab5d0d68a2285de82e69f3c49df11d4a2056bb7247078bda74d"
+  },
+  {
+   "path": "app/Services/OfferShowDataService.php",
+   "sha256": "2516bd8d579e99c43cd1124f3c8bb714cb7f6af2a09c5859f513616502153aa0"
+  },
+  {
+   "path": "tests/offer_validity_revocation_test.php",
+   "sha256": "3f922d2f95972e73ae2d6b8ad4185f833d51af0b03c2d601bfe51c3404f14aa7"
+  },
+  {
+   "path": "tests/offer_validity_revocation_mariadb_test.php",
+   "sha256": "5d77173fde8d2f34d2bfbf0db7c29ff52baf816978149dcbcdaf73d1af094cdb"
+  }
+ ],
+ "already_on_server_note": "Bei rein lesender Prüfung am 06.11.2026 bereits hashgleich auf dem Server; nicht vom Agenten hochgeladen, Herkunft ungeklärt.",
+ "migration": {
+  "file": "_database/migrations/489_offer_validity_revocable.sql",
+  "production_state": "Spalten bereits vorhanden (neutral), kein Eintrag in schema_migrations; wiederholbar",
+  "data_changes": false
+ },
+ "order": [
+  "app/Views/offers/form.php hochladen",
+  "normal neu laden, Angebotsformular öffnen (Skript hinter dem Feld)",
+  "Einstellung je Unternehmen aktivieren (Firmendaten)"
+ ],
+ "activation": "Einstellungen → Firmendaten → Mandant → Unternehmen → „Checkbox im Angebot anbieten“",
+ "backup": "../WeConnect-Sicherungen/20261106-angebot-gueltigkeit-widerruf/",
+ "evidence": "_manual/nachweise/angebot-gueltigkeit-widerruf-20261106/",
+ "tests": [
+  "php tests/offer_validity_revocation_test.php",
+  "php tests/offer_validity_revocation_mariadb_test.php"
+ ],
+ "open": [
+  "Produktive Abnahme nach Upload und Aktivierung",
+  "Produktive Fehlerprotokolle (storage/) nicht lesbar geprüft",
+  "Herkunft des bereits erfolgten Uploads und der Migration ungeklärt",
+  "Mandanten-Angebotspfad und Kundenportal nicht Teil des Auftrags"
+ ]
+}

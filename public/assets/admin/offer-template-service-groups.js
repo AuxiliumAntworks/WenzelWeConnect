@@ -52,15 +52,56 @@
         selected.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
+    // Correction of an assignment removes the marking; the server checks the result again.
+    if (groups.children.length > 0) setGroupsError('');
     refresh();
   });
+  // Global required-field pattern: mark the visible area, explain it there, keep the input.
+  const form = root.closest('form');
+  const addButton = root.querySelector('[data-add-template-group]');
+  const groupsError = root.querySelector('[data-template-field-error="service_groups"]');
+  const setGroupsError = text => {
+    if (!groupsError) return;
+    groupsError.textContent = text;
+    groupsError.hidden = !text;
+    root.classList.toggle('is-invalid', !!text);
+    if (text) addButton.setAttribute('aria-describedby', groupsError.id);
+    else addButton.removeAttribute('aria-describedby');
+  };
+  const nameField = form && form.querySelector('#template-name');
+  const nameError = form && form.querySelector('[data-template-field-error="name"]');
+  if (nameField && nameError) {
+    nameField.addEventListener('input', () => {
+      nameError.hidden = true;
+      nameField.removeAttribute('aria-invalid');
+      nameField.removeAttribute('aria-describedby');
+    }, { once: true });
+  }
+  const focusTarget = error => error.dataset.templateFieldError === 'name' ? nameField : addButton;
+  const jumpTo = error => {
+    const target = focusTarget(error) || error;
+    target.scrollIntoView({ block: 'center', behavior: 'auto' });
+    target.focus({ preventScroll: true });
+  };
+  if (form) {
+    form.addEventListener('submit', event => {
+      if (event.submitter && event.submitter.name === 'action' && event.submitter.value === 'delete_template') return;
+      if (groups.children.length > 0) return;
+      event.preventDefault();
+      setGroupsError(root.dataset.requiredMessage || 'Bitte mindestens eine Leistungsgruppe hinzufügen.');
+      jumpTo(groupsError);
+    });
+    // A rejected server-side save comes back with the error marked; jump to the first one.
+    const firstError = Array.from(form.querySelectorAll('[data-template-field-error]')).find(error => !error.hidden);
+    if (firstError) jumpTo(firstError);
+  }
   root.addEventListener('click', event => {
     if (event.target.closest('[data-add-template-group]')) {
       const group = root.querySelector('template').content.firstElementChild.cloneNode(true), key = String(next++);
       group.dataset.templateGroup = key;
       group.querySelector('[data-group-kind]').name = `service_groups[${key}][kind]`;
       group.querySelector('[data-group-title]').name = `service_groups[${key}][title]`;
-      groups.append(group); refresh(); group.querySelector('select').focus();
+      groups.append(group); setGroupsError(''); refresh(); group.querySelector('select').focus();
     }
     const remove = event.target.closest('[data-remove-template-group]');
     if (remove && confirm('Diese Gruppe aus der Vorlage entfernen? Die zugehörigen Zuordnungen in dieser Vorlage werden entfernt. Bestehende Angebote bleiben unverändert.')) {

@@ -44,10 +44,13 @@ final class OfferMiniTableRenderer
         return preg_replace_callback('/(?:<p>.*?<\/p>\s*)+/isu', static function (array $match) use ($contactColumnMarker): string {
             if (!str_contains($match[0], '|')) { return $match[0]; }
             preg_match_all('/<p>(.*?)<\/p>/isu', $match[0], $paragraphs);
-            $out = ''; $pending = [];
-            $flush = static function () use (&$out, &$pending, $contactColumnMarker): void {
+            $out = ''; $pending = []; $widths = null;
+            $flush = static function () use (&$out, &$pending, &$widths, $contactColumnMarker): void {
                 if (!$pending) { return; }
                 $columns = max(array_map('count', $pending));
+                // Steuerzeile „[Breiten 30 | 70]“ gilt nur für diese Tabelle und nur bei passender Spaltenzahl/Summe.
+                $customWidths = $widths !== null && count($widths) === $columns ? $widths : null;
+                $widths = null;
                 $contacts = $columns === 2 && $contactColumnMarker !== ''
                     && str_contains(implode('', array_merge(...$pending)), $contactColumnMarker);
                 if ($contactColumnMarker !== '') {
@@ -64,7 +67,8 @@ final class OfferMiniTableRenderer
                     foreach (array_pad($cells, $columns, '') as $index => $cell) {
                         // Explicit cell widths also work in mPDF, which does not
                         // implement browser CSS table-layout:fixed.
-                        $width = $columns === 2 && !$contacts ? ($index === 0 ? 25 : 75) : 100 / $columns;
+                        $width = $customWidths !== null && !$contacts ? $customWidths[$index]
+                            : ($columns === 2 && !$contacts ? ($index === 0 ? 25 : 75) : 100 / $columns);
                         $widthCss = number_format($width, 4, '.', '').'%';
                         $out .= '<td width="'.$widthCss.'" style="width:'.$widthCss.';vertical-align:top;padding:1mm 3mm 1mm 0;">'.trim($cell).'</td>';
                     }
@@ -73,6 +77,11 @@ final class OfferMiniTableRenderer
                 $out .= '</table>'; $pending = [];
             };
             foreach ($paragraphs[1] as $paragraph) {
+                $requested = self::widthControl($paragraph);
+                if ($requested !== false) {
+                    // Steuerzeile wird nie ausgegeben; sie beendet eine vorherige Tabelle.
+                    $flush(); $widths = $requested; continue;
+                }
                 if (!str_contains($paragraph, '|')) {
                     $flush(); $out .= '<p>'.$paragraph.'</p>'; continue;
                 }
@@ -92,6 +101,23 @@ final class OfferMiniTableRenderer
             $flush();
             return $out;
         }, $html) ?? $html;
+    }
+
+    /**
+     * Steuerzeile „[Breiten 30 | 70]“ (Prozent je Spalte) für die direkt folgende Tabelle.
+     * @return list<float>|null|false false = keine Steuerzeile; null = Steuerzeile mit ungültigen Werten (Standardbreiten)
+     */
+    public static function widthControl(string $paragraph): array|null|false
+    {
+        $text = trim(html_entity_decode(strip_tags($paragraph), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if (!preg_match('/^\[\s*Breiten\s+([^\]]*)\]$/iu', $text, $match)) { return false; }
+        $values = [];
+        foreach (explode('|', $match[1]) as $part) {
+            $part = str_replace(',', '.', trim(str_replace('%', '', $part)));
+            if (!is_numeric($part) || (float)$part <= 0) { return null; }
+            $values[] = (float)$part;
+        }
+        return count($values) >= 2 && abs(array_sum($values) - 100) <= 1 ? $values : null;
     }
 
     private static function rows(string $inline): array

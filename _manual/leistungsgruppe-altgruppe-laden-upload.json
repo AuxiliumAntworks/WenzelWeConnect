@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft; Dateien bereits ohne Agentenupload auf dem Server (Hash gleich lokal, 08:33-08:34 UTC); produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/OfferServiceGroupService.php",
+    "app/Services/OfferServiceGroupViewData.php",
+    "public/assets/admin/offer-destination-group-choice.js",
+    "app/Views/offers/service-groups/destination-choice.php",
+    "app/Views/offers/show.php"
+  ],
+  "upload_files": [
+    {"path": "app/Services/OfferServiceGroupService.php", "sha256": "d7e624faa3549af3c009ecf4485cdd93b70d27536d7837218384b8b8687223a5", "before_sha256": "6db9b67349f15146a5b2b342ab0a8334755bc53a25f62edf1f78ca130da8b61f"},
+    {"path": "app/Services/OfferServiceGroupViewData.php", "sha256": "10f9bf54a5cf6c994814441bb29d77201b86bdf87e4091434a747111b5f8c0fa", "before_sha256": "e9820c92579de908eae9c070ef497ec830cc94224621c1e105657e08a8552e69"},
+    {"path": "public/assets/admin/offer-destination-group-choice.js", "sha256": "9b0b2fdcb724dd3b58e5134a8413b2966b1a5968f7f917b3bdb07dd7f0c5abc6", "before_sha256": "5fc2fb7efc03ef72a959fb4b324c8d81dd5c73418143ef51e6f8d4e2a5bc471d"},
+    {"path": "app/Views/offers/service-groups/destination-choice.php", "sha256": "70ed5d02fd0fda7b112a75719fe9b70c2521802f29abed36dd15b1e76777ea92", "before_sha256": "d993b6bdef0f38b352a431d80e252f875a75c7c0b7003d925eb8c5d94debf629"},
+    {"path": "app/Views/offers/show.php", "sha256": "7f5868094fd11eb68326f35119773b517d44d66f7d0fed31ed2edd521d3b9354", "before_sha256": "acbf857820c4e79d2be3e25b32151141383ac55c1f5ee0a2a4d5bfb4e9f70626"}
+  ],
+  "not_for_upload": [
+    "tests/support/offer_legacy_group_drag_cases.php",
+    "tests/support/offer_destination_group_choice_cases.php",
+    "tests/support/offer_legacy_group_drag_page.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-leistungsgruppe-altgruppe-laden/",
+  "open": [
+    "Produktive Sichtprüfung Angebot 658: Auswahl zeigt 'Logistik-Leistungen' (Desktop/Mobil)",
+    "Ursache der automatischen Serversynchronisierung ungeklärt"
+  ]
+}

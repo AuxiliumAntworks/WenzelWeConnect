@@ -1,0 +1,86 @@
+{
+ "date": "2026-11-06",
+ "status": "provided",
+ "scope": "Angebotsbausteine (Leistungsgruppen-Modus): Reihenfolge mit der Maus ändern – Bausteine innerhalb einer Leistungsgruppe frei vor/hinter andere Bausteine ziehen, Leistungsgruppen vor/hinter andere Gruppen. Vorhandener Griff (Gruppenkennzeichen), keine neue Schaltfläche.",
+ "online_writes": false,
+ "migration": null,
+ "upload_files": [
+  {
+   "path": "app/Services/OfferManualOrder.php",
+   "sha256": "1ed9333634709af5c21a0b45aef11463d902a86e0c8d405646ad439fbe032558",
+   "kind": "geändert",
+   "server_sha256_before": "fb95ebe70a853c13e7f5689926f64c4288ffd88ab32b35fad19cff3a58b072c7",
+   "note": "Neue Methode moveTo(): Maus-Ablage vor/hinter einem Geschwister, gleiche Geschwisterregeln und gespeicherte Reihenfolge wie ↑/↓"
+  },
+  {
+   "path": "app/Services/OfferServiceGroupService.php",
+   "sha256": "6db9b67349f15146a5b2b342ab0a8334755bc53a25f62edf1f78ca130da8b61f",
+   "kind": "geändert",
+   "server_sha256_before": "cda901da71aba452dd88cdeee2ec57a7cc4a00836107373bf17035f340b3f5f1",
+   "note": "Neue Aktion move_drop (Transaktion, Revision, Rechte, Protokoll wie move_arrow)"
+  },
+  {
+   "path": "app/Http/Controller/TenantOfferServiceGroupController.php",
+   "sha256": "b9c88518bce144eef7cfe0e98e6773ecde87790327cb849267c9f00371936afc",
+   "kind": "geändert",
+   "server_sha256_before": "88ce65e29969c7d612c90a5b9562dd448af9feb84a40022344064a7fe0dd8906",
+   "note": "move_drop im Mandantenpfad als POST-Aktion zugelassen"
+  },
+  {
+   "path": "app/Views/offers/service-groups/toolbar.php",
+   "sha256": "87e5b13bca0b8548476df358c34ea12759997c1fd39938a5fae7e650e3858fc4",
+   "kind": "geändert",
+   "server_sha256_before": "783eda41f3fc0ac4182b081060486f6a7479967e5c19642434141602e1fa4478",
+   "note": "Verdeckte Felder target_id und position im gemeinsamen Formular"
+  },
+  {
+   "path": "public/assets/admin/offer-service-groups.js",
+   "sha256": "3d0989258d2a8a874adb56f93293243ea5b5937e14584a3b0465d95fcc1d5a97",
+   "kind": "geändert",
+   "server_sha256_before": "59ba254ef2a2a7412dcffcc0846aac075af74459091c7d41af6c1515f82ca065",
+   "note": "Ablage innerhalb der Gruppe bzw. zwischen Gruppen über move_drop, Position nach Mausposition (obere/untere Zeilenhälfte)"
+  },
+  {
+   "path": "public/assets/admin/offer-service-groups.css",
+   "sha256": "7f34a163641ae534fb5e2930d9dd33bffdb5dc4482fea3e3fe3be7b68dec01c7",
+   "kind": "geändert",
+   "server_sha256_before": "5161a81af216d48d332227eb6c04dcdbffcfa894aba369dbf480ce91c34aa40f",
+   "note": "Einfügelinie unten (is-drop-after); bestehende Einfügelinie oben gegen UIkit-Trennlinie sichtbar gemacht"
+  }
+ ],
+ "order": [
+  "app/Services/OfferManualOrder.php",
+  "app/Services/OfferServiceGroupService.php",
+  "app/Http/Controller/TenantOfferServiceGroupController.php",
+  "app/Views/offers/service-groups/toolbar.php",
+  "public/assets/admin/offer-service-groups.js",
+  "public/assets/admin/offer-service-groups.css"
+ ],
+ "order_reason": "Server zuerst: Neue JS sendet move_drop; ein alter Server würde diese Aktion ablehnen. Alte, noch offene Seiten senden weiterhin assign/move_arrow und funktionieren mit dem neuen Server.",
+ "not_uploaded_tests": [
+  {
+   "path": "tests/support/offer_drop_order_cases.php",
+   "sha256": "c786b5caee73fc80dbdb7fc710834eec8d7e6475431568b2c280c47ed5b99257"
+  },
+  {
+   "path": "tests/offer_drop_order_mariadb_test.php",
+   "sha256": "fe9518270fc132a1c65df51f24b1d4a337226b9cd8aa00130f17d99dd001ef1e"
+  },
+  {
+   "path": "tests/offer_block_drop_order_browser_test.js",
+   "sha256": "c2ba82588ddefabb85ef0469aa2283daae89b8530f4407e2e59504266ce09241"
+  },
+  {
+   "path": "tests/offer_service_groups_mariadb_test.php",
+   "sha256": "a337b6d30170068d4f583e87d567f43cc37a0996c9302520768f9f3bb3466809"
+  },
+  {
+   "path": "tests/support/tenant_offer_group_overview_preview.php",
+   "sha256": "cbca894d8fcee38b7d1e51719e7ef21152671a599d41fa831fb5a671acbe39b9"
+  }
+ ],
+ "backup": "../WeConnect-Sicherungen/20261106-angebotsbausteine-maus-reihenfolge/ (Stand HEAD bf2d5a4a = Server, hashgeprüft 06.11.2026)",
+ "server_hash_check_before": "2026-11-06: alle sechs Uploaddateien Server = lokal = HEAD",
+ "activation": "keine; wirkt nach Upload und normalem Neuladen der Angebotsseite (Asset-Version aus Dateiinhalt)",
+ "evidence": "_manual/nachweise/angebotsbausteine-maus-reihenfolge-20261106/"
+}

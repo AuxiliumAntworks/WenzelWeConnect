@@ -15,6 +15,9 @@ final class SystemMailTemplateService
         $configured = trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'system_mail_template_logo_url', ''));
         if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
         $pdo=\App\Core\Database::optionalPdo();
+        // Nutzerauftrag 09.11.2026: without an explicit URL the dark mail bar uses the tenant's „Logo für Mail – dunkler Balken“.
+        $darkBar=$pdo?TenantMailLogoService::darkBarUrl($pdo,TenantMailConfiguration::tenant($pdo)):'';
+        if($darkBar!=='')return $darkBar;
         if($pdo&&TenantMailConfiguration::active($pdo)&&TenantMailConfiguration::tenant($pdo)!==(int)TenantMailConfiguration::binding($pdo)['legacy_tenant_id'])return '';
         return \App\Services\PublicRequestMailService::customerLogoUrl();
     }

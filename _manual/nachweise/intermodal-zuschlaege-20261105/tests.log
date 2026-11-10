@@ -1,0 +1,4 @@
+Intermodal-Zuschläge: Rechenarten, Berechnung je Relation/Preisvariante, Mindestwert, Formular, PDF-Folgezeilen, Textfallback und Gruppenzuordnung geprüft.
+Captured tenant Intermodal PDF: FTL terminals, saved rail route, countries, symbols, limits and zero live reads passed.
+intermodal relation extension tests passed
+Intermodal-Zuschläge Browser: Baustein (Desktop/Mobil, Vorgabe, Katalogübernahme, Speichern) und Einstellungen geprüft.

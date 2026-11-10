@@ -34,7 +34,7 @@ final class TenantOfferArchive
                 ->execute([$tenant,$offerId,$actor,'archives.download',bin2hex(random_bytes(16)),json_encode(['document_id'=>$documentId,'sha256'=>$document['sha256'],'size'=>strlen($binary)],JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();
             // Do not expose stored paths or trust a database filename in response headers.
-            return ['filename'=>'angebot-'.$offerId.'-archiv-'.$documentId.'.pdf','binary'=>$binary];
+            return ['filename'=>'ANGEBOT-'.$offerId.'-archiv-'.$documentId.'.pdf','binary'=>$binary];
         } catch (\Throwable $error) {
             if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
             throw $error;

@@ -1,0 +1,32 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_locally_tested",
+    "scope": "Neue Angebote weiterer Mandanten (z. B. WeCombi) erhalten beim Anlegen dieselbe Grundausstattung wie Wenzel-Angebote: Deckblatt, Einleitung/Unterschrift, Kontaktgruppe mit drei Platzhaltern (Nutzerentscheidung 09.11.2026)",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {"path": "app/Services/OfferInitialBlocksService.php", "sha256": "81e1330b7622a0690c3901f24b0e73bbde9a46dff607529b22337f2166b19fcb"},
+        {"path": "app/Services/OfferFormSaveService.php", "sha256": "3379bfb0d4e98099dc3cb37924071636410f26ced56f70e83f582d250bc019d2"},
+        {"path": "tests/support/tenant_offer_creation_template_cases.php", "sha256": "5296522a8bb531455edb64c4c9c0919ac9f2536339a5a72f800c36ac0c7868a1"}
+    ],
+    "order": [
+        "OfferInitialBlocksService.php zuerst, danach OfferFormSaveService.php (die neue Signatur ist rückwärtskompatibel; umgekehrte Reihenfolge würde zwischendurch einen Fehler beim Anlegen in Mandanten verursachen)",
+        "Testdatei optional (läuft nur lokal)",
+        "WeCombi: neues Angebot anlegen; Bausteinliste zeigt sofort Deckblatt, Einleitung und Kontaktgruppe"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-mandanten-grundbausteine/",
+    "server_state_before": "OfferInitialBlocksService.php = git HEAD; OfferFormSaveService.php = lokaler Stand ohne diese Änderung (nur die zwei geänderten Zeilen abweichend), geprüft 09.11.2026",
+    "tests_local": [
+        "tenant_offer_creation_template_mariadb_test (isolierte MariaDB): erweitert um 6 Grundbausteine, Kontaktgruppen-Zuordnung, Audit mit Mandant, Rollback bei unvollständigem Bausteinkatalog und bei entzogenem Anlegerecht; grün",
+        "tenant_offer_workflow, tenant_offer_cooperation_create (MariaDB + Controller), offer_creation_template_writer, offer_creator_registration, mail_offer_draft, offer_form_save_service, offer_contact_optional, offer_required_customer_contact, legacy_offer_company_tenant_filter, offer_companies, offer_owner_change: grün",
+        "composer check grün",
+        "offer_service_sections_creation_mariadb_test, offer_validity_start_mariadb_test: vorher/nachher gleich rot (Testdaten ohne Grundbausteine, Wenzel-Pfad unverändert)",
+        "monolith_growth_guard_test: Bestand rot (app/Views/offers/pdf/styles.php), nicht durch dieses Paket"
+    ],
+    "open": [
+        "Produktive Abnahme: neues WeCombi-Angebot anlegen und Bausteine prüfen",
+        "Angebot 917 (WEC26-00001) bleibt unverändert; es hat die Bausteine bereits über die eingefügte Vorlage erhalten"
+    ],
+    "acceptance": {"upload_check": "open", "wecombi_new_offer": "open"}
+}

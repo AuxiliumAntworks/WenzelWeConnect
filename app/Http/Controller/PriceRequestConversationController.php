@@ -24,6 +24,8 @@ final class PriceRequestConversationController extends AbstractController
         $pdo = Database::pdo();
         SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $requestId = (int)($_POST['id'] ?? 0);
+        // Paket C-II-b2: request of the current tenant (previous path: of the legacy owner) and price request rights.
+        \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $requestId, 'participate');
         $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
         try {
             (new PriceRequestConversationService())->changeStatus($pdo, $requestId, (int)\current_user_id(),
@@ -59,6 +61,7 @@ final class PriceRequestConversationController extends AbstractController
         $pdo = Database::pdo();
         SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $requestId = (int)($_POST['id'] ?? 0);
+        \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $requestId, 'participate');
         $request = $pdo->prepare('SELECT id FROM spot_price_requests WHERE id=:id');
         $request->execute([':id' => $requestId]);
         if (!$request->fetchColumn()) {

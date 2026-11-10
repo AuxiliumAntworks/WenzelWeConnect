@@ -1,0 +1,16 @@
+const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{execFileSync}=require('child_process');const {chromium}=require('playwright-core');
+const root=process.argv[2],out=process.argv[3];
+(async()=>{const b=await chromium.launch({headless:true,channel:'chrome'});
+try{const page=await b.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname==='/page'){const q=u.search.slice(1);const html=execFileSync('php',['-r','parse_str('+JSON.stringify(q).replace(/"/g,"'")+',$_GET);require "'+root+'/tests/support/offer_freight_texts_page.php";'],{encoding:'utf8'});return r.fulfill({contentType:'text/html; charset=utf-8',body:html});}const f=path.join(root,'public',u.pathname);return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort();});
+for(const width of [1440,800,390,320]){await page.setViewportSize({width,height:900});
+ for(const mode of ['full','none']){
+ await page.goto('http://f.test/page?state='+(mode==='none'?'no-matrix':'filled')+'&zone_model='+mode);
+ const acc=page.locator('#freight-text-settings');await acc.locator('summary').click();
+ const panel=page.locator('[data-freight-zone-model]');assert.ok(await panel.isVisible());
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+ const link=panel.locator('a');const box=await link.boundingBox();assert.ok(box.height>=38,'click target '+box.height);
+ await panel.scrollIntoViewIfNeeded();await page.waitForTimeout(150);
+ await acc.screenshot({path:path.join(out,`weitere-einstellungen-${mode}-${width}.png`)});}
+}
+assert.deepEqual(errors,[]);console.log('OK');}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

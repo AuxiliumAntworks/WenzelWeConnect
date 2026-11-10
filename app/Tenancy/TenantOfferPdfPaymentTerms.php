@@ -17,8 +17,12 @@ final class TenantOfferPdfPaymentTerms
         if(!$pdo->inTransaction())throw new \LogicException('Payment terms require snapshot transaction');
         TenantOfferPdfLayout::assertStand($stand);
         $tenant=(int)$stand['tenant_id'];$offer=(int)$stand['offer_id'];$customer=(int)($stand['content']['offer']['customer_id']??0);
-        $q=$pdo->prepare('SELECT customer_id FROM offers WHERE tenant_id=? AND id=?');$q->execute([$tenant,$offer]);
-        if($customer<1||(int)$q->fetchColumn()!==$customer)throw new DomainException('Ungültiger Angebotskunde für Zahlungsbedingungen.');
+        // Nutzerauftrag 10.11.2026: Übersteuerung im Angebot im selben Lesestand erfassen.
+        $overrideAvailable=OfferPaymentTermsService::overrideAvailable($pdo);
+        $q=$pdo->prepare('SELECT customer_id'.($overrideAvailable?','.implode(',',OfferPaymentTermsService::OVERRIDE_COLUMNS):'').' FROM offers WHERE tenant_id=? AND id=?');$q->execute([$tenant,$offer]);
+        $row=$q->fetch(PDO::FETCH_ASSOC);
+        if($customer<1||!$row||(int)$row['customer_id']!==$customer)throw new DomainException('Ungültiger Angebotskunde für Zahlungsbedingungen.');
+        $override=$overrideAvailable?OfferPaymentTermsService::overrideFromRow($row):null;
         $paymentStore=new TenantCustomerPaymentTerms($pdo);
         if ($paymentStore->enabled()) {
             $relation=$paymentStore->read($tenant,$customer); $tiers=$relation['tiers'];
@@ -31,13 +35,14 @@ final class TenantOfferPdfPaymentTerms
         $net=$relation['payment_terms_days']??null;
         $net=$net!==null&&trim((string)$net)!==''?max(0,min(3650,(int)$net)):null;
         $cycle=trim((string)($relation['invoice_cycle']??''));
+        if($override!==null){$net=$override['payment_terms_days'];$cycle=$override['invoice_cycle'];$tiers=$override['tiers'];}
         $layout=new OfferStructureLayout(array_column($stand['structure_rules'],null,'area_key'));
         $daily=false;$other=false;
         foreach($stand['structure']['blocks'] as $block){
             if(OfferContactRoleService::isPrimaryDailyPriceBlock($block))$daily=true;
             elseif(OfferContactRoleService::countsAgainstPureDailyPrice($block,$layout))$other=true;
         }
-        return ['tenant_id'=>$tenant,'offer_id'=>$offer,'customer_id'=>$customer,'values'=>OfferPaymentTermsService::formatSnapshot($net,$cycle,$tiers,$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],$daily&&!$other)];
+        return ['tenant_id'=>$tenant,'offer_id'=>$offer,'customer_id'=>$customer,'values'=>OfferPaymentTermsService::formatSnapshot($net,$cycle,$tiers,$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],$daily&&!$other,$override!==null)];
     }
 
     /** Annual introduction only; older captures keep their original stored value. */

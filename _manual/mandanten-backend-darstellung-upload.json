@@ -1,0 +1,71 @@
+{
+    "date": "2026-11-09",
+    "status": "uploaded_hash_verified; nachtrag_provided_locally_tested",
+    "scope": "Weitere Mandanten (nicht Altmandant): Backend in deren Design (Kopf, Fußzeile, Farben, Logo, Favicon) und Menü/Kopf-/Fußaktionen ohne gesperrte Ziele; Wenzel unverändert",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none (wirkt mit vorhandenem TENANT_DESIGN_PARAMETERS=1 bzw. TENANT_WORKSPACE_UI=1)",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantBackendDesign.php",
+            "sha256": "d842083b05aada236871cd662492fa622b24ba5d6f2d26ad1971b3c9676295a0"
+        },
+        {
+            "path": "app/Tenancy/TenantNavigationFilter.php",
+            "sha256": "e30eac26e4868f2feca89ba25c8d13f64510234e589c4c6159d555ba392416d1"
+        },
+        {
+            "path": "app/Http/Controller/TenantBackendDesignController.php",
+            "sha256": "250bfc9ad33fc806627e749539e3b7e5fc8205a4104a392bce364aaf73573df8"
+        },
+        {
+            "path": "tests/tenant_backend_design_test.php",
+            "sha256": "b739b7cc8065ea15a3951dbcceff5293e1601d78033e6845fa0f6e5730ca02e4"
+        },
+        {
+            "path": "app/Http/TenantAreaBoundary.php",
+            "sha256": "83f1a0888872cf75adb3fe55538d45748ccb1c5be47070872dab64ef42b130a2"
+        },
+        {
+            "path": "app/Http/routes.php",
+            "sha256": "ea1e562d023bfc195c3ec89d356df84f974d2bfd382edea21e5aaa1448e39473"
+        },
+        {
+            "path": "app/Admin/Layout.php",
+            "sha256": "dbac0cf657d873146f2e7b963c25fa91c7a697d89c3ea2e1032ecf47da0072e6"
+        },
+        {
+            "path": "app/Views/WorkspaceRenderer.php",
+            "sha256": "c742e49387178da0bdf45572b594e0ccf7a5ba2b38e09bf0b32f93e6c3e825f0"
+        }
+    ],
+    "order": [
+        "Dateien in der angegebenen Reihenfolge hochladen, app/Admin/Layout.php zuletzt (braucht die neuen Klassen)",
+        "Auf weconnect.wecombi-intermodal.com neu laden: WeCombi-Logo, Fußzeile 'WeConnect', Menü nur mit freigegebenen Zielen",
+        "Auf weconnect.wenzel-logistics.com im Wenzel-Mandanten neu laden: unverändert"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-mandanten-backend-darstellung/",
+    "tests_local": [
+        "tests/tenant_backend_design_test.php neu (SQLite, synthetisch): am alten Code rot, am neuen grün",
+        "tests/tenant_area_boundary_test.php grün",
+        "30 Tests mit Bezug zu Layout/Navigation/Bereichsgrenze: vorher/nachher gleicher Exit-Code (18 grün, 12 rot im Bestand mit identischer Meldung; MariaDB-Tests mangels lokaler Instanz nicht ausführbar)",
+        "composer check grün"
+    ],
+    "open": [
+        "Sichtprüfung Desktop/Mobil mit vollständigem Layout nicht lokal durchgeführt (lokale Web-Testinstanz hängt an der defekten gemeinsamen MariaDB)",
+        "tenant_dashboard_design_preview_mariadb_test / tenant_wemail_design_mariadb_test nicht ausführbar (Datenbank)"
+    ],
+    "acceptance": {
+        "upload_check": "open",
+        "wecombi_visual": "open",
+        "wenzel_unchanged": "open"
+    },
+    "upload_note": "09.11.2026 12:24 UTC: die sieben Dateien sind hashgleich auf dem Server. Nachtrag Schreibtisch: WorkspaceRenderer.php neu, Test aktualisiert.",
+    "nachtrag": {
+        "anlass": "Angedockter Schreibtisch öffnete sich in WeCombi ohne Knopf und meldete einen Ladefehler (/system/workspace/* gesperrt).",
+        "upload": [
+            "app/Views/WorkspaceRenderer.php",
+            "tests/tenant_backend_design_test.php"
+        ]
+    }
+}

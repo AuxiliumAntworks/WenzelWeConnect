@@ -9,15 +9,15 @@ use Throwable;
 
 final class OfferTextTemplateService
 {
-    public static function deactivate(PDO $pdo, int $id, ?int $userId): void
+    public static function deactivate(PDO $pdo, int $id, ?int $userId, ?int $tenant = null): void
     {
         if ($id <= 0) { return; }
-        // Text templates of another tenant stay unchangeable on this page (LegacyOfferResourceFilter).
-        $pdo->prepare('UPDATE offer_text_templates SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 'offer_text_templates'))
+        // Only own text templates are changeable (tenant path: the tenant's; previous path: LegacyOfferResourceFilter).
+        $pdo->prepare('UPDATE offer_text_templates SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id'.self::own($pdo, 'offer_text_templates', $tenant))
             ->execute([':user'=>$userId, ':id'=>$id]);
     }
 
-    public static function save(PDO $pdo, int $id, array $input, ?int $userId): int
+    public static function save(PDO $pdo, int $id, array $input, ?int $userId, ?int $tenant = null): int
     {
         $freight = trim((string)($input['freight_type'] ?? 'general'));
         if (!array_key_exists($freight, self::freightTypes())) { $freight = 'general'; }
@@ -35,20 +35,30 @@ final class OfferTextTemplateService
         ];
         if ($id > 0) {
             $params[':id'] = $id;
-            $pdo->prepare('UPDATE offer_text_templates SET block_id=:block_id,title=:title,freight_type=:freight_type,content=:content,text_align=:text_align,is_default=:is_default,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 'offer_text_templates'))->execute($params);
+            $pdo->prepare('UPDATE offer_text_templates SET block_id=:block_id,title=:title,freight_type=:freight_type,content=:content,text_align=:text_align,is_default=:is_default,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id'.self::own($pdo, 'offer_text_templates', $tenant))->execute($params);
         } else {
             $params[':created_by'] = $userId;
             $pdo->prepare('INSERT INTO offer_text_templates (block_id,title,freight_type,content,text_align,is_default,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:block_id,:title,:freight_type,:content,:text_align,:is_default,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW())')->execute($params);
             $id = (int)$pdo->lastInsertIdForTable('offer_text_templates');
+            // Decision T4: a new text template belongs to the creating tenant (previous path: the legacy owner).
+            \App\Tenancy\TenantOfferTemplateMaintenance::register($pdo, 'text_template', $id, $tenant);
         }
         return $id;
     }
 
-    public static function settingsData(PDO $pdo, int $editId): array
+    /** Decision T8: rows of the selected tenant tab; without tab the workspace rule (TenantOfferTemplateMaintenance::own). */
+    private static function own(PDO $pdo, string $alias, ?int $tenant): string
+    {
+        return $tenant === null
+            ? \App\Tenancy\TenantOfferTemplateMaintenance::own($pdo, 'text_template', $alias)
+            : \App\Tenancy\TenantOfferTemplateMaintenance::ownFor($pdo, 'text_template', $alias, $tenant);
+    }
+
+    public static function settingsData(PDO $pdo, int $editId, ?int $tenant = null): array
     {
         $edit = null;
         if ($editId > 0) {
-            $stmt = $pdo->prepare('SELECT t.* FROM offer_text_templates t WHERE t.id=:id'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 't'));
+            $stmt = $pdo->prepare('SELECT t.* FROM offer_text_templates t WHERE t.id=:id'.self::own($pdo, 't', $tenant));
             $stmt->execute([':id'=>$editId]);
             $edit = $stmt->fetch() ?: null;
         }
@@ -58,7 +68,7 @@ final class OfferTextTemplateService
             'freightTypes'=>self::freightTypes(),
             'alignments'=>OfferTextAlignmentService::options(),
             'blocks'=>$pdo->query('SELECT id,name,code FROM offer_blocks WHERE is_active=1 ORDER BY sort_order,name')->fetchAll(),
-            'rows'=>$pdo->query('SELECT t.*,b.name AS block_name,b.code AS block_code FROM offer_text_templates t LEFT JOIN offer_blocks b ON b.id=t.block_id WHERE 1=1'.\App\Tenancy\LegacyOfferResourceFilter::condition($pdo, 'text_template', 't').' ORDER BY t.is_active DESC,t.freight_type,t.sort_order,t.title')->fetchAll(),
+            'rows'=>$pdo->query('SELECT t.*,b.name AS block_name,b.code AS block_code FROM offer_text_templates t LEFT JOIN offer_blocks b ON b.id=t.block_id WHERE 1=1'.self::own($pdo, 't', $tenant).' ORDER BY t.is_active DESC,t.freight_type,t.sort_order,t.title')->fetchAll(),
         ];
     }
 

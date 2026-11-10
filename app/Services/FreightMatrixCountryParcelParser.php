@@ -2,22 +2,49 @@
 declare(strict_types=1);
 namespace App\Services;
 
-/** Country rows, weight columns and a separately identified collection tariff. */
+/** Country rows, weight columns and an optional, separately identified collection tariff. */
 final class FreightMatrixCountryParcelParser
 {
+    private const WEIGHT_HEADER = '/^(?:bis\s+)?(\d+(?:[,.]\d{1,3})?)\s*kg$/iu';
+
     public static function matches(array $lines): bool
     {
         foreach ($lines as $line) {
             $cells = FreightMatrixImportSelection::cells($line);
             if (preg_match('/^bis\s+\d+(?:[,.]\d+)?\s*kg$/iu', $cells[1] ?? '')) return true;
+            if (self::isPlainWeightHeader($cells)) return true;
         }
         return false;
+    }
+
+    /**
+     * Nutzerentscheidung 09.11.2026: „5 kg“ without „bis“ is the upper limit.
+     * Only a header row with an empty first cell and nothing but weights is
+     * accepted, so data rows such as „1/2 Pal. | 100 kg | 10,36“ stay with
+     * their own parsers.
+     */
+    private static function isPlainWeightHeader(array $cells): bool
+    {
+        while ($cells && end($cells) === '') array_pop($cells);
+        if (($cells[0] ?? null) !== '' || count($cells) < 3) return false;
+        foreach (array_slice($cells, 1) as $cell) {
+            if (!preg_match(self::WEIGHT_HEADER, $cell)) return false;
+        }
+        return true;
     }
 
     public static function countryCode(string $name): ?string
     {
         $name = mb_strtolower(trim(preg_replace('/\*{2}$/u', '', $name) ?? $name));
-        $aliases = ['bosnien'=>'BA', 'lichtenstein'=>'LI', 'großbritanien'=>'GB', 'großbritannien'=>'GB'];
+        // Source labels such as „Belgien (Belgien)“: the parenthesised name may
+        // not point to another country than the leading name.
+        if (preg_match('/^(.+?)\s*\(([^()]+)\)$/u', $name, $parts)) {
+            $outer = self::countryCode($parts[1]);
+            $inner = self::countryCode($parts[2]);
+            return $outer !== null && ($inner === null || $inner === $outer) ? $outer : null;
+        }
+        // Nutzerentscheidung 09.11.2026: „England“ is stored as GB.
+        $aliases = ['bosnien'=>'BA', 'lichtenstein'=>'LI', 'großbritanien'=>'GB', 'großbritannien'=>'GB', 'england'=>'GB'];
         if (isset($aliases[$name])) return $aliases[$name];
         foreach (\App\Support\CountryNormalizer::definitions() as $code => $labels) {
             foreach ($labels as $label) {
@@ -50,11 +77,11 @@ final class FreightMatrixCountryParcelParser
                         $returnColumn = $column;
                     }
                 }
-                if (!preg_match('/^bis\b/iu', $cells[1] ?? '')) continue;
+                if (!preg_match('/^bis\b/iu', $cells[1] ?? '') && !self::isPlainWeightHeader($cells)) continue;
                 $header = true;
                 $last = 0.0;
                 foreach (array_slice($cells, 1, null, true) as $column => $cell) {
-                    if (!preg_match('/^bis\s+(\d+(?:[,.]\d{1,3})?)\s*kg$/iu', $cell, $m)) {
+                    if (!preg_match(self::WEIGHT_HEADER, $cell, $m)) {
                         $errors[] = 'Ungültige Gewichtsüberschrift in Spalte '.($column + 1).'.'; continue;
                     }
                     $weight = (float)str_replace(',', '.', $m[1]);
@@ -64,7 +91,8 @@ final class FreightMatrixCountryParcelParser
                     $label = FreightMatrixCatalogService::weightTierLabel(null, $weight);
                     $columns[$column] = ['kind'=>$kind, 'weight_to_kg'=>$weight, 'label'=>($kind === 'collection' ? 'Rückholer · ' : '').$label];
                 }
-                if (count($columns) < 2 || count($columns) > 20 || $returnColumn === null || $returnColumn !== count($columns)) $errors[] = 'Erwartet werden Gewichtsspalten und zuletzt die gesondert bezeichnete Rückholer-Spalte.';
+                // Nutzerentscheidung 09.11.2026: the Rückholer column is optional, but if present it is the last column.
+                if (count($columns) < 2 || count($columns) > 20 || ($returnColumn !== null && $returnColumn !== count($columns))) $errors[] = 'Erwartet werden mindestens zwei Gewichtsspalten; eine gesondert bezeichnete Rückholer-Spalte steht gegebenenfalls zuletzt.';
                 continue;
             }
             $sourceName = trim($cells[0] ?? '');

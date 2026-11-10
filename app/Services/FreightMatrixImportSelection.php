@@ -44,6 +44,12 @@ final class FreightMatrixImportSelection
         if (FreightMatrixCountryParcelParser::matches($lines)) {
             return FreightMatrixCountryParcelParser::validate($input, $lines, $basis);
         }
+        // Nutzerentscheidung 09.11.2026: the chosen basis decides the parser. With
+        // Palettenpreise/Sendungspreise, „1/bis/ab N <Lademittel>“ are quantity
+        // tiers of any catalog load unit, never package weight tiers.
+        if (in_array($basis, ['FP', 'VP'], true) && (FreightMatrixPalletTierParser::matches($lines) || FreightMatrixPalletTierParser::matchesAnyUnit($lines))) {
+            return FreightMatrixPalletTierParser::validate($input, $lines, $basis, true);
+        }
         if (FreightMatrixPalletTierParser::matches($lines)) {
             return FreightMatrixPalletTierParser::validate($input, $lines, $basis);
         }

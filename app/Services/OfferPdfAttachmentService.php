@@ -11,7 +11,7 @@ final class OfferPdfAttachmentService
     /** Existing public/mail filename; use only an already authorized offer row. */
     public static function filename(array $offer): string
     {
-        return 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
+        return 'ANGEBOT-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
     }
 
     public static function create(PDO $pdo, ?int $actorId, int $offerId): array {

@@ -17,7 +17,11 @@ $zoneCount = max(1, count($group['zones']));
 $firstColPct = $zoneCount >= 9 ? 12.0 : ($zoneCount >= 6 ? 14.0 : 16.0);
 $isCountryParcel = ($group['tariff_basis'] ?? '') === 'PARCEL_COUNTRIES';
 if ($isCountryParcel) $firstColPct=22.0;
-$zoneColPct = round((100.0 - $firstColPct) / $zoneCount, 6);
+// Nutzerauftrag 09.11.2026: optionale Spalte „Hinweis“ rechts nach den Preisen, nur
+// wenn diese Frachttabelle mindestens einen Hinweis enthält. Ohne Hinweis unverändert.
+$hasHints = !empty($group['has_hints']);
+$hintColPct = $hasHints ? ($zoneCount >= 6 ? 14.0 : 20.0) : 0.0;
+$zoneColPct = round((100.0 - $firstColPct - $hintColPct) / $zoneCount, 6);
 $matrixFontSizePt = $zoneCount >= 10 ? 7.6 : ($zoneCount >= 9 ? 8.2 : ($zoneCount >= 8 ? 8.6 : ($zoneCount >= 7 ? 9.0 : 0.0)));
 $matrixHorizontalPaddingMm = $zoneCount >= 10 ? 0.45 : ($zoneCount >= 9 ? 0.55 : ($zoneCount >= 8 ? 0.65 : ($zoneCount >= 7 ? 0.8 : 1.5)));
 $cellRightPaddingAndFont = 'padding-right:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;'
@@ -27,7 +31,9 @@ $firstCellStyle = 'padding-left:0;'.$cellRightPaddingAndFont;
 $singleLineValueStyle = 'white-space:nowrap;overflow-wrap:normal;word-wrap:normal;line-height:1.15;';
 $firstColStyle = 'width:'.number_format($firstColPct, 6, '.', '').'%;min-width:'.number_format($firstColPct, 6, '.', '').'%;max-width:'.number_format($firstColPct, 6, '.', '').'%;';
 $zoneColStyle = 'width:'.number_format($zoneColPct, 6, '.', '').'%;min-width:'.number_format($zoneColPct, 6, '.', '').'%;max-width:'.number_format($zoneColPct, 6, '.', '').'%;';
-$matrixColspan = $zoneCount + 1;
+$hintColStyle = 'width:'.number_format($hintColPct, 6, '.', '').'%;min-width:'.number_format($hintColPct, 6, '.', '').'%;max-width:'.number_format($hintColPct, 6, '.', '').'%;';
+$hintCellStyle = $hintColStyle.'padding-left:2mm;'.$cellRightPaddingAndFont.'text-align:left;white-space:normal;overflow-wrap:break-word;';
+$matrixColspan = $zoneCount + 1 + ($hasHints ? 1 : 0);
 $matrixRuleRow = '<tr><td colspan="'.$matrixColspan.'" style="padding:0;height:0.22mm;line-height:0.22mm;font-size:0;background:#9aa3af;border:0;">&nbsp;</td></tr>';
 $matrixPadding = isset($spacingTiers) ? \App\Services\FreightMatrixPdfSpacingTiers::padding($spacingTiers, count($group['rows'])) : null;
 $matrixDataPadding = $matrixPadding === null ? '' : 'padding-top:'.number_format($matrixPadding, 2, '.', '').'mm;padding-bottom:'.number_format($matrixPadding, 2, '.', '').'mm;';
@@ -36,6 +42,7 @@ $html .= '<table class="data freight-matrix'.$matrixRowClass.'" style="width:100
 foreach ($group['zones'] as $_zone) {
     $html .= '<col style="'.$zoneColStyle.'">';
 }
+if ($hasHints) { $html .= '<col style="'.$hintColStyle.'">'; }
 $html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$firstCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">'.htmlspecialchars($firstColumnLabel).'</th>';
 foreach ($group['zones'] as $zoneId => $zone) {
     $label = trim((string)($zone['label'] ?? ''));
@@ -43,12 +50,14 @@ foreach ($group['zones'] as $zoneId => $zone) {
     $headerHtml = $weightColumnHeaders !== null ? nl2br(htmlspecialchars($weightColumnHeaders[$zoneId]), false) : htmlspecialchars($label);
     $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'text-align:right;'.($weightColumnHeaders !== null ? 'vertical-align:top;' : '').'">'.$headerHtml.'</th>';
 }
+if ($hasHints) { $html .= '<th style="'.$hintCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">Hinweis</th>'; }
 $html .= '</tr>'.$matrixRuleRow;
 if ($hasPlzRow) {
     $html .= '<tr><th style="'.$firstColStyle.$firstCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
     foreach ($group['zones'] as $zone) {
         $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.$zone['plz_html'].'</th>';
     }
+    if ($hasHints) { $html .= '<th style="'.$hintCellStyle.'"></th>'; }
     $html .= '</tr>';
 }
 $html .= '</thead><tbody>'.$matrixRuleRow;
@@ -59,6 +68,7 @@ foreach ($group['rows'] as $rowId => $row) {
         $cell = $group['cells'][$rowId][$zoneId] ?? null;
         $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$matrixDataPadding.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : ($zoneId === 'component_total' ? '<strong>'.htmlspecialchars($cell['display_price']).'</strong>' : htmlspecialchars($cell['display_price']))).'</td>';
     }
+    if ($hasHints) { $html .= '<td style="'.$hintCellStyle.$matrixDataPadding.'">'.htmlspecialchars((string)($row['hint'] ?? '')).'</td>'; }
     $html .= '</tr>';
 }
 $html .= '</tbody></table>';

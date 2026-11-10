@@ -23,6 +23,8 @@ final class ContactSignatureController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.edit');
+        // Decisions W2/W3: in the tenant offer path the same customer right as on the customer page; central AI access.
+        if(\App\Tenancy\LegacyOfferTenantGate::active()&&($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.contacts.edit'))){http_response_code(403);return \e($m);}
         return $this->extract();
     }
 

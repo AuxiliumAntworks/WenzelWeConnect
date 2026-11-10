@@ -31,9 +31,18 @@ final class AiRecognitionCatalog
                 'title'=>'Frachtmatrizenimport', 'icon'=>'table', 'service'=>FreightMatrixAiService::class,
                 'default_model'=>'gpt-5.4-mini',
                 'description'=>'Zonen, Mengen, Lademeter, Gewichtsstaffeln und Preise aus Excel-Tabellen, CSV und Screenshots erkennen.',
-                'context'=>'Die ausdrücklich übergebene Tabelle oder der Screenshot einschließlich sichtbarer Kopftexte sowie gewählte Preisbasis, Land und Lademittel werden an OpenAI gesendet. Keine zusätzlichen Kundendaten. Import nur nach Vorschau und Bestätigung; Bildlesefehler anhand des Screenshots prüfen.',
+                'context'=>'Die ausdrücklich übergebene Tabelle oder der Screenshot einschließlich sichtbarer Kopftexte sowie gewählte Preisbasis, Land und Lademittel (im neuen Importablauf zusätzlich die gewählten Zonenangaben) werden an OpenAI gesendet. Keine zusätzlichen Kundendaten. Import nur nach Vorschau und Bestätigung; Bildlesefehler anhand des Screenshots prüfen.',
                 'example'=>'Zum Beispiel: Hinweise auf Zuschläge getrennt ausweisen; keine fehlenden Preise ergänzen.',
-                'options'=>[],
+                // Nutzerentscheidung 09.11.2026 (E10): Testschalter für den neuen Importablauf, standardmäßig aus.
+                'options'=>[
+                    'use_layout_import'=>['label'=>'Neuen Importablauf verwenden (Lageerkennung, Testphase)','default'=>false],
+                ],
+                // Nutzerentscheidung 09.11.2026 (E9/E10): eigene, versionierte Anweisung als reiner Text.
+                'text_fields'=>[
+                    'layout_instructions'=>['label'=>'Anweisung Lageerkennung','default'=>FreightMatrixAiLayout::DEFAULT_INSTRUCTIONS, 'rows'=>14],
+                ],
+                'text_fields_title'=>'Anweisung Lageerkennung (neuer Importablauf)',
+                'text_fields_intro'=>'Gilt nur, wenn „Neuen Importablauf verwenden“ unter „Weitere Einstellungen“ eingeschaltet ist. Die KI bestimmt damit nur, wo Zonen, Zeilenbezeichnungen und Preise stehen; Bedeutung und Prüfung übernimmt WeConnect. Die Anweisung wird gemeinsam mit der bisherigen Anweisung versioniert; die zusätzlichen Regeln unter „Weitere Einstellungen“ gelten für beide Abläufe.',
             ],
             'mail_offer'=>[
                 'title'=>'Angebot aus Mail', 'icon'=>'mail', 'service'=>MailOfferAiService::class,

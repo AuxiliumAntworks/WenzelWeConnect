@@ -27,6 +27,11 @@ final class AuthenticationController extends AbstractController
     public function logout(): void
     {
         Audit::log('logout', \current_user_id());
+        // Verknüpfte Mandantenkonten mit abmelden; nicht im Ansichtswechsel/Impersonation (fremdes Konto).
+        if (!Auth::isImpersonating() && !Auth::isViewAsActive()) {
+            try { (new \App\Auth\AccountLinkService(Database::pdo()))->logoutLinked((int)(Auth::user()['id'] ?? 0), microtime(true)); }
+            catch (\Throwable) { /* Abmelden darf daran nicht scheitern. */ }
+        }
         session_destroy();
         $this->redirect('/system/login');
     }

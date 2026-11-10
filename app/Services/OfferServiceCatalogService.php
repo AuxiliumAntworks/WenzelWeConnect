@@ -276,6 +276,7 @@ final class OfferServiceCatalogService
                     'price_note' => trim((string)($row['price_note'] ?? '')),
                     'scale_rows' => \App\Services\OfferServiceOptionsService::scaleRowsNormalize($row['scale_json'] ?? []),
                     'countries' => self::countriesFromDb($row['countries_json'] ?? ''),
+                    ...(IntermodalServiceSurcharge::normalize($row['relation_calculation'] ?? null) === IntermodalServiceSurcharge::PER_RELATION ? [IntermodalServiceSurcharge::KEY=>IntermodalServiceSurcharge::PER_RELATION] : []),
                     'is_active' => (int)($row['is_active'] ?? 1),
                     'sort_order' => (int)($row['sort_order'] ?? 100),
                 ];

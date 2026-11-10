@@ -18,7 +18,9 @@ final class ParcelCountryMatrixPresentation
         $expectedNumber=1;
         $lastShippingWeight=0.0;
         foreach ($layout['columns'] as $number=>$column) {
-            if ((int)$number!==$expectedNumber++ || ($column['kind'] ?? '') !== ((int)$number===count($layout['columns']) ? 'collection' : 'shipping')) throw new DomainException('Uneindeutige Paketspalten.');
+            // The Rückholer (collection) column is optional; if present it must be the last column.
+            $kind=$column['kind'] ?? '';
+            if ((int)$number!==$expectedNumber++ || !($kind==='shipping' || ($kind==='collection' && (int)$number===count($layout['columns'])))) throw new DomainException('Uneindeutige Paketspalten.');
             if (!in_array($column['kind']??'', ['shipping','collection'],true) || !is_numeric($column['weight_to_kg']??null) || (float)$column['weight_to_kg']<=0) throw new DomainException('Ungültige Paket-Gewichtsgrenze.');
             if ($column['kind']==='shipping') {
                 if ((float)$column['weight_to_kg']<=$lastShippingWeight) throw new DomainException('Ungeordnete Paket-Gewichtsgrenzen.');

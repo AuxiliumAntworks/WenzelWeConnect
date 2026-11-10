@@ -42,6 +42,9 @@ final class UserAdministrationController extends AbstractController
             if (!empty($definition['permission'])) { $permissions[$definition['permission']] = Auth::can($definition['permission']); }
         }
         $result = UserProfileService::process(Database::pdo(), Auth::user() ?: [], $permissions, $_GET, $_POST, $_SERVER, $_SESSION, \current_user_id());
+        if (isset($result['data']) && is_array($result['data'])) {
+            $result['data']['accountLinks'] = AccountLinkController::profileData((int)\current_user_id(), $_SERVER, $_SESSION);
+        }
         $this->respond($result, 'users/profile');
     }
 

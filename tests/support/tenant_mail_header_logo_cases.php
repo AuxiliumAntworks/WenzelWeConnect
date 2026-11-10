@@ -10,7 +10,14 @@ foreach([0=>[],11=>['asset:main_logo_mail'=>$legacy],22=>[]] as $scope=>$values)
 $backfill=new Backfill($pdo);check($backfill->run(1)['missing_before']===1,'Backfill preview detects only referenced legacy file');
 check($backfill->run(1,true)['copied']===1,'Legacy file copied to owning tenant');check($backfill->run(1,true)['copied']===0,'Backfill repeat safe');
 rejected(fn()=>$backfill->run(2,true),DomainException::class);
-$logos=new HeaderLogo($pdo);check(!$logos->ready(),'Picker stays inactive before legacy assignment');
+$logos=new HeaderLogo($pdo);check($logos->ready(),'Picker available before legacy assignment');
+// Before the legacy assignment only the tenant's own profile logos are offered; inherited base files stay hidden.
+$preBase=(new Media($pdo,0))->store('main_logo_mail',$png.'prebase','prebase.png');$pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=0')->execute([json_encode(['asset:main_logo_mail'=>$preBase])]);
+$own11=$logos->choices(1,11);check(count($own11)===1&&$own11[0]['owner']===11&&$own11[0]['sha256']===$legacy,'Own tenant logo offered before legacy assignment');
+check($logos->choices(1,22)===[],'Inherited base logo not offered before legacy assignment');check($logos->choices(1,0)===[],'Base profile offers no legacy logo before assignment');
+[$p,$in]=$make(1,22);$in['system_mail_template_logo_url']=HeaderLogo::url(22,$preBase);
+rejected(fn()=>$configuration->save(1,22,$p['revision'],$p['base_revision'],$p['profile_revision'],$in),DomainException::class);check($logos->published(22,$preBase)===null,'Inherited base logo cannot be published before assignment');
+$pdo->exec("UPDATE tenant_design_parameter_profiles SET values_json='[]' WHERE scope_id=0");
 $pdo->exec('INSERT INTO tenant_brand_media_legacy_assignment(id,legacy_tenant_id,actor_id) VALUES(1,11,1)');
 rejected(fn()=>(new Media($pdo,22))->read($legacy),DomainException::class);
 $a=(new Media($pdo,22))->store('main_logo_mail',$png,'tenant22.png');

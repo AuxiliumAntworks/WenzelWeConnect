@@ -1,0 +1,18 @@
+{
+ "date": "2026-11-09",
+ "status": "provided",
+ "scope": "Angebotsliste: Widerrufszusatz („bis auf Widerruf“) als eigene, umbrechbare Zeile unter „gültig bis …“ statt angehängt an die nicht umbrechende Datumszeile. Behebt die überbreite Tabelle (Status/Aktion rechts abgeschnitten) in /system/offers und im Kunden-Tab.",
+ "online_writes": false,
+ "migration": null,
+ "upload_files": [
+  {"path": "app/Views/offers/list-table.php", "sha256": "64c143570c326e3c6526c05785e77fc7e6dbcc4bf7f9e12c871f3c798ab6e330", "kind": "geändert", "server_sha256_before": "f0b73a8f5874957cb431b416d8661a22b1380e3c79e45d4ada846bfbfffde7fc"},
+  {"path": "public/assets/admin/mobile-entity-lists.css", "sha256": "508498b34087f5e7ef21c799d3453874fccc0ef52aef5d0b9e52c3b8ccf61d28", "kind": "geändert", "server_sha256_before": "248195db441f9c399b93bb6e83014f242052db0ef38eb429ce5069383333e650"}
+ ],
+ "not_for_upload": ["tests/offer_list_compact_browser_test.js", "tests/support/offer_list_filters_page.php"],
+ "order": ["public/assets/admin/mobile-entity-lists.css", "app/Views/offers/list-table.php"],
+ "cache": "CSS-Version per Inhalts-Hash in app/Views/offers/index.php; kein manueller ?v=-Bump.",
+ "backup": "../WeConnect-Sicherungen/20261109-angebotsliste-datumsspalte/",
+ "checks_local": ["tests/offer_list_compact_browser_test.js (neu: Karte läuft mit Widerrufszusatz nicht über, 1440/1280/390)", "tests/offer_list_row_link_browser_test.js", "tests/offer_list_filters_browser_test.js", "tests/offer_lists_shared_table_test.php", "tests/offer_validity_revocation_test.php", "tests/offer_list_contacts_test.php"],
+ "known_red_baseline": ["tests/mobile_offer_customer_lists_test.php (Zeile 34, identisch im Ausgangsstand)"],
+ "acceptance_open": "Produktive Sichtprüfung /system/offers?scope=all Seite 1 (enthält WEL26-00869 mit Widerrufszusatz)."
+}

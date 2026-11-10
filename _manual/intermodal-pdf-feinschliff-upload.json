@@ -1,0 +1,101 @@
+{
+ "date": "2026-11-05",
+ "status": "uploaded",
+ "scope": "Intermodal-PDF-Feinschliff: keine dicke Linie über Relationsköpfen (Intermodal und Tagespreise inkl. Touren), größeres Richtungssymbol (→/⇄), „Anzahl × Lademittel“ vorne in jeder Preiszeile, bei Neutral keine Angabe B2B/B2C (PDF) und B2C-Häkchen ausgeblendet (Wert bleibt); Vorbelegung „Besonderheiten“ für neue Relationen in der Bausteinpflege des Intermodal-Bausteins (Intermodal-Vorbelegung bleibt beim Speichern erhalten). Nachtrag: Kopf nur „RELATION 01“ (ohne „INTERMODAL NEUTRAL/DIREKT“), grüne senkrechte Linie (Primärfarbe) links entlang jeder Intermodal-Relation, je Teilblock gesetzt, damit beim Seitenumbruch kein Linienstück zurückbleibt; Tagespreise unverändert.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Views/IntermodalRelationPdfRenderer.php",
+   "sha256": "304c6af36b813ab6118935e67ce895953d62c461710d0f8bf3fe9bc3cc24c1dc",
+   "kind": "geändert",
+   "server_before_sha256": "580627e6c8608c3d224d0b9f3360f4154d58dff3d339f225db7f80361fa19e3f"
+  },
+  {
+   "path": "app/Views/OfferFreightSpotRenderer.php",
+   "sha256": "41c57066a243d6328afb5c2a3808dccd141d449551186565bea0e95f9386fa05",
+   "kind": "geändert",
+   "server_before_sha256": "74a01f04a4aa52573be92e2dfe498f484574e63baaa7ea66895cbba7f37b09f8"
+  },
+  {
+   "path": "app/Views/offers/spot/tour-output.php",
+   "sha256": "811fc77b275069790b6d23ef83c9f0e1657eee73d489aa2eadeb13aaadea726a",
+   "kind": "geändert",
+   "server_before_sha256": "7869c345a13566b0c61f38bc9b6a30f5a362aa975b1873f3daa639c86029ab5f"
+  },
+  {
+   "path": "app/Views/intermodal/relation.php",
+   "sha256": "64596187aab8b5b18cd53411aec49a5f699e30808e958e739dc8a966f9e30696",
+   "kind": "geändert",
+   "server_before_sha256": "b69e805da9a85db44e33c11e4d8858db89c7f3000c9cbcac6663cdaed6870392"
+  },
+  {
+   "path": "app/Views/intermodal/form.php",
+   "sha256": "8ffa525ef78dee24b0db25096a8c30b38d2d6988b7b25a675ed0a92c3aa35abf",
+   "kind": "geändert",
+   "server_before_sha256": "06c35118e103a3cbfce5c7bb8751af733f41ea2b626a74c963a030e37e34d97a"
+  },
+  {
+   "path": "app/Services/IntermodalRenderer.php",
+   "sha256": "a9b7279f1fbdfeebb218b57dad435ab501e1bc3bc1bfaea05cc4a85e5323c34e",
+   "kind": "geändert",
+   "server_before_sha256": "9d0d7618acbe65756e83ed723202c74f09a27b4a2218853cff37d4b7f2114de2"
+  },
+  {
+   "path": "app/Services/IntermodalRelationData.php",
+   "sha256": "d589f93604a7012a5fdea7c042a9317d51d1b4648e551a246fc1fc6fa5c83e17",
+   "kind": "geändert",
+   "server_before_sha256": "836fae5349e2a9a3082ed4d8dbe6cf8bedeeefe7206eb07ad18a31056e45ee4e"
+  },
+  {
+   "path": "app/Http/Controller/OfferController.php",
+   "sha256": "40de16d8f172137f09a6196308a9b79d96bdbaa870561d6d89f49a8006589ea5",
+   "kind": "geändert",
+   "server_before_sha256": "618d264678b3b2c013ce74a263858531cc56fd0b9d4a885eaf8e5f2a6dd03c30"
+  },
+  {
+   "path": "app/Views/offers/block-edit.php",
+   "sha256": "078295705b87c7f127460bb2715e407f46138d30da5bd0fd5e3bb1d473820eec",
+   "kind": "geändert",
+   "server_before_sha256": "634a7c25505a50278a69027a2797c59b96593c1269ab5fd5fb83de6c53448724"
+  },
+  {
+   "path": "app/Views/settings/blocks.php",
+   "sha256": "4e12de3e4b81f4f3274a0f7bc8960905ca1f78916d3aa28a1d913c576ea7c377",
+   "kind": "geändert",
+   "server_before_sha256": "7ad73d1da84a163548a37545592c8a3e1b563c34b531a77e3224e7d9fa4ecf64"
+  },
+  {
+   "path": "app/Services/OfferBlockCatalogActionService.php",
+   "sha256": "9b141747271f8a5876bcea61f138898cdc0e2b6fbd9c6d23f22a2ea50c6580bf",
+   "kind": "geändert",
+   "server_before_sha256": "f09bdc53eb894cd91140db5d7f2e47c5fe281e2b7738fd87587da7352f6400e7"
+  }
+ ],
+ "migration": [],
+ "order": "Alle 11 Dateien hochladen; keine Migration. Zusätzlich offen aus dem Vorpaket: OfferMiniTableRenderer.php und OfferContentRenderer.php (intermodal-kompakt-storno-upload.json).",
+ "activation": "Sofort aktiv. Tagespreis-PDFs zeigen ab dann keine dicke Linie mehr über den Relations-/Tourköpfen (Nutzerentscheidung). Vorbelegung Besonderheiten in den Bausteineinstellungen des Bausteins „Intermodale Zustellung“ pflegen.",
+ "rollback": "Dateien aus ../WeConnect-Sicherungen/20261105-intermodal-pdf-feinschliff/server/ hochladen.",
+ "server_check": "05.11.2026 lesend: 10 Dateien = lokaler Stand vor dieser Änderung (davon IntermodalRelationPdfRenderer, relation.php bereits mit Vorpaket online), IntermodalRenderer.php = lokaler Stand ohne Parameter relationDefaults.",
+ "tests": "Intermodal-PHP-Tests, Mandanten-PDF (mPDF), Tourtest (angepasst), Regressionssatz 210 Tests ohne neue Abweichung; beide Intermodal-Browsertests grün; PDFs Neutral/Direkt und Tagespreis visuell geprüft.",
+ "local_only": [
+  "tests/intermodal_relation_extension_test.php",
+  "tests/intermodal_relation_extension_browser_test.js",
+  "tests/tenant_offer_pdf_intermodal_test.php",
+  "tests/intermodal_quick_entry_test.php",
+  "tests/offer_freight_tour_test.php",
+  "_manual/intermodal-pdf-feinschliff.md",
+  "_manual/intermodal-pdf-feinschliff-upload.json",
+  "_docs/grafik-und-designregeln.md",
+  "_manual/CHANGELOG.md"
+ ],
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261105-intermodal-pdf-feinschliff/",
+  "files": 11,
+  "database": "nicht nötig"
+ },
+ "open": [
+  "Produktive Abnahme PDF Angebot 702",
+  "Paket 3 Laufzeiten je Zielland"
+ ],
+ "production_log": "05.11.2026 lesend bestätigt: alle 11 Dateien hashgleich."
+}

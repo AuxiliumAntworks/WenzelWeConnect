@@ -63,7 +63,7 @@ foreach (['html','plain'] as $format) {
     tourCheck(str_contains($prefix, '€ 85,25') && str_contains($prefix, '€ 255,75'), 'Currency prefix is respected.');
 }
 $html = Renderer::html($data);
-tourCheck(str_contains($html, 'Gesamtpreis Tour') && str_contains($html, '<thead>') && str_contains($html, 'border-top:0.9mm solid #82BC21'), 'Structured FTL-style output and price table.');
+tourCheck(str_contains($html, 'Gesamtpreis Tour') && str_contains($html, '<thead>') && !str_contains($html, 'border-top:0.9mm'), 'Structured FTL-style output and price table.');
 tourCheck(!str_contains(Renderer::html(['spot_tours'=>$tariff]), 'Gesamtpreis Tour'), 'No invented total without duration.');
 
 foreach (['html','plain'] as $format) {

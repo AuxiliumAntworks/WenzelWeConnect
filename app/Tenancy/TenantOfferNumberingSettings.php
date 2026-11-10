@@ -11,7 +11,7 @@ use Throwable;
 /** Edits the effective counter store; the Wenzel legacy bridge never serves another tenant. */
 final class TenantOfferNumberingSettings
 {
-    public const DEFAULTS=['default_validity_days'=>'14','default_currency'=>'EUR','default_wenzel_contact_id'=>'0'];
+    public const DEFAULTS=['default_validity_days'=>'14','default_currency'=>'EUR','default_wenzel_contact_id'=>'0','offer_contact_optional'=>'0'];
     private const STEMS=['offers'=>'offer','customers'=>'customer','cooperations'=>'cooperation'];
     public function __construct(private readonly PDO $pdo) {}
     public function contexts(int $actor): array { return (new TenantOperationSettings($this->pdo))->contexts($actor,'numbering'); }
@@ -39,6 +39,11 @@ final class TenantOfferNumberingSettings
         $s=$this->pdo->prepare('SELECT values_json FROM tenant_offer_numbering_defaults WHERE tenant_id=?');$s->execute([$tenant]);$raw=$s->fetchColumn();
         return $raw===false?self::DEFAULTS:array_replace(self::DEFAULTS,json_decode($raw,true,512,JSON_THROW_ON_ERROR));
     }
+    /** Nutzerauftrag 09.11.2026: je Mandant wartbar, ob Angebote ausdrücklich ohne Kunden-Ansprechpartner gespeichert werden dürfen. Altpfad (ohne Mandant) liest den Wenzel-Wert aus offer_settings. */
+    public static function contactOptional(PDO $pdo,?int $tenant): bool {
+        if($tenant===null)return OfferSettingStore::get($pdo,'offer_contact_optional','0')==='1';
+        return ((new self($pdo))->defaults($tenant)['offer_contact_optional']??'0')==='1';
+    }
     public function load(int $actor,int $tenant,?\DateTimeInterface $date=null,bool $lock=false): array {
         $date=\App\Services\AnnualNumberSequence::date($date);
         $annual=\App\Services\AnnualNumberSequence::enabled($this->pdo);
@@ -62,11 +67,13 @@ final class TenantOfferNumberingSettings
             }
         }
         if($annual)foreach($ranges as $kind=>&$r){$r['next_value']=\App\Services\AnnualNumberSequence::next($this->pdo,$legacy?null:$tenant,$kind,(int)$r['next_value'],$date,$lock);if(\App\Services\AnnualNumberSequence::annual($kind))$r['number_year']=(int)$date->format('Y');}unset($r);
+        $sharedCustomers=$this->sharedCustomers($tenant);if($sharedCustomers)$ranges['customers']=$this->sharedCustomerRange();
         $defaults=$this->defaults($tenant);$revision=$this->pdo->prepare('SELECT revision FROM tenant_offer_numbering_defaults WHERE tenant_id=?');$revision->execute([$tenant]);$revision=(int)$revision->fetchColumn();
         $versionRanges=$ranges;foreach($versionRanges as &$r)unset($r['next_value']);unset($r);
         $version=hash('sha256',json_encode([$legacy,$versionRanges,$defaults,$revision,$company],JSON_THROW_ON_ERROR));
         $contexts=$this->contexts($actor);$canWrite=false;foreach($contexts as $c)if((int)$c['id']===$tenant)$canWrite=(bool)$c['can_write'];
-        return compact('target','legacy','ranges','defaults','version','contexts','canWrite','date');
+        $sharedOwner=$sharedCustomers?$this->primaryName():'';
+        return compact('target','legacy','ranges','defaults','version','contexts','canWrite','date','sharedCustomers','sharedOwner');
     }
     public function save(int $actor,int $tenant,string $version,array $seenCounters,array $input,?\DateTimeInterface $date=null): void {
         if($this->pdo->inTransaction())throw new \LogicException('Settings own their transaction.');
@@ -74,7 +81,7 @@ final class TenantOfferNumberingSettings
         try {
             $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$tenant]);if(!$s->fetchColumn())throw new DomainException('Mandant nicht gefunden.');
             $this->authorize($actor,$tenant,true,true);
-            $this->pdo->prepare('SELECT kind FROM tenant_number_ranges WHERE tenant_id=? FOR UPDATE')->execute([$tenant]);
+            $existing=$this->pdo->prepare('SELECT kind FROM tenant_number_ranges WHERE tenant_id=? FOR UPDATE');$existing->execute([$tenant]);$existingKinds=array_flip($existing->fetchAll(PDO::FETCH_COLUMN));
             if($this->legacy($tenant)){
                 $this->pdo->query("SELECT setting_key FROM offer_settings WHERE setting_key IN ('offer_number_next','customer_number_next','cooperation_number_next') ORDER BY setting_key FOR UPDATE")->fetchAll();
                 $this->pdo->query('SELECT id FROM offer_companies WHERE is_default=1 FOR UPDATE')->fetchAll();
@@ -84,6 +91,8 @@ final class TenantOfferNumberingSettings
             if(!hash_equals($before['version'],$version))throw new PermissionConflict('Einstellungen wurden inzwischen geändert. Bitte neu laden.');
             $after=[];
             foreach(self::STEMS as $kind=>$stem){
+                // The shared customer range is read-only outside the legacy owner (user decision 09.11.2026).
+                if($kind==='customers' && !empty($before['sharedCustomers']))continue;
                 $prefix=$this->text($input,$stem.'_number_prefix',$kind==='cooperations'?$before['ranges'][$kind]['prefix']:null);
                 $format=$this->text($input,$stem.'_number_format');
                 $digits=$this->integer($input[$stem.'_number_digits']??'5',1,10);
@@ -101,14 +110,17 @@ final class TenantOfferNumberingSettings
                 if($next<$current)throw new PermissionConflict('Der Nummernzähler ist inzwischen weitergelaufen oder würde zurückgesetzt. Bitte neu laden.');
                 $after[$kind]=['prefix'=>$prefix,'format'=>$format,'next_value'=>$next];
             }
-            $defaults=['default_validity_days'=>(string)$this->integer($input['default_validity_days']??null,0,3650),'default_currency'=>strtoupper($this->text($input,'default_currency')),'default_wenzel_contact_id'=>(string)$this->integer($input['default_wenzel_contact_id']??null,0,PHP_INT_MAX)];
+            $defaults=['default_validity_days'=>(string)$this->integer($input['default_validity_days']??null,0,3650),'default_currency'=>strtoupper($this->text($input,'default_currency')),'default_wenzel_contact_id'=>(string)$this->integer($input['default_wenzel_contact_id']??null,0,PHP_INT_MAX),'offer_contact_optional'=>($input['offer_contact_optional']??'0')==='1'?'1':'0'];
             if(!preg_match('/^[A-Z]{3}$/D',$defaults['default_currency']))throw new InvalidArgumentException('Bitte eine dreistellige Währung angeben.');
             $contact=(int)$defaults['default_wenzel_contact_id'];
             if($contact){$lock=$this->pdo->prepare('SELECT wc.id FROM wenzel_contacts wc JOIN tenant_internal_contacts tc ON tc.contact_id=wc.id WHERE tc.tenant_id=? AND wc.id=? AND wc.is_active=1 FOR UPDATE');$lock->execute([$tenant,$contact]);if(!$lock->fetchColumn())throw new DomainException('Ansprechpartner gehört nicht zum Mandanten oder ist nicht aktiv.');}
             if($contact && !in_array($contact,array_map('intval',array_column($this->contacts($tenant),'id')),true))throw new DomainException('Ansprechpartner gehört nicht zum Mandanten oder ist nicht aktiv.');
             foreach($after as $kind=>$r){
                 $stored=$this->pdo->prepare('SELECT next_value FROM tenant_number_ranges WHERE tenant_id=? AND kind=?');$stored->execute([$tenant,$kind]);if(\App\Services\AnnualNumberSequence::next($this->pdo,$tenant,$kind,(int)$stored->fetchColumn(),$date,true)>$r['next_value'])throw new PermissionConflict('Der vorbereitete Mandantenzähler ist bereits weitergelaufen. Bitte den Übergang prüfen.');
-                $this->pdo->prepare('INSERT INTO tenant_number_ranges(tenant_id,kind,prefix,format,next_value,revision) VALUES(?,?,?,?,?,1) ON DUPLICATE KEY UPDATE prefix=VALUES(prefix),format=VALUES(format),next_value=VALUES(next_value),revision=revision+1')->execute([$tenant,$kind,$r['prefix'],$r['format'],$r['next_value']]);
+                // Explicit row of this tenant: an upsert would update ANOTHER tenant's range on a prefix collision (unique kind+prefix,
+                // finding 09.11.2026). Now a collision raises 1062 and is reported; nothing outside this tenant is written.
+                if(isset($existingKinds[$kind]))$this->pdo->prepare('UPDATE tenant_number_ranges SET prefix=?,format=?,next_value=?,revision=revision+1 WHERE tenant_id=? AND kind=?')->execute([$r['prefix'],$r['format'],$r['next_value'],$tenant,$kind]);
+                else $this->pdo->prepare('INSERT INTO tenant_number_ranges(tenant_id,kind,prefix,format,next_value,revision) VALUES(?,?,?,?,?,1)')->execute([$tenant,$kind,$r['prefix'],$r['format'],$r['next_value']]);
                 \App\Services\AnnualNumberSequence::save($this->pdo,$tenant,$kind,$r['next_value'],$date);
                 if($before['legacy']){
                     \App\Services\AnnualNumberSequence::save($this->pdo,null,$kind,$r['next_value'],$date);
@@ -137,6 +149,26 @@ final class TenantOfferNumberingSettings
     }
     private function integer(mixed $value,int $min,int $max): int {
         if(!is_string($value)||!preg_match('/^\d+$/D',$value)||(float)$value>$max||(float)$value<$min)throw new InvalidArgumentException('Ungültiger Zahlenwert.');return (int)$value;
+    }
+    /**
+     * User decision 09.11.2026: customer numbers form ONE range for all tenants (prefix K, counter in offer_settings,
+     * as every customer number reservation already uses). Only the legacy owner's tab maintains it; further tenants show it
+     * read-only and never write a tenant customer range.
+     */
+    public function sharedCustomers(int $tenant): bool { return $tenant!==$this->primaryTenant(); }
+    public function primaryTenant(): int {
+        if(\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'tenant_operation_primary')){$id=(int)$this->pdo->query('SELECT tenant_id FROM tenant_operation_primary WHERE id=1')->fetchColumn();if($id>0)return $id;}
+        return (int)$this->pdo->query("SELECT id FROM app_tenants WHERE code='wenzel'")->fetchColumn();
+    }
+    public function primaryName(): string {
+        $s=$this->pdo->prepare('SELECT name FROM app_tenants WHERE id=?');$s->execute([$this->primaryTenant()]);return (string)$s->fetchColumn();
+    }
+    private function sharedCustomerRange(): array {
+        $prefix=OfferSettingStore::get($this->pdo,'customer_number_prefix','K');
+        $format=OfferSettingStore::get($this->pdo,'customer_number_format','K{number:5}');
+        $digits=(int)OfferSettingStore::get($this->pdo,'customer_number_digits','5');
+        if(!str_contains($format,'{prefix}') && str_starts_with($format,$prefix))$format='{prefix}'.substr($format,strlen($prefix));
+        return ['prefix'=>$prefix,'format'=>str_replace('{number}','{number:'.$digits.'}',$format),'next_value'=>(int)OfferSettingStore::get($this->pdo,'customer_number_next','1'),'revision'=>0,'digits'=>$digits,'shared'=>true];
     }
     public function digits(string $format): int { return preg_match('/\{number:(\d+)\}/',$format,$m)?(int)$m[1]:5; }
 }

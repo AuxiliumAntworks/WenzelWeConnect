@@ -18,7 +18,7 @@ final class SpotPriceRequestSearchService
         }
         $customerId = (int)($customer['customer_id'] ?? 0);
         $scope = $customerId > 0 && $requestedScope !== 'all' ? 'company' : 'all';
-        $where = ["spr.status_code <> 'cancelled'"];
+        $where = ["spr.status_code <> 'cancelled'".\App\Tenancy\TenantPriceRequestAccess::scope($pdo)];
         $params = [];
         if ($scope === 'company') {
             // A directly assigned customer takes precedence; legacy requests inherit the offer's customer.

@@ -13,13 +13,13 @@ if (($layout['title_display']??'show')==='show') echo '<div style="font-size:10p
 echo '<div style="height:'.number_format($layout['title_date_gap_mm'],2,'.','').'mm;font-size:0;line-height:0;margin:0;padding:0;"></div>';
 $paymentTerms=$paymentTerms??'';
 $skipDates=$paymentTerms!=='';
-if ($skipDates) echo (new \App\Views\ViewRenderer())->render('offers/pdf/introduction-payment',compact('dateRows','paymentTerms'));
+if ($skipDates) echo (new \App\Views\ViewRenderer())->render('offers/pdf/introduction-payment',compact('dateRows','paymentTerms')+['revocationGroupedText'=>$revocationGroupedText??'']);
 if (($layout['contact_layout']??'inline')==='grouped') {
-    echo (new \App\Views\ViewRenderer())->render('offers/pdf/introduction-contacts',compact('dateRows','contactGroups','layout','skipDates'));
+    echo (new \App\Views\ViewRenderer())->render('offers/pdf/introduction-contacts',compact('dateRows','contactGroups','layout','skipDates')+['revocationGroupedText'=>$revocationGroupedText??'']);
 } else {
 if (!$skipDates) {
 echo '<table style="width:100%;border-collapse:collapse;border-spacing:0;margin:0;padding:0;font-size:10pt;line-height:1.2;font-weight:normal;">';
-foreach($dateRows as [$label,$value])echo '<tr><td style="width:'.$valueIndent.'mm;padding:0;border:0;vertical-align:top;">'.$e($label).'</td><td style="padding:0;border:0;vertical-align:top;">'.$e($value).'</td></tr>';
+foreach(array_merge($dateRows,!empty($revocationRow)?[[$revocationRow[0].':',$revocationRow[1]]]:[]) as [$label,$value])echo '<tr><td style="width:'.$valueIndent.'mm;padding:0;border:0;vertical-align:top;">'.$e($label).'</td><td style="padding:0;border:0;vertical-align:top;">'.$e($value).'</td></tr>';
 echo '</table>';
 }
 if($contactLines){

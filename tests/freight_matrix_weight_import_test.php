@@ -36,11 +36,14 @@ foreach ([$input,$markdown,str_replace("\t",';',$input),"\xEF\xBB\xBF".str_repla
 }
 weightCheck(Selection::fromRequest(['matrix_import_price_basis'=>'GW'])==='GW','Request rejected.');
 foreach([
-str_replace('Zone 5','Zone 4',$input),str_replace('80-85','',$input),str_replace('80-85','85-80',$input),str_replace('74-75','wrong 74-75',$input),
+str_replace('Zone 5','Zone 4',$input),str_replace('80-85','',$input),str_replace('80-85','85-80',$input),
 str_replace('100 kg','50 kg',$input),str_replace('100 kg','49 kg',$input),str_replace('50 kg','0 kg',$input),str_replace('50 kg','50 lb',$input),str_replace('50 kg','50,1234 kg',$input),
 str_replace('34,85','',$input),str_replace('34,85','34,85x',$input),str_replace('34,85','<script>1</script>',$input),str_replace('34,85','100000000,00',$input),
 $input."2100 kg\t1\t2\t3\t4\t5\t999",str_replace("\t80-85","80-85",$input),str_replace("\tZone 3","\t\tZone 3",$input),
 ] as $bad)weightCheck(!Selection::validate($bad,'GW')['ok'],'Invalid data accepted.');
+// Nutzerentscheidung 09.11.2026: an unclear PLZ is free text; then all zones are text zones.
+$text=Selection::validate(str_replace('74-75','wrong 74-75',$input),'GW');
+weightCheck($text['ok']&&$text['schema']==='freight_weight_text_zones'&&!isset($text['metadata']['plz_rows'])&&str_contains($text['metadata']['zone_labels'][2],'wrong 74-75'),'Unclear PLZ not imported as free text.');
 foreach(['freight_matrix_parcel_weight.tsv','freight_matrix_europallet.tsv','freight_matrix_country_parcel.tsv'] as $fixture)weightCheck(!Selection::validate(file_get_contents(__DIR__.'/fixtures/'.$fixture),'GW')['ok'],'Wrong format accepted as GW.');
 echo "Weight matrix: 105 totals, 21 weights, 5 postal zones, formats and invalid input passed\n";
 

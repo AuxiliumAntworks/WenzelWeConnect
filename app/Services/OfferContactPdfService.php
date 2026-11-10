@@ -59,7 +59,7 @@ final class OfferContactPdfService
 
     public static function save(PDO $pdo, int $offerId, array $post): void
     {
-        if ($offerId<=0 || (!isset($post['offer_contact_pdf_present']) && !isset($post['offer_order_mail_pdf_present']) && !isset($post['offer_sales_order_mail_present']) && !isset($post['offer_daily_order_mail_present']))) { return; }
+        if ($offerId<=0 || (!isset($post['offer_contact_pdf_present']) && !isset($post['offer_order_mail_pdf_present']) && !isset($post['offer_sales_order_mail_present']) && !isset($post['offer_daily_order_mail_present']) && !isset($post['offer_contact_function_present']))) { return; }
         $previous=self::forForm($pdo,$offerId);
         $posted=is_array($post['offer_contact_pdf'] ?? null) ? $post['offer_contact_pdf'] : [];
         $roles=$previous;
@@ -74,6 +74,8 @@ final class OfferContactPdfService
         if ($salesOrderMails) $roles[OfferSalesOrderMailService::KEY]=$salesOrderMails;
         $dailyOrderMail=OfferDailyOrderMailService::fromPost($pdo,$offerId,$post);
         if ($dailyOrderMail!==null) $roles[OfferDailyOrderMailService::KEY]=$dailyOrderMail;
+        $functionDisplay=OfferContactFunctionPdfService::fromPost($pdo,$offerId,$post);
+        if ($functionDisplay!==null) $roles[OfferContactFunctionPdfService::KEY]=$functionDisplay;
         self::ensureSchema($pdo);
         $stmt=$pdo->prepare('UPDATE offers SET contact_pdf_roles_json=:roles WHERE id=:id');
         $stmt->execute([':roles'=>json_encode($roles,JSON_THROW_ON_ERROR), ':id'=>$offerId]);

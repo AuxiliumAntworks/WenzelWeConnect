@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+// Synthetische Testseite: rendert die echte Teilansicht app/Views/offers/validation-panel.php (Nutzerauftrag 10.11.2026).
+require __DIR__.'/../../app/bootstrap.php';
+if(!function_exists('csrf_field')){function csrf_field():string{return '<input type="hidden" name="_csrf" value="test">';}}
+$mode=$argv[1]??'red-one';$edit=($argv[2]??'edit')==='edit';
+$issue=static fn(string $level,string $title,string $message,string $url='',string $label='Öffnen',array $meta=[]):array=>array_merge(['level'=>$level,'title'=>$title,'message'=>$message,'action_url'=>$url,'action_label'=>$label,'module'=>'base'],$meta);
+$contactRed=$issue('red','Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/system/offers/edit?id=7','Ansprechpartner wählen');
+$contactHint=$issue('yellow','Kunden-Ansprechpartner fehlt','Das Angebot ist ohne Ansprechpartner beim Kunden gespeichert.','/system/offers/edit?id=7','Ansprechpartner wählen');
+$green=$issue('green','Kunde vorhanden','Kunde: Muster GmbH');
+$issues=match($mode){
+ 'red-one'=>[$green,$contactRed],
+ 'hint-only'=>[$green,$contactHint],
+ 'green'=>[$green],
+ 'many'=>[
+  $issue('yellow','Gültigkeit abgelaufen','Das Gültig-bis-Datum liegt in der Vergangenheit.','/system/offers/edit?id=7','Datum prüfen'),
+  $contactRed,
+  $issue('red','Pflichtbaustein fehlt: Frachtkosten','Für dieses Angebot ist mindestens ein Baustein der Gruppe „Frachtkosten“ erforderlich.','','',['action_type'=>'load_group','group_code'=>'freight_costs']),
+  $issue('red','Pflichtbaustein fehlt: Zoll','Für Destinationen außerhalb der EU muss ein Zollbaustein enthalten sein.','','',['action_type'=>'load_group','group_code'=>'customs']),
+  $issue('yellow','Wenzel-Ansprechpartner nicht sichtbar','Im Angebot/PDF ist kein interner Ansprechpartner sichtbar.','/system/offers/edit?id=7','Ansprechpartner prüfen'),
+  $issue('yellow','Treibstoffzuschlags-Staffel fehlt','Im Baustein „Treibstoffzuschläge“ ist keine verwertbare Staffel definiert.','/system/offers/blocks','Baustein pflegen'),
+  $issue('yellow','Baustein ohne verwertbaren Inhalt: Intermodal Relation Hamburg – Wien – Budapest mit sehr langem Bausteintitel zur Prüfung des Umbruchs','Der Baustein ist eingefügt, enthält aber noch keine Relation mit Preis, Laufzeit und Abfahrtstagen. Bitte vor dem Versand ergänzen oder als übersprungen markieren.','','',['action_type'=>'load_group','group_code'=>'intermodal']),
+  $issue('yellow','Buchungskontakt fehlt','Für Intermodal-Angebote sollte ein Buchungskontakt angegeben sein.','/system/offers/edit?id=7','Kontakt wählen'),
+  $issue('yellow','Kundenblock auf Deckblatt fehlt','Das Deckblatt enthält keinen Kundenblock.','','',['action_type'=>'load_group','group_code'=>'cover_customer']),
+  $green,
+ ],
+};
+$red=count(array_filter($issues,fn($i)=>$i['level']==='red'));$yellow=count(array_filter($issues,fn($i)=>$i['level']==='yellow'));
+$status=$red?'red':($yellow?'yellow':'green');
+$check=['status'=>$status,'ready'=>$status==='green','issues'=>$issues,'red_count'=>$red,'yellow_count'=>$yellow,'green_count'=>count($issues)-$red-$yellow,'module_labels'=>['Basis','Intermodal'],
+ 'summary'=>match($status){'red'=>'Aktive Prüfmodule: Basis + Intermodal. Es gibt blockierende Punkte.','yellow'=>'Aktive Prüfmodule: Basis + Intermodal. Das Angebot enthält noch Hinweise.',default=>'Aktive Prüfmodule: Basis + Intermodal. Die Mindestanforderungen sind erfüllt.'}];
+$o=['id'=>7];
+$issueGroupCandidates=['freight_costs'=>[['id'=>11,'name'=>'Frachtmatrix Standard','default_display_number'=>'3.1']],'customs'=>[['id'=>21,'name'=>'Zoll Schweiz','default_display_number'=>'5.1'],['id'=>22,'name'=>'Zoll Großbritannien','default_display_number'=>'5.2']],'intermodal'=>[]];
+$canOfferAction=static fn(string $action):bool=>$edit;
+$tenantOpen=static fn(string $path):bool=>$mode!=='many';
+$tenantClosed='Im aktuellen Mandanten noch nicht freigegeben';
+echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script></head><body class="wc-design-system"><main class="uk-container w-container" style="padding-top:16px">';
+require __DIR__.'/../../app/Views/offers/validation-panel.php';
+echo '</main></body></html>';

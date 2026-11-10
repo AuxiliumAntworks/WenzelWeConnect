@@ -21,6 +21,12 @@ final class OfferListRowService
             $offers = (new OfferListApprovalService())->enrich($pdo, $offers);
             $offers = (new OfferListDownloadService())->enrich($pdo, $offers);
         }
+        if (!$tenantId) {
+            // Widerrufsvorbehalt „bis auf Widerruf“: eine Abfrage für die Unternehmen gekennzeichneter Angebote.
+            $revocationTexts = OfferValidityRevocation::listTexts($pdo, $offers);
+            foreach ($offers as &$offer) { $offer['validity_revocation_text'] = $revocationTexts[(int)($offer['id'] ?? 0)] ?? ''; }
+            unset($offer);
+        }
         $canViewOfferSalesPotential = !$tenantId && OfferSalesPotentialAccess::allowed() && OfferSalesPotentialService::ready($pdo);
         if (!$canViewOfferSalesPotential) {
             foreach ($offers as &$offer) { unset($offer['expected_revenue'], $offer['expected_revenue_period'], $offer['closing_probability']); }

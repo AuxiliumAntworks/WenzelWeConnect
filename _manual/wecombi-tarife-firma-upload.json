@@ -1,0 +1,83 @@
+{
+    "date": "2026-11-09",
+    "status": "accepted",
+    "scope": "WeCombi-Angebote vorbereiten: (1) Wenzel-Katalogtarifsätze für alle weiteren Mandanten lesbar (Entscheidung 09.11.2026); (2) E1: im Wenzel-Angebotsweg keine anbietenden Unternehmen anderer Mandanten (Formular, Vorauswahl, Speichern, Listenfilter)",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "data_change": {
+        "file": "_manual/wecombi-firma-zuordnung-2026-11-09.sql",
+        "rows": 1,
+        "run_after_upload": true,
+        "backup": "zuordnung-vorher.json"
+    },
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantOfferResources.php",
+            "sha256": "803d05b46687f9391a95c3a9dfc548345da476bd77f5def4331f012bb99a2a84"
+        },
+        {
+            "path": "app/Tenancy/LegacyOfferResourceFilter.php",
+            "sha256": "ab8d5c7902a2aac5505bfbbdeb834513168d34ed815d3b6e319099e429d7299b"
+        },
+        {
+            "path": "app/Services/OfferCompanyService.php",
+            "sha256": "18e0f8e396bcfc8c4461a0bbeed6a6d3a1332d4b5d2e893286096e2c71615973"
+        },
+        {
+            "path": "app/Services/OfferFormDataService.php",
+            "sha256": "c99d93b88a330954b0742941b9c401c3b09090cce236a7a8699ca3b1d6801b0a"
+        },
+        {
+            "path": "app/Services/OfferFormSaveService.php",
+            "sha256": "48539b036d99f6c86d821e4fdad17fe2e5f03d73960d80647c040962c1cf83de"
+        },
+        {
+            "path": "app/Services/OfferListPageService.php",
+            "sha256": "d9f22c4d4151f26d708f62a95ba28077c2a7994a96231fdf04c800108e1b076f"
+        },
+        {
+            "path": "tests/tenant_batch_queries_test.php",
+            "sha256": "ad6832c8f84910cfec48308226040e8745b15ddd15269e9205d876803bdbd5b2"
+        },
+        {
+            "path": "tests/offer_required_customer_contact_test.php",
+            "sha256": "950580e81112183131a8a1a5db4207478a5dbcbfbaf4ef5f461a7162985bfbd3"
+        },
+        {
+            "path": "tests/offer_sales_potential_test.php",
+            "sha256": "29bd6ed22d04500b3df4a7495b696a61a6395378030d57400987a49e77490f8c"
+        },
+        {
+            "path": "tests/tenant_shared_catalog_tariffs_test.php",
+            "sha256": "8a3c25a032cd3e7ecf2fc00148516c02de11b8c3dc42d7575017356bc1c9187b"
+        },
+        {
+            "path": "tests/legacy_offer_company_tenant_filter_test.php",
+            "sha256": "179082260bd275b89c68216c70388d31410091ad32ea670aa7baafa4e7e0545e"
+        }
+    ],
+    "order": [
+        "Dateien hochladen",
+        "_manual/wecombi-firma-zuordnung-2026-11-09.sql in phpMyAdmin ausführen (Kontrollabfrage: 2 -> 3)",
+        "Wenzel: neues Angebot öffnen – Auswahl ohne WeCombi GmbH, Vorauswahl Wenzel Logistics"
+    ],
+    "effect_production": "Tarifregel wirkt nur im Mandanten-Angebotsweg (TENANT_OFFER_READS ist produktiv aus) – bis zur Freischaltung ohne Wirkung. Firmenfilter wirkt erst nach der Zuordnungs-SQL.",
+    "backup": "../WeConnect-Sicherungen/20261109-wecombi-tarife-firma/",
+    "tests_local": [
+        "tests/tenant_shared_catalog_tariffs_test.php neu, vorher rot, nachher grün",
+        "tests/legacy_offer_company_tenant_filter_test.php neu, vorher rot, nachher grün",
+        "193 betroffene PHP-Tests vorher/nachher gleich (nach Anpassung von 3 Tests an neue Abfrageform bzw. Attrappe)",
+        "Tarifregel auf isolierter MariaDB 10.11 (strict) geprüft, Ergebnis wie SQLite, Eigentümerprüfung über PRIMARY",
+        "composer check grün"
+    ],
+    "not_tested": [
+        "Browser-/Sichtprüfung des Wenzel-Formulars: gemeinsame lokale MariaDB-Testinstanz startet nicht (Systemtabellen fehlen), Webinstanz daher nicht verfügbar",
+        "MariaDB-basierte Bestandstests aus demselben Grund vorher/nachher gleich rot"
+    ],
+    "acceptance": {
+        "upload_check": "ok (prod-read hash 09.11.2026: 11/11 gleich)",
+        "sql_executed": "ok (Nutzer 09.11.2026; lesend bestätigt: company 2 -> Mandant 3)",
+        "wenzel_form_check": "ok (Nutzer 09.11.2026: „Passt“)"
+    }
+}

@@ -29,7 +29,7 @@ final class TenantCompanyContactController extends AbstractController
                 foreach(['context','signature'] as $key)if(!is_string($_POST[$key]??null))throw new InvalidArgumentException('Ungültiges Formular.');
                 $context=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
                 if(($context['type']??null)!=='tenant_company_contact'||($context['tenant']??null)!==$tenant||!is_int($context['expected']??null))throw new DomainException('Falscher Formularmandant.');
-                if(array_diff(array_keys($_POST),['_csrf','context','signature','central','branches','pdf_title','page_break_mode','company_signature']))throw new InvalidArgumentException('Unbekannte Formularfelder.');
+                if(array_diff(array_keys($_POST),['_csrf','context','signature','central','branches','pdf_title','page_break_mode','company_signature','company_validity']))throw new InvalidArgumentException('Unbekannte Formularfelder.');
                 $service->save($actor,$tenant,$context['expected'],$_POST);
                 $this->redirect('/system/settings/tenant-company-contact?tenant='.$tenant.'&saved=1',303);
             }
@@ -38,9 +38,9 @@ final class TenantCompanyContactController extends AbstractController
             $offerCompanies=$service->companies($tenant);
             while(count($branches)<4)$branches[]=array_fill_keys(TenantCompanyContacts::BRANCH,'');
             $branches[]=array_fill_keys(TenantCompanyContacts::BRANCH,'');
-            $countryOptions=CountryCatalogService::options($pdo,false);
+            $countryOptions=CountryCatalogService::options($pdo,false);$validityRevocationReady=\App\Services\OfferValidityRevocation::companyReady($pdo);
             $fields=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'type'=>'tenant_company_contact','expected'=>$profile['revision']],$secret);
-            return $this->render('settings/company-contact',compact('tenant','tenants','profile','central','branches','pdfSettings','offerCompanies','countryOptions','fields'));
+            return $this->render('settings/company-contact',compact('tenant','tenants','profile','central','branches','pdfSettings','offerCompanies','countryOptions','fields','validityRevocationReady'));
         }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage());}
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}

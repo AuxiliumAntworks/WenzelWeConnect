@@ -5,6 +5,8 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Services\OfferBlockTemplateFieldException;
+use DomainException;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -30,7 +32,18 @@ final class OfferBlockTemplateController extends AbstractController
         $serviceGroupsReady=\App\Services\OfferServiceGroupPolicy::ready($pdo);
         if (!$serviceGroupsReady) \App\Services\OfferBlockOrderingService::normalizeAllTemplates($pdo);
 
-        $editId = max(0, (int)($_GET['edit'] ?? 0));
+        return $this->renderForm($pdo, $serviceGroupsReady, max(0, (int)($_GET['edit'] ?? 0)));
+    }
+
+    /**
+     * Renders the template form. With $posted, a rejected submission is shown again on the
+     * same form (HTTP 422) with the user's input kept and the affected field marked.
+     *
+     * @param array<string,mixed>|null $posted
+     * @param array<string,string> $fieldErrors
+     */
+    private function renderForm(PDO $pdo, bool $serviceGroupsReady, int $editId, ?array $posted = null, array $fieldErrors = []): string
+    {
         $edit = null;
         $selected = [];
         if ($editId > 0) {
@@ -38,12 +51,32 @@ final class OfferBlockTemplateController extends AbstractController
             $statement->execute([':id' => $editId]);
             $edit = $statement->fetch() ?: null;
 
-            $selection = $pdo->prepare('SELECT block_id FROM offer_block_template_items WHERE template_id=:id ORDER BY sort_order,id');
-            $selection->execute([':id' => $editId]);
-            $selected = array_map('intval', array_column($selection->fetchAll() ?: [], 'block_id'));
+            if ($posted === null) {
+                $selection = $pdo->prepare('SELECT block_id FROM offer_block_template_items WHERE template_id=:id ORDER BY sort_order,id');
+                $selection->execute([':id' => $editId]);
+                $selected = array_map('intval', array_column($selection->fetchAll() ?: [], 'block_id'));
+            }
         }
 
         $form = $edit ?: ['id' => 0, 'name' => '', 'code' => '', 'description' => '', 'sort_order' => 100, 'is_active' => 1];
+        $serviceOrder = [];
+        $postedServiceGroups = null;
+        if ($posted !== null) {
+            $form = array_merge($form, [
+                'name' => trim((string)($posted['name'] ?? '')),
+                'description' => trim((string)($posted['description'] ?? '')),
+                'sort_order' => (int)($posted['sort_order'] ?? 100),
+                'is_active' => isset($posted['is_active']) ? 1 : 0,
+            ]);
+            if (!$edit) {
+                $form['code'] = trim((string)($posted['code'] ?? ''));
+            }
+            $selected = array_values(array_unique(array_filter(
+                array_map('intval', (array)($posted['block_ids'] ?? [])),
+                static fn(int $value): bool => $value > 0
+            )));
+            [$postedServiceGroups, $serviceOrder] = $this->postedServiceGroups($posted);
+        }
         $setColumns = \App\Core\DatabaseSchema::cachedColumns($pdo, 'offer_block_template_sets');
         $where = isset($setColumns['is_active']) ? ' WHERE COALESCE(t.is_active,1)=1' : '';
         $templates = $pdo->query(
@@ -70,11 +103,16 @@ final class OfferBlockTemplateController extends AbstractController
         if ($serviceGroupsReady) {
             $blocks=array_values(array_filter($blocks,fn($b)=>!\App\Services\OfferServiceGroupPolicy::isGeneral($b) && $b['code']!=='logistics.services'));
             $selected=array_values(array_intersect($selected,array_map(fn($b)=>(int)$b['id'],$blocks)));
-            $serviceGroups=json_decode((string)($form['service_groups_json']??''),true)?:\App\Services\OfferServiceTemplateService::proposal(array_values(array_filter($blocks,fn($b)=>in_array((int)$b['id'],$selected,true))));
+            $serviceGroups=$postedServiceGroups ?? (json_decode((string)($form['service_groups_json']??''),true)?:\App\Services\OfferServiceTemplateService::proposal(array_values(array_filter($blocks,fn($b)=>in_array((int)$b['id'],$selected,true)))));
+        }
+        if ($posted !== null) {
+            http_response_code(422);
         }
         return $this->render('settings/block-templates', [
             'serviceGroupsReady'=>$serviceGroupsReady,
             'serviceGroups'=>$serviceGroups,
+            'serviceOrder'=>$serviceOrder,
+            'fieldErrors'=>$fieldErrors,
             'edit' => $edit,
             'form' => $form,
             'templates' => $templates,
@@ -126,7 +164,11 @@ final class OfferBlockTemplateController extends AbstractController
                 if (!isset($_POST['service_groups_present'])) throw new RuntimeException('Bitte die Vorlage neu öffnen und die Leistungsgruppen festlegen. Bestehende Vorlagendaten wurden nicht geändert.');
                 if (!hash_equals(hash('sha256',json_encode($existing,JSON_THROW_ON_ERROR)),(string)($_POST['service_template_revision']??''))) throw new RuntimeException('Die Vorlage wurde inzwischen geändert. Bitte neu öffnen; Ihre Änderung wurde nicht gespeichert.');
                 $library=$pdo->query('SELECT * FROM offer_blocks WHERE is_active=1')->fetchAll(PDO::FETCH_ASSOC);
-                $plan=\App\Services\OfferServiceTemplateService::fromPost($pdo,$_POST,$library);
+                try {
+                    $plan=\App\Services\OfferServiceTemplateService::fromPost($pdo,$_POST,$library);
+                } catch (DomainException $invalidGroups) {
+                    throw new OfferBlockTemplateFieldException('service_groups', $invalidGroups->getMessage(), $invalidGroups);
+                }
                 $serviceGroupsJson=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
             }
 
@@ -145,6 +187,11 @@ final class OfferBlockTemplateController extends AbstractController
             ]);
             $this->saveTemplateItems($pdo, $itemColumns, $id, $blockIds);
             $pdo->commit();
+        } catch (OfferBlockTemplateFieldException $invalid) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return $this->renderForm($pdo, $serviceGroupsReady, max(0, (int)($_POST['id'] ?? 0)), $_POST, [$invalid->field => $invalid->getMessage()]);
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -225,8 +272,44 @@ final class OfferBlockTemplateController extends AbstractController
         $statement = $pdo->prepare($sql.' LIMIT 1');
         $statement->execute([':name' => $name, ':id' => $id]);
         if ($statement->fetch()) {
-            throw new RuntimeException('Eine aktive Vorlage mit diesem Namen existiert bereits. Bitte eindeutigen Namen verwenden.');
+            throw new OfferBlockTemplateFieldException('name', 'Eine aktive Vorlage mit diesem Namen existiert bereits. Bitte eindeutigen Namen verwenden.');
         }
+    }
+
+    /**
+     * Rebuilds the submitted service-group definitions for redisplay after a rejected save.
+     *
+     * @param array<string,mixed> $posted
+     * @return array{0:array<int,array{kind:string,title:string,block_ids:list<int>}>,1:array<int,array<int,int>>}
+     */
+    private function postedServiceGroups(array $posted): array
+    {
+        $groups = [];
+        $membership = (array)($posted['service_membership'] ?? []);
+        foreach ((array)($posted['service_groups'] ?? []) as $key => $group) {
+            if (!is_array($group) || !is_numeric($key)) {
+                continue;
+            }
+            $key = (int)$key;
+            $ids = [];
+            foreach ($membership as $blockId => $keys) {
+                if (in_array((string)$key, array_map('strval', (array)$keys), true)) {
+                    $ids[] = (int)$blockId;
+                }
+            }
+            $groups[$key] = [
+                'kind' => (string)($group['kind'] ?? ''),
+                'title' => (string)($group['title'] ?? ''),
+                'block_ids' => $ids,
+            ];
+        }
+        $order = [];
+        foreach ((array)($posted['service_order'] ?? []) as $blockId => $values) {
+            foreach ((array)$values as $key => $value) {
+                $order[(int)$blockId][(int)$key] = (int)$value;
+            }
+        }
+        return [$groups, $order];
     }
 
     private function templateCode(PDO $pdo, ?array $existing, string $postedCode, string $name, int $id): string

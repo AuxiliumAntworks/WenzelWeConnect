@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-09",
+  "topic": "„Mein Schreibtisch“ in jedem Mandanten (Grundfunktion); nur Einträge freigegebener Bereiche",
+  "status": "Lokal geprüft (workspace_controller_test, tenant_area_boundary_test, workspace_price_request_test), im Projektordner bereitgestellt, nicht hochgeladen; produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Http/Controller/WorkspaceController.php",
+    "app/Http/TenantAreaBoundary.php"
+  ],
+  "order_note": "Controller zuerst (filtert gesperrte Bereiche), danach die Grenze, die die Schreibtisch-Pfade öffnet. Setzt den Serverstand vom 09.11.2026 voraus (Paket mailkonten-mandanten; Serverhash der Vorgängerdateien = before_sha256, lesend bestätigt).",
+  "upload_files": [
+    {"path": "app/Http/Controller/WorkspaceController.php", "sha256": "3ba572e9a51091c96283acf1b84903b441fffeb7a9fb817716cdf4f0c9bc03b6", "before_sha256": "75064cf7f46c66a5c50bb8e80544a12588268df83f529e38cba1e052bdd6a480"},
+    {"path": "app/Http/TenantAreaBoundary.php", "sha256": "4f7f2ba4299144d8b5a4226c4a9f3d51634fd8e890017f39b80a8d30b0dfbd2d", "before_sha256": "e8c2bb13b89adec19ed42363332e2460d5c8f39144968c93c15eae82dba1546d"}
+  ],
+  "not_uploaded_tests": [
+    "tests/workspace_controller_test.php",
+    "tests/tenant_area_boundary_test.php"
+  ],
+  "related_online_change": "Server-.env: TENANT_CUSTOMER_READS=1 und TENANT_OFFER_READS=1 am 09.11.2026 nach ausdrücklicher Freigabe durch den Agenten gesetzt (lokal identisch); siehe _manual/schreibtisch-mandanten.md",
+  "backup": "../WeConnect-Sicherungen/20261109-schreibtisch-mandant/ (SHA256SUMS.txt, LIESMICH.md)",
+  "notes": "_manual/schreibtisch-mandanten.md"
+}

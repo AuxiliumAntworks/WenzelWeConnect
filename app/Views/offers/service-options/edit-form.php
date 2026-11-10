@@ -8,11 +8,11 @@
     $listStyle = $isAdditionalServicesContext ? '' : ' style="display:grid;gap:12px;align-items:start"';
     $html .= '<div class="uk-width-1-1'.$listClass.'" id="'.$uid.'" data-service-options="1" data-next-index="'.count($items).'"'.$listStyle.'>';
     foreach ($items as $i => $item) {
-        $html .= \App\Views\OfferServiceOptionsRenderer::rowHtml($item, $i, $prefix, $isAdditionalServicesContext, $referenceServices ?? []);
+        $html .= \App\Views\OfferServiceOptionsRenderer::rowHtml($item, $i, $prefix, $isAdditionalServicesContext, $referenceServices ?? [], !empty($relationCalculationContext));
     }
     $emptyItem = \App\Services\OfferServiceOptionsService::emptyItem();
     if ($isAdditionalServicesContext && ($serviceFilters['type_override'] ?? '') === 'surcharge') $emptyItem['service_type'] = 'surcharge';
-    $empty = \App\Views\OfferServiceOptionsRenderer::rowHtml(\App\Services\OfferServiceParameterTexts::capture($emptyItem), '__INDEX__', $prefix, $isAdditionalServicesContext, $referenceServices ?? []);
+    $empty = \App\Views\OfferServiceOptionsRenderer::rowHtml(\App\Services\OfferServiceParameterTexts::capture($emptyItem), '__INDEX__', $prefix, $isAdditionalServicesContext, $referenceServices ?? [], !empty($relationCalculationContext));
     $html .= '<template data-service-template="1">'.str_replace('</template>', '<\/template>', $empty).'</template>';
     if (isset($catalogItems)) {
         $catalogId = htmlspecialchars($uid.'-catalog', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

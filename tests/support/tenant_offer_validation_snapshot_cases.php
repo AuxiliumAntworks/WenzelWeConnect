@@ -170,4 +170,42 @@ $pdo->exec('SET TRANSACTION READ ONLY');$pdo->beginTransaction();try{
 foreach(['{broken','{}','{"customer":{"active":0,"level":"invalid"}}','{"customer":{"active":1,"level":" YELLOW "}}']as$raw){
  $rules=Validation::baseRulesFromJson($raw);repairAssert(isset($rules['customer'])&&in_array($rules['customer']['level'],['red','yellow'],true),'Base-rule normalization drift');
 }
+// Nutzerauftrag 10.11.2026: Erlaubt der Mandant Angebote ohne Ansprechpartner, ist der fehlende Kontakt nur ein Hinweis.
+$contactIssue=static function(array $r):array{foreach($r['issues'] as $i)if(($i['title']??'')==='Kunden-Ansprechpartner fehlt')return $i;throw new RuntimeException('Contact issue missing');};
+$resetValidation();$pdo->exec('UPDATE offers SET customer_contact_id=NULL WHERE id=9940');$layout=new Layout(Structure::rules(true));
+$pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
+try{
+ $GLOBALS['validation_forbid_global_pdo']=true;$GLOBALS['validation_global_pdo_calls']=0;
+ try{
+  $strict=Validation::checklist(9940,Snapshot::capture($pdo,9940,$layout,0,false));
+  $optional=Validation::checklist(9940,Snapshot::capture($pdo,9940,$layout,0,false,true));
+ }finally{$GLOBALS['validation_forbid_global_pdo']=false;}
+ repairAssert($GLOBALS['validation_global_pdo_calls']===0,'Contact-optional snapshot used global PDO');
+ repairAssert($contactIssue($strict)['level']==='red'&&$contactIssue($optional)['level']==='yellow','Contact-optional level not applied');
+ repairAssert($optional['red_count']===$strict['red_count']-1&&$optional['yellow_count']===$strict['yellow_count']+1,'Contact-optional counters wrong');
+ repairAssert($contactIssue($optional)['action_url']===$contactIssue($strict)['action_url']&&$contactIssue($optional)['action_label']==='Ansprechpartner wählen','Contact-optional action changed');
+}finally{$pdo->rollBack();}
+// Altpfad: Wenzel-Wert aus offer_settings; ohne Einstellung bleibt die Regelstufe wirksam.
+$legacyLevel=static function()use($pdo,$legacyValidation,$contactIssue):string{$pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();try{return $contactIssue($legacyValidation(static fn()=>Validation::checklist(9940)))['level'];}finally{$pdo->rollBack();}};
+repairAssert($legacyLevel()==='red','Legacy contact level without setting');
+$pdo->exec("INSERT INTO offer_settings(setting_key,setting_value,is_active) VALUES('offer_contact_optional','1',1) ON DUPLICATE KEY UPDATE setting_value='1',is_active=1");
+repairAssert($legacyLevel()==='yellow','Legacy contact-optional setting ignored');
+$pdo->exec("UPDATE offer_settings SET setting_value='0' WHERE setting_key='offer_contact_optional'");
+repairAssert($legacyLevel()==='red','Legacy disabled setting not red');
+$pdo->exec("DELETE FROM offer_settings WHERE setting_key='offer_contact_optional'");
+if(defined('TENANT_OFFER_CHECKLIST_TEST')){
+ // Nur die Tabelle aus Migration 379; deren Startwerte benötigen weitere Mandantentabellen.
+ $pdo->exec(App\Database\MigrationRunner::splitStatements((string)file_get_contents(dirname(__DIR__,2).'/_database/migrations/379_tenant_offer_numbering_defaults.sql'))[0]);
+ $tenantLevel=static function()use($pdo,$w,$contactIssue):string{
+  $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');$pdo->beginTransaction();
+  $GLOBALS['validation_forbid_global_pdo']=true;
+  try{return $contactIssue((new App\Tenancy\TenantOfferChecklist($pdo))->data(1,$w,9940)['check'])['level'];}
+  finally{$GLOBALS['validation_forbid_global_pdo']=false;$pdo->rollBack();}
+ };
+ $pdo->prepare("INSERT INTO tenant_offer_numbering_defaults(tenant_id,values_json) VALUES(?,'{\"offer_contact_optional\":\"0\"}') ON DUPLICATE KEY UPDATE values_json=VALUES(values_json)")->execute([$w]);
+ repairAssert($tenantLevel()==='red','Tenant contact level without setting');
+ $pdo->prepare("UPDATE tenant_offer_numbering_defaults SET values_json='{\"offer_contact_optional\":\"1\"}' WHERE tenant_id=?")->execute([$w]);
+ repairAssert($tenantLevel()==='yellow','Tenant contact-optional setting ignored');
+ $pdo->prepare('DELETE FROM tenant_offer_numbering_defaults WHERE tenant_id=?')->execute([$w]);
+}
 echo "Offer validation: $cases exact full server checklist comparisons; legacy caller parity, 12 Spot fallback projections, no writes/global PDO, saved freight without matrix, explicit offer identity, concurrent settings/country snapshot and fresh next snapshot passed.\n";

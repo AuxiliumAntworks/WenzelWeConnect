@@ -13,7 +13,11 @@ final class OfferBlockPriceRequestService
         $offerId = (int)($input['source_offer_id'] ?? 0);
         $blockId = (int)($input['source_block_instance_id'] ?? 0);
         if ($offerId === 0 && $blockId === 0) return null;
-        \App\Tenancy\LegacyOfferAccess::requireLegacy();
+        // Paket C-II-b2: in the tenant path the SPOT block must belong to the tenant's offer (edit right on the offer).
+        if (\App\Tenancy\LegacyOfferTenantGate::active()) {
+            try { \App\Tenancy\LegacyOfferTenantGate::requireBlock($offerId, $blockId); }
+            catch (\RuntimeException $error) { throw new \DomainException($error->getMessage(), 0, $error); }
+        }
         $stmt = $pdo->prepare('SELECT obi.*, ob.code AS library_code, ob.name AS library_name, ob.block_type, ob.config_json, o.customer_id, o.customer_contact_id FROM offer_block_instances obi JOIN offers o ON o.id=obi.offer_id LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.id=:block AND obi.offer_id=:offer AND obi.is_enabled=1');
         $stmt->execute([':block'=>$blockId, ':offer'=>$offerId]);
         $block = $stmt->fetch(PDO::FETCH_ASSOC);

@@ -1,0 +1,15 @@
+Lokale Prüfungen 09.11.2026 (isolierte MariaDB 10.11.18, synthetische Daten)
+trash_permission_mariadb: exit=0 Trash permission MariaDB: migrations 490/491 repeatable, offers.trash/tenders.delete live checks passed.
+tenant_tender_trash_mariadb: exit=0 Tender trash MariaDB: all cases passed.
+tenant_offer_trash_mariadb: exit=0 Tenant trash: object/scope/role gates, hide/restore, read/write separation, stale forms, audit rollback, literal search and membership revocation passed.
+tender_delete_controller: exit=0 Tender delete/restore controller: form visibility, POST/CSRF, signed actor/tenant/record/workspace, expiry and role/view restrictions passed.
+tender_trash_view: exit=0 Tender trash views: signed POST forms, confirmation, role visibility, preserved workflow, long titles and empty state passed.
+offer_lifecycle_actions_new_structure: exit=0 offer lifecycle actions new structure test passed
+offer_trash_list: exit=0 offer trash list test passed
+offer_trash_renderer: exit=0 offer trash renderer test passed
+offer_trash_storage: exit=0 offer trash storage test passed
+offer_lists_shared_table: exit=0 offer lists shared table test passed
+tenant_menu_controller: exit=0 Tenant menu controller: signed scope, CSRF, preview/save separation, immutable draft, replay, role and feature gates passed.
+settings_tenant_navigation: exit=0 Settings tenant navigation and visibility gates passed.
+
+Baseline-rot (vor der Änderung identisch rot, unverändert): monolith_growth_guard (styles.php), offer_trash_actions (PRAGMA-Erwartung), router_declarative_permissions/tender_trash_routes/tenant_route_policy (benötigen Anwendungs-DB), tenant_customer_tenders_mariadb (No-token fresh session disclosed package; in isolierter Kopie mit Vorher-Code identisch)

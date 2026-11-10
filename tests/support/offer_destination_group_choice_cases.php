@@ -39,4 +39,10 @@ try{$run('load_block',$newInput);throw new RuntimeException('Audit failure ignor
 $pdo->exec('DROP TRIGGER choice_audit_failure');
 sgAssert($svc->rows(10)===$afterNew,'Audit failure leaves a group or destination.');
 $normal=$run('load_block',$newInput,2);sgAssert($normal['created_group']===true,'Normal authorized editor rejected.');
+// Legacy logistics heading as existing destination target; kind restrictions apply only to named groups.
+$run('load_block',['block_id'=>901,'group_id'=>$legacyId],1,15);
+sgReject(fn()=>$run('load_block',['block_id'=>901,'group_id'=>$legacyId],1,15),'Repeated destination in legacy group bypasses choice.');
+sgReject(fn()=>$run('load_block',['block_id'=>901,'group_id'=>$newTarget,'destination_group_choice'=>'existing'],1,15),'Destination accepted in non-matching named group.');
+$legacyRepeat=$run('load_block',['block_id'=>901,'group_id'=>$legacyId,'destination_group_choice'=>'existing'],1,15);
+sgAssert((int)array_column($svc->rows(15),null,'id')[$legacyRepeat['block_id']]['service_group_id']===$legacyId,'Destination not stored in legacy group.');
 echo "PASS: destination first/repeat, explicit existing/new choice, save/reload, original rows, disabled history, catalog restrictions, sysadmin/editor/inactive/revoked access, stale revision, lock and atomic rollback.\n";

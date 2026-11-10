@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen (Serverabgleich 09.11.2026: neue Dateien fehlen, Controller abweichend, texts.php = HEAD); produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/OfferFreightZoneModelOverview.php",
+    "app/Views/offers/freight/zone-model.php",
+    "app/Views/offers/freight/texts.php",
+    "app/Http/Controller/OfferSettingsController.php"
+  ],
+  "upload_files": [
+    {"path": "app/Services/OfferFreightZoneModelOverview.php", "sha256": "7ff643e40c85c28e893e631c3c48fc7fb5c8a271141f45cc442a3c2b52622dfe", "before_sha256": null},
+    {"path": "app/Views/offers/freight/zone-model.php", "sha256": "ed22007f1fcd0e894631b8873189a93216402f2ae3cb582500b19561e84a4869", "before_sha256": null},
+    {"path": "app/Views/offers/freight/texts.php", "sha256": "5b0967777e4a9d1c9c4bd3988ff88d8cc6af4f9621c9c0d81944cc00bf8e27d3", "before_sha256": "454f0dee98e25e3ef37223585587439fb92fef5018e4ddbf7a2275403dde897a"},
+    {"path": "app/Http/Controller/OfferSettingsController.php", "sha256": "3d1f8e20b925c3be7f261f26ba5dae938e5c068dd24dac605e5a5485a0bc328d", "before_sha256": "37002da6409d69f8d070e04d65d92ed52895f8448947b826b12f2292f9483ae7"}
+  ],
+  "not_for_upload": [
+    "tests/offer_freight_zone_model_overview_test.php",
+    "tests/support/offer_freight_texts_page.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-frachtzonen-sysadmin/",
+  "open": [
+    "Produktive Sichtprüfung als Sysadmin: Angebot 658, Baustein 9021 → Weitere Einstellungen zeigt Zonenmodell 23 mit 6 Zonen; Link öffnet /system/settings/zone-models?edit=23 im neuen Tab",
+    "Gegenprobe ohne Sysadmin: Bereich nicht sichtbar"
+  ]
+}

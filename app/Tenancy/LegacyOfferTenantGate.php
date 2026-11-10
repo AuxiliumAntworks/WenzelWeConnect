@@ -47,6 +47,24 @@ final class LegacyOfferTenantGate
         });
     }
 
+    /**
+     * Service variant of block() for JSON endpoints (Paket C-II-b, AI suggestions): offer of the current tenant, offer
+     * action and block of that offer; throws RuntimeException 403 instead of answering. Previous path: no effect.
+     */
+    public static function requireBlock(int $offerId, int $blockId, string $action = 'edit'): void
+    {
+        if (!self::active()) return;
+        if (!isset($_SESSION) || !is_array($_SESSION)) throw new \RuntimeException('Bitte den passenden Arbeitsmandanten wählen.', 403);
+        $pdo = Database::pdo();
+        try {
+            $context = TenantCustomerRelation::context($pdo);
+            if (!is_array($context)) throw new DomainException('Bitte den passenden Arbeitsmandanten wählen.');
+            (new TenantOfferAccess($pdo))->child((int)$context['actor'], (int)$context['tenant'], $offerId, 'block', $blockId, $action);
+        } catch (DomainException $error) {
+            throw new \RuntimeException($error->getMessage(), 403, $error);
+        }
+    }
+
     /** Current workspace tenant in offer mode, null on the previous path. */
     public static function tenant(): ?int
     {
@@ -71,6 +89,50 @@ final class LegacyOfferTenantGate
             }
             return [];
         });
+    }
+
+    /**
+     * Decision W3 (C-II-b, 05.11.2026): a customer contact created from an offer needs the tenant customer right
+     * "Ansprechpartner bearbeiten" and a customer selectable in the tenant's offers. Request variant: 403 and stop.
+     */
+    public static function customerContact(int $customerId): void
+    {
+        if (!self::active()) return;
+        self::guard(static function (TenantOfferAccess $access, array $context) use ($customerId): array {
+            self::checkCustomerContact($access, $context, $customerId);
+            return [];
+        });
+    }
+
+    /** Service variant of customerContact(): throws instead of answering. */
+    public static function requireCustomerContact(int $customerId): void
+    {
+        if (!self::active()) return;
+        $pdo = Database::pdo();
+        $context = TenantCustomerRelation::context($pdo);
+        if (!is_array($context)) throw new DomainException('Bitte den passenden Arbeitsmandanten wählen.');
+        self::checkCustomerContact(new TenantOfferAccess($pdo), $context, $customerId);
+    }
+
+    /** Display variant (button state) of the same rule without a customer; true on the previous path. */
+    public static function customerContactAllowed(): bool
+    {
+        if (!self::active()) return true;
+        try {
+            $pdo = Database::pdo();
+            $context = TenantCustomerRelation::context($pdo);
+            if (!is_array($context)) return false;
+            self::checkCustomerContact(new TenantOfferAccess($pdo), $context, null);
+            return true;
+        } catch (DomainException|\RuntimeException) {
+            return false;
+        }
+    }
+
+    private static function checkCustomerContact(TenantOfferAccess $access, array $context, ?int $customerId): void
+    {
+        (new CustomerActionPermissionResolver(Database::pdo()))->require((int)$context['actor'], (int)$context['tenant'], 'action.customers.contacts.edit');
+        if ($customerId !== null) $access->customer((int)$context['tenant'], $customerId);
     }
 
     /** Functions further tenants may not use yet (decisions C5/C7): 403 in offer mode, nothing on the previous path. */

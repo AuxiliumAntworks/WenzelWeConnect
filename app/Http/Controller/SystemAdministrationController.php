@@ -92,6 +92,11 @@ final class SystemAdministrationController extends AbstractController
             $statusFilter = trim((string)($_GET['status'] ?? ''));
             if ($statusFilter === 'deleted' && !current_user_is_superadmin()) { $statusFilter = ''; }
             $roleFilter = (int)($_GET['role'] ?? 0);
+            $userTenantFilter = new \App\Services\UserTenantFilter($pdo);
+            $tenantOptions = $userTenantFilter->options();
+            $tenantFilter = \App\Services\UserTenantFilter::selected($_GET['tenant'] ?? 0, $tenantOptions);
+            $tenantUserIds = $tenantFilter > 0 ? $userTenantFilter->userIds($tenantFilter) : [];
+            $tenantAssignments = $tenantOptions !== [] ? $userTenantFilter->assignments() : null;
             foreach ($users as &$userRow) {
                 $userStatus = strtolower(trim((string)($userRow['status'] ?? '')));
                 $userRow['_is_deleted'] = ($hasUserDeletedAt && !empty($userRow['deleted_at']))
@@ -116,7 +121,7 @@ final class SystemAdministrationController extends AbstractController
             }
             if (current_user_is_superadmin()) { $statusOptions['deleted'] = 'deleted'; }
             ksort($statusOptions);
-            $users = array_values(array_filter($users, static function(array $row) use ($q, $statusFilter, $roleFilter): bool {
+            $users = array_values(array_filter($users, static function(array $row) use ($q, $statusFilter, $roleFilter, $tenantFilter, $tenantUserIds): bool {
                 $isDeleted = !empty($row['_is_deleted']);
                 if ($statusFilter === 'deleted') {
                     if (!$isDeleted) { return false; }
@@ -128,6 +133,7 @@ final class SystemAdministrationController extends AbstractController
                     $roleIds = array_filter(array_map('intval', explode(',', (string)($row['role_ids'] ?? ''))));
                     if (!in_array($roleFilter, $roleIds, true)) { return false; }
                 }
+                if ($tenantFilter > 0 && !isset($tenantUserIds[(int)($row['id'] ?? 0)])) { return false; }
                 if ($q !== '') {
                     $adminName = \App\Services\PersonNameService::admin($row);
                     $linkedAdminName = \App\Services\PersonNameService::admin([

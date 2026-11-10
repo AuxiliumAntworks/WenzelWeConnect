@@ -72,6 +72,22 @@
     });
   }
 
+  // Akkordeonkopf: Terminalpaar · Lademittel · Preisanzahl.
+  function syncSummary(rel) {
+    var target = rel.querySelector('[data-intermodal-relation-summary]');
+    if (!target) return;
+    var parts = [];
+    var from = terminalName(rel, 'from');
+    var to = terminalName(rel, 'to');
+    if (from && to) parts.push(from + ' → ' + to);
+    var equipment = rel.querySelector('select[name$="[load_equipment_code]"]');
+    var option = equipment && equipment.selectedIndex >= 0 ? equipment.options[equipment.selectedIndex] : null;
+    if (option && option.value) parts.push(option.textContent.trim());
+    var prices = rel.querySelectorAll('[data-intermodal-price-row]').length;
+    if (prices) parts.push(prices + ' ' + (prices === 1 ? 'Preis' : 'Preise'));
+    target.textContent = parts.length ? parts.join(' · ') : 'Noch nicht erfasst';
+  }
+
   function addRow(rel, templateSelector, bodySelector) {
     var template = rel.querySelector(templateSelector);
     var body = rel.querySelector(bodySelector);
@@ -107,7 +123,147 @@
     syncServices(rel);
     syncAdr(rel);
     syncDirections(rel);
+    syncSummary(rel);
     if (window.WenzelEditorJs) window.WenzelEditorJs.init(rel);
+    syncDefaultButtons(rel);
+  }
+
+  // Nutzerauftrag 05.11.2026: „Bausteinstandard laden“ in der Editorleiste (neben „Variablen“) übernimmt nur das
+  // betroffene Feld dieser Relation aus der Bausteinvorbelegung; andere Felder und Relationen bleiben unverändert.
+  function fieldDefault(field) {
+    var value = String(root.getAttribute('data-intermodal-default-' + field) || '').trim();
+    // Ein leer gespeicherter Editor ({"blocks":[]}) gilt als keine Vorbelegung.
+    try { var parsed = JSON.parse(value); if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length === 0) return ''; } catch (e) {}
+    return value;
+  }
+
+  function editorData(value) {
+    try {
+      var parsed = JSON.parse(value);
+      if (parsed && Array.isArray(parsed.blocks)) return parsed;
+    } catch (e) {}
+    return { time: Date.now(), blocks: value.split(/\n{2,}/).map(function (part) {
+      return { type: 'paragraph', data: { text: part.replace(/\n/g, '<br>') } };
+    }) };
+  }
+
+  function fieldLabel(textarea) {
+    var label = textarea.labels && textarea.labels[0];
+    return label ? label.textContent.trim() : 'Feld';
+  }
+
+  function mountDefaultButton(textarea) {
+    var editor = textarea._wenzelEditorJS;
+    if (!editor || textarea.dataset.intermodalDefaultMounted === '1') return;
+    textarea.dataset.intermodalDefaultMounted = '1';
+    // Nach der Variablenleiste einhängen (wird ebenfalls nach isReady erzeugt).
+    editor.isReady.then(function () { setTimeout(function () {
+      var holder = textarea.nextElementSibling;
+      if (!holder || !holder.classList.contains('w-editorjs-holder')) return;
+      var toolbar = holder.querySelector(':scope > .w-editor-variable-toolbar');
+      if (!toolbar) { toolbar = document.createElement('div'); toolbar.className = 'w-editor-variable-toolbar'; holder.prepend(toolbar); }
+      var field = textarea.getAttribute('data-intermodal-default-field');
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'w-editor-variable-button w-intermodal-default-button';
+      button.setAttribute('data-intermodal-load-default', field);
+      button.textContent = 'Bausteinstandard laden';
+      var empty = fieldDefault(field) === '';
+      button.disabled = empty;
+      button.title = empty ? 'Keine Vorbelegung in den Bausteineinstellungen hinterlegt'
+        : 'Nur „' + fieldLabel(textarea) + '“ dieser Relation aus den Bausteineinstellungen laden';
+      toolbar.appendChild(button);
+    }, 0); });
+  }
+
+  function syncDefaultButtons(scope) {
+    (scope || root).querySelectorAll('textarea[data-intermodal-default-field]').forEach(function (textarea) {
+      if (textarea.closest('template')) return;
+      mountDefaultButton(textarea);
+    });
+  }
+
+  function loadFieldDefault(rel, button) {
+    var field = button.getAttribute('data-intermodal-load-default');
+    var value = fieldDefault(field);
+    var textarea = rel.querySelector('textarea[data-intermodal-default-field="' + field + '"]');
+    if (!value || !textarea) return;
+    var editor = textarea._wenzelEditorJS;
+    var current = editor ? editor.isReady.then(function () { return editor.save(); }).then(function (data) { return data.blocks.length > 0; })
+      : Promise.resolve(textarea.value.trim() !== '');
+    current.then(function (filled) {
+      if (filled && !window.confirm('„' + fieldLabel(textarea) + '“ dieser Relation wird durch den Bausteinstandard aus den Bausteineinstellungen ersetzt. Fortfahren?')) return;
+      textarea.value = value;
+      if (editor) editor.render(editorData(value));
+    });
+  }
+
+  // Nutzerauftrag 05.11.2026: „Relation duplizieren“ legt direkt unter der Relation eine Kopie mit allen aktuellen
+  // Eingaben an (inkl. Editorinhalten, Preis-/Leistungszeilen, Vor-/Nachlauf). Gespeichert wird erst mit dem Baustein.
+  function renumberRelations() {
+    relations().forEach(function (rel, idx) {
+      var prefix = 'spot_request_ftl_relations[' + idx + ']';
+      rel.querySelectorAll('[name^="spot_request_ftl_relations["]').forEach(function (el) {
+        el.name = el.name.replace(/^spot_request_ftl_relations\[[^\]]+\]/, prefix);
+      });
+      rel.querySelectorAll('template').forEach(function (tpl) {
+        tpl.innerHTML = tpl.innerHTML.replace(/spot_request_ftl_relations\[(?!__FTL_INDEX__)[^\]]+\]/g, prefix);
+      });
+    });
+  }
+
+  function duplicateRelation(rel) {
+    var textareas = Array.prototype.slice.call(rel.querySelectorAll('textarea'));
+    Promise.all(textareas.map(function (textarea) {
+      var editor = textarea._wenzelEditorJS;
+      if (!editor || textarea.closest('template')) return Promise.resolve(textarea.value);
+      return editor.isReady.then(function () { return editor.save(); }).then(function (data) { return JSON.stringify(data); }, function () { return textarea.value; });
+    })).then(function (values) {
+      var copy = rel.cloneNode(true);
+      // Aktuelle Feldzustände ausdrücklich übernehmen (cloneNode übernimmt z. B. die Auswahl von <select> nicht).
+      var sourceFields = rel.querySelectorAll('input,select'), copyFields = copy.querySelectorAll('input,select');
+      Array.prototype.forEach.call(copyFields, function (field, i) {
+        var source = sourceFields[i];
+        if (!source) return;
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = source.checked;
+        else if (field.type !== 'file') field.value = source.value;
+      });
+      // Editor.js neu aufbauen: alte Editorflächen entfernen, aktuelle Inhalte in die Textareas übernehmen.
+      copy.querySelectorAll('.w-editorjs-holder').forEach(function (holder) { holder.remove(); });
+      Array.prototype.slice.call(copy.querySelectorAll('textarea')).forEach(function (textarea, i) {
+        textarea.value = values[i];
+        textarea.style.display = '';
+        delete textarea.dataset.editorjsInitialized;
+        delete textarea.dataset.intermodalDefaultMounted;
+      });
+      // Länderauswahl: Kombinationsfeld zurückbauen, die Komponente initialisiert das Feld nach dem Einfügen neu.
+      copy.querySelectorAll('.w-country-combobox').forEach(function (wrapper) {
+        var select = wrapper.querySelector('select');
+        if (!select) { wrapper.remove(); return; }
+        select.classList.remove('w-country-original-select');
+        select.removeAttribute('tabindex');
+        delete select.dataset.countryEnhanced;
+        wrapper.replaceWith(select);
+      });
+      // Eindeutige IDs und Verweise.
+      var suffix = '-d' + Math.random().toString(16).slice(2, 8), ids = {};
+      copy.querySelectorAll('[id]').forEach(function (el) { ids[el.id] = el.id + suffix; el.id = ids[el.id]; });
+      copy.querySelectorAll('[for],[aria-describedby],[aria-controls],[aria-labelledby]').forEach(function (el) {
+        ['for', 'aria-describedby', 'aria-controls', 'aria-labelledby'].forEach(function (attr) {
+          var value = el.getAttribute(attr);
+          if (value) el.setAttribute(attr, value.split(/\s+/).map(function (id) { return ids[id] || id; }).join(' '));
+        });
+      });
+      copy.open = true;
+      rel.after(copy);
+      renumberRelations();
+      prepareRelation(copy);
+      syncTitles();
+      if (window.UIkit && window.UIkit.update) window.UIkit.update(copy);
+      copy.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      var summary = copy.querySelector('summary');
+      if (summary) summary.focus({ preventScroll: true });
+    });
   }
 
   document.addEventListener('click', function (ev) {
@@ -122,9 +278,13 @@
     }
     if (ev.target.closest('.js-spot-ftl-remove-relation')) { setTimeout(syncTitles, 0); return; }
     if (!rel) return;
+    if (ev.target.closest('[data-intermodal-duplicate-relation]')) { duplicateRelation(rel); return; }
+    var loadDefault = ev.target.closest('[data-intermodal-load-default]');
+    if (loadDefault) { loadFieldDefault(rel, loadDefault); return; }
     if (ev.target.closest('[data-intermodal-add-price]')) {
       var priceRow = addRow(rel, '[data-intermodal-price-template]', '[data-intermodal-price-rows]');
       syncPrices(rel);
+      syncSummary(rel);
       if (priceRow) priceRow.querySelector('input').focus();
       return;
     }
@@ -143,6 +303,7 @@
       if (row) row.remove();
       syncPrices(rel);
       syncServices(rel);
+      syncSummary(rel);
     }
   });
 
@@ -152,10 +313,31 @@
     if (!rel) return;
     if (ev.target.matches('[data-intermodal-fixed-slot]')) syncPrices(rel);
     if (ev.target.matches('[data-intermodal-adr-toggle]')) syncAdr(rel);
-    if (ev.target.matches('select[name$="_terminal_id]"]')) syncDirections(rel);
+    if (ev.target.matches('select[name$="_terminal_id]"]')) { syncDirections(rel); syncSummary(rel); }
+    if (ev.target.matches('select[name$="[load_equipment_code]"]')) syncSummary(rel);
   });
 
-  relations().forEach(function (rel) { syncPrices(rel); syncServices(rel); syncAdr(rel); syncDirections(rel); });
+  // Pflichtfeldfehler: eingeklappte Relation vor dem Fokussieren des Felds öffnen.
+  root.addEventListener('invalid', function (ev) {
+    var rel = ev.target.closest && ev.target.closest('[data-intermodal-relation]');
+    if (rel && !rel.open) rel.open = true;
+  }, true);
+
+  // Speicherfehler des Servers („Relation N: …“): betroffene Relation öffnen, sonst alle.
+  function openForServerError() {
+    var alert = document.querySelector('[data-intermodal-error]');
+    if (!alert) return;
+    var match = alert.textContent.trim().match(/^Relation (\d+):/);
+    var list = relations();
+    var target = match ? list[Number(match[1]) - 1] : null;
+    (target ? [target] : list).forEach(function (rel) { rel.open = true; });
+  }
+
+  relations().forEach(function (rel) { syncPrices(rel); syncServices(rel); syncAdr(rel); syncDirections(rel); syncSummary(rel); });
+  // Editoren werden von editorjs-init.js bei DOMContentLoaded erzeugt; Button danach einhängen.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { syncDefaultButtons(root); }, 0); });
+  else setTimeout(function () { syncDefaultButtons(root); }, 0);
+  openForServerError();
   applyVariant(root);
   syncTitles();
 })();

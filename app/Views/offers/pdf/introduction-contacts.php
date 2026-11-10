@@ -8,6 +8,7 @@ echo '<table style="width:100%;border-collapse:collapse;border-spacing:0;margin:
 foreach($dateRows as $index=>[$unused,$value]) {
     echo '<tr><td style="width:'.\App\Services\OfferPdfIntroContacts::DATE_INDENT_MM.'mm;padding:0;border:0;vertical-align:top;">'.($index===0?'von:':'bis:').'</td><td style="padding:0;border:0;vertical-align:top;">'.$e($value).'</td></tr>';
 }
+if (($revocationGroupedText ?? '') !== '') echo '<tr><td colspan="2" style="padding:0;border:0;vertical-align:top;">'.$e($revocationGroupedText).'</td></tr>';
 echo '</table>';
 }
 foreach($contactGroups as $group) {

@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_already_on_server_via_unexplained_sync",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_status_change_in_wecombi",
+  "scope": "WeCombi (Mandantenbetrieb Angebote): „Status ändern“ der Angebotsdetailseite endete mit 403 „Mandantenbezogene Statusänderungen sind nicht freigegeben“. Das bestehende Statusformular (alle Status, Ablehnungsgrund, Freigabe-Reset, PDF-Archiv bei Gesendet) läuft jetzt mandantengebunden über TenantOfferStatusTransition. Signierter Pilotweg (TENANT_OFFER_STATUS_WRITES) unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/wecombi-angebotsstatus.md",
+  "upload_files": [
+    {"path": "app/Tenancy/TenantOfferStatusTransition.php", "sha256": "6cc4cbab343a19ba963d18bf3b6a231554ee6e47506437b055a1ae32deab9422", "baseline_sha256": null},
+    {"path": "app/Http/Controller/TenantOfferStatusController.php", "sha256": "ae16e70cb68f878efb8656db41b926dc05dfd34b8f7436c737fc681373079aa9", "baseline_sha256": "1966028530a327638934702f800306ac440a813d97ddef51b8e7d311d4179554"}
+  ],
+  "order": ["1. app/Tenancy/TenantOfferStatusTransition.php", "2. app/Http/Controller/TenantOfferStatusController.php"],
+  "server_state_check": "2026-11-10: beide Dateien serverseitig hashgleich mit dem lokalen Endstand (Server-mtime 07:48:34Z / 07:49:01Z), nicht durch den Agenten hochgeladen",
+  "not_uploaded": ["tests/tenant_offer_full_status_mariadb_test.php", "tests/support/tenant_offer_full_status_cases.php", "tests/tenant_offer_status_controller_test.php", "tests/tenant_offer_workflow_mariadb_test.php"],
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/wecombi-angebotsstatus-20261110/ (Controller aus HEAD, Serverstand vorher hashgleich; SHA256SUMS, LIESMICH.md)"
+}

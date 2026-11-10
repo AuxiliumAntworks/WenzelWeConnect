@@ -93,7 +93,8 @@ final class NavigationCatalog
                 ['/system/offers/cooperations', 'Kooperationsvereinbarungen', 'file-text'],
                 ['/system/offers?scope=approvals', 'Meine Freigaben', 'check'],
                 ['/system/offers/create', 'Neues Angebot', 'plus-circle'],
-                ['/system/offers/trash', 'Papierkorb', 'trash'],
+                // Nutzerauftrag 09.11.2026: Papierkorb nur mit Berechtigung „Angebote löschen“.
+                ...(\App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS) ? [['/system/offers/trash', 'Papierkorb', 'trash']] : []),
             ],
             'Preisanfragen' => [
                 ['/system/offers/price-requests', 'Preisanfragen', 'comments'],

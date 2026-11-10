@@ -3,3 +3,5 @@ Mit Änderungen: 9 Läufe, 7 grün, 2 rot (zuletzt protokolliert: Zeile 134, Zei
 Ausgangsstand ohne diese Änderungen: 9 Läufe, 8 grün, 1 rot (Zeile 132, gleicher Zeitlimit-Abschnitt).
 Bewertung: vorbestehende zeitabhängige Unzuverlässigkeit im Abschnitt „Suche begrenzt/abbrechbar“ (intermodal-settings.js, unverändert);
 die vom Intermodal-Formular betroffenen Prüfungen am Testanfang waren in allen Läufen grün.
+
+Nachtrag 05.11.2026: Der Zeitlimit-Abschnitt der Bahnstrecken-Suche ist mit der Funktion entfernt (Nutzerentscheidung); danach 4 von 4 Läufen grün.

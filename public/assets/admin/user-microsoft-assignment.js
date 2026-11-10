@@ -5,12 +5,13 @@
         const tenants = Array.from(root.querySelectorAll('[data-microsoft-tenant]'));
         const visibility = () => {
             const sysadmin = form.querySelector('[data-user-tenant-assignment]')?.dataset.sysadmin === '1';
-            const allowed = new Set(Array.from(form.querySelectorAll('[name="allowed_tenants[]"]:checked')).map(input => input.value));
+            // One tenant per user (09.11.2026): the chosen tenant replaces the former checkbox list.
+            const allowed = new Set(Array.from(form.querySelectorAll('[name="tenant_id"]')).map(select => select.value).filter(Boolean));
             tenants.forEach(group => {
                 group.hidden = !sysadmin && !allowed.has(group.dataset.microsoftTenant) && group.dataset.hasBinding !== '1';
             });
         };
-        form.querySelectorAll('[name="allowed_tenants[]"]').forEach(input => input.addEventListener('change', visibility));
+        form.querySelectorAll('[name="tenant_id"]').forEach(select => select.addEventListener('change', visibility));
         tenants.forEach((group) => {
             const account = group.querySelector('[data-microsoft-connection]');
             const sources = Array.from(group.querySelectorAll('[data-microsoft-source]'));

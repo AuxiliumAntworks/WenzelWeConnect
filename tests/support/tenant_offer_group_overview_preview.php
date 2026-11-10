@@ -46,6 +46,10 @@ if(isset($_GET['load_labels'])) {
   $rows[$index]['title']=$rows[$index]['library_name']='Synthetische Transportgruppe mit langem Namen';
  }
 }
+if(isset($_GET['drop_siblings'])) {
+ // Mehrere Bausteine in einer Gruppe für die Maus-Umsortierung (Aktion move_drop).
+ foreach([[33,'Kommissionierung und Verpackung'],[34,'Inventur und Bestandsmeldungen']] as $n=>[$id,$title]) $rows[]=['id'=>$id,'block_id'=>102,'block_code'=>'warehouse.logistics','library_code'=>'warehouse.logistics','library_name'=>$title,'title'=>$title,'service_group_kind'=>null,'service_group_id'=>20,'structure_parent_id'=>20,'service_group_order'=>100+$n*10,'sort_order'=>100+$n*10,'document_sort_order'=>100+$n*10]+$base;
+}
 if(isset($_GET['long']))$rows[0]['title']=$rows[0]['library_name']='Lagerlogistik für internationale Kunden mit langer Leistungsbezeichnung';
 if(isset($_GET['empty']))$rows=[];
 $layout=new App\Services\OfferStructureLayout(App\Services\OfferStructureService::defaultRules());

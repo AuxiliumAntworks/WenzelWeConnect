@@ -73,6 +73,8 @@ final class OfferLogisticsContextService
     }
 
     public static function freightTypeLabel(mixed $value): string {
+        // Kontext-Frachtart der Leistungsgruppe Intermodal; bewusst nicht in den Frachtart-Auswahllisten.
+        if ($value === IntermodalServiceSurcharge::FREIGHT_TYPE) { return IntermodalServiceSurcharge::FREIGHT_LABEL; }
         $type = self::normalizeFreightType($value);
         return self::freightTypeOptions(true)[$type] ?? 'Allgemeine Logistik';
     }
@@ -104,6 +106,10 @@ final class OfferLogisticsContextService
     }
 
     public static function freightTypeFromParent(array $parent, array $blocks = []): string {
+        // Leistungsgruppe Intermodal: Laufzeiten/Zusatzleistungen/Zuschläge aus der Katalog-Frachtart „Intermodal“.
+        if (OfferServiceGroupPolicy::isGroup($parent) && ($parent['service_group_kind'] ?? '') === IntermodalServiceSurcharge::FREIGHT_TYPE) {
+            return IntermodalServiceSurcharge::FREIGHT_TYPE;
+        }
         $data = \App\Services\OfferBlockDataService::effectiveInstanceData($parent);
         $stored = OfferServiceGroupPolicy::isGroup($parent) ? self::normalizeFreightType($parent['service_group_kind']) : trim((string)($data['freight_type'] ?? ''));
         if ($blocks) {

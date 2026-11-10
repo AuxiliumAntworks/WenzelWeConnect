@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 page_start('PDF-Vorlagen','Briefpapier der Jahresofferte verwalten.');alert_saved(); ?>
+<?= $tenantTabs ?? '' ?>
 <?php if ($error!==''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="w-form-panel">
     <?= csrf_field() ?>
@@ -16,7 +17,7 @@ page_start('PDF-Vorlagen','Briefpapier der Jahresofferte verwalten.');alert_save
         <?php foreach (['first'=>'Aktuell: erste Seite','following'=>'Aktuell: Folgeseiten'] as $kind=>$label): ?>
         <div class="wc-field"><label for="annual-letterhead-current-<?= e($kind) ?>"><?= e($label) ?></label>
             <input class="uk-input" id="annual-letterhead-current-<?= e($kind) ?>" readonly value="<?= e($metadata[$kind.'_filename']??'Bisheriges Angebotsbriefpapier') ?>" title="<?= e($metadata[$kind.'_filename']??'Bisheriges Angebotsbriefpapier') ?>">
-            <div class="wc-field__help"><?php if ($metadata['sha256']): ?><a href="/system/settings/pdf-templates?download=<?= e($kind) ?>">Briefpapier herunterladen</a><?php else: ?>Noch kein eigenes Briefpapier hinterlegt.<?php endif; ?></div>
+            <div class="wc-field__help"><?php if ($metadata['sha256']): ?><a href="/system/settings/pdf-templates?download=<?= e($kind) ?><?= isset($tenant) ? '&amp;tenant='.(int)$tenant : '' ?>">Briefpapier herunterladen</a><?php else: ?>Noch kein eigenes Briefpapier hinterlegt.<?php endif; ?></div>
         </div>
         <?php endforeach; ?>
     </div>

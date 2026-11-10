@@ -1,0 +1,29 @@
+{
+ "date": "2026-11-05",
+ "status": "provided_not_uploaded",
+ "scope": "Intermodal-PDF: mehr Abstand zwischen den Relationen (8 mm, erste Relation 3 mm). IntermodalRelationData.php enthält die parallel entstandene Funktion routeLabel(), die der Renderer seit der parallelen Änderung verwendet (gleiche Ausgabe wie bisher).",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Views/IntermodalRelationPdfRenderer.php",
+   "sha256": "45196a45772afeeb0c7b6ac42060516f1dd4bcfa7d218e85c564ee285392fc3d",
+   "kind": "geändert",
+   "server_before_sha256": "304c6af36b813ab6118935e67ce895953d62c461710d0f8bf3fe9bc3cc24c1dc"
+  },
+  {
+   "path": "app/Services/IntermodalRelationData.php",
+   "sha256": "f25083af068a07630b405fc44d535278e1e052aabcb0972b894293d20e4a410c",
+   "kind": "geändert",
+   "server_before_sha256": "d589f93604a7012a5fdea7c042a9317d51d1b4648e551a246fc1fc6fa5c83e17"
+  }
+ ],
+ "migration": [],
+ "order": "Beide Dateien gemeinsam hochladen (Renderer ruft routeLabel() auf).",
+ "rollback": "Beide Dateien aus ../WeConnect-Sicherungen/20261105-intermodal-abstand/server/ hochladen.",
+ "server_check": "05.11.2026 lesend: Server = vorheriges Paket; lokal zusätzlich parallele Auslagerung routeLabel() (fremde Änderung, beibehalten).",
+ "tests": "Intermodal-PHP-Tests und Mandanten-PDF grün; Abstand im mPDF-PDF visuell geprüft.",
+ "backup": {
+  "path": "../WeConnect-Sicherungen/20261105-intermodal-abstand/",
+  "files": 2
+ }
+}

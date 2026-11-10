@@ -33,9 +33,9 @@ function filenameAssert(bool $ok,string $message):void {if(!$ok)throw new Runtim
 $pdo=new class extends PDO {public function __construct() {}};
 $root=sys_get_temp_dir().'/weconnect-filename-'.bin2hex(random_bytes(8));mkdir($root,0700);
 $service=new App\Tenancy\TenantOfferPdfOutput($pdo,$root);
-$cases=['AN26-00166'=>'angebot-AN26-00166.pdf','GM_26/17'=>'angebot-GM_26-17.pdf','A "\r\nB'=>'angebot-A-r-nB.pdf','ÄÖ / 99'=>'angebot--99.pdf',''=>'angebot-.pdf','A.B\\C'=>'angebot-A-B-C.pdf','0'=>'angebot-0.pdf'];
+$cases=['AN26-00166'=>'ANGEBOT-AN26-00166.pdf','GM_26/17'=>'ANGEBOT-GM_26-17.pdf','A "\r\nB'=>'ANGEBOT-A-r-nB.pdf','ÄÖ / 99'=>'ANGEBOT--99.pdf',''=>'ANGEBOT-.pdf','A.B\\C'=>'ANGEBOT-A-B-C.pdf','0'=>'ANGEBOT-0.pdf'];
 // Actual CR/LF, quotes and path separators must retain the old header-safe normalization.
-$cases["A\"\r\nB"]='angebot-A-B.pdf';
+$cases["A\"\r\nB"]='ANGEBOT-A-B.pdf';
 try{
  foreach($cases as $number=>$expected)foreach(['pdf.open','pdf.download','internal.send','pdf.send'] as $action){
   $stand=['content'=>['offer'=>['id'=>82,'tenant_id'=>7,'offer_number'=>(string)$number]],'sha256'=>hash('sha256','captured-'.$number)];

@@ -1,0 +1,27 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_not_uploaded",
+    "scope": "Angebots-PDF im Mandantenpfad: Die Meldung „Erfasster Lagerkatalog für Auftragskontakte fehlt.“ erscheint nicht mehr bei Angeboten ohne Lagerlogistik-Baustein (Anlass: WeCombi-Angebot 917). Im strikten Mandantenpfad gelten nur Lagerlogistik-Bausteine als Quelle für Lager-Auftragskontakte, nach derselben Regel wie die Katalogerfassung. Wenzel-Pfad unverändert (Nutzerfreigabe 09.11.2026).",
+    "online_writes": "none",
+    "migration": "none",
+    "env_changes": "none",
+    "upload_files": [
+        {"path": "app/Services/OfferContactDataService.php", "sha256": "04387b81ddfecddaa93bbf5d26648ebb5883f7b5b2800c50c717689d2d2db613"},
+        {"path": "tests/offer_warehouse_booking_strict_source_test.php", "sha256": "9217d955ef3aecda05c2e6773a80d14b054938ee41dfd4badbf169f709f6c6a5"}
+    ],
+    "order": [
+        "1. app/Services/OfferContactDataService.php hochladen.",
+        "2. Testdatei optional (läuft nur lokal).",
+        "3. Abnahme: https://weconnect.wecombi-intermodal.com/system/offers/pdf?id=917 erneut aufrufen."
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-lagerkatalog-auftragskontakte/",
+    "server_state_before": "app/Services/OfferContactDataService.php laut prod-read hash hashgleich mit dem lokalen Stand vor der Korrektur (Server-mtime 2026-11-09T09:48:10Z).",
+    "local_checks": [
+        "Neuer Regressionstest: rot mit altem Code (Fehler reproduziert), grün mit neuem Code.",
+        "Tests tenant_offer_pdf_* und offer_warehouse_* (67) sowie Auftragsmail-/Buchungstests mit altem und neuem Code: Ergebnisse identisch, abgesehen vom neuen Test."
+    ],
+    "open": [
+        "Vollständiger Mandanten-PDF-Durchlauf mit einem nachgebildeten Angebot 917 lokal nicht nachgewiesen: 20 Mandanten-PDF-Tests sind schon im unveränderten Stand rot (u. a. „Page/font settings differ from existing path“ aus tenant_offer_pdf_settings_parity_test.php, „Foreign catalog accepted“ aus tenant_offer_pdf_service_references_test.php).",
+        "Produktive Abnahme (PDF zu Angebot 917) offen. Danach können weitere, bisher nicht ausgelöste Fehler im Mandanten-PDF-Pfad auftreten, da 917 das erste Mandantenangebot mit Bausteinen ist."
+    ]
+}

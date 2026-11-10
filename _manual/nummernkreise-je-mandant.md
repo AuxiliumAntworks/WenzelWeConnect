@@ -8,6 +8,8 @@ Stand: 05.10.2026. Lokal umgesetzt und geprüft; Bereitstellung im Projektordner
 
 Der Abschnitt „Anbietende Unternehmen“ sowie dessen Schreibweg entfallen auf dieser Einstellungsseite. Bestehende Unternehmensdatensätze, Briefpapiere, Leistungsregeln, Signaturen, Angebotsbezüge und historische Nummern werden nicht gelöscht oder umgeschrieben. Die Entfernung ist keine Migration historischer Angebote auf andere Mandanten. Benutzerentscheidung 05.10.2026: **WeCo nur historisch erhalten, künftig nicht auswählbar**; Migration 379 setzt ausschließlich diese bisherige Firma inaktiv. Bestehende Angebote mit unveränderter Firmenzuordnung bleiben bearbeitbar; inaktive Firmen bleiben für die historische Darstellung lesbar.
 
+Seit 09.11.2026 (bereitgestellt, nicht hochgeladen) gehört zu den Angebots-Grundwerten zusätzlich „Angebote ohne Ansprechpartner erlauben“ (`offer_contact_optional`, Grundwert aus). Details: [angebot-ohne-ansprechpartner.md](angebot-ohne-ansprechpartner.md).
+
 ## Wirksamer Speicher im laufenden Betrieb
 
 Der lesende Produktivabgleich am 05.10.2026 ergab Wenzel als einzigen aktiven Mandanten und noch globale Zähler: Angebote zuerst 607, bei der späteren Ansicht bereits 608; Kunden 15736; Kooperationen 3. Die vorbereiteten Mandantenbereiche standen bei 585/15726/3, der vorbereitete KV-Präfix bei `WEL-KV`, während der laufende Altpfad `KV` ausgibt. GlobalMind und WeCombi hatten noch keine Nummernkreise. Diese Momentwerte sind **keine Migrationswerte**.

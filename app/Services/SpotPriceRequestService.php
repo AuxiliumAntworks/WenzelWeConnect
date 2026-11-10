@@ -53,6 +53,8 @@ final class SpotPriceRequestService
 
     public static function dispatcherUsers(PDO $pdo): array {
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        // Decision W1: in the tenant offer path only members of the tenant with the tenant role "disponent".
+        if (\App\Tenancy\LegacyOfferTenantGate::active()) { return \App\Tenancy\TenantPriceRequestAccess::current()->dispatchers(); }
         try {
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'roles') || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'user_roles')) { return []; }
             $sql = 'SELECT DISTINCT u.id, u.name, u.email, u.status,'.PersonNameQueryService::columns($pdo,'users','u').'
@@ -632,7 +634,8 @@ final class SpotPriceRequestService
         $note = trim((string)($r['dispatcher_note'] ?? ''));
         $body = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px"><div style="background:#111429;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0"><div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d0;font-weight:800">Tagespreis-Preisanfrage</div><h2 style="margin:6px 0 0;font-size:22px;line-height:1.25;color:#fff">Status geändert: '.e(\App\Services\SpotPriceRequestService::statusLabel($newStatus)).'</h2></div><div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 16px 16px;padding:18px 20px;background:#fff"><p style="margin-top:0">Die Preisanfrage <strong>#'.(int)$requestId.'</strong> wurde von <strong>'.e($actor).'</strong> geändert.</p><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0"><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status vorher</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e(\App\Services\SpotPriceRequestService::statusLabel($oldStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status neu</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:800">'.e(\App\Services\SpotPriceRequestService::statusLabel($newStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Kunde</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($customer).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Preisantwort</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($price !== '' ? $price : 'offen').'</td></tr></table>'.($note !== '' ? '<div style="margin:12px 0;padding:12px 13px;background:#f5f7f9;border-radius:12px"><strong>Hinweis / Antwort</strong><br>'.nl2br(e($note)).'</div>' : '').'<p style="margin-bottom:0"><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px">Preisanfrage öffnen</a></p></div></div>';
         try {
-            \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', $bcc, true);
+            if (($mailTenant = \App\Tenancy\TenantPriceRequestMail::tenantOf($pdo, $r)) !== null) { \App\Tenancy\TenantPriceRequestMail::send($pdo, $mailTenant, $to, $subject, $body); }
+            else { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', $bcc, true); }
         } catch (Throwable $e) {
             error_log('Spot price request creator status mail failed: '.$e->getMessage());
         }
@@ -1149,6 +1152,8 @@ final class SpotPriceRequestService
 
         $uid = (int)(current_user_id() ?: 0);
         $requestId = 0;
+        // Paket C-II-b2: a request created in the tenant offer path belongs to the current tenant (NULL = previous path).
+        $tenantAccess = \App\Tenancy\TenantPriceRequestAccess::current();
         $pdo->beginTransaction();
         try {
             $insertParams = [':offer_id'=>$offerId, ':block_id'=>$blockInstanceId, ':customer_id'=>$customerId, ':customer_contact_id'=>$customerContactId, ':type'=>$type, ':source_code'=>$sourceCode ?: 'quick', ':title'=>$title, ':data_json'=>$json, ':created_by'=>$uid, ':updated_by'=>$uid];
@@ -1171,6 +1176,7 @@ final class SpotPriceRequestService
             if ($requestId <= 0) {
                 throw new RuntimeException('Preisanfrage wurde gespeichert, die neue Datensatz-ID konnte aber nicht ermittelt werden. Bitte die Tabellenstruktur spot_price_requests prüfen.');
             }
+            if ($tenantAccess) { $pdo->prepare('UPDATE spot_price_requests SET tenant_id=:tenant WHERE id=:id')->execute([':tenant'=>$tenantAccess->tenant(), ':id'=>$requestId]); }
             if (\App\Services\SpotPriceRequestService::payloadPricesComplete($payload)) {
                 $pdo->prepare('UPDATE spot_price_requests SET status_code="answered", responded_by=:uid, responded_at=NOW(), updated_by=:uid2, updated_at=NOW() WHERE id=:id')->execute([':uid'=>$uid, ':uid2'=>$uid, ':id'=>$requestId]);
             }
@@ -1213,7 +1219,10 @@ final class SpotPriceRequestService
             if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'spot_price_request')) { continue; }
             try {
                 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Keine gültige E-Mail-Adresse beim Disponenten.'); }
-                if (!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$replyTo,'',$bcc,true)) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
+                $sent = ($mailTenant = \App\Tenancy\TenantPriceRequestMail::tenantOf($pdo, $r)) !== null
+                    ? \App\Tenancy\TenantPriceRequestMail::send($pdo, $mailTenant, $to, $subject, $body)
+                    : \App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$replyTo,'',$bcc,true);
+                if (!$sent) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
                 $status='sent';
             } catch (Throwable $e) { $error=$e->getMessage(); error_log('Spot price request mail failed: '.$error); }
             try {
@@ -1226,7 +1235,7 @@ final class SpotPriceRequestService
 
     public static function full(PDO $pdo, int $requestId): array {
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
-        $st=$pdo->prepare('SELECT spr.*, o.offer_number, o.title AS offer_title, COALESCE(c_direct.name,c_offer.name) AS customer_name, cb.title AS block_title, u.name AS created_by_name, lu.name AS locked_by_name, ru.name AS responded_by_name FROM spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c_offer ON c_offer.id=o.customer_id LEFT JOIN customers c_direct ON c_direct.id=spr.customer_id LEFT JOIN offer_block_instances cb ON cb.id=spr.block_instance_id LEFT JOIN users u ON u.id=spr.created_by LEFT JOIN users lu ON lu.id=spr.locked_by LEFT JOIN users ru ON ru.id=spr.responded_by WHERE spr.id=:id LIMIT 1');
+        $st=$pdo->prepare('SELECT spr.*, o.offer_number, o.title AS offer_title, COALESCE(c_direct.name,c_offer.name) AS customer_name, cb.title AS block_title, u.name AS created_by_name, lu.name AS locked_by_name, ru.name AS responded_by_name FROM spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c_offer ON c_offer.id=o.customer_id LEFT JOIN customers c_direct ON c_direct.id=spr.customer_id LEFT JOIN offer_block_instances cb ON cb.id=spr.block_instance_id LEFT JOIN users u ON u.id=spr.created_by LEFT JOIN users lu ON lu.id=spr.locked_by LEFT JOIN users ru ON ru.id=spr.responded_by WHERE spr.id=:id'.\App\Tenancy\TenantPriceRequestAccess::scope($pdo).' LIMIT 1');
         $st->execute([':id'=>$requestId]); $r=$st->fetch(); if(!$r){return [];}
         $r['payload'] = json_decode((string)($r['data_json'] ?? ''), true); if(!is_array($r['payload'])){$r['payload']=[];}
         $dst=$pdo->prepare('SELECT d.*, u.name, u.email FROM spot_price_request_dispatchers d JOIN users u ON u.id=d.user_id WHERE d.request_id=:id ORDER BY u.name');
@@ -1509,7 +1518,7 @@ final class SpotPriceRequestService
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         // v1282: Im Spot-Baustein sollen bestehende Schnell-Preisanfragen sichtbar sein.
         // Übernehmbar sind nur Datensätze mit Gesamtpreis oder Positionspreis; offene Datensätze werden als Hinweis angezeigt.
-        $where = ['spr.status_code <> "cancelled"'];
+        $where = ['spr.status_code <> "cancelled"'.\App\Tenancy\TenantPriceRequestAccess::scope($pdo)];
         $params = [];
         $customerId = 0;
         if ($offerId !== null && $offerId > 0) {

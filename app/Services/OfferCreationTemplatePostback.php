@@ -15,6 +15,18 @@ final class OfferCreationTemplatePostback
             if (isset($post[$key]) && is_scalar($post[$key])) $offer[$key]=$post[$key];
         }
         $offer['show_load_securing']=!empty($post['show_load_securing'])?1:0;
+        if (isset($post['valid_until_revocable_present'])) $offer['valid_until_revocable']=!empty($post['valid_until_revocable'])?1:0;
+        if (isset($post['payment_override_mode']) && is_string($post['payment_override_mode'])) {
+            $offer['payment_override_mode']=$post['payment_override_mode']==='custom'?'custom':'customer';
+            $offer['payment_override_net_days']=is_scalar($post['payment_terms_days']??null)?(string)$post['payment_terms_days']:'';
+            $offer['payment_override_invoice_cycle']=($post['invoice_cycle_mode']??'')==='order'?'pro Auftrag':(is_scalar($post['invoice_cycle']??null)?(string)$post['invoice_cycle']:'');
+            $days=is_array($post['payment_discount_days']??null)?array_values($post['payment_discount_days']):[];
+            $percent=is_array($post['payment_discount_percent']??null)?array_values($post['payment_discount_percent']):[];
+            $offer['payment_override_tiers']=[];
+            for($i=0,$n=min(10,max(count($days),count($percent)));$i<$n;$i++){
+                $offer['payment_override_tiers'][]=['days'=>is_scalar($days[$i]??null)?(string)$days[$i]:'','discount_percent'=>is_scalar($percent[$i]??null)?(string)$percent[$i]:''];
+            }
+        }
         return $offer;
     }
 
@@ -41,6 +53,7 @@ final class OfferCreationTemplatePostback
         }
         if (isset($post['offer_contact_pdf_present']) || isset($post['offer_order_mail_pdf_present'])) $data['contactDefaultsExplicit']=true;
         if (isset($post['offer_contact_pdf_present'])) foreach (OfferContactPdfService::LABELS as $role=>$label) $data['contactPdfRoles'][$role]=empty($post['offer_contact_pdf'][$role])?0:1;
+        if (isset($post['offer_contact_function_present'])) foreach (OfferContactFunctionPdfService::DEFAULTS as $area=>$default) $data['contactFunctionPdf'][$area]=!empty($post['offer_contact_function'][$area]);
         if (isset($post['booking_fallback_text']) && is_string($post['booking_fallback_text'])) $data['bookingFallbackText']=$post['booking_fallback_text'];
         if (isset($post['offer_order_mail_pdf_present'])) $data['hiddenOrderMails']=array_values(array_diff((array)($post['offer_order_mail_pdf_seen']??[]),(array)($post['offer_order_mail_pdf']??[])));
         if (isset($post['offer_daily_order_mail_present']) && !empty($data['dailyOrderMail'])) {

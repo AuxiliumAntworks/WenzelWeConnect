@@ -37,7 +37,8 @@ final class TenantOfferChecklist
         // The checklist counts saved freight lines only; it never hydrates tariff or zone prices.
         $snapshot = OfferValidationSnapshot::capture($this->pdo, $id, new OfferStructureLayout($rules),
             $ready ? $this->visibleContacts($tenant, $id) : 0,
-            $ready && OfferValidationService::fuelSurchargeAvailable($this->pdo, $id));
+            $ready && OfferValidationService::fuelSurchargeAvailable($this->pdo, $id),
+            TenantOfferNumberingSettings::contactOptional($this->pdo, $tenant));
         $check = OfferValidationService::checklist($id, $snapshot);
         $issueGroupCandidates = [];
         $catalog = new TenantOfferBlockCatalog($this->pdo);

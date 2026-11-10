@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Services {
     final class OfferCompanyService {
         public static function ensureSchema(\PDO $pdo): void {}
+        public static function legacyPathAllows(\PDO $pdo,int $id): bool { return true; }
         public static function find(\PDO $pdo,int $id,bool $active=false): ?array { return ['id'=>1,'number_prefix'=>'AN']; }
     }
     final class LoadSecuringService { public static function ensureSchema(\PDO $pdo): void {} }

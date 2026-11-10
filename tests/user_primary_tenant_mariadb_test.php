@@ -52,54 +52,75 @@ try {
     $pdo->exec('INSERT INTO tenant_workspace_releases VALUES(1,1),(2,1),(3,0)');
     $pdo->exec('UPDATE app_tenants SET access_enabled=1');
     $service=new App\Tenancy\UserTenantAssignment($pdo);
-    $save=static function(int $actor,int $user,array $allowed,int $primary,?string $expected=null) use($pdo,$service):void {
+    // Decision 09.11.2026: exactly one tenant per user plus the role in that tenant.
+    $assign=static function(int $actor,int $user,int $tenant,?int $role,?string $expected=null,?string $roleExpected=null) use($pdo,$service):void {
         $expected??=$service::version($service->snapshot($user));
+        $roleExpected??=$service::version($service->roleState($user));
         $pdo->beginTransaction();
-        try {$service->save($actor,$user,$expected,$allowed,$primary);$pdo->commit();}
+        try {$service->assign($actor,$user,$expected,$tenant,$role,$roleExpected);$pdo->commit();}
         catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
     };
     $fails=static function(callable $fn,string $class):void{try{$fn();}catch(Throwable $e){repairAssert($e instanceof $class,'Unexpected '.$e::class.': '.$e->getMessage());return;}throw new RuntimeException('Expected '.$class);};
-    $fails(fn()=>$save(2,2,[1],1),DomainException::class);
-    $fails(fn()=>$save(3,2,[1],1),DomainException::class);
-    $save(1,2,[1,2],2);
-    repairAssert($service->page(1,2)['allowed']===[1,2] && $service->page(1,2)['primary']===2,'User assignments not saved');
-    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_user_roles WHERE user_id=2')->fetchColumn()===0,'Membership implicitly granted business roles');
+    $active=static fn(int $user):array=>array_map('intval',$pdo->query("SELECT tenant_id FROM user_tenant_memberships WHERE user_id=$user AND status='active' ORDER BY tenant_id")->fetchAll(PDO::FETCH_COLUMN));
+    $fails(fn()=>$assign(2,2,1,1),DomainException::class);
+    $fails(fn()=>$assign(3,2,1,1),DomainException::class);
+    $assign(1,2,2,3);
+    $page=$service->page(1,2);
+    repairAssert($active(2)===[2] && $page['tenant']===2 && $page['role']===3 && $page['primary']===2 && $page['others']===[],'Single tenant and role not saved: '.json_encode($page));
+    repairAssert($pdo->query('SELECT GROUP_CONCAT(CONCAT(tenant_id,":",role_id)) FROM tenant_user_roles WHERE user_id=2')->fetchColumn()==='2:3','Tenant role not saved');
     $workspace=new App\Tenancy\TenantWorkspace($pdo);
     $session=[];$state=$workspace->state(2,$session);
-    repairAssert((int)$state['current']['id']===2,'Primary tenant not used on first login');
-    $workspace->select(2,1,$state['revision'],$session);
-    repairAssert((int)$workspace->state(2,$session)['current']['id']===1,'In-session selection was overridden by primary');
-    // Actual central login grant resets the preference for the next authenticated session.
-    $_ENV['TENANT_WORKSPACE_UI']='0';
-    App\Tenancy\TenantLoginAccess::guardGrant($pdo,2,[],$session);
-    repairAssert((int)$workspace->state(2,$session)['current']['id']===2,'New login retained last selection instead of primary');
-    $stale=$service::version($service->snapshot(2));
-    $save(1,2,[1,2],1);
-    $fails(fn()=>$save(1,2,[1],1,$stale),App\Tenancy\PermissionConflict::class);
-    $fails(fn()=>$save(1,2,[1],2),DomainException::class);
-    $fails(fn()=>$save(1,2,[1,999],1),DomainException::class);
-    $fails(fn()=>$save(1,2,[1],0),DomainException::class);
-    $fails(fn()=>$save(1,3,[1],1),DomainException::class);
-    $pdo->exec('INSERT INTO tenant_user_roles VALUES(2,1,1)');
-    $save(1,2,[2],2);
-    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_user_roles WHERE user_id=2')->fetchColumn()===1,'Membership update destroyed separately configured roles');
-    $session=[];repairAssert((int)$workspace->state(2,$session)['current']['id']===2,'Removed membership still selected');
-    $pdo->exec('UPDATE app_tenants SET access_enabled=0 WHERE id=2');
-    $session=[];repairAssert($workspace->state(2,$session)['current']===null,'Primary bypassed tenant release');
-    $pdo->exec('UPDATE app_tenants SET access_enabled=1 WHERE id=2');
+    repairAssert((int)$state['current']['id']===2,'Tenant not used on login');
+    // Switching the tenant disables the former membership; its stored role stays without effect.
+    $assign(1,2,1,2);
+    repairAssert($active(2)===[1] && $service->page(1,2)['role']===2,'Tenant switch not saved');
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_user_roles WHERE user_id=2')->fetchColumn()===2,'Stored role of the former tenant removed');
+    $session=[];$state=$workspace->state(2,$session);
+    repairAssert((int)$state['current']['id']===1 && count($state['available'])===1,'Former tenant still available');
+    $stale=$service::version($service->snapshot(2));$staleRoles=$service::version($service->roleState(2));
+    $assign(1,2,1,1);
+    $fails(fn()=>$assign(1,2,1,2,$stale),App\Tenancy\PermissionConflict::class);
+    $fails(fn()=>$assign(1,2,1,2,null,$staleRoles),App\Tenancy\PermissionConflict::class);
+    $fails(fn()=>$assign(1,2,1,3),DomainException::class); // role of another tenant
+    $fails(fn()=>$assign(1,2,1,0),DomainException::class); // role missing
+    $fails(fn()=>$assign(1,2,0,1),DomainException::class);
+    $fails(fn()=>$assign(1,2,999,1),DomainException::class);
+    $fails(fn()=>$assign(1,3,1,1),DomainException::class); // locked user, new active membership
+    // Forms opened before the change: one tenant, role unchanged.
+    $assign(1,2,1,null);
+    repairAssert($service->page(1,2)['role']===1 && $active(2)===[1],'Old form changed the role');
+    // Existing double memberships are shown and reduced to the chosen tenant on save.
+    $pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=2 AND tenant_id=2");
+    $page=$service->page(1,2);
+    repairAssert($page['tenant']===1 && count($page['others'])===1,'Double membership not reported: '.json_encode($page['others']));
+    $assign(1,2,1,1);
+    repairAssert($active(2)===[1],'Double membership not reduced');
+    // Membership page: a second active tenant is refused; role changes of the existing membership stay possible.
+    $membership=new App\Tenancy\TenantMembershipAdministration($pdo);
+    $state2=$membership->load(1,2,2)['state'];
+    $fails(fn()=>$membership->save(1,2,2,App\Tenancy\TenantMembershipAdministration::version($state2),'active',[3]),DomainException::class);
+    $state1=$membership->load(1,1,2)['state'];
+    $membership->save(1,1,2,App\Tenancy\TenantMembershipAdministration::version($state1),'active',[2]);
+    repairAssert($service->page(1,2)['role']===2,'Role change on the membership page refused');
+    $pdo->exec('UPDATE app_tenants SET access_enabled=0 WHERE id=1');
+    $session=[];repairAssert($workspace->state(2,$session)['current']===null,'Tenant bypassed access release');
+    $pdo->exec('UPDATE app_tenants SET access_enabled=1 WHERE id=1');
+    // Sysadmin: login default only, no automatic membership or role (global sysadmin rule).
     $pdo->exec("INSERT INTO roles VALUES(99,'sysadmin','Sysadmin')");$pdo->exec('INSERT INTO user_roles VALUES(4,99)');
-    $save(4,4,[],2);
-    $session=[];repairAssert((int)$workspace->state(4,$session)['current']['id']===2,'Sysadmin primary requires artificial membership');
+    $assign(4,4,2,0);
+    $session=[];repairAssert((int)$workspace->state(4,$session)['current']['id']===2,'Sysadmin default tenant not used');
     repairAssert((int)$pdo->query('SELECT COUNT(*) FROM user_tenant_memberships WHERE user_id=4')->fetchColumn()===0,'Sysadmin membership created automatically');
+    repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_user_roles WHERE user_id=4')->fetchColumn()===0,'Sysadmin role created automatically');
     $pdo->exec('DELETE FROM user_roles WHERE user_id=4');
-    $session=[];repairAssert($workspace->state(4,$session)['current']===null,'Primary tenant retained sysadmin permission after revocation');
-    $before=$service->snapshot(2);
+    $session=[];repairAssert($workspace->state(4,$session)['current']===null,'Default tenant retained sysadmin permission after revocation');
+    $before=$service->snapshot(2);$rolesBefore=$service->roleState(2);
     $pdo->exec("CREATE TRIGGER reject_assignment_audit BEFORE INSERT ON tenant_user_assignment_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic audit failure'");
-    $fails(fn()=>$save(1,2,[1,2],1),PDOException::class);
-    repairAssert($service->snapshot(2)===$before,'Audit failure did not roll back allowed/primary tenants');
+    $fails(fn()=>$assign(1,2,2,3),PDOException::class);
+    repairAssert($service->snapshot(2)===$before && $service->roleState(2)===$rolesBefore,'Audit failure did not roll back tenant and role');
     $pdo->exec('DROP TRIGGER reject_assignment_audit');
     require __DIR__.'/support/lead_microsoft_binding_cases.php';
     require __DIR__.'/support/user_tenant_editor_cases.php';
     require __DIR__.'/support/lead_mailbox_provision_cases.php';
-    echo "User tenant assignment: allowed tenants, primary selection at every login, live revocation, roles preserved, sysadmin without membership, stale saves and atomic audit passed.\n";
+    require __DIR__.'/support/user_microsoft_login_editor_cases.php';
+    echo "User tenant assignment: one tenant with its role, tenant switch, double memberships, membership page, old forms, sysadmin without membership, stale saves and atomic audit passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

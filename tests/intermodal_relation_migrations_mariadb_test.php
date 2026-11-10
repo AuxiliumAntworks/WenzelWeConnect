@@ -35,6 +35,27 @@ try {
     $pdo->exec("UPDATE offer_blocks SET default_content='Gepflegter Text' WHERE code='intermodal.cancellation_fees'");
     foreach (App\Database\MigrationRunner::splitStatements((string)file_get_contents(__DIR__.'/../_database/migrations/484_intermodal_cancellation_fees_block.sql')) as $sql) { $pdo->exec($sql); }
     imDbCheck($pdo->query("SELECT default_content FROM offer_blocks WHERE code='intermodal.cancellation_fees'")->fetchColumn()==='Gepflegter Text','Gepflegte Vorbelegung bleibt erhalten');
+    // Migration 485: Standard-Editor statt Tabelle; gepflegte Zeilen (Stand Produktion 05.11.2026) werden übernommen.
+    $rows=[['Abfahrt Montag','Storno möglich bis spät. Freitag 12 Uhr vor Abfahrt'],['Abfahrt Dienstag','Storno möglich bis spät. Montag 12 Uhr vor Abfahrt'],['Stornierung am Vortag','es entstehen keine Kosten'],['Am Tag der Abfahrt bis 10:00 Uhr','€ 120,- pro Stellplatz'],['Fixplätze','Fixplätze werden immer in Rechnung gestellt, außer es geht die Stornierung wie folgt ein:','Allgemeine Buchungen'],['A & B <x>','']];
+    $defaults=['text_align'=>'left','table_headers'=>[''],'table_rows'=>$rows];
+    $upd=$pdo->prepare("UPDATE offer_blocks SET default_data_json=? WHERE code='intermodal.cancellation_fees'");$upd->execute([json_encode($defaults,JSON_UNESCAPED_UNICODE)]);
+    $pdo->exec('CREATE TABLE offer_block_instances (id INT UNSIGNED NOT NULL PRIMARY KEY, offer_id INT UNSIGNED NOT NULL, block_id INT UNSIGNED NULL, content MEDIUMTEXT NULL, data_json LONGTEXT NULL, updated_at DATETIME NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $blockId=(int)$pdo->query("SELECT id FROM offer_blocks WHERE code='intermodal.cancellation_fees'")->fetchColumn();
+    $ins=$pdo->prepare('INSERT INTO offer_block_instances VALUES (?,?,?,?,?,NOW())');
+    $ins->execute([12349,702,$blockId,'{"time":1793883087360,"blocks":[{"type":"paragraph","data":{"text":"Einleitung"}}],"version":"2.31.6"}',json_encode($defaults+['editor'=>'table','post_content'=>''],JSON_UNESCAPED_UNICODE)]);
+    $ins->execute([1,1,1,'Anderer Baustein','{"editor":"table","table_rows":[["x","y"]]}']);
+    foreach ([1,2] as $_) { foreach (App\Database\MigrationRunner::splitStatements((string)file_get_contents(__DIR__.'/../_database/migrations/485_intermodal_cancellation_fees_editor.sql')) as $sql) { $pdo->exec($sql); } }
+    $block=$pdo->query("SELECT * FROM offer_blocks WHERE code='intermodal.cancellation_fees'")->fetch();
+    imDbCheck(App\Services\OfferBlockEditorRegistry::kind($block)==='free_text','Baustein nutzt den Standard-Editor');
+    $texts=static fn(string $json): array => array_map(static fn(array $b): string => (string)$b['data']['text'], json_decode($json,true,32,JSON_THROW_ON_ERROR)['blocks']);
+    $expected=['Abfahrt Montag | Storno möglich bis spät. Freitag 12 Uhr vor Abfahrt','Abfahrt Dienstag | Storno möglich bis spät. Montag 12 Uhr vor Abfahrt','Stornierung am Vortag | es entstehen keine Kosten','Am Tag der Abfahrt bis 10:00 Uhr | € 120,- pro Stellplatz','Fixplätze | Fixplätze werden immer in Rechnung gestellt, außer es geht die Stornierung wie folgt ein: | Allgemeine Buchungen','A &amp; B &lt;x&gt; | '];
+    imDbCheck($texts((string)$block['default_content'])===array_merge(['Gepflegter Text'],$expected),'Vorbelegung: Bestandstext + Zeilen in Reihenfolge, HTML maskiert, nach zwei Läufen nicht doppelt');
+    $instance=$pdo->query('SELECT * FROM offer_block_instances WHERE id=12349')->fetch();
+    imDbCheck($texts((string)$instance['content'])===array_merge(['Einleitung'],$expected),'Instanz: Einleitung + Zeilen');
+    imDbCheck(json_decode((string)$instance['data_json'],true)['editor']==='free_text' && count(json_decode((string)$instance['data_json'],true)['table_rows'])===6,'Instanz-Editor umgestellt, Tabellenwerte für Rückweg erhalten');
+    imDbCheck($pdo->query('SELECT content FROM offer_block_instances WHERE id=1')->fetchColumn()==='Anderer Baustein','Andere Bausteine unberührt');
+    $html=App\Views\OfferMiniTableRenderer::html(editorjs_html((string)$instance['content']));
+    imDbCheck(substr_count($html,'<tr>')===6 && str_contains($html,'Allgemeine Buchungen') && str_contains($html,'<p>Einleitung</p>'),'PDF-Ausgabe: Zeilen als Tabelle');
     // Katalogservice auf MariaDB inkl. Transaktion und Rückrollen.
     $catalog=App\Services\IntermodalIncludedServiceCatalog::class;
     imDbCheck($catalog::save($pdo,[['label'=>'Kranhub','default_quantity'=>'2','is_default'=>'1'],['label'=>'Schienenfracht']],5)===['inserted'=>2,'updated'=>0,'deactivated'=>0],'Katalog anlegen');

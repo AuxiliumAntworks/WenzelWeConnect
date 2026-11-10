@@ -42,7 +42,7 @@ try{
  $expectedMail=(new App\Tenancy\TenantOfferMailHtml($pdo))->submitted(1,$w,1,'pdf',$input);
  repairAssert($dispatch->sendComposed(1,$w,1,$expected,$key,$input)==='sent','Composed delivery failed');
  $sent=$dispatchTransport->messages[0];repairAssert($sent->html&&$sent->body===$expectedMail['body']&&$sent->subject===trim($input['subject']),'Composed message changed before transport');
- repairAssert($sent->attachments[0]['content']===$dispatchPdf&&$sent->attachments[0]['name']==='angebot-OWN-CREATOR.pdf','PDF bytes/name changed');
+ repairAssert($sent->attachments[0]['content']===$dispatchPdf&&$sent->attachments[0]['name']==='ANGEBOT-OWN-CREATOR.pdf','PDF bytes/name changed');
  repairAssert($sent->to===$input['to']&&$sent->cc===$input['cc_email']&&$sent->bcc===$input['bcc_email']&&$sent->replyTo===$input['reply_to_email'],'Envelope changed');
  $s=$pdo->prepare('SELECT id,document_id FROM tenant_offer_deliveries WHERE request_key=?');$s->execute([$key]);$proof=$s->fetch();
  $pdo->beginTransaction();try{repairAssert((new TenantOfferArchive($pdo,$dispatchRoot))->forWorkflow(1,$w,1,(int)$proof['document_id'],'pdf.send')===$dispatchPdf,'Sent archive differs');}finally{$pdo->rollBack();}

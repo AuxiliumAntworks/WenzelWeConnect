@@ -25,6 +25,8 @@ final class TenantOfferPdfText
         TenantOfferPdfLayout::assertStand($stand);
         require_once dirname(__DIR__).'/Helpers/helpers.php';
         if(strlen($content)>2*1024*1024)throw new DomainException('PDF-Text überschreitet die erlaubte Größe.');
+        // Angebotsweise Auswahl „Funktion in der Signatur“ aus dem erfassten Stand; gilt auch für die Funktions-Variablen.
+        if(\App\Services\OfferContactFunctionPdfService::containsFunctionVariable($content)&&!(\App\Services\OfferContactFunctionPdfService::fromJson($stand['content']['offer']['contact_pdf_roles_json']??null)??\App\Services\OfferContactFunctionPdfService::DEFAULTS)['signature'])$content=\App\Services\OfferContactFunctionPdfService::removeFunctionVariables($content);
         [$content,$contactColumnMarker]=\App\Views\OfferMiniTableRenderer::prepareContactColumns($content);
         [$content,$signatureImages]=\App\Services\OfferSignatureImageVariable::prepare($content,
             static fn(string $role): string => (new TenantOfferPdfSignature())->roleGraphicSource($stand, $role));

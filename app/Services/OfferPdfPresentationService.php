@@ -28,6 +28,13 @@ final class OfferPdfPresentationService
                 $serviceCountries ??= OfferCountryChoiceService::options($pdo);
                 $rows['blocks'][$index]['_serviceCountryOptions']=$serviceCountries;
                 $rows['blocks'][$index]['_serviceItems']=OfferServiceOptionsService::outputItems($block,OfferBlockDataService::effectiveInstanceData($block));
+                // Intermodal-Zuschläge „je Relation berechnen“: Beträge aus den Relationen derselben Gruppe.
+                if (IntermodalServiceSurcharge::anyPerRelation($rows['blocks'][$index]['_serviceItems'])) {
+                    $rows['blocks'][$index]['_serviceItems']=IntermodalServiceSurcharge::enrich(
+                        $rows['blocks'][$index]['_serviceItems'],
+                        IntermodalServiceSurcharge::relationsForChild(array_values($rows['blocks']),(int)($block['id'] ?? 0))
+                    );
+                }
             }
             if (OfferBlockEditorRegistry::kind($block)==='destination' && !isset($block['_destinationPresentation'])) {
                 $destination ??= self::destination($pdo);

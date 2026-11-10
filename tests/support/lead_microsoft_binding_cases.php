@@ -6,7 +6,9 @@ $bindingSchema=str_replace('ENGINE=InnoDB;', 'ENGINE=InnoDB DEFAULT CHARSET=utf8
 foreach(App\Database\MigrationRunner::splitStatements($bindingSchema) as $sql)$pdo->exec($sql);
 $pdo->exec('CREATE TABLE user_m365_connections(id BIGINT UNSIGNED PRIMARY KEY,user_id INT,tenant_id VARCHAR(100),microsoft_user_id VARCHAR(190),microsoft_email VARCHAR(190),display_name VARCHAR(190),connection_status VARCHAR(30),granted_scopes TEXT)');
 $pdo->exec("INSERT INTO user_m365_connections VALUES(10,2,'provider-global','account-global','global@example.test','Global','connected','Calendars.ReadWrite Mail.Read'),(11,2,'provider-wenzel','account-wenzel','wenzel@example.test','Wenzel','connected','Calendars.ReadWrite'),(12,4,'provider-global','account-global','global@example.test','Global','connected','Calendars.ReadWrite')");
-$save(1,2,[1,2],2);$save(1,4,[1,2],1);
+// Existing double memberships (allowed before 09.11.2026) must still keep their bindings tenant-separated.
+$pdo->exec("INSERT INTO user_tenant_memberships(user_id,tenant_id,status,revision) VALUES(2,1,'active',1),(2,2,'active',1),(4,1,'active',1),(4,2,'active',1) ON DUPLICATE KEY UPDATE status='active',revision=revision+1");
+$pdo->exec('INSERT INTO user_tenant_preferences(user_id,primary_tenant_id,revision) VALUES(2,2,1),(4,1,1) ON DUPLICATE KEY UPDATE primary_tenant_id=VALUES(primary_tenant_id),revision=revision+1');
 $pdo->exec("INSERT INTO tenant_permission_scopes VALUES(1,'leads',1),(2,'leads',1)");
 $pdo->exec("INSERT INTO tenant_user_permission_overrides VALUES(2,1,'leads',3),(2,2,'leads',3),(4,1,'leads',3),(4,2,'leads',3)");
 $bindings=new App\Tenancy\LeadMicrosoftBindings($pdo);
@@ -38,7 +40,7 @@ $write($global);
 $appointment=$bindings->current(2,2,'appointments');$oldId=(int)$appointment['id'];
 repairAssert($appointment['source_id']==='calendar-appointments' && $appointment['connection_id']===10,'Explicit binding not selected');
 $fails(fn()=>$bindings->current(2,1,'appointments'),DomainException::class);
-$save(1,2,[1,2],1);
+$pdo->exec('UPDATE user_tenant_preferences SET primary_tenant_id=1,revision=revision+1 WHERE user_id=2');
 repairAssert((int)$bindings->current(2,2,'appointments')['id']===$oldId,'Login default changed Microsoft source');
 $fails(fn()=>$write([$source(2,'appointments','calendar-appointments'),$source(2,'leads','calendar-appointments')]),DomainException::class);
 $fails(fn()=>$write([$source(1,'appointments','calendar-appointments')]),DomainException::class);

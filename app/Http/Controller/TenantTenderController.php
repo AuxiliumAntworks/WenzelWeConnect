@@ -39,9 +39,10 @@ final class TenantTenderController extends AbstractController
                 $items=$action==='processors'?(new \App\Tenancy\TenantTenderProcessor(Database::pdo()))->choices($actor,$tenant,$q):($action==='portals'?(new \App\Tenancy\TenantTenderPortalLink(Database::pdo()))->choices($actor,$tenant,self::id($_GET['customer_id']??null)):($action==='customers'?$service->customers($actor,$tenant,$q):$service->contacts($actor,$tenant,self::id($_GET['customer_id']??null),$q)));
                 return json_encode(['items'=>$items],JSON_THROW_ON_ERROR);
             }
-            $canWrite=Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&$service->allowed($actor,$tenant,3);
+            $tenantWritable=null;$writable=static function()use(&$tenantWritable,$service,$actor,$tenant):bool{return $tenantWritable??=$service->allowed($actor,$tenant,3);};
+            $canWrite=Auth::can('tenders.edit')&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&$writable();
             $statuses=$service->statuses(!in_array($action,['index','show'],true));
-            $canTrash=in_array($action,['index','show'],true)&&Auth::isSysadmin($actor)&&!Auth::isViewAsActive()&&!Auth::isImpersonating()&&\App\Tenancy\TenantTenderTrash::ready(Database::pdo());
+            $canTrash=in_array($action,['index','show'],true)&&TenantTenderDeleteController::allowed()&&$writable()&&\App\Tenancy\TenantTenderTrash::ready(Database::pdo());
             if($action==='index'){
                 $reminderPreview=null;
                 if(isset($_GET['send_reminders'])){$service->requireWrite($actor,$tenant);$reminderPreview=(new \App\Tenancy\TenantTenderReminderWorker(Database::pdo()))->run('deadline',preview:true,tenant:$tenant);}

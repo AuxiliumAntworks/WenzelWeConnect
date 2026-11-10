@@ -7,7 +7,7 @@ use App\Pdf\SimplePdf;
 final class OfferPdfStackedCover
 {
     /** Text-only fallback follows the same order and stored positions as mPDF. */
-    public static function native(SimplePdf $pdf,array $offer,array $layout,float $right,float $heading,bool $repeatPageHeading=false): void
+    public static function native(SimplePdf $pdf,array $offer,array $layout,float $right,float $heading,bool $repeatPageHeading=false,array $companyLines=[]): void
     {
         $left=$layout['left_mm'];$width=210-$left-max(5,min(80,$right));
         $top=$pdf->mmToPt($layout['top_mm']);
@@ -21,17 +21,40 @@ final class OfferPdfStackedCover
             $pdf->line($pdf->mmToPt($left),$top,$pdf->mmToPt($left+$width),$top);
             $top+=$pdf->mmToPt(2.35);
         };
-        if($repeatPageHeading)$top+=($heading+4)*1.1;
-        else $line(OfferPdfCoverLayout::headingText('Angebot',$layout),$heading+4,($heading+4)*1.1);
         $numberSize=OfferPdfCoverLayout::numberFontSize($layout);
-        if($repeatPageHeading)$top+=$numberSize*1.2;
+        $customHeading=OfferPdfCoverArrangement::customHeading($layout);
+        if($customHeading){
+            // Own cover position (09.11.2026); the following sections keep their stored flow positions.
+            $headingLeft=OfferPdfCoverArrangement::headingLeftMm($layout);$headingWidth=max(20,210-$headingLeft-max(5,min(80,$right)));
+            $headingTop=$pdf->mmToPt(OfferPdfCoverArrangement::headingTopMm($layout));
+            $size=OfferPdfCoverArrangement::headingFontSize($layout);
+            $pdf->positionedParagraph($headingLeft,$headingWidth,$headingTop,OfferPdfCoverArrangement::label($layout,'heading_custom_label').' '.(string)$offer['offer_number'],$size,$size*1.2);
+        }
+        if($repeatPageHeading||$customHeading)$top+=($heading+4)*1.1;
+        else $line(OfferPdfCoverLayout::headingText('Angebot',$layout),$heading+4,($heading+4)*1.1);
+        if($repeatPageHeading||$customHeading)$top+=$numberSize*1.2;
         else $line(OfferPdfCoverLayout::headingText((string)$offer['offer_number'],$layout),$numberSize,$numberSize*1.2);
         $top+=$pdf->mmToPt($layout['title_gap_mm']);
         if($labeledSections)$sectionLabel('Angebotstitel');
         if(trim((string)($offer['title']??''))!=='')$line((string)$offer['title'],$heading,$heading*1.15);
         if(trim((string)($offer['project_name']??''))!=='')$line(($labeledSections?'Projekttitel: ':'').(string)$offer['project_name'],10,12);
         $top+=$pdf->mmToPt($layout['recipient_gap_mm']);
-        if($labeledSections)$sectionLabel('Kunde');
+        $companyLeft=null;
+        if(OfferPdfCoverArrangement::withCompany($layout)){
+            $companyLeft=OfferPdfCoverArrangement::companyLeftMm($layout);
+            $labelTop=$top;
+            $pdf->positionedParagraph($companyLeft,max(10,$left+$width-$companyLeft),$labelTop,OfferPdfCoverArrangement::label($layout,'parties_company_label'),8,9.6);
+            $sectionLabel(OfferPdfCoverArrangement::label($layout,'parties_customer_label'));
+            $companyTop=$top;
+            foreach($companyLines as $index=>$text){
+                $pdf->positionedParagraph($companyLeft,max(10,$left+$width-$companyLeft),$companyTop,(string)$text,10,12,$index===0&&OfferPdfCoverLayout::customerNameBold($layout));
+            }
+            // Customer lines wrap before the company column.
+            $width=max(10,$companyLeft-$left-3);
+            $line=static function(string $text,float $size,float $height)use($pdf,$left,$width,&$top):void {
+                $pdf->positionedParagraph($left,$width,$top,$text,$size,$height);
+            };
+        } elseif($labeledSections)$sectionLabel('Kunde');
         $customerName=trim((string)($offer['customer_name']??''));
         foreach(OfferPdfDocumentService::coverCustomerLines($offer) as $index=>$text) {
             if($index===0 && $customerName!=='' && trim((string)$text)===$customerName && OfferPdfCoverLayout::customerNameBold($layout)) {

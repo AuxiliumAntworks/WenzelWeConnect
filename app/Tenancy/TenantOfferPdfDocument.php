@@ -55,7 +55,7 @@ final class TenantOfferPdfDocument
             $id=(int)$block['id'];$code=(string)($block['block_code']??$block['library_code']??'');
             $content=trim((string)($block['content']??''));
             if($code==='cover.customer'){
-                if(trim($content)!=='')throw new DomainException('Zusätzlicher Deckblattinhalt ist noch nicht angeschlossen.');
+                if(!self::coverContentIsEmpty($content))throw new DomainException('Zusätzlicher Deckblattinhalt ist noch nicht angeschlossen.');
                 continue;
             }
             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
@@ -73,6 +73,9 @@ final class TenantOfferPdfDocument
             if($kind==='warehouse_logistics')$data=(new TenantOfferPdfWarehouse())->prepare($block,$data,$stand);
             if($kind==='intermodal_route')$data=(new TenantOfferPdfIntermodal())->prepare($block,$data,$stand);
             $serviceItems=$kind==='service_options'?(new TenantOfferPdfServices())->items($block,$data):[];
+            if($serviceItems&&\App\Services\IntermodalServiceSurcharge::anyPerRelation($serviceItems)){
+                $serviceItems=\App\Services\IntermodalServiceSurcharge::enrich($serviceItems,$this->intermodalRelations($groupParents[$groupChildren[$id]??0]??[]));
+            }
             if(isset($contactChildren[$id])){
                 $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>$contacts->block($contactBlocks[$id])!==''];
                 continue;
@@ -176,7 +179,7 @@ final class TenantOfferPdfDocument
             }
         }unset($candidate);
         $toc=(new TenantOfferPdfToc())->render($stand,$tocCandidates);
-        $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate,$layout['repeat_page_heading']).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
+        $html=(new TenantOfferPdfCover())->render($stand,$introContentHtml,$introSeparate,$layout['repeat_page_heading'],($layout['deferred_header_html']??null)!==null).($toc!==''?$toc.OfferContentRenderer::pageBreakHtml():'').$html;
         $legacyHtml=$legacyAdapter->render($stand,$legacy);$html.=$legacyHtml;
         if(trim($legacyHtml)!=='')$contactEndBreak=false;
         // No trailing explicit break: it would create an otherwise empty final page.
@@ -191,5 +194,29 @@ final class TenantOfferPdfDocument
             $html=OfferContentRenderer::normalizePageBreakHtml($html);
         }
         return $layout+['body_html'=>$html,'contact_end_page_break'=>$cooperation===null&&$contactEndBreak&&$loadSecuring===''];
+    }
+
+    /** Intermodal-Relationen der Geschwisterbausteine aus dem erfassten Stand (für berechnete Intermodal-Zuschläge). */
+    /** Cover text is never printed (same as the Wenzel PDF); the saved empty editor document is no content. */
+    public static function coverContentIsEmpty(string $content): bool
+    {
+        $content=trim($content);
+        if($content==='')return true;
+        if(!str_starts_with($content,'{')||strlen($content)>4096)return false;
+        try{$document=json_decode($content,true,8,JSON_THROW_ON_ERROR);}catch(\JsonException){return false;}
+        return is_array($document)&&($document['blocks']??null)===[];
+    }
+
+    private function intermodalRelations(array $siblings): array
+    {
+        $relations=[];
+        foreach($siblings as $sibling){
+            if(!is_array($sibling)||OfferBlockEditorRegistry::kind($sibling)!=='intermodal_route')continue;
+            $raw=(string)($sibling['data_json']??'');
+            try{$data=$raw===''?[]:json_decode($raw,true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Intermodaldaten.',0,$error);}
+            if(!is_array($data))throw new DomainException('Ungültige PDF-Intermodaldaten.');
+            $relations=array_merge($relations,\App\Services\IntermodalServiceSurcharge::relationsFromData((new TenantOfferPdfIntermodal())->data($sibling,$data)));
+        }
+        return $relations;
     }
 }

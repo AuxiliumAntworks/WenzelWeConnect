@@ -21,8 +21,11 @@ final class Auth
 
     public static function check(): bool
     {
-        return self::user() !== null
+        $user = self::user();
+        return $user !== null
             && !empty($_SESSION['2fa_passed'])
+            // Abmeldung über ein verknüpftes Mandantenkonto; Impersonation ist an den Superadmin gebunden.
+            && (!empty($_SESSION['superadmin_impersonation_origin_user_id']) || !AccountLinkService::sessionRevoked($user, $_SESSION))
             && \App\Tenancy\TenantLoginAccess::allows(Database::pdo(), (int)$_SESSION['user_id'], $_SERVER)
             && self::deviceCredentialStillValid()
             && BrowserTestAccessService::sessionStillValid($_SESSION, $_SERVER);

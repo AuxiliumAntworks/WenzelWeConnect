@@ -6,6 +6,7 @@ use App\Core\Database;
 use App\Tenancy\TenantAdministrationAvailability;
 use App\Tenancy\{OfferActionAdministration,PermissionFormContext,PermissionConflict};
 use App\Tenancy\{TenantOfferCustomerDocumentAdministration,TenantOfferCustomerDocumentRightsForm};
+use App\Tenancy\{TenantOfferPriceRequestAdministration,TenantOfferPriceRequestRightsForm};
 use DomainException;
 use InvalidArgumentException;
 final class TenantActionController extends AbstractController
@@ -19,6 +20,9 @@ final class TenantActionController extends AbstractController
         $service=new OfferActionAdministration(Database::pdo());$error='';
         $documents=new TenantOfferCustomerDocumentAdministration(Database::pdo());
         $documentPanel=null;$documentFields=null;$documentError='';$documentPost=false;
+        // Decision W6 (05.11.2026): price request rights in their own section and audit.
+        $priceRequests=new TenantOfferPriceRequestAdministration(Database::pdo());
+        $priceRequestPanel=null;$priceRequestFields=null;$priceRequestError='';$priceRequestPost=false;
         $tenant=filter_var($_GET['tenant']??0,FILTER_VALIDATE_INT)?:0;$subject=filter_var($_GET['subject']??0,FILTER_VALIDATE_INT)?:0;$type=is_string($_GET['type']??null)?$_GET['type']:'';
         try {
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
@@ -32,6 +36,15 @@ final class TenantActionController extends AbstractController
                     $documents->save($actor,$tenant,$type,$subject,$c['expected'],$c['decisions']);
                     $this->redirect('/system/tenant-actions?'.http_build_query(compact('tenant','subject','type')+['document_saved'=>1]).'#document-rights',303);
                 }
+                if (isset($_POST['price_request_rights'])) {
+                    if ($_POST['price_request_rights']!=='1') throw new InvalidArgumentException('Ungültiges Preisanfragerechteformular.');
+                    $priceRequestPost=true;
+                    $c=TenantOfferPriceRequestRightsForm::request($actor,$secret,$_POST);
+                    $tenant=$c['tenant'];$subject=$c['subject'];$type=$c['type'];
+                    if (!$priceRequests->available()) {http_response_code(503);return 'Preisanfragerechte sind derzeit nicht verfügbar.';}
+                    $priceRequests->save($actor,$tenant,$type,$subject,$c['expected'],$c['decisions']);
+                    $this->redirect('/system/tenant-actions?'.http_build_query(compact('tenant','subject','type')+['price_request_saved'=>1]).'#price-request-rights',303);
+                }
                 if(!is_string($_POST['context']??null)||!is_string($_POST['signature']??null)||!is_array($_POST['decisions']??null))throw new InvalidArgumentException('Ungültiges Formular.');
                 $c=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
                 if(!in_array($c['type']??null,['effective_role','effective_user'],true)||($c['scope']??null)!=='offers')throw new DomainException('Falscher Formularbezug.');
@@ -42,7 +55,7 @@ final class TenantActionController extends AbstractController
             $panel=$service->load($actor,$tenant,$type,$subject);
         } catch(PermissionConflict $e){
             http_response_code(409);
-            if ($documentPost) $documentError=$e->getMessage(); else $error=$e->getMessage();
+            if ($documentPost) $documentError=$e->getMessage(); elseif ($priceRequestPost) $priceRequestError=$e->getMessage(); else $error=$e->getMessage();
             $panel=$service->load($actor,$tenant,$type,$subject);
         }
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
@@ -53,6 +66,11 @@ final class TenantActionController extends AbstractController
             catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
             $documentFields=TenantOfferCustomerDocumentRightsForm::sign($actor,$tenant,$type,$subject,$documentPanel['version'],$secret);
         }
-        return $this->render('tenancy/actions',compact('panel','tenant','subject','type','fields','error','documentPanel','documentFields','documentError'));
+        if ($priceRequests->available()) {
+            try {$priceRequestPanel=$priceRequests->load($actor,$tenant,$type,$subject);}
+            catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
+            $priceRequestFields=TenantOfferPriceRequestRightsForm::sign($actor,$tenant,$type,$subject,$priceRequestPanel['version'],$secret);
+        }
+        return $this->render('tenancy/actions',compact('panel','tenant','subject','type','fields','error','documentPanel','documentFields','documentError','priceRequestPanel','priceRequestFields','priceRequestError'));
     }
 }

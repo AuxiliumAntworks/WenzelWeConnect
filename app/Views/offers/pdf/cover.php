@@ -35,6 +35,10 @@ if ($validityRow !== null) {
     [$validityLabel, $validityValue] = $validityRow;
     $coverMetaHtml .= '<tr><th>'.htmlspecialchars($validityLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').':</th><td>'.htmlspecialchars($validityValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
 }
+// Widerrufsvorbehalt als eigene Zeile (nur Jahresofferte, siehe OfferValidityRevocation::pdfRow).
+if (!empty($validityRevocationRow)) {
+    $coverMetaHtml .= '<tr><th>'.htmlspecialchars((string)$validityRevocationRow[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').':</th><td>'.htmlspecialchars((string)$validityRevocationRow[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
+}
 if ($processorContact) {
     $lines = $processorLines;
     if ($lines) { $coverMetaHtml .= '<tr><th>'.htmlspecialchars($coverProcessorLabel ?? 'Innendienst', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').':</th><td>'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines)).'</td></tr>'; }

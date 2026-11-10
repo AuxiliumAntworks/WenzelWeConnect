@@ -63,14 +63,18 @@ const sql = query => execFileSync('/opt/homebrew/opt/mariadb@10.11/bin/mariadb',
     await shot('02-nachher');
 
     // Data: copies owned by the tenant, own values kept, no locations, intro stored for source and tenant, audit.
-    // Decision S9: annual/daily PDF templates are granted. User decision 05.11.2026: own copies of offer templates and
-    // text templates follow with C-II (the previous path showed them as duplicates) – none are created now.
+    // Decision T3 (06.11.2026): own copies of all legacy-owner templates (including annual/daily, T2) and text templates;
+    // the annual/daily grants stay for existing offers (S9). Every copy is owned by the tenant and recorded once.
     const sharedSources = Number(sql(`SELECT COUNT(*) FROM tenant_offer_resources r JOIN offer_templates t ON t.id=r.resource_id WHERE r.owner_tenant_id=${source} AND r.resource_kind='template' AND t.pdf_layout_key IN ('annual','daily')`));
     const granted = Number(sql(`SELECT COUNT(*) FROM tenant_offer_resource_grants g JOIN offer_templates t ON t.id=g.resource_id WHERE g.resource_kind='template' AND g.tenant_id=${tenant} AND t.pdf_layout_key IN ('annual','daily')`));
-    assert.equal(granted, sharedSources, 'Annual/daily templates must be granted');
-    assert.equal(sql(`SELECT COUNT(*) FROM tenant_start_value_copies WHERE tenant_id=${tenant}`), '0', 'No own template copies before C-II');
-    assert.equal(sql(`SELECT COUNT(*) FROM tenant_offer_resources WHERE owner_tenant_id=${tenant} AND resource_kind IN ('template','text_template')`), '0', 'No tenant-owned template rows before C-II');
-    assert.match(text, /Folgt mit Angeboten/, 'Deferred template copies must be shown');
+    assert.equal(granted, sharedSources, 'Annual/daily templates must stay granted');
+    for (const kind of ['template', 'text_template']) {
+      const sources = Number(sql(`SELECT COUNT(*) FROM tenant_offer_resources WHERE owner_tenant_id=${source} AND resource_kind='${kind}'`));
+      assert.equal(sql(`SELECT COUNT(*) FROM tenant_start_value_copies WHERE tenant_id=${tenant} AND kind='${kind}'`), String(sources), 'Copies of ' + kind);
+      assert.equal(sql(`SELECT COUNT(*) FROM tenant_offer_resources WHERE owner_tenant_id=${tenant} AND resource_kind='${kind}'`), String(sources), 'Tenant-owned ' + kind);
+    }
+    assert.equal(sql(`SELECT COUNT(*) FROM offer_templates t JOIN tenant_offer_resources r ON r.resource_kind='template' AND r.resource_id=t.id AND r.owner_tenant_id=${tenant} WHERE t.pdf_layout_key IN ('annual','daily')`), String(sharedSources), 'Own annual/daily templates (T2)');
+    assert.doesNotMatch(text, /Folgt mit Angeboten/, 'Template copies are no longer deferred');
     // The legacy owner's text template page lists no template of another tenant.
     const foreignTexts = Number(sql(`SELECT COUNT(*) FROM offer_text_templates t JOIN tenant_offer_resources r ON r.resource_kind='text_template' AND r.resource_id=t.id AND r.owner_tenant_id<>${source}`));
     const allTexts = Number(sql('SELECT COUNT(*) FROM offer_text_templates'));
@@ -78,7 +82,8 @@ const sql = query => execFileSync('/opt/homebrew/opt/mariadb@10.11/bin/mariadb',
     const listed = await page.evaluate(() => new Set([...document.querySelectorAll('a[href^="?edit="]')].map(a => a.getAttribute('href'))).size);
     assert.equal(listed, allTexts - foreignTexts, 'Text template page must list exactly the legacy owner rows');
     await page.goto(`${base}/system/settings/tenant-releases?tenant=${tenant}`, {timeout: 120000});
-    assert.equal(sql("SELECT COUNT(*) FROM offer_templates WHERE pdf_layout_key='annual'"), '1', 'Annual PDF template must stay unique');
+    // T2: one annual template per owning tenant.
+    assert.equal(sql(`SELECT COUNT(*) FROM offer_templates t JOIN tenant_offer_resources r ON r.resource_kind='template' AND r.resource_id=t.id WHERE t.pdf_layout_key='annual' AND r.owner_tenant_id=${tenant}`), '1', 'Annual PDF template must be unique per tenant');
     const ownAfter = JSON.parse(sql(`SELECT values_json FROM tenant_design_parameter_profiles WHERE scope_id=${tenant}`));
     for (const [key, value] of Object.entries(ownBefore)) assert.equal(ownAfter[key], value, 'Own design value overwritten: ' + key);
     assert.equal(ownAfter.pdf_use_letterhead, undefined, 'Letterhead switch must not be copied');

@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_pdf_check",
+  "scope": "Korrektur: Kopflinie unter „Preisvariante … Preis“ und „Fixplätze je Werktag … Fr“ war im ausgelieferten PDF unsichtbar, weil beide PDF-Wege mit mPDF simpleTables rendern (ignoriert Zellrahmen). Linie jetzt als HR-Zeile im Tabellenkopf (bestehendes Muster aus Lager-/Zusatzleistungs-PDF), #c3cad3, 0,35 mm, alle Vorlagen.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-relation-seitenumbruch.md",
+  "upload_files": [
+    {"path": "app/Views/IntermodalRelationPdfRenderer.php", "sha256": "52a73362e694baa5d10dc3b19184e8fdc19d2076c733ac7e9b82be455d14e937", "baseline_sha256": "a64961b1b060f5d4246dd478e9c4596e30ab25dfa806953a917047113c3b1480"}
+  ],
+  "order": ["1. app/Views/IntermodalRelationPdfRenderer.php"],
+  "not_uploaded": ["tests/intermodal_relation_page_break_test.php"],
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-pdf-kopflinie-simpletables-20261110/ (Serverdatei lesend geholt, SHA256SUMS, README)"
+}

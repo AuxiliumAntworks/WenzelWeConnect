@@ -19,12 +19,23 @@ importCheck(Validation::errors($post) === [], 'Complete direct input rejected');
 $legacy=$post;unset($legacy['freight_destination_country']);importCheck(Validation::errors($legacy)===[]&&!array_key_exists('freight_destination_country',Validation::draft($legacy)),'Old form contract changed');
 importCheck(isset(Validation::errors(array_replace($post,['freight_destination_country'=>'DEXX']))['freight_destination_country']),'Invalid destination accepted');
 foreach (array_keys(Validation::messages()) as $field) {
+    if ($field === 'matrix_import_zone_kind') continue; // nur „Mit KI erkennen“ im neuen Importablauf, siehe unten
     foreach (['', '  ', ['invalid']] as $empty) {
         $invalid = array_replace($post, [$field=>$empty]);
         importCheck(isset(Validation::errors($invalid)[$field]), 'Missing field accepted: '.$field);
     }
 }
 importCheck(count(Validation::errors([])) === 7, 'All missing fields must be returned together');
+// Konzept Frachtmatrix-Vereinheitlichung, Schritt 4: Zonenangaben nur im neuen Ablauf und nur für „Mit KI erkennen“.
+importCheck(!isset(Validation::errors($post)['matrix_import_zone_kind']) && !array_key_exists('matrix_import_zone_kind', Validation::draft($post)), 'Form without zone kind changed');
+importCheck(!isset(Validation::errors($post + ['matrix_import_zone_kind'=>''])['matrix_import_zone_kind']), 'Direct import must not require zone kind');
+foreach (['', 'plz', ['postal']] as $invalidKind) {
+    importCheck(isset(Validation::errors($post + ['matrix_import_zone_kind'=>$invalidKind, 'freight_ai_action'=>'recognize'])['matrix_import_zone_kind']), 'Missing zone kind accepted for AI recognition');
+}
+foreach (['postal', 'text', 'none'] as $kind) {
+    importCheck(!isset(Validation::errors($post + ['matrix_import_zone_kind'=>$kind, 'freight_ai_action'=>'recognize'])['matrix_import_zone_kind']), 'Valid zone kind rejected: '.$kind);
+}
+importCheck((Validation::draft($post + ['matrix_import_zone_kind'=>'text'])['matrix_import_zone_kind'] ?? null) === 'text', 'Zone kind not kept in draft');
 $ai = $post + ['freight_ai_action'=>'recognize'];
 $ai['excel_matrix_data'] = '';
 foreach (['matrix.csv','screenshot.png'] as $name) {

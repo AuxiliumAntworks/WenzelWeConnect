@@ -1,0 +1,35 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_locally_tested",
+    "scope": "Microsoft-Login: redirect_uri auf eingetragene Mandantendomain (Einstiegs-/Zusatzdomain) statt fest APP_URL; sonst unverändert",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Services/MicrosoftLoginConfig.php",
+            "sha256": "200f1261b51e70651db4722404d6df5bb89132523908ddfe0270e020d91e290c"
+        },
+        {
+            "path": "tests/microsoft_login_redirect_uri_test.php",
+            "sha256": "e3220bd8bf8df7e658eb6a8403d20eed5f7b685ec068948ea28f754cb367917b"
+        }
+    ],
+    "order": [
+        "Entra: https://weconnect.wecombi-intermodal.com/admin/login/microsoft/callback (optional weconnect.global-mind.at) als Web-Redirect-URI eintragen",
+        "Dateien hochladen",
+        "Login auf weconnect.wecombi-intermodal.com und weconnect.wenzel-logistics.com testen"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-microsoft-login-mandantendomain/",
+    "tests_local": [
+        "tests/microsoft_login_redirect_uri_test.php neu, vorher rot, nachher grün",
+        "user_login_services_test, m365_connection_services_test, tenant_mail_settings_controller_test vorher/nachher grün",
+        "monolith_growth_guard_test vorher/nachher gleich rot (Bestand: app/Views/offers/pdf/styles.php)",
+        "composer check grün"
+    ],
+    "acceptance": {
+        "upload_check": "open",
+        "login_wecombi": "open",
+        "login_wenzel": "open"
+    }
+}

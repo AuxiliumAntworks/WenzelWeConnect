@@ -566,6 +566,16 @@
     white-space: nowrap;
   }
 
+  /* Widerrufsvorbehalt „bis auf Widerruf“ unter dem Gültig-bis-Datum. */
+  .w-mobile-offer-dates__point small {
+    display: block;
+    margin-top: 2px;
+    color: #858d9c;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
   .w-mobile-offer-dates__line {
     position: relative;
     display: block;
@@ -1093,6 +1103,8 @@
 }
 
 .w-offer-list-valid-until { white-space: nowrap; }
+/* Widerrufszusatz als eigene, umbrechbare Zeile: darf die Datumsspalte nicht verbreitern. */
+.w-offer-list-valid-until-revocation { white-space: normal; overflow-wrap: anywhere; }
 
 #offersFilterForm .wc-company-picker__hint:empty { display: none; }
 

@@ -38,6 +38,21 @@ try{
  $pdo->exec('UPDATE app_tenants SET access_enabled=1 WHERE id=2');
  $q=$svc->load(1,2);$reserved=App\Tenancy\TenantNumberService::reserve($pdo,2,'offers');$save(1,2,$q,$input($q));
  ok((int)$svc->load(1,2)['ranges']['offers']['next_value']===2&&str_starts_with($reserved,'GLOBALMIND-AN'),'Tenant allocation reset or escaped tenant');
+ // Finding 09.11.2026: FIRST setup of a range whose prefix belongs to another tenant must fail without touching that row
+ // (an upsert updated the other tenant's range instead and reported success).
+ $wenzelOffers=$pdo->query("SELECT prefix,format,next_value,revision FROM tenant_number_ranges WHERE tenant_id=1 AND kind='offers'")->fetch();
+ $t=$svc->load(1,3);$i=$input($t);$i['offer_number_prefix']=$wenzelOffers['prefix'];denied(fn()=>$save(1,3,$t,$i),InvalidArgumentException::class);
+ ok($pdo->query("SELECT prefix,format,next_value,revision FROM tenant_number_ranges WHERE tenant_id=1 AND kind='offers'")->fetch()===$wenzelOffers,'Prefix collision wrote another tenant range');
+ ok((int)$pdo->query('SELECT COUNT(*) FROM tenant_number_ranges WHERE tenant_id=3')->fetchColumn()===0&&!$pdo->inTransaction(),'Partial setup after collision');
+ // User decision 09.11.2026: one customer number range for all tenants, maintained by the legacy owner only.
+ $shared=static fn():array=>array_map(static fn($k)=>App\Services\OfferSettingStore::get($pdo,'customer_number_'.$k),['prefix'=>'prefix','format'=>'format','digits'=>'digits','next'=>'next']);
+ $t=$svc->load(1,3);$before=$shared();
+ ok($t['sharedCustomers']&&$t['sharedOwner']==='Wenzel Logistics GmbH'&&$t['ranges']['customers']['prefix']===$before['prefix']&&(int)$t['ranges']['customers']['next_value']===(int)$before['next'],'Shared customer range not shown: '.json_encode($t['ranges']['customers']));
+ ok(!$svc->load(1,1)['sharedCustomers'],'Legacy owner must maintain the shared customer range');
+ $i=$input($t);foreach(['prefix','format','digits','next'] as $k)unset($i['customer_number_'.$k]);$save(1,3,$t,$i);
+ ok((int)$pdo->query("SELECT COUNT(*) FROM tenant_number_ranges WHERE tenant_id=3 AND kind='customers'")->fetchColumn()===0&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_number_ranges WHERE tenant_id=3 AND kind='offers'")->fetchColumn()===1,'Further tenant wrote a customer range or lost its own ranges');
+ $t=$svc->load(1,3);$i=$input($t);$i['customer_number_prefix']='K';$i['customer_number_next']='999999';$save(1,3,$t,$i);
+ ok($shared()===$before&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_number_ranges WHERE tenant_id=3 AND kind='customers'")->fetchColumn()===0,'Posted customer values changed the shared range');
  // Runtime default contact uses the offer tenant, never the globally configured contact.
  $pdo->exec("ALTER TABLE offers ADD id INT, ADD tenant_id INT; INSERT INTO offers(offer_number,id,tenant_id) VALUES('historical-other',10,2),('historical-wenzel',11,1); CREATE TABLE offer_contact_assignments(offer_id INT,contact_id INT,assignment_role VARCHAR(30),show_on_pdf INT,show_on_offer INT)");
  (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);
@@ -45,6 +60,13 @@ try{
  ok((int)(App\Services\OfferContactDefaultService::defaultContact(11)['id']??0)===1,'Runtime contact fallback lost');
  $pdo->exec("INSERT INTO offer_contact_assignments VALUES(10,2,'processor',1,1)");
  ok((int)(App\Services\OfferContactDefaultService::defaultContact(10)['id']??0)===2,'Stored assignment changed');
+ // Nutzerauftrag 09.11.2026: "Angebote ohne Ansprechpartner" je Mandant getrennt; Wenzel-Altpfad zusätzlich in offer_settings.
+ ok($svc->defaults(2)['offer_contact_optional']==='0'&&!App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,2),'Contact-optional default');
+ $r=$svc->load(1,2);$i=$input($r);$i['offer_contact_optional']='1';$save(1,2,$r,$i);
+ ok($svc->defaults(2)['offer_contact_optional']==='1'&&App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,2)&&$svc->defaults(1)['offer_contact_optional']==='0'&&!App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,null),'Contact-optional leak');
+ $r=$svc->load(1,1);$i=$input($r);$i['offer_contact_optional']='1';$save(1,1,$r,$i);
+ ok(App\Services\OfferSettingStore::get($pdo,'offer_contact_optional','0')==='1'&&App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,null),'Legacy contact-optional not stored');
+ $r=$svc->load(1,2);$i=$input($r);unset($i['offer_contact_optional']);$save(1,2,$r,$i);ok($svc->defaults(2)['offer_contact_optional']==='0','Unchecked box not stored as off');
  $pdo->exec('DELETE FROM user_roles WHERE user_id=1');denied(fn()=>$save(1,2,$q,$input($q)),DomainException::class);ok(!$pdo->inTransaction(),'Revoked role left transaction');
- echo "PASS: effective legacy counters, concurrent increment, own tenant setup/defaults, isolation, roles/revocation, contact scope, prefix collision, audit rollback, repeatable migration and WeCo history.\n";
+ echo "PASS: effective legacy counters, concurrent increment, own tenant setup/defaults, isolation, roles/revocation, contact scope, prefix collision (also first setup, no foreign write), shared customer range, audit rollback, repeatable migration and WeCo history.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE '.$db);}

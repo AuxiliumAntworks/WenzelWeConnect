@@ -185,6 +185,12 @@
             echo '<div class="uk-width-1-1"><label>Standard-Tabellenkopf</label><input class="uk-input" name="default_table_headers_text" value="'.e(implode(' | ', $defaults['table_headers'] ?? [])).'" placeholder="Spalte 1 | Spalte 2 | Spalte 3"></div>';
             echo '<div class="uk-width-1-1"><label>Standard-Tabellenzeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="7" name="default_table_rows_text" placeholder="Wert 1 | Wert 2 | Wert 3">'.e(\App\Services\OfferBlockTextParser::rowsToText($defaults['table_rows'] ?? [])).'</textarea><div class="w-small w-muted">Eine Zeile je Tabellenzeile. Spalten mit <code>|</code> trennen.</div></div>';
         }
+        if ($defaultEditorKind === 'intermodal_route') {
+            // Vorbelegung für neue Relationen des Intermodal-Bausteins (Nutzerauftrag 05.11.2026).
+            $intermodalDefaults = is_array($defaults['intermodal_defaults'] ?? null) ? $defaults['intermodal_defaults'] : [];
+            echo '<div class="uk-width-1-1"><label for="defaultIntermodalLoadSecuring">Vorbelegung Ladungssicherung (neue Relationen)</label><textarea class="uk-textarea" id="defaultIntermodalLoadSecuring" rows="4" name="default_intermodal_load_securing"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e((string)($intermodalDefaults['load_securing'] ?? '')).'</textarea><div class="w-small w-muted">Wird in jede neu angelegte Relation übernommen und bleibt dort änderbar. Bestehende Relationen bleiben unverändert.</div></div>';
+            echo '<div class="uk-width-1-1"><label for="defaultIntermodalSpecialNotes">Vorbelegung Besonderheiten (neue Relationen)</label><textarea class="uk-textarea" id="defaultIntermodalSpecialNotes" rows="4" name="default_intermodal_special_notes"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e((string)($intermodalDefaults['special_notes'] ?? '')).'</textarea><div class="w-small w-muted">Wird in jede neu angelegte Relation übernommen und bleibt dort änderbar. Bestehende Relationen bleiben unverändert.</div></div>';
+        }
         if ($defaultEditorKind === 'destination') {
             $defaultDestinations = \App\Services\OfferDestinationService::normalize($defaults);
             echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Standard-Destinationen</strong><br>Diese Werte werden beim Laden des Bausteins in ein Angebot übernommen.</div></div>';

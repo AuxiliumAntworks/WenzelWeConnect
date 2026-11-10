@@ -15,7 +15,7 @@ namespace App\Auth {
 namespace App\Core {final class Database {public static function pdo():\PDO{return new class extends \PDO{public function __construct(){}};}}}
 namespace App\Tenancy {
  final class OfferReadMode {public static bool $enabled=true;public static function enabled():bool{return self::$enabled;}}
- final class TenantTenderInbox {public static int $calls=0;public function __construct(\PDO $pdo){} public function attention(int $actor,int $tenant):array{self::$calls++;return ['items'=>[['type'=>'tender_request','id'=>12,'due_at'=>'2027-01-01 12:00:00','title'=>'Assigned request']],'more'=>true];}}
+ final class TenantTenderInbox {public static int $calls=0;public function __construct(\PDO $pdo){} public function attention(int $actor,int $tenant):array{self::$calls++;return ['items'=>[['type'=>'tender_request','id'=>12,'due_at'=>'2027-01-01 12:00:00','title'=>'Assigned request','url'=>'/system/tenders/requests?tenant=1&id=12&conversation=3']],'more'=>true];}}
  final class TenantCustomerRelation {public static ?array $scope=['tenant'=>1,'workspace'=>'rev'];public static function context(\PDO $pdo):?array{return self::$scope;}}}
 namespace App\Services {
  final class WorkspaceEntityService {
@@ -23,7 +23,7 @@ namespace App\Services {
   public static array $denied=[],$permissions=[];
   public static int $calls=0;
   public function __construct(\PDO $pdo,array $user,?int $tenant,array $permissions){self::$permissions=$permissions;}
-  public function rows(string $type,string $query='',?int $id=null,bool $today=false,?\DateTimeImmutable $now=null):array{self::$calls++;return in_array($id,self::$denied,true)?[]:[['type'=>$type,'id'=>$id??1,'due_at'=>null,'title'=>'Allowed']];}
+  public function rows(string $type,string $query='',?int $id=null,bool $today=false,?\DateTimeImmutable $now=null):array{self::$calls++;return in_array($id,self::$denied,true)?[]:[['type'=>$type,'id'=>$id??1,'due_at'=>null,'title'=>'Allowed','url'=>['lead'=>'/system/leads/show','contact'=>'/system/customers/show','customer'=>'/system/customers/show','offer'=>'/system/offers/show','tender'=>'/system/customers/show'][$type].'?id='.($id??1)]];}
  }
  final class WorkspacePinService {
   public static array $items=[];
@@ -64,5 +64,23 @@ namespace {
  Auth::$actor=0;request('pins');check(http_response_code()===403,'Anonymous denied');Auth::$actor=7;
  App\Tenancy\TenantCustomerRelation::$scope=null;Auth::$grants=[];
  request('search',['workspace'=>'legacy','q'=>'Muster']);check(Entities::$permissions===['customers.view'=>false,'offers.view'=>false,'tenders.view'=>false],'Legacy module grants passed to row resolver');
+
+ // User decision 09.11.2026: in a further tenant only entries with a released target are queried, shown and pinnable.
+ $areas=static fn(bool $customers,bool $offers,bool $tenders):array=>['customers'=>$customers,'offers'=>$offers,'tenders'=>$tenders];
+ App\Tenancy\TenantCustomerRelation::$scope=['tenant'=>3,'workspace'=>'rev'];Auth::$grants=['customers.view'=>true,'offers.view'=>true,'tenders.view'=>true];Entities::$denied=[];
+ App\Tenancy\TenantRequestContext::reset(['tenant'=>3,'name'=>'WeCombi','legacy_owner'=>false,'areas'=>$areas(false,false,true)],true);
+ $calls=Entities::$calls;$r=request('search',['q'=>'Muster']);
+ check($r['ok']===true&&$r['results']===[]&&Entities::$calls===$calls,'Blocked areas must not be queried or shown');
+ $r=request('today');check($r['ok']===true&&array_column($r['items'],'type')===['tender_request'],'Only released tender attention remains in the agenda');
+ Pins::$items=[['type'=>'offer','id'=>5],['type'=>'lead','id'=>6]];$calls=Entities::$calls;
+ $r=request('pins');check($r['items']===[]&&Entities::$calls===$calls,'Pins of blocked areas stay hidden without queries');
+ $before=Pins::$items;request('pins',[],['_csrf'=>'token','items'=>'[{"type":"offer","id":5}]','revision'=>Pins::revision($before)],'POST');
+ check(http_response_code()===409&&Pins::$items===$before,'Blocked area entries cannot be pinned');
+ App\Tenancy\TenantRequestContext::reset(['tenant'=>3,'name'=>'WeCombi','legacy_owner'=>false,'areas'=>$areas(true,true,true)],true);
+ $r=request('search',['q'=>'Muster']);check(array_column($r['results'],'type')===['contact','offer','tender','customer'],'Released customers/offers/tenders appear, leads stay hidden');
+ check(array_column(request('pins')['items'],'type')===['offer'],'Released offer pin appears, lead pin stays hidden');
+ App\Tenancy\TenantRequestContext::reset(['tenant'=>1,'name'=>'Wenzel','legacy_owner'=>true,'areas'=>$areas(false,false,false)],true);
+ check(count(request('search',['q'=>'Muster'])['results'])===5,'Legacy owner keeps every entry type');
+ App\Tenancy\TenantRequestContext::reset(null,false);
  echo "workspace controller tests passed\n";
 }

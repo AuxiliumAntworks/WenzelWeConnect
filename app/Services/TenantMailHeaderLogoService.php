@@ -10,7 +10,7 @@ use PDO;
 /** Only explicitly selected raster logos are published; private branding files stay private. */
 final class TenantMailHeaderLogoService
 {
-    private const LOGOS=['main_logo'=>'Logo','main_logo_mail'=>'Logo für Mail','main_logo_dark'=>'Logo dunkel'];
+    private const LOGOS=['main_logo_mail_dark'=>'Logo für Mail – dunkler Balken','main_logo'=>'Logo','main_logo_mail'=>'Logo für Mail','main_logo_dark'=>'Logo dunkel'];
     public function __construct(private readonly PDO $pdo) {}
     public function ready(): bool
     {
@@ -18,8 +18,15 @@ final class TenantMailHeaderLogoService
             && DatabaseSchema::tableExists($this->pdo,'tenant_design_parameter_profiles')
             && DatabaseSchema::tableExists($this->pdo,'tenant_brand_media')
             && DatabaseSchema::tableExists($this->pdo,'tenant_mail_header_logos')
-            && DatabaseSchema::tableExists($this->pdo,'tenant_brand_media_legacy_assignment')
-            && (bool)$this->pdo->query('SELECT id FROM tenant_brand_media_legacy_assignment WHERE id=1')->fetchColumn();
+            && DatabaseSchema::tableExists($this->pdo,'tenant_brand_media_legacy_assignment');
+    }
+    /**
+     * Until the shared legacy branding is assigned (backfill marker), base-profile files still belong to Wenzel's
+     * legacy stock. Nutzerentscheid 09.11.2026: offer only the tenant's own profile logos then, never inherited ones.
+     */
+    private function sharedBrandingAssigned(): bool
+    {
+        return (bool)$this->pdo->query('SELECT id FROM tenant_brand_media_legacy_assignment WHERE id=1')->fetchColumn();
     }
     public static function url(int $scope,string $sha): string
     {
@@ -32,10 +39,11 @@ final class TenantMailHeaderLogoService
         $s=$this->pdo->prepare('SELECT scope_id,values_json FROM tenant_design_parameter_profiles WHERE scope_id IN (0,?) ORDER BY scope_id'.($lock?' FOR UPDATE':''));$s->execute([$scope]);
         $base=[];$own=[];
         foreach($s->fetchAll(PDO::FETCH_ASSOC) as $row){$v=json_decode($row['values_json'],true,512,JSON_THROW_ON_ERROR);if((int)$row['scope_id']===0)$base=$v;else $own=$v;}
-        $values=array_replace($base,$own);$result=[];
+        $values=array_replace($base,$own);$result=[];$shared=$this->sharedBrandingAssigned();
         foreach(self::LOGOS as $key=>$label){
             $sha=$values['asset:'.$key]??'';if(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha))continue;
             $owner=array_key_exists('asset:'.$key,$own)?$scope:0;
+            if($owner===0&&!$shared)continue;
             try{$asset=(new TenantDesignParameterAssets($this->pdo,$owner))->read($sha);}catch(DomainException){continue;}
             if(!in_array($asset['mime_type'],['image/png','image/jpeg'],true))continue;
             $result[]=['url'=>self::url($scope,$sha),'sha256'=>$sha,'owner'=>$owner,'label'=>$label.' – '.$asset['file_name'].($scope>0&&$owner===0?' (Grundwert)':'')];

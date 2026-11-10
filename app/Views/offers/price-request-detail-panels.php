@@ -13,7 +13,7 @@ use App\Services\SpotPriceRequestRenderer;
     </div>
     <div class="uk-width-1-3@m">
         <div class="w-pr-side-stack">
-            <?= SpotPriceRequestRenderer::responsePanelHtml($r) ?>
+            <?php if (\App\Tenancy\TenantPriceRequestAccess::display('respond')): ?><?= SpotPriceRequestRenderer::responsePanelHtml($r) ?><?php endif; ?>
             <?= SpotPriceRequestRenderer::dispatchersPanelHtml($r) ?>
             <div class="w-pr-panel">
                 <div class="w-pr-panel-head"><div><h3>Kontext</h3><p>Zuordnung und Historie.</p></div></div>

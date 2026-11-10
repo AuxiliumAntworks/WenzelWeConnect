@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-09",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_migration_and_restore_test",
+  "runtime_effect": "Ergänzt das Schema des mandantenbezogenen Angebots-Papierkorbs (TenantOfferTrash). TENANT_OFFER_TRASH=1 ist online und lokal bereits gesetzt (durch den Nutzer); bis zur Ausführung dieser Migration bricht der Mandanten-Papierkorb mit einem Datenbankfehler ab.",
+  "migration": "_database/migrations/494_tenant_offer_trash.sql",
+  "migration_required": true,
+  "instructions": "_manual/angebote-papierkorb-mandant.md",
+  "order": [
+    "_database/migrations/494_tenant_offer_trash.sql",
+    "php tools/migrate.php migrate --dry-run",
+    "php tools/migrate.php migrate"
+  ],
+  "upload_files": [
+    {"path": "_database/migrations/494_tenant_offer_trash.sql", "sha256": "d1df06e3fd7f85adc1f284e56596c8d0871339c79d1cc706190debeb1e7b2b34", "baseline_sha256": null}
+  ],
+  "env": {"TENANT_OFFER_TRASH": "1 (online und lokal gesetzt durch den Nutzer, 09.11.2026)"},
+  "backup": "keine Sicherung erforderlich: neue Datei, additive Migration ohne Änderung bestehender Datensätze"
+}

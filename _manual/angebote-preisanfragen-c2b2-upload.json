@@ -1,0 +1,131 @@
+{
+    "date": "2026-11-06",
+    "status": "accepted_in_production",
+    "scope": "Paket C-II-b2: Preisanfragen im Mandantenweg (Entscheidungen W1, W5-W7): Mandantenbezug der Anfragen, eigener Rechtekatalog mit Verwaltung und Audit, Mandanten-Disponenten, Mandantenversand; Wenzel-Weg unverändert (Anfragen anderer Mandanten unsichtbar)",
+    "online_writes": "none",
+    "migration": {
+        "file": "_database/migrations/487_tenant_price_request_rights.sql",
+        "sha256": "91bec8d2d029ab3f0ce1c9ab173d8dcddc23c72664b2abbdf66637d34f72ef22",
+        "how": "nach dem Dateiupload einzeln einspielen (Inhalt der Datei, z. B. phpMyAdmin); NICHT tools/migrate.php migrate (schema_migrations produktiv nur bis 180, prod-probe34)",
+        "effect": "additiv, wiederholbar: Spalte spot_price_requests.tenant_id (8 Anfragen bleiben leer = Wenzel), Audittabelle, 20 Rechteeinträge (je 5 Rollen Global Mind/Wenzel)"
+    },
+    "env_changes": "none",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantOfferPriceRequestActionCatalog.php",
+            "sha256": "137499f291ccb46b3a9c10be4fe77387b40b2369fb349e91227dfdeb69067742"
+        },
+        {
+            "path": "app/Tenancy/TenantPriceRequestAccess.php",
+            "sha256": "82f4cf2730340597a4c1c7e2b10d285816bf20bb6d7781e807aac6afc6918edb"
+        },
+        {
+            "path": "app/Tenancy/TenantPriceRequestMail.php",
+            "sha256": "110812aa5b4712887774d62974c8a334dd6d1667e7e41625e0a0ad0fb5fde939"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferPriceRequestAdministration.php",
+            "sha256": "8f5e25fcd654d3c7489b7a86b7d44dea1a736b004b24e03978748612d29282c1"
+        },
+        {
+            "path": "app/Tenancy/TenantOfferPriceRequestRightsForm.php",
+            "sha256": "0236a5ba479476748aa44f326a37a7ad3b0efc3d57131c32d3ae2a1887da012f"
+        },
+        {
+            "path": "app/Views/tenancy/price-request-actions.php",
+            "sha256": "152a849fd5d4b6db110b681f0219f14a0b904416a2f8d6b409f4c417847a7cd1"
+        },
+        {
+            "path": "app/Http/Controller/OfferController.php",
+            "sha256": "923ed08102f01f6bcb2123d82ad4b5463f06635b487b7b62a7d7bb1152079c6e"
+        },
+        {
+            "path": "app/Http/Controller/PriceRequestConversationController.php",
+            "sha256": "18beace5ee53e6e89ac82e33bb6e884af50eef2b9919e6918c6f11136202f395"
+        },
+        {
+            "path": "app/Http/Controller/TenantActionController.php",
+            "sha256": "1c46b46d9f74c6ae28bc5ad3f52cc1bcb94f7482e8d9da421d28cec5a80b051c"
+        },
+        {
+            "path": "app/Services/OfferBlockEditSaveService.php",
+            "sha256": "f63a9734990a63f6e22e64981166900774df4c1056d40e3d8cdef86b4834295c"
+        },
+        {
+            "path": "app/Services/OfferBlockPriceRequestService.php",
+            "sha256": "1043b02ef3d62d03c31714b4720569f4de9e00de9fd993967e7f916c3e61057e"
+        },
+        {
+            "path": "app/Services/OfferPriceRequestService.php",
+            "sha256": "b691933b6fc8ba0e692534315a95993ff0494eae6d28211f8fd347d095715b86"
+        },
+        {
+            "path": "app/Services/PriceRequestConversationNotificationService.php",
+            "sha256": "cdcfd93ba83dda1029970e29771e6a881be55c3824041ddb909575cad9241c19"
+        },
+        {
+            "path": "app/Services/SpotPriceRequestSearchService.php",
+            "sha256": "e7fbfbf05e99b56692a0f867ee00df267129fa280f00fae7cd5cfcf244fa09be"
+        },
+        {
+            "path": "app/Services/SpotPriceRequestService.php",
+            "sha256": "dbf163fe4492e04a4caf5858bddb3b63bea193df650e56e70d90d4ebb665a8a4"
+        },
+        {
+            "path": "app/Tenancy/LegacyOfferTenantGate.php",
+            "sha256": "83b2c63bd63cf316258cf198750708a20e9ba7b3250b2dcfc120aae4e3430cda"
+        },
+        {
+            "path": "app/Tenancy/OfferActionCatalog.php",
+            "sha256": "74d9f54b9035083694b6f89d509d8575ebfcab1b1a98e2b54ea638ba07ec2eee"
+        },
+        {
+            "path": "app/Tenancy/TenantBaseSetup.php",
+            "sha256": "dff4bf5be80149d9ae8081e20141cc5cdac13b1c57cef4e300760b461e7411a8"
+        },
+        {
+            "path": "app/Views/offers/block-edit.php",
+            "sha256": "f606b01096c45f8c3e17f94afcf9d152f5ad4952f28cce687f5bbd8802d67ee1"
+        },
+        {
+            "path": "app/Views/offers/price-request-detail-panels.php",
+            "sha256": "c60360b6d8eeafc5f1f888716a523c6e473a65055cecb69548429d8983c6ed49"
+        },
+        {
+            "path": "app/Views/offers/price-requests.php",
+            "sha256": "35d6b6ffd2d4e6d56139569735506bdffe2c71ff9ae5246ec3950b3e4b7eb441"
+        },
+        {
+            "path": "app/Views/offers/spot/tour-stop.php",
+            "sha256": "ac034935de3ab98519279177e2d49257c0470792c597602b9ca45beee2450fcd"
+        },
+        {
+            "path": "app/Views/tenancy/actions.php",
+            "sha256": "47e1e8e06349249d989d8f7a4cb2a5acbe4344868a0075c0ce50b29d1974332d"
+        },
+        {
+            "path": "app/Http/routes.php",
+            "sha256": "65cf1fd06f80f09ae12c00ed3d1f7669b70655a8652fc5c64d39ccb6c2688df4"
+        }
+    ],
+    "order": [
+        "Dateien in der Reihenfolge von upload_files (neue Klassen zuerst, app/Http/routes.php zuletzt)",
+        "danach Migration 487 einzeln"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261105-angebote-preisanfragen-c2b2/ (18 Dateien hashgleich mit Server laut prod-probe34)",
+    "effect_in_production": "Wenzel: keine sichtbare Änderung. Weitere Mandanten: wirksam erst nach Freischaltung des Angebotsmodus und Migration 487.",
+    "tests_local": [
+        "tests/tenant_price_request_access_web_test.php (vorher rot, nachher grün)",
+        "tests/tenant_price_request_browser_test.js (grün; Anlage, Liste, Detail Desktop/Mobil, Wenzel-Arbeitsbereich 403, Rechteverwaltung mit Audit)",
+        "9 bestehende Preisanfrage-Browsertests im Mandantenmodus grün, 6 davon zusätzlich auf Wenzels bisherigem Weg grün; 2 weitere bereits im Ausgangsstand rot",
+        "PHP-Regressionsvergleich 306 Tests vorher/nachher: gleich bis auf 5 an den geöffneten Stand angepasste Tests (danach grün) und den neuen Test"
+    ],
+    "evidence": "_manual/nachweise/angebote-preisanfragen-c2b2-20261105/",
+    "acceptance": {
+        "upload_check": "06.11.2026 prod-read hash: 24/24 files and migration file equal to the project folder (PHP syntax checked locally on identical content)",
+        "migration_check": "06.11.2026 prod-read sql: column spot_price_requests.tenant_id and index present, audit table present, 8 requests unchanged without tenant, 20 price request rights (Global Mind and Wenzel, 5 roles each, standards W5)",
+        "visual_check": "06.11.2026 confirmed by user: Wenzel price request list and detail unchanged",
+        "error_log_check": "06.11.2026 prod-probe35: PHP lint on server 0 errors, error log 06.11.2026 0 package-related entries, 0 Fatal/500; migration effect confirmed (column, index, audit table, 8/0 requests, 10 rights each Global Mind/Wenzel)",
+        "later_change": "app/Http/Controller/OfferController.php afterwards replaced by the parallel package ansprechpartner-ergebnis (06.11.2026 08:32, server = project folder, sha256 744232bd…); diff to this package: only the 403 output of customerContactCreate (C-II-b1), all C-II-b2 changes retained"
+    }
+}

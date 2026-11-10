@@ -1,0 +1,73 @@
+{
+ "date": "2026-11-05",
+ "status": "uploaded",
+ "scope": "Angebotsvorlagen (/system/settings/block-templates): Prüffehler beim Speichern (fehlende/unvollständige Leistungsgruppen, doppelter Name) bleiben auf dem Vorlagenformular (HTTP 422) mit erhaltenen Eingaben, roter Markierung, Meldung am Feld und Fokus statt Fehlerseite „Datenbankfehler“. Zusätzlich Browserprüfung „mindestens eine Leistungsgruppe“ vor dem Absenden. Fachregel unverändert; Revisionskonflikte und technische Fehler weiter auf der bisherigen Fehlerseite.",
+ "online_writes": false,
+ "upload_files": [
+  {
+   "path": "app/Services/OfferBlockTemplateFieldException.php",
+   "sha256": "a67ec48691d0841c663d883c21519a584bdcfdc434f2ccd53172183387251aad",
+   "kind": "neu",
+   "server_before_sha256": null,
+   "online": "hochgeladen (05.11.2026 ~14:43 UTC, hashgleich)"
+  },
+  {
+   "path": "app/Http/Controller/OfferBlockTemplateController.php",
+   "sha256": "68c00c2e7c90d6d89f376d78b6af664fbadfd275d660844b74ad6cdfa9d596a8",
+   "kind": "geändert",
+   "server_before_sha256": "4c007295e42b00abbf2b708fff75ceae7d933342de20b6e79b21543f46e143f7",
+   "online": "hochgeladen (05.11.2026 ~14:43 UTC, hashgleich)"
+  },
+  {
+   "path": "app/Views/settings/block-template-service-groups.php",
+   "sha256": "4da10f4ccf8bb757f14a2fc70144da4483903a8c6cf042dffbeb07fa6c980a17",
+   "kind": "geändert",
+   "server_before_sha256": "0740e2307c9452406707bdb5c2d484894a42610639160cfdaa6fa679b891813d",
+   "online": "hochgeladen (05.11.2026 ~14:43 UTC, hashgleich)"
+  },
+  {
+   "path": "app/Views/settings/block-templates.php",
+   "sha256": "8264179a143b1055ff0f942ce985f277e16f2079ce21924bde8924bee01a78ed",
+   "kind": "geändert",
+   "server_before_sha256": "0e6ceaf40b2c4289e589ada83cf08fa6e5b843654d4f2195f7b57bdacec1ebf0",
+   "online": "hochgeladen (05.11.2026 ~14:43 UTC, hashgleich)"
+  },
+  {
+   "path": "public/assets/admin/offer-template-service-groups.css",
+   "sha256": "917e687146a478de5537fcb71fdc0ffbf274494e1613941f0726a925a0e289b7",
+   "kind": "geändert",
+   "server_before_sha256": "162585c0fd3fa8709ceeda9267ff637416df0a3560180b5d7d3abfc4d85eb4ff",
+   "online": "hochgeladen (05.11.2026 ~14:43 UTC, hashgleich)"
+  },
+  {
+   "path": "public/assets/admin/offer-template-service-groups.js",
+   "sha256": "5784bccf48fde77b09e137644e39defdc1093ed81723546d30b63aff3a3e8cc9",
+   "kind": "geändert",
+   "server_before_sha256": "a37f7228ec9147a3f162d115c5662f38f88621fdab519b50619249aca2409e3c",
+   "online": "hochgeladen (05.11.2026 ~14:43 UTC, hashgleich)"
+  }
+ ],
+ "order": [
+  "app/Services/OfferBlockTemplateFieldException.php",
+  "public/assets/admin/offer-template-service-groups.css",
+  "public/assets/admin/offer-template-service-groups.js",
+  "app/Views/settings/block-template-service-groups.php",
+  "app/Views/settings/block-templates.php",
+  "app/Http/Controller/OfferBlockTemplateController.php"
+ ],
+ "migration": null,
+ "env_changes": null,
+ "not_for_upload": [
+  "tests/offer_block_template_field_errors_mariadb_test.php",
+  "_manual/nachweise/vorlage-leistungsgruppen-pflicht-20261105/"
+ ],
+ "backup": "../WeConnect-Sicherungen/20261105-vorlage-leistungsgruppen-pflicht/ (Serverstand per Hashabgleich = lokaler HEAD, SHA256SUMS, LIESMICH.md)",
+ "server_compared_before_provision": "2026-11-05, alle fünf geänderten Dateien hashgleich mit lokalem HEAD",
+ "after_upload_checks": [
+  "Neue Vorlage ohne Leistungsgruppe speichern: rote Markierung am Bereich „Leistungsgruppen der Vorlage“, kein Absenden, Fokus auf „Leistungsgruppe hinzufügen“",
+  "Asset-URL von offer-template-service-groups.js/.css mit neuem Inhaltshash nach normalem Neuladen",
+  "Bestehende Vorlage öffnen (nur Anzeige, nicht speichern): Gruppen, Zuordnungen und Reihenfolgen wie bisher"
+ ],
+ "server_verified_after_upload": "2026-11-05: alle sechs Dateien hashgleich; ausgelieferte JS/CSS hashgleich. Angemeldete Seitenprüfung offen.",
+ "production_acceptance": "2026-11-05 Desktop durch Nutzer: serverseitige Ablehnung (leere Gruppe, Baustein ohne Gruppe) blieb am Formular mit erhaltenen Eingaben und Markierung; anschließend Vorlage „Standard Intermodal“ (ID 10) gespeichert. Offen: Browserprüfung ohne jede Gruppe, Mobilansicht."
+}

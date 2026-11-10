@@ -370,6 +370,10 @@ final class OfferBlockCatalogActionService
                 'loaded_from_block' => true,
                 'default_edit_status' => \App\Services\OfferBlockEditStatusService::normalize($_POST['default_edit_status'] ?? 'open'),
             ];
+            if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'intermodal_route') {
+                // Intermodal-Vorbelegung erhalten; Besonderheiten für neue Relationen aus der Bausteinpflege.
+                $defaultData = \App\Services\IntermodalRelationData::libraryDefaults($defaultData, $existingDefaultData, $_POST);
+            }
             if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'sea_freight') {
                 // Sea-freight catalogs are maintained on their own settings page.
                 // General block edits must preserve them, including explicitly empty lists.

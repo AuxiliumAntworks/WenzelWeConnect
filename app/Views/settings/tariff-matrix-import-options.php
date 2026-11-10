@@ -16,6 +16,6 @@ declare(strict_types=1);
             <option value="PP">Paketpreise</option>
             <option value="GW">Gewichtsabhängige Frachtmatrix</option>
         </select>
-        <div class="w-small w-muted">Gewichtsabhängige Frachtmatrix: Gesamtpreis je Sendung und Gewichtsstaffel, unverändert. Palettenpreise und Paketpreise bleiben unverändert. Paketpreise gelten je Paket und Gewichtsstaffel. Sendungspreise werden durch die jeweilige Palettenanzahl geteilt; bei Palettenstaffeln mit „bis“/„Komplett“ bleiben die Gesamtpreise unverändert. Die Vorschau zeigt die Importpreise.</div>
+        <div class="w-small w-muted">Gewichtsabhängige Frachtmatrix: Gesamtpreis je Sendung und Gewichtsstaffel, unverändert. Palettenpreise und Paketpreise bleiben unverändert. Paketpreise gelten je Paket und Gewichtsstaffel. Sendungspreise bleiben unverändert je Sendung erhalten. Die Vorschau zeigt die Importpreise.</div>
     </div>
 </div>

@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-06",
+  "status": "prepared_for_user_upload",
+  "topic": "Angebots-PDF-Dateiname mit großgeschriebenem Präfix (ANGEBOT-WEL26-00869.pdf)",
+  "runtime_files": [
+    {
+      "path": "app/Services/OfferPdfAttachmentService.php",
+      "sha256_before": "4d489c779b264b3abd1b52e712c98b35bb2d5a94412a73e47699e621906bac04",
+      "sha256": "c51f7bebe90e08fed0d3b3e5de1f9d2c37df5d32e2da3d790fd4f71eb2feea98"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256_before": "5fca6c5b942a411c974a22f57eceaf351b25d3fa0275687e2fd71b4abecf7229",
+      "sha256": "c681144755d9d6752f6c276a9f66ced690d4e7aebd1aca12bb8fd25d3f3433af"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPublicLink.php",
+      "sha256_before": "e7a7c79dfc4e97b40abd584f40c3cb77ed4f08d67a95caf0fe1776383a59f3c4",
+      "sha256": "b3189c41271e15928a82a2611a6b06f8969eed6d710c9e947e6af1718dd8dc4c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfOutput.php",
+      "sha256_before": "70648910e094fb6bd175dbce207d3aca20fd834ee767648486c0809c7709b30c",
+      "sha256": "101af37337d8ce01ef469f2897a4d7e946a723e04052109e7a27b3e397f8b247"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferArchive.php",
+      "sha256_before": "23f92996e848e9935cb804b6cbd02e54c5bba0258ee4ce2b28b9cfb482ccec7d",
+      "sha256": "25e304775b3394d6ec97252395be9ea6c6caa9daf60f6ceac98dfd0d24315786"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferInternalDelivery.php",
+      "sha256_before": "dbbba4b17aaf77ce6b776474e1650372dd40020b1d7b883160ecaf75d45b062d",
+      "sha256": "0b98d605acf8b65b5e59ef2eceaedcbb677e4929ac55703c4e32abc6162359e5"
+    }
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/OfferPdfAttachmentService.php",
+      "sha256": "c51f7bebe90e08fed0d3b3e5de1f9d2c37df5d32e2da3d790fd4f71eb2feea98"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "c681144755d9d6752f6c276a9f66ced690d4e7aebd1aca12bb8fd25d3f3433af"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPublicLink.php",
+      "sha256": "b3189c41271e15928a82a2611a6b06f8969eed6d710c9e947e6af1718dd8dc4c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfOutput.php",
+      "sha256": "101af37337d8ce01ef469f2897a4d7e946a723e04052109e7a27b3e397f8b247"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferArchive.php",
+      "sha256": "25e304775b3394d6ec97252395be9ea6c6caa9daf60f6ceac98dfd0d24315786"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferInternalDelivery.php",
+      "sha256": "0b98d605acf8b65b5e59ef2eceaedcbb677e4929ac55703c4e32abc6162359e5"
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/offer_pdf_filename_uppercase_test.php",
+      "sha256": "3a17d7d9a5ff3b39fc11d8ea1b02a7514df61ea78ece5e5ca7f962a0ac33b8d9",
+      "upload_required": false
+    }
+  ],
+  "migration": null,
+  "activation": null,
+  "order": [
+    "app/Services/OfferPdfAttachmentService.php",
+    "app/Services/OfferPdfService.php",
+    "app/Tenancy/TenantOfferPublicLink.php",
+    "app/Tenancy/TenantOfferPdfOutput.php",
+    "app/Tenancy/TenantOfferArchive.php",
+    "app/Tenancy/TenantOfferInternalDelivery.php"
+  ],
+  "order_note": "Reihenfolge beliebig; keine gegenseitigen Abhängigkeiten.",
+  "server_baseline": "06.11.2026 lesend per SHA-256 geprüft: alle sechs Serverdateien = HEAD = sha256_before",
+  "backup": "../WeConnect-Sicherungen/20261106-angebot-dateiname-gross/",
+  "production_acceptance": "pending_user_upload"
+}

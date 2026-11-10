@@ -56,10 +56,14 @@ final class OfferPdfTemplateSettings
         return hash('sha256',json_encode($values,JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * Templates of the selected tenant. Decision T2 (06.11.2026): a sysadmin sees the tenant's own templates as well;
+     * for the legacy owner the previous rule applies (templates owned by another tenant stay hidden).
+     */
     public function rows(int $actor,int $tenant): array
     {
         $global=$this->authorize($actor,$tenant);
-        $q=$this->pdo->prepare("SELECT t.id,t.name,t.is_active,t.pdf_layout_key,t.pdf_cover_intro_mode,".($this->contactDefaultsReady()?'t.pdf_contact_defaults_json':'NULL AS pdf_contact_defaults_json').",".($this->salesMailReady()?'t.pdf_sales_order_mail_default,t.pdf_sales_order_mail_position':'NULL AS pdf_sales_order_mail_default,NULL AS pdf_sales_order_mail_position').",".($this->coverReady()?'t.pdf_cover_layout_json':'NULL AS pdf_cover_layout_json').",".($this->introReady()?'t.pdf_intro_layout_json':'NULL AS pdf_intro_layout_json').",".($this->introContentReady()?'t.pdf_intro_content':'NULL AS pdf_intro_content').",".($this->contactsReady()?'t.pdf_contact_blocks_mode':'NULL AS pdf_contact_blocks_mode').",".($this->companyReady()?'t.pdf_company_section_enabled':'NULL AS pdf_company_section_enabled').",r.owner_tenant_id,a.name owner_name FROM offer_templates t LEFT JOIN tenant_offer_resources r ON r.resource_kind='template' AND r.resource_id=t.id LEFT JOIN app_tenants a ON a.id=r.owner_tenant_id WHERE t.pdf_layout_key IS NOT NULL".($global?'':' AND r.owner_tenant_id=?')." ORDER BY t.is_default DESC,t.id");
+        $q=$this->pdo->prepare("SELECT t.id,t.name,t.is_active,t.pdf_layout_key,t.pdf_cover_intro_mode,".($this->contactDefaultsReady()?'t.pdf_contact_defaults_json':'NULL AS pdf_contact_defaults_json').",".($this->salesMailReady()?'t.pdf_sales_order_mail_default,t.pdf_sales_order_mail_position':'NULL AS pdf_sales_order_mail_default,NULL AS pdf_sales_order_mail_position').",".($this->coverReady()?'t.pdf_cover_layout_json':'NULL AS pdf_cover_layout_json').",".($this->introReady()?'t.pdf_intro_layout_json':'NULL AS pdf_intro_layout_json').",".($this->introContentReady()?'t.pdf_intro_content':'NULL AS pdf_intro_content').",".($this->contactsReady()?'t.pdf_contact_blocks_mode':'NULL AS pdf_contact_blocks_mode').",".($this->companyReady()?'t.pdf_company_section_enabled':'NULL AS pdf_company_section_enabled').",r.owner_tenant_id,a.name owner_name FROM offer_templates t LEFT JOIN tenant_offer_resources r ON r.resource_kind='template' AND r.resource_id=t.id LEFT JOIN app_tenants a ON a.id=r.owner_tenant_id WHERE t.pdf_layout_key IS NOT NULL".($global?($tenant===\App\Tenancy\TenantLegacyOwner::id($this->pdo)?\App\Tenancy\LegacyOfferResourceFilter::condition($this->pdo,'template','t'):' AND r.owner_tenant_id='.(int)$tenant):' AND r.owner_tenant_id=?')." ORDER BY t.is_default DESC,t.id");
         $q->execute($global?[]:[$tenant]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -92,6 +96,7 @@ final class OfferPdfTemplateSettings
             if(!$before)throw new DomainException('PDF-Vorlage nicht gefunden.');
             if(($before['pdf_layout_key']??null)!=='annual' && array_key_exists('customer_logo_gap_mm',$cover??[]))throw new \InvalidArgumentException('Der Kundenlogo-Abstand gilt nur für die Jahresofferte.');
             if(($before['pdf_layout_key']??null)!=='annual' && ($cover['section_style']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die Deckblattgliederung gilt nur für die Jahresofferte.');
+            if(($before['pdf_layout_key']??null)!=='annual' && array_intersect(OfferPdfCoverArrangement::KEYS,array_keys($cover??[])))throw new \InvalidArgumentException('Die abweichende Deckblattanordnung gilt nur für die Jahresofferte.');
             if(($before['pdf_layout_key']??null)!=='daily' && ($cover['validity_display']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die Gültigkeitszeile gilt nur für die Tagespreisofferte.');
             if(($before['pdf_layout_key']??null)!=='daily' && ($cover['title_presentation']??'legacy')!=='legacy')throw new \InvalidArgumentException('Die Titelausrichtung gilt nur für die Tagespreisofferte.');
             if (($before['pdf_layout_key']??null)!=='daily' && ($cover['metadata_line_style']??'legacy')!=='legacy') throw new \InvalidArgumentException('Die Kundendaten-Linienzuordnung gilt nur für die Tagespreisofferte.');
@@ -106,7 +111,7 @@ final class OfferPdfTemplateSettings
             elseif ($cover!==null) {
                 // An already-open geometry form must not erase newly stored typography.
                 $previous=OfferPdfCoverLayout::values($before['pdf_cover_layout_json']??null);
-                foreach([...array_keys(OfferPdfCoverLayout::OPTIONAL_FIELDS),...OfferPdfCoverLayout::TYPOGRAPHY_KEYS,...OfferPdfCoverCompany::KEYS,'colli_layout'] as $key) if(!array_key_exists($key,$cover)&&array_key_exists($key,$previous)) $cover[$key]=$previous[$key];
+                foreach([...array_keys(OfferPdfCoverLayout::OPTIONAL_FIELDS),...OfferPdfCoverLayout::TYPOGRAPHY_KEYS,...OfferPdfCoverCompany::KEYS,...OfferPdfCoverArrangement::KEYS,'colli_layout'] as $key) if(!array_key_exists($key,$cover)&&array_key_exists($key,$previous)) $cover[$key]=$previous[$key];
                 if(!array_key_exists('repeat_heading_pages',$cover)&&array_key_exists('repeat_heading_pages',$previous)) $cover['repeat_heading_pages']=$previous['repeat_heading_pages'];
                 if(($before['pdf_layout_key']??null)==='daily' && ($cover['repeat_heading_pages']??null)==='all_pages' && ($cover['layout']??null)!=='heading_top')
                     throw new \InvalidArgumentException('Die Wiederholung der Tagespreisofferte erfordert „Angebot und Nummer oben“.');

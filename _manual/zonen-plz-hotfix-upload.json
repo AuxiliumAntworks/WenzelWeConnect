@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft (MariaDB, native Prepares), im Projektordner bereitgestellt, nicht hochgeladen; produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": ["app/Services/ZoneModelZoneEditor.php", "app/Services/OfferFreightZonePlzSync.php"],
+  "upload_files": [
+    {"path": "app/Services/ZoneModelZoneEditor.php", "sha256": "51aa25384f25c3f665569ea1fdc40dbccb108be3460afbbe122818c8ef70f9b6", "before_sha256": "de5e86872c0e2dfe27d2543c424552376e1302b4daa13479175dfe21c8e6cc98"},
+    {"path": "app/Services/OfferFreightZonePlzSync.php", "sha256": "bb771b0a6a2d90d6e127af6ef7a7fb44536e158cb3c54a7c352d2b6fb5386d0a", "before_sha256": "f7de20e6b6073b5f7faf1225c975542398212f9a7390e17e665f3c261dc79b02"}
+  ],
+  "not_for_upload": ["tests/zone_model_plz_mariadb_test.php"],
+  "backup": "../WeConnect-Sicherungen/20261109-zonen-plz-hotfix/",
+  "open": ["Produktiv: Angebot 658/Baustein 9021 „PLZ aus Zonenmodell übernehmen“ (Zone 2) erneut ausführen und Ergebnis prüfen", "Produktiv: im Zonenmodell neuen PLZ-Bereich und neue Zone anlegen"]
+}

@@ -73,10 +73,12 @@ final class TenantOfferPdfLayout
             $settings['margin_top']=\App\Services\OfferPdfPageHeading::contentTopMm($pageHeading,$settings['margin_top']);
             if($existingHeader!=='')$settings['margin_top']+=8;
         }
+        $repeatedHeader=$pageHeading!==null?\App\Services\OfferPdfPageHeading::html($pageHeading,$settings['margin_left']).$existingHeader:$existingHeader;
+        $deferred=\App\Services\OfferPdfPageHeading::skipsFirstPage($pageHeading);
         return ['settings'=>$settings,'css'=>$css,'footer_html'=>$footer,
-            'header_html'=>$pageHeading!==null
-                ? \App\Services\OfferPdfPageHeading::html($pageHeading,$settings['margin_left']).$existingHeader
-                : $existingHeader,
+            // Cover with its own heading position: page 1 keeps only the existing header, page 2+ the repeated heading.
+            'header_html'=>$deferred?$existingHeader:$repeatedHeader,
+            'deferred_header_html'=>$deferred?$repeatedHeader:null,
             'header_top_mm'=>$pageHeading['top_mm']??9,
             'repeat_page_heading'=>$pageHeading!==null];
     }

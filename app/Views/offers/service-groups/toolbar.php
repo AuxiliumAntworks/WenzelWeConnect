@@ -6,7 +6,7 @@
 </div>
 <form method="post" action="/system/offers/service-groups" data-service-group-form hidden>
     <?= csrf_field() ?><?= \App\Views\OfferServiceGroupForms::fields($serviceGroupForms ?? null, (int)$o['id'], (string)$serviceGroupUi['revision']) ?><input type="hidden" name="offer_id" value="<?= (int)$o['id'] ?>"><input type="hidden" name="revision" value="<?= e($serviceGroupUi['revision']) ?>">
-    <input type="hidden" name="action"><input type="hidden" name="block_id"><input type="hidden" name="group_id"><input type="hidden" name="before_id">
+    <input type="hidden" name="action"><input type="hidden" name="block_id"><input type="hidden" name="group_id"><input type="hidden" name="before_id"><input type="hidden" name="target_id"><input type="hidden" name="position">
 </form>
 <p class="w-small" role="status" aria-live="polite" data-service-group-status></p>
 <?php foreach($serviceGroupUi['deleted'] as $deleted): ?>

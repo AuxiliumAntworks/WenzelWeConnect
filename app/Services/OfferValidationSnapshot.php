@@ -21,9 +21,11 @@ final class OfferValidationSnapshot
         public readonly array $countryMap,
         public readonly array $countryOptions,
         public readonly bool $fuelSurchargeAvailable,
+        /** Mandanteneinstellung „Angebote ohne Ansprechpartner erlauben“ (Nutzerauftrag 10.11.2026). */
+        public readonly bool $contactOptional = false,
     ) {}
 
-    public static function capture(PDO $pdo, int $offerId, OfferStructureLayout $layout, int $visibleContacts, bool $fuelSurchargeAvailable): self
+    public static function capture(PDO $pdo, int $offerId, OfferStructureLayout $layout, int $visibleContacts, bool $fuelSurchargeAvailable, bool $contactOptional = false): self
     {
         if (!$pdo->inTransaction() || $offerId <= 0 || $visibleContacts < 0) {
             throw new \LogicException('Offer validation requires a valid offer and snapshot transaction.');
@@ -47,7 +49,7 @@ final class OfferValidationSnapshot
             }
         }
         return new self($pdo, $offerId, $layout, OfferValidationService::baseRulesFromJson($raw), $visibleContacts,
-            $countryMap, CountryCatalogService::options($pdo, true, true), $fuelSurchargeAvailable);
+            $countryMap, CountryCatalogService::options($pdo, true, true), $fuelSurchargeAvailable, $contactOptional);
     }
 
     /** Only the two Spot inputs used by validation; preserves normalization and library fallback order. */

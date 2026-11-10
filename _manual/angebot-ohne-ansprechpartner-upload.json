@@ -1,0 +1,65 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_locally_tested; not_uploaded",
+    "scope": "Mandanteneinstellung „Angebote ohne Ansprechpartner erlauben“ (Nummernkreise & Angebots-Grundwerte) und Checkbox „Kein Ansprechpartner“ im Angebotsformular (Anlegen und Bearbeiten), Wenzel-Altpfad und Mandantenpfad",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "db_note": "Keine Schemaänderung. Neuer Schlüssel offer_contact_optional im vorhandenen JSON tenant_offer_numbering_defaults.values_json (Wenzel-Altpfad zusätzlich offer_settings). Grundwert '0' = bisheriges Verhalten; der Wert entsteht erst durch Speichern in den Einstellungen.",
+    "server_baseline": "Hashabgleich 09.11.2026: alle sechs Laufzeitdateien vor der Änderung serverseitig identisch mit dem gesicherten Ausgangsstand.",
+    "backup": "../WeConnect-Sicherungen/20261109-angebot-ohne-ansprechpartner/ (SHA256SUMS, LIESMICH.md)",
+    "upload_files": [
+        {
+            "path": "app/Tenancy/TenantOfferNumberingSettings.php",
+            "sha256": "f7debdaa5f5b3a1c25d63132014e7ca9197aaa97eb1d9180cca95a146e0f98ad"
+        },
+        {
+            "path": "app/Services/OfferFormSaveService.php",
+            "sha256": "b695630b10b0b168cada18b93ecf69e0e3e7c39c4ce51ae3439d523c467a6050"
+        },
+        {
+            "path": "app/Services/OfferFormDataService.php",
+            "sha256": "9a6922d0d66b6a771c62ec38aad625f73cebd36c2e13390638433617e46ee713"
+        },
+        {
+            "path": "public/assets/admin/offer-create-livesearch.js",
+            "sha256": "5d165dbfb084b7be4ab6f638281b1f2b23521647a84334c6d8f2ac3f13c935bc"
+        },
+        {
+            "path": "app/Views/settings/tenant-offer-numbering.php",
+            "sha256": "866324e05156ec40aa5884f795596360139adfe464a7f3a0782ffc482c2940dc"
+        },
+        {
+            "path": "app/Views/offers/form.php",
+            "sha256": "c686dda2af5e4aef561d76d1d2bbe75a56d245c0c66b48ff685f5fe08de935ea"
+        }
+    ],
+    "order": [
+        "app/Tenancy/TenantOfferNumberingSettings.php",
+        "app/Services/OfferFormSaveService.php",
+        "app/Services/OfferFormDataService.php",
+        "public/assets/admin/offer-create-livesearch.js",
+        "app/Views/settings/tenant-offer-numbering.php",
+        "app/Views/offers/form.php"
+    ],
+    "local_tests_not_for_upload": [
+        {
+            "path": "tests/offer_contact_optional_test.php",
+            "sha256": "4453aaba521818f492bbc56209a955c57cc146337a18afb100e21334e6fa70d2"
+        },
+        {
+            "path": "tests/offer_contact_optional_browser_test.js",
+            "sha256": "fc20b8266736688efee135d8cd78dc8947cfb7080a39c2d80dc593b767892b4f"
+        },
+        {
+            "path": "tests/support/offer_contact_optional_page.php",
+            "sha256": "11c12115fddd6f1fd1054c49ad6d4f9ccb43631b13df15a7fa936b31fe55cd6e"
+        },
+        {
+            "path": "tests/tenant_offer_numbering_settings_mariadb_test.php",
+            "sha256": "9cd4c07645d9289869e5496555ba9f963f8159ee52ed843b1c8ef5738c0244f6"
+        }
+    ],
+    "activation": "Nach Upload: Einstellungen → Nummernkreise & Angebots-Grundwerte → Reiter WeCombi → „Angebote ohne Ansprechpartner erlauben“ anhaken → Einstellungen speichern. Andere Mandanten bleiben unverändert (Pflicht aktiv).",
+    "evidence": "_manual/nachweise/angebot-ohne-ansprechpartner-20261109/"
+}

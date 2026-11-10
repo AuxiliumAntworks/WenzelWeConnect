@@ -51,6 +51,7 @@ final class OfferMailVariableMap
             '{offer.number}' => (string)($offer['offer_number'] ?? ''),
             '{offer.title}' => (string)($offer['title'] ?? ''),
             '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
+            '{offer.valid_until_revocable}' => \App\Services\OfferValidityRevocation::flagged($offer) ? \App\Services\OfferValidityRevocation::text(\App\Core\Database::pdo(), $offer) : '',
             '{offer.url}' => $portalUrl !== '' ? $portalUrl : $adminUrl,
             '{offer.admin_url}' => $adminUrl,
             '{offer.portal_url}' => $portalUrl,

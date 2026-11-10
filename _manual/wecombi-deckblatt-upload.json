@@ -1,0 +1,112 @@
+{
+ "date": "2026-11-09",
+ "status": "code uploaded (hashgleich 15:30 UTC); migration 493 provided",
+ "scope": "WeCombi-Jahresofferte: abweichendes Deckblatt als pflegbare Vorlageneinstellung (Kundenlogo links oben, einzeilig „Angebot: <Nummer>“ wie im Dokumentensystem rechts unter dem Briefpapier-Adressblock, „zwischen“/„und“ mit anbietendem Unternehmen). Nur Deckblatt; Folgeseiten und alle nicht umgestellten Vorlagen unverändert.",
+ "online_writes": "none",
+ "migration": "493_wecombi_offer_administration_w_moritz.sql",
+ "env_changes": "none",
+ "data_change": "genau eine neue Zeile in tenant_permission_administrators (w.moritz@wecombi-intermodal.com, WeCombi, offers, Stufe 3; Nutzerentscheidung 09.11.2026); keine bestehenden Zeilen geändert, daher keine Datensicherung nötig",
+ "upload_files": [
+  {
+   "path": "app/Services/OfferPdfCoverArrangement.php",
+   "sha256": "ba10ee170316cf1d9724185a7fe2b4568f91b659b147c6105687aa09d5a8bb87"
+  },
+  {
+   "path": "app/Services/OfferPdfCoverLayout.php",
+   "sha256": "075d12b311f18b60c096716d2e7ac62733c1f6486466bca407c89d8879ae8f81"
+  },
+  {
+   "path": "app/Services/OfferPdfPageHeading.php",
+   "sha256": "e68e0b185b1af6f1c1a6ecd7ca0b45dea6c298279c488c39cdc795a5c0df7921"
+  },
+  {
+   "path": "app/Services/OfferPdfGenerationService.php",
+   "sha256": "b1f83cd8c871ffb7a018e6a30a2be7281feb00171f7ef85bb337e76ba3b22a4a"
+  },
+  {
+   "path": "app/Services/OfferPdfService.php",
+   "sha256": "386a718256fb1e8879b919c335b8dfa926c3f928f4ec7832a0f926f84c9a7e88"
+  },
+  {
+   "path": "app/Services/OfferPdfStackedCover.php",
+   "sha256": "bb78ce2ad6530050502da79da774e58ef27ea224f70286d0e41be66a2fb92c5e"
+  },
+  {
+   "path": "app/Services/OfferPdfTemplateSettings.php",
+   "sha256": "af96dd2dc2cb76f79cb0c0bd3e68e5fc81907a560de8e942fcd7702e58872ff1"
+  },
+  {
+   "path": "app/Pdf/SimplePdf.php",
+   "sha256": "48e6d41371bb7c731121d98f7d577c6386fbcda3787f3ceb34b4faf0594eb11d"
+  },
+  {
+   "path": "app/Views/OfferPdfDocumentRenderer.php",
+   "sha256": "3cae262c0c2fec44893e0431be5a2d4762e2b8a3c39e9b489adf6cb11ac7be1d"
+  },
+  {
+   "path": "app/Views/offers/pdf/cover-stacked.php",
+   "sha256": "6e82c110838dfcca353404282c51ef4469a1d1191296ed8e6ff7e543137b282d"
+  },
+  {
+   "path": "app/Views/settings/cover-layout-fields.php",
+   "sha256": "cdebb235408e34abfcf5e3219c63d9bda7b5677007aeb7e6c0607478bee3b463"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfLayout.php",
+   "sha256": "9d50d713adf49aa49d74e12a3acc7a7fffe11b265300313e084c83b3d627650b"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfRenderer.php",
+   "sha256": "4a88b21722f7a8edac15942c59b993fb5082af3cdba90390a487f58e2935e77a"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfDocument.php",
+   "sha256": "dbc8d84b9adfa26258c83e01821894ca3d959bff676eded8ffc17102fa0f275c"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferPdfCover.php",
+   "sha256": "d4cf793b9895103944a1f6ec6f8c33cb106d345c8d7ca98c77734440cd817327"
+  },
+  {
+   "path": "_database/migrations/493_wecombi_offer_administration_w_moritz.sql",
+   "sha256": "9cd0b7e7b25ea3b9006bcd26ab0eed3a24c0ea7aab90e7dfea38dbf766301ff2"
+  }
+ ],
+ "order": [
+  "Code-Dateien: bereits hochgeladen und hashgleich (geprüft 09.11.2026)",
+  "_database/migrations/493_wecombi_offer_administration_w_moritz.sql hochladen und php tools/migrate.php migrate ausführen",
+  "Als w.moritz@wecombi-intermodal.com neu laden: Vorlage Jahresofferte, Reiter Deckblatt öffnen (/system/offers/blocks/?edit=1&pdf_template=6)",
+  "WeCombi-Vorlage „Jahresofferte“ (Vorlage 6), Reiter Deckblatt: Position Angebot und Nummer = Eigene Position, links 128 mm, oben 55 mm, Beschriftung „Angebot:“, Schriftgröße 7 pt; Position Kundenlogo = Links oben; Kundenbereich = Kunde und Unternehmen, Unternehmensspalte 120 mm; Beschriftungen „zwischen“ / „und“; speichern",
+  "Abnahme über die PDF-Vorschau des bestehenden WeCombi-Angebots 917 (WEC26-00001, Vorlage 6); kein Versand, keine Statusänderung"
+ ],
+ "backup": "../WeConnect-Sicherungen/20261109-wecombi-deckblatt/ (14 Bestandsdateien, SHA256SUMS, LIESMICH mit Rückweg; Server vorher lesend hashgleich)",
+ "evidence": "_manual/nachweise/wecombi-deckblatt-20261109/",
+ "tests_local": [
+  "php tests/offer_cover_arrangement_pdf_test.php",
+  "php tests/offer_cover_arrangement_settings_mariadb_test.php (Instanz -offerprice)",
+  "node tests/offer_cover_arrangement_browser_test.cjs (Fixture cover_position_http_router.php)",
+  "202 PDF-bezogene Tests Basis vs. Paket: identisch (48 bereits vorher rot)",
+  "monolith_growth_guard (alle Meldungen Basis = Paket)",
+  "composer check"
+ ],
+ "tests_files": [
+  {
+   "path": "tests/offer_cover_arrangement_pdf_test.php",
+   "sha256": "48768cf6c75de0c985866c793552f65db001ae8d5fa36bbcfce705ce4a43f8d1"
+  },
+  {
+   "path": "tests/offer_cover_arrangement_settings_mariadb_test.php",
+   "sha256": "5849c6def06e69ac4cda97c385d5976f1fa6ba1e40efa97f4fd3c1cac9f2955c"
+  },
+  {
+   "path": "tests/offer_cover_arrangement_browser_test.cjs",
+   "sha256": "bfefbec9b5ea3ffacc9fa05132157b5fbb91110d3cfb0dc118c01c2470f2360f"
+  }
+ ],
+ "not_tested": [
+  "Produktiver Stand nach Upload",
+  "PDF des echten Angebots 917 (lokal mit synthetischem Angebot und echtem WeCombi-Briefpapier geprüft)",
+  "Echtes Kundenlogo-Format (geprüft mit synthetischem SVG 240×60)"
+ ],
+ "acceptance": null
+}

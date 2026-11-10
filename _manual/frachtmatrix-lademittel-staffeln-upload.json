@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-09",
+  "topic": "Frachtmatrix-Import: Mengenstaffeln mit beliebigem Lademittel (IBC), „ab N“, Abgleich mit dem Matrix-Lademittel, Sonderformat",
+  "status": "Lokal geprüft (Parser, MariaDB-Speichertest inkl. Angebotsübernahme, Vorschau Desktop/Mobil), im Projektordner bereitgestellt, nicht hochgeladen; produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/FreightMatrixTierUnit.php",
+    "app/Services/FreightMatrixPalletTierParser.php",
+    "app/Services/FreightMatrixImportSelection.php",
+    "app/Services/FreightMatrixImportService.php",
+    "app/Views/settings/tariff-matrix-preview.php"
+  ],
+  "order_note": "FreightMatrixTierUnit.php (neu) zuerst, dann der Parser vor FreightMatrixImportSelection.php und FreightMatrixImportService.php. Setzt den Serverstand vom 09.11.2026 voraus (Paket frachtmatrix-hinweisspalte; Serverhash der Vorgängerdateien = before_sha256, lesend bestätigt).",
+  "upload_files": [
+    {"path": "app/Services/FreightMatrixTierUnit.php", "sha256": "7243af1e1125fcbf378e5533dd677b55f43425e4246ed1435d272e48ea48ded1", "before_sha256": null},
+    {"path": "app/Services/FreightMatrixPalletTierParser.php", "sha256": "3a8cf5341f6cea9e06a97152e29c857a73f9e55500b2d53d7a6b2d8399fc1929", "before_sha256": "0bcba6d85ea1f920c30dfd728849ad78e9150a5456693cf44c36bf94f0b1cd11"},
+    {"path": "app/Services/FreightMatrixImportSelection.php", "sha256": "5e1ba267adfe994009eae0b6d230b8cfae2e36aea74b52fcfeaf0e4afd29b087", "before_sha256": "5a21d19c0edd818ebf2b07bb72165cf65091bfad31bb8156ca110ffb2bdd3297"},
+    {"path": "app/Services/FreightMatrixImportService.php", "sha256": "9220f1a5fbf67505d6e5221ef25745b8f0c7232bb140eb22578a1e94b850df44", "before_sha256": "426f46d76424673b2ebea4cfda2cc60e650c812abc384e51b389c0b9f2f7b7b3"},
+    {"path": "app/Views/settings/tariff-matrix-preview.php", "sha256": "87f07ab4467cecc42e187c443fc7782cf80b47a51c67d93474950ce518a5aaf9", "before_sha256": "31ac8d3541f96fc4b90156084dd17c796329d2c8c6f2b2525d895655e159a5a6"}
+  ],
+  "not_uploaded_tests": [
+    "tests/freight_matrix_ibc_tiers_test.php",
+    "tests/freight_matrix_ibc_tiers_storage_test.php",
+    "tests/freight_matrix_ibc_tiers_browser_test.js",
+    "tests/support/freight_matrix_ibc_tiers_preview.php",
+    "tests/freight_matrix_pallet_tiers_test.php",
+    "tests/freight_matrix_pallet_unit_tiers_test.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-frachtmatrix-lademittel-staffeln/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/frachtmatrix-lademittel-staffeln-20261109/",
+  "notes": "_manual/frachtmatrix-lademittel-staffeln.md"
+}

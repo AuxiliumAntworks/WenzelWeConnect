@@ -9,4 +9,11 @@
         <?php endforeach; ?>
     </div>
     <p class="w-small w-muted">Mehrfach zugeordnete Personen erscheinen nur unter ihrer höchsten sichtbaren Funktion. Die Bereichsleitung wird weiterhin automatisch aus den Disponenten ermittelt; bei reinen Tagespreisangeboten entfällt sie.</p>
+    <input type="hidden" name="offer_contact_function_present" value="1">
+    <div class="uk-grid-small uk-child-width-1-2@s uk-child-width-1-4@m" uk-grid>
+        <?php foreach (\App\Services\OfferContactFunctionPdfService::AREAS as $area => $label): ?>
+        <div><label class="w-offer-contact-choice"><input class="uk-checkbox" type="checkbox" name="offer_contact_function[<?= e($area) ?>]" value="1"<?= !empty($contactFunctionPdf[$area] ?? true) ? ' checked' : '' ?>><strong><?= e($label) ?></strong></label></div>
+        <?php endforeach; ?>
+    </div>
+    <p class="w-small w-muted">Steuert, ob die hinterlegte Funktion der Personen (z. B. „Leitung Vertrieb“) in der Einleitung bzw. in der Signatur des PDFs angedruckt wird. In gepflegten Signaturtexten entfällt nur eine Zeile, die genau der hinterlegten Funktion entspricht.</p>
 </div>

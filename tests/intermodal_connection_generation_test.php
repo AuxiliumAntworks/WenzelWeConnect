@@ -70,5 +70,6 @@ $longTerminals=$terminals;foreach($longTerminals as &$t){$t['name']=str_repeat('
 $longPdo=fixture([leg(1,1,2)],$longTerminals);$generator->generate($longPdo,1);
 ensure(mb_strlen($catalog->connections($longPdo)[0]['name'])<=190,'Names respect DB length while preserving Unicode');
 $controller=file_get_contents(dirname(__DIR__).'/app/Http/Controller/IntermodalSettingsController.php');
-ensure(str_contains($controller,"Auth::requirePermission('offers.templates')") && strpos($controller,'\\csrf_check();')<strpos($controller,"==='generate_connections'"),'Existing permission and CSRF guard cover generation');
+// Seit 05.11.2026 ohne Oberfläche: Die Einstellungen bieten keine Generierung mehr an (Service bleibt bestehen).
+ensure(!str_contains($controller,"generate_connections") && str_contains($controller,"Auth::requirePermission('offers.templates')"),'Generation action removed from settings, permission guard unchanged');
 echo "intermodal connection generation tests passed\n";

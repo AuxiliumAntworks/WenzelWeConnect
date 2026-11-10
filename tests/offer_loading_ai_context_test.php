@@ -7,6 +7,10 @@ namespace App\Services {
     }
     final class LoadEquipmentCatalogService { public static function labels(\PDO $pdo): array { return ['EUR'=>'Europalette']; } }
 }
+namespace App\Tenancy {
+    // Previous path: the tenant check (Paket C-II-b1) has no effect; its own behaviour is covered by the browser test.
+    final class LegacyOfferTenantGate { public static array $checked = []; public static function requireBlock(int $offer, int $block): void { self::$checked[] = [$offer, $block]; } }
+}
 namespace {
     require __DIR__.'/../app/Services/OfferLoadingImportContextService.php';
     $pdo=new PDO('sqlite::memory:');
@@ -21,5 +25,6 @@ namespace {
         catch (RuntimeException $e) { if ($e->getCode() !== 404) throw $e; }
     }
     if (\App\Services\SpotPriceRequestService::$requested !== [10,10]) throw new RuntimeException('Unexpected customer queried');
+    if (\App\Tenancy\LegacyOfferTenantGate::$checked[0] !== [1,11]) throw new RuntimeException('Tenant check must run before loading the context');
     echo "Loading AI context: offer/block binding, active blocks and minimal customer data passed.\n";
 }

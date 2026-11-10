@@ -1,0 +1,34 @@
+{
+ "date": "2026-11-09",
+ "status": "uploaded_not_accepted",
+ "uploaded_check": "09.11.2026 prod-read hash: Server = bcde5013… (Server-mtime 2026-11-09T09:09:03Z); Upload nicht durch den Agenten. Wird durch Paket mailbalken-logo erneut geändert.",
+ "scope": "Mailkopf-Logoauswahl unter /system/settings/mail ohne Backfill-Marker aktiv; ohne Marker nur Logos aus dem eigenen Designprofil, keine geerbten Grundwert-Logos (Nutzerentscheidung 09.11.2026, Backfill nicht ausführen).",
+ "online_writes": false,
+ "migration": null,
+ "activation": "keine – wirkt nach dem Upload",
+ "order": ["app/Services/TenantMailHeaderLogoService.php"],
+ "upload_files": [
+  {
+   "path": "app/Services/TenantMailHeaderLogoService.php",
+   "sha256": "bcde50134b039765ed0ac213c0aab9be6c4046cb2ea898c6886c3ac321958262",
+   "kind": "geändert",
+   "server_before_sha256": "5b0a3f5a66e027df3b8da83965b448399b664f64661f16b3dba098a7a600eb3a"
+  }
+ ],
+ "not_uploaded_local_only": [
+  {
+   "path": "tests/support/tenant_mail_header_logo_cases.php",
+   "sha256": "b6d4aa1635d63a35110be3c6feaac5e49ff3d32f537ca81e445b9e09188edf97",
+   "reason": "Test, keine Laufzeitdatei"
+  }
+ ],
+ "backup": {"path": "../WeConnect-Sicherungen/20261109-mailkopf-logovorschlag/", "files": 2, "source": "git HEAD, hashgleich mit Server am 09.11.2026"},
+ "tests": {
+  "tests/tenant_mail_configuration_mariadb_test.php": "grün",
+  "tests/mail_header_logo_controller_test.php": "grün",
+  "tests/tenant_mail_settings_controller_test.php": "grün",
+  "composer check": "grün",
+  "tests/monolith_growth_guard_test.php": "rot wie Baseline HEAD (app/Views/offers/pdf/styles.php, fremd)"
+ },
+ "open": ["Sichtprüfung online nach Upload (Desktop/Mobil, Auswahl bei Wenzel)"]
+}

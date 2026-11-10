@@ -577,9 +577,6 @@ final class DesignSettingsController extends AbstractController
             'pdf_destination_pickup_icon_file' => ['pdf_destination_pickup_icon_asset', 'Destinationen-Icon Abholung / ausgehend'],
             'pdf_destination_delivery_icon_file' => ['pdf_destination_delivery_icon_asset', 'Destinationen-Icon Lieferung / eintreffend'],
         ];
-        foreach (\App\Services\IntermodalDiagramAssetService::DEFINITIONS as $definition) {
-            $definitions[$definition['file']]=[$definition['asset'],$definition['label']];
-        }
         foreach ($definitions as $fileKey => [$assetKey, $label]) {
             $this->storeUpload($pdo, $fileKey, $assetKey, 'icon', $label, 'destination-icons', ['svg', 'png', 'jpg', 'jpeg', 'webp'], 1024 * 1024, $errors);
         }
@@ -664,7 +661,7 @@ final class DesignSettingsController extends AbstractController
                 \App\Services\BrandAssetService::validateMailLogo($tmpName, $extension);
             }
             $stored = $extension === 'svg'
-                ? file_put_contents($target, SvgSanitizer::sanitizeFile($tmpName), LOCK_EX) !== false
+                ? file_put_contents($target, \App\Services\SvgSelfContained::fromFile($tmpName), LOCK_EX) !== false
                 : move_uploaded_file($tmpName, $target);
         } catch (Throwable $exception) {
             error_log('Branding SVG rejected ('.$assetKey.'): '.$exception->getMessage());

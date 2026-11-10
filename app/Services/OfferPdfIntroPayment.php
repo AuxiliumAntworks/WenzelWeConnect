@@ -36,7 +36,7 @@ final class OfferPdfIntroPayment
         return 'Zahlungsziel: '.$paymentTerms."\n".'Fakturenlauf: '.$invoiceCycle;
     }
 
-    public static function native(SimplePdf $pdf, float $left, float $width, float &$top, array $offer, string $text): void
+    public static function native(SimplePdf $pdf, float $left, float $width, float &$top, array $offer, string $text, ?array $revocationRow = null): void
     {
         $dateTop = $paymentTop = $top;
         $half = $width / 2;
@@ -47,6 +47,7 @@ final class OfferPdfIntroPayment
             $pdf->positionedParagraph($left + OfferPdfIntroContacts::DATE_INDENT_MM, $half - OfferPdfIntroContacts::DATE_INDENT_MM, $valueTop, $date, 10, 12);
             $dateTop = max($labelTop, $valueTop);
         }
+        if ($revocationRow !== null) $pdf->positionedParagraph($left, $half, $dateTop, OfferValidityRevocation::groupedText($revocationRow), 10, 12);
         $pdf->positionedParagraph($left + $half, $half, $paymentTop, 'Zahlungsbedingungen:', 10, 12, true);
         $pdf->positionedParagraph($left + $half, $half, $paymentTop, $text, 10, 12);
         $top = max($dateTop, $paymentTop);

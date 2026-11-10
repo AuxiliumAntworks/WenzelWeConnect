@@ -39,6 +39,9 @@ use App\Services\UserPreferenceService;
     }
     echo '</form></div>';
 
+    $accountLinks = $accountLinks ?? ['available' => false];
+    if (!empty($accountLinks['available'])) { require __DIR__ . '/account-links.php'; }
+
     echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card">';
     echo '<h2 class="uk-margin-remove">Verknüpfter Ansprechpartner</h2><div class="w-small w-muted uk-margin-small-bottom">Basis für Verantwortlichkeiten, Signatur und spätere Workflows.</div>';
     if (trim((string)($profile['linked_contact_name'] ?? '')) !== '') {

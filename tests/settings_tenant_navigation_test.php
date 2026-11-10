@@ -106,8 +106,8 @@ namespace {
             if ($xpath->query('//a[@href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings overview lost the existing security lock icon');
             $expectedLinks = []; $expectedBadges = [];
             foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) $expectedBadges[] = $link->getAttribute('href');
-            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
-            $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics','/system/settings/pdf-templates']);
+            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','zone-models','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
+            $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics','/system/settings/pdf-templates','/system/settings/text-templates']);
             if ($visible) $marked = array_merge(['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'], $marked);
             if ($visible && \App\Auth\Auth::isSysadmin()) $marked[] = '/system/settings/tenant-releases';
             if ($designParameters) foreach (['design-patterns','design','design-system','project-colors','customer-portal'] as $slug) $marked[] = '/system/settings/'.$slug;
@@ -172,7 +172,7 @@ namespace {
     if (!\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Active tenant design preview must be marked');
     \App\Http\Controller\TenantDesignController::$available = false;
     if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Global design preview must not be marked');
-    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
+    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','zone-models','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
         if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=9#edit') !== 'G') throw new \RuntimeException('Global reference scope missing');
     }
     foreach (['mail','unknown'] as $slug) {
@@ -198,9 +198,12 @@ namespace {
     if (\App\Views\SettingsScopeBadge::render('<script>') !== '') throw new \RuntimeException('Unknown code rendered');
     \App\Tenancy\TenantContactScope::$active=true;
     foreach(['contacts','responsibilities','order-mail'] as $slug)if(\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=2')!=='M')throw new \RuntimeException('Contact tenant scope missing');
+    $zoneCards = array_values(array_filter(\App\Admin\SettingsNavigationCatalog::groups()['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/zone-models'));
+    if (count($zoneCards) !== 1 || $zoneCards[0][1] !== 'Zonenmodelle') throw new \RuntimeException('Zone models navigation missing');
     \App\Auth\Auth::$tariffs = false;
     $restrictedGroups = \App\Admin\SettingsNavigationCatalog::groups();
     if (in_array('/system/settings/bulkiness-units', array_column($restrictedGroups['Bausteine & Preise'],0), true)) throw new \RuntimeException('Units catalog visible without tariff permission');
+    if (in_array('/system/settings/zone-models', array_column($restrictedGroups['Grundeinstellungen'],0), true)) throw new \RuntimeException('Zone models visible without tariff permission');
     \App\Auth\Auth::$tariffs = true;
     echo "Settings tenant navigation and visibility gates passed.\n";
 }

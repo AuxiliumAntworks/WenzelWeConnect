@@ -1,0 +1,33 @@
+{
+    "date": "2026-11-09",
+    "status": "provided_locally_tested",
+    "scope": "1) Gemeinsamer Kundennummernkreis aller Mandanten: in weiteren Mandanten nur Anzeige, kein eigener Kundenkreis; 2) Nummernkreis-Speichern schreibt nie mehr die Zeile eines anderen Mandanten (Präfixkollision wird gemeldet); 3) Schreibtisch-Grundfunktion (PERSONAL_WORKSPACE) wiederhergestellt, Ausblende-Nachtrag zurückgenommen",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "upload_files": [
+        {"path": "app/Http/TenantAreaBoundary.php", "sha256": "c4862d4056ecd6b48eeb85f2d10b53729b0924963bbe4cc243f2d2960baa85ab"},
+        {"path": "app/Views/WorkspaceRenderer.php", "sha256": "24fde8ecc02d65963d1a73ae5ecfbf9a4734829063a38e3c15e515beaa6fd94a"},
+        {"path": "app/Tenancy/TenantOfferNumberingSettings.php", "sha256": "be01f74ba3982a91df0a42da17f68a54046aff2f46e70e8ecd6c441c843e2887"},
+        {"path": "app/Views/settings/tenant-offer-numbering.php", "sha256": "4f42fb50006094069414bf60a6d76aea575fe943c8b70d1f2167612a04ff14fd"},
+        {"path": "tests/tenant_offer_numbering_settings_mariadb_test.php", "sha256": "9b043964b40f72d91ce87645582972393488dc93937fc322a3cd0e7f199c9466"},
+        {"path": "tests/tenant_backend_design_test.php", "sha256": "85eed0a41d7f9ea26c35b443d8b6424a6ec568975a6f5ce067d9c069362e1a7c"}
+    ],
+    "order": [
+        "Dateien in der angegebenen Reihenfolge hochladen (TenantAreaBoundary.php zuerst, damit der Schreibtisch sofort wieder lädt)",
+        "WeCombi: Schreibtisch öffnen, lädt ohne Fehlermeldung",
+        "Nummernkreise: Reiter GlobalMind/WeCombi zeigen Kundennummern schreibgeschützt (K, nächste Nummer wie Wenzel); Speichern ändert sie nicht"
+    ],
+    "backup": "../WeConnect-Sicherungen/20261109-kundennummern-schreibtisch/",
+    "tests_local": [
+        "tests/tenant_offer_numbering_settings_mariadb_test.php (isolierte MariaDB): erweitert um Präfixkollision bei Ersteinrichtung und gemeinsamen Kundenkreis; am alten Service rot (Kollision ohne Fehler), am neuen grün",
+        "tenant_area_boundary_test, tenant_backend_design_test, workspace_controller_test, workspace_price_request_test grün",
+        "composer check grün",
+        "annual_number_sequence_mariadb_test und offer_contact_optional_test vorher/nachher gleich rot (Bestand, nicht durch dieses Paket)"
+    ],
+    "open": [
+        "Sichtprüfung der Nummernkreisseite (Desktop/Mobil) nach Upload",
+        "Datenbereinigung nicht durchgeführt: Wenzel-Spiegelzeile tenant_number_ranges(1,customers) steht auf next_value 1 (von niemandem gelesen, wird beim nächsten Speichern im Wenzel-Reiter auf den echten Zähler gesetzt); WeCombi-Zeile (3,customers) WECOMBI-K ist ungenutzt"
+    ],
+    "acceptance": {"upload_check": "open", "workspace_wecombi": "open", "numbering_page": "open"}
+}

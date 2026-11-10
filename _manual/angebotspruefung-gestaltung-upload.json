@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsprüfung in der Angebotsansicht neu gestaltet (Nutzerfreigabe 10.11.2026): Ampelkopf mit Status und Zählern, weiße Liste mit Gruppen „Blockierende Punkte“ (immer vollständig) und „Hinweise“ (ab dem vierten eingeklappt), ungekürzte Texte, Aktion rechts ohne Umbruch, mobil volle Breite. Aktionen, Links, Formulare, Rechte und Prüflogik unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/angebotspruefung-gestaltung.md",
+  "upload_files": [
+    {"path": "app/Views/offers/validation-panel.php", "sha256": "c1d897eb105b10b23215a7aa51901fc8a880ec04aedecdb07ebf8ba7ebcec539", "baseline_sha256": null},
+    {"path": "public/assets/admin/admin-pro.css", "sha256": "e1a88a8ce3d167109a3dcdf60053e2113d97eff1d7653b2917c4e7468809c625", "baseline_sha256": "8e11051650be0fb3a424e0b4bc84caa4f5b5ca027f3d030618bf94928680ee66"},
+    {"path": "app/Views/offers/show.php", "sha256": "aa7ea7e6afd849e4cbe382c77c624e3819b7bb7afbe39e556f92550ba76910eb", "baseline_sha256": "973de0494cf3c4289ae9a54d8320c3fb3e1dc332b654ae38115616e8f1ec2a63"}
+  ],
+  "order": ["1. app/Views/offers/validation-panel.php", "2. public/assets/admin/admin-pro.css", "3. app/Views/offers/show.php"],
+  "order_note": "show.php zuletzt, damit die Teilansicht beim Einbinden bereits vorhanden ist. Unabhängig vom Paket angebotspruefung-ansprechpartner-hinweis; Reihenfolge beider Pakete beliebig.",
+  "server_state_check": "2026-11-10: show.php und admin-pro.css vor der Übernahme serverseitig hashgleich mit dem lokalen Stand; validation-panel.php auf dem Server nicht vorhanden",
+  "not_uploaded": ["tests/offer_validation_panel_browser_test.js", "tests/support/offer_validation_panel_page.php", "_docs/grafik-und-designregeln.md"],
+  "evidence": "_manual/nachweise/angebotspruefung-gestaltung-20261110/",
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-angebotspruefung-gestaltung/ (Stand vorher, = Server; SHA256SUMS, LIESMICH.md)"
+}

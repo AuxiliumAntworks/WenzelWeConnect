@@ -1,0 +1,18 @@
+== intermodal_relation_extension_test
+intermodal relation extension tests passed
+== intermodal_service_surcharge_test
+Intermodal-Zuschläge: Rechenarten, Berechnung je Relation/Preisvariante, Mindestwert, Formular, PDF-Folgezeilen, Textfallback und Gruppenzuordnung geprüft.
+== intermodal_relation_page_break_test
+intermodal relation page break test passed
+== tenant_offer_pdf_intermodal_test
+Captured tenant Intermodal PDF: FTL terminals, saved rail route, countries, symbols, limits and zero live reads passed.
+== intermodal_relation_extension_browser_test
+intermodal relation extension browser tests passed (<scratchpad>/evidence)
+== intermodal_relation_duplicate_browser_test
+intermodal relation duplicate browser tests passed (<scratchpad>/evidence)
+== intermodal_relation_page_break_browser_test
+intermodal relation page break browser test passed
+== intermodal_fixed_browser_test
+intermodal fixed browser tests passed
+== intermodal_service_surcharge_browser_test
+Intermodal-Zuschläge Browser: Baustein (Desktop/Mobil, Vorgabe, Katalogübernahme, Speichern) und Einstellungen geprüft.

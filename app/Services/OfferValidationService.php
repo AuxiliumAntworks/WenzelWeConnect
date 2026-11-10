@@ -740,7 +740,14 @@ final class OfferValidationService
     
         if ($ruleActive('customer_contact')) {
             if ((int)($offer['customer_contact_id'] ?? 0) <= 0) {
-                self::addIssue($result,$ruleLevel('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                // Nutzerauftrag 10.11.2026: Erlaubt der Mandant Angebote ohne Ansprechpartner (Einstellung
+                // „Angebote ohne Ansprechpartner erlauben“), ist der fehlende Kontakt nur ein Hinweis, kein blockierender Punkt.
+                $contactOptional = $snapshot !== null ? $snapshot->contactOptional : \App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo, null);
+                if ($contactOptional) {
+                    self::addIssue($result,'yellow','Kunden-Ansprechpartner fehlt','Das Angebot ist ohne Ansprechpartner beim Kunden gespeichert.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                } else {
+                    self::addIssue($result,$ruleLevel('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/system/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
+                }
                 $result['warnings'][]=['Ansprechpartner des Kunden fehlt','/system/offers/edit?id='.$offerId];
             } else {
                 self::addIssue($result,'green','Kunden-Ansprechpartner vorhanden','Der Kundenkontakt ist zugeordnet.','','',['module'=>'base']);

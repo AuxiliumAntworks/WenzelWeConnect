@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Services\{FreightMatrixAiService,FreightMatrixAiDraft,FreightMatrixAiImage,FreightMatrixImportSelection,OfferFreightSaveService};
-use App\Tenancy\LegacyOfferAccess;
+use App\Tenancy\LegacyOfferTenantGate;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -11,13 +11,15 @@ use Throwable;
 /** Called only after the existing freight route's login, permission, status and CSRF checks. */
 final class FreightMatrixAiImportController extends AbstractController
 {
-    public function __construct(?\App\Views\ViewRenderer $views=null, private readonly ?FreightMatrixAiService $ai=null) { parent::__construct($views); }
-    private const FIELDS=['freight_type','freight_sender_country','freight_sender_zip','freight_sender_city','freight_load_unit_code','freight_weight_from','freight_weight_to','freight_length_cm','freight_width_cm','freight_height_cm','freight_stackable','matrix_import_price_basis','excel_matrix_data'];
+    public function __construct(?\App\Views\ViewRenderer $views=null, private readonly ?FreightMatrixAiService $ai=null, private readonly ?bool $layoutFlow=null) { parent::__construct($views); }
+    private const FIELDS=['freight_type','freight_sender_country','freight_sender_zip','freight_sender_city','freight_load_unit_code','freight_weight_from','freight_weight_to','freight_length_cm','freight_width_cm','freight_height_cm','freight_stackable','matrix_import_price_basis','matrix_import_zone_kind','excel_matrix_data'];
     public function handle(PDO $pdo,int $offerId,int $blockInstanceId): string
     {
         header('Cache-Control: no-store');
-        LegacyOfferAccess::requireLegacy();
         Auth::requirePermission('offers.edit');
+        // Paket C-II-b (W2/W4): in the tenant offer path the block must belong to the tenant's offer; the imported set
+        // becomes the tenant's own in OfferFreightSaveService.
+        if (LegacyOfferTenantGate::active()) LegacyOfferTenantGate::block($offerId, $blockInstanceId);
         $error='';$result=null;$token='';$post=[];$imageBytes=null;$imageSelected=false;
         try{
             $action=$_POST['freight_ai_action']??'';
@@ -25,7 +27,8 @@ final class FreightMatrixAiImportController extends AbstractController
                 $token=$_POST['freight_ai_token']??null;
                 $draft=FreightMatrixAiDraft::get($token,$offerId,$blockInstanceId);
                 $_POST=$draft['post']+['action'=>'import_offer_excel_matrix','offer_id'=>(string)$offerId,'block_instance_id'=>(string)$blockInstanceId,'freight_ai_token'=>$token];
-                $_POST['excel_matrix_data']=$draft['canonical'];
+                // Neuer Importablauf (Vertragsversion 3): kein canonical; gespeichert wird das geprüfte Ergebnis aus dem Entwurf.
+                $_POST['excel_matrix_data']=$draft['canonical']??$draft['source'];
                 (new OfferFreightSaveService())->handle($pdo,$offerId,$blockInstanceId,0);
             }
             if($action!=='recognize')throw new RuntimeException('Unbekannte KI-Importaktion.',422);
@@ -54,7 +57,14 @@ final class FreightMatrixAiImportController extends AbstractController
             $_SESSION['freight_matrix_ai_attempts']=[...$attempts,time()];
             $ai=$this->ai??new FreightMatrixAiService();
             $context=['country_code'=>$post['freight_destination_country'] ?? $post['freight_sender_country'],'load_unit'=>$unit['name']];
-            $result=$imageBytes===null?$ai->extract($post['excel_matrix_data'],$basis,$context):$ai->extractImage($imageBytes,$basis,$context);
+            // Nutzerentscheidungen 09.11.2026 (E6, E10, E11): bei eingeschaltetem Schalter für alle Benutzer die Lageerkennung.
+            if($this->layoutFlow??FreightMatrixAiService::layoutImportEnabled()){
+                $zoneKind=$post['matrix_import_zone_kind'];
+                if(!in_array($zoneKind,\App\Services\FreightMatrixLayoutImport::ZONE_KINDS,true))throw new RuntimeException('Bitte die Zonenangaben wählen.',422);
+                $result=$imageBytes===null?$ai->extractLayout($post['excel_matrix_data'],$basis,$zoneKind,$context):$ai->extractLayoutImage($imageBytes,$basis,$zoneKind,$context);
+            }else{
+                $result=$imageBytes===null?$ai->extract($post['excel_matrix_data'],$basis,$context):$ai->extractImage($imageBytes,$basis,$context);
+            }
             $result['preview']=\App\Services\OfferFreightImportCountry::apply($result['preview'],$post['freight_destination_country'] ?? null);
             if($imageBytes!==null){$post['excel_matrix_data']=$result['source'];$_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;}
             // No database write here. Confirmation uses exactly this checked result, without another model call.

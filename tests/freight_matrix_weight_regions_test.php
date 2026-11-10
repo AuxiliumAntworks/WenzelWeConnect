@@ -29,11 +29,14 @@ foreach($variants as $variant){
 }
 foreach([
  str_replace('Zone 5','Zone 4',$input),str_replace('Graz','',$input),str_replace('Graz',str_repeat('X',121),$input),str_replace('Graz','<script>alert(1)</script>',$input),
- str_replace('Graz','80-85',$input),str_replace('100 kg','0 kg',$input),str_replace('200 kg','100 kg',$input),str_replace('200 kg','90 kg',$input),str_replace('200 kg','200 lb',$input),
+ str_replace('100 kg','0 kg',$input),str_replace('200 kg','100 kg',$input),str_replace('200 kg','90 kg',$input),str_replace('200 kg','200 lb',$input),
  str_replace('10,36','',$input),str_replace('10,36','missing',$input),str_replace('10,36','1,2,3',$input),str_replace('10,36','9999999999',$input),
  $input."\t\tZusätzliche Region\n",$input."1/2 Pal.\t300 kg\t1\t2\t3\t4\t5\t6\n",
  str_replace("\tGraz\t","\tGraz\t\t",$input),str_replace("\t\tZone 1","\t\t\tZone 1",$input),
 ] as $bad)regionAssert(!Selection::validate($bad,'GW')['ok'],'Invalid accepted: '.$bad);
+// Nutzerentscheidung 09.11.2026: mixed PLZ and region names make all zones free text.
+$mixed=Selection::validate(str_replace('Graz','80-85',$input),'GW');
+regionAssert($mixed['ok']&&$mixed['schema']==='freight_weight_text_zones'&&in_array('80-85',$mixed['metadata']['zone_labels'],true),'Mixed PLZ/region not imported as free text.');
 foreach(['0,00'=>0.0,'1.450,00'=>1450.0,'1.450'=>1450.0,'1 450,00'=>1450.0] as $raw=>$price){$r=Selection::validate(str_replace('10,36',$raw,$input),'GW');regionAssert($r['ok']&&$r['rows'][0]['prices'][1]===$price,'Price notation differs');}
 $extra=$input."\tje weitere 100 kg\t1\t2\t3\t4\t5\n";$r=Selection::validate($extra,'GW');regionAssert($r['ok']&&$r['row_count']===3&&$r['rows'][2]['weight_to_kg']===null,'Existing additional row not supported');
 echo "Region weight import: 10 unchanged prices, five text zones, ignored source load unit, formats, repeat and rejection tests passed\n";

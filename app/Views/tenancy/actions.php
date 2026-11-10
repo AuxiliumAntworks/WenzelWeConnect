@@ -26,4 +26,5 @@ page_start('Angebotsrechte · '.$panel['target']['name'],$type==='role'?'Wirksam
 <details><summary><?= e($event['occurred_at']) ?> · Benutzer #<?= (int)$event['actor_id'] ?></summary><ul><?php foreach(OfferActionCatalog::LABELS as $key=>$label): if($before[$key]===$after[$key])continue; ?><li><?= e($label.': '.$labels[$before[$key]].' → '.$labels[$after[$key]]) ?></li><?php endforeach; ?></ul></details>
 <?php endforeach; ?><?php endif; ?></div></section>
 <?php if (!empty($documentPanel)): require __DIR__.'/document-actions.php'; endif; ?>
+<?php if (!empty($priceRequestPanel)): require __DIR__.'/price-request-actions.php'; endif; ?>
 </div><?php page_end(); ?>

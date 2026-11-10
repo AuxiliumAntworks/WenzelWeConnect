@@ -16,6 +16,16 @@ require dirname(__DIR__,2).'/app/Helpers/admin.php';
 $offerId=1;$blockInstanceId=120;$error=($_GET['error']??'')!==''?'Die Frachtmatrix konnte nicht sicher erkannt werden. Nicht zugeordnete Zahl in R4C3.':'';$token='synthetic-preview-token';
 [$source,$mapping,$basis]=json_decode(file_get_contents(__DIR__.'/../fixtures/freight_matrix_ai.json'),true)[$_GET['fixture']??'pallet_vp'];
 $result=(new App\Services\FreightMatrixAiValidation(new App\Services\FreightMatrixAiGrid($source)))->validate($mapping,$basis);
+// Konzept Frachtmatrix-Vereinheitlichung, Schritt 6: Vorschau des neuen Importablaufs (Vertragsversion 3).
+if(isset($_GET['layout'])){
+ $source=(string)file_get_contents(__DIR__.'/../fixtures/freight_matrix_sections_synthetic.tsv');$basis=$_GET['layout']==='FP'?'FP':'PP';
+ $zones=[['header'=>null,'cells'=>['R1C2','R2C2']],['header'=>null,'cells'=>['R1C3','R2C3']],['header'=>null,'cells'=>['R1C4']]];
+ $layout=$basis==='PP'?['zones'=>$zones,'rows'=>[['label'=>['R4C1'],'hint'=>null],['label'=>['R5C1'],'hint'=>null]],'prices'=>[['R4C2','R4C3','R4C4'],['R5C2','R5C3','R5C4']],'ignored'=>[['cells'=>'R6C1:R8C4','reason'=>'Abschnitt Euro Paletten']]]
+  :['zones'=>$zones,'rows'=>[['label'=>['R7C1'],'hint'=>null],['label'=>['R8C1'],'hint'=>null]],'prices'=>[['R7C2','R7C3','R7C4'],['R8C2','R8C3','R8C4']],'ignored'=>[['cells'=>'R4C1:R6C4','reason'=>'Abschnitt Paketpreise']]];
+ $preview=(new App\Services\FreightMatrixLayoutImport(new App\Services\FreightMatrixAiGrid($source)))->validate($layout,$basis,'postal');
+ $preview['warnings'][]='KI-Vorschlag: Preise, Staffeln und Zonen vor dem Import mit der Quelle vergleichen.';
+ $result=['preview'=>$preview,'layout'=>$layout,'zone_kind'=>'postal','price_contract_version'=>3];
+}
 if(isset($_GET['image'])){$result['source_image']=App\Services\FreightMatrixAiImage::fromBytes(file_get_contents(__DIR__.'/../fixtures/freight_matrix_ai.png'));$result['preview']['warnings'][]='Aus einem Screenshot erkannt: Alle Werte mit dem Bild vergleichen.';}
 $post=['matrix_import_price_basis'=>$basis,'freight_sender_country'=>'AT','freight_sender_zip'=>'8502','freight_sender_city'=>'Synthetischer Absenderort mit sehr langem Namen','freight_load_unit_code'=>'EUP','excel_matrix_data'=>$source];
 require dirname(__DIR__,2).'/app/Views/offers/freight-ai-preview.php';

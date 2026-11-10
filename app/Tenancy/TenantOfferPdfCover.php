@@ -9,7 +9,7 @@ use DomainException;
 /** Renders only the cover from an internal, authorized capture; never queries live contacts or files. */
 final class TenantOfferPdfCover
 {
-    public function render(array $stand, string $introContentHtml = '', bool $introSeparate = false, bool $repeatPageHeading = false): string
+    public function render(array $stand, string $introContentHtml = '', bool $introSeparate = false, bool $repeatPageHeading = false, bool $pageHeadingDeferred = false): string
     {
         // Reuse the layout contract rather than introducing a second stand validation rule.
         TenantOfferPdfLayout::assertStand($stand);
@@ -71,6 +71,8 @@ final class TenantOfferPdfCover
             'introLayout'=>\App\Services\OfferPdfIntroLayout::fromStand($stand),
             'introPaymentTerms'=>\App\Services\OfferPdfIntroPayment::fromStand($stand),
             'pdfTemplateKind'=>\App\Services\OfferPdfTemplateLayout::kindFromStand($stand),
+            // Widerrufsvorbehalt wie im Wenzel-PDF (nur Jahresofferte), aus dem erfassten Angebots- und Firmenstand.
+            'validityRevocationRow'=>\App\Services\OfferValidityRevocation::pdfRowFromStand($stand),
             'introPageMargins'=>array_combine(['left','right','top','bottom'],array_map(static fn($key)=>(new TenantOfferPdfLayout())->build($stand)['settings']['margin_'.$key],['left','right','top','bottom'])),
             'coverLayout'=>\App\Services\OfferPdfCoverLayout::fromStand($stand),
             'coverRightMm'=>(float)((new TenantOfferPdfLayout())->build($stand)['settings']['margin_right']??15),
@@ -78,6 +80,7 @@ final class TenantOfferPdfCover
             'customerLogoLimits'=>\App\Services\OfferCustomerLogoService::captured($stand),
             'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'customerName'=>trim((string)($recipient['name']??'')),'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
             'processorContact'=>$internal['processor'],'salesContact'=>$internal['sales'],
+            'contactFunctionPdf'=>\App\Services\OfferContactFunctionPdfService::fromJson($offer['contact_pdf_roles_json']??null)??\App\Services\OfferContactFunctionPdfService::DEFAULTS,
             'processorLines'=>OfferPdfDocumentService::coverContactLines($internal['processor']),
             'salesLines'=>OfferPdfDocumentService::coverContactLines($internal['sales']),
             'documentLabel'=>$cooperation===null?'Angebot':'Kooperationsvereinbarung',
@@ -86,6 +89,9 @@ final class TenantOfferPdfCover
             'introSeparate'=>$introSeparate,'introContentHtml'=>$introContentHtml,
             'combinedSignatureHtml'=>$combinedSignatureHtml,'pageBreak'=>\App\Views\OfferContentRenderer::pageBreakHtml(),
             'repeatPageHeading'=>$repeatPageHeading,
+            'pageHeadingDeferred'=>$pageHeadingDeferred,
+            // Offering company from the captured stand only (no live read); used by the optional company column.
+            'companyLines'=>\App\Services\OfferPdfCoverArrangement::companyLines(is_array($parties['company']??null)?$parties['company']:null),
             'offerDateDisplay'=>$this->date((string)($offer['offer_date']?:($stand['date_fallback']??''))),
             'validUntilDisplay'=>$offer['valid_until']?$this->date((string)$offer['valid_until']):'-',
         ]);

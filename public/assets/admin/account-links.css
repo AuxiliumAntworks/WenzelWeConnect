@@ -1,0 +1,8 @@
+/* Verknüpfte Mandantenkonten: Wechsel-Icon in der Kopfzeile (Nutzerauftrag 09.11.2026).
+   Gleiche Fläche wie das bisherige Mandantenkürzel (.wc-tenant-label, mindestens 44 px). */
+a.wc-tenant-label.wc-tenant-jump { color: var(--wc-color-surface, white); text-decoration: none; }
+a.wc-tenant-label.wc-tenant-jump:hover,
+a.wc-tenant-label.wc-tenant-jump:focus-visible { color: var(--wc-color-surface, white); text-decoration: none; }
+.wc-tenant-jump { gap: var(--wc-space-1, 4px); }
+.wc-tenant-jump > svg { flex: 0 0 auto; width: 18px; height: 18px; }
+.wc-tenant-dropdown a.wc-button[data-account-link-jump] { justify-content: flex-start; }

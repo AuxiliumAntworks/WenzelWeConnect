@@ -295,7 +295,7 @@ Prüfung: `php tests/offer_address_schedule_test.php`, `php tests/offer_form_dat
 
 ### Auftragskontakt ohne hinterlegte Auftragsmail
 
-Im Angebots-PDF bleibt jede Abteilung der gewählten Disponenten auch ohne aktive Auftragsmail sichtbar: Unter „Beauftragung“ wird ihre Bezeichnung zusammen mit „Wird bei Beauftragung bekanntgegben.“ ausgegeben. Ein im Angebot gespeicherter Ersatztext bleibt gültig. Vorhandene Auftragsmails anderer Abteilungen und Lagerkontakte bleiben daneben erhalten. Für Ersatztexte wird kein QR-Code ausgegeben. Keine Migration erforderlich.
+Im Angebots-PDF bleibt jede Abteilung der gewählten Disponenten auch ohne aktive Auftragsmail sichtbar: Unter „Beauftragung“ wird ihre Bezeichnung zusammen mit „Wird bei Beauftragung bekanntgegeben.“ ausgegeben. Ausnahme (Nutzerentscheidung 09.11.2026): Liefert der Lagerlogistik-Baustein eine Buchungsmail, entfällt dieser Platzhalter für Lagerabteilungen – erkannt am Namen der Abteilung oder ihres Bereichs („Lagerlogistik“, „Lager“, „Warehouse“, „Kontraktlogistik“). Platzhalter anderer Abteilungen bleiben. Ein im Angebot gespeicherter Ersatztext bleibt gültig. Vorhandene Auftragsmails anderer Abteilungen und Lagerkontakte bleiben daneben erhalten. Für Ersatztexte wird kein QR-Code ausgegeben. Keine Migration erforderlich.
 
 
 ### Ablehnungsgründe pflegen

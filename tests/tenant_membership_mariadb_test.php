@@ -65,10 +65,16 @@ try {
     $p=$service->load(1,1,2);repairAssert($p['state']['status']==='disabled'&&$p['state']['roles']===[1,2]&&$p['override_count']===1,'Disable modified exceptions');
     $service->save(1,2,2,$version(2,2),'active',[3]);
     repairAssert((int)$pdo->query('SELECT access_enabled FROM app_tenants WHERE id=2')->fetchColumn()===0,'Membership activated tenant');
+    // Decision 09.11.2026: one tenant per user. A second active tenant is refused; role changes of the active
+    // membership stay possible.
+    $fails(fn()=>$service->save(1,1,2,$version(1,2),'active',[1]),DomainException::class);
+    repairAssert($service->load(1,1,2)['state']['status']==='disabled','Second tenant activated');
+    $service->save(1,2,2,$version(2,2),'active',[]);$service->save(1,2,2,$version(2,2),'active',[3]);
+    repairAssert($service->load(1,2,2)['state']['roles']===[3],'Role change of the active membership refused');
     $pdo->exec("CREATE TRIGGER membership_audit_failure BEFORE INSERT ON tenant_membership_audit FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Audit failure'");
-    $fails(fn()=>$service->save(1,1,2,$version(1,2),'active',[]),PDOException::class);
+    $fails(fn()=>$service->save(1,1,2,$version(1,2),'disabled',[]),PDOException::class);
     $fails(fn()=>$service->save(1,1,4,$version(1,4),'active',[1]),PDOException::class);
     $p=$service->load(1,1,2);repairAssert($p['state']['status']==='disabled'&&$p['state']['roles']===[1,2],'Audit failure did not rollback');
     repairAssert($service->load(1,1,4)['state']['status']==='unassigned','Audit failure left membership');
-    echo "Memberships: authorization, self-protection, account/tenant/role boundaries, revision conflicts, no-op, preserved exceptions, audit and rollback passed.\n";
+    echo "Memberships: authorization, self-protection, account/tenant/role boundaries, one tenant per user, revision conflicts, no-op, preserved exceptions, audit and rollback passed.\n";
 } finally {if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

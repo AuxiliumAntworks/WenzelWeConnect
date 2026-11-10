@@ -12,6 +12,31 @@ if(($pdfTemplate['pdf_layout_key']??null)==='annual') {
         $value=$values[$key]??$default;
         echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="number" step="0.01" min="'.$min.'" max="'.$max.'" required name="cover['.$key.']" value="'.e(is_scalar($value)?(string)$value:'').'"><p class="wc-field__help">Freiraum zwischen vollständiger Anschrift und Kundenlogo bei „Beschriftungen und Linien“. 15 mm entsprechen 1,5 cm. Ohne Logo entfällt der Abstand.</p></div>';
     }
+    // Optional cover arrangement (09.11.2026): affects only the cover page with „Titel und Empfänger untereinander“.
+    $arrangement=\App\Services\OfferPdfCoverArrangement::class;
+    $arrangementSelect=static function(string $key,string $label,array $options,string $help)use($values,$pdfId):void {
+        echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><select class="uk-select" id="cover-'.$key.'-'.$pdfId.'" name="cover['.$key.']">';
+        foreach($options as $option=>$optionLabel)echo '<option value="'.e($option).'"'.selected(is_string($values[$key]??null)?$values[$key]:array_key_first($options),$option).'>'.e($optionLabel).'</option>';
+        echo '</select><p class="wc-field__help">'.e($help).'</p></div>';
+    };
+    $arrangementNumber=static function(string $key)use($values,$pdfId,$arrangement):void {
+        [$label,$default,$min,$max]=$arrangement::NUMBERS[$key];$value=$values[$key]??$default;
+        echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="number" step="0.01" min="'.$min.'" max="'.$max.'" required name="cover['.$key.']" value="'.e(is_scalar($value)?(string)$value:'').'"></div>';
+    };
+    $arrangementText=static function(string $key)use($values,$pdfId,$arrangement):void {
+        [$label,$default]=$arrangement::LABELS[$key];$value=$values[$key]??$default;
+        echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="text" maxlength="40" required name="cover['.$key.']" value="'.e(is_scalar($value)?(string)$value:'').'"></div>';
+    };
+    $arrangementSelect('heading_position','Position Angebot und Nummer auf dem Deckblatt',$arrangement::HEADING_POSITIONS,'Eigene Position, z. B. rechts unter dem Adressblock des Briefpapiers. Nur bei „Titel und Empfänger untereinander“ und nur auf dem Deckblatt; eine wiederholte Überschrift erscheint dann erst ab Seite 2. Einzeilig wie im Dokumentensystem, z. B. „Angebot: WEC26-00001“.');
+    $arrangementSelect('customer_logo_position','Position Kundenlogo',$arrangement::LOGO_POSITIONS,'„Links oben“ setzt das Kundenlogo an die Stelle von Angebot und Nummer. Gilt nur zusammen mit einer eigenen Position für Angebot und Nummer.');
+    $arrangementNumber('heading_custom_left_mm');
+    $arrangementNumber('heading_custom_top_mm');
+    $arrangementText('heading_custom_label');
+    $arrangementNumber('heading_custom_font_size_pt');
+    $arrangementSelect('parties_layout','Kundenbereich',$arrangement::PARTIES_LAYOUTS,'Nur bei „Beschriftungen und Linien“. „Kunde und Unternehmen“ stellt das anbietende Unternehmen mit Name und Firmenanschrift (Unternehmenskontakt, Format „Straße | PLZ Ort | Land“) neben den Kunden.');
+    $arrangementNumber('parties_company_left_mm');
+    $arrangementText('parties_customer_label');
+    $arrangementText('parties_company_label');
 }
 foreach(\App\Services\OfferPdfCoverLayout::FIELDS as $key=>[$label,$default,$min,$max]) {
     echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="number" step="0.01" min="'.$min.'" max="'.$max.'" required name="cover['.$key.']" value="'.e(is_scalar($values[$key])?(string)$values[$key]:'').'"></div>';

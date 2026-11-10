@@ -58,6 +58,7 @@ $xpath = new DOMXPath($dom);
 $assert($xpath->query('//*[@data-warehouse-module]')->length === 4, 'Editor lost stored modules.');
 $assert($xpath->query('//input[@name="warehouse_module_price_value[]"]')->item(0)->getAttribute('value') === '0', 'Zero price disappeared from editor.');
 $assert($xpath->query('//input[@name="warehouse_form_present"]')->length === 1, 'Warehouse save marker missing.');
+$assert($xpath->query('//*[@data-warehouse-module]//button[@data-duplicate-warehouse-module]/following-sibling::button[@data-remove-warehouse-module]')->length === 4, 'Every module needs Duplizieren left of Entfernen.');
 $assert($xpath->query('//input[@name="warehouse_module_title[]"]')->item(0)->getAttribute('data-warehouse-title-auto') === '0', 'Custom title may be overwritten on type change.');
 $assert($xpath->query('//details[@data-warehouse-module and not(@open)]/summary')->length === 4, 'Modules must start independently collapsed.');
 $assert($xpath->query('//*[@data-warehouse-summary-title]')->item(0)->textContent === 'Vertrag <A>', 'Summary lost the escaped custom title.');

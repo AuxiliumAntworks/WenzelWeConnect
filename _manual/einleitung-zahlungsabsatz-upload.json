@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_pdf_check_offer_926",
+  "scope": "Einleitung im Angebots-PDF ohne angehängten Zahlungsabsatz (Nutzerentscheidung 10.11.2026, Variante 1, alle Vorlagen und Mandanten). Einleitungsbausteine gelten in der PDF-Erkennung nie als Offert-/Übernahmebedingungen. Angebotsprüfung unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/einleitung-zahlungsabsatz.md",
+  "upload_files": [
+    {"path": "app/Services/OfferPaymentTermsService.php", "sha256": "b73dafd4085d26a0638625e8183d7b0acd657ec0c49698873a427a87c3b98184", "baseline_sha256": "1230eda3273a6515e31ef823f8bb1889fb0b2b7bdc57d01b5dc3f0b241562e05"}
+  ],
+  "order": ["1. app/Services/OfferPaymentTermsService.php"],
+  "not_uploaded": ["tests/offer_intro_payment_paragraph_test.php"],
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/einleitung-zahlungsabsatz-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)"
+}

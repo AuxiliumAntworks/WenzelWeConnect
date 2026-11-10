@@ -30,13 +30,15 @@ final class TenantLoginAccess
             // Every new authentication starts at the configured primary tenant.
             // This is a session preference reset, not a membership grant.
             unset($session['tenant_workspace'],$session['tenant_permission_form_key']);
+            // Anmeldezeitpunkt für das gemeinsame Abmelden verknüpfter Konten.
+            $session[\App\Auth\AccountLinkService::SESSION_AUTH_AT] = microtime(true);
             return;
         }
         // Failed login must not retain a previous authenticated account or pending factor.
         foreach (['user_id','2fa_passed','pre_2fa_user_id','pre_device_user_id',
             'device_credential_id','device_trusted_network_ip','browser_test_access_id',
             'browser_test_access_bound_ip','browser_test_access_session_expires_at',
-            'tenant_workspace','auth_intended_url'] as $key) { unset($session[$key]); }
+            'tenant_workspace','auth_intended_url',\App\Auth\AccountLinkService::SESSION_AUTH_AT] as $key) { unset($session[$key]); }
         throw new TenantLoginDenied('Für dieses Konto ist auf dieser Domain kein Arbeitsmandant freigegeben.');
     }
 }

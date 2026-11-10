@@ -24,6 +24,10 @@ final class MicrosoftLoginFlowService
         'state' => $state,
         'prompt' => 'select_account',
     ];
+    // Verknüpfte Mandantenkonten: Konto des Zielmandanten bei Microsoft vorauswählen (nur Hinweis).
+    $loginHint = \App\Auth\AccountLinkService::sessionLoginHint($session);
+    unset($session[\App\Auth\AccountLinkService::SESSION_LOGIN_HINT]);
+    if ($loginHint !== '') { $params['login_hint'] = $loginHint; }
     return 'https://login.microsoftonline.com/'.\App\Services\MicrosoftLoginConfig::tenant($pdo).'/oauth2/v2.0/authorize?'.http_build_query($params);
 
     }
@@ -45,7 +49,7 @@ final class MicrosoftLoginFlowService
         $email = strtolower(trim((string)($me['mail'] ?? $me['userPrincipalName'] ?? '')));
         if ($email === '') { throw new RuntimeException('Microsoft hat keine E-Mail-Adresse geliefert.'); }
         if (!\App\Services\MicrosoftLoginConfig::allowedDomain($pdo, $email)) { throw new RuntimeException('Diese Microsoft-Domain ist für den Login nicht freigegeben.'); }
-        $user = \App\Services\MicrosoftLoginService::findUserByEmail($pdo, $email);
+        $user = \App\Services\MicrosoftLoginService::findUserByEmail($pdo, $email, $server);
         if (!$user) { throw new RuntimeException('Für '.$email.' existiert kein aktiver Benutzer im System.'); }
         \App\Services\MicrosoftLoginService::recordLogin($pdo, $server, $user, $email, $me);
 

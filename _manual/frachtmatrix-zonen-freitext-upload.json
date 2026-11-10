@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-09",
+  "status": "Lokal geprüft, hochgeladen am 09.11.2026 (Serverhash = Paketstand lesend bestätigt); produktive Abnahme offen",
+  "migration": null,
+  "migration_required": false,
+  "order": [
+    "app/Services/FreightMatrixZoneText.php",
+    "app/Services/ZoneModelService.php",
+    "app/Services/FreightMatrixPalletTierParser.php",
+    "app/Services/FreightMatrixParcelParser.php",
+    "app/Services/FreightMatrixSinglePriceParser.php",
+    "app/Services/FreightMatrixEuropalletParser.php",
+    "app/Services/FreightMatrixWeightParser.php",
+    "app/Services/FreightMatrixZoneBlockParser.php",
+    "app/Services/FreightMatrixPalletWeightParser.php",
+    "app/Services/FreightMatrixParser.php",
+    "app/Services/FreightMatrixImportService.php",
+    "app/Services/OfferFreightSaveService.php",
+    "app/Views/settings/tariff-matrix-preview.php"
+  ],
+  "order_note": "FreightMatrixZoneText.php zuerst hochladen; alle übrigen Dateien verwenden die neue Klasse.",
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixZoneText.php",
+      "sha256": "2afcce6c46f772e57095aca9b5cf0b32b602913f03eca3f95e691ef62fa086c2",
+      "before_sha256": null
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "14e65431c40ad8088637bb5b469a4acbe8c8347fbf79cec686871905855a7a4b",
+      "before_sha256": "16e5c4bcfb1cd3a350da4fea805ff596cf846efe47a5eb45f6f7c007df99bd16"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "b6e2b79ce86d7b3acd782efc4d34ef3129da2e6f46607dd86b2dc797efff4b39",
+      "before_sha256": "522fb78448a257802612822008dc1e18afedb1903aa315439a6e978e795230e5"
+    },
+    {
+      "path": "app/Services/FreightMatrixParcelParser.php",
+      "sha256": "73b6a19514e38ea59a60402b26da68b96e514d16d08c5cf5ad190140aee628f5",
+      "before_sha256": "5cddeed60986b4ba511cd5b7ca834faf244a2067711107c886a93ae5a9effd89"
+    },
+    {
+      "path": "app/Services/FreightMatrixSinglePriceParser.php",
+      "sha256": "7fd14cd0b02c82e1a404003d42afc4805dd3b950951d9acfa7c7a672b92e46d7",
+      "before_sha256": "5130608b57843d9332bcafe7f961c826c57b785d14e1ad8400d87987bc336696"
+    },
+    {
+      "path": "app/Services/FreightMatrixEuropalletParser.php",
+      "sha256": "c0c640dee55b2aed423a9b415d9bf98b9e3f3e4936dfc9a5ee83572078850afa",
+      "before_sha256": "d693596c85120135f251c68783062397a2e30a38d74f42dff7182307b0d87425"
+    },
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "409d973e7d51bc577dcf5f9185b67149b8da1f1c219a02b1322cb6dda6c3f187",
+      "before_sha256": "b8c3d680aba9e652caa338ba9a6bb0dafefffe575ede02c7bd2e68de8bfcdd90"
+    },
+    {
+      "path": "app/Services/FreightMatrixZoneBlockParser.php",
+      "sha256": "d05fe688c16bbfb2213402f53c22bb3b7d282ed5470f3951bc2985e813622c57",
+      "before_sha256": "725c0f52a11763011d3a3d41e53c4226e327d371d45c096c592b7f8594bff75f"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletWeightParser.php",
+      "sha256": "62ec81271774293ca3e3949eb45d49a7686c4c33c2999c8b8d1fa216018d4f61",
+      "before_sha256": "0f8186bde90cbd945496bd3752fc176930cebdc6398a147e8a8b13e3fa0243a7"
+    },
+    {
+      "path": "app/Services/FreightMatrixParser.php",
+      "sha256": "2efbe5700c29f4d8447403acde68c5a23790c841386ae5b2f77834ee00dfcee3",
+      "before_sha256": "cbbf465d59c6de629860799c44abfb9fb401114eb14cc7babf4086bfafec4da0"
+    },
+    {
+      "path": "app/Services/FreightMatrixImportService.php",
+      "sha256": "9a8c69411983677c711b4a7cf7c8bf2e1dc63209bcb0b65aeeb30270c1ba34fb",
+      "before_sha256": "9408f5553e976cb224e88b1810e7f563f5cfea6b6c116a820a6874be5a560d6c"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "be9dcb9ece62508187853abb4f920d742732bc4bdf15221d901b2c37cac80d69",
+      "before_sha256": "023242f18a2d02efe8af6c2f345ba404f5f2b8046bdcafd3dec405b822d61708"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-preview.php",
+      "sha256": "31ac8d3541f96fc4b90156084dd17c796329d2c8c6f2b2525d895655e159a5a6",
+      "before_sha256": "786a016cd1a2dee2f7682a8c5a401923ddbb52ebcd68883fac8aa3d231b3ab7c"
+    }
+  ],
+  "not_for_upload": [
+    "tests/freight_matrix_zone_text_test.php",
+    "tests/freight_matrix_zone_text_storage_test.php",
+    "tests/freight_matrix_pallet_tiers_test.php",
+    "tests/freight_matrix_parcel_import_test.php",
+    "tests/freight_matrix_single_zone_parcel_test.php",
+    "tests/freight_matrix_europallet_import_test.php",
+    "tests/freight_matrix_single_price_import_test.php",
+    "tests/freight_matrix_weight_import_test.php",
+    "tests/freight_matrix_weight_plz_test.php",
+    "tests/freight_matrix_weight_regions_test.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261109-frachtmatrix-zonen-freitext/",
+  "open": [
+    "Produktiv: die gemeldete Tabelle (Billa/Spar, „bis 33 Eup“) mit Preisbasis „Sendungspreise“ in der Importvorschau prüfen und importieren",
+    "Browser-Tests der Importvorschau (Desktop/Mobil) nicht ausgeführt",
+    "Bestehende, schon im Ausgangsstand rote Speicher-/Angebotsimport-Tests (fehlende Testschemata) nicht repariert"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+    "date": "2026-11-06",
+    "status": "provided_locally_tested",
+    "scope": "Angebotsmaske → „Neuen Ansprechpartner anlegen“ (eigener Tab, /system/offers/customer-contact/create): Ergebnis als gemeinsamer Hinweis Ui::alert (Erfolg grün mit Titel „Ansprechpartner gespeichert“, Fehler rot mit „Ansprechpartner nicht angelegt“) und Button „Fenster schließen“; fehlende Berechtigung beim Speichern (403) als Fehlerseite statt reinem Text.",
+    "online_writes": "none",
+    "migration": null,
+    "env_changes": "none",
+    "prerequisite": "Server-OfferController.php = Stand Paket C-II-b2 (sha256 923ed081…, am 06.11.2026 lesend bestätigt); dieses Paket ändert darin nur den DomainException-Zweig von customerContactCreate().",
+    "upload_files": [
+        {"path": "app/Views/offers/customer-contact-create.php", "sha256": "9610b50f2a754dd9b064d428972d75f8a10879f592e36625be0a4c08d6b45500", "change": "geändert"},
+        {"path": "app/Http/Controller/OfferController.php", "sha256": "744232bdfb19d3af61172e02bdd4d301c949f76632cf124c64bded18bc68f876", "change": "geändert"},
+        {"path": "public/assets/admin/window-close.js", "sha256": "07fea0fddb2c42216dcff4167ab47dbf2b3272a73c72709a24c33a51ea2b3a2c", "change": "neu"}
+    ],
+    "order": "1) public/assets/admin/window-close.js, 2) die beiden PHP-Dateien. Keine Migration, keine Aktivierung.",
+    "backup": {
+        "files": 2,
+        "path": "../WeConnect-Sicherungen/20261106-ansprechpartner-ergebnis/",
+        "origin": "beide Dateien lesend vom Server geholt (prod-read get), Hashabgleich in server-hashabgleich.txt",
+        "database": "nicht betroffen"
+    },
+    "rollback": "Beide Dateien aus der Sicherung hochladen; window-close.js kann bleiben oder gelöscht werden.",
+    "tests": [
+        "node tests/offer_customer_contact_result_browser_test.js (neu: Erfolg/Fehler/kein Unternehmen, 1440/390 px, Schließen) – grün",
+        "node tests/offer_customer_contact_browser_test.js – grün (vorher/nachher)",
+        "php tests/customer_contact_create_button_test.php, php tests/offer_customer_contact_service_test.php – grün",
+        "php tests/monolith_growth_guard_test.php – rot wegen app/Views/offers/pdf/styles.php (von diesem Paket nicht berührt)"
+    ],
+    "evidence": "_manual/nachweise/ansprechpartner-ergebnis-20261106/"
+}

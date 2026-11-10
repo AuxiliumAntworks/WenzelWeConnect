@@ -49,6 +49,11 @@ Grundlage: Aufteilung C-II (Nutzerentscheidung 05.11.2026, `wenzel-umstellung-be
 3. Mail-Konfiguration je Mandant (Migration 380, Bindung `tenant_mail_configuration_binding` aktiv) und Versandweg von Global Mind (`tenant_mail_settings`) – live noch nicht geprüft; ohne aktive Bindung lehnt die Kundenbenachrichtigung weitere Mandanten ab.
 4. Design von Global Mind: Portal-Bezeichnung, Logo, Webseite/Impressum pflegen (sonst Rückfall V5).
 5. Prüfliste „Texte mit Wenzel“ (Mailvorlagen) bearbeiten.
+6. Offen aus Arbeitspunkt 3: lokaler Ablauftest des Mail-Versands mit eingeschalteten Schaltern (PDF-Mail, Link-Mail, interne Mail, Kooperationsmail, Abgleich) ohne echten Versand. In C-II-a geprüft wurden nur Kundenlink-Portal und Schalter; benötigt eine lokale Testdatenbank mit Migration 380.
+
+## Produktivstand
+
+05.11.2026 hochgeladen; lesend nachgeprüft (prod-probe31: 20/20 Hashes, PHP-Syntax, Schalter nicht gesetzt, Fehlerlog ohne Befund); Wenzel-Kundenportal vom Nutzer abgenommen (Kopf-Schaltfläche, grüne PDF-Schaltfläche, „Freigegeben“).
 
 ## Prüfstand
 

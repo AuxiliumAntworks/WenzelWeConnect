@@ -5,6 +5,12 @@ $pdo->exec('ALTER TABLE tender_activity_log MODIFY id INT NOT NULL AUTO_INCREMEN
 $pdo->exec("INSERT INTO users(id,name,status) VALUES(2,'Sysadmin','active'),(3,'Superadmin','active')");
 $pdo->exec("INSERT INTO roles VALUES(1,'sysadmin','Sysadmin'),(2,'superadmin','Superadmin')");
 $pdo->exec('INSERT INTO user_roles VALUES(2,1),(3,2)');
+// Nutzerauftrag 09.11.2026: Zusatzrolle „Ausschreibungen löschen“ (tenders.delete); hier zunächst niemandem zugewiesen.
+$pdo->exec('CREATE TABLE permissions(id INT UNSIGNED PRIMARY KEY,code VARCHAR(100))');
+$pdo->exec('CREATE TABLE role_permissions(role_id INT UNSIGNED,permission_id INT UNSIGNED,PRIMARY KEY(role_id,permission_id))');
+$pdo->exec("INSERT INTO permissions VALUES(1,'tenders.delete'),(2,'offers.delete')");
+$pdo->exec("INSERT INTO roles VALUES(3,'tender_delete','Ausschreibungen löschen'),(4,'sales_internal','Innendienst')");
+$pdo->exec('INSERT INTO role_permissions VALUES(3,1),(4,2)');
 $pdo->exec("INSERT INTO tenant_permission_scopes VALUES($w,'tenders.documents',1),($g,'tenders.documents',1)");
 $workspace = new TenantTenderWorkspace($pdo);
 $beforeMigration = $workspace->find(2,$w,1);
@@ -15,6 +21,12 @@ $version = fn(int $tenant,int $id):string => TenantTenderWorkspace::version($wor
 $change = fn(int $actor,int $tenant,int $id,bool $restore=false,?string $expected=null) => $service->change($actor,$tenant,$id,$restore,$expected??$version($tenant,$id),bin2hex(random_bytes(16)));
 $expected=$version($w,1);
 trashReject(fn()=>$change(1,$w,1), 'Normal user deleted tender');
+$pdo->exec('INSERT INTO user_roles VALUES(1,4)');
+trashReject(fn()=>$change(1,$w,1), 'Unrelated offers.delete granted tender trash');
+$pdo->exec('INSERT INTO user_roles VALUES(1,3)');
+trashReject(fn()=>$change(1,$w,1), 'Delete role without tenant write level deleted tender');
+trashReject(fn()=>$service->page(1,$w,[]), 'Delete role without tenant write level viewed trash');
+$pdo->exec('DELETE FROM user_roles WHERE user_id=1');
 trashReject(fn()=>$change(3,$w,1), 'Superadmin deleted tender');
 trashReject(fn()=>$service->page(1,$w,[]), 'Normal user viewed trash');
 trashReject(fn()=>$service->page(3,$w,[]), 'Superadmin viewed trash');
@@ -57,6 +69,23 @@ repairAssert($version($w,1)!==$expected,'Old form valid again after trash/restor
 trashReject(fn()=>$change(2,$w,1,false,$expected),'Pre-trash form deleted restored tender');
 foreach($tables as $table)repairAssert($snapshot[$table]===$pdo->query('SELECT * FROM '.$table)->fetchAll(),'Business data changed: '.$table);
 repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tender_activity_log WHERE event_type IN ('tender.trashed','tender.trash_restored') AND actor_user_id=2")->fetchColumn()===2,'Missing atomic sysadmin history');
+
+// Zusatzrolle „Ausschreibungen löschen“ + Schreibrecht im Mandanten: löschen, Papierkorb ansehen, wiederherstellen.
+$pdo->exec('INSERT INTO user_roles VALUES(1,3)');
+$pdo->exec("UPDATE tenant_role_permissions SET access_level=3 WHERE tenant_id=$w AND role_id=1");
+$change(1,$w,1);
+repairAssert(count($service->page(1,$w,[])['rows'])===1,'Delete role cannot see trashed tender');
+trashReject(fn()=>$service->page(1,$g,[]),'Delete role viewed trash of tenant without write level');
+$pdo->exec("UPDATE users SET status='blocked' WHERE id=1");
+trashReject(fn()=>$change(1,$w,1,true),'Blocked user with delete role restored');
+$pdo->exec("UPDATE users SET status='active' WHERE id=1");
+$change(1,$w,1,true);
+$meta=json_decode((string)$pdo->query("SELECT metadata_json FROM tender_activity_log WHERE actor_user_id=1 AND event_type='tender.trashed'")->fetchColumn(),true);
+repairAssert(($meta['sysadmin']??null)===false,'Activity log claims sysadmin for delete role');
+$pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=3');
+trashReject(fn()=>$change(1,$w,1),'Revoked delete role still deletes');
+$pdo->exec("UPDATE tenant_role_permissions SET access_level=2 WHERE tenant_id=$w AND role_id=1");
+foreach($tables as $table)repairAssert($snapshot[$table]===$pdo->query('SELECT * FROM '.$table)->fetchAll(),'Business data changed by delete role: '.$table);
 
 foreach(['tenant_tender_deliveries','tenant_tender_overview_deliveries'] as $table){
     $pdo->exec("CREATE TABLE $table(id INT PRIMARY KEY,tenant_id INT,tender_id INT,status VARCHAR(20))");

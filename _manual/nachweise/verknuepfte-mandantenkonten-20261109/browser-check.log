@@ -1,0 +1,31 @@
+OK   Ohne Verknüpfung bleibt das Kürzel „WZ“ (span)
+OK   Ohne Verknüpfung kein Wechsel-Icon
+OK   Profilabschnitt vorhanden
+OK   Ohne Verknüpfung bisheriger Fenstername
+OK   Zwischenseite auf der eigenen Domain
+OK   Weiterleitung zur Anmeldung auf der WeCombi-Domain: http://weconnect.wecombi.test/system/login
+OK   Nach Anmeldung zurück zur Bestätigung: http://weconnect.wecombi.test/system/account-links/confirm?token=5dcee5f5f11e85a45e659f30101b56935acd1faa3541b80a42426b89e666bcec
+OK   Bestätigung zeigt beide Konten
+OK   Nach Bestätigung im Profil
+OK   Erfolgsmeldung und Liste
+OK   WeCombi-Kopfzeile: Ziel-Kürzel WZ
+OK   Benanntes Zielfenster Wenzel
+OK   Eigenes Fenster benannt (WeCombi)
+OK   WeMail-Link optional
+OK   Sprung landet angemeldet auf Wenzel: http://weconnect.wenzel.test/system/tenant-home
+OK   Keine erneute Anmeldung bei bestehender Sitzung
+OK   Wenzel-Kopfzeile: Ziel-Kürzel WC
+OK   Eigenes Fenster benannt (Wenzel)
+OK   Kein zusätzliches Fenster beim Zurückspringen
+OK   WeCombi-Fenster wurde nicht neu geladen
+OK   Offene (ungespeicherte) Auswahl bleibt erhalten
+INFO Fokuswechsel zwischen Tabs ist im Headless-Browser nicht beobachtbar (document.hasFocus): WeCombi=true
+OK   WeCombi-Sitzung nach Abmeldung bei Wenzel beendet: http://weconnect.wecombi.test/system/login
+OK   Anmeldeseite ohne Hinweis in der Adresse: http://weconnect.wecombi.test/system/login
+OK   Konto vorausgefüllt
+OK   Unsicherer Hinweis wird verworfen
+OK   Mobil: Klickfläche mindestens 44 px: {"x":268.25,"y":6,"width":61.75,"height":44}
+OK   Mobil: kein horizontales Scrollen
+OK   Lösen bestätigt
+OK   Nach dem Lösen wieder bisheriges Kürzel
+OK   Keine JavaScript-Fehler: 

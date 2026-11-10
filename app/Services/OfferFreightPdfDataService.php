@@ -364,11 +364,16 @@ final class OfferFreightPdfDataService
             }
             unset($line);
 
-            $rowStmt = $pdo->prepare('SELECT source_price_row_id,row_label,pallet_count,sort_order FROM offer_freight_matrix_rows WHERE offer_matrix_id=:matrix_id ORDER BY sort_order,id');
+            // Nutzerauftrag 09.11.2026: row hints come only from the offer snapshot, never live from the master matrix.
+            $withHints = FreightMatrixRowHint::snapshotReady($pdo);
+            $rowStmt = $pdo->prepare('SELECT source_price_row_id,row_label,pallet_count,sort_order'.($withHints ? ',hint_text' : '').' FROM offer_freight_matrix_rows WHERE offer_matrix_id=:matrix_id ORDER BY sort_order,id');
             $rowStmt->execute([':matrix_id'=>$matrix]);
             $bySource = [];
             $byPallet = [];
+            $hintBySource = [];
             foreach ($rowStmt->fetchAll() ?: [] as $row) {
+                $hint = trim((string)($row['hint_text'] ?? ''));
+                if ($hint !== '' && (int)($row['source_price_row_id'] ?? 0) > 0) { $hintBySource[(int)$row['source_price_row_id']] = $hint; }
                 $label = trim((string)($row['row_label'] ?? ''));
                 if ($label === '') { continue; }
                 $sourceId = (int)($row['source_price_row_id'] ?? 0);
@@ -387,6 +392,7 @@ final class OfferFreightPdfDataService
                     $line['customer_matrix_row_label'] = $label;
                     $line['row_label'] = $label;
                 }
+                if ($sourceId > 0 && isset($hintBySource[$sourceId])) { $line['matrix_row_hint'] = $hintBySource[$sourceId]; }
             }
             unset($line);
         } catch (Throwable $e) {
@@ -539,7 +545,9 @@ final class OfferFreightPdfDataService
                     'mode_label' => self::modeLabel($rowMode, $cleanRowLabel),
                     'pallet_count' => (int)($line['pallet_count'] ?? 0),
                     'sort' => (int)($line['row_sort_order'] ?? $line['pallet_count'] ?? 100),
+                    'hint' => trim((string)($line['matrix_row_hint'] ?? ($groups[$key]['rows'][$rowId]['hint'] ?? ''))),
                 ];
+                if ($groups[$key]['rows'][$rowId]['hint'] !== '') { $groups[$key]['has_hints'] = true; }
             }
             if (($zoneId > 0 || $zoneName !== '' || $zoneNumber > 0) && $rowId > 0) {
                 $groups[$key]['cells'][$rowId][$zoneKey] = [

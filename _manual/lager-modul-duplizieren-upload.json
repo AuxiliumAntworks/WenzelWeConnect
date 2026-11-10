@@ -1,0 +1,15 @@
+{
+ "date": "2026-11-09",
+ "status": "provided_not_uploaded",
+ "scope": "Lagerlogistik-Baustein: Button „Duplizieren“ je Modul (links neben „Entfernen“). Legt eine Kopie mit allen aktuellen Eingaben direkt unter dem Modul an; gespeichert wird wie bisher erst mit dem Formular.",
+ "online_writes": false,
+ "migration": null,
+ "upload_files": [
+  {"path": "app/Views/offers/warehouse/module-card.php", "sha256": "927c5f0c3494fa01e4cdd4aa489b42e529d9053b24810ed9637b260a9f7cdb26", "kind": "geändert"},
+  {"path": "public/assets/admin/offer-warehouse.js", "sha256": "4052633a5df1d8990730bd9520860a8925dc45b9110dc67f773285048856005c", "kind": "geändert"}
+ ],
+ "order": ["public/assets/admin/offer-warehouse.js", "app/Views/offers/warehouse/module-card.php"],
+ "backup": "../WeConnect-Sicherungen/20261109-lager-modul-duplizieren/ (aus HEAD, Serverstand per Hash identisch bestätigt)",
+ "local_only": ["tests/offer_warehouse_duplicate_browser_test.js", "tests/support/offer_warehouse_duplicate_page.php", "tests/offer_warehouse_renderer_test.php"],
+ "evidence": "_manual/nachweise/lager-modul-duplizieren-20261109/"
+}

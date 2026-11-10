@@ -37,6 +37,8 @@ final class TenantOfferPdfSignature
             $contact['email']??'',($contact['phone']??'')?:($contact['mobile']??'')]);
         if($lines&&preg_match('/^Mit\s+freundlichen\s+Gr(?:ü|ue)ßen\s*,?$/iu',trim((string)reset($lines))))array_shift($lines);
         if(!array_filter($lines,static fn($line)=>trim($line)!==''))throw new DomainException('PDF-Signaturtext ist leer.');
+        // Angebotsweise PDF-Auswahl aus dem erfassten Stand; keine Live-Abfrage.
+        if(!(\App\Services\OfferContactFunctionPdfService::fromJson($stand['content']['offer']['contact_pdf_roles_json']??null)??\App\Services\OfferContactFunctionPdfService::DEFAULTS)['signature'])$lines=\App\Services\OfferContactFunctionPdfService::stripFunctionLines($lines,$contact);
         $views=new ViewRenderer();$safe=array_map(static fn($line)=>htmlspecialchars($line,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),$lines);
         $textStyle='font-size:'.number_format($typography['base'],2,'.','').'pt;line-height:1.28;color:'.$typography['color'].';font-weight:normal;margin:0;padding:0;'.($typography['legacy']?'text-indent:0;':'');
         $textHtml=$views->render('offers/signature/text',compact('safe','textStyle'));

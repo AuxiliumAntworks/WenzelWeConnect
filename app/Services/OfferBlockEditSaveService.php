@@ -12,8 +12,8 @@ final class OfferBlockEditSaveService
     /** @param array<string, mixed> $block */
     public function handle(PDO $pdo, int $offerId, int $blockInstanceId, array $block, int $offerCustomerIdForBlock): never
     {
-            // Further tenants: price requests to dispatchers are not released yet (decision C7); refuse before saving.
-            if (isset($_POST['spot_price_request_start']) || isset($_POST['spot_price_request_send'])) \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Die Preisanfrage an die Disposition');
+            // Paket C-II-b2: price requests from the SPOT block need the tenant right "Preisanfrage stellen"; refuse before saving.
+            if (isset($_POST['spot_price_request_start']) || isset($_POST['spot_price_request_send'])) \App\Tenancy\TenantPriceRequestAccess::guard('create');
             // v1293: Fallback für Browser/HTML-Konstellationen, in denen der Button-formaction
             // der Schnell-Preisanfrage-Übernahme nicht zuverlässig auf die eigene Route postet.
             // Wichtig: normaler Baustein-Speichern-POST darf trotz ausgewähltem Radio nicht übernehmen.
@@ -22,8 +22,9 @@ final class OfferBlockEditSaveService
                 || (string)($_POST['save_action'] ?? '') === 'apply_spot_request';
             if ($spotTakeoverRequested) {
                 csrf_check();
-                \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Die Übernahme aus Preisanfragen');
+                \App\Tenancy\TenantPriceRequestAccess::guard('create');
                 $requestId = (int)($_POST['spot_request_id'] ?? 0);
+                if ($requestId > 0) \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $requestId, 'view');
                 $result = \App\Services\SpotPriceRequestService::applyToBlock($pdo, $offerId, $blockInstanceId, $requestId, $_POST);
                 redirect(\App\Services\SpotPriceRequestService::applyRedirectUrl($offerId, $blockInstanceId, $result, $requestId));
             }
@@ -460,8 +461,8 @@ final class OfferBlockEditSaveService
                 $updateStmt = $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $setParts).' WHERE id=:id AND offer_id=:offer_id');
                 $updateStmt->execute($params);
             }
-            // The dispatcher list is global (decision C7): further tenants keep the stored value unchanged.
-            if ($saveEditorKind === 'freight_spot' && !\App\Tenancy\LegacyOfferTenantGate::active()) {
+            // Paket C-II-b2 (W1): the dispatcher list is tenant-aware (SpotPriceRequestService::dispatcherUsers).
+            if ($saveEditorKind === 'freight_spot') {
                 \App\Services\OfferSpotDispatcherService::save($pdo, (int)$offerId, (int)$dataJson['spot_dispatcher_user_id']);
             }
     

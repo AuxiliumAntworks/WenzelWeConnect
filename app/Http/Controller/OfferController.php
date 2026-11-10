@@ -318,7 +318,7 @@ final class OfferController extends AbstractController
     public function priceRequestUnlock(): void
     {
         \App\Http\OfferModuleAccess::requireReady(); \csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
-        $id=(int)($_POST['id'] ?? 0); $request=\App\Services\SpotPriceRequestService::full($pdo,$id);
+        $id=(int)($_POST['id'] ?? 0); \App\Tenancy\TenantPriceRequestAccess::requireRequest($pdo, $id, 'view'); $request=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$request){\redirect('/system/offers/price-requests');}
         $result=\App\Services\SpotPriceRequestService::releaseLock($pdo,$id,$request) ? 'unlocked=1' : 'unlock_denied=1';
         \redirect('/system/offers/price-requests/show?id='.$id.'&'.$result);
@@ -396,7 +396,7 @@ final class OfferController extends AbstractController
                 echo $this->render('offers/reuse-logistics', ['preview' => $preview, 'sourceId' => $sourceId, 'error' => $e->getMessage()]);
                 return;
             }
-            http_response_code(str_contains($e->getMessage(), 'nicht gefunden') ? 404 : 400);
+            http_response_code($e instanceof \DomainException ? 403 : (str_contains($e->getMessage(), 'nicht gefunden') ? 404 : 400));
             echo $this->render('offers/form-error', ['reference' => '', 'message' => $e->getMessage()]);
         }
     }
@@ -415,7 +415,7 @@ final class OfferController extends AbstractController
             );
             echo json_encode(['ok' => true, 'items' => $items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $e) {
-            http_response_code(400);
+            http_response_code($e instanceof \DomainException ? 403 : 400);
             echo json_encode(['ok' => false, 'items' => [], 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
         exit;
@@ -574,6 +574,8 @@ final class OfferController extends AbstractController
         $pdo = Database::pdo();
         $input = $isPost ? $_POST : $_GET;
         $customerId = (int)($input['customer_id'] ?? 0);
+        // Decision W3: in the tenant path the customer right and a customer of the tenant's offers are required.
+        \App\Tenancy\LegacyOfferTenantGate::customerContact($customerId);
         $service = new \App\Services\OfferCustomerContactCreateService();
         $customer = $service->customer($pdo, $customerId);
         if (!$customer) { http_response_code(404); echo $this->render('offers/customer-contact-create', ['customer'=>null]); return; }
@@ -585,6 +587,7 @@ final class OfferController extends AbstractController
                 $this->redirect('/system/offers/customer-contact/create?customer_id='.$customerId.'&created_contact_id='.$contactId);
             }
             catch (\InvalidArgumentException $exception) { $error = $exception->getMessage(); http_response_code(422); }
+            catch (\DomainException $exception) { http_response_code(403); header('Cache-Control: no-store'); echo $this->render('offers/customer-contact-create', ['customer'=>$customer, 'failure'=>$exception->getMessage(), 'contactId'=>0]); return; }
         }
         $branches = \App\Services\CustomerAddressService::branches($pdo, $customerId);
         echo $this->render('offers/customer-contact-create', compact('customer','input','error','contactId','branches'));
@@ -852,7 +855,7 @@ final class OfferController extends AbstractController
         if ($isFreightBlock && \App\Services\FreightMatrixCatalogService::tariffReady()) {
             try {
                 $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
-                $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+                $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1'.\App\Tenancy\LegacyOfferResourceFilter::scope($pdo, 'tariff', 's').' ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
                 $freightSets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($freightSets, $recipientCountry);
                 // Further tenants choose only tariff sets owned by or granted to them (the tenant PDF requires it).
                 if (($resourceTenant = \App\Tenancy\LegacyOfferTenantGate::tenant()) !== null) { $freightSets = (new \App\Tenancy\TenantOfferResources($pdo))->filter($resourceTenant, 'tariff', $freightSets); }
@@ -973,10 +976,14 @@ final class OfferController extends AbstractController
         $intermodalCustomerAddressError = '';
         $intermodalEquipment = [];
         $intermodalIncludedCatalog = [];
+        $intermodalRelationDefaults = [];
         if ($editorKind === 'intermodal_route') {
             $intermodalTerminals = \App\Services\IntermodalQuickEntryService::terminals($pdo);
             $intermodalEquipment = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'rail_intermodal');
             $intermodalIncludedCatalog = \App\Services\IntermodalIncludedServiceCatalog::rows($pdo);
+            // Vorbelegung neuer Relationen aus der aktuellen Bausteinvorlage (Bausteinpflege).
+            $intermodalLibraryDefaults = json_decode((string)($block['library_default_data_json'] ?? ''), true);
+            $intermodalRelationDefaults = is_array($intermodalLibraryDefaults['intermodal_defaults'] ?? null) ? $intermodalLibraryDefaults['intermodal_defaults'] : [];
             if (isset($intermodalError)) {
                 $blockData['intermodal'] = \App\Services\IntermodalBlockService::formData($blockData['intermodal'] ?? $blockData, $_POST);
             }
@@ -985,8 +992,8 @@ final class OfferController extends AbstractController
         if ($editorKind === 'freight_spot') {
             $defaultTrailerName = (new \App\Services\TransportVehicleService($pdo))->defaultTrailerName();
             $loadingUnits = \App\Services\LoadEquipmentCatalogService::labels($pdo);
-            // Global dispatcher list stays closed for further tenants (decision C7).
-            $spotDispatcherClosed = \App\Tenancy\LegacyOfferTenantGate::active();
+            // Paket C-II-b2 (W1/W5): tenant dispatchers, selectable with the right "Preisanfrage stellen".
+            $spotDispatcherClosed = !\App\Tenancy\TenantPriceRequestAccess::display('create');
             $spotDispatcherUsers = $spotDispatcherClosed ? [] : \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
             $selectedSpotDispatcherUserId = (int)($blockData['spot_dispatcher_user_id'] ?? 0);
             if ($selectedSpotDispatcherUserId <= 0) {
@@ -1034,6 +1041,7 @@ final class OfferController extends AbstractController
     {
         \require_login();
         Auth::requirePermission('offers.view');
+        Auth::requirePermission(\App\Auth\TrashPermission::OFFERS);
         \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         OfferVisibilitySchemaService::ensure($pdo);
@@ -1071,6 +1079,7 @@ final class OfferController extends AbstractController
         \App\Http\OfferModuleAccess::requireReady();
         $pdo = Database::pdo();
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        \App\Tenancy\TenantPriceRequestAccess::guard('view');
 
         $status = trim((string)($_GET['status'] ?? ''));
         $typeRaw = strtolower(trim((string)($_GET['type'] ?? '')));
@@ -1097,6 +1106,8 @@ final class OfferController extends AbstractController
         if ($where) {
             $sql .= ' WHERE '.implode(' AND ', $where);
         }
+        // Paket C-II-b2: only requests of the current tenant (previous path: of the legacy owner).
+        $sql .= ($where ? '' : ' WHERE 1=1').\App\Tenancy\TenantPriceRequestAccess::scope($pdo);
         $sql .= ' GROUP BY spr.id ORDER BY FIELD(spr.status_code,"submitted","in_progress","answered","cancelled"), spr.created_at DESC, spr.id DESC LIMIT 300';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);

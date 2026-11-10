@@ -81,6 +81,16 @@ try {
     foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-offer-trash.sql')) as $sql)$pdo->exec($sql);
     $pdo->exec("INSERT INTO tenant_role_action_permissions VALUES($w,1,'offers','action.offers.trash.move',1),($w,1,'offers','action.offers.trash.view',1),($w,1,'offers','action.offers.trash.restore',1)");
     $service=new App\Tenancy\TenantOfferTrash($pdo);$reader=new App\Tenancy\TenantOfferReader($pdo);
+    // Nutzerauftrag 09.11.2026: zusätzlich globale Berechtigung „Angebote löschen“ (offers.trash); altes offers.delete genügt nicht.
+    $pdo->exec('CREATE TABLE permissions(id INT UNSIGNED PRIMARY KEY,code VARCHAR(100))');
+    $pdo->exec('CREATE TABLE role_permissions(role_id INT UNSIGNED,permission_id INT UNSIGNED,PRIMARY KEY(role_id,permission_id))');
+    $pdo->exec("INSERT INTO permissions VALUES(1,'offers.trash'),(2,'offers.delete')");
+    $pdo->exec("INSERT INTO roles(id,code,name) VALUES(901,'offer_delete','Angebote löschen'),(902,'sales_internal','Innendienst')");
+    $pdo->exec('INSERT INTO role_permissions VALUES(901,1),(902,2)');
+    $pdo->exec('INSERT INTO user_roles VALUES(1,902)');
+    repairAssert($service->context(1,$w,1,false)===null,'Trash context without offers.trash');
+    try{$service->page(1,$w);throw new RuntimeException('Trash page without offers.trash');}catch(DomainException){}
+    $pdo->exec('INSERT INTO user_roles VALUES(1,901)');
     $fails=static function(callable $fn,string $type):void{try{$fn();}catch(Throwable $e){repairAssert($e instanceof $type,'Unexpected '.$e::class.': '.$e->getMessage());return;}throw new RuntimeException('Expected '.$type);};
     $expected=$service->context(1,$w,1,false);repairAssert($expected!==null,'Owned offer denied');
     foreach([3,4,5,6] as $id)repairAssert($service->context(1,$w,$id,false)===null,'Foreign/unassigned/hidden context exposed');
@@ -106,5 +116,7 @@ try {
     repairAssert(count($service->page(1,$w,'',6)['rows'])===0,'Cursor not respected');
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");$fails(fn()=>$service->page(1,$w),DomainException::class);
     repairAssert((int)$pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn()===6,'Offer physically deleted');
+    $pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");repairAssert($service->context(1,$w,1,false)!==null,'Membership reset failed');
+    $pdo->exec('DELETE FROM user_roles WHERE user_id=1 AND role_id=901');repairAssert($service->context(1,$w,1,false)===null,'Revoked offers.trash still allows trash');
     echo "Tenant trash: object/scope/role gates, hide/restore, read/write separation, stale forms, audit rollback, literal search and membership revocation passed.\n";
 }finally{if($pdo->inTransaction())$pdo->rollBack();$pdo->exec('DROP DATABASE `'.$database.'`');}

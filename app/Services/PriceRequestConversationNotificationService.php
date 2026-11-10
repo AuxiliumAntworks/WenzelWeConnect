@@ -53,6 +53,8 @@ final class PriceRequestConversationNotificationService
             'link' => ApplicationUrlService::absoluteAdmin($_SERVER,
                 '/system/offers/price-requests/show?id='.$requestId.'#rueckfragen'),
         ]);
+        // Paket C-II-b2: requests of a further tenant are mailed through that tenant's own transport.
+        $mailTenant = \App\Tenancy\TenantPriceRequestMail::tenantOf($pdo, $requestId);
         $success = true;
         $seen = [strtolower(trim((string)($request['author_email'] ?? ''))) => true];
         foreach ($recipients as $recipient) {
@@ -67,7 +69,10 @@ final class PriceRequestConversationNotificationService
             }
             $seen[$key] = true;
             try {
-                if (!MailDeliveryService::text($email, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true, $m365Sender)) {
+                $sent = $mailTenant !== null
+                    ? \App\Tenancy\TenantPriceRequestMail::send($pdo, $mailTenant, $email, $subject, $body)
+                    : MailDeliveryService::text($email, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true, $m365Sender);
+                if (!$sent) {
                     $success = false;
                 }
             } catch (Throwable) {

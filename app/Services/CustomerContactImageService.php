@@ -21,7 +21,7 @@ final class CustomerContactImageService
         $allowed = $kind === 'signature' ? ['svg'] : ['jpg','jpeg','png','webp','svg'];
         if (!in_array($extension, $allowed, true)) { throw new RuntimeException('Ungültiges Bildformat.'); }
         if ($extension === 'svg') {
-            $content = SvgSanitizer::sanitizeFile($tmp);
+            $content = SvgSelfContained::fromFile($tmp);
         } else {
             $mime = (string)(new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
             $expected = ['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'][$extension];
