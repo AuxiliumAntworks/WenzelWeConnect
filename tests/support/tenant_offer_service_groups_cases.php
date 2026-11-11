@@ -176,3 +176,6 @@ $rejectGroups(fn()=>$runGroups('move_arrow',['block_id'=>170201,'direction'=>'up
 echo "Tenant arrow ordering: authorized captured rules, save/reload and foreign target rejection passed.\n";
 
 require __DIR__.'/tenant_destination_group_choice_cases.php';
+
+// Nutzerauftrag 10.11.2026: Fälle zum Kopieren einer Leistungsgruppe über den Schreibtisch.
+if(defined('TENANT_OFFER_GROUP_COPY_TEST'))require __DIR__.'/tenant_offer_service_group_copy_cases.php';

@@ -245,6 +245,7 @@ final class OfferContactDataService
             'sales' => ['label' => 'Kundenbetreuer', 'sort' => 20],
             'processor' => ['label' => $processorLabel, 'sort' => 30],
             'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
+            'warehouse' => ['label' => 'Lagerverwaltung', 'sort' => 50],
         ];
         // The caller has already applied PDF visibility and offer/profile filters.
         // Pick one highest visible role per contact across all department groups.
@@ -316,6 +317,7 @@ final class OfferContactDataService
             'außendienst', 'aussendienst', 'kundenbetreuer' => 'sales',
             'innendienst' => 'processor',
             'disposition' => 'dispatcher',
+            'lagerverwaltung' => 'warehouse',
             default => '',
         };
     }

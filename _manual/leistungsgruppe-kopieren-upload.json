@@ -1,0 +1,78 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Leistungsgruppe über „Mein Schreibtisch“ in ein anderes Angebot kopieren: Plus im Gruppenkopf (auch gesperrte Angebote), Karte „Leistungsgruppe“ mit „In dieses Angebot einfügen“ (nur bearbeitbares Angebot, gleicher Mandant), aktueller Stand als neue Gruppe am Ende inkl. Bausteinen, Werten und Frachtdaten. Verschieben-Symbol im Gruppenkopf entfällt. Alle Mandanten.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/leistungsgruppe-kopieren.md",
+  "depends_on": "_manual/vorlage-leistungsgruppe-upload.json und _manual/zwischenblatt-upload.json – OfferServiceGroupService.php und show.php bauen auf deren Fassung auf (Ausgangs-SHA = baseline_sha256). Laut lesendem Hashabgleich vom 10.11.2026 liegt diese Fassung bereits auf dem Server. Für beide Dateien gilt die Prüfsumme dieses Manifests.",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferServiceGroupCopy.php",
+      "sha256": "35f2ea60e41e144ca00fb927a56164982b53de4de4bcc8caef93c5b3818f6ae7",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "c7135c353e7518e1af380cca2fa7e54b3252322c2c64d73b46ad6881aa334906",
+      "baseline_sha256": "059877a5f10e01791bdc5c18a03deec2cb2f740474ed4c5b3ea04d16759c893e"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferServiceGroupController.php",
+      "sha256": "f635f2f64bc9a6390835988bfd1bdf251f6b601dda3822307581cc785ab7db19",
+      "baseline_sha256": "b9c88518bce144eef7cfe0e98e6773ecde87790327cb849267c9f00371936afc"
+    },
+    {
+      "path": "app/Services/WorkspaceEntityService.php",
+      "sha256": "bd1c28a2c0bc8a6aa1d4e7880dc0f102e9d6c69dee6822deb5ba3f7badeaade5",
+      "baseline_sha256": "061661d54fced4e2d5a9bb7c15f9ec4eee1c6bd6da3702aff6018e9ffa1ab6b4"
+    },
+    {
+      "path": "app/Http/Controller/WorkspaceController.php",
+      "sha256": "d8f8539de74ddd9efcad6aa9ba472cdc3540b078eca8364d503fe292532a912d",
+      "baseline_sha256": "3ba572e9a51091c96283acf1b84903b441fffeb7a9fb817716cdf4f0c9bc03b6"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "de07f38dcefddc6cc0399adfd4986910031baeb9024ed28c38e98eb389134bb0",
+      "baseline_sha256": "2320af6225a2d2c0b9f218cac7d55214c2fac0021aa79557b52f0b1e4902810f"
+    },
+    {
+      "path": "app/Views/offers/service-groups/row-actions.php",
+      "sha256": "cf31e9842fb6366e519b8a18bd4e6930e56ac24ec59f957e5ec5ae5fb42097ca",
+      "baseline_sha256": "3fb391f38039851e75b17d80b56060bfbd2f69a2cdbb8ba434c665f9e268cdaa"
+    },
+    {
+      "path": "public/assets/admin/workspace.js",
+      "sha256": "0842f8ec2837888fe998b66efb7e2ddd14c24d39fb227d2cee325fd9be0c1997",
+      "baseline_sha256": "17ab822740951ae582dfd311f9adde60a7d8e3ad53469e42a1deee7d5aff385d"
+    },
+    {
+      "path": "public/assets/admin/workspace.css",
+      "sha256": "5c679f0b9f8c1fb6b599094e88feba4ff7968a27eff155c3072a9d9ca28b5516",
+      "baseline_sha256": "6836a44b7526098003653a8f69b12a870f9e8735dd358bf1b61a809a9ec1ef20"
+    }
+  ],
+  "order": [
+    "1. Pakete „zwischenblatt“ und „vorlage-leistungsgruppe“ (falls noch nicht geschehen)",
+    "2. Neue Datei: app/Services/OfferServiceGroupCopy.php",
+    "3. Geänderte Dateien: app/Services/OfferServiceGroupService.php, app/Http/Controller/TenantOfferServiceGroupController.php, app/Services/WorkspaceEntityService.php, app/Http/Controller/WorkspaceController.php",
+    "4. Oberfläche: app/Views/offers/show.php, app/Views/offers/service-groups/row-actions.php, public/assets/admin/workspace.js, public/assets/admin/workspace.css",
+    "5. Prüfung: Angebot mit Leistungsgruppe öffnen → Plus im Gruppenkopf → anderes Entwurfsangebot öffnen → Karte „In dieses Angebot einfügen“ → neue Gruppe am Ende prüfen"
+  ],
+  "not_uploaded": [
+    "tests/tenant_offer_service_group_copy_mariadb_test.php",
+    "tests/support/tenant_offer_service_group_copy_cases.php",
+    "tests/support/tenant_offer_service_groups_cases.php",
+    "tests/offer_service_group_copy_browser_test.js",
+    "_manual/leistungsgruppe-kopieren.md",
+    "_manual/33-persoenlicher-schreibtisch.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "evidence": "_manual/nachweise/leistungsgruppe-kopieren-20261110/",
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-leistungsgruppe-kopieren/ (Serverstand per Hashabgleich = lokaler Stand; SHA256SUMS, LIESMICH.md)",
+  "server_state": "Lesender Hashabgleich 10.11.2026: alle 9 Uploaddateien liegen bereits auf dem Server (Server-mtime 13:05:39 UTC, Sekunden nach dem Kopieren in den Projektordner, ohne Upload durch den Agenten). Funktion damit produktiv vorhanden, aber nicht produktiv abgenommen."
+}

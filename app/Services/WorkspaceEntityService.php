@@ -8,7 +8,7 @@ use PDO;
 /** Shared, permission-filtered projections for search, pins and the daily agenda. */
 final class WorkspaceEntityService
 {
-    public const TYPES = ['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde','price_request'=>'Preisanfrage'];
+    public const TYPES = ['lead'=>'Lead','contact'=>'Kontakt','offer'=>'Angebot','tender'=>'Ausschreibung','customer'=>'Kunde','price_request'=>'Preisanfrage','service_group'=>'Leistungsgruppe'];
 
     public function __construct(private PDO $pdo, private array $user, private ?int $tenant, private array $permissions) {}
 
@@ -18,7 +18,9 @@ final class WorkspaceEntityService
         if (!isset(self::TYPES[$type])) throw new \InvalidArgumentException('Unbekannter Eintragstyp.');
         // Spot requests are still a legacy-only workflow. Resolve explicit pins only.
         if ($type === 'price_request' && ($this->tenant !== null || $id === null || $today)) return [];
-        $permission = match ($type) { 'offer', 'price_request'=>'offers.view', 'tender'=>'tenders.view', default=>'customers.view' };
+        // Nutzerauftrag 10.11.2026: Leistungsgruppen werden nur als angeheftete Verweise aufgelöst (keine Suche/Tagesübersicht).
+        if ($type === 'service_group' && ($id === null || $today || $query !== '')) return [];
+        $permission = match ($type) { 'offer', 'price_request', 'service_group'=>'offers.view', 'tender'=>'tenders.view', default=>'customers.view' };
         if (empty($this->permissions[$permission])) return [];
         $actor = (int)($this->user['id'] ?? 0);
         if ($actor <= 0) return [];
@@ -26,6 +28,7 @@ final class WorkspaceEntityService
         [$from,$alias,$title,$status,$extra,$fields] = match ($type) {
             'price_request'=>['spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c ON c.id=COALESCE(spr.customer_id,o.customer_id)','spr','spr.title','spr.status_code',"''",['spr.title']],
             'lead'=>['leads l LEFT JOIN customers c ON c.id=l.customer_id','l','l.subject','l.status_code',"''",['l.subject','c.name','c.main_customer_number']],
+            'service_group'=>['offer_block_instances sg JOIN offers o ON o.id=sg.offer_id JOIN customers c ON c.id=o.customer_id','sg',"COALESCE(NULLIF(sg.title,''),'Leistungsgruppe')",'o.status','o.offer_number',[]],
             'offer'=>['offers o JOIN customers c ON c.id=o.customer_id','o',"COALESCE(NULLIF(o.title,''),o.project_name,o.offer_number)",'o.status','o.offer_number',['o.offer_number','o.title','o.project_name','c.name','c.main_customer_number']],
             'tender'=>['tenders td JOIN customers c ON c.id=td.customer_id','td','td.title','td.status_code',"''",['td.title','c.name','c.main_customer_number']],
             'contact'=>['customer_contacts cc JOIN customers c ON c.id=cc.customer_id','cc',"TRIM(CONCAT_WS(' ',NULLIF(cc.first_name,''),NULLIF(cc.last_name,'')))",'cc.status',"COALESCE(NULLIF(cc.email,''),NULLIF(cc.phone,''),cc.mobile)",['cc.first_name','cc.last_name','cc.email','cc.phone','cc.mobile','c.name','c.main_customer_number']],
@@ -33,11 +36,12 @@ final class WorkspaceEntityService
         };
         if ($type === 'lead') $where[] = 'l.deleted_at IS NULL';
         if ($type === 'tender') $where[] = \App\Tenancy\TenantTenderTrash::activeSql($this->pdo, 'td');
-        if ($type === 'offer') $where[] = 'o.hidden_at IS NULL';
+        if ($type === 'offer' || $type === 'service_group') $where[] = 'o.hidden_at IS NULL';
+        if ($type === 'service_group') $where[] = "sg.is_enabled=1 AND COALESCE(sg.service_group_kind,'')<>''";
         if ($type === 'contact') $where[] = "COALESCE(cc.status,'active')<>'archived'";
         if ($this->tenant !== null) {
             if ($type === 'lead') { $filter = LeadReadFilter::forUser($actor,$this->tenant); $where[]=$filter['where']; $params += $filter['params']; }
-            elseif ($type === 'offer') { $filter=OfferReadFilter::forUser($actor,$this->tenant); $where=array_merge($where,$filter['where']); $params += $filter['params']; }
+            elseif ($type === 'offer' || $type === 'service_group') { $filter=OfferReadFilter::forUser($actor,$this->tenant); $where=array_merge($where,$filter['where']); $params += $filter['params']; }
             else {
                 if ($type==='tender') {
                     $filter=TenantScopeReadFilter::forUser($actor,$this->tenant,'tenders');
@@ -85,7 +89,7 @@ final class WorkspaceEntityService
             } else return [];
             if ($due !== 'NULL') { $where[]="$due < :day_end"; $params[':day_end']=$now->modify('tomorrow')->setTime(0,0)->format('Y-m-d H:i:s'); }
         }
-        $sql="SELECT $alias.id,c.id customer_id,$title title,$status status,$extra extra,c.name customer_name,c.main_customer_number,$due due_at FROM $from WHERE ".implode(' AND ',$where).' ORDER BY '.($currentLeads?'l.updated_at DESC,':($today?"$due ASC,":''))."$alias.id DESC LIMIT ".($currentLeads?'3':($id!==null?'1':($today?'21':'6')));
+        $sql="SELECT $alias.id,c.id customer_id,".($type==='service_group'?'o.id offer_id,':'')."$title title,$status status,$extra extra,c.name customer_name,c.main_customer_number,$due due_at FROM $from WHERE ".implode(' AND ',$where).' ORDER BY '.($currentLeads?'l.updated_at DESC,':($today?"$due ASC,":''))."$alias.id DESC LIMIT ".($currentLeads?'3':($id!==null?'1':($today?'21':'6')));
         $statement=$this->pdo->prepare($sql); $statement->execute($params);
         return array_map(fn(array $row):array=>$this->item($type,$row),$statement->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -97,6 +101,7 @@ final class WorkspaceEntityService
             'price_request'=>'/system/offers/price-requests/show?id='.$id,
             'contact'=>'/system/customers/show?id='.$customer.'&tab=contacts#customer-contact-'.$id,
             'customer'=>'/system/customers/show?id='.$id,
+            'service_group'=>'/system/offers/show?id='.(int)$row['offer_id'].'#moved-'.$id,
             default=>'/system/'.['lead'=>'leads','offer'=>'offers','tender'=>'tenders'][$type].'/show?id='.$id,
         };
         // Legacy tender detail is not tenant-aware yet; use its scoped customer summary.

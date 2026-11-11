@@ -31,11 +31,34 @@
             });
         });
         root.querySelectorAll('[data-pdf-template-form]').forEach(form => {
+            // Zwischenblatt: Schriftgröße am Feld prüfen (gleiche Regel wie serverseitig, 12–72 pt).
+            const interleafSize = form.querySelector('[data-pdf-interleaf-size]');
+            const interleafError = form.querySelector('[data-pdf-interleaf-error]');
+            const interleafMessage = value => {
+                const raw = String(value).trim().replace(',', '.');
+                const size = Number(raw);
+                return /^\d{1,2}(?:\.\d)?$/.test(raw) && size >= 12 && size <= 72 ? '' : 'Bitte eine Schriftgröße zwischen 12 und 72 pt angeben.';
+            };
+            const markInterleaf = message => {
+                if (!interleafSize || !interleafError) return;
+                if (message) interleafSize.setAttribute('aria-invalid', 'true');
+                else interleafSize.removeAttribute('aria-invalid');
+                interleafError.textContent = message;
+                interleafError.hidden = !message;
+            };
+            if (interleafSize) interleafSize.addEventListener('input', () => {
+                if (interleafSize.getAttribute('aria-invalid') === 'true' && !interleafMessage(interleafSize.value)) markInterleaf('');
+            });
             form.addEventListener('submit', async event => {
                 event.preventDefault();
                 const button = form.querySelector('[type=submit]');
                 if (button.disabled) return;
                 const status = form.querySelector('[data-pdf-template-status]');
+                if (interleafSize) {
+                    const message = interleafMessage(interleafSize.value);
+                    markInterleaf(message);
+                    if (message) { interleafSize.focus(); return; }
+                }
                 button.disabled = true;
                 try {
                     const intro = form.elements.namedItem('intro_content');

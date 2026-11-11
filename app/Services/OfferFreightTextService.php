@@ -63,7 +63,7 @@ final class OfferFreightTextService
     {
         // Do not persist tokens or unrelated submitted fields in the recovery draft.
         $allowed = ['freight_text_revision','content','post_content','title','text_align','page_break_mode','edit_status','freight_type',
-            'offer_line_price','offer_row_from','offer_row_until','bulkiness_rows'];
+            'offer_line_price','offer_row_from','offer_row_until','offer_row_per_unit','bulkiness_rows'];
         $draft = [];
         foreach ($post as $key=>$value) {
             if (in_array($key, $allowed, true) || str_starts_with($key, 'matrix_basis_')) $draft[$key] = $value;

@@ -143,6 +143,8 @@ try{
  \App\Services\OfferBlockSectorService::saveCodes($pdo,9,['general']);
  echo "PASS: Sparte Basis getrennt von Allgemein; sechs Systembausteine klassifiziert; Katalog/Angebotsbestand erhalten; Mehrfachauswahl; einmalige Basis-Ladung; Allgemein in Leistungsvorlagen.\n";
  require __DIR__.'/support/offer_legacy_group_drag_cases.php';
+ if(!$dragUi&&!in_array('--ui',$argv,true)&&!defined('DESTINATION_FREIGHT_ORDER_TEST'))require __DIR__.'/support/offer_customs_group_cases.php';
+ if(!$dragUi&&!in_array('--ui',$argv,true)&&!defined('DESTINATION_FREIGHT_ORDER_TEST'))require __DIR__.'/support/offer_template_into_group_cases.php';
  if(defined('DESTINATION_FREIGHT_ORDER_TEST'))require __DIR__.'/support/offer_destination_freight_order_cases.php';
  if(defined('OFFER_ARROW_ORDER_TEST'))require __DIR__.'/support/offer_arrow_order_cases.php';
  if(defined('OFFER_DROP_ORDER_TEST'))require __DIR__.'/support/offer_drop_order_cases.php';

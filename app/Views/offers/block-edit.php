@@ -54,6 +54,9 @@
         echo '<label for="blockPageBreak">Deckblatt / Einleitung im PDF</label><output id="blockPageBreak" class="wc-field__value">'.e($offerBlockContext['cover_intro_mode'] === 'separate' ? 'Auf getrennten Seiten' : 'Gemeinsam auf einer Seite').'</output><p class="w-muted">Durch die PDF-Vorlage festgelegt.</p><input type="hidden" name="page_break_mode" value="'.e($currentPageBreakMode).'">';
     } elseif (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
         echo '<label for="blockPageBreak">Deckblatt / Einleitung im PDF</label><select class="uk-select" id="blockPageBreak" name="page_break_mode"><option value="none"'.selected($introLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option><option value="before"'.selected($introLayoutMode,'before').'>Auf getrennten Seiten</option></select>';
+    } elseif ($editorKind === 'interleaf') {
+        // Nutzerentscheidung 10.11.2026: Das Zwischenblatt steht immer auf einer eigenen PDF-Seite.
+        echo '<label for="blockPageBreak">Seitenumbruch im PDF</label><output id="blockPageBreak" class="wc-field__value">Eigene Seite (Zwischenblatt)</output><input type="hidden" name="page_break_mode" value="before_after">';
     } else {
         echo '<label for="blockPageBreak">Seitenumbruch im PDF</label><select class="uk-select" id="blockPageBreak" name="page_break_mode">';
         foreach (\App\Services\OfferBlockPageFlowService::options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($currentPageBreakMode,$modeKey).'>'.e($modeLabel).'</option>'; }
@@ -559,6 +562,12 @@ HTML;
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
         echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').' readonly>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
+    } elseif ($editorKind === 'interleaf') {
+        echo '<div class="uk-width-1-1"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title">Zwischenblatt</h3></div></header><div class="wc-section__body"><div class="wc-form-grid">';
+        echo '<div class="wc-field wc-form-grid__full"><label for="blockTitle">Überschrift</label><input class="uk-input" id="blockTitle" name="title" value="'.e((string)($block['title'] ?? '')).'" placeholder="'.e((string)($block['library_name'] ?? '')).'"><div class="wc-field__help">Große Überschrift ohne Nummerierung. Ohne Eingabe gilt der Bausteinname.</div></div>';
+        echo '<div class="wc-field wc-form-grid__full"><label for="blockContent">Text</label><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="8" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e((string)($block['content'] ?? '')).'</textarea></div>';
+        echo '</div></div></section></div>';
+        echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif ($isPlainTextEditor) {
         echo '<div class="uk-width-1-1"'.($isLvsBlock ? ' data-lvs-standard'.($lvsProhibited ? ' hidden' : '') : '').'><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">Text / Inhalt</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="8" name="content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($block['content']).'</textarea></div></section></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
@@ -624,12 +633,17 @@ HTML;
     }
     echo '</div></div>';
 
+    if ($editorKind === 'interleaf') {
+        // Überschrift steht im Zwischenblatt-Bereich; Überschrift und Text werden im PDF immer zentriert.
+        echo '<input type="hidden" name="text_align" value="center">';
+    } else {
     echo '<details class="wc-accordion" data-block-details="advanced-settings"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Weitere Einstellungen</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label for="blockTitle">Bausteintitel</label><input class="uk-input" id="blockTitle" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">Erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
     echo '<div class="uk-width-1-2@m"><label for="blockTextAlign">PDF-Textausrichtung</label><select class="uk-select" id="blockTextAlign" name="text_align">';
     foreach (\App\Services\OfferTextAlignmentService::options() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($currentAlign,$alignKey).'>'.e($alignLabel).'</option>'; }
     echo '</select><div class="w-small w-muted">Gilt für den gesamten freien Text dieses Bausteins.</div></div>';
     echo '</div></div></details>';
+    }
 
     if (($block['block_code'] ?? '') === 'surcharge.svs' && $svsReady) {
         echo '<div data-svs-standard'.($svsProhibited ? ' hidden' : '').'>';

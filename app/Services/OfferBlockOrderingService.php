@@ -10,6 +10,9 @@ use Throwable;
 /** Gemeinsame Reihenfolge für Angebotsansicht, PDF und Bausteinvorlagen. */
 final class OfferBlockOrderingService
 {
+    /** Sortieranker eines Zwischenblatts ohne folgenden Hauptpunkt; liegt hinter jeder sichtbaren Nummer. */
+    public const INTERLEAF_END_ANCHOR = '999999';
+
     public static function sortWithNumbers(array $blocks, array $numbers): array {
         usort($blocks, function(array $a, array $b) use ($numbers): int {
             $numA = $numbers[(int)($a['id'] ?? 0)] ?? ($a['display_number'] ?? '');
@@ -147,11 +150,16 @@ final class OfferBlockOrderingService
         $logisticsMap = $layout !== null ? OfferStructureService::adminNumberMapForSuperblock($blocks, 'logistics_container', $layout) : OfferBlockNumberingService::logisticsGroupNumberMap($blocks);
         $contactMap = $layout !== null ? OfferStructureService::adminNumberMapForSuperblock($blocks, 'contact_container', $layout) : OfferBlockNumberingService::contactGroupNumberMap($blocks);
         $groupMap = $logisticsMap + $contactMap;
-        usort($blocks, function(array $a, array $b) use ($groupMap): int {
+        $interleafAnchors = self::interleafAnchors($blocks, $layout);
+        usort($blocks, function(array $a, array $b) use ($groupMap, $interleafAnchors): int {
             $idA = (int)($a['id'] ?? 0);
             $idB = (int)($b['id'] ?? 0);
             $numA = isset($groupMap[$idA]) ? (string)$groupMap[$idA]['number'] : (string)($a['display_number'] ?? '');
             $numB = isset($groupMap[$idB]) ? (string)$groupMap[$idB]['number'] : (string)($b['display_number'] ?? '');
+            $interleafA = array_key_exists($idA, $interleafAnchors);
+            $interleafB = array_key_exists($idB, $interleafAnchors);
+            if ($interleafA) { $numA = $interleafAnchors[$idA]; }
+            if ($interleafB) { $numB = $interleafAnchors[$idB]; }
 
             $exemptA = trim($numA) === '' && OfferBlockNumberingService::isExempt($a);
             $exemptB = trim($numB) === '' && OfferBlockNumberingService::isExempt($b);
@@ -159,6 +167,8 @@ final class OfferBlockOrderingService
 
             $cmp = strcmp(OfferBlockNumberingService::sortKey($numA), OfferBlockNumberingService::sortKey($numB));
             if ($cmp !== 0) { return $cmp; }
+            // Ein Zwischenblatt steht vor dem Hauptpunkt, dessen Nummer es als Anker trägt.
+            if ($interleafA !== $interleafB) { return $interleafA ? -1 : 1; }
 
             $parentA = isset($groupMap[$idA]) ? (int)$groupMap[$idA]['parent_id'] : 0;
             $parentB = isset($groupMap[$idB]) ? (int)$groupMap[$idB]['parent_id'] : 0;
@@ -174,6 +184,37 @@ final class OfferBlockOrderingService
             return $idA <=> $idB;
         });
         return $blocks;
+    }
+
+    /**
+     * Zwischenblätter (Nutzerauftrag 10.11.2026) tragen keine Nummer. Ihre Position folgt der
+     * Angebotsstruktur: Anker ist die sichtbare Nummer des nächsten nummerierten Hauptpunkts,
+     * ohne folgenden Hauptpunkt ein Anker hinter allen Nummern (Dokumentende). Der Anker dient nur
+     * der Sortierung und wird nie als Nummer angezeigt.
+     *
+     * @return array<int,string> Instanz-ID => Ankernummer
+     */
+    public static function interleafAnchors(array $blocks, ?OfferStructureLayout $layout = null): array {
+        $hasInterleaf = false;
+        foreach ($blocks as $block) {
+            if (OfferBlockEditorRegistry::isInterleaf($block)) { $hasInterleaf = true; break; }
+        }
+        if (!$hasInterleaf) { return []; }
+        $units = $layout !== null ? $layout->units($blocks) : OfferStructureService::units($blocks);
+        $anchors = [];
+        $pending = [];
+        foreach ($units as $unit) {
+            $parent = (array)($unit['parent'] ?? []);
+            $parentId = (int)($parent['id'] ?? 0);
+            if ($parentId <= 0) { continue; }
+            if (OfferBlockEditorRegistry::isInterleaf($parent)) { $pending[] = $parentId; continue; }
+            $number = trim((string)($parent['display_number'] ?? ''));
+            if ($number === '' || !$pending) { continue; }
+            foreach ($pending as $interleafId) { $anchors[$interleafId] = $number; }
+            $pending = [];
+        }
+        foreach ($pending as $interleafId) { $anchors[$interleafId] = self::INTERLEAF_END_ANCHOR; }
+        return $anchors;
     }
 
     public static function prepareInstances(array $blocks, ?OfferStructureLayout $layout = null): array {

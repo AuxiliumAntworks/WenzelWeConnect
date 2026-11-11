@@ -138,11 +138,21 @@ ADR-Zuschlag in % oder € je Lademittel, Infrastrukturbeitrag in € oder % des
   „Gewicht“ wird je Relation nur gedruckt, wenn mindestens ein Preis der Relation ein Gewicht hat.
 - „Anzahl × Lademittel“ steht im PDF als eigene Detailzeile „Lademittel“ (nicht mehr in der Preiszeile).
 - ADR: „inkl. ADR-Zuschlag …“ klein unter dem Betrag; Folgezeile „zzgl. ADR-Zuschlag …“ über die Textspalten.
-- Überschrift der Preisspalte im PDF bleibt „Preis“.
+- Überschrift der Preisspalte im PDF: „Preis je LE“ (Nachtrag 10.11.2026; zuvor „Preis“).
 - Eindeutigkeit je Relation: Gewicht × Fixplatz × Zustand (Gewicht ohne Groß-/Kleinschreibung verglichen).
 - Zuschläge „je Relation berechnen“: Gewicht in der Bezeichnung, wenn erfasst.
 - Gilt für alle PDF-Vorlagen.
+- Nachtrag: Stehen alle Preise einer Relation auf „k. A.“, wird die PDF-Spalte „Zustand“ nicht gedruckt.
+- Nachtrag: „Anzahl × Lademittel“ als erste PDF-Spalte „Ladeeinheit“ vor „Gewicht“ (jede Zeile); ersetzt die Detailzeile „Lademittel“. Nur PDF.
 - Umsetzung: `_manual/intermodal-gewicht.md`.
+
+## PDF-Schalter je Relation (Nutzerentscheidungen 10.11.2026)
+
+- „Fixplatz im PDF“: Checkbox je Relation in der Titelzeile „Preise“ (alle Geräte), Standard ein. Aus: Spalte „Fixplatz“ und „Fixplätze je Werktag“ entfallen im PDF, „ohne/mit Fixplatz“ auch in Textfassung und Zuschlagsbezeichnungen. Ausschalten nur ohne Preis „mit Fixplatz“ (Speichern wird verhindert).
+- „Merkmale im PDF“: ein Schalter je Relation in eigener Zeile unter den Merkmal-Checkboxen. Aus: ganze Zeile „Merkmale“ (inkl. B2B/B2C) im PDF und „ADR: …“ in der Textfassung entfallen, der ADR-Zuschlag bleibt.
+- Vorbelegung Merkmale: Direkt ein, Neutral aus. Das gilt für neue Relationen, beim Wechsel auf Neutral und für gespeicherte Neutral-Relationen ohne Einstellung.
+- Offen: Verhalten beim Wechsel Neutral → Direkt (derzeit keine automatische Änderung).
+- Umsetzung: `_manual/intermodal-pdf-schalter.md`.
 
 ## Arbeitspakete
 

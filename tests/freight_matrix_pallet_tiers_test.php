@@ -28,7 +28,7 @@ foreach($variants as $variant) foreach([null,'VP'] as $basis){
 foreach(['FP','PP','GW'] as $basis)tierAssert(!Selection::validate($input,$basis)['ok'],'Wrong basis accepted.');
 foreach([
  str_replace('ZONE 6','ZONE 5',$input),str_replace('Graz','',$input),str_replace('Graz',str_repeat('X',121),$input),str_replace('Graz','<script>x</script>',$input),
- str_replace('bis 5 Pal.','bis 3 Pal.',$input),str_replace('bis 5 Pal.','bis 2 Pal.',$input),str_replace('bis 3 Pal.','bis 0 Pal.',$input),str_replace('bis 3 Pal.','3 Pal.',$input),str_replace('bis 3 Pal.','bis 100000 Pal.',$input),
+ str_replace('bis 5 Pal.','bis 3 Pal.',$input),str_replace('bis 5 Pal.','bis 2 Pal.',$input),str_replace('bis 3 Pal.','bis 0 Pal.',$input),str_replace('bis 3 Pal.','bis 100000 Pal.',$input),
  str_replace('30,41','',$input),str_replace('30,41','bad 30,41',$input),str_replace('30,41','30,41,00',$input),str_replace('30,41','99999999999',$input),
  str_replace("\tGraz\t","\tGraz\t\t",$input),$input.$lines[10],str_replace($lines[1]."\n",'',$input),$input."wrong row\n",$input."bis 40 Pal.\t1\t2\t3\t4\t5\t6\n",str_replace('bis 3 Pal.','Komplett',$input),
 ] as $invalid)tierAssert(!Selection::validate($invalid,'VP')['ok'],'Invalid input accepted.');
@@ -49,3 +49,12 @@ foreach([str_replace("\t\t\tSpar 4614 Marchtrenk","\t\t\t".str_repeat('X',110),$
 $fp=Selection::validate($eup,'FP');tierAssert($fp['ok']&&$fp['rows'][0]['label']==='bis 33 Pal.'&&$fp['rows'][0]['mode']==='FP'&&$fp['rows'][0]['prices'][1]===545.0,'FP Eup tier not kept per load unit.');
 tierAssert(!Selection::validate($eup,'PP')['ok'],'Wrong basis accepted for Eup.');
 echo "Pallet tiers: 54 exact totals, 9 tiers, 6 variable text zones, shared Stückgut calculation, formats and rejection passed\n";
+
+// Nutzerentscheidung 10.11.2026: „x Lademittel“ ist in Staffeltabellen für jede Menge zulässig
+// (genau diese Menge); Sendungspreise bleiben unverändert, kein Info-Text.
+$exact=Selection::validate(str_replace('bis 3 Pal.','3 Pal.',$input),'VP');
+tierAssert($exact['ok'],'Exact quantity rejected: '.implode('; ',$exact['errors']));
+tierAssert($exact['rows'][1]['label']==='3 Pal.'&&$exact['rows'][1]['pallet_count']===3&&$exact['rows'][1]['info']==='','Exact quantity row.');
+tierAssert(array_values($exact['rows'][1]['prices'])===tierPrices()[1],'Exact quantity shipment price multiplied.');
+tierAssert(!Tier::isBound('3 Pal.')&&Tier::definition('3 Pal.')===null,'Stored label semantics changed.');
+echo "OK exact quantities\n";

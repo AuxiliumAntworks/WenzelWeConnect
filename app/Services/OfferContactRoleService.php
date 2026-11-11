@@ -9,7 +9,7 @@ use Throwable;
 final class OfferContactRoleService
 {
     public static function conditions(PDO $pdo, string $role, string $alias = 'wc'): array {
-        $role = in_array($role, ['processor','sales','dispatcher','area_lead','mailbox'], true) ? $role : 'processor';
+        $role = in_array($role, ['processor','sales','dispatcher','area_lead','mailbox','warehouse'], true) ? $role : 'processor';
         $conditions = [];
         $joins = '';
         if ($role === 'sales' && \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts', 'is_sales')) {
@@ -26,7 +26,7 @@ final class OfferContactRoleService
             $quotedCodes = array_map(static fn(string $code): string => $pdo->quote($code), $roleCodes);
             $activeRoleSql = \App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contact_roles', 'is_active') ? ' AND COALESCE(cr_role_check.is_active,1)=1' : '';
             $conditions[] = '(cr_role_check.code IN ('.implode(',', $quotedCodes).')'.$activeRoleSql.')';
-            if (in_array($role, ['dispatcher','area_lead'], true)) {
+            if (in_array($role, ['dispatcher','area_lead','warehouse'], true)) {
                 return ['joins' => $joins, 'where' => '(' . implode(' OR ', $conditions) . ')'];
             }
             if ($role === 'mailbox') { $conditions[] = '(LOWER(cr_role_check.name) LIKE "%auftrag%" OR LOWER(cr_role_check.name) LIKE "%mail%" OR LOWER(cr_role_check.name) LIKE "%postfach%")'; }
@@ -142,7 +142,16 @@ final class OfferContactRoleService
             'dispatcher' => ['label'=>'Disponent', 'contacts'=>self::safeOptions($pdo, 'dispatcher',$tenant), 'required'=>false],
             'area_lead' => ['label'=>'Bereichsleitung', 'contacts'=>self::safeOptions($pdo, 'area_lead',$tenant), 'required'=>false],
             'mailbox' => ['label'=>'Auftragsmail', 'contacts'=>self::safeOptions($pdo, 'mailbox',$tenant), 'required'=>false],
-        ];
+        ] + (self::warehouseReady($pdo) ? ['warehouse' => ['label'=>'Lagerverwaltung', 'contacts'=>self::safeOptions($pdo, 'warehouse',$tenant), 'required'=>false, 'multiple'=>true]] : []);
+    }
+
+    /**
+     * Ansprechpartner-Kategorie „Lagerverwaltung“ (Nutzerauftrag 10.11.2026) ist erst nach
+     * Migration 499 aktiv: Die Migration erweitert zuerst die Zuordnungsrolle und legt danach
+     * die Ansprechpartner-Rolle an. Ohne aktive Rolle bleibt der bisherige Ablauf unverändert.
+     */
+    public static function warehouseReady(PDO $pdo): bool {
+        return self::idForCode($pdo, 'warehouse') > 0;
     }
 
     public static function dailyPriceLibraryId(): int {

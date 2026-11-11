@@ -79,6 +79,30 @@ const shots=process.env.OFFER_VALIDATION_PANEL_SHOTS||'';
 
   // Ohne Bearbeitungsrecht keine Aktionen.
   page=await open('many',width,'view');assert.equal(await page.locator('.w-validation-panel__action').count(),0);await page.context().close();
+
+  // Leistungsgruppenmodus (Nutzerauftrag 10.11.2026): Schreibweg der Bausteinauswahl, Zielgruppe direkt bzw. zur Auswahl.
+  page=await open('groups',width);
+  const forms=page.locator('.w-validation-panel__action form');assert.equal(await forms.count(),3);
+  for(let i=0;i<3;i++){assert.equal(await forms.nth(i).getAttribute('action'),'/system/offers/service-groups');assert.equal(await forms.nth(i).locator('input[name=action]').inputValue(),'load_block');assert.equal(await forms.nth(i).locator('input[name=revision]').inputValue(),'b'.repeat(64));}
+  assert.equal(await forms.nth(0).locator('input[type=hidden][name=group_id]').inputValue(),'101');assert.equal(await forms.nth(0).locator('select').count(),0);
+  assert.deepEqual(await forms.nth(1).locator('select[name=group_id] option').evaluateAll(o=>o.map(x=>x.value)),['','101','102']);
+  assert.equal(await forms.nth(2).locator('[name=group_id]').count(),0);
+  g=await geometry(page);assert.equal(g.overflow,false,'overflow groups '+suffix);assert.deepEqual(g.clipped,[]);assert.deepEqual(g.wrappedButtons,[]);assert.deepEqual(g.smallTargets,[]);
+  // Pflichtauswahl: ohne Gruppe kein Absenden (Browservalidierung), Fehlermarkierung bleibt am Feld.
+  const groupSelect=forms.nth(1).locator('select[name=group_id]');
+  let posted=0;page.on('request',r=>{if(r.method()==='POST')posted++;});
+  await forms.nth(1).locator('button[type=submit]').click();await page.waitForTimeout(100);
+  assert.equal(posted,0,'Absenden ohne Leistungsgruppe');
+  assert.equal(await groupSelect.getAttribute('aria-invalid'),'true');
+  assert.equal(await groupSelect.evaluate(s=>document.activeElement===s),true);
+  const err=page.locator('#'+(await groupSelect.getAttribute('aria-describedby')));
+  assert.equal((await err.innerText()).trim(),'Bitte eine Leistungsgruppe auswählen.');
+  await page.waitForTimeout(500);
+  assert.equal(await groupSelect.evaluate(s=>getComputedStyle(s).borderTopColor),await page.evaluate(()=>{const p=document.createElement('select');p.className='uk-select';p.setAttribute('aria-invalid','true');document.body.append(p);const c=getComputedStyle(p).borderTopColor;p.remove();return c;}));
+  await shot(page,'pruefung-leistungsgruppen-fehler-'+suffix);
+  await groupSelect.selectOption('102');
+  assert.equal(await groupSelect.getAttribute('aria-invalid'),null);assert.equal(await err.isHidden(),true);
+  await shot(page,'pruefung-leistungsgruppen-'+suffix);await page.context().close();
  }
  assert.deepEqual(errors,[]);
  console.log('offer validation panel browser test passed');

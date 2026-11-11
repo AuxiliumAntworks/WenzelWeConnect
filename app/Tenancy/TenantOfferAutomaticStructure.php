@@ -171,7 +171,7 @@ final class TenantOfferAutomaticStructure
             $parentId = (int)($parent['id'] ?? 0);
             if ($parentId <= 0) { continue; }
             $area = $layout->area($parent);
-            if ($area === 'front' || \App\Services\OfferBlockNumberingService::isExempt($parent)) {
+            if ($area === 'front' || \App\Services\OfferBlockNumberingService::isUnnumbered($parent)) {
                 $numbers[$parentId] = '';
                 continue;
             }
@@ -180,7 +180,7 @@ final class TenantOfferAutomaticStructure
                 $childId = (int)($child['id'] ?? 0);
                 if ($childId <= 0) { continue; }
                 $childArea = $layout->area($child);
-                $numbers[$childId] = \App\Services\OfferBlockNumberingService::isExempt($child)
+                $numbers[$childId] = \App\Services\OfferBlockNumberingService::isUnnumbered($child)
                     ? ''
                     : $numberForArea($childArea);
             }

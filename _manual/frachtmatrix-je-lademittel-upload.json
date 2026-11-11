@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "Matrix-Editor: Checkbox „je Lademittel“ bei jeder Mengenzeile (wie Ab/Bis; Änderung 10.11.2026), Zusatz „je <Lademittel>“ in der Zeilenbezeichnung (Editor/PDF), nur Darstellung. Import VP: „ab N“ zugelassen und markiert, Preis unverändert.",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-je-lademittel.md",
+  "order": [
+    "app/Services/OfferFreightRowLabelService.php",
+    "app/Services/FreightMatrixShipmentTierService.php",
+    "app/Services/OfferFreightLoadingUnits.php",
+    "app/Services/OfferFreightTextService.php",
+    "app/Services/FreightMatrixPalletTierParser.php",
+    "app/Services/FreightMatrixLayoutImport.php",
+    "app/Services/OfferFreightSaveService.php",
+    "app/Views/offers/freight-row-label.php",
+    "public/assets/admin/offer-freight-row-label.js"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/OfferFreightRowLabelService.php",
+      "sha256": "5c0b877cf0fda0df42bc34ce58e5e5f284faf0e0b4c58d339f50a67be8c0c396",
+      "baseline_sha256": "06fd396fd878de952be04a3e587737473a9cb31c2a82a5f18e7bfe41d115da26",
+      "server_sha256_before": "06fd396fd878de952be04a3e587737473a9cb31c2a82a5f18e7bfe41d115da26"
+    },
+    {
+      "path": "app/Services/FreightMatrixShipmentTierService.php",
+      "sha256": "32ebe0700276f41b69610c2176cc402a0bba0ef13379a7b5259d97a6fa770353",
+      "baseline_sha256": "594262416eeb82c911ae7999c114d6ea53c8e6befd22f0ba4fed77a2f21f487d",
+      "server_sha256_before": "594262416eeb82c911ae7999c114d6ea53c8e6befd22f0ba4fed77a2f21f487d"
+    },
+    {
+      "path": "app/Services/OfferFreightLoadingUnits.php",
+      "sha256": "31b76e86400dc26b265fa6f757791313b06fd20049128ebcd764622446d53229",
+      "baseline_sha256": "973eb58a15e75e1fab065ffcc6d1e2c7315e6bf04518cb98eaa32c1e9e51839f",
+      "server_sha256_before": "973eb58a15e75e1fab065ffcc6d1e2c7315e6bf04518cb98eaa32c1e9e51839f"
+    },
+    {
+      "path": "app/Services/OfferFreightTextService.php",
+      "sha256": "0d14cdec9dba0b86342c69de9fe4928d9c4670eee0552c580581992c6608d8ce",
+      "baseline_sha256": "7127571f66da03a7cbb52787d2dd63905675e67b2e17f289d9d3f751fedd9224",
+      "server_sha256_before": "7127571f66da03a7cbb52787d2dd63905675e67b2e17f289d9d3f751fedd9224"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "bb795f0af7eb1ee58e7a4b5a6752733fc91b456acb7a56f7edd43315c2026b81",
+      "baseline_sha256": "f2a5b75660b346a01508ac74057608c1965a0460a3c221918a261d537ba68baf",
+      "server_sha256_before": "f2a5b75660b346a01508ac74057608c1965a0460a3c221918a261d537ba68baf"
+    },
+    {
+      "path": "app/Services/FreightMatrixLayoutImport.php",
+      "sha256": "2f44ce09669b3c2eacccc7af901bf243389e5fa71edab3a3f46975512de09b53",
+      "baseline_sha256": "16377141cbed5e9be98870558229eed003eb1b1c91e6bf8576c17c0b525d2710",
+      "server_sha256_before": "16377141cbed5e9be98870558229eed003eb1b1c91e6bf8576c17c0b525d2710"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "c15f26e4326c1f461ffe23cc90937fd5177a745c866fff9084b05133ea994944",
+      "baseline_sha256": "7819b59d789dd1e6f7bc04b9902beee73ec1b5338e2066d0b26522c1ad614031",
+      "server_sha256_before": "7819b59d789dd1e6f7bc04b9902beee73ec1b5338e2066d0b26522c1ad614031"
+    },
+    {
+      "path": "app/Views/offers/freight-row-label.php",
+      "sha256": "be855d4a73e8366afbd7a9506a0804b2970c24da73a96ad567513201cd350afe",
+      "baseline_sha256": "4c75f5fa8066c43833a3837d44c86a394c3154e3ff8be38d153874f8c2bec1eb",
+      "server_sha256_before": "4c75f5fa8066c43833a3837d44c86a394c3154e3ff8be38d153874f8c2bec1eb"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-row-label.js",
+      "sha256": "3c1c68754e7f458ba152a06bb2ebc7b512106a4a4444ee568752b2938803961c",
+      "baseline_sha256": "8c08352aa4ef61a0cf60f5674cfb8efd6a9d7b1c223d367d904cbaaf78bf57bb",
+      "server_sha256_before": "8c08352aa4ef61a0cf60f5674cfb8efd6a9d7b1c223d367d904cbaaf78bf57bb"
+    }
+  ],
+  "test_files_not_required_on_server": [
+    {
+      "path": "tests/offer_freight_per_unit_label_test.php",
+      "sha256": "c7e1514b8caecb6ec6ef1dacae38b49184ed45f8d680fef5113c44a9ea66531e"
+    },
+    {
+      "path": "tests/offer_freight_per_unit_browser_test.cjs",
+      "sha256": "7bbb8113fdde471621cec4e4000b934dfa6f3b174caabadc7173254fcbb6606e"
+    },
+    {
+      "path": "tests/freight_matrix_ibc_tiers_test.php",
+      "sha256": "a29d37a1689abe94a6c86b6dcf446fdc6a3d04536fb2c469e5928fb562382c92"
+    },
+    {
+      "path": "tests/support/offer_freight_until_quantity_page.php",
+      "sha256": "72ecfebd52e482202d9d671362cc9ab5163a09f28b15ff149bb9d9ae7471cc49"
+    },
+    {
+      "path": "tests/offer_freight_row_label_test.php",
+      "sha256": "0b98be9e51c87db307dc65a7613b570383fb46d5639bf6c78e383021a8893522"
+    }
+  ],
+  "requires": "frachtmatrix-mengen-lademittel (Server 14:19:50 UTC) und frachtmatrix-regel-erkennung (Server 14:40:48 UTC)",
+  "asset_version": "offer-freight-row-label.js wird in freight.php per Inhalts-Hash versioniert",
+  "backup": "../WeConnect-Sicherungen/20261110-frachtmatrix-je-lademittel/",
+  "evidence": "_manual/nachweise/frachtmatrix-je-lademittel-20261110/",
+  "backup_change_visibility": "../WeConnect-Sicherungen/20261110-frachtmatrix-je-lademittel-immer/"
+}

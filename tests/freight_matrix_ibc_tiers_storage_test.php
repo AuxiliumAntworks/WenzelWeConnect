@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Nutzerentscheidung 09.11.2026: tier load units are matched against the load-unit catalog,
-// unknown units are „Sonderformat“, a different matrix load unit stops the import unchanged.
+// unknown units are „Sonderformat“; since 10.11.2026 a matrix load unit (form) always wins.
 require __DIR__.'/freight_matrix_ibc_tiers_test.php';
 use App\Services\FreightMatrixImportService;
 
@@ -63,17 +63,23 @@ try {
     ibcTierCheck(array_column($offer, 'from_text') === ['1 IBC','bis 3 IBC','bis 5 IBC','ab 6 IBC'] && array_map('intval', array_column($offer, 'pallet_count')) === [1,3,5,6], 'Offer labels differ.');
     ibcTierCheck((float)$pdo->query("SELECT net_price FROM offer_freight_tariff_lines WHERE offer_id=77 AND from_text='bis 3 IBC' ORDER BY sort_order LIMIT 1")->fetchColumn() === 35.5, 'Offer unit price changed.');
 
-    // 3) Different load units stop the import before anything is written.
-    foreach ([[2, $input, 'Das Lademittel „IBC“ passt nicht zum Lademittel der Matrix „Europalette“.'],
-              [1, str_replace('IBC', 'Kanister', $input), 'Das Lademittel „Kanister“ (nicht hinterlegt, daher Sonderformat) passt nicht zum Lademittel der Matrix „IBC Container“.'],
-              [1, str_replace('IBC', 'Halbpalette', $input), 'Das Lademittel „Halbpalette“ passt nicht zum Lademittel der Matrix „IBC Container“.'],
-              [1, str_replace('IBC', 'HP', $input), 'Das Lademittel „HP“ passt nicht zum Lademittel der Matrix „IBC Container“.'],
-              [1, str_replace('IBC', 'Einwegpalette 90/64', $input), 'Das Lademittel „Einwegpalette 90/64“ (nicht hinterlegt, daher Sonderformat) passt nicht'],
-             ] as [$set, $variant, $message]) {
+    // 3) Nutzerentscheidung 10.11.2026: das Lademittel kommt aus dem Formular (Matrix).
+    //    Eine abweichende Einheit in der Tabelle wird ignoriert; die Zeilen erhalten das
+    //    Lademittel der Matrix. Geprüft in einer zurückgerollten Transaktion.
+    foreach ([[2, $input, ['1 EUP','bis 3 EUP','bis 5 EUP','ab 6 EUP'], 'EUR_120X80'],
+              [1, str_replace('IBC', 'Kanister', $input), ['1 IBC','bis 3 IBC','bis 5 IBC','ab 6 IBC'], 'IBC'],
+              [1, str_replace('IBC', 'Halbpalette', $input), ['1 IBC','bis 3 IBC','bis 5 IBC','ab 6 IBC'], 'IBC'],
+              [1, str_replace('IBC', 'FP', $input), ['1 IBC','bis 3 IBC','bis 5 IBC','ab 6 IBC'], 'IBC'],
+              [1, str_replace(['bis 3 IBC', 'IBC'], ['3 FP', 'FP'], $input), ['1 IBC','3 IBC','bis 5 IBC','ab 6 IBC'], 'IBC'],
+             ] as [$set, $variant, $expectedLabels, $expectedCode]) {
         $before = $state();
-        try { $service->import($pdo, $set, $variant, true, true, 'AT 8141 Synthetic', 'FP'); throw new LogicException('Mismatch accepted: '.$message); }
-        catch (RuntimeException $e) { ibcTierCheck(str_starts_with($e->getMessage(), $message), 'Message: '.$e->getMessage()); }
-        ibcTierCheck($state() === $before, 'Rejected import wrote data.');
+        $pdo->beginTransaction();
+        try {
+            $service->import($pdo, $set, $variant, true, true, 'AT 8141 Synthetic', 'FP');
+            ibcTierCheck($labels($set) === $expectedLabels, 'Matrix load unit not used: '.implode(', ', $labels($set)));
+            ibcTierCheck($unit($set)['pallet_type_code'] === $expectedCode, 'Matrix load unit changed.');
+        } finally { $pdo->rollBack(); }
+        ibcTierCheck($state() === $before, 'Rollback incomplete.');
     }
 
     // 4) A matrix without a load unit takes over the recognised unit or „Sonderformat“.
@@ -98,6 +104,16 @@ try {
     $service->import($pdo, 6, $vpInput, true, true, 'AT 8141 Synthetic', 'VP');
     ibcTierCheck($labels(6) === ['1 IBC','bis 3 IBC','bis 5 IBC'] && $unit(6)['import_price_basis'] === 'VP' && (float)$rows(6)[5]['net_price'] === 35.5 && $rows(6)[5]['info_text'] === 'Pauschalpreis bis zur angegebenen Menge', 'VP tiers.');
 
+    // 6b) Nutzerentscheidung 10.11.2026: „x Lademittel“ mit Sendungspreis wird unverändert gespeichert (keine Multiplikation).
+    $before = $state();
+    $pdo->beginTransaction();
+    try {
+        $service->import($pdo, 6, str_replace('bis 3 IBC', '3 IBC', $vpInput), true, true, 'AT 8141 Synthetic', 'VP');
+        $exactRow = array_values(array_filter($rows(6), static fn(array $row): bool => $row['row_label'] === '3 IBC'));
+        ibcTierCheck($labels(6) === ['1 IBC','3 IBC','bis 5 IBC'] && count($exactRow) === 5 && (float)$exactRow[0]['net_price'] === 35.5 && (int)$exactRow[0]['pallet_count'] === 3 && (string)$exactRow[0]['info_text'] === '', 'VP exact quantity stored.');
+    } finally { $pdo->rollBack(); }
+    ibcTierCheck($state() === $before, 'Rollback incomplete (VP exact).');
+
     // 7) A late database failure rolls back the unit assignment together with prices.
     $pdo->exec('UPDATE freight_tariff_sets SET pallet_type_code=NULL,pallet_type_name=NULL,loading_equipment_code=NULL,loading_equipment_name=NULL WHERE id=3');
     $pdo->exec("CREATE TRIGGER fail_ibc_price BEFORE INSERT ON freight_tariff_prices FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic failure'");
@@ -105,7 +121,7 @@ try {
     try { $service->import($pdo, 3, str_replace('IBC', 'Kanister', $input), true, true, 'AT 8141 Synthetic', 'FP'); throw new LogicException('DB failure missing.'); }
     catch (PDOException) { ibcTierCheck($state() === $before, 'Late failure left partial changes.'); }
     $pdo->exec('DROP TRIGGER fail_ibc_price');
-    echo "IBC tier storage: 20 unit prices/labels/quantities, offer copy, 5 rejected mismatches without writes, IBC/Sonderformat assignment, unitless rows, VP and atomic failure passed\n";
+    echo "IBC tier storage: 20 unit prices/labels/quantities, offer copy, 5 table units ignored in favour of the matrix load unit, IBC/Sonderformat assignment, unitless rows, VP and atomic failure passed\n";
 } finally {
     (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, null);
     $pdo->exec('DROP DATABASE `'.$database.'`');

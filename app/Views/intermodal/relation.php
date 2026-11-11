@@ -5,6 +5,7 @@ $base='spot_request_ftl_relations['.$index.']';
 $isTemplate=$index==='__FTL_INDEX__';
 $uid=$isTemplate ? '__UID__' : 'im'.bin2hex(random_bytes(4));
 $view=RelationData::view($relation);
+$neutral=!empty($neutral);
 $loading=\App\Services\FreightLoadingTypeService::normalize((string)($relation['loading_type'] ?? 'side'));
 $preserve=!empty($relation['preserve_missing_countries']);
 $senderStops=$preserve ? (array)($relation['sender_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation,'sender',true);
@@ -94,7 +95,12 @@ $summaryParts=array_values(array_filter([
     </div>
 
     <div class="w-intermodal-relation__block" data-intermodal-prices>
-        <div class="wc-table-heading"><h5 class="wc-table-heading__title">Preise</h5></div>
+        <div class="wc-table-heading">
+            <h5 class="wc-table-heading__title">Preise</h5>
+            <?php /* „Fixplatz im PDF“ je Relation (Nutzerauftrag 10.11.2026), auf allen Geräten in der Titelzeile. */ ?>
+            <input type="hidden" name="<?= e($base) ?>[pdf_fixed_slot]" value="0">
+            <label class="wc-check"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[pdf_fixed_slot]" value="1"<?= RelationData::showsFixedSlot($view)?' checked':'' ?> data-intermodal-pdf-fixed-slot><span class="wc-check__text">Fixplatz im PDF</span></label>
+        </div>
         <div class="wc-table-wrap">
             <table class="wc-table wc-table--responsive w-intermodal-table">
                 <thead><tr><th scope="col">Gewicht</th><th scope="col">Fixplatz</th><th scope="col">Zustand</th><th scope="col" class="w-intermodal-table__numeric">Preis €</th><th scope="col"><span class="uk-hidden-visually">Aktion</span></th></tr></thead>
@@ -135,6 +141,11 @@ $summaryParts=array_values(array_filter([
             <input type="hidden" name="<?= e($base) ?>[<?= e($key) ?>]" value="0">
             <label class="wc-check"<?= $key==='b2c' ? ' data-intermodal-direct-visible' : '' ?>><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[<?= e($key) ?>]" value="1"<?= $flag($key)?' checked':'' ?>><span class="wc-check__text"><?= e($label) ?></span></label>
             <?php endforeach; ?>
+        </div>
+        <?php /* „Merkmale im PDF“ je Relation in eigener Zeile (Nutzerauftrag 10.11.2026); Vorbelegung bei Neutral aus. */ ?>
+        <div class="wc-actions w-intermodal-relation__flags">
+            <input type="hidden" name="<?= e($base) ?>[pdf_features]" value="0">
+            <label class="wc-check"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[pdf_features]" value="1"<?= RelationData::showsFeatures($view,$neutral)?' checked':'' ?> data-intermodal-pdf-features><span class="wc-check__text">Merkmale im PDF</span></label>
         </div>
         <div class="wc-form-grid w-intermodal-relation__adr-fields" data-intermodal-adr-fields<?= $flag('adr') ? '' : ' hidden' ?>>
             <div class="wc-field">

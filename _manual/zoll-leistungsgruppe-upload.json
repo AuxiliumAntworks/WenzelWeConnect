@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_already_on_server_without_agent_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsprüfung im Leistungsgruppenmodus: Aktionen „Baustein hinzufügen“ fügten nichts ein (alter Ladeweg /system/offers/load-block-group leitet bei OFFER_SERVICE_GROUPS=1 ohne Änderung zurück). Neu: Prüfpunkt-Aktionen nutzen den Leistungsgruppen-Ladeweg; Zollbaustein wird je Leistungsgruppe mit Nicht-EU-Relation geprüft und direkt in diese Gruppe eingefügt; Zollbaustein wiederholbar.",
+  "online_writes": "none by agent; files and the effect of migration 497 were found on the server 10:08–10:16 UTC without agent upload (origin unknown, see note)",
+  "migration": "_database/migrations/497_customs_block_repeatable.sql",
+  "env_changes": "none",
+  "instructions": "_manual/zoll-leistungsgruppe.md",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferCustomsGroupCheck.php",
+      "sha256": "d429eaf3cc5bc3d27cd5b4b43fe909edfce845bebace320500bf4706b9b89a95",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "b7bdc944cc48293df2df7b5a1fe8e38d5eeacf800134cd4a643d6ead9f4e79e0",
+      "baseline_sha256": "7c7df2478423baa13d7f795e0493942b5c60bb64bd9fd55cf631166aa963a968"
+    },
+    {
+      "path": "app/Views/OfferValidationGroupAction.php",
+      "sha256": "c7be761dc8e8be4383f6d1a22ee20c5bebe6661a08703aa900d22c57007ef68a",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/offers/validation-panel.php",
+      "sha256": "2047ee88a7354d875c4790145fc864757d8a043b59d5a6eb44ed4d6b1d19d1a1",
+      "baseline_sha256": "c1d897eb105b10b23215a7aa51901fc8a880ec04aedecdb07ebf8ba7ebcec539"
+    },
+    {
+      "path": "public/assets/admin/offer-block-group-validation.js",
+      "sha256": "a7f49bc6450a9c902e5c1a1e161df2bb1e722a58e89a68b7ba57eed8ace49778",
+      "baseline_sha256": "f5251f5f5737b633509baa4df170847e6baf6c0a6e056a45106824ed7cfdddec"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "fd5bdaa9ea8d0d68bd4cc5ef1c2305f72c8d76fc68c86813e6582f6f8dc780d6",
+      "baseline_sha256": "e1a88a8ce3d167109a3dcdf60053e2113d97eff1d7653b2917c4e7468809c625"
+    },
+    {
+      "path": "_database/migrations/497_customs_block_repeatable.sql",
+      "sha256": "105f7c4919a7703bb61ef4a68c321d6d3bbbc52a6282296eb69c379465565496",
+      "baseline_sha256": null
+    }
+  ],
+  "order": [
+    "1. Alle upload_files hochladen (Klassen vor validation-panel.php)",
+    "2. php tools/migrate.php migrate (497 ist idempotent; Wirkung bereits produktiv vorhanden, Eintrag in schema_migrations fehlt noch)"
+  ],
+  "not_uploaded": [
+    "tests/offer_customs_service_group_test.php",
+    "tests/support/offer_customs_group_cases.php",
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/offer_validation_panel_browser_test.js",
+    "tests/support/offer_validation_panel_page.php"
+  ],
+  "evidence": "_manual/nachweise/zoll-leistungsgruppe-20261110/",
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-zoll-leistungsgruppe/ (Dateien aus HEAD = Serverstand vorher, Datensatz offer_blocks 43 vorher; SHA256SUMS, LIESMICH.md)"
+}

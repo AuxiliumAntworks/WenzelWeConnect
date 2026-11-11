@@ -12,7 +12,7 @@
         $selectedIds = array_map('intval', (array)($assignedWenzelContacts[$roleKey] ?? []));
         $roleLabel = (string)$roleConfig['label'].(!empty($roleConfig['required']) ? ' *' : '');
         $roleLocked = $roleKey === 'sales' && !$canManageSales;
-        echo '<section class="wc-field'.($roleKey === 'dispatcher' ? ' wc-form-grid__full' : '').'" data-offer-contact-group aria-labelledby="offer-role-'.e($roleKey).'">';
+        echo '<section class="wc-field'.(in_array($roleKey, ['dispatcher','warehouse'], true) ? ' wc-form-grid__full' : '').'" data-offer-contact-group aria-labelledby="offer-role-'.e($roleKey).'">';
         echo '<h4 class="wc-field__label uk-margin-remove" id="offer-role-'.e($roleKey).'">'.e($roleLabel).'</h4>';
         echo '<div data-offer-contact-picker hidden><input class="uk-input" type="search" data-offer-contact-search aria-label="'.e((string)$roleConfig['label'].' suchen').'"'.($roleLocked ? ' disabled' : '').'><input type="hidden" data-offer-contact-value data-company-picker-hint=""'.($roleLocked ? ' disabled' : '').'></div>';
         echo '<div class="wc-stack wc-stack--vertical" data-offer-contact-choices>';

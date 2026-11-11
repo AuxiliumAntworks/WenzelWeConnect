@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebot → Vorlage laden: Dialog „Vorlage einfügen“ mit Wahl „In vorhandene Leistungsgruppe einfügen“ (eine Zielgruppe, alle Vorlagenbausteine) oder „Mit neuer Leistungsgruppe einfügen“ (bisheriges Verhalten). Nur bei Angeboten mit Leistungsgruppen; alle Mandanten.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/vorlage-leistungsgruppe.md",
+  "depends_on": "_manual/zwischenblatt-upload.json – app/Views/offers/show.php enthält auch die Zwischenblatt-Änderung (isUnnumbered); nur gemeinsam mit oder nach dem Paket Zwischenblatt hochladen. Für show.php gilt die Prüfsumme dieses Manifests.",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "059877a5f10e01791bdc5c18a03deec2cb2f740474ed4c5b3ea04d16759c893e",
+      "baseline_sha256": "d7e624faa3549af3c009ecf4485cdd93b70d27536d7837218384b8b8687223a5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferServiceGroupDraft.php",
+      "sha256": "2c1d4780e34f26df37a37e810f7b9416e3b4e48d299312c8d69d45951bc41999",
+      "baseline_sha256": "227b381fb30929e56316e6db0312735726f8b96341448e6ce5afd129fb73e64c"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "2320af6225a2d2c0b9f218cac7d55214c2fac0021aa79557b52f0b1e4902810f",
+      "baseline_sha256": "aa7ea7e6afd849e4cbe382c77c624e3819b7bb7afbe39e556f92550ba76910eb"
+    },
+    {
+      "path": "public/assets/admin/offer-block-group-validation.js",
+      "sha256": "de69d1ac8b0612be4f063272b65539fe17c7d7a7e58d11910f32f0ed284435e3",
+      "baseline_sha256": "a7f49bc6450a9c902e5c1a1e161df2bb1e722a58e89a68b7ba57eed8ace49778"
+    },
+    {
+      "path": "app/Views/offers/service-groups/template-choice.php",
+      "sha256": "60208505fc1ecfdab2e71b7a9b4b29f09fa4bd4f32f2c810e0280f562f2761cd",
+      "baseline_sha256": null
+    },
+    {
+      "path": "public/assets/admin/offer-template-group-choice.js",
+      "sha256": "6b7c04f2e85aef9da76d2a16c526cf9746d0e0e55aa88e88a89f2dfda3aa6b3b",
+      "baseline_sha256": null
+    }
+  ],
+  "order": [
+    "1. Paket „Zwischenblatt“ laut zwischenblatt-upload.json (falls noch nicht geschehen), show.php dabei in der Fassung dieses Pakets",
+    "2. Neue Dateien: app/Views/offers/service-groups/template-choice.php, public/assets/admin/offer-template-group-choice.js",
+    "3. Geänderte Dateien: app/Services/OfferServiceGroupService.php, app/Tenancy/TenantOfferServiceGroupDraft.php, public/assets/admin/offer-block-group-validation.js, app/Views/offers/show.php",
+    "4. Angebot mit Leistungsgruppen öffnen → Vorlage einfügen → Dialog prüfen"
+  ],
+  "not_uploaded": [
+    "tests/offer_service_groups_mariadb_test.php",
+    "tests/support/offer_template_into_group_cases.php",
+    "tests/offer_template_group_choice_view_test.php",
+    "tests/offer_template_group_choice_browser_test.js",
+    "_manual/vorlage-leistungsgruppe.md"
+  ],
+  "evidence": "_manual/nachweise/vorlage-leistungsgruppe-20261110/",
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-vorlage-leistungsgruppe/ (Serverstand per Hashabgleich; SHA256SUMS, LIESMICH.md)"
+}

@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "Frachtmatrix-Import: PLZ mit Punkten („80..“, „10..-12..“) werden in „Matrix importieren“ und im KI-Weg als PLZ erkannt; Zeilenumbrüche innerhalb einer Zelle werden in Zonentexten mit „, “ verbunden. Keine Oberflächenänderung.",
+  "depends_on": [
+    "frachtmatrix-mengen-lademittel",
+    "frachtmatrix-regel-erkennung",
+    "frachtmatrix-je-lademittel (FreightMatrixPalletTierParser.php und FreightMatrixLayoutImport.php enthalten dessen Stand)"
+  ],
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-plz-punkte-umbruch.md",
+  "order": [
+    "app/Services/FreightMatrixZoneText.php",
+    "app/Services/FreightMatrixPalletTierParser.php",
+    "app/Services/FreightMatrixLayoutImport.php",
+    "app/Services/FreightMatrixWeightParser.php",
+    "app/Services/FreightMatrixPalletWeightParser.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixZoneText.php",
+      "sha256": "e4df692f4f869ccd0f3789cd8b9ff62bbb8132775669d5fd552a862461ee55fa",
+      "baseline_sha256": "2afcce6c46f772e57095aca9b5cf0b32b602913f03eca3f95e691ef62fa086c2",
+      "server_sha256_before": "2afcce6c46f772e57095aca9b5cf0b32b602913f03eca3f95e691ef62fa086c2"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "bb795f0af7eb1ee58e7a4b5a6752733fc91b456acb7a56f7edd43315c2026b81",
+      "baseline_sha256": "2ee7d8ea7118fc092a48660ca453bf58e46026ab02f7432ea563c85cd0ed6606",
+      "server_sha256_before": "2ee7d8ea7118fc092a48660ca453bf58e46026ab02f7432ea563c85cd0ed6606"
+    },
+    {
+      "path": "app/Services/FreightMatrixLayoutImport.php",
+      "sha256": "2f44ce09669b3c2eacccc7af901bf243389e5fa71edab3a3f46975512de09b53",
+      "baseline_sha256": "f238dcb2299af78af879992260be235e0812fc6476b2e92ae5c3765a2dfaf696",
+      "server_sha256_before": "f238dcb2299af78af879992260be235e0812fc6476b2e92ae5c3765a2dfaf696"
+    },
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "76b192e894819e87fb8848dff3d820ab31c754719de26108898a45a565faf14e",
+      "baseline_sha256": "85c590e4cd3fffe96c114d3a4c9f8978717cd703a070e9dc53a1bf4e364bcf50",
+      "server_sha256_before": "85c590e4cd3fffe96c114d3a4c9f8978717cd703a070e9dc53a1bf4e364bcf50"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletWeightParser.php",
+      "sha256": "26429ec4724347772ba7e0f9c94b13e8f17e2b1f6c8df648d6f982a3ba61e469",
+      "baseline_sha256": "73cc2c586fbebed0b1225471a071f631a9cd3de8b58dc8d8c9386f3dd9f5f176",
+      "server_sha256_before": "73cc2c586fbebed0b1225471a071f631a9cd3de8b58dc8d8c9386f3dd9f5f176"
+    }
+  ],
+  "test_files_not_required_on_server": [
+    {
+      "path": "tests/freight_matrix_user_tables_20261110_test.php",
+      "sha256": "4331626fab7e33b76f8fd463327c0faa33b00d54acc2f0e0c8c5b2f38e6f16e7"
+    }
+  ],
+  "documentation_not_required_on_server": [
+    "_manual/frachtmatrix-plz-punkte-umbruch.md",
+    "_manual/CHANGELOG.md",
+    "_docs/frachtmatrix-import-vereinheitlichung-konzept.md"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261110-frachtmatrix-plz-punkte-umbruch/"
+}

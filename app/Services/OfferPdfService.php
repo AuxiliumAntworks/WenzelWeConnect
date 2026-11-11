@@ -217,7 +217,25 @@ final class OfferPdfService
                 if ($blockInstanceIdForPdf > 0 && isset($groupedChildIdsForPdf[$blockInstanceIdForPdf])) {
                     continue;
                 }
-                if (\App\Services\OfferBlockPageFlowService::breakBefore($b)) {
+                if (\App\Services\OfferBlockEditorRegistry::isInterleaf($b)) {
+                    // Zwischenblatt (Nutzerauftrag 10.11.2026): reduzierte Notfallausgabe auf eigener Seite.
+                    $hasAnyDocumentBlock = true;
+                    $interleafTitleSize = $interleafTitleSize ?? \App\Services\OfferPdfInterleafLayout::forOffer($pdo, $offer);
+                    $pdf->pageBreak();
+                    $pdf->setYFromTop(300.0);
+                    $interleafTitle = \App\Services\OfferPdfDocumentService::blockTitle($b);
+                    if ($interleafTitle !== '') { $pdf->heading($interleafTitle, $interleafTitleSize); }
+                    $interleafText = \App\Views\OfferContentRenderer::plainForPdf(trim((string)($b['content'] ?? '')), $offer, (int)$offer['id'], \current_user_id());
+                    if ($interleafText !== '') { $pdf->paragraph($interleafText, $pdfFontSizeBase, $pdfFontSizeBase + 4); }
+                    $interleafPending = true;
+                    continue;
+                }
+                $interleafBreakDone = !empty($interleafPending);
+                if ($interleafBreakDone) {
+                    $interleafPending = false;
+                    $pdf->pageBreak();
+                }
+                if (!$interleafBreakDone && \App\Services\OfferBlockPageFlowService::breakBefore($b)) {
                     $pdf->pageBreak();
                 }
                 if ($code === 'terms.conditions') {
@@ -271,7 +289,7 @@ final class OfferPdfService
                             $hasPlzRow = false;
                             foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
                             if ($hasPlzRow) {
-                                $plzRow = ['PLZs'];
+                                $plzRow = ['PLZ'];
                                 foreach ($group['zones'] as $zone) { $plzRow[] = \App\Views\OfferFreightPdfRenderer::plzText((string)($zone['plz'] ?? '')); }
                                 $tableRows[] = $plzRow;
                             }

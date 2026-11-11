@@ -4,8 +4,13 @@ declare(strict_types=1);
  * Angebotsprüfung in der Angebotsansicht.
  * Nutzerauftrag 10.11.2026: gruppierte Liste (blockierende Punkte vor Hinweisen), vollständige Texte,
  * Aktion je Prüfpunkt rechts; viele Hinweise werden ab dem vierten eingeklappt.
- * Erwartet aus show.php: $check, $o, $issueGroupCandidates, $canOfferAction, $tenantOpen, $tenantClosed.
+ * Erwartet aus show.php: $check, $o, $issueGroupCandidates, $canOfferAction, $tenantOpen, $tenantClosed;
+ * optional $serviceGroupUi, $serviceGroupForms (Leistungsgruppenmodus, Nutzerauftrag 10.11.2026).
  */
+$validationGroupUi = (isset($serviceGroupUi) && is_array($serviceGroupUi) && !empty($serviceGroupUi['canEdit'])) ? $serviceGroupUi : [];
+// Signierter Mandantenbezug wie in der Bausteinauswahl; ohne Mandantenkontext leer.
+$validationGroupFields = $validationGroupUi ? \App\Views\OfferServiceGroupForms::fields($serviceGroupForms ?? null, (int)$o['id'], (string)($validationGroupUi['revision'] ?? '')) : '';
+$validationGroupCreateUrl = $validationGroupUi ? \App\Views\OfferServiceGroupForms::url($serviceGroupForms ?? null, (int)$o['id']) : '';
 
 $validationStatus = (string)($check['status'] ?? (!empty($check['ready']) ? 'green' : 'red'));
 if (!in_array($validationStatus, ['red', 'yellow', 'green'], true)) { $validationStatus = 'red'; }
@@ -17,13 +22,16 @@ $validationHasProblems = $validationStatus !== 'green';
 $validationBadge = ['red' => 'wc-badge--danger', 'yellow' => 'wc-badge--warning', 'green' => 'wc-badge--success'];
 $validationVisibleHints = 3;
 
-$renderValidationAction = static function (array $issue) use ($issueGroupCandidates, $o, $canOfferAction, $tenantOpen, $tenantClosed): void {
+$renderValidationAction = static function (array $issue) use ($issueGroupCandidates, $o, $canOfferAction, $tenantOpen, $tenantClosed, $validationGroupUi, $validationGroupFields, $validationGroupCreateUrl): void {
     if (!$canOfferAction('edit')) { return; }
     if (($issue['action_type'] ?? '') === 'load_group' && !empty($issue['group_code'])) {
         $groupCodeIssue = (string)$issue['group_code'];
         $candidates = ($issueGroupCandidates[$groupCodeIssue] ?? []);
         echo '<div class="w-validation-panel__action">';
-        if ($candidates) {
+        if ($candidates && $validationGroupUi) {
+            // Leistungsgruppenmodus: derselbe Schreibweg wie die Bausteinauswahl; der alte Ladeweg ändert hier nichts.
+            echo \App\Views\OfferValidationGroupAction::render($issue, $candidates, (int)$o['id'], $validationGroupUi, $validationGroupFields, $validationGroupCreateUrl);
+        } elseif ($candidates) {
             echo '<form method="post" action="/system/offers/load-block-group/" class="w-validation-add-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="return_url" value="/system/offers/show/?id='.(int)$o['id'].'&amp;validation_updated=1#validation"><input type="hidden" name="group_code" value="'.e($groupCodeIssue).'">';
             if (count($candidates) === 1) {
                 echo '<input type="hidden" name="block_id" value="'.(int)$candidates[0]['id'].'"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="plus"></span> Baustein hinzufügen</button>';
@@ -91,3 +99,7 @@ if ($validationHasProblems && ($validationBlocking || $validationHints)) {
     echo '</div>';
 }
 echo '</section>';
+if ($validationGroupUi && $canOfferAction('edit')) {
+    // Pflichtfeldfehler der Gruppenauswahl über die gemeinsame Fehlerbehandlung der Bausteinauswahl (Nutzerauftrag 10.11.2026).
+    echo '<script src="/assets/admin/offer-block-group-validation.js?v='.hash_file('sha256', dirname(__DIR__,3).'/public/assets/admin/offer-block-group-validation.js').'" defer></script>';
+}

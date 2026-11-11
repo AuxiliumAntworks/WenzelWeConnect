@@ -1,3 +1,120 @@
+## 10.11.2026 – Ansprechpartner Lagerverwaltung: Gruppierung nach dem Bereich der Abteilung
+
+- Im PDF-Kontaktbaustein steht die Lagerverwaltung jetzt unter dem Bereich ihrer Hauptabteilung, wie im Ansprechpartner-Editor angezeigt, und nicht mehr unter einem veralteten eigenen Bereich. Anlass: Angebot 658, Martina Zwath stand unter „Stückgut“. Keine Migration. Bereitgestellt, Upload `app/Services/OfferContactDepartmentService.php`. [Details](ansprechpartner-lagerverwaltung.md#nachtrag-10112026-gruppierung-nach-dem-bereich-der-abteilung), Sicherung `../WeConnect-Sicherungen/20261110-ansprechpartner-lagerverwaltung-gruppierung/`.
+
+## 10.11.2026 – Frachtmatrix-PDF: „PLZ“ statt „PLZs“, Zusatz „je …“ klein ohne Umbruch
+
+- Die PLZ-Zeile heißt in allen PDF-Vorlagen (beide PDF-Wege) und in der Webvorschau „Stammmatrix anzeigen“ jetzt „PLZ“.
+- „je Pal.“ (Checkbox „je Lademittel“) steht im PDF kleiner (84 % der Zeilenschrift, bei 10 pt = 8,4 pt), nicht fett und grau neben der fetten Bezeichnung, ohne Umbruch. Gilt für alle PDF-Vorlagen, der Editor ist unverändert. Nutzerentscheidungen 10.11.2026.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](frachtmatrix-je-lademittel.md), Uploadliste `frachtmatrix-plz-je-klein-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-frachtmatrix-plz-je-klein/`.
+
+## 10.11.2026 – Ansprechpartner: neue Kategorie „Lagerverwaltung“
+
+- In den Ansprechpartner-Einstellungen gibt es die Rolle „Lagerverwaltung“. Im Angebot steht unter „Interne Ansprechpartner“ nach „Disponenten“ der Abschnitt „Lagerverwaltung“ mit Livesuche und Mehrfachauswahl, optional. Unter „Ansprechpartner im PDF“ kommt der Schalter „Lagerverwaltung“ hinzu (Standard an). Im PDF-Kontaktbaustein folgt die Gruppe „Lagerverwaltung“ nach „Disposition“. Bereichsleitung und Auftragsmail werden weiterhin nur aus den Disponenten abgeleitet. Bei reinen Tagespreisangeboten entfällt die Lagerverwaltung im PDF wie die Disposition. Eine Version übernimmt die Auswahl.
+- Migration 499 (ENUM-Wert `warehouse` als INSTANT, Rolle per `INSERT IGNORE`, keine Änderung an Bestandsdaten). Ohne Migration bleibt alles unverändert. Wenzel- und Mandantenpfad. Bereitgestellt, nicht hochgeladen. [Details](ansprechpartner-lagerverwaltung.md), Uploadliste `ansprechpartner-lagerverwaltung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-ansprechpartner-lagerverwaltung/`.
+
+## 10.11.2026 – Frachtmatrix-Import: PLZ mit Punkten, Zeilenumbruch in Zellen
+
+- „80..“ und „10..-12..“ gelten in „Matrix importieren“ und „Mit KI erkennen“ als PLZ (bisher Text bzw. „keine eindeutige PLZ“). Zeilenumbrüche innerhalb einer Zelle werden in Zonentexten mit „, “ verbunden (bisher Leerzeichen), ohne doppeltes Komma bei „10-28,⏎70-75“. Eine Zonenzeile mit Text bleibt wie bisher insgesamt Freitext. Nutzerentscheidungen 10.11.2026.
+- Keine Migration, keine Oberflächenänderung. Setzt auf „frachtmatrix-je-lademittel“ auf (gemeinsame Dateien `FreightMatrixPalletTierParser.php`, `FreightMatrixLayoutImport.php`). Bereitgestellt, nicht hochgeladen. [Details](frachtmatrix-plz-punkte-umbruch.md), Uploadliste `frachtmatrix-plz-punkte-umbruch-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-frachtmatrix-plz-punkte-umbruch/`.
+
+## 10.11.2026 – Frachtmatrix: Checkbox „je Lademittel“ für Sendungspreis-Tabellen
+
+- Im Matrix-Editor des Angebots gibt es neben „Ab“ und „Bis“ die Checkbox „je Lademittel“. Sie markiert Zeilen, deren Preis je Lademittel gilt, z. B. „ab 11 Pal.“ nach Sendungspreisen für 1–10 Pal. Die Zeilenbezeichnung lautet dann „ab 11 EUP je EUP“ (Lademittel wie im Angebot definiert), im Editor und im PDF. Nur Darstellung: Preise, Staffeln und Berechnung unverändert. Sichtbar wie Ab/Bis bei jeder Mengenzeile (Nutzerentscheidung 10.11.2026, geändert nach Angebot 658 ohne gespeicherte Importbasis; ursprünglich nur bei Sendungspreisen). Der Import mit Sendungspreisen lässt „ab N“-Zeilen jetzt zu und markiert sie automatisch, der Preis bleibt unverändert. Nutzerentscheidungen 10.11.2026.
+- Keine Migration. Baut auf „frachtmatrix-mengen-lademittel“ und „frachtmatrix-regel-erkennung“ auf (beide bereits auf dem Server). Bereitgestellt, nicht hochgeladen. [Details](frachtmatrix-je-lademittel.md), Uploadliste `frachtmatrix-je-lademittel-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-frachtmatrix-je-lademittel/`.
+
+## 10.11.2026 – Frachtmatrix-Import: Regel-Erkennung für Frachtführer-Tabellen
+
+- „Matrix importieren“ im Angebot erkennt jetzt auch Tabellen, an denen die bestehenden Parser scheitern. Feste Regeln, ohne KI: Zonen ohne „Zone N“ werden von links nach rechts nummeriert, PLZ oder Regionen kommen aus den Kopfzellen (auch mehrzeilig), Tabellen mit Zielen in Zeilen werden gedreht, Staffeln ohne Einheit bekommen sie aus dem Formular, Titel und Fußzeilen werden ignoriert. Von mehreren Lademittelzeilen wird nur die zum gewählten Lademittel importiert. Unpassende Tabellen erhalten eine Meldung mit Zellbezug. Nutzerentscheidungen 10.11.2026.
+- An 10 echten Frachtführer-Tabellen: 01/02/04/06 werden neu erkannt, 09 erhält die Vorbereitungsmeldung, 03/05/07/08/10 bleiben unverändert (145 von 145 Referenzfällen). Einstellungsimport und „Mit KI erkennen“ unverändert. Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](frachtmatrix-regel-erkennung.md), Uploadliste `frachtmatrix-regel-erkennung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-frachtmatrix-regel-erkennung/`.
+
+## 10.11.2026 – Frachtmatrix-Import: „x Lademittel“ in Staffeln, Lademittel aus dem Formular
+
+- „Matrix importieren“ und „Mit KI erkennen“ nehmen in Staffeltabellen „x Lademittel“ für jede Menge an (z. B. „1 FP … 10 FP“, dann „bis 15 FP … bis 34 FP“), bisher nur „1 …“. Preise bleiben gemäß Preisbasis unverändert, nichts wird umgeschrieben. Hat die Matrix ein Lademittel, gilt es statt der Tabelleneinheit (bisher Abbruch bei Abweichung; „Sonderformat“ und Matrizen ohne Lademittel unverändert). Mehrzeilige Zonentexte im Gewichtsimport jetzt mit „, “ statt „ / “. PLZ „10..-12..“ ist der Bereich 10–12 (gemeinsame PLZ-Lesung).
+- Keine Migration, keine Oberflächenänderung. Bereitgestellt, nicht hochgeladen. [Details](frachtmatrix-mengen-lademittel.md), Uploadliste `frachtmatrix-mengen-lademittel-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-frachtmatrix-mengen-lademittel/`.
+
+## 10.11.2026 – Frachtmatrix-Import mit Excel-Datei (.xlsx)
+
+- Im Angebot („Frachtdaten einfügen“) nimmt das Dateifeld jetzt auch `.xlsx` an. Neue Beschriftung: „Excel-Datei, CSV-Datei oder Screenshot (optional)“. Der Browser liest die Datei und füllt das Tabellenfeld wie ein Einfügen: angezeigte Werte im deutschen Format, Formeln mit dem gespeicherten Ergebnis. Danach gelten „Matrix importieren“ und „Mit KI erkennen“ unverändert. Bei mehreren sichtbaren Blättern erscheint die Auswahl „Tabellenblatt“. Vorhandenen Text ersetzt die Datei nur nach Rückfrage. Die Datei wird nicht hochgeladen. Nutzerentscheidungen 10.11.2026.
+- Erkennung nachgewiesen: Alle 27 Beispielmatrizen als `.xlsx` werden zellgenau gelesen, 135 von 135 Parserfällen sind wie beim eingefügten Text. Keine Migration, keine Route. Bereitgestellt, nicht hochgeladen. [Details](frachtmatrix-excel-datei.md), Uploadliste `frachtmatrix-excel-datei-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-frachtmatrix-excel-datei/`.
+
+## 10.11.2026 – Leistungsgruppe über den Schreibtisch in ein anderes Angebot kopieren
+
+- Im Kopf jeder Leistungsgruppe legt das Schreibtisch-Plus („Leistungsgruppe anheften“) die Gruppe auf „Mein Schreibtisch“, auch bei gesperrten Angeboten. Im geöffneten bearbeitbaren Angebot fügt „In dieses Angebot einfügen“ nach Bestätigung den aktuellen Stand als neue Gruppe am Ende ein: Gruppe, Bausteine, Werte, Frachtmatrix, Tarifzeilen, Preisanpassungen. Nur innerhalb desselben Mandanten. Gesperrte Zielangebote sind ausgeschlossen. Nicht passende Bausteine → nichts eingefügt, Meldung nennt sie. Die Karte bleibt. Im Gruppenkopf entfällt das Verschieben-Symbol (Verschieben über den Griff am Zeilenanfang). Nutzerentscheidungen 10.11.2026.
+- Keine Migration, keine neue Route. Bereitgestellt, nicht hochgeladen. Setzt auf „vorlage-leistungsgruppe“ und „zwischenblatt“ auf (gemeinsame `OfferServiceGroupService.php`/`show.php`). [Details](leistungsgruppe-kopieren.md), Uploadliste `leistungsgruppe-kopieren-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-leistungsgruppe-kopieren/`.
+
+## 10.11.2026 – Angebot: Vorlage in vorhandene oder mit neuer Leistungsgruppe einfügen
+
+- „Vorlage einfügen“ öffnet bei Angeboten mit Leistungsgruppen einen Dialog: „In vorhandene Leistungsgruppe einfügen“ (eine Zielgruppe wählen, alle Vorlagenbausteine kommen dorthin, auch doppelt) oder „Mit neuer Leistungsgruppe einfügen“ (bisheriges Verhalten). Nichts wird ersetzt; passt ein Baustein nicht zur Gruppe, wird nichts eingefügt. Alle Mandanten. Ohne Leistungsgruppen unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. Nur gemeinsam mit oder nach „Zwischenblatt“ hochladen (gemeinsame `show.php`). [Details](vorlage-leistungsgruppe.md), Uploadliste `vorlage-leistungsgruppe-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-vorlage-leistungsgruppe/`.
+
+## 10.11.2026 – Neuer Angebotsbaustein „Zwischenblatt“
+
+- Neuer Bausteintyp „Zwischenblatt“: im PDF eigene Seite mit großer Überschrift ohne Nummerierung und Freitext, beides mittig; Kopf-/Fußzeile wie Folgeseiten. Wenzel- und Mandanten-PDF, Jahres- und Tagespreisofferte. Wird nicht mitgezählt, übrige Nummern bleiben. Überschrift/Text je Angebot, Text optional. Schriftgröße der Überschrift je PDF-Vorlage (12–72 pt, Start 28 pt) im Vorlagen-Reiter des Bausteins. Platzierung über die Strukturzuordnung (nur Hauptbereiche), bei Leistungsgruppen über die bestehenden Pfeile.
+- Migration 498 (additive Spalte `offer_templates.pdf_interleaf_title_size_pt`, keine Datenänderung). Bereitgestellt, nicht hochgeladen. [Details](zwischenblatt.md), Uploadliste `zwischenblatt-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-zwischenblatt/`.
+
+## 10.11.2026 – Intermodal: „mit Fixplatz“ auch bei ausgeschaltetem „Fixplatz im PDF“
+
+- Die Sperre aus dem Paket „intermodal-pdf-schalter“ entfällt: Bei ausgeschaltetem „Fixplatz im PDF“ kann ein Preis auf „mit Fixplatz“ stehen, ohne Feldfehler und ohne Serverablehnung. Das PDF bleibt ohne Fixplatz-Spalte und -Werktagstabelle; unterscheiden sich zwei Preise nur durch den Fixplatz, stehen sie im PDF gleich beschriftet untereinander (Nutzerentscheidung 10.11.2026: keine Sperre).
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](intermodal-pdf-schalter.md), Uploadliste `intermodal-fixplatz-frei-upload.json`, Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/20261110-intermodal-fixplatz-frei/`.
+
+## 10.11.2026 – Mandanten-PDF: eingestellte Seitenränder gelten
+
+- Mandanten-PDFs (außer Wenzel) nutzten fest 15/15/20/20 mm. Die Ränder aus Einstellungen → Design (produktiv 20/20/35/25 mm) wurden ignoriert, deshalb waren Fußzeile und Satzspiegel (z. B. Intermodalbaustein in Angebot 917) zu breit. Neu gelten die eingestellten Ränder, für alle Vorlagen. Wenzel bleibt unverändert (Nutzerentscheidungen 10.11.2026).
+- Keine Migration. Bereitgestellt, nicht hochgeladen. Nur gemeinsam mit „bedingungen-schrift“ hochladen (gemeinsame Datei). [Details](pdf-raender-mandant.md), Uploadliste `pdf-raender-mandant-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-pdf-raender-mandant/`.
+
+## 10.11.2026 – Intermodal: „Fixplatz im PDF“ und „Merkmale im PDF“ je Relation
+
+- „Fixplatz im PDF“ (Titelzeile „Preise“, Standard ein): Ausgeschaltet entfallen die Spalte „Fixplatz“, die Tabelle „Fixplätze je Werktag“ und „ohne/mit Fixplatz“ in Textfassung und Zuschlagsbezeichnungen. Das ist nur möglich, solange kein Preis auf „mit Fixplatz“ steht.
+- „Merkmale im PDF“ (eigene Zeile unter den Merkmalen): Ausgeschaltet entfällt die ganze Zeile „Merkmale“, der ADR-Zuschlag bleibt. Bei Neutral ist der Schalter standardmäßig aus, auch für gespeicherte Neutral-Relationen. Bestehende Neutral-Angebote drucken danach keine Merkmalszeile mehr. Alle PDF-Vorlagen.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](intermodal-pdf-schalter.md), Uploadliste `intermodal-pdf-schalter-upload.json`, Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/20261110-intermodal-pdf-schalter/`.
+
+## 10.11.2026 – Mandanten-PDF: Schriftgröße der Offert- und Übernahmebedingungen
+
+- Mandanten-PDFs (außer Wenzel) setzten die Bedingungen in der Grundschrift (10 pt) statt in der Bedingungsschrift. Neu: Schriftgröße und Listenpunkt der Bedingungen kommen aus dem Mandanten-Design (`pdf_font_size_offer_terms`, `pdf_terms_list_icon_size_mm`; WeCombi 7 pt / 2 mm), für alle PDF-Vorlagen. Wenzel und ältere erfasste Stände bleiben unverändert (Nutzerentscheidungen 10.11.2026).
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](bedingungen-schrift.md), Uploadliste `bedingungen-schrift-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-bedingungen-schrift/`.
+
+## 10.11.2026 – Angebot: „Funktion im Kontaktbaustein“ abwählbar
+
+- Unter „Ansprechpartner im PDF“ gibt es als dritte Auswahl je Angebot „Funktion im Kontaktbaustein“. Abgewählt entfällt im Kontaktbaustein-Abschnitt „Ansprechpartner“ die hinterlegte Funktion (`function_title`); `role_title` und die Kontaktdaten bleiben. Standard angehakt, Bestandsangebote unverändert. Wenzel- und Mandantenpfad, alle PDF-Vorlagen (Nutzerentscheidungen 10.11.2026).
+- Keine Migration. Bereitgestellt, nicht hochgeladen. Angebot 917 nach Upload im Formular umstellen. [Details](kontaktbaustein-funktion.md), Uploadliste `kontaktbaustein-funktion-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-kontaktbaustein-funktion/`.
+
+## 10.11.2026 – Tabellenbausteine: bewusst geleerte Tabelle bleibt im PDF leer
+
+- Eine im Angebotsbaustein geleerte Tabelle (z. B. Zoll) wurde in PDF/Vorschau mit den Standardzeilen der Bausteinvorlage aufgefüllt. Neuer Merker `table_rows_touched` beim Speichern; Wenzel- und Mandanten-PDF füllen dann nicht mehr auf. Bestandsbausteine ohne Merker unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. Baustein 12989 (Angebot 855) nach Upload einmal speichern. [Details](tabelle-geleert.md), Uploadliste `tabelle-geleert-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-tabelle-geleert/`.
+
+## 10.11.2026 – Angebot: Besitzer nur aus dem Angebotsmandanten
+
+- Das Dropdown „Besitzer“ (Angebot bearbeiten, Wenzel-Pfad, nur Superadmins) listet nur aktive Mitglieder des Angebotsmandanten; Speichern prüft dieselbe Regel. Der Hinweistext nennt den Mandanten. Mandantenpfad unverändert (Nutzerentscheidungen 10.11.2026).
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](besitzer-mandant.md), Uploadliste `besitzer-mandant-upload.json`, Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/20261110-besitzer-mandant/`.
+
+## 10.11.2026 – Angebotsprüfung: Zollbaustein je Leistungsgruppe, Prüfpunkt-Aktionen im Leistungsgruppenmodus
+
+- „Baustein hinzufügen“ in der Angebotsprüfung fügte bei aktiven Leistungsgruppen nichts ein, weil der alte Ladeweg ohne Änderung zurückleitet. Die Aktionen nutzen jetzt den Leistungsgruppen-Ladeweg der Bausteinauswahl (Version, signierter Mandantenbezug, Rechte).
+- Zoll wird je Leistungsgruppe mit Nicht-EU-Relation geprüft und direkt in diese Gruppe eingefügt. Gibt es keine eindeutige Gruppe, erscheint eine Auswahl mit gemeinsamer Pflichtfeld-Fehlerdarstellung. Migration `497_customs_block_repeatable.sql` macht den Zollbaustein wiederholbar.
+- Dateien waren ohne Upload durch den Agenten bereits auf dem Server, die Migrationswirkung ebenfalls. Die produktive Abnahme ist offen. [Details](zoll-leistungsgruppe.md), Uploadliste `zoll-leistungsgruppe-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-zoll-leistungsgruppe/`.
+
+## 10.11.2026 – Angebotsprüfung: „Schriftliche Angebotsannahme“ optional
+
+- Die Kategorie „Schriftliche Angebotsannahme“ ist nicht mehr prüfrelevant; der Hinweis „Prüfrelevante Kategorie fehlt: Schriftliche Angebotsannahme“ entfällt. Ursache: Migration 476 hatte die Kategorie mit Standardwert „prüfrelevant“ angelegt.
+- Migration `496_acceptance_signature_not_validation_relevant.sql`, keine Codeänderung. Bereitgestellt, nicht hochgeladen. [Details](annahme-pruefung-optional.md), Uploadliste `annahme-pruefung-optional-upload.json`, Sicherung `../WeConnect-Sicherungen/20261110-annahme-pruefung/`.
+
+## 10.11.2026 – Intermodal-PDF: Überschrift „Preis je LE“
+
+- Die Preisspalte der Intermodal-Preistabelle heißt im PDF (alle Vorlagen) „Preis je LE“ statt „Preis“.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. Uploadliste `intermodal-preis-je-le-upload.json`, Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/intermodal-preis-je-le-20261110/`.
+
+## 10.11.2026 – Intermodal-PDF: Spalte „Ladeeinheit“ vor „Gewicht“
+
+- „Anzahl × Lademittel“ steht im PDF (alle Vorlagen) als erste Spalte „Ladeeinheit“ der Preistabelle in jeder Preiszeile; die Detailzeile „Lademittel“ entfällt. Editor unverändert (Nutzerentscheidung 10.11.2026).
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](intermodal-gewicht.md), Uploadliste `intermodal-ladeeinheit-upload.json`, Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/intermodal-ladeeinheit-20261110/`.
+
+## 10.11.2026 – Intermodal-PDF: Spalte „Zustand“ bei nur „k. A.“ ausblenden
+
+- Stehen alle Preiszeilen einer Relation auf „k. A.“, druckt das PDF (alle Vorlagen) die Spalte „Zustand“ nicht. Editor und Zuschlagsbezeichnungen unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](intermodal-gewicht.md), Uploadliste `intermodal-zustand-ka-upload.json`, Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/intermodal-zustand-ka-20261110/`.
+
 ## 10.11.2026 – Intermodal: Gewicht je Preis
 
 - Im Intermodal-Baustein hat jede Preiszeile ein Freitextfeld „Gewicht“ (Reihenfolge Gewicht, Fixplatz, Zustand, Preis €). Im PDF (alle Vorlagen) steht die Preistabelle in getrennten Spalten „Gewicht | Fixplatz | Zustand | Preis“; „Gewicht“ wird je Relation nur gedruckt, wenn ein Gewicht erfasst ist. „Anzahl × Lademittel“ steht als Zeile „Lademittel“, der ADR-Hinweis „inkl.“ unter dem Betrag (Nutzerentscheidungen 10.11.2026).

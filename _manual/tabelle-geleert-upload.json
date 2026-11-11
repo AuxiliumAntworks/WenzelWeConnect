@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Tabellenbausteine (z. B. Zoll): Eine im Angebotsbaustein bewusst geleerte Tabelle wurde in PDF/Vorschau mit den Standardzeilen der Bausteinvorlage aufgefüllt. Neu: Merker table_rows_touched beim Speichern der Tabellenfelder; Wenzel- und Mandanten-PDF füllen dann nicht mehr aus der Vorlage auf.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "order": [
+    "Dateien hochladen (Reihenfolge beliebig)",
+    "betroffenen Baustein (z. B. Angebot 855, Baustein 12989) einmal speichern"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261110-tabelle-geleert/",
+  "instructions": "_manual/tabelle-geleert.md",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "3875b538e1ef663554d441d56589bd13a62cd8333a4e31c78a00d88bf3573bce",
+      "baseline_sha256": "a8fc3b005f4df74fd3116f828f9b3a24e78351bbf5000a240944c6d30ed6cb85"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "efc8e960adda510b1d32de0700caa0ce7144ac8855359799ae80a36a7971bffb",
+      "baseline_sha256": "f63a9734990a63f6e22e64981166900774df4c1056d40e3d8cdef86b4834295c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "e4420d9732650b4a897a919b5086643d2be7b72edd23b098cb909e88293425d3",
+      "baseline_sha256": "ceca6fdb97bb08d400592e25df16edc794fe5c4c7bd8c040be5e06c4606845fa"
+    },
+    {
+      "path": "tests/offer_table_rows_cleared_test.php",
+      "sha256": "f7e011b9258d76086d0f901a255ebb58110013e33e9dbe1e0fa342f824141c24",
+      "baseline_sha256": null
+    }
+  ]
+}

@@ -5,7 +5,7 @@ namespace App\Tenancy;
 /** Session-only failed inputs. Never an authorization, revision override or automatic replay. */
 final class TenantOfferServiceGroupDraft
 {
-    private const FIELDS = ['action','kind','title','existing_group_id','block_id','group_id','before_id','template_id','undo_token','direction','revision','destination_group_choice'];
+    private const FIELDS = ['action','kind','title','existing_group_id','block_id','group_id','before_id','template_id','undo_token','direction','revision','destination_group_choice','template_group_choice'];
 
     public static function remember(array &$session, array $scope, array $input): string
     {

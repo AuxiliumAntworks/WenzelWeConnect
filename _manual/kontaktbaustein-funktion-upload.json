@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebot: neue Auswahl je Angebot „Funktion im Kontaktbaustein“ (Abschnitt „Ansprechpartner im PDF“, neben Einleitung/Signatur). Abgewählt entfällt im Kontaktbaustein-Abschnitt „Ansprechpartner“ die hinterlegte Funktion (function_title); role_title, Name und Kontaktdaten bleiben. Standard angehakt; Bestandsangebote unverändert. Wenzel- und Mandantenpfad, alle PDF-Vorlagen.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "order": [
+    "Alle Dateien gemeinsam hochladen, app/Services/OfferContactFunctionPdfService.php zuerst (die übrigen Dateien rufen die neue Methode contactBlockPersons auf)",
+    "Angebot 917 bearbeiten, Haken „Funktion im Kontaktbaustein“ entfernen, speichern, PDF prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261110-kontaktbaustein-funktion/",
+  "instructions": "_manual/kontaktbaustein-funktion.md",
+  "evidence": "_manual/nachweise/kontaktbaustein-funktion-20261110/",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferContactFunctionPdfService.php",
+      "sha256": "0c3a6d36fa41564e923a5cf727a33fa43c8204192e04db32ae238064e4a78e51",
+      "baseline_sha256": "49a469b5e4b7c8e433eb268356bc4a41a476e7bfe7110fae8b2e82dce86c809b"
+    },
+    {
+      "path": "app/Services/OfferContactPresentationService.php",
+      "sha256": "59a82fa9bd89ac2cd22fccedacc16c1121f8407001fb1d3d9d5bc133ede1e0a7",
+      "baseline_sha256": "088eca6f44811875949c59a8fea6e3c27fe045ba18b2bce4562cb1fbf5c24791"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfContactOutput.php",
+      "sha256": "87a0bacc7da22d451c495633acec199809a0683221b8b8a01ad7447d54ee59bb",
+      "baseline_sha256": "d70957cd7b76148d431393e13fd9f9616f4129e1ac04c0f7ae6b9301aebbca78"
+    },
+    {
+      "path": "app/Services/OfferPdfIntroduction.php",
+      "sha256": "d7b9b6ed97b960c9bdeeb323748dbe401af9d304a7f46ca52913f23d2f0408a5",
+      "baseline_sha256": "4de7d16ef393e3075d018f6cb0cba7beeb1a3387129c23c88e984d4930b603bf"
+    },
+    {
+      "path": "app/Views/offers/contact/pdf-controls.php",
+      "sha256": "085afabd2025b21adab57446d72b7c8c798745d80d69f8e3788a89e53257b96e",
+      "baseline_sha256": "a7bfb3425663a1a3416c38798858c0988aadd20f7e08c1a187467a36ea1f76df"
+    },
+    {
+      "path": "tests/offer_contact_function_pdf_test.php",
+      "sha256": "7456cb3a080d0794e2154de4d3cafe049c280ba0ec478e39d5dee7e6b4d6fccd",
+      "baseline_sha256": "eb5f9e1c3e7d84b9c7661b6c9006dc4e4f0515cf287d6d857b396e8096d40a77"
+    },
+    {
+      "path": "tests/offer_contact_pdf_controls_test.php",
+      "sha256": "534542920dc1c3c56af8aa4ed13ff3a52574407bfdbd829017da40c60c5ca443",
+      "baseline_sha256": "3b9be223b56a89dc8cded76b2354d4df705ec1b47bba038a14d6eb5767972abd"
+    },
+    {
+      "path": "tests/offer_contact_function_contact_block_pdf_test.php",
+      "sha256": "9745ce15c482f3bc49a231eccede4831b3b48a1df230fcfad96f78382c4f12d8",
+      "baseline_sha256": null
+    }
+  ]
+}

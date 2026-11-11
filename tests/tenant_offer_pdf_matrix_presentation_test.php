@@ -49,8 +49,8 @@ contactRoleAssert($contactPdo->queryCount===$before,'Matrix composition read liv
 if($output){foreach(['legacy'=>$legacy,'tenant'=>$actual] as $kind=>$html)file_put_contents($output.'/zones-'.$zoneCase.'-'.$kind.'.html',$html);}
 contactRoleAssert($legacy===$actual,'Full matrix presentation differs: '.$zoneCase);
 contactRoleAssert(str_contains($actual,'-3,00')&&str_contains($actual,'0,00')&&!str_contains($actual,'999.999'),'Offer prices replaced by current tariff prices');
-if($zoneCase!=='missing')contactRoleAssert(str_contains($actual,'PLZs')&&str_contains($actual,$zoneCase==='model'?'10-19':'80-85'),'Postal ranges missing');
-else contactRoleAssert(!str_contains($actual,'PLZs'),'Empty ranges added an unwanted postal row');
+if($zoneCase!=='missing')contactRoleAssert(str_contains($actual,'>PLZ</th>')&&!str_contains($actual,'PLZs<')&&str_contains($actual,$zoneCase==='model'?'10-19':'80-85'),'Postal ranges missing');
+else contactRoleAssert(!str_contains($actual,'>PLZ</th>'),'Empty ranges added an unwanted postal row');
 $without=$test;unset($without['matrix_presentation']);
 try{$unadapted=(new App\Tenancy\TenantOfferPdfDocument())->compose($without)['body_html'];contactRoleAssert($unadapted!==$legacy,'Counterproof failed: old matrix output unexpectedly matches');}catch(DomainException $error){contactRoleAssert($zoneCase==='stale','Unexpected old-path rejection');}
 if($output){

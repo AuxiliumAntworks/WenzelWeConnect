@@ -49,6 +49,9 @@ final class IntermodalRelationData
             'vice_versa'=>self::flag($row['vice_versa'] ?? '0'),
             // Seitenumbruch je Relation wie im SPOT-Baustein (Nutzerentscheidung 10.11.2026); ohne Feld „Kein Umbruch“.
             'relation_page_break'=>OfferFreightSpotService::relationPageBreak($row['relation_page_break'] ?? null),
+            // „Fixplatz im PDF“ je Relation (Nutzerauftrag 10.11.2026); vor der Umstellung geöffnete Formulare senden
+            // das Feld nicht und behalten die bisherige Ausgabe mit Fixplatz.
+            'pdf_fixed_slot'=>array_key_exists('pdf_fixed_slot',$row) ? self::flag($row['pdf_fixed_slot']) : '1',
             'adr_text'=>$text($row['adr_text'] ?? '',500),
             'adr_surcharge'=>$text($row['adr_surcharge'] ?? '',40),
             'adr_unit'=>isset(self::ADR_UNITS[$row['adr_unit'] ?? '']) ? (string)$row['adr_unit'] : 'percent',
@@ -59,6 +62,9 @@ final class IntermodalRelationData
             'fixed_slots'=>[],
             'included_services'=>[],
         ];
+        // „Merkmale im PDF“ je Relation (Nutzerauftrag 10.11.2026); ohne Formularfeld bleibt die Einstellung offen
+        // und folgt der Variante (Direkt ein, Neutral aus, siehe showsFeatures()).
+        if (array_key_exists('pdf_features',$row)) { $relation['pdf_features']=self::flag($row['pdf_features']); }
         // Vor der Umstellung geöffnete Formulare senden nur den bisherigen Positionspreis.
         $rawPrices=$row['prices'] ?? null;
         if (!is_array($rawPrices) && $text($row['price'] ?? '',40)!=='') { $rawPrices=[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>$row['price']]]; }
@@ -129,6 +135,8 @@ final class IntermodalRelationData
             'transit_time'=>trim((string)($relation['transit_time'] ?? '')),
             'vice_versa'=>self::flag($relation['vice_versa'] ?? '0'),
             'relation_page_break'=>OfferFreightSpotService::relationPageBreak($relation['relation_page_break'] ?? null),
+            'pdf_fixed_slot'=>array_key_exists('pdf_fixed_slot',$relation) ? self::flag($relation['pdf_fixed_slot']) : '1',
+            'pdf_features'=>array_key_exists('pdf_features',$relation) ? self::flag($relation['pdf_features']) : null,
             'adr'=>self::flag($relation['adr'] ?? '0'),
             'adr_text'=>trim((string)($relation['adr_text'] ?? '')),
             'adr_surcharge'=>trim((string)($relation['adr_surcharge'] ?? '')),
@@ -156,6 +164,7 @@ final class IntermodalRelationData
             if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Gewicht, Fixplatz und Zustand darf nur einmal vorkommen.'); }
             $seen[$key]=true;
         }
+        // „mit Fixplatz“ bleibt auch bei ausgeschaltetem „Fixplatz im PDF“ wählbar, ohne Sperre (Nutzerentscheidung 10.11.2026).
         if (($relation['adr'] ?? '0')==='1' && trim((string)($relation['adr_surcharge'] ?? ''))!=='') {
             $value=(string)$relation['adr_surcharge'];
             if (!self::isAmount($value) || OfferFreightSpotService::decimalFloat($value)<0) { throw new DomainException($prefix.'Bitte einen gültigen ADR-Zuschlag angeben.'); }
@@ -196,6 +205,22 @@ final class IntermodalRelationData
         return $defaultData;
     }
 
+    /** „Fixplatz im PDF“ (Nutzerauftrag 10.11.2026): Spalte, Werktagstabelle und Bezeichnungen nur bei eingeschaltetem Feld. */
+    public static function showsFixedSlot(array $view): bool
+    {
+        return ($view['pdf_fixed_slot'] ?? '1')!=='0';
+    }
+
+    /**
+     * „Merkmale im PDF“ (Nutzerauftrag 10.11.2026): ganze Zeile „Merkmale“ in PDF und Textfassung. Ohne gespeicherte
+     * Einstellung, auch im Bestand, bei Neutral aus und bei Direkt ein (Nutzerentscheidung 10.11.2026).
+     */
+    public static function showsFeatures(array $view, bool $neutral): bool
+    {
+        $value=$view['pdf_features'] ?? null;
+        return $value===null ? !$neutral : $value==='1';
+    }
+
     public static function hasFixedSlotPrice(array $view): bool
     {
         foreach ($view['prices'] ?? [] as $price) { if (($price['fixed_slot'] ?? '0')==='1') { return true; } }
@@ -206,6 +231,13 @@ final class IntermodalRelationData
     public static function hasWeight(array $view): bool
     {
         foreach ($view['prices'] ?? [] as $price) { if (trim((string)($price['weight'] ?? ''))!=='') { return true; } }
+        return false;
+    }
+
+    /** Mindestens ein Preis mit Zustand „load“/„empty“; stehen alle auf „k. A.“, entfällt die PDF-Spalte „Zustand“. */
+    public static function hasKnownLoadState(array $view): bool
+    {
+        foreach ($view['prices'] ?? [] as $price) { if (($price['load_state'] ?? 'na')!=='na') { return true; } }
         return false;
     }
 
@@ -254,11 +286,14 @@ final class IntermodalRelationData
         return ($from!==''?$from:'—').(($view['vice_versa'] ?? '0')==='1'?' ⇄ ':' → ').($to!==''?$to:'—');
     }
 
-    /** „Gewicht · Fixplatz · Zustand“; ohne erfasstes Gewicht unverändert „Fixplatz · Zustand“. */
-    public static function priceLabel(array $price): string
+    /**
+     * „Gewicht · Fixplatz · Zustand“; ohne erfasstes Gewicht unverändert „Fixplatz · Zustand“.
+     * Bei ausgeschaltetem „Fixplatz im PDF“ entfällt der Fixplatz-Teil (Nutzerentscheidung 10.11.2026).
+     */
+    public static function priceLabel(array $price, bool $withFixedSlot=true): string
     {
         $weight=trim((string)($price['weight'] ?? ''));
-        return ($weight!=='' ? $weight.' · ' : '').self::fixedSlotLabel($price).' · '.self::loadStateLabel($price);
+        return ($weight!=='' ? $weight.' · ' : '').($withFixedSlot ? self::fixedSlotLabel($price).' · ' : '').self::loadStateLabel($price);
     }
 
     public static function isAmount(string $value): bool

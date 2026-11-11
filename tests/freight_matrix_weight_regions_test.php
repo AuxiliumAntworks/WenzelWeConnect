@@ -8,7 +8,8 @@ use App\Services\ZoneModelService;
 function regionAssert(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
 function regionInput():string{return file_get_contents(__DIR__.'/fixtures/freight_matrix_weight_regions.tsv');}
 function regionPrices():array{return [[10.36,13.09,20.91,24.14,26.98],[19.77,20.30,33.34,40.69,43.68]];}
-function regionNames():array{return [1=>'Graz',2=>'Steiermark Rest',3=>'Kärnten / Burgenland / Wien',4=>'NÖ / OÖ / SBG',5=>'Tirol / Vorarlberg'];}
+// Nutzerentscheidung 10.11.2026: mehrzeilige Zonentexte einheitlich mit „, “ verbinden.
+function regionNames():array{return [1=>'Graz',2=>'Steiermark Rest',3=>'Kärnten, Burgenland, Wien',4=>'NÖ, OÖ, SBG',5=>'Tirol, Vorarlberg'];}
 $input=regionInput();$lines=explode("\n",rtrim($input,"\n"));
 $markdown=implode("\n",array_map(static fn($l)=>'| '.implode(' | ',explode("\t",$l)).' |',$lines));
 $markdown=preg_replace('/\n/',"\n| --- | --- | --- | --- | --- | --- | --- |\n",$markdown,1);

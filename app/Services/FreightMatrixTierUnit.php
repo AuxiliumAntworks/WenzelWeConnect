@@ -8,7 +8,8 @@ use PDO;
 use RuntimeException;
 
 /**
- * Nutzerentscheidung 09.11.2026: the load unit named in quantity tiers
+ * Nutzerentscheidung 10.11.2026: a matrix with a load unit (import form) always uses
+ * it; the unit text of the table is ignored. Otherwise (09.11.2026): the load unit named in quantity tiers
  * („bis 3 IBC“) is matched against the load-unit catalog (code, name or
  * short label). An unknown unit counts as „Sonderformat“ (CUSTOM). A matrix
  * that already has a load unit must match it, otherwise nothing is imported;
@@ -30,7 +31,10 @@ final class FreightMatrixTierUnit
         $catalog = self::catalog($pdo);
         $setUnit = $setCode !== '' ? self::byCode($catalog, $setCode) : null;
         $setName = trim((string)(($set['pallet_type_name'] ?? '') ?: ($set['loading_equipment_name'] ?? ''))) ?: ($setUnit['name'] ?? $setCode);
-        if ($unitText === '') {
+        // Nutzerentscheidung 10.11.2026: das Lademittel kommt aus dem Formular (Matrix);
+        // die Einheit in der Tabelle („FP“) wird dann nicht ausgewertet. Eine Matrix
+        // „Sonderformat“ behält wie bisher die Tabellenbezeichnung (unten).
+        if ($unitText === '' || ($setCode !== '' && strcasecmp($setCode, self::CUSTOM) !== 0)) {
             return ['code'=>$setCode, 'name'=>$setName, 'label'=>$setUnit !== null ? self::shortLabel($setUnit) : $setCode, 'assign'=>false];
         }
         $matches = self::matching($catalog, $unitText);

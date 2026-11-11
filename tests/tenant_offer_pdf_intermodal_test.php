@@ -96,7 +96,7 @@ foreach(['Intermodal FTL','Werk Graz, Testweg 1, Österreich','Werk Hamburg, Pr�
     intermodalPdfAssert(str_contains($composed['body_html'],$text)||str_contains($flat,$text),'Intermodal-PDF-Inhalt fehlt: '.$text);
 }
 intermodalPdfAssert(!str_contains($composed['body_html'],'border-top:0.9mm'),'Keine dicke Linie über dem Relationskopf');
-intermodalPdfAssert(preg_match('~>Lademittel</td><td[^>]*>2 × Megatrailer</td>~u',$composed['body_html'])===1 && preg_match('~>Lademittel</td><td[^>]*>3 × Sattelauflieger kranbar</td>~u',$composed['body_html'])===1,'Einheit mit Anzahl als Zeile „Lademittel“ (Nutzerentscheidung 10.11.2026)');
+intermodalPdfAssert(preg_match('~>2 × Megatrailer</td><td[^>]*>ohne Fixplatz</td>~u',$composed['body_html'])===1 && preg_match_all('~>3 × Sattelauflieger kranbar</td><td[^>]*>(ohne|mit) Fixplatz</td>~u',$composed['body_html'])===2 && str_contains($composed['body_html'],'>Ladeeinheit</th>') && !str_contains($composed['body_html'],'>Lademittel</td>'),'Einheit mit Anzahl als Spalte „Ladeeinheit“ je Preiszeile (Nutzerentscheidung 10.11.2026)');
 intermodalPdfAssert(str_contains($composed['body_html'],'font-size:15pt;font-weight:bold;line-height:1;">&#8644;</span>'),'Größeres Richtungssymbol');
 // Relationskopf: „vice versa“ als Text nur bei vice versa, nur im PDF-Kopf (Nutzerentscheidung 05.11.2026).
 intermodalPdfAssert(substr_count($flat,'Terminal Werndorf ⇄ Terminal Hamburg vice versa')===1,'Relationskopf mit „vice versa“');

@@ -59,7 +59,7 @@ foreach (explode($marker,$render([$relation('A','both'),$relation('B','both')]))
 // 2b. Kopflinie (Nutzerentscheidung 10.11.2026): mPDF simpleTables ignoriert Zellrahmen, daher HR-Zeile im Tabellenkopf.
 $slotRelation=$relation('S','none');$slotRelation['prices'][0]['fixed_slot']='1';$slotRelation['fixed_slots']=['tue'=>['export'=>'1','import'=>'1']];
 $withSlots=$render([$slotRelation]);
-$assert(preg_match_all('~</tr><tr><td colspan="3"[^>]*><hr style="[^"]*#c3cad3[^"]*"></td></tr></thead>~',$withSlots)===1,'Kopflinie unter „Fixplatz | Zustand | Preis“ als HR');
+$assert(preg_match_all('~</tr><tr><td colspan="4"[^>]*><hr style="[^"]*#c3cad3[^"]*"></td></tr></thead>~',$withSlots)===1,'Kopflinie unter „Ladeeinheit | Fixplatz | Zustand | Preis“ als HR');
 $assert(preg_match_all('~</tr><tr><td colspan="6"[^>]*><hr style="[^"]*#c3cad3[^"]*"></td></tr></thead>~',$withSlots)===1,'Kopflinie unter „Fixplätze je Werktag … Fr“ als HR');
 $assert(!preg_match('~<th style="[^"]*border-bottom~',$withSlots),'Keine Zellrahmen-Linie mehr am Tabellenkopf (würde ohne simpleTables doppelt erscheinen)');
 

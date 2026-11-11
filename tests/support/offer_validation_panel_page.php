@@ -24,6 +24,12 @@ $issues=match($mode){
   $issue('yellow','Kundenblock auf Deckblatt fehlt','Das Deckblatt enthält keinen Kundenblock.','','',['action_type'=>'load_group','group_code'=>'cover_customer']),
   $green,
  ],
+ // Nutzerauftrag 10.11.2026: Leistungsgruppenmodus – Zoll je Gruppe, angebotsweiter Zoll, Basisbaustein.
+ 'groups'=>[
+  $issue('red','Zollbaustein fehlt: Komplettladung Skandinavien','Die Leistungsgruppe „Komplettladung Skandinavien“ enthält eine Relation außerhalb der EU. Der Zollbaustein ist für diese Leistungsgruppe verpflichtend. Betroffene Nicht-EU-Länder: NO.','','Zollbaustein hinzufügen',['action_type'=>'load_group','group_code'=>'customs','target_group_id'=>101]),
+  $issue('red','Zollbaustein fehlt','Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend. Betroffene Nicht-EU-Länder: CH.','','Zollbaustein hinzufügen',['action_type'=>'load_group','group_code'=>'customs']),
+  $issue('red','Kontakt-Überbaustein fehlt','Die globale Mindeststruktur verlangt den Hauptbaustein „Kontakt“.','','Baustein hinzufügen',['action_type'=>'load_group','group_code'=>'contact_group']),
+ ],
 };
 $red=count(array_filter($issues,fn($i)=>$i['level']==='red'));$yellow=count(array_filter($issues,fn($i)=>$i['level']==='yellow'));
 $status=$red?'red':($yellow?'yellow':'green');
@@ -31,6 +37,13 @@ $check=['status'=>$status,'ready'=>$status==='green','issues'=>$issues,'red_coun
  'summary'=>match($status){'red'=>'Aktive Prüfmodule: Basis + Intermodal. Es gibt blockierende Punkte.','yellow'=>'Aktive Prüfmodule: Basis + Intermodal. Das Angebot enthält noch Hinweise.',default=>'Aktive Prüfmodule: Basis + Intermodal. Die Mindestanforderungen sind erfüllt.'}];
 $o=['id'=>7];
 $issueGroupCandidates=['freight_costs'=>[['id'=>11,'name'=>'Frachtmatrix Standard','default_display_number'=>'3.1']],'customs'=>[['id'=>21,'name'=>'Zoll Schweiz','default_display_number'=>'5.1'],['id'=>22,'name'=>'Zoll Großbritannien','default_display_number'=>'5.2']],'intermodal'=>[]];
+if($mode==='groups'){
+ $issueGroupCandidates=['customs'=>[['id'=>43,'name'=>'Zoll','requires_service_group'=>true,'service_group_kinds_allowed'=>[]]],'contact_group'=>[['id'=>60,'name'=>'Kontakt','requires_service_group'=>false,'service_group_kinds_allowed'=>[]]]];
+ $serviceGroupUi=['canEdit'=>$edit,'revision'=>str_repeat('b',64),'targets'=>[
+  ['id'=>101,'is_enabled'=>1,'service_group_kind'=>'ftl','title'=>'Komplettladung Skandinavien','block_code'=>'logistics.services'],
+  ['id'=>102,'is_enabled'=>1,'service_group_kind'=>'piece_goods','title'=>'Stückgut Österreich und Deutschland mit langem Gruppennamen','block_code'=>'logistics.services']]];
+ $serviceGroupForms=null;
+}
 $canOfferAction=static fn(string $action):bool=>$edit;
 $tenantOpen=static fn(string $path):bool=>$mode!=='many';
 $tenantClosed='Im aktuellen Mandanten noch nicht freigegeben';

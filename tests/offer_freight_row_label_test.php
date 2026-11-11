@@ -91,7 +91,8 @@ ob_start();require __DIR__.'/../app/Views/offers/freight-row-label.php';$control
 $dom=new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$control,LIBXML_NOERROR|LIBXML_NOWARNING);$xpath=new DOMXPath($dom);
 orderingAssertSame(0,$xpath->query('//script')->length,'Row label markup escaped incorrectly');
 orderingAssertSame(1,$xpath->query('//input[@type="checkbox"][@checked]')->length,'Saved prefix was not checked');
-orderingAssertSame(2,$xpath->query('//input[@type="hidden"][@value="0"]')->length,'Unchecked value missing');
+// Ab, Bis und „je Lademittel“ (Nutzerentscheidung 10.11.2026: immer wie Ab/Bis) senden je einen Abwahlwert.
+orderingAssertSame(3,$xpath->query('//input[@type="hidden"][@value="0"]')->length,'Unchecked value missing');
 
 echo "offer freight row label test passed (ab/bis, persistence, PDF, scope, malformed/legacy forms, rollback)\n";
 }

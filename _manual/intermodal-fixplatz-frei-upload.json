@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload",
+  "scope": "Intermodal-Relation: Preis „mit Fixplatz“ auch bei ausgeschaltetem „Fixplatz im PDF“ wählbar; Formular- und Serversperre entfernt (Nutzerentscheidung 10.11.2026, keine Sperre).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-pdf-schalter.md",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "3d52a9c0d9f65ec73f881b52f11db76fde5fd9b908f6924f1bcfd3d68719fe42",
+      "baseline_sha256": "f0382fe695f33733a6c36603bb6d0c7f868576313d99a59a828d5d5a2c0f50e4"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "4d1e84e4a4dc62fa2fb93a48bdd03f9cccf98847a8b214fc7a01f83c3c71f167",
+      "baseline_sha256": "102867108f0b51e82f2272298004ea984355ed872e1b07ee18499e880062cb4b"
+    },
+    {
+      "path": "tests/intermodal_pdf_fixed_slot_test.php",
+      "sha256": "73b255b607aea3057f9813c869c66c09c4e9f79827d96a5c556a406610828eca",
+      "baseline_sha256": "d0e77e67c7f89c60377b5154eaff8db0dd8608eb123b8df2e82f72fb162199aa"
+    },
+    {
+      "path": "tests/intermodal_pdf_toggles_browser_test.js",
+      "sha256": "17d96ac0085c3b811e6ca2d1c60ae0199eb1e7d120fb848e7fd4e67e14ebfd75",
+      "baseline_sha256": "493ab4f43f7273eaf215530bab21efb97b287803783578ddc3b5b3d03e011fea"
+    }
+  ],
+  "order": [
+    "app/Services/IntermodalRelationData.php",
+    "public/assets/admin/intermodal-relations.js"
+  ],
+  "notes": "Baseline = Serverstand (Hashabgleich 10.11.2026). Asset-Version aus Inhalts-Hash, kein manueller Versionssprung. Tests nur lokal ausgeführt.",
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/20261110-intermodal-fixplatz-frei/"
+}

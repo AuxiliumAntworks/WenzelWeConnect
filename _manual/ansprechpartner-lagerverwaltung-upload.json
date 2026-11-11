@@ -1,0 +1,143 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_migration_and_target_verification",
+  "runtime_effect": "Neue Ansprechpartner-Kategorie „Lagerverwaltung“: Rolle in den Ansprechpartner-Einstellungen, Abschnitt mit Livesuche/Mehrfachauswahl unter „Interne Ansprechpartner“, PDF-Schalter, Ausgabe im PDF-Kontaktbaustein nach „Disposition“. Ohne Migration 499 unverändert.",
+  "migration": "_database/migrations/499_offer_contact_warehouse_role.sql",
+  "migration_required": true,
+  "activation": "php tools/migrate.php migrate --dry-run, danach php tools/migrate.php migrate; Code ist vor der Migration wirkungslos",
+  "instructions": "_manual/ansprechpartner-lagerverwaltung.md",
+  "backup": "../WeConnect-Sicherungen/20261110-ansprechpartner-lagerverwaltung/",
+  "order": [
+    "_database/migrations/499_offer_contact_warehouse_role.sql",
+    "app/Services/OfferContactRoleService.php",
+    "app/Services/OfferFormDataService.php",
+    "app/Services/OfferContactAssignmentService.php",
+    "app/Services/OfferContactSchemaService.php",
+    "app/Services/OfferContactPdfService.php",
+    "app/Services/OfferContactDataService.php",
+    "app/Services/OfferDispatcherCloneService.php",
+    "app/Http/Controller/MailOfferController.php",
+    "app/Services/OfferCreationTemplatePostback.php",
+    "app/Views/offers/contact/internal-choices.php",
+    "app/Views/offers/contact/pdf-controls.php",
+    "app/Views/offers/form.php"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/499_offer_contact_warehouse_role.sql",
+      "sha256": "37dddcbcfa25059b812e492f7e5d02f9386fed34cf5877f803c8eb2de488a2a4",
+      "baseline_sha256": null,
+      "server_sha256_before": null
+    },
+    {
+      "path": "app/Services/OfferContactRoleService.php",
+      "sha256": "69cf3e859f55e0597e008cfd3624bf6891afd1bce94b4e7c2b12eac8c71ad29f",
+      "baseline_sha256": "1cca12905b8f65003be3f3be7d1a07fb94c9996ab5dc0196defb0bf4709fcc91",
+      "server_sha256_before": "1cca12905b8f65003be3f3be7d1a07fb94c9996ab5dc0196defb0bf4709fcc91"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "78f6a66b5e3209aeda26e34db5d2b365e67ffedeefc3d7632d562c298e8fcabb",
+      "baseline_sha256": "f252e5221af84fa4551ddbc00988c4101298c01dd3b2aa24d46714d905b07e32",
+      "server_sha256_before": "f252e5221af84fa4551ddbc00988c4101298c01dd3b2aa24d46714d905b07e32"
+    },
+    {
+      "path": "app/Services/OfferContactAssignmentService.php",
+      "sha256": "98cf7a9d63e403af1218da8fdd981769d25d15a23ec52559f53a90e65d4b1f61",
+      "baseline_sha256": "7f8ece0fcb45ecf474c42666b9c713229c236845aab9a58a5663af77f66691d0",
+      "server_sha256_before": "7f8ece0fcb45ecf474c42666b9c713229c236845aab9a58a5663af77f66691d0"
+    },
+    {
+      "path": "app/Services/OfferContactSchemaService.php",
+      "sha256": "91c093db8f14af67eb91e349e675e2c5ef5942beef01f598665b9df175ed1ff7",
+      "baseline_sha256": "5e7a4e39a480a4959e31d3513f8cdb31f08d964c80c937838c24bfb7875bc4e6",
+      "server_sha256_before": "5e7a4e39a480a4959e31d3513f8cdb31f08d964c80c937838c24bfb7875bc4e6"
+    },
+    {
+      "path": "app/Services/OfferContactPdfService.php",
+      "sha256": "174ed2307436864dd8fc0358dacdcd91e52b2735a9d81c5e785c2602eb78c4b2",
+      "baseline_sha256": "eb6d7333a9ff158974cf8b04f939255c60708b25b173501b2b6426db12fcc803",
+      "server_sha256_before": "eb6d7333a9ff158974cf8b04f939255c60708b25b173501b2b6426db12fcc803"
+    },
+    {
+      "path": "app/Services/OfferContactDataService.php",
+      "sha256": "6b685b8481f039246085ee3684f334d88a1a054064f096ccdb548d61d87c3bf3",
+      "baseline_sha256": "04387b81ddfecddaa93bbf5d26648ebb5883f7b5b2800c50c717689d2d2db613",
+      "server_sha256_before": "04387b81ddfecddaa93bbf5d26648ebb5883f7b5b2800c50c717689d2d2db613"
+    },
+    {
+      "path": "app/Services/OfferDispatcherCloneService.php",
+      "sha256": "2e61c9e764baf5248f1f2557ea8e789fdeef8b8809a8d029c6ed69f7890f054f",
+      "baseline_sha256": "959ae8175adb7f64aad7a3e3f529636383fabbf9abf38bafae495e44bb67975c",
+      "server_sha256_before": "959ae8175adb7f64aad7a3e3f529636383fabbf9abf38bafae495e44bb67975c"
+    },
+    {
+      "path": "app/Http/Controller/MailOfferController.php",
+      "sha256": "2f878efaaba277ac91676241f0aab4d002cd1f76bb37b2fe730784f986331db5",
+      "baseline_sha256": "6540dfa7abf0b9491288effbd6e2c3d37ebe2e798e1da1a6d40d99b1ed0d502c",
+      "server_sha256_before": "6540dfa7abf0b9491288effbd6e2c3d37ebe2e798e1da1a6d40d99b1ed0d502c"
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "34479a1c2b61c9c20850d889e635db8d6db64430cfd31fc487989d718346ff02",
+      "baseline_sha256": "aaeeb9be97af7f6f428ce9d327add8ba983d38438edfa8eeef839fb00e8b7100",
+      "server_sha256_before": "aaeeb9be97af7f6f428ce9d327add8ba983d38438edfa8eeef839fb00e8b7100"
+    },
+    {
+      "path": "app/Views/offers/contact/internal-choices.php",
+      "sha256": "37e3f87bb6a02e7faae9a4c389df17c5d673eda1b9b186668e9376f8e9fd4b9c",
+      "baseline_sha256": "1404c0b20ecc37f17bfae9e41763e4655c049c7a1c41f1f37b92253d4314704a",
+      "server_sha256_before": "1404c0b20ecc37f17bfae9e41763e4655c049c7a1c41f1f37b92253d4314704a"
+    },
+    {
+      "path": "app/Views/offers/contact/pdf-controls.php",
+      "sha256": "930c77476eca52653f00c262b7f7c155bfc97a07358c58bdd2c03bee51c5f414",
+      "baseline_sha256": "085afabd2025b21adab57446d72b7c8c798745d80d69f8e3788a89e53257b96e",
+      "server_sha256_before": "085afabd2025b21adab57446d72b7c8c798745d80d69f8e3788a89e53257b96e"
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "4972885168f5e5e52b2f1ee0d2ad54c12503fa4358cd3a4d9c2aec8512320e8b",
+      "baseline_sha256": "82326f08c34a214bf91022d640e5454b36dd2a1b34d27b526b0e814ac08eb94c",
+      "server_sha256_before": "82326f08c34a214bf91022d640e5454b36dd2a1b34d27b526b0e814ac08eb94c"
+    }
+  ],
+  "test_files_not_required_on_server": [
+    {
+      "path": "tests/offer_contact_warehouse_role_mariadb_test.php",
+      "sha256": "9882f9430b5d3379c1630ce7e56b70c4fd95b4f3883fb732262b2958e8a3d95f"
+    },
+    {
+      "path": "tests/offer_contact_warehouse_browser_test.js",
+      "sha256": "af41b5bfb4e66e23d14f9230749870e308c4e4368614bf818485a680684c469a"
+    },
+    {
+      "path": "tests/support/offer_contact_warehouse_page.php",
+      "sha256": "93fb90b1754647bb2d76a521b4362720bcf3283de53d7177985ec9aaf8615842"
+    }
+  ],
+  "evidence": "_manual/nachweise/ansprechpartner-lagerverwaltung-20261110/",
+  "server_state": "Lesend geprüft 10.11.2026 15:21 UTC: Die Wirkung von Migration 499 ist produktiv bereits vorhanden (Rolle warehouse id 8437, created_at 15:21:05 UTC, ENUM erweitert, 0 Kontakte, 0 Zuordnungen), etwa 1 Minute nach dem Kopieren in den Projektordner, ohne Upload oder Ausführung durch den Agenten; die Migrationsdatei liegt nicht auf dem Server. Alle 12 PHP-Dateien sind auf dem Server im alten Stand. Der alte Code ist mit dem erweiterten Schema verträglich (Rolle im Feld „Rolle“ bereits auswählbar, im Angebot ohne Wirkung). Nach dem Upload trotzdem php tools/migrate.php migrate ausführen (wiederholbar), damit der Eintrag im Migrationsprotokoll entsteht.",
+  "followup_20261110": {
+    "reason": "Angebot 658: Martina Zwath (Lagerverwaltung) stand unter „Stückgut“ statt „Lagerlogistik“, weil der veraltete eigene Bereich des Kontakts (area_id 1) zählte. Der Editor zeigt „Bereich der Abteilung“ (Lagerlogistik). Korrektur: Die Lagerverwaltung wird nach Hauptabteilung und deren Bereich gruppiert, wie die Disponenten über ihre Zuordnungsabteilung.",
+    "status": "locally_tested_ready_for_user_upload",
+    "agent_uploaded": false,
+    "migration": null,
+    "upload_files": [
+      {
+        "path": "app/Services/OfferContactDepartmentService.php",
+        "sha256": "a390db39aaf979b7b4b3da925462311dc062c12fbb964a3b3b304c4bc457d957",
+        "server_sha256_before": "= HEAD (prod-read 10.11.2026)"
+      }
+    ],
+    "test_files_not_required_on_server": [
+      {
+        "path": "tests/offer_contact_warehouse_role_mariadb_test.php",
+        "sha256": "a6ded069ebf43eb531aa50bf0bf46e69fe1a49fdbeba6e5998f58f99b705d757"
+      }
+    ],
+    "backup": "../WeConnect-Sicherungen/20261110-ansprechpartner-lagerverwaltung-gruppierung/"
+  }
+}

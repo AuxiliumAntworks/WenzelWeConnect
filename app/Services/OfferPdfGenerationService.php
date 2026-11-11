@@ -113,6 +113,10 @@ final class OfferPdfGenerationService
         }
 
         $settings['freight_matrix_spacing'] = FreightMatrixPdfSpacingService::settingsForOffer($offer);
+        foreach ((array)($rows['blocks'] ?? []) as $interleafCandidate) {
+            // Vorlagenwert nur laden, wenn das Angebot ein Zwischenblatt enthält.
+            if (OfferBlockEditorRegistry::isInterleaf((array)$interleafCandidate)) { $settings['interleaf_title_size'] = OfferPdfInterleafLayout::forOffer($pdo, $offer); break; }
+        }
         $css = \App\Views\OfferPdfDocumentRenderer::styles($settings, $offer);
         $body = \App\Views\OfferPdfDocumentRenderer::bodyHtml($offer, $rows, $settings, $userId);
         $loadSecuringHtml = OfferPdfDataService::loadSecuringHtml($pdo, $offer);

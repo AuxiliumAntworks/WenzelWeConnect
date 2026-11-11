@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "PDF und Webvorschau: „PLZ“ statt „PLZs“; PDF: „je <Lademittel>“ 84 % normal grau ohne Umbruch.",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-je-lademittel.md (Nachtrag)",
+  "order": [
+    "app/Views/offers/freight/matrix-pdf.php",
+    "app/Services/OfferPdfService.php",
+    "app/Pdf/SimplePdf.php",
+    "app/Views/offers/freight.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/freight/matrix-pdf.php",
+      "sha256": "6b77fff664da165d67bd47628b0c2337fc2a67890f3866a71d1503e8264b97ca",
+      "baseline_sha256": "59aff41fdf51060bf7713ef4a97b0899bb807a2bf72541a62b503185f21f4f3e",
+      "server_sha256_before": "59aff41fdf51060bf7713ef4a97b0899bb807a2bf72541a62b503185f21f4f3e"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "4a19f1014552cd68f58a5db1564d2e4932b3ecb915312e636b4266c66000e06f",
+      "baseline_sha256": "67df2c85f11c8dd2f4a66550d7cd814af43d5c0e134e3ce1f4cf4bcb77607fae",
+      "server_sha256_before": "67df2c85f11c8dd2f4a66550d7cd814af43d5c0e134e3ce1f4cf4bcb77607fae"
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "c52503ddef1f82744ecb3a6206d21480c6177bd4dc5700f13700071c8ebf20cf",
+      "baseline_sha256": "48e6d41371bb7c731121d98f7d577c6386fbcda3787f3ceb34b4faf0594eb11d",
+      "server_sha256_before": "48e6d41371bb7c731121d98f7d577c6386fbcda3787f3ceb34b4faf0594eb11d"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "008374774f96fa1bf93fe0e0b78105ae8ccd3ec797eadd269734cb5bce4a03fd",
+      "baseline_sha256": "c42b1fe3e4c69699ea40fc9f942646ab65698dcf4cd6c9bdc9cec5f5e0c892ca",
+      "server_sha256_before": "c42b1fe3e4c69699ea40fc9f942646ab65698dcf4cd6c9bdc9cec5f5e0c892ca"
+    }
+  ],
+  "test_files_not_required_on_server": [
+    {
+      "path": "tests/offer_freight_per_unit_pdf_test.php",
+      "sha256": "a4cb0a2c2c929a28d3726ea35d3e10e4cf2d8a7393488049c940935884b35840"
+    },
+    {
+      "path": "tests/offer_freight_per_unit_label_test.php",
+      "sha256": "d94760443cd909e9c6f0d38755c3f05ca0656fc1c5a529e3b59c8cfaa0966ce7"
+    },
+    {
+      "path": "tests/offer_freight_pdf_flush_left_test.php",
+      "sha256": "225ebfd06eed7a655bad6cb1bb715765eb680a686d848aed514a5f217690c062"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_matrix_presentation_test.php",
+      "sha256": "8ae433ff5b0ebce68142ca544be5893185377e5b10b470dde0af234c6988c7d8"
+    }
+  ],
+  "requires": "frachtmatrix-je-lademittel (OfferFreightRowLabelService::isPerUnit)",
+  "backup": "../WeConnect-Sicherungen/20261110-frachtmatrix-plz-je-klein/",
+  "evidence": "_manual/nachweise/frachtmatrix-je-lademittel-20261110/"
+}

@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "Angebot → Frachtdaten einfügen: Dateifeld nimmt .xlsx an, Browser füllt das Tabellenfeld (beide Importwege), Blattauswahl bei mehreren Blättern. Ohne Excel-Datei unverändert.",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-excel-datei.md",
+  "order": [
+    "public/assets/admin/freight-matrix-xlsx.js",
+    "public/assets/admin/freight-matrix-ai-import.js",
+    "app/Views/offers/freight.php"
+  ],
+  "upload_files": [
+    {"path": "public/assets/admin/freight-matrix-xlsx.js", "sha256": "e5e3b1cdf0a4bd7cd2d3f655181a3f8df37d04f183bc27526f287d6af196169c", "baseline_sha256": null, "server_sha256_before": null},
+    {"path": "public/assets/admin/freight-matrix-ai-import.js", "sha256": "45ee93ecbf1c0c9faa16626f2595448c0023692c71586c1dcb1dc54ab0aa7672", "baseline_sha256": "bbca6e0738ce6eea7dd8549447262b086e773ae1da3303d725015e4fb99b69ba", "server_sha256_before": "bbca6e0738ce6eea7dd8549447262b086e773ae1da3303d725015e4fb99b69ba"},
+    {"path": "app/Views/offers/freight.php", "sha256": "c42b1fe3e4c69699ea40fc9f942646ab65698dcf4cd6c9bdc9cec5f5e0c892ca", "baseline_sha256": "58e147f3a0a5161b3a6ad559afbade47ad8403bcdbc614da04500e4526173b64", "server_sha256_before": "58e147f3a0a5161b3a6ad559afbade47ad8403bcdbc614da04500e4526173b64"}
+  ],
+  "test_files_not_required_on_server": [
+    {"path": "tests/freight_matrix_xlsx_reader_browser_test.cjs", "sha256": "57ff75edea7b5cfb80373bee4a8b632967f6418a090d4060f6e0feb318cfb111"},
+    {"path": "tests/freight_matrix_xlsx_import_browser_test.cjs", "sha256": "ec32c9eab1489f681e89c1d2baf03ed7fcd0e2fd3dd886f102e62a29e6e64d7d"},
+    {"path": "tests/support/freight_matrix_xlsx_fixture.py", "sha256": "bb657b3419ee101b93a940421bee0428527a631a4198ca0fb7223da11a1603cc"},
+    {"path": "tests/support/freight_matrix_xlsx_parser_check.php", "sha256": "d1cc44bf0f6230a2f1c42f44abeb82a3761138a97ac75e6fe18133e455c1c635"},
+    {"path": "tests/support/freight_matrix_ai_browser_router.php", "sha256": "d3858637d834068a4bb1b7823f9d6ec3eb60648bd1bd4b187c1eb0bfbc17e7b7"}
+  ],
+  "asset_version": "beide JS-Dateien werden in freight.php per Inhalts-Hash versioniert",
+  "backup": "../WeConnect-Sicherungen/20261110-frachtmatrix-excel-datei/",
+  "evidence": "_manual/nachweise/frachtmatrix-excel-datei-20261110/"
+}

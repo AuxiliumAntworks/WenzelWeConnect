@@ -73,7 +73,8 @@ final class ZoneModelService
         if ($text === '') return [];
         $text = preg_replace('/\bPLZ\.?\b|\bPlz\.?\b/u', '', $text);
         $out = [];
-        if (preg_match_all('/(\d{1,5}x{0,5}|\d{2,5})(?:\s*[-–—]\s*(\d{1,5}x{0,5}|\d{2,5}))?/iu', $text, $m, PREG_SET_ORDER)) {
+        // Nutzerentscheidung 10.11.2026: „10..-12..“ ist der Bereich 10–12 (Punkte als Platzhalter wie „80..“).
+        if (preg_match_all('/(\d{1,5}x{0,5}|\d{2,5})\.*(?:\s*[-–—]\s*(\d{1,5}x{0,5}|\d{2,5}))?/iu', $text, $m, PREG_SET_ORDER)) {
             foreach ($m as $hit) {
                 [$from, $fromUpper] = self::postalCodeTokenBounds((string)$hit[1]);
                 if (isset($hit[2]) && trim((string)$hit[2]) !== '') {

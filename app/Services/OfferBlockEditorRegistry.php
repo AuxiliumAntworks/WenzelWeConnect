@@ -23,6 +23,7 @@ final class OfferBlockEditorRegistry
             'warehouse_logistics' => 'Lagerlogistik',
             'intermodal_route' => 'Komplettladung intermodal',
             'sea_freight' => 'Seefracht',
+            'interleaf' => 'Zwischenblatt',
         ];
     }
 
@@ -37,6 +38,11 @@ final class OfferBlockEditorRegistry
             'scale' => 'Staffel / Staffelangaben',
             'contact_placeholder' => 'Kontakt-Platzhalter / gesperrt',
         ]);
+    }
+
+    /** Zwischenblatt: eigene PDF-Seite mit großer Überschrift ohne Nummer und Freitext. */
+    public static function isInterleaf(array $block): bool {
+        return (OfferBlockDataService::config($block)['editor'] ?? '') === 'interleaf';
     }
 
     public static function isFuelSurcharge(array $block): bool {
@@ -135,8 +141,13 @@ final class OfferBlockEditorRegistry
     }
 
     public static function kind(array $block): string {
-        if ((OfferBlockDataService::config($block)['editor'] ?? '') === 'acceptance_signature') {
+        $configuredEditor = OfferBlockDataService::config($block)['editor'] ?? '';
+        if ($configuredEditor === 'acceptance_signature') {
             return 'acceptance_signature';
+        }
+        // Nutzerauftrag 10.11.2026: Zwischenblatt nur über den ausdrücklich gespeicherten Editortyp.
+        if ($configuredEditor === 'interleaf') {
+            return 'interleaf';
         }
         if (self::isContactGroup($block)) {
             return 'contact_group';

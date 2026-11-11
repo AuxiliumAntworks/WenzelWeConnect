@@ -53,7 +53,7 @@ foreach ($group['zones'] as $zoneId => $zone) {
 if ($hasHints) { $html .= '<th style="'.$hintCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">Hinweis</th>'; }
 $html .= '</tr>'.$matrixRuleRow;
 if ($hasPlzRow) {
-    $html .= '<tr><th style="'.$firstColStyle.$firstCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
+    $html .= '<tr><th style="'.$firstColStyle.$firstCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZ</th>';
     foreach ($group['zones'] as $zone) {
         $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.$zone['plz_html'].'</th>';
     }
@@ -63,7 +63,12 @@ if ($hasPlzRow) {
 $html .= '</thead><tbody>'.$matrixRuleRow;
 foreach ($group['rows'] as $rowId => $row) {
     $rowLabel = (string)($row['label'] ?? '');
-    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.$matrixDataPadding.($isCountryParcel || isset($group['loading_unit_legend']) ? 'white-space:normal;overflow-wrap:break-word;' : $singleLineValueStyle).'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
+    // Nutzerentscheidung 10.11.2026 (alle PDF-Vorlagen): „je <Lademittel>“ kleiner (84 % der Zeilenschrift, bei 10 pt = 8,4 pt), nicht fett, grau, ohne Umbruch.
+    $perUnitLabel = !$isCountryParcel && \App\Services\OfferFreightRowLabelService::isPerUnit($rowLabel);
+    $rowLabelCore = $perUnitLabel ? \App\Services\OfferFreightRowLabelService::withoutPerUnit($rowLabel) : $rowLabel;
+    $rowLabelHtml = '<strong>'.htmlspecialchars($rowLabelCore).'</strong>'
+        .($perUnitLabel ? '&nbsp;<span style="font-size:0.84em;font-weight:normal;color:#555;">'.str_replace(' ', '&nbsp;', htmlspecialchars(trim(mb_substr($rowLabel, mb_strlen($rowLabelCore))))).'</span>' : '');
+    $html .= '<tr><td style="'.$firstColStyle.$firstCellStyle.$matrixDataPadding.(!$perUnitLabel && ($isCountryParcel || isset($group['loading_unit_legend'])) ? 'white-space:normal;overflow-wrap:break-word;' : $singleLineValueStyle).'">'.$rowLabelHtml.'</td>';
     foreach ($group['zones'] as $zoneId => $zone) {
         $cell = $group['cells'][$rowId][$zoneId] ?? null;
         $html .= '<td class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.$matrixDataPadding.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : ($zoneId === 'component_total' ? '<strong>'.htmlspecialchars($cell['display_price']).'</strong>' : htmlspecialchars($cell['display_price']))).'</td>';

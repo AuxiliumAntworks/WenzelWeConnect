@@ -141,6 +141,25 @@ final class OfferPdfDocumentRenderer
                 continue;
             }
             $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
+            if (\App\Services\OfferBlockEditorRegistry::isInterleaf($b)) {
+                // Nutzerauftrag 10.11.2026: Zwischenblatt immer auf eigener Seite, ohne Nummer.
+                $hasAnyDocumentBlock = true;
+                $interleafContent = trim((string)($b['content'] ?? ''));
+                $interleafHtml = \App\Views\OfferContentRenderer::applyTextAlign(\App\Views\OfferContentRenderer::htmlForPdf($interleafContent, $offer, (int)$offer['id'], null, null, $userId), 'center');
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml()
+                    . OfferInterleafPdfRenderer::html(
+                        \App\Services\OfferPdfDocumentService::blockTitle($b),
+                        $interleafHtml,
+                        (float)($settings['interleaf_title_size'] ?? \App\Services\OfferPdfInterleafLayout::DEFAULT_TITLE_SIZE),
+                        \App\Services\OfferPdfInterleafLayout::contentHeightMm((float)($settings['margin_top'] ?? 20), (float)($settings['margin_bottom'] ?? 20)),
+                        210.0 - (float)($settings['margin_left'] ?? 15) - (float)($settings['margin_right'] ?? 15),
+                        $interleafContent
+                    )
+                    . \App\Views\OfferContentRenderer::pageBreakHtml();
+                $interleafEndLength = strlen($html);
+                $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+                continue;
+            }
             if (!$tocInserted && !\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
                 $html .= \App\Views\OfferContentRenderer::pageBreakHtml() . $tocHtml . \App\Views\OfferContentRenderer::pageBreakHtml();
                 $tocInserted = true;
@@ -246,6 +265,10 @@ final class OfferPdfDocumentRenderer
         if (!$tocInserted) {
             $html .= \App\Views\OfferContentRenderer::pageBreakHtml() . $tocHtml . \App\Views\OfferContentRenderer::pageBreakHtml();
             $tocInserted = true;
+        }
+        if (isset($interleafEndLength) && $interleafEndLength === strlen($html)) {
+            // Zwischenblatt als letzter Baustein: kein Umbruch auf eine leere Schlussseite.
+            $html = substr($html, 0, -strlen(\App\Views\OfferContentRenderer::pageBreakHtml()));
         }
         if (!$hasAnyDocumentBlock) {
             $html .= '<p>Noch keine Bausteine geladen.</p>';

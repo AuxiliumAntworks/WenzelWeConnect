@@ -26,7 +26,9 @@ final class TenantOfferPdfContactOutput
             (new TenantOfferPdfCompanyContact())->render($stand,['block_code'=>'wenzel.contact_placeholder'],[]);
             $company=['central'=>$company['central'],'branches'=>$company['branches'],'baseFontSize'=>$font];
         }
-        $defaults=$this->context($captured['default']??null,$stand)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font];
+        // Angebotsweise Auswahl „Funktion im Kontaktbaustein“ aus dem erfassten Angebotsstand.
+        $functionSelection=\App\Services\OfferContactFunctionPdfService::fromJson($stand['content']['offer']['contact_pdf_roles_json']??null)??\App\Services\OfferContactFunctionPdfService::DEFAULTS;
+        $defaults=$this->context($captured['default']??null,$stand,$functionSelection)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font];
         $defaults['company_hidden']=!\App\Services\OfferPdfCompanySection::fromStand($stand);
         $options=$this->textOptions($stand);
         $defaults['bookingTextOptions']=$options;
@@ -44,7 +46,7 @@ final class TenantOfferPdfContactOutput
                 continue;
             }
             if(!OfferBlockEditorRegistry::isContactPlaceholder($block))continue;
-            $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];
+            $block['_contactPresentation']=$this->context($captured['blocks'][(int)$block['id']]??null,$stand,$functionSelection)+['processorLabel'=>$processorLabel,'company'=>$company,'baseFontSize'=>$font,'bookingTextOptions'=>$options];
             $data=OfferContactBlockService::pdfData($block);
             $block['_contactPresentation']['blockData']=$data;
             foreach(['booking_intro_text','booking_footer_text'] as $field)$this->assertText((string)($data[$field]??''),$options);
@@ -63,7 +65,7 @@ final class TenantOfferPdfContactOutput
         return OfferContactRenderer::groupPdfHtml($rows['blocks'],[], $rows,$block,$layout,null,$acceptanceTitles);
     }
 
-    private function context(mixed $context,array $stand): array
+    private function context(mixed $context,array $stand,array $functionSelection): array
     {
         if(!is_array($context))throw new DomainException('Erfasste Kontaktpräsentation fehlt.');
         foreach(['persons','booking'] as $kind){
@@ -75,6 +77,7 @@ final class TenantOfferPdfContactOutput
                 if($kind==='booking')$this->assertText((string)($row['note']??''),$this->textOptions($stand));
             }
         }
+        $context['persons']=\App\Services\OfferContactFunctionPdfService::contactBlockPersons($context['persons'],$functionSelection);
         return $context;
     }
 

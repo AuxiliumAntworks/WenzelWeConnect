@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "Angebot → Matrix importieren: Wenn kein bestehender Parser die Tabelle erkennt, erkennt die Regel-Erkennung (R1–R6) Frachtführer-Tabellen oder gibt eine Meldung mit Zellbezug. Bisher erkannte Tabellen, Einstellungsimport und KI-Weg unverändert.",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-regel-erkennung.md",
+  "order": ["app/Services/FreightMatrixRuleRecognizer.php", "app/Services/OfferFreightSaveService.php"],
+  "upload_files": [
+    {"path": "app/Services/FreightMatrixRuleRecognizer.php", "sha256": "1043846cbbb4b9d78bb88ab5ceaaec4bb12e6d1515601e5ffb6cb8bffa6f8f65", "baseline_sha256": null, "server_sha256_before": null},
+    {"path": "app/Services/OfferFreightSaveService.php", "sha256": "7819b59d789dd1e6f7bc04b9902beee73ec1b5338e2066d0b26522c1ad614031", "baseline_sha256": "9cb3cc1b521375ca8e1a596999ade0e5859e487888c357183d9ff87f00d744cc", "server_sha256_before": "9cb3cc1b521375ca8e1a596999ade0e5859e487888c357183d9ff87f00d744cc"}
+  ],
+  "test_files_not_required_on_server": [
+    {"path": "tests/freight_matrix_rule_recognizer_test.php", "sha256": "fd0ffc4d2b29967f2b8f66f31cee035c4c23107449752666bbc830fdd34c7e1c"},
+    {"path": "tests/freight_matrix_rule_recognizer_storage_test.php", "sha256": "e0abe1d9bb4b3e59e0407daf198728bb7d7b51c1dd144d12ec1585a9809fb9e3"},
+    {"path": "tests/fixtures/frachtmatrix_regel/", "note": "10 anonymisierte Tabellen (01–10.tsv)"}
+  ],
+  "requires": "Nutzt FreightMatrixLayoutImport.php in Server- oder Projektstand (beide geprüft); unabhängig von frachtmatrix-mengen-lademittel.",
+  "not_to_upload": "_importbeispiele/ (echte Frachtführer-Dateien)",
+  "backup": "../WeConnect-Sicherungen/20261110-frachtmatrix-regel-erkennung/"
+}

@@ -40,5 +40,5 @@ $assert(Registry::isContactPlaceholder(['group_code'=>'ansprechpartner']), 'Lega
 foreach (['wenzel.booking_contact_placeholder'=>'booking_contact','wenzel.contact_persons_placeholder'=>'contact_persons','wenzel.contact_placeholder'=>'company_contact'] as $code=>$source) {
     $assert(Registry::kind(['code'=>$code]) === 'contact_placeholder' && Registry::contactPlaceholderDefaultSource(['code'=>$code]) === $source, 'Contact source classification changed.');
 }
-$assert(count(Registry::options()) === 12 && Registry::label('destination') === 'Destinationen' && Registry::label('custom') === 'custom', 'Editor choices or label fallback changed.');
+$assert(count(Registry::options()) === 15 && Registry::label('interleaf') === 'Zwischenblatt' && Registry::kind(['config_json'=>['editor'=>'interleaf']]) === 'interleaf' && Registry::label('destination') === 'Destinationen' && Registry::label('custom') === 'custom', 'Editor choices or label fallback changed.');
 echo "offer block editor registry test passed\n";

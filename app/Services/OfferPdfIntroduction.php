@@ -60,7 +60,7 @@ final class OfferPdfIntroduction
     /** $source: bereits ermittelte Auswahl (erfasster Mandantenstand) oder die Angebotszeile. */
     private static function functionContacts(array $source,?array $sales,?array $processor,array $processorLines): array
     {
-        $selection=array_keys($source)===array_keys(OfferContactFunctionPdfService::DEFAULTS) ? OfferContactFunctionPdfService::normalize($source) : OfferContactFunctionPdfService::fromOffer($source);
+        $selection=$source!==[]&&array_diff_key($source,OfferContactFunctionPdfService::DEFAULTS)===[] ? OfferContactFunctionPdfService::normalize($source) : OfferContactFunctionPdfService::fromOffer($source);
         if ($selection['intro']) return [$sales,$processor,$processorLines];
         $processor=OfferContactFunctionPdfService::withoutFunction($processor);
         return [OfferContactFunctionPdfService::withoutFunction($sales),$processor,$processor!==null?OfferPdfDocumentService::coverContactLines($processor):$processorLines];

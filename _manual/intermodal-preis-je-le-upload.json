@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_pdf_check",
+  "scope": "Intermodal-PDF: Überschrift der Preisspalte „Preis“ → „Preis je LE“ (Nutzerauftrag 10.11.2026, alle PDF-Vorlagen).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-gewicht.md",
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "3c38a0d79b842879ddd6eb7b5f8acb4025b0caa8d293c125eb916832eff2d149",
+      "baseline_sha256": "6808445e9f1c24c23664adb08a68a111403a8dc3a27778274757afc20ce8e1e3"
+    }
+  ],
+  "order": [
+    "1. app/Views/IntermodalRelationPdfRenderer.php"
+  ],
+  "not_uploaded": [
+    "tests/intermodal_relation_extension_test.php"
+  ],
+  "evidence": "_manual/nachweise/intermodal-gewicht-20261110/pdf-preis-je-le.png",
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-preis-je-le-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)"
+}

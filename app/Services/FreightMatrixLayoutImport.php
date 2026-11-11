@@ -124,7 +124,7 @@ final class FreightMatrixLayoutImport
             }
             if ($zoneKind === 'text') {
                 foreach ($zoneCellList as $cell) {
-                    if (!FreightMatrixZoneText::validLabel(ZoneModelService::cleanCell($cell['t']))) {
+                    if (!FreightMatrixZoneText::validLabel(FreightMatrixZoneText::label($cell['t']))) {
                         $this->errors[] = 'Zone '.$number.', R'.$cell['r'].'C'.$cell['c'].': Zonenbezeichnung ist ungültig (1 bis 120 Zeichen, ohne spitze Klammern).';
                     }
                 }
@@ -330,7 +330,8 @@ final class FreightMatrixLayoutImport
         if ($zoneKind === 'text') {
             // Nutzerentscheidung 09.11.2026: Zeilen einer Zone werden mit Komma verbunden.
             foreach ($zoneNumbers as $zone) {
-                $label = implode(', ', array_map(static fn(array $cell): string => ZoneModelService::cleanCell($cell['t']), $zoneCells[$zone]));
+                // 10.11.2026: auch Zeilenumbrüche innerhalb einer Zelle werden mit „, “ verbunden.
+                $label = implode(', ', array_map(static fn(array $cell): string => FreightMatrixZoneText::label($cell['t']), $zoneCells[$zone]));
                 if (!FreightMatrixZoneText::validLabel($label)) { $this->errors[] = 'Zone '.$zone.': Zonenbezeichnung ist länger als 120 Zeichen.'; }
                 $labels[$zone] = $label;
             }
@@ -456,9 +457,13 @@ final class FreightMatrixLayoutImport
                 if ($value !== floor($value) || $value < 1 || $value > 99999) { $this->errors[] = 'R'.$row['r'].': Mengen müssen ganze Zahlen ab 1 sein (Dezimalmengen nur bei Lademetern).'; continue; }
                 $quantity = (int)$value; $prefix = $rule['prefix']; $pallet = $rule['unit_kind'] === 'pallet'; $unit = $rule['unit'];
             }
-            $definition = $prefix !== 'ab'
+            // Nutzerentscheidung 10.11.2026: „x Lademittel“ ist auch in Staffeltabellen für jede Menge zulässig.
+            $exact = $prefix === '' && $quantity > 1;
+            $definition = $exact
+                ? ['label'=>$quantity.' Pal.', 'pallet_count'=>$quantity, 'spot_type'=>'piecegut', 'quantity'=>$quantity, 'price_up_to_quantity'=>'0']
+                : ($prefix !== 'ab'
                 ? FreightMatrixShipmentTierService::definition($quantity === 0 ? 'Komplett' : ($prefix === 'bis' ? 'bis ' : '').$quantity.' Pal.')
-                : ['label'=>'ab '.$quantity.' Pal.', 'pallet_count'=>$quantity, 'spot_type'=>'piecegut', 'quantity'=>$quantity, 'price_up_to_quantity'=>'0'];
+                : ['label'=>'ab '.$quantity.' Pal.', 'pallet_count'=>$quantity, 'spot_type'=>'piecegut', 'quantity'=>$quantity, 'price_up_to_quantity'=>'0']);
             if ($definition === null) { $this->errors[] = 'R'.$row['r'].': Ohne „bis“ ist in einer Staffeltabelle nur die Menge 1 zulässig („'.$row['label'].'“).'; continue; }
             $isFrom = $prefix === 'ab';
             $generic = $quantity > 0 && !$pallet;
@@ -466,7 +471,8 @@ final class FreightMatrixLayoutImport
                 $this->errors[] = 'R'.$row['r'].': Mengengrenzen müssen eindeutig und aufsteigend sein; „ab …“ und Komplettladung dürfen nur einmal am Ende stehen.';
             }
             if ($quantity === 0 && $basis === 'FP') { $this->errors[] = 'R'.$row['r'].': Komplettladung benötigt einen Sendungspreis, keinen Preis je Palette.'; }
-            if ($isFrom && $basis !== 'FP') { $this->errors[] = 'R'.$row['r'].': „ab …“ ist nur mit der Preisbasis „Palettenpreise“ (Preis je Lademittel) zulässig.'; }
+            // Nutzerentscheidung 10.11.2026: „ab …“ auch bei Sendungspreisen; der Preis gilt je Lademittel und bleibt unverändert.
+            if ($isFrom && !in_array($basis, ['FP', 'VP'], true)) { $this->errors[] = 'R'.$row['r'].': „ab …“ ist nur mit der Preisbasis „Palettenpreise“ oder „Sendungspreise“ (Preis je Lademittel) zulässig.'; }
             if ($quantity > 0) {
                 $unitKey = $pallet ? 'pal.' : mb_strtolower($unit);
                 if ($unitKey !== '' && $tierUnit !== null && $tierUnit['key'] !== $unitKey) { $this->errors[] = 'R'.$row['r'].': Lademittel „'.$unit.'“ weicht von „'.$tierUnit['unit'].'“ ab. Eine Tabelle darf nur ein Lademittel enthalten.'; }
@@ -477,12 +483,15 @@ final class FreightMatrixLayoutImport
             $rowPrices = $prices[$index];
             foreach ($rowPrices as $zone => $price) {
                 if ($price === null) { $this->errors[] = 'R'.$row['r'].', Zone '.$zone.': Fehlender oder ungültiger '.($generic && $basis === 'FP' ? 'Preis' : 'Sendungspreis').'.'; continue; }
-                if ($basis !== 'FP' && !$isFrom) { $rowPrices[$zone] = FreightMatrixShipmentTierService::total($definition, $price); }
+                if ($basis !== 'FP' && !$isFrom && !$exact) { $rowPrices[$zone] = FreightMatrixShipmentTierService::total($definition, $price); }
             }
             $label = $generic ? trim(($prefix !== '' ? $prefix.' ' : '').$quantity.' '.$unit) : $definition['label'];
-            $info = $basis === 'FP'
+            // Sendungspreis-Tabelle: „ab N“ automatisch als „je Lademittel“ markieren (Nutzerentscheidung 10.11.2026).
+            $perUnitRow = $isFrom && $basis === 'VP';
+            if ($perUnitRow) { $label = OfferFreightRowLabelService::withPerUnit($label, true); }
+            $info = $exact ? '' : ($perUnitRow ? 'Preis je Lademittel ab der angegebenen Menge' : ($basis === 'FP'
                 ? ($generic ? ($isFrom ? 'Preis je Lademittel ab der angegebenen Menge' : ($prefix === 'bis' ? 'Preis je Lademittel bis zur angegebenen Menge' : 'Preis je Lademittel')) : ($isFrom ? 'Preis je Palette ab der angegebenen Menge' : 'Preis je Palette bis zur angegebenen Menge'))
-                : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : ($generic ? 'Sendungspreis für ein Lademittel' : 'Sendungspreis für eine Palette')));
+                : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : ($generic ? 'Sendungspreis für ein Lademittel' : 'Sendungspreis für eine Palette')))));
             $built[] = $this->row($row, $rowPrices, $label, $quantity, $basis === 'FP' ? 'FP' : 'VP', ['row_key'=>$label, 'info'=>$info] + ($generic ? ['tier_prefix'=>$prefix] : []));
         }
         return [$built, $tierUnit !== null && !$tierUnit['pallet'] ? $tierUnit['unit'] : null];

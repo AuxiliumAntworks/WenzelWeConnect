@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsprüfung: Kategorie „Schriftliche Angebotsannahme“ (acceptance_signature) ist komplett optional und nicht mehr prüfrelevant. Bisher Hinweis „Prüfrelevante Kategorie fehlt: Schriftliche Angebotsannahme“ bei Angeboten mit regulärer Fracht.",
+  "online_writes": "none",
+  "migration": "_database/migrations/496_acceptance_signature_not_validation_relevant.sql",
+  "env_changes": "none",
+  "instructions": "_manual/annahme-pruefung-optional.md",
+  "upload_files": [
+    {"path": "_database/migrations/496_acceptance_signature_not_validation_relevant.sql", "sha256": "4188de540784f6061991827ae0241cc0186952106cd60ab49a6737bc2ccff934", "baseline_sha256": null}
+  ],
+  "order": ["1. _database/migrations/496_acceptance_signature_not_validation_relevant.sql hochladen", "2. php tools/migrate.php migrate"],
+  "not_uploaded": ["tests/acceptance_signature_validation_optional_mariadb_test.php"],
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-annahme-pruefung/ (Datensatz id 33 vorher, lesend von Produktion; SHA256SUMS, LIESMICH.md)"
+}

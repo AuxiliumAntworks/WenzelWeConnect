@@ -122,6 +122,14 @@ final class OfferBlockNumberingService
         return $prefix;
     }
 
+    /**
+     * Ohne sichtbare Nummer und ohne Zählung (Nutzerauftrag 10.11.2026: Zwischenblatt).
+     * Anders als isExempt() verschiebt das Zwischenblatt nicht in den Deckblattbereich.
+     */
+    public static function isUnnumbered(array $block): bool {
+        return self::isExempt($block) || OfferBlockEditorRegistry::isInterleaf($block);
+    }
+
     public static function isExempt(array $block): bool {
         // v498: robust gegen unterschiedliche SELECT-Aliase.
         // In manchen Kontexten liegt der Code als block_code, library_code oder code vor.
@@ -187,7 +195,7 @@ final class OfferBlockNumberingService
             $block['_resolved_group_code'] = $resolvedGroupCode;
             $block['_original_index'] = $idx;
 
-            if (self::isExempt($block)) {
+            if (self::isUnnumbered($block)) {
                 $result[(int)$block['id']] = '';
                 continue;
             }
@@ -300,7 +308,7 @@ final class OfferBlockNumberingService
         // erste vorhandene Hauptnummer bleibt als Startwert erhalten.
         $startNumber = null;
         foreach ($topLevel as $block) {
-            if (self::isExempt($block)) { continue; }
+            if (self::isUnnumbered($block)) { continue; }
             $rawNumber = trim((string)($block['display_number'] ?? ''));
             if (preg_match('/^(\d+)(?:\.\d+)*$/', $rawNumber, $m)) {
                 $main = (int)$m[1];
@@ -337,7 +345,7 @@ final class OfferBlockNumberingService
         $visible = (int)$startNumber;
         foreach ($topLevel as $block) {
             $id = (int)($block['id'] ?? 0);
-            if (self::isExempt($block)) {
+            if (self::isUnnumbered($block)) {
                 $result[$id] = '';
             } else {
                 $result[$id] = (string)$visible;
@@ -418,7 +426,7 @@ final class OfferBlockNumberingService
             foreach ($blocks as $block) {
                 $id = (int)($block['id'] ?? 0);
                 if ($id <= 0) { continue; }
-                if (self::isExempt($block)) {
+                if (self::isUnnumbered($block)) {
                     $result[$id] = '';
                 } else {
                     $result[$id] = (string)$visible++;
@@ -435,7 +443,7 @@ final class OfferBlockNumberingService
             $parentId = (int)($parent['id'] ?? 0);
             if ($parentId <= 0) { continue; }
 
-            $isExempt = self::isExempt($parent);
+            $isExempt = self::isUnnumbered($parent);
             if ($isExempt) {
                 $result[$parentId] = '';
                 continue;
@@ -462,7 +470,7 @@ final class OfferBlockNumberingService
             if (($layout !== null ? $layout->area($block) : OfferStructureService::area($block)) === 'road_additional') {
                 // Kein eigener Hauptpunkt für Zusatzleistungen.
                 $result[$id] = '';
-            } elseif (self::isExempt($block)) {
+            } elseif (self::isUnnumbered($block)) {
                 $result[$id] = '';
             } else {
                 $result[$id] = (string)$visible++;
@@ -493,7 +501,7 @@ final class OfferBlockNumberingService
         $result = [];
         $visible = 1;
         foreach ($ordered as $block) {
-            if (self::isExempt($block)) {
+            if (self::isUnnumbered($block)) {
                 $result[(int)$block['id']] = '0';
             } else {
                 $result[(int)$block['id']] = (string)$visible;
@@ -523,7 +531,7 @@ final class OfferBlockNumberingService
         $result = [];
         $visible = 1;
         foreach ($ordered as $block) {
-            if (self::isExempt($block)) {
+            if (self::isUnnumbered($block)) {
                 $result[(int)$block['id']] = '';
             } else {
                 $result[(int)$block['id']] = (string)$visible;

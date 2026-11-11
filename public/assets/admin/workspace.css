@@ -44,3 +44,5 @@
 
 .wc-workspace-pins header [data-workspace-close] { flex:0 0 44px; width:44px!important; min-width:44px; min-height:44px; padding:0; box-shadow:none; }
 .wc-workspace-item--pinned .wc-workspace-item-actions .wc-button { box-shadow:none; background:transparent; color:#687383; }
+/* Nutzerauftrag 10.11.2026: Leistungsgruppe vom Schreibtisch in das geöffnete Angebot einfügen. */
+.wc-workspace-item--pinned .wc-workspace-item-insert { display:block; box-sizing:border-box; width:100%!important; min-height:44px; margin-top:6px; }

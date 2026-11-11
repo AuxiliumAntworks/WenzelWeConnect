@@ -510,7 +510,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
                     $freightScopeHint = '<div class="w-small w-muted uk-text-break">'.e(trim($freightScope)).'</div>';
                 }
             }
-            $displayNumber = \App\Services\OfferBlockNumberingService::isExempt($b) ? '—' : (string)($b['display_number'] ?: '—');
+            $displayNumber = \App\Services\OfferBlockNumberingService::isUnnumbered($b) ? '—' : (string)($b['display_number'] ?: '—');
             $rowClass = '';
             $blockId = (int)($b['id'] ?? 0);
             if (isset($logisticsOverviewNumberMap[$blockId])) {
@@ -525,6 +525,8 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
             $serviceMarkerLabelClass=!empty($serviceMarker['full_label'])?' w-service-group-label':'';
             $serviceMarkerClass=!empty($serviceMarker['full_label'])?' w-service-group-full-label':'';
             $isManagedGroup=\App\Services\OfferServiceGroupPolicy::isGroup($b);
+            // Nutzerauftrag 10.11.2026: Leistungsgruppe am Schreibtisch anheften (Schaltfläche ergänzt workspace.js), auch bei gesperrtem Angebot.
+            $serviceGroupPin=$isManagedGroup&&(int)($b['is_enabled']??1)===1?'<span class="w-service-group-pin" data-service-group-pin="'.$blockId.'" data-service-group-title="'.e(trim((string)$b['title'])).'"></span>':'';
             $serviceParentId=(int)($b['service_group_id']??0);
             if (!empty($serviceGroupUi['canEdit']) && !\App\Services\OfferServiceGroupPolicy::isGeneral($b) && ($isManagedGroup || \App\Services\OfferServiceGroupPolicy::code($b)!=='logistics.services')) {
                 $allowedKinds=$serviceGroupUi['catalog'][(int)$b['block_id']]['kinds']??[];
@@ -554,12 +556,12 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
                     if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) { $lockedActions .= '<span class="uk-button uk-button-default uk-button-small uk-disabled" title="Frachtbearbeitung gesperrt.">Fracht gesperrt</span>'; }
                     $lockedActions .= '<span class="uk-button uk-button-default uk-button-small uk-disabled" title="Entfernen gesperrt.">Entfernen gesperrt</span>';
                 }
-                echo '<tr id="moved-'.$blockId.'"'.$rowClass.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceMarkerStatic.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.($offerBlocksLocked?'<div class="w-small w-muted">Gesperrt: aktueller Angebotsstatus.</div>':'').'</td><td>'.$statusBadge.'</td><td><div class="w-table-actions">'.$lockedActions.'</div></td></tr>';
+                echo '<tr id="moved-'.$blockId.'"'.$rowClass.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceMarkerStatic.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.($offerBlocksLocked?'<div class="w-small w-muted">Gesperrt: aktueller Angebotsstatus.</div>':'').'</td><td>'.$statusBadge.'</td><td><div class="w-table-actions">'.$serviceGroupPin.$lockedActions.'</div></td></tr>';
             } else {
                 $moveButtons = '<a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach oben" href="/system/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=up">↑</a><a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach unten" href="/system/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=down">↓</a>';
                 if (!empty($serviceGroupUi['canEdit'])) $moveButtons=(new \App\Views\ViewRenderer())->render('offers/service-groups/arrows',compact('o','b','serviceGroupUi','arrowDirections','serviceGroupForms'));
                 elseif ($isManagedGroup || $serviceParentId>0) $moveButtons='';
-                $moveButtons=$serviceRowActions.$moveButtons;
+                $moveButtons=$serviceGroupPin.$serviceRowActions.$moveButtons;
                 echo '<tr id="moved-'.(int)$b['id'].'"'.$rowClass.$serviceRowAttrs.$overviewRowAttrs.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td class="w-offer-block-group"><span class="w-offer-block-group-controls">'.$serviceHandle.$overviewToggleHtml.'</span></td><td>'.$overviewTitleHtml.$freightScopeHint.'</td><td>'.$statusBadge.'</td><td class="w-offer-block-actions"><div class="w-table-actions">'.$moveButtons.'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein bearbeiten" aria-label="Baustein bearbeiten" href="/system/offers/block-edit/?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="pencil"></span></a>'.(\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)?'<a class="uk-button uk-button-default uk-button-small" href="/system/offers/freight?offer_id='.(int)$o['id'].'&block_instance_id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'">Fracht</a>':'').'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein entfernen" aria-label="Baustein entfernen" href="'.($isManagedGroup?\App\Views\OfferServiceGroupForms::url($serviceGroupForms,(int)$o['id'],'delete',(int)$b['id']):\App\Views\OfferBlockRemovalLinks::href($blockRemovalLinks ?? null,(int)$o['id'],(int)$b['id'],($sentEditQuerySuffix ?? ''))).'"><span uk-icon="trash"></span></a></div></td></tr>';
             }
         }
@@ -570,7 +572,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
         if ($offerBlocksLocked || !$canOfferAction('edit')) { echo '<div class="uk-alert-warning" uk-alert>'.($offerBlocksLocked?'Bausteine können nicht geladen oder geändert werden, solange das Angebot gesperrt ist. Status auf Entwurf/Kalkulation zurücksetzen oder eine neue Version anlegen.':'Bausteine können ohne Bearbeitungsrecht nicht geladen oder geändert werden.').'</div></div></div></div>'; } else {
         if ($blockTemplatesReady) {
             if ($tpls) {
-                echo '<div class="w-soft uk-padding-small uk-margin-small-bottom"><h3 class="w-section-title">Vorlage laden</h3><p class="w-small w-muted">Fügt mehrere Bausteine gleichzeitig ein, z. B. Standard Stückgut Österreich.</p><form method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block-template').'" onsubmit="return confirm(&quot;Ausgewählte Vorlage in dieses Angebot laden?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.(!empty($serviceGroupUi)?$serviceGroupFields.'<input type="hidden" name="action" value="template"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'">':'').'<select class="uk-select uk-margin-small-bottom" name="template_id">';
+                echo '<div class="w-soft uk-padding-small uk-margin-small-bottom"><h3 class="w-section-title">Vorlage laden</h3><p class="w-small w-muted">Fügt mehrere Bausteine gleichzeitig ein, z. B. Standard Stückgut Österreich.</p><form id="offerTemplateLoadForm" method="post" action="'.(!empty($serviceGroupUi)?'/system/offers/service-groups':'/system/offers/load-block-template').'" onsubmit="return confirm(&quot;Ausgewählte Vorlage in dieses Angebot laden?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'.$sentEditOverrideInput.(!empty($serviceGroupUi)?$serviceGroupFields.'<input type="hidden" name="action" value="template"><input type="hidden" name="revision" value="'.e($serviceGroupUi['revision']).'">':'').'<select class="uk-select uk-margin-small-bottom" name="template_id">';
                 echo \App\Views\OfferServiceGroupForms::unavailableOption($serviceGroupForms?->value('template','template_id'), array_column($tpls,'id'));
                 foreach($tpls as $tpl){ echo '<option value="'.(int)$tpl['id'].'"'.(($serviceGroupForms?->value('template','template_id'))===(string)$tpl['id']?' selected':'').'>'.e($tpl['name']).' · '.(int)$tpl['item_count'].' Bausteine</option>'; }
                 echo '</select><button class="uk-button w-primary uk-width-1-1" type="submit"><span uk-icon="bolt"></span> Vorlage einfügen</button><div class="w-small uk-margin-small-top">'.($tenantOpen('/system/settings/block-templates') ? '<a href="/system/settings/block-templates">Vorlagen administrieren</a>' : '<span title="'.$tenantClosed.'"><span uk-icon="icon: lock; ratio: 0.8"></span> Vorlagen administrieren</span>').'</div></form></div>';
@@ -619,6 +621,9 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
             echo '<div class="uk-margin-small"><label>Baustein wählen</label><select class="uk-select" id="offerBlockPickerSelect" size="8"><option value="">Bitte Suchbegriff eingeben oder Baustein auswählen</option></select></div>';
             echo '<div class="w-soft uk-padding-small uk-margin-small-top" id="offerBlockPickerInfo">Baustein über Eingabefilter suchen und auswählen.</div>';
             echo '<button class="uk-button w-primary uk-width-1-1 uk-margin-small-top" id="offerBlockPickerSubmit" disabled><span uk-icon="plus"></span> Baustein hinzufügen</button></form>';
+            if (!empty($serviceGroupUi['canEdit']) && $blockTemplatesReady && $tpls && !empty($serviceGroupUi['targets'] ?? $serviceGroupUi['groups'] ?? [])) {
+                echo (new \App\Views\ViewRenderer())->render('offers/service-groups/template-choice', compact('serviceGroupUi', 'serviceGroupForms', 'serviceGroupMarkers'));
+            }
             if (!empty($serviceGroupUi['canEdit']) && \App\Services\OfferDestinationGroupChoice::required($blockInstances)) {
                 echo (new \App\Views\ViewRenderer())->render('offers/service-groups/destination-choice', compact('serviceGroupUi', 'serviceGroupForms', 'blockPayload', 'serviceGroupMarkers', 'blockInstances'));
             }

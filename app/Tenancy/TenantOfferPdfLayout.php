@@ -18,6 +18,12 @@ final class TenantOfferPdfLayout
         $settings=['margin_left'=>15.0,'margin_right'=>15.0,'margin_top'=>20.0,'margin_bottom'=>20.0,
             'font_family'=>$values['pdf_font_family'],'font_size_base'=>(float)$values['pdf_font_size_base'],
             'font_size_heading'=>(float)$values['pdf_font_size_heading']];
+        // Eingestellte Mandantenränder (Nutzerentscheidung 10.11.2026); ältere Stände ohne Wert behalten 15/15/20/20 mm.
+        $margins=$stand['pdf_settings']['margins']??null;
+        if($legacy===null&&$margins!==null){
+            if(!is_array($margins)||array_keys($margins)!==['left','right','top','bottom'])throw new DomainException('Ungültiger PDF-Randstand.');
+            foreach($margins as $side=>$value)$settings['margin_'.$side]=\App\Services\TenantPdfFooterTemplateReader::marginValue($value);
+        }
         if($legacy!==null){
             foreach(['left','right','top','bottom'] as $side)$settings['margin_'.$side]=(float)$legacy['pdf_margin_'.$side.'_mm'];
             $settings['font_family']=$legacy['pdf_font_family'];

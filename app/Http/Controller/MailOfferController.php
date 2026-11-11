@@ -93,7 +93,8 @@ final class MailOfferController extends AbstractController
             }
             $data=(new OfferFormDataService())->load($pdo,0,$offer,SalesAssignmentPolicy::canManage());
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
-                foreach(['processor','sales','dispatcher'] as $role){
+                foreach(['processor','sales','dispatcher','warehouse'] as $role){
+                    if(!isset($data['wenzelOfferContactRoles'][$role]))continue;
                     $ids=(array)($_POST['wenzel_contacts'][$role]??[]);
                     if(isset($_POST['wenzel_'.$role.'_contact_id']))$ids[]=$_POST['wenzel_'.$role.'_contact_id'];
                     $data['assignedWenzelContacts'][$role]=array_intersect(array_map('intval',$ids),array_column($data['wenzelOfferContactRoles'][$role]['contacts'],'id'));

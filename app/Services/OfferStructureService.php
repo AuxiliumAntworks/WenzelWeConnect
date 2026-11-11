@@ -668,7 +668,7 @@ final class OfferStructureService
             $parentId = (int)($parent['id'] ?? 0);
             if ($parentId <= 0) { continue; }
             $area = self::area($parent);
-            if ($area === 'front' || \App\Services\OfferBlockNumberingService::isExempt($parent)) {
+            if ($area === 'front' || \App\Services\OfferBlockNumberingService::isUnnumbered($parent)) {
                 $numbers[$parentId] = '';
                 continue;
             }
@@ -677,7 +677,7 @@ final class OfferStructureService
                 $childId = (int)($child['id'] ?? 0);
                 if ($childId <= 0) { continue; }
                 $childArea = self::area($child);
-                $numbers[$childId] = \App\Services\OfferBlockNumberingService::isExempt($child)
+                $numbers[$childId] = \App\Services\OfferBlockNumberingService::isUnnumbered($child)
                     ? ''
                     : self::numberForArea($childArea);
                 $parentsForChildren[$childId] = $parentId;

@@ -95,3 +95,9 @@ Unter Ausschreibungen → Meine Preisabfragen → „Meine Anfragen mit Antwort�
 „Prüfen“ öffnet den bestehenden Freigabevorgang. Angezeigt werden Ausschreibung, Unternehmen, Regel und Einreichfrist; ohne Frist erscheint „Offen“. Auch zukünftige und überfällige Einreichfristen bleiben in dieser Freigabegruppe mit ihrem tatsächlichen Datum. Die Hinweise lassen sich nicht als dauerhafte Favoriten anheften. Bestehende Aufgaben-, Angebots- und Preisabfragegruppen bleiben erhalten.
 
 Höchstens 20 Freigabehinweise je Abruf; weitere Vorgänge stehen unter Ausschreibungen → Meine Freigaben bereit. Beim Laden oder Aktualisieren verschwinden entschiedene Runden und entzogene Rechte. Es gibt kein automatisches Live-Polling und keinen Versand. Fehler beim Teilabruf kennzeichnen die Übersicht als unvollständig. Keine neue Migration, Rechtevergabe oder Produktivbereitstellung.
+
+
+### Leistungsgruppen anheften und in ein Angebot einfügen
+
+Seit 10.11.2026 lassen sich Leistungsgruppen über das Plus im Gruppenkopf der Angebotsbausteine anheften (Karte „Leistungsgruppe“ mit Titel, Kunde und Angebotsnummer). Ist ein bearbeitbares Angebot desselben Mandanten geöffnet, auch im rechten Detailbereich, zeigt die Karte „In dieses Angebot einfügen“. Damit wird der aktuelle Stand der Gruppe als neue Leistungsgruppe am Ende kopiert. Leistungsgruppen erscheinen nicht in der Schnellsuche und nicht unter „Heute dran“. Gespeichert wird wie bisher nur der Verweis (`service_group` und ID); Lesbarkeit, Papierkorb und Mandant werden bei jedem Abruf neu geprüft. Details: [leistungsgruppe-kopieren.md](leistungsgruppe-kopieren.md).
+

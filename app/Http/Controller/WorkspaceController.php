@@ -90,7 +90,7 @@ final class WorkspaceController extends AbstractController
             'contact','customer'=>'/system/customers/show',
             'price_request'=>'/system/offers/price-requests/show',
             'tender'=>$tenant!==null?'/system/customers/show':'/system/tenders/show',
-            'offer'=>'/system/offers/show',
+            'offer','service_group'=>'/system/offers/show',
             default=>'/system/leads/show',
         };
     }

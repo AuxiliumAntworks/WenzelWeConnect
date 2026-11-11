@@ -81,7 +81,7 @@ final class FreightMatrixPalletWeightParser
                 foreach ($zones as $zone => $column) {
                     $position = $column - 1 + $start;
                     $allowed[] = $position;
-                    $label = ZoneModelService::cleanCell($cells[$position] ?? '');
+                    $label = FreightMatrixZoneText::label($cells[$position] ?? '');
                     // Nutzerentscheidung 09.11.2026: in a row with free text, unclear and
                     // PLZ-like cells are text; a pure PLZ row has no storage here.
                     if (!FreightMatrixZoneText::validLabel($label)) {

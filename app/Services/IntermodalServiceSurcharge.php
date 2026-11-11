@@ -71,7 +71,7 @@ final class IntermodalServiceSurcharge
                 $amount=$kind==='percent' ? $base*$value/100 : $value;
                 if ($minimum!==null) { $amount=max($amount,$minimum); }
                 $lines[]=[
-                    'label'=>$prefix.' · '.IntermodalRelationData::priceLabel($price),
+                    'label'=>$prefix.' · '.IntermodalRelationData::priceLabel($price,IntermodalRelationData::showsFixedSlot($view)),
                     'amount'=>\App\Views\OfferFreightSpotRenderer::moneyText(round($amount,2),true),
                 ];
             }

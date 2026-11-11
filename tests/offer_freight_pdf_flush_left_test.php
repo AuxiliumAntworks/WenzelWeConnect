@@ -17,7 +17,7 @@ foreach ([5,9] as $zoneCount) {
     $file=$out.'/flush-'.$zoneCount.'.pdf';$mpdf->Output($file,'F');
     $checked=[];
     foreach(bulkinessWords($file) as $words) foreach($words as $word) {
-        if(in_array($word['text'],['EU','PLZs','Zeile','Sperrigkeit:'],true)) {
+        if(in_array($word['text'],['EU','PLZ','Zeile','Sperrigkeit:'],true)) {
             contactRoleAssert(abs($word['x']-15*72/25.4)<0.25,'Left edge differs: '.$zoneCount.' zones / '.$word['text'].' / '.$word['x']);
             $checked[$word['text']]=true;
         }
@@ -43,8 +43,8 @@ foreach([null,'[]','[{"kg":"200","unit":"cbm"}]',json_encode($long)] as $json) {
 }
 // Opt-in table alignment must preserve unrelated callers.
 foreach([false,true] as $flush) {
-    $pdf=new App\Pdf\SimplePdf();$pdf->table(['Label','Price'],[['PLZs','80-85']], [120,390],10,12,[1],$flush);
+    $pdf=new App\Pdf\SimplePdf();$pdf->table(['Label','Price'],[['PLZ','80-85']], [120,390],10,12,[1],$flush);
     $file=$out.'/native-opt-in-'.(int)$flush.'.pdf';file_put_contents($file,$pdf->output());
-    foreach(bulkinessWords($file) as $words) foreach($words as $word) if(in_array($word['text'],['Label','PLZs'],true)) contactRoleAssert(abs($word['x']-(15*72/25.4+($flush ? 0 : 3)))<0.01,'Native table opt-in changed old caller');
+    foreach(bulkinessWords($file) as $words) foreach($words as $word) if(in_array($word['text'],['Label','PLZ'],true)) contactRoleAssert(abs($word['x']-(15*72/25.4+($flush ? 0 : 3)))<0.01,'Native table opt-in changed old caller');
 }
 echo "PDF alignment: headings, PLZ and rows at left margin, 5/9 zones, both engines; conditional single divider and legacy table defaults passed\n";

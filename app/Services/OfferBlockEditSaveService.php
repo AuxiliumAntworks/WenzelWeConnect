@@ -179,6 +179,9 @@ final class OfferBlockEditSaveService
                 'scale_rows_touched' => isset($_POST['scale_rows_text']) ? true : (bool)($existingData['scale_rows_touched'] ?? false),
                 'table_headers' => isset($_POST['table_headers_text']) ? array_map('trim', explode('|', (string)$_POST['table_headers_text'])) : ($existingData['table_headers'] ?? []),
                 'table_rows' => isset($_POST['table_rows_text']) ? \App\Services\OfferBlockTextParser::rowsFromText((string)$_POST['table_rows_text']) : ($existingData['table_rows'] ?? []),
+                // Nutzerauftrag 10.11.2026: Wie bei der Staffel ist eine im Angebot leer gespeicherte
+                // Tabelle bewusst leer; PDF und Vorschau füllen sie nicht aus der Vorlage auf.
+                'table_rows_touched' => isset($_POST['table_rows_text']) ? true : (bool)($existingData['table_rows_touched'] ?? false),
                 'destinations' => isset($_POST['pickup_label']) || isset($_POST['delivery_label']) ? [
                     'pickup' => \App\Services\OfferDestinationService::fromPost($_POST, 'pickup', 'pickup'),
                     'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'delivery', 'delivery'),

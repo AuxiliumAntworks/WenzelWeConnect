@@ -85,11 +85,34 @@ final class OfferContactDepartmentService
         return $stmt->fetch() ?: $missing;
     }
 
+    /** Abteilung mit zugeordnetem Bereich; null, wenn die Abteilung nicht mehr existiert. */
+    private static function existingMetadata(PDO $pdo, int $departmentId): ?array
+    {
+        if ($departmentId <= 0 || !DatabaseSchema::cachedTableExists($pdo,'wenzel_contact_departments')) return null;
+        $exists = $pdo->prepare('SELECT 1 FROM wenzel_contact_departments WHERE id=?');
+        $exists->execute([$departmentId]);
+        if (!$exists->fetchColumn()) return null;
+        $meta = self::metadata($pdo, $departmentId);
+        return ['department_id'=>$departmentId,'department_name'=>(string)$meta['department_name'],'department_sort'=>(int)($meta['department_sort'] ?? 999),
+            'area_id'=>(int)($meta['area_id'] ?? 0),'area_name'=>(string)($meta['area_name'] ?? ''),'area_sort'=>(int)($meta['area_sort'] ?? 999)];
+    }
+
     public static function contextualRows(PDO $pdo, int $offerId, array $rows, ?string $role = null): array
     {
         $stored = self::stored($pdo,$offerId);
+        $warehouseDepartments = [];
         foreach ($rows as &$row) {
             $assignmentRole = $role ?? $row['assignment_role'] ?? '';
+            // Lagerverwaltung (Nutzerentscheidung 10.11.2026): Gruppierung nach der Hauptabteilung und
+            // deren Bereich wie im Ansprechpartner-Editor („Wird über die Abteilung festgelegt“),
+            // nicht nach einem veralteten eigenen Bereich des Kontakts.
+            if ($assignmentRole === 'warehouse') {
+                $departmentId = (int)($row['department_id'] ?? 0);
+                if ($departmentId <= 0) continue;
+                if (!array_key_exists($departmentId, $warehouseDepartments)) $warehouseDepartments[$departmentId] = self::existingMetadata($pdo, $departmentId);
+                if ($warehouseDepartments[$departmentId]) $row = array_replace($row, $warehouseDepartments[$departmentId]);
+                continue;
+            }
             $departmentId = $stored[$assignmentRole][(int)$row['id']] ?? null;
             if ($departmentId === null || !isset(ContactDepartmentService::ROLES[$assignmentRole])) continue;
             $meta = self::metadata($pdo,$departmentId);

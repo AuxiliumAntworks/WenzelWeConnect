@@ -1,0 +1,165 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Neuer Angebotsbaustein „Zwischenblatt“: eigene PDF-Seite mit großer Überschrift ohne Nummerierung und Freitext (zentriert), Wenzel- und Mandanten-PDF, alle Vorlagen; Überschriftgröße je PDF-Vorlage; Platzierung über Strukturzuordnung bzw. bestehende Pfeile bei Leistungsgruppen.",
+  "online_writes": "none",
+  "migration": "_database/migrations/498_offer_pdf_interleaf_title_size.sql",
+  "env_changes": "none",
+  "instructions": "_manual/zwischenblatt.md",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferPdfInterleafLayout.php",
+      "sha256": "242951937e6b630aefd55a2a7276c9b75c90025920d0694a2a8a8e23fb39172c",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/OfferInterleafPdfRenderer.php",
+      "sha256": "e61394f2085ef966e83d581c6b74c6f7757499c24a9b5f3e8f1cb566ba54a9dd",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Views/settings/interleaf-template-fields.php",
+      "sha256": "eab998b58c8044a518dfbb28cd56d2844b1c07e69353eaabe9b40eff6424a07f",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Http/Controller/OfferPdfTemplateSettingsController.php",
+      "sha256": "b614da5774816f9f3d5f3fa64494634c4be75a1f4f82f65018b87a21caaa4df1",
+      "baseline_sha256": "4bd2c0a3302f96b6bbcb150439d3e43ed9958f21aa25b2401b69f9ea26ee89b8"
+    },
+    {
+      "path": "app/Services/OfferBlockCatalogActionService.php",
+      "sha256": "45db97e69ce2c7aa2aa2a0dca56b0595f9e0c57f24c10f7196d3a94fef34bf73",
+      "baseline_sha256": "9b141747271f8a5876bcea61f138898cdc0e2b6fbd9c6d23f22a2ea50c6580bf"
+    },
+    {
+      "path": "app/Services/OfferBlockCategoryService.php",
+      "sha256": "04919689c9b52ec28e7b527e3575f318fcc2b863256ae065c501024eb6e72d9d",
+      "baseline_sha256": "9e602f68517a8e7e2d52e200d65fe36705b45cdb51763889e410a22372be3c6f"
+    },
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "166046f9aa2630f5c59f1772e26520f21a3272c426b95f175d03ac934b0fa82c",
+      "baseline_sha256": "92ccab0294000c18ac4b2618ac74c547e0c2c83919367ab7fcdcb52c5812226e"
+    },
+    {
+      "path": "app/Services/OfferBlockNumberingService.php",
+      "sha256": "cc70f2fef1afa9ff6fe31c82d56db29f1aa8edf4cd5bd2936167efd3f42ea127",
+      "baseline_sha256": "afb6ee3d0af31bf00deef78e23310475ccddf1721afb0f7c79fb79e07d90ee4d"
+    },
+    {
+      "path": "app/Services/OfferBlockOrderingService.php",
+      "sha256": "9c9f369ecefc6716b2f1d031cd4b3d936b7cc03c83978e9bb3a8f7da8c8d4183",
+      "baseline_sha256": "1ea50704d75133791a0725222e2751adebd25b69fd58c9e03cadf3de031da488"
+    },
+    {
+      "path": "app/Services/OfferBlockPdfTemplatePanel.php",
+      "sha256": "f183f04b62df7b55938479a0ccd5f4706e3792d0b220a965fa313a635aa1910d",
+      "baseline_sha256": "d51c8d6007ad1037bae493e8f334e41d71ad222f7e6a92952b35d82258a55fca"
+    },
+    {
+      "path": "app/Services/OfferPdfDataService.php",
+      "sha256": "dfc04873ef30015e19d268ba30eacf2d69a1dd70ce2a98199125d75d66e59db4",
+      "baseline_sha256": "038b08c20fd71f056ec0d4da58ef7794b3f5b3b3b1b1fcd46e6cc7bcd69c69ef"
+    },
+    {
+      "path": "app/Services/OfferPdfGenerationService.php",
+      "sha256": "eece16af3a2fae4ffe2052d9114fdb86b54a66527a995f7e41fd867cede3a2cd",
+      "baseline_sha256": "b1f83cd8c871ffb7a018e6a30a2be7281feb00171f7ef85bb337e76ba3b22a4a"
+    },
+    {
+      "path": "app/Services/OfferPdfService.php",
+      "sha256": "67df2c85f11c8dd2f4a66550d7cd814af43d5c0e134e3ce1f4cf4bcb77607fae",
+      "baseline_sha256": "386a718256fb1e8879b919c335b8dfa926c3f928f4ec7832a0f926f84c9a7e88"
+    },
+    {
+      "path": "app/Services/OfferPdfTemplateSettings.php",
+      "sha256": "9f45cd47ca5b3a46f88088a935f1fc30faad4b13ce572e6d6132708d309bf426",
+      "baseline_sha256": "af96dd2dc2cb76f79cb0c0bd3e68e5fc81907a560de8e942fcd7702e58872ff1"
+    },
+    {
+      "path": "app/Services/OfferStructureLayout.php",
+      "sha256": "3d64d7cc3b3889cfdb3b31c156dc7b525c5f8528dd0667d99565d8a56ec2a811",
+      "baseline_sha256": "981628e9f8f8112f2dd0f102b29e55ad4001147e548a214d2fdfb5c38c843721"
+    },
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "4eda1cd21fa6f7a65a9c66b1a5d09a33734fad0b841269a19a408db8ffaed99d",
+      "baseline_sha256": "589788d026225f83243259bde7c36fe572cf6c80cb818d82e979caa1431b18be"
+    },
+    {
+      "path": "app/Services/OfferValidationService.php",
+      "sha256": "1b566e7e25d985700c7ac948fda01c8dc0838b0be6b0a51636fb8509e7766e03",
+      "baseline_sha256": "b7bdc944cc48293df2df7b5a1fe8e38d5eeacf800134cd4a643d6ead9f4e79e0"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferAutomaticStructure.php",
+      "sha256": "7da951849e14cbe2d022765b3fc7636f4fd0f4a9d9db96ba235dbe2abc2ded75",
+      "baseline_sha256": "d4ea3ba9eb75ead2356817130ccc0164fd781058a81fb10dd0ae18cf923381a6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "290e1f548e8c439dbad3c6e28112a332b858165d8f45431a8c587a7cfb23da2c",
+      "baseline_sha256": "adccc9d77ce711064a4a969a8cc944a602def811e539a749351f8a0dfc29939d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "35d991757d08c590ae43295d3fa6f1de52a6726bdb1ef4f46f017bbe548cada5",
+      "baseline_sha256": "dbc8d84b9adfa26258c83e01821894ca3d959bff676eded8ffc17102fa0f275c"
+    },
+    {
+      "path": "app/Views/OfferPdfDocumentRenderer.php",
+      "sha256": "119ff225b8c22aff71387a4762f721610356c6580e70ade342095b9a35e668a1",
+      "baseline_sha256": "3cae262c0c2fec44893e0431be5a2d4762e2b8a3c39e9b489adf6cb11ac7be1d"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "4cfd79ff7ce45c569cc56fcfb0d3926f2b69ef6789177f19a22bee3813534eb8",
+      "baseline_sha256": "f606b01096c45f8c3e17f94afcf9d152f5ad4952f28cce687f5bbd8802d67ee1"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "3d919257de72d3c8e3158ad189712980545215539096ec1284c4888016c7b8f8",
+      "baseline_sha256": "aa7ea7e6afd849e4cbe382c77c624e3819b7bb7afbe39e556f92550ba76910eb"
+    },
+    {
+      "path": "app/Views/settings/block-pdf-tabs-end.php",
+      "sha256": "1d1511747e91421d936a2a103d5a6dfdb444ae7198ec52ec9bd5f123c5124202",
+      "baseline_sha256": "56f1c31e61e5bb7cece6be0d90d9d70d0366e43a2e4327b4495b73a28a72e47f"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "ce9b42d1fa65a0954217314a417966e65c62958e3095a89efd5c9f09bc976850",
+      "baseline_sha256": "62a82ef297c14c9844369e3a8fbb0cd03d8b6c66ccb0791a6b1fb9dd7b191ea7"
+    },
+    {
+      "path": "public/assets/admin/offer-block-pdf-tabs.js",
+      "sha256": "d1d6b9fa56fb18c61c11014f6dd9071943f41571e073e190604e68f556e1b62e",
+      "baseline_sha256": "4b2c43c09132aecc0360700ae46a1d34bdc14b73828ab79305e41b0497867e50"
+    },
+    {
+      "path": "_database/migrations/498_offer_pdf_interleaf_title_size.sql",
+      "sha256": "4cb18cd56380672a52615592ee030ddaccd1bd272e6ae91b5570577b55f0770d",
+      "baseline_sha256": null
+    }
+  ],
+  "order": [
+    "1. Neue Dateien: app/Services/OfferPdfInterleafLayout.php, app/Views/OfferInterleafPdfRenderer.php, app/Views/settings/interleaf-template-fields.php",
+    "2. Geänderte Dateien (alle gemeinsam, ein Stand): 23 Dateien laut upload_files",
+    "3. _database/migrations/498_offer_pdf_interleaf_title_size.sql hochladen",
+    "4. php tools/migrate.php status, dann php tools/migrate.php migrate",
+    "5. Bausteinverwaltung: Zwischenblatt anlegen, Strukturzuordnung wählen, PDF prüfen"
+  ],
+  "not_uploaded": [
+    "tests/offer_interleaf_block_test.php",
+    "tests/tenant_offer_pdf_interleaf_test.php",
+    "tests/offer_interleaf_template_settings_mariadb_test.php",
+    "tests/offer_interleaf_browser_test.js",
+    "tests/support/interleaf_page.php",
+    "tests/offer_block_editor_registry_test.php",
+    "_manual/nachweise/zwischenblatt-20261110/"
+  ],
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261110-zwischenblatt/ (23 Dateien aus lokalem Stand, Server hash-gleich geprüft; SHA256SUMS, LIESMICH.md)"
+}

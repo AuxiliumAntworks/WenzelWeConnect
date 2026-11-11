@@ -1,0 +1,10 @@
+DRY-RUN würde ausführen: 499_offer_contact_warehouse_role.sql
+Tabelle nach Dry-Run: enum('processor','sales','contact','signature','dispatcher','area_lead','mailbox')
+AUSGEFÜHRT: 499_offer_contact_warehouse_role.sql (46 ms)
+Zweiter migrate-Lauf: 0 Migration(en)
+Direkte Wiederholung ohne Fehler; Rollen warehouse: 1
+Typ: enum('processor','sales','contact','signature','dispatcher','area_lead','mailbox','warehouse')
+Zeilen: 3000
+Status: 1 ausgeführt, 0 offen
+Server: 10.11.18-MariaDB
+ALGORITHM=INSTANT moeglich

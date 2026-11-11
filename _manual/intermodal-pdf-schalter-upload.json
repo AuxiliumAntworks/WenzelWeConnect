@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_pdf_check",
+  "scope": "Intermodal-Relation: Schalter „Fixplatz im PDF“ (Titelzeile Preise) und „Merkmale im PDF“ (eigene Zeile) je Relation; Merkmale bei Neutral standardmäßig aus, auch im Bestand (Nutzerentscheidungen 10.11.2026, alle PDF-Vorlagen).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-pdf-schalter.md",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "f0382fe695f33733a6c36603bb6d0c7f868576313d99a59a828d5d5a2c0f50e4",
+      "baseline_sha256": "cf91d9bc48392377c6fee92c53c26771311c27bb9d3bf7636a08af451c4ea8ee"
+    },
+    {
+      "path": "app/Services/IntermodalServiceSurcharge.php",
+      "sha256": "25d2999738a412e1339741942308cf8d3a06b611b2514c068b4e84e8d8f02065",
+      "baseline_sha256": "61668a7a838c023182bb75564e8964a3261f3b31644a3fa12343a683fbe773f2"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "451aca854cd991b2a3490c7f345692a701ddb98f58649f01dfedf31702f0402d",
+      "baseline_sha256": "3c38a0d79b842879ddd6eb7b5f8acb4025b0caa8d293c125eb916832eff2d149"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "383ddec5317bb89f69e7a14c10a20b81842e093a583307525250060d62bbba0f",
+      "baseline_sha256": "5627f44315498aa2ef8ab4b7fbdb1ebdf5564c623e6e7d624752055bfb450835"
+    },
+    {
+      "path": "app/Views/intermodal/form.php",
+      "sha256": "fa976c0f4bc96aced850748cb93a808e5b1a320b89937119e2e9cd0fc850571c",
+      "baseline_sha256": "ebfa0ab468fa46e0be9b493c4f2681fc8000b716b003e300de089ee5e3f3ded2"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "102867108f0b51e82f2272298004ea984355ed872e1b07ee18499e880062cb4b",
+      "baseline_sha256": "054866d37ce2eac899d2daa3ebd46c530acaaa722f88bc13f3841df65cc416f3"
+    }
+  ],
+  "order": [
+    "1. app/Services/IntermodalRelationData.php",
+    "2. app/Services/IntermodalServiceSurcharge.php",
+    "3. app/Views/IntermodalRelationPdfRenderer.php",
+    "4. app/Views/intermodal/relation.php",
+    "5. app/Views/intermodal/form.php",
+    "6. public/assets/admin/intermodal-relations.js"
+  ],
+  "order_note": "Zusammen hochladen; einzelne Dateien allein sind kompatibel (fehlende Felder = bisherige Ausgabe bzw. Variantenstandard).",
+  "not_uploaded": [
+    "tests/intermodal_pdf_fixed_slot_test.php",
+    "tests/intermodal_pdf_toggles_browser_test.js"
+  ],
+  "behaviour_change_existing_data": "Gespeicherte Neutral-Relationen ohne Einstellung drucken keine Zeile „Merkmale“ mehr (Nutzerentscheidung).",
+  "evidence": "_manual/nachweise/intermodal-pdf-schalter-20261110/",
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/20261110-intermodal-pdf-schalter/ (Serverstand per Hash bestätigt, SHA256SUMS, LIESMICH.md)"
+}

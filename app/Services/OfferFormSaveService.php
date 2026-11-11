@@ -61,6 +61,8 @@ final class OfferFormSaveService
             $ownerColumns=['id'];if(\App\Core\DatabaseSchema::hasColumn($pdo, 'users','status'))$ownerColumns[]='status';
             $check=$pdo->prepare('SELECT '.implode(', ',$ownerColumns).' FROM users WHERE id=:id LIMIT 1');$check->execute([':id'=>$requestedOwnerId]);$requestedOwner=$check->fetch();
             if(!$requestedOwner||(\App\Core\DatabaseSchema::hasColumn($pdo, 'users','status')&&(string)($requestedOwner['status']??'')!=='active'&&$requestedOwnerId!==$previousOwnerId))throw new OfferFormValidationException('owner_invalid');
+            // Nutzerauftrag 10.11.2026: a new owner must be an active member of the offer tenant.
+            if($requestedOwnerId!==$previousOwnerId&&!OfferOwnerCandidates::allows($pdo,$offer,$requestedOwnerId))throw new OfferFormValidationException('owner_invalid');
             $ownerId=$requestedOwnerId;$ownerChanged=$ownerId!==$previousOwnerId;
         }
         if($tenantId===null)LoadSecuringService::ensureSchema($pdo);

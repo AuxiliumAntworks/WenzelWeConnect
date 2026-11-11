@@ -42,8 +42,9 @@ final class OfferCreationTemplatePostback
                 foreach($ids as $id)if(isset($byId[$id]))$data['contacts'][]=$byId[$id]+['receive_email'=>in_array($id,$mailIds,true)?1:0];
             }
         }
-        if (isset($post['wenzel_contacts_present'])) foreach (['processor','sales','dispatcher'] as $role) {
+        if (isset($post['wenzel_contacts_present'])) foreach (['processor','sales','dispatcher','warehouse'] as $role) {
             if ($role==='sales' && !$canManageSales) continue;
+            if (!isset($data['wenzelOfferContactRoles'][$role])) continue;
             $allowed=array_column($data['wenzelOfferContactRoles'][$role]['contacts']??[],'id');
             $data['assignedWenzelContacts'][$role]=array_values(array_intersect(array_map('intval',(array)($post['wenzel_contacts'][$role]??[])),$allowed));
         }

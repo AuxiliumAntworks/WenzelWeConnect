@@ -130,7 +130,8 @@ final class OfferContactSchemaService
                 if (!str_contains($type, "'".$role."'")) { $missing = true; break; }
             }
             if ($missing) {
-                $pdo->exec("ALTER TABLE offer_contact_assignments MODIFY COLUMN assignment_role ENUM('processor','sales','contact','signature','dispatcher','area_lead','mailbox') NOT NULL DEFAULT 'contact'");
+                // Bestehender Reparaturpfad: „warehouse“ (Migration 499) nicht wieder entfernen.
+                $pdo->exec("ALTER TABLE offer_contact_assignments MODIFY COLUMN assignment_role ENUM('processor','sales','contact','signature','dispatcher','area_lead','mailbox','warehouse') NOT NULL DEFAULT 'contact'");
             }
             if (!\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) {
                 $pdo->exec('ALTER TABLE offer_contact_assignments ADD COLUMN sort_order INT NOT NULL DEFAULT 100 AFTER show_on_offer');
@@ -155,10 +156,10 @@ final class OfferContactSchemaService
             $row = $stmt ? $stmt->fetch() : null;
             $type = strtolower((string)($row['Type'] ?? ''));
             if ($type === '' || !str_starts_with($type, 'enum(')) {
-                return ['processor'=>true,'sales'=>true,'contact'=>true,'signature'=>true,'dispatcher'=>true,'area_lead'=>true,'mailbox'=>true];
+                return ['processor'=>true,'sales'=>true,'contact'=>true,'signature'=>true,'dispatcher'=>true,'area_lead'=>true,'mailbox'=>true,'warehouse'=>true];
             }
             $supported = [];
-            foreach (['processor','sales','contact','signature','dispatcher','area_lead','mailbox'] as $role) {
+            foreach (['processor','sales','contact','signature','dispatcher','area_lead','mailbox','warehouse'] as $role) {
                 if (str_contains($type, "'".$role."'")) { $supported[$role] = true; }
             }
             return $supported ?: $fallback;

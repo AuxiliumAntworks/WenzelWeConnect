@@ -1,8 +1,10 @@
 (function () {
     'use strict';
+    // Can be included by the block picker and the offer check panel; bind once.
+    if (window.wcOfferBlockGroupValidation) return;
+    window.wcOfferBlockGroupValidation = true;
     var picker = document.getElementById('offerBlockPickerForm');
     var target = document.getElementById('block-target-group');
-    if (!picker || !target) return;
     var blocks = new Map((window.offerBlockPickerData || []).map(function (block) {
         return [String(block.id), block];
     }));
@@ -66,6 +68,21 @@
         });
         return clear;
     }
+    // Offer check actions (user request 10.11.2026): same field errors for their service group choice.
+    Array.prototype.forEach.call(document.querySelectorAll('.w-validation-add-form'), function (form) {
+        if (form.querySelector('select[name="group_id"]')) bindErrors(form);
+    });
+    // „Vorlage einfügen“ (user request 10.11.2026): same field error for the existing group choice.
+    var templateChoice = document.getElementById('template-group-choice-form');
+    if (templateChoice) {
+        var clearTemplateChoice = bindErrors(templateChoice);
+        templateChoice.addEventListener('change', function () {
+            templateChoice.querySelectorAll('[aria-invalid="true"]').forEach(function (field) {
+                if (field.disabled || field.validity.valid) clearTemplateChoice(field);
+            });
+        });
+    }
+    if (!picker || !target) return;
     var clearTarget = bindErrors(picker);
     var clearChoice = choice ? bindErrors(choice) : null;
     function updateRequired() {

@@ -17,8 +17,13 @@
     const label = recognise?.querySelector('[data-freight-ai-label]');
     const searchIcon = recognise?.querySelector('[uk-icon]');
     const spinner = recognise?.querySelector('[data-freight-ai-spinner]');
+    // Frachtmatrix-Import mit Excel-Datei (Nutzerauftrag 10.11.2026): .xlsx wird im Browser gelesen und
+    // füllt das Tabellenfeld wie ein Einfügen; die Datei selbst wird nicht gesendet.
+    const sheetBox = form.querySelector('[data-freight-xlsx-sheet]');
+    const sheetSelect = form.querySelector('[data-freight-xlsx-sheet-select]');
     if (![source, picker, recognise, direct, paste, selected, filename, remove, preview, message, progress, label, spinner].every(Boolean)) return;
     let busy = false, reading = false, fileError = '', previewUrl = '';
+    let workbook = null, workbookName = '', sheetIndex = 0, inserted = null;
     const initialDisabled = new Map(Array.from(form.querySelectorAll('button')).map(button => [button, button.disabled]));
     const initialSourceDisabled = source.disabled;
     const initialPickerDisabled = picker.disabled;
@@ -29,9 +34,10 @@
         message.classList.toggle('uk-text-danger', error);
         message.hidden = !text;
     }
+    const isXlsx = file => /\.xlsx$/i.test(file?.name || '');
     function checkFile(file) {
         const image = /\.(png|jpe?g|webp)$/i.test(file.name);
-        if (!image && !/\.(csv|tsv|txt)$/i.test(file.name)) return 'Bitte PNG, JPG, WebP oder eine CSV-/Textdatei auswählen.';
+        if (!image && !/\.(csv|tsv|txt)$/i.test(file.name)) return 'Bitte eine Excel-Datei (.xlsx), eine CSV-/Textdatei oder PNG, JPG, WebP auswählen.';
         if (!file.size) return 'Die ausgewählte Datei ist leer.';
         if (file.size > (image ? 8 : 1) * 1024 * 1024) return image ? 'Der Screenshot darf höchstens 8 MB groß sein.' : 'Die Textdatei darf höchstens 1 MB groß sein.';
         return '';
@@ -87,7 +93,81 @@
         syncFile();
         paste.focus();
     }
-    picker.addEventListener('change', () => { if (!busy && !reading) syncFile(); });
+    function setReading(on) {
+        reading = on;
+        picker.disabled = on || initialPickerDisabled;
+        if (sheetSelect) sheetSelect.disabled = on;
+        for (const button of [paste, recognise, remove]) button.disabled = on || initialDisabled.get(button);
+        // Nach dem Einlesen ist keine Datei mehr ausgewählt; die Meldung bleibt stehen.
+        direct.disabled = on || initialDisabled.get(direct) || !!picker.files.length;
+    }
+    function forgetWorkbook() {
+        workbook = null;
+        workbookName = '';
+        if (sheetBox) sheetBox.hidden = true;
+        if (sheetSelect) sheetSelect.replaceChildren();
+    }
+    async function applySheet(index) {
+        const result = await workbook.sheetText(index);
+        const name = workbook.sheets[index];
+        if (!result.text) { say(`Das Tabellenblatt „${name}“ enthält keine Daten. Der Tabellentext wurde nicht geändert.`, true); return false; }
+        // Eigene Eingaben oder eingefügten Text nur nach Bestätigung ersetzen.
+        if (source.value.trim() && source.value !== inserted && source.value !== result.text && !window.confirm('Vorhandenen Tabellentext ersetzen?')) {
+            say('Der vorhandene Tabellentext wurde nicht ersetzt.');
+            return false;
+        }
+        source.value = result.text;
+        inserted = result.text;
+        sheetIndex = index;
+        source.dispatchEvent(new Event('input', {bubbles: true}));
+        source.dispatchEvent(new Event('change', {bubbles: true}));
+        say(`Tabellenblatt „${name}“ aus „${workbookName}“ eingelesen: ${result.rows} ${result.rows === 1 ? 'Zeile' : 'Zeilen'}. Bitte den Inhalt prüfen.`);
+        return true;
+    }
+    async function loadWorkbook(file) {
+        const reader = window.WcFreightXlsx;
+        picker.value = '';
+        syncFile();
+        forgetWorkbook();
+        if (!reader) { say('Die Excel-Datei kann in diesem Browser nicht gelesen werden. Bitte den Bereich in Excel kopieren und einfügen.', true); return; }
+        setReading(true);
+        say('Excel-Datei wird gelesen …');
+        try {
+            const book = await reader.read(file);
+            workbook = book;
+            workbookName = file.name;
+            if (sheetSelect && sheetBox) {
+                sheetSelect.replaceChildren(...book.sheets.map((name, i) => new Option(name, String(i))));
+                sheetBox.hidden = book.sheets.length < 2;
+            }
+            if (!await applySheet(0) && sheetSelect) sheetSelect.value = '0';
+        } catch (error) {
+            forgetWorkbook();
+            say(error instanceof reader.XlsxError ? error.message : 'Die Excel-Datei konnte nicht gelesen werden. Bitte in Excel erneut als .xlsx speichern oder den Bereich kopieren und einfügen.', true);
+        } finally {
+            setReading(false);
+        }
+    }
+    sheetSelect?.addEventListener('change', async () => {
+        if (!workbook || busy || reading) return;
+        const index = Number(sheetSelect.value);
+        setReading(true);
+        try {
+            if (!await applySheet(index)) sheetSelect.value = String(sheetIndex);
+        } catch (error) {
+            sheetSelect.value = String(sheetIndex);
+            say(error instanceof window.WcFreightXlsx.XlsxError ? error.message : 'Das Tabellenblatt konnte nicht gelesen werden.', true);
+        } finally {
+            setReading(false);
+            sheetSelect.focus();
+        }
+    });
+    picker.addEventListener('change', () => {
+        if (busy || reading) return;
+        if (isXlsx(picker.files[0])) { loadWorkbook(picker.files[0]); return; }
+        if (picker.files.length) forgetWorkbook();
+        syncFile();
+    });
     remove.addEventListener('click', () => {
         if (busy || reading) return;
         picker.value = '';

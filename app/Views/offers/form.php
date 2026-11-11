@@ -43,7 +43,7 @@
     } elseif ($offerFormError === 'address_invalid') {
         echo '<div class="uk-alert-danger" uk-alert>Die ausgewählte Niederlassung gehört nicht zum Unternehmen. Bitte erneut auswählen.</div>';
     } elseif ($offerFormError === 'owner_invalid') {
-        echo '<div class="uk-alert-danger" uk-alert>Der ausgewählte Besitzer ist nicht verfügbar. Bitte einen aktiven Benutzer auswählen.</div>';
+        echo '<div class="uk-alert-danger" uk-alert>Der ausgewählte Besitzer ist nicht verfügbar. Bitte einen aktiven Benutzer des Mandanten auswählen.</div>';
     } elseif ($offerFormError === 'offer_company_invalid') {
         echo '<div class="uk-alert-danger" uk-alert>Bitte ein aktives anbietendes Unternehmen auswählen.</div>';
     } elseif ($offerFormError === 'offer_company_scope_standard_on_intermodal') {
@@ -117,7 +117,7 @@
 
     require __DIR__.'/contact/internal-choices.php';
 
-    echo (new \App\Views\ViewRenderer())->render('offers/contact/pdf-controls', ['contactPdfRoles'=>$contactPdfRoles ?? [],'contactFunctionPdf'=>$contactFunctionPdf ?? \App\Services\OfferContactFunctionPdfService::DEFAULTS]);
+    echo (new \App\Views\ViewRenderer())->render('offers/contact/pdf-controls', ['contactPdfRoles'=>$contactPdfRoles ?? [],'contactPdfWarehouse'=>isset($wenzelOfferContactRoles['warehouse']),'contactFunctionPdf'=>$contactFunctionPdf ?? \App\Services\OfferContactFunctionPdfService::DEFAULTS]);
 
     echo '<div class="w-form-section"><h3 class="w-section-title">Angebot</h3><div class="wc-stack wc-stack--vertical"><div class="wc-form-grid uk-flex-top"><div class="wc-form-grid">';
     echo '<div class="wc-field'.(($id > 0 && current_user_is_superadmin() && !empty($ownerUsers)) ? '' : ' wc-form-grid__full').'"><label>Angebotsnummer</label><div><input class="uk-input" id="offer-number-preview" value="'.e($offer['offer_number']).'" readonly aria-readonly="true"><input type="hidden" name="offer_number_display" value="'.e($offer['offer_number']).'"></div><div class="w-small w-muted uk-margin-small-top">'.(!empty($tenantId)?'Nummernkreis des gewählten Mandanten.':'Gemeinsame laufende Nummer; nur das Firmenpräfix unterscheidet sich.').'</div></div>';
@@ -132,7 +132,7 @@
             if ($ownerStatus !== '' && $ownerStatus !== 'active') $ownerLabel .= ' · inaktiv';
             echo '<option value="'.(int)$ownerUser['id'].'"'.selected((int)($offer['created_by'] ?? 0),(int)$ownerUser['id']).'>'.e($ownerLabel).'</option>';
         }
-        echo '</select><div class="w-small w-muted uk-margin-small-top">Nur Superadmins können den Datensatzinhaber ändern.</div></div>';
+        echo '</select><div class="w-small w-muted uk-margin-small-top">Nur Superadmins können den Datensatzinhaber ändern.'.(!empty($ownerTenantName)?' Auswählbar sind aktive Benutzer des Mandanten '.e((string)$ownerTenantName).'.':'').'</div></div>';
     }
     echo '</div><div class="wc-form-grid"><div class="wc-field"><label>Status</label><select class="uk-select" name="status">';
     foreach($offerFormStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($offerFormStatusKey,(string)$k).'>'.e((string)$l).'</option>';

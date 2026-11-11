@@ -272,7 +272,13 @@
     if (ev.target.closest('.js-spot-ftl-add-relation')) {
       // Das gemeinsame Spot-Script hat die Relation bereits eingefügt (früher registriert).
       var list = relations();
-      if (list.length) prepareRelation(list[list.length - 1]);
+      if (list.length) {
+        // Neue Relation: „Merkmale im PDF“ nach aktueller Variante vorbelegen (Neutral aus, Direkt ein).
+        var added = list[list.length - 1];
+        var features = added.querySelector('[data-intermodal-pdf-features]');
+        if (features) features.checked = variant() !== 'neutral';
+        prepareRelation(added);
+      }
       syncTitles();
       return;
     }
@@ -308,7 +314,12 @@
   });
 
   root.addEventListener('change', function (ev) {
-    if (ev.target.matches('[data-intermodal-variant-choice]')) { applyVariant(root); return; }
+    if (ev.target.matches('[data-intermodal-variant-choice]')) {
+      applyVariant(root);
+      // Wechsel auf Neutral: „Merkmale im PDF“ aller Relationen ausschalten (Nutzerentscheidung 10.11.2026).
+      if (variant() === 'neutral') root.querySelectorAll('[data-intermodal-pdf-features]').forEach(function (el) { el.checked = false; });
+      return;
+    }
     var rel = ev.target.closest('[data-intermodal-relation]');
     if (!rel) return;
     if (ev.target.matches('[data-intermodal-fixed-slot]')) syncPrices(rel);

@@ -18,7 +18,8 @@ final class TenantOfferPdfTable
             if(!is_array($defaults))throw new DomainException('Ungültiger Tabellen-Vorlagenstand.');
         }
         // Preserve the existing table default policy, using captured values only.
-        foreach(['table_headers','table_rows'] as $key){
+        // A table row list saved in the offer (table_rows_touched) stays as saved, even when empty.
+        foreach(!empty($data['table_rows_touched'])?['table_headers']:['table_headers','table_rows'] as $key){
             if((!array_key_exists($key,$data)||$data[$key]===null||$data[$key]===''||$data[$key]===[])&&array_key_exists($key,$defaults))$data[$key]=$defaults[$key];
         }
         return $this->renderGrid($data['table_headers']??[],$data['table_rows']??[],OfferBlockEditorRegistry::isAdditionalCosts($block)||OfferBlockEditorRegistry::isLengthSurcharge($block),OfferBlockEditorRegistry::hasCompactPdfRows($block),false,OfferBlockEditorRegistry::hasFlushLeftPdfRows($block),OfferBlockEditorRegistry::isLengthSurcharge($block)?[2]:[]);

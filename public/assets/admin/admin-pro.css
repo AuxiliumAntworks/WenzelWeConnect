@@ -4917,6 +4917,10 @@ body > main.uk-container.w-container {
 .w-validation-panel__action .uk-button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:var(--wc-space-1);white-space:nowrap;line-height:1.2}
 .w-validation-panel__action .w-validation-add-form{flex-wrap:nowrap}
 .w-validation-panel__action .uk-select{min-height:44px;min-width:200px;max-width:260px}
+/* Nutzerauftrag 10.11.2026: Pflichtfeldmeldung der Leistungsgruppenauswahl unter der Feldzeile. */
+.w-validation-panel__action .w-validation-add-form:has(>.uk-text-danger:not([hidden])){flex-wrap:wrap}
+.w-validation-add-form>.uk-text-danger{order:1;flex-basis:100%;text-align:right}
+@media(max-width:780px){.w-validation-add-form>.uk-text-danger{order:0;text-align:left}}
 .w-validation-panel__more{margin-top:var(--wc-space-2)}
 .w-validation-panel__more > summary{display:inline-flex;align-items:center;gap:var(--wc-space-1);min-height:44px;padding:0 var(--wc-space-2);cursor:pointer;list-style:none;font-size:var(--wc-font-size-sm);font-weight:var(--wc-font-weight-semibold);color:var(--wc-color-dark);border-radius:var(--wc-radius-surface)}
 .w-validation-panel__more > summary::-webkit-details-marker{display:none}

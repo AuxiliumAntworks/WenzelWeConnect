@@ -54,6 +54,6 @@ Pdf::save($contactPdo,1,['offer_contact_pdf_present'=>1,'offer_contact_pdf'=>$al
 orderingAssertSame(true,in_array(4,array_column(Assignment::personsForPdf($contactPdo,1),'id'),true),'Re-enabled leadership must return to PDF persons.');
 $controls=(new App\Views\ViewRenderer())->render('offers/contact/pdf-controls',['contactPdfRoles'=>['sales'=>0,'processor'=>1]]);
 orderingAssertSame(4,substr_count($controls,'name="offer_contact_pdf['),'Four PDF function controls required.');
-orderingAssertSame(2,substr_count($controls,'name="offer_contact_function['),'Two function display controls required.');
+orderingAssertSame(3,substr_count($controls,'name="offer_contact_function['),'Three function display controls required (Einleitung, Signatur, Kontaktbaustein).');
 orderingAssertSame(true,str_contains($controls,'id="offer-contact-pdf"'),'Deep link target missing.');
 echo "offer contact PDF controls tests passed\n";

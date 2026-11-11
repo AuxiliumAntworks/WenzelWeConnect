@@ -28,7 +28,7 @@ final class OfferBlockCategoryService
         if (in_array($editor, ['logistics_group','contact_group','contact_placeholder','warehouse_logistics','sea_freight'], true)) {
             return 'custom';
         }
-        if (in_array($editor, ['acceptance_signature','destination','service_options','free_text','table','scale'], true)
+        if (in_array($editor, ['acceptance_signature','destination','service_options','free_text','table','scale','interleaf'], true)
             || in_array($code, ['cover.customer','intro.signature','route.destinations'], true)
             || str_starts_with($code, 'custom.text.')) {
             return 'content';

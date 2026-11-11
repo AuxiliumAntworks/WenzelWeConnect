@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Mandanten-PDF (außer Wenzel, alle Vorlagen): eingestellte Seitenränder pdf_margin_left/right/top/bottom_mm aus dem Mandanten-Design statt fest 15/15/20/20 mm (Fußzeile/Satzspiegel zu breit, Angebot 917).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "depends_on": "bedingungen-schrift-upload.json (TenantOfferPdfSettings.php enthält beide Änderungen; gemeinsam hochladen)",
+  "order": [
+    "Gemeinsam mit bedingungen-schrift hochladen (Reihenfolge beliebig)",
+    "PDF von Angebot 917 neu erzeugen: Ränder 20/20/35/25 mm prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261110-pdf-raender-mandant/",
+  "instructions": "_manual/pdf-raender-mandant.md",
+  "evidence": "_manual/nachweise/pdf-raender-mandant-20261110/",
+  "upload_files": [
+    {
+      "path": "app/Services/TenantPdfFooterTemplateReader.php",
+      "sha256": "31b3e5ca9504c15c9e0d56ec1176385b0a9b07dc4a0ad63530283087309c368e",
+      "baseline_sha256": "501e9e4f0c22f5b7ec19e1bef88f2fbd53dddc4d1eea124ebcfc6b910d4b35dd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "688ae99bdbe175a2a3ef4c7073f2be095f6677017561187a857c2bdf2d6c272c",
+      "baseline_sha256": "d77061f24833456d72cb2ddb9d6e320677a4836d4887b904a8f0fda8a2317131"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLayout.php",
+      "sha256": "4a03c4e327261c07eb4b8cea19f775f1d59ac76992f5071a64eb7308b497013d",
+      "baseline_sha256": "9d50d713adf49aa49d74e12a3acc7a7fffe11b265300313e084c83b3d627650b"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_margins_test.php",
+      "sha256": "cfa86dadaeae7e1f104043c06edec22d8862552fe7c0f3f7261e595863994583",
+      "baseline_sha256": null
+    }
+  ]
+}

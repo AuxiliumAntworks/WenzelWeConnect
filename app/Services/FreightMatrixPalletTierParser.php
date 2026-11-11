@@ -95,7 +95,13 @@ final class FreightMatrixPalletTierParser
             // Without an explicit basis only the established pallet notations are tiers.
             if ($tier !== null && !$anyUnit && !$tier['pallet']) { $tier = null; }
             $definition = null;
-            if ($tier !== null && $tier['prefix'] !== 'ab') {
+            // Nutzerentscheidung 10.11.2026: nur „x Lademittel“, „bis x Lademittel“ und
+            // „ab x Lademittel“. „x Lademittel“ ist auch in Staffeltabellen für jede Menge
+            // zulässig (genau diese Menge, Preis unverändert gemäß Preisbasis).
+            $exact = $tier !== null && $anyUnit && $tier['prefix'] === '' && $tier['quantity'] > 1;
+            if ($exact) {
+                $definition = ['label'=>$tier['quantity'].' Pal.', 'pallet_count'=>$tier['quantity'], 'spot_type'=>'piecegut', 'quantity'=>$tier['quantity'], 'price_up_to_quantity'=>'0'];
+            } elseif ($tier !== null && $tier['prefix'] !== 'ab') {
                 $definition = FreightMatrixShipmentTierService::definition($tier['quantity'] === 0 ? 'Komplett' : ($tier['prefix'] === 'bis' ? 'bis ' : '').$tier['quantity'].' Pal.');
             } elseif ($tier !== null && $anyUnit) {
                 // „ab N“: price per load unit from N upwards (checked against the basis below).
@@ -111,7 +117,8 @@ final class FreightMatrixPalletTierParser
                         : 'Zeile '.$lineNo.': Palettengrenzen müssen eindeutig und aufsteigend sein; Komplettladung darf nur einmal am Ende stehen.';
                 }
                 if ($quantity === 0 && $basis === 'FP') { $errors[] = 'Zeile '.$lineNo.': Komplettladung benötigt einen Sendungspreis, keinen Preis je Palette.'; }
-                if ($isFrom && $basis !== 'FP') { $errors[] = 'Zeile '.$lineNo.': „ab …“ ist nur mit der Preisbasis „Palettenpreise“ (Preis je Lademittel) zulässig.'; }
+                // Nutzerentscheidung 10.11.2026: „ab …“ auch bei Sendungspreisen; der Preis gilt je Lademittel und bleibt unverändert.
+                if ($isFrom && !in_array($basis, ['FP', 'VP'], true)) { $errors[] = 'Zeile '.$lineNo.': „ab …“ ist nur mit der Preisbasis „Palettenpreise“ oder „Sendungspreise“ (Preis je Lademittel) zulässig.'; }
                 if ($anyUnit && $quantity > 0) {
                     // One table, one load unit: rows without a unit use the selected one.
                     $unitKey = $tier['pallet'] ? 'pal.' : mb_strtolower($tier['unit']);
@@ -138,14 +145,18 @@ final class FreightMatrixPalletTierParser
                 // Use the established Stückgut/LTL upper-quantity calculation: no division.
                 // Nutzerentscheidung 09.11.2026: Palettenpreise (FP) stay prices per load unit.
                 foreach ($prices as &$price) {
-                    if ($price !== null && $basis !== 'FP' && !$isFrom) { $price = FreightMatrixShipmentTierService::total($definition, $price); }
+                    if ($price !== null && $basis !== 'FP' && !$isFrom && !$exact) { $price = FreightMatrixShipmentTierService::total($definition, $price); }
                 }
                 unset($price);
                 // Generic units keep the source notation until the import resolves the catalog unit.
                 $label = $generic ? trim(($tier['prefix'] !== '' ? $tier['prefix'].' ' : '').$quantity.' '.$tier['unit']) : $definition['label'];
-                $info = $basis === 'FP'
+                // Sendungspreis-Tabelle: „ab N“ automatisch als „je Lademittel“ markieren (Nutzerentscheidung 10.11.2026).
+                $perUnitRow = $isFrom && $basis === 'VP';
+                if ($perUnitRow) { $label = OfferFreightRowLabelService::withPerUnit($label, true); }
+                // „x Lademittel“ ab Menge 2: kein Info-Text, wie Mengenzeilen ohne Staffel.
+                $info = $exact ? '' : ($perUnitRow ? 'Preis je Lademittel ab der angegebenen Menge' : ($basis === 'FP'
                     ? ($generic ? ($isFrom ? 'Preis je Lademittel ab der angegebenen Menge' : ($tier['prefix'] === 'bis' ? 'Preis je Lademittel bis zur angegebenen Menge' : 'Preis je Lademittel')) : ($isFrom ? 'Preis je Palette ab der angegebenen Menge' : 'Preis je Palette bis zur angegebenen Menge'))
-                    : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : ($generic ? 'Sendungspreis für ein Lademittel' : 'Sendungspreis für eine Palette')));
+                    : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : ($generic ? 'Sendungspreis für ein Lademittel' : 'Sendungspreis für eine Palette')))));
                 $rows[] = [
                     'line'=>$lineNo, 'row_key'=>$label, 'pallet_count'=>$quantity,
                     'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>$basis === 'FP' ? 'FP' : 'VP',
@@ -165,7 +176,7 @@ final class FreightMatrixPalletTierParser
                 foreach ($zones as $zone => $column) {
                     $position = $column - 1 + $labelStart;
                     $allowed[] = $position;
-                    $label = ZoneModelService::cleanCell($cells[$position] ?? '');
+                    $label = FreightMatrixZoneText::label($cells[$position] ?? '');
                     if ($label === '') { continue; }
                     $joined = $labels[$zone] === '' ? $label : $labels[$zone].', '.$label;
                     if (!FreightMatrixZoneText::validLabel($label) || !FreightMatrixZoneText::validLabel($joined)) {
@@ -181,7 +192,7 @@ final class FreightMatrixPalletTierParser
                 foreach ($zones as $zone => $column) {
                     $position = $column - 1 + $start;
                     $allowed[] = $position;
-                    $label = ZoneModelService::cleanCell($cells[$position] ?? '');
+                    $label = FreightMatrixZoneText::label($cells[$position] ?? '');
                     // Nutzerentscheidung 09.11.2026: unclear PLZ in a region row are free text.
                     if (!FreightMatrixZoneText::validLabel($label)) {
                         $errors[] = 'Zeile '.$lineNo.', Zone '.$zone.': Regionsbezeichnung fehlt oder ist ungültig (maximal 120 Zeichen).';
@@ -218,8 +229,9 @@ final class FreightMatrixPalletTierParser
     private static function postalRow(array $cells, array $zones): bool
     {
         foreach ($zones as $column) {
-            $value = $cells[$column] ?? '';
-            if (!preg_match('/^(?:PLZ\.?\s*)?\d{1,5}x{0,5}(?:\s*[-–—]\s*\d{1,5}x{0,5})?(?:\s*[,;\/]\s*\d{1,5}x{0,5}(?:\s*[-–—]\s*\d{1,5}x{0,5})?)*$/iuD', $value)
+            // Nutzerentscheidung 10.11.2026: „80..“/„10..-12..“ sind PLZ; Zeilenumbruch trennt wie „, “.
+            $value = FreightMatrixZoneText::label($cells[$column] ?? '');
+            if (!preg_match('/^(?:PLZ\.?\s*)?\d{1,5}x{0,5}\.*(?:\s*[-–—]\s*\d{1,5}x{0,5}\.*)?(?:\s*[,;\/]\s*\d{1,5}x{0,5}\.*(?:\s*[-–—]\s*\d{1,5}x{0,5}\.*)?)*$/iuD', $value)
                 || !ZoneModelService::parsePostalCodeCell($value)) { return false; }
         }
         return (bool)$zones;

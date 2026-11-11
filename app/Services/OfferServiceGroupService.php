@@ -80,7 +80,7 @@ final class OfferServiceGroupService
             $rows=$this->rows($offer);
             $before=$rows;
             if ($revision==='' || !hash_equals(self::revision($rows),$revision)) throw new DomainException('Das Angebot wurde inzwischen geändert. Bitte neu laden; Ihre Änderung wurde nicht ausgeführt.');
-            if (!$rows && in_array($action,['create','template','load_block'],true)) {
+            if (!$rows && in_array($action,['create','template','load_block','copy_group'],true)) {
                 OfferBlockInstanceService::ensureDefaults($this->pdo,$offer,$actor);
                 $rows=$this->rows($offer);
             }
@@ -101,8 +101,12 @@ final class OfferServiceGroupService
                 'move_drop'=>OfferManualOrder::moveTo($this->pdo,$offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
                 'delete'=>$this->deleteGroup($offer,$actor,$rows,$input),
                 'restore'=>$this->restoreGroup($offer,$actor,$rows,$input),
-                'template'=>$this->loadTemplate($offer,$actor,$rows,(int)($input['template_id']??0)),
+                'template'=>$this->loadTemplate($offer,$actor,$rows,(int)($input['template_id']??0),$input),
                 'load_block'=>$this->loadBlock($offer,$actor,$rows,$input),
+                // Nutzerauftrag 10.11.2026: Leistungsgruppe vom Schreibtisch als neue Gruppe ans Ende kopieren.
+                'copy_group'=>(new OfferServiceGroupCopy($this->pdo))->copy($actor,$authorizedOffer,(int)($input['source_group_id']??0),
+                    $tenantAccess ? (int)$authorizedOffer['tenant_id'] : null,
+                    fn(array $definition): array=>$this->createGroup($offer,$actor,$this->rows($offer),$definition)),
                 default=>throw new DomainException('Unbekannte Gruppenaktion.'),
             };
             // An event and the mutation commit together; audit failures must roll back the change.
@@ -351,8 +355,12 @@ final class OfferServiceGroupService
         }unset($g);return $plan;
     }
 
-    private function loadTemplate(int $offer,int $actor,array $rows,int $templateId): array
+    private function loadTemplate(int $offer,int $actor,array $rows,int $templateId,array $input=[]): array
     {
+        // Nutzerauftrag 10.11.2026: wahlweise in EINE vorhandene Leistungsgruppe einfügen.
+        // Ohne Auswahl (z. B. vor dem Update geöffnete Formulare) bleibt das bisherige Verhalten: neue Gruppen.
+        $choice=(string)($input['template_group_choice']??'');
+        if(!in_array($choice,['','new','existing'],true))throw new DomainException('Ungültige Leistungsgruppenauswahl.');
         $s=$this->pdo->prepare('SELECT * FROM offer_block_template_sets WHERE id=? AND is_active=1 FOR UPDATE');$s->execute([$templateId]);$tpl=$s->fetch(PDO::FETCH_ASSOC);
         if(!$tpl)throw new DomainException('Vorlage nicht verfügbar.');
         $libraries=$this->pdo->query('SELECT * FROM offer_blocks WHERE is_active=1')->fetchAll(PDO::FETCH_ASSOC);
@@ -363,12 +371,37 @@ final class OfferServiceGroupService
             if($proposal)$tpl['service_groups_json']=json_encode($proposal,JSON_THROW_ON_ERROR);
         }
         $plan=$this->templatePlan($tpl,$libraries);$known=[];foreach($libraries as $b)$known[(int)$b['id']]=$b;
+        if($choice==='existing')return $this->loadTemplateIntoGroup($offer,$actor,$rows,$templateId,$plan,$known,(int)($input['group_id']??0));
         $created=[];
         foreach($plan as $g){
             $group=$this->createGroup($offer,$actor,$this->rows($offer),$g);$gid=$group['group_id'];$created[]=$gid;
             foreach($g['block_ids'] as $i=>$bid){$lib=$known[$bid];$id=$this->insert($offer,$actor,$lib,($i+1)*10);$this->attach($offer,$id,$gid,($i+1)*10,OfferServiceGroupPolicy::terms($lib));}
         }
         return ['template_id'=>$templateId,'group_ids'=>$created];
+    }
+
+    /** All template blocks in plan order into one existing group; any unsuitable block aborts the whole load. */
+    private function loadTemplateIntoGroup(int $offer,int $actor,array $rows,int $templateId,array $plan,array $known,int $gid): array
+    {
+        if($gid<1)throw new DomainException('Bitte eine Leistungsgruppe auswählen.');
+        $group=$this->block($rows,$gid);
+        if(!OfferServiceGroupPolicy::isGroup($group)&&!OfferServiceGroupPolicy::isLegacyGroup($group))throw new DomainException('Leistungsgruppe nicht gefunden.');
+        $blockIds=[];foreach($plan as $g)foreach($g['block_ids'] as $bid)$blockIds[]=$bid;
+        $label=trim((string)($group['title']??''))?:'die gewählte Leistungsgruppe';
+        foreach($blockIds as $bid){
+            try{OfferServiceGroupPolicy::assertTargetAssignment($known[$bid],$group);}
+            catch(DomainException $e){throw new DomainException('Der Vorlagenbaustein „'.trim((string)($known[$bid]['title']??$known[$bid]['code']??'')).'“ passt nicht zu „'.$label.'“: '.$e->getMessage().' Es wurde nichts eingefügt.');}
+        }
+        // Repeated blocks are inserted again on purpose (decision 10.11.2026).
+        $order=$this->nextOrder(OfferServiceGroupLayout::children($rows,$gid,true));
+        $sort=$this->nextOrder($rows);$inserted=[];
+        foreach($blockIds as $bid){
+            $lib=$known[$bid];
+            $id=$this->insert($offer,$actor,$lib,$sort);
+            $this->attach($offer,$id,$gid,$order,OfferServiceGroupPolicy::terms($lib));
+            $inserted[]=$id;$order+=10;$sort+=10;
+        }
+        return ['template_id'=>$templateId,'group_id'=>$gid,'into_existing'=>true,'block_ids'=>$inserted];
     }
 
     /** Internal primitive for a newly created, authorized offer in the caller's transaction. */

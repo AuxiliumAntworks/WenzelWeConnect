@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebot bearbeiten (Wenzel-Pfad, nur Superadmins): Dropdown „Besitzer“ zeigt nur aktive Benutzer mit aktiver Mitgliedschaft im Mandanten des Angebots (bisher alle aktiven Benutzer, auch WeCombi). Speichern lehnt einen neuen Besitzer außerhalb des Mandanten ab. Hinweistext nennt den Mandanten.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/besitzer-mandant.md",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferOwnerCandidates.php",
+      "sha256": "51970740c293ab57a75292c7f3227fa084e9356274f8b32c6f2963d253a7a5d0",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "f252e5221af84fa4551ddbc00988c4101298c01dd3b2aa24d46714d905b07e32",
+      "baseline_sha256": "355e7a5e3e007f4b6df46855d7e01e6537e07bd43ef6fea7526e3aa8f0c7ed28"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "cecb948ce270cede4fd10b5acb4b982dc26a5c13177011ea2f0210b00d2e0a77",
+      "baseline_sha256": "171124247a37893bda2c05fbaee4ef48ff57ad911ba05f5c469168d8aa4659e7"
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "82326f08c34a214bf91022d640e5454b36dd2a1b34d27b526b0e814ac08eb94c",
+      "baseline_sha256": "d02831a881fe68523c2ff57f12a1d34e9955b94aa78f784fdca6365f3edd9076"
+    }
+  ],
+  "order": [
+    "1. app/Services/OfferOwnerCandidates.php hochladen (neue Klasse zuerst)",
+    "2. app/Services/OfferFormDataService.php, app/Services/OfferFormSaveService.php, app/Views/offers/form.php hochladen"
+  ],
+  "not_uploaded": [
+    "tests/offer_owner_tenant_candidates_test.php",
+    "tests/offer_owner_change_test.php"
+  ],
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/20261110-besitzer-mandant/ (SHA256SUMS, LIESMICH.md; aus hashgleichem lokalen Stand)"
+}

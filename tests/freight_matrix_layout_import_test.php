@@ -89,6 +89,11 @@ $cases = [
     ['freight_matrix_ewp_text_zones.tsv', 'FP', 'text', ['header_row'=>1, 'zone_cols'=>range(2, 7), 'zone_rows'=>[2], 'rows'=>[3, 4]], []],
     // Bewusste Abweichung (Nutzerentscheidung 09.11.2026): Zeilen einer Textzone werden mit Komma verbunden.
     ['freight_matrix_weight_regions.tsv', 'GW', 'text', ['header_row'=>1, 'zone_cols'=>range(3, 7), 'zone_rows'=>[2, 3, 4], 'rows'=>[5, 6], 'label_cols'=>[1, 2]], ['zone_labels']],
+    // Nutzerbeispiele 10.11.2026: „x Lademittel“ für jede Menge neben „bis x“, zweizeilige Textzonen.
+    ['freight_matrix_user_fp_tiers_20261110.tsv', 'FP', 'text', ['header_row'=>1, 'zone_cols'=>range(2, 9), 'zone_rows'=>[2, 3], 'rows'=>range(4, 17)], []],
+    ['freight_matrix_user_fp_tiers_20261110.tsv', 'VP', 'text', ['header_row'=>1, 'zone_cols'=>range(2, 9), 'zone_rows'=>[2, 3], 'rows'=>range(4, 17)], []],
+    ['freight_matrix_user_kg_text_20261110.tsv', 'GW', 'text', ['header_row'=>1, 'zone_cols'=>range(2, 9), 'zone_rows'=>[2, 3], 'rows'=>range(4, 6)], []],
+    ['freight_matrix_user_kg_text_20261110.tsv', 'PP', 'text', ['header_row'=>1, 'zone_cols'=>range(2, 9), 'zone_rows'=>[2, 3], 'rows'=>range(4, 6)], []],
 ];
 
 foreach ($cases as [$file, $basis, $zoneKind, $spec, $allowed]) {

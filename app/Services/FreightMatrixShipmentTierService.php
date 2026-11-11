@@ -7,7 +7,8 @@ final class FreightMatrixShipmentTierService
 {
     public static function definition(string $label): ?array
     {
-        $label = trim($label);
+        // „je Lademittel“ ist reine Darstellung (Nutzerentscheidung 10.11.2026) und ändert die Staffel nicht.
+        $label = OfferFreightRowLabelService::withoutPerUnit($label);
         if (preg_match('/^Komplett(?:ladung)?$/iu', $label)) {
             return ['label'=>'Komplettladung', 'pallet_count'=>0, 'spot_type'=>'ftl', 'quantity'=>1, 'price_up_to_quantity'=>'0'];
         }

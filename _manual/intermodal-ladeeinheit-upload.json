@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_pdf_check",
+  "scope": "Intermodal-PDF: „Anzahl × Lademittel“ als erste Spalte „Ladeeinheit“ der Preistabelle vor „Gewicht“ (in jeder Preiszeile); Detailzeile „Lademittel“ entfällt; ohne Lademittel/Anzahl keine Spalte. Nur PDF, Editor/Daten unverändert (Nutzerentscheidung 10.11.2026, alle PDF-Vorlagen).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-gewicht.md",
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "6808445e9f1c24c23664adb08a68a111403a8dc3a27778274757afc20ce8e1e3",
+      "baseline_sha256": "c880f872eb7098dbf63a86df47918692c886f2edc4311855a437e78a2dcbcc78"
+    }
+  ],
+  "order": [
+    "1. app/Views/IntermodalRelationPdfRenderer.php"
+  ],
+  "not_uploaded": [
+    "tests/intermodal_relation_extension_test.php",
+    "tests/intermodal_relation_page_break_test.php",
+    "tests/tenant_offer_pdf_intermodal_test.php"
+  ],
+  "evidence": "_manual/nachweise/intermodal-gewicht-20261110/pdf-ladeeinheit-spalte.png",
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-ladeeinheit-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)"
+}

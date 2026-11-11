@@ -8,17 +8,18 @@ use DomainException;
 use PDO;
 
 /**
- * Angebotsweise Auswahl, ob die Funktion der Personen in Einleitung bzw. Signatur
- * des PDFs angedruckt wird. Gespeichert unter KEY in offers.contact_pdf_roles_json.
- * Fehlt der Schlüssel, bleibt das bisherige Verhalten (Funktion angedruckt) erhalten.
+ * Angebotsweise Auswahl, ob die Funktion der Personen in Einleitung, Signatur bzw.
+ * Kontaktbaustein (Abschnitt „Ansprechpartner“) des PDFs angedruckt wird.
+ * Gespeichert unter KEY in offers.contact_pdf_roles_json. Fehlt der Schlüssel oder
+ * ein Bereich, bleibt das bisherige Verhalten (Funktion angedruckt) erhalten.
  */
 final class OfferContactFunctionPdfService
 {
     public const KEY = 'function_display';
-    public const AREAS = ['intro' => 'Funktion in der Einleitung', 'signature' => 'Funktion in der Signatur'];
-    public const DEFAULTS = ['intro' => true, 'signature' => true];
+    public const AREAS = ['intro' => 'Funktion in der Einleitung', 'signature' => 'Funktion in der Signatur', 'contact' => 'Funktion im Kontaktbaustein'];
+    public const DEFAULTS = ['intro' => true, 'signature' => true, 'contact' => true];
 
-    /** @return array{intro:bool,signature:bool}|null null = keine ausdrückliche Auswahl gespeichert */
+    /** @return array{intro:bool,signature:bool,contact:bool}|null null = keine ausdrückliche Auswahl gespeichert */
     public static function fromJson(mixed $raw): ?array
     {
         if ($raw === null || $raw === '') return null;
@@ -28,7 +29,7 @@ final class OfferContactFunctionPdfService
         return self::normalize($decoded[self::KEY]);
     }
 
-    /** @return array{intro:bool,signature:bool} */
+    /** @return array{intro:bool,signature:bool,contact:bool} */
     public static function normalize(mixed $state): array
     {
         if (!is_array($state)) throw new DomainException('Ungültige Auswahl der Personenfunktion im PDF.');
@@ -48,7 +49,7 @@ final class OfferContactFunctionPdfService
         return self::fromJson($q->fetchColumn() ?: null);
     }
 
-    /** @return array{intro:bool,signature:bool} */
+    /** @return array{intro:bool,signature:bool,contact:bool} */
     public static function forOffer(PDO $pdo, int $offerId): array
     {
         return self::stored($pdo, $offerId) ?? self::DEFAULTS;
@@ -57,7 +58,7 @@ final class OfferContactFunctionPdfService
     /**
      * Für PDF-Renderer: nutzt die bereits geladene bzw. erfasste Angebotszeile;
      * nur wenn die Spalte darin fehlt, wird sie gezielt nachgeladen.
-     * @return array{intro:bool,signature:bool}
+     * @return array{intro:bool,signature:bool,contact:bool}
      */
     public static function fromOffer(array $offer): array
     {
@@ -146,6 +147,21 @@ final class OfferContactFunctionPdfService
         if (is_string($value)) return preg_replace('~'.self::FUNCTION_VARIABLE.'~', '', EditorVariableTokenService::joinFormattingRuns($value)) ?? $value;
         if (is_array($value)) { foreach ($value as $key => $item) $value[$key] = self::replaceRecursive($item); }
         return $value;
+    }
+
+    /**
+     * Ansprechpartner des Kontaktbausteins ohne hinterlegte Funktion (function_title),
+     * wenn „Funktion im Kontaktbaustein“ abgewählt ist. role_title bleibt erhalten
+     * (Nutzerentscheidung 10.11.2026).
+     */
+    public static function contactBlockPersons(array $persons, array $selection): array
+    {
+        if (!empty($selection['contact'])) return $persons;
+        foreach ($persons as &$person) {
+            if (is_array($person) && array_key_exists('function_title', $person)) $person['function_title'] = '';
+        }
+        unset($person);
+        return $persons;
     }
 
     /** Kontakt ohne Funktionsangaben (für die Einleitung). */

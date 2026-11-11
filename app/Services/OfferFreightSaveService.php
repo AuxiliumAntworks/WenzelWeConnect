@@ -135,6 +135,12 @@ final class OfferFreightSaveService
                     $layoutDraft = is_string($_POST['freight_ai_token'] ?? null) ? FreightMatrixAiDraft::get($_POST['freight_ai_token'], $offerId, $blockInstanceId) : null;
                     $prevalidated = (($layoutDraft['price_contract_version'] ?? null) === 3) ? $layoutDraft['preview'] : null;
                     $validation = $prevalidated ?? FreightMatrixImportSelection::validate($rawExcel, $priceBasis);
+                    if ($prevalidated === null && empty($validation['ok']) && is_string($priceBasis)) {
+                        // Nutzerentscheidungen 10.11.2026: feste Regeln R1–R6, nur wenn kein bestehender Parser die Tabelle erkennt.
+                        $ruled = FreightMatrixRuleRecognizer::recognize($rawExcel, $priceBasis, $this->ruleZoneKind($_POST), $this->ruleLoadUnit($pdo, (string)($_POST['freight_load_unit_code'] ?? '')));
+                        if ($ruled['ok']) { $validation = $prevalidated = $ruled['result']; }
+                        elseif ($ruled['applicable']) { $validation['errors'] = $ruled['errors']; }
+                    }
                     $validation = OfferFreightImportCountry::apply($validation, $destinationCountry);
                     if (empty($validation['ok'])) { throw new RuntimeException(implode(' ', array_map('strval', $validation['errors'] ?? ['Excel-Tabelle konnte nicht gelesen werden.']))); }
                     $freightType = $this->resolveFreightType($offerId, $blockInstanceId, $_POST['freight_type'] ?? 'piece_goods');
@@ -538,12 +544,12 @@ final class OfferFreightSaveService
                     }
                     if ($tariffSetIdForRows > 0) {
                         // Only the quantity prefix belongs to this offer; the catalog stays unchanged.
-                        OfferFreightRowLabelService::save($pdo, $offerId, $blockInstanceId, $tariffSetIdForRows, $_POST['offer_row_from'] ?? null, current_user_id(), $_POST['offer_row_until'] ?? null);
+                        OfferFreightRowLabelService::save($pdo, $offerId, $blockInstanceId, $tariffSetIdForRows, $_POST['offer_row_from'] ?? null, current_user_id(), $_POST['offer_row_until'] ?? null, $_POST['offer_row_per_unit'] ?? null);
                         \App\Services\OfferFreightMatrixService::rebuildLineSort($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId);
                     }
                     if ($tariffSetIdForRows > 0) {
                         $snapshotId=\App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId, current_user_id());
-                        if ($snapshotId<=0 && ($countryParcel || $palletToll || isset($_POST['offer_row_until']) || FreightMatrixShipmentTierService::offerUsesTiers($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId))) throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
+                        if ($snapshotId<=0 && ($countryParcel || $palletToll || isset($_POST['offer_row_until']) || isset($_POST['offer_row_per_unit']) || FreightMatrixShipmentTierService::offerUsesTiers($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId))) throw new RuntimeException('Der Matrix-Angebotsstand konnte nicht vollständig gespeichert werden.');
                         if (isset($_POST['bulkiness_present']) && $snapshotId<=0) throw new RuntimeException('Der Angebotsstand konnte nicht vollständig gespeichert werden.');
                     }
                     if ($ownsTransaction) { $pdo->commit(); }
@@ -1072,6 +1078,24 @@ final class OfferFreightSaveService
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_description', trim((string)($_POST['matrix_basis_description'] ?? '')));
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_valid_from', trim((string)($_POST['matrix_basis_valid_from'] ?? '')));
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_valid_to', trim((string)($_POST['matrix_basis_valid_to'] ?? '')));
+    }
+
+    /** Zonenangaben aus dem Formular; leer, wenn das Feld nicht angezeigt wird (dann gilt die bestehende PLZ-/Freitext-Regel). */
+    private function ruleZoneKind(array $post): string
+    {
+        $kind = $post['matrix_import_zone_kind'] ?? '';
+        return is_string($kind) && in_array($kind, FreightMatrixLayoutImport::ZONE_KINDS, true) ? $kind : '';
+    }
+
+    /** Gewähltes aktives Lademittel für die Regel-Erkennung (nur im Rückfallweg, eine Abfrage). */
+    private function ruleLoadUnit(PDO $pdo, string $code): array
+    {
+        $code = trim($code);
+        if ($code === '' || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) { return []; }
+        FreightPalletSchemaService::ensureShortLabel($pdo);
+        $stmt = $pdo->prepare('SELECT code,name,short_label FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+        $stmt->execute([':code'=>$code]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     }
 
     private function resolveFreightType(int $offerId, int $blockInstanceId, mixed $postedType): string

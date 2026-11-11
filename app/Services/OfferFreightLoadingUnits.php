@@ -69,6 +69,12 @@ final class OfferFreightLoadingUnits
     {
         if (!$units || in_array(strtoupper($basis), ['KG','LDM','SHIPMENT','PARCEL_COUNTRIES'], true)
             || OfferFreightRowLabelService::isLegacyWp($label) || OfferFreightRowLabelService::isFullLoad($label)) return $label;
+        // „je Lademittel“ (Nutzerentscheidung 10.11.2026): Zusatz mit denselben Lademitteln wie die Menge.
+        if (OfferFreightRowLabelService::isPerUnit($label)) {
+            $core = OfferFreightRowLabelService::withoutPerUnit($label);
+            $applied = self::rowLabel($core, $units, $basis);
+            return $applied === $core ? $label : $applied.' je '.self::labels($units);
+        }
         // Keep quantities, ranges and ab/bis; do not reinterpret weight tiers or free destination labels.
         if (!preg_match('/^((?:(?:ab|bis)\s+)?\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?)(?:\s+(.*))?$/iuD', trim($label), $m)) return $label;
         if (preg_match('/(?:^|\s)(?:kg|t|ldm|cbm|m³)(?:\s|$)/iu', $m[2] ?? '')) return $label;

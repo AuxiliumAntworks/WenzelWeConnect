@@ -20965,6 +20965,1421 @@
             "plz_rows": []
         }
     },
+    "freight_matrix_user_fp_tiers_20261110.tsv|ohne": {
+        "ok": false,
+        "errors": [
+            "Zeile 4: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 5: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 6: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 7: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 8: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 9: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 10: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 11: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 12: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 13: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 14: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 15: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 16: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 17: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Keine Paketpreiszeilen erkannt."
+        ],
+        "schema": "parcel_weight_zones",
+        "price_basis": "PP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "is_parcel_shipping": 1,
+            "text_zones": 1
+        }
+    },
+    "freight_matrix_user_fp_tiers_20261110.tsv|FP": {
+        "ok": true,
+        "errors": [],
+        "schema": "pallet_tier_text_zones",
+        "price_basis": "FP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1 FP",
+                "pallet_count": 1,
+                "label": "1 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "Preis je Lademittel",
+                "prices": {
+                    "1": 28.3,
+                    "2": 28.84,
+                    "3": 41.78,
+                    "4": 51.41,
+                    "5": 51.41,
+                    "6": 60.75,
+                    "7": 65.7,
+                    "8": 60.13
+                }
+            },
+            {
+                "row_key": "2 FP",
+                "pallet_count": 2,
+                "label": "2 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 46.8,
+                    "2": 53.3,
+                    "3": 79.16,
+                    "4": 95.64,
+                    "5": 94.45,
+                    "6": 114.06,
+                    "7": 126.45,
+                    "8": 117.77
+                }
+            },
+            {
+                "row_key": "3 FP",
+                "pallet_count": 3,
+                "label": "3 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 65.28,
+                    "2": 76.18,
+                    "3": 107.05,
+                    "4": 135.09,
+                    "5": 142.26,
+                    "6": 161.16,
+                    "7": 182.23,
+                    "8": 164.88
+                }
+            },
+            {
+                "row_key": "4 FP",
+                "pallet_count": 4,
+                "label": "4 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 81.46,
+                    "2": 102.67,
+                    "3": 127.34,
+                    "4": 155.41,
+                    "5": 155.41,
+                    "6": 173.56,
+                    "7": 204.56,
+                    "8": 183.49
+                }
+            },
+            {
+                "row_key": "5 FP",
+                "pallet_count": 5,
+                "label": "5 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 94.85,
+                    "2": 126.8,
+                    "3": 160.65,
+                    "4": 191.16,
+                    "5": 171.55,
+                    "6": 198.36,
+                    "7": 229.35,
+                    "8": 216.95
+                }
+            },
+            {
+                "row_key": "6 FP",
+                "pallet_count": 6,
+                "label": "6 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 107.14,
+                    "2": 140.64,
+                    "3": 190.91,
+                    "4": 226.7,
+                    "5": 220.56,
+                    "6": 223.14,
+                    "7": 266.54,
+                    "8": 247.95
+                }
+            },
+            {
+                "row_key": "7 FP",
+                "pallet_count": 7,
+                "label": "7 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 128.34,
+                    "2": 156.76,
+                    "3": 203.72,
+                    "4": 240.18,
+                    "5": 232.82,
+                    "6": 235.55,
+                    "7": 309.94,
+                    "8": 297.54
+                }
+            },
+            {
+                "row_key": "8 FP",
+                "pallet_count": 8,
+                "label": "8 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 155.05,
+                    "2": 175.49,
+                    "3": 223.77,
+                    "4": 260.35,
+                    "5": 254.15,
+                    "6": 266.54,
+                    "7": 347.12,
+                    "8": 334.73
+                }
+            },
+            {
+                "row_key": "9 FP",
+                "pallet_count": 9,
+                "label": "9 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 158.48,
+                    "2": 191.97,
+                    "3": 253.21,
+                    "4": 285.13,
+                    "5": 272.74,
+                    "6": 285.13,
+                    "7": 384.32,
+                    "8": 365.72
+                }
+            },
+            {
+                "row_key": "10 FP",
+                "pallet_count": 10,
+                "label": "10 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 168.75,
+                    "2": 204.92,
+                    "3": 270.87,
+                    "4": 309.94,
+                    "5": 285.13,
+                    "6": 303.74,
+                    "7": 415.31,
+                    "8": 409.11
+                }
+            },
+            {
+                "row_key": "bis 15 FP",
+                "pallet_count": 15,
+                "label": "bis 15 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Preis je Lademittel bis zur angegebenen Menge",
+                "prices": {
+                    "1": 184.13,
+                    "2": 253.6,
+                    "3": 331.78,
+                    "4": 379.87,
+                    "5": 359.53,
+                    "6": 409.11,
+                    "7": 644.66,
+                    "8": 595.06
+                }
+            },
+            {
+                "row_key": "bis 20 FP",
+                "pallet_count": 20,
+                "label": "bis 20 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Preis je Lademittel bis zur angegebenen Menge",
+                "prices": {
+                    "1": 233.23,
+                    "2": 320.46,
+                    "3": 420.25,
+                    "4": 480.36,
+                    "5": 454.98,
+                    "6": 518.2,
+                    "7": 815.74,
+                    "8": 753.75
+                }
+            },
+            {
+                "row_key": "bis 25 FP",
+                "pallet_count": 25,
+                "label": "bis 25 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Preis je Lademittel bis zur angegebenen Menge",
+                "prices": {
+                    "1": 276.76,
+                    "2": 380.4,
+                    "3": 498.25,
+                    "4": 571.03,
+                    "5": 540.52,
+                    "6": 614.9,
+                    "7": 969.48,
+                    "8": 895.09
+                }
+            },
+            {
+                "row_key": "bis 34 FP",
+                "pallet_count": 34,
+                "label": "bis 34 FP",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Preis je Lademittel bis zur angegebenen Menge",
+                "prices": {
+                    "1": 315.8,
+                    "2": 435.74,
+                    "3": 570.42,
+                    "4": 653.14,
+                    "5": 617.39,
+                    "6": 702.92,
+                    "7": 1108.31,
+                    "8": 1022.78
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "tier_unit": "FP"
+        }
+    },
+    "freight_matrix_user_fp_tiers_20261110.tsv|VP": {
+        "ok": true,
+        "errors": [],
+        "schema": "pallet_tier_text_zones",
+        "price_basis": "VP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1 FP",
+                "pallet_count": 1,
+                "label": "1 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "Sendungspreis für ein Lademittel",
+                "prices": {
+                    "1": 28.3,
+                    "2": 28.84,
+                    "3": 41.78,
+                    "4": 51.41,
+                    "5": 51.41,
+                    "6": 60.75,
+                    "7": 65.7,
+                    "8": 60.13
+                }
+            },
+            {
+                "row_key": "2 FP",
+                "pallet_count": 2,
+                "label": "2 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 46.8,
+                    "2": 53.3,
+                    "3": 79.16,
+                    "4": 95.64,
+                    "5": 94.45,
+                    "6": 114.06,
+                    "7": 126.45,
+                    "8": 117.77
+                }
+            },
+            {
+                "row_key": "3 FP",
+                "pallet_count": 3,
+                "label": "3 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 65.28,
+                    "2": 76.18,
+                    "3": 107.05,
+                    "4": 135.09,
+                    "5": 142.26,
+                    "6": 161.16,
+                    "7": 182.23,
+                    "8": 164.88
+                }
+            },
+            {
+                "row_key": "4 FP",
+                "pallet_count": 4,
+                "label": "4 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 81.46,
+                    "2": 102.67,
+                    "3": 127.34,
+                    "4": 155.41,
+                    "5": 155.41,
+                    "6": 173.56,
+                    "7": 204.56,
+                    "8": 183.49
+                }
+            },
+            {
+                "row_key": "5 FP",
+                "pallet_count": 5,
+                "label": "5 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 94.85,
+                    "2": 126.8,
+                    "3": 160.65,
+                    "4": 191.16,
+                    "5": 171.55,
+                    "6": 198.36,
+                    "7": 229.35,
+                    "8": 216.95
+                }
+            },
+            {
+                "row_key": "6 FP",
+                "pallet_count": 6,
+                "label": "6 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 107.14,
+                    "2": 140.64,
+                    "3": 190.91,
+                    "4": 226.7,
+                    "5": 220.56,
+                    "6": 223.14,
+                    "7": 266.54,
+                    "8": 247.95
+                }
+            },
+            {
+                "row_key": "7 FP",
+                "pallet_count": 7,
+                "label": "7 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 128.34,
+                    "2": 156.76,
+                    "3": 203.72,
+                    "4": 240.18,
+                    "5": 232.82,
+                    "6": 235.55,
+                    "7": 309.94,
+                    "8": 297.54
+                }
+            },
+            {
+                "row_key": "8 FP",
+                "pallet_count": 8,
+                "label": "8 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 155.05,
+                    "2": 175.49,
+                    "3": 223.77,
+                    "4": 260.35,
+                    "5": 254.15,
+                    "6": 266.54,
+                    "7": 347.12,
+                    "8": 334.73
+                }
+            },
+            {
+                "row_key": "9 FP",
+                "pallet_count": 9,
+                "label": "9 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 158.48,
+                    "2": 191.97,
+                    "3": 253.21,
+                    "4": 285.13,
+                    "5": 272.74,
+                    "6": 285.13,
+                    "7": 384.32,
+                    "8": 365.72
+                }
+            },
+            {
+                "row_key": "10 FP",
+                "pallet_count": 10,
+                "label": "10 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "",
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 168.75,
+                    "2": 204.92,
+                    "3": 270.87,
+                    "4": 309.94,
+                    "5": 285.13,
+                    "6": 303.74,
+                    "7": 415.31,
+                    "8": 409.11
+                }
+            },
+            {
+                "row_key": "bis 15 FP",
+                "pallet_count": 15,
+                "label": "bis 15 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Pauschalpreis bis zur angegebenen Menge",
+                "prices": {
+                    "1": 184.13,
+                    "2": 253.6,
+                    "3": 331.78,
+                    "4": 379.87,
+                    "5": 359.53,
+                    "6": 409.11,
+                    "7": 644.66,
+                    "8": 595.06
+                }
+            },
+            {
+                "row_key": "bis 20 FP",
+                "pallet_count": 20,
+                "label": "bis 20 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Pauschalpreis bis zur angegebenen Menge",
+                "prices": {
+                    "1": 233.23,
+                    "2": 320.46,
+                    "3": 420.25,
+                    "4": 480.36,
+                    "5": 454.98,
+                    "6": 518.2,
+                    "7": 815.74,
+                    "8": 753.75
+                }
+            },
+            {
+                "row_key": "bis 25 FP",
+                "pallet_count": 25,
+                "label": "bis 25 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Pauschalpreis bis zur angegebenen Menge",
+                "prices": {
+                    "1": 276.76,
+                    "2": 380.4,
+                    "3": 498.25,
+                    "4": 571.03,
+                    "5": 540.52,
+                    "6": 614.9,
+                    "7": 969.48,
+                    "8": 895.09
+                }
+            },
+            {
+                "row_key": "bis 34 FP",
+                "pallet_count": 34,
+                "label": "bis 34 FP",
+                "mode": "VP",
+                "weight_from_kg": null,
+                "weight_to_kg": null,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": "bis",
+                "country_code": null,
+                "hint": "",
+                "info": "Pauschalpreis bis zur angegebenen Menge",
+                "prices": {
+                    "1": 315.8,
+                    "2": 435.74,
+                    "3": 570.42,
+                    "4": 653.14,
+                    "5": 617.39,
+                    "6": 702.92,
+                    "7": 1108.31,
+                    "8": 1022.78
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "tier_unit": "FP"
+        }
+    },
+    "freight_matrix_user_fp_tiers_20261110.tsv|PP": {
+        "ok": false,
+        "errors": [
+            "Zeile 4: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 5: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 6: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 7: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 8: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 9: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 10: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 11: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 12: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 13: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 14: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 15: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 16: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Zeile 17: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Paketpreisen.",
+            "Keine Paketpreiszeilen erkannt."
+        ],
+        "schema": "parcel_weight_zones",
+        "price_basis": "PP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "is_parcel_shipping": 1,
+            "text_zones": 1
+        }
+    },
+    "freight_matrix_user_fp_tiers_20261110.tsv|GW": {
+        "ok": false,
+        "errors": [
+            "Zeile 4: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 5: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 6: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 7: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 8: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 9: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 10: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 11: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 12: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 13: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 14: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 15: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 16: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Zeile 17: Erwartet wird eine Gewichtsstaffel „bis … kg“ mit Frachtpreisen.",
+            "Keine Frachtpreiszeilen erkannt."
+        ],
+        "schema": "freight_weight_text_zones",
+        "price_basis": "GW",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            }
+        }
+    },
+    "freight_matrix_user_kg_text_20261110.tsv|ohne": {
+        "ok": true,
+        "errors": [],
+        "schema": "parcel_weight_zones",
+        "price_basis": "PP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 50 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 50.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 12.23,
+                    "2": 14.45,
+                    "3": 18.24,
+                    "4": 21.07,
+                    "5": 19.84,
+                    "6": 23.55,
+                    "7": 26.04,
+                    "8": 24.79
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 100 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 100.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 14.45,
+                    "2": 17.78,
+                    "3": 19.38,
+                    "4": 24.79,
+                    "5": 21.07,
+                    "6": 27.27,
+                    "7": 33.47,
+                    "8": 29.75
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 150 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 150.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 21.11,
+                    "2": 24.46,
+                    "3": 25.09,
+                    "4": 33.47,
+                    "5": 27.27,
+                    "6": 35.95,
+                    "7": 40.91,
+                    "8": 39.68
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "is_parcel_shipping": 1,
+            "text_zones": 1
+        }
+    },
+    "freight_matrix_user_kg_text_20261110.tsv|FP": {
+        "ok": false,
+        "errors": [
+            "Für Gewichtsstaffeln „bis … kg“ bitte die Preisbasis „Paketpreise“ auswählen."
+        ],
+        "schema": "parcel_weight_zones",
+        "price_basis": "PP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 50 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 50.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 12.23,
+                    "2": 14.45,
+                    "3": 18.24,
+                    "4": 21.07,
+                    "5": 19.84,
+                    "6": 23.55,
+                    "7": 26.04,
+                    "8": 24.79
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 100 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 100.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 14.45,
+                    "2": 17.78,
+                    "3": 19.38,
+                    "4": 24.79,
+                    "5": 21.07,
+                    "6": 27.27,
+                    "7": 33.47,
+                    "8": 29.75
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 150 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 150.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 21.11,
+                    "2": 24.46,
+                    "3": 25.09,
+                    "4": 33.47,
+                    "5": 27.27,
+                    "6": 35.95,
+                    "7": 40.91,
+                    "8": 39.68
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "is_parcel_shipping": 1,
+            "text_zones": 1
+        }
+    },
+    "freight_matrix_user_kg_text_20261110.tsv|VP": {
+        "ok": false,
+        "errors": [
+            "Für Gewichtsstaffeln „bis … kg“ bitte die Preisbasis „Paketpreise“ auswählen."
+        ],
+        "schema": "parcel_weight_zones",
+        "price_basis": "PP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 50 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 50.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 12.23,
+                    "2": 14.45,
+                    "3": 18.24,
+                    "4": 21.07,
+                    "5": 19.84,
+                    "6": 23.55,
+                    "7": 26.04,
+                    "8": 24.79
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 100 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 100.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 14.45,
+                    "2": 17.78,
+                    "3": 19.38,
+                    "4": 24.79,
+                    "5": 21.07,
+                    "6": 27.27,
+                    "7": 33.47,
+                    "8": 29.75
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 150 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 150.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 21.11,
+                    "2": 24.46,
+                    "3": 25.09,
+                    "4": 33.47,
+                    "5": 27.27,
+                    "6": 35.95,
+                    "7": 40.91,
+                    "8": 39.68
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "is_parcel_shipping": 1,
+            "text_zones": 1
+        }
+    },
+    "freight_matrix_user_kg_text_20261110.tsv|PP": {
+        "ok": true,
+        "errors": [],
+        "schema": "parcel_weight_zones",
+        "price_basis": "PP",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 50 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 50.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 12.23,
+                    "2": 14.45,
+                    "3": 18.24,
+                    "4": 21.07,
+                    "5": 19.84,
+                    "6": 23.55,
+                    "7": 26.04,
+                    "8": 24.79
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 100 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 100.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 14.45,
+                    "2": 17.78,
+                    "3": 19.38,
+                    "4": 24.79,
+                    "5": 21.07,
+                    "6": 27.27,
+                    "7": 33.47,
+                    "8": 29.75
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 150 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 150.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 21.11,
+                    "2": 24.46,
+                    "3": 25.09,
+                    "4": 33.47,
+                    "5": 27.27,
+                    "6": 35.95,
+                    "7": 40.91,
+                    "8": 39.68
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            },
+            "is_parcel_shipping": 1,
+            "text_zones": 1
+        }
+    },
+    "freight_matrix_user_kg_text_20261110.tsv|GW": {
+        "ok": true,
+        "errors": [],
+        "schema": "freight_weight_text_zones",
+        "price_basis": "GW",
+        "country_code": "",
+        "zone_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ],
+        "uses_selected_matrix_country": true,
+        "rows": [
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 50 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 50.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 12.23,
+                    "2": 14.45,
+                    "3": 18.24,
+                    "4": 21.07,
+                    "5": 19.84,
+                    "6": 23.55,
+                    "7": 26.04,
+                    "8": 24.79
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 100 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 100.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 14.45,
+                    "2": 17.78,
+                    "3": 19.38,
+                    "4": 24.79,
+                    "5": 21.07,
+                    "6": 27.27,
+                    "7": 33.47,
+                    "8": 29.75
+                }
+            },
+            {
+                "row_key": "1",
+                "pallet_count": 1,
+                "label": "bis 150 kg",
+                "mode": "FP",
+                "weight_from_kg": null,
+                "weight_to_kg": 150.0,
+                "measure_unit": "",
+                "is_additional_weight": false,
+                "tier_prefix": null,
+                "country_code": null,
+                "hint": "",
+                "info": "",
+                "prices": {
+                    "1": 21.11,
+                    "2": 24.46,
+                    "3": 25.09,
+                    "4": 33.47,
+                    "5": 27.27,
+                    "6": 35.95,
+                    "7": 40.91,
+                    "8": 39.68
+                }
+            }
+        ],
+        "metadata": {
+            "zone_labels": {
+                "1": "80..",
+                "2": "Steiermark, Süd-Burgenland",
+                "3": "Wien, NÖ, Nord-Burgenland",
+                "4": "OÖ",
+                "5": "Kärnten",
+                "6": "Salzburg",
+                "7": "Vorarlberg",
+                "8": "Tirol"
+            }
+        }
+    },
     "freight_matrix_weight.tsv|ohne": {
         "ok": false,
         "errors": [
@@ -27262,9 +28677,9 @@
             "zone_labels": {
                 "1": "Graz",
                 "2": "Steiermark Rest",
-                "3": "Kärnten / Burgenland / Wien",
-                "4": "NÖ / OÖ / SBG",
-                "5": "Tirol / Vorarlberg"
+                "3": "Kärnten, Burgenland, Wien",
+                "4": "NÖ, OÖ, SBG",
+                "5": "Tirol, Vorarlberg"
             }
         }
     }

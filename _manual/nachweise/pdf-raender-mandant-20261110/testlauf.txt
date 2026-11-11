@@ -1,0 +1,20 @@
+255 daily_cover_title_pdf ::   thrown in <arbeitskopie>/test
+0 freight_matrix_pdf_tiers :: PASS: configurable inclusive tiers, comma/zero/empty, sorting/duplicates/limits, both templates, table headers/rules unchanged, captured isolation/history and o
+0 freight_matrix_pdf_spacing :: PASS: thresholds 0/1/10/11/27/80, both template kinds, data preservation, numeric bounds, historical snapshots, tenant identity, captured render without queries
+0 offer_acceptance_signature_tenant :: PASS: captured tenant signature uses common layout, no live reads, disabled instance excluded.
+0 pdf_line_styles_pdf :: PASS: real PDF cover and block lines, independently configurable types, annual isolation, validation and frozen rendering.
+0 pdf_all_block_lines :: PASS: subheadings only for both templates, both historical versions preserved, unchanged content, no live reads and configurable defaults.
+0 pdf_footer_template :: PASS: legacy/editor parity, multiline, formatting, tokens, empty values, validation, injection and captured layout
+0 tenant_offer_pdf_cover :: Tenant PDF cover: explicit contacts, visibility, deduplication, captured country, dates, escaping and invalid references passed.
+255 tenant_offer_pdf_settings_parity ::   thrown in <arbeitskopie>/test
+0 tenant_offer_pdf_text :: Captured PDF text: scalar variables, escaped values, lists, page breaks, explicit design, unsupported content and zero database reads passed.
+0 tenant_offer_pdf_layout :: Tenant PDF layout: isolated design, deterministic output, blank values, escaping, invalid stands and emitted stylesheet passed.
+255 tenant_offer_pdf_map_parity ::   thrown in <arbeitskopie>/test
+255 tenant_offer_pdf_payment_terms ::   thrown in <arbeitskopie>/test
+255 tenant_offer_pdf_terms_typography ::   thrown in <arbeitskopie>/test
+255 tenant_offer_pdf_typography_parity ::   thrown in <arbeitskopie>/test
+0 tenant_offer_pdf_matrices :: Tenant saved matrices: own prices, zero/missing cells, negative values, references, currencies, disabled blocks and zero database reads passed.
+255 tenant_offer_pdf_list_geometry ::   thrown in <arbeitskopie>/test
+0 tenant_offer_pdf_terms_tenant_design :: PASS: Mandanten-Bedingungstypografie aus Mandanten-Design, Grundwert/eigene Werte, Altstände unverändert, keine Live-Abfragen.
+0 tenant_offer_pdf_intermodal :: Captured tenant Intermodal PDF: FTL terminals, saved rail route, countries, symbols, limits and zero live reads passed.
+PASS: Mandanten-PDF-Ränder aus Mandanten-Design, Grundwert/eigene Werte, Wenzel unverändert, Altstände 15/15/20/20, Validierung, keine Live-Abfragen.

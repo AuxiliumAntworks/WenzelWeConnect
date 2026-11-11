@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_pdf_check",
+  "scope": "Intermodal-PDF: Spalte „Zustand“ je Relation ausblenden, wenn alle Preiszeilen auf „k. A.“ stehen (Nutzerauftrag 10.11.2026, alle PDF-Vorlagen). Baut auf Paket intermodal-gewicht auf (bereits auf dem Server).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/intermodal-gewicht.md",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "cf91d9bc48392377c6fee92c53c26771311c27bb9d3bf7636a08af451c4ea8ee",
+      "baseline_sha256": "57c5f75b3a167566f4ff6b92fbdb327f7e5c0c62d38644ffae1ced096cf95e27"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "c880f872eb7098dbf63a86df47918692c886f2edc4311855a437e78a2dcbcc78",
+      "baseline_sha256": "8ed9b384f688450ae2a21ef5fe5fa527f63ee841fcadd948158ab2dfd27e432a"
+    }
+  ],
+  "order": [
+    "1. app/Services/IntermodalRelationData.php",
+    "2. app/Views/IntermodalRelationPdfRenderer.php"
+  ],
+  "not_uploaded": [
+    "tests/intermodal_relation_extension_test.php"
+  ],
+  "evidence": "_manual/nachweise/intermodal-gewicht-20261110/pdf-zustand-nur-ka-ausgeblendet.png",
+  "backup": "/Users/wernermoritz/WeConnect-Sicherungen/intermodal-zustand-ka-20261110/ (Serverstand per Hash bestätigt, SHA256SUMS, README)"
+}

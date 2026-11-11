@@ -22,14 +22,39 @@ final class FreightMatrixZoneText
             || !empty($validation['metadata']['text_zones']);
     }
 
+    /**
+     * Nutzerentscheidung 10.11.2026: Zeilenumbrüche innerhalb einer Zelle trennen
+     * Angaben wie Zeilen („Steiermark⏎Süd-Burgenland“ → „Steiermark, Süd-Burgenland“).
+     * @return list<string> bereinigte, nicht leere Zeilen der Zelle
+     */
+    public static function lines(string $cell): array
+    {
+        $parts = preg_split('/\r\n|\r|\n/u', $cell) ?: [$cell];
+        return array_values(array_filter(array_map([ZoneModelService::class, 'cleanCell'], $parts), static fn(string $line): bool => $line !== ''));
+    }
+
+    /**
+     * Zonentext einer Zelle: Zeilen der Zelle mit „, “ verbunden (10.11.2026). Endet eine
+     * Zeile bereits mit „,“, „;“ oder „/“ (Excel: „10-28,⏎70-75“), wird kein Komma ergänzt.
+     */
+    public static function label(string $cell): string
+    {
+        $label = '';
+        foreach (self::lines($cell) as $line) {
+            $label = $label === '' ? $line : $label.(preg_match('/[,;\/]$/u', $label) ? ' ' : ', ').$line;
+        }
+        return $label;
+    }
+
     public static function isPostal(string $cell): bool
     {
-        $cell = ZoneModelService::cleanCell($cell);
-        $token = '(?=[0-9x]{1,5}(?![0-9x]))\d+x*';
+        $cell = self::label($cell);
+        // Nutzerentscheidung 10.11.2026: Punkte als Platzhalter („80..“, „10..-12..“) sind PLZ.
+        $token = '(?=[0-9x]{1,5}(?![0-9x]))\d+x*\.*';
         $item = '(?:PLZ\.?\s*)?'.$token.'(?:\s*[-–—]\s*'.$token.')?';
         if ($cell === '' || preg_match('/^'.$item.'(?:\s*[,;\/]\s*'.$item.')*$/iuD', $cell) !== 1) { return false; }
         // A range is only unambiguous with the same number of places on both sides.
-        preg_match_all('/([0-9x]+)\s*[-–—]\s*([0-9x]+)/iu', $cell, $ranges, PREG_SET_ORDER);
+        preg_match_all('/([0-9x]+)\.*\s*[-–—]\s*([0-9x]+)/iu', $cell, $ranges, PREG_SET_ORDER);
         foreach ($ranges as $range) {
             if (strlen($range[1]) !== strlen($range[2])) { return false; }
         }
@@ -39,7 +64,7 @@ final class FreightMatrixZoneText
     /** True when a recognised PLZ range runs downwards, e.g. „90-80“. */
     public static function hasDescendingRange(string $cell): bool
     {
-        preg_match_all('/([0-9x]{1,5})\s*[-–—]\s*([0-9x]{1,5})/iu', ZoneModelService::cleanCell($cell), $ranges, PREG_SET_ORDER);
+        preg_match_all('/([0-9x]{1,5})\.*\s*[-–—]\s*([0-9x]{1,5})/iu', self::label($cell), $ranges, PREG_SET_ORDER);
         foreach ($ranges as $range) {
             [$from] = ZoneModelService::postalCodeTokenBounds($range[1]);
             [, $to] = ZoneModelService::postalCodeTokenBounds($range[2]);
@@ -79,7 +104,8 @@ final class FreightMatrixZoneText
         foreach (array_values($zoneNumbers) as $offset => $zone) {
             $parts = [];
             foreach ($rows as $row) {
-                $cell = ZoneModelService::cleanCell(array_values((array)$row)[$offset] ?? '');
+                // 10.11.2026: Zeilenumbrüche innerhalb der Zelle wie eigene Zeilen.
+                $cell = self::label((string)(array_values((array)$row)[$offset] ?? ''));
                 if ($cell !== '') { $parts[] = $cell; }
             }
             $label = implode(', ', $parts);

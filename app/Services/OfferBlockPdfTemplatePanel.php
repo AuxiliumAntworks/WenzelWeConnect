@@ -14,7 +14,8 @@ final class OfferBlockPdfTemplatePanel
         if (!$block) return false;
         return OfferContactBlockService::isGroup($block)
             || ($block['code'] ?? '') === 'cover.customer'
-            || OfferPdfDocumentService::isIntroBlock($block + ['block_code'=>$block['code'] ?? '']);
+            || OfferPdfDocumentService::isIntroBlock($block + ['block_code'=>$block['code'] ?? ''])
+            || OfferBlockEditorRegistry::isInterleaf($block);
     }
 
     public static function load(PDO $pdo, ?array $block): array
@@ -49,6 +50,7 @@ final class OfferBlockPdfTemplatePanel
             if (array_key_exists('introContent',$flash) && $flash['introContent']!==null) $template['pdf_intro_content']=$flash['introContent'];
             $template['cover_input'] = $flash['cover']??null;
             if(isset($flash['company']))$template['pdf_company_section_enabled']=$flash['company'];
+            if(is_string($flash['interleafTitleSize']??null))$template['interleaf_input']=$flash['interleafTitleSize'];
             $template['form'] = $flash['form'];
             if (array_key_exists($flash['mode'], OfferPdfTemplateLayout::OPTIONS)) $template['pdf_cover_intro_mode'] = $flash['mode'];
         }
@@ -59,7 +61,8 @@ final class OfferBlockPdfTemplatePanel
         $salesMailReady=$service->salesMailReady();
         $contactDefaultsReady=$service->contactDefaultsReady();
         $companyReady=$service->companyReady();
-        return compact('templates','selected','coverReady','introReady','introContentReady','contactsReady','companyReady','salesMailReady','contactDefaultsReady');
+        $interleafReady=$service->interleafReady();
+        return compact('templates','selected','coverReady','introReady','introContentReady','contactsReady','companyReady','salesMailReady','contactDefaultsReady','interleafReady');
     }
 
     public static function form(int $actor, int $tenant, int $block, array $template, string $secret): array

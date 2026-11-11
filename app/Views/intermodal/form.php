@@ -16,7 +16,7 @@ $hasStoredRelation=isset($intermodalData['ftl_relations']) || isset($intermodalD
 $openRelations=!$relations || !$hasStoredRelation;
 if ($openRelations) { $relations=[$newRelation]; }
 $assetVersion=static fn(string $file): string => substr(hash_file('sha256',__DIR__.'/../../../public/assets/admin/'.$file) ?: '',0,12);
-$relationArgs=static fn(string $index,array $relation,bool $open=false): array => ['index'=>$index,'relation'=>$relation,'terminals'=>$terminalOptions,'equipment'=>$equipment,'includedCatalog'=>$includedCatalog,'open'=>$open];
+$relationArgs=static fn(string $index,array $relation,bool $open=false): array => ['index'=>$index,'relation'=>$relation,'terminals'=>$terminalOptions,'equipment'=>$equipment,'includedCatalog'=>$includedCatalog,'open'=>$open,'neutral'=>$variant==='neutral'];
 ?>
 <link rel="stylesheet" href="/assets/admin/intermodal-relations.css?v=<?= e($assetVersion('intermodal-relations.css')) ?>">
 <div class="uk-width-1-1 wc-stack wc-stack--vertical" data-intermodal-form data-intermodal-variant="<?= e($variant) ?>" data-intermodal-default-load_securing="<?= e($newRelation['load_securing']) ?>" data-intermodal-default-special_notes="<?= e($newRelation['special_notes']) ?>">

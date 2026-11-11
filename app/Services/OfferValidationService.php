@@ -52,13 +52,39 @@ final class OfferValidationService
                 $stmt->execute([':code'=>$groupCode, ':placeholder'=>$preferredByGroup[$groupCode]]);
                 $rows = $stmt->fetchAll() ?: [];
                 if ($authorizeRows !== null) { $rows = array_slice($authorizeRows($rows), 0, 50); }
-                if ($rows) { return $rows; }
+                if ($rows) { return self::withServiceGroupScope($pdo, $rows); }
             }
             $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code ORDER BY sort_order, name, id'.$limit);
             $stmt->execute([':code'=>$groupCode]);
             $rows = $stmt->fetchAll() ?: [];
-            return $authorizeRows !== null ? array_slice($authorizeRows($rows), 0, 50) : $rows;
+            return self::withServiceGroupScope($pdo, $authorizeRows !== null ? array_slice($authorizeRows($rows), 0, 50) : $rows);
         } catch (Throwable $e) { return []; }
+    }
+
+    /**
+     * Nutzerauftrag 10.11.2026: Prüfpunkt-Aktionen im Leistungsgruppenmodus benötigen je Kandidat,
+     * ob eine Leistungsgruppe erforderlich ist und welche Leistungsarten zulässig sind.
+     * Eine Abfrage je Kandidatenliste; der Schreibweg prüft die Zuordnung weiterhin selbst.
+     */
+    private static function withServiceGroupScope(PDO $pdo, array $rows): array {
+        $ids = array_values(array_filter(array_map(static fn($r): int => (int)($r['id'] ?? 0), $rows)));
+        if (!$ids) { return $rows; }
+        try {
+            $stmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE id IN ('.implode(',', array_fill(0, count($ids), '?')).')');
+            $stmt->execute($ids);
+            $library = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) { $library[(int)$row['id']] = $row; }
+        } catch (Throwable) { return $rows; }
+        foreach ($rows as &$row) {
+            $lib = $library[(int)($row['id'] ?? 0)] ?? null;
+            if ($lib === null) { continue; }
+            try {
+                $row['requires_service_group'] = !OfferServiceGroupPolicy::isGeneral($lib);
+                $row['service_group_kinds_allowed'] = OfferServiceGroupPolicy::kinds($lib);
+            } catch (Throwable) {}
+        }
+        unset($row);
+        return $rows;
     }
     
     public static function defaultBlockForGroup(PDO $pdo, int $offerId, string $groupCode): ?array {
@@ -126,6 +152,8 @@ final class OfferValidationService
     
     public static function blockHasContent(array $block, array $freightCountsByBlock, ?int $visibleContacts = null): bool {
         if (OfferBlockEditorRegistry::kind($block) === 'acceptance_signature') { return true; }
+        // Zwischenblatt: die Überschrift fällt auf den Bausteinnamen zurück; der Freitext ist optional.
+        if (OfferBlockEditorRegistry::isInterleaf($block)) { return true; }
         $blockCode = strtolower(trim((string)($block['block_code'] ?? '')));
         $groupCode = strtolower(trim((string)($block['group_code'] ?? '')));
         $type = strtolower(trim((string)($block['block_type'] ?? '')));
@@ -931,7 +959,25 @@ final class OfferValidationService
             $nonEuCountryCodes = self::nonEuCountryCodes($pdo, $offerId, $structureBlocks, $snapshot?->countryMap);
             $hasNonEuDestination = $nonEuCountryCodes !== [];
             $countryHint = $nonEuCountryCodes ? ' Betroffene Nicht-EU-Länder: '.implode(', ', $nonEuCountryCodes).'.' : '';
-            if ($hasNonEuDestination && !self::customsBlockPresent($pdo, $offerId)) {
+            // Nutzerauftrag 10.11.2026: mit Leistungsgruppen benötigt jede Gruppe mit Nicht-EU-Relation einen eigenen Zollbaustein.
+            $customsGroups = $hasNonEuDestination ? OfferCustomsGroupCheck::analyze($pdo, $structureBlocks, $nonEuCountryCodes, $snapshot?->countryMap) : ['grouped'=>false];
+            if (!empty($customsGroups['grouped'])) {
+                $customsMissing = false;
+                foreach ($customsGroups['groups'] as $customsGroup) {
+                    if ($customsGroup['has_customs'] || !$customsGroup['countries']) { continue; }
+                    $customsMissing = true;
+                    $result['missing_count']++;
+                    self::addIssue($result, $ruleLevel('non_eu_customs','red'), 'Zollbaustein fehlt: '.$customsGroup['title'], 'Die Leistungsgruppe „'.$customsGroup['title'].'“ enthält eine Relation außerhalb der EU. Der Zollbaustein ist für diese Leistungsgruppe verpflichtend. Betroffene Nicht-EU-Länder: '.implode(', ', $customsGroup['countries']).'.', '', 'Zollbaustein hinzufügen', ['action_type'=>'load_group','group_code'=>'customs','module'=>'conditional','target_group_id'=>(int)$customsGroup['id']]);
+                }
+                if ($customsGroups['ungrouped'] && !$customsGroups['any_customs']) {
+                    $customsMissing = true;
+                    $result['missing_count']++;
+                    self::addIssue($result, $ruleLevel('non_eu_customs','red'), 'Zollbaustein fehlt', 'Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend. Betroffene Nicht-EU-Länder: '.implode(', ', $customsGroups['ungrouped']).'.', '', 'Zollbaustein hinzufügen', ['action_type'=>'load_group','group_code'=>'customs','module'=>'conditional']);
+                }
+                if (!$customsMissing) {
+                    self::addIssue($result, 'green', 'Zollbaustein vorhanden', 'Für die Nicht-EU-Relation ist ein Zollbaustein im Angebot enthalten.'.$countryHint,'','',['module'=>'conditional']);
+                }
+            } elseif ($hasNonEuDestination && !self::customsBlockPresent($pdo, $offerId)) {
                 $result['missing_count']++;
                 self::addIssue($result, $ruleLevel('non_eu_customs','red'), 'Zollbaustein fehlt', 'Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend.'.$countryHint, '', 'Zollbaustein hinzufügen', ['action_type'=>'load_group','group_code'=>'customs','module'=>'conditional']);
             } elseif ($hasNonEuDestination) {

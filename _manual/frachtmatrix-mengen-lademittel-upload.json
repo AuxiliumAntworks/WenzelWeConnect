@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_ready_for_user_upload",
+  "agent_uploaded": false,
+  "production_acceptance": "pending_user_upload_and_target_verification",
+  "runtime_effect": "Frachtmatrix-Import im Angebot: „x Lademittel“ in Staffeltabellen für jede Menge (Matrix importieren und KI-Weg), Preise unverändert gemäß Preisbasis, Lademittel der Matrix statt Tabelleneinheit, mehrzeilige Zonentexte im Gewichtsimport mit „, “, PLZ „10..-12..“ als Bereich. Keine Oberflächenänderung.",
+  "migration": null,
+  "migration_required": false,
+  "instructions": "_manual/frachtmatrix-mengen-lademittel.md",
+  "order": [
+    "app/Services/FreightMatrixPalletTierParser.php",
+    "app/Services/FreightMatrixLayoutImport.php",
+    "app/Services/FreightMatrixTierUnit.php",
+    "app/Services/FreightMatrixWeightParser.php",
+    "app/Services/ZoneModelService.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "f2a5b75660b346a01508ac74057608c1965a0460a3c221918a261d537ba68baf",
+      "baseline_sha256": "3a8cf5341f6cea9e06a97152e29c857a73f9e55500b2d53d7a6b2d8399fc1929",
+      "server_sha256_before": "3a8cf5341f6cea9e06a97152e29c857a73f9e55500b2d53d7a6b2d8399fc1929"
+    },
+    {
+      "path": "app/Services/FreightMatrixLayoutImport.php",
+      "sha256": "16377141cbed5e9be98870558229eed003eb1b1c91e6bf8576c17c0b525d2710",
+      "baseline_sha256": "5208ac9516350415f2bb67826766e57374954586e8b06413ddb72848f3b123d6",
+      "server_sha256_before": "5208ac9516350415f2bb67826766e57374954586e8b06413ddb72848f3b123d6"
+    },
+    {
+      "path": "app/Services/FreightMatrixTierUnit.php",
+      "sha256": "368cad7f5aa0a9354c3e538e77d70b675be17f0a9c5a29a02381e9a0c0d3a777",
+      "baseline_sha256": "7243af1e1125fcbf378e5533dd677b55f43425e4246ed1435d272e48ea48ded1",
+      "server_sha256_before": "7243af1e1125fcbf378e5533dd677b55f43425e4246ed1435d272e48ea48ded1"
+    },
+    {
+      "path": "app/Services/FreightMatrixWeightParser.php",
+      "sha256": "85c590e4cd3fffe96c114d3a4c9f8978717cd703a070e9dc53a1bf4e364bcf50",
+      "baseline_sha256": "96c2cc59d703de4cfe15e1caf110ddd726693aa770a92252679ee58b4a32b326",
+      "server_sha256_before": "96c2cc59d703de4cfe15e1caf110ddd726693aa770a92252679ee58b4a32b326"
+    },
+    {
+      "path": "app/Services/ZoneModelService.php",
+      "sha256": "59bb199d7239907eb5a7d0ab57f3a2152bc6638686dcc19c090fd5f7a32d18c4",
+      "baseline_sha256": "14e65431c40ad8088637bb5b469a4acbe8c8347fbf79cec686871905855a7a4b",
+      "server_sha256_before": "14e65431c40ad8088637bb5b469a4acbe8c8347fbf79cec686871905855a7a4b"
+    }
+  ],
+  "test_files_not_required_on_server": [
+    {
+      "path": "tests/freight_matrix_user_tables_20261110_test.php",
+      "sha256": "e667903ddc55de6d84d358ccf54e01e88cfd8ab6c9e51f7c0676e3e30ec1f44a"
+    },
+    {
+      "path": "tests/fixtures/freight_matrix_user_fp_tiers_20261110.tsv",
+      "sha256": "8e0a65e100c3076d067287ba8d3e43a6abc0990bb57499c2b192be180f48dc73"
+    },
+    {
+      "path": "tests/fixtures/freight_matrix_user_kg_text_20261110.tsv",
+      "sha256": "91b245e9cc6a000ee955be60c1bae6cd2099ad7eb0dc0ed2218a8a25c020cc17"
+    },
+    {
+      "path": "tests/fixtures/freight_matrix_import_reference.json",
+      "sha256": "52f16727395c2ad4e7bef3af76cf68b2953bfef68e0d6da43505091d7ceb18aa"
+    },
+    {
+      "path": "tests/freight_matrix_pallet_tiers_test.php",
+      "sha256": "dff30278f0a2d0b67f6cbb2dfb6e5f68c328ad780bb504a9d39672497a4887b9"
+    },
+    {
+      "path": "tests/freight_matrix_ibc_tiers_test.php",
+      "sha256": "70f16105aeaedcd531c94e9d32c21d3fbba9f3b6c17c3610b3b9e5d63747a899"
+    },
+    {
+      "path": "tests/freight_matrix_ibc_tiers_storage_test.php",
+      "sha256": "0419573e4e72acc21637405a7868f9ce544c16bc86b14be1d6590657089eb930"
+    },
+    {
+      "path": "tests/freight_matrix_weight_regions_test.php",
+      "sha256": "a66847de7c4cbb903a5d20a6b6ead16d1df946c2b34e6cf7d48ef3c4073cacc7"
+    },
+    {
+      "path": "tests/freight_matrix_layout_import_test.php",
+      "sha256": "c3c81f5d51afcf64997ccb01c4ca439f731f0284226e1a905b141a7a1642b359"
+    }
+  ],
+  "documentation_not_required_on_server": [
+    "_manual/frachtmatrix-mengen-lademittel.md",
+    "_manual/CHANGELOG.md",
+    "_docs/frachtmatrix-import-vereinheitlichung-konzept.md"
+  ],
+  "independent_of": "frachtmatrix-excel-datei (keine gemeinsamen Laufzeitdateien)",
+  "backup": "../WeConnect-Sicherungen/20261110-frachtmatrix-mengen-lademittel/",
+  "evidence": "Testausgaben im Arbeitspaket _manual/frachtmatrix-mengen-lademittel.md (keine Oberflächenänderung, daher keine Screenshots)"
+}

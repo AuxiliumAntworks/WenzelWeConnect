@@ -40,9 +40,11 @@ foreach ([$input, str_replace("\t", ';', $input), $markdown, "\xEF\xBB\xBF".str_
 // The pasted header without its leading empty cell is a clear error, never shifted.
 $shifted = Selection::validate(ltrim($input, "\t"), 'FP');
 ibcTierCheck(!$shifted['ok'] && in_array('Zeile 1: In der Kopfzeile muss die erste Zelle leer bleiben; die Zonen beginnen in Spalte 2.', $shifted['errors'], true), 'Shifted header not reported.');
-// Price basis decides: VP keeps shipment semantics and rejects „ab“; PP stays with the package parser.
+// Price basis decides: VP keeps shipment semantics; PP stays with the package parser.
+// Nutzerentscheidung 10.11.2026: „ab …“ bei Sendungspreisen ist Preis je Lademittel, unverändert und als „je IBC“ markiert.
 $vp = Selection::validate($input, 'VP');
-ibcTierCheck(!$vp['ok'] && $vp['errors'] === ['Zeile 6: „ab …“ ist nur mit der Preisbasis „Palettenpreise“ (Preis je Lademittel) zulässig.'], 'VP ab: '.implode('; ', $vp['errors']));
+$vpFrom = end($vp['rows']);
+ibcTierCheck($vp['ok'] && $vpFrom['label'] === 'ab 6 IBC je IBC' && $vpFrom['prices'][1] === 26.62 && $vpFrom['info'] === 'Preis je Lademittel ab der angegebenen Menge', 'VP ab: '.implode('; ', $vp['errors']).' '.json_encode($vpFrom, JSON_UNESCAPED_UNICODE));
 $vpBis = Selection::validate(str_replace("ab 6 IBC\t€ 26,62\t€ 49,71\t€ 61,51\t€ 52,28\t€ 80,55\n", '', $input), 'VP');
 ibcTierCheck($vpBis['ok'] && array_column($vpBis['rows'], 'mode') === ['VP','VP','VP'] && $vpBis['rows'][1]['prices'][1] === 35.5 && $vpBis['rows'][1]['info'] === 'Pauschalpreis bis zur angegebenen Menge', 'VP up-to semantics.');
 ibcTierCheck(Selection::validate($input, 'PP')['schema'] === 'parcel_weight_zones', 'PP must stay with the package parser.');
@@ -66,7 +68,6 @@ foreach ([
     str_replace('bis 5 IBC', 'bis 5 HP', $input),                       // two load units
     str_replace('bis 5 IBC', 'bis 3 IBC', $input),                      // not ascending
     str_replace('bis 3 IBC', 'ab 3 IBC', $input),                       // „ab“ not at the end
-    str_replace('bis 3 IBC', '3 IBC', $input),                          // quantity without bis/ab must be 1
     str_replace('ab 6 IBC', 'Komplett', $input),                        // full load needs a shipment price
     str_replace('€ 44,39', 'bad', $input),
     str_replace('€ 44,39', '', $input),
@@ -79,3 +80,17 @@ foreach ([
     ibcTierCheck(!Selection::validate($invalid, 'FP')['ok'], 'Invalid input accepted: '.$invalid);
 }
 echo "IBC tiers: user matrix in 6 formats, FP unit prices, shifted header, VP/PP/GW/legacy routing, unitless/unknown units, pallet labels, weight tiers and 12 invalid cases passed\n";
+
+// Nutzerentscheidung 10.11.2026: nur „x Lademittel“, „bis x Lademittel“, „ab x Lademittel“.
+// „x Lademittel“ ist in Staffeltabellen für jede Menge zulässig: genau diese Menge,
+// Preis unverändert gemäß Preisbasis, kein Info-Text.
+foreach (['FP', 'VP'] as $exactBasis) {
+    // „ab …“ gilt nur bei Palettenpreisen; für Sendungspreise endet die Tabelle mit „bis 6 IBC“.
+    $exactInput = $exactBasis === 'VP' ? str_replace('ab 6 IBC', 'bis 6 IBC', $input) : $input;
+    $exact = Selection::validate(str_replace('bis 3 IBC', '3 IBC', $exactInput), $exactBasis);
+    ibcTierCheck($exact['ok'], 'Exact quantity rejected ('.$exactBasis.'): '.implode('; ', $exact['errors']));
+    $row = $exact['rows'][1];
+    ibcTierCheck($row['label'] === '3 IBC' && $row['pallet_count'] === 3 && $row['tier_prefix'] === '' && $row['info'] === '', 'Exact quantity row ('.$exactBasis.').');
+    ibcTierCheck($row['prices'][1] === 35.5 && $row['prices'][5] === 118.9, 'Exact quantity price changed ('.$exactBasis.').');
+}
+echo "OK exact quantities\n";

@@ -29,7 +29,7 @@
     foreach($groups as $g) echo '<option value="'.e($g['code']).'">'.e($g['name']).'</option>';
     echo '</select></div><div class="uk-width-1-3@m"><label>Sparten</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
     foreach($sectors as $sector) echo '<label><input class="uk-checkbox" type="checkbox" name="new_block_sector_codes[]" value="'.e($sector['code']).'"'.checked((string)$sector['code']==='general').'> '.e($sector['name']).'</label>';
-    echo '</div></div><div class="uk-width-1-6@m"><label>Typ</label><select class="uk-select" name="new_block_kind"><option value="free_text">Freitext</option><option value="acceptance_signature">Unterschriftenblock</option><option value="scale">Staffel</option><option value="table">Tabelle</option><option value="destination">Destinationen</option><option value="service_options">Laufzeiten / Leistungen</option></select></div><div class="uk-width-1-4@m"><button class="uk-button w-primary"><span uk-icon="plus"></span> Baustein anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Neue Bausteine sind wiederholbar und können mehreren Sparten gleichzeitig zugeordnet werden.</div></form>';
+    echo '</div></div><div class="uk-width-1-6@m"><label>Typ</label><select class="uk-select" name="new_block_kind"><option value="free_text">Freitext</option><option value="acceptance_signature">Unterschriftenblock</option><option value="scale">Staffel</option><option value="table">Tabelle</option><option value="destination">Destinationen</option><option value="service_options">Laufzeiten / Leistungen</option><option value="interleaf">Zwischenblatt</option></select></div><div class="uk-width-1-4@m"><button class="uk-button w-primary"><span uk-icon="plus"></span> Baustein anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Neue Bausteine sind wiederholbar und können mehreren Sparten gleichzeitig zugeordnet werden.</div></form>';
 
     if ($editBlock) {
         $pdfTemplatePanel ??= [];
@@ -80,8 +80,12 @@
         $detectedStructureAreaKey = \App\Services\OfferStructureService::area(array_merge($editBlock, ['structure_area_key'=>'']));
         echo '<div class="uk-width-1-2@m"><label>Strukturzuordnung</label><select class="uk-select" name="structure_area_key">';
         echo '<option value="">Automatisch erkennen (Fallback)</option>';
+        $structureLayoutForEdit = new \App\Services\OfferStructureLayout($structureRulesForEdit);
+        $isInterleafForEdit = \App\Services\OfferBlockEditorRegistry::isInterleaf($editBlock);
         foreach ($structureRulesForEdit as $areaKey=>$rule) {
             if (empty($rule['is_active'])) { continue; }
+            // Nutzerentscheidung 10.11.2026: Zwischenblätter nur in Hauptbereichen.
+            if ($isInterleafForEdit && !$structureLayoutForEdit->isInterleafArea((string)$areaKey) && $currentStructureAreaKey !== (string)$areaKey) { continue; }
             $parentLabel = '';
             $parentKey = trim((string)($rule['parent_key'] ?? ''));
             if ($parentKey !== '') { $parentLabel = ' · unter '.(string)($structureRulesForEdit[$parentKey]['label'] ?? $parentKey); }

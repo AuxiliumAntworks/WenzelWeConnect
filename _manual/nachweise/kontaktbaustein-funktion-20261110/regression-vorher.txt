@@ -1,0 +1,204 @@
+tests/annual_intro_contacts_native_test.php OK
+tests/annual_intro_contacts_pdf_test.php OK
+tests/annual_intro_payment_native_test.php OK
+tests/annual_intro_payment_pdf_test.php OK
+tests/annual_intro_revision_native_test.php OK
+tests/annual_intro_revision_pdf_test.php OK
+tests/annual_offer_cover_sections_migration_test.php OK
+tests/annual_offer_cover_sections_native_test.php OK
+tests/annual_offer_cover_sections_pdf_test.php OK
+tests/annual_offer_customer_logo_gap_migration_test.php OK
+tests/annual_offer_customer_logo_gap_pdf_test.php OK
+tests/annual_offer_processor_label_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/contact_data_completion_cron_test.php OK
+tests/contact_data_completion_optional_first_name_test.php OK
+tests/contact_department_assignments_test.php OK
+tests/contact_responsibility_matrix_test.php OK
+tests/contact_secondary_email_test.php OK
+tests/contact_settings_delete_test.php OK
+tests/contact_signature_ai_service_test.php OK
+tests/contact_signature_controller_test.php OK
+tests/contact_signature_routes_test.php PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory
+tests/contact_user_email_duplicate_test.php PHP Fatal error:  Uncaught RuntimeException: contact email format validation missing
+tests/cooperation_intro_editor_pdf_test.php OK
+tests/customer_contact_address_book_sync_test.php exit 1
+tests/customer_contact_create_button_test.php OK
+tests/customer_contact_introduction_new_structure_test.php OK
+tests/customer_contact_optional_first_name_test.php OK
+tests/customer_contact_save_sync_test.php OK
+tests/customer_introduction_retired_test.php OK
+tests/customer_primary_contact_badge_test.php OK
+tests/daily_cover_company_native_test.php OK
+tests/daily_cover_company_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/daily_cover_processor_label_native_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/daily_cover_processor_label_test.php OK
+tests/daily_cover_title_native_test.php OK
+tests/daily_cover_title_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/daily_offer_company_section_native_test.php OK
+tests/daily_offer_company_section_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/daily_offer_company_section_settings_test.php PHP Fatal error:  Uncaught RuntimeException: Sysadmin without membership
+tests/daily_offer_company_section_view_test.php OK
+tests/daily_offer_cover_heading_native_test.php OK
+tests/daily_offer_cover_heading_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/daily_offer_repeat_heading_native_test.php OK
+tests/daily_offer_repeat_heading_pdf_test.php OK
+tests/daily_offer_validity_native_test.php PHP Fatal error:  Uncaught RuntimeException: Synthetic PDF output directory required
+tests/daily_offer_validity_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Synthetic PDF output directory required
+tests/lead_introduction_test.php PHP Fatal error:  Uncaught Error: Class "App\Services\FreightConverterAccess" not found
+tests/mail_signature_live_preview_test.php OK
+tests/mail_signature_logo_width_test.php OK
+tests/monolith_growth_guard_test.php exit 1
+tests/offer_acceptance_contact_test.php OK
+tests/offer_acceptance_signature_catalog_test.php OK
+tests/offer_acceptance_signature_migration_test.php PHP Fatal error:  Uncaught RuntimeException: Synthetic local instance required.
+tests/offer_acceptance_signature_mpdf_test.php OK
+tests/offer_acceptance_signature_native_test.php OK
+tests/offer_acceptance_signature_tenant_test.php OK
+tests/offer_acceptance_signature_test.php OK
+tests/offer_arrow_contact_pdf_test.php OK
+tests/offer_automatic_intro_template_test.php OK
+tests/offer_block_template_daily_price_selection_test.php OK
+tests/offer_company_signature_test.php PHP Fatal error:  Uncaught RuntimeException: Offer company signature resolution is incomplete: '{company.website}'
+tests/offer_contact_assignment_service_test.php OK
+tests/offer_contact_block_service_test.php OK
+tests/offer_contact_catalog_service_test.php OK
+tests/offer_contact_data_service_test.php OK
+tests/offer_contact_defaults_assignment_test.php OK
+tests/offer_contact_function_contact_block_pdf_test.php MISSING
+tests/offer_contact_function_pdf_render_test.php OK
+tests/offer_contact_function_pdf_test.php OK
+tests/offer_contact_function_variable_test.php OK
+tests/offer_contact_initialization_service_test.php OK
+tests/offer_contact_optional_test.php OK
+tests/offer_contact_pdf_controls_test.php OK
+tests/offer_contact_pdf_defaults_native_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/offer_contact_pdf_defaults_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/offer_contact_pdf_defaults_test.php OK
+tests/offer_contact_pdf_priority_test.php OK
+tests/offer_contact_pdf_selection_test.php OK
+tests/offer_contact_renderer_test.php OK
+tests/offer_contact_role_area_service_test.php OK
+tests/offer_contact_selection_form_test.php OK
+tests/offer_contact_structure_test.php OK
+tests/offer_creation_template_form_test.php OK
+tests/offer_customer_contact_service_test.php OK
+tests/offer_daily_colli_layout_test.php OK
+tests/offer_daily_order_mail_native_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/offer_daily_order_mail_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/offer_daily_order_mail_test.php OK
+tests/offer_daily_price_contact_rules_test.php OK
+tests/offer_form_data_service_test.php OK
+tests/offer_form_fixed_company_test.php OK
+tests/offer_form_save_service_test.php OK
+tests/offer_intro_layout_pdf_test.php OK
+tests/offer_intro_library_reload_test.php OK
+tests/offer_intro_native_test.php OK
+tests/offer_intro_payment_paragraph_test.php OK
+tests/offer_intro_two_contacts_test.php OK
+tests/offer_list_contacts_test.php OK
+tests/offer_pdf_archive_service_test.php OK
+tests/offer_pdf_attachment_service_test.php OK
+tests/offer_pdf_compact_rows_test.php PHP Fatal error:  Uncaught RuntimeException: Tabellenkörper hat falschen Zeilenabstand: surcharge.additional_costs
+tests/offer_pdf_contact_visibility_native_test.php PHP Fatal error:  Uncaught RuntimeException: Output directory required
+tests/offer_pdf_contact_visibility_pdf_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/offer_pdf_contact_visibility_snapshot_test.php OK
+tests/offer_pdf_contact_visibility_view_test.php OK
+tests/offer_pdf_data_service_test.php OK
+tests/offer_pdf_document_renderer_test.php OK
+tests/offer_pdf_document_service_test.php OK
+tests/offer_pdf_download_new_structure_test.php OK
+tests/offer_pdf_filename_uppercase_test.php OK
+tests/offer_pdf_generation_renderer_test.php OK
+tests/offer_pdf_generation_service_test.php OK
+tests/offer_pdf_list_alignment_render_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/offer_pdf_list_alignment_test.php OK
+tests/offer_pdf_new_structure_test.php OK
+tests/offer_pdf_price_alignment_test.php OK
+tests/offer_pdf_request_id_test.php OK
+tests/offer_pdf_response_test.php OK
+tests/offer_pdf_settings_service_test.php OK
+tests/offer_pdf_surcharge_flush_left_test.php OK
+tests/offer_pdf_template_layout_baseline_test.php OK
+tests/offer_pdf_template_layout_test.php OK
+tests/offer_pdf_template_native_test.php OK
+tests/offer_pdf_template_routes_test.php PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory
+tests/offer_required_customer_contact_test.php OK
+tests/offer_sales_signature_fallback_test.php OK
+tests/offer_show_contacts_test.php OK
+tests/offer_signature_image_variable_test.php OK
+tests/offer_signature_renderer_test.php OK
+tests/offer_signature_service_test.php OK
+tests/offer_stale_daily_price_service_test.php OK
+tests/offer_tender_role_contact_prefill_test.php OK
+tests/setup_contact_visibility_http.php OK
+tests/setup_daily_title_http.php OK
+tests/setup_intro_http.php OK
+tests/signature_ad_writeback_service_test.php OK
+tests/signature_branding_test.php OK
+tests/signature_contact_test.php PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory
+tests/signature_settings_permission_test.php OK
+tests/tenant_cooperation_intro_view_test.php OK
+tests/tenant_offer_contact_asset_controller_test.php OK
+tests/tenant_offer_contact_asset_route_test.php PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory
+tests/tenant_offer_intro_two_contacts_test.php OK
+tests/tenant_offer_pdf_bulkiness_test.php OK
+tests/tenant_offer_pdf_company_contact_test.php OK
+tests/tenant_offer_pdf_composite_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_contact_group_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_contact_output_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_contact_variables_test.php OK
+tests/tenant_offer_pdf_country_parcel_test.php OK
+tests/tenant_offer_pdf_cover_empty_content_test.php OK
+tests/tenant_offer_pdf_cover_test.php OK
+tests/tenant_offer_pdf_customer_variables_test.php OK
+tests/tenant_offer_pdf_destinations_test.php OK
+tests/tenant_offer_pdf_document_test.php OK
+tests/tenant_offer_pdf_filename_test.php OK
+tests/tenant_offer_pdf_freight_spot_test.php OK
+tests/tenant_offer_pdf_function_variable_test.php OK
+tests/tenant_offer_pdf_ibc_destinations_test.php OK
+tests/tenant_offer_pdf_intermodal_test.php OK
+tests/tenant_offer_pdf_intro_parity_test.php OK
+tests/tenant_offer_pdf_layout_test.php OK
+tests/tenant_offer_pdf_legacy_content_test.php OK
+tests/tenant_offer_pdf_letterhead_failure_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_list_geometry_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_list_icon_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_load_securing_test.php OK
+tests/tenant_offer_pdf_logistics_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_map_pages_test.php OK
+tests/tenant_offer_pdf_map_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_matrices_test.php OK
+tests/tenant_offer_pdf_matrix_labels_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_matrix_presentation_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_mini_table_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_pallet_tiers_test.php OK
+tests/tenant_offer_pdf_payment_terms_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_persons_test.php OK
+tests/tenant_offer_pdf_processor_mobile_fallback_test.php OK
+tests/tenant_offer_pdf_sales_mobile_test.php OK
+tests/tenant_offer_pdf_scale_test.php OK
+tests/tenant_offer_pdf_sea_freight_test.php OK
+tests/tenant_offer_pdf_service_references_test.php PHP Fatal error:  Uncaught RuntimeException: Foreign catalog accepted
+tests/tenant_offer_pdf_service_resolution_test.php OK
+tests/tenant_offer_pdf_service_scales_test.php OK
+tests/tenant_offer_pdf_services_test.php OK
+tests/tenant_offer_pdf_settings_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_signature_image_test.php OK
+tests/tenant_offer_pdf_signature_test.php OK
+tests/tenant_offer_pdf_structure_test.php OK
+tests/tenant_offer_pdf_table_test.php OK
+tests/tenant_offer_pdf_terms_typography_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_text_flow_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_text_test.php OK
+tests/tenant_offer_pdf_toc_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_typography_parity_test.php PHP Fatal error:  Uncaught RuntimeException: Page/font settings differ from existing path
+tests/tenant_offer_pdf_user_signatures_test.php OK
+tests/tenant_offer_pdf_warehouse_test.php OK
+tests/user_offer_pdf_preference_test.php OK
+tests/user_signature_layout_height_test.php OK
+tests/user_signature_layout_permission_test.php OK
+tests/user_signature_live_preview_test.php OK
+tests/user_signature_logo_height_test.php OK
+tests/user_signature_services_test.php OK
+tests/wemail_assignment_contact_test.php OK

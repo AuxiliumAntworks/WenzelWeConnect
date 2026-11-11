@@ -150,8 +150,8 @@ $noFixed=Renderer::pdfHtml($noFixedData);
 ok(!str_contains($noFixed,'Fixplätze je Werktag'),'Fixplatztabelle nur bei Fixplatz-Preis');
 
 // Gewicht je Preis (Nutzerauftrag 10.11.2026): Freitext, Teil der Eindeutigkeit, PDF-Spalte nur bei erfasstem Gewicht.
-ok(!str_contains($html,'>Gewicht</th>') && preg_match('~<th[^>]*>Fixplatz</th><th[^>]*>Zustand</th><th[^>]*>Preis</th>~u',$html)===1,'Ohne Gewicht: Spalten Fixplatz | Zustand | Preis');
-ok(preg_match('~<td colspan="3"[^>]*><hr ~',$html)===1 && preg_match('~<td colspan="2"[^>]*>zzgl. ADR-Zuschlag 12,5 %</td>~u',$surcharge)===1,'Ohne Gewicht: Kopflinie über 3 Spalten, ADR-Folgezeile über die Textspalten');
+ok(!str_contains($html,'>Gewicht</th>') && preg_match('~<th[^>]*>Ladeeinheit</th><th[^>]*>Fixplatz</th><th[^>]*>Zustand</th><th[^>]*>Preis je LE</th>~u',$html)===1,'Ohne Gewicht: Spalten Ladeeinheit | Fixplatz | Zustand | Preis');
+ok(preg_match('~<td colspan="4"[^>]*><hr ~',$html)===1 && preg_match('~<td colspan="3"[^>]*>zzgl. ADR-Zuschlag 12,5 %</td>~u',$surcharge)===1,'Ohne Gewicht: Kopflinie über 4 Spalten (mit Ladeeinheit), ADR-Folgezeile über die Textspalten');
 $weightPost=$with(['prices'=>[['weight'=>' bis 24 t ','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.000,00'],['weight'=>'bis 28 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.100,00'],['weight'=>'','fixed_slot'=>'1','load_state'=>'empty','price'=>'800']]]);
 $weightSaved=(new Block())->saveData($pdo,$saved,$weightPost);
 ok(array_column($weightSaved['ftl_relations'][0]['prices'],'weight')===['bis 24 t','bis 28 t',''],'Gewicht gespeichert, gleiche Variante mit verschiedenen Gewichten erlaubt');
@@ -159,11 +159,26 @@ denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['weight'=>'b
 ok(mb_strlen(Relation::fromPost(['prices'=>[['weight'=>str_repeat('ä',100),'price'=>'1']]])['prices'][0]['weight'])===Relation::MAX_WEIGHT,'Gewicht auf Höchstlänge begrenzt');
 ok(Relation::priceLabel(['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded'])==='bis 24 t · ohne Fixplatz · load' && Relation::priceLabel(['fixed_slot'=>'1','load_state'=>'na'])==='mit Fixplatz · k. A.','Bezeichnung mit Gewicht nur bei erfasstem Gewicht');
 $weightHtml=Renderer::pdfHtml($weightSaved);
-ok(preg_match('~<th[^>]*>Gewicht</th><th[^>]*>Fixplatz</th><th[^>]*>Zustand</th><th[^>]*>Preis</th></tr><tr><td colspan="4"[^>]*><hr ~u',$weightHtml)===1,'Mit Gewicht: Spalten Gewicht | Fixplatz | Zustand | Preis mit Kopflinie');
+ok(preg_match('~<th[^>]*>Ladeeinheit</th><th[^>]*>Gewicht</th><th[^>]*>Fixplatz</th><th[^>]*>Zustand</th><th[^>]*>Preis je LE</th></tr><tr><td colspan="5"[^>]*><hr ~u',$weightHtml)===1,'Mit Gewicht: Spalten Ladeeinheit | Gewicht | Fixplatz | Zustand | Preis mit Kopflinie');
+ok(preg_match_all('~>3 × Sattelauflieger kranbar</td><td[^>]*>(bis 24 t|bis 28 t|)</td>~u',$weightHtml)===3 && !str_contains($weightHtml,'>Lademittel</td>'),'Ladeeinheit in jeder Preiszeile vor dem Gewicht, keine Detailzeile „Lademittel“');
+$noUnit=$weightSaved;$noUnit['ftl_relations'][0]['quantity']='';$noUnit['ftl_relations'][0]['load_equipment_code']='';$noUnit['ftl_relations'][0]['load_equipment_label']='';$noUnit['ftl_relations'][0]['trailer']='';
+ok(!str_contains(Renderer::pdfHtml($noUnit),'>Ladeeinheit</th>') && preg_match('~<th[^>]*>Gewicht</th><th[^>]*>Fixplatz</th>~u',Renderer::pdfHtml($noUnit))===1,'Ohne Lademittel/Anzahl keine Spalte Ladeeinheit');
 ok(preg_match('~>bis 24 t</td><td[^>]*>ohne Fixplatz</td><td[^>]*>load</td><td[^>]*>[^<]*1.125,00<br><span[^>]*>inkl. ADR-Zuschlag 12,5 %</span></td>~u',$weightHtml)===1,'Zeile mit Gewicht, ADR-Hinweis unter dem Betrag');
 ok(preg_match('~<td[^>]*></td><td[^>]*>mit Fixplatz</td><td[^>]*>empty</td>~u',$weightHtml)===1,'Preis ohne Gewicht: leere Gewichtszelle');
 $weightSurcharge=Renderer::pdfHtml(array_replace_recursive($weightSaved,['ftl_relations'=>[0=>['adr_display'=>'surcharge']]]));
-ok(preg_match_all('~<td colspan="3"[^>]*>zzgl. ADR-Zuschlag 12,5 %</td>~u',$weightSurcharge)===3,'Mit Gewicht: ADR-Folgezeile über Gewicht bis Zustand');
+ok(preg_match_all('~<td colspan="4"[^>]*>zzgl. ADR-Zuschlag 12,5 %</td>~u',$weightSurcharge)===3,'Mit Gewicht: ADR-Folgezeile über Ladeeinheit bis Zustand');
+// Zustand überall „k. A.“ (Nutzerauftrag 10.11.2026): Spalte „Zustand“ entfällt, mit und ohne Gewicht.
+$naData=$saved;$naData['ftl_relations'][0]['adr_display']='surcharge';$naData['ftl_relations'][0]['prices']=[['fixed_slot'=>'0','load_state'=>'na','price'=>'500'],['fixed_slot'=>'1','load_state'=>'na','price'=>'600']];
+$naHtml=Renderer::pdfHtml($naData);
+ok(!str_contains($naHtml,'>Zustand</th>') && !str_contains($naHtml,'>k. A.</td>') && preg_match('~<th[^>]*>Ladeeinheit</th><th[^>]*>Fixplatz</th><th[^>]*>Preis je LE</th></tr><tr><td colspan="3"[^>]*><hr ~u',$naHtml)===1,'Alle k. A., ohne Gewicht: Ladeeinheit | Fixplatz | Preis');
+ok(preg_match_all('~<td colspan="2"[^>]*>zzgl. ADR-Zuschlag 12,5 %</td>~u',$naHtml)===2,'Alle k. A.: ADR-Folgezeile über die Textspalten');
+$naWeight=$naData;$naWeight['ftl_relations'][0]['prices'][0]['weight']='bis 24 t';
+$naWeightHtml=Renderer::pdfHtml($naWeight);
+ok(!str_contains($naWeightHtml,'>Zustand</th>') && preg_match('~<th[^>]*>Ladeeinheit</th><th[^>]*>Gewicht</th><th[^>]*>Fixplatz</th><th[^>]*>Preis je LE</th></tr><tr><td colspan="4"[^>]*><hr ~u',$naWeightHtml)===1 && preg_match('~>bis 24 t</td><td[^>]*>ohne Fixplatz</td><td class="pdf-table-numeric"~u',$naWeightHtml)===1,'Alle k. A., mit Gewicht: Ladeeinheit | Gewicht | Fixplatz | Preis');
+$mixed=$naData;$mixed['ftl_relations'][0]['prices'][1]['load_state']='empty';
+ok(preg_match('~<th[^>]*>Fixplatz</th><th[^>]*>Zustand</th><th[^>]*>Preis je LE</th>~u',Renderer::pdfHtml($mixed))===1 && str_contains(Renderer::pdfHtml($mixed),'>k. A.</td>'),'Ein Zustand ungleich k. A.: Spalte bleibt, k. A. wird gedruckt');
+ok(Relation::hasKnownLoadState(Relation::view($naData['ftl_relations'][0]))===false && Relation::hasKnownLoadState(Relation::view($mixed['ftl_relations'][0]))===true && Relation::hasKnownLoadState(Relation::view(['price'=>'100']))===false,'Erkennung inkl. Bestandspreis (k. A.)');
+ok(substr_count($weightHtml,'>Preis je LE</th>')===1 && !str_contains($weightHtml,'>Preis</th>'),'Überschrift Preisspalte „Preis je LE“');
 ok(str_contains(Renderer::plain($weightSaved),'3 × Sattelauflieger kranbar · bis 24 t · ohne Fixplatz · load: '),'Textausgabe mit Gewicht');
 $weightForm=Renderer::formHtml($weightSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
 ok(preg_match('~\[prices\]\[0\]\[weight\]" value="bis 24 t"~',$weightForm)===1 && str_contains($weightForm,'[prices][__ROW__][weight]"') && str_contains($weightForm,'<th scope="col">Gewicht</th><th scope="col">Fixplatz</th><th scope="col">Zustand</th>'),'Formular: Spalte Gewicht vor Fixplatz, Wert und Vorlage');
@@ -175,7 +190,7 @@ ok($neutral['variant']==='neutral' && $neutral['ftl_relations'][0]['sender_stops
 $neutralHtml=Renderer::pdfHtml($neutral);
 ok(str_contains($neutralHtml,'Relation 01') && !str_contains($neutralHtml,'Intermodal Neutral') && !str_contains($neutralHtml,'Abgang / Abholung') && !str_contains($neutralHtml,'Werk Linz'),'Neutral-PDF ohne Vor-/Nachlauf');
 ok(!str_contains($neutralHtml,'Beladungsart') && !str_contains($neutralHtml,'Kranbeladung') && str_contains($neutralHtml,'3 × Sattelauflieger kranbar'),'Neutral-PDF ohne Beladungsart, Lademittel im Kopf');
-ok(preg_match('~>Lademittel</td><td[^>]*>3 × Sattelauflieger kranbar</td>~u',$html)===1 && str_contains($html,'Kranbeladung') && str_contains($html,'Gefahrengut (ADR): UN 1203') && substr_count($html,'UN 1203')===1 && str_contains($html,'Zustellung B2B'),'Direkt: Einheit als Zeile „Lademittel“, Beladungsart im Kopf, ADR-Text einmal, B2B/B2C bleibt');
+ok(preg_match('~>3 × Sattelauflieger kranbar</td><td[^>]*>ohne Fixplatz</td>~u',$html)===1 && str_contains($html,'Kranbeladung') && str_contains($html,'Gefahrengut (ADR): UN 1203') && substr_count($html,'UN 1203')===1 && str_contains($html,'Zustellung B2B'),'Direkt: Einheit in Spalte „Ladeeinheit“, Beladungsart im Kopf, ADR-Text einmal, B2B/B2C bleibt');
 ok(!str_contains($neutralHtml,'Zustellung B2') && !str_contains($neutralHtml,'border-top:0.9mm') && substr_count($neutralHtml,'border-left:0.9mm solid')>=3,'Neutral ohne B2B/B2C, keine dicke Linie');
 $defaultsForm=Renderer::formHtml($empty,[],[],[],[],'',$terminals,5,$equipment,$catalog,['special_notes'=>'{"blocks":[{"type":"paragraph","data":{"text":"Vorgabe aus Baustein"}}]}']);
 ok(substr_count($defaultsForm,'Vorgabe aus Baustein')===3,'Vorbelegung Besonderheiten in neuer Relation, Vorlage und Feld-Standard');

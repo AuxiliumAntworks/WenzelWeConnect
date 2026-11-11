@@ -227,13 +227,16 @@ final class OfferBlockCatalogActionService
             }
             if ($action === 'create_block') {
                 $kind = (string)($_POST['new_block_kind'] ?? 'free_text');
-                if (!in_array($kind, ['free_text','scale','table','destination','service_options','contact_placeholder','acceptance_signature'], true)) { $kind = 'free_text'; }
+                if (!in_array($kind, ['free_text','scale','table','destination','service_options','contact_placeholder','acceptance_signature','interleaf'], true)) { $kind = 'free_text'; }
                 $name = trim((string)($_POST['new_block_name'] ?? ''));
                 if ($name === '') {
                     $name = $kind === 'scale' ? 'Neue Staffel' : ($kind === 'table' ? 'Neue Tabelle' : ($kind === 'destination' ? 'Destinationen' : ($kind === 'service_options' ? 'Laufzeiten' : ($kind === 'contact_placeholder' ? 'Kontakt' : 'Neuer Freitext'))));
                 }
                 if ($kind === 'acceptance_signature' && trim((string)($_POST['new_block_name'] ?? '')) === '') {
                     $name = 'Schriftliche Angebotsannahme';
+                }
+                if ($kind === 'interleaf' && trim((string)($_POST['new_block_name'] ?? '')) === '') {
+                    $name = 'Zwischenblatt';
                 }
                 $baseCode = 'custom.' . ($kind === 'free_text' ? 'text' : ($kind === 'contact_placeholder' ? 'contact' : $kind)) . '.' . \App\Services\OfferBlockNameService::slug($name);
                 $code = $baseCode;
@@ -278,6 +281,11 @@ final class OfferBlockCatalogActionService
                     'loaded_from_block' => true,
                     'default_edit_status' => 'open',
                 ];
+                if ($kind === 'interleaf') {
+                    // Nutzerentscheidung 10.11.2026: eigene Seite, Überschrift und Freitext zentriert.
+                    $defaultData['page_break_mode'] = 'before_after';
+                    $defaultData['text_align'] = 'center';
+                }
                 if ($kind === 'contact_placeholder') {
                     $defaultData['editor'] = 'contact_placeholder';
                     $defaultData['is_locked'] = true;
@@ -293,13 +301,13 @@ final class OfferBlockCatalogActionService
                     ':category_id'=>$categoryId,
                     ':code'=>$code,
                     ':name'=>$name,
-                    ':description'=>$kind === 'acceptance_signature' ? 'Unterschriften von Kunde und Mandant mit jeweils Ort und Datum.' : ($kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : 'Individuell angelegter Freitext-Baustein.'))))),
+                    ':description'=>$kind === 'acceptance_signature' ? 'Unterschriften von Kunde und Mandant mit jeweils Ort und Datum.' : ($kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : ($kind === 'interleaf' ? 'Eigene PDF-Seite mit großer Überschrift ohne Nummerierung und Freitext.' : 'Individuell angelegter Freitext-Baustein.')))))),
                     ':block_type'=>\App\Services\OfferBlockCategoryService::deriveType($groupCode, $kind, $code),
                     ':group_code'=>$groupCode,
                     ':default_display_number'=>$defaultDisplayNumber,
                     ':default_title'=>$name,
                     ':default_content'=>'',
-                    ':default_text_align'=>'justify',
+                    ':default_text_align'=>$kind === 'interleaf' ? 'center' : 'justify',
                     ':default_data_json'=>json_encode($defaultData, JSON_UNESCAPED_UNICODE),
                     ':config_json'=>json_encode(['editor'=>$kind], JSON_UNESCAPED_UNICODE),
                     ':sort_order'=>$maxSort,
@@ -419,6 +427,11 @@ final class OfferBlockCatalogActionService
                 $postedStructureAreaKey = trim((string)($_POST['structure_area_key'] ?? ''));
                 $validStructureRules = \App\Services\OfferStructureService::rules(true);
                 if ($postedStructureAreaKey !== '' && !isset($validStructureRules[$postedStructureAreaKey])) {
+                    redirect('/system/offers/blocks/?edit='.$id.'&error=invalid_structure_area');
+                }
+                if ($postedStructureAreaKey !== '' && $postedEditorKind === 'interleaf'
+                    && !(new \App\Services\OfferStructureLayout($validStructureRules))->isInterleafArea($postedStructureAreaKey)) {
+                    // Nutzerentscheidung 10.11.2026: Zwischenblatt nur in Hauptbereichen, nie unter einem Überbaustein.
                     redirect('/system/offers/blocks/?edit='.$id.'&error=invalid_structure_area');
                 }
                 $postedDefaultNumber = trim((string)($_POST['default_display_number'] ?? ''));

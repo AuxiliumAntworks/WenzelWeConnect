@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-10",
+  "status": "locally_tested_provided",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Mandanten-PDF (außer Wenzel): Offert- und Übernahmebedingungen verwenden Schriftgröße (pdf_font_size_offer_terms) und Listenpunkt (pdf_terms_list_icon_size_mm) aus dem Mandanten-Design (Grundwert/eigene Werte), alle PDF-Vorlagen. Vorher Grundschrift 10 pt / 3,2 mm. Wenzel-PDF unverändert; ältere erfasste Stände unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "order": [
+    "Dateien hochladen (Reihenfolge beliebig)",
+    "PDF von Angebot 917 neu erzeugen: Bedingungen in 7 pt auf einer Seite"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261110-bedingungen-schrift/",
+  "instructions": "_manual/bedingungen-schrift.md",
+  "evidence": "_manual/nachweise/bedingungen-schrift-20261110/",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "d88098cfd209ee65e3aa4d969e18a479d29c8661b19738cf5483f859f27348f1",
+      "baseline_sha256": "d77061f24833456d72cb2ddb9d6e320677a4836d4887b904a8f0fda8a2317131"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_terms_tenant_design_test.php",
+      "sha256": "e1fc00f5da55bc8a86ec0bb30511114dd313ed93d23fb1322a4769477a62429f",
+      "baseline_sha256": null
+    }
+  ]
+}

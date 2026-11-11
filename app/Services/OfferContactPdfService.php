@@ -8,7 +8,7 @@ use Throwable;
 /** Offer-wide PDF role overrides; absent roles retain individual contact defaults. */
 final class OfferContactPdfService
 {
-    public const LABELS = ['area_lead'=>'Bereichsleitung','sales'=>'Kundenbetreuer','processor'=>'Innendienst','dispatcher'=>'Disponent'];
+    public const LABELS = ['area_lead'=>'Bereichsleitung','sales'=>'Kundenbetreuer','processor'=>'Innendienst','dispatcher'=>'Disponent','warehouse'=>'Lagerverwaltung'];
 
     public static function ensureSchema(PDO $pdo): void
     {
@@ -64,6 +64,8 @@ final class OfferContactPdfService
         $posted=is_array($post['offer_contact_pdf'] ?? null) ? $post['offer_contact_pdf'] : [];
         $roles=$previous;
         foreach (isset($post['offer_contact_pdf_present']) ? self::LABELS : [] as $role=>$label) {
+            // Lagerverwaltung wird nur nach Migration 499 angeboten; ohne Schalter nichts speichern.
+            if ($role === 'warehouse' && !OfferContactRoleService::warehouseReady($pdo)) { continue; }
             $enabled=isset($posted[$role]) && is_scalar($posted[$role]) && !empty($posted[$role]) ? 1 : 0;
             // An unchanged checked role without an override keeps per-contact preferences.
             if ($enabled !== ($previous[$role] ?? 1)) { $roles[$role]=$enabled; }

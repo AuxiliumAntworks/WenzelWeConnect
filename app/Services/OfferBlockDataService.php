@@ -200,6 +200,7 @@ final class OfferBlockDataService
             'lvs_standard' => is_array($data['lvs_standard'] ?? null) ? $data['lvs_standard'] : [],
             'table_headers' => (isset($data['table_headers']) && is_array($data['table_headers'])) ? $data['table_headers'] : [],
             'table_rows' => (isset($data['table_rows']) && is_array($data['table_rows'])) ? $data['table_rows'] : [],
+            'table_rows_touched' => (bool)($data['table_rows_touched'] ?? false),
             'destinations' => \App\Services\OfferDestinationService::normalize($data),
             'service_options' => \App\Services\OfferServiceOptionsService::normalizeOptions($data),
             'additional_transit_page_break_before' => !empty($data['additional_transit_page_break_before']),
@@ -336,7 +337,9 @@ final class OfferBlockDataService
                 $data['scale_headers'] = \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block);
             }
         } elseif ($kind === 'table') {
-            $data = $mergeMissing($data, $defaults, ['table_headers', 'table_rows']);
+            // Nutzerauftrag 10.11.2026: Eine im Angebotsbaustein bewusst geleerte Tabelle bleibt leer
+            // und wird nicht aus den Standardzeilen der Bausteinvorlage aufgefüllt.
+            $data = $mergeMissing($data, $defaults, !empty($data['table_rows_touched']) ? ['table_headers'] : ['table_headers', 'table_rows']);
         } elseif ($kind === 'destination') {
             $data = $mergeMissing($data, $defaults, ['destinations']);
             $data['destinations'] = \App\Services\OfferDestinationService::normalize($data);

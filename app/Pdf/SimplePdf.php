@@ -242,7 +242,7 @@ final class SimplePdf
             $rowHeight = $maxLines * $lineHeight + 4;
             $this->ensureSpace($rowHeight);
             $x = $this->marginLeft;
-            $isPlzRow = isset($row[0]) && trim((string)$row[0]) === 'PLZs';
+            $isPlzRow = isset($row[0]) && in_array(trim((string)$row[0]), ['PLZ', 'PLZs'], true); // Nutzerentscheidung 10.11.2026: Bezeichnung „PLZ“
             foreach ($wrapped as $i => $lines) {
                 $yy = $this->y;
                 $cellWidth = $widths[$i] ?? 80;

@@ -143,13 +143,14 @@
     const badge = element('span', item.label, 'wc-badge wc-badge--neutral');
     if (pinned) {
       const icon = element('span');
-      const icons = { lead: 'receiver', contact: 'user', customer: 'home', offer: 'file-text', tender: 'list' };
+      const icons = { lead: 'receiver', contact: 'user', customer: 'home', offer: 'file-text', tender: 'list', service_group: 'grid' };
       icon.setAttribute('uk-icon', `icon: ${icons[item.type] || 'bookmark'}; ratio: .7`);
       icon.setAttribute('aria-hidden', 'true');
       badge.prepend(icon);
     }
     link.append(badge, element('strong', item.title), element('small', item.meta));
     card.append(link);
+    if (pinned && item.type === 'service_group') { const insert = insertButton(item); if (insert) card.append(insert); }
     const actions = element('div', undefined, 'wc-workspace-item-actions');
     if (pinned) {
       const index = pins.findIndex(pin => key(pin) === key(item));
@@ -278,7 +279,57 @@
       return { type, id };
     } catch { return null; }
   }
+  // Nutzerauftrag 10.11.2026: Leistungsgruppen anheften und in ein bearbeitbares Angebot einfügen.
+  function serviceGroupPins(scope) {
+    scope.querySelectorAll('[data-service-group-pin]').forEach(host => {
+      if (host.dataset.workspaceDecorated) return;
+      const id = Number(host.dataset.serviceGroupPin);
+      if (!Number.isSafeInteger(id) || id <= 0) return;
+      host.dataset.workspaceDecorated = '1';
+      const pin = pinButton({ type: 'service_group', id, title: host.dataset.serviceGroupTitle || 'Leistungsgruppe' }, 'Leistungsgruppe anheften');
+      pin.classList.add('wc-workspace-pin-action');
+      host.append(pin);
+    });
+  }
+  // Ziel ist das geöffnete Angebot: diese Seite oder das rechts eingebettete Angebot (gleiche Herkunft).
+  function insertTarget() {
+    const own = document.querySelector('form[data-service-group-form]');
+    if (own) return own;
+    for (const frame of document.querySelectorAll('iframe[data-wc-offer-frame]')) {
+      try { if (!frame.hidden) { const form = frame.contentDocument?.querySelector('form[data-service-group-form]'); if (form) return form; } } catch { /* fremde Herkunft */ }
+    }
+    return null;
+  }
+  function insertButton(item) {
+    if (!insertTarget()) return null;
+    const node = button('In dieses Angebot einfügen', () => {
+      const target = insertTarget();
+      if (!target) { message.textContent = 'Kein bearbeitbares Angebot geöffnet.'; renderPins(); return; }
+      if (!confirm(`Leistungsgruppe „${item.title}“ als neue Gruppe am Ende dieses Angebots einfügen?`)) return;
+      const form = target.cloneNode(true);
+      form.removeAttribute('data-service-group-form');
+      form.querySelector('input[name="action"]').value = 'copy_group';
+      const source = target.ownerDocument.createElement('input');
+      source.type = 'hidden'; source.name = 'source_group_id'; source.value = String(item.id);
+      form.append(source);
+      target.ownerDocument.body.append(form);
+      node.disabled = true; message.textContent = 'Leistungsgruppe wird eingefügt …';
+      form.submit();
+    });
+    node.className = 'wc-button wc-button--ghost wc-workspace-item-insert';
+    node.setAttribute('aria-label', `${item.title} in dieses Angebot einfügen`);
+    node.title = 'Als neue Leistungsgruppe am Ende dieses Angebots einfügen';
+    return node;
+  }
+  // Der Detailbereich wird dynamisch erzeugt; Ladeereignisse daher in der Capture-Phase abfangen.
+  document.addEventListener('load', event => {
+    const frame = event.target;
+    if (!(frame instanceof HTMLIFrameElement) || !frame.hasAttribute('data-wc-offer-frame')) return;
+    try { if (frame.contentDocument) serviceGroupPins(frame.contentDocument); } catch { /* fremde Herkunft */ }
+    renderPins();
+  }, true);
   function decorate() {
+    serviceGroupPins(document);
     document.querySelectorAll('[data-price-request-pin]').forEach(host => {
       if (host.dataset.workspaceDecorated) return;
       const id = Number(host.dataset.priceRequestPin);

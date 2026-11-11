@@ -59,7 +59,7 @@ final class TenantOfferPdfDocument
                 continue;
             }
             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
-            if(!$matrix&&!in_array($kind,['acceptance_signature','free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
+            if(!$matrix&&!in_array($kind,['acceptance_signature','free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route','interleaf'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
             $data=[];
             if(($block['data_json']??'')!==''){
                 try{$data=json_decode($block['data_json'],true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
@@ -75,6 +75,17 @@ final class TenantOfferPdfDocument
             $serviceItems=$kind==='service_options'?(new TenantOfferPdfServices())->items($block,$data):[];
             if($serviceItems&&\App\Services\IntermodalServiceSurcharge::anyPerRelation($serviceItems)){
                 $serviceItems=\App\Services\IntermodalServiceSurcharge::enrich($serviceItems,$this->intermodalRelations($groupParents[$groupChildren[$id]??0]??[]));
+            }
+            if($kind==='interleaf'){
+                // Nutzerauftrag 10.11.2026: Zwischenblatt immer auf eigener Seite, ohne Nummer; gleicher Renderer wie im Wenzel-PDF.
+                $contactEndBreak=false;$pageSettings=$layout['settings'];
+                $interleafHtml=OfferContentRenderer::applyTextAlign($text->render($content,$stand,null,TenantOfferPdfSettings::listIconSize($stand,false)),'center');
+                $html.=OfferContentRenderer::pageBreakHtml().\App\Views\OfferInterleafPdfRenderer::html(OfferPdfDocumentService::blockTitle($block),$interleafHtml,
+                    $interleafTitleSize??=\App\Services\OfferPdfInterleafLayout::fromStand($stand),
+                    \App\Services\OfferPdfInterleafLayout::contentHeightMm((float)$pageSettings['margin_top'],(float)$pageSettings['margin_bottom']),
+                    210.0-(float)$pageSettings['margin_left']-(float)$pageSettings['margin_right'],$content).OfferContentRenderer::pageBreakHtml();
+                $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>false];
+                continue;
             }
             if(isset($contactChildren[$id])){
                 $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>$contacts->block($contactBlocks[$id])!==''];

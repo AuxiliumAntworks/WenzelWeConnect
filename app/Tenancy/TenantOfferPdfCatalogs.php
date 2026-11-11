@@ -70,6 +70,7 @@ final class TenantOfferPdfCatalogs
             if($kind==='template' && ($row['pdf_sales_order_mail_position']??null)===null)unset($row['pdf_sales_order_mail_position']);
             if($kind==='template' && ($row['pdf_sales_order_mail_default']??null)===null)unset($row['pdf_sales_order_mail_default']);
             if($kind==='template' && ($row['pdf_contact_blocks_mode']??null)===null)unset($row['pdf_contact_blocks_mode']);
+            if($kind==='template' && ($row['pdf_interleaf_title_size_pt']??null)===null)unset($row['pdf_interleaf_title_size_pt']);
             $result[$kind][$id]=$row;$scan($row);
             if($kind==='tariff'){
                 $children=[];

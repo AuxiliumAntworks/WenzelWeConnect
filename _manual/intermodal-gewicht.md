@@ -15,6 +15,17 @@ Entscheidungen: `_docs/intermodal-baustein-erweiterung-konzept.md`, Abschnitt �
   „Gewicht | Fixplatz | Zustand | Preis“; „Gewicht“ entfällt je Relation, wenn keine Preiszeile ein Gewicht hat
   („Fixplatz | Zustand | Preis“). „Anzahl × Lademittel“ steht als Detailzeile „Lademittel“. ADR: „inkl. ADR-Zuschlag …“ unter dem
   Betrag, „zzgl. ADR-Zuschlag …“ als Folgezeile über die Textspalten. Kopflinie (HR-Zeile) und rechtsbündige Preisspalte bleiben.
+- **Zustand nur „k. A.“ (Nachtrag 10.11.2026):** Stehen alle Preiszeilen einer Relation auf „k. A.“, entfällt im PDF die Spalte
+  „Zustand“ (z. B. „Gewicht | Fixplatz | Preis“ oder „Fixplatz | Preis“). Editor, Zuschlagsbezeichnung und Textfallback unverändert.
+  Uploadliste `_manual/intermodal-zustand-ka-upload.json` (`IntermodalRelationData.php`, dann `IntermodalRelationPdfRenderer.php`),
+  Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/intermodal-zustand-ka-20261110/`. Bestandsrelationen mit einzelnem Altpreis
+  (immer „k. A.“) zeigen damit „Fixplatz | Preis“.
+- **Ladeeinheit (Nachtrag 10.11.2026):** „Anzahl × Lademittel“ steht im PDF als erste Spalte „Ladeeinheit“ der Preistabelle
+  vor „Gewicht“, in jeder Preiszeile; die Detailzeile „Lademittel“ entfällt. Ohne Lademittel und Anzahl (Altbestand) keine Spalte.
+  Editor und Daten unverändert. Uploadliste `_manual/intermodal-ladeeinheit-upload.json` (nur `IntermodalRelationPdfRenderer.php`),
+  Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/intermodal-ladeeinheit-20261110/`.
+- **Überschrift Preisspalte (Nachtrag 10.11.2026):** „Preis je LE“ statt „Preis“. Uploadliste `_manual/intermodal-preis-je-le-upload.json`,
+  Sicherung `/Users/wernermoritz/WeConnect-Sicherungen/intermodal-preis-je-le-20261110/`.
 - **Zuschläge „je Relation berechnen“ und Textfallback:** Bezeichnung „Gewicht · Fixplatz · Zustand“, ohne Gewicht unverändert.
 
 ## Bestandsdaten
@@ -51,5 +62,8 @@ mit `SHA256SUMS` und `README.md` (Rücksicherung: Views zuerst, `IntermodalRelat
 
 ## Stand
 
-Lokal geprüft und im Projektordner bereitgestellt. Nicht durch den Agenten hochgeladen. Produktive Abnahme
+Paket „Gewicht“: laut Hashabgleich seit 10.11.2026 09:38:28 UTC auf dem Server (nicht durch den Agenten hochgeladen).
+Nachtrag „Zustand nur k. A.“: laut Hashabgleich seit 09:45:18 UTC auf dem Server (nicht durch den Agenten hochgeladen).
+Nachtrag „Ladeeinheit“: laut Hashabgleich seit 10:15:21 UTC auf dem Server (nicht durch den Agenten hochgeladen).
+Nachtrag „Preis je LE“: lokal geprüft und bereitgestellt, nicht hochgeladen. Produktive Abnahme
 (Editor und PDF eines Intermodal-Angebots nach Upload) offen.

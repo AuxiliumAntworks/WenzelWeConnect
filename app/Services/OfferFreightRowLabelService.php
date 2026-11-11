@@ -60,16 +60,50 @@ final class OfferFreightRowLabelService
         return $base !== '' && in_array($prefix, ['ab', 'bis'], true) ? $prefix.' '.$base : $base;
     }
 
+    /**
+     * Nutzerentscheidung 10.11.2026: Zeilen mit Preis je Lademittel in Sendungspreis-Matrizen tragen den
+     * Zusatz „je <Lademittel>“ in der Zeilenbezeichnung („ab 11 Pal. je Pal.“). Nur Darstellung:
+     * Staffel- und Mengenauswertungen lesen die Bezeichnung ohne diesen Zusatz.
+     */
+    private const PER_UNIT = '/\s+je\s+\S.*$/iuD';
+
+    public static function isPerUnit(string $label): bool
+    {
+        return preg_match('/^(?:(?:ab|bis)\s+)?\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\b.*\s+je\s+\S/iu', trim($label)) === 1;
+    }
+
+    public static function withoutPerUnit(string $label): string
+    {
+        $label = trim($label);
+        return self::isPerUnit($label) ? trim(preg_replace(self::PER_UNIT, '', $label) ?? $label) : $label;
+    }
+
+    /** Lademittel der Mengenangabe („11 Pal.“ → „Pal.“); ohne Angabe „Lademittel“. */
+    public static function unitOf(string $label): string
+    {
+        $base = self::baseLabel(self::withoutPerUnit($label));
+        return preg_match('/^\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s+(.+)$/uD', $base, $m) ? trim($m[1]) : 'Lademittel';
+    }
+
+    public static function withPerUnit(string $label, bool $perUnit): string
+    {
+        $core = self::withoutPerUnit($label);
+        if (!$perUnit || $core === '' || self::isLegacyWp($core) || self::isFullLoad($core) || !preg_match('/^(?:(?:ab|bis)\s+)?\d/iu', $core)
+            || preg_match('/^(?:kg|t|to|ldm|cbm|m³|m3)\.?$/iu', self::unitOf($core))) { return $core; }
+        return $core.' je '.self::unitOf($core);
+    }
+
     public static function display(string $masterLabel, string $savedLabel): string
     {
-        return trim($savedLabel) === '' ? $masterLabel
-            : self::withPrefix($masterLabel, self::isUntil($savedLabel) ? 'bis' : (self::isFrom($savedLabel) ? 'ab' : ''));
+        if (trim($savedLabel) === '') { return $masterLabel; }
+        $label = self::withPrefix(self::withoutPerUnit($masterLabel), self::isUntil($savedLabel) ? 'bis' : (self::isFrom($savedLabel) ? 'ab' : ''));
+        return self::withPerUnit($label, self::isPerUnit($savedLabel));
     }
 
     /** Missing entries (including older open forms) leave saved labels untouched. */
-    public static function save(PDO $pdo, int $offerId, int $blockId, int $setId, mixed $flags, ?int $actorId, mixed $untilFlags = null): void
+    public static function save(PDO $pdo, int $offerId, int $blockId, int $setId, mixed $flags, ?int $actorId, mixed $untilFlags = null, mixed $perUnitFlags = null): void
     {
-        if ($offerId <= 0 || $setId <= 0 || !is_array($flags) || !$flags || ($untilFlags !== null && !is_array($untilFlags))) { return; }
+        if ($offerId <= 0 || $setId <= 0 || !is_array($flags) || !$flags || ($untilFlags !== null && !is_array($untilFlags)) || ($perUnitFlags !== null && !is_array($perUnitFlags))) { return; }
         $type=$pdo->prepare('SELECT tariff_basis FROM freight_tariff_sets WHERE id=:id');
         $type->execute([':id'=>$setId]);
         if ($type->fetchColumn()===FreightMatrixCountryParcelStorage::BASIS) { return; }
@@ -100,6 +134,10 @@ final class OfferFreightRowLabelService
                     if (self::isUntil($source) || self::isUntil($masterLabel)) { continue; }
                     $label = self::withFrom($source, $flag === '1');
                 }
+                // „je Lademittel“: ausdrückliche Auswahl; ältere offene Formulare ohne das Feld behalten den gespeicherten Zusatz.
+                $perUnit = is_array($perUnitFlags) && array_key_exists($rowId, $perUnitFlags) ? $perUnitFlags[$rowId] : null;
+                if ($perUnit !== null && !in_array($perUnit, ['0', '1'], true)) { continue; }
+                $label = self::withPerUnit($label, $perUnit !== null ? $perUnit === '1' : self::isPerUnit($source));
                 if ($label === $old || $label === '') { continue; }
                 $update->execute($params + [':id'=>(int)$line['id'], ':label'=>$label, ':actor'=>$actorId]);
             }

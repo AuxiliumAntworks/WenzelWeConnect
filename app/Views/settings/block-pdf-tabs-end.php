@@ -11,6 +11,9 @@ if (empty($pdfTemplatePanel['notice'])) {
         if (\App\Services\OfferContactBlockService::isGroup($editBlock)) {
             echo '<input type="hidden" name="cover_intro_mode" value="'.e($pdfMode).'">';
             echo (new \App\Views\ViewRenderer())->render('settings/contact-template-fields',compact('pdfTemplate','pdfId','pdfTemplatePanel'));
+        } elseif (\App\Services\OfferBlockEditorRegistry::isInterleaf($editBlock)) {
+            echo '<input type="hidden" name="cover_intro_mode" value="'.e($pdfMode).'">';
+            echo (new \App\Views\ViewRenderer())->render('settings/interleaf-template-fields',compact('pdfTemplate','pdfId','pdfTemplatePanel'));
         } else {
         echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label for="pdf-cover-intro-'.$pdfId.'">Deckblatt / Einleitung im PDF</label><select class="uk-select" id="pdf-cover-intro-'.$pdfId.'" name="cover_intro_mode">';
         foreach (\App\Services\OfferPdfTemplateLayout::OPTIONS as $value=>$label) echo '<option value="'.e($value).'"'.selected($pdfMode,$value).'>'.e($label).'</option>';

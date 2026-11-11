@@ -93,11 +93,12 @@ final class FreightMatrixWeightParser
                         if ($kind === 'postal' && FreightMatrixZoneText::hasDescendingRange($cell)) {
                             $postalDescending[] = 'Zeile '.$lineNo.', Zone '.$zone.': PLZ-Bereich ist absteigend.';
                         }
-                        $label = ZoneModelService::cleanCell($cell);
+                        // Nutzerentscheidung 10.11.2026: Zeilen innerhalb der Zelle zählen wie eigene Zeilen.
+                        $label = FreightMatrixZoneText::label($cell);
                         if (!FreightMatrixZoneText::validLabel($label)) {
                             $regionErrors[] = 'Zeile '.$lineNo.', Zone '.$zone.': Ungültige Regionsbezeichnung.';
                         }
-                        $regionParts[$zone][] = $label;
+                        $regionParts[$zone] = [...($regionParts[$zone] ?? []), ...FreightMatrixZoneText::lines($cell)];
                         // Strip only the optional label; keep source ranges and columns.
                         if ($kind === 'postal') { $cell = preg_replace('/^PLZ\.?\s+/iu', '', $cell) ?? $cell; }
                     }
@@ -123,7 +124,7 @@ final class FreightMatrixWeightParser
                 $parts = $regionParts[$zone] ?? [];
                 $label = '';
                 foreach ($parts as $part) {
-                    $label .= ($label === '' ? '' : (mb_strtolower($part) === 'rest' ? ' ' : ' / ')).$part;
+                    $label .= ($label === '' ? '' : (mb_strtolower($part) === 'rest' ? ' ' : ', ')).$part;
                 }
                 if ($label === '' || mb_strlen($label) > 120) {
                     $errors[] = 'Regionsbezeichnung für Zone '.$zone.' fehlt oder ist zu lang (maximal 120 Zeichen).';

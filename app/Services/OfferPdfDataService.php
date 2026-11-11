@@ -104,7 +104,7 @@ final class OfferPdfDataService
                 } elseif (trim((string)($block['group_code'] ?? '')) === '' && trim((string)($block['library_group_code'] ?? '')) !== '') {
                     $block['group_code'] = $block['library_group_code'];
                 }
-                if (\App\Services\OfferBlockNumberingService::isExempt($block)) {
+                if (\App\Services\OfferBlockNumberingService::isUnnumbered($block)) {
                     $block['display_number'] = '';
                 } elseif (trim((string)($block['display_number'] ?? '')) === '' && trim((string)($block['library_default_display_number'] ?? '')) !== '') {
                     $block['display_number'] = $block['library_default_display_number'];

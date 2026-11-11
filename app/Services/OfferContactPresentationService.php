@@ -39,11 +39,14 @@ final class OfferContactPresentationService
         }
         if (!$needed) { return $rows; }
         $context = $rows['_contactPresentation'] ?? self::context($pdo,$offerId);
+        // Angebotsweise Auswahl „Funktion im Kontaktbaustein“: einmal je PDF lesen.
+        $functionSelection = OfferContactFunctionPdfService::forOffer($pdo, $offerId);
+        $context['persons'] = OfferContactFunctionPdfService::contactBlockPersons((array)($context['persons'] ?? []), $functionSelection);
         $rows['_contactPresentation'] = $context;
         foreach ($rows['blocks'] as &$block) {
             if (!OfferBlockEditorRegistry::isContactPlaceholder($block) || isset($block['_contactPresentation'])) { continue; }
             $blockContext = $context;
-            $blockContext['persons'] = self::persons($pdo,$offerId,OfferBlockDataService::effectiveInstanceData($block));
+            $blockContext['persons'] = OfferContactFunctionPdfService::contactBlockPersons(self::persons($pdo,$offerId,OfferBlockDataService::effectiveInstanceData($block)), $functionSelection);
             $block['_contactPresentation'] = $blockContext;
         }
         unset($block);

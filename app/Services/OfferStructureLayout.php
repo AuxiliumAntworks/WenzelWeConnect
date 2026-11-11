@@ -38,6 +38,7 @@ final class OfferStructureLayout
     }
 
     public function area(array $block): string {
+        if (\App\Services\OfferBlockEditorRegistry::isInterleaf($block)) { return $this->interleafArea($block); }
         // A future-insertion default is frozen on the new instance, never read from its library.
         $fixed = trim((string)($block['structure_fixed_area_key'] ?? ''));
         if ($fixed !== '') { return $fixed; }
@@ -129,6 +130,21 @@ final class OfferStructureLayout
         if (str_contains($blob, 'mautzuschlag') || str_contains($blob, 'treibstoff') || str_contains($blob, 'tauschgebühr') || str_contains($blob, 'tauschgebuehr') || str_contains($blob, 'längenzuschlag') || str_contains($blob, 'laengenzuschlag') || str_contains($blob, 'gefahrgut') || str_contains($blob, 'übermaß') || str_contains($blob, 'uebermass') || str_contains($group, 'surcharge') || str_contains($code, 'surcharge.')) { return 'charges_surcharge'; }
         if (str_contains($group, 'terms') || str_contains($code, 'terms') || str_contains($blob, 'bedingungen')) { return 'terms'; }
     
+        return 'general';
+    }
+
+    /** Nutzerentscheidung 10.11.2026: ein Zwischenblatt ist immer Hauptpunkt, nie Teil eines Überbausteins. */
+    public function isInterleafArea(string $area): bool {
+        $rule = $this->rules[$area] ?? null;
+        return $area !== 'front' && is_array($rule) && !empty($rule['is_active'])
+            && trim((string)($rule['parent_key'] ?? '')) === '' && !$this->isSuperblockArea($area);
+    }
+
+    private function interleafArea(array $block): string {
+        foreach ([$block['structure_fixed_area_key'] ?? '', $block['library_structure_area_key'] ?? $block['structure_area_key'] ?? ''] as $candidate) {
+            $candidate = trim((string)$candidate);
+            if ($candidate !== '' && $this->isInterleafArea($candidate)) { return $candidate; }
+        }
         return 'general';
     }
 

@@ -20,7 +20,7 @@ final class OfferContactAssignmentService
         if(isset($post['wenzel_processor_contact_id']))$posted['processor'][]=(int)$post['wenzel_processor_contact_id'];
         if(isset($post['wenzel_sales_contact_id']))$posted['sales'][]=(int)$post['wenzel_sales_contact_id'];
         $assignments=[];
-        foreach(['processor','dispatcher'] as $role){$ids=$posted[$role]??[];if(!is_array($ids))$ids=[$ids];$ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn(int $id): bool=>$id>0)));foreach($ids as $contactId){if(\App\Services\OfferContactRoleService::isValid($pdo, $contactId, $role))$assignments[]=['contact_id'=>$contactId,'role'=>$role,'show_on_pdf'=>1];}}
+        foreach(['processor','dispatcher','warehouse'] as $role){$ids=$posted[$role]??[];if(!is_array($ids))$ids=[$ids];$ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn(int $id): bool=>$id>0)));foreach($ids as $contactId){if(\App\Services\OfferContactRoleService::isValid($pdo, $contactId, $role))$assignments[]=['contact_id'=>$contactId,'role'=>$role,'show_on_pdf'=>1];}}
         // Manuelle Mailbox-Zuordnungen aus Altangeboten bleiben als enger Fallback
         // erhalten, bis für die Abteilung des Disponenten eine Auftragsmail gepflegt ist.
         if($offerId>0&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments')){try{$legacyMailboxStmt=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role="mailbox"');$legacyMailboxStmt->execute([':offer_id'=>$offerId]);foreach($legacyMailboxStmt->fetchAll(PDO::FETCH_COLUMN)?:[] as $legacyMailboxId){$legacyMailboxId=(int)$legacyMailboxId;if($legacyMailboxId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $legacyMailboxId, 'mailbox'))$assignments[]=['contact_id'=>$legacyMailboxId,'role'=>'mailbox','show_on_pdf'=>1];}}catch(Throwable){}}
@@ -188,10 +188,10 @@ final class OfferContactAssignmentService
                 $pdfExpr = \App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')
                     ? 'COALESCE(oca.show_on_pdf,1)'
                     : (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer') ? 'COALESCE(oca.show_on_offer,1)' : '1');
-                $assignmentCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")');
+                $assignmentCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox","warehouse")');
                 $assignmentCountStmt->execute([':offer_id'=>(int)$offerId]);
                 $assignmentRowsLoaded = (int)$assignmentCountStmt->fetchColumn() > 0;
-                $assignmentOrderParts = ['FIELD(oca.assignment_role,"sales","processor","area_lead","dispatcher")'];
+                $assignmentOrderParts = ['FIELD(oca.assignment_role,"sales","processor","area_lead","dispatcher","warehouse")'];
                 if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $assignmentOrderParts[] = 'oca.sort_order'; }
                 $assignmentOrderParts[] = $hasArea ? 'COALESCE(ca.sort_order, d.sort_order, 999)' : 'COALESCE(d.sort_order, 999)';
                 $assignmentOrderParts[] = $hasRole ? 'COALESCE(cr.sort_order, 999)' : '999';
@@ -208,7 +208,7 @@ final class OfferContactAssignmentService
                     . ($hasArea ? ' LEFT JOIN wenzel_contact_areas ca ON ca.id = wc.area_id' : '')
                     . ($hasRole ? ' LEFT JOIN wenzel_contact_roles cr ON cr.id = wc.role_id' : '') . '
                     WHERE oca.offer_id=:offer_id
-                      AND oca.assignment_role IN ("processor","sales","dispatcher","area_lead")
+                      AND oca.assignment_role IN ("processor","sales","dispatcher","area_lead","warehouse")
                       AND wc.is_active=1
                       '.$assignmentPdfWhere.'
                     ORDER BY '.implode(', ', $assignmentOrderParts);
@@ -219,13 +219,14 @@ final class OfferContactAssignmentService
                     $rows = array_values(array_filter($rows, static function(array $row) use ($pdo, $contactOutputRoles): bool {
                         $assignmentRole = (string)($row['assignment_role'] ?? '');
                         if (array_key_exists($assignmentRole, $contactOutputRoles) && empty($contactOutputRoles[$assignmentRole])) { return false; }
-                        if (!in_array($assignmentRole, ['processor','sales','dispatcher','area_lead'], true)) { return true; }
+                        if (!in_array($assignmentRole, ['processor','sales','dispatcher','area_lead','warehouse'], true)) { return true; }
                         return \App\Services\OfferContactRoleService::isValid($pdo, (int)($row['id'] ?? 0), $assignmentRole);
                     }));
                 }
                 if (\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, (int)$offerId)) {
+                    // Lagerverwaltung folgt bei reinen Tagespreisangeboten der Disposition (Nutzerentscheidung 10.11.2026).
                     $rows = array_values(array_filter($rows, static fn(array $row): bool =>
-                        !in_array((string)($row['assignment_role'] ?? ''), ['dispatcher','area_lead'], true)
+                        !in_array((string)($row['assignment_role'] ?? ''), ['dispatcher','area_lead','warehouse'], true)
                     ));
                 } else {
                     // Die Bereichsleitung folgt der Auswahl der Disponenten, unabhängig
@@ -363,8 +364,8 @@ final class OfferContactAssignmentService
     public static function state(PDO $pdo, int $offerId, array $offer, ?int $userId): array {
         \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
         $isPureDailyPriceOffer = $offerId > 0 && \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId);
-        $contacts = ['processor'=>[],'sales'=>[],'dispatcher'=>[],'area_lead'=>[],'mailbox'=>[]];
-        $pdf = ['processor'=>1,'sales'=>1,'dispatcher'=>1,'area_lead'=>1,'mailbox'=>1];
+        $contacts = ['processor'=>[],'sales'=>[],'dispatcher'=>[],'area_lead'=>[],'mailbox'=>[],'warehouse'=>[]];
+        $pdf = ['processor'=>1,'sales'=>1,'dispatcher'=>1,'area_lead'=>1,'mailbox'=>1,'warehouse'=>1];
         if ($offerId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_contact_assignments')) {
             try {
                 $cols = ['assignment_role', 'contact_id'];
@@ -374,7 +375,7 @@ final class OfferContactAssignmentService
                 if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $orderParts[] = 'sort_order'; }
                 if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'id')) { $orderParts[] = 'id'; }
                 $orderSql = $orderParts ? (' ORDER BY '.implode(', ', $orderParts)) : '';
-                $stmt = $pdo->prepare('SELECT '.implode(', ', $cols).' FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")'.$orderSql);
+                $stmt = $pdo->prepare('SELECT '.implode(', ', $cols).' FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox","warehouse")'.$orderSql);
                 $stmt->execute([':offer_id'=>$offerId]);
                 foreach ($stmt->fetchAll() as $row) {
                     $role = (string)($row['assignment_role'] ?? '');
@@ -417,7 +418,7 @@ final class OfferContactAssignmentService
         $assignments = [];
         // Bereichsleiter sind keine manuelle Eingabe mehr. Sie werden ausschließlich
         // aus den gewählten Disponenten und deren Bereichsrelationen abgeleitet.
-        foreach (['processor','sales','dispatcher','mailbox'] as $roleKey) {
+        foreach (['processor','sales','dispatcher','mailbox','warehouse'] as $roleKey) {
             $ids = $postedContacts[$roleKey] ?? [];
             if (!is_array($ids)) { $ids = [$ids]; }
             $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $v): bool => $v > 0)));
@@ -469,7 +470,7 @@ final class OfferContactAssignmentService
             $stmt = $pdo->prepare('SELECT contact_id, assignment_role AS role, '.$pdfExpr.' AS show_on_pdf
                 FROM offer_contact_assignments
                 WHERE offer_id=:offer_id
-                  AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")');
+                  AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox","warehouse")');
             $stmt->execute([':offer_id'=>$offerId]);
             $assignments = $stmt->fetchAll() ?: [];
             if (array_filter($assignments, static fn(array $row): bool =>
@@ -505,7 +506,7 @@ final class OfferContactAssignmentService
         $ownsTransaction = !$pdo->inTransaction();
         if ($ownsTransaction) $pdo->beginTransaction();
         try {
-            $rolesSql=$canManageSales?'"processor","sales","dispatcher","area_lead","mailbox"':'"processor","dispatcher","area_lead","mailbox"';
+            $rolesSql=$canManageSales?'"processor","sales","dispatcher","area_lead","mailbox","warehouse"':'"processor","dispatcher","area_lead","mailbox","warehouse"';
             $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ('.$rolesSql.')')->execute([':offer_id'=>$offerId]);
             $columns = ['offer_id','contact_id','assignment_role'];
             $values = [':offer_id',':contact_id',':assignment_role'];
