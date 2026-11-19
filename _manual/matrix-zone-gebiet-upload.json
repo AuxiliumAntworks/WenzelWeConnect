@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-12",
+  "topic": "Matrix-PDF: Zonenüberschrift „Zone <Nummer>“ und Gebiets-Freitext im PLZ-Stil",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen. Serverstand 12.11.2026 aller 4 Dateien = HEAD (alter Stand).",
+  "migration": null,
+  "order": "FreightMatrixPdfHeaders.php zuerst (wird von den anderen drei Dateien benötigt), danach die übrigen drei in beliebiger Reihenfolge; keine Migration, keine Aktivierung",
+  "upload_files": [
+    {"path": "app/Views/FreightMatrixPdfHeaders.php", "sha256": "bd77945bcdb24319ff1f2401ebb7bb6fe85971455db0f0c8728a44b337be7687"},
+    {"path": "app/Views/offers/freight/matrix-pdf.php", "sha256": "816c7b1ebeacb757f7820e7b0d248fef32cf015c342c32f4136f1d8d039270c6"},
+    {"path": "app/Services/OfferPdfService.php", "sha256": "7a5ffb7087ba2c2bbb920daa6a38c26a30b781abd846a98e9675f31eab0a9a3d"},
+    {"path": "app/Tenancy/TenantOfferPdfMatrices.php", "sha256": "85b3c1b57ab4e1e22230dac7a8ccdaa9c401ffd287dd445b293dbaf34336cd49"}
+  ],
+  "not_uploaded_tests": [
+    "tests/freight_matrix_pdf_zone_area_test.php",
+    "tests/offer_freight_pdf_renderer_test.php",
+    "tests/freight_matrix_weight_regions_pdf_test.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261112-matrix-zone-gebiet/ (aus HEAD, Serverstand per Hash bestätigt)",
+  "evidence": "_manual/nachweise/matrix-zone-gebiet-20261112/"
+}

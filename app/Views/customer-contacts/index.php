@@ -70,7 +70,8 @@ foreach ($contacts as $r) {
     $name = $contactDisplayName($r);
     $jobParts = array_filter([trim((string)($r['position'] ?? '')), trim((string)($r['department'] ?? ''))], static fn($v) => $v !== '');
     $jobLine = implode(' · ', $jobParts);
-    $search = mb_strtolower($name.' '.($r['customer_name'] ?? '').' '.($r['main_customer_number'] ?? '').' '.($r['email'] ?? '').' '.($r['phone'] ?? '').' '.($r['mobile'] ?? '').' '.($r['position'] ?? '').' '.($r['department'] ?? ''), 'UTF-8');
+    $functionMailboxBadge = \App\Services\CustomerContactFunctionMailbox::is($r) ? '<span class="w-contact-role">Funktionspostfach</span>' : '';
+    $search = mb_strtolower($name.' '.($r['customer_name'] ?? '').' '.($r['main_customer_number'] ?? '').' '.($r['email'] ?? '').' '.($r['phone'] ?? '').' '.($r['mobile'] ?? '').' '.($r['email_2'] ?? '').' '.($r['phone_2'] ?? '').' '.($r['phone_private'] ?? '').' '.($r['position'] ?? '').' '.($r['department'] ?? ''), 'UTF-8');
     $email = trim((string)($r['email'] ?? ''));
     $phone = trim((string)($r['phone'] ?? ''));
     $mobile = trim((string)($r['mobile'] ?? ''));
@@ -78,11 +79,19 @@ foreach ($contacts as $r) {
     if ($email !== '') { $channels[] = '<div class="w-contact-channel"><span uk-icon="mail"></span><a href="mailto:'.e($email).'">'.e($email).'</a></div>'; }
     if ($phone !== '') { $channels[] = '<div class="w-contact-channel"><span uk-icon="receiver"></span><span>'.e($phone).'</span></div>'; }
     if ($mobile !== '') { $channels[] = '<div class="w-contact-channel"><span uk-icon="phone"></span><span>'.e($mobile).'</span></div>'; }
+    // Zusätzliche Kontaktwege (Nutzerauftrag 19.11.2026).
+    $email2 = trim((string)($r['email_2'] ?? ''));
+    $phone2 = trim((string)($r['phone_2'] ?? ''));
+    $phonePrivate = trim((string)($r['phone_private'] ?? ''));
+    if ($email2 !== '') { $channels[] = '<div class="w-contact-channel" title="E-Mail 2"><span uk-icon="mail"></span><a href="mailto:'.e($email2).'">'.e($email2).'</a></div>'; }
+    if ($phone2 !== '') { $channels[] = '<div class="w-contact-channel" title="Telefon 2"><span uk-icon="receiver"></span><span>'.e($phone2).'</span></div>'; }
+    if ($phonePrivate !== '') { $channels[] = '<div class="w-contact-channel" title="Privattelefon"><span uk-icon="home"></span><span>'.e($phonePrivate).'</span></div>'; }
     if (!$channels) { $channels[] = '<span class="w-small w-muted">Keine Kontaktdaten</span>'; }
     $roles = [];
     if ((int)($r['is_primary'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Hauptkontakt</span>'; }
     if ((int)($r['is_offer_contact'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Angebot</span>'; }
     if ((int)($r['is_invoice_contact'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Rechnung</span>'; }
+    foreach (\App\Services\CustomerContactAdditionalFields::FLAG_BADGES as $flagColumn => $flagBadge) { if ((int)($r[$flagColumn] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">'.e($flagBadge).'</span>'; } }
     if ((int)($r['is_operations_contact'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Dispo</span>'; }
     if (!$roles) { $roles[] = '<span class="w-contact-role is-muted">keine Rolle</span>'; }
     $status = (string)($r['status'] ?? 'active');
@@ -100,7 +109,7 @@ foreach ($contacts as $r) {
     $editUrl = '/system/customer-contact/edit?customer_id='.(int)$r['customer_id'].'&id='.(int)$r['id'];
     echo '<tr data-contact-search="'.e($search).'" data-contact-status="'.e($status).'" data-row-link="'.e($editUrl).'">';
     $companyInfo = '<div class="w-contact-companyline"><a href="/system/customers/show?id='.(int)$r['customer_id'].'">'.e((string)$r['customer_name']).'</a></div><div class="w-contact-companymeta">'.(($r['main_customer_number'] ?? '') !== '' ? e((string)$r['main_customer_number']) : 'Keine Kundennummer').(($r['customer_city'] ?? '') !== '' ? ' · '.e((string)$r['customer_city']) : '').'</div>';
-    echo '<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'.e($name).'</span><span class="w-contact-status '.$statusClass.'">'.e($statusLabel).'</span></div>'.($jobLine !== '' ? '<div class="w-contact-sub">'.e($jobLine).'</div>' : '<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>').'</div></td>';
+    echo '<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'.e($name).'</span>'.$functionMailboxBadge.'<span class="w-contact-status '.$statusClass.'">'.e($statusLabel).'</span></div>'.($jobLine !== '' ? '<div class="w-contact-sub">'.e($jobLine).'</div>' : '<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>').'</div></td>';
     echo '<td><div class="w-contact-companycell">'.$companyInfo.'</div></td>';
     echo '<td><div class="w-contact-channels">'.implode('', $channels).'</div></td>';
     echo '<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'.implode('', $roles).$addressBookStatus.'</div><div class="w-contact-notehint">'.($email !== '' ? 'Vorstellung möglich' : 'Keine E-Mail für Vorstellung').'</div></div></td>';
@@ -115,6 +124,7 @@ echo <<<'HTML'
 (function(){
   function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[ch];});}
   function contactName(item){
+    if(Number(item.is_function_mailbox)===1){return String(item.function_label||'').trim()||String(item.email||'').trim()||'Ohne Namen';}
     var title=String(item.title||'').trim();
     var first=String(item.first_name||'').trim();
     var last=String(item.last_name||'').trim();
@@ -135,6 +145,10 @@ var channels=[];
 if(email){channels.push('<div class="w-contact-channel"><span uk-icon="mail"></span><a href="'+escapeHtml(encodeURI('mailto:'+email))+'">'+escapeHtml(email)+'</a></div>');}
 if(phone){channels.push('<div class="w-contact-channel"><span uk-icon="receiver"></span><span>'+escapeHtml(phone)+'</span></div>');}
 if(mobile){channels.push('<div class="w-contact-channel"><span uk-icon="phone"></span><span>'+escapeHtml(mobile)+'</span></div>');}
+var email2=String(item.email_2||'').trim(), phone2=String(item.phone_2||'').trim(), phonePrivate=String(item.phone_private||'').trim();
+if(email2){channels.push('<div class="w-contact-channel" title="E-Mail 2"><span uk-icon="mail"></span><a href="'+escapeHtml(encodeURI('mailto:'+email2))+'">'+escapeHtml(email2)+'</a></div>');}
+if(phone2){channels.push('<div class="w-contact-channel" title="Telefon 2"><span uk-icon="receiver"></span><span>'+escapeHtml(phone2)+'</span></div>');}
+if(phonePrivate){channels.push('<div class="w-contact-channel" title="Privattelefon"><span uk-icon="home"></span><span>'+escapeHtml(phonePrivate)+'</span></div>');}
 if(!channels.length){channels.push('<span class="w-small w-muted">Keine Kontaktdaten</span>');}
 var syncBadge=item.outlook_sync||{label:'Outlook: Status unbekannt',class:''};
 var syncClass=['uk-label-success','uk-label-warning','uk-label-danger'].indexOf(syncBadge.class)>=0?syncBadge.class:'';
@@ -143,6 +157,9 @@ var roles=[];
 if(Number(item.is_primary)===1){roles.push('<span class="w-contact-role">Hauptkontakt</span>');}
 if(Number(item.is_offer_contact)===1){roles.push('<span class="w-contact-role">Angebot</span>');}
 if(Number(item.is_invoice_contact)===1){roles.push('<span class="w-contact-role">Rechnung</span>');}
+if(Number(item.is_dunning_contact)===1){roles.push('<span class="w-contact-role">Mahnung</span>');}
+if(Number(item.is_cmr_contact)===1){roles.push('<span class="w-contact-role">CMR</span>');}
+if(Number(item.is_payment_advice_contact)===1){roles.push('<span class="w-contact-role">Avis</span>');}
 if(Number(item.is_operations_contact)===1){roles.push('<span class="w-contact-role">Dispo</span>');}
 if(!roles.length){roles.push('<span class="w-contact-role is-muted">keine Rolle</span>');}
 var customerId=Number(item.customer_id)||0, contactId=Number(item.id)||0;
@@ -154,7 +171,7 @@ var intro='';
 var editUrl='/system/customer-contact/edit?customer_id='+customerId+'&id='+contactId;
 var edit='<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'+editUrl+'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>';
 return '<tr data-contact-status="'+escapeHtml(status)+'" data-row-link="'+escapeHtml(editUrl)+'">'
-  +'<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'+escapeHtml(name)+'</span><span class="w-contact-status '+statusClass+'">'+escapeHtml(statusLabels[status]||status)+'</span></div>'
+  +'<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'+escapeHtml(name)+'</span>'+(Number(item.is_function_mailbox)===1?'<span class="w-contact-role">Funktionspostfach</span>':'')+'<span class="w-contact-status '+statusClass+'">'+escapeHtml(statusLabels[status]||status)+'</span></div>'
   +(job?'<div class="w-contact-sub">'+escapeHtml(job)+'</div>':'<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>')
   +'</div></td>'
   +'<td><div class="w-contact-companycell"><div class="w-contact-companyline">'+customerLink+'</div><div class="w-contact-companymeta">'+companyMeta+'</div></div></td>'

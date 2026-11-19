@@ -1,16 +1,5 @@
 (function () {
-    document.querySelectorAll('[data-transit-time-service-editor]').forEach(function (editor) {
-        if (editor.dataset.scaleBound === '1') return;
-        editor.dataset.scaleBound = '1';
-        var select = editor.querySelector('[data-transit-time-service-select]');
-        function sync() {
-            editor.querySelectorAll('[data-transit-scale]').forEach(function (scale) {
-                scale.disabled = scale.dataset.transitScale !== select.value;
-            });
-        }
-        if (!select) return;
-        select.addEventListener('change', sync);
-        sync();
+    function bindRows(editor) {
         editor.addEventListener('click', function (event) {
             var add = event.target.closest('[data-transit-scale-add]');
             var remove = event.target.closest('[data-transit-scale-remove]');
@@ -34,5 +23,27 @@
                 scale.querySelector('[data-transit-scale-status]').textContent = 'Staffelzeile entfernt. Noch nicht gespeichert.';
             }
         });
+    }
+
+    document.querySelectorAll('[data-transit-time-service-editor]').forEach(function (editor) {
+        if (editor.dataset.scaleBound === '1') return;
+        editor.dataset.scaleBound = '1';
+        var select = editor.querySelector('[data-transit-time-service-select]');
+        function sync() {
+            editor.querySelectorAll('[data-transit-scale]').forEach(function (scale) {
+                scale.disabled = scale.dataset.transitScale !== select.value;
+            });
+        }
+        if (!select) return;
+        select.addEventListener('change', sync);
+        sync();
+        bindRows(editor);
+    });
+
+    // Weitere Laufzeiten: jede Laufzeit hat ihre eigene, immer aktive Staffel.
+    document.querySelectorAll('[data-transit-scale-editor]').forEach(function (editor) {
+        if (editor.dataset.scaleBound === '1') return;
+        editor.dataset.scaleBound = '1';
+        bindRows(editor);
     });
 })();

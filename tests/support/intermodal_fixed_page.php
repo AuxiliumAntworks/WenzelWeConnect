@@ -110,6 +110,7 @@ if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty', 'block-spo
  }
  $positionParts=['Angebot', 'Transportleistungen'];
  $textTemplates=[];$globalVariables=[];
+ $offerPdfOpenAllowed=getenv('WC_FIXTURE_PDF')==='1'; if(getenv('WC_FIXTURE_SAVED')==='1')$_GET['saved']='1';
  require __DIR__.'/../../app/Views/offers/block-edit.php';exit;
 }
 if (($argv[1] ?? '')==='ftl-reference') { echo App\Services\SpotPriceRequestRenderer::ftlFormHtml(App\Services\IntermodalQuickEntryService::relations($data));exit; }

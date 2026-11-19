@@ -30,7 +30,7 @@ if ($action === 'create') {
     $s = $pdo->prepare('INSERT INTO tenant_offer_customer_links(tenant_id,offer_id,document_id,created_by,recipient_contact_id,recipient_name,recipient_email,request_key,payload_hash,token_hash,storage_path,file_name,size_bytes,document_sha256,business_hash,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6)+INTERVAL 7 DAY,UTC_TIMESTAMP(6))');
     $s->execute([(int)$row['tenant_id'], $offer, $document, $actor, (int)$row['customer_contact_id'], 'Linktest', 'linktest@example.invalid', bin2hex(random_bytes(16)), hash('sha256','p'), hash('sha256',$token), $relative, 'Angebot-Linktest.pdf', strlen($pdf), $sha, hash('sha256','b')]);
     $link = (int)$pdo->lastInsertIdForTable('tenant_offer_customer_links');
-    // Synthetic exclusive test domain of the tenant (local DB only); the real domain is held by enforceSetupLock.
+    // Synthetic exclusive test domain of the tenant (local DB only); the real domain is locked data-driven via enforceWorkspaceLock.
     $pdo->prepare('INSERT IGNORE INTO tenant_domains(domain,tenant_id,is_exclusive,requires_workspace,login_branding) VALUES(?,?,1,0,0)')->execute(['kunden.globalmind.test',(int)$row['tenant_id']]);
     echo json_encode(['link'=>$link, 'token'=>$token, 'offer'=>$offer, 'document'=>$document, 'status'=>$row['status'], 'sha256'=>$sha]);
     exit(0);

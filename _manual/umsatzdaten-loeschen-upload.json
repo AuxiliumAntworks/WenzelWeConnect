@@ -1,0 +1,26 @@
+{
+  "topic": "umsatzdaten-loeschen",
+  "date": "2026-11-19",
+  "request": "Alle zugeordneten Umsätze in WeConnect löschen",
+  "decisions": {
+    "umfang": "alle Umsatzbuchungen (zugeordnet und nicht zugeordnet) sowie die bisherigen Importläufe",
+    "schluessel": "customer_external_ids bleiben (Nutzerentscheidung nach Hinweis auf Kundenliste/Suche/SN-Entscheidungen/TL-Abgleich)",
+    "profile": "revenue_import_profiles bleiben unverändert",
+    "dateien": "archivierte CSV unter import/import_sn/archive/2026/06/ bleiben auf dem Server"
+  },
+  "tenant_scope": "gesamter Bestand; Umsatztabellen haben produktiv keinen Mandantenbezug",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht ausgeführt",
+  "migration": "_database/migrations/523_revenue_data_reset.sql – Inhalt einzeln ausführen (nicht tools/migrate.php migrate); reine Datenlöschung, kein DDL",
+  "order": [
+    "Migration 523 einzeln ausführen",
+    "Prüfen: /system/revenue zeigt keine Buchungen; Kundenliste zeigt weiterhin Shipping.net-Nummern"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-umsatzdaten-loeschen/ (db/*.json 44.286 + 3 + 0 Zeilen, SHA256SUMS.txt, LIESMICH.md)",
+  "tests": [
+    "Isolierte MariaDB 10.11.18 mit Schema aus Migration 164: Lauf 1 leert revenue_facts/-errors/-files, Lauf 2 ohne Änderung, customer_external_ids/Profile/Kunden unverändert, Neuimport gleicher sha256 danach möglich",
+    "Nicht geprüft: Ausführung in Produktion, Ansicht /system/revenue nach Löschung"
+  ],
+  "upload_files": [
+    { "path": "_database/migrations/523_revenue_data_reset.sql", "sha256": "810aa28ce1633bd9e11dce1cc66b14cf096f91c032a243e9282a56f408d5e327" }
+  ]
+}

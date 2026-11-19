@@ -1,0 +1,20 @@
+{
+  "topic": "translogica-verbindungstest",
+  "date": "2026-11-16",
+  "request": "Testskript für die Datenbankverbindung zu Translogica (MSSQL 80.122.187.250\\TL, Port 51170, master, tl_reader); Ausführung auf dem WeConnect-Host",
+  "tenant_scope": "keiner (CLI-Betriebswerkzeug, keine Mandantenwirkung)",
+  "status": "vom Nutzer hochgeladen (Hashabgleich 16.11.2026 = lokal); Serverlauf 16.11.2026 15:05 erfolgreich (Login tl_reader, SQL Server 15.0.2000.5 Standard, SASQLWLG001\\TL)",
+  "upload_files": [
+    { "path": "tools/translogica-connection-test.php", "sha256": "8c7c7a55857fe599d6f43b86abcbe480b2ef4d71bbe1cb60e4712c8cce98737b", "new": true }
+  ],
+  "migration": null,
+  "order": [
+    "1. tools/translogica-connection-test.php hochladen.",
+    "2. Per SSH im Webroot: /opt/plesk/php/8.5/bin/php tools/translogica-connection-test.php – Kennwort verdeckt eingeben.",
+    "3. Erwartet: [1] OK, [2] OK, Serverinfo und Datenbankliste, 'Verbindungstest erfolgreich.' (Exit 0)."
+  ],
+  "backup": "nicht erforderlich – neue Datei, keine Serverdatei wird überschrieben",
+  "open": [
+    "Bisherige Anbindung MSSQL_CONTACTS_* laut Nutzer hinfällig – Umgang offen"
+  ]
+}

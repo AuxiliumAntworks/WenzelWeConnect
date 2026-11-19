@@ -10,7 +10,7 @@ const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const runtime = '/private/tmp/weconnect-web-' + process.getuid();
 const evidence = process.env.EVIDENCE_DIR || '';
-// Synthetic exclusive test domain of Global Mind (fixture); the real domain is held by TenantDomain::enforceSetupLock.
+// Synthetic exclusive test domain of Global Mind (fixture); the real domain is locked data-driven via TenantDomain::enforceWorkspaceLock.
 const host = 'kunden.globalmind.test';
 const base = 'http://' + host;
 const env = fs.readFileSync(runtime + '/site/.env', 'utf8');

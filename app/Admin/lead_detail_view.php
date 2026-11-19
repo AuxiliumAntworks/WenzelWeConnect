@@ -86,6 +86,8 @@ $primaryPhone = $contactPhone !== '' ? $contactPhone : $customerPhone;
 $primaryEmailHref = $contactEmailHref !== '' ? $contactEmailHref : $customerEmailHref;
 
 $leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
+$leadAdditionalContacts = isset($leadAdditionalContacts) && is_array($leadAdditionalContacts) ? $leadAdditionalContacts : [];
+$leadAdditionalContactNames = array_map(static fn(array $row): string => trim(implode(' ', array_filter([trim((string)($row['title'] ?? '')), trim((string)($row['first_name'] ?? '')), trim((string)($row['last_name'] ?? ''))], static fn(string $value): bool => $value !== ''))), $leadAdditionalContacts);
 $selectedAttendeeUsers = [];
 $selectedAttendeeContacts = [];
 $externalAttendeeLines = [];
@@ -298,7 +300,7 @@ if ($leadIsDeleted) {
         </div>
         <div class="w-lead-kpi">
             <div class="w-lead-kpi-label">Ansprechpartner</div>
-            <div class="w-lead-kpi-value"><?= e($contactName !== '' ? $contactName : 'Nicht zugeordnet') ?></div>
+            <div class="w-lead-kpi-value"<?= $leadAdditionalContactNames ? ' title="'.e(implode('; ', array_merge($contactName !== '' ? [$contactName] : [], $leadAdditionalContactNames))).'"' : '' ?>><?= e($contactName !== '' ? $contactName : 'Nicht zugeordnet') ?><?= $leadAdditionalContactNames ? ' +'.count($leadAdditionalContactNames) : '' ?></div>
             <div class="w-lead-kpi-sub"><?php if ($contactEmailHref !== '' && !$contactMeta): ?><a href="<?= e($contactEmailHref) ?>"><?= e($contactEmailAddress) ?></a><?php else: ?><?= e($contactMeta ? implode(' · ', $contactMeta) : ($contactEmail !== '' ? $contactEmail : ($contactPhone !== '' ? $contactPhone : 'Keine Kontaktdaten'))) ?><?php endif; ?></div>
         </div>
         <div class="w-lead-kpi">
@@ -495,9 +497,23 @@ if ($leadIsDeleted) {
                 </div>
                 <div class="w-lead-contact-block">
                     <div class="w-lead-contact-title"><strong><?= e($contactName !== '' ? $contactName : 'Kein Ansprechpartner') ?></strong><?php if ($contactId > 0): ?><a href="/system/customer-contact/edit?customer_id=<?= $customerId ?>&id=<?= $contactId ?>">Öffnen</a><?php endif; ?></div>
-                    <?php if ($contactMeta): ?><div class="w-lead-contact-meta"><?= e(implode(' · ', $contactMeta)) ?></div><?php endif; ?>
+                    <?php $primaryContactMeta = $leadAdditionalContacts && $contactName !== '' ? array_merge(['Hauptansprechpartner'], $contactMeta) : $contactMeta; ?>
+                    <?php if ($primaryContactMeta): ?><div class="w-lead-contact-meta"><?= e(implode(' · ', $primaryContactMeta)) ?></div><?php endif; ?>
                     <div class="w-lead-contact-actions"><?php if ($contactPhone !== ''): ?><a href="<?= e($normalizePhoneHref($contactPhone)) ?>"><span uk-icon="receiver"></span><?= e($contactPhone) ?></a><?php endif; ?><?php if ($contactEmailHref !== ''): ?><a href="<?= e($contactEmailHref) ?>"><span uk-icon="mail"></span><?= e($contactEmailAddress) ?></a><?php endif; ?></div>
                 </div>
+                <?php foreach ($leadAdditionalContacts as $additionalIndex => $additionalContact): ?>
+                    <?php
+                    $additionalId = (int)($additionalContact['id'] ?? 0);
+                    $additionalMeta = array_values(array_filter(array_unique([trim((string)($additionalContact['position'] ?? '')), trim((string)($additionalContact['department'] ?? ''))]), static fn(string $value): bool => $value !== ''));
+                    $additionalPhone = trim((string)(($additionalContact['mobile'] ?? '') ?: ($additionalContact['phone'] ?? '')));
+                    $additionalEmail = $normalizeEmailAddress(trim((string)($additionalContact['email'] ?? '')));
+                    ?>
+                <div class="w-lead-contact-block">
+                    <div class="w-lead-contact-title"><strong><?= e($leadAdditionalContactNames[$additionalIndex] !== '' ? $leadAdditionalContactNames[$additionalIndex] : 'Ansprechpartner') ?></strong><?php if ($additionalId > 0): ?><a href="/system/customer-contact/edit?customer_id=<?= $customerId ?>&id=<?= $additionalId ?>">Öffnen</a><?php endif; ?></div>
+                    <?php if ($additionalMeta): ?><div class="w-lead-contact-meta"><?= e(implode(' · ', $additionalMeta)) ?></div><?php endif; ?>
+                    <div class="w-lead-contact-actions"><?php if ($additionalPhone !== ''): ?><a href="<?= e($normalizePhoneHref($additionalPhone)) ?>"><span uk-icon="receiver"></span><?= e($additionalPhone) ?></a><?php endif; ?><?php if ($additionalEmail !== ''): ?><a href="<?= e('mailto:'.$additionalEmail) ?>"><span uk-icon="mail"></span><?= e($additionalEmail) ?></a><?php endif; ?></div>
+                </div>
+                <?php endforeach; ?>
             </div>
 
             <div class="w-lead-sidebar-card">

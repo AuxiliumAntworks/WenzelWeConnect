@@ -59,7 +59,8 @@ final class CustomerLookupService
         if ($q !== '') {
             $searchParts = ['name LIKE :q_name'];
             $params[':q_name'] = '%'.$q.'%';
-            foreach (['main_customer_number'=>'number', 'city'=>'city', 'email'=>'email'] as $column => $parameter) {
+            // tl_match_code: TL-Matchcode durchsuchbar (Nutzerauftrag 19.11.2026, Migration 525).
+            foreach (['main_customer_number'=>'number', 'city'=>'city', 'email'=>'email', 'tl_match_code'=>'match_code'] as $column => $parameter) {
                 if (isset($columns[$column])) {
                     $searchParts[] = $column.' LIKE :q_'.$parameter;
                     $params[':q_'.$parameter] = '%'.$q.'%';

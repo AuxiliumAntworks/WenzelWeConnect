@@ -1,0 +1,53 @@
+{
+  "topic": "newsletter-absender-postfach",
+  "date": "2026-11-18",
+  "request": "Newsletter-Kampagnen-Editor: weitere versandfähige Postfächer des angemeldeten Benutzers als Absender wählbar",
+  "tenant_scope": "alle Mandanten (gemeinsamer Code; Mandantenmodus zusätzlich mit Postfachfreigabe des Mandanten); produktiv wirksam bei Wenzel",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration nicht ausgeführt, nicht produktiv abgenommen",
+  "migration": "_database/migrations/516_newsletter_sender_mailbox.sql – produktiv einzeln ausführen (1 Anweisung), NICHT tools/migrate.php migrate",
+  "order": [
+    "516_newsletter_sender_mailbox.sql hochladen und einzeln ausführen",
+    "Kontrolle: SHOW COLUMNS FROM newsletter_campaigns LIKE 'sender_mailbox_id'",
+    "Codedateien hochladen: Newsletter-Service (app/Services), app/Tenancy/TenantNewsletterMail.php, app/Views/newsletters/campaign-edit.php, public/assets/admin/newsletters.js (gemeinsam)",
+    "Abnahme: Kampagne öffnen, „Angemeldeter Benutzer“ → Feld „Postfach“ mit den eigenen versandfähigen Postfächern; Shared Mailbox wählen, speichern, Testmail an eigene Adresse und Absender prüfen"
+  ],
+  "depends_on": "Paket budget-mail-bearbeiter (bereits hochgeladen; der Newsletter-Service baut darauf auf)",
+  "backup": "../WeConnect-Sicherungen/20261118-newsletter-absender-postfach/ (Originale, SHA256SUMS; Newsletter-Service über Sicherungsskript)",
+  "tests": [
+    "tests/newsletter_sender_mailbox_browser_test.cjs OK (1440/390 px)",
+    "tenant_newsletter_runtime_mariadb_test + tenant_newsletter_policy_mariadb_test OK (eigene isolierte Zusatzinstanz)",
+    "Regressionen Arbeitskopie = Ausgangsstand",
+    "composer check OK",
+    "Echter Graph-Versand lokal nicht prüfbar"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/516_newsletter_sender_mailbox.sql",
+      "sha256": "8057fbe03961325a72c5ae1d9808f723d843f6e0d36536586e3c266b01e52b43"
+    },
+    {
+      "path": "app/Tenancy/TenantNewsletterMail.php",
+      "sha256": "4dcd29a3eb61ece285f21dcfee270bcb981f5a3a6101d0599c174a94d77ec1cd"
+    },
+    {
+      "path": "app/Views/newsletters/campaign-edit.php",
+      "sha256": "01fffd6009d213c1bd92b40ce64eb7130ab66ae16662607c0db8014f9947312f"
+    },
+    {
+      "path": "public/assets/admin/newsletters.js",
+      "sha256": "86862bbd1ae9800d64980c41dc3fa93a18df0a48aba79f471de70f7bf36e06a1"
+    },
+    {
+      "path": "_manual/newsletter-absender-postfach.md",
+      "sha256": "952a059ef860793ee52490ea2bf53ea2fe23a5e0c3ab9cb8bd2b4605e7e095d8"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "c002abdf034e86e11fd26837e5d7ab88afe5b1bc0afd5a2d924fc1783f206310"
+    },
+    {
+      "path": "tests/newsletter_sender_mailbox_browser_test.cjs",
+      "sha256": "13be107002ca52f97d2d94c276d57e65d3f13d573f8b6737180e2232294fa91d"
+    }
+  ]
+}

@@ -7,13 +7,12 @@ use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
 use App\Core\Env;
-use App\External\MssqlContacts;
+use App\External\TranslogicaConfig;
 use App\Help\HelpService;
 use App\Services\Address0ImportAnalysisService;
 use App\Services\BrowserTestAccessService;
 use App\Services\EuropeanHolidayService;
 use App\Services\MonthlyVatCheckService;
-use App\Services\MssqlAddressJobService;
 use App\Services\SystemCompatibilityService;
 use App\Services\ImprovementSuggestionReplyService;
 use App\Services\ImprovementReplyImageService;
@@ -466,178 +465,6 @@ final class SystemAdministrationController extends AbstractController
         echo $this->render('system/vat-checks', get_defined_vars());
     }
 
-    public function mssqlContacts(): void
-    {
-            require_login(); Auth::requirePermission('settings.view');
-            $mssqlPostAction = (string)($_POST['action'] ?? '');
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $mssqlPostAction === 'create_child_company_relationship') {
-                Auth::requirePermission('customers.edit');
-                csrf_check();
-                $childCustomerId = (int)($_POST['child_customer_id'] ?? 0);
-                $parentCustomerId = (int)($_POST['parent_customer_id'] ?? 0);
-                $childAddressId = (int)($_POST['child_customer_address_id'] ?? 0);
-                $shippingnetCustomerNumber = trim((string)($_POST['shippingnet_customer_number'] ?? ''));
-                $shippingnetAddressId = trim((string)($_POST['shippingnet_address_id'] ?? ''));
-                $returnParams = [
-                    'address_test'=>'1',
-                    'address_q'=>trim((string)($_POST['return_q'] ?? '')),
-                    'address_status'=>trim((string)($_POST['return_status'] ?? 'all')),
-                    'address_limit'=>(string)max(25, min(2500, (int)($_POST['return_limit'] ?? 250))),
-                ];
-                if (!empty($_POST['return_show_unassigned'])) { $returnParams['show_unassigned'] = '1'; }
-                try {
-                    if ($childCustomerId < 1 || $parentCustomerId < 1 || $childCustomerId === $parentCustomerId) {
-                        throw new RuntimeException('Mutter- oder Tochterunternehmen ist ungültig.');
-                    }
-                    $pdo = Database::pdo();
-                    \App\Services\CustomerHierarchySchemaService::ensure($pdo);
-                    $childStmt = $pdo->prepare('SELECT id,name,parent_customer_id FROM customers WHERE id=:id LIMIT 1');
-                    $childStmt->execute([':id'=>$childCustomerId]);
-                    $childCompany = $childStmt->fetch();
-                    $parentStmt = $pdo->prepare('SELECT id,name FROM customers WHERE id=:id LIMIT 1');
-                    $parentStmt->execute([':id'=>$parentCustomerId]);
-                    $parentCompany = $parentStmt->fetch();
-                    if (!$childCompany || !$parentCompany) { throw new RuntimeException('Mutter- oder Tochterunternehmen wurde nicht gefunden.'); }
-                    if ($childAddressId > 0) {
-                        $addressStmt = $pdo->prepare('SELECT id FROM customer_addresses WHERE id=:id AND customer_id=:customer_id LIMIT 1');
-                        $addressStmt->execute([':id'=>$childAddressId, ':customer_id'=>$childCustomerId]);
-                        if (!$addressStmt->fetchColumn()) { throw new RuntimeException('Die Zieladresse gehört nicht zum Tochterunternehmen.'); }
-                    }
-                    $existingParentId = (int)($childCompany['parent_customer_id'] ?? 0);
-                    if ($existingParentId > 0 && $existingParentId !== $parentCustomerId) {
-                        throw new RuntimeException('Das Unternehmen besitzt bereits eine andere Muttergesellschaft. Bitte die Beziehung in der Kundenakte prüfen.');
-                    }
-                    $validationError = \App\Services\CustomerHierarchyService::parentError($pdo, $childCustomerId, $parentCustomerId);
-                    if ($validationError !== null) { throw new RuntimeException($validationError); }
-                    $pdo->beginTransaction();
-                    if ($existingParentId !== $parentCustomerId) {
-                        $update = $pdo->prepare('UPDATE customers SET parent_customer_id=:parent_customer_id,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
-                        $update->execute([':parent_customer_id'=>$parentCustomerId, ':updated_by'=>current_user_id() ?: null, ':id'=>$childCustomerId]);
-                    }
-                    $shippingnetMappingId = 0;
-                    if ($shippingnetCustomerNumber !== '' || $shippingnetAddressId !== '') {
-                        $mappingSql = "SELECT id,customer_id,customer_address_id,source_customer_number,external_address_id FROM customer_external_ids WHERE source='shippingnet' AND is_active=1 AND customer_id IN (:parent_customer_id,:child_customer_id)";
-                        $mappingParams = [':parent_customer_id'=>$parentCustomerId, ':child_customer_id'=>$childCustomerId];
-                        if ($shippingnetCustomerNumber !== '') {
-                            $mappingSql .= " AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=UPPER(REPLACE(TRIM(:source_customer_number),' ',''))";
-                            $mappingParams[':source_customer_number'] = $shippingnetCustomerNumber;
-                        }
-                        if ($shippingnetAddressId !== '') {
-                            $mappingSql .= " AND UPPER(REPLACE(TRIM(external_address_id),' ',''))=UPPER(REPLACE(TRIM(:external_address_id),' ',''))";
-                            $mappingParams[':external_address_id'] = $shippingnetAddressId;
-                        }
-                        $mappingSql .= ' ORDER BY (customer_id=:preferred_parent_id) DESC,id DESC LIMIT 2 FOR UPDATE';
-                        $mappingParams[':preferred_parent_id'] = $parentCustomerId;
-                        $mappingStmt = $pdo->prepare($mappingSql);
-                        $mappingStmt->execute($mappingParams);
-                        $matchingMappings = $mappingStmt->fetchAll() ?: [];
-                        if (count($matchingMappings) !== 1) {
-                            throw new RuntimeException(count($matchingMappings) > 1
-                                ? 'Die Shipping.net-Nummern sind nicht mehr eindeutig zugeordnet. Bitte den Adress-Abgleich erneut ausführen.'
-                                : 'Die Shipping.net-Zuordnung wurde zwischenzeitlich geändert. Bitte den Adress-Abgleich erneut ausführen.');
-                        }
-                        $shippingnetMapping = $matchingMappings[0];
-                        $shippingnetMappingId = (int)$shippingnetMapping['id'];
-                        $existingAtTargetSql = "SELECT id FROM customer_external_ids WHERE source='shippingnet' AND customer_id=:customer_id AND is_active=1 AND id<>:mapping_id";
-                        $existingAtTargetParams = [':customer_id'=>$childCustomerId, ':mapping_id'=>$shippingnetMappingId];
-                        if ($childAddressId > 0) { $existingAtTargetSql .= ' AND customer_address_id=:customer_address_id'; $existingAtTargetParams[':customer_address_id']=$childAddressId; }
-                        else { $existingAtTargetSql .= ' AND customer_address_id IS NULL'; }
-                        $existingAtTargetSql .= ' LIMIT 1 FOR UPDATE';
-                        $existingAtTargetStmt = $pdo->prepare($existingAtTargetSql);
-                        $existingAtTargetStmt->execute($existingAtTargetParams);
-                        if ($existingAtTargetStmt->fetchColumn()) {
-                            throw new RuntimeException('Beim Tochterunternehmen ist an dieser Adresse bereits eine andere Shipping.net-Zuordnung vorhanden.');
-                        }
-                        if ((int)$shippingnetMapping['customer_id'] !== $childCustomerId
-                            || ($childAddressId > 0 ? (int)($shippingnetMapping['customer_address_id'] ?? 0) !== $childAddressId : $shippingnetMapping['customer_address_id'] !== null)) {
-                            $moveMapping = $pdo->prepare('UPDATE customer_external_ids SET customer_id=:customer_id,customer_address_id=:customer_address_id,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
-                            $moveMapping->execute([
-                                ':customer_id'=>$childCustomerId,
-                                ':customer_address_id'=>$childAddressId > 0 ? $childAddressId : null,
-                                ':updated_by'=>current_user_id() ?: null,
-                                ':id'=>$shippingnetMappingId,
-                            ]);
-                            $moveFacts = $pdo->prepare('UPDATE revenue_facts SET customer_id=:customer_id,customer_address_id=:customer_address_id,updated_at=NOW() WHERE customer_external_id=:mapping_id');
-                            $moveFacts->execute([
-                                ':customer_id'=>$childCustomerId,
-                                ':customer_address_id'=>$childAddressId > 0 ? $childAddressId : null,
-                                ':mapping_id'=>$shippingnetMappingId,
-                            ]);
-                        }
-                    }
-                    $pdo->commit();
-                    Audit::log('customer.parent_assigned_from_mssql_conflict', current_user_id(), 'customer', (string)$childCustomerId, [
-                        'parent_customer_id'=>$parentCustomerId,
-                        'parent_customer_name'=>(string)$parentCompany['name'],
-                        'shippingnet_mapping_id'=>$shippingnetMappingId ?: null,
-                        'shippingnet_customer_number'=>$shippingnetCustomerNumber ?: null,
-                        'shippingnet_address_id'=>$shippingnetAddressId ?: null,
-                        'source'=>'mssql_address_comparison',
-                    ]);
-                    $returnParams['relationship_saved'] = '1';
-                    $returnParams['relationship_child'] = (string)$childCompany['name'];
-                    $returnParams['relationship_parent'] = (string)$parentCompany['name'];
-                    if ($shippingnetMappingId > 0) { $returnParams['shippingnet_moved'] = '1'; }
-                    $refreshJobId = MssqlAddressJobService::enqueue($pdo, 'compare', [
-                        'search'=>(string)$returnParams['address_q'],
-                        'status'=>(string)$returnParams['address_status'],
-                        'limit'=>(int)$returnParams['address_limit'],
-                        'include_unassigned'=>!empty($returnParams['show_unassigned']),
-                    ], current_user_id());
-                    $returnParams['job_id'] = (string)$refreshJobId;
-                    $returnParams['queued'] = '1';
-                } catch (Throwable $e) {
-                    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) { $pdo->rollBack(); }
-                    $returnParams['relationship_error'] = $e->getMessage();
-                }
-                redirect('/system/system/mssql-contacts?'.http_build_query($returnParams));
-            }
-            $mssqlQueueActions = ['queue_address_test','fill_missing_address_data','save_address0_mapping','bulk_save_address0_mappings','bulk_fill_missing_data'];
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($mssqlPostAction, $mssqlQueueActions, true)) {
-                if ($mssqlPostAction !== 'queue_address_test') { Auth::requirePermission('customers.edit'); }
-                csrf_check();
-                $returnParams = [
-                    'address_test' => '1',
-                    'address_q' => trim((string)($_POST['return_q'] ?? '')),
-                    'address_status' => trim((string)($_POST['return_status'] ?? 'all')),
-                    'address_limit' => (string)max(25, min(2500, (int)($_POST['return_limit'] ?? 250))),
-                ];
-                if (!empty($_POST['return_show_unassigned'])) { $returnParams['show_unassigned'] = '1'; }
-                try {
-                    $queueType = match ($mssqlPostAction) {
-                        'queue_address_test' => 'compare',
-                        'save_address0_mapping' => 'save_mapping',
-                        'fill_missing_address_data' => 'fill_missing',
-                        'bulk_save_address0_mappings' => 'bulk_save_mappings',
-                        'bulk_fill_missing_data' => 'bulk_fill_missing',
-                    };
-                    $payload = [
-                        'search'=>(string)$returnParams['address_q'],
-                        'status'=>(string)$returnParams['address_status'],
-                        'limit'=>(int)$returnParams['address_limit'],
-                        'include_unassigned'=>!empty($returnParams['show_unassigned']),
-                    ];
-                    if (in_array($queueType, ['save_mapping','fill_missing'], true)) {
-                        $payload += [
-                            'customer_id'=>(int)($_POST['customer_id'] ?? 0),
-                            'source_company_raw'=>(string)($_POST['source_company_raw'] ?? ''),
-                            'source_uid_raw'=>(string)($_POST['source_uid_raw'] ?? ''),
-                            'source_address_hash'=>(string)($_POST['source_address_hash'] ?? ''),
-                            'source_record_key'=>(string)($_POST['source_record_key'] ?? ''),
-                        ];
-                    }
-                    $jobId = MssqlAddressJobService::enqueue(Database::pdo(), $queueType, $payload, current_user_id());
-                    $returnParams['job_id'] = (string)$jobId;
-                    $returnParams['queued'] = '1';
-                } catch (Throwable $e) {
-                    $returnParams['fill_error'] = $e->getMessage();
-                }
-                redirect('/system/system/mssql-contacts?'.http_build_query($returnParams));
-            }
-        extract(\App\Services\MssqlContactsPageService::data(Database::pdo(), $_GET), EXTR_OVERWRITE);
-        echo $this->render('system/mssql-contacts', get_defined_vars());
-    }
-
     public function mssqlDrivers(): void
     {
             require_login(); Auth::requirePermission('settings.view');
@@ -646,7 +473,7 @@ final class SystemAdministrationController extends AbstractController
             $hasPdoSqlsrv = extension_loaded('pdo_sqlsrv') && in_array('sqlsrv', $pdoDrivers, true);
             $hasSqlsrv = extension_loaded('sqlsrv');
             $hasAnySqlServerDriver = $hasPdoSqlsrv || $hasSqlsrv;
-            $cfg = MssqlContacts::config();
+            $cfg = TranslogicaConfig::config();
             $rows = [
                 ['PDO', 'pdo', extension_loaded('pdo'), 'Basis fuer datenbankunabhaengige Verbindungen.'],
                 ['PDO SQL Server', 'pdo_sqlsrv', $hasPdoSqlsrv, 'Empfohlen fuer direkte MS-SQL-Imports per PDO.'],

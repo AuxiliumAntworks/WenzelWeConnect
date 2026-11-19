@@ -10,7 +10,7 @@
         else flat[name] = String(value ?? '');
     };
     Object.entries(draft).forEach(([name, value]) => {
-        if (/^(matrix_basis_|offer_line_price$|offer_row_from$|offer_row_until$|freight_type$|edit_status$)/.test(name)) flatten(value, name);
+        if (/^(matrix_basis_|offer_line_price$|offer_row_from$|offer_row_until$|offer_row_hint$|freight_type$|edit_status$)/.test(name)) flatten(value, name);
     });
     [...form.elements].forEach(field => {
         if (field.type === 'checkbox' && /^(offer_row_from|offer_row_until)\[/.test(field.name) && Object.keys(draft).length) {

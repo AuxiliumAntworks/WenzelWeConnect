@@ -1,0 +1,48 @@
+{
+ "status": "Bereitgestellt im Projektordner, nicht hochgeladen, nicht produktiv abgenommen (11.11.2026)",
+ "topic": "leistungskatalog-im-angebot",
+ "upload_files": [
+  {
+   "path": "app/Services/OfferServiceCatalogSnapshot.php",
+   "sha256": "ce9580a30988710e7996153f22bd3549e00f3f6ab0734b24499838a536f8807e"
+  },
+  {
+   "path": "app/Services/OfferServiceOptionsService.php",
+   "sha256": "795209c8ba1fa3d2b6b57a3067b6f021652595f0b85ba1a0bfdac4375d324e34"
+  },
+  {
+   "path": "app/Services/OfferAdditionalTransitService.php",
+   "sha256": "5a14b506448ff1a15977dd011c1d61bc3b8de08a77fe6089e983f5f68ac769d6"
+  },
+  {
+   "path": "app/Services/OfferBlockDataService.php",
+   "sha256": "0182db43978617e1fe4a008636a1d81da07ff468f487dd87673a8c9509371831"
+  },
+  {
+   "path": "app/Services/OfferBlockInstanceService.php",
+   "sha256": "6a8f75b84634cfbbf71f12924b1fec7770cb75b3d9cafb3362c536c49060d3d1"
+  },
+  {
+   "path": "app/Services/OfferBlockEditSaveService.php",
+   "sha256": "46bc1cde1d650bd3681cd2085a95efffa5157f3a26867a219859acbdc582b2cf"
+  },
+  {
+   "path": "app/Services/OfferBlockTemplateService.php",
+   "sha256": "16ccffed5dce36816ea402d44b027ca59419909106cdcab077b9b0d87a55a022"
+  }
+ ],
+ "migration": null,
+ "order": [
+  "OfferServiceCatalogSnapshot.php zuerst oder gemeinsam mit den übrigen Dateien hochladen",
+  "Keine Migration, keine Aktivierung"
+ ],
+ "not_uploaded": [
+  "tests/offer_service_catalog_snapshot_test.php",
+  "_manual/leistungskatalog-im-angebot.md",
+  "_manual/26-angebote-nach-typ.md",
+  "_manual/01-systemueberblick.md",
+  "_manual/CHANGELOG.md"
+ ],
+ "note": "OfferBlockEditSaveService.php enthält auch das bereits produktive Tauschgebühren-Paket.",
+ "backup": "../WeConnect-Sicherungen/20261111-leistungskatalog-im-angebot/"
+}

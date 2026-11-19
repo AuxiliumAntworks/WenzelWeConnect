@@ -17,8 +17,7 @@ final class RevenueReportingService
     {
         foreach (['customer_external_ids','revenue_import_files','revenue_facts'] as $table) {
             try {
-                $stmt = $pdo->query("SHOW TABLES LIKE " . $pdo->quote($table));
-                if (!$stmt || !$stmt->fetchColumn()) { return false; }
+                if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, $table)) { return false; }
             } catch (Throwable) { return false; }
         }
         return true;
@@ -299,9 +298,10 @@ final class RevenueReportingService
         [$where,$params]=self::buildWhere($filters); $stmt=$pdo->prepare('SELECT COUNT(*) FROM revenue_facts rf WHERE '.$where); $stmt->execute($params); return (int)$stmt->fetchColumn();
     }
 
-    public static function unmatchedGroups(PDO $pdo, string $source = '', int $limit = 500): array
+    public static function unmatchedGroups(PDO $pdo, string $source = '', int $limit = 500, ?array $tenantScope = null): array
     {
         $params=[]; $where='rf.customer_id IS NULL';
+        if ($tenantScope !== null) { $where.=' AND '.$tenantScope['where']; $params+=$tenantScope['params']; }
         if ($source!=='') { $where.=' AND rf.source=:source'; $params[':source']=$source; }
         $groupKey = "CASE WHEN rf.source IN ('shippingnet','translogica') THEN UPPER(REPLACE(TRIM(rf.source_customer_number),' ','')) ELSE rf.external_address_id END";
         $stmt=$pdo->prepare('SELECT rf.source,MAX(rf.external_address_id) AS external_address_id,MAX(rf.source_customer_number) AS source_customer_number,MAX(rf.source_customer_name) AS source_customer_name,GROUP_CONCAT(DISTINCT NULLIF(rf.source_team,"") ORDER BY rf.source_team SEPARATOR ", ") AS teams,COUNT(*) AS booking_count,MIN(rf.period_month) AS first_period,MAX(rf.period_month) AS last_period,SUM(rf.revenue) AS revenue,SUM(rf.costs) AS costs,SUM(rf.contribution_margin) AS contribution_margin FROM revenue_facts rf WHERE '.$where.' GROUP BY rf.source,'.$groupKey.' ORDER BY revenue DESC LIMIT '.max(1,$limit));
@@ -312,6 +312,8 @@ final class RevenueReportingService
     private static function buildWhere(array $filters): array
     {
         $where=['1=1'];$params=[];
+        // Tenant scope from App\Tenancy\TenantRevenueAccess (alias rf, unique placeholders).
+        if (isset($filters['tenant_scope']) && is_array($filters['tenant_scope'])) {$where[]=$filters['tenant_scope']['where'];$params+=$filters['tenant_scope']['params'];}
         $weekly = (($filters['granularity'] ?? '') === 'week');
         if ($weekly) {
             $from = (string)($filters['from'] ?? '');

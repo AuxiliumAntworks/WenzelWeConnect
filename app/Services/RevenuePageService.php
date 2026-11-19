@@ -8,7 +8,7 @@ use App\Services\CustomerExternalMappingService;
 
 final class RevenuePageService
 {
-    public static function overview(PDO $pdo, array $input): ?array
+    public static function overview(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
         
@@ -35,6 +35,7 @@ final class RevenuePageService
             'quarter'=>(int)($range['quarter'] ?? 0),
             'week'=>(int)($range['week'] ?? 0),
         ];
+        if ($tenantScope !== null) { $filters['tenant_scope'] = $tenantScope; }
         $scopeTitle = 'Gesamtübersicht';
         $selectedCustomer = null;
         if ($groupCustomerId > 0) {
@@ -69,7 +70,7 @@ final class RevenuePageService
         return compact('range', 'source', 'customerId', 'groupCustomerId', 'selectedCustomer', 'scopeTitle', 'totals', 'sourceComparison', 'byMonth', 'byCustomer', 'byTeam', 'filters', 'availableYears');
     }
 
-    public static function bookings(PDO $pdo, array $input): ?array
+    public static function bookings(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
         
@@ -88,6 +89,7 @@ final class RevenuePageService
             'external_address_id'=>(string)($input['external_address_id'] ?? ''),'team'=>(string)($input['team'] ?? ''),'dispatcher'=>(string)($input['dispatcher'] ?? ''),
             'q'=>(string)($input['q'] ?? ''),'unmatched'=>!empty($input['unmatched']),'warnings'=>!empty($input['warnings']),'import_file_id'=>(int)($input['import_file_id'] ?? 0),
         ];
+        if ($tenantScope !== null) { $filters['tenant_scope'] = $tenantScope; }
         if ($groupCustomerId > 0) {
             $filters['customer_id'] = 0;
             $filters['customer_ids'] = RevenueReportingService::customerGroupIds($pdo, $groupCustomerId);
@@ -99,14 +101,14 @@ final class RevenuePageService
                 return compact('range', 'groupCustomerId', 'filters', 'total', 'page', 'perPage', 'rows', 'totals');
     }
 
-    public static function bookingShow(PDO $pdo, array $input): ?array
+    public static function bookingShow(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
-        $id=(int)($input['id']??0);$stmt=$pdo->prepare('SELECT rf.*,c.name AS customer_name,ca.label AS address_label,ca.name AS address_name,rif.original_filename,rif.archive_path,rif.profile_id,rip.name AS profile_name,rip.version_no FROM revenue_facts rf LEFT JOIN customers c ON c.id=rf.customer_id LEFT JOIN customer_addresses ca ON ca.id=rf.customer_address_id LEFT JOIN revenue_import_files rif ON rif.id=rf.import_file_id LEFT JOIN revenue_import_profiles rip ON rip.id=rif.profile_id WHERE rf.id=:id LIMIT 1');$stmt->execute([':id'=>$id]);$row=$stmt->fetch();if(!$row){return null;}
+        $id=(int)($input['id']??0);$stmt=$pdo->prepare('SELECT rf.*,c.name AS customer_name,ca.label AS address_label,ca.name AS address_name,rif.original_filename,rif.archive_path,rif.profile_id,rip.name AS profile_name,rip.version_no FROM revenue_facts rf LEFT JOIN customers c ON c.id=rf.customer_id LEFT JOIN customer_addresses ca ON ca.id=rf.customer_address_id LEFT JOIN revenue_import_files rif ON rif.id=rf.import_file_id LEFT JOIN revenue_import_profiles rip ON rip.id=rif.profile_id WHERE rf.id=:id'.($tenantScope!==null?' AND '.$tenantScope['where']:'').' LIMIT 1');$stmt->execute([':id'=>$id]+($tenantScope['params']??[]));$row=$stmt->fetch();if(!$row){return null;}
                 return compact('id', 'row');
     }
 
-    public static function customerMappings(PDO $pdo, array $input): ?array
+    public static function customerMappings(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
         
@@ -126,14 +128,14 @@ final class RevenuePageService
                 return compact('customerId', 'customer', 'rows', 'addresses');
     }
 
-    public static function mappings(PDO $pdo, array $input): ?array
+    public static function mappings(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
-        $source=RevenueReportingService::normalizeSource((string)($input['source']??''));$rows=RevenueReportingService::unmatchedGroups($pdo,$source,1000);
+        $source=RevenueReportingService::normalizeSource((string)($input['source']??''));$rows=RevenueReportingService::unmatchedGroups($pdo,$source,1000,$tenantScope);
                 return compact('source', 'rows');
     }
 
-    public static function mappingEdit(PDO $pdo, array $input): ?array
+    public static function mappingEdit(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
         
@@ -142,12 +144,13 @@ final class RevenuePageService
         $sourceCustomerNumber=trim((string)($input['source_customer_number']??''));
         if($source==='')throw new RuntimeException('Quelle fehlt.');
         if(in_array($source,['shippingnet','translogica'],true) && $sourceCustomerNumber==='')throw new RuntimeException(RevenueReportingService::sourceLabel($source).'-Kundennummer fehlt.');
+        $scopeSql=$tenantScope!==null?' AND '.$tenantScope['where']:'';$scopeParams=$tenantScope['params']??[];
         if(in_array($source,['shippingnet','translogica'],true)){
-            $stmt=$pdo->prepare("SELECT source,MAX(external_address_id) external_address_id,MAX(source_customer_number) source_customer_number,MAX(source_customer_name) source_customer_name,GROUP_CONCAT(DISTINCT NULLIF(source_team,'') SEPARATOR ', ') teams,COUNT(*) booking_count,SUM(revenue) revenue,SUM(contribution_margin) contribution_margin FROM revenue_facts WHERE source=:source AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=UPPER(REPLACE(TRIM(:customer_number),' ','')) GROUP BY source");
-            $stmt->execute([':source'=>$source,':customer_number'=>$sourceCustomerNumber]);
+            $stmt=$pdo->prepare("SELECT source,MAX(external_address_id) external_address_id,MAX(source_customer_number) source_customer_number,MAX(source_customer_name) source_customer_name,GROUP_CONCAT(DISTINCT NULLIF(source_team,'') SEPARATOR ', ') teams,COUNT(*) booking_count,SUM(revenue) revenue,SUM(contribution_margin) contribution_margin FROM revenue_facts rf WHERE source=:source AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=UPPER(REPLACE(TRIM(:customer_number),' ',''))".$scopeSql." GROUP BY source");
+            $stmt->execute([':source'=>$source,':customer_number'=>$sourceCustomerNumber]+$scopeParams);
         }else{
-            $stmt=$pdo->prepare('SELECT source,external_address_id,MAX(source_customer_number) source_customer_number,MAX(source_customer_name) source_customer_name,GROUP_CONCAT(DISTINCT NULLIF(source_team,"") SEPARATOR ", ") teams,COUNT(*) booking_count,SUM(revenue) revenue,SUM(contribution_margin) contribution_margin FROM revenue_facts WHERE source=:source AND external_address_id=:external GROUP BY source,external_address_id');
-            $stmt->execute([':source'=>$source,':external'=>$external]);
+            $stmt=$pdo->prepare('SELECT source,external_address_id,MAX(source_customer_number) source_customer_number,MAX(source_customer_name) source_customer_name,GROUP_CONCAT(DISTINCT NULLIF(source_team,"") SEPARATOR ", ") teams,COUNT(*) booking_count,SUM(revenue) revenue,SUM(contribution_margin) contribution_margin FROM revenue_facts rf WHERE source=:source AND external_address_id=:external'.$scopeSql.' GROUP BY source,external_address_id');
+            $stmt->execute([':source'=>$source,':external'=>$external]+$scopeParams);
         }
         $group=$stmt->fetch();if(!$group){return null;}
         $mapping=CustomerExternalMappingService::mappingForRevenue($pdo,$source,(string)($group['source_customer_number']??''),(string)($group['external_address_id']??''));
@@ -155,7 +158,7 @@ final class RevenuePageService
         return compact('source', 'group', 'mapping', 'display');
     }
 
-    public static function checkFile(PDO $pdo, array $input): ?array
+    public static function checkFile(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
         
@@ -174,7 +177,7 @@ final class RevenuePageService
         }
         if ($selectedFile === '' && $files) { $selectedFile = $files[0]; }
 
-        $dbRows = RevenueFileComparisonService::revenueCheckDbSummary($pdo, $from, $exclusiveTo);
+        $dbRows = RevenueFileComparisonService::revenueCheckDbSummary($pdo, $from, $exclusiveTo, $tenantScope);
         $fileResult = $selectedFile !== '' ? RevenueFileComparisonService::revenueCheckFileSummary($selectedFile, $from, $exclusiveTo) : [
             'rows'=>[], 'total'=>RevenueFileComparisonService::emptyRevenueCheckBucket(), 'read'=>0, 'skipped'=>0, 'malformed'=>0, 'error'=>'Keine passende Datei gefunden.',
         ];

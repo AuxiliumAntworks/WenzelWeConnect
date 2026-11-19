@@ -1,0 +1,56 @@
+{
+  "topic": "budget-kurztexte",
+  "date": "2026-11-18",
+  "request": "Zeilenbeschreibung kurz: „Aufwendungen für Subfrächter Inland“ → „Subfrächter Inland“, Tooltip mit vollständiger Bezeichnung",
+  "tenant_scope": "nur Budgetplanung (Wenzel)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Alle 9 Dateien hochladen – WICHTIG: app/Views/RevenueRenderer.php und tests/revenue_navigation_renderer_test.php sind seit dem Controlling-Paket noch nicht auf dem Server (Umsatzbereich zeigt sonst weiter den alten Reiter „Budgetplanung“)",
+    "Kontrolle: Aufwendungen und Ergebnis zeigen „Subfrächter Inland/Drittland/EU“; Tooltip mit vollständiger Bezeichnung bei Maus, Tastatur und Antippen; Umsatzbereich ohne Reiter „Budgetplanung“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-kurztexte/ (5 Dateien = Serverstand); RevenueRenderer/Test-Serverstand: ../WeConnect-Sicherungen/20261118-budget-controlling/projektstand/",
+  "tests": [
+    "node tests/budget_planning_browser_test.cjs (Kurztext, aria-label, Tooltip bei Tastaturfokus, Ergebnistabelle)",
+    "Touch: Antippen zeigt Tooltip (390 px, manuell per Playwright)",
+    "php tests/budget_planning_mariadb_test.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/BudgetPositionCatalog.php",
+      "sha256": "291b6a22b42023da1cdb6d7ad7c3e3ca5f39d608df290b278451c15cf23d64a7"
+    },
+    {
+      "path": "app/Views/BudgetRenderer.php",
+      "sha256": "5c304ae6a5e7ed703d18fb7d89e9bf8348231176223df5e037fad287a2745809"
+    },
+    {
+      "path": "app/Views/budget/department.php",
+      "sha256": "923be1f35697cacf72d67fccb3e12185d4d6356051cf08d293aadbea2852eb79"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "cef0bbfe8e02b48e9155566affa5f81070392af71cbd1b7452a9d1d3b8a9a4cb"
+    },
+    {
+      "path": "tests/budget_planning_browser_test.cjs",
+      "sha256": "3522c5b98951a1e7194483a8f3144579a05d12d9408cdbc573dba513fcd6e8b8"
+    },
+    {
+      "path": "app/Views/RevenueRenderer.php",
+      "sha256": "1f289bb6cef494cc9575460242abdd610c3abfd22a7ed752acb7d3a2bd364090"
+    },
+    {
+      "path": "tests/revenue_navigation_renderer_test.php",
+      "sha256": "d9cce2f64232a1298dd20c66f3a440e1aa85bc4c29dac57c4b0332269b9fd25e"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "ca92f9a527098b7e825c63fddc7fe7583f4aafc74a59eabcbdcb0d46a3ee374e"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "cc5047567f4228ca5e29704ffeaf2b0ba9baf85f226887c454271ac821e709ee"
+    }
+  ]
+}

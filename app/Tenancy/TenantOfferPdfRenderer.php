@@ -50,6 +50,8 @@ final class TenantOfferPdfRenderer
         $pdf->SetHTMLHeader($document['header_html']);$pdf->SetHTMLFooter($document['footer_html']);
         if(($document['deferred_header_html']??null)!==null)$pdf->DefHTMLHeaderByName(\App\Services\OfferPdfPageHeading::DEFERRED_HEADER_NAME,$document['deferred_header_html']);
         $pdf->WriteHTML($document['css'],HTMLParserMode::HEADER_CSS);
+        // PDF-Grafiken am Ende des Bausteins „Unternehmen“ (Seite 1 als Vektorgrafik); Stand-Hash oben geprüft.
+        \App\Services\OfferPdfCompanyGraphics::register($pdf,TenantOfferPdfCompanyContact::graphics($stand),$document['body_html']);
         $segments=preg_split(OfferContentRenderer::pageBreakPattern(),$document['body_html']);$wrote=false;
         foreach($segments?:[] as $segment){
             if(trim($segment)==='')continue;

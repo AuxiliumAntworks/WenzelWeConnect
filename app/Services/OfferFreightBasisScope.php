@@ -34,6 +34,16 @@ final class OfferFreightBasisScope
         return implode(' · ', array_filter($parts, static fn($part) => $part !== ''));
     }
 
+    /**
+     * Nutzerauftrag 12.11.2026: Anzeigezeilen für die Angebotsübersicht – jeder Teil (Land, Maße, Gewicht, Lademittel)
+     * in einer eigenen Zeile. Der gespeicherte Text bleibt unverändert.
+     * @return list<string>
+     */
+    public static function overviewLines(string $scope): array
+    {
+        return array_values(array_filter(array_map('trim', explode(' · ', trim($scope))), static fn($part) => $part !== ''));
+    }
+
     public static function loadUnitLabel(array $row): string
     {
         // Dimensions are displayed separately in the scope.

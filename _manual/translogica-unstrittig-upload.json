@@ -1,0 +1,62 @@
+{
+  "topic": "translogica-unstrittig",
+  "date": "2026-11-19",
+  "status": "hochgeladen (Server-Hash 19.11.2026 = Manifest), nicht produktiv abgenommen; Folgestand siehe translogica-neu-pruefung-upload.json",
+  "request": "Eigene Rubrik für die unstrittigen Regelfälle im Testlauf, um die übrigen Einträge besser prüfen zu können; geplante Änderungen in der Übersicht besser darstellen (nach Aktion gruppiert)",
+  "decisions": {
+    "name": "„Unstrittig“, nach „Ändern“, grünes Badge",
+    "inhalt": "Regelfälle „Schreibweise VIES + Auffüllen“ (plan.rule = spelling_fill); zählen nicht mehr unter „Ändern“",
+    "hinweiszeile": "bleibt",
+    "mandanten": "alle Mandanten",
+    "darstellung": "Spalte „Abweichungen und Hinweise“ nach Aktion gruppiert: Wird angelegt / Wird geändert (alter Wert durchgestrichen) / Wird ergänzt / Ansprechpartner / Niederlassungen (immer ausgeklappt); Hinweise (VIES, Regel, Zahlung TL) gedämpft darunter; alle Rubriken"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "ef4cda165d98ce6f2f76a50700335ea01cbd591e3059994ea829ee76a6b250f8"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "97464be759572b9912b7763359631f802c5ae22db308b53b348a1e75cc43b378"
+    },
+    {
+      "path": "tests/translogica_vies_spelling_rule_test.php",
+      "sha256": "5b907c330b7afced8fccab47e55030d86ade3ff67e83011226ac01e60b6834d3"
+    },
+    {
+      "path": "tests/translogica_sync_run_mariadb_test.php",
+      "sha256": "b0f80261eb009e20e7172009b6b32e165a9e7d3077a6024b711f628d97f32ea1"
+    },
+    {
+      "path": "app/Views/TranslogicaSyncChangeList.php",
+      "sha256": "7302a10c12f4c7a1bccbe6f6de1c3015fea613f7612c8e9f5142bb14e2eb8646"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "82d7544b64a94ba022b3e591d704fa93c2beb64e69218a9d312f711a20e1c0d2"
+    },
+    {
+      "path": "tests/translogica_sync_change_list_test.php",
+      "sha256": "e66683188d12116497acd4d6805f4d4105bdb225a609691b535a854e3c363a6b"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Dateien hochladen (TranslogicaSyncChangeList.php vor bzw. gemeinsam mit translogica-sync.php)",
+    "Neuen Testlauf starten (ältere Läufe kennen die Rubrik nicht, Zähler 0)",
+    "Rubriken „Unstrittig“ und „Ändern“ sowie die gruppierte Darstellung prüfen; nach normalem Neuladen neue CSS-Version kontrollieren"
+  ],
+  "depends_on": "Pakete translogica-vies-schreibweise und translogica-nl-uebernahme (online, Hash geprüft)",
+  "tests": [
+    "tests/translogica_sync_change_list_test.php",
+    "tests/translogica_vies_spelling_rule_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/translogica_sync_report_mariadb_test.php",
+    "composer check"
+  ],
+  "visual_check": "Kategorieleiste und gruppierte Spalte (Unstrittig, Ändern, Neu, VIES mit Niederlassungsübernahme) Desktop 1440 / Mobil 390, kein horizontaler Scroll, keine JS-Fehler; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-unstrittig/ (Hashgleichheit Server/Projekt geprüft); ../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-gruppierung/ (Serverstand View und CSS)",
+  "evidence": "_manual/nachweise/translogica-vies-schreibweise-20261119/ (rubrik-unstrittig-*.png, gruppiert-*.png, tests-unstrittig.txt, tests-gruppierung.txt)"
+}

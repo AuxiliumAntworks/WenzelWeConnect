@@ -1,0 +1,17 @@
+0 tests/translogica_sync_comparison_test.php :: Translogica-Abgleich: Haupt-/Niederlassung, Zuordnung TL-Nr./UID, Kategorien, Zahlung je Mandant, Prüffälle, fehlende Kontakte, Detaildaten, Gegenüber
+0 tests/translogica_sync_vies_test.php :: Translogica-Abgleich mit VIES (inkl. Akzent-Regel): Länder, Zerlegung, Gleichheit, Schreibweise, Bestandskunden (Sitz bleibt / VIES zieht), neue Unter
+0 tests/customer_live_search_test.php :: shared customer live search tests passed
+0 tests/customer_address_search_service_test.php :: customer address search service test passed
+0 tests/customer_lookup_new_structure_test.php :: customer lookup new structure test passed
+0 tests/customer_form_sections_test.php :: Customer form sections: placement, values, multiple windows and deep link passed
+1 tests/customer_form_new_structure_test.php :: GET-Route für Kundenanlage fehlt.
+1 tests/customer_show_new_structure_test.php :: Deklarative Kundendetailroute fehlt.
+0 tests/customer_address_translogica_view_test.php :: Customer address TL view: values, leading zeros, empty/long content, escaping, labels and SN preservation passed.
+1 tests/monolith_growth_guard_test.php :: Status-/Sperrdienste benötigen explizite Daten, Benutzer und PDO-Verbindung.
+0 tests/translogica_vies_spelling_rule_test.php :: Translogica-Regel Schreibweise VIES + Auffüllen und Matchcode: Zieladresse, Regel, Ausnahmen, Matchcode-Vergleich und Detailzeile passed
+255 tests/router_declarative_permissions_test.php ::   thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/app/Core/AuditedPDO.php on line 16
+255 tests/tenant_route_policy_test.php ::   thrown in /Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/Wenzel WeConnect/app/Core/AuditedPDO.php on line 16
+0 tests/translogica_sync_report_mariadb_test.php :: Translogica-Wochenreport (MariaDB): Fälligkeit, frischer Testlauf, Absender/Rechte, Empfänger, Inhalt, kein Doppelversand, Wiederholungen und Fehlerfä
+0 tests/translogica_sync_run_mariadb_test.php :: Translogica-Testlauf (MariaDB): Warteschlange, Sperre, Speicherung, Seiten, Suche, Fehler, Abbruch und Aufräumen geprüft.
+0 tests/customer_primary_contact_badge_test.php :: Customer and offer primary contact label tests passed.
+0 tests/customer_detail_header_test.php :: Customer detail header: overview button available before header rendering.

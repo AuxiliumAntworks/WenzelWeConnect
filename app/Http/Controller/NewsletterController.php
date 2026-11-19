@@ -28,6 +28,8 @@ final class NewsletterController extends AbstractController
     {
         $this->authorize();
         $service = $this->service();
+        try { $service->budgetEditorList($this->userId()); }
+        catch (Throwable $exception) { error_log('Newsletter budget editor list unavailable: '.$exception->getMessage()); }
         return $this->newsletterRender('newsletters/index', $service->dashboard() + [
             'queue' => $service->queueOverview(),
             'flash' => $this->flash(),
@@ -224,7 +226,10 @@ final class NewsletterController extends AbstractController
     public function showList(): string
     {
         $this->authorize();
-        $list = $this->service()->findList((int)($_GET['id'] ?? 0), true);
+        $service=$this->service();
+        try { $service->budgetEditorList($this->userId()); }
+        catch (Throwable $exception) { error_log('Newsletter budget editor list unavailable: '.$exception->getMessage()); }
+        $list = $service->findList((int)($_GET['id'] ?? 0), true);
         if (!$list) { throw new RuntimeException('Die Empfängerliste wurde nicht gefunden.'); }
         return $this->newsletterRender('newsletters/list-show', ['list'=>$list,'flash'=>$this->flash()]);
     }
@@ -276,6 +281,16 @@ final class NewsletterController extends AbstractController
         $this->authorize();
         $service = $this->service();
         $id = max(0, (int)($_GET['id'] ?? $_POST['id'] ?? 0));
+        $budgetList=null;
+        if ($this->budgetMode) {
+            $budgetList=$service->budgetEditorList($this->userId()) ?? throw new RuntimeException('Die Liste „Budget-Bearbeiter“ ist für diesen Mandanten nicht verfügbar.');
+            unset($_GET['preset'],$_GET['lead_id'],$_GET['template_id'],$_GET['contact_id'],$_GET['customer_id']);
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { $this->budgetModeInput((int)$budgetList['id']); }
+        } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            // The dynamic list "Budget-Bearbeiter" becomes selectable for tenants with an enabled budget planning.
+            try { $service->budgetEditorList($this->userId()); }
+            catch (Throwable $exception) { error_log('Newsletter budget editor list unavailable: '.$exception->getMessage()); }
+        }
         if($id<1 && $service->dispatchTypes()===['presentation'])$_GET['preset']='company_presentation';
         $leadIdRaw=trim((string)($_GET['lead_id'] ?? ''));
         $presetLeadId=preg_match('/^[1-9][0-9]*$/',$leadIdRaw)===1 ? (int)$leadIdRaw : 0;
@@ -385,7 +400,13 @@ final class NewsletterController extends AbstractController
             }
         }
         $newsletterSettings=$service->settings();
-        return $this->newsletterRender('newsletters/campaign-edit', $senderOptions + [
+        $budgetModeData=[];
+        if ($this->budgetMode) {
+            $lists=array_values(array_filter($lists,static fn(array $list):bool=>(int)$list['id']===(int)$budgetList['id']));
+            $campaignTemplates=[]; $campaignTemplateFilter=null; $globalAttachments=[]; $globalAttachmentsAvailable=false;
+            $budgetModeData=['budgetMode'=>true,'budgetListId'=>(int)$budgetList['id'],'dispatchTypes'=>['info_mail'],'presentationOnly'=>false];
+        }
+        return $this->newsletterRender('newsletters/campaign-edit', $budgetModeData + $senderOptions + [
             'campaign'=>$campaign,
             'lists'=>$lists,
             'images'=>$images,
@@ -404,8 +425,8 @@ final class NewsletterController extends AbstractController
             'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],
             'deliveryFeedback'=>$deliveryFeedback,
             'feedbackOptions'=>$service->feedbackOptions(),
-            'canCreateCustomer'=>Auth::can('customers.edit'),
-            'canSelectSystemRecipient'=>Auth::can('customers.view'),
+            'canCreateCustomer'=>!$this->budgetMode && Auth::can('customers.edit'),
+            'canSelectSystemRecipient'=>!$this->budgetMode && Auth::can('customers.view'),
             'editorWarning'=>$editorWarnings ? implode(' ',array_unique($editorWarnings)) : '',
             'campaignPreset'=>$campaignPreset,
             'preset'=>(string)($_GET['preset'] ?? ''),
@@ -627,6 +648,14 @@ final class NewsletterController extends AbstractController
             $draft=$service->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
             $createsLead=(int)($draft['system_lead_id'] ?? 0)<1 && $service->campaignTemplateFilterForCampaign($draft)==='presentation';
             if ($createsLead && !Auth::can('customers.edit')) { throw new RuntimeException('Für die Leadanlage bei Übergabe der Vorstellung fehlt die Berechtigung, Kunden zu bearbeiten.'); }
+            if ($this->budgetMode) {
+                // Recheck inside the queue transaction: active account, budget.manage, enabled budget planning, budget campaign.
+                $service->withQueueGuard(static function(array $current) use ($service): void {
+                    $access=\App\Services\BudgetAccess::current(Database::pdo()) ?? throw new RuntimeException('Sie haben keine Berechtigung für diesen Versand.');
+                    $access->recheck('manage');
+                    if (!$service->isBudgetEditorCampaign($current)) { throw new RuntimeException('Sie haben keine Berechtigung für diesen Versand.'); }
+                });
+            }
             $campaign = $service->queueCampaign($id,(string)($_POST['scheduled_at'] ?? ''));
             if ($createsLead && (int)($campaign['system_lead_id'] ?? 0)>0) {
                 Audit::log('newsletter.company_presentation_lead_created',$this->userId(),'lead',(string)$campaign['system_lead_id'],['campaign_id'=>$id,'customer_id'=>(int)$campaign['system_customer_id']]);
@@ -789,6 +818,8 @@ final class NewsletterController extends AbstractController
 
     protected function redirect(string $url,int $status=302):never
     {
+        // Budget-Modus: only the campaign editor is reachable; overview targets lead back to the budget planning.
+        if($this->budgetMode && str_starts_with($url,'/system/') && !str_starts_with($url,'/system/newsletters/campaigns/edit'))$url='/system/controlling/budget';
         if(preg_match('~^/system/(?:newsletters|leads|settings/newsletters)(?:[/?#]|$)~',$url))$url=\App\Services\LeadNewsletterNavigation::url($url,$this->service()->requestContext());
         if(($_SERVER['HTTP_X_NEWSLETTER_FORM']??'')==='1'){
             header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
@@ -800,9 +831,15 @@ final class NewsletterController extends AbstractController
         parent::redirect($url,$status);
     }
 
+    /** Budget-Modus (Nutzerauftrag 18.11.2026): budget.manage ohne newsletters.manage, nur Info-Mails an „Budget-Bearbeiter“. */
+    private bool $budgetMode=false;
+    private const BUDGET_MODE_PATHS=['/system/newsletters/campaigns/edit','/system/newsletters/campaigns/preview','/system/newsletters/campaigns/progress','/system/newsletters/campaigns/test','/system/newsletters/campaigns/queue','/system/newsletters/campaigns/cancel','/system/newsletters/campaigns/delete','/system/newsletters/images/upload'];
+
     private function authorize(): void
     {
-        \require_login(); Auth::requirePermission('newsletters.manage');
+        \require_login();
+        if(!Auth::can('newsletters.manage')){ $this->authorizeBudgetMode(); return; }
+        Auth::requirePermission('newsletters.manage');
         $scope=$this->service()->tenantScope();
         if($scope){
             if($scope->types()===[])throw new \DomainException('Dieser Bereich ist nicht verfügbar.');
@@ -817,6 +854,41 @@ final class NewsletterController extends AbstractController
             if(str_starts_with($path,'/system/newsletters/lists/')&&!$scope->general())throw new \DomainException('Dieser Bereich ist nicht verfügbar.');
         }
     }
+    /**
+     * Live check per request: budget.manage in the current budget tenant, unbound (legacy) newsletter module,
+     * allowed path, and every referenced campaign must be an info mail to the tenant's list "Budget-Bearbeiter".
+     */
+    private function authorizeBudgetMode(): void
+    {
+        $deny=static function(string $message='Zugriff verweigert.'):never{http_response_code(403);exit($message);};
+        $path=(string)preg_replace('~^/admin(?=/|$)~','/system',(string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH));
+        $path=rtrim($path,'/');
+        if(!in_array($path,self::BUDGET_MODE_PATHS,true))$deny();
+        $access=\App\Services\BudgetAccess::current(Database::pdo());
+        if($access===null || !$access->canManage())$deny();
+        $service=$this->service();
+        try{$scope=$service->tenantScope();}catch(\DomainException){$deny('Der Mailversand an die Budget-Bearbeiter ist für diesen Mandanten im Newsletter-System noch nicht freigegeben.');}
+        if($scope!==null)$deny('Der Mailversand an die Budget-Bearbeiter ist für diesen Mandanten im Newsletter-System noch nicht freigegeben.');
+        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')\verify_csrf();
+        $this->budgetMode=true;
+        $id=max(0,(int)($_POST['id'] ?? $_GET['id'] ?? 0));
+        if($id>0){
+            $campaign=$service->findCampaign($id);
+            if(!$campaign || !$service->isBudgetEditorCampaign($campaign))$deny();
+        }elseif(!in_array($path,['/system/newsletters/campaigns/edit','/system/newsletters/images/upload'],true)){
+            $deny();
+        }
+    }
+
+    /** Budget-Modus: the editor form may only save an info mail to the list "Budget-Bearbeiter". */
+    private function budgetModeInput(int $listId): void
+    {
+        $_POST['design_style']='info_mail';
+        $_POST['recipient_mode']='list';
+        $_POST['list_id']=(string)$listId;
+        foreach(['preset','presentation_template_id','source_template_id','system_customer_id','system_customer_contact_id','system_lead_id','direct_recipients','direct_recipient_context_json','global_attachments_loaded','global_attachment_ids'] as $key)unset($_POST[$key]);
+    }
+
     private function newsletterRender(string $view,array $data):string
     {
         return $this->render($view,$data+\App\Views\NewsletterViewState::data($this->service()));

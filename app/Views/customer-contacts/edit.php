@@ -96,10 +96,22 @@ endif; ?>
             <div><h3 class="uk-margin-remove">Person</h3><div class="w-small w-muted">Anrede und vollständiger Name des Ansprechpartners.</div></div>
             <span class="uk-label">Pflichtangaben</span>
         </div>
+        <?php
+        // Funktionspostfach (Nutzerauftrag 19.11.2026, Migration 522, Layout freigegeben): nur mit migrierter Spalte.
+        $functionMailboxColumns = is_array($contactColumns ?? null) ? $contactColumns : [];
+        $functionMailboxAvailable = isset($functionMailboxColumns[\App\Services\CustomerContactFunctionMailbox::FLAG], $functionMailboxColumns[\App\Services\CustomerContactFunctionMailbox::LABEL]);
+        $isFunctionMailbox = $functionMailboxAvailable && \App\Services\CustomerContactFunctionMailbox::is($contact);
+        $functionLabelInvalid = $isFunctionMailbox && in_array(\App\Services\CustomerContactFunctionMailbox::LABEL_ERROR, $errors, true);
+        $personHidden = $isFunctionMailbox ? ' hidden' : '';
+        ?>
         <div class="uk-grid-small uk-margin-small-top" uk-grid>
-            <div class="uk-width-1-3@m">
+            <?php if ($functionMailboxAvailable): ?>
+            <div class="uk-width-1-1"><label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_function_mailbox" value="1" data-function-mailbox-toggle<?= checked($isFunctionMailbox) ?>> <span>Funktionspostfach</span></label></div>
+            <div class="uk-width-1-1" data-function-mailbox-field<?= $isFunctionMailbox ? '' : ' hidden' ?>><label class="uk-form-label" for="contactFunctionLabel">Bezeichnung *</label><input class="uk-input" id="contactFunctionLabel" name="function_label" maxlength="<?= \App\Services\CustomerContactFunctionMailbox::LABEL_MAX ?>" value="<?= e((string)($contact['function_label'] ?? '')) ?>" aria-describedby="contactFunctionLabelError"<?= $isFunctionMailbox ? ' required' : '' ?><?= $functionLabelInvalid ? ' aria-invalid="true"' : '' ?>><div class="w-small uk-text-danger" id="contactFunctionLabelError" data-function-mailbox-error<?= $functionLabelInvalid ? '' : ' hidden' ?>>Bitte eine Bezeichnung eintragen.</div></div>
+            <?php endif; ?>
+            <div class="uk-width-1-3@m" data-contact-person-field<?= $personHidden ?>>
                 <label class="uk-form-label" for="contactSalutation">Anrede *</label>
-                <select class="uk-select" id="contactSalutation" name="salutation" required>
+                <select class="uk-select" id="contactSalutation" name="salutation"<?= $isFunctionMailbox ? '' : ' required' ?>>
                     <option value="">Bitte wählen</option>
                     <option value="frau"<?= selected((string)$contact['salutation'], 'frau') ?>>Frau</option>
                     <option value="herr"<?= selected((string)$contact['salutation'], 'herr') ?>>Herr</option>
@@ -107,9 +119,9 @@ endif; ?>
                     <option value="firma"<?= selected((string)$contact['salutation'], 'firma') ?>>Firma</option>
                 </select>
             </div>
-            <div class="uk-width-1-3@m"><label class="uk-form-label" for="contactTitle">Titel</label><input class="uk-input" id="contactTitle" name="title" value="<?= e((string)$contact['title']) ?>"></div>
-            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactFirstName">Vorname</label><input class="uk-input" id="contactFirstName" name="first_name" value="<?= e((string)$contact['first_name']) ?>"></div>
-            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactLastName">Nachname *</label><input class="uk-input" id="contactLastName" name="last_name" value="<?= e((string)$contact['last_name']) ?>" required></div>
+            <div class="uk-width-1-3@m" data-contact-person-field<?= $personHidden ?>><label class="uk-form-label" for="contactTitle">Titel</label><input class="uk-input" id="contactTitle" name="title" value="<?= e((string)$contact['title']) ?>"></div>
+            <div class="uk-width-1-2@m" data-contact-person-field<?= $personHidden ?>><label class="uk-form-label" for="contactFirstName">Vorname</label><input class="uk-input" id="contactFirstName" name="first_name" value="<?= e((string)$contact['first_name']) ?>"></div>
+            <div class="uk-width-1-2@m" data-contact-person-field<?= $personHidden ?>><label class="uk-form-label" for="contactLastName">Nachname *</label><input class="uk-input" id="contactLastName" name="last_name" value="<?= e((string)$contact['last_name']) ?>"<?= $isFunctionMailbox ? '' : ' required' ?>></div>
         </div>
     </section>
 
@@ -118,9 +130,29 @@ endif; ?>
         <div class="uk-grid-small uk-margin-small-top" uk-grid>
             <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactPosition">Position</label><input class="uk-input" id="contactPosition" name="position" value="<?= e((string)$contact['position']) ?>"></div>
             <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactDepartment">Abteilung</label><input class="uk-input" id="contactDepartment" name="department" value="<?= e((string)$contact['department']) ?>"></div>
+            <?php
+            // Zusatzfelder (Nutzerauftrag 19.11.2026, Migration 521); nur anzeigen, wenn die Spalte vorhanden ist.
+            $contactColumns = is_array($contactColumns ?? null) ? $contactColumns : [];
+            $hasContactColumn = static fn(string $column): bool => isset($contactColumns[$column]);
+            $selectedBranch = (int)($contact['customer_address_id'] ?? 0);
+            $selectedLanguage = \App\Services\ContactLanguageCatalog::normalize($contact['language_code'] ?? '');
+            $phoneField = static function (string $id, string $name, string $label, mixed $value): string {
+                $hint = \App\Services\ContactPhoneNumber::needsHint($value) ? '<div class="w-small w-muted w-contact-phone-hint" id="'.e($id).'Hint">nicht international</div>' : '';
+                return '<div class="uk-width-1-2@m"><label class="uk-form-label" for="'.e($id).'">'.e($label).'</label><input class="uk-input" id="'.e($id).'" type="tel" name="'.e($name).'" value="'.e((string)$value).'"'.($hint !== '' ? ' aria-describedby="'.e($id).'Hint"' : '').'>'.$hint.'</div>';
+            };
+            ?>
+            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactBranch">Niederlassung</label><select class="uk-select" id="contactBranch" name="customer_address_id"><option value="">Hauptadresse</option><?php foreach (($branchOptions ?? []) as $branchOption): ?><option value="<?= (int)$branchOption['id'] ?>"<?= selected((string)$selectedBranch, (string)(int)$branchOption['id']) ?>><?= e((string)$branchOption['label']) ?></option><?php endforeach; ?></select></div>
+            <?php if ($hasContactColumn('language_code')): ?>
+            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactLanguage">Sprache</label><select class="uk-select" id="contactLanguage" name="language_code" data-country-select="1" data-search-placeholder="Sprache suchen ..." data-empty-text="Keine Sprache gefunden" data-invalid-text="Bitte eine Sprache aus der Liste auswählen."><option value="">Keine Angabe</option><?php foreach (\App\Services\ContactLanguageCatalog::all() as $languageCode => $languageName): ?><option value="<?= e($languageCode) ?>"<?= selected($selectedLanguage, $languageCode) ?>><?= e($languageName) ?></option><?php endforeach; ?></select></div>
+            <?php endif; ?>
             <div class="uk-width-1-1"><label class="uk-form-label" for="contactEmail">E-Mail *</label><input class="uk-input" id="contactEmail" type="email" name="email" value="<?= e((string)$contact['email']) ?>" required></div>
-            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactPhone">Telefon</label><input class="uk-input" id="contactPhone" type="tel" name="phone" value="<?= e((string)$contact['phone']) ?>"></div>
-            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactMobile">Mobil</label><input class="uk-input" id="contactMobile" type="tel" name="mobile" value="<?= e((string)$contact['mobile']) ?>"></div>
+            <?php if ($hasContactColumn('email_2')): ?>
+            <div class="uk-width-1-1"><label class="uk-form-label" for="contactEmail2">E-Mail 2</label><input class="uk-input" id="contactEmail2" type="email" name="email_2" value="<?= e((string)($contact['email_2'] ?? '')) ?>"></div>
+            <?php endif; ?>
+            <?= $phoneField('contactPhone', 'phone', 'Telefon', $contact['phone'] ?? '') ?>
+            <?= $phoneField('contactMobile', 'mobile', 'Mobil', $contact['mobile'] ?? '') ?>
+            <?php if ($hasContactColumn('phone_private')): ?><?= $phoneField('contactPhonePrivate', 'phone_private', 'Privattelefon', $contact['phone_private'] ?? '') ?><?php endif; ?>
+            <?php if ($hasContactColumn('phone_2')): ?><?= $phoneField('contactPhone2', 'phone_2', 'Telefon 2', $contact['phone_2'] ?? '') ?><?php endif; ?>
         </div>
     </section>
 
@@ -130,6 +162,9 @@ endif; ?>
             <label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_primary"<?= checked((bool)$contact['is_primary']) ?>> <span>Hauptkontakt</span></label>
             <label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_offer_contact"<?= checked((bool)$contact['is_offer_contact']) ?>> <span>Angebote</span></label>
             <label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_invoice_contact"<?= checked((bool)$contact['is_invoice_contact']) ?>> <span>Rechnungen</span></label>
+            <?php foreach (\App\Services\CustomerContactAdditionalFields::FLAGS as $flagColumn => $flagLabel): if (!$hasContactColumn($flagColumn)) continue; ?>
+            <label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="<?= e($flagColumn) ?>"<?= checked((bool)($contact[$flagColumn] ?? 0)) ?>> <span><?= e($flagLabel) ?></span></label>
+            <?php endforeach; ?>
             <label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_operations_contact"<?= checked((bool)$contact['is_operations_contact']) ?>> <span>Dispo / Operativ</span></label>
         </div>
         <div class="uk-margin-top uk-width-1-3@m">
@@ -142,7 +177,7 @@ endif; ?>
         </div>
     </section>
 
-    <section class="uk-card uk-card-default uk-card-body w-card uk-margin">
+    <section class="uk-card uk-card-default uk-card-body w-card uk-margin" data-contact-person-only<?= $personHidden ?>>
         <div class="w-section-heading"><div><h3 class="uk-margin-remove">Details</h3><div class="w-small w-muted">Ergänzende persönliche Angaben zum Ansprechpartner.</div></div></div>
         <div class="uk-grid-small uk-margin-small-top" uk-grid>
             <div class="uk-width-1-3@m">
@@ -188,8 +223,10 @@ endif; ?>
             <span class="uk-label <?= e((string)($addressBookStateClasses[$addressBookState] ?? '')) ?>"><?= e((string)($addressBookStateLabels[$addressBookState] ?? 'Unbekannt')) ?></span>
         </div>
         <dl class="uk-description-list uk-description-list-divider w-address-book-definitions uk-margin-small-top">
-            <div><dt>Telefon Arbeit</dt><dd>Telefonnummer des Ansprechpartners</dd></div>
+            <div><dt>Telefon Arbeit</dt><dd>Telefon und Telefon 2 des Ansprechpartners</dd></div>
             <div><dt>Mobiltelefon</dt><dd>Mobilnummer des Ansprechpartners</dd></div>
+            <div><dt>Telefon privat</dt><dd>Privattelefon des Ansprechpartners</dd></div>
+            <div><dt>E-Mail</dt><dd>E-Mail und E-Mail 2 des Ansprechpartners</dd></div>
             <div><dt>Adresse</dt><dd>Hauptadresse einschließlich Bundesland des zugeordneten Unternehmens, soweit gepflegt</dd></div>
             <div><dt>Webseite</dt><dd>Webseite des zugeordneten Unternehmens, soweit gepflegt</dd></div>
             <div><dt>Geburtstag</dt><dd>Geburtstag des Ansprechpartners, sobald das Feld in WeConnect verfügbar und gepflegt ist</dd></div>
@@ -232,4 +269,5 @@ endif; ?>
 </style>
 
 <script src="/assets/admin/offer-contact-signature-parser.js?v=a4d6098c1a73" defer></script>
+<?php if ($functionMailboxAvailable): ?><script src="/assets/admin/customer-contact-function-mailbox.js?v=<?= e(substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-contact-function-mailbox.js'), 0, 16)) ?>" defer></script><?php endif; ?>
 <?php \page_end(); ?>

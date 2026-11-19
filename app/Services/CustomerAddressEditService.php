@@ -23,6 +23,13 @@ final class CustomerAddressEditService
         $addressData = ['address_type'=>'main','label'=>'','name'=>'','name_addition'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','note'=>''];
         $shippingnetAddress = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
         $translogicaAddress = $shippingnetAddress;
+        // TL-Nummer je Mandant (Nutzerentscheidung 19.11.2026, Migration 527); Bestandspfad = Bestandsmandant, Sysadmin alle.
+        $tlTenantNumbers = new TranslogicaTenantNumbers($pdo);
+        $tlTenantNumbersEnabled = $tlTenantNumbers->enabled();
+        $tlTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->tenants() : [];
+        $tlEditableTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->editableTenants(null, (int)current_user_id()) : [];
+        $tlTenantValues = [];
+        $billingInstalled = DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'is_billing');
 
         if ($customerId <= 0) {
             redirect('/system/customers?address_error=missing_customer');
@@ -44,6 +51,7 @@ final class CustomerAddressEditService
             $addressData = $address;
             $shippingnetAddress = \App\Services\CustomerExternalNumberService::shippingnet($pdo, $customerId, $id);
             $translogicaAddress = CustomerExternalNumberService::translogica($pdo, $customerId, $id);
+            if ($tlTenantNumbersEnabled) { foreach ($tlTenantNumbers->load($customerId, $id) as $tlTenantId => $tlRow) { $tlTenantValues[$tlTenantId] = $tlRow['source_customer_number']; } }
             if (empty($translogicaAddress['is_active'])) {
                 $translogicaAddress['source_customer_number'] = '';
                 $translogicaAddress['external_address_id'] = '';
@@ -92,7 +100,16 @@ final class CustomerAddressEditService
             if ($translogicaSubmitted && $translogicaCustomerNumber === '') {
                 $translogicaAddressNumber = '';
             }
-            if ($translogicaSubmitted && $translogicaCustomerNumber !== '') {
+            $tlTenantPosted = $tlTenantNumbersEnabled && is_array($_POST['tl_numbers'] ?? null) ? $_POST['tl_numbers'] : null;
+            if ($tlTenantPosted !== null) {
+                try {
+                    $tlTenantNumbers->assertAvailable($customerId, $id > 0 ? $id : -1, $tlTenantPosted, $tlEditableTenants);
+                } catch (Throwable $e) {
+                    $_SESSION['customer_address_error'] = $e->getMessage();
+                    redirect('/system/customer-address/edit?customer_id='.$customerId.($id > 0 ? '&id='.$id : '').'&error=translogica-number');
+                }
+            }
+            if ($tlTenantPosted === null && $translogicaSubmitted && $translogicaCustomerNumber !== '') {
                 try {
                     CustomerExternalMappingService::assertSourceCustomerNumberAvailable($pdo, 'translogica', $translogicaCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($translogicaAddress['id'] ?? 0));
                 } catch (Throwable $e) {
@@ -143,7 +160,14 @@ final class CustomerAddressEditService
                 if ($addressCreated) \App\Services\CustomerMasterAudit::created($pdo, 'address', $id, (int)$customerId, current_user_id());
                 else \App\Services\CustomerMasterAudit::updated($pdo, 'address', $id, (int)$customerId, current_user_id(), $addressBefore);
                 \App\Services\CustomerExternalNumberService::saveShippingnet($pdo, $customerId, $id, $shippingnetCustomerNumber, $shippingnetAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id());
-                if ($translogicaSubmitted) {
+                if ($billingInstalled && array_key_exists('is_billing_form', $_POST)) {
+                    // Kennzeichen „Rechnungsadresse“ zusätzlich zur Adressart (Nutzerentscheidung 19.11.2026).
+                    $pdo->prepare('UPDATE customer_addresses SET is_billing=:is_billing WHERE id=:id AND customer_id=:customer_id')
+                        ->execute([':is_billing' => !empty($_POST['is_billing']) ? 1 : 0, ':id' => $id, ':customer_id' => $customerId]);
+                }
+                if ($tlTenantPosted !== null) {
+                    $tlTenantNumbers->save($customerId, $id, $tlTenantPosted, $tlEditableTenants, (string)($customerRow['name'] ?? ''), (int)current_user_id());
+                } elseif ($translogicaSubmitted) {
                     CustomerExternalNumberService::saveTranslogica($pdo, $customerId, $id, $translogicaCustomerNumber, $translogicaAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id(), replaceAddressMapping: true);
                 }
                 $pdo->commit();

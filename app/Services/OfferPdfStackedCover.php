@@ -40,13 +40,21 @@ final class OfferPdfStackedCover
         if(trim((string)($offer['project_name']??''))!=='')$line(($labeledSections?'Projekttitel: ':'').(string)$offer['project_name'],10,12);
         $top+=$pdf->mmToPt($layout['recipient_gap_mm']);
         $companyLeft=null;
-        if(OfferPdfCoverArrangement::withCompany($layout)){
+        $customerLines=OfferPdfDocumentService::coverCustomerLines($offer);
+        $withContacts=OfferPdfCoverArrangement::withContacts($layout);
+        if(OfferPdfCoverArrangement::withCompany($layout)||$withContacts){
             $companyLeft=OfferPdfCoverArrangement::companyLeftMm($layout);
             $labelTop=$top;
-            $pdf->positionedParagraph($companyLeft,max(10,$left+$width-$companyLeft),$labelTop,OfferPdfCoverArrangement::label($layout,'parties_company_label'),8,9.6);
-            $sectionLabel(OfferPdfCoverArrangement::label($layout,'parties_customer_label'));
+            $pdf->positionedParagraph($companyLeft,max(10,$left+$width-$companyLeft),$labelTop,OfferPdfCoverArrangement::label($layout,$withContacts?'parties_contacts_label':'parties_company_label'),8,9.6);
+            $sectionLabel(OfferPdfCoverArrangement::label($layout,$withContacts?'parties_contacts_customer_label':'parties_customer_label'));
             $companyTop=$top;
-            foreach($companyLines as $index=>$text){
+            if($withContacts){
+                // 12.11.2026: customer contacts in the right column, one bold name per line.
+                [$customerLines,$contactNames]=OfferPdfCoverArrangement::splitCustomerLines($customerLines,OfferPdfDocumentService::coverCustomerNameLineCount($offer));
+                foreach($contactNames as $text){
+                    if(trim((string)$text)!=='')$pdf->positionedParagraph($companyLeft,max(10,$left+$width-$companyLeft),$companyTop,(string)$text,10,12,true);
+                }
+            } else foreach($companyLines as $index=>$text){
                 $pdf->positionedParagraph($companyLeft,max(10,$left+$width-$companyLeft),$companyTop,(string)$text,10,12,$index===0&&OfferPdfCoverLayout::customerNameBold($layout));
             }
             // Customer lines wrap before the company column.
@@ -56,7 +64,7 @@ final class OfferPdfStackedCover
             };
         } elseif($labeledSections)$sectionLabel('Kunde');
         $customerName=trim((string)($offer['customer_name']??''));
-        foreach(OfferPdfDocumentService::coverCustomerLines($offer) as $index=>$text) {
+        foreach($customerLines as $index=>$text) {
             if($index===0 && $customerName!=='' && trim((string)$text)===$customerName && OfferPdfCoverLayout::customerNameBold($layout)) {
                 $pdf->positionedParagraph($left,$width,$top,(string)$text,10,12,true);
             } else {

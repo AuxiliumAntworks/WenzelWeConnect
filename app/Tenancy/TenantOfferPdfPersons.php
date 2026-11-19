@@ -48,6 +48,8 @@ final class TenantOfferPdfPersons
             $contact['assignment_role']=$role;$rows[]=$contact;
         }
         if(!$rows)return '';
+        // Kundenbetreuer unter dem erfassten Bereich „Vertrieb“; ältere Stände ohne Erfassung bleiben unverändert.
+        $rows=\App\Services\OfferContactSalesArea::apply($rows,\App\Services\OfferContactSalesArea::validCaptured($stand['parties']['sales_area']??null));
         $groups=OfferContactDataService::groupPersons($rows, \App\Services\OfferContactPdfDefaults::processorLabelFromStand($stand));
         $capturedContactFontSize=TenantOfferPdfSettings::typography($stand)['base'];
         return (new ViewRenderer())->render('offers/contact/persons-pdf',compact('groups','capturedContactFontSize'));

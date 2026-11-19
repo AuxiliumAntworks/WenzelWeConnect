@@ -21,6 +21,7 @@ final class LeadChangeSnapshotService
         $snapshot = ['lead'=>self::values($lead, $fields)];
         $tables = [
             'lead_attendees'=>['attendee_type','reference_id','display_name','email'],
+            'lead_contacts'=>['customer_contact_id','sort_order'],
             'lead_entries'=>['id','entry_text','result_code','follow_up_at'],
             'lead_entry_comments'=>['id','lead_entry_id','comment_text'],
             'lead_documents'=>['id','original_name','storage_path'],

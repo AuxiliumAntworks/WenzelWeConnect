@@ -26,7 +26,7 @@ final class OfferApprovalService
         $status = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
         if(self::status($offer)==='approved'||in_array($status,['approved','sent'],true))return true;
         if($status==='accepted'&&!in_array(self::status($offer),['requested','rejected'],true))return true;
-        if(in_array(self::status($offer),['requested','rejected'],true)||!in_array($status,['draft','created','calculation','review','ready','change_requested'],true))return false;
+        if(in_array(self::status($offer),['requested','rejected'],true)||!in_array($status,['draft','prepared','created','calculation','review','ready','change_requested'],true))return false;
         if($actor===null){
             if(!class_exists(\App\Auth\Auth::class))return false;
             $actor=(int)(\App\Auth\Auth::user()['id']??0);

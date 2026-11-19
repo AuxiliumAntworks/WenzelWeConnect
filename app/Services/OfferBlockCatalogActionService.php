@@ -382,6 +382,20 @@ final class OfferBlockCatalogActionService
                 // Intermodal-Vorbelegung erhalten; Besonderheiten für neue Relationen aus der Bausteinpflege.
                 $defaultData = \App\Services\IntermodalRelationData::libraryDefaults($defaultData, $existingDefaultData, $_POST);
             }
+            $defaultContentToSave = trim((string)($_POST['default_content'] ?? ''));
+            if (\App\Services\OfferSwapFeeService::applies($editBlock)) {
+                // Nutzerauftrag 11.11.2026: Tauschgebühren-Zeilen im Bausteinstandard; ohne Formularmarker bleiben sie erhalten.
+                if (isset($existingDefaultData[\App\Services\OfferSwapFeeService::KEY])) {
+                    $defaultData[\App\Services\OfferSwapFeeService::KEY] = $existingDefaultData[\App\Services\OfferSwapFeeService::KEY];
+                }
+                try {
+                    [$defaultContentToSave, $defaultData] = \App\Services\OfferSwapFeeService::forSave(
+                        $editBlock, $defaultContentToSave, $defaultData, $_POST, \App\Services\OfferSwapFeeService::catalog($pdo)
+                    );
+                } catch (\App\Services\OfferSwapFeeValidationException $exception) {
+                    redirect('/system/offers/blocks/?edit='.$id.'&error=swap_fees');
+                }
+            }
             if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'sea_freight') {
                 // Sea-freight catalogs are maintained on their own settings page.
                 // General block edits must preserve them, including explicitly empty lists.
@@ -483,7 +497,7 @@ final class OfferBlockCatalogActionService
                     ':structure_area_key'=>$postedStructureAreaKey !== '' ? $postedStructureAreaKey : null,
                     ':default_display_number'=>$postedDefaultNumber,
                     ':default_title'=>trim((string)($_POST['default_title'] ?? '')),
-                    ':default_content'=>trim((string)($_POST['default_content'] ?? '')),
+                    ':default_content'=>$defaultContentToSave,
                     ':default_text_align'=>$postedDefaultTextAlign,
                     ':default_data_json'=>json_encode($defaultData, JSON_UNESCAPED_UNICODE),
                     ':sort_order'=>(int)($_POST['sort_order'] ?? 100),

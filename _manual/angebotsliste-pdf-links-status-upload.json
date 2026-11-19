@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-12",
+  "topic": "Angebotslisten: PDF-Icon links vom Status (Desktop)",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen.",
+  "migration": null,
+  "order": "beliebige Reihenfolge; keine Migration, keine Aktivierung",
+  "upload_files": [
+    {
+      "path": "app/Views/offers/list-table.php",
+      "sha256": "ec7bd2985e24e883493eea1cf23220539145af577c5ddd1616d031e2f5da000f"
+    },
+    {
+      "path": "public/assets/admin/mobile-entity-lists.css",
+      "sha256": "94360abf63e1609c1f10f19972cf8caf2fcda18fd18501381f04fb3ef2e3f954"
+    }
+  ],
+  "backup": "../WeConnect-Sicherungen/20261112-angebotsliste-pdf-links-status/"
+}

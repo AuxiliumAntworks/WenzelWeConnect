@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-13",
+  "status": "filename_change_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Vor jeder Preiserhöhung unveränderbarer PDF-Archivstand des Angebots unter „Dokumente“ (offer_documents, Anlass price_increase / „Vor Preiserhöhung“); ohne Archivstand keine Erhöhung. Alle Mandanten, keine Designänderung (Nutzerentscheidungen 13.11.2026).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/preiserhoehung.md#archivstand-vor-der-preiserhöhung-13112026",
+  "backup": "../WeConnect-Sicherungen/20261113-preiserhoehung-archiv/",
+  "evidence": "_manual/nachweise/preiserhoehung-archiv-20261113/",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferArchiveWriter.php",
+      "sha256": "ab84affbc0ea4b8eb0bd615b1c7f690176445aad021254d07fee563e4cc42063",
+      "baseline_sha256": "4894767b78d49faa1e7505829050eb1dc554b292bc411ca7b026cdfd86569b29"
+    },
+    {
+      "path": "app/Services/OfferPdfArchiveService.php",
+      "sha256": "ed74e2b5902395f2e07fc4c5026e0dc19f24e6eec9bf9586aca674139994ab92",
+      "baseline_sha256": "e4b64d98f128eab1429844ad57e00c53cf43efe2764225ad53bd13388d56f29e"
+    },
+    {
+      "path": "app/Services/OfferPriceIncreaseService.php",
+      "sha256": "0859b809b6646af711dc1c1436f83e0f6c6b4f19a335b2cf770e7da901560dec",
+      "baseline_sha256": "11e95311b2bd51456f1481afdf7b2191529dbf51406e6b9595f505f224381144"
+    }
+  ],
+  "local_only_files": [
+    "tests/offer_price_increase_mariadb_test.php"
+  ],
+  "also_changed_docs": [
+    "_manual/preiserhoehung.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "order": [
+    "app/Tenancy/TenantOfferArchiveWriter.php",
+    "app/Services/OfferPdfArchiveService.php",
+    "app/Services/OfferPriceIncreaseService.php"
+  ],
+  "order_note": "Archivschreiber und Anlassbezeichnung zuerst, damit der neue Anlass angenommen wird; OfferPriceIncreaseService zuletzt. In umgekehrter Reihenfolge würden Erhöhungen bis zum vollständigen Upload mit Meldung blockiert.",
+  "not_verified": [
+    "Mandantenpfad (z. B. WeCombi) mit echter PDF-Erzeugung",
+    "große Angebote mit Frachtmatrizen (Laufzeit)",
+    "Zielsystem"
+  ],
+  "correction": {
+    "reason": "Nach Upload 12:11 (Wiener Zeit) blockierte jede Erhöhung im bisherigen Wenzel-Weg mit „während der PDF-Erstellung geändert“, obwohl nichts geändert wurde. Ursache belegt: OfferPdfDataService::rows ruft OfferContactBlockService::ensureChildren auf, das den Kontaktbaustein bei jeder PDF-Erzeugung mit updated_at=NOW() schreibt (produktiv: Angebot 486, Baustein 13403, 12:17:54 ohne Audit). Lokal mit Kontaktbaustein reproduziert.",
+    "fix": "Bisheriger Weg: Kontakt-Absicherung vorab ausführen, Prüfwert ohne reinen Baustein-Zeitstempel (Inhalt/Daten/Bearbeiter zählen weiter). Mandantenpfad unverändert vollständig.",
+    "upload_files": [
+      {
+        "path": "app/Services/OfferPriceIncreaseService.php",
+        "sha256": "0859b809b6646af711dc1c1436f83e0f6c6b4f19a335b2cf770e7da901560dec",
+        "baseline_sha256": "f29eaca9782517c79733ddc4750508e2d082a1c23e95a9d8a7063ae7612bcc2b"
+      }
+    ],
+    "backup": "../WeConnect-Sicherungen/20261113-preiserhoehung-archiv/stand-2-hochgeladen/",
+    "status": "uploaded_by_user_hash_verified_2026-11-13"
+  },
+  "filename_change": {
+    "request": "Nutzerauftrag 13.11.2026: Dateiname des Stands vor Preiserhöhung mit Angebotsnummer am Anfang wie bei gesendeten Angeboten.",
+    "scheme": "<Angebotsnummer>_price_increase_<YYYY-MM-DD_HH-MM-SS>_<sha256[0:12]>_<zufall6>.pdf (gesendet: <Angebotsnummer>_sent_…)",
+    "existing_archives": "Bereits angelegte Stände (z. B. Dokument 1532) behalten ihren Namen; unveränderbare Archive werden nicht umbenannt.",
+    "upload_files": [
+      {
+        "path": "app/Tenancy/TenantOfferArchiveWriter.php",
+        "sha256": "ab84affbc0ea4b8eb0bd615b1c7f690176445aad021254d07fee563e4cc42063",
+        "baseline_sha256": "c30d5d296160bbb7054ac8c8a71cc522b3de5d692e1d8ad0f63fbbaa95959b23"
+      }
+    ],
+    "backup": "../WeConnect-Sicherungen/20261113-preiserhoehung-archiv/stand-3-dateiname/"
+  }
+}

@@ -852,7 +852,7 @@ final class OfferValidationService
                 $blockId = (int)($dailyBlock['id'] ?? 0);
                 $name = trim((string)($dailyBlock['title'] ?? $dailyBlock['library_name'] ?? 'Frachtkosten Tagespreis'));
                 if ($blockId <= 0 || empty($context['daily_price_nested_ids'][$blockId])) {
-                    self::addIssue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'daily_price']);
+                    self::addIssue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['block_id'=>$blockId,'module'=>'daily_price']);
                 }
                 $rows = self::spotRows($dailyBlock, $snapshot?->countryOptions);
                 $tourData = $snapshot !== null ? OfferValidationSnapshot::spotData($dailyBlock) : OfferBlockDataService::effectiveInstanceData($dailyBlock);
@@ -862,11 +862,11 @@ final class OfferValidationService
                         OfferFreightTourService::fromPost(['spot_tours_marker'=>1, 'spot_tours'=>$tours], [], ($snapshot !== null ? $snapshot->countryOptions : CountryCatalogService::options(\App\Core\Database::pdo())));
                         self::addIssue($result,'green','Tourangebot vollständig','Start- und Endpunkt, Lade- und Entladestellen sowie Tourtarife sind erfasst.','','',['module'=>'daily_price']);
                     } catch (\InvalidArgumentException $exception) {
-                        self::addIssue($result,'red','Tourangebot unvollständig',$exception->getMessage(),'/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tour ergänzen',['module'=>'daily_price']);
+                        self::addIssue($result,'red','Tourangebot unvollständig',$exception->getMessage(),'/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tour ergänzen',['block_id'=>$blockId,'module'=>'daily_price']);
                     }
                 }
                 if (!$rows && !$tours) {
-                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/Teilladung- oder Komplettladung-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
+                    self::addIssue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/Teilladung- oder Komplettladung-Relation noch eine Tour mit Angebotswerten erfasst.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['block_id'=>$blockId,'module'=>'daily_price']);
                 } else {
                     $rowsByArea = ['ltl' => [], 'ftl' => [], 'other' => []];
                     foreach ($rows as $row) {
@@ -879,7 +879,7 @@ final class OfferValidationService
                     if ($rowsByArea['ltl']) {
                         $completeLtl = array_values(array_filter($rowsByArea['ltl'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
                         if (!$completeLtl) {
-                            self::addIssue($result,'red','Stückgut-/Teilladung-Angebot unvollständig','Da Stückgut/Teilladung angeboten wird, benötigt mindestens eine Stückgut-/Teilladung-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Teilladung-Position vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Stückgut-/Teilladung-Angebot unvollständig','Da Stückgut/Teilladung angeboten wird, benötigt mindestens eine Stückgut-/Teilladung-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Teilladung-Position vervollständigen',['block_id'=>$blockId,'module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeLtl);
                             self::addIssue($result,'green','Stückgut-/Teilladung-Angebot vollständig','Verwertbare Stückgut-/Teilladung-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
@@ -888,7 +888,7 @@ final class OfferValidationService
                     if ($rowsByArea['ftl']) {
                         $completeFtl = array_values(array_filter($rowsByArea['ftl'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
                         if (!$completeFtl) {
-                            self::addIssue($result,'red','Komplettladung-Angebot unvollständig','Da Komplettladung angeboten wird, benötigt mindestens eine Komplettladung-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Komplettladung-Relation vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Komplettladung-Angebot unvollständig','Da Komplettladung angeboten wird, benötigt mindestens eine Komplettladung-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Komplettladung-Relation vervollständigen',['block_id'=>$blockId,'module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeFtl);
                             self::addIssue($result,'green','Komplettladung-Angebot vollständig','Verwertbare Komplettladung-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
@@ -897,7 +897,7 @@ final class OfferValidationService
                     if ($rowsByArea['other']) {
                         $completeOther = array_values(array_filter($rowsByArea['other'], $snapshot !== null ? static fn(array $row): bool => self::spotRowComplete($row, $snapshot->countryOptions) : [self::class, 'spotRowComplete']));
                         if (!$completeOther) {
-                            self::addIssue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['module'=>'daily_price']);
+                            self::addIssue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['block_id'=>$blockId,'module'=>'daily_price']);
                         } else {
                             $completeCount += count($completeOther);
                         }
@@ -931,7 +931,7 @@ final class OfferValidationService
             foreach ($context['regular_freight_blocks'] as $freightBlock) {
                 $blockId=(int)($freightBlock['id'] ?? 0);
                 if ($blockId <= 0 || empty($context['regular_freight_nested_ids'][$blockId])) {
-                    self::addIssue($result,'red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'regular_freight']);
+                    self::addIssue($result,'red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['block_id'=>$blockId,'module'=>'regular_freight']);
                 }
             }
     
@@ -1008,14 +1008,14 @@ final class OfferValidationService
     
                 $status=trim((string)($block['edit_status']??'open'));
                 if($status==='skipped'){
-                    self::addIssue($result,$ruleLevel('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
+                    self::addIssue($result,$ruleLevel('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['block_id'=>(int)$block['id'],'module'=>'quality']);
                     continue;
                 }
                 if($ruleActive('required_block_complete') && $status!=='complete'){
-                    self::addIssue($result,$ruleLevel('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
+                    self::addIssue($result,$ruleLevel('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['block_id'=>(int)$block['id'],'module'=>'quality']);
                 }
                 if($ruleActive('required_block_content') && !self::blockHasContent($block,$freightCountsByBlock,$snapshot?->visibleContacts)){
-                    self::addIssue($result,$ruleLevel('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['module'=>'quality']);
+                    self::addIssue($result,$ruleLevel('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/system/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['block_id'=>(int)$block['id'],'module'=>'quality']);
                 }
             }
         }

@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-12",
+  "topic": "Laufzeit-Baustein: einfache Laufzeit der enthaltenen Leistung je Angebot bearbeitbar",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 12.11.2026); gemeinsamer Code, kein Schalter",
+  "migration": null,
+  "order": "keine Migration. Zuerst die drei Services (OfferTransitScaleService, OfferBlockDataService, OfferBlockEditSaveService), zuletzt app/Views/offers/service-options/transit-form.php.",
+  "upload_files": [
+    { "path": "app/Services/OfferTransitScaleService.php", "sha256": "23eac08886315818bf58425a2b3e0c308954e04bc9e795f9897067260979304f" },
+    { "path": "app/Services/OfferBlockDataService.php", "sha256": "48e3bb4dbeeb3974b8c218769107f360cd127b0dfcb44537652d58c1445c4a00" },
+    { "path": "app/Services/OfferBlockEditSaveService.php", "sha256": "5df8b73b2ca15ba4bbedb08fd54d99641d0e069b3fed163b77344f831be1d104" },
+    { "path": "app/Views/offers/service-options/transit-form.php", "sha256": "957132eb726c657ca1a5743ffb5f623726867d711487209f81c747d9b52c35ab" }
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_transit_time_override_test.php"
+  ],
+  "server_comparison": "Vor Übernahme: alle vier Bestandsdateien hashgleich mit dem lokalen Ausgangsstand (prod-read hash, 12.11.2026).",
+  "backup": "../WeConnect-Sicherungen/20261112-laufzeit-je-angebot/",
+  "evidence": "_manual/nachweise/laufzeit-je-angebot-20261112/",
+  "open": [
+    "Nutzerupload",
+    "Angebot 781 / Baustein 13572: Nutzer trägt „48 - 72 Stunden“ in das neue Feld ein und entfernt die Staffelzeile selbst",
+    "Produktivprüfung: Feld „Laufzeit“ über der Staffel-Datenbasis, vorbelegt; Speichern/Neuladen; PDF zeigt den Angebotswert; Desktop/Handy"
+  ]
+}

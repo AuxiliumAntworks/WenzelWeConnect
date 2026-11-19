@@ -188,7 +188,7 @@ final class TenantOfferDelivery
                 $pdf=(new TenantOfferArchive($this->pdo,$this->root))->forWorkflow($actor,$tenant,$offer,$document,'pdf.send');$sha256=hash('sha256',$pdf);
                 if(!$contactNotices){
                 $archive=new TenantOfferArchiveWriter($this->pdo,$this->root);$document=$archive->append($actor,$tenant,$offer,'sent',$pdf);
-                $s=$this->pdo->prepare("UPDATE offers SET status=IF(status='accepted','accepted','sent'),sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status NOT IN ('requested','rejected') AND status IN ('draft','created','calculation','review','ready','change_requested','approved','sent','accepted')");
+                $s=$this->pdo->prepare("UPDATE offers SET status=IF(status='accepted','accepted','sent'),sent_at=COALESCE(sent_at,NOW()),updated_at=NOW(),updated_by=? WHERE tenant_id=? AND id=? AND approval_status NOT IN ('requested','rejected') AND status IN ('draft','prepared','created','calculation','review','ready','change_requested','approved','sent','accepted')");
                 $s->execute([$actor,$tenant,$offer]);if($s->rowCount()!==1)throw new PermissionConflict('Der Angebotsstand wurde inzwischen geändert.');
                 }
             }

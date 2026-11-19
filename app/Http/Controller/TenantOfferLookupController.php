@@ -41,7 +41,7 @@ final class TenantOfferLookupController extends AbstractController
                         $items[]=['id'=>(int)$row['id'],'customer_id'=>$customer,'label'=>$label,'address'=>$address,'display'=>$label.' · '.$address,'is_default'=>(int)($row['is_default']??0)];
                     }
                 }else{
-                    $s=$pdo->prepare("SELECT id,first_name,last_name,title,email,phone,mobile,position,department,customer_address_id,is_primary,is_offer_contact FROM customer_contacts WHERE customer_id=? AND COALESCE(status,'active') IN ('','active') ORDER BY last_name,first_name,id");$s->execute([$customer]);
+                    $s=$pdo->prepare("SELECT id,first_name,last_name,title,email,phone,mobile,position,department,customer_address_id,is_primary,is_offer_contact FROM customer_contacts WHERE customer_id=? AND COALESCE(status,'active') IN ('','active')".\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,'')." ORDER BY last_name,first_name,id");$s->execute([$customer]);
                     foreach($s->fetchAll(\PDO::FETCH_ASSOC) as $row){
                         if($query!==''&&!str_contains(mb_strtolower(implode(' ',array_map('strval',$row))),mb_strtolower($query)))continue;
                         $name=\App\Services\PersonNameService::listLabel($row);

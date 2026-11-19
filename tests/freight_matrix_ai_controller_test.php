@@ -33,7 +33,9 @@ controllerCheck($calls===1&&$response['error']===''&&$response['result']['previe
 controllerCheck(Draft::snapshot($pdo,1,10)===$before,'recognition changed offer');
 controllerCheck($response['result']['preview']['country_code']==='DE'&&$response['post']['freight_sender_country']==='AT'&&Draft::get($response['token'],1,10)['post']['freight_destination_country']==='DE','Destination, sender or draft context lost');
 controllerCheck($_SESSION['freight_import_draft_1_10']['excel_matrix_data']===$source,'source not preserved');
-$tests=[['freight_destination_country'=>''],['freight_destination_country'=>['DE']],['freight_ai_action'=>'unknown'],['freight_sender_zip'=>''],['freight_load_unit_code'=>'OLD'],['matrix_import_price_basis'=>''],['excel_matrix_data'=>['invalid']],['freight_sender_city'=>str_repeat('a',501)],['freight_ai_action'=>'confirm','freight_ai_token'=>'invalid']];
+// Nutzerentscheidung 12.11.2026: Absender-PLZ/-Ort freiwillig.
+$_POST=array_replace($base,['freight_sender_zip'=>'','freight_sender_city'=>'']);$out=json_decode($controller->handle($pdo,1,10),true);controllerCheck($out['error']===''&&$calls===2,'empty sender zip/city rejected');$calls=1;
+$tests=[['freight_destination_country'=>''],['freight_destination_country'=>['DE']],['freight_ai_action'=>'unknown'],['freight_sender_country'=>''],['freight_load_unit_code'=>'OLD'],['matrix_import_price_basis'=>''],['excel_matrix_data'=>['invalid']],['freight_sender_city'=>str_repeat('a',501)],['freight_ai_action'=>'confirm','freight_ai_token'=>'invalid']];
 foreach($tests as $case){$_POST=array_replace($base,$case);$out=json_decode($controller->handle($pdo,1,10),true);controllerCheck($out['error']!==''&&$calls===1,'invalid request called provider or succeeded');}
 $_POST=$base;$_FILES=['freight_ai_file'=>['error'=>UPLOAD_ERR_OK,'tmp_name'=>'/etc/passwd','name'=>'matrix.csv']];
 $out=json_decode($controller->handle($pdo,1,10),true);controllerCheck(str_contains($out['error'],'entweder')&&$calls===1,'ambiguous input accepted');

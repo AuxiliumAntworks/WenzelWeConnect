@@ -25,11 +25,13 @@ $errorPage=$root.'/public'.$errorDocument[1];
 check(is_file($errorPage)&&is_readable($errorPage));
 $errorHtml=file_get_contents($errorPage);
 check(str_contains($errorHtml,'<html lang="de">')&&!str_contains($errorHtml,'<?'));
+// GlobalMind domain released 16.11.2026: no fixed host lock in Apache or bootstrap; tenant domains are
+// locked data-driven by TenantDomain::enforceWorkspaceLock() (tests/tenant_workspace_mariadb_test.php).
+check(!str_contains($apache,'global-mind'));
+check(!method_exists(TenantDomain::class,'enforceSetupLock'));
+check(!str_contains((string)file_get_contents($root.'/app/bootstrap.php'),'enforceSetupLock'));
 foreach(['/','/system/login/','/angebot?token=invalid'] as $path){
-    $code='$_SERVER["HTTP_HOST"]="weconnect.global-mind.at";$_SERVER["REQUEST_URI"]='.var_export($path,true).';register_shutdown_function(function(){echo " STATUS=".http_response_code();});require '.var_export($root.'/app/bootstrap.php',true).';echo "UNREACHABLE";';
-    $output=shell_exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code));
-    check(str_contains($output,'STATUS=503')&&!str_contains($output,'UNREACHABLE'));
+    $code='$_SERVER["HTTP_HOST"]="weconnect.global-mind.at";$_SERVER["REQUEST_URI"]='.var_export($path,true).';$_SERVER["SCRIPT_NAME"]="/index.php";require '.var_export($root.'/app/bootstrap.php',true).';echo "REACHED";';
+    check(str_contains((string)shell_exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code)),'REACHED'));
 }
-$code='$_SERVER["HTTP_HOST"]="weconnect.global-mind.at:8088";require '.var_export($root.'/app/bootstrap.php',true).';echo "UNREACHABLE";';
-check(!str_contains((string)shell_exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code)),'UNREACHABLE'));
-echo "Tenant domains: exact host mapping, canonical URLs, hostile hosts and early setup lock passed.\n";
+echo "Tenant domains: exact host mapping, canonical URLs, hostile hosts and released GlobalMind host passed.\n";

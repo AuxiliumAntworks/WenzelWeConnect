@@ -139,6 +139,10 @@ final class OfferFreightSpotService
                 'relation_total_price' => $relationTotalPrice,
                 'relation_weight_mode' => $relationWeightMode,
                 'relation_total_weight_kg' => $relationTotalWeightKg,
+                ...(($relationToll = self::relationTollValue($row['relation_toll'] ?? '')) !== '' ? ['relation_toll' => $relationToll] : []),
+                ...($relationToll !== '' && self::boolValue($row['relation_toll_extra'] ?? '0') ? ['relation_toll_extra' => '1'] : []),
+                // „vice versa“ nur bei Komplettladung (Nutzerauftrag 11.11.2026); Bestandszeilen bleiben ohne Schlüssel.
+                ...($spotType === 'ftl' && self::boolValue($row['vice_versa'] ?? '0') ? ['vice_versa' => '1'] : []),
                 'adr' => $adrFlag ? '1' : '0',
                 'b2c' => $b2cFlag ? '1' : '0',
                 'aviso' => $avisoFlag ? '1' : '0',
@@ -300,6 +304,8 @@ final class OfferFreightSpotService
                         'relation_total_price' => $relationPriceMode === 'total' ? $relationTotalPrice : '',
                         'relation_weight_mode' => $relationWeightMode,
                         'relation_total_weight_kg' => $relationWeightMode === 'total' ? $relationTotalWeightKg : '',
+                        'relation_toll' => self::relationTollValue($rel['toll'] ?? ''),
+                        'relation_toll_extra' => !empty($rel['toll_extra']) ? '1' : '0',
                         'adr' => $relFlags['adr'],
                         'b2c' => $relFlags['b2c'],
                         'aviso' => $relFlags['aviso'],
@@ -362,6 +368,9 @@ final class OfferFreightSpotService
                         'pallet_height_cm' => '',
                         'description' => implode("\n", array_filter($flags)),
                         'price' => trim((string)($rel['price'] ?? '')),
+                        'relation_toll' => self::relationTollValue($relation['toll'] ?? ''),
+                        'relation_toll_extra' => !empty($relation['toll_extra']) ? '1' : '0',
+                        'vice_versa' => !empty($relation['vice_versa']) ? '1' : '0',
                         'adr' => $relFlags['adr'],
                         'b2c' => $relFlags['b2c'],
                         'aviso' => $relFlags['aviso'],
@@ -482,6 +491,8 @@ final class OfferFreightSpotService
                     'total_price' => (string)($row['relation_total_price'] ?? ''),
                     'weight_mode' => (string)($row['relation_weight_mode'] ?? 'positions'),
                     'total_weight_kg' => (string)($row['relation_total_weight_kg'] ?? ''),
+                    'toll' => (string)($row['relation_toll'] ?? ''),
+                    'toll_extra' => self::relationTollExtra($row) ? '1' : '0',
                     'positions' => [],
                 ];
             }
@@ -617,6 +628,46 @@ final class OfferFreightSpotService
             $total = ($total ?? 0.0) + self::totalPrice($row);
         }
         return $total;
+    }
+
+    /**
+     * Mautkosten je Relation (Nutzerauftrag 11.11.2026): fixer EUR-Betrag, der in jeder
+     * Zeile der Relation mitgeführt, aber je Relation nur einmal gezählt wird.
+     * Leere, ungültige, nicht positive oder überlange Eingaben ergeben keinen Mautbetrag.
+     */
+    /** Komplettladungs-Relation gilt auch in Gegenrichtung (Checkbox „vice versa“, Nutzerauftrag 11.11.2026). */
+    public static function relationViceVersa(array $row): bool {
+        return strtolower(trim((string)($row['spot_type'] ?? ''))) === 'ftl' && self::boolValue($row['vice_versa'] ?? '0');
+    }
+
+    public static function relationTollValue(mixed $value): string {
+        if (!is_scalar($value)) { return ''; }
+        $value = trim((string)$value);
+        if ($value === '' || mb_strlen($value, 'UTF-8') > 40) { return ''; }
+        return self::priceFloat($value) > 0 ? $value : '';
+    }
+
+    public static function relationToll(array $row): float {
+        $value = self::relationTollValue($row['relation_toll'] ?? '');
+        return $value !== '' ? self::priceFloat($value) : 0.0;
+    }
+
+    /** „Maut extra ausweisen“: eigene Zeile „zzgl. Mautkosten“, in keiner Summe enthalten. */
+    public static function relationTollExtra(array $row): bool {
+        return self::relationToll($row) > 0 && self::boolValue($row['relation_toll_extra'] ?? '0');
+    }
+
+    /** Mautanteil, der in Relations-, Transportart- und Paketsummen eingeht. */
+    public static function relationTollInTotal(array $row): float {
+        return self::relationTollExtra($row) ? 0.0 : self::relationToll($row);
+    }
+
+    /** Positionssumme zuzüglich eingerechneter Maut; null, wenn weder Preis noch eingerechnete Maut erfasst ist. */
+    public static function relationTotalWithToll(array $rows): ?float {
+        $total = self::relationTotalPrice($rows);
+        $first = $rows ? (array)reset($rows) : [];
+        $toll = self::relationTollInTotal($first);
+        return $toll > 0 ? ($total ?? 0.0) + $toll : $total;
     }
 
     /**

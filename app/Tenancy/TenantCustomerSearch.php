@@ -9,7 +9,8 @@ final class TenantCustomerSearch
     public function __construct(private PDO $pdo) {}
     public function search(int $tenant,string $query,?int $id=null,int $exclude=0,bool $enforceOperationalStatus=true): array
     {
-        ['where'=>$where,'params'=>$params]=self::criteria($tenant,$query,$id,$exclude,$enforceOperationalStatus);
+        // TL-Matchcode durchsuchbar, sobald die Spalte existiert (Nutzerauftrag 19.11.2026, Migration 525).
+        ['where'=>$where,'params'=>$params]=self::criteria($tenant,$query,$id,$exclude,$enforceOperationalStatus,matchCode:\App\Core\DatabaseSchema::cachedHasColumn($this->pdo,'customers','tl_match_code'));
         $s=$this->pdo->prepare('SELECT c.id,c.name,c.main_customer_number AS number,c.city,c.zip,c.street,c.country_code,c.address_quality_status,c.address_quality_reason,c.address_quality_source,cr.default_processor_contact_id,cr.default_sales_contact_id FROM customers c LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=:tenant WHERE '.implode(' AND ',$where).' ORDER BY c.name,c.id LIMIT 20');
         $s->execute($params);$items=$s->fetchAll(PDO::FETCH_ASSOC);
         foreach($items as &$item){
@@ -21,7 +22,7 @@ final class TenantCustomerSearch
         return $items;
     }
     /** SQL criteria shared by operational pickers; callers add their action filter in the same query. */
-    public static function criteria(int $tenant,string $query,?int $id=null,int $exclude=0,bool $enforceOperationalStatus=true,bool $excludeBlocked=true,bool $tokenize=true): array
+    public static function criteria(int $tenant,string $query,?int $id=null,int $exclude=0,bool $enforceOperationalStatus=true,bool $excludeBlocked=true,bool $tokenize=true,bool $matchCode=false): array
     {
         if(mb_strlen($query)>200)throw new \InvalidArgumentException('Suchtext zu lang.');
         $where=['(cr.status IS NULL OR cr.status<>\'archived\')'];$params=[':tenant'=>$tenant];
@@ -30,7 +31,7 @@ final class TenantCustomerSearch
         if($exclude>0){$where[]='c.id<>:exclude';$params[':exclude']=$exclude;}
         foreach(($tokenize?(preg_split('/[\s,]+/u',trim($query),-1,PREG_SPLIT_NO_EMPTY)?:[]):[trim($query)]) as $i=>$term) {
             $parts=[];$needle='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
-            foreach(['name','main_customer_number','city','zip','uid_number','email'] as $field){$key=':q_'.$field.'_'.$i;$parts[]="c.$field LIKE $key ESCAPE '!'";$params[$key]=$needle;}
+            foreach(array_merge(['name','main_customer_number','city','zip','uid_number','email'],$matchCode?['tl_match_code']:[]) as $field){$key=':q_'.$field.'_'.$i;$parts[]="c.$field LIKE $key ESCAPE '!'";$params[$key]=$needle;}
             $where[]='('.implode(' OR ',$parts).')';
         }
         return ['where'=>$where,'params'=>$params];

@@ -1,3 +1,19 @@
+## 12.11.2026 – Ist-Stand Angebote und Konzept C-II-d
+
+**Lesend geprüft am 12.11.2026 (Server-Hash, SQL, Schalter); überholt die Aussagen zum Angebotsbetrieb im Abschnitt 02.11. unten:**
+- `TENANT_OFFER_READS=1` live und lokal. Bereichsfreigabe Angebote: **WeCombi seit 09.11.2026 frei (20 Angebote)**, Global Mind und Wenzel nicht. Der Angebots-Mandantenpfad ist damit für WeCombi produktiv aktiv.
+- Wenzel: Angebote und Kunden durch `TenantAreaReleases::LEGACY_OWNER_PENDING` nicht freischaltbar (servergleich).
+- T3 (Vorlagenkopien) ist hochgeladen und für Global Mind und WeCombi angewendet.
+- 22 Routendeklarationen unter `/system/offers*` ohne `tenantReady` (servergleich). Konzept mit offenen Entscheidungen D1–D12: `mandantenfaehigkeit/paket-c2d-uebriges-konzept-2026-11-12.md`. Danach Schritt 3 „Wenzel-Angebote umschalten“.
+
+**Nutzerentscheidungen 12.11.2026 – Grundmandant (globale Regel in `AGENTS.md`, „Globale Grundwerte und Grundmandant“):**
+- Die nachträgliche Mandanteneinführung wird so korrigiert, als hätte es immer einen Grundmandanten gegeben, von dem alle Mandanten abgeleitet werden.
+- **Der Grundmandant ist ein neutraler, nicht operativer Mandant**, der Grundwerte und gemeinsame Kataloge hält. Wenzel, Global Mind und WeCombi werden gleich behandelt und davon abgeleitet; der Sonderweg „Bestandsmandant“ (`legacy_owner`) entfällt schrittweise. Grundwerte werden nur nach Rückfrage befüllt, welche Werte übernommen werden.
+- **Reihenfolge:** C-II-d Teilpaket d1 (D9, D11, D12; behebt Fehler im laufenden WeCombi-Betrieb) fertigstellen, danach eigenes Konzept „Grundmandant“ mit Bestandsaufnahme – vor C-II-d d3 (Kataloge) und vor der Wenzel-Umschaltung.
+- **D2** (Katalogpflege nur durch Wenzel) ist bis zu diesem Konzept zurückgestellt.
+
+**Nutzerentscheidung 12.11.2026 – Preiswartung:** Die Preiswartung erfolgt auf Angebotsebene („Preise erhöhen“ je Angebot, mandantenfähig) und bleibt so. **Globale Wartungen sind ein gesondertes Projekt** (offen, nicht beauftragt). Bekanntes Risiko für dieses Projekt: Die globale Seite `/system/settings/price-adjustments` ändert beim Anwenden Angebotsinhalte und Tarifsätze aller Mandanten; produktiv wurde sie bis 12.11.2026 nie ausgeführt (`price_adjustment_runs` leer).
+
 ## 02.11.2026 – Projektstatus-Fortschreibung (Wiederaufnahme Mandantenfähigkeit)
 
 Zusammenführung der Arbeitspakete seit der letzten Fortschreibung der Arbeitsliste (12./19.10.2026). **Grundlage ausschließlich die lokalen Paketdokumente, `_manual/CHANGELOG.md`, Uploadmanifeste und der lokale Git-Stand; in dieser Fortschreibung kein Server-, Datenbank- oder Konfigurationszugriff.** Angaben „serverseitig bestätigt“ stammen aus den jeweils genannten früheren lesenden Abgleichen und sind kein aktueller Produktivnachweis.
@@ -753,7 +769,7 @@ Offen bleiben sämtliche direkten Datei-/Download-/öffentlichen Dokumentzugriff
 
 ### Umsatzvorschau beim Unternehmen, 21.09.2026
 
-Migration 022 ergänzt `revenue_facts.tenant_id` mit verifizierter Wenzel-Erstzuordnung. `TenantCustomerRevenue` bindet Jahresauswahl, Zähler und Summen an aktiven Mandanten/Kunden, explizites Leserecht **revenue**, persönliche Ausnahmen und aktive Freigaben. Fremde Adressen oder widersprüchliche externe Kunden-/Quellenzuordnungen werden ausgeschlossen. Zusätzlich bleibt `revenue.view` erforderlich. Keine automatische Rechtevergabe.
+Migration 022 ergänzt `revenue_facts.tenant_id` mit verifizierter Wenzel-Erstzuordnung. **Korrektur 19.11.2026 (Ist-Prüfung):** Diese „Migration 022“ existiert nur als lokales Pilotskript `tools/local-test/tenant-revenue-ownership.sql`, nicht unter `_database/migrations/`; produktiv hat `revenue_facts` keine Mandantenspalte. Umsatzdaten werden mit Migration 523 geleert; die Mandantenfähigkeit des Umsatzmoduls ist mit Migration 524 bereitgestellt (Entscheidungen 19.11.2026: Mandant aus der Quelle über den Translogica-Umsatzteil, Modul und Kundenseite gefiltert, Schlüsselpflege global, Fachbereich „Umsätze“ in den Mandantenfreigaben, Notschalter TENANT_REVENUE_READS; Details `_manual/umsatz-mandantenfaehig.md`; Shipping.net liefert derzeit nur Wenzel-Umsätze, Mandant beim künftigen Import als Einstellung je Quelle/Profil; offen: Eindeutigkeitsschlüssel mit Mandant beim TL-Import). `TenantCustomerRevenue` bindet Jahresauswahl, Zähler und Summen an aktiven Mandanten/Kunden, explizites Leserecht **revenue**, persönliche Ausnahmen und aktive Freigaben. Fremde Adressen oder widersprüchliche externe Kunden-/Quellenzuordnungen werden ausgeschlossen. Zusätzlich bleibt `revenue.view` erforderlich. Keine automatische Rechtevergabe.
 
 Separate Teilansicht `customers/tenant-revenue.php`, angebunden über `CustomerShowService` und `customers/show.php`: Umsatz, Kosten und Deckungsbeitrag getrennt je Währung und Quelle, explizite Mandantenkennung in Zeitraumlinks. Keine Konzernaggregation, globalen Jahrespräferenzen, Rohdaten oder Buchungs-/Exportlinks im lokalen Pilot. Datenbank-, View-, Struktur-, Design- und Browserregressionen bestanden; Betrieb siehe Handbuch 29.
 

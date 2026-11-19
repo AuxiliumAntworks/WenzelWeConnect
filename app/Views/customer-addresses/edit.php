@@ -10,7 +10,12 @@ echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.
 foreach ($customerAddressTypeLabels as $key => $label) {
     echo '<option value="'.e($key).'"'.selected($addressData['address_type'], $key).'>'.e($label).'</option>';
 }
-echo '</select></div>';
+echo '</select>';
+// Kennzeichen „Rechnungsadresse“ direkt unter „Adresstyp“ (freigegeben 19.11.2026, Migration 527).
+if (!empty($billingInstalled)) {
+    echo '<input type="hidden" name="is_billing_form" value="1"><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="is_billing" value="1" id="customerAddressIsBilling"'.checked(!empty($addressData['is_billing'])).'> Rechnungsadresse</label>';
+}
+echo '</div>';
 foreach (['label'=>'Bezeichnung','name'=>'Name/Firma','street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region'] as $name => $label) {
     if ($name === 'name') {
         echo '<div class="uk-width-1-1"><div class="wc-form-grid">';
@@ -44,10 +49,27 @@ echo '<div class="uk-width-1-1"><label for="default-loading-note">Ladezeiten –
     <hr>
     <h3 class="w-section-title" id="customer-address-translogica">Translogica</h3>
     <div class="wc-form-grid" role="group" aria-labelledby="customer-address-translogica">
+        <?php if (!empty($tlTenantNumbersEnabled)): ?>
+        <?php // TL-/BMD-Nummer je Mandant, immer alle Mandanten untereinander (Nutzerentscheidung 19.11.2026). ?>
+        <?php foreach ($tlTenants as $tlTenantId => $tlTenantName): $tlEditable = in_array((int)$tlTenantId, $tlEditableTenants ?? [], true); ?>
+        <div class="wc-field">
+            <label for="customer-address-tl-number-<?= (int)$tlTenantId ?>">TL-/BMD-Nummer <?= e($tlTenantName) ?></label>
+            <input class="wc-input" id="customer-address-tl-number-<?= (int)$tlTenantId ?>"<?= $tlEditable ? ' name="tl_numbers['.(int)$tlTenantId.']"' : ' readonly' ?> maxlength="100" value="<?= e((string)($tlTenantValues[$tlTenantId] ?? '')) ?>" aria-describedby="customer-address-tl-help-<?= (int)$tlTenantId ?>">
+            <div class="wc-field__help" id="customer-address-tl-help-<?= (int)$tlTenantId ?>"><?= $tlEditable ? 'Eindeutiger Umsatzschlüssel je Mandant; entspricht der BMD-Nummer.' : 'Nur im Mandanten '.e($tlTenantName).' änderbar.' ?></div>
+        </div>
+        <?php endforeach; ?>
+        <?php else: ?>
         <div class="wc-field">
             <label for="customer-address-tl-number">TL-/BMD-Nummer</label>
             <input class="wc-input" id="customer-address-tl-number" name="translogica_customer_number" maxlength="100" value="<?= e((string)($translogicaAddress['source_customer_number'] ?? '')) ?>" aria-describedby="customer-address-tl-help">
             <div class="wc-field__help" id="customer-address-tl-help">TL-Kundennummer dieser Adresse; eindeutiger Umsatzschlüssel. Entspricht der BMD-Nummer.</div>
+        </div>
+        <?php endif; ?>
+        <?php // TL-Matchcode nur lesend; befüllt vom Translogica-Abgleich (Nutzerauftrag 19.11.2026, Migration 525). ?>
+        <div class="wc-field">
+            <label for="customer-address-tl-match-code">TL-Matchcode</label>
+            <input class="wc-input" id="customer-address-tl-match-code" value="<?= e((string)($addressData['tl_match_code'] ?? '')) ?>" readonly placeholder="Noch kein Matchcode" aria-describedby="customer-address-tl-match-code-help">
+            <div class="wc-field__help" id="customer-address-tl-match-code-help">aus Translogica</div>
         </div>
         <input type="hidden" name="translogica_address_number" value="<?= e((string)($translogicaAddress['external_address_id'] ?? '')) ?>">
     </div>

@@ -112,7 +112,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-width-1-4@m"><label>Absender-/Standortlogik</label><input class="uk-input" name="zone_model_sender_location" value="'.e(($set['zone_model_sender_location'] ?? '') ?: ($set['country_scope'] ?? '')).'" placeholder="z.B. Premstätten"></div>';
     echo '<div class="uk-width-1-2@m"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="pallet_type_code">';
     echo '<option value="">Bitte wählen …</option>';
-    foreach ($palletTypeOptions as $pt) {
+    foreach (\App\Services\LoadUnitOptionOrder::sortRows($palletTypeOptions, [\App\Services\FreightMatrixCatalogService::class, 'palletTypeSelectLabel']) as $pt) {
         echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected($set['pallet_type_code'] ?? '', $pt['code']).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($pt)).'</option>';
     }
     echo '</select><div class="w-small w-muted">Lademittel zentral unter <a href="/system/settings/package-sizes">Lademittel</a> verwalten.</div></div>';

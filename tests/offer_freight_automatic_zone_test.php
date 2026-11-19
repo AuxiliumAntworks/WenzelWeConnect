@@ -41,7 +41,7 @@ namespace {
         if ($_SESSION['freight_import_draft_1_0']['excel_matrix_data'] !== $post['excel_matrix_data']) { throw new RuntimeException('Draft data lost'); }
     }
     if (App\Services\FreightMatrixImportService::$calls !== array_fill(0,4,[true,true,'AT 8502 Premstätten',true])) { throw new RuntimeException('Automatic model creation not enabled within transaction'); }
-    foreach (['excel_matrix_data'=>'invalid','freight_sender_zip'=>'','freight_load_unit_code'=>'invalid'] as $field=>$invalid) {
+    foreach (['excel_matrix_data'=>'invalid','freight_sender_country'=>'','freight_load_unit_code'=>'invalid'] as $field=>$invalid) {
         $_POST = array_replace($post,[$field=>$invalid]);
         try { (new App\Services\OfferFreightSaveService())->handle($pdo,1,0,0); }
         catch (ZoneImportRedirect $e) { if (str_contains($e->getMessage(),'synthetic-storage-boundary')) { throw new RuntimeException('Invalid input reached storage'); } }

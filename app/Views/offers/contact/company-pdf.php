@@ -101,4 +101,5 @@
         $html .= '<tr><td style="width:50%;vertical-align:top;padding:'.$leftTop.' 8mm 0 0;">'.($left[$index] ?? '').'</td>'
             .'<td style="width:50%;vertical-align:top;padding:'.$top.' 0 0 8mm;border-left:0.1mm solid #e4e8ef;">'.($right[$index] ?? '').'</td></tr>';
     }
-    echo $html.'</table></div>';
+    // Grafiken am Bausteinende: linksbündig untereinander (OfferPdfCompanyGraphics).
+    echo $html.'</table>'.($graphicsHtml ?? '').'</div>';

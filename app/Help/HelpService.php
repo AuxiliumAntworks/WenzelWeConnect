@@ -45,6 +45,21 @@ final class HelpService
         };
     }
 
+    /**
+     * Nutzerentscheidung 18.11.2026: das Hilfedokument Budgetplanung ist für alle mit Budgetzugriff sichtbar,
+     * unabhängig vom globalen Hilfemodus. Das Hilfe-Center öffnet sich dann mit diesem einen Artikel.
+     */
+    public static function canOpenCenter(?array $user = null): bool
+    {
+        return self::canView($user) || BudgetHelpService::visible();
+    }
+
+    /** Context help button and drawer on the current page. */
+    public static function canShowContext(string $requestUri, ?array $user = null): bool
+    {
+        return self::canView($user) || (BudgetHelpService::isBudgetPath($requestUri) && BudgetHelpService::visible());
+    }
+
     public static function saveMode(string $mode): void
     {
         if (!in_array($mode, [self::MODE_OFF, self::MODE_SYSADMIN, self::MODE_ALL], true)) {

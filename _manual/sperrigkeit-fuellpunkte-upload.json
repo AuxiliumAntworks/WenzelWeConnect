@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-12",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Erweiterung Sperrigkeit-Tabelle: „||“ füllt den Zwischenraum an dieser Stelle mit Punkten (Block kompakt), kürzere Zeilen werden von links aufgefüllt (statt letzte Zelle in letzte Spalte), Hilfetext im Sperrigkeit-Formular. Alle Mandanten, alle PDF-Vorlagen.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/sperrigkeit-tabelle.md",
+  "backup": "../WeConnect-Sicherungen/20261112-sperrigkeit-fuellpunkte/",
+  "server_state_before": "Renderer/SimplePdf = Paket sperrigkeit-tabelle (Upload Nutzer 12:25 UTC); bulkiness.php/bulkiness-row.php = HEAD",
+  "upload_files": [
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "dc67ed25c2702999adcbc6662c92827f1daef52bed7f580aecf3765316a013ec",
+      "baseline_sha256": "efc314834ea980e303569f0af511a96e3147e822b1a2fcb1b8279a2fa629162a"
+    },
+    {
+      "path": "app/Views/OfferFreightBulkinessRenderer.php",
+      "sha256": "ac3f0792caedbce4385eabd7a121b9f3a233e323e4ff9539ed24374cff862250",
+      "baseline_sha256": "20ac1d332a4c2f27e64c9e10f730261a7f0aef75f7d475ce7e930a5820f93e6b"
+    },
+    {
+      "path": "app/Views/offers/freight/bulkiness.php",
+      "sha256": "f8df6aa3d8e0d481ab5d4b7de55664d0d903b937ca8a634c5401fba30a571489",
+      "baseline_sha256": "ab98eb0b22be9ec3630af0c62dcbebfd2d65dbe05ad4412b6aa0cc497b996ab6"
+    },
+    {
+      "path": "app/Views/offers/freight/bulkiness-row.php",
+      "sha256": "0e04c91649f2786481c152aac0fe0d070965a5a14da815121ff256d854a805e8",
+      "baseline_sha256": "27e6bf6687fbeede33adc3a5f1d55eb26922c83ca918fa0a7c058991310ad53e"
+    }
+  ],
+  "optional_files": [
+    {
+      "path": "tests/offer_freight_bulkiness_table_pdf_test.php",
+      "sha256": "edc723b8d62df92d175c736f6827a17f18da795fab4f0ee06dc2324c6d9fdbf3",
+      "note": "Regressionstest, für den Betrieb nicht erforderlich"
+    }
+  ],
+  "order": [
+    "app/Pdf/SimplePdf.php",
+    "app/Views/OfferFreightBulkinessRenderer.php",
+    "app/Views/offers/freight/bulkiness-row.php",
+    "app/Views/offers/freight/bulkiness.php"
+  ]
+}

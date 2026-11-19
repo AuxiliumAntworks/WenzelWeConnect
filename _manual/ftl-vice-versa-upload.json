@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-11",
+  "topic": "Tagespreis-Baustein: Checkbox „vice versa“ je Komplettladungs-Relation",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen",
+  "migration": null,
+  "order": "beliebig; keine Migration, keine Aktivierung",
+  "upload_files": [
+    {"path": "app/Views/offers/spot/ftl-relation.php", "sha256": "9704eb0303cb1b205380f3f73a74d468db5bf187fc12d532410839239fd94e27"},
+    {"path": "app/Services/OfferFreightSpotService.php", "sha256": "d122828970bcab161a9272ddb43a6cfe6b73dba08297b967ad80769c08b76fcc"},
+    {"path": "app/Views/OfferFreightSpotRenderer.php", "sha256": "065377d160d461e4cb29e6f8668f83b5bfe5c1363779e4bb2a1231c311a97771"},
+    {"path": "public/assets/admin/offer-relation-collapse.js", "sha256": "9ebee6a645d51f5d2b257a71a8558680ba18e94668038443d17391d3f70941c1"}
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_freight_spot_vice_versa_test.php",
+    "tests/offer_spot_vice_versa_browser_test.js"
+  ],
+  "server_comparison": "Vor Übernahme alle 4 Dateien per prod-read hashgleich mit dem Projektstand (inkl. Mautpaket Nachtrag 3).",
+  "backup": "../WeConnect-Sicherungen/20261111-ftl-vice-versa/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/ftl-vice-versa-20261111/",
+  "open": [
+    "Nutzerupload bzw. Prüfung, ob die Dateien bereits durch die unerklärte Synchronisierung auf dem Server sind",
+    "Produktive Sichtprüfung Editor (Desktop/Mobil) und PDF an einem vom Nutzer gewählten Angebot"
+  ]
+}

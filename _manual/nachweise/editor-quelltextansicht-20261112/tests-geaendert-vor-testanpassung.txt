@@ -1,0 +1,98 @@
+1 tests/customer_document_editor_browser_test.js
+      expected: true,
+      operator: '==',
+      diff: 'simple'
+    }
+1 tests/editor_variable_links_browser_test.js
+        at Object.<anonymous> (tests/editor_variable_links_browser_test.js:47:3) {
+      log: [],
+      name: 'Error'
+    }
+0 tests/editorjs_source_view_browser_test.js
+1 tests/editorjs_paste_browser_test.js
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47
+    
+    Node.js v26.10.0
+1 tests/editorjs_small_text_browser_test.js
+        at Object.<anonymous> (tests/editorjs_small_text_browser_test.js:85:3) {
+      log: [],
+      name: 'Error'
+    }
+1 tests/editor_variables_browser_test.js
+        at Object.<anonymous> (tests/editor_variables_browser_test.js:132:3) {
+      log: [],
+      name: 'Error'
+    }
+0 tests/full_load_labels_browser_test.js
+1 tests/intermodal_load_securing_default_browser_test.js
+      expected: '{ } Variablen|Bausteinstandard laden',
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+1 tests/intermodal_relation_duplicate_browser_test.js
+      expected: 2,
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+0 tests/mail_signature_preview_client_test.js
+1 tests/offer_additional_services_browser_test.js
+      expected: 'ltl',
+      operator: 'strictEqual',
+      diff: 'simple'
+    }
+0 tests/offer_intro_template_browser_test.js
+0 tests/offer_save_dock_pdf_browser_test.js
+0 tests/sales_assignment_request_browser_test.js
+0 tests/annual_intro_contacts_browser_test.cjs
+1 tests/customer_document_completion_browser_test.cjs
+      path: 'evidence/http/edit.html'
+    }
+    
+    Node.js v26.10.0
+1 tests/offer_sales_mobile_variables_browser_test.cjs
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      code: 'ERR_INVALID_ARG_TYPE'
+    }
+1 tests/customer_document_action_http_browser_test.cjs
+    The expression evaluated to a falsy value:
+    
+      assert.ok(input&&out)
+0 tests/annual_intro_revision_browser_test.cjs
+1 tests/customer_document_feedback_browser_test.cjs
+      expected: true,
+      operator: '==',
+      diff: 'simple'
+    }
+1 tests/offer_processor_mobile_fallback_browser_test.cjs
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      code: 'ERR_INVALID_ARG_TYPE'
+    }
+1 tests/offer_signature_image_variable_browser_test.cjs
+        at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:33:47 {
+      code: 'ERR_INVALID_ARG_TYPE'
+    }
+0 tests/offer_address_ai_browser_test.cjs
+0 tests/cooperation_edit_view_test.php
+0 tests/cooperation_mail_view_test.php
+0 tests/editor_variable_catalog_test.php
+0 tests/intermodal_relation_extension_test.php
+1 tests/lead_history_editor_test.php
+    Das geänderte Lead-JavaScript benötigt eine neue Cache-Version.
+    Die geänderte Editor-Initialisierung benötigt eine neue Cache-Version.
+255 tests/offer_address_ai_routes_test.php
+    #4 app/Http/routes.php(613): App\Tenancy\TenantCustomerDocumentMode::selected()
+    #5 tests/offer_address_ai_routes_test.php(4): require('/private/tmp/cl...')
+    #6 {main}
+      thrown in app/Core/AuditedPDO.php on line 16
+255 tests/offer_additional_transit_test.php
+    Stack trace:
+    #0 tests/offer_additional_transit_test.php(50): {closure:tests/offer_additional_transit_test.php:8}(false, 'PDF omitted edi...')
+    #1 {main}
+      thrown in tests/offer_additional_transit_test.php on line 8
+0 tests/tenant_cooperation_intro_view_test.php
+0 tests/tenant_offer_cooperation_create_view_test.php
+0 tests/tender_result_text_controller_test.php

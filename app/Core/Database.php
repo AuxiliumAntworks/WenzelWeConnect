@@ -14,6 +14,12 @@ final class Database
         catch (\Throwable) { return null; }
     }
 
+    /** Bereits geöffnete gemeinsame Verbindung oder null; baut nie eine Verbindung auf. */
+    public static function currentPdo(): ?PDO
+    {
+        return self::$pdo;
+    }
+
     public static function pdo(): PDO
     {
         if (self::$pdo instanceof PDO) {

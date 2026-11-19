@@ -7,8 +7,9 @@ if ($basisDescription !== '') {
     $html .= '<p class="muted" style="margin:0 0 6px 0;">'.nl2br(htmlspecialchars($basisDescription)).'</p>';
 }
 $weightColumnHeaders = ($group['tariff_basis'] ?? '') === 'IBC_DESTINATIONS' ? null : \App\Views\FreightMatrixPdfHeaders::weightColumns($group['zones']);
-$hasPlzRow = false;
-foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
+// Nutzerauftrag 12.11.2026: zweite Kopfzeile mit Gebiets-Freitext und/oder PLZ („Gebiet“, „PLZ“, „Gebiet / PLZ“).
+$matrixBasis = (string)($group['tariff_basis'] ?? '');
+$areaRow = \App\Views\FreightMatrixPdfHeaders::areaRow($group['zones'], $matrixBasis, $weightColumnHeaders !== null);
 $zoneCount = max(1, count($group['zones']));
 // mPDF verteilt Spalten bei langen PLZ-/Zonentexten nicht immer exakt nach colgroup.
 // Daher werden feste Prozentbreiten zusätzlich direkt auf jede Kopf- und Datenzelle geschrieben.
@@ -45,17 +46,16 @@ foreach ($group['zones'] as $_zone) {
 if ($hasHints) { $html .= '<col style="'.$hintColStyle.'">'; }
 $html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$firstCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">'.htmlspecialchars($firstColumnLabel).'</th>';
 foreach ($group['zones'] as $zoneId => $zone) {
-    $label = trim((string)($zone['label'] ?? ''));
-    if (!in_array(($group['tariff_basis'] ?? ''), ['PARCEL_COUNTRIES','IBC_DESTINATIONS', \App\Services\FreightMatrixPalletToll::BASIS], true) && $label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
+    $label = \App\Views\FreightMatrixPdfHeaders::zoneHeading($zone, $matrixBasis);
     $headerHtml = $weightColumnHeaders !== null ? nl2br(htmlspecialchars($weightColumnHeaders[$zoneId]), false) : htmlspecialchars($label);
     $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'text-align:right;'.($weightColumnHeaders !== null ? 'vertical-align:top;' : '').'">'.$headerHtml.'</th>';
 }
 if ($hasHints) { $html .= '<th style="'.$hintCellStyle.($weightColumnHeaders !== null ? 'vertical-align:bottom;' : '').'">Hinweis</th>'; }
 $html .= '</tr>'.$matrixRuleRow;
-if ($hasPlzRow) {
-    $html .= '<tr><th style="'.$firstColStyle.$firstCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZ</th>';
-    foreach ($group['zones'] as $zone) {
-        $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.$zone['plz_html'].'</th>';
+if ($areaRow !== null) {
+    $html .= '<tr><th style="'.$firstColStyle.$firstCellStyle.'font-weight:bold;color:#555;vertical-align:top;">'.htmlspecialchars($areaRow['label']).'</th>';
+    foreach ($group['zones'] as $zoneId => $zone) {
+        $html .= '<th class="pdf-table-numeric" style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.implode('<br>', array_map(static fn(string $line): string => htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $areaRow['cells'][$zoneId] ?? [])).'</th>';
     }
     if ($hasHints) { $html .= '<th style="'.$hintCellStyle.'"></th>'; }
     $html .= '</tr>';

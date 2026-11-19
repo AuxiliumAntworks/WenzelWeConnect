@@ -1,0 +1,184 @@
+{
+  "topic": "cas-crm-mssql-entfernung",
+  "date": "2026-11-18",
+  "request": "MSSQL_CONTACTS_* in TRANSLOGICA_* umbenennen (Datenbank TL_WEU), CAS-CRM-Altfunktion jetzt entfernen, Treiberprüfung behalten, Alt-Tabellen per Migration löschen",
+  "tenant_scope": "alle Mandanten (globale Systemfunktion für Sysadmin/Superadmin, keine Mandantendaten)",
+  "status": "hochgeladen (37 Dateien hashgleich, geprüft 18.11.2026); 8 Altdateien und Cron-Ordner am 18.11.2026 vom Agenten nach ausdrücklicher Freigabe auf dem Server gelöscht (vorher Hashabgleich mit Sicherung, lokal identisch gelöscht); Migration 517 ausgeführt (Tabellen nicht mehr vorhanden); Server-.env umgestellt (TRANSLOGICA_ENABLED=1, TRANSLOGICA_DATABASE=TL_WEU, MSSQL_CONTACTS_* entfernt; Anmeldung tl_reader auf TL_WEU über TRANSLOGICA_* erfolgreich, geprüft 18.11.2026); Plesk-Aufgabe MSSQL-Adressjobs nicht (mehr) vorhanden (Nutzer-Screenshot 18.11.2026); visuelle Abnahme offen",
+  "migration": "_database/migrations/517_drop_cas_crm_mssql_address_tables.sql – produktiv einzeln ausführen (3 Anweisungen), NICHT tools/migrate.php migrate; erst NACH dem Code-Upload",
+  "order": [
+    "Plesk: geplante Aufgabe „MSSQL-Adressjobs“ (public/cron/mssql-address-jobs/index.php, jede Minute) löschen, falls eingerichtet",
+    "upload_files hochladen",
+    "delete_files auf dem Server löschen",
+    "Server-.env: MSSQL_CONTACTS_* → TRANSLOGICA_* umbenennen, TRANSLOGICA_DATABASE=TL_WEU, übrige MSSQL_CONTACTS_*-Zeilen löschen; Werte sonst unverändert",
+    "517 einzeln ausführen; Kontrolle: SHOW TABLES LIKE 'mssql_address%' leer",
+    "Abnahme: Einstellungsübersicht + beide Menüs ohne „MSSQL-Datenbank“; /system/system/mssql-drivers zeigt Translogica-Konfiguration (TL_WEU); /system/system/mssql-contacts = 404; Cron-Übersicht ohne MSSQL-Adressjobs"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-cas-crm-mssql-entfernung/ (36 Serverdateien hashgleich, 3 Tabellen als JSON, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "composer check OK",
+    "Navigations-, Cron- und Routentests: Arbeitskopie = Ausgangsstand (bekannte rote Tests mit identischer Meldung)",
+    "Migration 517 zweimal gegen isolierte MariaDB mit produktiven Tabellendefinitionen OK",
+    "Visuelle Prüfung Desktop/Mobil nicht durchgeführt (nach Upload prüfen)"
+  ],
+  "local_env": "lokale .env Zeilen 72–79 auf TRANSLOGICA_* umbenannt, TL_WEU; .env ist nicht Teil des Uploads",
+  "upload_files": [
+    {
+      "path": "_database/migrations/517_drop_cas_crm_mssql_address_tables.sql",
+      "sha256": "d5355719a6d77ddda3fe5da7cc44f49e1960814386b796986e8d28add909f761"
+    },
+    {
+      "path": "_docs/externe-quellen.md",
+      "sha256": "4373389d8c875ae2f890802bcdeb4c6285720fdaa5f527430d76e533f8eb2555"
+    },
+    {
+      "path": "_manual/04-betrieb-und-backup.md",
+      "sha256": "d7199718463428b51fa783b0dbf9ec8fdc89829b4f59ccc09f07336f2b5fedcd"
+    },
+    {
+      "path": "_manual/06-integrationen.md",
+      "sha256": "e8ed17b33c1427ef8ee28de9ff79eb16651649609bc401248dd440eac7ba07e7"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "72e335120f3c62343ca69f9b632271863ebb43b5d39317524dc468a6da050693"
+    },
+    {
+      "path": "_manual/cas-crm-mssql-entfernung.md",
+      "sha256": "d570b3772be7c1ffff07063ee728bb6ecb935fccd4d4238e792bae28fa0b1adc"
+    },
+    {
+      "path": "_manual/env.example",
+      "sha256": "a2553ab1d8e530f254e18b73f107fa34e58dc2d3c84a11cbc7de5cc05a51638a"
+    },
+    {
+      "path": "_manual/translogica-verbindungstest.md",
+      "sha256": "a43242351902fec7c5f5e8d1f00598283d42cd79a8a02654dc7171950ec8b92e"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "6fba65574bb44fd8eb29d081bb12927c7f5c64376f9a7fb60d83602dce2f2a76"
+    },
+    {
+      "path": "app/External/TranslogicaConfig.php",
+      "sha256": "5dd35f4e6ec6e20e4f94f8d41024b7b053d62161bb72e428ae677707a5cee28c"
+    },
+    {
+      "path": "app/Http/Controller/DataMaintenanceController.php",
+      "sha256": "d5d4cf62fa17ac8e3b1e8373e3b942f3b6beffa899e49c552a699838b03e95ea"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "sha256": "c92305dbee475cd992a059d5f62a25823bd29455d874085b23fbbc86314a227b"
+    },
+    {
+      "path": "app/Http/Controller/SystemCronController.php",
+      "sha256": "e211459761a035300f9c48017b369cf642fdb38a1f00f083a65e36f53b6356f1"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "57a1b05a090a9039ab42636886285ab37f78d1c52885ac936dffbe59b8753ec1"
+    },
+    {
+      "path": "app/Services/BuildInspectionService.php",
+      "sha256": "9349d66f3ee9c60569237b3374d16e775a24293df656f30b1663f26a032fc269"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "24df257128d85248a163a25d60dfa7fa19f0fd10cf766f75866022489a45423f"
+    },
+    {
+      "path": "app/Views/system/address-data-quality.php",
+      "sha256": "ab0da2ebf116b65a1b56fcb7f7964e6d1a98577aacca88f798b37e60a70552e4"
+    },
+    {
+      "path": "app/Views/system/cron-jobs.php",
+      "sha256": "5647eadcc8418130bfbd198bce75b1b1f9fcea49e98cc21aef280ecb91202aba"
+    },
+    {
+      "path": "app/Views/system/help.php",
+      "sha256": "50b1259197cdab44117bdaf5c8568b8e8e5d62b23131560e9e2104754314e200"
+    },
+    {
+      "path": "app/Views/system/improvement-suggestion-show.php",
+      "sha256": "4df028f6ecd37b43d75713135d4427e1c9fa5538dba0f3a92338242a4a04858f"
+    },
+    {
+      "path": "app/Views/system/improvement-suggestions.php",
+      "sha256": "9536085184d0911d4341f10db67c01e6967193540812324cd6ab149f05b7d674"
+    },
+    {
+      "path": "app/Views/system/mail-css-check.php",
+      "sha256": "3ce8fa6cf8efc07a0ede016fd5cb475acae678b8cf38de319309de4e280d0735"
+    },
+    {
+      "path": "app/Views/system/mail-html-check.php",
+      "sha256": "672cf5acea92be75915b7c8823d3e05ea0cb93d1e09e7e844141e225265dce46"
+    },
+    {
+      "path": "app/Views/system/monthly-vat-check.php",
+      "sha256": "5ee2239320d9213a87783c53f0f95a423f243ba7235d96463f347cf27ba4b583"
+    },
+    {
+      "path": "app/Views/system/mssql-drivers.php",
+      "sha256": "17fb94a37a84d4a193413a59f9c52857efafa001f27b12bdbe58745bab8516d0"
+    },
+    {
+      "path": "app/Views/system/oauth-login.php",
+      "sha256": "e91742374578567bb5eceb0af7557eb1e92162555b7eafdda441772ebceb92aa"
+    },
+    {
+      "path": "app/Views/system/roles.php",
+      "sha256": "fb7f70aeaa7f2d2bd5d779930a2fb4f79f2805168171a1f2ab795e22c212160e"
+    },
+    {
+      "path": "app/Views/system/status.php",
+      "sha256": "2cad4c1745343fea5431613408d107aeaa66455852f831e6d5738357baf99322"
+    },
+    {
+      "path": "app/Views/system/tariffs.php",
+      "sha256": "fe3931648c2a3286eda95e8349c2e434cd7f121251caf4c8873dd25ee181272a"
+    },
+    {
+      "path": "app/Views/system/test-500.php",
+      "sha256": "c7e9c79100eb4e030487e1bf0a9d64009d1eea0290d69d85855645f3b9e16c9c"
+    },
+    {
+      "path": "app/Views/system/trusted-networks.php",
+      "sha256": "6849c24c9f431c0cc8e139090c60e3333973695b3709f0f0ff7eb5548bd46a3f"
+    },
+    {
+      "path": "app/Views/system/upload-info.php",
+      "sha256": "b91787caeb4dfbb748d8b7949c76a391a57d3a2d0c4947aa635cc6305c0414f2"
+    },
+    {
+      "path": "app/Views/system/users.php",
+      "sha256": "db1378a99ad05c09d185fb6cca452ac0003c82a181ee31c1ffb148c8281dbf0c"
+    },
+    {
+      "path": "app/Views/system/vat-checks.php",
+      "sha256": "7f9b395d90eb90e3280c4b316f23ea2820bd3c8a8498bc1f08dd7cc35f0bcecc"
+    },
+    {
+      "path": "app/Views/system/view-as-role.php",
+      "sha256": "32418fd52c0de71af4b458bc9e5de084f0b6b58f75602c72f60c6cb44b1a4700"
+    },
+    {
+      "path": "tests/monolith_completion_test.php",
+      "sha256": "6c546470f4afc2cbb7ca1ab011f719c6b01d12b54bf5c70d3b188e5a91628cff"
+    },
+    {
+      "path": "tests/system_cron_key_test.php",
+      "sha256": "c5fcf56b8e7cc76e04408069c877bcfb873ddb3dbfb1ed7e35093388c0b59f70"
+    }
+  ],
+  "delete_files": [
+    "app/External/MssqlContacts.php",
+    "app/Services/MssqlAddressJobService.php",
+    "app/Services/MssqlContactsPageService.php",
+    "app/Views/system/customer-data-compare-denied.php",
+    "app/Views/system/customer-data-compare.php",
+    "app/Views/system/mssql-contacts.php",
+    "public/cron/mssql-address-jobs/index.php (samt Ordner)",
+    "tests/mssql_address_jobs_cron_test.php"
+  ]
+}

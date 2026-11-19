@@ -1,3 +1,500 @@
+## 19.11.2026 – Translogica-Import Paket A: TL-Nummer je Mandant, Rechnungsadresse (Migration 527, bereitgestellt)
+
+- TL-Kundennummern werden je Mandant gespeichert (`customer_external_ids.tenant_id`); Kunden- und Niederlassungsformular zeigen je Mandant ein Feld, änderbar ist der eigene Mandant, aktive Sysadmins alle. Eindeutigkeit je Mandant. Vorhandene TL-Einträge erhalten den Mandanten Wenzel.
+- Neues Kennzeichen „Rechnungsadresse“ an Hauptadresse und Niederlassungen (Checkbox im Formular, Badge in der Adressliste).
+- Testlauf ordnet über TL-Nummer und Mandant zu. Tabellen für Import-Läufe, Zeilenprotokoll und Entscheidungen je Datensatz angelegt (noch ungenutzt).
+- Migration 527 einzeln ausführen; gemeinsam mit `translogica-import-vorbereitung` hochladen. Details `translogica-import-paket-a.md`.
+
+## 19.11.2026 – Translogica-Import vorbereitet: Kundenart Intercompany, „Unstrittig“ erweitert
+
+- Neue Kundenart „Intercompany“ (Migration 526, einzeln ausführen) für TL-Intercompany-Adressen.
+- „Unstrittig“ umfasst auch Firmenname und Zahlungsziel/Skonto aus Translogica (Nutzerentscheidung: TL überschreibt). Lauf 12 nachgespielt: 63 Fälle von „Ändern“ nach „Unstrittig“.
+- Entscheidungen zum echten Import in `_docs/translogica-datenmodell.md` Nr. 34. Bereitgestellt, nicht hochgeladen: `translogica-import-vorbereitung-upload.json`.
+
+## 19.11.2026 – Translogica: Kontakte ohne Namen und E-Mail nicht importieren
+
+- Nutzerentscheidung: TL-Kontakte ohne Namen und ohne E-Mail werden nicht importiert. Testlauf und Auffüllplan überspringen sie bereits; keine Codeänderung, neuer Testfall in `tests/translogica_vies_spelling_rule_test.php` (Abschnitt 9). Dokumentiert in `_docs/translogica-datenmodell.md` Nr. 30 und `funktionspostfach.md`.
+
+## 19.11.2026 – Translogica-Abgleich: Prüffälle bei neuen Unternehmen
+
+- Neue Unternehmen mit laut VIES ungültiger UID und mit Dubletten-Verdacht (gleicher Name ohne Rechtsform oder gleiche Straße + PLZ wie ein WeConnect-Kunde, andere UID) sind Prüffälle; der ähnliche Kunde ist verlinkt. Nach Lauf 9 nachgespielt: „Neu“ 2.831, 166 zusätzliche Prüffälle. Alle Mandanten.
+- Bereitgestellt, nicht hochgeladen, keine Migration. Manifest `translogica-neu-pruefung-upload.json`. Rubrik „Unstrittig“ und gruppierte Darstellung sind hochgeladen (Hash geprüft).
+
+## 19.11.2026 – Translogica-Abgleich: Rubrik „Unstrittig“ und gruppierte Änderungen
+
+- Die geplanten Änderungen stehen in der Übersicht nach Aktion gruppiert: Wird angelegt, Wird geändert (alter Wert durchgestrichen), Wird ergänzt, Ansprechpartner, Niederlassungen; Hinweise gedämpft darunter. Alle Rubriken.
+- Die unstrittigen Regelfälle („Schreibweise VIES + Auffüllen“) stehen im Testlauf in einer eigenen Rubrik „Unstrittig“ nach „Ändern“, damit die übrigen Einträge gezielt geprüft werden können. Alle Mandanten. Wirkt ab dem nächsten Testlauf.
+- Bereitgestellt, nicht hochgeladen, keine Migration. Manifest `translogica-unstrittig-upload.json`. Der Nachtrag „Niederlassung wird Hauptadresse“ ist hochgeladen (Hash geprüft).
+
+## 19.11.2026 – Translogica-Abgleich: WeConnect-Niederlassung an der VIES-Adresse wird Hauptadresse
+
+- Ist die WeConnect-Hauptadresse falsch und gibt es eine WeConnect-Niederlassung an der VIES-Adresse (Bsp. TL 209367), wird diese Niederlassung Hauptadresse. Die bisherige Hauptadresse wird Niederlassung. Gleiche Adressen entstehen nicht mehr doppelt als Niederlassung. Anzeige im Testlauf in der Spalte „Rolle“. Alle Mandanten.
+- Bereitgestellt, nicht hochgeladen, keine Migration. [Details](translogica-vies-schreibweise.md), Manifest `translogica-nl-uebernahme-upload.json`.
+- Ist-Prüfung: Paket „Regel Schreibweise VIES + Matchcode“ ist hochgeladen (Hash geprüft), Migration 525 ausgeführt.
+
+## 19.11.2026 – Translogica-Abgleich: Regel „Schreibweise VIES + Auffüllen“ und Matchcode (Migration 525, bereitgestellt)
+
+- Ist bei vorhandener VIES-Adresse nur die Schreibweise anders (z. B. „Str 9“ → „Straße 9“), gilt die VIES-Schreibweise. Leere WeConnect-Daten werden aufgefüllt. Solche Fälle übernimmt der spätere Import ohne Prüfung; der Testlauf zeigt „Regel: Schreibweise VIES + Auffüllen – ohne Prüfung“. Ist nur die Groß-/Kleinschreibung anders, bleibt der WeConnect-Wert. Die italienische Provinz am VIES-Ort wird ignoriert. Alle Mandanten.
+- Neu: TL-Matchcode je Adresse (`customers`/`customer_addresses.tl_match_code`). Er ist nur lesbar im Kundenformular („Stammdaten“), im Niederlassungsformular („Translogica“) und in den Systemnummern der Übersicht, und er ist in Firmen-, Kunden- und Adresssuche suchbar. Befüllt wird er erst durch den echten Import, der noch nicht gebaut ist.
+- Datenprüfung Testlauf 5: 132 von 363 „Ändern“-Fällen fallen unter die Regel (Ansprechpartner-Abweichungen mit Notiz eingeschlossen).
+- Migration `525_translogica_match_code.sql` einzeln ausführen. Status: lokal geprüft, bereitgestellt, nicht hochgeladen. [Details](translogica-vies-schreibweise.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/`.
+
+## 19.11.2026 – Translogica-Abgleich: Klick auf die Zeile klappt auf und zu
+
+- Ein Klick auf die Übersichtszeile klappt die Details wieder auf und zu, zusätzlich zum Pfeil-Button. Klicks in den aufgeklappten Bereich bewirken nichts, damit sich Inhalte markieren und kopieren lassen. Ist in der Zeile Text markiert, klappt sie nicht um.
+- Bereitgestellt, nicht hochgeladen (`public/assets/admin/translogica-sync.js`, `.css`, `app/Views/settings/translogica-sync.php` nur Kommentar). [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/server-vor-zeilenklick/`.
+
+## 19.11.2026 – Umsatzdaten mandantenfähig (Migration 524, bereitgestellt)
+
+- Bereich „Umsätze“ in den Mandantenfreigaben (Voraussetzung Kundendaten, Rollen mit Umsatzrechten), Notschalter `TENANT_REVENUE_READS` (Standard aus = bisheriges Verhalten).
+- Umsatzmodul und Kundenseite filtern über `App\Tenancy\TenantRevenueAccess`. Der Bestandsmandant sieht ohne Freigabe nur eigene Buchungen. Die Pflege der Kundennummern bleibt gemeinsam für alle Mandanten.
+- Migration `524_revenue_tenant_scope.sql`: `revenue_facts.tenant_id`, Indizes, FK, erweiterte CHECK-Bedingungen, Bereich `revenue` deaktiviert. Einzeln ausführen.
+- Details, Aktivierung, Prüfungen: `_manual/umsatz-mandantenfaehig.md`. Status: lokal geprüft, bereitgestellt, nicht hochgeladen.
+
+## 19.11.2026 – Translogica-Abgleich: „EU-Land“ aus der Länderzuordnung
+
+- Die Detailzeile im Translogica-Abgleich zeigt „EU-Land“ jetzt bei Haupt- und Niederlassungen mit Translogica- und WeConnect-Wert. Der WeConnect-Wert wird live aus den Tarifländern (Kennzeichen „EU-Land“) berechnet, kein neues Datenbankfeld. Abweichungen werden markiert; San Marino (in Translogica als EU-Land geführt) gilt als bekannte Abweichung ohne Markierung. Alle Mandanten.
+- Bereitgestellt, nicht hochgeladen, keine Migration. [Details](translogica-eu-land.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-eu-land/`.
+
+## 19.11.2026 – Translogica-Abgleich: Akzent-Unterschiede sind keine Abweichung
+
+- Der VIES-Abgleich wertet Schreibweisen mit und ohne Akzent als gleich, z. B. „TUDMANA“ = „TUĐMANA“ und „Policnik“ = „Poličnik“. Deutsche Umlaute gelten in beiden Schreibweisen als gleich („Muenchen“ wie „Munchen“). Das betrifft Markierung, Einstufung und Prozentwert im Translogica-Abgleich; die UID-Prüfung bei Unternehmen bleibt unverändert. Abweichende Hausnummern bleiben ungleich.
+- Wirkt ab dem nächsten Testlauf. Hochgeladen (Server-Hash am 19.11.2026 geprüft: `app/Services/TranslogicaViesMatch.php`, `app/Services/TranslogicaSyncComparison.php`). [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/server-vor-akzentregel/`.
+
+## 19.11.2026 – Umsatzdaten gelöscht (Migration 523, bereitgestellt)
+
+- Nutzerauftrag: alle Umsätze löschen. Migration `523_revenue_data_reset.sql` leert `revenue_facts`, `revenue_import_errors` und `revenue_import_files` (gesamter Bestand, Inhalt einzeln ausführen).
+- `customer_external_ids` und Importprofile bleiben bewusst erhalten (Kundenliste, Suche, Shipping.net-Entscheidungen, Translogica-Abgleich).
+- Sicherung außerhalb des Projektordners: `WeConnect-Sicherungen/20261119-umsatzdaten-loeschen/`. Details: `_manual/umsatzdaten-loeschen.md`.
+- 19.11.2026: Archivierte Umsatz-CSV (2 Dateien) nach Nutzerfreigabe auf dem Server gesichert und gelöscht; Shipping.net liefert derzeit nur Wenzel-Umsätze (Entscheidung).
+- Status: lokal geprüft, bereitgestellt, nicht hochgeladen, nicht ausgeführt.
+
+## 19.11.2026 – Ansprechpartner: Funktionspostfach
+
+- Neues Kennzeichen „Funktionspostfach“ mit Bezeichnung (z. B. „Rechnungen, Mahnung“), für alle Mandanten. Anrede und Name sind dann nicht nötig. Kontaktmaske und Kontaktlisten zeigen die Bezeichnung mit Badge (Layout freigegeben).
+- Nicht in den Kontaktauswahlen bei Leads (inkl. Termin-Teilnehmer, Mail-Zuordnung) und Angeboten, nicht in Kooperationsvereinbarung und Preisanfrage, keine automatische Absender-Zuordnung. Als Mail-Empfänger mit „Sehr geehrte Damen und Herren“.
+- Translogica-Testlauf: Kontakte ohne Namen werden als Funktionspostfach geplant, die Bezeichnung entsteht aus den Zuständigkeiten, sonst „Allgemein“.
+- Migration 522 (einzeln ausführen). Bereitgestellt, nicht hochgeladen. [Details](funktionspostfach.md), Sicherung `../WeConnect-Sicherungen/20261119-funktionspostfach/`.
+
+## 19.11.2026 – Translogica-Abgleich: VIES in der Gegenüberstellung
+
+- Die Hauptadresse in der Detailzeile hat jetzt die Spalten Feld | Translogica | WeConnect | VIES. Sie zeigt den VIES-Namen und die VIES-Adresse, gültig/ungültig und das Prüfdatum. Liegt eine VIES-Adresse vor, ist VIES maßgeblich: Markiert werden TL- und WC-Werte, die von VIES abweichen (ohne Groß-/Kleinschreibung und „Straße/Str.“). Sonst wird wie bisher TL gegen WC markiert.
+- Der Testlauf speichert dafür zusätzlich den VIES-Namen und die zerlegten VIES-Felder. Sichtbar ist das ab dem nächsten Testlauf, eine Migration ist nicht nötig.
+- Bereitgestellt, nicht hochgeladen. [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/server-vor-vies-spalte/`.
+
+## 19.11.2026 – Translogica-Abgleich: Aufklappen nur über den Button
+
+- Die Detailzeile klappt nur noch über den Pfeil-Button neben dem Namen auf und zu. Ein Klick in die Zeile oder in den aufgeklappten Bereich bewirkt nichts mehr, damit sich Inhalte markieren und kopieren lassen. Tastaturbedienung des Buttons bleibt.
+- Bereitgestellt, nicht hochgeladen (`public/assets/admin/translogica-sync.js`, `.css`, `app/Views/settings/translogica-sync.php` nur Kommentar). [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/server-vor-nur-button/`.
+
+## 19.11.2026 – Translogica-Abgleich: Felder in der Detailzeile gegenübergestellt
+
+- Die aufgeklappte Detailzeile zeigt je Adresspaar eine Tabelle Feld | Translogica | WeConnect. Gleiche Felder stehen in derselben Zeile (z. B. UID TL neben UID WeConnect), abweichende Werte sind markiert.
+- Paare sind die TL-Hauptadresse und das WeConnect-Unternehmen sowie die TL-Niederlassungen und die WeConnect-Niederlassungen (über die Verknüpfung, sonst Straße und PLZ). Felder, die es nur in einem System gibt, stehen darunter. Es ist kein neuer Testlauf nötig.
+- Bereitgestellt, nicht hochgeladen. [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/server-vor-feldvergleich/`.
+
+## 19.11.2026 – Translogica-Abgleich: kein Unternehmenslink in der Übersichtszeile
+
+- In der Spalte „Zuordnung“ steht der WeConnect-Unternehmensname nur noch als Text. Ein Klick auf die Zeile klappt die Details auf; dort steht weiter „Unternehmen öffnen“.
+- Bereitgestellt, nicht hochgeladen (nur `app/Views/settings/translogica-sync.php`). [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/server-vor-linkentfernung/`.
+
+## 19.11.2026 – Ansprechpartner: neue Felder und Auffüllen aus Translogica (Migration 521)
+
+- Kunden-Ansprechpartner haben neue Felder: Niederlassung, Sprache (Livesuche über alle Sprachen), E-Mail 2, Telefon 2 und Privattelefon. Neue Zuständigkeiten sind Mahnung, CMR-Anfrage und Zahlungsavis; die Kontaktliste zeigt sie als Badges „Mahnung“, „CMR“, „Avis“. Telefonnummern ohne `+` und Landesvorwahl erhalten den Hinweis „nicht international“. Gilt für alle Mandanten.
+- Der Translogica-Testlauf liest zusätzlich Anrede, Titel, Sprache, Privattelefon und Zuständigkeiten und zeigt je Ansprechpartner, was angelegt, ergänzt oder als Abweichung in die Notiz übernommen würde. Geschrieben wird weiterhin nichts.
+- Privattelefon erscheint nur in der Kontaktmaske, der Kontaktliste und im Outlook-Adressbuch. Neue Route `GET /system/customer-contact/branches` für die Niederlassungsauswahl beim Anlegen. `country-select.js` kennt optionale Texte für andere Auswahlarten.
+- Migration 521 additiv (einzeln ausführen). Bereitgestellt, nicht hochgeladen. [Details](ansprechpartner-zusatzfelder.md), Sicherung `../WeConnect-Sicherungen/20261119-ansprechpartner-zusatzfelder/`.
+
+## 19.11.2026 – Translogica-Abgleich: Einträge aufklappen für alle Details
+
+- Ein Klick auf eine Zeile der Ergebnistabelle (oder auf den Pfeil neben dem Namen) öffnet darunter alle Details. Links steht Translogica: jede Adresse der TL-Nummer, auch die nicht übernommenen, mit FiBu-Status, Rechnungen, Zahlungsfeldern und Ansprechpartnern. Rechts steht der WeConnect-Stand: Stammdaten, TL-Nummern, Zahlung des Mandanten, Niederlassungen und Ansprechpartner. Gilt für alle Mandanten, keine Migration.
+- Ansprechpartner werden gegenübergestellt: Je Person steht links TL und rechts WeConnect, mit dem Status „in beiden“, „nur TL“ oder „nur WeConnect“. Abweichungen bei Name, E-Mail, Telefon oder Mobil sind markiert. Zugeordnet wird wie bisher über die E-Mail, ohne E-Mail über den Namen.
+- Die vollständigen Details gibt es ab dem nächsten Testlauf. Ältere Läufe zeigen nur die Kurzfassung. Ein Lauf braucht dadurch geschätzt 11–13 MB statt 4,35 MB; gespeichert wird jetzt in Blöcken zu 100 Zeilen.
+- Hängt vom Paket „Hauptadresse gegen VIES prüfen“ ab (gleicher oder späterer Upload). Bereitgestellt, nicht hochgeladen. [Details](translogica-detailzeile.md), Sicherung `../WeConnect-Sicherungen/20261119-translogica-detailzeile/`.
+
+## 19.11.2026 – Translogica-Abgleich: Hauptadresse gegen VIES prüfen (Migration 520)
+
+- Der Testlauf prüft die Hauptadresse gegen VIES, wo VIES eine Adresse liefert (nicht DE/ES/Drittland). Weicht die TL-Adresse ab, wird sie Niederlassung, bei FiBu-Freigabe zusätzlich Rechnungsadresse. Weicht die bisherige WeConnect-Hauptadresse ab, wird sie Niederlassung. Neue Unternehmen mit mehreren TL-Nummern zur selben UID werden ein Unternehmen.
+- Neue Kategorie „VIES abweichend“ mit Übereinstimmung in % je Fall. Die Schwelle legt der Nutzer nach dem Testlauf fest.
+- Die VIES-Abfragen laufen gedrosselt im vorhandenen Translogica-Worker (15 pro Minute, Wiederholung bei Fehlern). Migration 520 legt die Warteschlange und einen Index an; sie ist additiv.
+- Nachtrag: Schwellwerte in den Einstellungen pflegbar (Startwerte 92 % gleich, 72 % Prüffall). Abweichende Hausnummern gelten nie als gleich. Die FiBu-freigegebene Hauptadresse ist zusätzlich Rechnungsadresse.
+- Nachtrag Live-Status: Im Kasten „Letzter Testlauf“ werden „VIES-Prüfungen: N offen“ und der VIES-Zustand (erreichbar/gestört, letzte Abfrage, letzter Fehler) alle 10 s aktualisiert, solange UIDs offen sind. Neuer Endpunkt `/system/settings/translogica-sync/vies-status` (nur Sysadmins), keine eigene VIES-Abfrage, keine Migration.
+- Grundstand und Migration 520 sind hochgeladen bzw. ausgeführt (Ist-Prüfung 19.11.2026). Die Nachträge Schwellwerte und Live-Status sind bereitgestellt, nicht hochgeladen. [Details](translogica-vies-abgleich.md), Sicherungen `../WeConnect-Sicherungen/20261119-translogica-vies/` und `../WeConnect-Sicherungen/20261119-translogica-vies-live-status/`.
+
+## 18.11.2026 – Preiserhöhung: Kopie in der Maske wählbar
+
+- In der Maske mit den Prozentsätzen steht das neue Häkchen „Vorher Kopie anlegen (neues Angebot)“. Es ist standardmäßig nicht gesetzt; ohne Häkchen wird wie vor dem 16.11.2026 direkt im Angebot erhöht.
+- Ist das Häkchen gesetzt, erscheint ein gelber Hinweis, der Button heißt dann „Kopie anlegen und Erhöhung übernehmen“, und es kommt eine eigene Rückfrage. Gesperrte Angebote sind nur mit Kopie möglich (Häkchen fest gesetzt). Gilt für alle Mandanten, keine Migration.
+- Neu ist außerdem das Feld „Lagerlogistik (%)“: Es erhöht alle Lagerlogistik-Positionen mit Preis. Die Nachkommastellen bleiben erhalten (mindestens 2), „€“ im Preisfeld wird entfernt. Anlass war Angebot WEL26-00964, bei dem „keine erhöhbaren Preise“ erschien. [Details](preiserhoehung.md#lagerlogistik-erhöhbar-18112026)
+- Bereitgestellt, nicht hochgeladen. [Details](preiserhoehung.md#kopie-in-der-maske-wählbar-18112026), Sicherung `../WeConnect-Sicherungen/20261118-preiserhoehung-kopie-wahl/`.
+
+## 18.11.2026 – Translogica-Abgleich: Wochenreport an alle Sysadmins
+
+- Der Wochenreport geht montags ab 7:00 Uhr an alle aktiven Sysadmins, nur wenn es Prüffälle gibt; vorher wird ein frischer Testlauf gemacht. Versendet wird über ein Microsoft-Postfach, das ein Sysadmin auf der Seite „Translogica-Abgleich“ als Absender festlegt.
+- Höchstens ein Versand je Kalenderwoche, bis zu drei Versuche. Der Report läuft im bestehenden Translogica-Worker, eine neue Plesk-Aufgabe ist nicht nötig.
+- Bereitgestellt, nicht hochgeladen. [Details](translogica-abgleich-testlauf.md#wochenreport-folgepaket-18112026)
+
+## 18.11.2026 – Länder als ISO-Code: Altkürzel aus dem CAS-Import korrigiert (Migration 519)
+
+- 95 Unternehmen mit Altkürzeln (`D`, `I`, `B`, `F`, `S`, `SC`, `SL`, `NI`, `UN`, `GL`, `PO`) bekommen den ISO-Code. Grundlage ist je Datensatz das UID-Präfix bzw. das Land in Translogica.
+- 4 Niederlassungen ohne Land bekommen das Land aus Translogica. 56 Niederlassungen ohne Land bleiben offen.
+- Bereitgestellt, nicht ausgeführt. [Details](laender-iso-korrektur.md), Sicherung `../WeConnect-Sicherungen/20261118-laender-iso-korrektur/`.
+
+## 18.11.2026 – Translogica-Abgleich: Testlauf in den Einstellungen (Migration 518)
+
+- Neue Einstellungsseite „Translogica-Abgleich“ (nur aktive Sysadmins), gemäß freigegebenem Entwurf.
+  - Aufbau: Verbindung, letzter Testlauf, Mandantenreiter, Kategorien Neu/Ändern/Unverändert/Prüffall, Suche, Paginierung, Liste mit Abweichungen alt → neu.
+  - Zahlungsbedingungen werden je Mandant verglichen; fehlende Ansprechpartner werden angezeigt.
+  - Der Testlauf schreibt nichts in Kundendaten.
+- Neu sind der Worker `public/cron/translogica-sync-worker` (Plesk-PHP 8.5, jede Minute) und Migration 518 mit Firmenzuordnung und Ergebnistabellen (additiv).
+- Status: bereitgestellt, nicht hochgeladen. [Details](translogica-abgleich-testlauf.md), Sicherung `../WeConnect-Sicherungen/20261118-translogica-abgleich-testlauf/`.
+
+## 18.11.2026 – CAS-CRM-MSSQL-Anbindung entfernt, Translogica-Zugang `TRANSLOGICA_*` (Migration 517)
+
+- Auf Nutzerauftrag entfernt: Seite „MSSQL-Datenbank“ (`/system/system/mssql-contacts`, Einstellungsübersicht und Menüs), Adressjob-Warteschlange samt Worker, Kundendaten-Vergleich `/system/tools/customer-data-compare`, Cron `public/cron/mssql-address-jobs` (auch aus der Cron-Übersicht), `MssqlContacts`, `MssqlAddressJobService`, `MssqlContactsPageService`. Gilt für alle Mandanten (globale Systemfunktion).
+- `.env`: `MSSQL_CONTACTS_*` heißt `TRANSLOGICA_*`, Datenbank `TL_WEU`; neu gelesen über `App\External\TranslogicaConfig`. Die Treiberprüfung `/system/system/mssql-drivers` bleibt und zeigt die Translogica-Konfiguration; der Button „MSSQL-Kontakte“ entfällt.
+- Migration 517 löscht `mssql_address_jobs`, `mssql_address_completions`, `mssql_address_number_errors` (Zeilen vorher gesichert). Plesk-Aufgabe „MSSQL-Adressjobs“ vor dem Upload entfernen. Bereitgestellt, nicht hochgeladen, nicht ausgeführt. [Details](cas-crm-mssql-entfernung.md), Sicherung `../WeConnect-Sicherungen/20261118-cas-crm-mssql-entfernung/`.
+
+## 18.11.2026 – Newsletter: weitere Postfächer als Absender (Migration 516)
+
+- Im Kampagnen-Editor zeigt die Absender-Karte „Angemeldeter Benutzer“ bei mehreren versandfähigen eigenen Postfächern (Mail-Konten, auch Shared Mailboxes) darunter das Feld „Postfach“. Vorausgewählt ist die bisherige Automatik. Die Wahl wird je Kampagne gespeichert (`sender_mailbox_id`), beim Speichern gegen die eigene Liste geprüft und beim Versand ohne Rückfall verwendet. Gilt für alle Mandanten und auch im Budget-Modus.
+- Migration 516 ergänzt eine leere Spalte (additiv, wiederholbar); produktiv einzeln ausführen. Bereitgestellt, nicht hochgeladen, nicht ausgeführt. [Details](newsletter-absender-postfach.md), Sicherung `../WeConnect-Sicherungen/20261118-newsletter-absender-postfach/`.
+
+## 18.11.2026 – Budget: eigene Abteilungen in der Übersicht hervorgehoben
+
+- Budget-Übersicht: Zeilen der Abteilungen, denen der angemeldete Benutzer als Bearbeiter zugeordnet ist, hellblau mit Randakzent (`wc-record-highlight`) und Badge „Meine Abteilung“; Desktop und Mobil. Freigegebene Designänderung. Kein Datenbankeingriff. Bereitgestellt, nicht hochgeladen. Sicherung `../WeConnect-Sicherungen/20261118-budget-meine-abteilung/`.
+
+## 18.11.2026 – Budget: Gesamtsicht ohne Zeilen je Summen-Abteilung
+
+- Die Zeilen „DB 1 &lt;Summe&gt;“ (z. B. „DB 1 1023 Nationalverkehre WERNDORF“) unter der Gesamttabelle entfallen; die Sub-Abteilungen sind in der Gesamttabelle enthalten. Übersicht und Summenseite unverändert. Kein Datenbankeingriff. Bereitgestellt, nicht hochgeladen. Sicherung `../WeConnect-Sicherungen/20261118-budget-gesamtsicht-ohne-summen/`.
+
+## 18.11.2026 – Budget: Subkonten Nationalverkehre (Migration 515)
+
+- 1023 und 1024 werden Summen-Abteilungen; 15 Kostenstellen (2204–2910 unter WERNDORF, 4500–4900 unter ST. MICHAEL) als Sub-Abteilungen mit Bearbeiter Michael Pink. Nur Wenzel. Produktiv einzeln ausführen. Bereitgestellt, nicht ausgeführt. [Details](budget-subkonten.md), Sicherung `../WeConnect-Sicherungen/20261118-budget-subkonten/`.
+
+## 18.11.2026 – Migration 513: nicht angewendete Teile älterer Migrationen nachziehen
+
+- Ohne neue Funktionen, alle Mandanten: fehlende Indizes (094, 135, 141, 240, 259), Spalte aus 032 (ohne Wirkung), Fremdschlüssel aus 241, Löschregeln aus 283 (Newsletter-Versandnachweise bleiben beim Listen-Neuimport erhalten), Beschreibung 046, Länderwert Kunde 5690 (201), Altschlüssel in 40 Zielort-Instanzen (057, updated_at unverändert).
+- Nicht enthalten: 064, 085, 289, 303, 384 (würden Funktionen aktivieren); 257 entfällt (Nutzerentscheidung; Mailtexte pflegen die Mandanten selbst in den Mail-Einstellungen).
+- Bereitgestellt, lokal geprüft (zweifacher Lauf), nicht hochgeladen, nicht ausgeführt; produktiv einzeln ausführen. [Details](migrationsnachholung-513.md), Sicherung `../WeConnect-Sicherungen/20261118-migrationsnachholung/`.
+
+## 18.11.2026 – Budget: Summen-Abteilungen mit Sub-Abteilungen (Migration 514)
+
+- Budget-Abteilungen können die Art „Summe“ haben; Erfassungs-Abteilungen werden ihr über „Gehört zu Summe“ zugeordnet (eine Ebene). Summen haben keine eigene Erfassung, keine Erinnerungen, keinen Export. Übersicht mit Summenzeile und eingerückten Subs, lesende Summenseite, Gesamtsicht mit Zeilen „DB 1“ je Summe. Bearbeiter einer Summe sehen deren Subs lesend. Nur Mandanten mit Budgetplanung (derzeit Wenzel).
+- Migration 514 ergänzt `budget_departments.kind`/`parent_id` (additiv, Bestand bleibt „Erfassung“); produktiv einzeln ausführen. Bereitgestellt, nicht hochgeladen, nicht ausgeführt. [Details](budget-summen.md), Sicherung `../WeConnect-Sicherungen/20261118-budget-summen/`.
+
+## 18.11.2026 – Budget: Einladung per Mail an alle Budget-Bearbeiter (Migration 512)
+
+- Neue dynamische Newsletter-Empfängerliste „Budget-Bearbeiter“ je Mandant mit freigeschalteter Budgetplanung. Empfänger sind die zugeordneten Bearbeiter aktiver Budget-Abteilungen, Benutzer mit Rollenrecht `budget.manage` und Mitgliedschaft im Mandanten sowie die Budget-Benachrichtigungsadresse. Die Liste wird beim Einreihen aus dem aktuellen Stand neu aufgebaut. Variable `{budget_link}` (Budget-Übersicht) für den Button-Baustein.
+- Budget-Übersicht: Button „Mail an Bearbeiter“ (`budget.manage`) öffnet den bestehenden Kampagnen-Editor im eingeschränkten Budget-Modus (nur Info-Mail an diese Liste, übriges Newsletter-System gesperrt). Acht Newsletter-Routen stehen auf `Router::LOGIN`, die Rechteprüfung bleibt im Controller.
+- Migration 512 ergänzt zwei ENUM-Werte (additiv, ohne Datenänderung); produktiv einzeln ausführen. Bereitgestellt, nicht hochgeladen, nicht ausgeführt. [Details](budget-mail-bearbeiter.md), Sicherung `../WeConnect-Sicherungen/20261118-budget-mail-bearbeiter/`.
+
+## 18.11.2026 – Migrationsstatus Produktion lesend geprüft
+
+- Alle 525 Migrationsdateien gegen die tatsächliche Produktivdatenbank geprüft (Schema per Nachspielen in isolierter MariaDB und Abgleich mit `information_schema`, Daten per gezielter SELECT-Abfragen); `schema_migrations` (16 Einträge) ist kein Nachweis.
+- Ergebnis: 475 angewendet, 30 nicht eindeutig (später überschrieben), 12 mit Schemaabweichung (u. a. fehlende Spalten aus 064, 085, 289, 303, 032 und ALTER-Teil von 384), 7 mit Datenabweichung (257, 046, 057 nicht angewendet; 071, 204, 205, 283 teilweise), 511 noch nicht ausgeführt. Nichts behoben, keine Online-Änderung. [Details](migrationsstatus-produktion.md), Nachweise `nachweise/migrationsstatus-20261118/`.
+- Korrektur: Migrationen 507 und 510 sind produktiv wirksam (Einträge unten waren als „nicht ausgeführt“ geführt).
+
+## 18.11.2026 – Budget: Hilfedokument selbst pflegen (Migration 511)
+
+- Eigenes Hilfedokument für die Budgetplanung je Mandant, gepflegt mit `budget.manage` im Jodit-Editor (Text, Bilder, Variablen `{budget.year}`, `{budget.deadline}`, `{budget.notify_email}`, `{user.name}`). Einstieg: Abschnitt „Hilfedokument“ in den Budget-Einstellungen sowie „Hilfe bearbeiten“ im Hilfeartikel und in der Hilfe-Schublade.
+- Sichtbar für alle mit Budgetzugriff unabhängig vom globalen Hilfemodus: „?“ auf allen Budgetseiten, Menüpunkt „Hilfe & Handbuch“ und Hilfe-Center (für reine Budgetnutzer nur dieser Artikel, Kategorie „Controlling“). Übrige Hilfe unverändert.
+- Neue Tabellen `budget_help_documents`, `budget_help_images` (Migration 511, additiv, produktiv einzeln ausführen); Bilder unter `storage/budget-help-images/<Mandant>/`. `news-editor.js` über optionale Datenattribute wiederverwendbar, News-Verhalten unverändert.
+- Bereitgestellt, nicht hochgeladen, nicht ausgeführt. [Details](budget-hilfe.md), Sicherung `../WeConnect-Sicherungen/20261118-budget-hilfe/`.
+
+## 18.11.2026 – Budget: Testerfassung WIEN WEST 2027 zurücksetzen (Migration 510)
+
+- Testeingabe der Budget-Abteilung „Strassenverkehre WIEN WEST“ 2027 (Plan id 1, zwei Testwerte) wird per Migration 510 gelöscht; danach „Nicht begonnen“. Löscht nur bei unverändertem Teststand. Kein Code geändert. Produktiv einzeln ausführen. Ist-Prüfung 18.11.2026: produktiv wirksam (Plan gelöscht). [Details](budget-testplan-reset.md), Sicherung `../WeConnect-Sicherungen/20261118-budget-reset-testplan/`.
+
+## 17.11.2026 – Frachtmatrix-Zellverweise: Duplizieren alter Angebote (Migration 507)
+
+- Angebot 794 und 19 weitere Wenzel-Angebote (Matrix-Übernahmen 07.–28.10.2026) ließen sich nicht duplizieren/versionieren: Matrixzellen verwiesen auf `change_logs`-IDs statt auf Matrixzeilen (Altfehler `lastInsertId()`, seit 02.11.2026 behoben). Migration 507 ordnet die 3.377 Zellen anhand des Änderungsprotokolls ihrer Zeile zu; Preise, Zonen und übrige Werte unverändert. Fracht-PDF-Ausgabe aller 59 betroffenen Bausteine vorher/nachher identisch. Kein Code geändert.
+- Ist-Prüfung 18.11.2026: Migration 507 produktiv wirksam (0 verwaiste Matrixzellen). Ursprünglicher Stand: Bereitgestellt, nicht hochgeladen, nicht ausgeführt: Migration 507 laut `frachtmatrix-zellverweise-upload.json` (produktiv nur 16 Einträge in `schema_migrations` – Dry-Run prüfen, ggf. nur 507 einzeln ausführen). [Details](frachtmatrix-zellverweise.md), Sicherung `../WeConnect-Sicherungen/20261117-frachtmatrix-zellverweise/`.
+
+## 18.11.2026 – Budget: kurze Zeilenbeschriftung der Aufwendungen
+
+- „Aufwendungen für Subfrächter Inland/Drittland/EU“ als „Subfrächter Inland/Drittland/EU“ mit vollständiger Bezeichnung im Tooltip (Erfassung, Ergebnis, Gesamtsicht); Export unverändert.
+
+## 18.11.2026 – Budget-Erfassung kompakter
+
+- Position „CMR Versicherung / Timocom“ (Konto 5014) entfernt: Erfassung, Summen, Abschlussprüfung (drei Aufwandszeilen) und Export (6 Zeilen je Abteilung). Produktiv waren keine Werte erfasst.
+- Bereiche beim Aufruf zugeklappt (mit Feldfehlern offen); Eingabefelder 36 px statt 44 px (freigegebene Ausnahme, nur Desktop); Randabstand rechts nach „Gesamt“; Zeilen-Hover auch in der Spalte „Kunde“.
+
+## 18.11.2026 – Hauptpunkt „Controlling“ (Budget, Umsätze)
+
+- Neuer Hauptmenüpunkt „Controlling“ (Desktop und Mobil) mit „Budget“ und „Umsätze“; „Umsätze“ steht nicht mehr bei den Direkteinstiegen. Unterpunkte nur mit Berechtigung, Hauptpunkt nur mit mindestens einem Unterpunkt.
+- Budgetplanung unter `/system/controlling/budget` (bisherige `/system/revenue/budget`-Adressen leiten per GET weiter); kein Budget-Reiter mehr im Umsatzbereich, `RevenueRenderer` wieder im Stand vor der Budgetplanung. Mail-Links zeigen auf die neue Adresse.
+- Erfassungstabellen mit kleinerer Schrift: Beträge bis 99.999.999 passen bei 1440 px ohne Scrollen.
+
+## 18.11.2026 – Budgetplanung: Notiz je Bereich, Aufwendungen positiv (Migration 509)
+
+- „Plan Vorjahr“ entfällt überall (Erfassung, Ergebnis, Übersicht „DB 1 Vorjahr“, Gesamtsicht); es wird nur noch das gewählte Jahr geladen.
+- Gleiches Spaltenraster in allen fünf Bereichen (Desktop): feste Bezeichnungsspalte, gleich breite Monatsspalten, eigene Gesamtspalte; passt ein Betrag nicht, werden die Spalten in allen Bereichen gemeinsam breiter (dann internes Scrollen).
+- Erfassung: Umsatzerlöse Inland, Drittland, EU, Aufwendungen und Ergebnis als einzeln zuklappbare Bereiche (`wc-accordion`), beim Aufruf offen; Bereiche mit Fehler-/Pflichtfeldern öffnen sich beim Speichern bzw. Abschließen automatisch.
+- Erfassung: Notizspalte je Zeile entfernt; je eine Notiz (Editor.js, ohne Variablenauswahl) für Umsatzerlöse Inland, Drittland, EU und für Aufwendungen. Neue Tabelle `budget_plan_notes` (Migration 509, additiv).
+- Aufwendungen werden als positive Zahl erfasst und von den Umsatzerlösen abgezogen (DB 1 = Umsatzerlöse − Aufwendungen); Hinweistexte angepasst. Export unverändert im Ergebnis (Erlöse negativ, Aufwendungen positiv, Notizen nicht exportiert).
+- Darstellung: Erfassungstabellen passen bei 1440 px ohne Scrollen; Monatsfelder wachsen bei langen Beträgen spaltenweise mit. Details: `budgetplanung.md`.
+
+## 18.11.2026 – Budget-Abteilungen Wenzel (Migration 508)
+
+- Neue Datenmigration `508_budget_departments_wenzel.sql`: legt die Budget-Abteilungen 1001–1027 laut Abteilungsliste an (Nummer = Kostenstelle) und ordnet die Abteilungsleitungen mit WeConnect-Konto als Bearbeiter zu. Bestehende Abteilung 1000 unverändert. Rein ergänzend, wiederholbar; einzeln ausführen. Details: `budgetplanung.md`.
+
+## 18.11.2026 – Budgetplanung: Migrationsweg korrigiert
+
+- Upload-Anleitung Budgetplanung korrigiert: `tools/migrate.php migrate` bricht produktiv an `tender_workflow_01_schema.sql` ab (kein Schreibzugriff erfolgt) und ist wegen des unvollständigen Migrationsregisters ohnehin nicht zu verwenden; 506 einzeln ausführen. Lesend geprüft: 30 Dateien hochgeladen und identisch, 506 vollständig angelegt (8 Tabellen, Struktur identisch, Rechte, Einstellungen), nicht in `schema_migrations` eingetragen.
+
+## 17.11.2026 – Budgetplanung je Budget-Abteilung
+
+- Neu unter „Umsätze“ → „Budgetplanung“: Umsatzerlöse Inland/Drittland/EU (je bis zu 10 Kunden + „restliche Kunden“), Subfrächter- und CMR-/Timocom-Aufwendungen je Monat, Gesamt, DB 1, Marge, Vergleich „Plan Vorjahr“, Gesamtsicht über alle Budget-Abteilungen, Export im Format „Importdatei“. Speichern und „Final abschließen“ (danach schreibgeschützt; Wiederöffnen nur `budget.manage`, protokolliert). Eigene Budget-Abteilungen mit manuell zugeordneten Bearbeitern; Einstellungen → Controlling → Budgetplanung (Verständigungsadresse, Erinnerungstage, Planungsjahre mit Abgabetermin). Neue Rechte `budget.view`/`budget.manage` (Rolle admin), nur Mandant Wenzel (Schalter je Mandant). Erinnerungen per Cron `tools/budget-reminders.php`.
+- Bereitgestellt, nicht hochgeladen: 30 Dateien laut `budgetplanung-upload.json`, Migration 506. [Details](budgetplanung.md), Sicherung `../WeConnect-Sicherungen/20261117-budgetplanung/` (Serverhash nicht geprüft: SSH-Timeout).
+
+## 16.11.2026 – Translogica: Verbindungstest
+
+- Neues CLI-Skript `tools/translogica-connection-test.php`: prüft TCP-Erreichbarkeit und Anmeldung bei Translogica (MSSQL `80.122.187.250\TL`, Port 51170, `tl_reader`) und führt nur lesende Abfragen aus. Erreichbar nur vom WeConnect-Host; Aufruf mit `/opt/plesk/php/8.5/bin/php` (einzige PHP-Version mit `pdo_sqlsrv`). Kennwort wird verdeckt abgefragt, keine `.env`. Keine Migration, keine Mandantenwirkung.
+- Vom Nutzer hochgeladen (Hashabgleich) und auf dem Server erfolgreich ausgeführt (16.11.2026 15:05, Login `tl_reader`). Manifest: `translogica-verbindungstest-upload.json`. [Details](translogica-verbindungstest.md). Keine Sicherung nötig, weil keine Serverdatei überschrieben wird. Hinweis: Die bisherige Anbindung `MSSQL_CONTACTS_*` ist laut Nutzer hinfällig (noch nicht entfernt).
+
+## 16.11.2026 – Lead: mehrere Ansprechpartner
+
+- Ein Lead kann neben dem Hauptansprechpartner weitere Kunden-Ansprechpartner haben (Lead anlegen/bearbeiten, Stammdaten; Folgelead übernimmt alle). Hauptansprechpartner bleibt `leads.customer_contact_id` und steuert unverändert Mail, Präsentation, Angebot, Kalender und PDF. Liste „Name +N“, Suche findet alle Ansprechpartner, Detailansicht mit Kontaktblock je Ansprechpartner. Alle Mandanten. Migration 505 (neue Tabelle `lead_contacts`, additiv, einzeln ausführen).
+- Bereitgestellt, nicht hochgeladen: 14 Dateien laut `lead-mehrere-ansprechpartner-upload.json`. [Details](lead-mehrere-ansprechpartner.md), Sicherung `../WeConnect-Sicherungen/20261116-lead-mehrere-ansprechpartner/`.
+
+## 16.11.2026 – Firmendaten: neues anbietendes Unternehmen je Mandant
+
+- Unter Mandanten → Firmendaten lässt sich ein neues anbietendes Unternehmen (Firmenname, eindeutiges Präfix, Leistungsumfang) anlegen, das ausschließlich dem Mandanten gehört. Gespeichert wird mit „Firmendaten speichern“, inklusive Protokoll und Feldfehlern am Feld. Kein Entfernen, Umhängen oder Mitnutzen. Alle Mandanten, keine Migration. Anlass: Freigabe „Angebote“ bei GlobalMind scheiterte am fehlenden Unternehmen.
+- Bereitgestellt, nicht hochgeladen: 5 Dateien laut `anbietendes-unternehmen-mandant-upload.json`. [Details](anbietendes-unternehmen-mandant.md), Sicherung `../WeConnect-Sicherungen/20261116-anbietendes-unternehmen-mandant/`.
+
+## 16.11.2026 – GlobalMind-Domain freigegeben (feste Einrichtungssperre entfernt)
+
+- Die feste 503-Sperre für `weconnect.global-mind.at` in `public/.htaccess` und im Bootstrap (`TenantDomain::enforceSetupLock`) ist entfernt (Nutzerentscheidung). Anlass: Kontoverknüpfung mit GlobalMind endete auf „WeConnect ist derzeit nicht verfügbar“. Weiter wirksam: datengesteuerte Arbeitsbereichssperre `enforceWorkspaceLock`. Nur GlobalMind betroffen, keine Migration. Technisch notwendige Bootstrap-Änderung ohne Fachlogik.
+- Bereitgestellt, nicht hochgeladen: 4 Dateien laut `globalmind-domain-freigabe-upload.json`. [Details](globalmind-domain-freigabe.md), Sicherung `../WeConnect-Sicherungen/20261116-globalmind-domain-freigabe/`. Offen: Entra-Rückleitungsadresse, mögliche nginx-Sperre, Abnahme.
+
+## 16.11.2026 – Preiserhöhung: vorher Ausgangsangebot duplizieren
+
+- Die Preiserhöhung legt zuerst eine Kopie wie „Duplizieren“ an (neue Nummer, „ · Kopie“, Entwurf) und speichert die Erhöhung dort; das Ausgangsangebot bleibt unverändert und darf auch gesperrt sein. Gültigkeit der Kopie = Werte des Originals (+1 Jahr per Häkchen). Ist-Stand-PDF unter „Dokumente“ der Kopie. Rückgängig lässt die Kopie bestehen. Button „Preise erhöhen“ zusätzlich bei gesperrten Angeboten nach „Gesperrt“; Hinweis-, Rückfrage- und Meldungstexte laut Nutzerfreigabe. Alle Mandanten, keine Migration.
+- Bereitgestellt, nicht hochgeladen: 4 Dateien laut `preiserhoehung-kopie-upload.json`. [Details](preiserhoehung.md#vorher-ausgangsangebot-duplizieren-16112026), Sicherung `../WeConnect-Sicherungen/20261116-preiserhoehung-kopie/`.
+
+## 13.11.2026 – Preiserhöhung: Archivstand unter „Dokumente“ vorher
+
+- Vor jeder Preiserhöhung wird der aktuelle Angebotsstand als unveränderbares PDF unter „Dokumente“ abgelegt (Anlass „Vor Preiserhöhung“). Dafür wird die bestehende PDF-Archivfunktion verwendet. Kann das PDF nicht abgelegt werden, wird die Erhöhung nicht übernommen. Vor „Rückgängig“ wird kein Stand angelegt. Alle Mandanten. Preiserhöhungsseite unverändert, keine Migration.
+- 3 Dateien laut `preiserhoehung-archiv-upload.json` vom Nutzer hochgeladen (Hashabgleich 13.11.2026). [Details](preiserhoehung.md#archivstand-vor-der-preiserhöhung-13112026), Sicherung `../WeConnect-Sicherungen/20261113-preiserhoehung-archiv/`.
+- Korrektur: Im Wenzel-Weg blockierte jede Erhöhung mit „während der PDF-Erstellung geändert“, weil die bestehende PDF-Erzeugung den Kontaktbaustein bei jedem Aufruf neu speichert (nur Zeitstempel). Der Abgleich klammert jetzt nur diesen Zeitstempel aus, inhaltliche Änderungen blockieren weiter. 1 Datei (`OfferPriceIncreaseService.php`) vom Nutzer hochgeladen (Hashabgleich), produktiv erster Archivstand 12:24 (Angebot 486).
+- Dateiname des Stands vor Preiserhöhung wie bei gesendeten Angeboten: `<Angebotsnummer>_price_increase_<Datum_Uhrzeit>_<Prüfsumme>_<Zufall>.pdf`. Bereits angelegte Stände behalten ihren Namen. Bereitgestellt, nicht hochgeladen: `app/Tenancy/TenantOfferArchiveWriter.php`.
+
+## 13.11.2026 – Schutz vor abgeschnittenen Formularen (Intermodal: nur 21 Relationen)
+
+- Ursache belegt: PHP `max_input_vars` stand produktiv auf 1.000 und hat beim Intermodal-Baustein (Angebot 951) Relation 21 ohne Fehler abgeschnitten; eine 22. Relation kam nicht an. Nutzer hat den Wert in Plesk auf 10.000 gesetzt (vom Agenten nicht nachgeprüft).
+- Neu: Der Browser hält zu große POST-Formulare an (rote Systemmeldung, Eingaben bleiben). Der Server lehnt abgeschnittene Anfragen vor CSRF-Prüfung und Routing mit HTTP 413 ab und speichert nichts (`App\Security\InputLimitGuard`, `input-limit-guard.js`). Alle Mandanten. Keine Designänderung, keine Migration.
+- Bereitgestellt, nicht hochgeladen: 4 Dateien laut `formular-feldgrenze-upload.json`. [Details](formular-feldgrenze.md), Sicherung `../WeConnect-Sicherungen/20261113-formular-feldgrenze/`. Handbuch `02-webserver-installation.md` (max_input_vars) angepasst.
+
+## 12.11.2026 – Frachtimport: Absender-PLZ/-Ort ausgeblendet, Zonenmodell über den Inhalt, Vorbelegung Europalette
+
+- Absender-PLZ/-Ort im Erfassungsformular ausgeblendet und freiwillig; gespeicherte Werte gehen verdeckt mit. Neue Bausteine speichern als Absender-/Standortwert nur das Absenderland. Zonenmodelle werden über die bereinigten PLZ-Bereiche abgeglichen; bei gleichem Inhalt wird das bestehende Modell verwendet, nie ein zweites angelegt. Lademittel-Vorbelegung Europalette statt des ersten Lademittels (Container). Alle Mandanten.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 5 Dateien laut `frachtkosten-absender-zonenmodell-upload.json`. [Details](frachtkosten-absender-zonenmodell.md), Sicherung `../WeConnect-Sicherungen/20261112-frachtkosten-lademittel-kategorie/stand-2-hochgeladen/`.
+
+## 12.11.2026 – Laufzeit-Baustein: Laufzeit je Angebot bearbeitbar
+
+- Die enthaltene Leistung im Laufzeit-Baustein hat über der Staffel-Datenbasis ein Feld „Laufzeit“, vorbelegt aus dem Katalog. Ein geänderter Wert gilt nur für dieses Angebot und erscheint im PDF. Alle Mandanten. Katalog, PDF-Layout und übrige Abläufe unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 4 Dateien laut `laufzeit-je-angebot-upload.json`. [Details](laufzeit-je-angebot.md), Sicherung `../WeConnect-Sicherungen/20261112-laufzeit-je-angebot/`.
+
+## 12.11.2026 – Leistungsgruppe mit Titel „Frachtkosten …“ ist kein Frachtbaustein
+
+- Fehler: Eine Leistungsgruppe mit Titel wie „Frachtkosten DEU“ wurde als Frachtbaustein erkannt. Der Stift führte in die Frachtbearbeitung, an der Gruppe erschien der Button „Fracht“, und die Prüfung meldete „Reguläre Frachtkosten falsch eingeordnet“. Korrektur in `OfferBlockEditorRegistry::isFreightMatrix()`: Logistikgruppen sind nie Frachtbausteine. Gilt für alle Mandanten.
+- Keine Migration. 1 Datei laut `leistungsgruppe-frachttitel-upload.json`, vom Nutzer hochgeladen (Hashabgleich). Produktive Abnahme an Angebot 816 offen. [Details](leistungsgruppe-frachttitel.md), Sicherung `../WeConnect-Sicherungen/20261112-leistungsgruppe-frachttitel/`.
+
+## 12.11.2026 – Frachtkosten: Gültig ab/bis ausgeblendet, Absenderland, Lademittel nach Kategorie
+
+- Grunddaten dieser Matrix: „Gültig ab/bis“ ausgeblendet (gespeicherte Werte bleiben erhalten), Absenderland neben Frachtart und Bestimmungsland. Lademittel im Erfassungsformular und in den Grunddaten nach der Kategorie der Frachtart gefiltert; bereits gewählte Lademittel bleiben sichtbar. Alle Mandanten.
+- Keine Migration. 6 Dateien laut `frachtkosten-lademittel-kategorie-upload.json` vom Nutzer hochgeladen (Hashabgleich 12.11.2026, 13:38–13:39 UTC); produktive Sichtabnahme offen. [Details](frachtkosten-lademittel-kategorie.md), Sicherung `../WeConnect-Sicherungen/20261112-frachtkosten-lademittel-kategorie/`.
+
+## 12.11.2026 – Angebotsprüfung: Bausteinnummer vor dem Titel
+
+- Prüfpunkte mit Bausteinbezug zeigen die Bausteinnummer wie in der Spalte „Nr.“ vor dem Titel, z. B. „3 · Reguläre Frachtkosten falsch eingeordnet“. Gilt für alle Mandanten. Prüflogik, Status und Layout bleiben unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 3 Dateien laut `pruefung-bausteinnummer-upload.json`. [Details](pruefung-bausteinnummer.md), Sicherung `../WeConnect-Sicherungen/20261112-pruefung-bausteinnummer/`.
+
+## 12.11.2026 – Kundenformular: „Zur Übersicht“
+
+- Rücksprung im Kundenformular heißt jetzt „Zur Übersicht“ statt „Zum Übersicht“. Nur Beschriftung, alle Mandanten.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 2 Dateien laut `kunden-zur-uebersicht-upload.json`. [Details](kunden-zur-uebersicht.md), Sicherung `../WeConnect-Sicherungen/20261112-kunden-zur-uebersicht/`.
+
+## 12.11.2026 – Sperrigkeit: Füllpunkte mit „||“ und Hilfetext
+
+- „||“ im Sperrigkeit-Freitext trennt Spalten und füllt den Zwischenraum an dieser Stelle mit Punkten; der Block bleibt kompakt. Kürzere Zeilen werden jetzt von links aufgefüllt. Im Formular erklärt ein Hilfetext „|“ und „||“. Alle Mandanten, alle PDF-Vorlagen.
+- Paket „Sperrigkeit als Tabelle“ laut Hashabgleich vom Nutzer hochgeladen (12:25 UTC). Nachtrag bereitgestellt, nicht hochgeladen: 4 Dateien laut `sperrigkeit-fuellpunkte-upload.json`, keine Migration. [Details](sperrigkeit-tabelle.md), Sicherung `../WeConnect-Sicherungen/20261112-sperrigkeit-fuellpunkte/`.
+
+## 12.11.2026 – Sperrigkeit im PDF als Tabelle
+
+- Ein „|“ im Sperrigkeit-Freitext trennt im Angebots-PDF Spalten (Zeichen wird nicht gedruckt), die letzte Spalte ist rechtsbündig. Gilt für alle Mandanten und alle PDF-Vorlagen; Inhalte ohne „|“ bleiben byte-gleich. Formular und gespeicherte Daten unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 2 Dateien laut `sperrigkeit-tabelle-upload.json`. [Details](sperrigkeit-tabelle.md), Sicherung `../WeConnect-Sicherungen/20261112-sperrigkeit-tabelle/`.
+
+## 12.11.2026 – Angebotsstatus „Vorbereitet“ und einstellbare Bearbeitungssperre
+
+- Neuer Status `prepared` (Sortierung 11, bearbeitbar, fachlich wie „Angelegt“, im Dashboard als offen gezählt) für alle Mandanten. Unter Einstellungen → Angebotsstati neue Spalte „Gesperrt“: je Status einstellbar, ob die Bearbeitung gesperrt ist; Startwerte = bisheriges Verhalten, Versandsperre bleibt.
+- Befund: produktiv war „In Vorbereitung“ bereits angelegt, aber `offers.status` (ENUM) kennt `prepared` nicht; ohne Strict-Mode entstand beim Wechsel ein leerer Status (Angebot 862, inzwischen wieder Entwurf). Migration 504 behebt das für `prepared`.
+- Migration `504_offer_status_prepared_edit_lock.sql` (additiv, INSTANT, wiederholbar). Bereitgestellt, nicht vom Agenten hochgeladen: 13 Dateien + Migration laut `angebotsstatus-vorbereitet-upload.json`. Hinweis: produktiv nur 16 Einträge in `schema_migrations` – Dry-Run vor `migrate` prüfen. [Details](angebotsstatus-vorbereitet.md), Sicherung `../WeConnect-Sicherungen/20261112-angebotsstatus-vorbereitet/`.
+
+## 12.11.2026 – Angebote C-II-d D8: „Kundenbetreuer übernehmen“ je Mandant
+
+- Die Sammelzuordnung wirkt nur noch auf Angebote des eigenen Mandanten (bisher alle Mandanten, produktiv waren auch 20 WeCombi-Angebote betroffen). Wenzel-Weg unverändert, aber auf Wenzel-Angebote begrenzt; Mandantenpfad mit eigenem Standardwert, Aktionsrecht `sales_defaults.apply` und „Verwalten“ in der Mandantenliste.
+- Keine Migration. Bereitgestellt, nicht durch den Agenten hochgeladen: 7 Dateien laut `angebote-c2d-d8-upload.json`. [Details](angebote-c2d-d8.md), Sicherung `../WeConnect-Sicherungen/20261112-c2d-d8-kundenbetreuer/`.
+
+## 12.11.2026 – Angebote C-II-d d1: Dokumente, „Meine Freigaben“, Schloss statt Fehlerseite
+
+- **Serverstand 12.11.2026, 10:54 UTC (lesend):** alle 12 Dateien hashgleich auf dem Server, Änderungszeit 10:33:54 UTC (Zeitpunkt der Übernahme in den Projektordner). Kein Upload durch den Agenten; Übertragungsweg ungeklärt. Produktive Abnahme offen.
+
+- D9: Angebots-Dokumentseite im Mandanten-Angebotsmodus über `TenantOfferDocumentPage`. D11: „Meine Freigaben“ im Mandantenmodus (interne Kontakte des Arbeitsmandanten). D12: nicht freigegebene Ziele mit Schloss und Tooltip statt 403. Gilt für alle Mandanten mit Angebotsfreigabe (live: WeCombi); Wenzel ohne Angebotsmodus unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 12 Dateien laut `angebote-c2d1-upload.json`. [Details](angebote-c2d1.md), Sicherung `../WeConnect-Sicherungen/20261112-c2d1-dokumente-freigaben/`.
+
+## 12.11.2026 – Grafiken am Ende des Bausteins „Unternehmen“
+
+- Mandantenpflege → Firmendaten: neuer Abschnitt „Grafiken am Bausteinende“ für SVG- und einseitige PDF-Dateien (bis 5 MB, höchstens 10, Breite in % der Inhaltsbreite). Im Angebots-PDF (alle Vorlagen, Wenzel- und Mandantenweg) linksbündig untereinander am Ende des Bausteins „Unternehmen“; von PDFs nur Seite 1 als Vektorgrafik.
+- Migration `503_tenant_company_contact_graphics.sql` (neue Tabelle, additiv); ohne Migration wirkungslos. Bereitgestellt, nicht hochgeladen: 13 Dateien laut `firmenkontakt-grafiken-upload.json`. Hinweis: produktiv nur 16 Einträge in `schema_migrations` – Dry-Run vor `migrate` prüfen. [Details](firmenkontakt-grafiken.md), Sicherung `../WeConnect-Sicherungen/20261112-firmenkontakt-grafiken/`.
+
+## 12.11.2026 – Konzept C-II-d „Übriges“ und Ist-Stand Angebots-Mandantenpfad
+
+- Konzept für die letzten 22 Angebotsrouten ohne Mandantenweg und „Meine Freigaben“: `_docs/mandantenfaehigkeit/paket-c2d-uebriges-konzept-2026-11-12.md` (Entscheidungen D1–D12 offen). Keine Code-, Daten- oder Konfigurationsänderung.
+- Ist-Zustand lesend geprüft: `TENANT_OFFER_READS=1` live und lokal; WeCombi hat den Angebotsbereich seit 09.11.2026 freigeschaltet (20 Angebote). Wenzel: Angebote nicht freigegeben, `LEGACY_OWNER_PENDING` wirksam. Befunde mit Wirkung im laufenden WeCombi-Betrieb (403-Sackgassen, mandantenübergreifende Preiswartung und Kundenbetreuer-Sammelzuordnung) im Konzept Abschnitt 4.
+- Globale Regel „Ist-Zustand statt Protokoll“ in `AGENTS.md` (Fakten- und Prüfpflicht) ergänzt.
+
+## 12.11.2026 – PDF: Blocksatz in Einleitungsbausteinen
+
+- Einleitungsbausteine wurden im PDF trotz „Blocksatz“ linksbündig gesetzt, weil die Ausrichtung nur am umgebenden Block statt an den Absätzen hing (mPDF erbt Blocksatz nicht). Wenzel-Pfad und Mandantenpfad setzen sie jetzt wie bei allen Textbausteinen direkt an den Absätzen. Gilt für alle Mandanten und alle PDF-Vorlagen (Nutzerentscheidung). Zeilenumbrüche bleiben gleich; archivierte PDFs unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 2 Dateien laut `einleitung-blocksatz-upload.json`. [Details](einleitung-blocksatz.md), Sicherung `../WeConnect-Sicherungen/20261112-einleitung-blocksatz/`.
+
+## 12.11.2026 – Editoren: Quelltextansicht (HTML)
+
+- Jedes bearbeitbare Editor.js-Feld (Angebotsbausteine, Einstellungen, Mailvorlagen, Intermodal usw.) lässt sich über „</>“ rechts in der Editorleiste auf eine bearbeitbare HTML-Quelltextansicht umschalten. Beim Zurückschalten werden Absätze, Überschriften (H2–H4), Listen sowie fett, kursiv, kleine Schrift und Links übernommen; nicht übernommene Auszeichnungen werden in der Leiste genannt. Gespeichert wird unverändert Editor.js-JSON; Speichern bei geöffneter Quelltextansicht übernimmt die Änderungen. Unveränderter Quelltext verändert die Daten nicht.
+- Sichtbare Änderung: Editor.js-Felder ohne Variablen erhalten dieselbe Editorleiste wie Felder mit Variablen. Jodit-Editoren und der alte Mail-Editor unverändert.
+- Keine Migration. 4 Asset-Dateien laut `editor-quelltextansicht-upload.json`; Prüfung 10:13 UTC: alle Dateien auf dem Server hash-gleich (Server-mtime 09:54:17 UTC = Übernahme in den Projektordner), ohne Upload durch den Agenten. Abnahme im Zielsystem offen. [Details](editor-quelltextansicht.md), Sicherung `../WeConnect-Sicherungen/20261112-editor-quelltextansicht/`.
+
+## 12.11.2026 – Jahresofferte-Deckblatt: Ansprechpartner rechts
+
+- Neue Wahl „Kunde und Ansprechpartner“ im Deckblatt-Kundenbereich der Jahresofferte: Die gewählten Kunden-Ansprechpartner stehen rechts (120 mm, Position wie die WeCombi-Spalte „und“) unter „Ansprechpartner“, Namen fett, mit einer durchgehenden Linie. Links bleiben Firma und Anschrift unter „Kunde“. Beschriftungen und Position sind je Vorlage pflegbar. Vorgesehen für Wenzel (Vorlage 2) und GlobalMind (Vorlage 9); WeCombi bleibt unverändert. Nur Deckblatt.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 7 Dateien laut `jahresofferte-deckblatt-ansprechpartner-upload.json`, danach je Vorlage aktivieren. [Details](jahresofferte-deckblatt-ansprechpartner.md), Sicherung `../WeConnect-Sicherungen/20261112-jahresofferte-deckblatt-ansprechpartner/`.
+
+## 12.11.2026 – Weitere Laufzeiten: Staffel-Datenbasis je Laufzeit
+
+- Jede weitere Laufzeit im Baustein hat jetzt unter „Beschreibender Text“ denselben Staffel-Editor wie die enthaltene Leistung (Bezeichnung, Laufzeit, Aufpreis/Hinweis, Hinweis; Zeilen hinzufügen/entfernen). Gespeichert wird je Angebot, die zentrale Leistung bleibt unverändert. Damit lassen sich z. B. „Zone 1 · Regellaufzeit 1-3 Werktage · ohne Zeitfensterbuchung“ abbilden. PDF-Layout unverändert (vorhandenes Dreispaltenraster unter der Laufzeit).
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 4 Dateien laut `weitere-laufzeiten-staffel-upload.json`. [Details](weitere-laufzeiten-staffel.md), Sicherung `../WeConnect-Sicherungen/20261112-weitere-laufzeiten-staffel/`.
+
+## 12.11.2026 – Bausteinleiste PDF-Icon: Korrektur
+
+- Das PDF öffnet sich jetzt nach dem Speichern. Bisher hat das Editor-Skript das Absenden umgeleitet, deshalb wurde nur gespeichert. Das Icon steht jetzt ganz links in der Leiste vor „Bearbeitungsstatus“, auf dem Handy neben der Status-Auswahl.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 5 Dateien laut `bausteinleiste-pdf-korrektur-upload.json`. [Details](bausteinleiste-pdf.md), Sicherung `../WeConnect-Sicherungen/20261112-bausteinleiste-pdf-korrektur/`.
+
+## 12.11.2026 – Angebot: nach „Baustein entfernen“ an die Position zurückspringen
+
+- Nach dem Entfernen eines Bausteins steht die neu geladene Angebotsansicht wieder an der Stelle des entfernten Bausteins: Der nachfolgende Baustein (beim letzten der vorherige) erscheint auf derselben Bildschirmhöhe. Wenzel- und Mandantenpfad, Desktop und Mobil. Nur Darstellung, Entfernen-Ablauf und Layout unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 2 Dateien laut `baustein-entfernen-position-upload.json`. [Details](baustein-entfernen-position.md), Sicherung `../WeConnect-Sicherungen/20261112-baustein-entfernen-position/`.
+
+## 12.11.2026 – Fehlerkorrektur: „Baustein Laufzeiten einfügen“ meldet Fehler, speichert aber trotzdem
+
+- Beim Einfügen von Laufzeiten/Zusatzleistungen (auch Vorlage laden, Gruppe kopieren) beendete eine Schemaprüfung des Leistungskatalogs (`ALTER TABLE` bei jedem Aufruf) die Transaktion vorzeitig: Fehlermeldung, Baustein aber gespeichert (Angebot 826, zwei zusätzliche „Laufzeiten“). Der Katalog führt in laufenden Transaktionen keine DDL mehr aus.
+- Keine Migration. 1 Datei laut `leistungskatalog-transaktion-upload.json`, laut Hashabgleich bereits auf dem Server (08:50 UTC, nicht durch den Agenten hochgeladen). [Details](leistungskatalog-transaktion.md), Sicherung `../WeConnect-Sicherungen/20261112-leistungskatalog-transaktion/`.
+
+## 12.11.2026 – Angebotslisten: PDF-Icon links vom Status
+
+- In beiden Angebotslisten (Angebote und Unternehmensbereich) steht die PDF-Schaltfläche auf Desktop jetzt links neben dem Status statt in der Aktionszeile. Mobil unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 2 Dateien laut `angebotsliste-pdf-links-status-upload.json`. [Details](angebotsliste-pdf-links-status.md), Sicherung `../WeConnect-Sicherungen/20261112-angebotsliste-pdf-links-status/`.
+
+## 12.11.2026 – Bausteinleiste: PDF-Icon „Speichern und PDF öffnen“
+
+- Vorne in der Baustein-Speicherleiste (Bausteinbearbeitung und Frachtkosten) gibt es ein PDF-Icon, neutral hell mit Rahmen. Ein Klick speichert wie „Baustein speichern“ und öffnet danach das Angebot als PDF in einem eigenen Tab. Auf dem Handy (bis 700 px) steht das Icon neben der Status-Auswahl. Die Sichtbarkeit folgt dem Recht „PDF öffnen“, die übrigen Aktionen bleiben unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 8 Dateien laut `bausteinleiste-pdf-upload.json` (`wc-design-system.css` gehört nicht dazu). [Details](bausteinleiste-pdf.md), Sicherung `../WeConnect-Sicherungen/20261112-bausteinleiste-pdf/`.
+
+## 12.11.2026 – Frachtkosten erfassen: Lademittel-Auswahl alphabetisch mit Filterfeld
+
+- Die Mehrfachauswahl „Lademittel“ unter „Gewicht, Lademittel und Matrixdaten“ listet alle Lademittel alphabetisch (ausgewählte nicht mehr vorne) und hat ein Filterfeld „Lademittel suchen“ (Name, Kürzel, Code). Filtern ändert keine Auswahl; gespeicherte Werte unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 3 Dateien laut `lademittel-picker-filter-upload.json`. [Details](lademittel-picker-filter.md), Sicherung `../WeConnect-Sicherungen/20261112-lademittel-picker-filter/`.
+
+## 12.11.2026 – Angebotsübersicht: Bausteintitel und Frachtzeile mehrzeilig
+
+- In der Bausteinliste steht der Bausteintitel aus „Weitere Einstellungen“ wieder unter dem Bausteinnamen (alle Bausteine; nicht bei leerem Titel oder Titel gleich Name). Beim Frachtbaustein steht „Bausteintitel · Land“ in einer Zeile, darunter Maße, Gewicht und Lademittel je in einer eigenen Zeile. Nur Anzeige, gespeicherte Werte und PDF unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 2 Dateien laut `bausteintitel-uebersicht-upload.json`. [Details](bausteintitel-uebersicht.md), Sicherung `../WeConnect-Sicherungen/20261112-bausteintitel-uebersicht/`.
+
+## 12.11.2026 – Angebotsmatrix: Spalte „Hinweis“ nachträglich ergänzen
+
+- In der Frachtbearbeitung eines Angebots blendet die Schaltfläche „Hinweisspalte hinzufügen“ rechts neben der letzten Zone eine Spalte „Hinweis“ mit einem Feld je Zeile ein (Anlass Angebot 686 / Baustein 9489). Gespeicherte Hinweise erscheinen im Angebots-PDF als letzte Spalte, Leeren entfernt sie. Gilt für alle Matrizen mit Mengen- oder Gewichtszeilen, nicht für Länder-Paket-Tabelle und Palettenmaut.
+- Der Hinweis wird je Angebot gespeichert (`offer_freight_tariff_lines.hint_text`), weil Stammmatrizen von mehreren Angeboten genutzt werden. Beim erneuten Excel-Import bleibt er je Zeilenbezeichnung erhalten, außer der Import bringt eine eigene Spalte „Hinweis“ mit.
+- Korrektur: Die PDF-Spalte „Hinweis“ fehlte, sobald ein Angebotsstand existiert (Lesepfad `customerMatrixRows()`, Fehler seit 09.11.). Behoben, betrifft auch importierte Hinweise.
+- **Migration 502** (additiv). Bereitgestellt, nicht hochgeladen: 11 Dateien laut `angebotsmatrix-hinweisspalte-upload.json`. [Details](angebotsmatrix-hinweisspalte.md), Sicherung `../WeConnect-Sicherungen/20261112-angebotsmatrix-hinweisspalte/`.
+
+## 12.11.2026 – Angebots-PDF: Kundenbetreuer immer unter „Vertrieb“
+
+- Im Kontaktbaustein stehen Kundenbetreuer jetzt immer unter dem gepflegten Bereich „Vertrieb“, nicht mehr unter dem Bereich aus ihren Stammdaten (Anlass Angebot 686). Ohne aktiven Bereich „Vertrieb“ gilt das bisherige Verhalten. Die Bereichsleitung bleibt unter den abgeleiteten Bereichen. Gilt für den Wenzel- und den Mandantenpfad, archivierte PDFs bleiben unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 4 Dateien laut `kundenbetreuer-vertrieb-upload.json`. [Details](kundenbetreuer-vertrieb.md), Sicherung `../WeConnect-Sicherungen/20261112-kundenbetreuer-vertrieb/`.
+
+## 12.11.2026 – Matrix-PDF: „Zone <Nummer>“ im Kopf, Gebiets-Freitext als eigene Zeile
+
+- Zonen mit Freitextnamen (z. B. „Graz“, „Steiermark, Rest“) zeigen im PDF-Kopf jetzt „Zone 1 … Zone N“. Der Freitext steht in der zweiten Zeile „Gebiet“ im Stil der PLZ-Zeile. Bei Gebiet und PLZ heißt die Zeile „Gebiet / PLZ“ und zeigt beides untereinander. Gilt für alle PDF-Vorlagen inkl. Mandantenpfad und Notfall-PDF; Daten und archivierte PDFs bleiben unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: 4 Dateien laut `matrix-zone-gebiet-upload.json`. [Details](matrix-zone-gebiet.md), Sicherung `../WeConnect-Sicherungen/20261112-matrix-zone-gebiet/`.
+
+## 11.11.2026 – Preise erhöhen: Frachtmatrizen als Matrix in der Vorschau
+
+- Die Vorschau zeigt Frachtmatrizen jetzt als Matrix je Frachtmatrix (Zeilen = Preiszeilen, Spalten = Zonen); jede Zelle enthält „Bisher“ und „Neu“ (rot). Übrige Arten unverändert als Liste.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: `app/Services/OfferPriceIncreasePlan.php`, `app/Views/offers/price-increase.php`. Sicherung `../WeConnect-Sicherungen/20261111-preiserhoehung-matrixvorschau/`.
+
+## 11.11.2026 – Global: Lademittel-Auswahlen alphabetisch
+
+- Alle Lademittel-Dropdowns (Frachtkosten erfassen, leere Matrix, Tagespreis/Spot-Preisanfrage, Ladeliste-Import, externes Anfrageformular, interne Transportanfrage, Seefracht, Intermodal, Trailer-Beladung, Tarif-/Matrix-Einstellungen) sortieren alphabetisch nach Bezeichnung über die gemeinsame Klasse `LoadUnitOptionOrder` (deutsche Sortierung, Zahlen numerisch). Codes, Vorbelegungen, Layout und die Einstellungsreihenfolge bleiben unverändert.
+- Keine Migration. Bereitgestellt, nicht hochgeladen (`freight.php` und `LoadUnitOptionOrder.php` bereits durch Synchronisierung auf dem Server). [Details](lademittel-alphabetisch.md), Sicherung `../WeConnect-Sicherungen/20261111-lademittel-alphabetisch/`.
+
+## 11.11.2026 – Preise erhöhen Paket 2: Beträge in SVS, LVS, Mehrkosten und Übermaßen
+
+- Die Preiserhöhung erkennt Beträge in Textzellen („€ 122,22“, „EUR 122,22“, „122,22 €“, „122,22 EUR“, „31,20 Pauschal €“, „€ 65,-“) und erhöht sie; Ergebnis immer mit Cent. Warenwert- und andere Grenzwerte (nach „bis/über/ab/von“, Warenwertspalten) bleiben unverändert und sind in der Vorschau grau gekennzeichnet; in gemischten Zellen ist nur der geänderte Betrag rot.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: `app/Services/OfferPriceIncreaseText.php` (neu), `app/Services/OfferPriceIncreasePlan.php`, `app/Views/offers/price-increase.php`. [Details](preiserhoehung.md#paket-2-beträge-in-textzellen-11112026), Sicherung `../WeConnect-Sicherungen/20261111-preiserhoehung-paket2/`.
+
+## 11.11.2026 – Preise erhöhen: Mindestwerte und Projekt-Rot
+
+- Mindestwerte (€) von Prozent-Leistungen werden bei der Preiserhöhung mit erhöht; der Prozentsatz bleibt unverändert.
+- Neue Preise in der Vorschau im Projekt-Rot über die neue Design-System-Klasse `wc-text--changed` (Katalog „Geänderte Werte“, Regel unter Farben).
+- Ergänzt das bereitgestellte Paket, nicht hochgeladen. [Details](preiserhoehung.md#nachtrag-11112026-nutzerentscheidungen)
+
+## 11.11.2026 – Preise erhöhen je Angebot (Paket 1)
+
+- Neue Aktion „Preise erhöhen“ in der Angebotsansicht (nur bearbeitbare Angebote, Recht „Bearbeiten“): Prozentsatz je Art (Frachtmatrizen, Tauschgebühren, Zusatzleistungen und Zuschläge, Laufzeiten), Vorschau mit neuen Preisen in Rot, Übernahme erst nach Bestätigung, jede Erhöhung einzeln rückgängig (rückwärts, solange nicht weiterbearbeitet). %-Angaben und „auf Anfrage“ bleiben; kaufmännisch auf 2 Stellen.
+- Migration `501_offer_price_increase_runs.sql` (zwei neue Tabellen). Bereitgestellt, nicht hochgeladen. [Details](preiserhoehung.md), Uploadliste `preiserhoehung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261111-preiserhoehung/`.
+
+## 11.11.2026 – Tagespreis-Baustein: „vice versa“ je Komplettladungs-Relation
+
+- Neue Checkbox „vice versa“ in der Optionszeile jeder Komplettladungs-Relation (Standard aus). Im PDF zeigt der Relationskopf dann ↔ mit dem Hinweis „vice versa“ statt →, in allen PDF-Vorlagen; im Editor zeigt der Relationstitel ↔. Preise und Textfassung unverändert.
+- Keine Migration. Bereitgestellt im Projektordner, nicht produktiv abgenommen. Details: `_manual/ftl-vice-versa.md`, Upload: `_manual/ftl-vice-versa-upload.json`.
+
+## 11.11.2026 – Leistungskatalog im Angebot speichern (Laufzeiten, Zusatzleistungen, Zuschläge)
+
+- Laufzeiten-, Zusatzleistungs- und Zuschlagsbausteine übernehmen beim Anlegen und Speichern den vollständigen Leistungskatalog ins Angebot, sofern noch keine Kopie besteht; „Bausteinstandard laden“ übernimmt den aktuellen Katalog. Spätere Änderungen unter Einstellungen → Leistungen wirken danach nicht mehr auf diesen Baustein. Filter nach Land, Frachtart, Typ und Stückgutbereich gelten unverändert bei Anzeige und PDF. Bestand liest bis zum nächsten Speichern live.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](leistungskatalog-im-angebot.md), Uploadliste `leistungskatalog-im-angebot-upload.json`, Sicherung `../WeConnect-Sicherungen/20261111-leistungskatalog-im-angebot/`.
+
+## 11.11.2026 – Tauschgebühren: gespeicherte Zeilen beim Wiederöffnen erkennen (Korrektur)
+
+- Gespeicherte Tauschgebühren-Zeilen wurden beim erneuten Öffnen als „Vorschlag“ angezeigt, weil die Bausteindaten gefiltert gelesen wurden. Jetzt werden sie direkt erkannt. Daten und PDF waren nicht betroffen.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: `app/Services/OfferSwapFeeService.php`, `app/Http/Controller/OfferController.php`. [Details](tauschgebuehren-zeilen.md#korrektur-11112026-nach-bereitstellung)
+
+## 11.11.2026 – Baustein „Tauschgebühren“: Zeilen mit Preis, Lademittel und Hinweis
+
+- Der Baustein „Tauschgebühren“ hat jetzt beliebig viele Zeilen mit Lademittel (Auswahl aus den Lademittel-Stammdaten oder freie Bezeichnung), Preis in € (bis 3 Nachkommastellen, als Zahl gespeichert) und Hinweis. Der Freitext darunter bleibt, z. B. für „kein Palettentausch vereinbart“. Im PDF stehen wie bisher je Zeile „€ 2,06 pro Europalette (Hinweis)“ und danach der Freitext, in allen Vorlagen. Grundlage für das geplante Preiserhöhungstool.
+- Bestehende Angebote bleiben unverändert. Beim Öffnen werden „€ X pro Y“-Texte als Zeilen vorgeschlagen und erst durch Speichern übernommen. Der Bausteinstandard ist in den Bausteineinstellungen als Zeilen pflegbar.
+- Migration `500_offer_swap_fees_default_rows.sql` (nur Bibliothekseintrag, Standard Europalette € 3,00). Bereitgestellt, nicht hochgeladen. [Details](tauschgebuehren-zeilen.md), Uploadliste `tauschgebuehren-zeilen-upload.json`, Sicherung `../WeConnect-Sicherungen/20261111-tauschgebuehren-zeilen/`.
+
+## 11.11.2026 – Tagespreis-PDF: „zzgl. Mautkosten“ unter dem Transportart-Preis
+
+- Extra ausgewiesene Maut steht jetzt als eine Summenzeile „zzgl. Mautkosten“ direkt unter dem Preis der Transportart (Stückgut / Teilladung bzw. Komplettladung), statt darüber an der Relation. Nur ohne sichtbaren Transportart-Preis oder in Gesamtleistungen bleibt sie am Ende der Relation. Nutzerentscheidungen 11.11.2026.
+- Keine Migration. Bereitgestellt, nicht hochgeladen: `app/Views/OfferFreightSpotRenderer.php`. [Details](spot-relation-maut.md), Sicherung `../WeConnect-Sicherungen/20261111-spot-relation-maut-sammelzeile/`.
+
+## 11.11.2026 – Tagespreis-PDF: extra ausgewiesene Maut unter dem Preis
+
+- „zzgl. Mautkosten“ steht jetzt direkt unter dem Relationspreis bzw. am Ende der Relation. Bei extra ausgewiesener Maut heißt es „Preis der Relation“ und im Transportart-Summenkopf „Preis“ statt „Gesamtpreis“. Die eingerechnete Maut bleibt unverändert. Alle PDF-Vorlagen. Nutzerentscheidungen 11.11.2026.
+- Keine Migration. Nachtrag 1 lag bereits hashgleich auf dem Server. Bereitgestellt, nicht hochgeladen: `app/Views/OfferFreightSpotRenderer.php`, `app/Views/offers/spot/ltl-total.php`. [Details](spot-relation-maut.md), Sicherung `../WeConnect-Sicherungen/20261111-spot-relation-maut-position/`.
+
+## 11.11.2026 – Tagespreis-Baustein: Maut optional extra ausweisen
+
+- Neue Checkbox „Maut extra ausweisen“ je Relation unter dem Mautfeld (Teil- und Komplettladung), standardmäßig aus. An: Die Maut steht im PDF immer als eigene Zeile „zzgl. Mautkosten“ und ist in keinem Gesamtpreis enthalten (Relation, Transportart, Gesamtleistung, Editor-Kopf). Aus: unverändert. Nutzerentscheidungen 11.11.2026.
+- Keine Migration. Das erste Mautpaket lag bereits hashgleich auf dem Server. Nachtrag bereitgestellt, nicht hochgeladen. [Details](spot-relation-maut.md#nachtrag-11112026-maut-extra-ausweisen), Uploadliste `spot-relation-maut-upload.json`, Sicherung `../WeConnect-Sicherungen/20261111-spot-relation-maut-extra/`.
+
+## 11.11.2026 – Tagespreis-Baustein: Mautkosten je Relation
+
+- Jede Relation „Stückgut / Teilladung“ und „Komplettladung“ hat das Feld „Mautkosten (EUR)“. Bei Teilladung steht es in der Box „Preiseingabe“, bei Komplettladung nach den Frachtpositionen. Die Maut zählt einmal je Relation und ist in Relations-, Transportart- und Paket-Gesamtpreis enthalten. Im PDF steht sie als eigene Zeile „Mautkosten“, wenn die Preisspalte sichtbar ist (alle Vorlagen, Wenzel- und Mandantenweg). Ohne Maut bleiben Editor-Daten und PDF unverändert. Nutzerentscheidungen 11.11.2026.
+- Keine Migration. Bereitgestellt, nicht hochgeladen. [Details](spot-relation-maut.md), Uploadliste `spot-relation-maut-upload.json`, Sicherung `../WeConnect-Sicherungen/20261111-spot-relation-maut/`.
+
 ## 10.11.2026 – Ansprechpartner Lagerverwaltung: Gruppierung nach dem Bereich der Abteilung
 
 - Im PDF-Kontaktbaustein steht die Lagerverwaltung jetzt unter dem Bereich ihrer Hauptabteilung, wie im Ansprechpartner-Editor angezeigt, und nicht mehr unter einem veralteten eigenen Bereich. Anlass: Angebot 658, Martina Zwath stand unter „Stückgut“. Keine Migration. Bereitgestellt, Upload `app/Services/OfferContactDepartmentService.php`. [Details](ansprechpartner-lagerverwaltung.md#nachtrag-10112026-gruppierung-nach-dem-bereich-der-abteilung), Sicherung `../WeConnect-Sicherungen/20261110-ansprechpartner-lagerverwaltung-gruppierung/`.
@@ -514,6 +1011,7 @@ Veralteten Hilfetext unter „Preisbasis der Importdaten“ korrigiert: Sendungs
 ## 06.11.2026 – T3: Vorlagenkopien über „Startwerte übernehmen“
 
 - Schalter für eigene Vorlagenkopien eingeschaltet: „Startwerte übernehmen“ kopiert Standardangebot, Jahres-/Tagespreisofferte (mit Briefpapier) und Mustertexte als Eigentum des Mandanten (S10/T2/T3); Wenzel sieht keine Kopien. Danach je Mandant (Global Mind, WeCombi) „Startwerte übernehmen“. Keine Migration. **Stand:** lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen. Uploadliste `startwerte-vorlagenkopien-t3-upload.json`.
+- **Korrektur 12.11.2026 (Ist-Zustand geprüft):** T3 ist hochgeladen; `app/Tenancy/TenantStartValues.php` am 12.11.2026 lesend als servergleich bestätigt (`OWN_TEMPLATE_COPIES = true`). Übernahme für Global Mind und WeCombi laut Manifest am 06.11.2026 ausgeführt. Der Vermerk „nicht hochgeladen“ oben ist überholt.
 
 ## 06.11.2026 – C-II-c2b: PDF-Layout-Pflege je Mandant
 

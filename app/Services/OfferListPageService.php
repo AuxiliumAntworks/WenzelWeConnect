@@ -23,7 +23,6 @@ final class OfferListPageService
         if (!in_array($scope, ['', 'mine', 'approvals'], true)) { $scope = ''; }
 
         $statusOptions = $tenantId ? $this->statusOptions($pdo) : OfferStatusService::options($pdo);
-        if ($tenantId && $scope === 'approvals') { throw new \InvalidArgumentException('Freigabefilter ist im lokalen Mandantenmodus noch nicht verfügbar.'); }
         $approvalScopeActive = $scope === 'approvals';
         $approvalSchemaReady = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'approval_status') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_approvals');
         $approvalContactIds = [];
@@ -41,6 +40,13 @@ final class OfferListPageService
             $offerListScope = \App\Services\DashboardOfferScopeService::scope($user, $pdo, $actor, 'o');
             $where[] = '('.implode(' OR ', $offerListScope['where']).')';
             $params = array_merge($params, $offerListScope['params']);
+        } elseif ($approvalScopeActive && $tenantId) {
+            // Paket C-II-d, D11 (12.11.2026): reviewer identity limited to the working tenant's internal contacts.
+            $approvalScope = \App\Tenancy\TenantOfferApprovalListScope::forUser($pdo, $actor, $tenantId);
+            $approvalContactIds = $approvalSchemaReady ? $approvalScope['contactIds'] : [];
+            $approvalContactLabels = \App\Services\OfferContactLabelService::labels($pdo, $approvalContactIds);
+            $where = array_merge($where, $approvalSchemaReady ? $approvalScope['where'] : ['1=0']);
+            $params = array_merge($params, $approvalSchemaReady ? $approvalScope['params'] : []);
         } elseif ($approvalScopeActive) {
             $approvalContactIds = \App\Services\OfferApprovalDataService::userContactIds($pdo, $actor);
             $approvalContactLabels = \App\Services\OfferContactLabelService::labels($pdo, $approvalContactIds);
@@ -75,7 +81,7 @@ final class OfferListPageService
         $pagination = \App\Services\PaginationService::state($query, $total, 25);
         $ownerSelect = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'created_by') ? ',owner.name owner_name,owner.email owner_email' : ',NULL owner_name,NULL owner_email';
         $ownerJoin = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
-        $projection = $tenantId ? 'o.id,o.offer_number,o.title,o.project_name,o.offer_date,o.valid_until,o.status,o.created_at,o.spot_dispatcher_user_id' : 'o.*';
+        $projection = $tenantId ? 'o.id,o.offer_number,o.title,o.project_name,o.offer_date,o.valid_until,o.status,o.created_at,o.spot_dispatcher_user_id'.($approvalScopeActive && $approvalSchemaReady ? ',o.approval_status' : '') : 'o.*';
         $stmt = $pdo->prepare('SELECT '.$projection.',c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC,o.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
         // Gemeinsame Zeilenaufbereitung mit der Angebotsliste im Kundenbereich (Nutzerauftrag 04.11.2026).
@@ -99,12 +105,21 @@ final class OfferListPageService
             'personFilterOptions'=>$personFilterOptions,
             'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>$tenantId ? $this->companies($pdo, $filter) : OfferCompanyService::legacyPathAll($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
+            'canApplyTenantSalesDefaults'=>$tenantId ? $this->canApplySalesDefaults($pdo, $user, $tenantId) : false,
             'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,
             'offerListScope'=>$offerListScope, 'offers'=>$offers, 'total'=>$total,
             'pagination'=>$pagination, 'title'=>$title, 'subtitle'=>$subtitle,
         ];
     }
 
+
+    /** Paket C-II-d, D8: list action only with the existing assignment right and the tenant action right. */
+    private function canApplySalesDefaults(PDO $pdo, int $user, int $tenant): bool
+    {
+        if (!SalesAssignmentPolicy::canManage()) return false;
+        try { (new \App\Tenancy\TenantOfferAccess($pdo))->requireAction($user, $tenant, 'sales_defaults.apply'); return true; }
+        catch (\DomainException) { return false; }
+    }
 
     private function statusOptions(PDO $pdo): array
     {

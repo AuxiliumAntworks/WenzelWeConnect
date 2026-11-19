@@ -7,6 +7,8 @@ final class TenantCustomerRevenue
     public function __construct(private PDO $pdo){}
     public function page(int $actor,int $tenant,int $customer,mixed $requested=''):array
     {
+        // Decision 19.11.2026: tenant revenue only with switch TENANT_REVENUE_READS and released area "revenue".
+        if(!TenantRevenueAccess::releasedFor($this->pdo,$tenant))return ['ready'=>false,'years'=>[],'selection'=>'','count'=>0,'currencies'=>[],'sources'=>[]];
         $permission=TenantScopeReadFilter::forUser($actor,$tenant,'revenue');
         $s=$this->pdo->prepare('SELECT '.$permission['where']);$s->execute($permission['params']);
         if(!$s->fetchColumn())return ['ready'=>false,'years'=>[],'selection'=>'','count'=>0,'currencies'=>[],'sources'=>[]];

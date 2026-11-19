@@ -30,7 +30,10 @@ final class TenantNewsletterMail
         $email=(string)$profile['from_email'];$fromName=(string)$profile['from_name'];$reply=(string)$profile['reply_to_email'];$mailbox=null;
         if($mode==='user'){
             if((int)($campaign['sender_user_id']??$this->scope->actor)!==$this->scope->actor)throw new DomainException('Persönliches Absenderpostfach nicht verfügbar.');
-            $mailbox=(new TenantM365SenderAccess($this->scope->pdo))->options($this->scope->actor,$this->scope->tenant)[0]??null;
+            // Nutzerauftrag 18.11.2026: an explicitly chosen mailbox must stay available; otherwise the first allowed one.
+            $chosen=(int)($campaign['sender_mailbox_id']??0);
+            $access=new TenantM365SenderAccess($this->scope->pdo);
+            $mailbox=$chosen>0?$access->requireSender($this->scope->actor,$this->scope->tenant,$chosen):($access->options($this->scope->actor,$this->scope->tenant)[0]??null);
             if(!$mailbox)throw new DomainException('Kein freigegebenes persönliches Microsoft-Absenderpostfach vorhanden.');
             $email=$mailbox['mailbox_address'];$fromName=trim((string)$mailbox['display_name'])?:$email;
             $variables=$signature->user($this->scope->actor);
@@ -65,7 +68,16 @@ final class TenantNewsletterMail
         $signature=new LeadTenantSignature($this->scope->pdo,$this->scope->tenant);
         $contacts=\App\Core\DatabaseSchema::cachedTableExists($this->scope->pdo,'wenzel_contacts')?$this->scope->pdo->query('SELECT id,name,role_title,email,phone,mobile,signature_text FROM wenzel_contacts wc WHERE is_active=1'.TenantContactScope::optionPredicate($this->scope->pdo,$this->scope->tenant).' ORDER BY sort_order,name,id')->fetchAll(PDO::FETCH_ASSOC):[];
         foreach($contacts as &$contact){$contact['signature_values']=$signature->contactValues($contact);$contact['signature_html']=$signature->html($contact['signature_values']);$contact['signature_values']['signature_html']=$contact['signature_html'];}unset($contact);
-        return ['senderUser'=>$user,'senderContacts'=>$contacts,'weconnectSender'=>$system,'tenantSender'=>true,'personalSenderAvailable'=>$user['email']!==''];
+        try{$mailboxes=$this->mailboxes($actor);}catch(DomainException){$mailboxes=[];}
+        $choices=array_map(static fn(array $m):array=>['id'=>(int)$m['id'],'address'=>(string)$m['mailbox_address'],'name'=>trim((string)($m['display_name']??''))?:(string)$m['mailbox_address'],'shared'=>(string)($m['mailbox_type']??'personal')==='shared'],$mailboxes);
+        return ['senderUser'=>$user,'senderContacts'=>$contacts,'weconnectSender'=>$system,'tenantSender'=>true,'personalSenderAvailable'=>$user['email']!=='',
+            'senderMailboxes'=>$choices,'senderMailboxAuto'=>(int)($mailboxes[0]['id']??0)];
+    }
+    /** Send-capable own mailboxes of the actor that the tenant has released (TenantM365SenderAccess). */
+    public function mailboxes(int $actor):array
+    {
+        if($actor!==$this->scope->actor)throw new DomainException('Ungültiger Absenderbezug.');
+        return (new TenantM365SenderAccess($this->scope->pdo))->options($actor,$this->scope->tenant);
     }
     private function authorizeDelivery(array $campaign): void
     {

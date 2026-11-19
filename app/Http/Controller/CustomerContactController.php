@@ -134,7 +134,8 @@ final class CustomerContactController extends AbstractController
             $customerNumberSelect = isset($customerColumns['main_customer_number']) ? 'c.main_customer_number' : "''";
             $customerCitySelect = isset($customerColumns['city']) ? 'c.city' : "''";
             $orderParts = [];
-            if (isset($contactColumns['last_name'])) { $orderParts[] = 'cc.last_name'; }
+            if (isset($contactColumns['last_name'], $contactColumns['function_label'])) { $orderParts[] = "COALESCE(NULLIF(cc.last_name, ''), cc.function_label)"; }
+            elseif (isset($contactColumns['last_name'])) { $orderParts[] = 'cc.last_name'; }
             if (isset($contactColumns['first_name'])) { $orderParts[] = 'cc.first_name'; }
             $orderParts[] = 'c.name';
             $orderParts[] = 'cc.id';
@@ -187,6 +188,7 @@ final class CustomerContactController extends AbstractController
         return $this->render('customer-contacts/create', [
             'tablesUnavailable' => $tablesUnavailable,
             'error' => (string)($_GET['error'] ?? ''),
+            'contactColumns' => $tablesUnavailable ? [] : \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts'),
         ]);
     }
 
@@ -230,6 +232,9 @@ final class CustomerContactController extends AbstractController
             'note' => '',
             'cas_notes' => '',
             'status' => 'active',
+        ] + \App\Services\CustomerContactAdditionalFields::defaults() + [
+            \App\Services\CustomerContactFunctionMailbox::FLAG => 0,
+            \App\Services\CustomerContactFunctionMailbox::LABEL => '',
         ];
 
         if ($id > 0) {
@@ -287,8 +292,18 @@ final class CustomerContactController extends AbstractController
                 'cas_notes' => \App\Services\CustomerProfileService::casNotes($_POST['cas_notes'] ?? ''),
                 'status' => in_array($status, ['active', 'inactive', 'archived'], true) ? $status : 'active',
             ]);
+            $additionalValues = \App\Services\CustomerContactAdditionalFields::fromPost($_POST);
+            $contact = array_replace($contact, $additionalValues);
+            // Funktionspostfach (Nutzerauftrag 19.11.2026, Migration 522): Bezeichnung statt Anrede/Name als Pflicht.
+            $functionMailboxAvailable = \App\Services\CustomerContactFunctionMailbox::available($pdo);
+            $functionValues = \App\Services\CustomerContactFunctionMailbox::fromPost($functionMailboxAvailable ? $_POST : []);
+            $contact = array_replace($contact, $functionValues);
 
-            if ($contact['salutation'] === '' || $contact['last_name'] === '') {
+            if ((int)$functionValues[\App\Services\CustomerContactFunctionMailbox::FLAG] === 1) {
+                if ($functionValues[\App\Services\CustomerContactFunctionMailbox::LABEL] === '') {
+                    $errors[] = \App\Services\CustomerContactFunctionMailbox::LABEL_ERROR;
+                }
+            } elseif ($contact['salutation'] === '' || $contact['last_name'] === '') {
                 $errors[] = 'Anrede und Nachname sind Pflichtfelder.';
             }
             if (!filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) {
@@ -297,6 +312,7 @@ final class CustomerContactController extends AbstractController
             if ($birthdayInput !== '' && $birthday === null) {
                 $errors[] = 'Bitte ein gültiges Geburtsdatum eintragen.';
             }
+            $errors = array_merge($errors, \App\Services\CustomerContactAdditionalFields::errors($pdo, $customerId, $additionalValues));
 
             if (!$errors) {
                 $params = [
@@ -320,15 +336,24 @@ final class CustomerContactController extends AbstractController
                     ':status' => $contact['status'],
                     ':updated_by' => \current_user_id(),
                 ];
+                $additionalSet = '';
+                $additionalInsertColumns = '';
+                $additionalInsertValues = '';
+                foreach (\App\Services\CustomerContactAdditionalFields::storable($pdo, $additionalValues) + \App\Services\CustomerContactFunctionMailbox::storable($pdo, $functionValues) as $column => $value) {
+                    $params[':add_'.$column] = $value;
+                    $additionalSet .= ', `'.$column.'`=:add_'.$column;
+                    $additionalInsertColumns .= ', `'.$column.'`';
+                    $additionalInsertValues .= ', :add_'.$column;
+                }
 
                 try {
                     $contactBefore = $id > 0 ? \App\Services\CustomerMasterAudit::snapshot($pdo, 'contact', $id) : null;
                     if ($id > 0) {
                         $params[':id'] = $id;
-                        $stmt = $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation, title=:title, first_name=:first_name, last_name=:last_name, position=:position, department=:department, email=:email, phone=:phone, mobile=:mobile, birthday=:birthday, is_primary=:is_primary, is_offer_contact=:is_offer_contact, is_invoice_contact=:is_invoice_contact, is_operations_contact=:is_operations_contact, note=:note, cas_notes=:cas_notes, status=:status, updated_by=:updated_by, updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
+                        $stmt = $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation, title=:title, first_name=:first_name, last_name=:last_name, position=:position, department=:department, email=:email, phone=:phone, mobile=:mobile, birthday=:birthday, is_primary=:is_primary, is_offer_contact=:is_offer_contact, is_invoice_contact=:is_invoice_contact, is_operations_contact=:is_operations_contact, note=:note, cas_notes=:cas_notes, status=:status'.$additionalSet.', updated_by=:updated_by, updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
                     } else {
                         $params[':created_by'] = \current_user_id();
-                        $stmt = $pdo->prepare('INSERT INTO customer_contacts (customer_id, salutation, title, first_name, last_name, position, department, email, phone, mobile, birthday, is_primary, is_offer_contact, is_invoice_contact, is_operations_contact, note, cas_notes, status, created_by, updated_by, created_at, updated_at) VALUES (:customer_id, :salutation, :title, :first_name, :last_name, :position, :department, :email, :phone, :mobile, :birthday, :is_primary, :is_offer_contact, :is_invoice_contact, :is_operations_contact, :note, :cas_notes, :status, :created_by, :updated_by, NOW(), NOW())');
+                        $stmt = $pdo->prepare('INSERT INTO customer_contacts (customer_id, salutation, title, first_name, last_name, position, department, email, phone, mobile, birthday, is_primary, is_offer_contact, is_invoice_contact, is_operations_contact, note, cas_notes, status'.$additionalInsertColumns.', created_by, updated_by, created_at, updated_at) VALUES (:customer_id, :salutation, :title, :first_name, :last_name, :position, :department, :email, :phone, :mobile, :birthday, :is_primary, :is_offer_contact, :is_invoice_contact, :is_operations_contact, :note, :cas_notes, :status'.$additionalInsertValues.', :created_by, :updated_by, NOW(), NOW())');
                     }
                     $stmt->execute($params);
                     $savedContactId = $id > 0 ? $id : $this->customerContactInsertId($pdo);
@@ -351,6 +376,8 @@ final class CustomerContactController extends AbstractController
             'errors' => $errors,
             'saveErrorReference' => $saveErrorReference,
             'addressBook' => $addressBook,
+            'branchOptions' => \App\Services\CustomerContactAdditionalFields::branchOptions($pdo, $customerId, isset($contact['customer_address_id']) ? (int)$contact['customer_address_id'] : null),
+            'contactColumns' => \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts'),
         ]);
     }
 
@@ -466,7 +493,7 @@ final class CustomerContactController extends AbstractController
             }
 
             $set = ["status='archived'"];
-            foreach (['is_primary', 'is_offer_contact', 'is_invoice_contact', 'is_operations_contact'] as $roleColumn) {
+            foreach (array_merge(['is_primary', 'is_offer_contact', 'is_invoice_contact', 'is_operations_contact'], array_keys(\App\Services\CustomerContactAdditionalFields::FLAGS)) as $roleColumn) {
                 if (isset($columns[$roleColumn])) { $set[] = '`'.$roleColumn.'`=0'; }
             }
             $params = [':id' => $id, ':customer_id' => $customerId];
@@ -490,6 +517,22 @@ final class CustomerContactController extends AbstractController
         $this->redirect($returnTo === 'list'
             ? '/system/customer-contacts?deleted=1'
             : '/system/customers/show?id='.$customerId.'&contact_deleted=1#customer-tab-panel-contacts');
+    }
+
+    /** Niederlassungen eines Unternehmens für die Auswahl beim globalen Anlegen (Nutzerauftrag 19.11.2026). */
+    public function branches(): string
+    {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.contacts.edit')){http_response_code(403);return \e($m);}
+        \require_login();
+        Auth::requirePermission('customers.edit');
+        try {
+            $items = \App\Services\CustomerContactAdditionalFields::branchOptions(Database::pdo(), max(0, (int)($_GET['customer_id'] ?? 0)));
+            return $this->json(['ok' => true, 'items' => $items]);
+        } catch (Throwable $e) {
+            $reference = $this->errorReference('CUSTOMER-CONTACT-BRANCHES');
+            error_log('['.$reference.'] Customer contact branch options failed: '.$e->getMessage());
+            return $this->json(['ok' => false, 'items' => [], 'reference' => $reference], 500);
+        }
     }
 
     public function search(): string
@@ -517,7 +560,7 @@ final class CustomerContactController extends AbstractController
             $page = max(1, (int)($_GET['page'] ?? 1));
 
             $searchFields = [];
-            foreach (['title', 'first_name', 'last_name', 'position', 'department', 'email', 'phone', 'mobile', 'note'] as $column) {
+            foreach (['title', 'first_name', 'last_name', 'function_label', 'position', 'department', 'email', 'email_2', 'phone', 'mobile', 'phone_2', 'phone_private', 'note'] as $column) {
                 if (isset($contactColumns[$column])) { $searchFields[] = "COALESCE(cc.`{$column}`, '')"; }
             }
             foreach (['name', 'main_customer_number', 'city'] as $column) {
@@ -549,7 +592,8 @@ final class CustomerContactController extends AbstractController
             $customerNumberSelect = isset($customerColumns['main_customer_number']) ? 'c.main_customer_number' : "''";
             $customerCitySelect = isset($customerColumns['city']) ? 'c.city' : "''";
             $orderParts = [];
-            if (isset($contactColumns['last_name'])) { $orderParts[] = 'cc.last_name'; }
+            if (isset($contactColumns['last_name'], $contactColumns['function_label'])) { $orderParts[] = "COALESCE(NULLIF(cc.last_name, ''), cc.function_label)"; }
+            elseif (isset($contactColumns['last_name'])) { $orderParts[] = 'cc.last_name'; }
             if (isset($contactColumns['first_name'])) { $orderParts[] = 'cc.first_name'; }
             if (isset($customerColumns['name'])) { $orderParts[] = 'c.name'; }
             $orderParts[] = 'cc.id';
@@ -584,16 +628,24 @@ final class CustomerContactController extends AbstractController
                     'title' => (string)($row['title'] ?? ''),
                     'first_name' => (string)($row['first_name'] ?? ''),
                     'last_name' => (string)($row['last_name'] ?? ''),
+                    'is_function_mailbox' => (int)($row['is_function_mailbox'] ?? 0),
+                    'function_label' => (string)($row['function_label'] ?? ''),
                     'position' => (string)($row['position'] ?? ''),
                     'department' => (string)($row['department'] ?? ''),
                     'email' => (string)($row['email'] ?? ''),
                     'phone' => (string)($row['phone'] ?? ''),
                     'mobile' => (string)($row['mobile'] ?? ''),
+                    'email_2' => (string)($row['email_2'] ?? ''),
+                    'phone_2' => (string)($row['phone_2'] ?? ''),
+                    'phone_private' => (string)($row['phone_private'] ?? ''),
                     'status' => (string)($row['status'] ?? 'active'),
                     'is_primary' => (int)($row['is_primary'] ?? 0),
                     'is_offer_contact' => (int)($row['is_offer_contact'] ?? 0),
                     'is_invoice_contact' => (int)($row['is_invoice_contact'] ?? 0),
                     'is_operations_contact' => (int)($row['is_operations_contact'] ?? 0),
+                    'is_dunning_contact' => (int)($row['is_dunning_contact'] ?? 0),
+                    'is_cmr_contact' => (int)($row['is_cmr_contact'] ?? 0),
+                    'is_payment_advice_contact' => (int)($row['is_payment_advice_contact'] ?? 0),
                 ];
             }
 
@@ -658,10 +710,22 @@ final class CustomerContactController extends AbstractController
                 'created_by' => \current_user_id(),
                 'updated_by' => \current_user_id(),
             ];
+            $additionalValues = \App\Services\CustomerContactAdditionalFields::fromPost($_POST);
+            if (\App\Services\CustomerContactAdditionalFields::errors($pdo, $customerId, $additionalValues) !== []) {
+                $this->redirect('/system/customer-contact/create?error=additional');
+            }
+            $fieldValues += \App\Services\CustomerContactAdditionalFields::storable($pdo, $additionalValues);
+            // Funktionspostfach (Nutzerauftrag 19.11.2026, Migration 522).
+            $functionValues = \App\Services\CustomerContactFunctionMailbox::fromPost(\App\Services\CustomerContactFunctionMailbox::available($pdo) ? $_POST : []);
+            $fieldValues += \App\Services\CustomerContactFunctionMailbox::storable($pdo, $functionValues);
             if (!filter_var($fieldValues['email'], FILTER_VALIDATE_EMAIL)) {
                 $this->redirect('/system/customer-contact/create?error=email_required');
             }
-            if ($fieldValues['salutation'] === '' || $fieldValues['last_name'] === '') {
+            if ((int)$functionValues[\App\Services\CustomerContactFunctionMailbox::FLAG] === 1) {
+                if ($functionValues[\App\Services\CustomerContactFunctionMailbox::LABEL] === '') {
+                    $this->redirect('/system/customer-contact/create?error=function_label');
+                }
+            } elseif ($fieldValues['salutation'] === '' || $fieldValues['last_name'] === '') {
                 $this->redirect('/system/customer-contact/create?error=required_fields');
             }
             if ($birthdayInput !== '' && $birthday === null) {

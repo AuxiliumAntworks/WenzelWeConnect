@@ -7,6 +7,12 @@
     if (!area || area.dataset.newsInitialized) return;
     if (!window.Jodit) { status.textContent = 'Der Editor konnte nicht geladen werden. Bitte neu laden.'; return; }
     area.dataset.newsInitialized = '1';
+    // Nutzerauftrag 18.11.2026: auch für das Hilfedokument Budgetplanung; ohne Datenattribute gelten die News-Werte.
+    var cfg = form.dataset;
+    var uploadUrl = cfg.editorUploadUrl || '/system/news/image-upload';
+    var uploadFields = (cfg.editorUploadFields || '_csrf,context,signature').split(',');
+    var imageUrl = cfg.editorImageUrl || '/system/news/image?id=';
+    var imageAttribute = cfg.editorImageAttribute || 'data-news-image-id';
     var pending = 0, failed = false;
     var editor = window.Jodit.make(area, {
       height: 360, language: 'de', toolbarAdaptive: true,
@@ -17,9 +23,9 @@
       buttonsSM: ['bold','italic','ul','link','undo','redo'],
       buttonsXS: ['bold','italic','link','undo','redo'],
       extraButtons: [{name:'newsImage',icon:'image',tooltip:'Bild oder Screenshot einfügen',exec:function(){picker.click();}}],
-      placeholder: 'News-Text eingeben …'
+      placeholder: cfg.editorPlaceholder || 'News-Text eingeben …'
     });
-    editor.editor.setAttribute('aria-label', 'News-Text');
+    editor.editor.setAttribute('aria-label', cfg.editorLabel || 'News-Text');
     window.WenzelEditorVariables.jodit(editor, area);
     function message(text, error) { status.textContent = text; status.classList.toggle('uk-text-danger', !!error); }
     function placeholder() {
@@ -34,13 +40,13 @@
         if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 8*1024*1024) throw new Error('Bitte PNG, JPG oder WebP bis 8 MB einfügen.');
         message('Bild wird hochgeladen …');
         var data = new FormData();
-        ['_csrf','context','signature'].forEach(function(name){data.append(name,form.elements[name].value);});
+        uploadFields.forEach(function(name){data.append(name,form.elements[name].value);});
         data.append('image',file,file.name || 'screenshot.png');
-        var response = await fetch('/system/news/image-upload',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body:data});
+        var response = await fetch(uploadUrl,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body:data});
         var result = await response.json();
         if (!response.ok || !result.ok || !Number.isSafeInteger(result.id) || result.id < 1) throw new Error(result.error || 'Bild konnte nicht gespeichert werden.');
-        var img = document.createElement('img');img.src = '/system/news/image?id='+result.id;
-        img.dataset.newsImageId = String(result.id);img.alt = '';
+        var img = document.createElement('img');img.src = imageUrl+result.id;
+        img.setAttribute(imageAttribute, String(result.id));img.alt = '';
         // The marker preserves insertion position even if the user keeps typing during upload.
         if (editor.editor.contains(marker)) marker.replaceWith(img);
         editor.synchronizeValues();

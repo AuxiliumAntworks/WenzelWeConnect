@@ -10,7 +10,7 @@ $loading=\App\Services\FreightLoadingTypeService::normalize((string)($relation['
 $preserve=!empty($relation['preserve_missing_countries']);
 $senderStops=$preserve ? (array)($relation['sender_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation,'sender',true);
 $recipientStops=$preserve ? (array)($relation['recipient_stops'] ?? []) : \App\Services\SpotPriceRequestService::relationStops($relation,'recipient',true);
-$equipmentOptions=array_column($equipment,'name','code');
+$equipmentOptions=\App\Services\LoadUnitOptionOrder::sortMap(array_column($equipment,'name','code'));
 if ($view['load_equipment_code']!=='' && !isset($equipmentOptions[$view['load_equipment_code']])) {
     $equipmentOptions[$view['load_equipment_code']]=($view['load_equipment_label'] ?: $view['load_equipment_code']).' (gespeichert)';
 }

@@ -53,9 +53,20 @@ final class SystemCronService
         return $response;
     }
 
-    public function mssqlAddressJobs(): array
+    /** Translogica-Testlauf: verarbeitet höchstens einen wartenden Lauf (Plesk-PHP 8.5 mit pdo_sqlsrv). */
+    public function translogicaSyncWorker(): array
     {
-        return MssqlAddressJobService::processNext(Database::pdo(),5);
+        $pdo=Database::pdo();
+        $runs=new TranslogicaSyncRunService($pdo);
+        $result=$runs->processNext(TranslogicaSyncRunService::fromTranslogica());
+        if (!in_array($result['status'] ?? '',['idle','busy'],true)) CronStatusService::record($pdo,'translogica_sync_worker',$result);
+        if (($result['status'] ?? '')!=='busy') {
+            // VIES-Warteschlange des Abgleichs: gedrosselt, höchstens 15 UIDs bzw. 40 s je Aufruf.
+            $result['vies']=(new TranslogicaViesQueue($pdo))->processBatch(static fn(string $uid): array=>ViesVatService::check($uid));
+            // Wochenreport: montags ab 7:00, höchstens einmal je Kalenderwoche (eigener Status in offer_settings).
+            $result['report']=(new TranslogicaSyncReportService($pdo))->runIfDue($runs,new \DateTimeImmutable('now'));
+        }
+        return $result;
     }
 
     public function address0BmdImport(): array

@@ -21,6 +21,7 @@ final class TenantOfferPdfCover
         $customer=(int)$offer['customer_id'];
         $lines=[];
         foreach(['name','name_addition'] as $field)if(trim((string)($recipient[$field]??''))!=='')$lines[]=trim($recipient[$field]);
+        $nameLineCount=count($lines);
         $primary=(int)($offer['customer_contact_id']??0);$email='';
         foreach((new TenantOfferPdfCustomerContacts())->select($stand) as $contact){
             $id=(int)$contact['id'];
@@ -78,7 +79,7 @@ final class TenantOfferPdfCover
             'coverRightMm'=>(float)((new TenantOfferPdfLayout())->build($stand)['settings']['margin_right']??15),
             'addressParts'=>$addressParts,
             'customerLogoLimits'=>\App\Services\OfferCustomerLogoService::captured($stand),
-            'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'customerName'=>trim((string)($recipient['name']??'')),'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
+            'offer'=>$offer,'customerLogoPath'=>$logoSource,'customerLines'=>$lines,'customerNameLineCount'=>$nameLineCount,'customerName'=>trim((string)($recipient['name']??'')),'coverAddress'=>implode(', ',array_filter($addressParts,static fn($v)=>$v!=='')),
             'processorContact'=>$internal['processor'],'salesContact'=>$internal['sales'],
             'contactFunctionPdf'=>\App\Services\OfferContactFunctionPdfService::fromJson($offer['contact_pdf_roles_json']??null)??\App\Services\OfferContactFunctionPdfService::DEFAULTS,
             'processorLines'=>OfferPdfDocumentService::coverContactLines($internal['processor']),

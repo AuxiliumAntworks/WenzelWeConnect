@@ -52,12 +52,15 @@ $renderValidationAction = static function (array $issue) use ($issueGroupCandida
         echo '<div class="w-validation-panel__action"><a class="uk-button uk-button-default uk-button-small" href="'.e((string)$issue['action_url']).'">'.e((string)($issue['action_label'] ?? 'Öffnen')).'</a></div>';
     }
 };
-$renderValidationItem = static function (array $issue) use ($renderValidationAction): void {
+// Nutzerauftrag 12.11.2026: Bausteinnummer wie in der Spalte „Nr.“ der Angebotsbausteine vor dem Titel (alle Mandanten).
+$validationBlockNumbers = \App\Services\OfferBlockNumberingService::overviewNumbers(is_array($blockInstances ?? null) ? $blockInstances : []);
+$renderValidationItem = static function (array $issue) use ($renderValidationAction, $validationBlockNumbers): void {
     $level = (string)($issue['level'] ?? 'yellow');
     $meta = \App\Services\OfferValidationService::statusMeta($level);
+    $blockNumber = (string)($validationBlockNumbers[(int)($issue['block_id'] ?? 0)] ?? '');
     echo '<li class="w-validation-panel__item w-validation-panel__item--'.e($level).'">';
     echo '<span class="w-validation-panel__icon" aria-hidden="true"><span uk-icon="icon: '.e((string)($meta['icon'] ?? 'warning')).'; ratio: .8"></span></span>';
-    echo '<div class="w-validation-panel__text"><strong class="w-validation-panel__item-title">'.e((string)($issue['title'] ?? '')).'</strong>';
+    echo '<div class="w-validation-panel__text"><strong class="w-validation-panel__item-title">'.($blockNumber !== '' ? e($blockNumber).' · ' : '').e((string)($issue['title'] ?? '')).'</strong>';
     $message = trim((string)($issue['message'] ?? ''));
     if ($message !== '') { echo '<span class="w-validation-panel__message">'.e($message).'</span>'; }
     echo '</div>';

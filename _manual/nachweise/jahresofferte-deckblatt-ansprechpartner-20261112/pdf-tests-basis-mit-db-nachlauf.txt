@@ -1,0 +1,13 @@
+0 tests/annual_intro_contacts_settings_mariadb_test.php
+0 tests/annual_intro_payment_settings_mariadb_test.php
+0 tests/annual_intro_revision_settings_mariadb_test.php
+0 tests/annual_offer_cover_sections_migration_test.php
+0 tests/annual_offer_customer_logo_gap_migration_test.php
+0 tests/annual_offer_processor_label_mariadb_test.php
+0 tests/daily_cover_company_separators_mariadb_test.php
+0 tests/daily_cover_processor_label_mariadb_test.php
+0 tests/offer_contact_pdf_defaults_mariadb_test.php
+0 tests/offer_cover_arrangement_settings_mariadb_test.php
+0 tests/offer_pdf_contact_visibility_mariadb_test.php
+0 tests/setup_cover_position_http.php
+0 tests/setup_pdf_template_http.php

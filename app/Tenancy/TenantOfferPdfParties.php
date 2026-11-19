@@ -80,7 +80,7 @@ final class TenantOfferPdfParties
             $query=$this->pdo->prepare('SELECT name FROM freight_countries WHERE country_code=?');$query->execute([$countryName]);
             $name=$query->fetchColumn();if(is_string($name)&&trim($name)!=='')$countryName=trim($name);
         }
-        return ['recipient_country_name'=>\App\Services\CountryDisplayService::name($countryName),'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'internal_contact_departments'=>$assignmentDepartments,'company'=>$company];
+        return ['recipient_country_name'=>\App\Services\CountryDisplayService::name($countryName),'customer'=>$customer,'recipient'=>$recipient,'address'=>$address,'customer_contacts'=>$customerContacts,'internal_contacts'=>$internal,'internal_contact_departments'=>$assignmentDepartments,'sales_area'=>\App\Services\OfferContactSalesArea::lookup($this->pdo),'company'=>$company];
     }
 
     /** Offering company from the captured stand; tenant head office only as a fallback. No live reads. */

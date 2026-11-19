@@ -53,6 +53,17 @@ final class OfferBlockEditSaveService
                 }
             }
     
+            // Nutzerauftrag 11.11.2026: Leistungskatalog beim Speichern ins Angebot übernehmen, falls noch keine Kopie besteht.
+            // Vor allen Lesewegen, damit Übernahme, weitere Laufzeiten und Ausgabe denselben Stand verwenden.
+            if (OfferServiceCatalogSnapshot::applies($block) && !OfferServiceCatalogSnapshot::has($existingRawData)) {
+                $capturedCatalog = OfferServiceCatalogSnapshot::capture($block);
+                if ($capturedCatalog !== null) {
+                    $existingRawData[OfferServiceCatalogSnapshot::KEY] = $capturedCatalog;
+                    $existingData[OfferServiceCatalogSnapshot::KEY] = $capturedCatalog;
+                    $block['data_json'] = json_encode($existingRawData, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+                }
+            }
+
             // Zuschlags-/Zusatzfelder werden nicht mehr im Angebots-Baustein bearbeitet.
             // Vorhandene bzw. aus der Baustein-Bibliothek geladene Werte bleiben beim Speichern erhalten.
             $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode($_POST['page_break_mode'] ?? ($existingData['page_break_mode'] ?? 'none'));
@@ -189,6 +200,7 @@ final class OfferBlockEditSaveService
                 'service_options' => $serviceOptionsPayload,
                 'service_parameter_texts' => $existingRawData['service_parameter_texts'] ?? null,
                 'transit_scale_overrides' => OfferTransitScaleService::fromPost($block, $existingRawData, $_POST),
+                'transit_time_overrides' => OfferTransitScaleService::timeFromPost($block, $existingRawData, $_POST),
                 'additional_transit_options' => OfferAdditionalTransitService::fromPost($block, $existingRawData, $_POST),
                 'additional_transit_page_break_before' => OfferAdditionalTransitService::pageBreakFromPost($block, $existingRawData, $_POST),
                 // v436: Checkboxen senden bei leerer Auswahl kein Feld. Der Hidden-Marker zeigt,
@@ -232,6 +244,9 @@ final class OfferBlockEditSaveService
                 'loaded_from_block' => $existingData['loaded_from_block'] ?? null,
             ];
     
+            if (OfferServiceCatalogSnapshot::applies($block) && OfferServiceCatalogSnapshot::has($existingRawData)) {
+                $dataJson[OfferServiceCatalogSnapshot::KEY] = $existingRawData[OfferServiceCatalogSnapshot::KEY];
+            }
             if (OfferManualOrder::rank($block)>0) $dataJson['offer_manual_order']=OfferManualOrder::rank($block);
 
             if (OfferServiceGroupLayout::hasDestinationFreightOrder($block)) {
@@ -408,6 +423,10 @@ final class OfferBlockEditSaveService
                     $block, $existingRawData, $dataJson, $_POST
                 );
             }
+            // Nutzerauftrag 11.11.2026: Tauschgebühren-Zeilen; Inhalt wird daraus wie bisher erzeugt.
+            [$savedContent, $dataJson] = OfferSwapFeeService::forSave(
+                $block, $savedContent, $dataJson, $_POST, OfferSwapFeeService::applies($block) ? OfferSwapFeeService::catalog($pdo) : []
+            );
     
             $setParts = [
                 'group_code=:group_code',

@@ -20,6 +20,7 @@ final class OfferPdfDataService
         $customerLogoPath = \App\Services\StoredAssetService::customerLogo(['customer_logo_path' => (string)($offer['customer_logo_path'] ?? '')]);
         $customerLines = OfferPdfDocumentService::coverCustomerLines($offer);
         $customerName = trim((string)($offer['customer_name'] ?? ''));
+        $customerNameLineCount = OfferPdfDocumentService::coverCustomerNameLineCount($offer);
         $countryName = OfferPdfDocumentService::coverCountryName($offer['country_code'] ?? '');
         $addressParts = array_filter([
             trim((string)($offer['street'] ?? '')),
@@ -34,7 +35,7 @@ final class OfferPdfDataService
         $pdo=\App\Core\Database::optionalPdo();
         $salesOrderMailEmails=$pdo && !empty($offer['id'])?OfferSalesOrderMailService::coverEmails($pdo,(int)$offer['id']):[];
         $coverProcessorLabel=OfferContactPdfDefaults::coverProcessorLabel($pdo ? OfferContactPdfDefaults::forTemplate($pdo,(int)($offer['template_id']??0)) : []);
-        return compact('coverProcessorLabel','salesOrderMailEmails','customerLogoLimits', 'customerLogoPath', 'customerLines', 'customerName', 'addressParts', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
+        return compact('coverProcessorLabel','salesOrderMailEmails','customerLogoLimits', 'customerLogoPath', 'customerLines', 'customerNameLineCount', 'customerName', 'addressParts', 'coverAddress', 'processorContact', 'salesContact', 'processorLines', 'salesLines');
     }
 
     public static function loadSecuringHtml(PDO $pdo, array $offer): string {

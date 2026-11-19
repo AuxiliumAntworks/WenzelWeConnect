@@ -16,7 +16,7 @@ try:
     # Seed legacy remembered filters before activation; they must not choose a tenant or redirect.
     assert get('/system/offers?q=OLD-FILTER-SHOULD-NOT-RETURN')[0]==200
     config(True)
-    for path,expected in [('/system/offers',403),('/system/offers?scope=all',403),('/system/offers?tenant=2',403),('/system/offers?tenant=1&q[]=bad',422),('/system/offers?tenant=1&scope=approvals',422),('/system/offers/show?tenant=1',404),('/system/offers/show?id=1',403),('/system/offers/show?tenant=2&id=1',403),('/system/offers/show?tenant=1&id=999999',404)]:
+    for path,expected in [('/system/offers',403),('/system/offers?scope=all',403),('/system/offers?tenant=2',403),('/system/offers?tenant=1&q[]=bad',422),('/system/offers?tenant=1&scope=approvals',200),('/system/offers/show?tenant=1',404),('/system/offers/show?id=1',403),('/system/offers/show?tenant=2&id=1',403),('/system/offers/show?tenant=1&id=999999',404)]:
         status,_,page,_=get(path);assert status==expected,(path,status,page[:200])
     for suffix in ['', '&scope=mine', '&scope=all', '&_filter_reset=1']:
         status,headers,page,url=get('/system/offers?tenant=1'+suffix)

@@ -38,7 +38,8 @@ final class TenantAreaBoundary
     /** Path prefixes of the business areas; only routes marked tenantReady can open them. */
     // Paket C-II-c1/c2b (T5/T6, 06.11.2026): the offer settings overview and the tenant-maintained offer settings belong to the
     // offers area; only their explicitly tenant-ready routes open, every other settings page stays closed.
-    private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing']];
+    // Nutzerauftrag 19.11.2026: Umsatzmodul als eigener Fachbereich (Freigabe „Umsätze“, TenantRevenueAccess).
+    private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing'], 'revenue'=>['/system/revenue']];
 
     public static function enforce(string $path, bool $tenantReady): bool
     {
@@ -58,6 +59,8 @@ final class TenantAreaBoundary
     /** Same rule as enforce() for links in views (target routes of released areas are tenant-ready). */
     public static function opens(string $path): bool
     {
+        // Decision D12 (12.11.2026): a link is only open if both route boundaries let the request pass.
+        if (!TenantOfferRouteBoundary::opens($path)) return false;
         $context = TenantRequestContext::current();
         if ($context === null || $context['legacy_owner']) return true;
         if (self::basic($path)) return true;

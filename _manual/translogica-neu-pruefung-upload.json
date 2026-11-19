@@ -1,0 +1,50 @@
+{
+  "topic": "translogica-neu-pruefung",
+  "date": "2026-11-19",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "request": "„Neu“ ohne weitere Prüfung anlegbar? – ungültige UID und Dubletten-Verdacht als Prüffall",
+  "decisions": {
+    "uid_ungueltig": "neue Unternehmen mit laut VIES ungültiger UID → Prüffall „UID laut VIES ungültig.“",
+    "dubletten": "neue Unternehmen mit gleichem Namen (ohne Rechtsform) oder gleicher Straße + PLZ wie ein WeConnect-Kunde mit anderer UID → Prüffall, Hinweis „Ähnlich (…)“ mit Link zum Kunden",
+    "rubrik": "keine eigene Rubrik; „Neu“ enthält nur noch anlegbare Fälle",
+    "mandantenuebergreifend": "Import muss dieselbe UID einmal anlegen und mehreren Mandanten zuordnen (Vorgabe für den Import, 100 UIDs in Lauf 9)",
+    "mandanten": "alle Mandanten",
+    "kontakte_ohne_name_email": "nicht importieren (bereits so umgesetzt, Testfall ergänzt)"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "463444e89574b2c047a501c64a76aaa5eed5926ef60eb7716be4a5b93eb56778"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "4c0e887ab03aa21e7a128b65735c59fed52b1114230387ddb340d9edd5760c44"
+    },
+    {
+      "path": "tests/translogica_vies_spelling_rule_test.php",
+      "sha256": "5529e3303ff1d4cdfeaf44c1ca1f8441d561dcb36513b2ff4f5e44b5fc5bef9e"
+    },
+    {
+      "path": "tests/translogica_sync_run_mariadb_test.php",
+      "sha256": "70d891becea9de651756121ff3744d1e7ef201dda61e2caf9ed38931ee25ce16"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Dateien hochladen",
+    "Neuen Testlauf starten; erwartet (Lauf 9 nachgespielt): „Neu“ 2.831, 166 zusätzlich unter „Prüffall“"
+  ],
+  "depends_on": "Paket translogica-unstrittig (online, Hash geprüft)",
+  "tests": [
+    "tests/translogica_vies_spelling_rule_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/translogica_sync_run_mariadb_test.php (Testfirmen eigene Adressen)",
+    "tests/translogica_sync_report_mariadb_test.php",
+    "tests/translogica_sync_change_list_test.php",
+    "composer check"
+  ],
+  "visual_check": "Prüffall mit Ähnlich-Link Desktop 1440 / Mobil 390, kein horizontaler Scroll; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-neu-pruefung/ (Hashgleichheit Server/Projekt geprüft)",
+  "evidence": "_manual/nachweise/translogica-vies-schreibweise-20261119/ (neu-pruefung-dublette-*.png, tests-neu-pruefung.txt); Einzelliste außerhalb: WeConnect-Auswertungen/translogica-neu-pruefung-lauf9-20261119.txt"
+}

@@ -48,7 +48,7 @@ final class FreightMatrixAiImportController extends AbstractController
             if(array_key_exists('freight_destination_country',$_POST)) $post['freight_destination_country']=\App\Services\OfferFreightImportCountry::fromPost($_POST);
             $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;
             $basis=FreightMatrixImportSelection::fromRequest($post);
-            if(!preg_match('/^[A-Z]{2}$/D',$post['freight_sender_country'])||trim($post['freight_sender_zip'])===''||trim($post['freight_sender_city'])==='')throw new RuntimeException('Bitte Absenderland, PLZ und Ort angeben.',422);
+            if(!preg_match('/^[A-Z]{2}$/D',$post['freight_sender_country']))throw new RuntimeException('Bitte das Absenderland angeben.',422);
             $q=$pdo->prepare('SELECT code,name FROM freight_pallet_types WHERE code=? AND is_active=1');$q->execute([$post['freight_load_unit_code']]);$unit=$q->fetch(PDO::FETCH_ASSOC);
             if(!$unit)throw new RuntimeException('Bitte ein gültiges aktives Lademittel auswählen.',422);
             $snapshot=FreightMatrixAiDraft::snapshot($pdo,$offerId,$blockInstanceId);

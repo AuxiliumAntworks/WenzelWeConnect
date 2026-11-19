@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-12",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsübersicht/Bausteinliste: Bausteintitel aus „Weitere Einstellungen“ unter dem Bausteinnamen (alle Bausteine, nicht bei leerem oder gleichem Titel, nicht bei Leistungsgruppen); Frachtbaustein: „Bausteintitel · Land“, darunter Maße, Gewicht, Lademittel je eigene Zeile. Nur Anzeige, gespeicherte Werte und PDF unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/bausteintitel-uebersicht.md",
+  "backup": "../WeConnect-Sicherungen/20261112-bausteintitel-uebersicht/",
+  "upload_files": [
+    {"path": "app/Views/offers/show.php", "sha256": "db5f0e8f6fb3cb9d5c1dd5b80675be1ac716a3e2d282fd8374a5cda92d05f80f", "baseline_sha256": "b29840274b7ebbbbc7827593b1f33f9b4e0406c1e7129feb18b38ccbf2bae13a"},
+    {"path": "app/Services/OfferFreightBasisScope.php", "sha256": "e81abe378d0054df6e7ba8680119f6eb6d6d3c404b5a5aeaabc5cc9ca61d462b", "baseline_sha256": "git HEAD"}
+  ],
+  "local_only_files": ["tests/offer_overview_block_title_test.php"],
+  "order": ["app/Services/OfferFreightBasisScope.php", "app/Views/offers/show.php"]
+}

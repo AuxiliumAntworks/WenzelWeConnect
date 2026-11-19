@@ -25,6 +25,13 @@ $issues=match($mode){
   $green,
  ],
  // Nutzerauftrag 10.11.2026: Leistungsgruppenmodus – Zoll je Gruppe, angebotsweiter Zoll, Basisbaustein.
+ // Nutzerauftrag 12.11.2026: Bausteinnummer wie in der Spalte „Nr.“ vor dem Titel.
+ 'block-numbers'=>[
+  $issue('red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id=7&id=3','Baustein bearbeiten',['block_id'=>3]),
+  $issue('red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/system/offers/block-edit/?offer_id=7&id=4','Baustein bearbeiten',['block_id'=>4]),
+  $issue('yellow','Pflichtbaustein nicht abgeschlossen: Deckblatt','Der Baustein ist noch nicht als fertig markiert.','/system/offers/block-edit/?offer_id=7&id=1','Baustein bearbeiten',['block_id'=>1]),
+  $contactRed,
+ ],
  'groups'=>[
   $issue('red','Zollbaustein fehlt: Komplettladung Skandinavien','Die Leistungsgruppe „Komplettladung Skandinavien“ enthält eine Relation außerhalb der EU. Der Zollbaustein ist für diese Leistungsgruppe verpflichtend. Betroffene Nicht-EU-Länder: NO.','','Zollbaustein hinzufügen',['action_type'=>'load_group','group_code'=>'customs','target_group_id'=>101]),
   $issue('red','Zollbaustein fehlt','Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend. Betroffene Nicht-EU-Länder: CH.','','Zollbaustein hinzufügen',['action_type'=>'load_group','group_code'=>'customs']),
@@ -43,6 +50,14 @@ if($mode==='groups'){
   ['id'=>101,'is_enabled'=>1,'service_group_kind'=>'ftl','title'=>'Komplettladung Skandinavien','block_code'=>'logistics.services'],
   ['id'=>102,'is_enabled'=>1,'service_group_kind'=>'piece_goods','title'=>'Stückgut Österreich und Deutschland mit langem Gruppennamen','block_code'=>'logistics.services']]];
  $serviceGroupForms=null;
+}
+if($mode==='block-numbers'){
+ $blockInstances=[
+  ['id'=>1,'block_code'=>'wenzel.cover','code'=>'wenzel.cover','display_number'=>'','is_enabled'=>1],
+  ['id'=>2,'block_code'=>'logistics.services','code'=>'logistics.services','display_number'=>'2','is_enabled'=>1],
+  ['id'=>3,'block_code'=>'wenzel.freight_matrix','code'=>'wenzel.freight_matrix','block_type'=>'freight_matrix','display_number'=>'3','is_enabled'=>1],
+  ['id'=>4,'block_code'=>'wenzel.terms','code'=>'wenzel.terms','display_number'=>'4','is_enabled'=>1],
+ ];
 }
 $canOfferAction=static fn(string $action):bool=>$edit;
 $tenantOpen=static fn(string $path):bool=>$mode!=='many';

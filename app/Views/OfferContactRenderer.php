@@ -9,7 +9,9 @@ final class OfferContactRenderer
     public static function companyPdfHtml(array $data): string {
         $central=$data['central'];$branches=$data['branches'];
         $baseFont=rtrim(rtrim(number_format((float)$data['baseFontSize'],2,'.',''),'0'),'.').'pt';
-        return (new ViewRenderer())->render('offers/contact/company-pdf',compact('central','branches','baseFont'));
+        // Bereits geprüfte Grafiken (Datenbank bzw. erfasster Mandanten-PDF-Stand), Nutzerauftrag 12.11.2026.
+        $graphicsHtml=\App\Services\OfferPdfCompanyGraphics::html((array)($data['graphics']??[]));
+        return (new ViewRenderer())->render('offers/contact/company-pdf',compact('central','branches','baseFont','graphicsHtml'));
     }
 
     public static function personsPdfHtml(array $rows, ?float $capturedContactFontSize = null, string $processorLabel = 'Innendienst'): string {

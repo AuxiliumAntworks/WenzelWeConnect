@@ -171,9 +171,11 @@ final class CustomerDetailSections
             $customerRevenueReady=$tenantRevenue['ready'];$customerRevenueCount=$tenantRevenue['count'];
             $customerRevenueTotals=['booking_count'=>$customerRevenueCount];
         }
-    } elseif (!empty($permissions['revenue.view']) && RevenueReportingService::isReady($pdo)) {
+    } elseif (!empty($permissions['revenue.view']) && RevenueReportingService::isReady($pdo)
+        && \App\Tenancy\TenantRevenueAccess::allows($pdo, $revenueScope = \App\Tenancy\TenantRevenueAccess::current($pdo))) {
         try {
             $customerRevenueReady = true;
+            $revenueScopeSql = ' AND '.$revenueScope['where'];
             $groupIds = array_values(array_unique(array_filter(array_map('intval', RevenueReportingService::customerGroupIds($pdo, $id)), static fn(int $value): bool => $value > 0)));
             if (!$groupIds) { $groupIds = [$id]; }
 
@@ -184,8 +186,8 @@ final class CustomerDetailSections
                 $yearPlaceholders[] = $placeholder;
                 $yearParams[$placeholder] = $groupId;
             }
-            $yearStmt = $pdo->prepare('SELECT DISTINCT YEAR(period_month) AS revenue_year FROM revenue_facts WHERE customer_id IN ('.implode(',', $yearPlaceholders).') AND period_month IS NOT NULL ORDER BY revenue_year DESC');
-            $yearStmt->execute($yearParams);
+            $yearStmt = $pdo->prepare('SELECT DISTINCT YEAR(period_month) AS revenue_year FROM revenue_facts rf WHERE customer_id IN ('.implode(',', $yearPlaceholders).') AND period_month IS NOT NULL'.$revenueScopeSql.' ORDER BY revenue_year DESC');
+            $yearStmt->execute($yearParams + $revenueScope['params']);
             $customerRevenueYears = array_values(array_filter(array_map('intval', $yearStmt->fetchAll(PDO::FETCH_COLUMN) ?: []), static fn(int $year): bool => $year >= 2000 && $year <= 2100));
 
             $currentRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
@@ -227,16 +229,16 @@ final class CustomerDetailSections
             }
             $state['customer_revenue_years'][$id] = $customerRevenueSelection;
 
-            $revenueFilters = ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_id'=>$id];
+            $revenueFilters = ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_id'=>$id,'tenant_scope'=>$revenueScope];
             $customerRevenueTotals = RevenueReportingService::totals($pdo, $revenueFilters);
             $customerRevenueBySource = RevenueReportingService::aggregate($pdo, $revenueFilters, 'source');
             $customerRevenueByAddress = RevenueReportingService::aggregate($pdo, $revenueFilters, 'address');
             $customerRevenueByMonth = RevenueReportingService::aggregate($pdo, $revenueFilters, 'month');
             $customerRevenueByTeam = RevenueReportingService::aggregate($pdo, $revenueFilters, 'team');
-            $countStmt = $pdo->prepare('SELECT COUNT(*) FROM revenue_facts WHERE customer_id=:customer_id');
-            $countStmt->execute([':customer_id'=>$id]);
+            $countStmt = $pdo->prepare('SELECT COUNT(*) FROM revenue_facts rf WHERE customer_id=:customer_id'.$revenueScopeSql);
+            $countStmt->execute([':customer_id'=>$id] + $revenueScope['params']);
             $customerRevenueCount = (int)($countStmt->fetchColumn() ?: 0);
-            $customerGroupRevenueTotals = RevenueReportingService::totals($pdo, ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_ids'=>$groupIds]);
+            $customerGroupRevenueTotals = RevenueReportingService::totals($pdo, ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_ids'=>$groupIds,'tenant_scope'=>$revenueScope]);
             $externalStmt = $pdo->prepare('SELECT cei.*,ca.label AS address_label,ca.name AS address_name,ca.street AS address_street,ca.zip AS address_zip,ca.city AS address_city FROM customer_external_ids cei LEFT JOIN customer_addresses ca ON ca.id=cei.customer_address_id WHERE cei.customer_id=:customer_id AND cei.is_active=1 ORDER BY cei.source,cei.customer_address_id,COALESCE(cei.external_address_id,""),COALESCE(cei.source_customer_number,"")');
             $externalStmt->execute([':customer_id'=>$id]);
             $customerExternalIds = $externalStmt->fetchAll() ?: [];

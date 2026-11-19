@@ -1,0 +1,75 @@
+{
+  "topic": "translogica-detailzeile",
+  "date": "2026-11-19",
+  "request": "Translogica-Abgleich (/system/settings/translogica-sync): Einträge aufklappen können für alle Details",
+  "decisions": {
+    "umfang": "vollständig TL + WeConnect (Nutzer 19.11.2026): alle gelesenen TL-Adressen der Nummer inkl. nicht übernommener, Match-Code, EU, FiBu-Status, Rechnungen, alle Zahlungsfelder, Ansprechpartner je Adresse; WeConnect-Stammdaten, TL-Nummern, Zahlung des Mandanten, Niederlassungen, Ansprechpartner",
+    "ansprechpartner": "Gegenüberstellung als Abgleichliste über volle Breite (in beiden / nur TL / nur WeConnect), verglichen Name, E-Mail, Telefon, Mobil, Zuordnung wie bisher (E-Mail, sonst Name); Kontaktlisten in den Spalten entfallen (Nutzer 19.11.2026)",
+    "feldvergleich": "je Adresspaar Tabelle Feld | Translogica | WeConnect, gleiche Felder in derselben Zeile, Niederlassungen paarweise (Nutzer 19.11.2026, feldweise)",
+    "bedienung": "Übersichtszeile und Pfeil-Button klappen auf/zu, aufgeklappter Bereich nicht klickbar (Text kopierbar), markierter Text klappt nicht um (Nutzer 19.11.2026)",
+    "mandanten": "alle Mandanten (gemeinsamer Code, Reiter je Mandant)",
+    "vies_spalte": "Hauptadresse mit Spalte VIES (Name, Adresse, UID-Status, Prüfdatum); VIES maßgeblich bei vorhandener Adresse, sonst TL ↔ WC; Daten aus dem Testlauf, sichtbar ab neuem Lauf (Nutzer 19.11.2026)",
+    "akzente": "Akzent-Unterschiede sind keine Abweichung (Nutzer 19.11.2026): TranslogicaViesMatch key/keysEqual/score akzentfrei, Umlaute in beiden Schreibweisen, VatComparisonService unverändert"
+  },
+  "tenant_scope": "alle Mandanten; kein mandantenspezifischer Code",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "migration": "keine",
+  "depends_on": "_manual/translogica-vies-abgleich-upload.json (inkl. Schwellwert- und VIES-Status-Nachtrag, Migration 520). Die hier gelisteten Dateien enthalten jene Änderungen bereits und dürfen nur gemeinsam mit oder nach diesem Paket hochgeladen werden (Server-Stand 19.11.2026: Schwellwert-Nachtrag nicht hochgeladen, TranslogicaViesThresholds.php fehlt). Zusätzlich seit 19.11.2026 (Übernahme durch Paket ansprechpartner-zusatzfelder): Die geteilten Dateien verwenden TranslogicaContactFill und ContactLanguageCatalog. Deshalb auch _manual/ansprechpartner-zusatzfelder-upload.json gemeinsam oder vorher hochladen (Migration 521 laut dortigem Manifest auch nachträglich möglich).",
+  "order": [
+    "Pakete translogica-vies-abgleich und ansprechpartner-zusatzfelder vollständig hochladen (bzw. im selben Upload)",
+    "upload_files dieses Pakets hochladen",
+    "Einstellungen → Translogica-Abgleich: Testlauf starten; erst dieser Lauf enthält die vollständigen Details",
+    "Zeile anklicken: Detailzeile prüfen (Desktop und Mobil)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-detailzeile/ (server/ = Serverstand lesend geholt, lokal-vorher/ = Projektstand vor Übernahme, lokal-vorher-2/ = vor Nachtrag Ansprechpartner; SHA256SUMS.txt, LIESMICH.md)",
+  "tests": [
+    "tests/translogica_sync_comparison_test.php OK (neu: Abschnitt 11 Detaildaten, Abschnitt 12 Gegenüberstellung Ansprechpartner)",
+    "tests/translogica_sync_run_mariadb_test.php OK (neu: Detaildaten gespeichert, WeConnect-Kontakte mit Position/Telefon/Mobil)",
+    "tests/translogica_sync_vies_test.php, translogica_sync_report_mariadb_test.php, translogica_vies_queue_mariadb_test.php OK",
+    "tools/check-class-imports.php OK, php -l OK, node --check OK",
+    "monolith_growth_guard_test.php: rot wie im unveränderten Ausgangsstand (gleiche Meldung); router/tenant_route-Tests: brechen beim DB-Zugriff ab, Routen hier nicht geändert",
+    "Visuell 1440/390 synthetisch, echte Ansicht + Stylesheets: zu/offen, Zeilenklick, Tastatur, Link-Klick klappt nicht, kein Überlauf, Schalter 44×44 – _manual/nachweise/translogica-detailzeile-20261119/",
+    "Größe: Beispiel 1.565 → 4.024 Byte je Eintrag; Produktion 3.820 Einträge/Lauf, bisher 4,35 MB → geschätzt 11–13 MB je Lauf (5 Läufe behalten); INSERT-Block 300 → 100 Zeilen wegen max_allowed_packet 16 MB",
+    "Nicht geprüft: Zielsystem, echter Testlauf gegen Translogica"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaViesMatch.php",
+      "sha256": "a652f5582d60afc5d1450b2232dbf97d49bffbcfe078e75dbbdb298786857ef9"
+    },
+    {
+      "path": "app/Services/TranslogicaViesQueue.php",
+      "sha256": "04912c5f0b7bf3c3cef5745aabe2314bac68f91595d6793671939f9916c39624"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "36a596f7c2ad65c4809a8e3b30a4a9ad21a18bb33191ec069d76447725f55378"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "3de9d4118bb99fa2a505d60186c5c574c6d335945df489c466aacecd6bdd7fd9"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncRunService.php",
+      "sha256": "b115c77b4b9e0b185f2fc69d01eb231d02da58f35a8ff422ae9ab429e7ac9f20"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "bdf89b63678172f664217200d79978091d6ed0a0d610cc9d337e932bbf959881"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-detail.php",
+      "sha256": "8f9631c3de360b0e153d4762a98e0882616c69199c92848d6280b1496569094b"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "dee8846ec0efe97d5fab362ca38f3046cb7dda57795f538b8cb1024184014e3e"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.js",
+      "sha256": "a2a2f76efd4bcd553e1e7876009e6dab8c7c1b12c47a583dee543cfa044a15cd"
+    }
+  ],
+  "note_ansprechpartner_zusatzfelder": "19.11.2026: sha256 von app/Services/TranslogicaSyncComparison.php, app/Services/TranslogicaSyncWeConnectData.php, app/Views/settings/translogica-sync.php, app/Views/settings/translogica-sync-detail.php auf den Stand nach Paket ansprechpartner-zusatzfelder aktualisiert (enthält dieses Paket weiterhin).",
+  "note_weconnectdata": "19.11.2026 12:10: Der sha256 von app/Services/TranslogicaSyncWeConnectData.php in diesem Manifest ist der Serverstand (von Sitzung wenzel-weconnect-13 zurückgesetzt). Die lokale Datei enthält zusätzlich das Paket funktionspostfach (Migration 522, _manual/funktionspostfach-upload.json) und gehört zu jenem Paket. Für dieses Paket muss sie nicht erneut hochgeladen werden, weil der Serverstand bereits passt."
+}

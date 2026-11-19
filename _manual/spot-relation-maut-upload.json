@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-11",
+  "topic": "Tagespreis-Baustein: Mautkosten je Relation",
+  "status": "Nachtrag 3 „zzgl. Mautkosten unter dem Transportart-Preis“ zum Nutzerupload bereitgestellt; nicht hochgeladen; nicht produktiv abgenommen",
+  "migration": null,
+  "order": "beliebig; keine Migration, keine Aktivierung",
+  "upload_files": [
+    {
+      "path": "app/Views/OfferFreightSpotRenderer.php",
+      "sha256": "de2cdba038d296d0109d36da176801756eca46432c0550fe89d0707d7688c8ff"
+    }
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_freight_spot_relation_toll_test.php",
+    "tests/offer_spot_relation_toll_browser_test.js"
+  ],
+  "server_comparison": "Vor Nachtrag 3 lagen Renderer und ltl-total.php aus Nachtrag 2 hashgleich auf dem Server (mtime 2026-11-11 12:56:57 UTC). Für Nachtrag 3 nur den Renderer hochladen.",
+  "backup": "../WeConnect-Sicherungen/20261111-spot-relation-maut-sammelzeile/ (vor Nachtrag 3); ältere Stände: -position, -extra, spot-relation-maut",
+  "evidence": "_manual/nachweise/spot-relation-maut-20261111/",
+  "open": [
+    "Nutzerupload bzw. Prüfung, ob die Dateien bereits durch die unerklärte Synchronisierung auf dem Server sind",
+    "Produktive Sichtprüfung Editor (Desktop/Mobil) und PDF an einem vom Nutzer gewählten Angebot"
+  ],
+  "revision": "Nachtrag 3 11.11.2026: extra Maut gesammelt als eine Zeile unter dem Transportart-Preis"
+}

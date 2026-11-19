@@ -80,10 +80,11 @@ try {
     foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/tools/local-test/tenant-offer-status.sql')) as $sql)$pdo->exec($sql);
     $pdo->exec('ALTER TABLE offers ADD updated_at DATETIME NULL,ADD updated_by INT,ADD sent_at DATETIME NULL,ADD approval_status VARCHAR(30)');
     $pdo->exec("INSERT INTO tenant_role_action_permissions VALUES ($w,1,'offers','action.offers.status.change',1)");
-    $pdo->exec("CREATE TABLE offer_statuses(status_key VARCHAR(40) PRIMARY KEY,is_active TINYINT); INSERT INTO offer_statuses VALUES('draft',1),('created',1),('review',1)");
+    $pdo->exec("CREATE TABLE offer_statuses(status_key VARCHAR(40) PRIMARY KEY,label VARCHAR(160) NOT NULL DEFAULT '',is_active TINYINT); INSERT INTO offer_statuses VALUES('draft','Entwurf',1),('created','Angelegt',1),('review','review',1),('prepared','In Vorbereitung',1)");
     $service=new App\Tenancy\TenantOfferStatus($pdo);
     $fails=static function(callable $fn,string $type):void {try{$fn();}catch(Throwable $e){repairAssert($e instanceof $type,'Unexpected '.$e::class.': '.$e->getMessage());return;}throw new RuntimeException('Expected '.$type);};
     $first=$service->context(1,$w,1);repairAssert($first!==null,'Owned offer not editable');
+    repairAssert($first['options']===['draft'=>'Entwurf','prepared'=>'In Vorbereitung','created'=>'Angelegt','review'=>'In Prüfung'],'Tenant status options/labels from catalog: '.json_encode($first['options'],JSON_UNESCAPED_UNICODE));
     foreach([3,4,5,6] as $id){repairAssert($service->context(1,$w,$id)===null,'Foreign/unassigned/hidden offer exposed');$fails(fn()=>$service->update(1,$w,$id,$first['expected'],'review'),DomainException::class);}
     $service->update(1,$w,1,$first['expected'],'review');
     repairAssert($pdo->query('SELECT status FROM offers WHERE id=1')->fetchColumn()==='review','Status not saved');

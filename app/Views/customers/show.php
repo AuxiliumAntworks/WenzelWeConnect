@@ -137,6 +137,8 @@ $customerOverviewSystemNumbers = [];
 foreach ($numbers as $n) {
     $systemCode = trim((string)($n['system_code'] ?? ''));
     $customerNumber = trim((string)($n['customer_number'] ?? ''));
+    // Alte TL-Systemnummer nur zeigen, solange keine TL-Nummern je Mandant vorhanden sind (Nutzerentscheidung 19.11.2026).
+    if ($systemCode === 'TL' && !empty($tlTenantNumbersOverview)) continue;
     if ($systemCode !== '' && $customerNumber !== '') {
         $customerOverviewSystemNumbers[] = ['label'=>$systemCode, 'value'=>$customerNumber, 'hint'=>'Kundenstamm'];
     }
@@ -145,6 +147,15 @@ $mainShippingnetCustomerNumber = trim((string)($shippingnetMainOverview['source_
 
 if ($mainShippingnetCustomerNumber !== '') {
     $customerOverviewSystemNumbers[] = ['label'=>'SN Kundennummer', 'value'=>$mainShippingnetCustomerNumber, 'hint'=>'Hauptadresse'];
+}
+// TL-Kundennummer je Mandant an der Hauptadresse (Nutzerentscheidung 19.11.2026, Migration 527).
+foreach (($tlTenantNumbersOverview ?? []) as $tlTenantName => $tlNumber) {
+    $customerOverviewSystemNumbers[] = ['label'=>'TL Kundennummer', 'value'=>$tlNumber, 'hint'=>$tlTenantName];
+}
+// TL-Matchcode je Adresse aus dem Translogica-Abgleich (Nutzerauftrag 19.11.2026, Migration 525).
+$mainTlMatchCode = trim((string)($c['tl_match_code'] ?? ''));
+if ($mainTlMatchCode !== '') {
+    $customerOverviewSystemNumbers[] = ['label'=>'TL-Matchcode', 'value'=>$mainTlMatchCode, 'hint'=>'Hauptadresse'];
 }
 if ($customerBmdDebitorNumber !== '') {
     $customerOverviewSystemNumbers[] = ['label'=>'BMD-Debitorennummer', 'value'=>$customerBmdDebitorNumber, 'hint'=>'Finanzdaten'];
@@ -158,6 +169,10 @@ foreach ($addresses as $addressRow) {
 
     if ($shippingnetCustomerNumber !== '') {
         $customerOverviewSystemNumbers[] = ['label'=>'SN Kundennummer', 'value'=>$shippingnetCustomerNumber, 'hint'=>$addressLabel];
+    }
+    $addressTlMatchCode = trim((string)($addressRow['tl_match_code'] ?? ''));
+    if ($addressTlMatchCode !== '') {
+        $customerOverviewSystemNumbers[] = ['label'=>'TL-Matchcode', 'value'=>$addressTlMatchCode, 'hint'=>$addressLabel];
     }
 }
 echo '<div id="customer-tab-panel-overview" class="w-tab-panel is-active w-customer-overview" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview">';
@@ -378,7 +393,7 @@ return false;
 </script>';
 echo '<div id="customer-tab-panel-contacts" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="contacts" role="tabpanel" aria-labelledby="customer-tab-button-contacts" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Ansprechpartner</h3><div class="w-small w-muted">Alle dem Unternehmen zugeordneten Ansprechpartner und Kontaktkanäle.</div></div><a class="uk-button uk-button-small w-primary" href="/system/customer-contact/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Ansprechpartner anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Name</th><th>Funktion</th><th>Kontakt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
 foreach(\App\Services\PersonNameService::forList($contacts) as $r) {
-    $primaryContactBadge=(new \App\Views\ViewRenderer())->render('customer-contacts/primary-badge', ['contact'=>$r]);
+    $primaryContactBadge=(new \App\Views\ViewRenderer())->render('customer-contacts/primary-badge', ['contact'=>$r]).(\App\Services\CustomerContactFunctionMailbox::is($r) ? '<span class="w-contact-role">Funktionspostfach</span>' : '');
     $contactStatus = strtolower(trim((string)($r['status'] ?? 'active')));
     $contactIsInactive = $contactStatus === 'inactive';
     $contactName = \App\Services\PersonNameService::listLabel($r);
@@ -405,7 +420,7 @@ $mainCustomerStreetHtml = implode('<br>', array_map(static fn(string $line): str
 ], static fn(string $line): bool => $line !== ''))));
 $mainCustomerPlace = trim((string)($c['zip'] ?? '').' '.(string)($c['city'] ?? ''));
 $mainCustomerAddressHtml = $mainCustomerStreetHtml.($mainCustomerStreetHtml !== '' && $mainCustomerPlace !== '' ? '<br>' : '').e($mainCustomerPlace);
-echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.$mainCustomerNameHtml.'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.($mainCustomerAddressHtml !== '' ? $mainCustomerAddressHtml : '—').'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)($c['country_code'] ?? ''))).($customerRegionName!==''?' · '.e($customerRegionName):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/system/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.$mainCustomerNameHtml.'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span>'.(!empty($c['is_billing']) ? ' <span class="uk-label w-badge-inactive">Rechnungsadresse</span>' : '').'</td><td>'.($mainCustomerAddressHtml !== '' ? $mainCustomerAddressHtml : '—').'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)($c['country_code'] ?? ''))).($customerRegionName!==''?' · '.e($customerRegionName):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/system/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
 foreach($addresses as $r) {
     $addressTypeCode=(string)($r['address_type'] ?? 'other');
     $addressTypeLabel=$customerAddressTypeLabels[$addressTypeCode] ?? $addressTypeCode;
@@ -413,7 +428,7 @@ foreach($addresses as $r) {
     $addressLine=trim((string)($r['street'] ?? '').', '.(string)($r['zip'] ?? '').' '.(string)($r['city'] ?? ''));
     $addressQualityReason = trim((string)($r['address_quality_reason'] ?? ''));
     $addressQualityHtml = trim((string)($r['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($addressQualityReason !== '' ? $addressQualityReason : 'Diese Adresse ist als pruefpflichtig markiert.')).'</div>' : '';
-    echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)$r['country_code'])).(($r['region_name'] ?? '')!==''?' · '.e(($r['region_name'] ?? '')):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/system/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a>';
+    echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_billing']) && $addressTypeCode !== 'billing' ? ' <span class="uk-label w-badge-inactive">Rechnungsadresse</span>' : '').(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e(\App\Services\CountryDisplayService::name((string)$r['country_code'])).(($r['region_name'] ?? '')!==''?' · '.e(($r['region_name'] ?? '')):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/system/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a>';
     $deleteCustomerId=$id;$deleteAddressId=(int)$r['id'];$deleteReturnTo='customer';require __DIR__.'/../customer-addresses/delete-button.php';
     echo '</div></td></tr>';
 }

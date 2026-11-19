@@ -16,11 +16,8 @@ ErrorDocument 504 /_error/504.html
 RewriteEngine On
 RewriteBase /
 
-# GlobalMind shares this document root but its operative isolation is not released.
-# Before real-file bypass: protect static files and direct PHP entry points too.
-RewriteCond %{HTTP_HOST} ^weconnect\.global-mind\.at\.?(?::[0-9]+)?$ [NC]
-RewriteCond %{REQUEST_URI} !^/_error/503\.html$
-RewriteRule ^ - [R=503,L]
+# GlobalMind domain released 16.11.2026 (user decision); tenant domains are locked data-driven by
+# TenantDomain::enforceWorkspaceLock() (tenant_domains.requires_workspace + workspace release).
 
 <IfModule mod_setenvif.c>
     SetEnvIf Request_URI "^/tender/package(?:-download|-access)?(?:[?]|$)" wc_tender_public_package=1

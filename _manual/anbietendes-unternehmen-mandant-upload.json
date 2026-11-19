@@ -1,0 +1,29 @@
+{
+ "date": "2026-11-16",
+ "status": "provided_not_uploaded",
+ "scope": "Firmendaten: neues anbietendes Unternehmen je Mandant anlegen (Eigentum, alle Mandanten). Voraussetzung für die Freigabe Angebote bei GlobalMind.",
+ "online_writes": "none",
+ "migration": "none",
+ "env_changes": "none",
+ "upload_files": [
+  {"path": "app/Tenancy/TenantCompanyFieldError.php", "sha256": "7cedade00a7d66798ffd3d229d6d4685135c0ee6605399a8557015004f5c5ff0"},
+  {"path": "public/assets/admin/tenant-new-company.js", "sha256": "395aec73fc42f070556625f9f780c3271c5299987a3a8a2b84718c9b12b9b0fc"},
+  {"path": "app/Tenancy/TenantCompanyContacts.php", "sha256": "b47d231005cff96bd805ee9e4c4c521476cbcfbecd0aa81cb4e65f70d0b6f209"},
+  {"path": "app/Http/Controller/TenantCompanyContactController.php", "sha256": "1e7c0cc572774c8ea1d6e8f46bd47e136bb901b4c71c1d1699634df16f1f2d54"},
+  {"path": "app/Views/settings/company-contact.php", "sha256": "5f36cef86038b296a4d40559b8f9439fab1082e23c2ef0bb16950ae25016e246"}
+ ],
+ "test_files_optional": [
+  {"path": "tests/tenant_offer_company_create_mariadb_test.php", "sha256": "cd06f22c00303a07d788d2292c22a5ca0d0b1a5486a2e4950619caa66a7e5fdf"},
+  {"path": "tests/tenant_new_company_browser_test.js", "sha256": "58a53926b6be41a3d9ae8f207b5458e8f5bd140aa79470e531d0f31fc67e0557"},
+  {"path": "tests/support/tenant_new_company_page.php", "sha256": "77492b828f23fddfdc051aa1f7ee7c235da1046767ecfd5fa101ef46b5ac83ed"}
+ ],
+ "order": [
+  "1. Neue Dateien zuerst: TenantCompanyFieldError.php und tenant-new-company.js.",
+  "2. Dann TenantCompanyContacts.php, TenantCompanyContactController.php und company-contact.php gemeinsam.",
+  "3. Testdateien optional (laufen nur lokal).",
+  "4. Abnahme: Mandanten → Firmendaten → GlobalMind: Unternehmen anlegen; danach Mandantenfreigaben → GlobalMind → Angebote freigeben."
+ ],
+ "backup": "../WeConnect-Sicherungen/20261116-anbietendes-unternehmen-mandant/",
+ "server_state_before": "Die drei überschriebenen Dateien laut prod-read hash (16.11.2026) = lokaler Stand vor der Änderung; die zwei neuen Dateien nicht auf dem Server.",
+ "acceptance": {"upload_check": "open", "create_globalmind_company": "open", "release_offers_globalmind": "open"}
+}

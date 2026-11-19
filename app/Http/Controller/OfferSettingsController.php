@@ -217,6 +217,7 @@ final class OfferSettingsController extends AbstractController
         }
         echo $this->render('settings/offer-statuses', [
             'rows'=>\App\Services\OfferStatusService::rows($pdo),
+            'editLockAvailable'=>\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_statuses', 'is_edit_locked'),
             'statusColors'=>\App\Services\OfferStatusColorService::load($pdo),
             'rejectionReasons'=>\App\Services\OfferRejectionService::options($pdo, false),
         ]);
@@ -671,7 +672,7 @@ final class OfferSettingsController extends AbstractController
         }
         $selectedMatrixName = $selectedSet ? \App\Services\FreightMatrixCatalogService::classificationLabel($selectedSet).' · '.(string)$selectedSet['name'] : 'Keine Matrix ausgewählt';
 
-        $lineSelectSql = 'SELECT l.*, s.name AS tariff_name, s.country_code, s.country_scope, s.tariff_basis, s.pallet_type_code, s.pallet_type_name, s.loading_equipment_code, s.loading_equipment_name, s.pallet_height_cm, s.max_weight_from_kg, s.max_weight_to_kg, s.max_weight_kg, z.zone_name, z.zone_number, z.description AS zone_description, z.sort_order AS zone_sort_order, r.row_label, r.pallet_count AS row_pallet_count, r.sort_order AS row_sort_order
+        $lineSelectSql = 'SELECT l.*, s.name AS tariff_name, s.country_code, s.country_scope, s.tariff_basis, s.pallet_type_code, s.pallet_type_name, s.loading_equipment_code, s.loading_equipment_name, s.pallet_height_cm, s.max_weight_from_kg, s.max_weight_to_kg, s.max_weight_kg, z.zone_name, z.zone_number, z.description AS zone_description, z.sort_order AS zone_sort_order, r.row_label, r.pallet_count AS row_pallet_count, r.sort_order AS row_sort_order'.\App\Services\OfferFreightRowHint::masterSelect($pdo).'
             FROM offer_freight_tariff_lines l
             LEFT JOIN freight_tariff_sets s ON s.id=l.tariff_set_id
             LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id AND z.tariff_set_id=l.tariff_set_id
@@ -713,6 +714,9 @@ final class OfferSettingsController extends AbstractController
             }
         }
         $customerRows = array_values($customerRowsById);
+        // Nutzerentscheidung 12.11.2026: „Hinweis“ column of the offer matrix (offer value, otherwise master row).
+        $offerRowHints = \App\Services\OfferFreightRowHint::byRow($lines);
+        $offerRowHintsEditable = \App\Services\OfferFreightRowHint::ready($pdo);
         usort($customerRows, static function(array $a, array $b): int {
             return ((int)($a['sort_order'] ?? 0) <=> (int)($b['sort_order'] ?? 0))
                 ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
@@ -745,6 +749,7 @@ final class OfferSettingsController extends AbstractController
         }
         $freightPriceUnit = $blockInstanceId > 0 && $lines && $zones && $customerRows
             ? \App\Services\OfferFreightPriceUnit::form($offerId, $blockInstanceId, $freightBlockData, \App\Services\FreightPriceUnitCatalog::read($pdo), $freightTexts['draft'] ?? []) : null;
+        $offerPdfOpenAllowed = \App\Tenancy\OfferPdfOpenVisibility::allowed($pdo, (int)$offerId);
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {

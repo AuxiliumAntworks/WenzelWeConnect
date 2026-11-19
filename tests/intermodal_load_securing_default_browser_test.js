@@ -33,7 +33,8 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(await btn(rel,field).isDisabled(),true,'Ohne Vorbelegung deaktiviert: '+field);
   assert.match(await btn(rel,field).getAttribute('title'),/Keine Vorbelegung/);
  }
- assert.equal(await rel.locator('.w-editor-variable-toolbar').first().locator('button').evaluateAll(b=>b.map(x=>x.textContent.trim())).then(t=>t.join('|')),'{ } Variablen|Bausteinstandard laden','Button direkt neben „Variablen“');
+ assert.equal(await rel.locator('.w-editor-variable-toolbar').first().locator('button:not([data-editor-source-toggle])').evaluateAll(b=>b.map(x=>x.textContent.trim())).then(t=>t.join('|')),'{ } Variablen|Bausteinstandard laden','Button direkt neben „Variablen“');
+ assert.equal(await rel.locator('.w-editor-variable-toolbar').first().locator('[data-editor-source-toggle]').count(),1,'Quelltext-Umschalter einmal in derselben Leiste');
  await s.page.close();
  // Leer gespeicherter Editor in den Bausteineinstellungen gilt als keine Vorbelegung.
  s=await open('legacy','empty-defaults');

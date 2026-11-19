@@ -33,6 +33,12 @@ final class CustomerFormService
     try { \App\Services\CustomerAddressSchemaService::ensure($pdo); } catch (Throwable $e) { error_log('Customer addresses schema init failed: '.$e->getMessage()); }
     try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
+    $tlTenantNumbers = new TranslogicaTenantNumbers($pdo);
+    $tlTenantNumbersEnabled = $tlTenantNumbers->enabled();
+    $tlTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->tenants() : [];
+    $tlEditableTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->editableTenants($tenantContext, (int)($actorId ?? 0)) : [];
+    $tlTenantValues = [];
+    $billingInstalled = \App\Core\DatabaseSchema::hasColumn($pdo, 'customers', 'is_billing');
     try { CustomerExternalMappingService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
     $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30, $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null),'invoice_cycle'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30, $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>'','default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','time_slot_booking_links_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
@@ -51,6 +57,8 @@ final class CustomerFormService
         $shippingnetMain = \App\Services\CustomerExternalNumberService::shippingnet($pdo, $id, null);
         $translogicaMain = \App\Services\CustomerExternalNumberService::translogica($pdo, $id, null);
         if (trim((string)($translogicaMain['source_customer_number'] ?? '')) !== '') { $numbers['TL'] = (string)$translogicaMain['source_customer_number']; }
+        // TL-Nummer je Mandant (Nutzerentscheidung 19.11.2026, Migration 527).
+        if ($tlTenantNumbersEnabled) { foreach ($tlTenantNumbers->load($id, null) as $tlTenantId => $tlRow) { $tlTenantValues[$tlTenantId] = $tlRow['source_customer_number']; } }
         if ($paymentContext===null) { try { $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); } }
         if($tenantContext===null){
         try { $customerRequestAccess = \App\Services\CustomerAccessService::find($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
@@ -90,6 +98,7 @@ final class CustomerFormService
         if ((int)($recovery['customer_id'] ?? 0) === $id && ($paymentContext===null || (int)($state['customer_payment_recovery_tenant']??0)===$paymentContext['tenant'])) {
             if (!empty($recovery['customer']) && is_array($recovery['customer'])) { if ($id) { unset($recovery['customer']['main_customer_number']); } $customer = array_merge($customer, $recovery['customer']); }
             if (array_key_exists('system_TL', $recovery)) { $numbers['TL'] = (string)$recovery['system_TL']; }
+            if (is_array($recovery['tl_numbers'] ?? null)) { foreach ($recovery['tl_numbers'] as $tlTenantId => $tlValue) { $tlTenantValues[(int)$tlTenantId] = (string)$tlValue; } }
             if (array_key_exists('shippingnet_customer_number', $recovery)) { $shippingnetMain['source_customer_number'] = (string)$recovery['shippingnet_customer_number']; }
             if (array_key_exists('shippingnet_address_number', $recovery)) { $shippingnetMain['external_address_id'] = (string)$recovery['shippingnet_address_number']; }
             if (array_key_exists('translogica_address_number', $recovery)) { $translogicaMain['external_address_id'] = (string)$recovery['translogica_address_number']; }
@@ -187,6 +196,10 @@ final class CustomerFormService
             }
         }
         $customerData += $deliveryPreferenceData + $bookingLinkData;
+        // Kennzeichen „Hauptadresse ist Rechnungsadresse“ (Nutzerentscheidung 19.11.2026, Migration 527).
+        if (isset($cols['is_billing']) && array_key_exists('is_billing_form', $input)) {
+            $customerData['is_billing'] = !empty($input['is_billing']) ? 1 : 0;
+        }
         $requestedCustomerType = array_key_exists('customer_type_code', $input) ? $input['customer_type_code'] : ($customer['customer_type_code'] ?? null);
         if (!$id && $customerData['uid_number'] !== '') { $requestedCustomerType = 'company'; }
         try {
@@ -394,7 +407,12 @@ final class CustomerFormService
         }
         if ($id > 0) {
             \App\Services\CustomerExternalNumberService::saveShippingnet($pdo, $id, null, $shippingnetCustomerNumberPosted, $shippingnetAddressNumberPosted, (string)$customerData['name'], $actorId);
-            \App\Services\CustomerExternalNumberService::saveTranslogica($pdo, $id, null, $translogicaCustomerNumberPosted, $translogicaAddressNumberPosted, (string)$customerData['name'], $actorId);
+            if ($tlTenantNumbersEnabled && is_array($input['tl_numbers'] ?? null)) {
+                // Je Mandant; nur die änderbaren Mandanten werden geschrieben (eigener Mandant, Sysadmin alle).
+                $tlTenantNumbers->save($id, null, $input['tl_numbers'], $tlEditableTenants, (string)$customerData['name'], (int)$actorId);
+            } elseif (!$tlTenantNumbersEnabled) {
+                \App\Services\CustomerExternalNumberService::saveTranslogica($pdo, $id, null, $translogicaCustomerNumberPosted, $translogicaAddressNumberPosted, (string)$customerData['name'], $actorId);
+            }
             if($tenantContext===null && $paymentContext===null)\App\Services\CustomerPaymentTermsService::saveDiscountTiers($pdo, $id, $paymentDiscountTiers);
             LoadSecuringService::saveCustomerProfile(
                 $pdo,
@@ -405,7 +423,8 @@ final class CustomerFormService
                 (int)($actorId ?: 0)
             );
         }
-        if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_system_numbers')) {
+        // Alte TL-Systemnummer nur über das bisherige Einzelfeld pflegen; mit TL-Nummern je Mandant bleibt sie unverändert.
+        if (\App\Core\DatabaseSchema::tableExists($pdo, 'customer_system_numbers') && array_key_exists('system_TL', $input)) {
             $numCols = \App\Core\DatabaseSchema::columns($pdo, 'customer_system_numbers');
             foreach(['TL'] as $code){
                 $num=trim((string)($input['system_'.$code] ?? ''));
@@ -445,6 +464,7 @@ final class CustomerFormService
                 'customer_id'=>$requestedCustomerId,
                 'customer'=>$customerData+($tenantData??[])+($paymentData??[]),
                 'system_TL'=>(string)($input['system_TL'] ?? ''),
+                'tl_numbers'=>is_array($input['tl_numbers'] ?? null) ? $input['tl_numbers'] : null,
                 'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,
                 'shippingnet_address_number'=>$shippingnetAddressNumberPosted,
                 'translogica_address_number'=>$translogicaAddressNumberPosted,

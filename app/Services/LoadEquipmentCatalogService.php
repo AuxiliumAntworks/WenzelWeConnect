@@ -17,7 +17,27 @@ final class LoadEquipmentCatalogService
     {
         if (!DatabaseSchema::tableExists($pdo, 'freight_pallet_types')) { return []; }
         FreightPalletSchemaService::ensureShortLabel($pdo);
-        return $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name'.($orderByCode ? ',code' : ''))->fetchAll() ?: [];
+        $categoryColumn = self::categoryColumnReady($pdo) ? ',category_codes_json' : '';
+        return $pdo->query('SELECT code,name,short_label'.$categoryColumn.' FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name'.($orderByCode ? ',code' : ''))->fetchAll() ?: [];
+    }
+
+    /**
+     * Nutzerauftrag 12.11.2026: Lademittel in den Frachtkosten nach der Kategorie der Frachtart anbieten.
+     * @return array<string,string> Frachtart => Lademittel-Kategorie
+     */
+    public static function freightTypeCategories(): array
+    {
+        return ['piece_goods' => 'general_cargo', 'ltl' => 'ftl_ltl', 'ftl' => 'ftl_ltl'];
+    }
+
+    /**
+     * Kategorien eines Lademittel-Datensatzes als Leerzeichen-Liste für das Attribut data-load-categories.
+     * null, wenn die Kategoriespalte nicht geladen wurde (dann wird nicht gefiltert).
+     */
+    public static function categoryAttribute(array $row): ?string
+    {
+        if (!array_key_exists('category_codes_json', $row) && !array_key_exists('category_codes', $row)) { return null; }
+        return implode(' ', self::decodeCategoryCodes($row['category_codes'] ?? $row['category_codes_json'] ?? null));
     }
 
     public static function activePalletRows(PDO $pdo): array
@@ -202,7 +222,8 @@ final class LoadEquipmentCatalogService
                     }
                     $out[$code] = $label;
                 }
-                if ($out) { return $out; }
+                // Nutzerauftrag 11.11.2026: Lademittel-Auswahlen alphabetisch (nur Reihenfolge, Zuordnung unverändert).
+                if ($out) { return LoadUnitOptionOrder::sortMap($out); }
             }
         } catch (Throwable) {}
         return ['EUR_120x80'=>'Europalette 120 × 80 cm', 'EW_100X70'=>'Einwegpalette 100 × 70 cm'];

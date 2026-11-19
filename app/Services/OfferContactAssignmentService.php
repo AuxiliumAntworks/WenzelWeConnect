@@ -348,7 +348,8 @@ final class OfferContactAssignmentService
         }
 
 
-        return OfferContactDepartmentService::contextualRows($pdo,(int)$offerId,$rows);
+        // Kundenbetreuer im PDF immer unter „Vertrieb“ (Nutzerauftrag 12.11.2026).
+        return OfferContactSalesArea::apply(OfferContactDepartmentService::contextualRows($pdo,(int)$offerId,$rows), OfferContactSalesArea::lookup($pdo));
     }
 
     public static function visibleSql(PDO $pdo, string $alias = ''): string {

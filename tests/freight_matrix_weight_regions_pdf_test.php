@@ -10,7 +10,8 @@ $prepared=App\Services\OfferFreightPdfDataService::prepare($lines,120);
 $group=array_values($prepared['groups'])[0];
 contactRoleAssert(count($group['rows'])===2&&end($group['rows'])['label']==='bis 200 kg','Additional PDF row missing or out of order.');
 $html=App\Views\OfferFreightPdfRenderer::html($prepared);
-contactRoleAssert(str_contains($html,'Steiermark Rest')&&substr_count($html,'class="pdf-table-numeric"')===15,'Additional HTML label/alignment missing.');
+// Nutzerauftrag 12.11.2026: Kopf „Zone <Nummer>“, Gebiets-Freitext in eigener rechtsbündiger Zeile „Gebiet“ (5 Kopf + 5 Gebiet + 10 Preise).
+contactRoleAssert(str_contains($html,'>Steiermark Rest<')&&str_contains($html,'>Gebiet<')&&str_contains($html,'>Zone 2<')&&!str_contains($html,'Zone Graz')&&substr_count($html,'class="pdf-table-numeric"')===20,'Additional HTML label/alignment missing.');
 $out=getenv('MATRIX_VISUAL_DIR') ?: sys_get_temp_dir().'/weconnect-weight-regions-pdf';
 if(!is_dir($out))mkdir($out,0700,true);
 $mpdf=new Mpdf\Mpdf(['tempDir'=>$out.'/mpdf','format'=>'A4','margin_left'=>15,'margin_right'=>15,'margin_top'=>20,'margin_bottom'=>20,'default_font'=>'dejavusans','default_font_size'=>10]);

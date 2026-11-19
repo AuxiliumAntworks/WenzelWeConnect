@@ -4,12 +4,10 @@ use App\Admin\Ui;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Env;
-use App\External\MssqlContacts;
 use App\Help\HelpService;
 use App\Services\Address0ImportAnalysisService;
 use App\Services\BrowserTestAccessService;
 use App\Services\MonthlyVatCheckService;
-use App\Services\MssqlAddressJobService;
 use App\Services\TrustedNetworkService;
 
 page_start('Tarifmatrizen', 'Tarifsets anlegen, aktivieren und zur Matrix-Pflege öffnen.'); alert_saved();
@@ -53,7 +51,7 @@ page_start('Tarifmatrizen', 'Tarifsets anlegen, aktivieren und zur Matrix-Pflege
     echo '<div class="uk-width-1-2"><label>Standort-/Absenderhinweis</label><input class="uk-input" name="zone_model_sender_location" value="'.e(($base['zone_model_sender_location'] ?? '') ?: ($base['country_scope'] ?? '')).'" placeholder="z.B. Logistikstandort Premstätten"></div>';
     echo '<div class="uk-width-1-1"><label>Geltungsbereich / historische Notiz</label><input class="uk-input" name="country_scope" value="'.e($base['country_scope'] ?? '').'"></div>';
     echo '<div class="uk-width-1-1"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="pallet_type_code" required><option value="">Lademittel aus Einstellungen wählen …</option>';
-    foreach ($palletTypeOptionsForTariffs as $pt) {
+    foreach (\App\Services\LoadUnitOptionOrder::sortRows($palletTypeOptionsForTariffs, [\App\Services\FreightMatrixCatalogService::class, 'palletTypeSelectLabel']) as $pt) {
         echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected((string)($base['pallet_type_code'] ?? ''), (string)$pt['code']).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($pt)).'</option>';
     }
     echo '</select><div class="w-small w-muted">Lademittel werden ausschließlich unter <a href="/system/settings/package-sizes">Einstellungen → Lademittel</a> gepflegt. Freie Eingaben sind hier bewusst gesperrt.</div></div>';

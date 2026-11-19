@@ -1,0 +1,94 @@
+{
+  "topic": "umsatz-mandantenfaehig",
+  "date": "2026-11-19",
+  "request": "Umsatzdaten mandantenfähig machen",
+  "decisions": {
+    "mandant": "aus der Quelle (künftiger Translogica-Umsatzimport); Shipping.net offen",
+    "umfang": "Umsatzmodul komplett + Kundenseite",
+    "zuordnung": "offene Buchungen je Mandant, Kundennummernpflege global",
+    "rechte": "revenue.view/manage + Mandanten-Leserecht 'revenue'; aktiver Sysadmin alles; keine Auto-Grants",
+    "freigabe": "Fachbereich „Umsätze“ in Mandantenfreigaben (Designfreigabe 19.11.2026), Voraussetzung Kundendaten",
+    "schalter": "TENANT_REVENUE_READS, Standard aus",
+    "bisheriger_weg": "Bestandsmandant ohne Freigabe nur eigene Buchungen"
+  },
+  "tenant_scope": "alle Mandanten, generisch",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht aktiviert",
+  "migration": "_database/migrations/524_revenue_tenant_scope.sql – Inhalt einzeln ausführen (nicht tools/migrate.php migrate); additiv, nach 523",
+  "depends_on": "umsatzdaten-loeschen (Migration 523) – Datei am 19.11.2026 auf dem Server (Hash gleich), Ausführung noch offen (44.286 Buchungen vorhanden)",
+  "order": [
+    "Migration 523 einzeln ausführen (falls gewünscht/noch offen)",
+    "Migration 524 einzeln ausführen",
+    "upload_files hochladen (Schalter aus = Verhalten wie bisher)",
+    "Leserechte „Umsätze“ je Mandant/Rolle vergeben",
+    "TENANT_REVENUE_READS=1 in .env",
+    "Bereich „Umsätze“ je Mandant unter /system/settings/tenant-releases freischalten"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-umsatz-mandantenfaehig/ (server-gleich-lokal/ 11 Dateien, SHA256SUMS.txt, LIESMICH.md)",
+  "tests": [
+    "tests/revenue_tenant_scope_mariadb_test.php OK (53)",
+    "tests/tenant_customer_revenue_mariadb_test.php OK (an neue Regel angepasst)",
+    "tests/revenue_tenant_scope_browser_test.cjs OK Desktop 1440/Mobil 390 (eigene synthetische Instanz)",
+    "Regression 70 Tests: identisch zum Ausgangsstand (63 grün, 7 vorbestehende Fehlschläge ohne Umsatzbezug)",
+    "Nicht geprüft: Zielsystem, echte Rollenbenutzer im Browser"
+  ],
+  "evidence": "_manual/nachweise/umsatz-mandantenfaehig-20261119/",
+  "not_uploaded": [
+    "tests/revenue_tenant_scope_mariadb_test.php",
+    "tests/revenue_tenant_scope_browser_test.cjs",
+    "tests/tenant_customer_revenue_mariadb_test.php"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/524_revenue_tenant_scope.sql",
+      "sha256": "acee08554e4fa298abec30a5d5bbfc425d57773c220604e9478508c8d4453bb8"
+    },
+    {
+      "path": "app/Tenancy/TenantRevenueAccess.php",
+      "sha256": "631646d31e0b9e9f3226507035bcaa64ca16634ed52332a60c4e82c0d729b9a7"
+    },
+    {
+      "path": "app/Http/Controller/RevenueController.php",
+      "sha256": "050ee8576a43abf76698ade9b4afcfb5962f5930240ac86dee57661180c0ee13"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "26944eb53cd34d3a45ddc3e84e6927ba3a8e66589083af18b73c040694e001f8"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "1e44d056fc6dd5ad478f83fcfb92215983b677c39d6b740719d9f66b2a6c97be"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "a1e785e1bfe31cde24d3206f09fc3a1f99b664d788eaaf89c4f58719123806e8"
+    },
+    {
+      "path": "app/Services/RevenueFileComparisonService.php",
+      "sha256": "12e0b350d3f65c783be2bd8e9d8e854c169ccb42e0a803d17f94d1a181d26f46"
+    },
+    {
+      "path": "app/Services/RevenuePageService.php",
+      "sha256": "deca0676b6ab6025e9bf8277b90902e6ba39ee39898de36182cb140f0a3470a0"
+    },
+    {
+      "path": "app/Services/RevenueReportingService.php",
+      "sha256": "a74aa8c3e8cc006ed6ce339dd5c40602a1b74fc93437386bc67527585588d293"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "ae28c349cd4ee068f187e94edbc92461b83329ad5334e28229153455363278de"
+    },
+    {
+      "path": "app/Tenancy/TenantBaseSetup.php",
+      "sha256": "ae05599a841f190445046a8e46ecdcd7bb05d2cd71e1fded6e773763973fd35d"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerRevenue.php",
+      "sha256": "ac00b4dd5c0097c4dbe0284c02ea7be8d5ec91c28e2098bb4c7d850626d6c59f"
+    },
+    {
+      "path": "app/Views/tenancy/permissions.php",
+      "sha256": "4f986b6c82cab9a8f74f45926ce724c3b2f82f9033c4026dd5390e2cd99f0f31"
+    }
+  ]
+}

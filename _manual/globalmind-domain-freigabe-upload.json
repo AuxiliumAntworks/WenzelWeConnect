@@ -1,0 +1,37 @@
+{
+ "date": "2026-11-16",
+ "status": "provided_not_uploaded",
+ "scope": "Feste Einrichtungssperre der Domain weconnect.global-mind.at entfernen (Nutzerentscheidung 16.11.2026, Variante 1). Nur Mandant GlobalMind betroffen; datengesteuerte Arbeitsbereichssperre bleibt wirksam.",
+ "online_writes": "none",
+ "migration": "none",
+ "env_changes": "none",
+ "upload_files": [
+  {"path": "public/.htaccess", "sha256": "9002476aaeb5811d0197b9152a1219033d47e71b57a58ea155350211b15b11da"},
+  {"path": "app/bootstrap.php", "sha256": "cc4759a2929528285f2d64b88d07675079aa8a39197f4a5283ea4db89abf5daa"},
+  {"path": "app/Tenancy/TenantDomain.php", "sha256": "9f0272f5692f7dadfc83355c67f0d4f40c43b55b81ad4c4a4c0ddd9f81145e9e"},
+  {"path": "tests/tenant_domain_test.php", "sha256": "e0c79535cf85c48b67b1bf98ebb222f6d3c310139b1f06973fa7cd6a4086da4f"}
+ ],
+ "order": [
+  "1. app/Tenancy/TenantDomain.php und app/bootstrap.php gemeinsam hochladen (bootstrap ruft die entfernte Methode nicht mehr auf; TenantDomain.php nie ohne bootstrap.php hochladen, sonst Fatal Error auf allen Seiten).",
+  "2. public/.htaccess hochladen.",
+  "3. Testdatei optional (läuft nur lokal).",
+  "4. Abnahme: siehe acceptance."
+ ],
+ "backup": "../WeConnect-Sicherungen/20261116-globalmind-domain-freigabe/",
+ "server_state_before": "Alle 4 Dateien laut prod-read hash (16.11.2026) = lokaler Stand vor der Änderung = HEAD 80e4bbab. DB lesend: GlobalMind access_enabled=1, is_ready=1, tenant_domains.requires_workspace=1.",
+ "tests_local": [
+  "tenant_domain_test, tenant_domain_data_test, login_branding_test, microsoft_login_redirect_uri_test, composer check, php -l: grün",
+  "Vorher und nachher rot (nicht durch diese Änderung): tenant_offer_url_test (auch HEAD), monolith_growth_guard_test (OfferEditLockService, fremde lokale Änderung)"
+ ],
+ "open": [
+  "Entra: Rückleitungsadresse für weconnect.global-mind.at registriert? (ungeprüft)",
+  "nginx-vHost-Sperre außerhalb des Projektordners ungeprüft",
+  "GlobalMind-Betrieb (OP-010) produktiv nicht abgenommen"
+ ],
+ "acceptance": {
+  "upload_check": "open",
+  "domain_login": "open",
+  "account_link_confirm": "open",
+  "jump_both_directions": "open"
+ }
+}

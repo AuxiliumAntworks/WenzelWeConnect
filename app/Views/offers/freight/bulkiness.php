@@ -19,6 +19,7 @@ $bulkinessRows=is_array($bulkiness['rows'])?array_values(array_filter(array_slic
         <?php require __DIR__.'/bulkiness-row.php'; ?>
     <?php endforeach; ?>
     </div>
+    <p class="wc-field__help" id="bulkiness-help">Im PDF trennt „|“ Spalten, „||“ füllt den Zwischenraum mit Punkten, z. B. „Europalette || 500 kg“.</p>
     <button type="button" class="uk-button uk-button-default" data-bulkiness-add><span uk-icon="plus" aria-hidden="true"></span> Zeile hinzufügen</button>
     <template data-bulkiness-template><?php $index='__index__';$bulkinessRow=['text'=>''];require __DIR__.'/bulkiness-row.php'; ?></template>
     <script type="application/json" data-bulkiness-draft><?= json_encode($bulkiness['draft'],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>

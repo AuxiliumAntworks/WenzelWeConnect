@@ -194,6 +194,86 @@ final class SimplePdf
         $this->y += max(15.0, count($clean) * $lineHeight);
     }
 
+    /**
+     * Label column like labelValueLines, followed by value columns. Each row is either
+     * ['span' => lines] or ['cells' => [columnIndex => lines]]; the last column is right-aligned
+     * (pdf.table.numeric). Widths in pt, gap after every column except the last.
+     */
+    public function labelValueTable(string $label, array $rows, array $widths, float $gap, float $size = 10, bool $dividerBefore = false): void
+    {
+        if (!$rows) { return; }
+        $lineHeight = max(12.0, $size + 3.0);
+        $height = 0.0;
+        foreach ($rows as $row) { $height += $this->tableRowLineCount($row) * $lineHeight; }
+        $this->ensureSpace(max(15.0, $height) + ($dividerBefore ? 12.0 : 0.0));
+        if ($dividerBefore) {
+            $this->current .= "q 0.57 w 0.604 0.639 0.686 RG\n";
+            $this->line($this->marginLeft, $this->y, $this->width - $this->marginRight, $this->y);
+            $this->current .= "Q\n";
+            $this->y += 12.0;
+        }
+        $this->text($this->marginLeft, $this->y, str_ends_with($label, ':') ? $label : ($label . ':'), $size);
+        $last = count($widths) - 1;
+        $yy = $this->y;
+        foreach ($rows as $row) {
+            if (isset($row['span'])) {
+                foreach ($row['span'] as $index => $line) { $this->text($this->marginLeft + 120, $yy + $index * $lineHeight, (string)$line, $size); }
+            } else {
+                $x = $this->marginLeft + 120;
+                $dots = $row['dots'] ?? [];
+                $dotWidth = $this->textWidth('.', $size);
+                foreach ($widths as $column => $columnWidth) {
+                    $cell = array_values($row['cells'][$column] ?? []);
+                    foreach ($cell as $index => $line) {
+                        if ((string)$line === '') { continue; }
+                        $offset = $column === $last ? max(0.0, $columnWidth - $this->textWidth((string)$line, $size)) : 0.0;
+                        $this->text($x + $offset, $yy + $index * $lineHeight, (string)$line, $size);
+                    }
+                    if (!empty($dots[$column]) && $cell && $column < $last) {
+                        $lastLine = (string)$cell[count($cell) - 1];
+                        $start = $x + $this->textWidth($lastLine, $size) + $dotWidth;
+                        $nextX = $x + $columnWidth + $gap;
+                        $end = $column + 1 === $last
+                            ? $nextX + $widths[$last] - $this->textWidth((string)(array_values($row['cells'][$last] ?? [])[count($cell) - 1] ?? ''), $size) - $dotWidth
+                            : $nextX - 3.0;
+                        $count = (int)floor(($end - $start) / $dotWidth);
+                        if ($count > 0) { $this->text($end - $count * $dotWidth, $yy + (count($cell) - 1) * $lineHeight, str_repeat('.', $count), $size); }
+                    }
+                    $x += $columnWidth + $gap;
+                }
+            }
+            $yy += $this->tableRowLineCount($row) * $lineHeight;
+        }
+        $this->y += max(15.0, $height);
+    }
+
+    private function tableRowLineCount(array $row): int
+    {
+        if (isset($row['span'])) { return max(1, count($row['span'])); }
+        return max(1, ...array_map('count', $row['cells'] ?: [[]]));
+    }
+
+    /** Core-font advance width (Helvetica metrics; Courier monospaced; Times approximated by Helvetica). */
+    public function textWidth(string $text, float $size): float
+    {
+        $encoded = $this->toPdfText($text);
+        if ($this->fontFamily === 'Courier') { return strlen($encoded) * 0.6 * $size; }
+        static $metrics = null;
+        if ($metrics === null) {
+            $metrics = [];
+            $ascii = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,
+                1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
+                333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+            foreach ($ascii as $offset => $width) { $metrics[chr(32 + $offset)] = $width; }
+        }
+        $sum = 0;
+        foreach (str_split($encoded) as $char) {
+            // Windows-1252 letters (Umlaute, ß, €) average the Latin letter width.
+            $sum += $metrics[$char] ?? 556;
+        }
+        return $sum / 1000 * $size;
+    }
+
     public function table(array $headers, array $rows, array $widths, float $size = 8.5, float $lineHeight = 12, array $numericColumns = [], bool $flushFirstColumn = false): void
     {
         $x = $this->marginLeft;

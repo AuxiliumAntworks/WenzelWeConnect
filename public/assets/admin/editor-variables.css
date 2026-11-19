@@ -50,3 +50,67 @@
     right:18px;
   }
 }
+
+/* Nutzerauftrag 12.11.2026: Quelltextansicht (HTML) je Editor.js-Feld, Umschalter rechts in der Editorleiste. */
+.w-editor-variable-toolbar > .w-editor-source-status{
+  order:98;
+  margin-left:auto;
+  min-width:0;
+  font-size:12px;
+  line-height:1.4;
+  color:var(--w-muted,#687385);
+  overflow-wrap:anywhere;
+}
+.w-editor-variable-toolbar > .w-editor-source-status:empty{display:none}
+.w-editor-variable-toolbar > .w-editor-source-toggle{
+  order:99;
+  position:relative;
+  flex:0 0 auto;
+  margin-left:auto;
+  width:32px;
+  height:32px;
+  padding:0;
+  border:1px solid var(--w-border,#e7e9ee);
+  border-radius:8px;
+  background:#fff;
+  color:var(--w-dark,#111429);
+  font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  cursor:pointer;
+  transition:background-color .15s,border-color .15s;
+}
+.w-editor-variable-toolbar > .w-editor-source-status:not(:empty) + .w-editor-source-toggle{margin-left:0}
+/* 44-px-Klickfläche bei kompakter Darstellung. */
+.w-editor-variable-toolbar > .w-editor-source-toggle::after{content:"";position:absolute;inset:-6px}
+.w-editor-variable-toolbar > .w-editor-source-toggle:hover,
+.w-editor-variable-toolbar > .w-editor-source-toggle[aria-pressed="true"]{
+  background:#f0f5e8;
+  border-color:var(--w-primary,#82bc21);
+}
+.w-editor-variable-toolbar > .w-editor-source-toggle:focus-visible{outline:2px solid var(--w-primary,#82bc21);outline-offset:2px}
+.w-editor-variable-toolbar > .w-editor-source-toggle:disabled{cursor:progress;opacity:.6}
+.w-editorjs-holder > .w-editor-source{
+  box-sizing:border-box;
+  max-height:60vh;
+  overflow:auto;
+  margin:12px 18px 0;
+  padding:10px 12px;
+  border:1px solid var(--w-border,#e7e9ee);
+  border-radius:8px;
+  background:var(--w-soft,#f7f8fa);
+  color:var(--w-dark,#111429);
+  font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  tab-size:2;
+}
+.w-editorjs-holder > .w-editor-source:focus{outline:2px solid var(--w-primary,#82bc21);outline-offset:-1px}
+.w-editorjs-holder > .w-editor-source-note{
+  margin:6px 18px 14px;
+  font-size:12px;
+  line-height:1.45;
+  color:var(--w-muted,#687385);
+}
+@media(max-width:650px){
+  .w-editorjs-holder > .w-editor-source{margin:12px 12px 0}
+  .w-editorjs-holder > .w-editor-source-note{margin:6px 12px 12px}
+}

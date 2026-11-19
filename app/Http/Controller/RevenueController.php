@@ -5,6 +5,7 @@ use App\Core\Database;
 use App\Services\RevenueReportingService;
 use App\Services\RevenuePageService;
 use App\Services\CustomerExternalMappingService;
+use App\Tenancy\TenantRevenueAccess;
 use App\Views\RevenueRenderer;
 use RuntimeException;
 use Throwable;
@@ -19,11 +20,23 @@ final class RevenueController extends AbstractController
         echo $this->render('revenue/not-installed', ['user'=>Auth::user()]);
         return false;
     }
+    /** Tenant scope of the request (TenantRevenueAccess); null after a 403 answer. */
+    private function tenantScope(): ?array
+    {
+        $pdo = Database::pdo();
+        $scope = TenantRevenueAccess::current($pdo);
+        if (TenantRevenueAccess::allows($pdo, $scope)) { return $scope; }
+        http_response_code(403);
+        echo \e(TenantRevenueAccess::DENIED);
+        return null;
+    }
     private function page(string $method, string $view, string $permission): void
     {
         if (!$this->ready()) { return; }
         Auth::requirePermission($permission);
-        $data = RevenuePageService::$method(Database::pdo(), $_GET);
+        $scope = $this->tenantScope();
+        if ($scope === null) { return; }
+        $data = RevenuePageService::$method(Database::pdo(), $_GET, $scope);
         if ($data === null) { http_response_code(404); RevenueRenderer::notFound(Auth::user()); return; }
         $flash = [];
         if (!empty($_SESSION['revenue_flash'])) { $flash['success'] = (string)$_SESSION['revenue_flash']; }
@@ -41,12 +54,14 @@ final class RevenueController extends AbstractController
     public function customerSearch(): void
     {
         Auth::requireLogin(); Auth::requirePermission('revenue.view');
+        if ($this->tenantScope() === null) { return; }
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(RevenuePageService::customerSearch(Database::pdo(), $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
     public function customerAddresses(): void
     {
         Auth::requireLogin(); Auth::requirePermission('revenue.view');
+        if ($this->tenantScope() === null) { return; }
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(RevenuePageService::customerAddresses(Database::pdo(), $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
@@ -59,6 +74,7 @@ final class RevenueController extends AbstractController
         $pdo = Database::pdo();
 
         Auth::requirePermission('revenue.manage');
+        if ($this->tenantScope() === null) { return; }
         try{CustomerExternalMappingService::saveMapping($pdo,(string)($_POST['source']??''),(string)($_POST['external_address_id']??''),(int)($_POST['customer_id']??0),((int)($_POST['customer_address_id']??0)>0?(int)$_POST['customer_address_id']:null),(string)($_POST['source_customer_number']??''),(string)($_POST['source_customer_name']??''),(int)(Auth::user()['id']??0));$_SESSION['revenue_flash']='Zuordnung gespeichert. ';}
         catch(Throwable $e){$_SESSION['revenue_error']=$e->getMessage();}
         \redirect('/system/revenue/mappings');
@@ -72,6 +88,7 @@ final class RevenueController extends AbstractController
         $pdo = Database::pdo();
 
         Auth::requirePermission('revenue.manage');
+        if ($this->tenantScope() === null) { return; }
         $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
         try {
             $customer = RevenuePageService::customerById($pdo, $customerId);
@@ -103,6 +120,7 @@ final class RevenueController extends AbstractController
         $pdo = Database::pdo();
 
         Auth::requirePermission('revenue.manage');
+        if ($this->tenantScope() === null) { return; }
         $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
         try {
             CustomerExternalMappingService::disableMapping($pdo, (int)($_POST['id'] ?? 0), $customerId, (int)(Auth::user()['id'] ?? 0));

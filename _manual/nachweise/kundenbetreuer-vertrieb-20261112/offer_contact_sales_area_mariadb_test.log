@@ -1,0 +1,1 @@
+PASS: personsForPdf auf MariaDB – Kundenbetreuer unter Vertrieb, Innendienst/Mehrfachrolle/Schalter unverändert, Rückfall ohne bzw. mit inaktivem Bereich, genau eine Zusatzabfrage je Verbindung (Messung: 14 Statements mit Ermittlung, 13 danach).

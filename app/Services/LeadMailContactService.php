@@ -30,6 +30,8 @@ final class LeadMailContactService
         $where='customer_id=:customer_id';
         if(isset($columns['status'])){$where.=" AND status='active'";}
         if(isset($columns['deleted_at'])){$where.=' AND deleted_at IS NULL';}
+        // Funktionspostfächer sind keine Lead-Ansprechpartner (Nutzerauftrag 19.11.2026, Migration 522).
+        if(isset($columns['is_function_mailbox'])){$where.=' AND COALESCE(is_function_mailbox,0)=0';}
         $stmt=$pdo->prepare('SELECT id,first_name,last_name,email FROM customer_contacts WHERE '.$where.' ORDER BY last_name,first_name,id');
         $stmt->execute([':customer_id'=>$customerId]);
         return array_map(static function(array $row):array {

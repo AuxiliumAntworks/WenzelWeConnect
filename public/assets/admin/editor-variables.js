@@ -164,8 +164,9 @@
         editorjs: function (editor, textarea, holder) {
             if (!itemsFor(textarea).length || textarea.disabled || textarea.readOnly) return;
             preserveVariableLinks(holder);
-            var toolbar = document.createElement('div'); toolbar.className = 'w-editor-variable-toolbar';
-            holder.prepend(toolbar);
+            // Shared editor bar (also used by the source view toggle and block defaults).
+            var toolbar = holder.querySelector(':scope > .w-editor-variable-toolbar');
+            if (!toolbar) { toolbar = document.createElement('div'); toolbar.className = 'w-editor-variable-toolbar'; holder.prepend(toolbar); }
             mount(holder.querySelector('.codex-editor__redactor'), toolbar, function () { return itemsFor(textarea); }, function () {
                 editor.save().then(function (data) { textarea.value = JSON.stringify(data); textarea.dispatchEvent(new Event('change', {bubbles: true})); });
             });

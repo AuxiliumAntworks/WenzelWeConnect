@@ -34,7 +34,7 @@ foreach ($zoneModels as $model) {
 }
 echo '</select></div>';
 echo '<div class="uk-width-1-1 uk-width-1-4@m"><label>Lademittel</label><select class="uk-select" name="template_load_unit_code" required>';
-foreach ($palletTypes as $palletType) {
+foreach (\App\Services\LoadUnitOptionOrder::sortRows($palletTypes, [\App\Services\FreightMatrixCatalogService::class, 'palletTypeSelectLabel']) as $palletType) {
     $code = trim((string)($palletType['code'] ?? ''));
     if ($code === '') { continue; }
     echo '<option value="'.e($code).'"'.selected($selectedLoadUnit, $code).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($palletType)).'</option>';

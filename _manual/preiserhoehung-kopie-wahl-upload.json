@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-18",
+  "status": "provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Preiserhöhung: Kopie in der %-Maske wählbar (Standard aus, gelber Hinweis + eigene Rückfrage bei Kopie, gesperrt nur mit Kopie). Ohne Kopie direkt im Angebot wie vor dem 16.11.2026. Alle Mandanten (Nutzerentscheidungen 18.11.2026). Zusätzlich: Lagerlogistik als eigene Preisart „Lagerlogistik (%)“ (alle Positionen mit Preis, Nachkommastellen erhalten mind. 2, „€“ im Feld entfernt; Anlass Angebot WEL26-00964).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/preiserhoehung.md#kopie-in-der-maske-wählbar-18112026",
+  "backup": "../WeConnect-Sicherungen/20261118-preiserhoehung-kopie-wahl/",
+  "evidence": "_manual/nachweise/preiserhoehung-kopie-wahl-20261118/",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferPriceIncreaseService.php",
+      "sha256": "4b138c2a575687ff8223dbe308f00b8bcb91d32f9f9bff28a171a62b4e584f3e",
+      "baseline_sha256": "dc35230a17ed5f8a82cf80b5bd9df0e5d86fbeed56e15ea9a2d8b03b9e0a1e3d"
+    },
+    {
+      "path": "app/Services/OfferPriceIncreasePlan.php",
+      "sha256": "12806c89aeef1b569d03c0b5029ec5e632672c689d04289c56bfe77fa757e994",
+      "baseline_sha256": "08c988c28be190b4ebba36c923036d752dd54e6b223abd890d49bb5eef63b847"
+    },
+    {
+      "path": "app/Http/Controller/OfferPriceIncreaseController.php",
+      "sha256": "f0efda711ec9ba129ebda47f3f5121911b235f4f4a12af7ee83cdc66f22dc73c",
+      "baseline_sha256": "f636c24e2bcd30b57baa59eb4375c2b79aa2dbe478d4cbb27940efedcde7ff8a"
+    },
+    {
+      "path": "app/Views/offers/price-increase.php",
+      "sha256": "94238a52aa5ecd3407852f8adcbf840003deb664a7f309f971d8c15352f3822c",
+      "baseline_sha256": "9c415b41a85562c4cd8af594539c6dd1c1040f258b51b406d85829e9f5b2026f"
+    }
+  ],
+  "local_only_files": [
+    "tests/offer_price_increase_mariadb_test.php",
+    "tests/offer_price_increase_browser_test.js",
+    "tests/support/offer_price_increase_page.php",
+    "tests/offer_price_increase_test.php"
+  ],
+  "also_changed_docs": [
+    "_manual/preiserhoehung.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "order": [
+    "app/Services/OfferPriceIncreasePlan.php",
+    "app/Services/OfferPriceIncreaseService.php",
+    "app/Http/Controller/OfferPriceIncreaseController.php",
+    "app/Views/offers/price-increase.php"
+  ],
+  "order_note": "Alle vier gemeinsam hochladen. Neuer Service mit altem Controller würde immer direkt erhöhen (copy=false), alter Service ignoriert die Wahl (immer Kopie). Der Plan ist für sich verträglich (nur zusätzliche Art).",
+  "not_verified": [
+    "Mandantenpfad (z. B. WeCombi) durchgehend mit echter PDF-Erzeugung und echter Kopie",
+    "Darstellung und Ablauf im Zielsystem (lokal mit Testseite und isolierter MariaDB geprüft)"
+  ]
+}

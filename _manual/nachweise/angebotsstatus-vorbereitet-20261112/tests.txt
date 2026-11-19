@@ -1,0 +1,26 @@
+Testlauf 12.11.2026 (Arbeitskopie vs. Ausgangsstand, Exitcodes)
+base=0 neu=0 tests/dashboard_new_structure_test.php
+base=255 neu=255 tests/offer_accepted_resend_view_test.php
+base=0 neu=0 tests/offer_approval_workflow_service_test.php
+base=0 neu=0 tests/offer_edit_guard_test.php
+base=0 neu=0 tests/offer_edit_lock_service_test.php
+base=0 neu=0 tests/offer_rejection_settings_test.php
+base=0 neu=0 tests/offer_reminder_rules_service_test.php
+base=0 neu=0 tests/offer_sales_potential_locked_test.php
+base=0 neu=0 tests/offer_settings_new_structure_test.php
+base=0 neu=255 tests/offer_status_catalog_test.php
+base=255 neu=255 tests/offer_status_workflows_test.php
+base=0 neu=0 tests/offer_type_statistics_test.php
+base=0 neu=0 tests/offer_type_details_test.php
+base=0 neu=0 tests/tenant_offer_status_controller_test.php
+base=0 neu=255 tests/tenant_offer_status_mariadb_test.php
+base=0 neu=0 tests/tenant_offer_workflow_mariadb_test.php
+base=0 neu=0 tests/tenant_offer_mail_controller_test.php
+base=0 neu=0 tests/tenant_offer_personal_sender_mariadb_test.php
+base=255 neu=255 tests/tenant_lookup_reporting_mariadb_test.php
+base=0 neu=0 tests/workspace_mariadb_test.php
+base=1 neu=1 tests/monolith_growth_guard_test.php
+base=255 neu=255 tests/router_declarative_permissions_test.php
+base=255 neu=255 tests/tenant_route_policy_test.php
+base=0 neu=0 tests/database_schema_request_cache_test.php
+Nach Testanpassung: offer_status_catalog_test=0, tenant_offer_status_mariadb_test=0, offer_status_edit_lock_mariadb_test=0 (neu)

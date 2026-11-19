@@ -17,6 +17,18 @@ final class TenantOfferRouteBoundary
         return OfferReadMode::enabled() && in_array(rtrim($path,'/'),self::DELIVERY,true) && \App\Core\Env::get('TENANT_OFFER_DELIVERY')!=='1';
     }
 
+    /**
+     * Same rule as enforce() for links in views (Paket C-II-d, decision D12, 12.11.2026): in offer mode a registered offer
+     * route without tenantReady is closed for every tenant, the legacy owner included. Unknown paths stay open here.
+     */
+    public static function opens(string $path): bool
+    {
+        $path=(string)(parse_url($path,PHP_URL_PATH)?:'/');
+        if(self::deliveryClosed($path))return false;
+        if(!OfferReadMode::enabled()||($path!=='/system/offers'&&!str_starts_with($path,'/system/offers/')))return true;
+        return Router::tenantReadyPath($path)!==false;
+    }
+
     public static function enforce(string $method,string $path,bool $tenantReady=false): bool
     {
         if(self::deliveryClosed($path)){

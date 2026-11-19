@@ -104,6 +104,8 @@ final class OfferBlockInstanceService
                 [$instanceContent, $instanceDefaultData] = OfferLvsProhibitedCustomerService::forSave($insuranceBlock, [], $instanceDefaultData, $post);
             }
         }
+        // Nutzerauftrag 11.11.2026: Leistungskatalog beim Anlegen ins Angebot übernehmen (Laufzeiten, Zusatzleistungen, Zuschläge).
+        $instanceDefaultData = OfferServiceCatalogSnapshot::withSnapshot(['block_code' => (string)($block['code'] ?? '')], $instanceDefaultData);
         if (!isset($instanceDefaultData['text_align'])) {
             $instanceDefaultData['text_align'] = \App\Services\OfferTextAlignmentService::normalize($block['default_text_align'] ?? 'left');
         }

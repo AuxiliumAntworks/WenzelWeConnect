@@ -84,7 +84,7 @@
     }
     $assistantOrigin = (string)($assistantBlockData['freight_matrix_assistant_origin_label'] ?? '');
     $assistantDestinationCountry = (string)($assistantBlockData['freight_matrix_assistant_destination_country'] ?? ($selectedCountry ?: ($recipientCountry ?: 'AT')));
-    $assistantLoadUnit = (string)($assistantBlockData['freight_matrix_assistant_load_unit_code'] ?? ($assistantBlockData['freight_matrix_basis_pallet_type_code'] ?? 'EUP'));
+    $assistantLoadUnit = (string)($assistantBlockData['freight_matrix_assistant_load_unit_code'] ?? ($assistantBlockData['freight_matrix_basis_pallet_type_code'] ?? ''));
     $assistantLoadUnitName = (string)($assistantBlockData['freight_matrix_basis_pallet_type_name'] ?? $assistantLoadUnit);
     $assistantWeightFrom = (string)($assistantBlockData['freight_matrix_assistant_weight_from'] ?? $assistantBlockData['freight_matrix_basis_weight_from'] ?? '');
     $assistantWeightTo = (string)($assistantBlockData['freight_matrix_assistant_weight_to'] ?? $assistantBlockData['freight_matrix_basis_weight_to'] ?? '');
@@ -117,7 +117,6 @@
     if (isset($importDraft['freight_sender_country'])) { $senderCountry = (string)$importDraft['freight_sender_country']; }
     if (isset($importDraft['freight_sender_zip'])) { $senderZip = (string)$importDraft['freight_sender_zip']; }
     if (isset($importDraft['freight_sender_city'])) { $senderCity = (string)$importDraft['freight_sender_city']; }
-    $senderLocationPreview = trim(strtoupper(substr($senderCountry, 0, 2)).' '.$senderZip.' '.$senderCity);
     if (isset($importDraft['freight_load_unit_code'])) { $assistantLoadUnit = (string)$importDraft['freight_load_unit_code']; }
     if (isset($importDraft['freight_weight_from'])) { $assistantWeightFrom = (string)$importDraft['freight_weight_from']; }
     if (isset($importDraft['freight_weight_to'])) { $assistantWeightTo = (string)$importDraft['freight_weight_to']; }
@@ -135,7 +134,17 @@
         $assistantFreightType = 'piece_goods';
     }
     $freightPalletCodes = array_values(array_filter(array_map(static fn($row) => trim((string)($row['code'] ?? '')), $freightPalletTypes), static fn($code) => $code !== ''));
-    if (($assistantLoadUnit === '' || !in_array($assistantLoadUnit, $freightPalletCodes, true)) && $freightPalletCodes && !$freightImportErrors) { $assistantLoadUnit = $freightPalletCodes[0]; }
+    if (($assistantLoadUnit === '' || !in_array($assistantLoadUnit, $freightPalletCodes, true)) && $freightPalletCodes && !$freightImportErrors) {
+        // Nutzerentscheidung 12.11.2026: Vorbelegung Europalette, wenn sie aktiv ist und zur Kategorie der Frachtart passt; sonst keine Vorbelegung.
+        $assistantLoadUnit = '';
+        $assistantLoadCategory = \App\Services\LoadEquipmentCatalogService::freightTypeCategories()[$assistantFreightType] ?? '';
+        foreach ($freightPalletTypes as $palletType) {
+            if (trim((string)($palletType['code'] ?? '')) !== 'EUR_120X80') { continue; }
+            $palletCategories = \App\Services\LoadEquipmentCatalogService::categoryAttribute($palletType);
+            if ($palletCategories === null || in_array($assistantLoadCategory, explode(' ', $palletCategories), true)) { $assistantLoadUnit = 'EUR_120X80'; }
+            break;
+        }
+    }
     $hasExistingCustomerMatrix = !empty($lines);
     echo '<details id="freight-excel-import" class="uk-card uk-card-default w-card uk-margin-bottom"'.($hasExistingCustomerMatrix && !$freightImportErrors && ($_GET['freight_import_return'] ?? '') !== '1' ? '' : ' open').'>';
     echo '<summary class="uk-card-body"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">1 · Frachtdaten mit Excel-Tabelle</div><h3 class="w-section-title uk-margin-remove">Frachtdaten einfügen</h3><p class="w-card-subtitle uk-margin-small-top">'.($hasExistingCustomerMatrix ? 'Eine Matrix ist vorhanden. Zum Ersetzen diesen Bereich öffnen.' : 'Diese Angaben und die eingefügte Excel-Tabelle erzeugen die kundenspezifische Matrix dieses Angebots.').'</p></div><span class="uk-label w-badge-active">'.($hasExistingCustomerMatrix ? 'Zugeklappt' : 'Einfacher Ablauf').'</span></div></summary>';
@@ -147,9 +156,9 @@
     echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
     echo '<div class="uk-width-1-1"><div class="wc-form-grid"><div class="wc-field"><label for="freight-import-type">Frachtart</label>';
     if ($assistantFreightBlockType !== null) {
-        echo '<input type="hidden" name="freight_type"'.$importInvalidAttr('freight_type').' value="'.e($assistantFreightBlockType).'"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
+        echo '<input type="hidden" name="freight_type"'.$importInvalidAttr('freight_type').' value="'.e($assistantFreightBlockType).'" data-freight-type-source="import"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
     } else {
-        echo '<select class="uk-select" id="freight-import-type" name="freight_type"'.$importInvalidAttr('freight_type').' required>';
+        echo '<select class="uk-select" id="freight-import-type" name="freight_type"'.$importInvalidAttr('freight_type').' required data-freight-type-source="import">';
         foreach (\App\Services\OfferLogisticsContextService::freightTypeOptions(false) as $freightTypeCode => $freightTypeLabel) {
             if (!in_array($freightTypeCode, ['piece_goods', 'ltl', 'ftl'], true)) { continue; }
             echo '<option value="'.e($freightTypeCode).'"'.selected($assistantFreightType, $freightTypeCode).'>'.e($freightTypeLabel).'</option>';
@@ -161,15 +170,17 @@
     $freightCountryOptions = $countryOptions;
     $senderCountryCode = strtoupper(substr($freightImportErrors ? $senderCountry : ($senderCountry ?: 'AT'), 0, 2));
     $senderCountryDisplay = (string)($freightCountryOptions[$senderCountryCode] ?? $senderCountryCode);
-    echo '<div class="uk-width-1-5@m w-country-live-wrap"><label>Absenderland</label><input class="uk-input w-country-live-input" id="freight_sender_country_search"'.$importInvalidAttr('freight_sender_country').' type="search" value="'.e($senderCountryDisplay).'" placeholder="Land suchen ..." autocomplete="off" data-country-for="freight_sender_country"><input type="hidden" id="freight_sender_country" name="freight_sender_country" value="'.e($senderCountryCode).'" required><div class="w-country-live-results" data-country-results="freight_sender_country"></div>'.$importFieldError('freight_sender_country').'<div class="w-small w-muted">aus Länderstamm</div></div>';
-    echo '<div class="uk-width-1-5@m"><label>Absender-PLZ</label><input class="uk-input" name="freight_sender_zip"'.$importInvalidAttr('freight_sender_zip').' value="'.e($senderZip).'" placeholder="8502" required>'.$importFieldError('freight_sender_zip').'</div>';
-    echo '<div class="uk-width-1-5@m"><label>Absenderort</label><input class="uk-input" name="freight_sender_city"'.$importInvalidAttr('freight_sender_city').' value="'.e($senderCity).'" placeholder="Premstätten" required>'.$importFieldError('freight_sender_city').'<div class="w-small w-muted">Zonenmodell-Schlüssel: '.e($senderLocationPreview ?: 'Land PLZ Ort').'</div></div>';
-    echo '<div class="uk-width-2-5@m"><label>Lademittel</label><select class="uk-select" name="freight_load_unit_code"'.$importInvalidAttr('freight_load_unit_code').' required><option value="">Lademittel wählen</option>';
-    foreach ($freightPalletTypes as $palletType) {
+    echo '<div class="uk-width-1-2@m w-country-live-wrap"><label>Absenderland</label><input class="uk-input w-country-live-input" id="freight_sender_country_search"'.$importInvalidAttr('freight_sender_country').' type="search" value="'.e($senderCountryDisplay).'" placeholder="Land suchen ..." autocomplete="off" data-country-for="freight_sender_country"><input type="hidden" id="freight_sender_country" name="freight_sender_country" value="'.e($senderCountryCode).'" required><div class="w-country-live-results" data-country-results="freight_sender_country"></div>'.$importFieldError('freight_sender_country').'<div class="w-small w-muted">aus Länderstamm</div></div>';
+    // Nutzerentscheidung 12.11.2026: Absender-PLZ/-Ort ausgeblendet; gespeicherte Werte bleiben verdeckt erhalten (Zonenmodell-Abgleich über den Inhalt).
+    echo '<input type="hidden" name="freight_sender_zip" value="'.e($senderZip).'"><input type="hidden" name="freight_sender_city" value="'.e($senderCity).'">';
+    echo '<div class="uk-width-1-2@m"><label>Lademittel</label><select class="uk-select" name="freight_load_unit_code"'.$importInvalidAttr('freight_load_unit_code').' required data-load-unit-category-for="import" data-load-unit-category-map="'.e(json_encode(\App\Services\LoadEquipmentCatalogService::freightTypeCategories())).'"><option value="">Lademittel wählen</option>';
+    // Nutzerauftrag 11.11.2026: Lademittel alphabetisch (nur Anzeigereihenfolge; Vorbelegung oben unverändert).
+    foreach (\App\Services\LoadUnitOptionOrder::sortRows($freightPalletTypes, [\App\Services\FreightMatrixCatalogService::class, 'palletTypeSelectLabel']) as $palletType) {
         $code = trim((string)($palletType['code'] ?? ''));
         if ($code === '') { continue; }
         $label = \App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($palletType);
-        echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).'>'.e($label).'</option>';
+        $loadCategories = \App\Services\LoadEquipmentCatalogService::categoryAttribute($palletType);
+        echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).($loadCategories !== null ? ' data-load-categories="'.e($loadCategories).'"' : '').'>'.e($label).'</option>';
     }
     echo '</select>'.$importFieldError('freight_load_unit_code').'<div class="w-small w-muted">aus Einstellungen</div></div>';
     echo '<div class="uk-width-1-5@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_from" value="'.e($assistantWeightFrom).'" placeholder="0"></div>';
@@ -235,7 +246,7 @@
     echo '<div class="uk-width-1-4@m"><label>Empfängerland</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'freight_destination_country', $assistantDestinationCountry ?: 'AT', true).'</div>';
     echo '<div class="uk-width-1-4@m"><label>Empfängerbereich</label><input class="uk-input" name="freight_destination_label" value="'.e($assistantDestinationLabel).'" placeholder="z. B. AT, Zone 1, Hamburg"></div>';
     echo '<div class="uk-width-1-4@m"><label>Lademittel</label><select class="uk-select" name="freight_load_unit_code"><option value="">Alle Lademittel</option>';
-    foreach ($palletOptions as $code=>$label) { if ($code === '') { continue; } echo '<option value="'.e($code).'"'.selected($assistantLoadUnit,$code).'>'.e($label).'</option>'; }
+    foreach (\App\Services\LoadUnitOptionOrder::sortMap($palletOptions) as $code=>$label) { if ($code === '') { continue; } echo '<option value="'.e($code).'"'.selected($assistantLoadUnit,$code).'>'.e($label).'</option>'; }
     echo '</select></div>';
     echo '<div class="uk-width-1-6@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_from" value="'.e($assistantWeightFrom).'" placeholder="0"></div>';
     echo '<div class="uk-width-1-6@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_to" value="'.e($assistantWeightTo).'" placeholder="1000"></div>';
@@ -257,7 +268,7 @@
     foreach($zoneModelOptions as $id=>$label) echo '<option value="'.(int)$id.'"'.selected($selectedZoneModel,$id).'>'.e($label).'</option>';
     echo '</select></div>';
     echo '<div class="uk-width-1-5@m"><label>Lademittel</label><select class="uk-select" name="pallet_type_code" onchange="const t=this.form.querySelector(&quot;[name=tariff_set_id]&quot;); if(t){t.value=&quot;0&quot;;} this.form.submit();">';
-    foreach($palletOptions as $code=>$label) echo '<option value="'.e($code).'"'.selected($selectedPallet,$code).'>'.e($label).'</option>';
+    foreach(\App\Services\LoadUnitOptionOrder::sortMap($palletOptions) as $code=>$label) echo '<option value="'.e($code).'"'.selected($selectedPallet,$code).'>'.e($label).'</option>';
     echo '</select></div>';
     echo '<div class="uk-width-1-3@m"><label>Gewicht / Matrix</label><select class="uk-select" name="tariff_set_id">';
     foreach($weightOptions as $id=>$label) echo '<option value="'.(int)$id.'"'.selected($selectedSetId,$id).'>'.e($label).'</option>';
@@ -361,11 +372,12 @@
             'matrix_basis_weight_to'=>$basisWeightTo,
         ], \App\Services\CountryDisplayService::name($basisCountry, $countryOptions), $basisPalletLabel);
         echo '<div class="wc-form-grid"><input type="hidden" name="matrix_basis_present" value="1" form="customerMatrixForm"><input type="hidden" name="matrix_basis_scope_mode" value="composed_v1" form="customerMatrixForm">';
-        echo '<div class="wc-field"><label>Frachtart</label>';
+        // Nutzerauftrag 12.11.2026: Absenderland auch beim Bearbeiten; Frachtart, Absender- und Bestimmungsland als Drittelzeile.
+        echo '<div class="wc-field wc-form-grid__third"><label>Frachtart</label>';
         if ($assistantFreightBlockType !== null) {
-            echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'" form="customerMatrixForm"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
+            echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'" form="customerMatrixForm" data-freight-type-source="basis"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
         } else {
-            echo '<select class="uk-select" name="freight_type" form="customerMatrixForm" required>';
+            echo '<select class="uk-select" name="freight_type" form="customerMatrixForm" required data-freight-type-source="basis">';
             foreach (\App\Services\OfferLogisticsContextService::freightTypeOptions(false) as $freightTypeCode => $freightTypeLabel) {
                 if (!in_array($freightTypeCode, ['piece_goods', 'ltl', 'ftl'], true)) { continue; }
                 echo '<option value="'.e($freightTypeCode).'"'.selected($basisFreightType, $freightTypeCode).'>'.e($freightTypeLabel).'</option>';
@@ -373,7 +385,9 @@
             echo '</select>';
         }
         echo '<div class="w-small w-muted">Steuert Laufzeiten und Zusatzleistungen dieser Logistik-Gruppe.</div></div>';
-        echo '<div class="wc-field"><label for="matrix_basis_country_code">Bestimmungsland</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'id="matrix_basis_country_code" form="customerMatrixForm"').'</div>';
+        $basisSenderCountry = strtoupper(trim((string)($basisBlockData['freight_matrix_sender_country'] ?? '')));
+        echo '<div class="wc-field wc-form-grid__third"><label for="matrix_basis_sender_country">Absenderland</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_sender_country', $basisSenderCountry, false, true, 'Bitte auswählen', 'id="matrix_basis_sender_country" form="customerMatrixForm"').'</div>';
+        echo '<div class="wc-field wc-form-grid__third"><label for="matrix_basis_country_code">Bestimmungsland</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'id="matrix_basis_country_code" form="customerMatrixForm"').'</div>';
         echo '<input type="hidden" name="matrix_basis_zone_model_id" value="'.(int)$basisZoneModelId.'" form="customerMatrixForm">';
         require __DIR__.'/freight-loading-units.php';
         echo '<input type="hidden" class="js-packmittel-name" name="matrix_basis_pallet_type_name" value="'.e($basisPalletName).'" form="customerMatrixForm">';
@@ -384,8 +398,9 @@
         echo '<div class="wc-field"><label for="matrix_basis_weight_from">Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_from" id="matrix_basis_weight_from" value="'.e($basisWeightFrom).'" form="customerMatrixForm"></div>';
         echo '<div class="wc-field"><label for="matrix_basis_weight_to">Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_to" id="matrix_basis_weight_to" value="'.e($basisWeightTo).'" form="customerMatrixForm"></div>';
         echo '<div class="wc-field wc-form-grid__full"><label for="matrix_basis_country_scope_display">Geltungsbereich</label><output class="wc-field__value" id="matrix_basis_country_scope_display">'.e($basisScope).'</output><input type="hidden" name="matrix_basis_country_scope" value="'.e($basisScope).'" form="customerMatrixForm"></div>';
-        echo '<div class="wc-field"><label for="matrix_basis_valid_from">Gültig ab</label><input class="uk-input" type="date" name="matrix_basis_valid_from" id="matrix_basis_valid_from" value="'.e($basisValidFrom).'" form="customerMatrixForm"></div>';
-        echo '<div class="wc-field"><label for="matrix_basis_valid_to">Gültig bis</label><input class="uk-input" type="date" name="matrix_basis_valid_to" id="matrix_basis_valid_to" value="'.e($basisValidTo).'" form="customerMatrixForm"></div>';
+        // Nutzerentscheidung 12.11.2026: „Gültig ab/bis“ für alle Mandanten ausgeblendet; vorhandene Werte bleiben beim Speichern unverändert erhalten.
+        echo '<input type="hidden" name="matrix_basis_valid_from" value="'.e($basisValidFrom).'" form="customerMatrixForm">';
+        echo '<input type="hidden" name="matrix_basis_valid_to" value="'.e($basisValidTo).'" form="customerMatrixForm">';
         require __DIR__.'/freight-price-unit.php';
         echo '<div class="wc-field'.(is_array($freightPriceUnit ?? null) ? '' : ' wc-form-grid__full').'"><label for="matrix_basis_description">Beschreibung</label><input class="uk-input" name="matrix_basis_description" id="matrix_basis_description" value="'.e($basisDescription).'" form="customerMatrixForm"></div>';
         echo '</div></details></div>';
@@ -396,6 +411,10 @@
         echo '<div class="w-customer-matrix-scroll"><table class="uk-table uk-table-small uk-table-middle w-customer-matrix-table'.(($isCountryParcel || $isPalletToll) ? ' w-country-parcel-table' : '').'"><thead><tr><th class="w-matrix-col-row"><span>'.($isPalletToll ? 'Pal.' : 'Lademittel').'</span></th>';
         foreach ($zones as $z) { echo '<th class="w-matrix-col-zone"><strong title="'.e($z['zone_name']).'">'.e($matrixZoneScreenLabel((string)$z['zone_name'])).'</strong><span>'.e((string)($zonePlzMap[(int)$z['id']] ?? '')).'</span></th>'; }
         if ($isPalletToll) echo '<th scope="col" class="w-matrix-col-zone">Gesamt</th>';
+        // Nutzerentscheidung 12.11.2026: „Hinweis“ column right of the last zone, added via button; always shown once a hint exists.
+        $matrixHintColumn = !empty($offerRowHintsEditable) && !$isCountryParcel && !$isPalletToll;
+        $matrixHintHidden = $matrixHintColumn && \App\Services\OfferFreightRowHint::hasAny($offerRowHints ?? []) ? '' : ' hidden';
+        if ($matrixHintColumn) echo '<th scope="col" class="w-matrix-col-hint" data-matrix-hint-col'.$matrixHintHidden.'>Hinweis</th>';
         echo '</tr></thead><tbody>';
         foreach ($customerRows as $r) {
             $rowIdForEdit = (int)$r['id'];
@@ -420,10 +439,15 @@
                     echo '<td data-tariff="'.e($matrixZoneScreenLabel((string)$z['zone_name'])).'" title="'.e($z['zone_name']).'" class="w-matrix-price-cell w-matrix-empty-cell">'.($isCountryParcel ? '– (nicht verfügbar)' : '—').'</td>';
                 }
             }
+            if ($matrixHintColumn) {
+                $matrixHintId = 'matrix-row-hint-'.$rowIdForEdit;
+                echo '<td class="w-matrix-hint-cell" data-tariff="Hinweis" data-matrix-hint-col'.$matrixHintHidden.'><input class="uk-input uk-form-small" id="'.$matrixHintId.'" name="'.\App\Services\OfferFreightRowHint::FIELD.'['.$rowIdForEdit.']" value="'.e((string)($offerRowHints[$rowIdForEdit] ?? '')).'" maxlength="'.\App\Services\FreightMatrixRowHint::MAX_LENGTH.'" data-matrix-hint-input aria-label="Hinweis '.e(\App\Services\OfferFreightLoadingUnits::rowLabel((string)$r['row_label'], $loadingUnits ?? [], (string)($selectedSet['tariff_basis'] ?? ''))).'"><div class="w-small uk-text-danger" id="'.$matrixHintId.'-error" data-matrix-hint-error hidden></div></td>';
+            }
             if ($isPalletToll) echo '<td class="w-matrix-price-cell uk-text-right" data-tariff="Gesamt"><strong><output data-pallet-toll-total aria-live="polite">'.(count($componentPrices) === 2 ? e(number_format(\App\Services\FreightMatrixPalletToll::total(...$componentPrices), 2, ',', '.')).' €' : '—').'</output></strong></td>';
             echo '</tr>';
         }
         echo '</tbody></table></div></form>';
+        if ($matrixHintColumn) echo '<div class="uk-card-body uk-padding-small-top" data-matrix-hint-add'.($matrixHintHidden === '' ? ' hidden' : '').'><button type="button" class="uk-button uk-button-default" data-matrix-hint-add-button><span uk-icon="plus" aria-hidden="true"></span> Hinweisspalte hinzufügen</button></div>';
 
         if ($isCountryParcel) { echo '<p class="w-small w-muted">– = nicht verfügbar. ** Inselzuschlag (PLZ-Liste auf Anfrage).</p>'; }
         echo '<div class="uk-card-body uk-padding-small-top" data-loading-legend'.(!$loadingUnits ? ' hidden' : '').'><div class="w-soft uk-padding-small"><strong>Legende</strong><div class="w-small w-muted" data-loading-legend-text>'.e(implode(', ', \App\Services\OfferFreightLoadingUnits::legend($loadingUnits))).'</div></div></div>';
@@ -467,8 +491,10 @@
     if ($isPalletToll) echo '<script src="/assets/admin/freight-matrix-pallet-toll.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/freight-matrix-pallet-toll.js').'" defer></script>';
     if ($isCountryParcel || $isPalletToll) echo '<link rel="stylesheet" href="/assets/admin/parcel-country-matrix.css?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/parcel-country-matrix.css').'">';
     if (is_array($bulkiness??null)) echo '<script src="/assets/admin/offer-freight-bulkiness.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-bulkiness.js').'" defer></script>';
+    echo '<script src="/assets/admin/freight-load-unit-category.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/freight-load-unit-category.js').'" defer></script>';
     echo '<script src="/assets/admin/offer-freight-basis.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-basis.js').'" defer></script>';
     echo '<script src="/assets/admin/offer-freight-row-label.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-row-label.js').'" defer></script>';
+    if (!empty($matrixHintColumn)) echo '<script src="/assets/admin/offer-freight-row-hint.js?v='.hash_file('sha256', __DIR__.'/../../../public/assets/admin/offer-freight-row-hint.js').'" defer></script>';
 
     echo '<script>window.WENZEL_FREIGHT_PRICES = '.json_encode($prices, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';
 (function(){

@@ -245,6 +245,8 @@ final class OfferBlockDataService
             'booking_footer_text' => (string)($data['booking_footer_text'] ?? ''),
             'selected_service_id' => \App\Services\OfferServiceOptionsService::selectedServiceIdFromData($data),
             'transit_scale_overrides' => OfferTransitScaleService::overrides($data),
+            'transit_time_overrides' => OfferTransitScaleService::timeOverrides($data),
+            OfferServiceCatalogSnapshot::KEY => OfferServiceCatalogSnapshot::fromData($data),
             // v1067: Lagerlogistik-Daten beim Einlesen der Angebotsinstanz erhalten.
             'editor' => (string)($data['editor'] ?? ''),
             'warehouse' => \App\Services\OfferWarehouseService::effectiveData($data),

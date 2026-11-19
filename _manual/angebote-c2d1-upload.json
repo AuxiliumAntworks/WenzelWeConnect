@@ -1,0 +1,74 @@
+{
+ "date": "2026-11-12",
+ "status": "on_server_hash_verified_not_uploaded_by_agent",
+ "scope": "C-II-d Teilpaket d1: D9 Dokumentseite im Angebots-Mandantenmodus (TenantOfferDocumentPage), D11 'Meine Freigaben' im Mandantenmodus, D12 Schloss statt Fehlerseite für nicht freigegebene Ziele",
+ "tenants": "generisch alle Mandanten mit freigegebenem Angebotsbereich (D1); live betroffen: WeCombi. Wenzel ohne Angebotsmodus unverändert (HTML bis auf CSRF-Token identisch)",
+ "migration": null,
+ "env_changes": "none",
+ "online_writes": "none",
+ "order": "neue Dateien zuerst (TenantOfferDocumentsController.php, TenantOfferApprovalListScope.php), dann übrige, routes.php zuletzt",
+ "upload_files": [
+  {
+   "path": "app/Http/TenantOfferRouteBoundary.php",
+   "sha256": "b49ce47dca002d25fa56e5bdc52863a51e802e59c9dd71df9f802aa2c204c8fd"
+  },
+  {
+   "path": "app/Http/TenantAreaBoundary.php",
+   "sha256": "56bc20ebc759efd809b42b4d67648dee3b87a0cbe34d4073d667b0a7aeae3543"
+  },
+  {
+   "path": "app/Http/Controller/TenantOfferDocumentsController.php",
+   "sha256": "e67ef59097a78d8b7b6dcee1b287477202fd8a365e4e39744f758055f6e1218d"
+  },
+  {
+   "path": "app/Tenancy/TenantOfferApprovalListScope.php",
+   "sha256": "886b1cea3976947586124bc6f17ac8da22ab62dee624a0fa79c57c3a0ba42cf1"
+  },
+  {
+   "path": "app/Services/OfferListPageService.php",
+   "sha256": "b530adff52772797645b15c0c57d2b0f65ac8eb75671ab79b35d9dd5ccfc19d1"
+  },
+  {
+   "path": "app/Views/offers/documents.php",
+   "sha256": "4676b890a9a93a46042b0213e97b70fbdab6fc7f23e4aeefbd0dc98b57e7420a"
+  },
+  {
+   "path": "app/Views/offers/address-maps.php",
+   "sha256": "04d4ee4b5fe33efbe8f47b95686e992f6ad39be8ba3957bf73cbadfcd3b890cf"
+  },
+  {
+   "path": "app/Views/offers/service-options/central-additional-form.php",
+   "sha256": "6764060a14a28e564be7a59e8f95b206bc5522742098bb6f2c48bbe8807ba3a2"
+  },
+  {
+   "path": "app/Views/offers/service-options/central-notice.php",
+   "sha256": "27b606410992bf54789e60e21e181b772e724dfbb13336b2cfdccaaf4730c122"
+  },
+  {
+   "path": "app/Views/reports/offer-types.php",
+   "sha256": "dbfe12af49d733348572d32c534741fc2c9a3ab199ae8510f4576bf51885b5a6"
+  },
+  {
+   "path": "app/Views/offers/index.php",
+   "sha256": "e27b4ae84f3ae78127b55f1e78fb335ee9cf78b97fd470b39ee39ef0d4880665"
+  },
+  {
+   "path": "app/Http/routes.php",
+   "sha256": "d1144845dedd4f43b2177eeb9aaee04482db3f7b21b4ecfdfa960674283a1f95"
+  }
+ ],
+ "tests_not_uploaded": [
+  "tests/tenant_offer_c2d1_links_test.php",
+  "tests/tenant_offer_approval_list_scope_mariadb_test.php",
+  "tests/tenant_offer_existing_http_test.py (Erwartung scope=approvals 422 -> 200)"
+ ],
+ "backup": "../WeConnect-Sicherungen/20261112-c2d1-dokumente-freigaben/ (10 Dateien, Ausgangsstand = Server per Hash, Rückweg im README)",
+ "server_state_before": "12.11.2026 prod-read hash: alle 10 bestehenden Dateien = Ausgangsstand; 2 neue Dateien nicht vorhanden",
+ "open": [
+  "D3/D8 (Preiswartung, Kundenbetreuer-Sammelzuordnung) offen",
+  "HTTP-Test tenant_offer_existing_http_test.py nicht ausgeführt (gemeinsame Webinstanz)",
+  "Statistikseite und Angebotsliste-Button nicht gerendert geprüft",
+  "Produktive Abnahme WeCombi offen"
+ ],
+ "server_state_after": "12.11.2026 10:54 UTC prod-read hash: alle 12 Dateien = Projektordner, Server-mtime 10:33:54 UTC (= Kopierzeitpunkt in den Projektordner). Kein Upload durch den Agenten; Übertragungsweg ungeklärt."
+}

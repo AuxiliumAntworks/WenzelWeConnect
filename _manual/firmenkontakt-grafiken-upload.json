@@ -1,0 +1,41 @@
+{
+  "topic": "firmenkontakt-grafiken",
+  "date": "2026-11-12",
+  "request": "Grafiken (.svg und .pdf) am Ende des Bausteins „Unternehmen“ einfügen können",
+  "status": "provided (Projektordner 10:34:32 UTC); lokal geprüft; nicht vom Agenten hochgeladen; Migration nicht ausgeführt; produktive Abnahme offen",
+  "upload_files": [
+    {"path": "app/Services/OfferPdfCompanyGraphics.php", "sha256": "57445d4b2793e60f5107ca407be6f84c5e5453de41b7811e83e92ed496f6a499", "new": true},
+    {"path": "app/Tenancy/TenantCompanyGraphics.php", "sha256": "9e4f3da34383ea4f7480f42756785f581ee236643f1a2177cf2b80d874881408", "new": true},
+    {"path": "_database/migrations/503_tenant_company_contact_graphics.sql", "sha256": "8b75acd6b169b7b4065a695bb4c5ebeec8eb927a730fd33f07a2617a381319c5", "new": true},
+    {"path": "app/Tenancy/TenantCompanyContacts.php", "sha256": "01e2bc38e35efdeddf1be9d0024e4b3f0d69a2adee733573fe78cc7a542f3a8f"},
+    {"path": "app/Http/Controller/TenantCompanyContactController.php", "sha256": "4421bcb0f6cfbba02129f193d7b10b27f70b1dc9a2bf9be35844dbfb649940fa"},
+    {"path": "app/Views/settings/company-contact.php", "sha256": "b5b4ebf2d3c96c8e64320851c8600fc04723031b543359e6bec3555a75e084ae"},
+    {"path": "app/Views/offers/contact/company-pdf.php", "sha256": "2121a8e5114a634d657dc89fb6e6aad0b72b64e0d397b5261750e73ad63864ee"},
+    {"path": "app/Views/OfferContactRenderer.php", "sha256": "254f2aa85e8de05e1c0acb18ab6eb6f0dda9ed1b5d2e809a7a30114e9d8f18cd"},
+    {"path": "app/Services/OfferContactPresentationService.php", "sha256": "3b631ab65a3c2e519fc8eb8e67cfd8bdd152c3c1ce16d02a8372062e3438ab78"},
+    {"path": "app/Services/OfferPdfGenerationService.php", "sha256": "1dcb406641b43432e8a5845f2b9804de8e7da07ce588eefd19901f8c44f8157d"},
+    {"path": "app/Tenancy/TenantOfferPdfCompanyContact.php", "sha256": "1a1df0035874adbc949ab9cecd7c30e9cf088450d524bb453938852f5293476d"},
+    {"path": "app/Tenancy/TenantOfferPdfContactOutput.php", "sha256": "f8b04aa11cc1ec654f53de67d098acaa1600cabf5fc37795affd52482f3e41a7"},
+    {"path": "app/Tenancy/TenantOfferPdfRenderer.php", "sha256": "095dd22281775563cc76f172ddf27977542652e4d7c2a75ef5508cb1c7d4fb75"}
+  ],
+  "not_for_upload": [
+    "tests/offer_pdf_company_graphics_test.php",
+    "tests/tenant_offer_pdf_company_graphics_test.php",
+    "tests/offer_pdf_company_graphics_generation_test.php",
+    "tests/tenant_company_graphics_mariadb_test.php",
+    "tests/tenant_company_graphics_browser_test.js",
+    "tests/support/tenant_company_graphics_page.php",
+    "_manual/firmenkontakt-grafiken.md",
+    "_manual/nachweise/firmenkontakt-grafiken-20261112/"
+  ],
+  "migration": "_database/migrations/503_tenant_company_contact_graphics.sql",
+  "order": [
+    "1. Die beiden neuen Klassen app/Services/OfferPdfCompanyGraphics.php und app/Tenancy/TenantCompanyGraphics.php zuerst hochladen (die geänderten Dateien verweisen darauf).",
+    "2. Die 10 geänderten Dateien und die Migrationsdatei hochladen. Ohne Migration 503 bleibt alles wirkungslos (kein Formularabschnitt, PDFs unverändert); die Migration ist mit dem alten Code verträglich.",
+    "3. php tools/migrate.php migrate --dry-run – Achtung: produktiv sind in schema_migrations nur 16 Läufe protokolliert (letzter 10.10.2026); die Liste enthält daher voraussichtlich deutlich mehr als 503. Vor 'migrate' prüfen bzw. abstimmen.",
+    "4. Nach Migration: Mandantenpflege → Firmendaten → „Grafiken am Bausteinende“ normal neu laden; Grafik hochladen, speichern, Angebots-PDF eines Testangebots öffnen (ohne Versand/Statuswechsel an operativen Angeboten)."
+  ],
+  "backup": "../WeConnect-Sicherungen/20261112-firmenkontakt-grafiken/ (10 überschriebene Dateien, SHA256SUMS, LIESMICH.md); keine DB-Sicherung nötig",
+  "server_state_before": "prod-read 10:33 UTC: 10 Dateien hash-gleich lokal/HEAD, 3 neue Dateien auf dem Server nicht vorhanden",
+  "evidence": "_manual/nachweise/firmenkontakt-grafiken-20261112/"
+}

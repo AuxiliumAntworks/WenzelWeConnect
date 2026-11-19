@@ -98,6 +98,22 @@ final class CustomerExternalMappingService
         }
     }
 
+    /** Gleiche externe Nummer (Groß-/Kleinschreibung und Leerzeichen ignoriert). */
+    public static function sameNumber(string $a, string $b): bool
+    {
+        return self::normalizeExternalNumber($a) === self::normalizeExternalNumber($b);
+    }
+
+    /**
+     * Mandantenfilter für TL-Nummern (Nutzerentscheidung 19.11.2026, Migration 527): nur bei source = translogica,
+     * gesetztem Mandanten und vorhandener Spalte. Ohne Mandant bleibt das bisherige Verhalten (alle Mandanten).
+     */
+    private static function tenantScoped(PDO $pdo, string $source, ?int $tenantId): bool
+    {
+        return $tenantId !== null && $tenantId > 0 && $source === 'translogica'
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'customer_external_ids', 'tenant_id');
+    }
+
     public static function findMapping(PDO $pdo, string $source, string $externalAddressId): ?array
     {
         $source = self::normalizeSource($source);
@@ -140,12 +156,13 @@ final class CustomerExternalMappingService
         return self::findMapping($pdo, $source, $externalAddressId);
     }
 
-    public static function addressMapping(PDO $pdo, string $source, int $customerId, ?int $customerAddressId): ?array
+    public static function addressMapping(PDO $pdo, string $source, int $customerId, ?int $customerAddressId, ?int $tenantId = null): ?array
     {
         $source = self::normalizeSource($source);
         if ($source === '' || $customerId <= 0 || !self::tableExists($pdo, 'customer_external_ids')) { return null; }
         $sql = 'SELECT * FROM customer_external_ids WHERE source=:source AND customer_id=:customer_id';
         $params = [':source'=>$source, ':customer_id'=>$customerId];
+        if (self::tenantScoped($pdo, $source, $tenantId)) { $sql .= ' AND tenant_id=:tenant_id'; $params[':tenant_id'] = $tenantId; }
         if ($customerAddressId === null) { $sql .= ' AND customer_address_id IS NULL'; }
         else { $sql .= ' AND customer_address_id=:customer_address_id'; $params[':customer_address_id']=$customerAddressId; }
         $sql .= ' ORDER BY is_active DESC,id DESC LIMIT 1';
@@ -154,21 +171,23 @@ final class CustomerExternalMappingService
         return $stmt->fetch() ?: null;
     }
 
-    public static function assertSourceCustomerNumberAvailable(PDO $pdo, string $source, string $customerNumber, int $customerId, ?int $customerAddressId, int $excludeMappingId = 0): void
+    public static function assertSourceCustomerNumberAvailable(PDO $pdo, string $source, string $customerNumber, int $customerId, ?int $customerAddressId, int $excludeMappingId = 0, ?int $tenantId = null): void
     {
         self::ensureShippingnetAddressSchema($pdo);
         $source = self::normalizeSource($source);
         $normalized = self::normalizeExternalNumber($customerNumber);
         if ($source === '' || $normalized === '') { return; }
+        // TL-Nummern: Eindeutigkeit je Mandant (Nutzerentscheidung 19.11.2026).
+        $scoped = self::tenantScoped($pdo, $source, $tenantId);
         $stmt = $pdo->prepare("SELECT cei.id,cei.customer_id,cei.customer_address_id,c.name AS customer_name,ca.label AS address_label,ca.name AS address_name
             FROM customer_external_ids cei
             JOIN customers c ON c.id=cei.customer_id
             LEFT JOIN customer_addresses ca ON ca.id=cei.customer_address_id
             WHERE cei.source=:source AND cei.is_active=1
               AND UPPER(REPLACE(TRIM(cei.source_customer_number),' ',''))=:customer_number
-              AND cei.id<>:exclude_id
+              AND cei.id<>:exclude_id".($scoped ? ' AND cei.tenant_id=:tenant_id' : '')."
             ORDER BY cei.id DESC LIMIT 1");
-        $stmt->execute([':source'=>$source, ':customer_number'=>$normalized, ':exclude_id'=>$excludeMappingId]);
+        $stmt->execute([':source'=>$source, ':customer_number'=>$normalized, ':exclude_id'=>$excludeMappingId] + ($scoped ? [':tenant_id'=>$tenantId] : []));
         $duplicate = $stmt->fetch();
         if (!$duplicate) { return; }
         $sameAddress = (int)$duplicate['customer_id'] === $customerId
@@ -192,7 +211,8 @@ final class CustomerExternalMappingService
         int $customerId,
         ?int $customerAddressId,
         string $sourceCustomerNumber,
-        string $externalAddressId
+        string $externalAddressId,
+        ?int $tenantId = null
     ): int {
         $addressSql = $customerAddressId === null
             ? 'customer_address_id IS NULL'
@@ -215,6 +235,10 @@ final class CustomerExternalMappingService
             ':source'=>$source,
             ':customer_id'=>$customerId,
         ];
+        if ($tenantId !== null) {
+            $keySql .= ' AND tenant_id=:tenant_id';
+            $keyParams[':tenant_id'] = $tenantId;
+        }
         if ($customerAddressId !== null) {
             $baseParams[':customer_address_id'] = $customerAddressId;
         }
@@ -235,9 +259,10 @@ final class CustomerExternalMappingService
         return $mappingId;
     }
 
-    public static function saveMapping(PDO $pdo, string $source, string $externalAddressId, int $customerId, ?int $customerAddressId, string $sourceCustomerNumber, string $sourceCustomerName, int $userId, bool $preserveEmptyCustomerNumber = true, bool $replaceAddressMapping = false): int
+    public static function saveMapping(PDO $pdo, string $source, string $externalAddressId, int $customerId, ?int $customerAddressId, string $sourceCustomerNumber, string $sourceCustomerName, int $userId, bool $preserveEmptyCustomerNumber = true, bool $replaceAddressMapping = false, ?int $tenantId = null): int
     {
         $source = self::normalizeSource($source);
+        $scoped = self::tenantScoped($pdo, $source, $tenantId);
         $externalAddressId = trim($externalAddressId);
         $sourceCustomerNumber = trim($sourceCustomerNumber);
         $sourceCustomerName = trim($sourceCustomerName);
@@ -253,10 +278,10 @@ final class CustomerExternalMappingService
             if (!$check->fetchColumn()) { throw new RuntimeException('Die gewählte Adresse gehört nicht zum Unternehmen.'); }
         }
 
-        $existingAtAddress = self::addressMapping($pdo, $source, $customerId, $customerAddressId);
+        $existingAtAddress = self::addressMapping($pdo, $source, $customerId, $customerAddressId, $scoped ? $tenantId : null);
         if ($source === 'translogica' && $externalAddressId !== '' && !$replaceAddressMapping) {
-            $pairSql = 'SELECT * FROM customer_external_ids WHERE source=:source AND customer_id=:customer_id AND is_active=1 AND external_address_id=:external_address_id';
-            $pairParams = [':source'=>$source, ':customer_id'=>$customerId, ':external_address_id'=>$externalAddressId];
+            $pairSql = 'SELECT * FROM customer_external_ids WHERE source=:source AND customer_id=:customer_id AND is_active=1 AND external_address_id=:external_address_id'.($scoped ? ' AND tenant_id=:tenant_id' : '');
+            $pairParams = [':source'=>$source, ':customer_id'=>$customerId, ':external_address_id'=>$externalAddressId] + ($scoped ? [':tenant_id'=>$tenantId] : []);
             if ($customerAddressId === null) { $pairSql .= ' AND customer_address_id IS NULL'; }
             else { $pairSql .= ' AND customer_address_id=:customer_address_id'; $pairParams[':customer_address_id']=$customerAddressId; }
             $pairSql .= ' ORDER BY id DESC LIMIT 1';
@@ -273,7 +298,7 @@ final class CustomerExternalMappingService
             if ($sourceCustomerNumber === '') {
                 throw new RuntimeException(($source === 'shippingnet' ? 'SN-' : 'TL-').'Kundennummer ist für die Umsatzzuordnung erforderlich.');
             }
-            self::assertSourceCustomerNumberAvailable($pdo, $source, $sourceCustomerNumber, $customerId, $customerAddressId, $existingId);
+            self::assertSourceCustomerNumberAvailable($pdo, $source, $sourceCustomerNumber, $customerId, $customerAddressId, $existingId, $scoped ? $tenantId : null);
             $existing = $existingAtAddress;
         } else {
             $existing = $externalAddressId !== '' ? self::findMapping($pdo, $source, $externalAddressId) : $existingAtAddress;
@@ -299,8 +324,8 @@ final class CustomerExternalMappingService
             ]);
             $mappingId = (int)$existing['id'];
         } else {
-            $insert = $pdo->prepare('INSERT INTO customer_external_ids (source,external_address_id,customer_id,customer_address_id,source_customer_number,source_customer_name,is_active,created_by,updated_by,created_at,updated_at) VALUES (:source,:external_address_id,:customer_id,:customer_address_id,:source_customer_number,:source_customer_name,1,:created_by,:updated_by,NOW(),NOW())');
-            $insert->execute([
+            $insert = $pdo->prepare('INSERT INTO customer_external_ids (source,'.($scoped ? 'tenant_id,' : '').'external_address_id,customer_id,customer_address_id,source_customer_number,source_customer_name,is_active,created_by,updated_by,created_at,updated_at) VALUES (:source,'.($scoped ? ':tenant_id,' : '').':external_address_id,:customer_id,:customer_address_id,:source_customer_number,:source_customer_name,1,:created_by,:updated_by,NOW(),NOW())');
+            $insert->execute(($scoped ? [':tenant_id'=>$tenantId] : []) + [
                 ':source'=>$source,
                 ':external_address_id'=>$externalAddressId !== '' ? $externalAddressId : null,
                 ':customer_id'=>$customerId,
@@ -320,17 +345,18 @@ final class CustomerExternalMappingService
                 $customerId,
                 $customerAddressId,
                 $sourceCustomerNumber,
-                $externalAddressId
+                $externalAddressId,
+                $scoped ? $tenantId : null
             );
         }
 
         return $mappingId;
     }
 
-    public static function clearAddressMapping(PDO $pdo, string $source, int $customerId, ?int $customerAddressId, int $userId): void
+    public static function clearAddressMapping(PDO $pdo, string $source, int $customerId, ?int $customerAddressId, int $userId, ?int $tenantId = null): void
     {
         if (!self::tableExists($pdo, 'customer_external_ids')) { return; }
-        $mapping = self::addressMapping($pdo, $source, $customerId, $customerAddressId);
+        $mapping = self::addressMapping($pdo, $source, $customerId, $customerAddressId, $tenantId);
         if (!$mapping || empty($mapping['is_active'])) { return; }
         self::disableMapping($pdo, (int)$mapping['id'], $customerId, $userId);
     }

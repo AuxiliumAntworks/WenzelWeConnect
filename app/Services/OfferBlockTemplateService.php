@@ -91,6 +91,8 @@ final class OfferBlockTemplateService
             $content = \App\Services\OfferPaymentTermsService::contentTemplate();
         }
         [$data, $content] = OfferServiceSections::instanceDefaults($block, $data, $content, OfferServiceSections::separated($block));
+        // Nutzerauftrag 11.11.2026: Bausteinstandard laden übernimmt den aktuellen Leistungskatalog ins Angebot.
+        $data = OfferServiceCatalogSnapshot::withSnapshot($block, $data);
         $dataJson = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($dataJson === false) {
             throw new RuntimeException('Aktuelle Bausteinvorlage konnte nicht serialisiert werden: '.json_last_error_msg());

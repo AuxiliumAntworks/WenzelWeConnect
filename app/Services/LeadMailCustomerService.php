@@ -86,6 +86,8 @@ final class LeadMailCustomerService
             $ccCols=DatabaseSchema::columns($pdo,'customer_contacts');
             if(isset($ccCols['email'])){
                 $statusSql=isset($ccCols['status'])?" AND cc.status='active'":'';
+                // Funktionspostfächer werden nicht automatisch Ansprechpartner (Nutzerauftrag 19.11.2026).
+                if(isset($ccCols['is_function_mailbox'])){$statusSql.=' AND COALESCE(cc.is_function_mailbox,0)=0';}
                 $contactOrder=isset($ccCols['is_primary'])?'cc.is_primary DESC,cc.id ASC':'cc.id ASC';
                 $st=$pdo->prepare("SELECT cc.id contact_id,cc.customer_id,CONCAT_WS(' ',cc.first_name,cc.last_name) contact_name,c.name customer_name FROM customer_contacts cc INNER JOIN customers c ON c.id=cc.customer_id WHERE LOWER(TRIM(cc.email))=:sender_email".$statusSql." ORDER BY ".$contactOrder." LIMIT 2");
                 $st->execute([':sender_email'=>$senderEmail]);

@@ -1,0 +1,21 @@
+OK   GET wird nie geprüft
+OK   JSON wird nicht geprüft
+OK   Grenze 0 = keine Prüfung
+OK   Startwarnung erkannt
+OK   urlencoded genau an der Grenze ok
+OK   urlencoded über der Grenze erkannt (ohne Warnung)
+OK   leere Abschnitte zählen nicht
+OK   Paarzählung wie PHP
+OK   Paarzählung über Blockgrenzen
+OK   andere letzte Warnung verdeckt Rohzählung nicht
+OK   multipart unter der Grenze ok
+OK   multipart: Werte + Dateien erreichen Grenze
+OK   multipart: Startwarnung erkannt
+OK   Meldung nennt Grenze und Folge
+OK   HTTP: 20 Werte werden verarbeitet
+OK   HTTP: abgeschnittenes Formular abgelehnt, nichts verarbeitet
+OK   HTTP: CSRF-Feld am Ende abgeschnitten → Größen- statt Sitzungsmeldung
+OK   HTTP: abgeschnittenes multipart-Formular abgelehnt
+OK   Layout lädt input-limit-guard.js versioniert mit Grenze
+OK   Größenprüfung vor CSRF-Prüfung
+Alle Prüfungen bestanden.

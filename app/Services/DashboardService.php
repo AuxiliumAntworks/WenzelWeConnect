@@ -17,7 +17,7 @@ final class DashboardService
         $scope=\App\Services\DashboardOfferScopeService::scope((int)($user['id'] ?? 0), $pdo,$user,'o');$where='('.implode(' OR ',$scope['where']).')';$params=$scope['params'];
         $scalar=function(string $sql,array $queryParams) use($pdo): int|float{try{$stmt=$pdo->prepare($sql);$stmt->execute($queryParams);return $stmt->fetchColumn()?:0;}catch(Throwable){return 0;}};
         $stats['my_offers']=(int)$scalar('SELECT COUNT(*) FROM offers o WHERE '.$where,$params);
-        $stats['open_offers']=(int)$scalar("SELECT COUNT(*) FROM offers o WHERE $where AND o.status IN ('draft','calculation','review','approval_pending')",$params);
+        $stats['open_offers']=(int)$scalar("SELECT COUNT(*) FROM offers o WHERE $where AND o.status IN ('draft','prepared','calculation','review','approval_pending')",$params);
         $stats['sent_offers']=(int)$scalar("SELECT COUNT(*) FROM offers o WHERE $where AND o.status='sent'",$params);
         $stats['accepted_offers']=(int)$scalar("SELECT COUNT(*) FROM offers o WHERE $where AND o.status='accepted'",$params);
         $stats['my_gross_total']=(float)$scalar('SELECT COALESCE(SUM(o.gross_total),0) FROM offers o WHERE '.$where,$params);

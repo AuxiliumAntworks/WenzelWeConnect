@@ -178,6 +178,10 @@
       var senderMode=selectedValue('sender_mode','user');
       var senderPanel=form.querySelector('[data-sender-contact-panel]');
       if(senderPanel){senderPanel.hidden=senderMode!=='contact';var senderSelect=senderPanel.querySelector('select');if(senderSelect){senderSelect.disabled=senderMode!=='contact'||!editable;senderSelect.required=senderMode==='contact'&&editable;}}
+      var mailboxPanel=form.querySelector('[data-sender-mailbox-panel]');
+      if(mailboxPanel){mailboxPanel.hidden=senderMode!=='user';var mailboxSelect=mailboxPanel.querySelector('select');if(mailboxSelect)mailboxSelect.disabled=senderMode!=='user'||!editable;}
+      var mailboxSingle=form.querySelector('[data-sender-mailbox-single]');
+      if(mailboxSingle)mailboxSingle.disabled=senderMode!=='user';
       updatePersonalizationFields();
     }
 
@@ -448,7 +452,7 @@
       var targetLibrary=document.querySelector('[data-image-library]');
       if(!targetLibrary)return null;
       var card=document.createElement('article');card.className='wc-newsletter-image-card';card.setAttribute('data-image-card','');card.innerHTML='<button type="button" class="wc-newsletter-image-choice" data-image-select><img alt=""><strong></strong><small></small></button><button class="wc-button wc-button--ghost wc-button--small" type="button" data-image-archive>Ausblenden</button>';
-      var choice=card.querySelector('[data-image-select]');choice.setAttribute('data-image-id',image.id);choice.setAttribute('data-image-url',image.url);choice.setAttribute('data-image-name',image.original_name);choice.setAttribute('data-image-alt',image.alt_text||'');choice.querySelector('img').src=image.url;choice.querySelector('strong').textContent=image.original_name;choice.querySelector('small').textContent=image.width_px+' × '+image.height_px+' px';card.querySelector('[data-image-archive]').setAttribute('data-image-id',image.id);targetLibrary.prepend(card);var empty=document.querySelector('[data-image-empty]');if(empty)empty.hidden=true;
+      var choice=card.querySelector('[data-image-select]');choice.setAttribute('data-image-id',image.id);choice.setAttribute('data-image-url',image.url);choice.setAttribute('data-image-name',image.original_name);choice.setAttribute('data-image-alt',image.alt_text||'');choice.querySelector('img').src=image.url;choice.querySelector('strong').textContent=image.original_name;choice.querySelector('small').textContent=image.width_px+' × '+image.height_px+' px';var archiveButton=card.querySelector('[data-image-archive]');if(targetLibrary.hasAttribute('data-image-archive-disabled'))archiveButton.remove();else archiveButton.setAttribute('data-image-id',image.id);targetLibrary.prepend(card);var empty=document.querySelector('[data-image-empty]');if(empty)empty.hidden=true;
       return choice;
     }
 

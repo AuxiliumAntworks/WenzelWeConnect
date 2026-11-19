@@ -5,12 +5,12 @@ namespace App\Services;
 /** Offer-local alternatives; placement follows the immutable offer/block version. */
 final class OfferAdditionalTransitService
 {
-    public static function catalog(array $block): array
+    public static function catalog(array $block, array $data = []): array
     {
         $country = OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
         $services = OfferServiceOptionsService::filterServicesByType(
             OfferServiceOptionsService::filterServicesForAdditionalContext(
-                OfferServiceOptionsService::filterServicesByRecipientCountry(OfferServiceCatalogService::centralServices(true), $country), $block
+                OfferServiceOptionsService::filterServicesByRecipientCountry(OfferServiceCatalogSnapshot::services($data, true), $country), $block
             ), 'transit_time'
         );
         return array_map(static fn(array $item): array => OfferServiceOptionsService::normalizeItem($item) + ['source_service_id'=>(int)$item['id']], $services);
@@ -48,7 +48,7 @@ final class OfferAdditionalTransitService
     {
         if (!OfferServiceSections::ownsOptionalTransit($block)) return [];
         $block = OfferAdditionalServiceFilter::withData($block, $data);
-        $items = is_array($data['additional_transit_options'] ?? null) ? $data['additional_transit_options'] : self::catalog($block);
+        $items = is_array($data['additional_transit_options'] ?? null) ? $data['additional_transit_options'] : self::catalog($block, $data);
         return self::applicable($block, $items);
     }
 
@@ -106,6 +106,9 @@ final class OfferAdditionalTransitService
         foreach ($titles as $id => $title) {
             if (!isset($allowed[$id])) throw new \RuntimeException('Die Laufzeit passt nicht mehr zur Logistik-Gruppe. Bitte den Baustein neu öffnen.');
         }
+        $scalePresent = $post['additional_transit_scale_present'] ?? [];
+        $scaleRows = $post['additional_transit_scale_rows'] ?? [];
+        if (!is_array($scalePresent) || !is_array($scaleRows)) throw new \RuntimeException('Ungültige Staffelzeilen der Laufzeiten.');
         $parameterTexts = OfferServiceParameterTexts::current();
         $updated = [];
         foreach ($allowed as $id => $item) {
@@ -123,10 +126,15 @@ final class OfferAdditionalTransitService
                 $number = str_replace([' ', ','], ['', '.'], $item[$field]);
                 if ($item['price_mode'] !== 'on_request' && $number !== '' && (!is_numeric($number) || !is_finite((float)$number))) throw new \RuntimeException('Bitte einen gültigen Laufzeitpreis eingeben.');
             }
+            // Staffel nur mit Präsenzmarker übernehmen; ältere offene Formulare behalten die gespeicherten Zeilen.
+            if (array_key_exists($id, $scalePresent)) {
+                if (array_key_exists($id, $scaleRows) && !is_array($scaleRows[$id])) throw new \RuntimeException('Ungültige Staffelzeilen der Laufzeit.');
+                $item['scale_rows'] = OfferTransitScaleService::rows($scaleRows[$id] ?? []);
+            }
             $updated[$id] = OfferServiceOptionsService::normalizeItem($item) + ['source_service_id'=>(int)$id];
         }
         $result = [];
-        foreach ($stored ?? self::catalog($block) as $item) {
+        foreach ($stored ?? self::catalog($block, $data) as $item) {
             $id = (int)($item['source_service_id'] ?? 0);
             if (isset($removed[$id])) continue;
             $result[] = $updated[$id] ?? $item;

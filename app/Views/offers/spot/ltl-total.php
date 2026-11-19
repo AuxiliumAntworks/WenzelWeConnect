@@ -13,6 +13,6 @@ $cellStyle = 'padding:'.$topPadding.' 7px 0 7px;vertical-align:top;color:#111429
     <strong style="<?= e($valueStyle) ?>"><?= e($weightText) ?></strong>
 </td>
 <td style="width:33%;<?= e($cellStyle) ?>padding-right:0;text-align:right;white-space:nowrap;">
-    <span style="<?= e($headingStyle) ?>">Gesamtpreis</span><br>
+    <span style="<?= e($headingStyle) ?>"><?= e($priceHeading ?? 'Gesamtpreis') ?></span><br>
     <strong style="<?= e($valueStyle) ?>"><?= e($priceText) ?></strong>
 </td>

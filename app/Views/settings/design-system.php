@@ -330,6 +330,12 @@ require __DIR__.'/../tenancy/design-parameter-toolbar.php';
             <ul class="wc-guideline-list"><li>Immer Verb und Icon verwenden; Farbe allein genügt nicht.</li><li>Badges zeigen eine Aktion oder Entscheidung, ersetzen aber keinen primären Button.</li><li>Positiv, Prüfung und negativ behalten systemweit dieselbe Bedeutung.</li></ul>
         </section>
 
+        <section class="wc-card wc-catalog-half" id="geaenderte-werte">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Geänderte Werte</h2><p class="wc-card__subtitle">Hervorhebung eines neu berechneten Werts in Vorschauen.</p></div></div>
+            <div class="wc-stack"><span>Bisher € 2,06</span><span>Neu <strong class="wc-text--changed">€ 2,11</strong></span></div>
+            <ul class="wc-guideline-list"><li>Klasse <code>wc-text--changed</code> mit dem Token <code>--wc-color-danger</code>.</li><li>Nur zusammen mit Beschriftung oder Spaltenkopf („Neu“) verwenden.</li></ul>
+        </section>
+
         <section class="wc-card wc-catalog-half">
             <div class="wc-card__header"><div><h2 class="wc-card__title">Paginierung</h2><p class="wc-card__subtitle">Gesamtmenge, Seitengröße und Navigation folgen überall demselben Muster.</p></div></div>
             <div class="wc-pagination wc-pagination--catalog">

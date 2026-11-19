@@ -282,8 +282,9 @@ final class ZoneModelService
                 }
             }
         }
-        if (count($signatureMatches) === 1) { return $signatureMatches[0]; }
-        return null;
+        // Nutzerentscheidung 12.11.2026: Abgleich über den bereinigten Inhalt; bei gleichem Inhalt nie ein zweites Modell anlegen,
+        // sondern das erste bestehende in der bisherigen Reihenfolge (Sortierung, Name, ID) verwenden.
+        return $signatureMatches[0] ?? null;
     }
 
     public static function senderKey(string $senderLocation): string {

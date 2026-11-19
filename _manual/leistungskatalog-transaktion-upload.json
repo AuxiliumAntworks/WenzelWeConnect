@@ -1,0 +1,11 @@
+{
+ "status": "Bereitgestellt im Projektordner; Serverstand laut Hashabgleich bereits identisch (Server-mtime 2026-11-12T08:50:06Z, nicht durch den Agenten hochgeladen); produktiv nicht abgenommen (12.11.2026)",
+ "topic": "leistungskatalog-transaktion",
+ "upload_files": [
+  {"path": "app/Services/OfferServiceCatalogService.php", "sha256": "7be10a902942dd41f233720e290468871ef9576c911e9d314b4fdc52737a6eb9"}
+ ],
+ "migration": null,
+ "order": ["Eine Datei hochladen", "Keine Migration, keine Aktivierung"],
+ "not_uploaded": ["tests/offer_service_catalog_transaction_mariadb_test.php", "_manual/leistungskatalog-transaktion.md", "_manual/CHANGELOG.md"],
+ "backup": "../WeConnect-Sicherungen/20261112-leistungskatalog-transaktion/"
+}

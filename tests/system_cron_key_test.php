@@ -26,7 +26,6 @@ foreach ([
     'Aufgabentyp „PHP-Skript ausführen“ verwenden.' => $view,
     'Bestehende Aufgaben vom Typ „URL abrufen“' => $view,
     '$projectRoot = dirname(__DIR__, 3)' => $view,
-    '$projectRoot.\'/public/cron/mssql-address-jobs/index.php\'' => $view,
     '$projectRoot.\'/public/cron/contact-data-completion/index.php\'' => $view,
     '$projectRoot.\'/public/cron/address0-bmd-import/index.php\'' => $view,
     '/system/system/cron-jobs' => $layout,
@@ -42,7 +41,6 @@ foreach ([
 foreach ([
     '/cron/shippingnet-companies',
     '/cron/monthly-vat-check',
-    '/cron/mssql-address-jobs',
     '/cron/address0-bmd-import',
     '/cron/contact-data-completion',
     '/cron/sales-reminders',

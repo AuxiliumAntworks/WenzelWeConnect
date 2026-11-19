@@ -49,14 +49,14 @@ final class OfferPriceRequestService
             $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers WHERE 1=1'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customers.id').' ORDER BY name LIMIT 2500')->fetchAll() ?: [];
         } catch (Throwable) {}
         $customerContacts = [];
-        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","")'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customer_contacts.customer_id').' ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
+        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","")'.\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,'').\App\Tenancy\TenantPriceRequestAccess::customerScope('customer_contacts.customer_id').' ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
         if ($mailPrefill['customer_id'] > 0) {
             // Keep a recognised customer/contact visible even beyond the legacy list limits.
             if (!in_array($mailPrefill['customer_id'], array_map('intval', array_column($customers, 'id')), true)) {
                 $selected = $pdo->prepare('SELECT id,name,'.$customerNumberExpr.' AS customer_number,'.$cityExpr.' AS city FROM customers WHERE id=?');
                 $selected->execute([$mailPrefill['customer_id']]); if ($row=$selected->fetch()) $customers[]=$row;
             }
-            $selected = $pdo->prepare('SELECT id,customer_id,CONCAT_WS(" ",first_name,last_name) AS name,email,phone,mobile FROM customer_contacts WHERE customer_id=? AND COALESCE(status,"active") IN ("active","invited","")');
+            $selected = $pdo->prepare('SELECT id,customer_id,CONCAT_WS(" ",first_name,last_name) AS name,email,phone,mobile FROM customer_contacts WHERE customer_id=? AND COALESCE(status,"active") IN ("active","invited","")'.\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,''));
             $selected->execute([$mailPrefill['customer_id']]);
             $known = array_column($customerContacts, null, 'id'); foreach ($selected->fetchAll() as $row) $known[$row['id']]=$row;
             $customerContacts=array_values($known);
@@ -128,7 +128,7 @@ final class OfferPriceRequestService
             $customers = $pdo->query('SELECT id, name, '.$customerNumberExpr.' AS customer_number, '.$cityExpr.' AS city FROM customers WHERE 1=1'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customers.id').' ORDER BY name LIMIT 2500')->fetchAll() ?: [];
         } catch (Throwable) {}
         $customerContacts=[];
-        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","")'.\App\Tenancy\TenantPriceRequestAccess::customerScope('customer_contacts.customer_id').' ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
+        try { $customerContacts = $pdo->query('SELECT id, customer_id, CONCAT_WS(" ", first_name, last_name) AS name, email, phone, mobile FROM customer_contacts WHERE COALESCE(status,"active") IN ("active","invited","")'.\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,'').\App\Tenancy\TenantPriceRequestAccess::customerScope('customer_contacts.customer_id').' ORDER BY last_name, first_name LIMIT 5000')->fetchAll() ?: []; } catch (Throwable) {}
         $dispatcherUsers=\App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
         $selectedDispatchers=[];
         foreach((array)($r['dispatchers'] ?? []) as $d){ $selectedDispatchers[(int)($d['user_id'] ?? 0)] = true; }

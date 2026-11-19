@@ -25,6 +25,8 @@ final class NewsletterService
     private ?bool $globalAttachmentSchemaAvailable = null;
     private ?bool $attachmentCategorySchemaAvailable = null;
     private bool $queueWorker = false;
+    /** Additional live check inside the queue transaction (budget mode of the campaign editor). */
+    private ?\Closure $queueGuard = null;
     private ?array $activeQueueFilter = null;
 
     private const FEEDBACK_OPTIONS = [
@@ -570,6 +572,130 @@ final class NewsletterService
         return $lists;
     }
 
+    /**
+     * Nutzerauftrag 18.11.2026: dynamic list "Budget-Bearbeiter" of the current tenant.
+     * Created on first use and aligned with the current budget assignments (BudgetNewsletterRecipients);
+     * queueCampaign() aligns it again inside the queue transaction, so a dispatch always uses the current state.
+     * Returns null when the budget planning is not enabled for the tenant or lists are not available.
+     */
+    public function budgetEditorList(int $userId): ?array
+    {
+        $tenant=$this->budgetListTenant();
+        if(!(new BudgetNewsletterRecipients($this->pdo))->available($tenant))return null;
+        if($this->tenantScope() && !$this->tenantScope()->general())return null;
+        $lock='weconnect_budget_newsletter_list_'.$tenant;
+        if((int)$this->pdo->query('SELECT GET_LOCK('.$this->pdo->quote($lock).',10)')->fetchColumn()!==1)throw new RuntimeException('Die Liste „'.BudgetNewsletterRecipients::LIST_NAME.'“ wird gerade aktualisiert. Bitte erneut versuchen.');
+        try{
+            $this->beginWrite();
+            try{
+                $list=$this->findBudgetEditorList($tenant,true);
+                if(!$list){
+                    try{
+                        $statement=$this->pdo->prepare('INSERT INTO newsletter_recipient_lists ('.$this->tenantInsertColumns().'name,source_type,filter_json,source_filename,recipient_count,created_by,created_at,updated_at) VALUES ('.$this->tenantInsertValues().':name,"budget_editors",:filters,NULL,0,:user,NOW(),NOW())');
+                        $statement->execute([':name'=>BudgetNewsletterRecipients::LIST_NAME,':filters'=>$this->json($this->budgetListConfig($tenant)),':user'=>$userId ?: null]);
+                    }catch(\PDOException $e){
+                        throw new RuntimeException('Die Liste „'.BudgetNewsletterRecipients::LIST_NAME.'“ ist noch nicht installiert. Bitte Migration 512 ausführen.',0,$e);
+                    }
+                    $list=$this->findBudgetEditorList($tenant,true) ?? throw new RuntimeException('Die Liste „'.BudgetNewsletterRecipients::LIST_NAME.'“ konnte nicht angelegt werden.');
+                }
+                $this->refreshBudgetEditorList($list,$tenant);
+                $this->commitWrite();
+            }catch(Throwable $e){ if($this->pdo->inTransaction())$this->rollbackWrite(); throw $e; }
+        }finally{ $this->pdo->query('SELECT RELEASE_LOCK('.$this->pdo->quote($lock).')'); }
+        return $this->findList((int)$list['id']);
+    }
+
+    /** True for a campaign that sends an info mail to the budget list of the current tenant. */
+    public function isBudgetEditorCampaign(array $campaign): bool
+    {
+        if((string)($campaign['design_style']??'')!=='info_mail' || (string)($campaign['recipient_mode']??'')!=='list')return false;
+        $tenant=$this->budgetListTenant();
+        if(!(new BudgetNewsletterRecipients($this->pdo))->available($tenant))return false;
+        $list=$this->findBudgetEditorList($tenant);
+        return $list!==null && (int)$list['id']===(int)($campaign['list_id']??0);
+    }
+
+    public function withQueueGuard(\Closure $guard): self
+    {
+        $this->queueGuard=$guard;
+        return $this;
+    }
+
+    /** Most recent draft info mail to the budget list (re-opened by the budget button instead of a new draft). */
+    public function latestBudgetEditorDraft(int $listId): ?array
+    {
+        $deleted=$this->campaignDeletionSchemaReady() ? ' AND c.deleted_at IS NULL' : '';
+        $statement=$this->pdo->prepare('SELECT c.id FROM newsletter_campaigns c WHERE '.$this->scopeSql('c',true).' AND c.list_id=:list AND c.status="draft" AND c.design_style="info_mail" AND c.recipient_mode="list"'.$deleted.' ORDER BY c.updated_at DESC,c.id DESC LIMIT 1');
+        $statement->execute([':list'=>$listId]);
+        $id=(int)($statement->fetchColumn() ?: 0);
+        return $id>0 ? $this->findCampaign($id) : null;
+    }
+
+    private function budgetListTenant(): int
+    {
+        $scope=$this->tenantScope();
+        return $scope ? $scope->tenant : BudgetAccess::currentTenant($this->pdo);
+    }
+
+    private function budgetListConfig(int $tenant): array
+    {
+        return ['dynamic'=>'budget_editors','tenant_id'=>$tenant,'mapping'=>['first_name'=>'Vorname','last_name'=>'Nachname','department'=>'Budget-Abteilung'],'source_fields'=>[['key'=>BudgetNewsletterRecipients::LINK_KEY,'label'=>BudgetNewsletterRecipients::LINK_LABEL]]];
+    }
+
+    private function findBudgetEditorList(int $tenant,bool $lock=false): ?array
+    {
+        if($tenant<1)return null;
+        $archived=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(),'newsletter_recipient_lists','archived_at') ? ' AND archived_at IS NULL' : '';
+        $statement=$this->pdo->prepare('SELECT * FROM newsletter_recipient_lists WHERE '.$this->scopeSql().' AND source_type="budget_editors"'.$archived.' ORDER BY id'.($lock && $this->pdo->inTransaction() ? ' FOR UPDATE' : ''));
+        $statement->execute();
+        foreach($statement->fetchAll() ?: [] as $list){
+            $config=json_decode((string)($list['filter_json']??''),true);
+            if(is_array($config) && (int)($config['tenant_id']??0)===$tenant)return $list;
+        }
+        return null;
+    }
+
+    /**
+     * Aligns the stored recipients with the current budget assignments. Unchanged rows are not written.
+     * Recipients that are no longer part of the list are deleted only without delivery history;
+     * otherwise they are marked invalid, because deliveries reference them (ON DELETE CASCADE in production).
+     */
+    private function refreshBudgetEditorList(array $list,int $tenant): void
+    {
+        $source=new BudgetNewsletterRecipients($this->pdo);
+        $link=$source->link($tenant,$this->absoluteMailUrl(BudgetNewsletterRecipients::OVERVIEW_PATH));
+        $desired=[];
+        foreach($source->recipients($tenant,$link) as $recipient)$desired[$recipient['email']]=$recipient;
+        $listId=(int)$list['id'];
+        $existing=$this->pdo->prepare('SELECT id,email,first_name,last_name,department,custom_fields_json,status FROM newsletter_recipients WHERE list_id=:list');
+        $existing->execute([':list'=>$listId]);
+        $stored=[];
+        foreach($existing->fetchAll() ?: [] as $row)$stored[$this->normalizeEmail($row['email'])]=$row;
+        $update=$this->pdo->prepare('UPDATE newsletter_recipients SET first_name=:first,last_name=:last,department=:department,custom_fields_json=:custom_fields,status=:status WHERE id=:id');
+        $new=[];
+        foreach($desired as $email=>$recipient){
+            $row=$stored[$email]??null;
+            if($row===null){$new[]=$recipient;continue;}
+            $values=[':first'=>$recipient['first_name']?:null,':last'=>$recipient['last_name']?:null,':department'=>$recipient['department']?:null,':custom_fields'=>$this->json($recipient['custom_fields'])];
+            $status=(string)$row['status']==='invalid'?'active':(string)$row['status'];
+            if($row['first_name']!==$values[':first']||$row['last_name']!==$values[':last']||$row['department']!==$values[':department']||json_decode((string)$row['custom_fields_json'],true)!==$recipient['custom_fields']||$status!==(string)$row['status']){
+                $update->execute($values+[':status'=>$status,':id'=>(int)$row['id']]);
+            }
+        }
+        if($new!==[])$this->insertListRecipients($listId,$new);
+        $used=$this->pdo->prepare('SELECT 1 FROM newsletter_deliveries WHERE recipient_id=:id LIMIT 1');
+        foreach($stored as $email=>$row){
+            if(isset($desired[$email]) || (string)$row['status']==='invalid')continue;
+            $used->execute([':id'=>(int)$row['id']]);
+            if($used->fetchColumn())$this->pdo->prepare('UPDATE newsletter_recipients SET status="invalid" WHERE id=:id')->execute([':id'=>(int)$row['id']]);
+            else $this->pdo->prepare('DELETE FROM newsletter_recipients WHERE id=:id AND list_id=:list')->execute([':id'=>(int)$row['id'],':list'=>$listId]);
+        }
+        $config=$this->json($this->budgetListConfig($tenant));
+        if((int)$list['recipient_count']!==count($desired) || (string)$list['filter_json']!==$config || (string)$list['name']!==BudgetNewsletterRecipients::LIST_NAME){
+            $this->pdo->prepare('UPDATE newsletter_recipient_lists SET name=:name,filter_json=:filters,recipient_count=:count,updated_at=NOW() WHERE id=:id')->execute([':name'=>BudgetNewsletterRecipients::LIST_NAME,':filters'=>$config,':count'=>count($desired),':id'=>$listId]);
+        }
+    }
+
     public function customerContactPreset(int $contactId): array
     {
         $this->tenantScope()?->guard();
@@ -739,7 +865,35 @@ final class NewsletterService
             $contact['signature_values']['signature_html']=$contact['signature_html'];
         }
         unset($contact);
-        return ['senderUser'=>$user,'senderContacts'=>$contacts,'weconnectSender'=>$this->senderIdentity(['sender_mode'=>'weconnect'])];
+        $auto=null;
+        try { $auto=\App\Services\M365SenderService::selection($this->pdo,$userId,0); }
+        catch (Throwable $exception) { error_log('Newsletter automatic sender mailbox unavailable: '.$exception->getMessage()); }
+        return ['senderUser'=>$user,'senderContacts'=>$contacts,'weconnectSender'=>$this->senderIdentity(['sender_mode'=>'weconnect']),
+            'senderMailboxes'=>$this->mailboxChoices($this->senderMailboxOptions($userId,$campaign)),'senderMailboxAuto'=>(int)($auto['id'] ?? 0)];
+    }
+
+    /**
+     * Nutzerauftrag 18.11.2026: send-capable Microsoft mailboxes of the acting user (own and shared mailboxes).
+     * Legacy module: M365SenderService (own mailboxes); tenant-bound module: TenantM365SenderAccess incl. tenant grant.
+     */
+    private function senderMailboxOptions(int $userId, array $campaign=[]): array
+    {
+        try {
+            if($mail=$this->tenantMail($campaign))return $mail->mailboxes($userId);
+            return \App\Services\M365SenderService::options($this->pdo,$userId);
+        }
+        catch (Throwable $exception) { error_log('Newsletter sender mailboxes unavailable: '.$exception->getMessage()); return []; }
+    }
+
+    /** Only display data; no connection internals or tokens leave the service. */
+    private function mailboxChoices(array $mailboxes): array
+    {
+        return array_map(static fn(array $m): array => ['id'=>(int)$m['id'],'address'=>(string)$m['mailbox_address'],'name'=>trim((string)($m['display_name'] ?? '')) ?: (string)$m['mailbox_address'],'shared'=>(string)($m['mailbox_type'] ?? 'personal')==='shared'],$mailboxes);
+    }
+
+    private function senderMailboxSchemaReady(): bool
+    {
+        return \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(),'newsletter_campaigns','sender_mailbox_id');
     }
 
     public function images(bool $activeOnly = true): array
@@ -1527,6 +1681,13 @@ final class NewsletterService
         $attachmentsAsLinks=!empty($input['attachments_as_links']);
         if ($attachmentsAsLinks && !$this->attachmentLinkSchemaReady()) { throw new RuntimeException('Anhang-Links sind noch nicht installiert. Bitte Migration 286 ausführen.'); }
         if ($senderMode==='contact' && !$this->senderContact($senderContactId)) { throw new RuntimeException('Bitte einen gültigen Wenzel-Ansprechpartner als Absender auswählen.'); }
+        // Explicitly chosen own mailbox (Nutzerauftrag 18.11.2026); empty keeps the automatic choice.
+        $senderMailboxId=0;
+        if ($senderMode==='user' && $this->senderMailboxSchemaReady() && (int)($input['sender_mailbox_id'] ?? 0)>0) {
+            $senderMailboxId=(int)$input['sender_mailbox_id'];
+            $allowedMailboxes=array_map(static fn(array $mailbox): int => (int)$mailbox['id'],$this->senderMailboxOptions($userId,$existing ?? []));
+            if (!in_array($senderMailboxId,$allowedMailboxes,true)) { throw new RuntimeException('Das gewählte Postfach ist für Sie nicht zum Versand freigegeben.'); }
+        }
         if (trim((string)($input['reply_to'] ?? '')) !== '' && $replyTo === '') { throw new RuntimeException('Die Reply-To-Adresse ist ungültig.'); }
 
         if ($recipientMode!=='system') { $systemCustomerId=0; $systemContactId=0; $systemLeadId=0; }
@@ -1538,7 +1699,7 @@ final class NewsletterService
         $sourceTemplate=$sourceTemplateId>0?$this->findCampaignTemplate($sourceTemplateId):null;
         if($sourceTemplateId>0 && !$sourceTemplate)throw new RuntimeException('Die ursprüngliche Vorlage ist nicht mehr verfügbar.');
 
-        return $this->databaseWrite(function()use($id,$title,$subject,$previewText,$listId,$recipientMode,$designStyle,$directRecipients,$blocks,$senderName,$replyTo,$ccRecipientsText,$bccRecipientsText,$senderMode,$senderUserId,$senderContactId,$userId,$systemUpdateSql,$systemInsertColumns,$systemInsertValues,$systemParameters,$systemLeadId,$systemCustomerId,$systemContactId,$attachmentsAsLinks,$sourceTemplate,$scope,$dispatchKind):array {
+        return $this->databaseWrite(function()use($id,$title,$subject,$previewText,$listId,$recipientMode,$designStyle,$directRecipients,$blocks,$senderName,$replyTo,$ccRecipientsText,$bccRecipientsText,$senderMode,$senderUserId,$senderContactId,$userId,$systemUpdateSql,$systemInsertColumns,$systemInsertValues,$systemParameters,$systemLeadId,$systemCustomerId,$systemContactId,$attachmentsAsLinks,$sourceTemplate,$scope,$dispatchKind,$senderMailboxId):array {
         $new=$id===0;$access=null;
         if(\App\Tenancy\LeadTenantMode::enabled()){
             if(!$new){
@@ -1565,6 +1726,7 @@ final class NewsletterService
         }
         if($new && $access)(new LeadNewsletterContext($this->pdo))->bind($id,$access,false,true);
         if($scope)$this->pdo->prepare('UPDATE newsletter_campaigns SET dispatch_kind=? WHERE id=?')->execute([$dispatchKind,$id]);
+        if($this->senderMailboxSchemaReady())$this->pdo->prepare('UPDATE newsletter_campaigns SET sender_mailbox_id=? WHERE id=?')->execute([$senderMailboxId ?: null,$id]);
         if ($this->attachmentLinkSchemaReady()) {
             $statement=$this->pdo->prepare('UPDATE newsletter_campaigns SET attachments_as_links=:enabled WHERE id=:id');
             $statement->execute([':enabled'=>$attachmentsAsLinks ? 1 : 0,':id'=>$id]);
@@ -1860,6 +2022,7 @@ final class NewsletterService
         $this->beginWrite();
         try {
             $current=$this->requireCampaignAccess($id,true);
+            if($this->queueGuard)($this->queueGuard)($current);
             // The sender is prepared before the transaction. Compare the complete
             // persisted draft, including same-second edits, before using that snapshot.
             foreach($current as $field=>$value){
@@ -1890,8 +2053,19 @@ final class NewsletterService
                     $insert->execute($deliveryParameters);
                 }
             } else {
+                // Dynamic list "Budget-Bearbeiter": align with the current budget assignments in this transaction;
+                // recipients no longer assigned stay out of the dispatch.
+                $budgetList=null;
+                $listRow=$this->pdo->prepare('SELECT * FROM newsletter_recipient_lists WHERE id=:id FOR UPDATE');
+                $listRow->execute([':id'=>(int)$campaign['list_id']]);
+                $listRow=$listRow->fetch() ?: null;
+                if($listRow && (string)$listRow['source_type']==='budget_editors'){
+                    $budgetList=$this->findBudgetEditorList($this->budgetListTenant(),true);
+                    if(!$budgetList || (int)$budgetList['id']!==(int)$listRow['id'])throw new RuntimeException('Die Liste „'.BudgetNewsletterRecipients::LIST_NAME.'“ gehört nicht zum gewählten Mandanten.');
+                    $this->refreshBudgetEditorList($budgetList,$this->budgetListTenant());
+                }
                 $statusSql = $infoMail ? 'CASE WHEN r.status<>"invalid" THEN "pending" ELSE "suppressed" END' : 'CASE WHEN s.id IS NULL AND r.status="active" THEN "pending" ELSE "suppressed" END';
-                $insert = $this->pdo->prepare('INSERT IGNORE INTO newsletter_deliveries (campaign_id,recipient_id,email,first_name,last_name,company_name,country_code,language_code,department,custom_fields_json,unsubscribe_token,status,created_at,updated_at) SELECT :campaign,r.id,r.email,r.first_name,r.last_name,r.company_name,r.country_code,r.language_code,r.department,r.custom_fields_json,IF(:info=1,NULL,r.unsubscribe_token),'.$statusSql.',NOW(),NOW() FROM newsletter_recipients r LEFT JOIN '.$this->suppressionSource().' s ON s.email=LOWER(TRIM(r.email)) WHERE r.list_id=:list_id');
+                $insert = $this->pdo->prepare('INSERT IGNORE INTO newsletter_deliveries (campaign_id,recipient_id,email,first_name,last_name,company_name,country_code,language_code,department,custom_fields_json,unsubscribe_token,status,created_at,updated_at) SELECT :campaign,r.id,r.email,r.first_name,r.last_name,r.company_name,r.country_code,r.language_code,r.department,r.custom_fields_json,IF(:info=1,NULL,r.unsubscribe_token),'.$statusSql.',NOW(),NOW() FROM newsletter_recipients r LEFT JOIN '.$this->suppressionSource().' s ON s.email=LOWER(TRIM(r.email)) WHERE r.list_id=:list_id'.($budgetList ? ' AND r.status<>"invalid"' : ''));
                 $insert->execute([':campaign'=>$id,':info'=>$infoMail ? 1 : 0,':list_id'=>(int)$campaign['list_id']]);
             }
             $count = $this->pdo->prepare('SELECT COUNT(*) FROM newsletter_deliveries WHERE campaign_id=:id AND status="pending"');
@@ -2675,7 +2849,9 @@ final class NewsletterService
         }
         if ($userId < 1 || !is_callable([\App\Services\M365SenderService::class, 'context'])) { return $fallback; }
         try {
-            [$email,$name,$replyTo,$m365Sender]=\App\Services\M365SenderService::context($this->pdo,$userId,0,$identity);
+            // An explicitly chosen mailbox is used unchanged; an unavailable one fails instead of falling back.
+            $mailboxId=$mode==='user' ? max(0,(int)($campaign['sender_mailbox_id'] ?? 0)) : 0;
+            [$email,$name,$replyTo,$m365Sender]=\App\Services\M365SenderService::context($this->pdo,$userId,$mailboxId,$identity);
             if (is_array($m365Sender)) {
                 return [
                     'mail_from_email'=>$this->normalizeEmail($email),

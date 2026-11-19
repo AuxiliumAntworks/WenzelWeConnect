@@ -89,6 +89,15 @@ final class CustomerShowService
     $customerRegionName = \App\Services\CountryRegionService::name($pdo, (int)($c['region_id'] ?? 0));
     foreach ($addresses as &$address) { $address['region_name'] = \App\Services\CountryRegionService::name($pdo, (int)($address['region_id'] ?? 0)); }
     unset($address);
+    // TL-Kundennummer je Mandant für die Systemnummern-Übersicht (Nutzerentscheidung 19.11.2026, Migration 527).
+    $tlTenantNumbersOverview = [];
+    $tlTenantNumberService = new TranslogicaTenantNumbers($pdo);
+    if ($tlTenantNumberService->enabled()) {
+        $tlTenantNames = $tlTenantNumberService->tenants();
+        foreach ($tlTenantNumberService->load($id, null) as $tlTenantId => $tlRow) {
+            if ($tlRow['source_customer_number'] !== '') $tlTenantNumbersOverview[$tlTenantNames[$tlTenantId] ?? ('Mandant '.$tlTenantId)] = $tlRow['source_customer_number'];
+        }
+    }
     $data = get_defined_vars();
     unset($data['pdo'], $data['state']);
     return $data;

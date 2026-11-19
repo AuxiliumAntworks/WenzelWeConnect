@@ -1,0 +1,114 @@
+/* Budgetplanung (Nutzerauftrag 17.11.2026). Baut auf wc-section, wc-table und wc-table--responsive auf; nur globale Tokens. */
+.wc-budget-form,
+.wc-budget-stack { display: grid; gap: var(--wc-gap-section); min-width: 0; }
+.wc-budget-section { margin-top: var(--wc-gap-section); min-width: 0; }
+.wc-budget-stack > *,
+.wc-budget-form > * { min-width: 0; }
+.wc-budget-form > .wc-budget-section { margin-top: 0; }
+.wc-budget-form { margin-top: var(--wc-gap-section); }
+
+.wc-budget-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--wc-gap-block); }
+.wc-budget-toolbar .wc-field__label { color: var(--wc-color-surface); }
+.wc-budget-year-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--wc-gap-field); }
+.wc-budget-year-form .wc-field { min-width: 9rem; }
+
+.wc-budget-grid { font-size: var(--wc-font-size-sm); }
+.wc-table.wc-budget-grid th,
+.wc-table.wc-budget-grid td { padding: var(--wc-space-2) var(--wc-space-1); }
+@media (min-width: 1001px) {
+  .wc-table.wc-budget-grid :is(th, td).wc-budget-num { padding-inline: var(--wc-space-1) var(--wc-space-0); }
+}
+.wc-table.wc-budget-grid thead th { letter-spacing: 0; }
+.wc-budget-grid tbody th[scope="row"] { font-weight: var(--wc-font-weight-semibold); color: var(--wc-color-text); text-align: left; white-space: normal; text-transform: none; letter-spacing: 0; font-size: var(--wc-font-size-sm); background: var(--wc-color-surface); }
+.wc-budget-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wc-budget-grid .wc-budget-input { width: 4.25rem; min-width: 0; padding-inline: var(--wc-space-1); font-size: var(--wc-font-size-sm); text-align: right; font-variant-numeric: tabular-nums; }
+.wc-budget-grid .wc-budget-label-input { width: 100%; min-width: 7rem; }
+.wc-budget-grid .wc-field__error { display: block; white-space: normal; text-align: left; max-width: 12rem; }
+.wc-budget-grid tr.is-sum > :is(th, td) { background: var(--wc-color-surface-muted); font-weight: var(--wc-font-weight-heavy); }
+.wc-budget-grid tr.is-result > :is(th, td) { background: var(--wc-color-surface-muted); font-weight: var(--wc-font-weight-heavy); color: var(--wc-color-dark); }
+.wc-budget-year { font-weight: var(--wc-font-weight-semibold); }
+.wc-budget-short { cursor: help; }
+.wc-budget-area { display: grid; gap: var(--wc-gap-field); min-width: 0; }
+.wc-budget-note-field { min-width: 0; }
+.wc-budget-note-field.is-invalid .w-editorjs-holder { border-color: var(--wc-color-danger); }
+.wc-budget-note-view { padding: var(--wc-space-3) var(--wc-space-4); border: 1px solid var(--wc-color-border); border-radius: var(--wc-radius-sm); background: var(--wc-color-surface); overflow-wrap: anywhere; }
+.wc-budget-note-view > :first-child { margin-top: 0; }
+.wc-budget-note-view > :last-child { margin-bottom: 0; }
+
+@media (min-width: 1001px) {
+  .wc-budget-actions { position: sticky; bottom: 0; z-index: 2; }
+  .wc-budget-grid tbody th[scope="row"],
+  .wc-budget-grid thead th:first-child { position: sticky; left: 0; z-index: 1; min-width: 9rem; max-width: 12rem; box-shadow: 1px 0 0 var(--wc-color-border); }
+  .wc-budget-grid--result tbody th[scope="row"] { min-width: 12rem; }
+}
+
+.wc-budget-list .wc-budget-name { display: block; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-budget-check { display: inline-flex; align-items: center; gap: var(--wc-gap-inline); min-height: var(--wc-click-target-min); }
+.wc-budget-date { max-width: 12rem; }
+.wc-budget-users-wrap,
+.wc-budget-users { display: grid; gap: var(--wc-gap-field); min-width: 0; }
+.wc-budget-user-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--wc-gap-inline); }
+.wc-budget-events { display: grid; gap: var(--wc-gap-inline); margin: 0; padding-left: var(--wc-space-5); }
+.wc-budget-actions { padding: var(--wc-gap-block); border: 1px solid var(--wc-color-border); border-radius: var(--wc-radius-lg); background: var(--wc-color-surface); box-shadow: var(--wc-shadow-sm); }
+
+/* Mobil: jede Zeile als Karte, Monatswerte im Raster statt einer langen Einspaltenliste. */
+@media (max-width: 1000px) {
+  .wc-budget-grid tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--wc-gap-inline) var(--wc-gap-field); padding: var(--wc-gap-field); border: 1px solid var(--wc-color-border); border-radius: var(--wc-radius-sm); }
+  .wc-budget-grid tbody tr + tr { margin-top: var(--wc-gap-field); }
+  .wc-budget-grid tbody :is(th, td) { display: block; width: auto; padding: 0; background: transparent; }
+  .wc-budget-grid tbody th[scope="row"] { grid-column: 1 / -1; padding-bottom: var(--wc-space-1); border-bottom: 1px solid var(--wc-color-border); background: transparent; }
+  .wc-budget-grid tbody td:first-child { background: transparent; }
+  .wc-budget-grid tbody td.wc-budget-num { text-align: left; white-space: normal; }
+  .wc-budget-grid .wc-budget-input { width: 100%; text-align: left; }
+  .wc-budget-grid .wc-budget-label-input { min-width: 0; }
+  .wc-budget-grid tr.is-sum,
+  .wc-budget-grid tr.is-result { background: var(--wc-color-surface-muted); }
+  .wc-budget-list .wc-budget-name { max-width: 100%; white-space: normal; }
+  .wc-table.wc-budget-list td.wc-budget-num { text-align: left; }
+}
+@media (max-width: 480px) {
+  .wc-budget-grid tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.wc-budget-list .wc-badge { white-space: nowrap; }
+@media (min-width: 1001px) {
+  .wc-budget-grid tbody th[scope="row"] { width: 9rem; }
+  .wc-table.wc-budget-list th,
+  .wc-table.wc-budget-list td { padding-inline: var(--wc-space-2); }
+  .wc-budget-list thead th { white-space: normal; }
+}
+
+/* Gleiches Spaltenraster in allen Bereichen der Erfassung (Nutzervorgabe 18.11.2026), nur Desktop. */
+@media (min-width: 1001px) {
+  .wc-budget-form { --wc-budget-label-width: 10rem; --wc-budget-total-width: max(7rem, var(--wc-budget-total-min, 0px)); }
+  .wc-budget-form .wc-table.wc-budget-grid { table-layout: fixed; width: 100%; min-width: calc(var(--wc-budget-label-width) + var(--wc-budget-total-width) + 12 * var(--wc-budget-col-min, 0px)); }
+  .wc-budget-form .wc-budget-grid thead th:first-child { width: var(--wc-budget-label-width); min-width: 0; max-width: none; }
+  .wc-budget-form .wc-budget-grid thead th:last-child { width: var(--wc-budget-total-width); }
+  .wc-budget-form .wc-budget-grid tbody th[scope="row"] { width: auto; min-width: 0; max-width: none; }
+  .wc-budget-form .wc-budget-grid .wc-budget-input { width: 100%; }
+  /* Kleinere Schrift in den Erfassungstabellen, damit Beträge bis 00.000.000 in die Monatsspalten passen (Nutzervorgabe 18.11.2026). */
+  .wc-budget-form .wc-budget-grid,
+  .wc-budget-form .wc-budget-grid tbody th[scope="row"],
+  .wc-budget-form .wc-budget-grid :is(.wc-budget-input, .wc-budget-label-input) { font-size: var(--wc-font-size-xs); }
+  .wc-budget-form .wc-budget-grid .wc-budget-input { padding-inline: calc(var(--wc-space-1) / 2); }
+  .wc-budget-form .wc-table.wc-budget-grid :is(th, td).wc-budget-num { padding-inline: calc(var(--wc-space-1) / 2) var(--wc-space-0); }
+  /* Rechter Randabstand nach der Spalte „Gesamt“ (Nutzervorgabe 18.11.2026). */
+  .wc-budget-form .wc-table.wc-budget-grid :is(th, td):last-child { padding-right: var(--wc-space-3); }
+  .wc-budget-form .wc-budget-grid thead th:last-child { width: calc(var(--wc-budget-total-width) + var(--wc-space-3)); }
+  /* Ausdrücklich freigegebene Ausnahme (Nutzerentscheidung 18.11.2026): Eingabefelder der Budget-Tabellen mit der
+     kleinen Steuerelementhöhe statt 44 px, damit die Zeilen niedriger werden. Nur Desktop; mobil bleibt 44 px. */
+  .wc-budget-form .wc-budget-grid :is(.wc-budget-input, .wc-budget-label-input) { height: var(--wc-control-height-sm); min-height: var(--wc-control-height-sm); padding-block: 0; }
+  .wc-budget-form .wc-table.wc-budget-grid :is(th, td) { padding-block: calc(var(--wc-space-1) / 2); }
+  /* Hover markiert die ganze Zeile einschließlich der fixierten Spalte „Kunde“/„Position“. */
+  .wc-budget-form .wc-budget-grid tbody tr:hover > :is(th, td) { background: var(--wc-color-record-highlight); }
+  .wc-budget-form .wc-budget-grid .wc-budget-label-input { min-width: 0; }
+}
+
+/* Summen-Abteilungen (Nutzerauftrag 18.11.2026): Summenzeile hinterlegt, Sub-Abteilungen eingerückt darunter. */
+.wc-budget-list tr.is-sum-department > td { background: var(--wc-color-surface-muted); }
+.wc-budget-list .wc-budget-meta .wc-badge { margin-right: var(--wc-gap-inline); }
+@media (min-width: 1001px) {
+  .wc-table.wc-budget-list tr.is-sub-department > td:first-child { padding-left: calc(var(--wc-space-2) + var(--wc-space-5)); }
+}
+@media (max-width: 1000px) {
+  .wc-budget-list tr.is-sub-department { margin-left: var(--wc-space-5); }
+}

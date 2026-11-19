@@ -12,7 +12,7 @@ page_start('Mandanten · Firmendaten', 'Firmenkontakt, Niederlassungen und Signa
         return $html.'</select>';
     };
     alert_saved();
-    echo '<form method="post" action="/system/settings/tenant-company-contact?tenant='.$tenant.'" class="w-form-panel">'.csrf_field();
+    echo '<form method="post" action="/system/settings/tenant-company-contact?tenant='.$tenant.'" class="w-form-panel"'.(!empty($graphicsReady)?' enctype="multipart/form-data"':'').'>'.csrf_field();
     foreach($fields as $key=>$value)echo '<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Unternehmens- und Signaturdaten</h2><p class="w-card-subtitle">Firmenabhängige Signaturwerte und die zentralen Kontaktdaten für Angebots-PDFs administrieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/tenants?id='.$tenant.'">Mandantenpflege</a></div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Signaturdaten je anbietendem Unternehmen</h3><div class="w-small w-muted uk-margin-small-bottom">Bei angebotsbezogenen Mails wird die Firma über das Angebot bestimmt. Leere Felder verwenden die Firmendaten dieses Mandanten.</div>';
@@ -41,6 +41,27 @@ page_start('Mandanten · Firmendaten', 'Firmenkontakt, Niederlassungen und Signa
         }
         echo '</div></div>';
     }
+    // Nutzerauftrag 16.11.2026: neues anbietendes Unternehmen, das ausschließlich diesem Mandanten gehört.
+    $newCompany = ($newCompany ?? []) + ['name'=>'','prefix'=>'','scope'=>'all'];
+    $newCompanyError = $newCompanyError ?? null;
+    $companyScopes = $companyScopes ?? \App\Tenancy\TenantCompanyContacts::COMPANY_SCOPES;
+    if ($offerCompanies === []) echo '<p class="w-small w-muted">Diesem Mandanten ist noch kein anbietendes Unternehmen zugeordnet.</p>';
+    $newCompanyField = static function (string $key, string $label, string $control, string $help = '') use ($newCompanyError): string {
+        $error = is_array($newCompanyError) && ($newCompanyError['field'] ?? '') === $key ? (string)$newCompanyError['message'] : '';
+        $control = str_replace('data-new-company-control', 'data-new-company-control'.($error !== '' ? ' aria-invalid="true"' : '').' aria-describedby="tenant-new-company-'.$key.'-error'.($help !== '' ? ' tenant-new-company-'.$key.'-help' : '').'"', $control);
+        return '<div class="wc-field"><label for="tenant-new-company-'.$key.'">'.e($label).'</label>'.$control
+            .'<div><div class="wc-field__help"'.($help !== '' ? ' id="tenant-new-company-'.$key.'-help"' : '').'>'.e($help).'</div>'
+            .'<div class="wc-field__error" id="tenant-new-company-'.$key.'-error" role="alert" data-new-company-error="'.$key.'"'.($error === '' ? ' hidden' : '').'>'.e($error).'</div></div></div>';
+    };
+    echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-small-bottom" id="tenant-new-company" data-new-company data-company-prefixes="'.e(json_encode(array_values($companyPrefixes ?? []), JSON_UNESCAPED_UNICODE)).'">';
+    echo '<div class="uk-margin-small-bottom"><strong>Neues anbietendes Unternehmen</strong><div class="w-small w-muted">Gehört ausschließlich diesem Mandanten. Name und Präfix sind danach nicht über diese Seite änderbar. Leer lassen, wenn kein Unternehmen angelegt werden soll.</div></div><div class="wc-form-grid">';
+    echo $newCompanyField('name', 'Firmenname', '<input class="uk-input" type="text" id="tenant-new-company-name" name="new_company[name]" maxlength="190" autocomplete="organization" value="'.e((string)$newCompany['name']).'" data-new-company-control>');
+    echo $newCompanyField('prefix', 'Präfix', '<input class="uk-input" type="text" id="tenant-new-company-prefix" name="new_company[prefix]" maxlength="20" autocapitalize="characters" spellcheck="false" value="'.e((string)$newCompany['prefix']).'" data-new-company-control>', 'Eindeutig; Buchstaben A–Z, Ziffern, „-“ und „_“, höchstens 20 Zeichen.');
+    $scopeOptions = '';
+    foreach ($companyScopes as $scopeKey => $scopeLabel) $scopeOptions .= '<option value="'.e((string)$scopeKey).'"'.selected((string)$newCompany['scope'], (string)$scopeKey).'>'.e((string)$scopeLabel).'</option>';
+    echo $newCompanyField('scope', 'Leistungsumfang', '<select class="uk-select" id="tenant-new-company-scope" name="new_company[scope]" data-new-company-control>'.$scopeOptions.'</select>');
+    echo '</div></div>';
+    echo '<script src="/assets/admin/tenant-new-company.js?v='.substr((string)hash_file('sha256', __DIR__.'/../../../public/assets/admin/tenant-new-company.js'), 0, 16).'" defer></script>';
     echo '</div>';
     echo '<div class="uk-alert-primary" uk-alert><strong>Pflichtbaustein:</strong> Der Block wird im PDF automatisch ergänzt. Benutzer können ihn im Angebot nicht entfernen oder überschreiben.</div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">PDF-Ausgabe</h3><div class="uk-grid-small" uk-grid>';
@@ -78,5 +99,23 @@ page_start('Mandanten · Firmendaten', 'Firmenkontakt, Niederlassungen und Signa
         echo '<div class="uk-width-1-3@m"><label>E-Mail</label><input class="uk-input" name="branches['.$i.'][email]" value="'.e((string)($branch['email'] ?? '')).'"></div>';
         echo '</div></div>';
     }
-    echo '</div><div class="uk-margin-top"><button data-tenant-save class="uk-button w-primary"><span uk-icon="check"></span> Firmendaten speichern</button></div></form>';
+    echo '</div>';
+    if (!empty($graphicsReady)) {
+        // Grafiken am Ende des Bausteins „Unternehmen“ (Nutzerauftrag 12.11.2026).
+        $graphicCount = count($graphics ?? []);
+        echo '<div class="w-form-section" id="tenant-company-graphics"><h3 class="w-section-title">Grafiken am Bausteinende</h3><div class="w-small w-muted uk-margin-small-bottom">Erscheinen im Angebots-PDF am Ende des Bausteins „Unternehmen“, linksbündig untereinander. Erlaubt sind SVG-Dateien und einseitige PDF-Dateien bis 5 MB, höchstens '.\App\Services\OfferPdfCompanyGraphics::MAX_COUNT.' Grafiken.</div>';
+        foreach (($graphics ?? []) as $graphic) {
+            $graphicId = (int)$graphic['id'];
+            $graphicType = $graphic['mime_type'] === \App\Services\OfferPdfCompanyGraphics::MIME_PDF ? 'PDF (Seite 1)' : 'SVG';
+            $graphicSize = number_format(max(1, (int)ceil((int)$graphic['file_size'] / 1024)), 0, ',', '.').' KB';
+            echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-small-bottom"><div class="uk-margin-small-bottom"><strong class="uk-text-break" title="'.e((string)$graphic['file_name']).'">'.e((string)$graphic['file_name']).'</strong><div class="w-small w-muted">'.e($graphicType.' · '.$graphicSize).'</div></div><div class="wc-form-grid">';
+            echo '<div class="wc-field"><label for="tenant-company-graphic-width-'.$graphicId.'">Breite in % der Inhaltsbreite</label><input class="uk-input" type="number" inputmode="numeric" min="'.\App\Services\OfferPdfCompanyGraphics::MIN_WIDTH.'" max="'.\App\Services\OfferPdfCompanyGraphics::MAX_WIDTH.'" step="1" required id="tenant-company-graphic-width-'.$graphicId.'" name="graphics['.$graphicId.'][width]" value="'.(int)$graphic['width_percent'].'"><div class="wc-field__help">'.\App\Services\OfferPdfCompanyGraphics::MIN_WIDTH.' bis '.\App\Services\OfferPdfCompanyGraphics::MAX_WIDTH.' %</div></div>';
+            echo '<div class="wc-field"><span class="wc-field__label">Grafik entfernen</span><label class="wc-check"><input class="wc-check__control" type="checkbox" name="graphics['.$graphicId.'][remove]" value="1"><span class="wc-check__text">Beim Speichern entfernen</span></label><div class="wc-field__help"></div></div>';
+            echo '</div></div>';
+        }
+        if ($graphicCount === 0) echo '<p class="w-small w-muted">Noch keine Grafiken hinterlegt.</p>';
+        echo '<div class="wc-form-grid"><div class="wc-field wc-form-grid__full"><label for="tenant-company-graphic-files">Grafiken hinzufügen</label><input class="uk-input" type="file" id="tenant-company-graphic-files" name="graphic_files[]" multiple accept=".svg,.pdf,image/svg+xml,application/pdf"><div class="wc-field__help">Neue Grafiken werden mit 100 % Breite am Ende angefügt.</div></div></div>';
+        echo '</div>';
+    }
+    echo '<div class="uk-margin-top"><button data-tenant-save class="uk-button w-primary"><span uk-icon="check"></span> Firmendaten speichern</button></div></form>';
     page_end();

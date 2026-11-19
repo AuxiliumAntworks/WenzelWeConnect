@@ -1,0 +1,32 @@
+{
+  "topic": "budget-testplan-reset",
+  "date": "2026-11-18",
+  "request": "Status der Erfassung /system/controlling/budget/department?id=1&year=2027 zurücksetzen (Testeingabe); Entscheidung: Plan ganz löschen",
+  "tenant_scope": "nur Wenzel (ein Datensatz: budget_plans id 1)",
+  "status": "bereitgestellt, nicht hochgeladen, nicht ausgeführt",
+  "migration": "_database/migrations/510_budget_reset_test_plan_wien_west_2027.sql – produktiv einzeln ausführen, NICHT tools/migrate.php migrate",
+  "order": [
+    "510_budget_reset_test_plan_wien_west_2027.sql hochladen (Doku-Dateien optional)",
+    "Inhalt von 510 einzeln ausführen, 4 Anweisungen",
+    "Kontrolle: Budget-Übersicht 2027 zeigt bei Strassenverkehre WIEN WEST „Nicht begonnen“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-reset-testplan/ (Plan + 2 Zeilen, SHA256SUMS, Rücksicherung)",
+  "tests": [
+    "Isolierte MariaDB: Teststand gelöscht, Wiederholung ohne Änderung, 6 Schutzfälle ohne Änderung",
+    "MigrationRunner::splitStatements: 4 Anweisungen"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/510_budget_reset_test_plan_wien_west_2027.sql",
+      "sha256": "6129f34fcb30b26fc26198f40fd1555b34d8772e210fb3662b6276629d9a6449"
+    },
+    {
+      "path": "_manual/budget-testplan-reset.md",
+      "sha256": "5cfeb4b970d9476545ab710647ade88193c7767e22f8560873a5fc68406f665a"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "1e510d4d323c309529bdd57d71c4e5288e7351365770dc286e35a3d97ce726c9"
+    }
+  ]
+}

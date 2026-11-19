@@ -236,6 +236,10 @@ Lokal ist dieselbe Migration als `044_local_tenant_company_contacts.sql` eingesp
 
 Produktiv Anwendung und Migration 349 gemeinsam bereitstellen, nach Sicherung und regulärer Migrationsvorschau. Noch nicht produktiv ausgeführt. Beim Rückbau sind in der neuen Verwaltung geänderte Werte kontrolliert zu sichern bzw. in den alten Speicher zu übernehmen; bloßer Code-Rollback verwendet sonst die alten globalen Stände. Neue Tabellen und Historien erhalten. Keine neuen externen Runtime-URLs oder Dienste.
 
+### Grafiken am Ende des Bausteins „Unternehmen“ (12.11.2026)
+
+Abschnitt **Grafiken am Bausteinende** in derselben Seite: SVG-Dateien und einseitige PDF-Dateien bis 5 MB, höchstens 10 je Mandant, Breite je Grafik in % der Inhaltsbreite (10–100 %, neu 100 %). Sie erscheinen in allen Angebots-PDFs des Mandanten (Wenzel- und Mandantenweg, alle Vorlagen) linksbündig untereinander am Ende des Bausteins „Unternehmen“; von PDF-Dateien wird nur Seite 1 als Vektorgrafik gesetzt. Speichern, Entfernen und Breitenänderung laufen mit **Firmendaten speichern** (Revision, Konfliktprüfung, Transaktion); das Änderungsprotokoll `tenant_company_contact_audit` enthält Dateiname, Typ, Größe, SHA-256 und Breite, nicht den Dateiinhalt. SVG werden bereinigt, externe Verweise abgelehnt; die PDF-Erzeugung lädt keine externen Inhalte. Voraussetzung: Migration `503_tenant_company_contact_graphics.sql` (Inhalte als Datenbank-Blob mit SHA-256, keine Dateiablage). Ohne Migration bleibt der Abschnitt ausgeblendet und PDFs unverändert. Details, Prüfungen und offene Punkte: `_manual/firmenkontakt-grafiken.md`.
+
 
 ### WeCombi als eigener Mandant
 

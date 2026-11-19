@@ -151,8 +151,7 @@ final class OfferFreightSaveService
                     $senderZip = trim((string)($_POST['freight_sender_zip'] ?? ''));
                     $senderCity = trim((string)($_POST['freight_sender_city'] ?? ''));
                     if ($senderCountry === '' || !preg_match('/^[A-Z]{2}$/', $senderCountry)) { throw new RuntimeException('Bitte das Absenderland erfassen.'); }
-                    if ($senderZip === '') { throw new RuntimeException('Bitte die Absender-PLZ erfassen.'); }
-                    if ($senderCity === '') { throw new RuntimeException('Bitte den Absenderort erfassen.'); }
+                    // Nutzerentscheidung 12.11.2026: Absender-PLZ/-Ort sind ausgeblendet und freiwillig; gespeicherte Werte kommen verdeckt mit.
                     if (trim((string)($validation['country_code'] ?? '')) === '') {
                         $validation['country_code'] = $senderCountry;
                     }
@@ -195,8 +194,11 @@ final class OfferFreightSaveService
                     $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
                     $deleteParams = [':offer_id'=>$offerId];
                     if ($blockInstanceId > 0) { $deleteParams[':block_instance_id']=$blockInstanceId; }
+                    // Nutzerentscheidung 12.11.2026: offer hints survive a re-import by row label unless the import brings „Hinweis“.
+                    $rememberedRowHints = OfferFreightRowHint::rememberForImport($pdo, $offerId, $blockInstanceId);
                     $pdo->prepare($deleteSql)->execute($deleteParams);
                     $insertedCells = \App\Services\OfferFreightMatrixService::materialize($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id(), true);
+                    OfferFreightRowHint::applyAfterImport($pdo, $offerId, $blockInstanceId, $tariffSetId, $rememberedRowHints, $validation);
                     if ($blockInstanceId > 0) {
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_type', $freightType);
                         if ($logisticsParentId > 0) {
@@ -545,6 +547,8 @@ final class OfferFreightSaveService
                     if ($tariffSetIdForRows > 0) {
                         // Only the quantity prefix belongs to this offer; the catalog stays unchanged.
                         OfferFreightRowLabelService::save($pdo, $offerId, $blockInstanceId, $tariffSetIdForRows, $_POST['offer_row_from'] ?? null, current_user_id(), $_POST['offer_row_until'] ?? null, $_POST['offer_row_per_unit'] ?? null);
+                        // Nutzerentscheidung 12.11.2026: offer-owned row hints („Hinweis“), before the snapshot sync below.
+                        OfferFreightRowHint::save($pdo, $offerId, $blockInstanceId, $tariffSetIdForRows, $_POST[OfferFreightRowHint::FIELD] ?? null, current_user_id());
                         \App\Services\OfferFreightMatrixService::rebuildLineSort($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId);
                     }
                     if ($tariffSetIdForRows > 0) {
@@ -1064,6 +1068,14 @@ final class OfferFreightSaveService
             \App\Services\OfferBlockInstanceService::setValue($pdo, $logisticsParentId, 'freight_type', $freightType);
         }
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_country_code', $basisCountry);
+        // Nutzerauftrag 12.11.2026: Absenderland auch beim Bearbeiten der Grunddaten (gleicher Schlüssel wie beim Import; kein Pflichtfeld).
+        if (array_key_exists('matrix_basis_sender_country', $_POST)) {
+            $basisSenderCountry = strtoupper(trim((string)$_POST['matrix_basis_sender_country']));
+            if ($basisSenderCountry !== '' && preg_match('/^[A-Z]{2}$/D', $basisSenderCountry) !== 1) {
+                throw new RuntimeException('Bitte ein gültiges Absenderland wählen.');
+            }
+            \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_sender_country', $basisSenderCountry);
+        }
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', $basisZoneModelId > 0 ? (string)$basisZoneModelId : '');
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', $basisZoneModelName);
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', $basisPalletCode);

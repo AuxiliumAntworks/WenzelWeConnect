@@ -15,6 +15,14 @@
                 $html .= '<div data-transit-time-service-preview="'.$serviceId.'"'.($serviceId === $selectedId ? '' : ' hidden').'><div class="wc-focus-surface__content"><strong class="wc-focus-surface__summary">'.htmlspecialchars((string)$service['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong>';
                 if (trim((string)$service['description']) !== '') { $html .= '<div class="uk-margin-small-top">'.\App\Views\OfferServiceOptionsRenderer::descriptionHtml((string)$service['description']).'</div>'; }
                 $html .= '<div class="wc-focus-surface__meta">Im Angebot enthalten · kein Aufpreis</div></div>';
+                // Nutzerauftrag 12.11.2026: einfache Laufzeit je Angebot, über der Staffel-Datenbasis.
+                $timeValue = trim((string)($service['transit_time'] ?? ''));
+                $timeFieldId = 'transit-time-'.$serviceId;
+                $html .= '<fieldset class="uk-fieldset uk-margin-top" data-transit-scale="'.$serviceId.'"'.($serviceId === $selectedId ? '' : ' disabled').'>'
+                    .'<input type="hidden" name="transit_time_original['.$serviceId.']" value="'.e($timeValue).'">'
+                    .'<div class="wc-form-grid"><div class="wc-field"><label class="wc-field__label" for="'.$timeFieldId.'">Laufzeit</label>'
+                    .'<input class="wc-input" id="'.$timeFieldId.'" name="transit_time_value['.$serviceId.']" value="'.e($timeValue).'" aria-describedby="'.$timeFieldId.'-help">'
+                    .'<div class="wc-field__help" id="'.$timeFieldId.'-help">Vorbelegt aus der zentralen Leistung; gilt nur für dieses Angebot.</div></div></div></fieldset>';
                 $html .= (new \App\Views\ViewRenderer())->render('offers/service-options/transit-scale', compact('service', 'selectedId'));
                 $html .= '</div>';
             }

@@ -1,0 +1,30 @@
+Testlauf 2026-11-12T10:35:06Z, Arbeitskopie = Paketstand im Projektordner (cmp-geprüft)
+## php tests/offer_pdf_company_graphics_test.php
+Company graphics: SVG sanitizing, single-page PDF, external references, stand integrity, block-end HTML and mPDF form-object rendering passed.
+exit=0
+## php tests/tenant_offer_pdf_company_graphics_test.php
+Tenant company graphics: tenant-bound capture, order/width, immutable stand, integrity, block-end output, letterhead and zero render reads passed.
+exit=0
+## php tests/offer_pdf_company_graphics_generation_test.php
+Company graphics (Wenzel PDF generation): graphics embedded at block end, unchanged page flow without graphics passed.
+exit=0
+## php tests/tenant_company_graphics_mariadb_test.php
+Tenant company graphics (MariaDB): migration 503 repeatable, inert without migration, upload order, width/remove, tenant isolation, limits, conflicts, audit rollback, AuditedPDO writes and Wenzel PDF data passed.
+exit=0
+## php tests/tenant_offer_pdf_company_contact_test.php
+Company contacts: tenant isolation, missing profile, immutable capture, validation, branches and zero render reads passed.
+exit=0
+## php tests/tenant_company_contacts_mariadb_test.php
+Tenant company contacts: migration, isolation, legacy preservation, signatures, permissions, conflicts, audit rollback and revocation passed.
+exit=0
+## php tests/php_runtime_policy_test.php
+PHP runtime policy: version boundaries, previews, Composer/lock consistency and runtime report passed.
+exit=0
+## node tests/tenant_company_graphics_browser_test.js
+Tenant company graphics browser: multipart form, section order, existing graphics, aligned fields, long names, empty state and responsive layout passed.
+exit=0
+## node scratchpad/e2e/e2e.cjs
+E2E graphics: upload, order, width change, rejection (multi-page PDF, PNG), remove, re-add, responsive passed.
+exit=0
+## Vergleich mit Ausgangsstand: 99 bestehende PHP-Tests im betroffenen Bereich (Exitcodes)
+Arbeitskopie = Ausgangsstand: 70 grün, 29 in beiden Ständen rot (fehlende Testargumente/Umgebung, u. a. .env-Datenbank, Parity-Bootstrap)

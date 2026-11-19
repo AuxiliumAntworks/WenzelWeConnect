@@ -1,0 +1,126 @@
+{
+  "topic": "translogica-abgleich-testlauf",
+  "date": "2026-11-18",
+  "request": "Prüfansicht in den Einstellungen für den Abgleich Translogica ↔ WeConnect (Testlauf, schreibt nichts in Kundendaten), inkl. Zahlungsbedingungen und fehlender Ansprechpartner sowie Wochenreport an alle aktiven Sysadmins (Absender: festgelegter Sysadmin mit eigenem Microsoft-Postfach, montags ab 7:00, nur bei Prüffällen)",
+  "tenant_scope": "globale Sysadmin-Seite, Ergebnisse je Mandant (Wenzel, Global Mind, WeCombi über translogica_company_tenants); kein mandantenspezifischer Code",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration nicht ausgeführt, Plesk-Aufgabe nicht angelegt, nicht produktiv abgenommen",
+  "migration": "_database/migrations/518_translogica_sync_preview.sql – produktiv einzeln ausführen (additiv), NICHT tools/migrate.php migrate",
+  "order": [
+    "518 hochladen und einzeln ausführen; Kontrolle SELECT * FROM translogica_company_tenants = 3 Zeilen",
+    "upload_files hochladen",
+    "Plesk-Aufgabe: PHP-Skript httpdocs/public/cron/translogica-sync-worker/index.php --key=<System-Cron-Schlüssel>, PHP 8.5, * * * * *",
+    "Als Sysadmin unter Einstellungen → Translogica-Abgleich → Wochenreport das eigene Postfach als Absender speichern (Anzeige „versandbereit“)",
+    "Abnahme: Einstellungen → Translogica-Abgleich, Testlauf starten, nach ca. 1 Minute Ergebnis je Mandant prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-translogica-abgleich-testlauf/ (6 Codedateien hashgleich mit Server, 3 Handbuchdateien, SHA256SUMS, LIESMICH.md) ; Wochenreport: ../WeConnect-Sicherungen/20261118-translogica-wochenreport/",
+  "tests": [
+    "tests/translogica_sync_comparison_test.php OK",
+    "tests/translogica_sync_run_mariadb_test.php OK (isolierte MariaDB, AuditedPDO, produktiver sql_mode, Migration 2x)",
+    "Pflicht-/Navigationstests: Arbeitskopie = Ausgangsstand",
+    "composer check OK",
+    "Visuell Desktop 1440/Mobil 390 in eigener lokaler Instanz (synthetische Daten), Nachweise _manual/nachweise/translogica-abgleich-20261118/",
+    "Echte Daten lesend lokal ausgewertet: 3.820 Gruppen in 0,13 s",
+    "Nicht geprüft: echter Worker-Lauf gegen Translogica (nur vom Server erreichbar), Darstellung im Zielsystem",
+    "tests/translogica_sync_report_mariadb_test.php OK",
+    "Formularaktionen Testlauf starten/Absender speichern im Browser geprüft",
+    "Nicht geprüft: echter Graph-Versand"
+  ],
+  "open_decisions": [
+    "Kategorie „Kein Import“ entfällt – vom Nutzer bestätigt 18.11.2026",
+    "Wochenreport umgesetzt (Nutzerentscheidung 18.11.2026: jetzt bauen, Absender wie besprochen)"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/518_translogica_sync_preview.sql",
+      "sha256": "2dc2e969c9dca6c4635720c936fc0239d90bb36516d42fa4ac20d3c0392f569f"
+    },
+    {
+      "path": "_manual/04-betrieb-und-backup.md",
+      "sha256": "62e7ea325324523cddcf01ac922087ea508435a9172f317b842fbb02b7a7cc76"
+    },
+    {
+      "path": "_manual/06-integrationen.md",
+      "sha256": "71b567dbd5ffe4c1e0b29fdab3255be563bdafe1b4788123bc49d74e037f78f9"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "bf19c4ed2919cd372e2ebc287f579ee65af2524908eb325d04392c39a0d6d1d9"
+    },
+    {
+      "path": "_manual/translogica-abgleich-testlauf.md",
+      "sha256": "d26a4c006e204eb6c34ba8ba98c934d5af0de432fb1220cebffe3e6cfa04be3c"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "52b0bbe5f756ed9bff23331d6bc1e61b0d1a0943b7070653f8a83995b5dab70a"
+    },
+    {
+      "path": "app/External/TranslogicaConfig.php",
+      "sha256": "e8e62b019fa8ea775fc5bcd47869f2d013ab4cdafe1d3662b1c85f89b541116e"
+    },
+    {
+      "path": "app/Http/Controller/SystemCronController.php",
+      "sha256": "04fa087d73031ada985acc6b112ca6ff4be751c8d3bd059d116a975d7f75515a"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "e1ab8c54bda19993b9e3beb8736d3e55b2d6db3133f2e4ea880381203f54d5d7"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "e66302af6efdfa06896149176dc684bb3cc5fb9633e1e0dee680b52a00500810"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "618c1f60b43047a11fc71b3be31dd62597f3ae106e5a3be1f3cb9302fa6003ad"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "09a6129efa5839d854e1a0fb614705628f9b2d27fbf1fe8888792e02f7b6f992"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncReportService.php",
+      "sha256": "60ec71581d5046c6d11f8fe49c8bc2a76a477ca58d9725473840f93f749d08e3"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncRunService.php",
+      "sha256": "c7ab7dba9215e955c238474b979b06477d8d457e9cf27e57fd7e5c553c78e3c1"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncSource.php",
+      "sha256": "7820dbd32aad6cd8edf569e2ecf0c1827670e00a94bb35c1568826611f79b4ec"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "b9e3d9a925a9c6526b26d257539d91002a376a9cbede960cb6d0e0b7df325d67"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "9409981e5d99f7d6438f61d160fdcd58aa63f73a177aeb52b7646a7540e0999e"
+    },
+    {
+      "path": "app/Views/system/cron-jobs.php",
+      "sha256": "97b675561dd042812c9d3a403d0383d76132e29096f0cd44f1698d2da8fbb43a"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "394656449d33d136af75192f600d285883bbb3d0d0b7cb6bf9a1b1e7ee4829cb"
+    },
+    {
+      "path": "public/cron/translogica-sync-worker/index.php",
+      "sha256": "b9bd7adb96601379fd065708ffe07571bd35dbf8ec5d234fb7642695bb67bd0f"
+    },
+    {
+      "path": "tests/translogica_sync_comparison_test.php",
+      "sha256": "72f2d8c30db06f20abba928df1c64c8c5e5a344f08055d6434a655f38bc91351"
+    },
+    {
+      "path": "tests/translogica_sync_report_mariadb_test.php",
+      "sha256": "f3d9aaf1f5652baed8fb0ef2df96b1c74cf124cb580ca34388ff5218c76a30a3"
+    },
+    {
+      "path": "tests/translogica_sync_run_mariadb_test.php",
+      "sha256": "319d76c6649e15ee3f0dbb4789a154664f62659bdd35d5c1a51516836d8a886c"
+    }
+  ]
+}

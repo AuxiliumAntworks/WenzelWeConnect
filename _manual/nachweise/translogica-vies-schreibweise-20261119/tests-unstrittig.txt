@@ -1,0 +1,5 @@
+0 tests/translogica_vies_spelling_rule_test.php :: Translogica-Regel Schreibweise VIES + Auffüllen und Matchcode: Zieladresse, Regel, Ausnahmen, Matchcode-Vergleich und Detailzeile passed
+0 tests/translogica_sync_comparison_test.php :: Translogica-Abgleich: Haupt-/Niederlassung, Zuordnung TL-Nr./UID, Kategorien, Zahlung je Mandant, Prüffälle, fehlende Kontakte, Detaildaten, Gegenüber
+0 tests/translogica_sync_vies_test.php :: Translogica-Abgleich mit VIES (inkl. Akzent-Regel): Länder, Zerlegung, Gleichheit, Schreibweise, Bestandskunden (Sitz bleibt / VIES zieht), neue Unter
+0 tests/translogica_sync_run_mariadb_test.php :: Translogica-Testlauf (MariaDB): Warteschlange, Sperre, Speicherung, Seiten, Suche, Fehler, Abbruch und Aufräumen geprüft.
+0 tests/translogica_sync_report_mariadb_test.php :: Translogica-Wochenreport (MariaDB): Fälligkeit, frischer Testlauf, Absender/Rechte, Empfänger, Inhalt, kein Doppelversand, Wiederholungen und Fehlerfä

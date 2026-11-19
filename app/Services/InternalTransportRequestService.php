@@ -51,7 +51,7 @@ final class InternalTransportRequestService
 
     public function packages(PDO $pdo): array
     {
-        return LoadEquipmentCatalogService::labels($pdo) + ['carton'=>'Karton', 'crate'=>'Kiste', 'bundle'=>'Bund', 'custom'=>'Sonderformat'];
+        return LoadUnitOptionOrder::sortMap(LoadEquipmentCatalogService::labels($pdo) + ['carton'=>'Karton', 'crate'=>'Kiste', 'bundle'=>'Bund', 'custom'=>'Sonderformat']);
     }
 
     /** Does not write or send anything. All posted identity fields are checked against master data. */

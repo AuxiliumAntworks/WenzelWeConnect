@@ -1,0 +1,9 @@
+ENUM append ALGORITHM=INSTANT: ok
+ADD COLUMN ALGORITHM=INSTANT: ok
+dry-run: [{"migration":"504_offer_status_prepared_edit_lock.sql","execution_ms":0}]
+run: [{"migration":"504_offer_status_prepared_edit_lock.sql","execution_ms":94}]
+second run: []
+direct repeat: ok
+offers unchanged: yes
+prepared row: {"label":"In Vorbereitung","sort_order":11,"is_edit_locked":null}
+recorded: [{"migration":"504_offer_status_prepared_edit_lock.sql","checksum":"afd23002fa7e9b13854ae8168c8791971be44759bb43428e0cc3240aee7773db"}]

@@ -25,7 +25,11 @@ foreach (array_keys(Validation::messages()) as $field) {
         importCheck(isset(Validation::errors($invalid)[$field]), 'Missing field accepted: '.$field);
     }
 }
-importCheck(count(Validation::errors([])) === 7, 'All missing fields must be returned together');
+importCheck(count(Validation::errors([])) === 5, 'All missing fields must be returned together');
+// Nutzerentscheidung 12.11.2026: Absender-PLZ/-Ort ausgeblendet und freiwillig, Werte bleiben im Entwurf.
+$noSender = array_replace($post, ['freight_sender_zip'=>'', 'freight_sender_city'=>'']);
+importCheck(Validation::errors($noSender) === [], 'Empty sender zip/city must be accepted');
+importCheck(Validation::draft($post)['freight_sender_zip'] === '8502' && Validation::draft($post)['freight_sender_city'] === 'Synthetischer Ort', 'Hidden sender zip/city lost in draft');
 // Konzept Frachtmatrix-Vereinheitlichung, Schritt 4: Zonenangaben nur im neuen Ablauf und nur für „Mit KI erkennen“.
 importCheck(!isset(Validation::errors($post)['matrix_import_zone_kind']) && !array_key_exists('matrix_import_zone_kind', Validation::draft($post)), 'Form without zone kind changed');
 importCheck(!isset(Validation::errors($post + ['matrix_import_zone_kind'=>''])['matrix_import_zone_kind']), 'Direct import must not require zone kind');
@@ -62,8 +66,9 @@ $dom = new DOMDocument();
 @$dom->loadHTML($html);
 $xpath = new DOMXPath($dom);
 importCheck($xpath->query('//details[@id="freight-excel-import"][@open]')->length === 1, 'Import form closed after server error');
-importCheck($xpath->query('//*[@data-freight-field-error="freight_sender_zip"][not(@hidden)]')->length === 1, 'Server error not next to field');
-importCheck($xpath->query('//input[@name="freight_sender_zip"][@aria-invalid="true"]')->length === 1, 'Server error border state missing');
+importCheck($xpath->query('//*[@data-freight-field-error="freight_load_unit_code"][not(@hidden)]')->length === 1, 'Server error not next to field');
+importCheck($xpath->query('//select[@name="freight_load_unit_code"][@aria-invalid="true"]')->length === 1, 'Server error border state missing');
+importCheck($xpath->query('//input[@type="hidden"][@name="freight_sender_zip"]')->length === 1 && $xpath->query('//input[@type="hidden"][@name="freight_sender_city"]')->length === 1 && !str_contains($html, '>Absender-PLZ<') && !str_contains($html, '>Absenderort<'), 'Sender zip/city must be hidden');
 importCheck($xpath->query('//input[@id="freight_sender_country_search"][@aria-invalid="true"]')->length === 1, 'Visible country error state missing');
 importCheck($xpath->query('//input[@name="freight_sender_country"]')->item(0)->getAttribute('value') === '', 'Empty country silently replaced');
 importCheck($xpath->query('//form[@data-freight-ai-import]//select[@name="freight_load_unit_code"]/option[@selected][@value!=""]')->length === 0, 'Empty load unit silently replaced');

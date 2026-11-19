@@ -1,0 +1,24 @@
+{
+ "date": "2026-11-12",
+ "status": "provided (Projektordner 10:12 UTC), not uploaded",
+ "scope": "PDF: Einleitungsbausteine erhalten die eingestellte Textausrichtung (Blocksatz) direkt an den Absätzen – Wenzel-Pfad und Mandantenpfad, alle Mandanten, alle PDF-Vorlagen.",
+ "decision": "Nutzer 12.11.2026: alle Mandanten, alle PDF-Vorlagen",
+ "online_writes": "none",
+ "migration": null,
+ "env_changes": "none",
+ "data_change": "none",
+ "backup": "../WeConnect-Sicherungen/20261112-einleitung-blocksatz/",
+ "server_state_before": "beide Dateien = lokaler Stand = HEAD (prod-read hash 12.11.2026)",
+ "order": [
+  "app/Views/OfferPdfDocumentRenderer.php und app/Tenancy/TenantOfferPdfDocument.php (Reihenfolge beliebig)",
+  "PDF von Angebot 826 öffnen und Einleitung prüfen (ohne Versand/Statuswechsel)"
+ ],
+ "upload_files": [
+  {"path": "app/Views/OfferPdfDocumentRenderer.php", "sha256": "cc9599815b01ccbd71bed9edd6509da8be02862c875ef11cfd28685263fc4a49"},
+  {"path": "app/Tenancy/TenantOfferPdfDocument.php", "sha256": "3ecd980c54cac8587e0c93924c43a5279bd873830f8e0c312d29f78ca411f17b"}
+ ],
+ "optional_test_files": [
+  {"path": "tests/offer_pdf_intro_justify_test.php", "sha256": "a2ad06e7fb91ccfc58447f467a4d32a18bac57883cde731ffaa5498ff6601178"}
+ ],
+ "evidence": "_manual/nachweise/einleitung-blocksatz-20261112/"
+}

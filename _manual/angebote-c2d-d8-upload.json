@@ -1,0 +1,52 @@
+{
+ "date": "2026-11-12",
+ "status": "provided_not_uploaded",
+ "scope": "C-II-d D8: 'Kundenbetreuer übernehmen' nur für Angebote des eigenen Mandanten; Wenzel-Weg auf Bestandsmandant begrenzt; Mandantenliste mit 'Verwalten' und Aktionsrecht sales_defaults.apply",
+ "tenants": "generisch alle Mandanten (D1); Wenzel-Weg begrenzt auf Wenzel-Angebote",
+ "migration": null,
+ "env_changes": "none",
+ "online_writes": "none",
+ "order": "neue Dateien zuerst, routes.php zuletzt",
+ "upload_files": [
+  {
+   "path": "app/Tenancy/TenantOfferSalesDefaults.php",
+   "sha256": "f58296f5ae08f8ba88971a1423d2a19981f0d1131bf212249a668c45ff65304b"
+  },
+  {
+   "path": "app/Http/Controller/TenantOfferSalesDefaultsController.php",
+   "sha256": "0eda5b206729c51c3b1e18fd5b89acd47e9544f0b1cec1f12b6bc5d188aae2c2"
+  },
+  {
+   "path": "app/Services/OfferSalesAssignmentService.php",
+   "sha256": "e99d596e216231bddc40a156c28169622e15a681d5cbd837d97cc290d82af623"
+  },
+  {
+   "path": "app/Http/Controller/OfferController.php",
+   "sha256": "7055b21b29afa0d9e27d68edc39e4c951add70859bcb8cf2c15219ec121f70bd"
+  },
+  {
+   "path": "app/Services/OfferListPageService.php",
+   "sha256": "6187ab2e6bc12ff8b724245f12f596640c6620599af6d63586b0e422eba02fa1"
+  },
+  {
+   "path": "app/Views/offers/index.php",
+   "sha256": "dcd083c060adfd41ddc4b954c4a13a8f1a29e3093bea0c66462f4981042e8a7e"
+  },
+  {
+   "path": "app/Http/routes.php",
+   "sha256": "19687f2ddc509ff9e5dba8ca7b2b753162af2d1eea401781f5f7ddbc491d8142"
+  }
+ ],
+ "tests_not_uploaded": [
+  "tests/tenant_offer_sales_defaults_mariadb_test.php",
+  "tests/support/tenant_offer_sales_defaults_cases.php",
+  "tests/tenant_offer_workflow_mariadb_test.php (Einhängepunkt)",
+  "tests/offer_default_sales_backfill_test.php (Routenerwartung)"
+ ],
+ "backup": "../WeConnect-Sicherungen/20261112-c2d-d8-kundenbetreuer/ (5 Dateien, Server = Projektordner per Hash 10:54 UTC)",
+ "server_state_before": "12.11.2026 10:54 UTC: 5 bestehende Dateien = Projektordner (inkl. d1), 2 neue nicht vorhanden",
+ "open": [
+  "Produktive Abnahme",
+  "Mobil: Button-Text bricht im Wort um – auch im Wenzel-Ausgangsstand (bestehende Abweichung, nicht geändert)"
+ ]
+}

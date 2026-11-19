@@ -70,7 +70,7 @@ const root = path.resolve(__dirname, '..');
         assert.equal(visibleSave,true,'Header save reachable by keyboard even with long mobile title');
         if(scenario==='edit' && width===390) await page.screenshot({path:'/private/tmp/customer-header-actions-390.png'});
         await page.locator('.wc-page-header').evaluate(el=>{el.scrollTop=0;});
-        assert.equal(await page.getByRole('link',{name:'Zum Übersicht',exact:true}).getAttribute('href'),scenario==='new'?'/system/customers':'/system/customers/show?id=42');
+        assert.equal(await page.getByRole('link',{name:'Zur Übersicht',exact:true}).getAttribute('href'),scenario==='new'?'/system/customers':'/system/customers/show?id=42');
         assert.equal(await page.getByRole('link',{name:'Abbrechen',exact:true}).count(),0);
         assert.equal(await page.locator('details[data-customer-edit-section]').count(),0);
         assert.equal(await page.locator('[data-field-count]').count(),0);

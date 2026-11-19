@@ -1,0 +1,10 @@
+0 tests/translogica_tenant_numbers_mariadb_test.php :: TL-Nummer je Mandant (MariaDB): Migration 527
+0 tests/translogica_vies_spelling_rule_test.php :: Translogica-Regel Schreibweise VIES + Auffüllen u
+0 tests/translogica_sync_comparison_test.php :: Translogica-Abgleich: Haupt-/Niederlassung, Zuordnun
+0 tests/translogica_sync_vies_test.php :: Translogica-Abgleich mit VIES (inkl. Akzent-Regel): Länder
+0 tests/translogica_sync_run_mariadb_test.php :: Translogica-Testlauf (MariaDB): Warteschlange, Sper
+0 tests/translogica_sync_change_list_test.php :: Translogica-Testlauf: Änderungen nach Aktion gruppi
+0 tests/customer_address_translogica_view_test.php :: Customer address TL view: values, leading zero
+0 tests/customer_form_sections_test.php :: Customer form sections: placement, values, multiple windo
+0 tests/customer_live_search_test.php :: shared customer live search tests passed
+0 tests/customer_address_search_service_test.php :: customer address search service test passed

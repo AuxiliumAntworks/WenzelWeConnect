@@ -13,7 +13,7 @@ Die folgenden Befunde stammen aus aktuellen lesenden SQL-Abfragen über phpMyAdm
 | Bereich | Aktuell bestätigt | Bedeutung für den Live-Test |
 | --- | --- | --- |
 | Global Mind | Mandant 2, `access_enabled=0`, Revision 0; kein Datensatz in `tenant_workspace_releases` | Kein operativer Arbeitsmandantenwechsel möglich |
-| Domain | `weconnect.global-mind.at`; Browser zeigt Einrichtungssperre; entsprechende Sperren in ausgeliefertem `TenantDomain` und `.htaccess` | Entfernen der Domainsperre allein aktiviert keine funktionierende Mandantentrennung |
+| Domain | `weconnect.global-mind.at`; Browser zeigt Einrichtungssperre; entsprechende Sperren in ausgeliefertem `TenantDomain` und `.htaccess` | Entfernen der Domainsperre allein aktiviert keine funktionierende Mandantentrennung. **16.11.2026:** feste Sperre im Projektstand entfernt, datengesteuerte Arbeitsbereichssperre bleibt ([globalmind-domain-freigabe.md](globalmind-domain-freigabe.md)) |
 | Bereichsfreigaben | Für Mandant 2 ausschließlich `offers.delivery.reconcile=1` vorhanden | Keine allgemeine Angebots- oder Ausschreibungsfreigabe |
 | Angebotsmodus | `OfferReadMode::enabled()` verlangt `APP_ENV=local` und `TENANT_OFFER_READS=1`; tatsächlich `APP_ENV=production` | Der vorhandene Angebots-Mandantenpfad kann nicht über einen reinen Mandanten-Datenbankschalter produktiv gestartet werden |
 | Laufender Wenzel-Betrieb | `TENANT_WORKSPACE_UI=1`, `TENANT_TENDER_WORKFLOWS=1`; Arbeitsbereich von Mandant 1 aktiv | Einführungsweg muss diesen laufenden Bestand erhalten |

@@ -168,7 +168,7 @@ final class LeadController extends AbstractController
                 $where=['1=1']; $params=[];
                 if($leadSoftDeleteEnabled){ $where[]=$showDeleted?'l.deleted_at IS NOT NULL':'l.deleted_at IS NULL'; }
                 if($scope==='mine'){ $where[]='(l.responsible_user_id=:scope_responsible_user_id OR l.created_by=:scope_created_user_id OR l.updated_by=:scope_updated_user_id)'; $scopeUid=current_user_id(); $params[':scope_responsible_user_id']=$scopeUid; $params[':scope_created_user_id']=$scopeUid; $params[':scope_updated_user_id']=$scopeUid; }
-                if($q!==''){ $where[]='(l.subject LIKE :q_subject OR l.description LIKE :q_description OR c.name LIKE :q_customer OR o.offer_number LIKE :q_offer)'; $like='%'.$q.'%'; $params[':q_subject']=$like; $params[':q_description']=$like; $params[':q_customer']=$like; $params[':q_offer']=$like; }
+                if($q!==''){ $like='%'.$q.'%'; $leadContactSearchSql=\App\Services\LeadContactService::searchCondition($pdo,'l',':q_more_contact',':q_more_contact_email'); $where[]='(l.subject LIKE :q_subject OR l.description LIKE :q_description OR c.name LIKE :q_customer OR o.offer_number LIKE :q_offer OR CONCAT_WS(" ",cc.first_name,cc.last_name) LIKE :q_contact OR cc.email LIKE :q_contact_email'.($leadContactSearchSql!==''?' OR '.$leadContactSearchSql:'').')'; $params[':q_subject']=$like; $params[':q_description']=$like; $params[':q_customer']=$like; $params[':q_offer']=$like; $params[':q_contact']=$like; $params[':q_contact_email']=$like; if($leadContactSearchSql!==''){$params[':q_more_contact']=$like;$params[':q_more_contact_email']=$like;} }
                 if($type!==''){ $where[]='l.lead_type_code=:type'; $params[':type']=$type; }
                 if($responsibleUserFilter==='unassigned'){
                     $where[]='COALESCE(l.responsible_user_id,0)=0';
@@ -199,6 +199,8 @@ final class LeadController extends AbstractController
                 $listDateSql='COALESCE('.$effectiveFollowUpSql.',l.start_at,l.created_at)';
                 $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name,CONCAT_WS(" ",cc.first_name,cc.last_name) contact_name,'.$effectiveFollowUpSql.' list_follow_up_at,(COALESCE(lfu.entry_follow_up_count,0)+CASE WHEN l.follow_up_at IS NULL THEN 0 ELSE 1 END) follow_up_count,'.$listDateSql.' list_display_at,CASE WHEN '.$effectiveFollowUpSql.' IS NOT NULL THEN "follow_up" ELSE "activity" END list_date_kind FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id'.$leadOfferJoin['sql'].' LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id'.$entryFollowUpJoin.' WHERE '.implode(' AND ',$where).' ORDER BY list_display_at DESC,l.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
                 $st=$pdo->prepare($sql); $st->execute($params); $rows=$st->fetchAll();if($leadAccess)$rows=array_map($leadAccess->protect(...),$rows);
+                $leadAdditionalContactNames=\App\Services\LeadContactService::namesForLeads($pdo,array_column($rows,'id'));
+                foreach($rows as &$leadListRow){$leadListRow['additional_contact_names']=$leadAdditionalContactNames[(int)$leadListRow['id']]??[];}unset($leadListRow);
                 $leadFilterFirstNameSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','first_name')?'first_name':'NULL AS first_name';
                 $leadFilterLastNameSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','last_name')?'last_name':'NULL AS last_name';
                 $leadFilterUsers=$pdo->query('SELECT id,name,'.$leadFilterFirstNameSelect.','.$leadFilterLastNameSelect.' FROM users')->fetchAll() ?: [];
@@ -269,6 +271,13 @@ final class LeadController extends AbstractController
                 $customerId=max(0,(int)($_POST['customer_id']??0));$customerAddressColumnEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','customer_address_id');$customerAddressId=$customerAddressColumnEnabled?max(0,(int)($_POST['customer_address_id']??0)):0;$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$tenderId=$leadTenderColumnEnabled?max(0,(int)($_POST['tender_id']??0)):0;$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
                 $type=trim((string)($_POST['lead_type_code']??'phone'));$status=trim((string)($_POST['status_code']??'open'));$subject=trim((string)($_POST['subject']??''));$description=trim((string)($_POST['description']??''));$resultText=trim((string)($_POST['result_text']??''));
                 $startAt=$dt($_POST['start_at']??'');$endAt=$dt($_POST['end_at']??'');$followUpAt=$dt($_POST['follow_up_at']??'');$isTeamsMeeting=($type==='appointment'&&!empty($_POST['is_teams_meeting']))?1:0;$location=trim((string)($_POST['location']??''));if($isTeamsMeeting)$location='Microsoft Teams';
+                $masterContactsPosted=\App\Services\LeadContactService::posted($_POST);$masterAdditionalContactIds=[];
+                if($masterContactsPosted){
+                    try{[$contactId,$masterAdditionalContactIds]=\App\Services\LeadContactService::normalize($contactId,\App\Services\LeadContactService::postedIds($_POST));}
+                    catch(\DomainException $contactError){$failMaster($contactError->getMessage());}
+                    try{\App\Services\LeadContactService::validate($pdo,$customerId,$masterAdditionalContactIds);}
+                    catch(\DomainException $contactError){$failMaster($contactError->getMessage());}
+                }
                 if($customerId<1)$failMaster('Bitte ein Unternehmen auswählen.');
                 if($subject==='')$failMaster('Bitte einen Betreff eintragen.');
                 if(!array_key_exists($type,\App\Services\LeadCatalogService::types()))$failMaster('Die ausgewählte Leadart ist ungültig.');
@@ -308,6 +317,12 @@ final class LeadController extends AbstractController
                     if($customerAddressColumnEnabled){$masterUpdateData[':customer_address_id']=$customerAddressId?:null;}
                     if($leadTenderColumnEnabled){$masterUpdateData[':tender_id']=$tenderId?:null;}
                     $pdo->prepare('UPDATE leads SET customer_id=:customer_id'.$masterAddressUpdateSql.',customer_contact_id=:contact_id,offer_id=:offer_id'.$masterTenderUpdateSql.',responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($masterUpdateData);
+                    if($masterContactsPosted){
+                        \App\Services\LeadContactService::validate($pdo,$customerId,$masterAdditionalContactIds);
+                        \App\Services\LeadContactService::replace($pdo,$leadId,$contactId,$masterAdditionalContactIds,$currentUid?:null);
+                    }elseif($customerId!==$oldCustomerId){
+                        \App\Services\LeadContactService::replace($pdo,$leadId,$contactId,[],$currentUid?:null);
+                    }
                     \App\Services\LeadSalesPotentialService::save($pdo,$leadId,$salesPotentialValues);
                     \App\Services\LeadReportOptionsService::save($pdo,$leadId,$reportOptions);
                     \App\Services\LeadAttendeeService::save(\current_user_id(), $pdo,$leadId,$_POST);
@@ -567,6 +582,7 @@ final class LeadController extends AbstractController
                     $newLeadId=(int)($resolve->fetchColumn() ?: 0);
                     if($newLeadId<1){throw new RuntimeException('Der Folgetermin wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');}
                     \App\Services\LeadAttendeeService::save(\current_user_id(), $pdo,$newLeadId,$_POST);
+                    \App\Services\LeadContactService::copy($pdo,$leadId,$newLeadId,$currentUid?:null);
                     $oldLeadEntryText='Folgetermin erstellt: '.$subject.' · '.date('d.m.Y H:i',strtotime($startAt)).'–'.date('H:i',strtotime($endAt)).' · '.$location;
                     $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
                         ':lead_id'=>$leadId,':user_id'=>$currentUid?:null,':entry_text'=>$oldLeadEntryText,
@@ -745,7 +761,9 @@ final class LeadController extends AbstractController
                 if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
                     try{
                         $contactCols=\App\Core\DatabaseSchema::cachedColumns($pdo,'customer_contacts');
-                        $contactStatusSql=isset($contactCols['status'])?' WHERE (status IS NULL OR status="" OR status="active")':'';
+                        $contactStatusSql=isset($contactCols['status'])?' WHERE (status IS NULL OR status="" OR status="active")':' WHERE 1=1';
+                        // Termin-Teilnehmer: keine Funktionspostfächer (Nutzerauftrag 19.11.2026).
+                        $contactStatusSql.=\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,'');
                         $leadEditContactStmt=$pdo->query('SELECT id,customer_id,first_name,last_name,email FROM customer_contacts'.$contactStatusSql.' ORDER BY last_name,first_name,email LIMIT 1000');
                         $leadEditContacts=$leadEditContactStmt?$leadEditContactStmt->fetchAll():[];
                     }catch(Throwable $e){
@@ -782,6 +800,8 @@ final class LeadController extends AbstractController
                 $leadStatusOptions = \App\Services\LeadCatalogService::statuses($pdo);
                 $leadStatusLabels = \App\Services\LeadCatalogService::statuses($pdo, false);
                 $detailAttendees = \App\Services\LeadAttendeeService::load($pdo, (int)$leadId);
+                $leadContactsEnabled = \App\Services\LeadContactService::enabled($pdo);
+                $leadAdditionalContacts = \App\Services\LeadContactService::additionalContacts($pdo, (int)$leadId, (int)($lead['customer_id'] ?? 0));
                 $leadCalendarEligible = \App\Services\LeadCalendarSettingsService::enabled($pdo) && \App\Services\LeadCalendarSettingsService::typeEnabled($pdo, (string)($lead['lead_type_code'] ?? ''));
                 require dirname(__DIR__, 2).'/Admin/lead_detail_view.php';
                 page_end();
@@ -832,6 +852,12 @@ final class LeadController extends AbstractController
                 if($contactLookup!=='' && $contactId<1){
                     redirect(\App\Tenancy\LeadRequestContext::url(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/system/leads/edit?id='.$leadId:'/system/leads/create',['error'=>'contact_selection','return_to'=>$leadReturnTo])));
                 }
+                // 16.11.2026: Weitere Ansprechpartner; der erste gewählte bleibt Hauptansprechpartner.
+                $leadContactsPosted=\App\Services\LeadContactService::posted($_POST);$additionalContactIds=[];
+                if($leadContactsPosted){
+                    try{[$contactId,$additionalContactIds]=\App\Services\LeadContactService::normalize($contactId,\App\Services\LeadContactService::postedIds($_POST));}
+                    catch(\DomainException){redirect(\App\Tenancy\LeadRequestContext::url(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/system/leads/edit?id='.$leadId:'/system/leads/create',['error'=>'contact_selection','return_to'=>$leadReturnTo])));}
+                }
                 // v588: Ein direkt gewählter Ansprechpartner bestimmt sein Unternehmen verbindlich.
                 // Dadurch kann die Beziehung Unternehmen ↔ Ansprechpartner weder durch fehlendes
                 // JavaScript noch durch widersprüchliche POST-Daten aufgelöst werden.
@@ -864,6 +890,10 @@ final class LeadController extends AbstractController
                             }
                         }
                     }
+                }
+                if($leadContactsPosted){
+                    try{\App\Services\LeadContactService::validate($pdo,$customer,$additionalContactIds);}
+                    catch(\DomainException){redirect(\App\Tenancy\LeadRequestContext::url(\App\Services\AdminFilterMemoryService::withQuery($leadId?'/system/leads/edit?id='.$leadId:'/system/leads/create',['error'=>'contact_customer','return_to'=>$leadReturnTo])));}
                 }
                 $completeParentLead=$leadId<1 && $parentLeadId>0 && (string)($_POST['complete_parent_lead'] ?? '0')==='1';
                 $leadAddressColumnEnabled=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'leads','customer_address_id');
@@ -972,6 +1002,10 @@ final class LeadController extends AbstractController
                     if($leadId<1){
                         throw new RuntimeException('Der Lead wurde gespeichert, seine Datensatz-ID konnte jedoch nicht verifiziert werden.');
                     }
+                }
+                if($leadContactsPosted){
+                    \App\Services\LeadContactService::validate($pdo,(int)$data[':customer_id'],$additionalContactIds);
+                    \App\Services\LeadContactService::replace($pdo,$leadId,(int)($data[':contact_id']??0),$additionalContactIds,(int)(current_user_id()?:0));
                 }
                 \App\Services\LeadSalesPotentialService::save($pdo,$leadId,$salesPotentialValues);
                 \App\Services\LeadReportOptionsService::save($pdo,$leadId,$reportOptions);
@@ -1185,13 +1219,19 @@ final class LeadController extends AbstractController
             if($initialCustomerIds){
                 $customers=$safeFetchAll('SELECT `id`,`name`,'.$customerNumberExpr.','.$customerStreetExpr.','.$customerZipExpr.','.$customerCityExpr.','.$customerCountryExpr.' FROM `customers` WHERE `id` IN ('.implode(',',array_map('intval',$initialCustomerIds)).') ORDER BY '.$customerOrder,'Ausgewählten Kunden laden');
             }
+            $leadFormContactsEnabled=\App\Services\LeadContactService::enabled($pdo);
+            $leadFormAdditionalContactIds=$leadFormContactsEnabled?\App\Services\LeadContactService::additionalIds($pdo,$leadId?:(int)($formParentLead['id']??0)):[];
             if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){
                 $initialContactWhere=[];
-                $initialContactIds=array_values(array_unique(array_filter([(int)($r['customer_contact_id']??0)], static fn(int $id): bool => $id>0)));
+                $initialContactIds=array_values(array_unique(array_filter([(int)($r['customer_contact_id']??0),...$leadFormAdditionalContactIds], static fn(int $id): bool => $id>0)));
                 if($initialContactIds){$initialContactWhere[]='`id` IN ('.implode(',',array_map('intval',$initialContactIds)).')';}
                 if((int)($r['customer_id']??0)>0){$initialContactWhere[]='`customer_id`='.(int)$r['customer_id'];}
                 if($initialContactWhere){
-                    $contacts=$safeFetchAll('SELECT `id`,`customer_id`,'.$contactFirst.','.$contactLast.','.$contactEmail.','.$contactPosition.','.$contactPhone.','.$contactMobile.' FROM `customer_contacts` WHERE ('.implode(' OR ',$initialContactWhere).') ORDER BY '.$contactOrder.' LIMIT 200','Ausgewählte Ansprechpartner laden');
+                    // Funktionspostfächer weder als Ansprechpartner noch als Termin-Teilnehmer anbieten (Nutzerauftrag 19.11.2026);
+                    // bereits gespeicherte Zuordnungen bleiben sichtbar.
+                    $functionMailboxSql=\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,'');
+                    if($functionMailboxSql!==''){$functionMailboxSql=' AND (COALESCE(`is_function_mailbox`,0)=0'.($initialContactIds?' OR `id` IN ('.implode(',',array_map('intval',$initialContactIds)).')':'').')';}
+                    $contacts=$safeFetchAll('SELECT `id`,`customer_id`,'.$contactFirst.','.$contactLast.','.$contactEmail.','.$contactPosition.','.$contactPhone.','.$contactMobile.' FROM `customer_contacts` WHERE ('.implode(' OR ',$initialContactWhere).')'.$functionMailboxSql.' ORDER BY '.$contactOrder.' LIMIT 200','Ausgewählte Ansprechpartner laden');
                 }
             }
             if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_addresses') && (int)($r['customer_id']??0)>0){
@@ -1204,6 +1244,7 @@ final class LeadController extends AbstractController
             page_start($leadId?'Lead bearbeiten':($formParentLeadId>0?'Folgelead erstellen':'Neuer Lead'),$formParentLeadId>0?'Kunde, Ansprechpartner und Bezug aus dem Ausgangslead werden übernommen.':'Telefonat, Termin oder Mail kundenbezogen erfassen.');
             if(($_GET['error'] ?? '')==='followup_required'){ echo Ui::alert('Bitte eine Wiedervorlage eintragen, wenn als Ergebnis „Neuen Termin vereinbaren“ gewählt wurde.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='contact_selection'){ echo Ui::alert('Bitte den Ansprechpartner aus der Trefferliste auswählen oder das Suchfeld leeren.', 'danger', 'Eingabe prüfen'); }
+            elseif(($_GET['error'] ?? '')==='contact_customer'){ echo Ui::alert('Alle Ansprechpartner müssen zum ausgewählten Unternehmen gehören.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='address_selection'){ echo Ui::alert('Bitte eine Adresse des ausgewählten Unternehmens verwenden.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='appointment_time'){ echo Ui::alert('Bitte gültige Uhrzeiten eingeben. Das Ende muss nach dem Beginn liegen.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='validation'){ echo Ui::alert('Bitte mindestens Unternehmen und Betreff ausfüllen.', 'danger', 'Eingabe prüfen'); }
@@ -1245,7 +1286,7 @@ final class LeadController extends AbstractController
             }
             echo '</select><div class="w-lead-help">'.($formParentLead?'Das Unternehmen ist durch den Ausgangslead verbindlich vorgegeben.':'Tippen genügt. Die Trefferliste reagiert sofort.').'</div></div>';
 
-            echo '<div class="w-lead-entity-field" id="leadContactPicker"><div class="w-lead-field-label"><label for="leadContactFilter">Ansprechpartner</label><span class="w-lead-live-badge"><span uk-icon="icon: search; ratio: .65"></span> Livesuche</span></div><div class="w-lead-search-control"><span class="w-lead-search-control__icon" uk-icon="user"></span><input class="uk-input" type="search" id="leadContactFilter" name="customer_contact_lookup" autocomplete="off" placeholder="Name, E-Mail oder Telefon …" aria-autocomplete="list" aria-controls="leadContactResults"><button class="w-lead-search-clear" type="button" id="leadContactClear" aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div><div class="w-lead-live-results" id="leadContactResults" role="listbox"></div><div class="w-lead-selected-value" id="leadContactSelected" aria-live="polite"></div><select class="w-lead-hidden-select" name="customer_contact_id" id="leadContact" aria-hidden="true" tabindex="-1"><option value="">Keiner</option>';
+            echo '<div class="w-lead-entity-field" id="leadContactPicker"><div class="w-lead-field-label"><label for="leadContactFilter">Ansprechpartner</label><span class="w-lead-live-badge"><span uk-icon="icon: search; ratio: .65"></span> Livesuche</span></div><div class="w-lead-search-control"><span class="w-lead-search-control__icon" uk-icon="user"></span><input class="uk-input" type="search" id="leadContactFilter" name="customer_contact_lookup" autocomplete="off" placeholder="Name, E-Mail oder Telefon …" aria-autocomplete="list" aria-controls="leadContactResults"><button class="w-lead-search-clear" type="button" id="leadContactClear" aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div><div class="w-lead-live-results" id="leadContactResults" role="listbox"></div><div class="w-lead-selected-value" id="leadContactSelected" aria-live="polite"></div>'.($leadFormContactsEnabled?'<div id="leadAdditionalContactsSelected" aria-live="polite"></div><div id="leadAdditionalContactInputs" hidden><input type="hidden" name="'.\App\Services\LeadContactService::MARKER.'" value="1">'.implode('',array_map(static fn(int $id): string => '<input type="hidden" name="'.\App\Services\LeadContactService::FIELD.'[]" value="'.$id.'">',$leadFormAdditionalContactIds)).'</div>':'').'<select class="w-lead-hidden-select" name="customer_contact_id" id="leadContact" aria-hidden="true" tabindex="-1"><option value="">Keiner</option>';
             foreach(\App\Services\PersonNameService::forList($contacts) as $x){
                 $contactName=\App\Services\PersonNameService::listLabel($x);$contactEmail=trim((string)($x['email']??''));$contactPosition=trim((string)($x['position']??''));$contactPhone=trim((string)(($x['mobile']??'')?:($x['phone']??'')));$contactCustomerName=$leadCustomerNameMap[(int)($x['customer_id']??0)]??'';
                 $contactLabel=$contactName.($contactEmail!==''?' · '.$contactEmail:'');$contactSearch=mb_strtolower(implode(' ',array_filter([$contactName,$contactEmail,$contactPosition,$contactPhone,$contactCustomerName])),'UTF-8');

@@ -32,12 +32,12 @@ $jobs = [
     ['Kalenderabgleich', $projectRoot.'/public/cron/lead-calendar-sync/index.php', '*/5 * * * *'],
     ['Adressbuch-Queue', $projectRoot.'/public/cron/customer-contact-address-book-sync/index.php', '* * * * *'],
     ['Newsletter-Versandqueue', $projectRoot.'/public/cron/newsletters-process/index.php', '* * * * *'],
-    ['MSSQL-Adressjobs', $projectRoot.'/public/cron/mssql-address-jobs/index.php', '* * * * *'],
     ['Kontaktdaten-Prüfung', $projectRoot.'/public/cron/contact-data-completion/index.php', '15 3 * * *'],
     ['Monatliche UID-Prüfung', $projectRoot.'/public/cron/monthly-vat-check/index.php', '*/5 * * * *'],
     ['Shipping.net-Unternehmensabgleich', $projectRoot.'/public/cron/shippingnet-companies/index.php', '0 * * * *'],
     ['Globale 500-Fehlerberichte', $projectRoot.'/tools/process-system-errors.php', '* * * * *'],
     ['Shipping.net-Queue-Worker', $projectRoot.'/public/cron/shippingnet-companies-worker/index.php', '* * * * *'],
+    ['Translogica-Testlauf-Worker (Plesk-PHP 8.5)', $projectRoot.'/public/cron/translogica-sync-worker/index.php', '* * * * *'],
     ['BMD-UID-Import', $projectRoot.'/public/cron/address0-bmd-import/index.php', '*/5 * * * *'],
     ['Kundenbetreuer-Reminder', $projectRoot.'/public/cron/sales-reminders/index.php', '0 7 * * *'],
 ];

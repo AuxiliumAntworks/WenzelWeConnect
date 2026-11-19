@@ -150,6 +150,9 @@ final class SettingsNavigationCatalog
                 ['/system/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
                 ['/system/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
             ],
+            // Nutzerauftrag 17.11.2026: Budgetplanung (Verständigungen, Erinnerungen, Planungsjahre, Budget-Abteilungen).
+            'Controlling' => \App\Auth\Auth::can('budget.manage') && \App\Services\BudgetAccess::menuVisible()
+                ? [['/system/settings/budget','Budgetplanung','Verständigungen, Erinnerungen, Planungsjahre und Budget-Abteilungen pflegen.','table']] : [],
             'Protokollierung' => [[
                 '/system/settings/logging','Änderungsprotokoll','Änderungen nachvollziehen und unterstützte Änderungen rückgängig machen.','history',
             ], [
@@ -165,9 +168,9 @@ final class SettingsNavigationCatalog
                 ['/system/vat-checks','UID-/VAT-Prüfberichte','Prüfergebnisse und Korrekturen bearbeiten.','file-text'],
                 ['/system/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
                 ['/system/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
-                ['/system/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
                 ['/system/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
                 ['/system/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
+                ['/system/settings/translogica-sync','Translogica-Abgleich','Testlauf Translogica ↔ WeConnect je Mandant prüfen.','database'],
                 ['/system/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','lock'],
                 ['/system/settings/improvement-suggestions','Verbesserungsvorschläge','Vorschläge und Bearbeitungsstatus verwalten.','comments'],
                 ['/system/system/offer-freight-snapshot-check','Angebots-Frachtprüfung','Historische Angebots-Frachtstände ausschließlich lesend prüfen.','check'],
@@ -175,6 +178,7 @@ final class SettingsNavigationCatalog
                 ['/system/logout','Logout','Aktuelle Admin-Sitzung beenden.','sign-out'],
             ],
         ];
+        if ($groups['Controlling'] === []) unset($groups['Controlling']);
         if (\App\Tenancy\TenantAdministrationAvailability::visible()) {
             $groups = ['Mandanten & Rechte' => [
                 ['/system/settings/tenant-rights','Mandanten & Rechte','Rollen, persönliche Rechte und Angebotsumfang je Mandant verwalten.','lock'],
@@ -188,7 +192,7 @@ final class SettingsNavigationCatalog
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies','/system/settings/ai'],true)));
         }
         if (!\App\Auth\Auth::isSysadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system/offer-freight-snapshot-check','/system/system'],true)));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system/offer-freight-snapshot-check','/system/system','/system/settings/translogica-sync'],true)));
         }
         if (\App\Http\Controller\TenantDesignController::enabled()) {
             $groups['Mandanten & Rechte'][] = ['/system/settings/tenant-design','Mandantendesign','Design je Mandant bearbeiten und prüfen.','paint-bucket'];

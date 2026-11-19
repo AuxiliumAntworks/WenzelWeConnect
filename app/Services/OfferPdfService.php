@@ -279,18 +279,18 @@ final class OfferPdfService
                             $hintWidth = !empty($group['has_hints']) ? $usableWidth * ($zoneCount >= 6 ? 0.14 : 0.20) : 0.0; // Nutzerauftrag 09.11.2026: Hinweis rechts
                             $zoneWidth = max(28.0, ($usableWidth - $firstWidth - $hintWidth) / $zoneCount);
                             $widths = [$firstWidth];
+                            $matrixBasis = (string)($group['tariff_basis'] ?? '');
                             foreach ($group['zones'] as $zoneId => $zone) {
-                                // Kopfzeile bewusst nur mit Zonenname: PLZ-/Beschreibungstexte stehen ausschließlich in der separaten PLZ-Zeile.
-                                $headers[] = $weightColumnHeaders[$zoneId] ?? trim((string)($zone['label'] ?? ''));
+                                // Kopfzeile bewusst nur mit Zonenname: PLZ-/Gebietstexte stehen ausschließlich in der separaten zweiten Zeile (12.11.2026: „Zone <Nummer>“ bei Gebiets-Freitext).
+                                $headers[] = $weightColumnHeaders[$zoneId] ?? (\App\Views\FreightMatrixPdfHeaders::zoneArea($zone, $matrixBasis) !== '' ? \App\Views\FreightMatrixPdfHeaders::zoneHeading($zone, $matrixBasis) : trim((string)($zone['label'] ?? '')));
                                 $widths[] = $zoneWidth;
                             }
                             if ($hintWidth > 0) { $headers[] = 'Hinweis'; $widths[] = $hintWidth; }
                             $tableRows = [];
-                            $hasPlzRow = false;
-                            foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
-                            if ($hasPlzRow) {
-                                $plzRow = ['PLZ'];
-                                foreach ($group['zones'] as $zone) { $plzRow[] = \App\Views\OfferFreightPdfRenderer::plzText((string)($zone['plz'] ?? '')); }
+                            $areaRow = \App\Views\FreightMatrixPdfHeaders::areaRow($group['zones'], $matrixBasis, $weightColumnHeaders !== null);
+                            if ($areaRow !== null) {
+                                $plzRow = [$areaRow['label']];
+                                foreach ($group['zones'] as $zoneId => $zone) { $plzRow[] = implode("\n", $areaRow['cells'][$zoneId] ?? []); }
                                 $tableRows[] = $plzRow;
                             }
                             foreach ($group['rows'] as $rowId => $row) {

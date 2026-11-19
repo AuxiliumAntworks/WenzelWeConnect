@@ -20,6 +20,7 @@ final class OfferPdfArchiveService
             'prepared' => 'Für Versand vorbereitet – ohne Prüferfreigabe',
             'sent' => 'Versand',
             'accepted' => 'Annahme durch Kunden',
+            'price_increase' => 'Vor Preiserhöhung',
             default => ucfirst($event),
         };
     }

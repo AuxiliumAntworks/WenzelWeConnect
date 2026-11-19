@@ -1,0 +1,17 @@
+Datenprüfung Regel „Schreibweise VIES + Auffüllen“ – 19.11.2026
+Quelle: produktiver Testlauf 5 (translogica_sync_run_rows, nur lesend), 363 Zeilen der Kategorie „Ändern“, alle Mandanten.
+Methode: neue Logik (TranslogicaViesMatch::target, TranslogicaSyncComparison::onlySpellingAndFill) auf die gespeicherten
+TL-/WeConnect-/VIES-Daten der Zeilen nachgespielt; Matchcode als leeres WeConnect-Feld angenommen (Stand nach Migration 525).
+
+Regel: Schreibweise + Auffüllen   36
+Regel: nur Auffüllen              96
+keine Regel                      231
+  Gründe (Mehrfachnennung): Name überschreiben 90, keine VIES-Adresse 88, Adresse inhaltlich anders 61,
+  Niederlassung geändert 49, Zahlungsziel überschreiben 30, Niederlassung neu 22, UID überschreiben 3
+  (Ansprechpartner-Abweichungen mit Notiz gehören laut Nutzer 19.11.2026 zur Regel.)
+
+Alle 36 Schreibweisen-Änderungen sind reine Schreibweisen (Strasse/Str. → Straße, Bindestriche, Leerzeichen).
+Ausnahmen greifen: Oberwart bleibt (nicht OBERWART), italienische Orte ohne VIES-Provinz (Bresso, Milano, Riese Pio X),
+Großbuchstaben-Straße aus VIES wird nicht übernommen.
+„Industriestraße 10a“ → „10 a“, „Sportplatzgasse 2a“ → „2/a“: VIES-Schreibweise gilt (Nutzer 19.11.2026).
+Einzelliste mit Adressen außerhalb des Projektordners: WeConnect-Auswertungen/translogica-regel-schreibweise-lauf5-20261119.txt

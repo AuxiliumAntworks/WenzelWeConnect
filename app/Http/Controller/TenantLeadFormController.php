@@ -66,7 +66,7 @@ final class TenantLeadFormController extends AbstractController
             if($edit&&$id<1)throw new InvalidArgumentException('Lead-ID fehlt.');
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 \csrf_check();
-                if(array_diff(array_keys($_POST),['_csrf','context','signature','subject','description','entry_text','customer_id',...\App\Tenancy\TenantLeadWorkflow::FIELDS]))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
+                if(array_diff(array_keys($_POST),['_csrf','context','signature','subject','description','entry_text','customer_id',\App\Services\LeadContactService::MARKER,\App\Services\LeadContactService::FIELD,...\App\Tenancy\TenantLeadWorkflow::FIELDS]))throw new InvalidArgumentException('Nicht unterstützte Formularfelder.');
                 foreach(['context','signature','subject','description','entry_text'] as $key)if(!is_string($_POST[$key]??null))throw new InvalidArgumentException('Ungültiges Formular.');
                 $context=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key']??'',$actor);
                 if(($context['type']??null)!=='lead_write'||($context['tenant']??null)!==$tenant||($context['subject']??null)!==$id
@@ -74,7 +74,14 @@ final class TenantLeadFormController extends AbstractController
                 if(($context['workspace']??null)!==$revision)throw new PermissionConflict('Arbeitsmandant wurde gewechselt. Bitte neu laden.');
                 $customer=filter_var($_POST['customer_id']??null,FILTER_VALIDATE_INT)?:0;
                 if($edit&&$customer!==$context['customer'])throw new DomainException('Kundenzuordnung darf nicht geändert werden.');
-                $saved=$writer->save($actor,$tenant,$id,$customer,$context['offer'],$context['expected'],$context['request'],$_POST['subject'],$_POST['description'],array_intersect_key($_POST,array_flip(\App\Tenancy\TenantLeadWorkflow::FIELDS)),$_POST['entry_text']);
+                $additionalContacts=null;
+                if(\App\Services\LeadContactService::posted($_POST)&&\App\Services\LeadContactService::enabled(Database::pdo())){
+                    $postedContacts=$_POST[\App\Services\LeadContactService::FIELD]??[];
+                    if(!is_array($postedContacts))throw new InvalidArgumentException('Ungültige Ansprechpartner.');
+                    foreach($postedContacts as $postedContact)if(!is_string($postedContact)||!ctype_digit($postedContact))throw new InvalidArgumentException('Ungültige Ansprechpartner.');
+                    $additionalContacts=array_map('intval',$postedContacts);
+                }
+                $saved=$writer->save($actor,$tenant,$id,$customer,$context['offer'],$context['expected'],$context['request'],$_POST['subject'],$_POST['description'],array_intersect_key($_POST,array_flip(\App\Tenancy\TenantLeadWorkflow::FIELDS)),$_POST['entry_text'],$additionalContacts);
                 $this->redirect('/system/leads/show?'.http_build_query(['id'=>$saved,'tenant'=>$tenant,'saved'=>1]),303);
             }
             $lead=['subject'=>'','description'=>'','customer_id'=>0,'offer_id'=>0];$expected='';$customer=null;
@@ -96,9 +103,16 @@ final class TenantLeadFormController extends AbstractController
             $responsible??=['id'=>(int)($lead['responsible_user_id']??$actor),'name'=>'Bisherige Zuständigkeit – bitte neu auswählen'];
             $contact=empty($lead['customer_contact_id'])?null:($people->search($actor,$tenant,'contact',(int)$lead['customer_id'],'',(int)$lead['customer_contact_id'])[0]??null);
             if(!$contact&&!empty($lead['customer_contact_id']))$contact=['id'=>(int)$lead['customer_contact_id'],'name'=>'Bisheriger Ansprechpartner – bitte neu auswählen oder entfernen'];
+            $contactsEnabled=\App\Services\LeadContactService::enabled(Database::pdo());
+            $additionalContacts=[];
+            if($contactsEnabled&&$edit){
+                foreach(\App\Services\LeadContactService::additionalContacts(Database::pdo(),$id,(int)$lead['customer_id']) as $row){
+                    $additionalContacts[]=['id'=>(int)$row['id'],'name'=>trim((string)$row['first_name'].' '.(string)$row['last_name']),'subline'=>implode(' · ',array_filter([(string)($row['email']??''),(string)($row['phone']??''),(string)($row['mobile']??'')]))];
+                }
+            }
             $types=\App\Services\LeadCatalogService::types();
             $statuses=\App\Services\LeadCatalogService::statuses(Database::pdo());
-            return $this->render('tenancy/lead-form',compact('edit','id','tenant','lead','customer','fields','types','statuses','responsible','contact'));
+            return $this->render('tenancy/lead-form',compact('edit','id','tenant','lead','customer','fields','types','statuses','responsible','contact','contactsEnabled','additionalContacts'));
         }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}
         catch(DomainException $error){http_response_code(403);return \e($error->getMessage());}
         catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage());}

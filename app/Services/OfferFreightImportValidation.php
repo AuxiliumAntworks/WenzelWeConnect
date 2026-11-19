@@ -12,8 +12,6 @@ final class OfferFreightImportValidation
             'freight_type' => 'Bitte eine gültige Frachtart wählen.',
             'matrix_import_price_basis' => 'Bitte die Preisbasis der Importdaten wählen.',
             'freight_sender_country' => 'Bitte das Absenderland auswählen.',
-            'freight_sender_zip' => 'Bitte die Absender-PLZ erfassen.',
-            'freight_sender_city' => 'Bitte den Absenderort erfassen.',
             'freight_load_unit_code' => 'Bitte ein Lademittel auswählen.',
             'freight_destination_country' => 'Bitte das Bestimmungsland auswählen.',
             'excel_matrix_data' => 'Bitte die Excel-Tabelle einfügen oder für die KI-Erkennung eine Datei auswählen.',
@@ -65,6 +63,8 @@ final class OfferFreightImportValidation
         $fields = array_merge(array_keys(self::messages()), [
             'freight_weight_from','freight_weight_to','freight_length_cm',
             'freight_width_cm','freight_height_cm','freight_stackable',
+            // Nutzerentscheidung 12.11.2026: ausgeblendet und freiwillig, Wert bleibt im Entwurf erhalten.
+            'freight_sender_zip','freight_sender_city',
         ]);
         $draft = [];
         foreach ($fields as $field) {

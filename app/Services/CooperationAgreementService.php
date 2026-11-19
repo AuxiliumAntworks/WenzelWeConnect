@@ -33,6 +33,8 @@ final class CooperationAgreementService
     public static function customerContacts(PDO $pdo, int $customerId): array {
         if ($customerId <= 0 || !DatabaseSchema::tableExists($pdo, 'customer_contacts')) { return []; }
         $statusSql = DatabaseSchema::hasColumn($pdo, 'customer_contacts', 'status') ? ' AND COALESCE(status,"active") IN ("active","invited","")' : '';
+        // Funktionspostfächer nicht in der Kooperationsvereinbarung (Nutzerauftrag 19.11.2026).
+        $statusSql .= \App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo, '');
         $order = (DatabaseSchema::hasColumn($pdo, 'customer_contacts', 'is_primary') ? 'is_primary DESC, ' : '')
             . (DatabaseSchema::hasColumn($pdo, 'customer_contacts', 'is_offer_contact') ? 'is_offer_contact DESC, ' : '')
             . 'last_name, first_name, id';

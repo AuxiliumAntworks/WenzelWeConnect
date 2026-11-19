@@ -461,6 +461,8 @@ final class Layout
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/offer-pane.js?v=' . self::staticAssetVersion('assets/admin/offer-pane.js', '1') . '"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
+        // Schutz vor abgeschnittenen Formularen (13.11.2026); Grenze = PHP max_input_vars des Webservers.
+        echo '<script src="/assets/admin/input-limit-guard.js?v=' . self::staticAssetVersion('assets/admin/input-limit-guard.js', '1') . '" data-max-input-vars="' . max(0, (int)ini_get('max_input_vars')) . '"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
         echo '<script src="/assets/admin/country-select.js?v=' . self::staticAssetVersion('assets/admin/country-select.js', '4') . '"></script><script src="/assets/admin/editorjs-init.js?v=' . self::staticAssetVersion('assets/admin/editorjs-init.js', '1461') . '"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=' . self::staticAssetVersion('assets/admin/row-link.js', '1') . '"></script>';
         if (self::sysadminDebugModeActive()) {
@@ -486,6 +488,8 @@ final class Layout
         $navigation = \App\Tenancy\TenantNavigationFilter::navigation(\App\Tenancy\TenantMenuPresentation::navigation(NavigationCatalog::groups($user), $user));
         $mainItems = array_merge(...array_values($navigation['main']['sections']));
         $customerItems = array_merge(...array_values($navigation['customers']['sections']));
+        $controllingSections = $navigation['controlling']['sections'] ?? [''=>[]];
+        $controllingItems = array_merge(...array_values($controllingSections));
         $leadSections = $navigation['leads']['sections'];
         $leadItems = array_merge(...array_values($leadSections));
         $offerSections = $navigation['offers']['sections'];
@@ -526,6 +530,11 @@ final class Layout
             }
             return rtrim($activePath, '/') === rtrim($hrefPath, '/') || ($hrefPath !== '/system' && str_starts_with(rtrim($activePath, '/') . '/', rtrim($hrefPath, '/') . '/'));
         };
+
+        $controllingActive = false;
+        foreach ($controllingItems as [$href]) {
+            if ($isActive($href)) { $controllingActive = true; break; }
+        }
 
         $customerActive = false;
         foreach ($customerItems as [$href]) {
@@ -575,6 +584,20 @@ final class Layout
             if ($href === '/mail' && $user) { continue; }
             $newWindow = $href === '/mail' ? ' target="wenzel-wemail"' : '';
             echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span class="w-nav-icon" uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+        }
+
+        // Nutzerauftrag 18.11.2026: Hauptpunkt „Controlling“ (Budget, Umsätze), nur mit mindestens einem berechtigten Unterpunkt.
+        if ($controllingItems !== []) {
+        $controllingHref = (string)$controllingItems[0][0];
+        echo '<li' . ($controllingActive ? ' class="uk-active"' : '') . '>';
+        echo '<a href="' . e($controllingHref) . '"><span class="w-nav-icon" uk-icon="album"></span><span>Controlling</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-panel wc-nav-panel--controlling">';
+        echo '<div class="w-dropdown-intro"><strong>Controlling</strong><span>Budget und Umsätze</span></div><ul class="uk-nav uk-navbar-dropdown-nav">';
+        foreach ($controllingSections as $sectionLabel => $sectionItems) {
+            if ($sectionLabel !== '') echo '<li class="uk-nav-header">'.e($sectionLabel).'</li>';
+            foreach ($sectionItems as [$href, $label, $icon]) echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
+        }
+        echo '</ul></div></li>';
         }
 
         $customersHref = \App\Tenancy\TenantNavigationFilter::parent('/system/customers', $navigation['customers']['sections']);
@@ -648,7 +671,7 @@ final class Layout
         echo '</ul>';
 
         $helpVisible = false;
-        try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
+        try { $helpVisible = HelpService::canOpenCenter($user); } catch (Throwable) { $helpVisible = false; }
 
         $userItems = [];
         $userActive = false;
@@ -711,7 +734,8 @@ final class Layout
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="' . e(\App\Tenancy\TenantBackendDesign::name('Wenzel')) . '">';
         echo '<div class="wc-mobile-nav-actions"><div class="wc-nav-actions" data-mobile-nav-actions></div></div>';
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
-        $mobileGroups = [
+        $mobileGroups = $controllingItems !== [] ? ['controlling' => ['title'=>'Controlling', 'icon'=>'album', 'active'=>$controllingActive, 'sections'=>$controllingSections]] : [];
+        $mobileGroups += [
             'customers' => ['title'=>'Kunden', 'icon'=>'users', 'active'=>$customerActive, 'sections'=>$navigation['customers']['sections']],
             'leads' => ['title'=>'Leads', 'icon'=>'comments', 'active'=>$leadActive, 'sections'=>$leadSections],
             'offers' => ['title'=>'Angebote', 'icon'=>'file-text', 'active'=>$offerActive, 'sections'=>$offerSections],
@@ -763,7 +787,7 @@ final class Layout
         unset($GLOBALS['wenzel_page_header_aside_html']);
         $headerAsideHtml = trim(SettingsNavigation::backButton((string)($_SERVER['REQUEST_URI'] ?? '')) . ' ' . $headerAsideHtml);
         $helpVisible = false;
-        try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
+        try { $helpVisible = HelpService::canShowContext((string)($_SERVER['REQUEST_URI'] ?? '/system'), $user); } catch (Throwable) { $helpVisible = false; }
         if ($helpVisible && \App\Tenancy\TenantNavigationFilter::allows('/system/help/context')) {
             $helpPath = (string)($_SERVER['REQUEST_URI'] ?? '/system');
             $helpButton = '<a class="w-help-context-button wc-helper-icon" href="/system/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol wc-helper-icon__symbol" aria-hidden="true">?</span></a>';
@@ -934,9 +958,9 @@ final class Layout
         if ($debugActive && is_array($user)) { self::renderSysadminDebugPanel($user); }
         echo '</main>';
         $helpVisible = false;
-        try { $helpVisible = HelpService::canView(is_array($user) ? $user : null); } catch (Throwable) { $helpVisible = false; }
+        try { $helpVisible = HelpService::canOpenCenter(is_array($user) ? $user : null); } catch (Throwable) { $helpVisible = false; }
         if ($helpVisible) {
-            echo '<div class="w-help-drawer-backdrop" data-help-drawer-backdrop hidden></div><aside class="w-help-drawer" data-help-drawer aria-hidden="true" aria-label="Kontextbezogene Hilfe"><div class="w-help-drawer__head"><div><span class="w-help-drawer__eyebrow">Hilfe zu dieser Seite</span><h2 data-help-drawer-title>Hilfe</h2></div><button class="uk-button uk-button-text" type="button" data-help-drawer-close aria-label="Hilfe schließen"><span uk-icon="close"></span></button></div><div class="w-help-drawer__body" data-help-drawer-body><div class="w-help-loading">Hilfe wird geladen …</div></div><div class="w-help-drawer__foot"><a class="uk-button w-primary" href="/system/help" data-help-full-article>Vollständigen Artikel öffnen</a><button class="uk-button uk-button-text w-improvement-open" type="button" data-improvement-open>Problem melden</button></div></aside><script src="/assets/admin/helpdesk.js?v=' . self::staticAssetVersion('assets/admin/helpdesk.js', '1') . '"></script>';
+            echo '<div class="w-help-drawer-backdrop" data-help-drawer-backdrop hidden></div><aside class="w-help-drawer" data-help-drawer aria-hidden="true" aria-label="Kontextbezogene Hilfe"><div class="w-help-drawer__head"><div><span class="w-help-drawer__eyebrow">Hilfe zu dieser Seite</span><h2 data-help-drawer-title>Hilfe</h2></div><button class="uk-button uk-button-text" type="button" data-help-drawer-close aria-label="Hilfe schließen"><span uk-icon="close"></span></button></div><div class="w-help-drawer__body" data-help-drawer-body><div class="w-help-loading">Hilfe wird geladen …</div></div><div class="w-help-drawer__foot"><a class="uk-button w-primary" href="/system/help" data-help-full-article>Vollständigen Artikel öffnen</a><a class="uk-button uk-button-text" href="/system/help" data-help-edit hidden><span uk-icon="pencil"></span> Hilfe bearbeiten</a><button class="uk-button uk-button-text w-improvement-open" type="button" data-improvement-open>Problem melden</button></div></aside><script src="/assets/admin/helpdesk.js?v=' . self::staticAssetVersion('assets/admin/helpdesk.js', '1') . '"></script>';
         }
         echo '<div id="w-improvement-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-margin-auto-vertical w-improvement-dialog"><button class="uk-modal-close-default" type="button" uk-close aria-label="Schließen"></button><form id="w-improvement-form" method="post" action="/system/improvement-suggestions/create" enctype="multipart/form-data" data-improvement-form><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="page_url" data-improvement-page-url><input type="hidden" name="page_path" data-improvement-page-path><input type="hidden" name="return_path" data-improvement-return-path><input type="hidden" name="client_metadata" data-improvement-metadata><input type="hidden" name="description_payload" data-improvement-description-payload><div class="uk-modal-header"><h2 class="uk-modal-title">Verbesserung vorschlagen</h2><p class="w-card-subtitle uk-margin-remove">Seitenlink und technische Browserdaten werden automatisch ergänzt.</p></div><div class="uk-modal-body" uk-overflow-auto><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Kategorie</label><select class="uk-select" name="category"><option value="improvement">Verbesserung</option><option value="bug">Fehler</option><option value="usability">Bedienung</option><option value="other">Sonstiges</option></select></div><div class="uk-width-2-3@m"><label>Titel *</label><input class="uk-input" name="subject" maxlength="190" required placeholder="Kurze Zusammenfassung"></div><div class="uk-width-1-1"><label>Beschreibung *</label><textarea class="uk-textarea" name="description" rows="7" maxlength="10000" required data-editorjs="off" data-plain-text="1" data-improvement-description placeholder="Was soll verbessert werden? Wie sollte es funktionieren?"></textarea></div><div class="uk-width-1-1"><label>Aufgerufen von</label><input class="uk-input" readonly data-improvement-page-display></div><div class="uk-width-1-1"><div class="w-improvement-screenshot-head"><div><strong>Screenshot der gesamten Seite</strong><div class="w-small w-muted" data-improvement-capture-status>Beim Öffnen wird der aktuelle Tab vollständig von oben bis unten aufgenommen.</div></div><div class="w-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-improvement-recapture><span uk-icon="camera"></span> Neu aufnehmen</button><button class="uk-button uk-button-text uk-button-small" type="button" data-improvement-remove hidden>Entfernen</button></div></div><input class="uk-input uk-margin-small-top" type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" data-improvement-file><div class="w-improvement-preview" data-improvement-preview-wrap hidden><img data-improvement-preview alt="Automatisch erstellter vollständiger Seitenscreenshot"><p class="w-small w-muted uk-margin-small-top">Bitte prüfen: Der Screenshot enthält die gesamte Webseite und damit möglicherweise sichtbare vertrauliche Daten.</p></div></div></div></div><div class="uk-modal-footer uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button><button class="uk-button w-primary" type="submit" form="w-improvement-form"><span uk-icon="check"></span> Vorschlag senden</button></div></form></div></div>';
         self::htmlEnd();

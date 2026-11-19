@@ -19,7 +19,7 @@ foreach ($zoneModels as $zoneModel) {
     echo '<option value="'.(int)$zoneModel['id'].'"'.\selected($filterZoneModel, (int)$zoneModel['id']).'>'.\e($label).'</option>';
 }
 echo '</select></div><div class="uk-width-1-4@l"><label>Lademittel</label><select class="uk-select" name="loading_unit"><option value="">Alle</option>';
-foreach ($loadingUnits as $loadingUnit) {
+foreach (\App\Services\LoadUnitOptionOrder::sortRows($loadingUnits, static fn(array $row): string => (string)(($row['name'] ?? '') ?: ($row['code'] ?? ''))) as $loadingUnit) {
     $code = (string)($loadingUnit['code'] ?? '');
     if ($code === '') { continue; }
     $label = (string)($loadingUnit['name'] ?: $code);

@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-12",
+  "status": "provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Frachtimport: Absender-PLZ/-Ort ausgeblendet (gespeicherte Werte verdeckt erhalten), Zonenmodell-Abgleich über den Inhalt ohne Duplikate, Lademittel-Vorbelegung Europalette. Gemeinsamer Code, alle Mandanten.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/frachtkosten-absender-zonenmodell.md",
+  "backup": "../WeConnect-Sicherungen/20261112-frachtkosten-lademittel-kategorie/stand-2-hochgeladen/",
+  "upload_files": [
+    {"path": "app/Services/ZoneModelService.php", "sha256": "44a92b1d281c5e2feb54ca0ad12e76bef47d3bcea68663b2715a3b3b4745d4e5", "baseline_sha256": "59bb199d7239907eb5a7d0ab57f3a2152bc6638686dcc19c090fd5f7a32d18c4"},
+    {"path": "app/Services/OfferFreightImportValidation.php", "sha256": "fb3807e0d683312942671294b9bd974bb3704b9cffc5d2625c9058877867252d", "baseline_sha256": "1b6a3a40052ccb2605efbf58e1f6ee0dddb7dbe9b26601c16a6a4366b98ca06c"},
+    {"path": "app/Services/OfferFreightSaveService.php", "sha256": "5564774da94a13338a2a8afc7afec96246d91649f70e10f88bf18885bbc46139", "baseline_sha256": "1ac08b3da1ac3178e02b0c033b44482d1162ad0fff2e3f5471a31d472a206af2"},
+    {"path": "app/Http/Controller/FreightMatrixAiImportController.php", "sha256": "f4325a3c3951e7859a7a16fd58fdd85e7d438257511c29a0481a18743b6db126", "baseline_sha256": "cc1948d84377eaf75c65c13bbdbb1e6946a03fcd77f6f1bff913e05045b9ef5b"},
+    {"path": "app/Views/offers/freight.php", "sha256": "45eaa8b1fbcda96737d62df8174f2bd875ea9b67aefdb59d7d9c577793c410bf", "baseline_sha256": "0eb9611e524aaf7f5d5d53b271edb9896ca3908eefc3c60d73a61a2bc9f60d62"}
+  ],
+  "local_only_files": ["tests/freight_zone_model_content_match_test.php", "tests/offer_freight_import_validation_test.php", "tests/freight_matrix_ai_controller_test.php", "tests/offer_freight_automatic_zone_test.php", "tests/freight_load_unit_category_test.php", "tests/freight_load_unit_category_browser_test.cjs", "tests/support/offer_freight_category_page.php"],
+  "order": ["app/Services/ZoneModelService.php", "app/Services/OfferFreightImportValidation.php", "app/Services/OfferFreightSaveService.php", "app/Http/Controller/FreightMatrixAiImportController.php", "app/Views/offers/freight.php"]
+}

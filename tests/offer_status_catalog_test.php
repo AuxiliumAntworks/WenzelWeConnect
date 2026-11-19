@@ -7,7 +7,7 @@ use App\Views\OfferStatusRenderer as Renderer;
 
 $aliases=['angenommen'=>'accepted',' Abgelehnt '=>'rejected','canceled'=>'cancelled','mail_sent'=>'sent','Freigabe'=>'approved','warte auf freigabe'=>'approval_pending','Prüfung'=>'review','änderung_angefordert'=>'change_requested','Eigen / Süd'=>'eigen_s_d',''=>''];
 foreach ($aliases as $raw=>$key) { trashSame($key, Status::key($raw), 'Historical key '.$raw); }
-foreach (['draft','Entwurf','Kalkulation','Prüfung'] as $key) { trashSame(false, Status::isEditLocked($key), 'Editable status '.$key); }
+foreach (['draft','Entwurf','Kalkulation','Prüfung','prepared','Vorbereitet','In Vorbereitung'] as $key) { trashSame(false, Status::isEditLocked($key), 'Editable status '.$key); }
 foreach (['created','sent','accepted','rejected','unknown',''] as $key) { trashSame(true, Status::isEditLocked($key), 'Locked status '.$key); }
 foreach (['review','Prüfung','In Prüfung'] as $raw) {
     trashSame('In Prüfung',Status::selection(['draft'=>'Entwurf'],$raw)['label'],'Review label without catalog entry');
@@ -18,7 +18,8 @@ $missing = statusFixture(false);
 $fallback = Status::options($missing);
 trashSame(['draft','calculation','review','approval_pending','sent','accepted','rejected','expired','cancelled','archived'], array_keys($fallback), 'Missing table uses historical selection fallback');
 $pdo = statusFixture(); $options = Status::options($pdo);
-trashSame(15, count($options), 'Empty table receives 15 defaults');
+trashSame(16, count($options), 'Empty table receives 16 defaults');
+trashSame('Vorbereitet', $options['prepared'] ?? null, 'Prepared default label');
 trashSame('Änderung angefordert', $options['change_requested'], 'UTF-8 default label');
 trashSame(false, isset($options['calculation']), 'Seed and legacy fallback intentionally differ');
 $before = Status::rows($pdo); Schema::seed($pdo); trashSame($before, Status::rows($pdo), 'Seeding is idempotent');

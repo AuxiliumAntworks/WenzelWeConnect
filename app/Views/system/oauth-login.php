@@ -5,12 +5,10 @@ use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
 use App\Core\Env;
-use App\External\MssqlContacts;
 use App\Help\HelpService;
 use App\Services\Address0ImportAnalysisService;
 use App\Services\BrowserTestAccessService;
 use App\Services\MonthlyVatCheckService;
-use App\Services\MssqlAddressJobService;
 use App\Services\TrustedNetworkService;
 
 page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldung und persönliche Outlook-Kalender-Synchronisierung.');

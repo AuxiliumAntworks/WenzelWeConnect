@@ -24,7 +24,7 @@
                         var holder = input.nextElementSibling;
                         var toolbar = holder && holder.querySelector('.w-editor-variable-toolbar');
                         input.disabled = inherited;
-                        if (!inherited && holder && !toolbar) {
+                        if (!inherited && holder && !holder.querySelector('[data-editor-variable-button]')) {
                             window.WenzelEditorVariables?.editorjs(editor, input, holder);
                             toolbar = holder.querySelector('.w-editor-variable-toolbar');
                         }

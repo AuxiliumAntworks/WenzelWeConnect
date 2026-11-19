@@ -937,6 +937,11 @@ final class CustomerContactAddressBookService
         if ($phone !== '') {
             $businessPhones[] = $phone;
         }
+        // Telefon 2 (Nutzerauftrag 19.11.2026) nur ergänzen, wenn gepflegt: unveränderte Kontakte behalten ihren Payload-Hash.
+        $phone2 = trim((string)($contact['phone_2'] ?? ''));
+        if ($phone2 !== '' && $phone2 !== $phone) {
+            $businessPhones[] = $phone2;
+        }
 
         $businessAddress = [
             'street' => trim((string)($contact['customer_street'] ?? '')),
@@ -972,6 +977,15 @@ final class CustomerContactAddressBookService
             'categories' => ['WeConnect Kontakt'],
             'personalNotes' => $personalNotes,
         ];
+
+        $email2 = trim((string)($contact['email_2'] ?? ''));
+        if ($email2 !== '' && filter_var($email2, FILTER_VALIDATE_EMAIL) && strcasecmp($email2, trim((string)($contact['email'] ?? ''))) !== 0) {
+            $payload['emailAddresses'][] = ['address' => $email2, 'name' => $payload['emailAddresses'][0]['name']];
+        }
+        $phonePrivate = trim((string)($contact['phone_private'] ?? ''));
+        if ($phonePrivate !== '') {
+            $payload['homePhones'] = [$phonePrivate];
+        }
 
         $website = trim((string)($contact['customer_website'] ?? ''));
         if ($website !== '') {

@@ -1,0 +1,107 @@
+{
+  "topic": "budget-hilfe",
+  "date": "2026-11-18",
+  "request": "Hilfedokument für /system/controlling/budget, vom Controller selbst mit Editor (Text und Bild) pflegbar, fließt in die Hilfeseiten ein",
+  "tenant_scope": "je Mandant (generisch); wirksam nur, wo die Budgetplanung eingeschaltet ist – produktiv Mandant 1 (Wenzel)",
+  "status": "bereitgestellt, nicht hochgeladen, nicht ausgeführt, nicht produktiv abgenommen",
+  "migration": "_database/migrations/511_budget_help_document.sql – produktiv einzeln ausführen (2 CREATE TABLE IF NOT EXISTS), NICHT tools/migrate.php migrate",
+  "order": [
+    "Alle Dateien aus upload_files hochladen (Code ist ohne Migration unschädlich: Hilfedokument bleibt unsichtbar)",
+    "Inhalt von 511 einzeln ausführen",
+    "Kontrolle: /system/settings/budget zeigt Abschnitt „Hilfedokument“; „Hilfe bearbeiten“ öffnet den Editor; „?“ auf /system/controlling/budget zeigt den Hinweis bzw. den Text"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-hilfe/ (überschriebene Dateien, SHA256SUMS, LIESMICH mit Rücksicherung)",
+  "evidence": "_manual/nachweise/budget-hilfe-20261118/",
+  "tests": [
+    "tests/budget_help_document_mariadb_test.php – bestanden",
+    "tests/budget_help_browser_test.cjs – bestanden (1440/390 px)",
+    "help_module, budget_planning_mariadb, news_content, news_structure, database_schema_request_cache, tenant_route_policy, composer check – bestanden",
+    "monolith_growth_guard und router_declarative_permissions rot wie im Ausgangsstand"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/511_budget_help_document.sql",
+      "sha256": "c7cd4e75af71f8637f27a327251e163e50a34d7cb24586fe902e0f39acf357de"
+    },
+    {
+      "path": "app/Help/BudgetHelpService.php",
+      "sha256": "87994927eb80438c19203f97af01b7812e4269d682bb315956107d3922bd9fcc"
+    },
+    {
+      "path": "app/Help/HelpService.php",
+      "sha256": "a784b6fead1484ac03694958d7b730ee0c9bb7e1e41a0ff352f249f340d622f2"
+    },
+    {
+      "path": "app/Help/HelpPageService.php",
+      "sha256": "d2468555440697e16327dc90f2bb8822d7c3d720e6927b1f2aec347579542b0b"
+    },
+    {
+      "path": "app/Http/Controller/BudgetHelpController.php",
+      "sha256": "e0cea525b748894ea954a4f1e4e7fdafeb1aea6513e40e6d9e79a7d90d4ed09b"
+    },
+    {
+      "path": "app/Http/Controller/HelpController.php",
+      "sha256": "ae1a970520e882e4c0328ce496200fe57073f7f0751065bc9ffe56240d962bdf"
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "fc418d68ff40db4a8903a23ac76c658648ec74d0a75321c2de18cb9d119f6bb1"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "f52d12e9de7fc9e6dc41229fcf70d2dda2e26d37154144ba8e64699ab32a3a21"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "094fafb4812eaa92cd57ff36a7b2f83919b0719b02f5121b1c335b95b626179f"
+    },
+    {
+      "path": "app/Views/budget/help-edit.php",
+      "sha256": "7a847e7be424cf935717e6181f64cc8b9683c99181cb1fb7dc86184a4842fc18"
+    },
+    {
+      "path": "app/Views/budget/settings.php",
+      "sha256": "19bd08c0f18d1ab0334c88125b5542c309b7cae9df02b7ad9f6ea95986e9a09c"
+    },
+    {
+      "path": "app/Views/help/article.php",
+      "sha256": "499df96507a6ee391fa5df5704af515da526460eb69669297bec827c6e3eff8a"
+    },
+    {
+      "path": "public/assets/admin/helpdesk.js",
+      "sha256": "57b7db752d3cc9524357d4744ed61fae9695a7cef9e6bd00f0f21f27ecedd7b3"
+    },
+    {
+      "path": "public/assets/admin/helpdesk.css",
+      "sha256": "7e1079f6360330a5875a38906b7518898b6f9697783b9cb3f3898a1804cb8ffb"
+    },
+    {
+      "path": "public/assets/admin/news-editor.js",
+      "sha256": "facf009d79dfaff67869f429759de04d77f5d598a23eb9be2dcf31c36a3760ba"
+    },
+    {
+      "path": "tests/budget_help_document_mariadb_test.php",
+      "sha256": "8d2d06657bd2dcade824445dfcc7e181174905dfd0504e5b9f9b44562be50eb6"
+    },
+    {
+      "path": "tests/budget_help_browser_test.cjs",
+      "sha256": "2e88151f57d97290a61f98ab765c76fee10bc4dba05c29d17974ed4e41b25c6a"
+    },
+    {
+      "path": "tests/help_module_test.php",
+      "sha256": "21a97046b7654bbfb63d0756f0339bf6fa5ca406c7058a18f1cce31886485d31"
+    },
+    {
+      "path": "_manual/budget-hilfe.md",
+      "sha256": "17d93ad136f740dee77fb909686e4d4099804fc19ed2b760e394e00e0ba9899d"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "70508825f11c6ac9d06305d608974a124db88f976bb24f38bdba574082d9d7b7"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "464aeeb7c1c03bbc6d377de1a06cc6b0b91fa64c911cbb1b970a1a58db6fc7d0"
+    }
+  ]
+}

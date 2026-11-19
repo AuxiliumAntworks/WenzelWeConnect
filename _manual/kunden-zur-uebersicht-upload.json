@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-12",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Kundenformular (/system/customers/edit, /system/customers/new): Rücksprung-Beschriftung „Zum Übersicht“ → „Zur Übersicht“. Gemeinsame View, alle Mandanten; Linkziel unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/kunden-zur-uebersicht.md",
+  "backup": "../WeConnect-Sicherungen/20261112-kunden-zur-uebersicht/",
+  "upload_files": [
+    {"path": "app/Views/customers/form.php", "sha256": "d0a8fcbcc55362ffc775e7d7afb48d298085bf72d1c4bd85d02a55bf95217ad8", "baseline_sha256": "271fcca8855b0d0586a4b25e6576bb73d5bc908c73186db04b81c6ec2079f508"},
+    {"path": "tests/customer_form_sections_browser_test.js", "sha256": "c452e51451bd9b0f6fe16689899fd99a0272d7bee4c932a84ba5bdd285bbd691", "baseline_sha256": "ec369860fcf22c2d2e2918b485849e39b631dfe8e034ab7f57f9af51235c2534"}
+  ],
+  "order": ["app/Views/customers/form.php", "tests/customer_form_sections_browser_test.js"]
+}

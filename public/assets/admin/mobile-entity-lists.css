@@ -1095,6 +1095,13 @@
     gap: 6px;
   }
   .w-offer-list-status { text-align: right; }
+  /* Nutzerauftrag 12.11.2026: PDF-Icon links vom Status. */
+  .w-offer-list-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+  }
   .w-offer-list-table .w-offer-list-actions__row {
     display: flex;
     flex-wrap: nowrap;

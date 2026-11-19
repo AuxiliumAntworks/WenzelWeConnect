@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-11",
+  "topic": "Global: Lademittel-Auswahlen alphabetisch",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen. Stand 11.11.2026: freight.php und LoadUnitOptionOrder.php sind bereits durch die ungeklärte Synchronisierung auf dem Server (Hash = lokal), die übrigen 11 Dateien sind dort noch im alten Stand (= HEAD).",
+  "migration": null,
+  "order": "LoadUnitOptionOrder.php zuerst, danach die übrigen Dateien in beliebiger Reihenfolge; keine Migration, keine Aktivierung",
+  "upload_files": [
+    {
+      "path": "app/Services/LoadUnitOptionOrder.php",
+      "sha256": "bf0e4c9de38e9861011916623f8994611f2701ecad386642b11a91815b57bee7"
+    },
+    {
+      "path": "app/Services/LoadEquipmentCatalogService.php",
+      "sha256": "624ee76ccc07800ebffdd1264d5e5246fb47d4998997cafb967dceec09f36efb"
+    },
+    {
+      "path": "app/Services/InternalTransportRequestService.php",
+      "sha256": "cc163ba31b9179cd127af89fca0188c2add35c2542615fcb6b431b958c516b30"
+    },
+    {
+      "path": "app/Services/SeaFreightRenderer.php",
+      "sha256": "c3e53e92f9adf5622ecee45055afa3b5e59c0d21ae0357efff992ce5321366b8"
+    },
+    {
+      "path": "app/Services/PublicRequestService.php",
+      "sha256": "f26098071ec7b0993aaef74c036165628f555d6b2f65433b74271604327fdade"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "f48b01645bc0d53ac815b7e4c26ff1243620ea93bab90c874b7af121c81cb333"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "be6af740ea24161482421c4973968bec437e6e1d1d8dc4b7ff95e70cfde50788"
+    },
+    {
+      "path": "app/Views/offers/freight-template.php",
+      "sha256": "d5c8abb4a9cc9dcab4f5cc47fc5b00b71756dadc6f2fdc7f01dd7253aa4f70fb"
+    },
+    {
+      "path": "app/Views/tools/trailer-loading-item.php",
+      "sha256": "389ab193cc6252c6feab498ff61d4a744882db4e691d92d619259d4c821c7404"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix.php",
+      "sha256": "23b698c6adbb3bab95328567a2155befa89932f996e081be5831f2c21f3ee6c5"
+    },
+    {
+      "path": "app/Views/system/tariffs.php",
+      "sha256": "a20dccdda9eebfe924e9cbe0e858d9a549eae73e32ea9bac92d1523d28a49e79"
+    },
+    {
+      "path": "app/Views/settings/matrix-admin.php",
+      "sha256": "2f43510e84f5e89e29cbaba1b070dcccdfbbdbb120abe5c976aec2cda7449579"
+    },
+    {
+      "path": "app/Views/settings/tariff-matrix-index.php",
+      "sha256": "be131d92f8c1bd5ef3e08b511769f12ca58c4c70bc4e1861cc92725ea6fa6364"
+    }
+  ],
+  "tests_not_for_upload": [
+    "tests/load_unit_option_order_test.php"
+  ],
+  "server_comparison": "Vor der Änderung alle 12 geänderten Bestandsdateien per prod-read hashgleich mit HEAD.",
+  "backup": "../WeConnect-Sicherungen/20261111-lademittel-alphabetisch/ (SHA256SUMS, LIESMICH.md)",
+  "open": [
+    "Nutzerentscheidungen: Basis-Lademittel-Auswahl der Frachtmatrix, Tauschgebühren-Vorschlagsliste, Kundenformular-Checkboxen, automatische Vorbelegungen",
+    "Nutzerupload der übrigen 11 Dateien",
+    "Produktive Sichtprüfung der Auswahlen"
+  ]
+}

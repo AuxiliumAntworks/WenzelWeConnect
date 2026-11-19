@@ -108,6 +108,7 @@ try {
     if(defined('TENANT_ADDRESS_MAP_WRITER_TEST')){require __DIR__.'/support/tenant_address_map_writer_cases.php';return;}
     if(defined('TENANT_ADDRESS_MAP_READER_TEST')){require __DIR__.'/support/tenant_address_map_reader_cases.php';return;}
     if(defined('TENANT_OFFER_DOCUMENT_PAGE_TEST')){require __DIR__.'/support/tenant_offer_document_page_cases.php';return;}
+    if(defined('TENANT_OFFER_SALES_DEFAULTS_TEST')){require __DIR__.'/support/tenant_offer_sales_defaults_cases.php';return;}
     if(defined('TENANT_OFFER_SOURCE_MAIL_IMPORT_TEST')){require __DIR__.'/support/tenant_offer_source_mail_import_cases.php';return;}
     if(defined('TENANT_OFFER_DOCUMENT_SOURCES_TEST')){require __DIR__.'/support/tenant_offer_document_sources_cases.php';return;}
     if(defined('TENANT_OFFER_ADDRESS_MAP_TEST')){require __DIR__.'/support/tenant_offer_address_map_cases.php';return;}

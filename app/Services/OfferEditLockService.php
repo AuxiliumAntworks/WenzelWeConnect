@@ -56,6 +56,8 @@ final class OfferEditLockService
                 'cancelled'=>'Storniert',
                 'archived'=>'Archiviert',
             ];
+            // Sperre ist je Status einstellbar: auch Status außerhalb der festen Liste lesbar benennen.
+            if (!isset($options[$status])) { foreach (OfferStatusService::defaults() as $row) { if ($row[0] === $status) { $options[$status] = $row[1]; } } }
             return 'Status „'.($options[$status] ?? $status).'“';
         }
         if (self::isSentLocked($offer)) { return 'bereits an den Kunden übermittelt'; }

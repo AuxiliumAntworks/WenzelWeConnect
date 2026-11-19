@@ -1,0 +1,140 @@
+{
+  "topic": "funktionspostfach",
+  "date": "2026-11-19",
+  "request": "Translogica-Ansprechpartner ohne Namen: Kennzeichen Funktionspostfach mit Bezeichnung; nicht in Lead-/Angebotsauswahlen; Mail-Empfänger mit „Sehr geehrte Damen und Herren“",
+  "decisions": {
+    "umfang": "alle Mandanten; gemeinsamer Code, kein mandantenspezifischer Zweig",
+    "layout": "freigegeben 19.11.2026: Checkbox erste Zeile im Bereich Person, Bezeichnung * volle Breite, Details ausgeblendet; Liste Bezeichnung + Badge",
+    "ausgeblendet": "Lead-Kontaktauswahl inkl. Termin-Teilnehmer und Mail-Zuordnung, Angebots-Kontaktauswahl, Kooperationsvereinbarung, Preisanfrage, automatische Absender-Zuordnung",
+    "sichtbar": "Mail-Empfänger (Angebotsmail nur durch Eintippen), Ausschreibungen, Newsletter, SMS/Telefonsuche, Adressbuch, Portal, Kundenlink-Mail",
+    "import": "TL-Kontakt ohne Vor- und Nachname → Funktionspostfach; Bezeichnung „Rechnungen, Mahnung, CMR-Anfrage, Zahlungsavis“ je nach Zuständigkeit, sonst „Allgemein“; Hauptkontakt unverändert",
+    "hinweistext": "Anlegemaske: „… bei einem Funktionspostfach Bezeichnung und E-Mail.“ freigegeben"
+  },
+  "tenant_scope": "alle Mandanten",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "migration": "_database/migrations/522_customer_contact_function_mailbox.sql – Inhalt einzeln ausführen (nicht tools/migrate.php migrate); additiv, ALGORITHM=INSTANT",
+  "depends_on": "ansprechpartner-zusatzfelder (Migration 521) – online, per Hash und Schema am 19.11.2026 geprüft",
+  "order": [
+    "Migration 522 einzeln ausführen (Dateien laufen auch vorher; Checkbox erscheint erst danach)",
+    "upload_files hochladen",
+    "Ansprechpartner als Funktionspostfach anlegen/bearbeiten, Kontaktliste, Lead-/Angebots-Kontaktsuche und Lead-Mail-Empfänger prüfen (Desktop/Mobil)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-funktionspostfach/ (server-gleich-lokal/ 22 Dateien, SHA256SUMS.txt, LIESMICH.md)",
+  "tests": [
+    "tests/customer_contact_function_mailbox_test.php OK (28)",
+    "tests/customer_contact_function_mailbox_mariadb_test.php OK (20, Produktionsstruktur, Migration 2×)",
+    "tests/customer_contact_optional_first_name_test.php OK (45, davon 9 neu)",
+    "tests/customer_contact_function_mailbox_browser_test.cjs OK (Desktop 1280/Mobil 390)",
+    "Regression 86 Tests: identisch zum Ausgangsstand (je 64 grün)",
+    "Migrationsrunner: ausstehend → Trockenlauf → Einzelausführung OK",
+    "Nicht geprüft: Zielsystem, Lead-/Angebotsformulare im Browser mit Datenbank, Translogica-Testlauf mit echten Daten"
+  ],
+  "evidence": "_manual/nachweise/funktionspostfach-20261119/",
+  "upload_files": [
+    {
+      "path": "_database/migrations/522_customer_contact_function_mailbox.sql",
+      "sha256": "86091c00cb41408c441e1e284b84879d19e7bd31c57ff36a573aaeeab916d69c"
+    },
+    {
+      "path": "app/Admin/lead_master_details.php",
+      "sha256": "bedf4245d1712bd4537479e0dcc238e415055561348f5433557a2c863c697125"
+    },
+    {
+      "path": "app/Http/Controller/CustomerContactController.php",
+      "sha256": "959d72b12a8170fd900b917a7d1567bfab0ac30fcaf93fd50dbf5177d55995db"
+    },
+    {
+      "path": "app/Http/Controller/LeadController.php",
+      "sha256": "2c0b5ce1004e98fafd621bb40283ed0cdc2db885aa2330787859efda03deebbd"
+    },
+    {
+      "path": "app/Http/Controller/LeadLookupController.php",
+      "sha256": "171a9426628118edf4d4fba1806e671b76f1227355e0d6a799c8ff935d6ace76"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferLookupController.php",
+      "sha256": "88a5a9232be3d18cd1b48c9a322ca7d12a2eb7445d047f76557e009062cc3421"
+    },
+    {
+      "path": "app/Services/CooperationAgreementService.php",
+      "sha256": "4c3a815d50ec4f29f24289f5512e34336e7a53c6f0a8fd539fd5d7433e69a284"
+    },
+    {
+      "path": "app/Services/CustomerContactFunctionMailbox.php",
+      "sha256": "63119a151b87ab322abf2eaca5349579559377fceb0928c22dcb24f66a9ad196"
+    },
+    {
+      "path": "app/Services/CustomerContactNameService.php",
+      "sha256": "baf10be30c7beb366a8c9100165b23abfa31f1740bafec9a0ae69c8d85ad62f5"
+    },
+    {
+      "path": "app/Services/LeadMailContactService.php",
+      "sha256": "2bf4b8d3710646166fd1b1fd717eac55777da27125984893ec108ba4fe63f3e7"
+    },
+    {
+      "path": "app/Services/LeadMailCustomerService.php",
+      "sha256": "abfcb853824dd19db865f1b91557f4704d873da2c0f29fa96f5ce90cab882f87"
+    },
+    {
+      "path": "app/Services/MailOfferSourceService.php",
+      "sha256": "fb027337d4a936015a431702b3337fcb24b759ea32a0cf24400d24ea1f9802ae"
+    },
+    {
+      "path": "app/Services/OfferLookupService.php",
+      "sha256": "c216cf48413bcd22cd867d31f0ffe6f506b427b2e0e5dcc76ceaefd10b942013"
+    },
+    {
+      "path": "app/Services/OfferPriceRequestService.php",
+      "sha256": "07d3c6c7cb66b391b9f4a6bf3048d2c6d08b317a37f69a139b1ea0e303a56494"
+    },
+    {
+      "path": "app/Services/PersonNameService.php",
+      "sha256": "b6b4000fcfdcf32b5e97bcf4ae93a8a1d5195701fda6eacc4e044c9184b80b30"
+    },
+    {
+      "path": "app/Services/TranslogicaContactFill.php",
+      "sha256": "0fa29ffb9f5e6453c9c84808857eb4a8f47714f9ec78cb90b29385eef18309ff"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "0549f254a79cf487f958e90b2c1f5dbb3f14da80ee96c7b893b6f17c4f04cf4c"
+    },
+    {
+      "path": "app/Tenancy/TenantLeadPeople.php",
+      "sha256": "84218824959c777637fe04b08169d2a2d0c68cda0d19b48e43172d8246ebcc06"
+    },
+    {
+      "path": "app/Views/customer-contacts/create.php",
+      "sha256": "156b4f406e881d6a50cb6e48443a30fe6b654b70f98ef02268e4c025c2b7b275"
+    },
+    {
+      "path": "app/Views/customer-contacts/edit.php",
+      "sha256": "368d5d3dd48c87d1d0d099f954db09373eb234b8901871136ba21d98946e5ba0"
+    },
+    {
+      "path": "app/Views/customer-contacts/index.php",
+      "sha256": "27a6b727263cf482e2fafd4b66195d9ea63dd645e1f9f7b9f159236bce48811e"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "bb8598d8cfa8b99a5dec844d52252dec81e38cba61c69a3783e903aa694e1ed2"
+    },
+    {
+      "path": "public/assets/admin/customer-contact-function-mailbox.js",
+      "sha256": "e752b3c2e92a03cce28219f2a7cc7f51d9c1f7977c033e5e051122b9090744e3"
+    },
+    {
+      "path": "public/assets/admin/lead-detail-workspace-v1442.js",
+      "sha256": "bd4772b23aade3259dffc6694c75c44baa6fe3f1d8e64e7ef980a9af2bd2de1a"
+    },
+    {
+      "path": "public/assets/admin/leads-form.js",
+      "sha256": "02093bd5554f7b6ac6228e9b91dcc8f9e0f7e64abb30a629560b7d9958bdf1f5"
+    }
+  ],
+  "not_upload": [
+    "tests/*",
+    "tests/fixtures/prod_customer_contacts_20261119.sql",
+    "tests/support/customer_contact_form_page.php"
+  ]
+}

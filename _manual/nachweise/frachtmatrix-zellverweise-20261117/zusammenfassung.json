@@ -1,0 +1,17 @@
+{
+ "datum": "2026-11-17",
+ "quelle": "Produktivdaten der 20 Angebote lesend kopiert (nur Fracht-/Bausteintabellen) in isolierte lokale MariaDB 10.11, Zufallsdatenbank, danach gelöscht",
+ "migration": "507_offer_freight_matrix_cell_row_relink.sql",
+ "verwaiste_zellen_vorher": 3377,
+ "verwaiste_zellen_nachher": 0,
+ "andere_zellspalten_unveraendert": true,
+ "wiederholung_geaenderte_zeilen": 0,
+ "laufzeit_ms_lokal": "44-52",
+ "runner": "MigrationRunner: dry-run ohne Änderung, migrate 1 Datei, status ohne offene, zweiter migrate leer",
+ "pdf_frachtbausteine": 59,
+ "pdf_fracht_html_identisch_vorher_nachher": 59,
+ "pdf_hinweis": "OfferFreightPdfRenderer::html (mPDF-Weg, pdf_engine=auto in Produktion) mit produktiven Abstandsstufen; Preise numerisch abweichend: 0",
+ "pdf_nicht_ausgegebene_abweichungen": "Gruppenmetadaten title/country_scope/pallet/weight/pallet_height/parcel_country_layout unterscheiden sich in prepare(), werden im mPDF-Frachttemplate aber nicht ausgegeben (Grunddaten des Bausteins maßgeblich). SimplePdf-Notmodus (pdf_engine=native) nicht aktiv und nicht verglichen.",
+ "kopierprobe": "OfferFreightCloneService::copy je Angebot in zurückgerollter Transaktion: vorher 20/20 Abbruch „Frachtmatrix verweist auf Daten außerhalb des Ursprungsangebots.“, nachher 20/20 erfolgreich, 0 verwaiste Zellen in der Kopie",
+ "explain_produktion": "m index, c ref (matrix-index), cl/l/cur/r eq_ref PRIMARY; Tabelle gesamt 18.955 Zellen"
+}

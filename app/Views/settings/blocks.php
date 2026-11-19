@@ -4,6 +4,9 @@
     if (($_GET['error'] ?? '') === 'duplicate_code') {
         echo '<div class="uk-alert-danger" uk-alert><strong>Code bereits vorhanden.</strong><br>Der Baustein-Code muss eindeutig sein. Bitte einen anderen Code verwenden.</div>';
     }
+    if (($_GET['error'] ?? '') === 'swap_fees') {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Tauschgebühren nicht gespeichert.</strong><br>Jede Zeile braucht ein Lademittel und einen Preis mit höchstens drei Nachkommastellen.</div>';
+    }
     if (isset($_GET['align_applied'])) {
         echo '<div class="uk-alert-success" uk-alert>Textausrichtung wurde zusätzlich auf '.(int)$_GET['align_applied'].' bestehende Angebotsbausteine angewendet.</div>';
     }
@@ -142,7 +145,15 @@
         foreach (\App\Services\OfferTextAlignmentService::options() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($defaultAlignForEdit,$alignKey).'>'.e($alignLabel).'</option>'; }
         echo '</select><div class="w-small w-muted">Gilt automatisch für neu eingefügte Angebotsbausteine.</div></div>';
         echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="apply_default_text_align_existing" value="1"> Diese Textausrichtung auch auf bereits vorhandene Angebotsbausteine dieses Stammdaten-Bausteins anwenden</label><div class="w-small w-muted">Bestehende Inhalte bleiben unverändert; aktualisiert wird nur die PDF-Ausrichtung.</div></div>';
-        echo '<div class="uk-width-1-1"><label>Einleitender Standardtext / Inhalt vor der Struktur</label><textarea class="uk-textarea" rows="7" name="default_content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($editBlock['default_content']).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein vor Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Variablen: <code>{customer.name}</code>, <code>{offer.number}</code>, <code>{offer.valid_until}</code>, <code>{mandant_signatur_innendienst}</code>, <code>{mandant_signatur_aussendienst}</code>, <code>{customer_salutation}</code>, <code>{customer_salutation_formal}</code>, <code>{mandant_signature}</code>. <code>{pdf_pagebreak}</code> erzeugt einen manuellen PDF-Seitenumbruch. Standard ist <code>{xyz}</code>; <code>{{xyz}}</code> bleibt kompatibel.</div></div>';
+        $defaultContentForEdit = (string)($editBlock['default_content'] ?? '');
+        if (\App\Services\OfferSwapFeeService::applies($editBlock)) {
+            // Nutzerauftrag 11.11.2026: Bausteinstandard der Tauschgebühren als Zeilen pflegbar.
+            $swapFeeState = \App\Services\OfferSwapFeeService::editorState($defaultContentForEdit, $defaults);
+            $swapFeeCatalog = \App\Services\OfferSwapFeeService::catalog(\App\Core\Database::pdo());
+            $defaultContentForEdit = $swapFeeState['text'];
+            require dirname(__DIR__).'/offers/swap-fees/form.php';
+        }
+        echo '<div class="uk-width-1-1"><label>Einleitender Standardtext / Inhalt vor der Struktur</label><textarea class="uk-textarea" rows="7" name="default_content"'.\App\Services\EditorVariableCatalogService::attributes('offer-text').'>'.e($defaultContentForEdit).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein vor Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Variablen: <code>{customer.name}</code>, <code>{offer.number}</code>, <code>{offer.valid_until}</code>, <code>{mandant_signatur_innendienst}</code>, <code>{mandant_signatur_aussendienst}</code>, <code>{customer_salutation}</code>, <code>{customer_salutation_formal}</code>, <code>{mandant_signature}</code>. <code>{pdf_pagebreak}</code> erzeugt einen manuellen PDF-Seitenumbruch. Standard ist <code>{xyz}</code>; <code>{{xyz}}</code> bleibt kompatibel.</div></div>';
         if (\App\Services\OfferPdfDocumentService::isIntroBlock($editBlock)) {
             if (!empty($tenantCooperationIntroMode)) {
                 echo '<div class="uk-width-1-1" id="cooperation-intro"><label>Textvorschlag Kooperationsvereinbarung</label>';

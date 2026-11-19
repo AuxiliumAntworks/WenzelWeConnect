@@ -1,0 +1,87 @@
+{
+  "topic": "budget-mail-bearbeiter",
+  "date": "2026-11-18",
+  "request": "Kommunikationstool über Newsletter-System: Mail an alle Budget-Bearbeiter; Einladung zur Budgetplanung mit Link als Variable",
+  "tenant_scope": "alle Mandanten mit freigeschalteter Budgetplanung (gemeinsamer Code, je Mandant eigene Empfänger); derzeit nur Wenzel",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration nicht ausgeführt, nicht produktiv abgenommen",
+  "migration": "_database/migrations/512_newsletter_budget_editor_list.sql – produktiv einzeln ausführen (2 Anweisungen), NICHT tools/migrate.php migrate",
+  "order": [
+    "512_newsletter_budget_editor_list.sql hochladen und einzeln ausführen (2× ALTER TABLE … MODIFY, nur ENUM-Werte angehängt)",
+    "Kontrolle: SHOW COLUMNS FROM newsletter_recipient_lists LIKE 'source_type' enthält budget_editors; newsletter_recipients.source enthält budget_user",
+    "Codedateien hochladen (alle Pfade unter upload_files außer tests/ und _manual/, die optional sind) – app/Services/NewsletterService.php und app/Http/Controller/NewsletterController.php gemeinsam",
+    "Abnahme: Budget-Übersicht → „Mail an Bearbeiter“; Newsletter-Übersicht zeigt Liste „Budget-Bearbeiter“ mit erwarteter Empfängerzahl; Testmail an eigene Adresse"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-mail-bearbeiter/ (Originale aller überschriebenen Dateien, SHA256SUMS; NewsletterService.php über Sicherungsskript)",
+  "tests": [
+    "tests/budget_newsletter_list_mariadb_test.php OK (isolierte MariaDB, Newsletter-Schema 276–298, produktiver FK-Stand)",
+    "tests/budget_newsletter_browser_test.cjs OK (lokale Webinstanz, 1440/390 px, drei Rollen)",
+    "Regressionen Arbeitskopie = Ausgangsstand (siehe _manual/nachweise/budget-mail-bearbeiter-20261118/)",
+    "composer check OK"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/NewsletterService.php",
+      "sha256": "619a07d7a1c36249376be93a7000bc6bbd292dab90340a741611ca9321501c62"
+    },
+    {
+      "path": "_database/migrations/512_newsletter_budget_editor_list.sql",
+      "sha256": "6d275809b37043c0929a5b31d9d416daa982ff9304c7cdae53e99010bcde4dff"
+    },
+    {
+      "path": "app/Services/BudgetNewsletterRecipients.php",
+      "sha256": "2320fe89f10407404a5195a44ae2a35613110e0129f4d286b85fbf59cccd1931"
+    },
+    {
+      "path": "app/Http/Controller/NewsletterController.php",
+      "sha256": "caaade6ad3c8967f017c3bc199ae918dca1444f112ca7eff5705589f52fb8f21"
+    },
+    {
+      "path": "app/Http/Controller/BudgetNewsletterController.php",
+      "sha256": "d02f9f5cb0a3596dd3639bead2d6a68399869c5c6127756765ac99e95fffb20b"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "70a2439eb1ebd795e9b2a9cf6ac7a504b299970a8d500c833c5847003137c3de"
+    },
+    {
+      "path": "app/Views/newsletters/campaign-edit.php",
+      "sha256": "966bb48f9f13733ae3bf9449a219b7b341e4ec862d4437bf2d3f95234489c345"
+    },
+    {
+      "path": "app/Views/newsletters/index.php",
+      "sha256": "001775aa9bc78266be0e0111ca23325ee9665018111858aa54f2e85813e337a7"
+    },
+    {
+      "path": "app/Views/newsletters/list-show.php",
+      "sha256": "54943925e07d8a29f03e76634cd724dd3dd878503e2c6b4476ccf76162874b01"
+    },
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "0be5ed79561d8668bd592c728e36cf8934db24c698ba927afc1cdc3f11bb86c1"
+    },
+    {
+      "path": "public/assets/admin/newsletters.js",
+      "sha256": "b90059340e2c38dd7b35ad19c012fc84d9a093b57fc87e8d15b8980a0f65896a"
+    },
+    {
+      "path": "_manual/budget-mail-bearbeiter.md",
+      "sha256": "647f3b1d5c177b9f73695b1111d9f3cc520c63c3472909c6b00bd3d2187ba730"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "9c19ba2ad24cb100199403a3f798d755b836607fc354fb4db9ccd3d20934ca5a"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "18da7c232f2b2ee25672c307ae013ad47aea0e6a0a028285b1259d589fd45e49"
+    },
+    {
+      "path": "tests/budget_newsletter_list_mariadb_test.php",
+      "sha256": "be275798b9c379f577a74acce12dff7b7920c5f09a0a19c2f549cf8afc71a19e"
+    },
+    {
+      "path": "tests/budget_newsletter_browser_test.cjs",
+      "sha256": "37763c325c89c0ac8bf1e24b25ed2479321a91d63fffb05c5984a5343183601d"
+    }
+  ]
+}

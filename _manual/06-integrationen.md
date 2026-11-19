@@ -7,7 +7,7 @@
 | Microsoft Entra/Graph | Login, Profil, Kalender, Kontakte, Mail lesen/senden | `curl`, OpenSSL, Entra-App, HTTPS-Redirects |
 | OneDrive | Offsite-Backup | `rclone`, geschützte Konfiguration |
 | MariaDB/MySQL | operative Datenbank | `pdo_mysql` |
-| MSSQL | externe Kontakte/Adressabgleich | `pdo_sqlsrv` oder HTTPS-Connector |
+| Translogica (MSSQL) | Adress-/Umsatzabgleich (in Vorbereitung) | `pdo_sqlsrv` (Plesk-PHP 8.5) |
 | Shipping.net | Unabhängiger Unternehmensabgleich; neuer Umsatzimport wartet auf Format | Adress-CSV, Zuordnungen, Dateirechte |
 | BMD | UID-/Adressimport | Importdateien, Cron, Dateirechte |
 | OpenAI | Kontaktdaten aus Signaturen oder kopiertem Text erkennen | optionaler Projekt-API-Key, API-Abrechnung, cURL, ausgehendes HTTPS |
@@ -105,30 +105,41 @@ Der Mandantenablauf für den PDF-Kundenversand verwendet weder den globalen `Off
 
 Die interne Information wird erst nach dem Commit über `TenantMailDelivery` und damit ausschließlich mit Absender, Reply-To, Archiv-BCC und Transport aus `tenant_mail_settings` versendet. Sie enthält den kanonischen Angebotslink der gespeicherten Mandantendomain. Globale SMTP-/Microsoft-Fallbacks und globale HTML-Vorlagen werden nicht verwendet. Die schlichte Textnachricht bleibt bis zur fachlichen Freigabe mandanteneigener HTML-Mailvorlagen verbindlich. Ungewisse Transporte werden nicht automatisch wiederholt.
 
-## MSSQL
+## MSSQL / Translogica-Zugangsdaten
 
-Direkter Modus:
+Die frühere CAS-CRM-Anbindung (`MSSQL_CONTACTS_*`, Seite „MSSQL-Datenbank“ `/system/system/mssql-contacts`, Adressjobs, Kundendaten-Vergleich `/system/tools/customer-data-compare`, Cron `public/cron/mssql-address-jobs`) wurde am 18.11.2026 auf Nutzerauftrag entfernt, ebenso ihre Tabellen (Migration 517). Details: [cas-crm-mssql-entfernung.md](cas-crm-mssql-entfernung.md).
 
-- `MSSQL_CONTACTS_MODE=sqlsrv`
-- PHP `pdo_sqlsrv`/`sqlsrv`
-- Microsoft ODBC Driver
-- Netzwerkzugriff auf den SQL Server
-- technischer Read-only-Benutzer
-
-HTTP-Modus:
-
-- `MSSQL_CONTACTS_MODE=http`
-- `MSSQL_CONTACTS_HTTP_URL`
-- starkes `MSSQL_CONTACTS_HTTP_TOKEN`
-- `curl`
+Die Verbindung zu Translogica steht in der `.env` unter `TRANSLOGICA_*` (`ENABLED`, `HOST`, `PORT`, `DATABASE`=`TL_WEU`, `USERNAME`, `PASSWORD`, `ENCRYPT`, `TRUST_SERVER_CERTIFICATE`); Muster in `_manual/env.example`. Gelesen wird sie über `App\External\TranslogicaConfig`. Voraussetzungen: PHP `pdo_sqlsrv`, Microsoft ODBC Driver 18, Netzwerkfreigabe und ein Lesebenutzer.
 
 Diagnose:
 
 ```bash
-php tools/check-mssql-drivers.php
+/opt/plesk/php/8.5/bin/php tools/check-mssql-drivers.php
 ```
 
-Adminseiten: `/admin/system/mssql-contacts` und für Sysadmins `/admin/system/mssql-drivers`. Zugangsdaten und Feldmapping stehen in `.env`; Muster siehe `_manual/env.example` und `_readme/ENV_MSSQL_CONTACTS_EXAMPLE.env`.
+Für Sysadmins zeigt `/system/system/mssql-drivers` Treiberstatus und die aktuelle Translogica-Konfiguration (ohne Passwort).
+
+## Translogica-Abgleich (Testlauf)
+
+Unter **Einstellungen → System → Translogica-Abgleich** (`/system/settings/translogica-sync`, nur aktive Sysadmins) vergleicht ein Testlauf Translogica mit WeConnect, getrennt je Mandant (Firmenzuordnung in `translogica_company_tenants`, Migration 518). Der Testlauf schreibt nichts in Kunden, Adressen, Ansprechpartner oder Zahlungsbedingungen. Die Ergebnisse stehen in `translogica_sync_runs` und `translogica_sync_run_rows`; aufbewahrt werden die letzten fünf abgeschlossenen Läufe.
+
+- „Testlauf starten“ reiht einen Lauf ein. Der Worker `public/cron/translogica-sync-worker/index.php` arbeitet ihn ab und braucht dafür eine Plesk-Aufgabe vom Typ „PHP-Skript ausführen“: jede Minute, **PHP 8.5**, Argument `--key=<System-Cron-Schlüssel>`. Nur Plesk-PHP 8.5 hat `pdo_sqlsrv`.
+- Der HTTP-Request liest Translogica nie. Es läuft höchstens ein Lauf gleichzeitig (MariaDB-Sperre). Ein Lauf ohne Rückmeldung wird nach 30 Minuten als fehlgeschlagen markiert.
+- Dauer mit echten Daten: Die Translogica-Abfragen brauchen etwa 1 s (5.545 Adressen, 15.312 Ansprechpartner), der Vergleich 0,13 s bei 68 MB Spitzenspeicher.
+- Fachregeln und Entscheidungen: `_docs/translogica-datenmodell.md`. Paketnotiz: [translogica-abgleich-testlauf.md](translogica-abgleich-testlauf.md).
+- **VIES-Prüfung der Hauptadresse (19.11.2026, Migration 520):** Nach jedem Testlauf werden UIDs ohne VIES-Ergebnis in `translogica_vies_queue` eingereiht. Derselbe Worker fragt je Aufruf höchstens 15 UIDs bzw. 40 s bei VIES ab. Die Ergebnisse stehen in `customer_vat_checks` (`check_source = 'translogica'`). Fehler werden wiederholt, zuerst nach 15 Minuten, dann mit jeweils doppeltem Abstand bis höchstens 24 Stunden. Die Seite zeigt „VIES-Prüfungen: N offen“. Erst wenn keine mehr offen sind, liefert ein neuer Testlauf das vollständige Bild. Details: [translogica-vies-abgleich.md](translogica-vies-abgleich.md).
+
+## Translogica (MSSQL) – Verbindungstest
+
+Stand 16.11.2026: Translogica läuft auf MS SQL Server `80.122.187.250\TL`, Port `51170`, Lesebenutzer `tl_reader`; die Daten liegen in der Datenbank `TL_WEU`. Erreichbar nur vom WeConnect-Host (IP-Freigabe), nicht von Arbeitsplätzen.
+
+Auf dem Server haben nur die Plesk-PHP-Versionen `sqlsrv`/`pdo_sqlsrv`, und zwar nur `/opt/plesk/php/8.5/bin/php`. Das Standard-`php` in der SSH-Shell (8.3) hat keinen SQL-Server-Treiber. Aufruf im Webroot:
+
+```bash
+/opt/plesk/php/8.5/bin/php tools/translogica-connection-test.php
+```
+
+Das Kennwort wird verdeckt abgefragt (alternativ `TL_PASSWORD` für den einzelnen Aufruf setzen). Werte lassen sich über `TL_HOST`, `TL_PORT`, `TL_DATABASE`, `TL_USER` und `TL_TIMEOUT` ändern. Das Skript liest keine `.env`, speichert nichts und führt nur lesende Abfragen aus: Serverinfo, Login und Liste der zugänglichen Datenbanken. Exit-Codes: 0 OK, 2 Port nicht erreichbar, 3 kein Treiber, 4 Anmeldung fehlgeschlagen, 5 Abfragefehler. Über das Web ist `tools/` per `.htaccess` gesperrt, zusätzlich bricht das Skript außerhalb der CLI ab.
 
 ## Shipping.net-Unternehmen und Umsätze
 

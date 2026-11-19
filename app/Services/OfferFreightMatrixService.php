@@ -116,10 +116,13 @@ final class OfferFreightMatrixService
             $copyHints = FreightMatrixRowHint::ready($pdo) && FreightMatrixRowHint::snapshotReady($pdo);
             $lineStmt = $pdo->prepare('SELECT l.*, z.zone_number, z.zone_name, r.row_label AS master_row_label, r.sort_order AS row_sort_order'.($copyHints ? ', r.hint_text AS master_hint_text' : '').' FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$lineWhereBlock.' ORDER BY COALESCE(r.sort_order,l.sort_order), l.price_row_id, COALESCE(z.sort_order,z.zone_number), l.id');
             $lineStmt->execute($lineParams);
+            $snapshotLines = $lineStmt->fetchAll();
+            // Nutzerentscheidung 12.11.2026: an offer-owned hint (migration 502) wins over the master row hint.
+            $hintByRow = $copyHints ? OfferFreightRowHint::byRow($snapshotLines) : [];
             $rowMap = [];
             $insertRow = $pdo->prepare('INSERT INTO offer_freight_matrix_rows (offer_matrix_id,source_price_row_id,row_label,pallet_count,sort_order'.($copyHints ? ',hint_text' : '').',created_at,updated_at) VALUES (:matrix_id,:source_price_row_id,:row_label,:pallet_count,:sort_order'.($copyHints ? ',:hint_text' : '').',NOW(),NOW())');
             $insertCell = $pdo->prepare('INSERT INTO offer_freight_matrix_cells (offer_matrix_id,offer_matrix_row_id,source_zone_id,source_offer_line_id,zone_no,zone_label,price,currency,created_at,updated_at) VALUES (:matrix_id,:row_id,:source_zone_id,:source_offer_line_id,:zone_no,:zone_label,:price,:currency,NOW(),NOW())');
-            foreach ($lineStmt->fetchAll() as $line) {
+            foreach ($snapshotLines as $line) {
                 $sourceRowId = (int)($line['price_row_id'] ?? 0);
                 if ($sourceRowId <= 0) { continue; }
                 if (!isset($rowMap[$sourceRowId])) {
@@ -132,7 +135,7 @@ final class OfferFreightMatrixService
                         ':sort_order'=>(int)($line['row_sort_order'] ?? $line['sort_order'] ?? 100),
                     ];
                     if ($copyHints) {
-                        $hint = FreightMatrixRowHint::clean((string)($line['master_hint_text'] ?? ''));
+                        $hint = $hintByRow[$sourceRowId] ?? '';
                         $rowParams[':hint_text'] = $hint !== '' ? $hint : null;
                     }
                     $insertRow->execute($rowParams);

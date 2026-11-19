@@ -1,0 +1,112 @@
+{
+  "topic": "ansprechpartner-zusatzfelder",
+  "date": "2026-11-19",
+  "request": "Translogica-Ansprechpartner: fehlende Felder in WeConnect anlegen und beim Abgleich befüllen; vorhandene Kontakte auffüllen",
+  "decisions": {
+    "felder": "Anrede, Titel, Hauptkontakt übernehmen; ResponsibleFor → Abteilung; FiBu → Rechnungen; neu: Mahnung, CMR-Anfrage, Zahlungsavis, Privattelefon, Sprache (alle Sprachen), E-Mail 2, Telefon 2, Niederlassung; kein Fax",
+    "telefon": "TL-Gliederung behalten, nur 00→+, (0) entfernen, Leerzeichen; unsichere Nummern unverändert + Kennzeichen „nicht international“ (Ausnahme globale Regel)",
+    "auffuellen": "leere Felder füllen; abweichend Telefon/Mobil/Privat → Telefon 2, E-Mail → E-Mail 2; sonst WeConnect bleibt, Abweichung in Notiz; Zuständigkeiten nur ergänzen",
+    "privattelefon": "nur Kontaktmaske, Kontaktliste, Outlook-Adressbuch",
+    "layout": "freigegeben 19.11.2026 (siehe _manual/ansprechpartner-zusatzfelder.md)"
+  },
+  "tenant_scope": "alle Mandanten; kein mandantenspezifischer Code",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "migration": "_database/migrations/521_customer_contact_additional_fields.sql – Inhalt einzeln ausführen (nicht tools/migrate.php migrate); additiv, ALGORITHM=INSTANT",
+  "depends_on": "translogica-vies-abgleich und translogica-detailzeile (Serverstand 19.11.2026 per Hash = lokaler Stand vor diesem Paket; die geteilten Translogica-Dateien enthalten deren Änderungen)",
+  "order": [
+    "Migration 521 einzeln ausführen (Dateien laufen auch vorher, neue Felder dann ausgeblendet)",
+    "upload_files hochladen",
+    "Ansprechpartner bearbeiten/anlegen und Kontaktliste prüfen (Desktop/Mobil)",
+    "Einstellungen → Translogica-Abgleich: Testlauf starten, Detailzeile Ansprechpartner prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-ansprechpartner-zusatzfelder/ (server-gleich-lokal/, SHA256SUMS.txt, LIESMICH.md)",
+  "tests": [
+    "tests/customer_contact_additional_fields_test.php OK (neu)",
+    "tests/customer_contact_additional_fields_browser_test.cjs OK (neu, Desktop 1280/Mobil 390)",
+    "tests/translogica_sync_comparison_test.php OK (Abschnitt 13 neu)",
+    "tests/translogica_sync_run_mariadb_test.php OK (Zusatzfelder vor/nach Migration 521)",
+    "tests/customer_contact_optional_first_name_test.php OK (angepasst)",
+    "Migration 521 zweimal auf isolierter MariaDB inkl. Kopie der Produktionstabelle OK; migrate --dry-run erkennt 521",
+    "rot wie Ausgangsstand: customer_contact_address_book_sync_test, router_declarative_permissions_test, monolith_growth_guard_test, country_picker_global_browser_test",
+    "Nicht geprüft: Zielsystem, echter Testlauf gegen Translogica, Outlook gegen Microsoft"
+  ],
+  "evidence": "_manual/nachweise/ansprechpartner-zusatzfelder-20261119/",
+  "upload_files": [
+    {
+      "path": "_database/migrations/521_customer_contact_additional_fields.sql",
+      "sha256": "1656e31d78c7e8ef617e9b73f20933344427f3c0db624ad55b78046ea8b1b0cb"
+    },
+    {
+      "path": "app/Services/ContactLanguageCatalog.php",
+      "sha256": "2bc43f4f760276a90603b7fd2a63b4f9688dae7e9a0a20058579c440fa41b05f"
+    },
+    {
+      "path": "app/Services/ContactPhoneNumber.php",
+      "sha256": "880c7d13e8f8394d9cbfe5309441ef68fad55a043610a4137e03ddcf45ae8add"
+    },
+    {
+      "path": "app/Services/CustomerContactAdditionalFields.php",
+      "sha256": "96cb144ebf988122088aa47f38cdba2c78c70870738659d48855fe7395e50020"
+    },
+    {
+      "path": "app/Services/TranslogicaContactFill.php",
+      "sha256": "f312274c8667af168ee48dfd5afc83bcffd2b64c1853b487e55407a6d2407f9d"
+    },
+    {
+      "path": "app/Http/Controller/CustomerContactController.php",
+      "sha256": "0bef0fd45b80d8434e0faccef29ba618fdf9ea9640c356bae55ab8bc2181ca84"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "d58896d1118c0333b5753e183b0d4ce2415c1bc8235744b98ac01216d5f29ac2"
+    },
+    {
+      "path": "app/Services/CustomerContactAddressBookService.php",
+      "sha256": "aa768ab727c8c3873b3a5c011a5642c2c81f57bad588efe386ddbed4be3ed291"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "36a596f7c2ad65c4809a8e3b30a4a9ad21a18bb33191ec069d76447725f55378"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncSource.php",
+      "sha256": "f33bbb8b7b1d875e4e8aef4a93d3313c00621dce1fc2bcb585672f149f668480"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "3de9d4118bb99fa2a505d60186c5c574c6d335945df489c466aacecd6bdd7fd9"
+    },
+    {
+      "path": "app/Views/customer-contacts/create.php",
+      "sha256": "23875bd60c9bcb9700a2b3ffb818e1b7178c88ec2f825136383749378e947e46"
+    },
+    {
+      "path": "app/Views/customer-contacts/edit.php",
+      "sha256": "1dc3779aa519561767df84acd97bd64213ab493f28657c745492584b61bbbfe5"
+    },
+    {
+      "path": "app/Views/customer-contacts/index.php",
+      "sha256": "95f1a43f3f9d8bdacb097d7c9736833f875932fc06775c4979a000f5d3b580c4"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-detail.php",
+      "sha256": "8f9631c3de360b0e153d4762a98e0882616c69199c92848d6280b1496569094b"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "bdf89b63678172f664217200d79978091d6ed0a0d610cc9d337e932bbf959881"
+    },
+    {
+      "path": "public/assets/admin/country-select.js",
+      "sha256": "2ae695d4a81b6997cea867d12955306854c0afa6ebeefd780593a341b9fd64f9"
+    }
+  ],
+  "not_uploaded_tests": [
+    "tests/customer_contact_additional_fields_test.php",
+    "tests/customer_contact_additional_fields_browser_test.cjs",
+    "tests/support/customer_contact_form_page.php",
+    "tests/customer_contact_optional_first_name_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_run_mariadb_test.php"
+  ]
+}

@@ -54,6 +54,8 @@ final class TenantOfferStatusTransition
         if (!isset($columns['tenant_status_revision'], $columns['updated_by'])) throw new RuntimeException('Migration 014 (Mandanten-Statusrevision) fehlt.');
         if ($newStatus === 'rejected' && array_diff(self::REJECTION_COLUMNS, array_keys($columns))) throw new RuntimeException('Spalten für Ablehnungsgründe fehlen.');
 
+        // Sperrwerte aus den Einstellungen vor der serialisierten Schreibtransaktion lesen.
+        OfferStatusService::editLocks($this->pdo);
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
         $this->pdo->beginTransaction();
         try {
@@ -70,7 +72,7 @@ final class TenantOfferStatusTransition
                 $reasonLabel = trim((string)$reason['label']);
                 if (mb_strlen($note, 'UTF-8') > 4000) $note = mb_substr($note, 0, 4000, 'UTF-8');
             }
-            $unlocking = OfferStatusService::isEditLocked($oldStatus) && !OfferStatusService::isEditLocked($newStatus);
+            $unlocking = OfferStatusService::isEditLocked($oldStatus, $this->pdo) && !OfferStatusService::isEditLocked($newStatus, $this->pdo);
             $sets = ['status=?','updated_by=?','updated_at=NOW()','tenant_status_revision=tenant_status_revision+1'];
             $values = [$newStatus, $actor];
             if ($newStatus === 'rejected') {
@@ -104,7 +106,7 @@ final class TenantOfferStatusTransition
             catch (Throwable $e) { $archiveError = $e->getMessage() !== '' ? $e->getMessage() : get_class($e); error_log('Tenant manual sent status PDF archive failed: '.get_class($e)); }
         }
         ($this->audit)('offer.status.changed', $actor, (string)$offerId, ['tenant_id'=>$tenant,'from'=>$oldStatus,'to'=>$newStatus,
-            'edit_locked'=>OfferStatusService::isEditLocked($newStatus),'approval_reset'=>$unlocking,'rejection_reason_id'=>$reasonId ?: null,
+            'edit_locked'=>OfferStatusService::isEditLocked($newStatus, $this->pdo),'approval_reset'=>$unlocking,'rejection_reason_id'=>$reasonId ?: null,
             'rejection_reason'=>$reasonLabel ?: null,'rejection_note'=>$note ?: null,'pdf_archive_error'=>$archiveError]);
         return ['error'=>'','archive_error'=>$archiveError,'archived'=>$archived,'approval_reset'=>$unlocking];
     }

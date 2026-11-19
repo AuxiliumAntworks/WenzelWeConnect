@@ -1,0 +1,526 @@
+migration;status;beleg
+001_core.sql;ANGEWENDET;Schema: 131/131 Objekte
+002_customers.sql;ANGEWENDET;Schema: 109/109 Objekte
+003_admin_area.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+004_header_branding.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+005_navbar_logo_size.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+006_offer_tool_preparation.sql;ANGEWENDET;Schema: 114/114 Objekte
+007_offer_document_blocks.sql;ANGEWENDET;Schema: 151/151 Objekte
+008_freight_tariff_matrix.sql;ANGEWENDET;Index uq_tariff_pallet_row bestimmungsgemäß durch 220 entfernt
+009_fix_offer_tariff_permissions.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+010_tariff_matrix_dimensions.sql;ANGEWENDET;Schema: 44/44 Objekte
+011_matrix_weight_range_fields.sql;NICHT EINDEUTIG;Datenprüfung
+012_offer_customer_contact.sql;ANGEWENDET;Schema: 1/1 Objekte
+013_offer_block_editor.sql;ANGEWENDET;Schema: 19/19 Objekte
+014_fix_offer_block_editor.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+015_svs_insurance_scale.sql;ANGEWENDET;Schema: 14/14 Objekte
+016_repair_block_loading.sql;NICHT EINDEUTIG;Datenprüfung
+017_offer_letterhead_pdf.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+018_pdf_margin_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+019_pdf_font_and_letterhead_pdf_engine.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+019_pdf_font_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+020_offer_block_default_values.sql;ANGEWENDET;Schema: 3/3 Objekte
+021_offer_intro_salutation_signature.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+022_freight_matrix_dimension_safety.sql;NICHT EINDEUTIG;Datenprüfung
+023_offer_pdf_footer_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+024_pdf_footer_font_size.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+025_offer_block_page_breaks.sql;ANGEWENDET;Schema: 4/4 Objekte
+026_pdf_footer_font_size_sync.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+027_custom_offer_block_types.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+028_fuel_surcharge_as_scale_block.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+029_offer_block_groups_admin.sql;NICHT EINDEUTIG;Datenprüfung
+030_wenzel_contact_images.sql;ANGEWENDET;Schema: 2/2 Objekte
+031_offer_block_group_assignment_repair.sql;NICHT EINDEUTIG;Datenprüfung
+032_wenzel_contact_signature_height.sql;STRUKTUR FEHLT;C|wenzel_contacts|signature_height_px
+033_offer_block_template_sets.sql;ANGEWENDET;Schema: 30/30 Objekte
+034_wenzel_contact_signature_height_mm.sql;ANGEWENDET;Schema: 1/1 Objekte
+035_offer_block_sectors.sql;ANGEWENDET;Schema: 13/13 Objekte
+036_offer_block_sector_multiselect.sql;ANGEWENDET;Schema: 11/11 Objekte
+037_offer_block_destinations.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+038_transit_time_service_options.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+039_pdf_list_icon_size.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+040_price_management_and_offer_mail.sql;ANGEWENDET;Schema: 56/56 Objekte
+041_central_service_options.sql;ANGEWENDET;Schema: 17/17 Objekte
+042_service_options_on_request.sql;NICHT EINDEUTIG;Datenprüfung
+043_b2c_service_reference.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+044_pdf_description_font_size.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+045_admin_block_datatype_svs_scale.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+046_kal018_settings_center_numbering.sql;NICHT ANGEWENDET;Datenprüfung
+047_text_templates_variables_alignment.sql;ANGEWENDET;Schema: 37/37 Objekte
+049_wenzel_contact_signature_offset_y_mm.sql;ANGEWENDET;Schema: 1/1 Objekte
+050_kal014_017_mail_settings_templates.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+051_smtp_mail_transport.sql;NICHT EINDEUTIG;Datenprüfung
+052_mail_settings_test_tool.sql;ANGEWENDET;Schema: 1/1 Objekte
+053_mail_log_offer_id_nullable_fix.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+054_offer_numbering_defaults_and_repair.sql;NICHT EINDEUTIG;Datenprüfung
+055_country_based_zones.sql;ANGEWENDET;Schema: 29/29 Objekte
+056_offer_block_soft_delete.sql;ANGEWENDET;Schema: 3/3 Objekte
+057_destination_slim_layout.sql;NICHT ANGEWENDET;Datenprüfung
+058_customer_cover_logo.sql;ANGEWENDET;Schema: 1/1 Objekte
+059_user_wenzel_contact_link.sql;ANGEWENDET;Schema: 2/2 Objekte
+060_destination_pdf_uikit_icons.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+061_destination_pdf_google_font_icons.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+062_pdf_toc_setting.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+063_destination_icon_uploads.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+064_sales_reminder_external_sales.sql;STRUKTUR FEHLT;"C|offers|sales_reminder_due_at; C|offers|sales_reminder_sent_at; C|offers|sales_reminder_last_error; I|offers|idx_offers_sales_reminder_due"
+064_wenzel_company_contact_required_block.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+065_wenzel_company_contact_pdf_controls.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+066_freight_zone_model_structure.sql;ANGEWENDET;Schema: 19/19 Objekte
+067_freight_loading_unit_semantics.sql;NICHT EINDEUTIG;Datenprüfung
+068_freight_zone_model_admin.sql;ANGEWENDET;Schema: 24/24 Objekte
+069_block_categories_professionalize.sql;ANGEWENDET;Schema: 5/5 Objekte
+070_merge_block_categories_into_groups.sql;ANGEWENDET;Schema: 5/5 Objekte
+071_contact_placeholder_block.sql;TEILWEISE;Datenprüfung
+072_contact_placeholder_deduplicate.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+073_contact_persons_placeholder.sql;NICHT EINDEUTIG;Datenprüfung
+074_contact_company_and_contact_persons_sources.sql;NICHT EINDEUTIG;Datenprüfung
+075_contact_persons_placeholder_source_fix.sql;NICHT EINDEUTIG;Datenprüfung
+076_customs_block_conditional_required.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+077_country_eu_flag_for_customs.sql;ANGEWENDET;Schema: 1/1 Objekte
+078_freight_spot_block.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+079_customer_numbering.sql;NICHT EINDEUTIG;Datenprüfung
+080_microsoft_graph_oauth_systemmail.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+081_offer_settings_type_compat.sql;ANGEWENDET;Schema: 1/1 Objekte
+082_microsoft_oauth_user_login.sql;ANGEWENDET;Schema: 4/4 Objekte
+083_login_logo_height_setting.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+084_offer_delivery_sales_reminder_repeat.sql;ANGEWENDET;Schema: 2/2 Objekte
+085_offer_downloaded_at.sql;STRUKTUR FEHLT;"C|offers|downloaded_at; I|offers|idx_offers_downloaded_at"
+086_customer_offer_portal.sql;ANGEWENDET;Schema: 44/44 Objekte
+087_customer_portal_action_colors.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+088_project_action_colors.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+089_customer_portal_logo_status_display.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+090_customer_portal_logo_right_header.sql;NICHT EINDEUTIG;Datenprüfung
+091_customer_portal_footer_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+092_service_options_runtime_scale.sql;ANGEWENDET;Schema: 4/4 Objekte
+093_offer_save_optional_columns_guard.sql;NICHT EINDEUTIG;Datenprüfung
+094_roles_permissions_system.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+094_wenzel_contact_structure_pdf_flags.sql;STRUKTUR TEILWEISE;"I|wenzel_contacts|idx_wenzel_contacts_area; I|wenzel_contacts|idx_wenzel_contacts_role"
+095_change_logging_rollback.sql;ANGEWENDET;Schema: 24/24 Objekte
+095_lead_001_004.sql;ANGEWENDET;Schema: 51/51 Objekte
+096_change_logging_before_save_refactor.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+096_lead_entries.sql;ANGEWENDET;Schema: 14/14 Objekte
+097_change_logging_finalize_fix.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+097_lead_outlook_calendar_sync.sql;ANGEWENDET;Schema: 22/22 Objekte
+098_global_db_audit_layer.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+098_lead_documents_reports_mail.sql;ANGEWENDET;Schema: 30/30 Objekte
+099_freight_tariff_deleted_zones_guard.sql;ANGEWENDET;Schema: 12/12 Objekte
+099_main_nav_item_spacing_setting.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+100_logistics_services_overblock.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+101_logistics_services_assignment_ui.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+102_user_invitation_mail.sql;ANGEWENDET;Schema: 14/14 Objekte
+103_customer_sales_reminder_split.sql;ANGEWENDET;Schema: 5/5 Objekte
+104_offer_statuses_admin_reminders.sql;ANGEWENDET;Schema: 13/13 Objekte
+105_offer_statuses_status_matching_v459.sql;NICHT EINDEUTIG;Datenprüfung
+106_booking_contact_placeholder.sql;NICHT EINDEUTIG;Datenprüfung
+107_contact_group_overblock.sql;NICHT EINDEUTIG;Datenprüfung
+110_booking_contact_editorial_design.sql;NICHT EINDEUTIG;Datenprüfung
+110_freight_matrix_pallet_height_and_basis_description_fix.sql;ANGEWENDET;Schema: 1/1 Objekte
+110_offer_approval_tool.sql;ANGEWENDET;Schema: 18/18 Objekte
+110_sent_offer_edit_unlock_until_next_send.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+111_offer_service_minimum_value.sql;ANGEWENDET;Schema: 1/1 Objekte
+112_global_mail_signature_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+113_offer_structure_engine.sql;ANGEWENDET;Schema: 3/3 Objekte
+114_offer_structure_rules.sql;ANGEWENDET;Schema: 13/13 Objekte
+115_offer_structure_contact_last.sql;NICHT EINDEUTIG;Datenprüfung
+116_offer_structure_order_maintenance_fix.sql;NICHT EINDEUTIG;Datenprüfung
+117_customer_vat_checks.sql;ANGEWENDET;Schema: 20/20 Objekte
+118_customer_vat_checks_comparison.sql;ANGEWENDET;Schema: 8/8 Objekte
+119_freight_zone_clipboard_import.sql;ANGEWENDET;Schema: 36/36 Objekte
+120_offer_block_structure_mapping.sql;ANGEWENDET;Schema: 1/1 Objekte
+121_warehouse_logistics_structure_mapping.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+122_warehouse_logistics_parent_numbering_fix.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+123_warehouse_logistics_canonical_structure.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+124_warehouse_logistics_offer_parent_fix.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+125_lead_appointment_location.sql;ANGEWENDET;Schema: 1/1 Objekte
+126_lead_teams_meeting.sql;ANGEWENDET;Schema: 3/3 Objekte
+127_lead_entry_results.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+128_lead_entry_comments.sql;ANGEWENDET;Schema: 15/15 Objekte
+129_public_lead_requests.sql;ANGEWENDET;Schema: 76/76 Objekte
+130_offer_service_sectors.sql;ANGEWENDET;Schema: 1/1 Objekte
+131_offer_service_sectors_code_pk_compat.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+132_lead_outlook_email_imports.sql;ANGEWENDET;Schema: 22/22 Objekte
+133_offer_service_price_modes.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+134_intermodal_route_block.sql;ANGEWENDET;Schema: 20/20 Objekte
+135_intermodal_geocode_cache.sql;STRUKTUR TEILWEISE;I|offer_intermodal_geocode_cache|idx_intermodal_geocode_updated
+136_intermodal_leaflet_osrm_nominatim.sql;ANGEWENDET;Schema: 8/8 Objekte
+137_user_signature_text.sql;ANGEWENDET;Schema: 1/1 Objekte
+138_user_signature_backfill_fallback.sql;NICHT EINDEUTIG;Datenprüfung
+139_dashboard_fuel_price_cache.sql;ANGEWENDET;Schema: 11/11 Objekte
+140_admin_header_text_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+141_lead_soft_delete.sql;STRUKTUR TEILWEISE;I|leads|idx_leads_deleted_at
+142_offer_freight_zone_amount_adjustment.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+143_offer_comment_leads.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+144_customer_default_offer_contacts.sql;ANGEWENDET;Schema: 4/4 Objekte
+145_tender_management_phase1.sql;ANGEWENDET;Schema: 110/110 Objekte
+146_tender_schema_repair_notes.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+147_tender_general_reminders.sql;ANGEWENDET;Schema: 21/21 Objekte
+148_tender_message_attachments.sql;ANGEWENDET;Schema: 15/15 Objekte
+149_user_mail_identity_reply_to_send_as.sql;ANGEWENDET;Schema: 3/3 Objekte
+150_offer_notes.sql;ANGEWENDET;Schema: 11/11 Objekte
+151_spot_price_requests_dispatcher.sql;ANGEWENDET;Schema: 32/32 Objekte
+152_spot_quick_requests_offer_takeover.sql;ANGEWENDET;Schema: 6/6 Objekte
+153_offer_soft_hide_trash.sql;ANGEWENDET;Schema: 6/6 Objekte
+154_route_distance_tool.sql;ANGEWENDET;Schema: 67/67 Objekte
+155_customer_company_relationships.sql;ANGEWENDET;Schema: 2/2 Objekte
+156_customer_address_branch_type.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+157_offer_status_waiting_approval.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+158_offer_approval_granted_notification.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+159_global_tab_design.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+160_lead_follow_up_outlook_events.sql;ANGEWENDET;Schema: 20/20 Objekte
+161_customer_request_access_tokens.sql;ANGEWENDET;Schema: 21/21 Objekte
+162_m365_multi_accounts_mailboxes.sql;ANGEWENDET;Schema: 73/73 Objekte
+163_lead_status_waiting_customer.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+164_revenue_import_and_reporting.sql;ANGEWENDET;Schema: 141/141 Objekte
+165_revenue_import_schema_repair.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+166_shippingnet_customer_and_address_numbers.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+167_shippingnet_customer_number_primary.sql;ANGEWENDET;Schema: 2/2 Objekte
+168_revenue_chart_colors.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+169_customer_create_shippingnet_schema_hardening.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+170_translogica_revenue_import_profile.sql;NICHT EINDEUTIG;Datenprüfung
+171_shippingnet_company_import.sql;ANGEWENDET;Schema: 95/95 Objekte
+172_shippingnet_company_import_automation.sql;ANGEWENDET;Schema: 64/64 Objekte
+173_monthly_vat_check_reports.sql;ANGEWENDET;Schema: 58/58 Objekte
+174_offer_pdf_archives.sql;ANGEWENDET;Schema: 6/6 Objekte
+175_monthly_vat_address_corrections.sql;ANGEWENDET;Schema: 8/8 Objekte
+176_country_regions_customer_addresses.sql;ANGEWENDET;Schema: 16/16 Objekte
+177_offer_version_families.sql;ANGEWENDET;Schema: 5/5 Objekte
+178_offer_rejection_reasons.sql;ANGEWENDET;Schema: 13/13 Objekte
+179_lead_followup_appointment_links.sql;ANGEWENDET;Schema: 8/8 Objekte
+180_lead_general_followup_links.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+181_offer_service_categories.sql;ANGEWENDET;Schema: 11/11 Objekte
+181_public_request_aviso_type.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+182_contact_data_completion.sql;ANGEWENDET;Schema: 69/69 Objekte
+183_cooperation_agreements.sql;ANGEWENDET;Schema: 20/20 Objekte
+184_lead_statuses_maintainable.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+185_cooperation_intro_template_in_intro_block.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+186_cooperation_agreement_unique_offer.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+187_contact_area_responsibilities.sql;ANGEWENDET;Schema: 14/14 Objekte
+188_offer_contact_assignment_roles.sql;ANGEWENDET;Schema: 1/1 Objekte
+189_device_pairing.sql;ANGEWENDET;Schema: 20/20 Objekte
+190_general_mail_template.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+191_user_invitation_template_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+192_system_mail_badge_weconnect.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+193_mail_template_eyebrows.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+194_dashboard_greetings.sql;ANGEWENDET;Schema: 13/13 Objekte
+195_european_holidays.sql;ANGEWENDET;Schema: 16/16 Objekte
+196_m365_mailbox_graph_id.sql;ANGEWENDET;Schema: 1/1 Objekte
+197_address_quality_markers.sql;ANGEWENDET;Schema: 12/12 Objekte
+198_customer_bmd_debitor_number.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+199_bmd_uid_import_runs.sql;ANGEWENDET;Schema: 35/35 Objekte
+200_dashboard_greeting_triggers.sql;ANGEWENDET;Schema: 5/5 Objekte
+201_normalize_legacy_country_values.sql;NICHT EINDEUTIG;Datenprüfung
+202_customer_payment_discount_tiers.sql;ANGEWENDET;Schema: 11/11 Objekte
+203_customer_payment_defaults.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+204_offer_payment_terms_block.sql;TEILWEISE;Datenprüfung
+205_offer_payment_terms_variables.sql;TEILWEISE;Datenprüfung
+206_offer_branch_recipients.sql;ANGEWENDET;Schema: 8/8 Objekte
+207_offer_terms_font_size.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+208_offer_terms_list_icon_size.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+209_offer_freight_matrix_row_spacing.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+210_offer_cover_intro_combined_default.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+211_offer_intro_instances_combined.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+212_offer_variable_brace_standard.sql;NICHT EINDEUTIG;Datenprüfung
+213_offer_public_pdf_access_log.sql;ANGEWENDET;Schema: 33/33 Objekte
+214_offer_pdf_sent_status.sql;NICHT EINDEUTIG;Datenprüfung
+215_improvement_suggestions.sql;ANGEWENDET;Schema: 27/27 Objekte
+216_sysadmin_role.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+217_improvement_suggestion_notifications.sql;ANGEWENDET;Schema: 3/3 Objekte
+218_improvement_suggestion_referrer.sql;ANGEWENDET;Schema: 2/2 Objekte
+219_admin_footer_settings.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+220_freight_matrix_weight_tiers.sql;ANGEWENDET;Schema: 5/5 Objekte
+221_improvement_suggestions_schema_repair.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+222_freight_zone_models_parcel_shipping.sql;ANGEWENDET;Schema: 2/2 Objekte
+223_improvement_suggestion_submitter_confirmation.sql;ANGEWENDET;Schema: 3/3 Objekte
+224_daily_price_offer_auto_reject.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+225_offer_customer_contacts.sql;ANGEWENDET;Schema: 13/13 Objekte
+226_payment_terms_after_offer_terms.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+227_embed_payment_terms_in_offer_conditions.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+228_offer_spot_dispatcher.sql;ANGEWENDET;Schema: 2/2 Objekte
+229_browser_test_access.sql;ANGEWENDET;Schema: 19/19 Objekte
+230_help_system.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+231_signature_settings_permission.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+232_dashboard_settings_permission.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+233_remove_external_access_allowed.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+234_mail_settings_permission.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+235_tender_permissions.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+236_fk_offers_customer.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+237_password_login_network_soft_lock.sql;ANGEWENDET;Schema: 1/1 Objekte
+238_two_factor_account_throttle.sql;ANGEWENDET;Schema: 2/2 Objekte
+239_offer_freight_snapshot_backfill.sql;ANGEWENDET;Schema: 71/71 Objekte
+240_wenzel_contacts_soft_delete.sql;STRUKTUR TEILWEISE;I|wenzel_contacts|idx_wenzel_contacts_deleted_at
+241_improvement_suggestion_replies.sql;STRUKTUR TEILWEISE;"I|improvement_suggestion_replies|fk_improvement_suggestion_replies_sender; K|improvement_suggestion_replies|fk_improvement_suggestion_replies_sender; K|improvement_suggestion_replies|fk_improvement_suggestion_replies_suggestion; R|improvement_suggestion_replies|fk_improvement_suggestion_replies_sender; R|improvement_suggestion_replies|fk_improvement_suggestion_replies_suggestion"
+242_customer_documents.sql;ANGEWENDET;Schema: 125/125 Objekte
+243_customer_document_date.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+244_customer_document_offer.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+245_customer_document_approval_mode.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+246_customer_document_versions.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+247_customer_document_pdf_password.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+248_customer_contact_address_book_sync.sql;ANGEWENDET;Schema: 17/17 Objekte
+249_customer_contact_birthday.sql;ANGEWENDET;Schema: 1/1 Objekte
+250_customer_contact_address_book_sync_repair.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+251_customer_contact_address_book_queue.sql;ANGEWENDET;Schema: 17/17 Objekte
+252_offer_service_category_warehouse.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+253_offer_service_type.sql;ANGEWENDET;Schema: 1/1 Objekte
+254_customer_address_additions.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+255_offer_multi_approval.sql;ANGEWENDET;Schema: 15/15 Objekte
+256_offer_sales_sent_notification.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+257_offer_sales_sent_notification_title.sql;NICHT ANGEWENDET;Datenprüfung
+258_system_cron_key.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+259_tender_notes.sql;STRUKTUR TEILWEISE;I|tender_notes|idx_tender_notes_updater
+260_offer_logistics_services_repeatable.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+261_load_securing_requirements.sql;ANGEWENDET;Schema: 16/16 Objekte
+262_lead_customer_address.sql;ANGEWENDET;Schema: 4/4 Objekte
+263_customer_default_delivery_equipment.sql;ANGEWENDET;Schema: 2/2 Objekte
+264_customer_order_access.sql;ANGEWENDET;Schema: 6/6 Objekte
+265_customer_address_default_loading_times.sql;ANGEWENDET;Schema: 4/4 Objekte
+266_public_request_delivery_date_mode.sql;ANGEWENDET;Schema: 1/1 Objekte
+267_customer_order_access_availability.sql;ANGEWENDET;Schema: 3/3 Objekte
+268_customer_order_access_default_stackable.sql;ANGEWENDET;Schema: 1/1 Objekte
+269_customer_reconciliation_and_tags.sql;ANGEWENDET;Schema: 95/95 Objekte
+270_customer_reconciliation_multiple_tags.sql;ANGEWENDET;Schema: 10/10 Objekte
+271_customer_reconciliation_queue.sql;ANGEWENDET;Schema: 17/17 Objekte
+272_lead_tender_link.sql;ANGEWENDET;Schema: 4/4 Objekte
+273_offer_companies.sql;ANGEWENDET;Schema: 18/18 Objekte
+274_customer_document_companies.sql;ANGEWENDET;Schema: 5/5 Objekte
+275_offer_contacts_in_base_data_and_department_order_mail.sql;ANGEWENDET;Schema: 1/1 Objekte
+276_newsletter_system.sql;ANGEWENDET;Schema: 115/115 Objekte
+277_newsletter_image_library.sql;ANGEWENDET;Schema: 17/17 Objekte
+278_newsletter_signature_block.sql;ANGEWENDET;Schema: 4/4 Objekte
+279_newsletter_scheduled_delivery.sql;ANGEWENDET;Schema: 2/2 Objekte
+280_offer_company_signatures.sql;ANGEWENDET;Schema: 4/4 Objekte
+281_offer_company_legal_contact_data.sql;ANGEWENDET;Schema: 6/6 Objekte
+282_newsletter_excel_custom_fields.sql;ANGEWENDET;Schema: 2/2 Objekte
+283_newsletter_excel_list_management.sql;TEILWEISE;"Spalten vorhanden; FK-Regeln nicht auf ON DELETE SET NULL (CASCADE/RESTRICT)"
+284_newsletter_queue_cancellation.sql;ANGEWENDET;Schema: 4/4 Objekte
+285_newsletter_queue_status_mail.sql;ANGEWENDET;Schema: 4/4 Objekte
+286_newsletter_attachment_links.sql;ANGEWENDET;Schema: 3/3 Objekte
+287_newsletter_campaign_feedback.sql;ANGEWENDET;Schema: 5/5 Objekte
+288_newsletter_campaign_templates.sql;ANGEWENDET;Schema: 15/15 Objekte
+289_newsletter_feedback_customer.sql;STRUKTUR FEHLT;"C|newsletter_deliveries|customer_id; C|newsletter_deliveries|customer_linked_at; C|newsletter_deliveries|customer_linked_by; I|newsletter_deliveries|idx_newsletter_delivery_customer; K|newsletter_deliveries|fk_newsletter_delivery_customer; R|newsletter_deliveries|fk_newsletter_delivery_customer"
+290_newsletter_system_recipient_mode.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+291_newsletter_system_source_links.sql;ANGEWENDET;Schema: 12/12 Objekte
+292_newsletter_campaign_cc_bcc.sql;ANGEWENDET;Schema: 2/2 Objekte
+293_newsletter_campaign_unique_lead.sql;ANGEWENDET;Schema: 1/1 Objekte
+294_newsletter_campaign_soft_delete.sql;ANGEWENDET;Schema: 6/6 Objekte
+295_newsletter_global_attachments.sql;ANGEWENDET;Schema: 41/41 Objekte
+296_customer_address_weekday_loading_windows.sql;ANGEWENDET;Schema: 6/6 Objekte
+297_newsletter_template_categories.sql;ANGEWENDET;Schema: 1/1 Objekte
+298_newsletter_attachment_categories.sql;ANGEWENDET;Schema: 27/27 Objekte
+299_user_preferences.sql;ANGEWENDET;Schema: 8/8 Objekte
+300_lead_customer_mail_drafts.sql;ANGEWENDET;Schema: 1/1 Objekte
+301_system_mail_footer_website.sql;NICHT EINDEUTIG;Datenprüfung
+302_customer_offer_analytics_permission.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+303_offer_shippingnet_order_number.sql;STRUKTUR FEHLT;"C|offers|shippingnet_order_number; I|offers|idx_offers_shippingnet_order_number"
+304_offer_sea_freight_block.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+305_offer_sea_freight_category.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+306_customer_form_price_lists_and_load_items.sql;ANGEWENDET;Schema: 91/91 Objekte
+307_load_equipment_categories.sql;ANGEWENDET;Schema: 2/2 Objekte
+308_transport_vehicles.sql;ANGEWENDET;Schema: 18/18 Objekte
+309_transport_securing_profile.sql;ANGEWENDET;Schema: 4/4 Objekte
+310_sales_assignment_requests.sql;ANGEWENDET;Schema: 20/20 Objekte
+311_shippingnet_address_reconciliation.sql;ANGEWENDET;Schema: 18/18 Objekte
+312_offer_contact_pdf_roles.sql;ANGEWENDET;Schema: 1/1 Objekte
+313_offer_booking_fallback_text.sql;ANGEWENDET;Schema: 1/1 Objekte
+314_intermodal_fixed_connections.sql;ANGEWENDET;Schema: 23/23 Objekte
+315_intermodal_wiencont_position.sql;NICHT EINDEUTIG;Datenprüfung
+316_intermodal_segment_status.sql;ANGEWENDET;Schema: 1/1 Objekte
+317_intermodal_wiencont_current_position.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+318_tender_portals.sql;ANGEWENDET;Schema: 27/27 Objekte
+319_customer_address_maps.sql;ANGEWENDET;Schema: 16/16 Objekte
+320_lead_address_maps.sql;ANGEWENDET;Schema: 7/7 Objekte
+321_lead_sales_potential.sql;ANGEWENDET;Schema: 3/3 Objekte
+322_improvement_reply_images.sql;ANGEWENDET;Schema: 1/1 Objekte
+323_department_area_leaders.sql;ANGEWENDET;Schema: 14/14 Objekte
+324_department_area_assignment.sql;ANGEWENDET;Schema: 9/9 Objekte
+325_tender_analytics_permission.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+326_customer_uid_absence_reason.sql;ANGEWENDET;Schema: 1/1 Objekte
+327_lead_report_options.sql;ANGEWENDET;Schema: 1/1 Objekte
+328_deactivate_unlinked_customers.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+329_lead_notification_queue.sql;ANGEWENDET;Schema: 13/13 Objekte
+330_monthly_vat_country_scopes.sql;ANGEWENDET;Schema: 6/6 Objekte
+331_wenzel_contact_secondary_email.sql;ANGEWENDET;Schema: 1/1 Objekte
+332_tender_categories.sql;ANGEWENDET;Schema: 1/1 Objekte
+333_tender_category_catalog.sql;ANGEWENDET;Schema: 6/6 Objekte
+334_lead_sales_opportunity.sql;ANGEWENDET;Schema: 2/2 Objekte
+335_offer_sales_potential.sql;ANGEWENDET;Schema: 3/3 Objekte
+336_offer_sales_potential_permission.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+337_offer_external_order_numbers.sql;ANGEWENDET;Schema: 1/1 Objekte
+338_tender_sales_potential.sql;ANGEWENDET;Schema: 3/3 Objekte
+339_tender_sales_potential_permission.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+340_tenant_administration.sql;ANGEWENDET;Schema: 260/260 Objekte
+341_tenant_registry_sysadmins.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+342_shared_tenant_entry_domains.sql;ANGEWENDET;Schema: 1/1 Objekte
+343_tenant_sysadmin_administration.sql;ANGEWENDET;Schema: 2/2 Objekte
+344_tenant_design_patterns.sql;ANGEWENDET;Schema: 54/54 Objekte
+345_tenant_menu_structure.sql;ANGEWENDET;Schema: 27/27 Objekte
+346_tenant_customer_defaults.sql;ANGEWENDET;Schema: 30/30 Objekte
+347_tenant_setup_templates.sql;ANGEWENDET;Schema: 27/27 Objekte
+348_customer_default_base.sql;ANGEWENDET;Schema: 29/29 Objekte
+349_tenant_company_contacts.sql;ANGEWENDET;Schema: 44/44 Objekte
+350_wecombi_company_assignment.sql;ANGEWENDET;Schema: 9/9 Objekte
+351_customer_address_loading_note.sql;ANGEWENDET;Schema: 2/2 Objekte
+352_contact_department_roles.sql;ANGEWENDET;Schema: 11/11 Objekte
+353_offer_service_per_booking.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+354_tenant_warehouse_catalogs.sql;ANGEWENDET;Schema: 28/28 Objekte
+355_offer_tenant_ownership.sql;ANGEWENDET;Schema: 9/9 Objekte
+356_loading_meter_equipment.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+357_ai_request_logs.sql;ANGEWENDET;Schema: 20/20 Objekte
+358_ai_settings_longtext.sql;ANGEWENDET;Schema: 1/1 Objekte
+359_offer_ai_assistant_note.sql;ANGEWENDET;Schema: 1/1 Objekte
+360_spot_price_request_messages.sql;ANGEWENDET;Schema: 11/11 Objekte
+361_spot_price_request_conversation_completion.sql;ANGEWENDET;Schema: 9/9 Objekte
+362_customer_address_name_addition.sql;ANGEWENDET;Schema: 1/1 Objekte
+363_customer_types.sql;ANGEWENDET;Schema: 7/7 Objekte
+364_customer_types_existing_companies.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+365_mail_logs.sql;ANGEWENDET;Schema: 17/17 Objekte
+366_global_sysadmin_actors.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+367_tenant_tender_portals_reminders.sql;ANGEWENDET;Schema: 29/29 Objekte
+368_tenant_tender_customer_contacts.sql;ANGEWENDET;Schema: 7/7 Objekte
+369_workflow_approval_requirements.sql;ANGEWENDET;Schema: 17/17 Objekte
+370_tender_optional_approval.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+371_user_device_authentication_policy.sql;ANGEWENDET;Schema: 1/1 Objekte
+372_tender_submission_preferences.sql;ANGEWENDET;Schema: 7/7 Objekte
+373_tenant_mail_templates.sql;ANGEWENDET;Schema: 24/24 Objekte
+374_tender_overview_deliveries.sql;ANGEWENDET;Schema: 20/20 Objekte
+375_global_mail_footers.sql;ANGEWENDET;Schema: 16/16 Objekte
+376_user_tender_original_documents_policy.sql;ANGEWENDET;Schema: 1/1 Objekte
+377_tender_result_text.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+378_tender_trash.sql;ANGEWENDET;Schema: 10/10 Objekte
+379_tenant_offer_numbering_defaults.sql;ANGEWENDET;Schema: 7/7 Objekte
+380_tenant_mail_configuration.sql;ANGEWENDET;Schema: 37/37 Objekte
+381_tenant_design_parameters.sql;ANGEWENDET;Schema: 32/32 Objekte
+382_tenant_mail_releases.sql;ANGEWENDET;Schema: 19/19 Objekte
+383_tenant_m365_sender_grants.sql;ANGEWENDET;Schema: 16/16 Objekte
+384_tenant_newsletter_policy.sql;STRUKTUR TEILWEISE;Tabellen (Zeilen 1-50) vorhanden, ALTER-Teil ab Zeile 51 fehlt: "C|newsletter_campaign_templates|tenant_id; C|newsletter_campaign_templates|tenant_owner; C|newsletter_recipient_lists|tenant_id; C|newsletter_campaigns|tenant_id; C|newsletter_campaigns|dispatch_kind; C|newsletter_campaigns|dispatch_actor_id"
+385_tenant_sms.sql;ANGEWENDET;Schema: 70/70 Objekte
+386_lead_tenant_ownership.sql;ANGEWENDET;Schema: 9/9 Objekte
+386_tenant_brand_media.sql;ANGEWENDET;Schema: 22/22 Objekte
+387_user_primary_tenant.sql;ANGEWENDET;Schema: 16/16 Objekte
+388_lead_microsoft_bindings.sql;ANGEWENDET;Schema: 38/38 Objekte
+389_lead_microsoft_runtime_context.sql;ANGEWENDET;Schema: 2/2 Objekte
+390_lead_mail_source_context.sql;ANGEWENDET;Schema: 2/2 Objekte
+391_lead_newsletter_ownership.sql;ANGEWENDET;Schema: 15/15 Objekte
+392_lead_microsoft_unicode.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+393_offer_sales_notice_batches.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+394_lead_microsoft_mailbox_ownership.sql;ANGEWENDET;Schema: 24/24 Objekte
+395_tenant_internal_contact_settings.sql;ANGEWENDET;Schema: 22/22 Objekte
+396_tenant_customer_payment_terms.sql;ANGEWENDET;Schema: 68/68 Objekte
+397_customer_insurance_prohibition.sql;ANGEWENDET;Schema: 2/2 Objekte
+398_offer_service_groups.sql;ANGEWENDET;Schema: 17/17 Objekte
+399_offer_basis_sector.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+400_offer_ftl_price_list.sql;ANGEWENDET;Insert-Schlüssel vorhanden
+401_offer_service_aviso_time_slot.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+401_repair_ftl_price_list_block_type.sql;NICHT EINDEUTIG;Datenprüfung
+402_customer_offer_delivery_preference.sql;ANGEWENDET;Schema: 1/1 Objekte
+403_device_registration_requests.sql;ANGEWENDET;Schema: 31/31 Objekte
+404_offer_service_freight_surcharge.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+405_parcel_country_matrix_layout.sql;ANGEWENDET;Schema: 2/2 Objekte
+406_parcel_island_surcharge.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+407_system_news.sql;ANGEWENDET;Schema: 40/40 Objekte
+408_offer_freight_bulkiness.sql;ANGEWENDET;Schema: 1/1 Objekte
+409_offer_framework_agreements.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+410_customer_tender_originals.sql;ANGEWENDET;Schema: 54/54 Objekte
+411_offer_service_piece_goods_scope.sql;ANGEWENDET;Schema: 1/1 Objekte
+412_offer_service_sms.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+413_offer_creation_templates.sql;ANGEWENDET;Schema: 3/3 Objekte
+414_offer_pdf_templates.sql;ANGEWENDET;Schema: 10/10 Objekte
+414_system_news_link.sql;ANGEWENDET;Schema: 1/1 Objekte
+415_customer_advisor_labels.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+416_full_load_labels.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+417_offer_pdf_template_layout.sql;ANGEWENDET;Schema: 1/1 Objekte
+418_offer_template_letterheads.sql;ANGEWENDET;Schema: 13/13 Objekte
+419_offer_cover_position_layout.sql;ANGEWENDET;Schema: 1/1 Objekte
+420_offer_intro_layout_validity.sql;ANGEWENDET;Schema: 2/2 Objekte
+421_offer_heading_typography.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+422_offer_cover_customer_name_weight.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+423_daily_offer_cover_heading.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+423_offer_repeat_page_heading.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+424_daily_offer_cover_typography.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+425_daily_cover_company_lines.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+426_daily_cover_company_separators.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+427_public_request_goods_return.sql;ANGEWENDET;Schema: 1/1 Objekte
+428_daily_offer_company_section.sql;ANGEWENDET;Schema: 1/1 Objekte
+429_offer_pdf_contact_visibility.sql;ANGEWENDET;Schema: 1/1 Objekte
+430_daily_cover_title_content_heading.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+431_freight_matrix_price_basis.sql;ANGEWENDET;Schema: 2/2 Objekte
+432_offer_sales_order_mail_default.sql;ANGEWENDET;Schema: 2/2 Objekte
+433_offer_contact_pdf_defaults.sql;ANGEWENDET;Schema: 1/1 Objekte
+434_daily_offer_validity_range.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+435_offer_pdf_intro_content.sql;ANGEWENDET;Schema: 1/1 Objekte
+436_daily_offer_repeat_page_heading.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+437_daily_offer_compact_colli_layout.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+438_customer_document_responsible_user.sql;ANGEWENDET;Schema: 1/1 Objekte
+439_annual_offer_cover_sections.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+440_annual_offer_processor_label.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+441_annual_intro_contact_layout.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+442_annual_intro_title_divider.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+443_annual_cover_customer_logo_gap.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+444_offer_company_footer_spacing.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+445_daily_offer_line_styles.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+446_annual_number_sequences.sql;ANGEWENDET;Schema: 13/13 Objekte
+447_offer_all_block_heading_lines.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+448_offer_service_collection_amount.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+449_tenant_cooperation_intro_settings.sql;ANGEWENDET;Schema: 27/27 Objekte
+450_daily_cover_processor_label.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+451_annual_intro_payment_terms.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+452_cooperation_mail_deliveries.sql;ANGEWENDET;Schema: 24/24 Objekte
+453_tenant_document_action_permission_audit.sql;ANGEWENDET;Schema: 20/20 Objekte
+454_customer_document_review_notifications.sql;ANGEWENDET;Schema: 23/23 Objekte
+455_customer_document_completion.sql;ANGEWENDET;Schema: 70/70 Objekte
+456_customer_document_tenant_ownership.sql;ANGEWENDET;Schema: 2/2 Objekte
+457_offer_structure_block_insert_defaults.sql;ANGEWENDET;Schema: 8/8 Objekte
+458_offer_service_goods_value.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+459_offer_service_package.sql;ANGEWENDET;Schema: 1/1 Objekte
+460_offer_service_custom_parameters.sql;ANGEWENDET;Schema: 1/1 Objekte
+461_customer_address_map_tenant_ownership.sql;ANGEWENDET;Schema: 12/12 Objekte
+462_customer_address_map_write_receipts.sql;ANGEWENDET;Schema: 13/13 Objekte
+463_offer_service_sections.sql;ANGEWENDET;Schema: 1/1 Objekte
+464_public_transport_orders.sql;ANGEWENDET;Schema: 24/24 Objekte
+465_customer_time_slot_booking_links.sql;ANGEWENDET;Schema: 2/2 Objekte
+466_customer_document_order_form_settings.sql;ANGEWENDET;Schema: 2/2 Objekte
+467_customer_transport_prices.sql;ANGEWENDET;Schema: 10/10 Objekte
+468_european_holiday_ai.sql;ANGEWENDET;Schema: 21/21 Objekte
+469_freight_converter_storage.sql;ANGEWENDET;Schema: 35/35 Objekte
+470_freight_converter_templates.sql;ANGEWENDET;Schema: 7/7 Objekte
+471_freight_converter_document_templates.sql;ANGEWENDET;Schema: 9/9 Objekte
+472_tenant_toll_settings.sql;ANGEWENDET;Schema: 28/28 Objekte
+473_official_toll_tariffs.sql;ANGEWENDET;Schema: 41/41 Objekte
+474_customer_route_toll_vehicle.sql;ANGEWENDET;Schema: 3/3 Objekte
+475_offer_acceptance_signature.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+476_offer_acceptance_contact.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+477_tenant_area_releases.sql;ANGEWENDET;Schema: 38/38 Objekte
+478_tenant_domains.sql;ANGEWENDET;Schema: 17/17 Objekte
+479_tenant_area_release_audit_setup.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+480_customer_master_audit.sql;ANGEWENDET;Schema: 19/19 Objekte
+481_tenant_area_release_audit_adopt.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+482_tenant_start_values.sql;ANGEWENDET;Schema: 15/15 Objekte
+483_intermodal_included_services.sql;ANGEWENDET;Schema: 13/13 Objekte
+484_intermodal_cancellation_fees_block.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+485_intermodal_cancellation_fees_editor.sql;NICHT EINDEUTIG;Datenprüfung
+486_intermodal_service_surcharges.sql;ANGEWENDET;Schema: 1/1 Objekte
+487_tenant_price_request_rights.sql;ANGEWENDET;Schema: 22/22 Objekte
+488_offer_pdf_template_key_per_tenant.sql;ANGEWENDET;Schema: 1/1 Objekte
+489_offer_validity_revocable.sql;ANGEWENDET;Schema: 5/5 Objekte
+490_offer_tender_delete_permissions.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+491_freight_matrix_row_hints.sql;ANGEWENDET;Schema: 2/2 Objekte
+491_offer_trash_permission.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+492_user_account_links.sql;ANGEWENDET;Schema: 43/43 Objekte
+493_wecombi_offer_administration_w_moritz.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+494_tenant_offer_trash.sql;ANGEWENDET;Schema: 17/17 Objekte
+495_offer_payment_terms_override.sql;ANGEWENDET;Schema: 4/4 Objekte
+496_acceptance_signature_not_validation_relevant.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+497_customs_block_repeatable.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+498_offer_pdf_interleaf_title_size.sql;ANGEWENDET;Schema: 1/1 Objekte
+499_offer_contact_warehouse_role.sql;ANGEWENDET;Schema: 1/1 Objekte
+500_offer_swap_fees_default_rows.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+501_offer_price_increase_runs.sql;ANGEWENDET;Schema: 28/28 Objekte
+502_offer_freight_line_row_hints.sql;ANGEWENDET;Schema: 1/1 Objekte
+503_tenant_company_contact_graphics.sql;ANGEWENDET;Schema: 19/19 Objekte
+504_offer_status_prepared_edit_lock.sql;ANGEWENDET;Schema: 2/2 Objekte
+505_lead_additional_contacts.sql;ANGEWENDET;Schema: 14/14 Objekte
+506_budget_planning.sql;ANGEWENDET;Schema: 127/127 Objekte
+507_offer_freight_matrix_cell_row_relink.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+508_budget_departments_wenzel.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+509_budget_plan_notes.sql;ANGEWENDET;Schema: 7/7 Objekte
+510_budget_reset_test_plan_wien_west_2027.sql;ANGEWENDET;Endstand bzw. Datenprüfung
+511_budget_help_document.sql;NICHT AUSGEFÜHRT;neu bereitgestellt 18.11.2026, Tabellen fehlen

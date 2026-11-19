@@ -16,11 +16,11 @@ foreach($tokens as $i=>$token){
 completionAssert($functions===['wenzel_render_static_500_page'],'Domain globals must not return to the frontcontroller');
 completionAssert(!is_file($root.'/app/Services/RouteHandlerService.php') && !(glob($root.'/app/Services/RouteHandlers/*.php')?:[]),'Transitional route dispatcher and handlers must stay removed');
 completionAssert(!is_file($root.'/app/Admin/RevenueModule.php'),'Revenue must use named controller actions');
-foreach(['help/index','help/article','system/build-check','system/customer-data-compare','system/mssql-contacts','system/monthly-vat-check','system/improvement-suggestions','settings/tariff-matrix','settings/blocks','settings/mail','offers/block-edit','offers/show','offers/form','offers/freight','revenue/overview','revenue/bookings','revenue/customer-mappings'] as $view){
+foreach(['help/index','help/article','system/build-check','system/monthly-vat-check','system/improvement-suggestions','settings/tariff-matrix','settings/blocks','settings/mail','offers/block-edit','offers/show','offers/form','offers/freight','revenue/overview','revenue/bookings','revenue/customer-mappings'] as $view){
     $source=file_get_contents($root.'/app/Views/'.$view.'.php');
     completionAssert(!preg_match('/Database::|->(?:query|prepare|execute|exec)\s*\(/',$source),'Prepare database values before rendering '.$view);
 }
-foreach(['RevenuePageService','RevenueFileComparisonService','TenderPageService','TenderPublicRequestActionService','OfferBlockEditSupplementService','FreightMatrixPageDataService','AdminFilterMemoryService','PaginationService','SettingsReader','CronAccessService','MssqlContactsPageService'] as $service){
+foreach(['RevenuePageService','RevenueFileComparisonService','TenderPageService','TenderPublicRequestActionService','OfferBlockEditSupplementService','FreightMatrixPageDataService','AdminFilterMemoryService','PaginationService','SettingsReader','CronAccessService'] as $service){
     $source=file_get_contents($root.'/app/Services/'.$service.'.php');
     completionAssert(!preg_match('/\$_(?:GET|POST|REQUEST|SERVER|SESSION|FILES)\b|Database::pdo\s*\(|\b(?:header|redirect|http_response_code)\s*\(/',$source),'Explicit inputs and connection required: '.$service);
 }

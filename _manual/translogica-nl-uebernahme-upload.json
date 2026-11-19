@@ -1,0 +1,44 @@
+{
+  "topic": "translogica-nl-uebernahme",
+  "date": "2026-11-19",
+  "status": "hochgeladen (Server-Hash 19.11.2026 = Manifest), nicht produktiv abgenommen; Folgestand siehe translogica-unstrittig-upload.json",
+  "request": "TL 209367: WeConnect-Niederlassung an der VIES-Adresse wird Hauptadresse; Niederlassungen nicht doppelt",
+  "decisions": {
+    "niederlassung": "wird Hauptadresse, Zuordnungen gehen an die Hauptadresse, NL-Datensatz entfällt",
+    "doppelt": "bisherige Hauptadresse = TL-Adresse → eine Niederlassung, TL-verknüpft",
+    "uid": "andere UID unter derselben TL-Nummer → Prüffall (bestehend)",
+    "anzeige": "Zeile in Spalte „Rolle“, Kategorie bleibt „VIES abweichend“",
+    "mandanten": "alle Mandanten"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "0cdc894658f87e1a050072ac61601b0f4953670d99ecdb65765ec41983784c9d"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "ec6f0d63876286e70409df8074d59095ec27b54c3b228fe5349aa2fe7a6e5943"
+    },
+    {
+      "path": "tests/translogica_vies_spelling_rule_test.php",
+      "sha256": "31d4db26c510523e7b80e14121a44a95d6204ee41072b0353c81ea693b9d5108"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Dateien hochladen",
+    "Neuen Testlauf starten, TL 209367 in „VIES abweichend“ prüfen"
+  ],
+  "depends_on": "Paket translogica-vies-schreibweise (online, Hash geprüft)",
+  "tests": [
+    "tests/translogica_vies_spelling_rule_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/translogica_sync_report_mariadb_test.php",
+    "composer check"
+  ],
+  "visual_check": "Desktop 1440 / Mobil 390, kein horizontaler Scroll; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-nl-uebernahme/ (Hashgleichheit Server/Projekt geprüft)",
+  "evidence": "_manual/nachweise/translogica-vies-schreibweise-20261119/ (uebernahme-nl-*.png, tests-nl-uebernahme.txt)"
+}

@@ -64,7 +64,9 @@
         }).filter(Boolean).join(' ') || (side === 'sender' ? 'Absender offen' : 'Empfänger offen');
       }
       function updateSummary() {
-        summary.textContent = routeSide('sender') + ' → ' + routeSide('recipient');
+        // Komplettladung „vice versa“: Doppelpfeil im Relationstitel (Nutzerentscheidung 11.11.2026).
+        var viceVersa = isFtl && relation.querySelector('[name$="[vice_versa]"]');
+        summary.textContent = routeSide('sender') + (viceVersa && viceVersa.checked ? ' ↔ ' : ' → ') + routeSide('recipient');
         if (priceSummary) {
           var total = 0;
           var hasPrice = false;
@@ -76,6 +78,11 @@
             total += decimal(price.value) * (count > 0 ? count : 1);
             hasPrice = true;
           });
+          // Mautkosten je Relation zählen einmal zum Relationspreis (Nutzerauftrag 11.11.2026),
+          // außer sie werden extra als „zzgl. Mautkosten“ ausgewiesen.
+          var tollExtra = relation.querySelector('.js-ftl-toll-extra');
+          var toll = tollExtra && tollExtra.checked ? 0 : decimal(relation.querySelector('.js-ftl-toll') && relation.querySelector('.js-ftl-toll').value);
+          if (toll > 0) { total += toll; hasPrice = true; }
           priceSummary.textContent = 'Preis der Relation: ' + (hasPrice ? total.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €' : '—');
         }
       }

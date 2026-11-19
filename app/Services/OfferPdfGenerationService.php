@@ -124,6 +124,7 @@ final class OfferPdfGenerationService
         $htmlBuiltAt = microtime(true);
         self::debugLog('PDF HTML ready offer '.(int)($offer['id'] ?? 0).': '.number_format($htmlBuiltAt - $renderStartedAt, 3, '.', '').'s; html='.strlen($html).' bytes; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
 
+        OfferPdfCompanyGraphics::register($mpdf, (array)($rows['_contactPresentation']['company']['graphics'] ?? []), $html);
         $binary = self::writeHtmlSafely($mpdf, $html, static fn() => AddressMapPdfService::appendToOffer($pdo, $mpdf, (int)$offer['id']));
         $renderSeconds = microtime(true) - $renderStartedAt;
         if ($renderSeconds >= 8.0) {

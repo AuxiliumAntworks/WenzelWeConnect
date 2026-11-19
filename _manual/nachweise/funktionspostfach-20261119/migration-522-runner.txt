@@ -1,0 +1,5 @@
+status: {"pending":[{"migration":"522_customer_contact_function_mailbox.sql","path":"\/private\/tmp\/claude-501\/-Volumes-Daten-HD-Wenzel-Kalkulation-Programmierung-Wenzel-WeConnect\/dec3b513-b373-48c1-a59f-215452975d93\/scratchpad\/wc\/_database\/migrations\/522_customer_contact_function_mailbox.sql","checksum":"86091c00cb41408c441e1e284b84879d19e7bd31c57ff36a573aaeeab916d69c"}],"applied":[]}
+dry-run: [{"migration":"522_customer_contact_function_mailbox.sql","execution_ms":0}]
+run: [{"migration":"522_customer_contact_function_mailbox.sql","execution_ms":58}]
+cols: ["is_function_mailbox","function_label"]
+status after: {"pending":[],"applied":{"522_customer_contact_function_mailbox.sql":{"checksum":"86091c00cb41408c441e1e284b84879d19e7bd31c57ff36a573aaeeab916d69c","batch":1,"execution_ms":58,"executed_at":"2026-11-19 12:01:32"}}}

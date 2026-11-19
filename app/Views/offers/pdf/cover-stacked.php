@@ -14,6 +14,11 @@ $numberSize=\App\Services\OfferPdfCoverLayout::numberFontSize($coverLayout);
 $customHeading=\App\Services\OfferPdfCoverArrangement::customHeading($coverLayout);
 $logoTopLeft=\App\Services\OfferPdfCoverArrangement::logoTopLeft($coverLayout);
 $withCompany=\App\Services\OfferPdfCoverArrangement::withCompany($coverLayout);
+// 12.11.2026: customer contacts move from below the customer name into their own right column „Ansprechpartner“.
+$withContacts=\App\Services\OfferPdfCoverArrangement::withContacts($coverLayout);
+$contactNames=[];
+if($withContacts)[$customerLines,$contactNames]=\App\Services\OfferPdfCoverArrangement::splitCustomerLines(is_array($customerLines??null)?$customerLines:[],(int)($customerNameLineCount??count($customerLines??[])));
+$rightColumn=$withCompany||$withContacts;
 $logoStyle=\App\Services\OfferCustomerLogoService::imageStyle($customerLogoLimits??\App\Services\OfferCustomerLogoService::limits());
 if(!empty($pageHeadingDeferred))echo \App\Services\OfferPdfPageHeading::deferredSwitchHtml();
 if($customHeading) {
@@ -39,15 +44,16 @@ $partyLine=static function(string $line,bool $bold)use($escape):string {
     return '<div style="font-size:10pt;line-height:1.2;margin:0;padding:0;'.($bold?'font-weight:bold;':'').'">'.$escape($line).'</div>';
 };
 $companyColumn='';
-if($withCompany) {
-    // "zwischen" / "und" on one line above one continuous divider; the company column starts at its stored left position.
+if($rightColumn) {
+    // "zwischen" / "und" (or "Kunde" / "Ansprechpartner") on one line above one continuous divider; the right column starts at its stored left position.
     $customerColumnWidth=$mm(max(10,\App\Services\OfferPdfCoverArrangement::companyLeftMm($coverLayout)-(float)$coverLayout['left_mm']));
     $cell='padding:0;margin:0;vertical-align:top;';
     echo '<table class="cover-parties-labels" style="width:100%;border-collapse:collapse;margin:0;padding:0;" cellpadding="0" cellspacing="0"><tr>'
-        .'<td style="'.$cell.'width:'.$customerColumnWidth.';font-size:8pt;line-height:1.2;">'.$escape(\App\Services\OfferPdfCoverArrangement::label($coverLayout,'parties_customer_label')).'</td>'
-        .'<td style="'.$cell.'font-size:8pt;line-height:1.2;">'.$escape(\App\Services\OfferPdfCoverArrangement::label($coverLayout,'parties_company_label')).'</td></tr></table>'
+        .'<td style="'.$cell.'width:'.$customerColumnWidth.';font-size:8pt;line-height:1.2;">'.$escape(\App\Services\OfferPdfCoverArrangement::label($coverLayout,$withContacts?'parties_contacts_customer_label':'parties_customer_label')).'</td>'
+        .'<td style="'.$cell.'font-size:8pt;line-height:1.2;">'.$escape(\App\Services\OfferPdfCoverArrangement::label($coverLayout,$withContacts?'parties_contacts_label':'parties_company_label')).'</td></tr></table>'
         .'<div class="cover-divider" style="margin:2mm 0 0;padding-bottom:2mm;"></div>';
-    foreach(($companyLines??[]) as $index=>$line)$companyColumn.=$partyLine((string)$line,$index===0&&\App\Services\OfferPdfCoverLayout::customerNameBold($coverLayout));
+    if($withContacts)foreach($contactNames as $line){if(trim((string)$line)!=='')$companyColumn.=$partyLine((string)$line,true);}
+    else foreach(($companyLines??[]) as $index=>$line)$companyColumn.=$partyLine((string)$line,$index===0&&\App\Services\OfferPdfCoverLayout::customerNameBold($coverLayout));
     echo '<table class="cover-parties" style="width:100%;border-collapse:collapse;margin:0;padding:0;" cellpadding="0" cellspacing="0"><tr><td style="'.$cell.'width:'.$customerColumnWidth.';">';
 } elseif($labeledSections)$sectionLabel('Kunde');
 if(!$labeledSections && !$logoTopLeft && !empty($customerLogoPath)) {
@@ -62,7 +68,7 @@ foreach(($customerLines??[]) as $index=>$line) {
 foreach(($addressParts??[]) as $line) {
     if(trim((string)$line)!=='')echo '<div style="font-size:10pt;line-height:1.2;margin:0;padding:0;">'.$escape($line).'</div>';
 }
-if($withCompany)echo '</td><td style="'.$cell.'">'.$companyColumn.'</td></tr></table>';
+if($rightColumn)echo '</td><td style="'.$cell.'">'.$companyColumn.'</td></tr></table>';
 if($labeledSections && !$logoTopLeft && !empty($customerLogoPath)) {
     $logoGap=$mm($coverLayout['customer_logo_gap_mm']??0);
     echo '<div style="font-size:0;line-height:0;margin:0;padding:'.$logoGap.' 0 0;"><img src="'.$escape($customerLogoPath).'" alt="Kundenlogo" style="'.$logoStyle.'"></div>';

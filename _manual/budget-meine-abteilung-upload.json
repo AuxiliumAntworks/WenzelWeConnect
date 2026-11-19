@@ -1,0 +1,41 @@
+{
+  "topic": "budget-meine-abteilung",
+  "date": "2026-11-18",
+  "request": "Budget-Übersicht: Einträge, für die der angemeldete Benutzer verantwortlich ist, hervorheben",
+  "tenant_scope": "Mandanten mit Budgetplanung (derzeit Wenzel)",
+  "decisions": "verantwortlich = als Bearbeiter zugeordnet; Darstellung hellblau (wc-record-highlight) + Badge „Meine Abteilung“ (Nutzerfreigabe 18.11.2026)",
+  "status": "bereitgestellt, nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "overview.php und budget-planning.css hochladen",
+    "Übersicht normal neu laden (CSS-Version per Inhalts-Hash)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-meine-abteilung/ (= Serverstand per Hash geprüft)",
+  "tests": [
+    "budget_department_sums_browser_test.cjs grün (Summen-Bearbeiter: nur Summe hervorgehoben, Sub-Bearbeiterin: eigene Abteilung, Sysadmin ohne Zuordnung: keine, 1440/390)",
+    "budget_planning_browser_test.cjs grün",
+    "Screenshots geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "fd2a45c64bf127e3249c6e9da16db73ffa5c1d449b0b3c956961e78be3ce0d33"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "1f413085ee635ab594d0b99434e81ba84f5af09cfaa32d4aefae334895bbe68e"
+    },
+    {
+      "path": "tests/budget_department_sums_browser_test.cjs",
+      "sha256": "9d35b689592e67659b8f96a74014dbd08b74e87bf716e139c4ec55e2959e5666"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "b94dbda726c1a9ae748eb9f831ad2509778003e2d5219735716b65394780b291"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "3c4de7ee1ec4ca33a99295c1eb55e674b86e7fe59266f1cc1044bc459165581a"
+    }
+  ]
+}

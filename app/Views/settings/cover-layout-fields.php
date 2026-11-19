@@ -33,10 +33,12 @@ if(($pdfTemplate['pdf_layout_key']??null)==='annual') {
     $arrangementNumber('heading_custom_top_mm');
     $arrangementText('heading_custom_label');
     $arrangementNumber('heading_custom_font_size_pt');
-    $arrangementSelect('parties_layout','Kundenbereich',$arrangement::PARTIES_LAYOUTS,'Nur bei „Beschriftungen und Linien“. „Kunde und Unternehmen“ stellt das anbietende Unternehmen mit Name und Firmenanschrift (Unternehmenskontakt, Format „Straße | PLZ Ort | Land“) neben den Kunden.');
+    $arrangementSelect('parties_layout','Kundenbereich',$arrangement::PARTIES_LAYOUTS,'Nur bei „Beschriftungen und Linien“. „Kunde und Unternehmen“ stellt das anbietende Unternehmen mit Name und Firmenanschrift (Unternehmenskontakt, Format „Straße | PLZ Ort | Land“) neben den Kunden. „Kunde und Ansprechpartner“ stellt die Ansprechpartner des Kunden unter der Beschriftung der rechten Spalte neben den Kunden (Namen fett); links bleiben Firma und Anschrift.');
     $arrangementNumber('parties_company_left_mm');
     $arrangementText('parties_customer_label');
     $arrangementText('parties_company_label');
+    $arrangementText('parties_contacts_customer_label');
+    $arrangementText('parties_contacts_label');
 }
 foreach(\App\Services\OfferPdfCoverLayout::FIELDS as $key=>[$label,$default,$min,$max]) {
     echo '<div class="wc-field"><label for="cover-'.$key.'-'.$pdfId.'">'.e($label).'</label><input class="uk-input" id="cover-'.$key.'-'.$pdfId.'" type="number" step="0.01" min="'.$min.'" max="'.$max.'" required name="cover['.$key.']" value="'.e(is_scalar($values[$key])?(string)$values[$key]:'').'"></div>';

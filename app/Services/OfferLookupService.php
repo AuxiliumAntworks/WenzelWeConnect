@@ -102,6 +102,8 @@ final class OfferLookupService
                 $params[':customer_id'] = $customerId;
             }
             if (isset($columns['status'])) { $where[] = '(cc.status IS NULL OR cc.status="" OR cc.status="active")'; }
+            // Funktionspostfächer nicht in der Angebots-Kontaktauswahl (Nutzerauftrag 19.11.2026, Migration 522).
+            if (isset($columns['is_function_mailbox'])) { $where[] = 'COALESCE(cc.is_function_mailbox,0)=0'; }
             $searchColumns = [];
             foreach (['title','first_name','last_name','position','department','email','phone','mobile'] as $column) {
                 if (isset($columns[$column])) { $searchColumns[] = 'COALESCE(cc.`'.$column.'`,"")'; }

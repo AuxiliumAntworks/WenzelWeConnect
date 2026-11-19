@@ -17,6 +17,9 @@ $selectedAttendeeUsers = isset($selectedAttendeeUsers) && is_array($selectedAtte
 $selectedAttendeeContacts = isset($selectedAttendeeContacts) && is_array($selectedAttendeeContacts) ? $selectedAttendeeContacts : [];
 $externalAttendeeLines = isset($externalAttendeeLines) && is_array($externalAttendeeLines) ? $externalAttendeeLines : [];
 $leadChainLocked = !empty($leadChainLocked);
+$leadContactsEnabled = !empty($leadContactsEnabled);
+$leadAdditionalContacts = isset($leadAdditionalContacts) && is_array($leadAdditionalContacts) ? $leadAdditionalContacts : [];
+$leadContactCardMeta = static fn(array $row): string => trim(implode(' · ', array_filter([trim((string)($row['position'] ?? '')), trim((string)($row['email'] ?? '')), trim((string)(($row['mobile'] ?? '') ?: ($row['phone'] ?? '')))], static fn($value): bool => $value !== '')));
 $currentCustomerId = (int)($lead['customer_id'] ?? 0);
 $currentCustomerAddressId = (int)($lead['customer_address_id'] ?? 0);
 $currentContactId = (int)($lead['customer_contact_id'] ?? $lead['contact_id'] ?? 0);
@@ -45,7 +48,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 
 <div class="w-lead-card w-lead-master-card" id="lead-master-card"
      data-customer-search-url="/system/leads/customer-search"
-     data-contact-search-url="/system/leads/contact-search"
+     data-contact-search-url="/system/leads/contact-search?purpose=selection"
      data-customer-context-url="/system/leads/customer-context">
     <div class="w-lead-card-head w-lead-master-head">
         <div>
@@ -121,10 +124,12 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 
                     <div class="w-lead-master-field w-lead-master-field--full">
                         <label for="leadMasterContactSearch">Ansprechpartner</label>
-                        <div class="w-lead-master-search"><span uk-icon="user"></span><input class="uk-input" id="leadMasterContactSearch" type="search" autocomplete="off" value="<?= e($contactName) ?>" placeholder="Name, Funktion, E-Mail oder Telefon …"><button type="button" class="w-lead-master-clear" data-lead-master-contact-clear aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div>
-                        <input type="hidden" name="customer_contact_id" id="leadMasterContactId" value="<?= $currentContactId ?>">
+                        <div class="w-lead-master-search"><span uk-icon="user"></span><input class="uk-input" id="leadMasterContactSearch" type="search" autocomplete="off" value="<?= e($leadContactsEnabled ? '' : $contactName) ?>" placeholder="Name, Funktion, E-Mail oder Telefon …"><button type="button" class="w-lead-master-clear" data-lead-master-contact-clear aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div>
+                        <input type="hidden" name="customer_contact_id" id="leadMasterContactId" value="<?= $currentContactId ?>" data-name="<?= e($contactName) ?>" data-meta="<?= e($contactMetaLine) ?>">
+                        <?php if ($leadContactsEnabled): ?><div id="leadMasterAdditionalContactInputs" hidden><input type="hidden" name="<?= e(\App\Services\LeadContactService::MARKER) ?>" value="1"><?php foreach ($leadAdditionalContacts as $additionalContactRow): ?><input type="hidden" name="<?= e(\App\Services\LeadContactService::FIELD) ?>[]" value="<?= (int)$additionalContactRow['id'] ?>" data-name="<?= e(trim((string)($additionalContactRow['first_name'] ?? '').' '.(string)($additionalContactRow['last_name'] ?? ''))) ?>" data-meta="<?= e($leadContactCardMeta($additionalContactRow)) ?>"><?php endforeach; ?></div><?php endif; ?>
                         <div class="w-lead-master-results" id="leadMasterContactResults" role="listbox"></div>
                         <div class="w-lead-master-selected" id="leadMasterContactSelected"<?= $currentContactId > 0 ? '' : ' hidden' ?>><strong><?= e($contactName) ?></strong><span><?= e($contactMetaLine !== '' ? $contactMetaLine : 'Ansprechpartner ausgewählt') ?></span></div>
+                        <?php if ($leadContactsEnabled): ?><div id="leadMasterContactCards" aria-live="polite"></div><?php endif; ?>
                     </div>
 
                     <div class="w-lead-master-field">

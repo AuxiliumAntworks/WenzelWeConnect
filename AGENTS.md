@@ -12,6 +12,16 @@
 - Sicherungen mit SHA-256-Manifest, Herkunftsnachweis und Rücksicherungsanleitung außerhalb des uploadfähigen Projektordners ablegen. Keine Secrets in Sicherungen oder Dokumentation aufnehmen. Ablageort und Umfang in der Übergabe nennen.
 - Additive Datenbankänderungen benötigen eine Datensicherung nur, wenn bestehende Daten verändert werden. Dann die betroffenen Datensätze vorher sichern.
 
+## Globale Rückfrage zum Mandantenumfang
+
+- Nutzerauftrag 12.11.2026: Vor jeder Änderung immer fragen, ob sie für alle Mandanten oder nur für bestimmte Mandanten umzusetzen ist. Betroffene Mandanten und die technische Wirkung (gemeinsamer Code, Wenzel-Pfad, Mandantenpfad, mandantenbezogene Einstellung) in der Rückfrage benennen.
+- Eine gemeinsame technische Basis ist keine Entscheidung für alle Mandanten. Bereits für den konkreten Auftrag beantwortete Fragen nicht erneut stellen; die Entscheidung im Arbeitspaket dokumentieren. Mandantentrennung und generische Umsetzung für N Mandanten (keine mandantenspezifischen Codezweige) bleiben verbindlich.
+
+## Globale Grundwerte und Grundmandant
+
+- Nutzerauftrag 12.11.2026: Wo nötig, werden Grundwerte definiert, die ein Mandant übernehmen kann. Vor dem Anlegen noch nicht vorhandener Grundwerte immer beim Nutzer fragen, welche Werte in die Grundwerte übernommen werden sollen; keine eigenmächtige Auswahl.
+- Zielbild: Die nachträgliche Einführung der Mandanten wird so korrigiert, als hätte es immer schon einen Grundmandanten gegeben, von dem neue Mandanten abgeleitet werden. Die konkrete Ausgestaltung (was der Grundmandant ist, Reihenfolge, betroffene Bereiche) wird mit dem Nutzer festgelegt und im Projektauftrag dokumentiert; diese Regel allein beauftragt keinen Umbau. Bestandsschutz, Echtbetriebsschutz und die übrigen globalen Regeln bleiben wirksam.
+
 ## Globale Rückfragepflicht bei unklaren Vorgaben
 
 - Nutzerauftrag 02.11.2026: Ist etwas nicht klar definiert, beim Nutzer nachfragen, bevor der betroffene Teil umgesetzt, entschieden oder als Ergebnis dargestellt wird. Das gilt projektweit für Anforderungen, Begriffe, Umfang, Reihenfolge, gewünschtes Verhalten, Zielgruppe, Datenzuordnung, Rechte und Auswirkungen.
@@ -22,6 +32,7 @@
 ## Globale Fakten- und Prüfpflicht
 
 - Nutzerauftrag 22.10.2026: Keine Annahmen, nur Fakten; vor Aussagen, Entscheidungen und Änderungen alle dafür relevanten Grundlagen prüfen. Diese Pflicht gilt projektweit für Diagnose, Entwicklung, Korrekturen, Tests, Bereitstellung und Abschlussberichte.
+- **Ist-Zustand statt Protokoll – Nutzerauftrag 12.11.2026:** Aussagen über Stände (Code, Upload-, Migrations-, Schalter-, Freigabe-, Daten- und Abnahmestatus) immer am tatsächlichen Ist-Zustand prüfen: lokaler Code, Serverdateien per Hashabgleich, lesende Datenbank- und Konfigurationsabfrage. Changelog, Paketdokumente, Upload-Manifeste, Projektauftrag, Logs und frühere Protokolle sind kein Nachweis des aktuellen Stands; sie dienen nur als Hinweis, was zu prüfen ist. Nicht prüfbare Punkte ausdrücklich als ungeprüft benennen. Weicht die Dokumentation vom geprüften Ist-Zustand ab, die Abweichung melden und die Dokumentation korrigieren.
 - Ursachen nur als festgestellt benennen, wenn sie anhand des tatsächlich betroffenen Ablaufs und belastbarer Nachweise belegt sind. Eine mögliche Fehlerstelle im lokalen Code ist kein Nachweis für die Ursache eines konkreten Produktivvorfalls. Tatsächlichen Serverstand, Konfiguration, Datensatz und Entstehungsweg im betroffenen Umfang prüfen; lokale Stände und frühere Protokolle nicht als aktuellen Produktivnachweis ausgeben.
 - Ungeklärtes ausdrücklich als ungeklärt benennen. Vermutungen weder als Erklärung noch als Grundlage einer Korrektur verwenden. Fehlende Nachweise selbstständig beschaffen; wenn das nicht möglich ist, die konkrete Prüfgrenze nennen und erforderliche Informationen gezielt erfragen. Keine fehlenden Fakten durch plausible Geschichten ersetzen.
 - Vor der Umsetzung die vollständige betroffene Verarbeitungskette einschließlich Aufrufern, Bedingungen, Nebenwirkungen und bestehenden Schutzprüfungen nachvollziehen. Den belegten Fehler isoliert reproduzieren und die Korrektur gegen diesen Fehler sowie die relevanten Bestandsabläufe prüfen. Keine pauschalen Umbauten oder Produktivtests aus dieser Prüfpflicht ableiten.
@@ -248,3 +259,8 @@ Länderauswahlen als Livesuche mit `country-select.js` umsetzen. Fachlich erlaub
 - Ausdrücklich bestätigt: gilt überall, einschließlich aller PDF-Vorlagen und Bausteine, insbesondere Jahresofferte und Tagespreisofferte, sowie Oberflächen, E-Mails und aktuellen Hilfetexten.
 - Technische Kennungen wie `ltl`, `ftl`, `ltl_ftl`, Feldnamen, Routen, Vorlagenvariablen, Berechtigungen und Zuordnungen erhalten. Historische Dokumente, gespeicherte Angebotsinhalte, Versandnachweise und Auditdaten nicht pauschal umschreiben. Bestehende Bezeichnungen bei der technischen Erkennung weiterhin akzeptieren.
 - Nutzerfreigabe 14.10.2026: In der Angebotsbausteinliste dürfen ausschließlich die ausgeschriebenen Gruppenkennzeichen innerhalb begrenzter Breite umbrechen, damit die Bausteintitel lesbar bleiben. Bestehende Hilfsicon-/Griffgestaltung, Klickfläche, Zuordnung und Bedienung erhalten.
+
+## Globale Reihenfolge von Lademittel-Auswahlen
+
+- Nutzerauftrag 11.11.2026: Jedes Dropdown mit Lademittellisten zeigt die Lademittel in alphabetischer Reihenfolge der sichtbaren Bezeichnung. Gemeinsame Sortierung `App\Services\LoadUnitOptionOrder` verwenden (deutsche Sortierregeln, Zahlen numerisch); keine eigene Sortierlogik je Seite. Gilt auch für neue Lademittel-Auswahlen.
+- Nur die Anzeigereihenfolge ändert sich: Platzhalter bleiben oben; Codes, gespeicherte Werte, Bezeichnungen, Vorbelegungen und die gepflegte Sortierung der Lademittel-Einstellungen bleiben unverändert. Nachweis und Umfang: `_manual/lademittel-alphabetisch.md`, Test `tests/load_unit_option_order_test.php`.

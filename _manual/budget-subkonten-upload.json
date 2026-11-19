@@ -1,0 +1,32 @@
+{
+  "topic": "budget-subkonten",
+  "date": "2026-11-18",
+  "request": "Subkonten Nationalverkehre als Sub-Abteilungen von 1023/1024 importieren",
+  "tenant_scope": "nur Wenzel",
+  "status": "bereitgestellt, nicht hochgeladen, nicht ausgeführt",
+  "migration": "_database/migrations/515_budget_sub_departments_national.sql – produktiv einzeln ausführen (3 Anweisungen), NICHT tools/migrate.php migrate; Voraussetzung 514 (ausgeführt)",
+  "order": [
+    "515 hochladen (Doku optional)",
+    "Inhalt einzeln ausführen",
+    "Kontrolle: Budget-Übersicht zeigt 1023/1024 als Summe mit 9 bzw. 6 Sub-Abteilungen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-subkonten/",
+  "tests": [
+    "isolierte MariaDB: Ergebnis, Wiederholung, anderer Mandant, Schutzfälle",
+    "MigrationRunner::splitStatements: 3 Anweisungen"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/515_budget_sub_departments_national.sql",
+      "sha256": "c8f6da315eb981898470fc2d262eea5c22f23845370a56fc8c849a72bcfaf96c"
+    },
+    {
+      "path": "_manual/budget-subkonten.md",
+      "sha256": "1ad86d04ade8fefa0df006598494bb94e2d6cc94defd0771486a9638503b4845"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "7ba14c97610dd3d4c9cfc526afacb12d591da9a8bd6950f35ba38fdc49f87919"
+    }
+  ]
+}

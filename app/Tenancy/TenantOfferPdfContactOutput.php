@@ -24,7 +24,7 @@ final class TenantOfferPdfContactOutput
         if($company!==null){
             // Reuse the existing company validation before passing the same values to shared views.
             (new TenantOfferPdfCompanyContact())->render($stand,['block_code'=>'wenzel.contact_placeholder'],[]);
-            $company=['central'=>$company['central'],'branches'=>$company['branches'],'baseFontSize'=>$font];
+            $company=['central'=>$company['central'],'branches'=>$company['branches'],'baseFontSize'=>$font,'graphics'=>TenantOfferPdfCompanyContact::graphics($stand)];
         }
         // Angebotsweise Auswahl „Funktion im Kontaktbaustein“ aus dem erfassten Angebotsstand.
         $functionSelection=\App\Services\OfferContactFunctionPdfService::fromJson($stand['content']['offer']['contact_pdf_roles_json']??null)??\App\Services\OfferContactFunctionPdfService::DEFAULTS;

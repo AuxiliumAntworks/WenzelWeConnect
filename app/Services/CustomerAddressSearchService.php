@@ -17,10 +17,12 @@ final class CustomerAddressSearchService
             $where[] = 'ca.customer_id = :customer_id';
             $params[':customer_id'] = $customerId;
         }
+        // TL-Matchcode durchsuchbar, sobald die Spalten existieren (Nutzerauftrag 19.11.2026, Migration 525).
+        $matchCode = \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customers', 'tl_match_code') && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customer_addresses', 'tl_match_code');
         if ($q !== '') {
-            $where[] = '(c.name LIKE :q_name OR c.main_customer_number LIKE :q_main OR ca.label LIKE :q_label OR ca.name LIKE :q_address_name OR ca.street LIKE :q_street OR ca.zip LIKE :q_zip OR ca.city LIKE :q_city OR ca.country_code LIKE :q_country OR EXISTS (SELECT 1 FROM customer_external_ids cei WHERE cei.customer_address_id=ca.id AND cei.source="shippingnet" AND cei.is_active=1 AND (cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address)))';
+            $where[] = '(c.name LIKE :q_name OR c.main_customer_number LIKE :q_main OR ca.label LIKE :q_label OR ca.name LIKE :q_address_name OR ca.street LIKE :q_street OR ca.zip LIKE :q_zip OR ca.city LIKE :q_city OR ca.country_code LIKE :q_country OR EXISTS (SELECT 1 FROM customer_external_ids cei WHERE cei.customer_address_id=ca.id AND cei.source="shippingnet" AND cei.is_active=1 AND (cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address))'.($matchCode ? ' OR ca.tl_match_code LIKE :q_match_code' : '').')';
             $like = '%'.$q.'%';
-            foreach ([':q_name', ':q_main', ':q_label', ':q_address_name', ':q_street', ':q_zip', ':q_city', ':q_country', ':q_sn_customer', ':q_sn_address'] as $placeholder) {
+            foreach (array_merge([':q_name', ':q_main', ':q_label', ':q_address_name', ':q_street', ':q_zip', ':q_city', ':q_country', ':q_sn_customer', ':q_sn_address'], $matchCode ? [':q_match_code'] : []) as $placeholder) {
                 $params[$placeholder] = $like;
             }
         }
@@ -75,7 +77,7 @@ final class CustomerAddressSearchService
         $params = [':customer_id' => $customerId];
         if ($q !== '') {
             $matches = [];
-            foreach (['name', 'main_customer_number', 'street', 'zip', 'city', 'country_code'] as $field) {
+            foreach (array_merge(['name', 'main_customer_number', 'street', 'zip', 'city', 'country_code'], \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'customers', 'tl_match_code') ? ['tl_match_code'] : []) as $field) {
                 $matches[] = $field.' LIKE :main_'.$field;
                 $params[':main_'.$field] = '%'.$q.'%';
             }

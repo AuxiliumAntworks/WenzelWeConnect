@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-12",
+  "status": "uploaded_by_user_acceptance_pending",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Sperrigkeit im Angebots-PDF als Tabelle: „|“ im Freitext trennt Spalten, letzte Spalte rechtsbündig (pdf.table.numeric). Alle Mandanten, alle PDF-Vorlagen (mPDF-Angebots-PDF Wenzel/Mandant und SimplePdf-Wege). Zeilen ohne „|“ unverändert.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/sperrigkeit-tabelle.md",
+  "backup": "../WeConnect-Sicherungen/20261112-sperrigkeit-tabelle/",
+  "upload_files": [
+    {
+      "path": "app/Views/OfferFreightBulkinessRenderer.php",
+      "sha256": "20ac1d332a4c2f27e64c9e10f730261a7f0aef75f7d475ce7e930a5820f93e6b",
+      "baseline_sha256": "6060161029404dcc1b5cd73d63af6db478ff047d7f2be55ae4330328a2fae965"
+    },
+    {
+      "path": "app/Pdf/SimplePdf.php",
+      "sha256": "efc314834ea980e303569f0af511a96e3147e822b1a2fcb1b8279a2fa629162a",
+      "baseline_sha256": "c52503ddef1f82744ecb3a6206d21480c6177bd4dc5700f13700071c8ebf20cf"
+    }
+  ],
+  "optional_files": [
+    {
+      "path": "tests/offer_freight_bulkiness_table_pdf_test.php",
+      "sha256": "5b3be61f5256c2d4ab42108bffe81ab14334e38f430c6c8a389dd4ace45656e1",
+      "note": "Regressionstest, für den Betrieb nicht erforderlich"
+    }
+  ],
+  "order": [
+    "app/Pdf/SimplePdf.php",
+    "app/Views/OfferFreightBulkinessRenderer.php"
+  ],
+  "server_state": "12.11.2026 lesend geprüft: beide Dateien und der Test hashgleich mit diesem Manifest auf dem Server (mtime 12:25–12:28 UTC, Upload durch den Nutzer). Abgelöst durch sperrigkeit-fuellpunkte-upload.json."
+}

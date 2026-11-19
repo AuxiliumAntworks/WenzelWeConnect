@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-12",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsansicht: nach „Baustein entfernen“ springt die neu geladene Seite an die Stelle des entfernten Bausteins (nächster bzw. vorheriger Baustein an derselben Bildschirmhöhe). Nur Darstellung.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/baustein-entfernen-position.md",
+  "backup": "../WeConnect-Sicherungen/20261112-baustein-entfernen-position/",
+  "upload_files": [
+    {"path": "public/assets/admin/offer-block-remove-position.js", "sha256": "5438a02a1dc7652e9ebc609d8ef1b0c562eec93418a7b39cc01f23a01405f833", "baseline_sha256": null},
+    {"path": "app/Views/offers/show.php", "sha256": "39719991661b2c5ac6c5348c020302260af052052dc907f1618416643cffd48d", "baseline_sha256": "db5f0e8f6fb3cb9d5c1dd5b80675be1ac716a3e2d282fd8374a5cda92d05f80f"}
+  ],
+  "local_only_files": ["tests/offer_block_remove_position_browser_test.js"],
+  "order": ["public/assets/admin/offer-block-remove-position.js", "app/Views/offers/show.php"]
+}

@@ -69,9 +69,13 @@ final class OfferPdfDocumentRenderer
             $introPartHtml = \App\Views\OfferBlockRenderer::contentShouldRenderInPdf($introBlockForCover, $introBlockData)
                 ? \App\Views\OfferContentRenderer::htmlForPdf($introContent, $offer, (int)$offer['id'], null, null, $userId)
                 : '';
+            // Nutzerauftrag 12.11.2026: mPDF übernimmt Blocksatz nicht vom Wrapper-DIV in die Absätze;
+            // die Einleitung erhält die Ausrichtung deshalb wie alle Textbausteine direkt an den Absätzen.
+            $introAlign = (string)($introBlockData['text_align'] ?? 'left');
+            $introPartHtml = \App\Views\OfferContentRenderer::applyTextAlign($introPartHtml, $introAlign);
             $introPartHtml .= \App\Views\OfferBlockRenderer::structuredHtml($introBlockForCover, $introBlockData, $pdfLayout);
             if ($introOverrideHtml !== '' && !$introOverrideUsed) {
-                $introPartHtml = $introOverrideHtml;
+                $introPartHtml = \App\Views\OfferContentRenderer::applyTextAlign($introOverrideHtml, $introAlign);
                 $introOverrideUsed = true;
             }
             if ($introPartHtml !== '') {

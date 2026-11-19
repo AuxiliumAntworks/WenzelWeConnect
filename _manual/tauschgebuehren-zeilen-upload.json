@@ -1,0 +1,65 @@
+{
+ "status": "Paket war am 11.11.2026 14:32 UTC bereits auf dem Server (Sync); Korrektur Wiederöffnen bereitgestellt, nicht hochgeladen; nicht produktiv abgenommen",
+ "topic": "tauschgebuehren-zeilen",
+ "upload_files": [
+  {
+   "path": "_database/migrations/500_offer_swap_fees_default_rows.sql",
+   "sha256": "ba1ca2f05bf56612a041eaffd4553690dd49bc75830b46eee5dc78d6ab4f8f6f"
+  },
+  {
+   "path": "app/Services/OfferSwapFeeService.php",
+   "sha256": "391f4ed75d1096a891b5d3e21f82d19f32fde65a97c28939fb51a8077503f05d"
+  },
+  {
+   "path": "app/Services/OfferSwapFeeValidationException.php",
+   "sha256": "bf65e03a0bc26762b0df9164d39ff9cbb00844e4cdbe1b530a68281384d5a346"
+  },
+  {
+   "path": "app/Views/offers/swap-fees/form.php",
+   "sha256": "1eb16f52e5c2d74ee9591040fab6fb6cdd20fdc8c1548f23ac4873dc4cf00aae"
+  },
+  {
+   "path": "public/assets/admin/offer-swap-fees.js",
+   "sha256": "b9884059ef8508af3b715abb7f2d81be13d6783e4f8f65e4bc72b67f6b7b7f3a"
+  },
+  {
+   "path": "app/Services/OfferBlockEditSaveService.php",
+   "sha256": "b4fd6791e121a143d3d2e872adbe4b25c07811431fc2cf37218e6e39c949b668"
+  },
+  {
+   "path": "app/Services/OfferBlockCatalogActionService.php",
+   "sha256": "cdcb3d1d7978e9f17e5bf566bbe6f617d8f5b795c69fd42daa6ffe1685d58fab"
+  },
+  {
+   "path": "app/Http/Controller/OfferController.php",
+   "sha256": "8c30a883fb58c920db0222a6a63883967f347c0c3c60bb028c3532621f9de75b"
+  },
+  {
+   "path": "app/Views/offers/block-edit.php",
+   "sha256": "2dff594b35b7867a0881f471d5f1492bcf17a05176f7a6efb9322ffb90544fe2"
+  },
+  {
+   "path": "app/Views/settings/blocks.php",
+   "sha256": "c008c52a5cf76479066f3216c8581c603a576db0e4548684292aff9c408c3327"
+  }
+ ],
+ "migration": "500_offer_swap_fees_default_rows.sql",
+ "order": [
+  "Alle upload_files hochladen (Migration und neue Klassen zuerst oder gemeinsam)",
+  "php tools/migrate.php status",
+  "php tools/migrate.php migrate --dry-run (nur 500 offen erwartet)",
+  "php tools/migrate.php migrate",
+  "Seite normal neu laden, Asset offer-swap-fees.js?v=… und Bausteineinstellungen Tauschgebühren prüfen"
+ ],
+ "not_uploaded": [
+  "tests/offer_swap_fees_test.php",
+  "tests/offer_swap_fees_migration_mariadb_test.php",
+  "tests/offer_swap_fees_browser_test.js",
+  "tests/support/offer_swap_fees_page.php",
+  "_manual/tauschgebuehren-zeilen.md",
+  "_manual/CHANGELOG.md",
+  "_docs/preiserhoehungstool-konzept.md"
+ ],
+ "note": "block-edit.php enthält den bereits produktiven Stand des Pakets spot-relation-maut (Serverhash = lokal am 11.11.2026).",
+ "backup": "../WeConnect-Sicherungen/20261111-tauschgebuehren-zeilen/"
+}

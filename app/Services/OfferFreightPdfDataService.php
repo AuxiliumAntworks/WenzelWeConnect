@@ -244,7 +244,8 @@ final class OfferFreightPdfDataService
                     r.source_price_row_id,
                     r.row_label AS customer_row_label,
                     r.pallet_count AS customer_pallet_count,
-                    r.sort_order AS customer_row_sort_order,
+                    r.sort_order AS customer_row_sort_order,'.(FreightMatrixRowHint::snapshotReady($pdo) ? '
+                    r.hint_text AS customer_row_hint,' : '').'
                     c.source_zone_id,
                     c.source_offer_line_id,
                     c.zone_no,
@@ -311,6 +312,8 @@ final class OfferFreightPdfDataService
                     'zone_sort_order' => (int)(($row['source_zone_sort_order'] ?? 0) ?: ($row['zone_no'] ?? 100)),
                     'row_label' => $customerRowLabel,
                     'customer_matrix_row_label' => $customerRowLabel,
+                    // Fix 12.11.2026: the „Hinweis“ column also on this main path (offer snapshot), not only via applyOfferMatrixRowLabels().
+                    'matrix_row_hint' => FreightMatrixRowHint::clean((string)($row['customer_row_hint'] ?? '')),
                     'from_text' => $customerRowLabel,
                     'row_sort_order' => (int)($row['customer_row_sort_order'] ?? 100),
                     'route_label' => trim((string)(($row['name'] ?? '') ?: 'Frachtkosten')),

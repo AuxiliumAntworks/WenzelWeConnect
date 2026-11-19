@@ -1,0 +1,83 @@
+{
+  "topic": "budget-notizen",
+  "date": "2026-11-18",
+  "request": "Budgetplanung: Notiz je Zeile entfernen, Notiz (Editor.js) je Umsatzerlösbereich und für Aufwendungen; Aufwendungen positiv und abgezogen; Plan Vorjahr überall entfernen; Bereiche einzeln zuklappbar; gleiche Spaltenbreiten in allen Bereichen",
+  "tenant_scope": "nur Wenzel (Budgetplanung ist nur für Wenzel eingeschaltet; gemeinsamer Code)",
+  "decisions": "Editor.js; keine Variablenauswahl (Ausnahme); Notiz auch für Aufwendungen; Export-Spalte Notiz bleibt Positionsbezeichnung wie Vorlage, Notizen nicht exportiert; Aufwendungen positiv; Vorjahr überall entfernt; alle fünf Bereiche zuklappbar (wc-accordion), beim Aufruf offen",
+  "status": "uploaded (Server-SHA-256 aller 15 Dateien = Paketstand, geprüft 18.11.2026); Migrationen 508 und 509 produktiv ausgeführt (lesend geprüft: budget_plan_notes vorhanden, 28 Abteilungen); produktive Abnahme offen. Nachfolgepaket: budget-controlling-upload.json",
+  "migration": "_database/migrations/509_budget_plan_notes.sql – einzeln ausführen, NICHT tools/migrate.php migrate",
+  "order": [
+    "Migration 509 einzeln ausführen (1 Anweisung, neue Tabelle)",
+    "Danach alle Code-Dateien gemeinsam hochladen (Service liest budget_plan_notes; ohne Tabelle Fehler beim Öffnen der Erfassung)",
+    "Kontrolle: Übersicht ohne „DB 1 Vorjahr“; Abteilung öffnen – 5 zuklappbare Bereiche, keine Notiz-/Vorjahresspalte, 4 Notizfelder, Aufwand positiv, DB 1 = Umsatz − Aufwand"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-notizen/ (10 Dateien = Serverstand) und ../WeConnect-Sicherungen/20261118-budget-vorjahr-akkordeon/ (BudgetRenderer.php, overview.php = Serverstand; übrige = Zwischenstand), je SHA256SUMS + LIESMICH",
+  "tests": [
+    "php tests/budget_planning_mariadb_test.php (inkl. 509 zweimal, Notizen, positive Aufwendungen, Export-Vorzeichen)",
+    "node tests/budget_planning_browser_test.cjs (Notizen, kein Variablen-Button, Aufwand positiv, kein Vorjahr, Bereiche zu-/aufklappen, zugeklappter Bereich mit fehlenden Feldern öffnet sich, gleiche Spaltenkanten in allen 5 Tabellen, 1440 ohne Tabellenüberlauf, 390 ohne Seitenüberlauf)",
+    "php tests/revenue_navigation_renderer_test.php",
+    "php tests/settings_tenant_navigation_test.php"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/509_budget_plan_notes.sql",
+      "sha256": "38bf9e7422b644465c1b4f3458fbaba5d0e529f000cccb02f437e015fc01e535"
+    },
+    {
+      "path": "app/Services/BudgetPositionCatalog.php",
+      "sha256": "36b4a222668285cd65dae0578927cd9bcf4e8727d46ea758432cf4841e1bf785"
+    },
+    {
+      "path": "app/Services/BudgetPlanCalculator.php",
+      "sha256": "5c373d926187668267c09847b81393b0ee4f8b9b31838616a9f7e29b92420109"
+    },
+    {
+      "path": "app/Services/BudgetPlanService.php",
+      "sha256": "3984ad607b7321efc386a25d6799ee743bc4326b81ad778002770559968d8450"
+    },
+    {
+      "path": "app/Services/BudgetExportService.php",
+      "sha256": "fc4dd9e69aafe337ef5b634fd99a083cb39500039298631d3e80b02418dabfe3"
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "870921a8e5628142eda79b892f520459cfd00fea268e5f0f6fd8ebe0047c2d1c"
+    },
+    {
+      "path": "app/Views/BudgetRenderer.php",
+      "sha256": "ba2f25e9399bb646d53fdffa817787bf601ca0c59719d2eee2354cc650618e93"
+    },
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "f1a10e889fc5c6a716832ddf2e78bf07a0d0d31720562f14c06f0a24e6dd225b"
+    },
+    {
+      "path": "app/Views/budget/department.php",
+      "sha256": "c06b09d4ca45cc36cceea6ba6b7f29a3e053652140998c9e62824b4b8a032873"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "974fc45af97cc6781ca27d8f3cb3a33983ce4daf85d2d216ba7669327d632f35"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.js",
+      "sha256": "15c8253def8f3350cee6bf4f5007c3e0c1775ad60f6522ac66429d5ca40e6aae"
+    },
+    {
+      "path": "tests/budget_planning_mariadb_test.php",
+      "sha256": "6f69c84643d1fdbfc8d4bd5c24354ee0dd59f039e488ef7e705877563ed8e415"
+    },
+    {
+      "path": "tests/budget_planning_browser_test.cjs",
+      "sha256": "f292ad35bce103652e1d40207c13fc1f41d594187cdf4351537ac31e23fddbd7"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "63f24f7295b1fd211a2d9bf317d10de7a57b4fe5047824767f026355c17d5b40"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "5e6c8b84950debb0a38ef36ea66364b5984218bf95ad34d94f7a4b50d920ec90"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "topic": "budget-kompakt",
+  "date": "2026-11-18",
+  "request": "Formularhöhe niedriger (36 px), Randabstand rechts nach Gesamt, Hover auch Spalte Kunde, alle Bereiche am Start zugeklappt; zusätzlich die zwei noch nicht hochgeladenen Dateien des Controlling-Pakets; Position „CMR Versicherung / Timocom“ entfernen",
+  "tenant_scope": "nur Budgetplanung (Wenzel); RevenueRenderer gemeinsamer Code, wieder Stand vor der Budgetplanung",
+  "status": "uploaded bis auf app/Views/RevenueRenderer.php und tests/revenue_navigation_renderer_test.php (Hash geprüft 18.11.2026) – beide im Paket budget-kurztexte-upload.json",
+  "migration": "keine",
+  "order": [
+    "Alle 9 Dateien hochladen – RevenueRenderer.php und revenue_navigation_renderer_test.php fehlen aus dem Controlling-Paket noch auf dem Server",
+    "Kontrolle: Budget-Abteilung öffnen – alle Bereiche zugeklappt, aufgeklappt niedrigere Zeilen, Hover über ganze Zeile, Abstand rechts nach Gesamt; Umsatzbereich ohne Reiter „Budgetplanung“; keine Zeile „CMR Versicherung / Timocom“ mehr in Aufwendungen und Ergebnis"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-kompakt/ (department.php, CSS, Browsertest = Serverstand per Hash); RevenueRenderer/Test: Serverstand = ../WeConnect-Sicherungen/20261118-budget-controlling/projektstand/; ../WeConnect-Sicherungen/20261118-budget-ohne-cmr/ (Katalog, Datenbanktest = Serverstand)",
+  "tests": [
+    "php tests/budget_planning_mariadb_test.php (ohne cost_cmr: Abschluss mit 3 Aufwandszeilen, Export 6 Zeilen ohne 5014)",
+    "node tests/budget_planning_browser_test.cjs (zugeklappter Start, Zeilenhöhe ≤ 42 px, Randabstand ≥ 12 px, Hover-Farbe Kundenspalte, gleiche Spalten, 1440 ohne Überlauf, 390)",
+    "Server-Rückmeldung mit fehlenden Aufwandsmonaten: nur „Aufwendungen“ offen, Feld markiert (manuell per Playwright geprüft)",
+    "php tests/revenue_navigation_renderer_test.php"
+  ],
+  "upload_files": [
+    {
+      "path": "tests/budget_planning_mariadb_test.php",
+      "sha256": "14162915c4eb34f2917efaf641c4ec5368002c8f540c8e937c503a6839d33312"
+    },
+    {
+      "path": "app/Services/BudgetPositionCatalog.php",
+      "sha256": "e818cb97ab191548ea1200a4e0ab205eec5c19d5c3a9e2345ac0c64d9850beb5"
+    },
+    {
+      "path": "app/Views/budget/department.php",
+      "sha256": "4f06071b14bd1d4cbbaa36d4027556e461f948d3ae8a4081cfe1c85b91ecadcc"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "6de3056ed07a9ff328c96b8a5580f129135b25ef58a258504a5e83ab5c715fb8"
+    },
+    {
+      "path": "app/Views/RevenueRenderer.php",
+      "sha256": "1f289bb6cef494cc9575460242abdd610c3abfd22a7ed752acb7d3a2bd364090"
+    },
+    {
+      "path": "tests/revenue_navigation_renderer_test.php",
+      "sha256": "d9cce2f64232a1298dd20c66f3a440e1aa85bc4c29dac57c4b0332269b9fd25e"
+    },
+    {
+      "path": "tests/budget_planning_browser_test.cjs",
+      "sha256": "642d7a8380ac928922b6a6e9a90edd0b0e532d377700c31efc3500b10c1f6c10"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "98f49c1f82bfd0396d86bc54fa8220611723dc1abc2f64f76c20f3a8a81c82d5"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "71e83169490c7e7efed793f00eae446eedfa8541312223b7c33341b3779ccae7"
+    }
+  ]
+}

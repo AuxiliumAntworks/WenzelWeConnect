@@ -8,7 +8,6 @@ final class BuildInspectionService
     private const FILES = [
         'public/index.php', 'app/Http/routes.php', 'app/Http/Controller/SystemCronController.php',
         'app/Services/CronStatusService.php', 'app/Http/Controller/DashboardController.php',
-        'app/External/MssqlContacts.php',
     ];
 
     public static function inspect(string $root): array

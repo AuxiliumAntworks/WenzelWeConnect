@@ -65,8 +65,10 @@ final class TenantLeadWriter
         return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));
     }
 
-    public function save(int $actor,int $tenant,int $id,int $customer,int $offer,string $expected,string $request,string $subject,string $description,?array $workflow=null,string $entry=""): int
+    public function save(int $actor,int $tenant,int $id,int $customer,int $offer,string $expected,string $request,string $subject,string $description,?array $workflow=null,string $entry="",?array $additionalContacts=null): int
     {
+        // null = Formular ohne Mehrfachauswahl: weitere Ansprechpartner bleiben unverändert.
+        if($additionalContacts!==null)$additionalContacts=\App\Services\LeadContactService::postedIds([\App\Services\LeadContactService::FIELD=>$additionalContacts]);
         if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new InvalidArgumentException('Ungültiger Formularbezug.');
         $entry=trim(str_replace(["\r\n","\r"],"\n",$entry));
         if(mb_strlen($entry)>10000)throw new InvalidArgumentException("Verlaufsnotiz: maximal 10.000 Zeichen.");
@@ -77,7 +79,7 @@ final class TenantLeadWriter
         if($subject===''||mb_strlen($subject)>255||mb_strlen($description)>10000)throw new InvalidArgumentException('Betreff: 1 bis 255 Zeichen; Beschreibung: maximal 10.000 Zeichen.');
         if($id<0||$customer<1||$offer<0)throw new InvalidArgumentException('Ungültige Zuordnung.');
         $workflow=$workflow===null?null:TenantLeadWorkflow::normalize($this->pdo,$workflow);
-        $payload=json_encode(['id'=>$id,'customer'=>$customer,'offer'=>$offer,'expected'=>$expected,'subject'=>$subject,'description'=>$description,'workflow'=>$workflow,'entry'=>$entry],JSON_THROW_ON_ERROR);
+        $payload=json_encode(['id'=>$id,'customer'=>$customer,'offer'=>$offer,'expected'=>$expected,'subject'=>$subject,'description'=>$description,'workflow'=>$workflow,'entry'=>$entry]+($additionalContacts===null?[]:['contacts'=>$additionalContacts]),JSON_THROW_ON_ERROR);
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
         $this->pdo->beginTransaction();
         try {
@@ -115,6 +117,10 @@ final class TenantLeadWriter
                 // Revalidate catalogs inside the transaction; retain the original closing time on edits.
                 $workflow=TenantLeadWorkflow::normalize($this->pdo,array_map(static fn($value)=>(string)$value,$workflow));
                 $workflow['responsible_user_id']=$workflow['responsible_user_id']?:($row['responsible_user_id']??$actor);
+                if($additionalContacts!==null) {
+                    [$workflow['customer_contact_id'],$additionalContacts]=\App\Services\LeadContactService::normalize((int)$workflow['customer_contact_id'],$additionalContacts);
+                    (new TenantLeadPeople($this->pdo))->validateAdditional($actor,$tenant,$customer,$additionalContacts);
+                }
                 (new TenantLeadPeople($this->pdo))->validate($actor,$tenant,$customer,$workflow);
                 $workflow['customer_contact_id']=$workflow['customer_contact_id']?:null;
                 $closed=\App\Services\LeadCatalogService::isClosed($this->pdo,$workflow['status_code']);
@@ -122,6 +128,7 @@ final class TenantLeadWriter
                 $assignments=implode(',',array_map(static fn($field)=>$field.'=?',TenantLeadWorkflow::FIELDS));
                 $statement=$this->pdo->prepare('UPDATE leads SET '.$assignments.',completed_at=? WHERE tenant_id=? AND id=?');
                 $statement->execute([...array_values($workflow),$completed,$tenant,$id]);
+                if($additionalContacts!==null)\App\Services\LeadContactService::replace($this->pdo,$id,(int)($workflow['customer_contact_id']??0),$additionalContacts,$actor);
             }
             if($entry!=='') {
                 $statement=$this->pdo->prepare('INSERT INTO lead_entries(lead_id,user_id,entry_text,follow_up_at,created_at,updated_at) VALUES(?,?,?,?,NOW(),NOW())');

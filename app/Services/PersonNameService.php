@@ -36,6 +36,8 @@ final class PersonNameService
     }
 
     public static function admin(array $row, string $fallbackKey = 'name'): string {
+        // Funktionspostfach (Nutzerauftrag 19.11.2026): Bezeichnung statt Personenname.
+        if (self::isFunctionMailbox($row)) { return self::functionMailboxLabel($row); }
         $firstName = trim((string)($row['first_name'] ?? ''));
         $lastName = trim((string)($row['last_name'] ?? ''));
         $fallback = trim((string)($row[$fallbackKey] ?? $row['name'] ?? ''));
@@ -54,6 +56,7 @@ final class PersonNameService
 
     /** Display only: stored names and names used in correspondence stay untouched. */
     public static function listLabel(array $row): string {
+        if (self::isFunctionMailbox($row)) { return self::functionMailboxLabel($row); }
         $role = (string)($row['contact_role_code'] ?? $row['role_code'] ?? '');
         $name = in_array($role, ['mailbox', 'booking_mailbox'], true)
             ? trim((string)($row['name'] ?? '')) : self::admin($row);
@@ -61,6 +64,17 @@ final class PersonNameService
         $title = trim((string)($row['title'] ?? ''));
         $suffix = $title !== '' ? ' ('.$title.')' : '';
         return $suffix !== '' && !str_ends_with($name, $suffix) ? $name.$suffix : $name;
+    }
+
+    /** Funktionspostfach (Kunden-Ansprechpartner, Migration 522); CustomerContactFunctionMailbox nutzt dieselbe Regel. */
+    public static function isFunctionMailbox(array $row): bool {
+        return (int)($row['is_function_mailbox'] ?? 0) === 1;
+    }
+
+    /** Bezeichnung des Funktionspostfachs, sonst E-Mail. */
+    public static function functionMailboxLabel(array $row): string {
+        $label = trim((string)($row['function_label'] ?? ''));
+        return $label !== '' ? $label : trim((string)($row['email'] ?? ''));
     }
 
     /** Alphabetical display order; IDs, keys, metadata and selections are preserved. */

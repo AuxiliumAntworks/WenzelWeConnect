@@ -1,0 +1,6 @@
+0 tests/translogica_vies_spelling_rule_test.php :: Translogica-Regel Schreibweise VIES + A
+0 tests/translogica_sync_comparison_test.php :: Translogica-Abgleich: Haupt-/Niederlassung
+0 tests/translogica_sync_vies_test.php :: Translogica-Abgleich mit VIES (inkl. Akzent-Rege
+0 tests/translogica_sync_run_mariadb_test.php :: Translogica-Testlauf (MariaDB): Warteschl
+0 tests/translogica_sync_report_mariadb_test.php :: Translogica-Wochenreport (MariaDB): Fä
+0 tests/translogica_sync_change_list_test.php :: Translogica-Testlauf: Änderungen nach Akt

@@ -87,6 +87,12 @@ try {
     $reader=new App\Tenancy\TenantCustomerRevenue($pdo);
     repairAssert(!$reader->page(1,$w,1)['ready'],'Implicit revenue grant');
     $pdo->exec("INSERT INTO tenant_permission_scopes VALUES($w,'revenue',1)");$pdo->exec("INSERT INTO tenant_role_permissions VALUES($w,1,'revenue',2)");
+    // Nutzerentscheidung 19.11.2026: zusätzlich Notschalter TENANT_REVENUE_READS und freigeschalteter Bereich „Umsätze“.
+    putenv('TENANT_REVENUE_READS');repairAssert(!$reader->page(1,$w,1)['ready'],'Revenue without switch');
+    putenv('TENANT_REVENUE_READS=1');
+    $pdo->exec("CREATE TABLE tenant_area_releases(tenant_id INT UNSIGNED,area VARCHAR(20),is_released TINYINT UNSIGNED NOT NULL DEFAULT 0,PRIMARY KEY(tenant_id,area))");
+    repairAssert(!$reader->page(1,$w,1)['ready'],'Revenue without released area');
+    $pdo->exec("INSERT INTO tenant_area_releases VALUES($w,'revenue',1)");
     $page=$reader->page(1,$w,1,'2026');
     repairAssert($page['years']===[2026,2025]&&$page['count']===2,'Foreign years or rows leaked');
     repairAssert(count($page['currencies'])===2&&$page['currencies'][0]['currency_code']==='EUR'&&(float)$page['currencies'][0]['revenue']===100.0&&(float)$page['currencies'][1]['revenue']===10.0,'Currencies mixed');

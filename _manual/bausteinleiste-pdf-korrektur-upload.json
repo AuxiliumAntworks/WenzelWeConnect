@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-12",
+  "topic": "Bausteinleiste PDF-Icon – Korrektur: PDF öffnet nach dem Speichern; Icon ganz links vor „Bearbeitungsstatus“",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen",
+  "migration": null,
+  "order": "keine Migration. Zuerst app/Views/OfferSaveDockPdfAction.php, dann JS, CSS und die beiden Views.",
+  "upload_files": [
+    {
+      "path": "app/Views/OfferSaveDockPdfAction.php",
+      "sha256": "c18006b17e6028f6a88cf8696d10f2d66a469545f9c73ab386838453ff82e224"
+    },
+    {
+      "path": "public/assets/admin/offer-save-dock-pdf.js",
+      "sha256": "6eb000fb7a6f46c9a1b1ffc7010f93c88b1e8bdf634c79ef877f5fa5cd7445c3"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "8a54461f25107963edf5523125584716643721dac282ab1c0ce17c6c9b6f336a"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "fa6ac39d5ae9298a0c8cd0238a037794973a615b9d84e5c7b46979655922c76d"
+    },
+    {
+      "path": "app/Views/offers/freight-save-dock.php",
+      "sha256": "0ddb2af80b8ec00c1c62ab40fa25c025f6838132b318424dceb72e37f0e4c71f"
+    }
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_save_dock_pdf_test.php",
+    "tests/offer_save_dock_pdf_browser_test.js"
+  ],
+  "server_comparison": "Vor Übernahme: erstes Paket (bausteinleiste-pdf-upload.json) vollständig hashgleich auf dem Server (Upload 08:30 UTC).",
+  "backup": "../WeConnect-Sicherungen/20261112-bausteinleiste-pdf-korrektur/ (Stand erstes Paket); Stand vor dem PDF-Icon: ../WeConnect-Sicherungen/20261112-bausteinleiste-pdf/",
+  "evidence": "_manual/nachweise/bausteinleiste-pdf-20261112/korrektur/",
+  "open": [
+    "Nutzerupload",
+    "Produktivprüfung: Klick auf das Icon speichert und öffnet das PDF im neuen Tab; Position Desktop/Handy"
+  ]
+}

@@ -13,6 +13,7 @@ namespace {
     require dirname(__DIR__).'/app/Help/HelpService.php';
     require dirname(__DIR__).'/app/Help/HelpPageService.php';
     require dirname(__DIR__).'/app/Help/HelpAssetService.php';
+    require dirname(__DIR__).'/app/Help/BudgetHelpService.php';
     require dirname(__DIR__).'/app/Views/ViewRenderer.php';
     function e(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
     function page_start(...$args): void {}
@@ -35,6 +36,8 @@ namespace {
     check(str_contains($html, 'Österreich') && str_contains($html, 'Änderung &amp; Hilfe') && !str_contains($html, 'Vertraulich'), 'Unicode and escaped navigation preserved');
     $index = \App\Help\HelpPageService::index('änderung');
     check(count($index['articles']) === 1, 'Unicode search');
+    // Nutzerauftrag 18.11.2026: ohne Budgetzugriff (hier ohne Sitzung) kein Budget-Hilfedokument im Hilfe-Center.
+    check(!isset(\App\Help\HelpPageService::index('')['categories']['Controlling']) && \App\Help\HelpPageService::article('controlling/budget') === null, 'Budget help hidden without budget access');
     $mode->setValue(null, 'off');
     check(\App\Help\HelpPageService::article('public') === null, 'Disabled help hidden');
     $dir = sys_get_temp_dir().'/help-assets-'.bin2hex(random_bytes(5)); mkdir($dir);

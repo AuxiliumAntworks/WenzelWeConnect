@@ -67,7 +67,8 @@ fs.mkdirSync(out,{recursive:true});
  assert.match(await copy.locator('.w-editorjs-holder').nth(0).innerText(),/Gurte je Lademittel/);
  assert.match(await copy.locator('.w-editorjs-holder').nth(1).innerText(),/Nur werktags/);
  assert.equal(await copy.locator('.w-editorjs-holder').count(),2,'Je Feld genau ein Editor');
- assert.equal(await copy.locator('.w-editor-variable-toolbar').nth(0).locator('button').count(),2,'Variablen + Bausteinstandard laden in der Kopie');
+ assert.equal(await copy.locator('.w-editor-variable-toolbar').nth(0).locator('button:not([data-editor-source-toggle])').count(),2,'Variablen + Bausteinstandard laden in der Kopie');
+ assert.equal(await copy.locator('.w-editor-variable-toolbar').nth(0).locator('[data-editor-source-toggle]').count(),1,'Quelltext-Umschalter genau einmal in der Kopie');
  assert.equal(await copy.locator('[data-intermodal-relation-summary]').textContent(),await first.locator('[data-intermodal-relation-summary]').textContent());
  // Vor-/Nachlauf und Länderauswahl.
  assert.equal(await copy.locator('[name*="[sender_stops]"][name$="[name]"]').first().inputValue(),'Werk Linz');

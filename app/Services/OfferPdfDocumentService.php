@@ -38,6 +38,11 @@ final class OfferPdfDocumentService
         return trim($label);
     }
 
+    /** Anzahl der Firmenzeilen (Name, Namenszusatz) am Anfang von coverCustomerLines(); danach folgen die Ansprechpartner. */
+    public static function coverCustomerNameLineCount(array $offer): int {
+        return count(array_filter([trim((string)($offer['customer_name'] ?? '')), trim((string)($offer['customer_name_addition'] ?? ''))], static fn(string $v): bool => $v !== ''));
+    }
+
     /** Firma, Namenszusatz, Hauptkontakt und weitere Angebotskontakte ohne doppelte IDs. */
     public static function coverCustomerLines(array $offer): array {
         $lines = [];

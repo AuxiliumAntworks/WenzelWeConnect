@@ -318,7 +318,7 @@ final class OfferTypeStatisticsService
     private static function statusBucket(string $status): string
     {
         $status = OfferStatusService::key($status);
-        $knownOpen = ['draft','created','review','approval_pending','approved','sent','delivered','downloaded','viewed','change_requested','calculation'];
+        $knownOpen = ['draft','prepared','created','review','approval_pending','approved','sent','delivered','downloaded','viewed','change_requested','calculation'];
         return isset(self::STATUSES[$status]) ? $status : (in_array($status, $knownOpen, true) ? 'open' : 'other');
     }
 

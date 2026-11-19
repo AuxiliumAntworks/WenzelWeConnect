@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-12",
+  "status": "uploaded_by_user_hash_verified",
+  "upload_verified": "2026-11-12, alle 6 Dateien per SHA-256 mit dem Server identisch (Server-mtime 13:38–13:39 UTC)",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Frachtkosten (/system/offers/freight): Gültig ab/bis in „Grunddaten dieser Matrix“ ausgeblendet (Werte bleiben erhalten), Absenderland in den Grunddaten, Lademittel im Erfassungsformular und in den Grunddaten nach Kategorie der Frachtart gefiltert. Gemeinsamer Code, alle Mandanten (Wenzel- und Mandantenpfad).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/frachtkosten-lademittel-kategorie.md",
+  "backup": "../WeConnect-Sicherungen/20261112-frachtkosten-lademittel-kategorie/",
+  "upload_files": [
+    {"path": "app/Services/LoadEquipmentCatalogService.php", "sha256": "db6aff527750b86cec294a490f85a4e6096bbe3196b382fffd5ea41d24aa5d02", "baseline_sha256": "624ee76ccc07800ebffdd1264d5e5246fb47d4998997cafb967dceec09f36efb"},
+    {"path": "app/Services/OfferFreightSaveService.php", "sha256": "1ac08b3da1ac3178e02b0c033b44482d1162ad0fff2e3f5471a31d472a206af2", "baseline_sha256": "5d77eec616ad17dfeecf80ca4ce8f24a4f62d04585d426b87f17df18b15067cf"},
+    {"path": "public/assets/admin/freight-load-unit-category.js", "sha256": "c2660292a757058e45becd71616b07f36f04fcd70052522e51fbb5a1506411df", "baseline_sha256": null},
+    {"path": "public/assets/admin/offer-freight-basis.js", "sha256": "ff99db7f710a2da8083625a94b2046704a93019d965f0cc5f2a619b2e4617c2a", "baseline_sha256": "ac8b53aa0831e800e14188e72450deb20c86b6dc50c4358a6e8972afcdaf749f"},
+    {"path": "app/Views/offers/freight-loading-units.php", "sha256": "49fb71e084e266c6420e3c52b4dcd74e29ad02e1fadd75ffaef95c56632d6ce8", "baseline_sha256": "99d180f22893771d2b98fd5fc9dc001ccdbe78f19166824e28a355c4ee8002f9"},
+    {"path": "app/Views/offers/freight.php", "sha256": "0eb9611e524aaf7f5d5d53b271edb9896ca3908eefc3c60d73a61a2bc9f60d62", "baseline_sha256": "a976f6b0ac5d1130c109008d581fdc8e178c37849cc2db071ce10410fbf1f8ae"}
+  ],
+  "local_only_files": ["tests/freight_load_unit_category_test.php", "tests/freight_load_unit_category_browser_test.cjs", "tests/support/offer_freight_category_page.php"],
+  "order": ["app/Services/LoadEquipmentCatalogService.php", "app/Services/OfferFreightSaveService.php", "public/assets/admin/freight-load-unit-category.js", "public/assets/admin/offer-freight-basis.js", "app/Views/offers/freight-loading-units.php", "app/Views/offers/freight.php"]
+}

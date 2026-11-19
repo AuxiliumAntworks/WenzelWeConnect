@@ -24,6 +24,14 @@ $action='/system/leads/'.($edit?'edit':'create').'?'.http_build_query(['tenant'=
 <?= Ui::textField($kind.'_search',$label,'',['autocomplete'=>'off']) ?>
 </div>
 <?php endforeach; ?>
+<?php if(!empty($contactsEnabled)): ?>
+<div data-tenant-lead-more-contacts data-initial="<?= e(json_encode($additionalContacts??[],JSON_THROW_ON_ERROR)) ?>">
+<input type="hidden" name="<?= e(\App\Services\LeadContactService::MARKER) ?>" value="1">
+<input type="hidden" data-tenant-lead-more-value value="">
+<?= Ui::textField('more_contact_search','Weitere Ansprechpartner','',['autocomplete'=>'off']) ?>
+<div data-tenant-lead-more-list aria-live="polite"></div>
+</div>
+<?php endif; ?>
 <?php foreach(['lead_type_code' =>['Art',$types,'request'],'status_code'=>['Status',$statuses,'open']] as $name=>[$label,$options,$default]): ?>
 <label class="wc-field" for="tenant-lead-<?= e($name) ?>"><span class="wc-field__label"><?= e($label) ?></span>
 <select class="wc-select" id="tenant-lead-<?= e($name) ?>" name="<?= e($name) ?>" required>
@@ -49,5 +57,5 @@ $action='/system/leads/'.($edit?'edit':'create').'?'.http_build_query(['tenant'=
 </form>
 </div>
 </section>
-<script src="/assets/admin/tenant-lead-form.js" defer></script>
+<script src="/assets/admin/tenant-lead-form.js?v=<?= e(substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/tenant-lead-form.js'), 0, 12)) ?>" defer></script>
 <?php page_end(); ?>

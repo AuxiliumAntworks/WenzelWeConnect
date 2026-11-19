@@ -417,7 +417,7 @@ HTML;
         $selectedLabel = self::loadEquipmentLabel($relation);
         $html = '';
         $selectedFound = false;
-        foreach (SeaFreightOfferService::loadEquipmentOptions($options) as $option) {
+        foreach (LoadUnitOptionOrder::sortRows(SeaFreightOfferService::loadEquipmentOptions($options), static fn(array $row): string => (string)($row['label'] ?? '')) as $option) {
             $selected = $selectedCode !== '' && $selectedCode === (string)$option['code'];
             if ($selected) { $selectedFound = true; }
             $html .= '<option value="'.self::h((string)$option['code']).'" data-label="'.self::h((string)$option['label']).'"'.($selected ? ' selected' : '').'>'.self::h((string)$option['label']).'</option>';

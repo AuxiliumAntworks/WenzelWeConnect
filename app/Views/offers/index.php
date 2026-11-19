@@ -15,7 +15,7 @@ $mobileListStyleVersion = substr((string)hash_file('sha256', dirname(__DIR__, 3)
 echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v='.e($mobileListStyleVersion).'">';
 echo '<link rel="stylesheet" href="/assets/admin/list-search.css?v='.substr(hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/list-search.css'), 0, 16).'">';
 \alert_saved();
-if (!$tenantId && isset($_GET['sales_defaults_assigned'])) {
+if (isset($_GET['sales_defaults_assigned'])) {
     echo '<div class="uk-alert-success" uk-alert><strong>Kundenbetreuer übernommen.</strong><br>'.(int)$_GET['sales_defaults_assigned'].' von '.(int)($_GET['sales_defaults_missing'] ?? 0).' Angeboten ohne aktiven Kundenbetreuer wurden aus den Unternehmensstammdaten ergänzt.';
     if ((int)($_GET['sales_defaults_without_default'] ?? 0) > 0) { echo ' Für '.(int)$_GET['sales_defaults_without_default'].' Angebote ist kein gültiger Standard-Kundenbetreuer hinterlegt.'; }
     echo '</div>';
@@ -27,7 +27,9 @@ if ($approvalScopeActive) {
     if (!$approvalSchemaReady) {
         echo '<div class="uk-alert-warning" uk-alert><strong>Freigabespalten fehlen.</strong><br>Die Freigabeliste kann erst nach angewendeter Freigabe-Migration vollständig genutzt werden.</div>';
     } elseif (!$approvalContactIds) {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Kein Wenzel-Ansprechpartner verknüpft.</strong><br>Der angemeldete Benutzer ist keinem aktiven Wenzel-Ansprechpartner zugeordnet. Verknüpfung bitte in der Benutzerverwaltung setzen oder E-Mail-Adresse angleichen.</div>';
+        echo $tenantId
+            ? '<div class="uk-alert-warning" uk-alert><strong>Kein interner Ansprechpartner verknüpft.</strong><br>Der angemeldete Benutzer ist keinem aktiven internen Ansprechpartner dieses Mandanten zugeordnet. Verknüpfung bitte in der Benutzerverwaltung setzen oder E-Mail-Adresse angleichen.</div>'
+            : '<div class="uk-alert-warning" uk-alert><strong>Kein Wenzel-Ansprechpartner verknüpft.</strong><br>Der angemeldete Benutzer ist keinem aktiven Wenzel-Ansprechpartner zugeordnet. Verknüpfung bitte in der Benutzerverwaltung setzen oder E-Mail-Adresse angleichen.</div>';
     } else {
         echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Freigaben“ aktiv:</strong> Freigaben für '.e(implode(', ', $approvalContactLabels) ?: ('Kontakt #'.implode(', #', $approvalContactIds))).'. <a href="/system/offers?scope=all'.$tenantSuffix.'">Alle Angebote anzeigen</a></div>';
     }
@@ -40,7 +42,7 @@ if (!$tenantId && \App\Auth\Auth::can('offers.analytics')) {
 }
 if ($scope !== '') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=all'.$tenantSuffix.'"><span uk-icon="list"></span> Alle Angebote</a>'; }
 if ($scope !== 'mine') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=mine'.$tenantSuffix.'"><span uk-icon="user"></span> Meine Angebote</a>'; }
-if (!$tenantId && $scope !== 'approvals') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }
+if ($scope !== 'approvals') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers?scope=approvals'.$tenantSuffix.'"><span uk-icon="check"></span> Meine Freigaben</a>'; }
 $scopeHidden = in_array($scope, ['mine', 'approvals'], true) ? '<input type="hidden" name="scope" value="'.e($scope).'">' : '';
 $scopeHidden .= $tenantId ? '<input type="hidden" name="tenant" value="'.(int)$tenantId.'">' : '';
 $resetUrl = '/system/offers?'.http_build_query(array_filter(['tenant' => $tenantId ?: null, 'scope' => in_array($scope, ['mine', 'approvals'], true) ? $scope : null, '_filter_reset' => 1], static fn(mixed $value): bool => $value !== null));
@@ -67,10 +69,12 @@ foreach (['processor', 'sales', 'dispatcher'] as $role) {
     echo '</select></div>';
 }
 echo '</form>';
-$salesDefaultAction = (!$tenantId && \App\Services\SalesAssignmentPolicy::canManage()) ? '<form method="post" action="/system/offers/assign-default-sales" style="display:inline" onsubmit="return confirm(&quot;Bei allen Angeboten ohne aktiven Kundenbetreuer den Standard-Kundenbetreuer aus den Unternehmensstammdaten übernehmen? Bestehende aktive Zuordnungen bleiben unverändert.&quot;);">'.csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="users"></span> Kundenbetreuer übernehmen</button></form>' : '';
+// Paket C-II-d, D8: per tenant with the tenant action right (decided by OfferListPageService).
+$salesDefaultAction = ((!$tenantId || !empty($canApplyTenantSalesDefaults)) && \App\Services\SalesAssignmentPolicy::canManage()) ? '<form method="post" action="/system/offers/assign-default-sales" style="display:inline" onsubmit="return confirm(&quot;Bei allen Angeboten ohne aktiven Kundenbetreuer den Standard-Kundenbetreuer aus den Unternehmensstammdaten übernehmen? Bestehende aktive Zuordnungen bleiben unverändert.&quot;);">'.csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="users"></span> Kundenbetreuer übernehmen</button></form>' : '';
 if (!$tenantId && \App\Services\SalesAssignmentPolicy::canManage()) { $salesDefaultAction .= ' <a class="uk-button uk-button-default" href="/system/sales-assignment-requests">Kundenbetreuer-Änderungsanforderungen</a>'; }
 echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'</nav></div>';
 if (!$tenantId) { echo '<div class="w-offer-list-secondary-actions">'.$analysisButton.'<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions">'.(\App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS) ? '<a class="uk-button uk-button-default" href="/system/offers/trash"><span uk-icon="trash"></span> Papierkorb</a>' : '').'<a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a>'.$salesDefaultAction.'</div></details></div>'; }
+elseif ($salesDefaultAction !== '') { echo '<div class="w-offer-list-secondary-actions"><details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions">'.$salesDefaultAction.'</div></details></div>'; }
 echo '</div></div></details></div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
 echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 echo $offerRowViews->render('offers/list-table', ['offers'=>$offers, 'canViewOfferSalesPotential'=>$canViewOfferSalesPotential, 'tenantId'=>$tenantId, 'statusOptions'=>$statusOptions, 'approvalScopeActive'=>$approvalScopeActive, 'returnParam'=>$returnParam]);

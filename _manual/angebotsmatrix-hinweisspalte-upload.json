@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-12",
+  "topic": "Angebotsmatrix: Spalte „Hinweis“ nachträglich ergänzen (Anlass Angebot 686 / Baustein 9489)",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; Migration nicht ausgeführt; nicht produktiv abgenommen",
+  "migration": "_database/migrations/502_offer_freight_line_row_hints.sql",
+  "order": "Dateien und Migration in beliebiger Reihenfolge: Ohne Migration 502 bleibt die Funktion aus (keine Schaltfläche, kein Schreiben); die Migration ist mit dem alten Code verträglich. Danach php tools/migrate.php migrate.",
+  "upload_files": [
+    {
+      "path": "_database/migrations/502_offer_freight_line_row_hints.sql",
+      "sha256": "59fa458fd7cf193019282abfdd7c714b14c38f7a98c32d79b716903ac78f92fb"
+    },
+    {
+      "path": "app/Services/OfferFreightRowHint.php",
+      "sha256": "0e7b55105d881df000049e114452d35391bd378fe5f4664c2bc550ccc9bc3b3f"
+    },
+    {
+      "path": "app/Services/OfferFreightMatrixService.php",
+      "sha256": "621b368410399310b5159b8a59b229f7b8fe354a342c9181e6ddfcf8bec396e0"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "5d77eec616ad17dfeecf80ca4ce8f24a4f62d04585d426b87f17df18b15067cf"
+    },
+    {
+      "path": "app/Services/OfferFreightTextService.php",
+      "sha256": "61d9f37685e7209128252b1a0232403d7ac7f2ffa9dab8a59afeaf4a31df0ff9"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "0638552eda9da298328006a24f1567b6a4a6977dc62743bc888fc86ab912031b"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "a976f6b0ac5d1130c109008d581fdc8e178c37849cc2db071ce10410fbf1f8ae"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-row-hint.js",
+      "sha256": "93f661912e4c2db44196893bcc3e2038b3844a790c6e61515ed28bc0e6edaeb3"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-texts.js",
+      "sha256": "6469b7058774d8ac4369776c7db8fc708b81b8e0be8665ff4bd6c483b481dd78"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "2d24d20a8f6410cbce404114b436cfddbee29d6014b51ca7b9198964a99cd142"
+    },
+    {
+      "path": "app/Services/OfferFreightPdfDataService.php",
+      "sha256": "e7e3c021f3db419ba6162a739346b2144af6f21475656cd35ea093f8ae918fd0"
+    }
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_freight_row_hint_edit_test.php",
+    "tests/offer_freight_row_hint_mariadb_test.php",
+    "tests/offer_freight_row_hint_browser_test.cjs",
+    "tests/support/offer_freight_row_hint_page.php"
+  ],
+  "server_comparison": "12.11.2026 vor Übernahme: 7 geänderte Dateien per prod-read hashgleich mit dem Projektstand; 3 neue Dateien auf dem Server nicht vorhanden; Spalte offer_freight_tariff_lines.hint_text produktiv nicht vorhanden.",
+  "backup": "../WeConnect-Sicherungen/20261112-angebotsmatrix-hinweisspalte/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/angebotsmatrix-hinweisspalte-20261112/",
+  "open": [
+    "Nutzerupload bzw. Prüfung, ob die Dateien bereits durch die unerklärte Synchronisierung auf dem Server sind",
+    "php tools/migrate.php migrate (Migration 502) durch den Nutzer",
+    "Produktive Sichtprüfung Desktop/Mobil und PDF an Angebot 686 / Baustein 9489 nach normalem Neuladen"
+  ],
+  "server_state": "12.11.2026 06:35 UTC: die ersten 10 Dateien und die Wirkung von Migration 502 (Spalte vorhanden, kein Eintrag in schema_migrations) ohne Agenten-Upload auf dem Server (unerklärte Synchronisierung). Nachtrag PDF-Korrektur OfferFreightPdfDataService.php: Server vor Übernahme = HEAD.",
+  "fix_20261112": "Nutzermeldung „Ausgabe der Hinweisspalte im PDF fehlt“: Hauptweg customerMatrixRows() las hint_text nicht (Fehler aus Paket 09.11.). Behoben, Test reproduziert den Fehler mit dem alten Stand."
+}

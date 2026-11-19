@@ -77,6 +77,13 @@ const shots=process.env.OFFER_VALIDATION_PANEL_SHOTS||'';
   }
   await shot(page,'pruefung-viele-punkte-offen-'+suffix);await page.context().close();
 
+  // Nutzerauftrag 12.11.2026: Bausteinnummer vor dem Titel, nur bei Prüfpunkten mit Bausteinbezug und Nummer.
+  page=await open('block-numbers',width);
+  assert.deepEqual(await page.locator('.w-validation-panel__group--red .w-validation-panel__item-title').allInnerTexts(),['2.1 · Reguläre Frachtkosten falsch eingeordnet','4 · Reguläre Frachtkosten falsch eingeordnet','Kunden-Ansprechpartner fehlt']);
+  assert.deepEqual(await page.locator('.w-validation-panel__group--yellow .w-validation-panel__item-title').allInnerTexts(),['Pflichtbaustein nicht abgeschlossen: Deckblatt']);
+  g=await geometry(page);assert.equal(g.overflow,false,'overflow block numbers '+suffix);assert.deepEqual(g.clipped,[]);assert.deepEqual(g.wrappedButtons,[]);assert.deepEqual(g.smallTargets,[]);
+  await shot(page,'pruefung-bausteinnummer-'+suffix);await page.context().close();
+
   // Ohne Bearbeitungsrecht keine Aktionen.
   page=await open('many',width,'view');assert.equal(await page.locator('.w-validation-panel__action').count(),0);await page.context().close();
 

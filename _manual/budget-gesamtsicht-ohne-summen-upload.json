@@ -1,0 +1,49 @@
+{
+  "topic": "budget-gesamtsicht-ohne-summen",
+  "date": "2026-11-18",
+  "request": "Gesamtsicht: Summen der Subkonten nicht extra anzeigen (Summen sind in der Gesamttabelle)",
+  "tenant_scope": "Mandanten mit Budgetplanung (derzeit Wenzel)",
+  "status": "bereitgestellt, nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Dateien hochladen",
+    "Budget-Übersicht normal neu laden: Gesamtsicht endet mit Zeile „Marge“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-gesamtsicht-ohne-summen/",
+  "tests": [
+    "budget_department_sums_browser_test.cjs grün (Gesamtsicht 10 Standardzeilen, keine Summenzeile)",
+    "budget_planning_browser_test.cjs grün",
+    "budget_department_sums_mariadb_test.php, budget_planning_mariadb_test.php grün",
+    "Screenshot 1440 geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "aad8c2b6caefc41c2058f732c7c9a3f3349cb8a676b6298c97ec322e226610af"
+    },
+    {
+      "path": "app/Views/BudgetRenderer.php",
+      "sha256": "d8b9e305175a21cf26c0f547f512422facb47d63fe0570bb6058157c61965227"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "866974b07f44a406f6bf8eb24ee4adcf54967c35a3bab3da0db50b01febc161f"
+    },
+    {
+      "path": "tests/budget_department_sums_browser_test.cjs",
+      "sha256": "a5fb89b93203b10de279ce4e57733e30343fea40e0f61cdef6e46dfa94e47472"
+    },
+    {
+      "path": "_manual/budget-summen.md",
+      "sha256": "341e59fd6816684bdf222cc6ba7f13af0c2489719ea779d8cbe00172e4b2bc77"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "1370232a276a369fc09b521d43483bce9bc522616b20340f6218bfc6defc4a0f"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "8a615bb6d7cd9182f8c1d95fad54a977d91760b2bdd46a76f1670dcc34901ab3"
+    }
+  ]
+}

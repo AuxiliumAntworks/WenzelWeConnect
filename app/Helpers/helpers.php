@@ -85,6 +85,9 @@ function csrf_field(): string
 function verify_csrf(): void
 {
     require_once __DIR__.'/../Security/Csrf.php';
+    require_once __DIR__.'/../Security/InputLimitGuard.php';
+    // Abgeschnittene Formulare zuerst ablehnen, sonst fehlt ggf. das CSRF-Feld und die Meldung wäre irreführend.
+    \App\Security\InputLimitGuard::verifyRequest();
     \App\Security\Csrf::verifyRequest();
 }
 

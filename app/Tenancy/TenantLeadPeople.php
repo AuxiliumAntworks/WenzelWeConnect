@@ -30,10 +30,23 @@ final class TenantLeadPeople
             $sql="SELECT cc.id,TRIM(CONCAT_WS(' ',cc.first_name,cc.last_name)) AS name,CONCAT_WS(' · ',NULLIF(cc.email,''),NULLIF(cc.phone,''),NULLIF(cc.mobile,'')) AS subline FROM customer_contacts cc WHERE cc.customer_id=:customer AND (cc.status IS NULL OR cc.status='' OR cc.status='active') AND CONCAT_WS(' ',cc.first_name,cc.last_name,cc.email,cc.phone,cc.mobile) LIKE :q ESCAPE '!'";
             $params=[':customer'=>$customer,':q'=>$needle];
             if ($id) {$sql.=' AND cc.id=:id';$params[':id']=$id;}
+            // Funktionspostfächer nicht in der Lead-Kontaktauswahl (Nutzerauftrag 19.11.2026); gespeicherte Zuordnungen (id) bleiben ladbar.
+            else $sql.=\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($this->pdo,'cc');
             $sql.=' ORDER BY cc.last_name,cc.first_name,cc.id LIMIT 20';
         }
         $stmt=$this->pdo->prepare($sql);$stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Weitere Ansprechpartner (16.11.2026): aktive Kontakte des Unternehmens, eine Abfrage. */
+    public function validateAdditional(int $actor,int $tenant,int $customer,array $ids): void
+    {
+        $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn(int $id): bool=>$id>0)));
+        if(!$ids)return;
+        (new TenantLeadWriter($this->pdo))->customer($actor,$tenant,$customer);
+        $stmt=$this->pdo->prepare("SELECT COUNT(*) FROM customer_contacts cc WHERE cc.customer_id=? AND (cc.status IS NULL OR cc.status='' OR cc.status='active') AND cc.id IN (".implode(',',array_fill(0,count($ids),'?')).')');
+        $stmt->execute([$customer,...$ids]);
+        if((int)$stmt->fetchColumn()!==count($ids))throw new DomainException('Ein weiterer Ansprechpartner ist für dieses Unternehmen nicht verfügbar.');
     }
 
     public function validate(int $actor,int $tenant,int $customer,array $data): void

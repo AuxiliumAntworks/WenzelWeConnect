@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-page_back_action($id ? '/system/customers/show?id='.$id : '/system/customers', 'Zum Übersicht');
+page_back_action($id ? '/system/customers/show?id='.$id : '/system/customers', 'Zur Übersicht');
 $customerFormName = trim((string)($customer['name'] ?? '')) ?: ($id ? 'Unternehmen #'.$id : 'Neues Unternehmen');
 $customerFormNumber = trim((string)($customer['main_customer_number'] ?? ''));
 $GLOBALS['wenzel_page_header_aside_html'] = ($GLOBALS['wenzel_page_header_aside_html'] ?? '').\App\Admin\Ui::button('Speichern', '', 'primary', 'check', ['type'=>'submit', 'form'=>'customerEditForm']);
@@ -23,7 +23,7 @@ echo '<input type="hidden" name="customer_form_tab" value="master">';
 if(!empty($tenantContext))echo \App\Admin\Ui::alert('Stammdaten gelten gemeinsam. Status, Konditionen, Betreuung und interne Angaben gelten nur für '.$tenantContext['name'].'.','info','Kunde und Mandantenbeziehung');
 echo '<div class="w-customer-edit-source" id="customerEditSectionSource">';
 $fieldGroups = [
-    ['key'=>'master','title'=>'Stammdaten','description'=>'Unternehmensbezeichnung, Hauptkundennummer, Hauptadresse und Kontakt.','icon'=>'database','fields'=>['name'=>'Kundenbezeichnung *','main_customer_number'=>'Hauptkundennummer','legal_name'=>'Rechtlicher Name *','name_addition'=>'Ergänzender Firmenname','customer_type_code'=>'Kundenart *','street'=>'Straße','street_addition'=>'Straße 2. Zeile','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website']],
+    ['key'=>'master','title'=>'Stammdaten','description'=>'Unternehmensbezeichnung, Hauptkundennummer, Hauptadresse und Kontakt.','icon'=>'database','fields'=>['name'=>'Kundenbezeichnung *','main_customer_number'=>'Hauptkundennummer','tl_match_code'=>'TL-Matchcode','legal_name'=>'Rechtlicher Name *','name_addition'=>'Ergänzender Firmenname','customer_type_code'=>'Kundenart *','street'=>'Straße','street_addition'=>'Straße 2. Zeile','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website']],
 ];
 foreach ($fieldGroups as $fieldGroup) {
     echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="'.e((string)$fieldGroup['key']).'" data-section-title="'.e((string)$fieldGroup['title']).'" data-section-description="'.e((string)$fieldGroup['description']).'" data-section-icon="'.e((string)$fieldGroup['icon']).'"><h3 class="w-section-title">'.e((string)$fieldGroup['title']).'</h3><div class="w-small w-muted">'.e((string)$fieldGroup['description']).'</div></div>';
@@ -32,6 +32,11 @@ foreach ($fieldGroups as $fieldGroup) {
     }
     foreach ($fieldGroup['fields'] as $name=>$label) {
         if ($name === 'street') { echo '<div class="uk-width-1-1"><h3 class="w-section-title">Hauptadresse &amp; Kontakt</h3></div>'; }
+        // TL-Matchcode nur lesend, nur bei bestehenden Unternehmen; befüllt vom Translogica-Abgleich (Nutzerauftrag 19.11.2026, Migration 525).
+        if ($name === 'tl_match_code') {
+            if ($id) echo '<div class="uk-width-1-2@m"><label for="customerTlMatchCode">'.e($label).'</label><input class="uk-input" id="customerTlMatchCode" value="'.e((string)($customer['tl_match_code'] ?? '')).'" readonly placeholder="Noch kein Matchcode" aria-describedby="customerTlMatchCodeHelp"><div class="w-small w-muted" id="customerTlMatchCodeHelp">aus Translogica</div></div>';
+            continue;
+        }
         $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
         echo '<div class="'.($name === 'customer_type_code' ? 'uk-width-1-1' : 'uk-width-1-2@m').'"><label'.($id && $name === 'main_customer_number' ? ' for="customerMainNumber"' : '').'>'.e($label).'</label>';
         if ($id && $name === 'main_customer_number') {
@@ -47,6 +52,10 @@ foreach ($fieldGroups as $fieldGroup) {
             echo $countrySelectHtml;
         } elseif($name==='region_id'){
             echo $regionSelectHtml;
+            // Kennzeichen „Hauptadresse ist Rechnungsadresse“ volle Breite nach Land/Bundesland (freigegeben 19.11.2026).
+            if (!empty($billingInstalled)) {
+                echo '</div><div class="uk-width-1-1"><input type="hidden" name="is_billing_form" value="1"><label><input class="uk-checkbox" type="checkbox" name="is_billing" value="1" id="customerIsBilling"'.checked(!empty($customer['is_billing'])).'> Hauptadresse ist Rechnungsadresse</label>';
+            }
         } else {
             $required = in_array($name, ['name', 'legal_name'], true) ? 'required' : '';
             $placeholder = (!$id && $name==='main_customer_number') ? 'placeholder="Automatisch, wenn leer"' : '';
@@ -322,7 +331,17 @@ foreach (['lvs_prohibited_customer'=>'LVS', 'svs_prohibited_customer'=>'SVS'] as
 }
 echo '<div class="uk-width-1-2@m"><label>SN-Kundennummer</label><input class="uk-input" name="shippingnet_customer_number" value="'.e((string)($shippingnetMain['source_customer_number'] ?? '')).'" placeholder="Shipping.net-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
 echo '<input type="hidden" name="shippingnet_address_number" value="'.e((string)($shippingnetMain['external_address_id'] ?? '')).'">';
-echo '<div class="uk-width-1-2@m"><label>TL-Kundennummer</label><input class="uk-input" name="system_TL" value="'.e((string)($numbers['TL'] ?? '')).'" placeholder="Translogica-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
+if (!empty($tlTenantNumbersEnabled)) {
+    // TL-Kundennummer je Mandant: immer alle Mandanten, je ein Feld im Zwei-Spalten-Raster (Nutzerentscheidung 19.11.2026).
+    // Änderbar nur der eigene Mandant bzw. für aktive Sysadmins alle; andere Mandanten nur lesend.
+    foreach ($tlTenants as $tlTenantId => $tlTenantName) {
+        $tlEditable = in_array((int)$tlTenantId, $tlEditableTenants ?? [], true);
+        $tlFieldId = 'customerTlNumber'.(int)$tlTenantId;
+        echo '<div class="uk-width-1-2@m"><label for="'.e($tlFieldId).'">TL-Kundennummer '.e($tlTenantName).'</label><input class="uk-input" id="'.e($tlFieldId).'"'.($tlEditable ? ' name="tl_numbers['.(int)$tlTenantId.']"' : ' readonly').' value="'.e((string)($tlTenantValues[$tlTenantId] ?? '')).'" placeholder="Translogica-Kundennummer der Hauptadresse"><div class="w-small w-muted">'.($tlEditable ? 'Eindeutiger Umsatzschlüssel je Mandant.' : 'Nur im Mandanten '.e($tlTenantName).' änderbar.').'</div></div>';
+    }
+} else {
+    echo '<div class="uk-width-1-2@m"><label>TL-Kundennummer</label><input class="uk-input" name="system_TL" value="'.e((string)($numbers['TL'] ?? '')).'" placeholder="Translogica-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
+}
 echo '<input type="hidden" name="translogica_address_number" value="'.e((string)($translogicaMain['external_address_id'] ?? '')).'">';
 echo '<div class="uk-width-1-2@m"><label for="customerMainAddressDefaultDeliveryEquipment">Ausstattung Lieferung – Voreinstellung</label><select class="uk-select" id="customerMainAddressDefaultDeliveryEquipment" name="default_delivery_equipment">';
 foreach ([''=>'Keine Voreinstellung'] + \App\Services\PublicRequestFormatter::equipmentOptions() as $equipmentCode=>$equipmentLabel) {

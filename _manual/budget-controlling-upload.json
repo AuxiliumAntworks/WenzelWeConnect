@@ -1,0 +1,82 @@
+{
+  "topic": "budget-controlling",
+  "date": "2026-11-18",
+  "request": "Budgetplanung als eigener Menüpunkt: Hauptpunkt Controlling mit Budget und Umsätze, Adresse /system/controlling/budget, jeder sieht nur seinen Bereich; kleinere Tabellenschrift für Beträge bis 00.000.000",
+  "tenant_scope": "Menügruppe gemeinsamer Code für alle Mandanten, Einträge nur mit Berechtigung; Budgetplanung nur Wenzel (Schalter), /system/controlling außerhalb Wenzel durch TenantAreaBoundary geschlossen",
+  "status": "uploaded bis auf app/Views/RevenueRenderer.php und tests/revenue_navigation_renderer_test.php (Serverstand 17.11.2026, Hash geprüft 18.11.2026) – beide im Paket budget-kompakt-upload.json; css/department.php/Browsertest dort weiterentwickelt",
+  "migration": "keine",
+  "order": [
+    "Alle Dateien gemeinsam hochladen (Layout, NavigationCatalog, routes und Budget-Ansichten hängen zusammen; RevenueRenderer ohne Budget-Reiter)",
+    "Kontrolle: Menü zeigt „Controlling“ mit „Budget“ und „Umsätze“, kein „Umsätze“ mehr als Direkteinstieg; /system/revenue/budget leitet auf /system/controlling/budget; Umsatzbereich ohne Budget-Reiter; Bearbeiter sieht nur „Budget“ und eigene Abteilung"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-controlling/ (13 überschriebene Dateien = Serverstand per Hash 18.11.2026, SHA256SUMS, LIESMICH)",
+  "tests": [
+    "node tests/budget_planning_browser_test.cjs (Controlling-Menü, Weiterleitung, kein Budget-Reiter, Bearbeiter nur Budget/eigene Abteilung, 403 Umsatzbereich, Spalten, 1440/390)",
+    "php tests/budget_planning_mariadb_test.php",
+    "php tests/revenue_navigation_renderer_test.php",
+    "submenu_navigation, settings_tenant_navigation, tenant_menu_structure, tenant_menu_controller, tenant_area_boundary, tenant_backend_design, tenant_route_policy, newsletter_system, mautrechner_removed, tender_status_form_consistency, database_schema_request_cache: grün",
+    "router_declarative_permissions/monolith_growth_guard: Fehlerliste identisch zum Ausgangsstand; lead_introduction: bereits im Ausgangsstand rot (Testaufbau ohne Autoloader)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "f946dd55aa3496d9161fac92d3d041d3ea6b3df368b733965db2ed761354f69a"
+    },
+    {
+      "path": "app/Admin/NavigationCatalog.php",
+      "sha256": "d7dae6567c0232d90b2ddbaf6747e92d3860ae61dad0853f1da554794c7a5e58"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "345b7a1541a4e0e371587eaad4877c5653d7b0f8697186cd4f48e311f35960c5"
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "3772645150fd236824c68174c77e2a11f5944ef01494bb60b2c866a8075fd47b"
+    },
+    {
+      "path": "app/Services/BudgetNotificationService.php",
+      "sha256": "eb3548337dd596cce3f21f0dc243abafe85c9caec981e013529f750ba6d082ac"
+    },
+    {
+      "path": "app/Views/RevenueRenderer.php",
+      "sha256": "1f289bb6cef494cc9575460242abdd610c3abfd22a7ed752acb7d3a2bd364090"
+    },
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "76e46bd2d0b17e62ca97d49515f2860f61531199ae11237196ab3c260341d251"
+    },
+    {
+      "path": "app/Views/budget/department.php",
+      "sha256": "1481fadd3c6fcb052178d6ce618f13d955347ed56da325e6aed6b281028a7067"
+    },
+    {
+      "path": "app/Views/budget/missing.php",
+      "sha256": "f54f2bca2cfc04e7ff6b4f7b7aa82008143689ee5064c3f6d7c3dfe98f68bdc9"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "c333c328623367a6668750525be5f26509dfda53988396b13b2a9980db8b109a"
+    },
+    {
+      "path": "tests/revenue_navigation_renderer_test.php",
+      "sha256": "d9cce2f64232a1298dd20c66f3a440e1aa85bc4c29dac57c4b0332269b9fd25e"
+    },
+    {
+      "path": "tests/budget_planning_browser_test.cjs",
+      "sha256": "06775115e2e6f21deffa272296bc7f539d6753133741e2b4977ff794c80ad395"
+    },
+    {
+      "path": "tests/budget_planning_mariadb_test.php",
+      "sha256": "c112b693888f6d0d3c27bce6a16defed344d85bd55524c30d70dfd9f87588747"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "710e4806675a8586e952b8541dc411c818db27c8c95dafa1e807bcb30302c143"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "b47c09a9f2113742033282725da5847efe0a3e0099943b97956ccd64df9c4162"
+    }
+  ]
+}

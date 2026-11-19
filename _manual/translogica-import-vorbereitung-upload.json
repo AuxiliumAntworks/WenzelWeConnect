@@ -1,0 +1,41 @@
+{
+  "topic": "translogica-import-vorbereitung",
+  "date": "2026-11-19",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 526 nicht ausgeführt",
+  "request": "Vorbereitung echter Translogica-Import: Rubrik „Unstrittig“ um Name/Zahlung aus TL erweitern; Kundenart Intercompany",
+  "decisions": {
+    "unstrittig": "Firmenname und Zahlungsziel/Skonto aus TL gelten als regelkonform (TL überschreibt) → Lauf 12 nachgespielt: Unstrittig 195 statt 132, Ändern 168 statt 231",
+    "intercompany": "eigene Kundenart „Intercompany“ (code intercompany, sort 40); TL AccountAllocationType 1",
+    "mandanten": "alle Mandanten"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "5cfa445c07f76f748f8504f847f78a94c5a06bcf3d6b8f48aa84b9cd602383c4"
+    },
+    {
+      "path": "tests/translogica_vies_spelling_rule_test.php",
+      "sha256": "b3e9bd1815c1f917efef3ad7e35079946001714bbb956a457bdab7f4199363c4"
+    },
+    {
+      "path": "_database/migrations/526_customer_type_intercompany.sql",
+      "sha256": "14e00d9016d35f602675e6c8670f2e2b1925ff9061bd8e7043c399e0d8fcd8a0"
+    }
+  ],
+  "migration": "_database/migrations/526_customer_type_intercompany.sql (Inhalt einzeln ausführen, nicht migrate.php migrate)",
+  "order": [
+    "Migration 526 einzeln ausführen (neue Kundenart erscheint unter Einstellungen → Kundenarten)",
+    "TranslogicaSyncComparison.php hochladen",
+    "Neuen Testlauf starten; erwartet Unstrittig ca. 195, Ändern ca. 168 (Stand Lauf 12)"
+  ],
+  "depends_on": "Paket translogica-neu-pruefung (online, Hash geprüft); TranslogicaSyncComparison.php enthält auch Paket A (translogica-import-paket-a) – gemeinsam hochladen",
+  "tests": [
+    "tests/translogica_vies_spelling_rule_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/translogica_sync_change_list_test.php"
+  ],
+  "checks": "Migration 526 isoliert gegen Produktivschema customer_types zweimal ausgeführt; Lauf-12-Replay alt/neu: 63 Zeilen von Ändern nach Unstrittig, sonst identisch",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-unstrittig-erweitert/ (Hashgleichheit geprüft); Migration 526 nur additiv (keine Datensicherung nötig)"
+}

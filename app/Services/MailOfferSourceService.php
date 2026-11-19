@@ -45,6 +45,8 @@ final class MailOfferSourceService
         $conditions=['LOWER(TRIM(cc.email))=?'];$params=[$email];
         if(DatabaseSchema::hasColumn($pdo,'customer_contacts','email_secondary')){$conditions[]='LOWER(TRIM(cc.email_secondary))=?';$params[]=$email;}
         $contactActive=DatabaseSchema::hasColumn($pdo,'customer_contacts','status')?" AND cc.status='active'":'';
+        // Funktionspostfächer werden nicht automatisch Ansprechpartner (Nutzerauftrag 19.11.2026).
+        $contactActive.=\App\Services\CustomerContactFunctionMailbox::selectionFilterSql($pdo,'cc');
         $s=$pdo->prepare('SELECT cc.id,cc.customer_id,c.name FROM customer_contacts cc JOIN customers c ON c.id=cc.customer_id WHERE ('.implode(' OR ',$conditions).')'.$active.$contactActive);$s->execute($params);
         foreach($s->fetchAll(PDO::FETCH_ASSOC) as $row){$candidates[(int)$row['customer_id']]=$row['name'];$contacts[(int)$row['id']]=(int)$row['customer_id'];}
         if(count($candidates)!==1)return $empty;

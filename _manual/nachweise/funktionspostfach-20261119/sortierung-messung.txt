@@ -1,0 +1,4 @@
+vorher: Median 36.1 ms; erste Zeilen: Rechnungen, Mahnung | Rechnungen, Mahnung | Rechnungen, Mahnung
+  EXPLAIN: [["cc","ALL",null,"Using temporary; Using filesort"],["c","eq_ref","PRIMARY",""]]
+nachher: Median 37.9 ms; erste Zeilen: Nach00001 | Nach00002 | Nach00003
+  EXPLAIN: [["cc","ALL",null,"Using temporary; Using filesort"],["c","eq_ref","PRIMARY",""]]

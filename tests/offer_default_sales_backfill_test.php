@@ -22,7 +22,10 @@ if (!str_contains($formData, '$default=$customerDefault?:')) {
 foreach (['assignDefaultSalesContacts','OfferSalesAssignmentService','offer.sales_defaults.assigned','csrf_check'] as $needle) {
     if (!str_contains($controller, $needle)) { throw new RuntimeException('superadmin sales action missing: '.$needle); }
 }
-if (!str_contains($routes, "'/system/offers/assign-default-sales'") || !str_contains($routes, "[OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit'")) {
+// Paket C-II-d, D8 (12.11.2026): route via the tenant controller; outside the offer mode it delegates to the previous action.
+$tenantController = file_get_contents($root.'/app/Http/Controller/TenantOfferSalesDefaultsController.php');
+if (!str_contains($routes, "'/system/offers/assign-default-sales', [\\App\\Http\\Controller\\TenantOfferSalesDefaultsController::class, 'apply'], 'offers.edit', tenantReady: true")
+    || !is_string($tenantController) || !str_contains($tenantController, '->assignDefaultSalesContacts()') || !str_contains($tenantController, 'SalesAssignmentPolicy::canManage()')) {
     throw new RuntimeException('sales backfill route must be declarative and superadmin-only');
 }
 foreach (['SalesAssignmentPolicy::canManage','Kundenbetreuer übernehmen','Bestehende aktive Zuordnungen bleiben unverändert'] as $needle) {

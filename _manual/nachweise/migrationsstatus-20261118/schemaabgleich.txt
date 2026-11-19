@@ -1,0 +1,85 @@
+struktur vollständig: 304  mit Abweichung: 14  ohne überlebende Strukturwirkung: 207
+
+## 008_freight_tariff_matrix.sql ok 115 / 116
+  FEHLT I|freight_tariff_price_rows|uq_tariff_pallet_row
+
+## 032_wenzel_contact_signature_height.sql ok 0 / 1
+  FEHLT C|wenzel_contacts|signature_height_px
+
+## 064_sales_reminder_external_sales.sql ok 0 / 5
+  FEHLT C|offers|sales_reminder_due_at
+  FEHLT C|offers|sales_reminder_sent_at
+  FEHLT C|offers|sales_reminder_last_error
+  FEHLT I|offers|idx_offers_sales_reminder_due
+  ABW ('C|offers|sales_reminder_days', 'int(10) unsigned|YES|NULL', 'int(10) unsigned|NO|0')
+
+## 085_offer_downloaded_at.sql ok 0 / 2
+  FEHLT C|offers|downloaded_at
+  FEHLT I|offers|idx_offers_downloaded_at
+
+## 094_wenzel_contact_structure_pdf_flags.sql ok 24 / 26
+  FEHLT I|wenzel_contacts|idx_wenzel_contacts_area
+  FEHLT I|wenzel_contacts|idx_wenzel_contacts_role
+
+## 135_intermodal_geocode_cache.sql ok 11 / 12
+  FEHLT I|offer_intermodal_geocode_cache|idx_intermodal_geocode_updated
+
+## 141_lead_soft_delete.sql ok 3 / 4
+  FEHLT I|leads|idx_leads_deleted_at
+
+## 240_wenzel_contacts_soft_delete.sql ok 2 / 3
+  FEHLT I|wenzel_contacts|idx_wenzel_contacts_deleted_at
+
+## 241_improvement_suggestion_replies.sql ok 17 / 22
+  FEHLT I|improvement_suggestion_replies|fk_improvement_suggestion_replies_sender
+  FEHLT K|improvement_suggestion_replies|fk_improvement_suggestion_replies_sender
+  FEHLT K|improvement_suggestion_replies|fk_improvement_suggestion_replies_suggestion
+  FEHLT R|improvement_suggestion_replies|fk_improvement_suggestion_replies_sender
+  FEHLT R|improvement_suggestion_replies|fk_improvement_suggestion_replies_suggestion
+
+## 259_tender_notes.sql ok 29 / 30
+  FEHLT I|tender_notes|idx_tender_notes_updater
+
+## 289_newsletter_feedback_customer.sql ok 0 / 6
+  FEHLT C|newsletter_deliveries|customer_id
+  FEHLT C|newsletter_deliveries|customer_linked_at
+  FEHLT C|newsletter_deliveries|customer_linked_by
+  FEHLT I|newsletter_deliveries|idx_newsletter_delivery_customer
+  FEHLT K|newsletter_deliveries|fk_newsletter_delivery_customer
+  FEHLT R|newsletter_deliveries|fk_newsletter_delivery_customer
+
+## 303_offer_shippingnet_order_number.sql ok 0 / 2
+  FEHLT C|offers|shippingnet_order_number
+  FEHLT I|offers|idx_offers_shippingnet_order_number
+
+## 384_tenant_newsletter_policy.sql ok 55 / 77
+  FEHLT C|newsletter_campaign_templates|tenant_id
+  FEHLT C|newsletter_campaign_templates|tenant_owner
+  FEHLT C|newsletter_recipient_lists|tenant_id
+  FEHLT C|newsletter_campaigns|tenant_id
+  FEHLT C|newsletter_campaigns|dispatch_kind
+  FEHLT C|newsletter_campaigns|dispatch_actor_id
+  FEHLT C|newsletter_campaigns|dispatch_restricted_view
+  FEHLT C|newsletter_campaigns|dispatch_view_role_id
+  FEHLT C|newsletter_attachment_categories|tenant_id
+  FEHLT C|newsletter_attachment_categories|tenant_owner
+  FEHLT C|tenant_newsletter_binding|activated_by
+  FEHLT C|tenant_newsletter_binding|activated_at
+  ... + 10
+  SOLLTE WEG I|newsletter_attachment_categories|uq_newsletter_attachment_category_name
+  SOLLTE WEG I|newsletter_campaign_templates|uq_newsletter_campaign_template_name
+
+## 511_budget_help_document.sql ok 2 / 26
+  FEHLT T|budget_help_documents
+  FEHLT T|budget_help_images
+  FEHLT C|budget_help_documents|tenant_id
+  FEHLT C|budget_help_documents|body_html
+  FEHLT C|budget_help_documents|revision
+  FEHLT C|budget_help_documents|updated_by
+  FEHLT C|budget_help_documents|created_at
+  FEHLT C|budget_help_documents|updated_at
+  FEHLT C|budget_help_images|id
+  FEHLT C|budget_help_images|tenant_id
+  FEHLT C|budget_help_images|uploaded_by
+  FEHLT C|budget_help_images|draft_key
+  ... + 12

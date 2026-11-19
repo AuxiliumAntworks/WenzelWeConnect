@@ -265,11 +265,11 @@ Aktueller Sollplan:
 | Kalenderabgleich | `public/cron/lead-calendar-sync/index.php` | `*/5 * * * *` |
 | Adressbuch-Queue | `public/cron/customer-contact-address-book-sync/index.php` | `* * * * *` |
 | Newsletter-Versandqueue | `public/cron/newsletters-process/index.php` | `* * * * *` |
-| MSSQL-Adressjobs | `public/cron/mssql-address-jobs/index.php` | `* * * * *` |
 | Kontaktdaten-Prüfung | `public/cron/contact-data-completion/index.php` | `15 3 * * *` |
 | Monatliche UID-/VAT-Prüfung | `public/cron/monthly-vat-check/index.php` | `*/5 * * * *` |
 | BMD-UID-Import | `public/cron/address0-bmd-import/index.php` | `*/5 * * * *` |
 | Shipping.net-Queue-Worker | `public/cron/shippingnet-companies-worker/index.php` | `* * * * *` |
+| Translogica-Testlauf-Worker (**Plesk-PHP 8.5**, braucht `pdo_sqlsrv`) | `public/cron/translogica-sync-worker/index.php` | `* * * * *` |
 | Globale 500-Fehlerberichte (CLI, ohne Schlüsselargument) | `tools/process-system-errors.php` | `* * * * *` |
 | Angebotsfreigabebenachrichtigungen (CLI, ohne Schlüsselargument) | `tools/process-tenant-offer-approval-notifications.php` | `* * * * *` |
 | Angebotsversand-Folgeinformationen (CLI, ohne Schlüsselargument) | `tools/process-tenant-offer-sent-notifications.php` | `* * * * *` |
@@ -593,6 +593,17 @@ Die Freischaltung setzt ausschließlich `tenders.delivery` und `tenders.delivery
 Rücknahme: beide genannten Scopes für den protokollierten Mandanten gemeinsam transaktional auf 0 setzen und Vorher/Nachher im Registry-Audit dokumentieren. Bereits laufende/unklare Versandversuche und bestehende Abgabenachweise bleiben erhalten; Abschalten ersetzt keine Versandklärung und kann einen bereits begonnenen Transport nicht zurückholen. Keine Mail-, Freigabe- oder Angebotsdaten löschen. Den initialen Aktivierer `activate-tenant-tenders.php` nach Mailfreischaltung nicht erneut verwenden: dessen Sollzustand ist bewusst `active_without_mail`.
 
 Lokale Prüfung: `tests/tenant_customer_tenders_mariadb_test.php` einschließlich Graph-HTTP-Simulation und `tests/tenant_tender_mail_activation_mariadb_test.php` (Nachweismismatch, Mandant/Sysadmin, fehlende Empfangsbestätigung, Teilfreigabe, Rollback und Wiederholung). Synthetische Daten, keine externen Nachrichten.
+
+## Budgetplanung: Erinnerungen (17.11.2026)
+
+Täglicher Cronjob (empfohlen 07:30 Europe/Vienna) aus dem Projektverzeichnis. Vorher die Vorschau prüfen:
+
+```sh
+/opt/plesk/php/8.5/bin/php tools/budget-reminders.php --preview
+/opt/plesk/php/8.5/bin/php tools/budget-reminders.php --send
+```
+
+Erinnerungen gehen X Tage vor dem Abgabetermin des Planjahres und, wenn eingestellt, täglich nach Fristablauf an die Bearbeiter offener Budget-Abteilungen, in Kopie an die Verständigungsadresse. Der Versand läuft über das Systempostfach des Mandanten. `budget_reminder_deliveries` verhindert Doppelversand. Einstellungen: Einstellungen → Controlling → Budgetplanung. Details: [budgetplanung.md](budgetplanung.md).
 
 ## Ausschreibungsportale und Erinnerungen im Mandantenbetrieb (01.10.2026)
 

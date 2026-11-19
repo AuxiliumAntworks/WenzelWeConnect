@@ -1,0 +1,172 @@
+{
+  "topic": "budgetplanung",
+  "date": "2026-11-17",
+  "request": "Budgetplanung je Budget-Abteilung: Umsatzerlöse/Aufwendungen je Monat, Gesamt, DB 1, Marge, Gesamtsicht, Unterpunkt unter Umsätze, Berechtigung, Final abschließen, Mail-Verständigungen und Erinnerungen, Export Importdatei",
+  "tenant_scope": "nur Wenzel (Schalter budget_settings.is_enabled je Mandant; Migration schaltet nur Hauptmandant 'wenzel' ein); gemeinsamer Code generisch für N Mandanten",
+  "decisions": "siehe _manual/budgetplanung.md, Abschnitt Entscheidungen",
+  "status": "uploaded (Server-SHA-256 aller 30 Dateien = Projektordner, geprüft 18.11.2026); Migration 506 produktiv einzeln ausgeführt 18.11.2026 10:25 (Struktur, Rechte, Einstellungen lesend geprüft; nicht in schema_migrations); Cronjob nicht geprüft; produktive Abnahme offen. Nach Dokukorrektur 18.11.2026 weichen nur _manual/budgetplanung.md und _manual/CHANGELOG.md vom Server ab.",
+  "upload_files": [
+    {
+      "path": "_database/migrations/506_budget_planning.sql",
+      "sha256": "531390045ccfc12335d3e44bc6ea568b03584884060dcdc06347f3b1ac3fd40c",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetPositionCatalog.php",
+      "sha256": "e61cb757a0524eb0e5badba03a4324ec02b4d7d792ab81e886fff5843a32ef6a",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetPlanCalculator.php",
+      "sha256": "612b2478927e0c7148a976491010c90f1a705cdb1d3072539644e77a06a29f31",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetAccess.php",
+      "sha256": "d22d6401e323303372416c7c3b895a81be5c3fcbc94da8cc4e76dba19add2598",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetPlanService.php",
+      "sha256": "c6122e9325db53c8e357db5cf13c90a2009ca252e3c28a94053dcf40cd0f974b",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetSettingsService.php",
+      "sha256": "166182a1ca9809cd2ac95e0bb385444b286b41d4addd29de21511a569ec0b7d3",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetNotificationService.php",
+      "sha256": "b2bf9134d8529e298ca71d0bc768c1070f1256e0bef6b8bfd53b1f61d097f35d",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetReminderWorker.php",
+      "sha256": "90df1ac27164299f71d0866e2128bf231a1d147cdcdc754481f632df6725800d",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetExportService.php",
+      "sha256": "89ec4a4b4ab721b50ec4cfc4923cbc0fb0fb56ea9ba59036e6388a7d537531c7",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetConflict.php",
+      "sha256": "8847409117920455f3565b81bd7a05f28fdc4aa5e297c26f8343ee4305f433ff",
+      "new": true
+    },
+    {
+      "path": "app/Services/BudgetValidation.php",
+      "sha256": "2173cd60b541a24cc8a518df09daebebf48fdbb4091b1ff692557171046c85c9",
+      "new": true
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "5958d07a8a9d711dfa27905c36fd29ee579d626de9087337d7fc9040ebe4bdec",
+      "new": true
+    },
+    {
+      "path": "app/Views/BudgetRenderer.php",
+      "sha256": "06bad7a9574eafb07b63ca549de3b3ee1c7a81fced868d0e0be09cfc8fdf26ff",
+      "new": true
+    },
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "1199bc0f340dc4365418e0a14a9f8fcf4a5b06b2444bc26a85e1acfe6ffdfdb9",
+      "new": true
+    },
+    {
+      "path": "app/Views/budget/department.php",
+      "sha256": "1d2953cc0372d43249ebc4f29f4115d86fea0eeffa72ce62bb04005d281d2378",
+      "new": true
+    },
+    {
+      "path": "app/Views/budget/settings.php",
+      "sha256": "bdb8c20aa294af61bbbc53942f7116d6e258814f5c8d4694dbc3eb22dac24b70",
+      "new": true
+    },
+    {
+      "path": "app/Views/budget/missing.php",
+      "sha256": "cd96ab2a1b053d93fa9b86b256962be8e75a41dffd56374b514d47aaca0c3d09",
+      "new": true
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "dd7d67237354c02c27f9368da2d2f00747fff888e8ed5300fb21aec1c9967caa",
+      "new": true
+    },
+    {
+      "path": "public/assets/admin/budget-planning.js",
+      "sha256": "32f37d0576d07b201c2e956eddd11a144ba5ee740b92f0dd7c2a3a589b84dbf8",
+      "new": true
+    },
+    {
+      "path": "tools/budget-reminders.php",
+      "sha256": "c68061fc2047d298a02aa374681a49c1104edc150b298122702cba4906f15401",
+      "new": true
+    },
+    {
+      "path": "tests/budget_planning_mariadb_test.php",
+      "sha256": "4c272c683e94d5d3ba27a5e37733f7391f2cb19e1b3da1878641ad6474bdd043",
+      "new": true
+    },
+    {
+      "path": "tests/budget_planning_browser_test.cjs",
+      "sha256": "158584bfa91d76208a92016cf371c2e94697c109f923dbb5714caa8d61db8084",
+      "new": true
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "63f24f7295b1fd211a2d9bf317d10de7a57b4fe5047824767f026355c17d5b40",
+      "new": true
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "42bfe0e752570a94dedc5cfc729faaa21a056aec86614ee664075b5ec9a33dec"
+    },
+    {
+      "path": "app/Admin/NavigationCatalog.php",
+      "sha256": "a9a48e9957cf99e7050830af39d3c46effbf39b68431f4db3f954653f8964876"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "503bf45a620e5f2b0daa0e647235f9812c3ea45cadf54546318dec84236cb82f"
+    },
+    {
+      "path": "app/Views/RevenueRenderer.php",
+      "sha256": "5a68ade0ae55ecb454d9b8da0c452c02f8c5f97a8fa1940ab199a347065c6877"
+    },
+    {
+      "path": "tests/revenue_navigation_renderer_test.php",
+      "sha256": "c9ef5b7aa726296d47660928bd21a8ccabf4f00c364723488b05bda05a58bd6f"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "5e6c8b84950debb0a38ef36ea66364b5984218bf95ad34d94f7a4b50d920ec90"
+    },
+    {
+      "path": "_manual/04-betrieb-und-backup.md",
+      "sha256": "716d0409b59a82d7a5e21f91d5286294c87d346ee6f15031e48bb405ffdb1f38"
+    }
+  ],
+  "migration": "_database/migrations/506_budget_planning.sql (additiv, wiederholbar). Produktiv NICHT über tools/migrate.php migrate (Register unvollständig, Abbruch an tender_workflow_01_schema.sql), sondern Inhalt einzeln ausführen wie 355/505/507.",
+  "order": [
+    "Alle upload_files hochladen (erledigt 17.11.2026)",
+    "Inhalt von _database/migrations/506_budget_planning.sql einzeln ausführen – NICHT tools/migrate.php migrate (erledigt 18.11.2026)",
+    "Einstellungen → Controlling → Budgetplanung: Planjahr mit Abgabetermin und Budget-Abteilungen anlegen, Bearbeiter zuordnen",
+    "Cronjob täglich: /opt/plesk/php/8.5/bin/php tools/budget-reminders.php --send (vorher --preview)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261117-budgetplanung/ (lokaler Projektstand der 7 überschriebenen Dateien, SHA256SUMS, LIESMICH)",
+  "tests": [
+    "php tests/budget_planning_mariadb_test.php",
+    "node tests/budget_planning_browser_test.cjs (isolierte Webinstanz)",
+    "php tests/revenue_navigation_renderer_test.php",
+    "php tests/settings_tenant_navigation_test.php",
+    "php tests/tenant_route_policy_test.php",
+    "php tests/database_schema_request_cache_test.php",
+    "composer check",
+    "monolith_growth_guard_test/router_declarative_permissions_test: Ausgangsstand rot, Fehlerliste unverändert"
+  ],
+  "evidence": "_manual/nachweise/budgetplanung-20261117/"
+}

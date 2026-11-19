@@ -1,0 +1,37 @@
+{
+  "topic": "laender-iso-korrektur",
+  "date": "2026-11-18",
+  "request": "Korrektur-Migration für Länder-Altkürzel (ISO-Vorgabe Migration 201)",
+  "tenant_scope": "mandantenübergreifende Stammdaten (customers, customer_addresses)",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration nicht ausgeführt",
+  "migration": "_database/migrations/519_normalize_cas_country_codes.sql – produktiv einzeln ausführen, NICHT tools/migrate.php migrate",
+  "order": [
+    "519 hochladen und einzeln ausführen",
+    "Kontrolle laut _manual/laender-iso-korrektur.md"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-laender-iso-korrektur/",
+  "tests": [
+    "tests/country_code_normalization_519_mariadb_test.php OK (2x, isolierte MariaDB)"
+  ],
+  "open": [
+    "56 Niederlassungen ohne Land ohne Beleg"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/519_normalize_cas_country_codes.sql",
+      "sha256": "6987bd51611b596ff62231221622e8988e752c410192d72426640aadbc9e573a"
+    },
+    {
+      "path": "tests/country_code_normalization_519_mariadb_test.php",
+      "sha256": "dd50863bb45596624452500aad104a49bc1ce7b3b0630b5c2ba5096375cad7fa"
+    },
+    {
+      "path": "_manual/laender-iso-korrektur.md",
+      "sha256": "4e03f4e5623e96d6a3313306270151c2a25cb6d361fb1fdff9f7d9cb6a6f942b"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "a031baba1d69e5d4fedb4f8d95438ed18847c1529e96ae2f41febd48a3ba0bf1"
+    }
+  ]
+}

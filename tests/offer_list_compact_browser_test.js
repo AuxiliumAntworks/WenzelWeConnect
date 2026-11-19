@@ -25,9 +25,14 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
      const buttons=[...row.querySelectorAll('.w-offer-list-actions a')].map(e=>e.getBoundingClientRect().toJSON());
      const validity=row.querySelector('.w-offer-list-valid-until');
      const range=document.createRange();range.selectNodeContents(validity);
-     return {statusBottom:status.bottom,statusLeft:status.left,statusRight:status.right,buttons,padding:[...row.querySelectorAll('td.wc-owner-cell')].map(e=>[getComputedStyle(e).paddingLeft,getComputedStyle(e).paddingRight]),date:validity.textContent,dateLines:range.getClientRects().length};
+     const pdf=row.querySelector('.w-offer-list-status-row > a[href*="/offers/pdf?"]').getBoundingClientRect().toJSON();
+     return {pdf,statusTop:status.top,statusBottom:status.bottom,statusLeft:status.left,statusRight:status.right,buttons,padding:[...row.querySelectorAll('td.wc-owner-cell')].map(e=>[getComputedStyle(e).paddingLeft,getComputedStyle(e).paddingRight]),date:validity.textContent,dateLines:range.getClientRects().length};
     });
-    assert.equal(data.buttons.length,approval?4:3);
+    assert.equal(data.buttons.length,approval?3:2,'PDF nicht mehr in der Aktionszeile');
+    // Nutzerauftrag 12.11.2026: PDF-Icon links vom Status, vertikal mit dem Status überlappend.
+    assert.ok(data.pdf.right<=data.statusLeft,'PDF links vom Status at '+width);
+    assert.ok(data.pdf.y<data.statusBottom && data.pdf.y+data.pdf.height>data.statusTop,'PDF auf Höhe des Status at '+width);
+    assert.ok(data.pdf.y+data.pdf.height<=Math.min(...data.buttons.map(b=>b.y))+1,'PDF über der Aktionszeile at '+width);
     assert.ok(data.buttons.every(b=>Math.abs(b.y-data.buttons[0].y)<1),'Buttons share one row at '+width);
     assert.ok(data.buttons.every(b=>b.y>=data.statusBottom),'Status is above buttons');
     assert.ok(Math.abs(data.buttons[0].left-data.statusLeft)<1 && Math.abs(data.buttons.at(-1).right-data.statusRight)<1,'Buttons align with badge edges');

@@ -278,6 +278,26 @@ final class OfferBlockNumberingService
         return OfferStructureService::adminNumberMapForSuperblock($blocks, 'logistics_container');
     }
 
+    /**
+     * Nummer je Bausteininstanz wie in der Spalte „Nr.“ der Angebotsbausteine (offers/show.php);
+     * Nutzerauftrag 12.11.2026: dieselbe Nummer in der Angebotsprüfung. Unnummerierte Bausteine liefern ''.
+     * @return array<int,string>
+     */
+    public static function overviewNumbers(array $blocks): array {
+        $logistics = self::logisticsGroupNumberMap($blocks);
+        $contact = self::contactGroupNumberMap($blocks);
+        $result = [];
+        foreach ($blocks as $block) {
+            $id = (int)($block['id'] ?? 0);
+            if ($id <= 0) { continue; }
+            $number = self::isUnnumbered($block) ? '' : trim((string)($block['display_number'] ?? ''));
+            if (isset($logistics[$id])) { $number = (string)$logistics[$id]['number']; }
+            elseif (isset($contact[$id])) { $number = (string)$contact[$id]['number']; }
+            $result[$id] = $number === '—' ? '' : $number;
+        }
+        return $result;
+    }
+
     public static function legacyLogisticsChildIds(array $blocks): array {
         $lookup = [];
         foreach ($blocks as $block) {

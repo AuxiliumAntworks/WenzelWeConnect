@@ -8,8 +8,11 @@ use RuntimeException;
 
 final class OfferSalesAssignmentService
 {
-    /** @return array{missing:int,assigned:int,without_default:int} */
-    public function assignCustomerDefaultsToOffersWithoutSales(PDO $pdo): array
+    /**
+     * Paket C-II-d, D8 (12.11.2026): with $tenant only offers of that tenant are considered (legacy path: legacy owner).
+     * @return array{missing:int,assigned:int,without_default:int}
+     */
+    public function assignCustomerDefaultsToOffersWithoutSales(PDO $pdo, ?int $tenant = null): array
     {
         if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers')
             || !\App\Core\DatabaseSchema::cachedTableExists($pdo, 'customers')
@@ -19,7 +22,8 @@ final class OfferSalesAssignmentService
             throw new RuntimeException('Die benötigten Angebots- und Unternehmensstammdaten sind noch nicht vollständig eingerichtet.');
         }
 
-        $stmt = $pdo->query('SELECT o.id AS offer_id,c.default_sales_contact_id
+        $tenantFilter = $tenant !== null && \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'tenant_id') ? ' AND o.tenant_id=:sales_defaults_tenant' : '';
+        $stmt = $pdo->prepare('SELECT o.id AS offer_id,c.default_sales_contact_id
             FROM offers o
             JOIN customers c ON c.id=o.customer_id
             WHERE NOT EXISTS (
@@ -27,19 +31,13 @@ final class OfferSalesAssignmentService
                 FROM offer_contact_assignments oca
                 JOIN wenzel_contacts wc ON wc.id=oca.contact_id AND wc.is_active=1
                 WHERE oca.offer_id=o.id AND oca.assignment_role="sales"
-            )
+            )'.$tenantFilter.'
             ORDER BY o.id');
+        $stmt->execute($tenantFilter !== '' ? [':sales_defaults_tenant'=>$tenant] : []);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $result = ['missing'=>count($rows), 'assigned'=>0, 'without_default'=>0];
 
-        $columns = ['offer_id','contact_id','assignment_role'];
-        $values = [':offer_id',':contact_id','"sales"'];
-        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $columns[]='sort_order'; $values[]='20'; }
-        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer')) { $columns[]='show_on_offer'; $values[]='1'; }
-        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $columns[]='show_on_pdf'; $values[]='1'; }
-        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'created_at')) { $columns[]='created_at'; $values[]='CURRENT_TIMESTAMP'; }
-        $insert = $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $columns).') VALUES ('.implode(',', $values).')');
-
+        $insert = self::insertStatement($pdo);
         $ownsTransaction = !$pdo->inTransaction();
         if ($ownsTransaction) { $pdo->beginTransaction(); }
         try {
@@ -60,5 +58,17 @@ final class OfferSalesAssignmentService
         }
 
         return $result;
+    }
+
+    /** Shared INSERT of a default sales assignment (legacy path and tenant path, same columns and values). */
+    public static function insertStatement(PDO $pdo): \PDOStatement
+    {
+        $columns = ['offer_id','contact_id','assignment_role'];
+        $values = [':offer_id',':contact_id','"sales"'];
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'sort_order')) { $columns[]='sort_order'; $values[]='20'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_offer')) { $columns[]='show_on_offer'; $values[]='1'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $columns[]='show_on_pdf'; $values[]='1'; }
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments', 'created_at')) { $columns[]='created_at'; $values[]='CURRENT_TIMESTAMP'; }
+        return $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $columns).') VALUES ('.implode(',', $values).')');
     }
 }

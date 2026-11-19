@@ -81,14 +81,6 @@ final class TenantDomain
         return 'https://' . $host;
     }
 
-    /** Early, database-free lock kept until Global Mind's release step (with the matching .htaccess rule). */
-    public static function enforceSetupLock(array $server): void
-    {
-        // Lock all ports too, even though canonical link resolution allows only 80/443.
-        if (!preg_match('/^weconnect\.global-mind\.at\.?(?::[0-9]+)?$/iD', (string)($server['HTTP_HOST'] ?? ''))) { return; }
-        self::deny('GlobalMind');
-    }
-
     /**
      * Data-driven lock for every tenant: an exclusive domain marked requires_workspace answers 503 until the
      * tenant's workspace is released. Called by each entry point directly after loading .env.

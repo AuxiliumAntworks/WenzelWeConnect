@@ -1,0 +1,130 @@
+{
+  "topic": "translogica-vies-abgleich",
+  "date": "2026-11-19",
+  "request": "Translogica-Abgleich: Hauptadresse gegen VIES prüfen (TL-Nr. 203233 Agrana Wien/Gmünd); Niederlassung + Rechnungsadresse, VIES zieht bei Bestandskunden, neue Unternehmen je UID, VIES-Warteschlange",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 18.11.2026); gemeinsamer Code, Ergebnisse je Mandant; kein mandantenspezifischer Code",
+  "status": "Grundstand hochgeladen und Migration 520 ausgeführt (Ist-Prüfung 19.11.2026 ~09:45); Nachträge Schwellwerte und Live-Status lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "migration": "_database/migrations/520_translogica_vies_queue.sql – produktiv einzeln ausführen (additiv), NICHT tools/migrate.php migrate",
+  "order": [
+    "Migration 520 ist bereits ausgeführt – nicht erneut nötig",
+    "upload_files hochladen (Datei 520 ist auf dem Server hashgleich)",
+    "Seite Translogica-Abgleich normal neu laden: Zeilen 'VIES-Prüfungen' und 'VIES' prüfen, nach 10 s muss sich die Zahl offen ändern",
+    "Nach 'keine offen' erneut Testlauf starten, 'VIES abweichend' prüfen, Schwellwerte festlegen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies/ (8 Dateien hashgleich mit Server inkl. translogica-sync.css, SHA256SUMS.txt, LIESMICH.md); Nachtrag Live-Status: ../WeConnect-Sicherungen/20261119-translogica-vies-live-status/ (Serverstand Controller/Ansicht per prod-read get, routes.php und TranslogicaViesQueue.php hashgleich mit Server; SHA256SUMS.txt, LIESMICH.md)",
+  "tests": [
+    "Nachtrag Live-Status: tests/translogica_vies_queue_mariadb_test.php OK (liveStatus/Renderer); Browser Live-Wechsel/Stopp/503 + Sicht 1440/390 in _manual/nachweise/translogica-vies-live-20261119/; Statusabfrage lesend gegen Produktivdaten OK; Strukturtests unverändert gegenüber Ausgangsstand",
+    "Nachtrag Schwellwerte/Rechnungsadresse: vies-Test und MariaDB-Queue-Test OK; Sicht Schwellwerte normal/Fehler 1440/390",
+    "tests/translogica_sync_vies_test.php OK",
+    "tests/translogica_vies_queue_mariadb_test.php OK (isolierte MariaDB, Migration 2x)",
+    "tests/translogica_sync_comparison_test.php OK",
+    "tests/translogica_sync_run_mariadb_test.php OK",
+    "tests/translogica_sync_report_mariadb_test.php OK",
+    "composer check OK",
+    "monolith_growth_guard/router/tenant_route: gleich Ausgangsstand",
+    "Laufzeit 4.000 Gruppen 0,02→0,11 s, 31→36 MB",
+    "Visuell 1440/390 synthetisch: _manual/nachweise/translogica-vies-20261119/",
+    "Nicht geprüft: echter VIES-Abruf im Worker, Zielsystem"
+  ],
+  "open_decisions": [
+    "Schwellwerte nach dem Testlauf in den Einstellungen anpassen (Startwerte 92/72)"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/520_translogica_vies_queue.sql",
+      "sha256": "e446dbb253d1dd72d7cf8fc4e5c75297dd05497287c5b88c1f0f2ff9671f8c2c"
+    },
+    {
+      "path": "app/Services/TranslogicaViesMatch.php",
+      "sha256": "a652f5582d60afc5d1450b2232dbf97d49bffbcfe078e75dbbdb298786857ef9"
+    },
+    {
+      "path": "app/Services/TranslogicaViesQueue.php",
+      "sha256": "04912c5f0b7bf3c3cef5745aabe2314bac68f91595d6793671939f9916c39624"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "36a596f7c2ad65c4809a8e3b30a4a9ad21a18bb33191ec069d76447725f55378"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncRunService.php",
+      "sha256": "b115c77b4b9e0b185f2fc69d01eb231d02da58f35a8ff422ae9ab429e7ac9f20"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "3de9d4118bb99fa2a505d60186c5c574c6d335945df489c466aacecd6bdd7fd9"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "cf08c5f042e4325555b09387d6214a44799fa498ebb71d728ede71626988df82"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "7a5bb1ec54da8e7f79fff68cc2d9680394211fd85d2f57c6e641c3d1ed4ea669"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "bdf89b63678172f664217200d79978091d6ed0a0d610cc9d337e932bbf959881"
+    },
+    {
+      "path": "tests/translogica_sync_vies_test.php",
+      "sha256": "1db522f43007faebab5ecebdb66d2d7c8d9e14222477190d23e7518efba08bb1"
+    },
+    {
+      "path": "tests/translogica_vies_queue_mariadb_test.php",
+      "sha256": "06ace8ad1ca6f053f6094c2e9fbf6393ce386663c45da7442cc2690071dea79f"
+    },
+    {
+      "path": "tests/translogica_sync_run_mariadb_test.php",
+      "sha256": "8defc11433298f3edcc4b94fc9f1bac04c5172964f611df62774fbbeada5c8a9"
+    },
+    {
+      "path": "_manual/translogica-vies-abgleich.md",
+      "sha256": "056566f5eb819016d4dd4a644207ff545d31e8abb201a1add73f839fd6ef7c5a"
+    },
+    {
+      "path": "_manual/06-integrationen.md",
+      "sha256": "eb7f09cb579bb24febe88a6ea3bddf442cc800d3cd7a30fe69f1eb1fed60f970"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "3854b0658421d38495994f97d2c595c9431fbcdcdd4c3fa5048befcf7b21b445"
+    },
+    {
+      "path": "_docs/translogica-datenmodell.md",
+      "sha256": "90b76a39cba8f777e6e5c585853926f9d06241a7648e5e194d856659376f50b8"
+    },
+    {
+      "path": "_docs/externe-quellen.md",
+      "sha256": "f954c490fbeeab8bca92f6014ed70f4248f4e8678952cd0142a54c19e97add60"
+    },
+    {
+      "path": "app/Services/TranslogicaViesThresholds.php",
+      "sha256": "a9e290537f233a4de98ea2a73683ada44d56920375d2bd43e279cb0060ad0b67"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "dee8846ec0efe97d5fab362ca38f3046cb7dda57795f538b8cb1024184014e3e"
+    },
+    {
+      "path": "app/Views/TranslogicaViesStatusRenderer.php",
+      "sha256": "1ea58c6a7c24df6434ab5adcf1d0873cf6a3756612d3e22465483a77eafdf9ea"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "d58896d1118c0333b5753e183b0d4ce2415c1bc8235744b98ac01216d5f29ac2"
+    }
+  ],
+  "not_upload": [
+    "_manual/nachweise/translogica-vies-20261119/ (Nachweise, optional)",
+    "_manual/nachweise/translogica-vies-live-20261119/ (Nachweise, optional)"
+  ],
+  "decisions_19_11": [
+    "Schwellwerte in den Einstellungen pflegbar, 92/72 übernommen",
+    "Rechnungsadresse auch an der Hauptadresse (FiBu-frei)",
+    "Zeile 'VIES-Prüfungen: N offen' bleibt",
+    "Live-Status: nur 'offen gesamt', VIES-Zustand aus letzten Worker-Versuchen, alle 10 s solange offen, im Kasten 'Letzter Testlauf' (globale Sysadmin-Seite, kein Mandantenbezug)"
+  ],
+  "parallel_note": "Die parallele Sitzung (aufklappbare Detailzeile, 19.11.2026) hat translogica-sync.php, translogica-sync.css, TranslogicaSyncComparison/WeConnectData/RunService und die Tests comparison/run geändert; neu translogica-sync-detail.php und translogica-sync.js. Die hier gelisteten Dateien enthalten diesen Stand (Hashes nach dem Merge gebildet). Die neuen Dateien der Detailzeile müssen mit hochgeladen werden, siehe deren eigenes Manifest. Abhängiges Paket: _manual/translogica-detailzeile-upload.json (nur gemeinsam mit oder nach diesem Paket).",
+  "note_ansprechpartner_zusatzfelder": "19.11.2026: sha256 von app/Services/TranslogicaSyncComparison.php, app/Services/TranslogicaSyncWeConnectData.php, app/Views/settings/translogica-sync.php, app/Http/routes.php auf den Stand nach Paket ansprechpartner-zusatzfelder aktualisiert (enthält dieses Paket weiterhin)."
+}

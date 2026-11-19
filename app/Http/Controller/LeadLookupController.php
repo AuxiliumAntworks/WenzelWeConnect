@@ -94,6 +94,9 @@ final class LeadLookupController extends AbstractController
                     ? 'cc.`'.$column.'`'
                     : (in_array($column, ['is_primary', 'is_offer_contact'], true) ? '0 AS `'.$column.'`' : "'' AS `{$column}`");
             }
+            // Funktionspostfach (Nutzerauftrag 19.11.2026, Migration 522): Bezeichnung als Anzeigename.
+            $select[] = isset($columns['is_function_mailbox']) ? 'cc.`is_function_mailbox`' : '0 AS `is_function_mailbox`';
+            $select[] = isset($columns['function_label']) ? 'cc.`function_label`' : "'' AS `function_label`";
             $select[] = isset($customerColumns['name']) ? 'c.name AS customer_name' : "'' AS customer_name";
             foreach (['main_customer_number', 'city', 'zip'] as $column) {
                 $select[] = isset($customerColumns[$column]) ? 'c.`'.$column.'` AS customer_'.$column : "'' AS customer_{$column}";
@@ -112,9 +115,14 @@ final class LeadLookupController extends AbstractController
             if (isset($columns['status'])) {
                 $where[] = '(cc.status IS NULL OR cc.status="" OR cc.status="active")';
             }
+            // Kontaktauswahl im Lead (purpose=selection): Funktionspostfächer ausblenden. Mail-Empfänger, Ausschreibungen,
+            // Newsletter, Vorstellung und Dokumente nutzen denselben Endpunkt ohne diesen Parameter und zeigen sie weiter an.
+            if ((string)($_GET['purpose'] ?? '') === 'selection' && isset($columns['is_function_mailbox'])) {
+                $where[] = 'COALESCE(cc.is_function_mailbox,0)=0';
+            }
 
             $searchColumns = [];
-            foreach (['title', 'first_name', 'last_name', 'position', 'department', 'email', 'phone', 'mobile'] as $column) {
+            foreach (['title', 'first_name', 'last_name', 'function_label', 'position', 'department', 'email', 'phone', 'mobile'] as $column) {
                 if (isset($columns[$column])) {
                     $searchColumns[] = 'COALESCE(cc.`'.$column.'`,"")';
                 }

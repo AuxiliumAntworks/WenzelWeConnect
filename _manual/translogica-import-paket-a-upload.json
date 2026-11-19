@@ -1,0 +1,77 @@
+{
+  "topic": "translogica-import-paket-a",
+  "date": "2026-11-19",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 527 nicht ausgeführt, nicht produktiv abgenommen",
+  "request": "Echter Translogica-Import, Paket A: TL-Nummer je Mandant, Rechnungsadresse, Grundtabellen für Import-Läufe/Protokoll/Entscheidungen",
+  "upload_files": [
+    {
+      "path": "_database/migrations/527_translogica_import_foundation.sql",
+      "sha256": "aa3cb9989a8020a683043a7084ea8f0750ce52c8052b5bb394c880abba18fe51"
+    },
+    {
+      "path": "app/Services/TranslogicaTenantNumbers.php",
+      "sha256": "63043385dd3d778c6be2a1dcbe1ae5d94626be762f930b0219768f5e53a3665c"
+    },
+    {
+      "path": "app/Services/CustomerExternalMappingService.php",
+      "sha256": "d65c828fc82a5f7a500a69756d0eb49a1c1e494bdda1bd361246b489523cffd5"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "9e3ff513793850bcddbbf2b355724372e778af25c3108d43ded3ae418f2f61ee"
+    },
+    {
+      "path": "app/Services/CustomerAddressEditService.php",
+      "sha256": "120ebd14ad2f593b409d39c9470cd8e709f40665f69db1eaddb1eb56e5682210"
+    },
+    {
+      "path": "app/Services/CustomerShowService.php",
+      "sha256": "f5fe10047375b76daac9598dc686c92b398fc6d6e8f9dd937639c9cb7bdcc792"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "150c290e17a3772a83bcda2acbfd281a6483650c98cc9fe447b83f22ddd3dc5f"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "5cfa445c07f76f748f8504f847f78a94c5a06bcf3d6b8f48aa84b9cd602383c4"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "sha256": "80b68815fed89145f6dca5a7195a4513e555b6443f1c6f392657be0b7b034303"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "2a359aaa1686b967cbc49c350a25c7d37d895fddb08005fb92e7d9e2c0f71e21"
+    },
+    {
+      "path": "app/Views/customer-addresses/edit.php",
+      "sha256": "524b21ae1b57a6ebbd07dd4e34391eaff01ea0e93d9988267e1c98dd0adef20d"
+    },
+    {
+      "path": "tests/translogica_tenant_numbers_mariadb_test.php",
+      "sha256": "31ded591467e099e9bfe1f08b74aa0f24e25443238323fcb3fa043328012acad"
+    }
+  ],
+  "migration": "_database/migrations/527_translogica_import_foundation.sql (Inhalt einzeln ausführen, nicht migrate.php migrate)",
+  "order": [
+    "Pakete translogica-import-vorbereitung (Migration 526) und dieses gemeinsam: zuerst Migration 526 und 527 einzeln ausführen",
+    "dann alle Dateien beider Manifeste hochladen (TranslogicaSyncComparison.php enthält beide Stände)",
+    "Kundenformular „Logistik“, Niederlassungsformular „Translogica“, Kundenübersicht prüfen; neuen Testlauf starten"
+  ],
+  "depends_on": "translogica-import-vorbereitung (gemeinsame Datei TranslogicaSyncComparison.php, nicht hochgeladen)",
+  "tests": [
+    "tests/translogica_tenant_numbers_mariadb_test.php",
+    "tests/translogica_vies_spelling_rule_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/customer_form_sections_test.php",
+    "tests/customer_address_translogica_view_test.php",
+    "Regression 132 Tests (nachweise/…/regression.txt)",
+    "composer check"
+  ],
+  "visual_check": "Desktop 1440 / Mobil 390 mit echtem CSS, kein horizontaler Scroll, keine JS-Fehler; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-import-paket-a/ (9 Serverdateien, 734 TL-Zeilen vor Migration, SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/translogica-import-paket-a-20261119/"
+}

@@ -165,6 +165,25 @@ try {
     $writer->save(1,$w,$newId,1,1,$context['expected'],$editRequest,'Edited','Changed description');
     repairAssert($writer->save(1,$w,$newId,1,1,$context['expected'],$editRequest,'Edited','Changed description')===$newId,'Edit replay failed');
     $mustFail(fn()=>$writer->save(1,$w,$newId,1,1,$context['expected'],bin2hex(random_bytes(16)),'Stale',''), 'Stale version accepted');
+    // 16.11.2026: weitere Ansprechpartner im Mandantenformular (Hauptansprechpartner bleibt customer_contact_id).
+    $pdo->exec('CREATE TABLE lead_contacts(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lead_id BIGINT UNSIGNED NOT NULL,customer_contact_id INT NOT NULL,sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,created_by INT UNSIGNED NULL,created_at DATETIME NOT NULL,UNIQUE KEY uq(lead_id,customer_contact_id))');
+    $pdo->exec("INSERT INTO customer_contacts(id,customer_id,first_name,last_name,status) VALUES(31,1,'Weitere','Eins','active'),(32,1,'Weitere','Zwei','active'),(33,1,'Inaktiv','Drei','inactive')");
+    $contactWorkflow=static fn(string $primary): array => ['lead_type_code'=>'request','status_code'=>'open','responsible_user_id'=>'1','customer_contact_id'=>$primary];
+    $multiId=$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Kontakte','',$contactWorkflow('1'),'',[31,32,1]);
+    repairAssert((int)$pdo->query("SELECT customer_contact_id FROM leads WHERE id=$multiId")->fetchColumn()===1,'Primary contact changed');
+    repairAssert(App\Services\LeadContactService::additionalIds($pdo,$multiId)===[31,32],'Additional contacts not stored without primary');
+    $promotedId=$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Kontakte ohne Haupt','',$contactWorkflow(''),'',[32,31]);
+    repairAssert((int)$pdo->query("SELECT customer_contact_id FROM leads WHERE id=$promotedId")->fetchColumn()===32&&App\Services\LeadContactService::additionalIds($pdo,$promotedId)===[31],'First additional contact not promoted');
+    $mustFail(fn()=>$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Fremder Kontakt','',$contactWorkflow('1'),'',[2]),'Foreign customer contact accepted');
+    $mustFail(fn()=>$writer->save(1,$w,0,1,0,'',bin2hex(random_bytes(16)),'Inaktiver Kontakt','',$contactWorkflow('1'),'',[33]),'Inactive contact accepted');
+    repairAssert((int)$pdo->query("SELECT COUNT(*) FROM leads WHERE subject IN ('Fremder Kontakt','Inaktiver Kontakt')")->fetchColumn()===0,'Rejected contact save left a lead');
+    $multiContext=$writer->context(1,$w,$multiId);
+    $writer->save(1,$w,$multiId,1,0,$multiContext['expected'],bin2hex(random_bytes(16)),'Kontakte bearbeitet','',$contactWorkflow('1'));
+    repairAssert(App\Services\LeadContactService::additionalIds($pdo,$multiId)===[31,32],'Form without contact field removed additional contacts');
+    $multiContext=$writer->context(1,$w,$multiId);
+    $writer->save(1,$w,$multiId,1,0,$multiContext['expected'],bin2hex(random_bytes(16)),'Kontakte bearbeitet','',$contactWorkflow('1'),'',[]);
+    repairAssert(App\Services\LeadContactService::additionalIds($pdo,$multiId)===[],'Clearing additional contacts failed');
+    $pdo->exec('DROP TABLE lead_contacts');$pdo->exec('DELETE FROM customer_contacts WHERE id IN (31,32,33)');
     repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_lead_write_audit WHERE lead_id=$newId")->fetchColumn()===2,'Audit/replay count mismatch');
     $pdo->exec('CREATE TABLE lead_entries(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lead_id BIGINT UNSIGNED NOT NULL,user_id INT,entry_text LONGTEXT,follow_up_at DATETIME,created_at DATETIME,updated_at DATETIME,FOREIGN KEY(lead_id) REFERENCES leads(id))');
     require __DIR__.'/support/tenant_lead_workflow_cases.php';

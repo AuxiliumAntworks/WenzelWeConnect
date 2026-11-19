@@ -1,0 +1,84 @@
+{
+  "topic": "angebotsstatus-vorbereitet",
+  "date": "2026-11-12",
+  "request": "Neuer Angebotsstatus prepared (11), bearbeitbar, nur zur Übersicht; Sperre je Status in /system/settings/offer-statuses wartbar",
+  "tenant_scope": "alle Mandanten (gemeinsame Statustabelle; Wenzel- und Mandantenpfad)",
+  "status": "provided (Projektordner); lokal geprüft; nicht vom Agenten hochgeladen; Migration nicht ausgeführt; produktive Abnahme offen",
+  "upload_files": [
+    {
+      "path": "_database/migrations/504_offer_status_prepared_edit_lock.sql",
+      "sha256": "afd23002fa7e9b13854ae8168c8791971be44759bb43428e0cc3240aee7773db",
+      "new": true
+    },
+    {
+      "path": "app/Core/Database.php",
+      "sha256": "124900086e9de9781f6be5a299ce320507a465aef5f5f758dd8f5f28cef86564"
+    },
+    {
+      "path": "app/Services/OfferStatusService.php",
+      "sha256": "ddfe08ee7d2d35342ca2eb2b72697adcbd6f1924762a4dcd5f8534deab4a2e15"
+    },
+    {
+      "path": "app/Services/OfferStatusTransitionService.php",
+      "sha256": "88f012dea33539dbca3f4830beaa3b7ccb299e64e021779a62fdae7d82c80923"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferStatusTransition.php",
+      "sha256": "2f62bbb53409fdda7b4244ceab676f86824105a08f64814e8cbefb37dc4e724f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferStatus.php",
+      "sha256": "ba918beaf33ecf49404d402a6ddd92f4aa6ba6a567e87cc748372f8a3bc9cf45"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDelivery.php",
+      "sha256": "394dc9a7800dc228772d9d7130d080469299270b0a40acc4f4f16ec5c6ba9ae3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPublicLinkDelivery.php",
+      "sha256": "6c33495a51023625ee481256bec57225169d346ece84085b25f7e33694232c41"
+    },
+    {
+      "path": "app/Services/OfferApprovalService.php",
+      "sha256": "105caadb9aa1702b3df32d8539d6e183313bce8916bd27bfce0f1170f77932fc"
+    },
+    {
+      "path": "app/Services/DashboardService.php",
+      "sha256": "045004f3757ae4330fa1bb82a9ce0d7fdedd7a7302ad867bc88e1ad59e3e99a7"
+    },
+    {
+      "path": "app/Services/OfferTypeStatisticsService.php",
+      "sha256": "53ec83c2d894f1a15a7a1725897bcd44804af8b0f44dfde6a00df8c9ff86dfab"
+    },
+    {
+      "path": "app/Services/OfferEditLockService.php",
+      "sha256": "c0439d94c2bc62b0fd3186cddf9bc5c19b72718a95e36da19a05ba3015c8b8e9"
+    },
+    {
+      "path": "app/Views/settings/offer-statuses.php",
+      "sha256": "84c0439d745cbeac10da9afd851c59c790864e8dcbc1a63e66beb6250d6f1b29"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "b11d7255611d1e73b5794ed20eefcd8d890cdc4e46b09ff8e7ae1d5f3d48762a"
+    }
+  ],
+  "not_for_upload": [
+    "tests/offer_status_edit_lock_mariadb_test.php",
+    "tests/offer_status_catalog_test.php",
+    "tests/tenant_offer_status_mariadb_test.php",
+    "_manual/angebotsstatus-vorbereitet.md",
+    "_manual/26-angebote-nach-typ.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/angebotsstatus-vorbereitet-20261112/"
+  ],
+  "migration": "_database/migrations/504_offer_status_prepared_edit_lock.sql",
+  "order": [
+    "1. Migration 504 ausführen (php tools/migrate.php migrate --dry-run prüfen – produktiv nur 16 Einträge in schema_migrations, Liste enthält voraussichtlich viele ältere Dateien; vor migrate abstimmen). Migration ist mit dem bisherigen Code verträglich.",
+    "2. Alle upload_files hochladen (Reihenfolge innerhalb der Dateien beliebig; Code ist ohne Migration verträglich, behebt den Leerstatus aber erst mit Migration).",
+    "3. Prüfen: /system/settings/offer-statuses zeigt Spalte „Gesperrt“ mit bisherigen Werten; Statuswechsel auf „In Vorbereitung“ speichert prepared und Angebot bleibt bearbeitbar."
+  ],
+  "backup": "../WeConnect-Sicherungen/20261112-angebotsstatus-vorbereitet/ (15 Dateien, SHA256SUMS, LIESMICH.md; Serverstand hashgleich geprüft)",
+  "rollback": "Dateien aus der Sicherung zurückspielen, neue Migrationsdatei entfernen; DB-Erweiterung darf bestehen bleiben.",
+  "evidence": "_manual/nachweise/angebotsstatus-vorbereitet-20261112/"
+}

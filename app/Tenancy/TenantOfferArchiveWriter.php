@@ -13,7 +13,8 @@ final class TenantOfferArchiveWriter
 
     public function append(int $actor,int $tenant,int $offer,string $event,string $binary): int
     {
-        if(!in_array($event,['approval_requested','approved','prepared','sent'],true))throw new DomainException('Ungültiger Archivstand.');
+        // Nutzerauftrag 13.11.2026: "price_increase" = unveränderbarer Stand unmittelbar vor einer Preiserhöhung.
+        if(!in_array($event,['approval_requested','approved','prepared','sent','price_increase'],true))throw new DomainException('Ungültiger Archivstand.');
         return $this->appendRecord($actor,$tenant,$offer,$event,$binary,false);
     }
 
@@ -32,7 +33,9 @@ final class TenantOfferArchiveWriter
         $status=(string)$row['status'];
         if($legacyName&&$status!=='accepted')throw new DomainException('Kundenannahme fehlt.');
         $now=new \DateTimeImmutable('now',new \DateTimeZone('Europe/Vienna'));
-        $relative='storage/offer_pdf_archive/'.($legacyName?$now->format('Y/m'):date('Y/m')).'/'.$offer;
+        // Nutzerauftrag 13.11.2026: Stand vor Preiserhöhung mit Angebotsnummer am Anfang, Schema wie gesendete Angebote.
+        $numbered=$legacyName||$event==='price_increase';
+        $relative='storage/offer_pdf_archive/'.($numbered?$now->format('Y/m'):date('Y/m')).'/'.$offer;
         $path=realpath($this->root);if(!$path)throw new DomainException('Archivverzeichnis nicht verfügbar.');
         foreach(explode('/',$relative) as $part) {
             $path.='/'.$part;
@@ -40,9 +43,9 @@ final class TenantOfferArchiveWriter
             if(!is_dir($path)&&!@mkdir($path,0750)&&!is_dir($path))throw new DomainException('Archivverzeichnis nicht verfügbar.');
         }
         $name=$event.'-'.bin2hex(random_bytes(16)).'.pdf';
-        if($legacyName){
+        if($numbered){
             $number=preg_replace('/[^A-Za-z0-9_-]+/','-',trim((string)($row['offer_number']??('offer-'.$offer))))?:('offer-'.$offer);
-            $name=$number.'_accepted_'.$now->format('Y-m-d_H-i-s').'_'.substr(hash('sha256',$binary),0,12).'_'.bin2hex(random_bytes(3)).'.pdf';
+            $name=$number.'_'.$event.'_'.$now->format('Y-m-d_H-i-s').'_'.substr(hash('sha256',$binary),0,12).'_'.bin2hex(random_bytes(3)).'.pdf';
         }
         $path.='/'.$name;
         $handle=@fopen($path,'xb');if(!$handle)throw new DomainException('Archivdatei konnte nicht angelegt werden.');

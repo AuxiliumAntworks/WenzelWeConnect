@@ -8,7 +8,17 @@ final class OfferContactPresentationService
 {
     public static function company(?int $offerId=null): array
     {
-        return OfferContactDataService::companyData($offerId ? ['id'=>$offerId] : []) + ['baseFontSize'=>OfferPdfSettingsService::baseFontSize()];
+        return OfferContactDataService::companyData($offerId ? ['id'=>$offerId] : []) + ['baseFontSize'=>OfferPdfSettingsService::baseFontSize(),'graphics'=>self::companyGraphics($offerId)];
+    }
+
+    /** Grafiken am Ende des Bausteins „Unternehmen“ aus den Firmendaten des Angebotsmandanten. */
+    private static function companyGraphics(?int $offerId): array
+    {
+        $pdo=\App\Core\Database::optionalPdo();
+        if(!$pdo)return [];
+        $graphics=new \App\Tenancy\TenantCompanyGraphics($pdo);$contacts=new \App\Tenancy\TenantCompanyContacts($pdo);
+        if(!$graphics->ready()||!$contacts->ready())return [];
+        return $graphics->forPdf($contacts->tenantForOffer($offerId ? ['id'=>$offerId] : []));
     }
 
     public static function persons(PDO $pdo, ?int $offerId, array $outputData = []): array

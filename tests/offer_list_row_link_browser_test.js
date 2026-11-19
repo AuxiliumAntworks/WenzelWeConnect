@@ -36,7 +36,9 @@ const {chromium} = require('playwright');
     }
     await page.goto(list);
     const popupPromise = page.waitForEvent('popup');
-    await page.locator('.w-offer-list-actions a[href*="/offers/pdf?"]').click();
+    // Nutzerauftrag 12.11.2026: PDF-Icon steht links vom Status, nicht mehr in der Aktionszeile.
+    assert.equal(await page.locator('.w-offer-list-actions a[href*="/offers/pdf?"]').count(), 0);
+    await page.locator('.w-offer-list-status-row > a[href*="/offers/pdf?"]').click();
     const popup = await popupPromise;
     await popup.waitForURL('**/system/offers/pdf?id=1');
     assert.equal(page.url(), list);

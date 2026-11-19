@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-12",
+  "status": "uploaded_by_user_hash_verified",
+  "uploaded_check": "prod-read hash 12.11.2026: Server = lokaler Stand, Server-mtime 2026-11-12T13:54:16Z",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Leistungsgruppe (Logistik-Leistungen) mit Titel wie „Frachtkosten DEU“ wurde als Frachtbaustein erkannt (Stift führte in die Frachtbearbeitung, Button „Fracht“, Prüfung „Reguläre Frachtkosten falsch eingeordnet“). Korrektur in der gemeinsamen Erkennung, alle Mandanten.",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/leistungsgruppe-frachttitel.md",
+  "backup": "../WeConnect-Sicherungen/20261112-leistungsgruppe-frachttitel/",
+  "upload_files": [
+    {"path": "app/Services/OfferBlockEditorRegistry.php", "sha256": "af2adb614b586ae73b52a03558db6e40109bfae2864c3407ae014eea2e5bbf8c", "baseline_sha256": "166046f9aa2630f5c59f1772e26520f21a3272c426b95f175d03ac934b0fa82c"}
+  ],
+  "local_only_files": [{"path": "tests/offer_service_group_freight_title_test.php", "sha256": "940131c4d4e49f843061283c9ca85029ecbae95bf0b473655583f7c91b58d9af"}],
+  "order": ["app/Services/OfferBlockEditorRegistry.php"]
+}

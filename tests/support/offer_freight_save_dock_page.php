@@ -30,6 +30,7 @@ $recipientCountry='';$selectedCountry='AT';$selectedZoneModel='';$selectedPallet
 $countryOptions=['AT'=>'Österreich','DE'=>'Deutschland'];$zoneModelsByCountry=[];$zoneModels=[];$palletOptions=[];$freightPalletTypes=[['code'=>'EUP','name'=>'Europalette','short_label'=>'EUP']];$basisPalletTypes=$freightPalletTypes;
 $selectedMatrixName='';$weightOptions=[];$zoneModelOptions=[];$palletTypeOptions=[];
 $legendShort='EUP';$freightNextUrl='/system/offers/block-edit/?offer_id=10&id=220';$freightEditStatus=$_GET['status']??'open';
+$offerPdfOpenAllowed=isset($_GET['pdf']);
 if(isset($_GET['empty'])){$lines=[];$zones=[];$customerRows=[];}
 $root=dirname(__DIR__,2);$view=$root.(isset($_GET['before'])?'/baseline':'').'/app/Views/offers/freight.php';
 require $view;

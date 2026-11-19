@@ -164,6 +164,34 @@ final class OfferFreightSpotRenderer
         return $heading;
     }
 
+    /** Eigene Zeile „Mautkosten“ unter den Positionen einer Relation (Nutzerauftrag 11.11.2026). */
+    public static function tollRowHtml(float $toll, int $columnCount, bool $currencyPrefix, string $label = 'Mautkosten'): string {
+        $ePdf = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return '<tr><td colspan="'.max(1, $columnCount - 1).'" style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($label).'</td>'
+            .'<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($toll, $currencyPrefix)).'</td></tr>';
+    }
+
+    /** Gesammelte „zzgl. Mautkosten“ direkt unter dem Transportart-Preis (Nutzerentscheidung 11.11.2026). */
+    public static function categoryExtraTollHtml(float $toll, bool $currencyPrefix): string {
+        $ePdf = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0 0 2px 0;font-size:10pt;"><tr>'
+            .'<td style="width:65%;padding:6px 0 0 0;text-align:left;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">zzgl. Mautkosten</td>'
+            .'<td style="width:35%;padding:6px 0 0 0;text-align:right;vertical-align:top;color:#111429;font-size:10pt;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($toll, $currencyPrefix)).'</td>'
+            .'</tr></table>';
+    }
+
+    /**
+     * Mautzeile je Relation: „Maut extra ausweisen“ immer als „zzgl. Mautkosten“ (auch ohne Preisspalte
+     * und in Gesamtleistungen), sonst „Mautkosten“ nur bei sichtbarer Preisspalte außerhalb von Paketen.
+     * @return array{0:string,1:float}|null
+     */
+    public static function tollLine(array $headRow, bool $showUnitPrice): ?array {
+        $toll = \App\Services\OfferFreightSpotService::relationToll($headRow);
+        if ($toll <= 0) { return null; }
+        if (\App\Services\OfferFreightSpotService::relationTollExtra($headRow)) { return ['zzgl. Mautkosten', $toll]; }
+        return $showUnitPrice && empty($headRow['price_package']) ? ['Mautkosten', $toll] : null;
+    }
+
     public static function showUnitPriceColumn(array $settings, string $groupType): bool {
         $groupType = mb_strtolower(trim($groupType), 'UTF-8');
         if (in_array($groupType, ['stueckgut', 'stückgut', 'sg'], true)) { $groupType = 'piecegut'; }
@@ -283,6 +311,25 @@ final class OfferFreightSpotRenderer
             $categoryTotals[$bucket] += \App\Services\OfferFreightSpotService::totalPrice($row);
             $categoryHasPrice[$bucket] = true;
         }
+        $categoryHasExtraToll = ['ltl' => false, 'ftl' => false];
+        $categoryExtraToll = ['ltl' => 0.0, 'ftl' => 0.0];
+        foreach ($groups as $group) {
+            $tollHead = (array)($group['head'] ?? []);
+            if (!empty($tollHead['price_package'])) { continue; }
+            $bucket = mb_strtolower(trim((string)($tollHead['spot_type'] ?? 'ltl')), 'UTF-8') === 'ftl' ? 'ftl' : 'ltl';
+            // Extra ausgewiesene Maut: Summen heißen „Preis“ statt „Gesamtpreis“ (Nutzerentscheidung 11.11.2026).
+            if (\App\Services\OfferFreightSpotService::relationTollExtra($tollHead)) {
+                $categoryHasExtraToll[$bucket] = true;
+                $categoryExtraToll[$bucket] += \App\Services\OfferFreightSpotService::relationToll($tollHead);
+            }
+            $toll = \App\Services\OfferFreightSpotService::relationTollInTotal($tollHead);
+            if ($toll <= 0) { continue; }
+            $categoryTotals[$bucket] += $toll;
+            $categoryHasPrice[$bucket] = true;
+        }
+        // Extra Maut steht gesammelt unter dem Transportart-Preis; nur ohne sichtbaren Preis am Ende der Relation.
+        $categoryTotalVisible = ['ltl' => $categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl']), 'ftl' => $categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])];
+        $categoryPriceHeading = static fn(string $type): string => !empty($categoryHasExtraToll[$type]) ? 'Preis' : 'Gesamtpreis';
 
         $renderedGroups = [];
         $lastGroupByCategory = [];
@@ -318,7 +365,8 @@ final class OfferFreightSpotRenderer
             $recipientStops = \App\Services\SpotPriceRequestService::relationStops($headRow, 'recipient');
             $senderFull = \App\Services\SpotPriceRequestService::stopsFullLabel($senderStops, "\n", $countryOptions);
             $recipientFull = \App\Services\SpotPriceRequestService::stopsFullLabel($recipientStops, "\n", $countryOptions);
-            $relationHeader = [$groupType, $senderStops, $recipientStops];
+            $viceVersa = \App\Services\OfferFreightSpotService::relationViceVersa($headRow);
+            $relationHeader = [$groupType, $senderStops, $recipientStops, $viceVersa];
             $showRelationHeader = !in_array($groupType, ['ltl', 'piecegut', 'ftl'], true)
                 || $relationHeader !== $previousRelationHeader;
             $previousRelationHeader = $relationHeader;
@@ -346,7 +394,10 @@ final class OfferFreightSpotRenderer
                 $groupHtml .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
                 $groupHtml .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Abgang / Abholung</span><br>';
                 $groupHtml .= '<span style="color:#111429;font-weight:bold;">'.($senderFull !== '' ? nl2br($ePdf($senderFull)) : '—').'</span></td>';
-                $groupHtml .= '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
+                // „vice versa“: Doppelpfeil mit kleinem Hinweis darunter (Nutzerentscheidung 11.11.2026, alle Vorlagen).
+                $groupHtml .= $viceVersa
+                    ? '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;line-height:1;">&#8596;<br><span style="font-size:7pt;color:#6d7785;font-weight:bold;white-space:nowrap;">vice versa</span></td>'
+                    : '<td style="width:8%;padding:8px 2px;vertical-align:middle;text-align:center;background:#ffffff;color:#82BC21;font-size:15pt;font-weight:bold;">&#8594;</td>';
                 $groupHtml .= '<td style="width:46%;padding:8px 9px;vertical-align:top;background:#ffffff;">';
                 $groupHtml .= '<span style="font-size:7.4pt;color:#6d7785;text-transform:uppercase;font-weight:bold;letter-spacing:.35px;">Ziel / Zustellung</span><br>';
                 $groupHtml .= '<span style="color:#111429;font-weight:bold;">'.($recipientFull !== '' ? nl2br($ePdf($recipientFull)) : '—').'</span></td>';
@@ -395,12 +446,17 @@ final class OfferFreightSpotRenderer
                         $groupHtml .= '</td></tr>';
                     }
                 }
+                $tollLine = self::tollLine($headRow, $showGroupUnitPrice);
+                $tollExtra = \App\Services\OfferFreightSpotService::relationTollExtra($headRow);
+                if ($tollLine && !$tollExtra) { $groupHtml .= self::tollRowHtml($tollLine[1], $showGroupUnitPrice ? 4 : 3, $currencyPrefix, $tollLine[0]); }
                 if ($inlineFeatures) {
                     $groupHtml .= (new ViewRenderer())->render('offers/spot/feature-line', [
                         'columnCount' => $showGroupUnitPrice ? 4 : 3,
                         'features' => \App\Services\OfferFreightSpotService::relationOptionLines($headRow),
                     ]);
                 }
+                // „zzgl. Mautkosten“ steht am Ende der Relation (Komplettladung ohne Relationspreiszeile).
+                if ($tollLine && $tollExtra && (!empty($headRow['price_package']) || !$categoryTotalVisible['ftl'])) { $groupHtml .= self::tollRowHtml($tollLine[1], $showGroupUnitPrice ? 4 : 3, $currencyPrefix, $tollLine[0]); }
                 $groupHtml .= '</tbody></table>';
             } else {
                 // Stückgut/LTL bleibt positionsbezogen und kann mehrere Lademittelzeilen je Relation enthalten.
@@ -482,17 +538,23 @@ final class OfferFreightSpotRenderer
                         $groupHtml .= '</td></tr>';
                     }
                 }
+                $tollLine = self::tollLine($headRow, $showGroupUnitPrice);
+                $tollExtra = \App\Services\OfferFreightSpotService::relationTollExtra($headRow);
+                $tollColumns = ($showGroupUnitPrice ? 4 : 3) + ($inlineFeatures ? 0 : 1);
+                if ($tollLine && !$tollExtra) { $groupHtml .= self::tollRowHtml($tollLine[1], $tollColumns, $currencyPrefix, $tollLine[0]); }
                 if ($inlineFeatures) {
                     $groupHtml .= (new ViewRenderer())->render('offers/spot/feature-line', [
                         'columnCount' => $showGroupUnitPrice ? 4 : 3,
                         'features' => \App\Services\OfferFreightSpotService::relationOptionLines($headRow),
                     ]);
                 }
-                $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
+                $relationTotal = \App\Services\OfferFreightSpotService::relationTotalWithToll((array)($group['rows'] ?? []));
                 if (in_array($groupType, ['ltl', 'piecegut'], true) && empty($headRow['price_package']) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
-                    $groupHtml .= '<tr><td colspan="'.($showGroupUnitPrice ? 3 : 2).'" style="border-top:0.35mm solid #111429;padding:8px 7px 0 0;color:#111429;font-weight:bold;">Gesamtpreis der Relation</td>';
+                    $groupHtml .= '<tr><td colspan="'.($showGroupUnitPrice ? 3 : 2).'" style="border-top:0.35mm solid #111429;padding:8px 7px 0 0;color:#111429;font-weight:bold;">'.($tollExtra ? 'Preis der Relation' : 'Gesamtpreis der Relation').'</td>';
                     $groupHtml .= '<td style="border-top:0.35mm solid #111429;padding:8px 0 0 7px;text-align:right;color:#111429;font-weight:bold;white-space:nowrap;">'.$ePdf(self::moneyText($relationTotal, $currencyPrefix)).'</td></tr>';
                 }
+                // „zzgl. Mautkosten“ unter dem Relationspreis bzw. am Ende der Relation (Nutzerentscheidung 11.11.2026).
+                if ($tollLine && $tollExtra && (!empty($headRow['price_package']) || !$categoryTotalVisible['ltl'])) { $groupHtml .= self::tollRowHtml($tollLine[1], $tollColumns, $currencyPrefix, $tollLine[0]); }
                 $groupHtml .= '</tbody></table>';
             }
             if (!empty($headRow['price_package'])) {
@@ -511,7 +573,7 @@ final class OfferFreightSpotRenderer
             $visibleTotals[] = ['type' => 'ltl', 'label' => 'Stückgut / Teilladung', 'amount' => $categoryTotals['ltl']];
         }
         if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) {
-            $visibleTotals[] = ['type' => 'ftl', 'label' => 'Gesamtpreis Komplettladung', 'amount' => $categoryTotals['ftl']];
+            $visibleTotals[] = ['type' => 'ftl', 'label' => $categoryPriceHeading('ftl').' Komplettladung', 'amount' => $categoryTotals['ftl']];
         }
         if ($visibleTotals) {
             // Mixed transport types need their labels even in the compact Colli layout.
@@ -533,6 +595,7 @@ final class OfferFreightSpotRenderer
                             ? 'Bis '.rtrim(rtrim(number_format($categoryTotalWeights['ltl'], 2, ',', '.'), '0'), ',').' kg'
                             : '—',
                         'priceText' => self::moneyText((float)$totalRow['amount'], $currencyPrefix),
+                        'priceHeading' => $categoryPriceHeading('ltl'),
                     ]);
                 } elseif ((string)($totalRow['type'] ?? '') === 'ltl' && !empty($categoryHasTotalWeight['ltl'])) {
                     $totalWeightText = rtrim(rtrim(number_format($categoryTotalWeights['ltl'], 2, ',', '.'), '0'), ',').' kg';
@@ -540,16 +603,17 @@ final class OfferFreightSpotRenderer
                     if ($showLtlTotalTypeLabel) { $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '37' : '44').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>'; }
                     $totalHtml .= '<td style="width:'.(!$showLtlTotalTypeLabel ? ($ltlHasUnitPriceColumn ? '82' : '67') : ($ltlHasUnitPriceColumn ? '20' : '23')).'%;padding:'.$topPadding.' 7px 0 7px;text-align:left;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtgewicht</span><br><strong style="font-size:12.4pt;">'.$ePdf($totalWeightText).'</strong></td>';
                     if ($ltlHasUnitPriceColumn && $showLtlTotalTypeLabel) { $totalHtml .= '<td style="width:25%;padding:'.$topPadding.' 7px 0 7px;"></td>'; }
-                    $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
+                    $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">'.$ePdf($categoryPriceHeading((string)$totalRow['type'])).'</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 } elseif ((string)($totalRow['type'] ?? '') === 'ltl') {
                     $ltlHasUnitPriceColumn = !empty($pdfPriceSettings['ltl']);
                     if ($showLtlTotalTypeLabel) { $totalHtml .= '<td style="width:'.($ltlHasUnitPriceColumn ? '82' : '67').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>'; }
-                    $totalHtml .= '<td style="width:'.(!$showLtlTotalTypeLabel ? '100' : ($ltlHasUnitPriceColumn ? '18' : '33')).'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
+                    $totalHtml .= '<td style="width:'.(!$showLtlTotalTypeLabel ? '100' : ($ltlHasUnitPriceColumn ? '18' : '33')).'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">'.$ePdf($categoryPriceHeading((string)$totalRow['type'])).'</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 } else {
                     $totalHtml .= '<td style="width:65%;padding:'.$topPadding.' 0 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-                    $totalHtml .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
+                    $totalHtml .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">'.$ePdf($categoryPriceHeading((string)$totalRow['type'])).'</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 }
                 $totalHtml .= '</tr></table>';
+                if (($categoryExtraToll[$totalRow['type']] ?? 0.0) > 0) { $totalHtml .= self::categoryExtraTollHtml($categoryExtraToll[$totalRow['type']], $currencyPrefix); }
                 $totalHtmlByCategory[$totalRow['type']] = $totalHtml;
             }
         }
@@ -598,6 +662,28 @@ final class OfferFreightSpotRenderer
             $category = ($group['head']['spot_type'] ?? 'ltl') === 'ftl' ? 'ftl' : 'ltl';
             $lastGroupByCategory[$category] = $groupIndex;
         }
+        $categoryHasExtraToll = ['ltl' => false, 'ftl' => false];
+        $categoryExtraToll = ['ltl' => 0.0, 'ftl' => 0.0];
+        $categoryTotalVisible = ['ltl' => false, 'ftl' => false];
+        foreach ($groups as $group) {
+            $tollHead = (array)($group['head'] ?? []);
+            if (!empty($tollHead['price_package'])) { continue; }
+            $bucket = ($tollHead['spot_type'] ?? 'ltl') === 'ftl' ? 'ftl' : 'ltl';
+            foreach ((array)($group['rows'] ?? []) as $priceRow) {
+                if (is_array($priceRow) && trim((string)($priceRow['price'] ?? $priceRow['unit_price'] ?? '')) !== '') { $categoryTotalVisible[$bucket] = true; }
+            }
+            if (\App\Services\OfferFreightSpotService::relationTollExtra($tollHead)) {
+                $categoryHasExtraToll[$bucket] = true;
+                $categoryExtraToll[$bucket] += \App\Services\OfferFreightSpotService::relationToll($tollHead);
+            }
+            $toll = \App\Services\OfferFreightSpotService::relationTollInTotal($tollHead);
+            if ($toll <= 0) { continue; }
+            $categoryTotals[$bucket] += $toll;
+            $categoryHasPrice[$bucket] = true;
+            $categoryTotalVisible[$bucket] = true;
+        }
+        foreach (['ltl', 'ftl'] as $bucket) { $categoryTotalVisible[$bucket] = $categoryTotalVisible[$bucket] && !empty($pdfTotalSettings[$bucket]); }
+        $pdfPriceSettings = \App\Services\OfferFreightSpotService::pdfPriceSettings($data);
         $plainRelationNumber = 0;
         foreach ($groups as $groupIndex => $group) {
             $plainRelationNumber++;
@@ -624,16 +710,22 @@ final class OfferFreightSpotRenderer
                     : ($row['quantity'] ?? '').' | '.implode(' / ', $loadingLines);
                 $lines[] = trim($loadingText.' | '.implode(' · ', $meta).' | '.implode(' · ', $descLines));
             }
+            $headType = mb_strtolower(trim((string)($head['spot_type'] ?? 'ltl')), 'UTF-8');
+            $tollLine = self::tollLine($head, self::showUnitPriceColumn($pdfPriceSettings, $headType));
+            $tollExtra = \App\Services\OfferFreightSpotService::relationTollExtra($head);
+            if ($tollLine && !$tollExtra) { $lines[] = $tollLine[0].': '.self::moneyText($tollLine[1], $currencyPrefix); }
             $features = \App\Services\OfferFreightSpotService::relationOptionLines($head);
             if ($features) { $lines[] = 'Leistungsmerkmale: '.implode(' · ', $features); }
-            $relationTotal = \App\Services\OfferFreightSpotService::relationTotalPrice((array)($group['rows'] ?? []));
+            $relationTotal = \App\Services\OfferFreightSpotService::relationTotalWithToll((array)($group['rows'] ?? []));
             if (in_array((string)($head['spot_type'] ?? 'ltl'), ['ltl', 'piecegut'], true) && empty($head['price_package']) && !empty($data['spot_show_ltl_relation_total_price_pdf']) && $relationTotal !== null) {
-                $lines[] = 'Gesamtpreis der Relation: '.self::moneyText($relationTotal, $currencyPrefix);
+                $lines[] = ($tollExtra ? 'Preis der Relation: ' : 'Gesamtpreis der Relation: ').self::moneyText($relationTotal, $currencyPrefix);
             }
+            if ($tollLine && $tollExtra && (!empty($head['price_package']) || !$categoryTotalVisible[$headType === 'ftl' ? 'ftl' : 'ltl'])) { $lines[] = $tollLine[0].': '.self::moneyText($tollLine[1], $currencyPrefix); }
             $category = ($head['spot_type'] ?? 'ltl') === 'ftl' ? 'ftl' : 'ltl';
             if ($lastGroupByCategory[$category] === $groupIndex && $categoryHasPrice[$category] && !empty($pdfTotalSettings[$category])) {
-                $label = $category === 'ftl' ? 'Gesamtpreis Komplettladung' : 'Gesamtpreis Stückgut / Teilladung';
+                $label = ($categoryHasExtraToll[$category] ? 'Preis' : 'Gesamtpreis').($category === 'ftl' ? ' Komplettladung' : ' Stückgut / Teilladung');
                 $lines[] = $label.': '.self::moneyText($categoryTotals[$category], $currencyPrefix);
+                if ($categoryExtraToll[$category] > 0) { $lines[] = 'zzgl. Mautkosten: '.self::moneyText($categoryExtraToll[$category], $currencyPrefix); }
             }
         }
         foreach ($packages as $package) { $lines[] = $package['label']; }

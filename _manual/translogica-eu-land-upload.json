@@ -1,0 +1,53 @@
+{
+  "topic": "translogica-eu-land",
+  "date": "2026-11-19",
+  "status": "bereitgestellt, nicht hochgeladen",
+  "request": "Translogica-Feld „EU-Land“ in WeConnect anlegen und aus der Länderzuordnung berechnen",
+  "decisions": {
+    "speicherung": "live berechnet aus freight_countries.is_eu (Einstellungen → Tarifländer), kein DB-Feld (Nutzer 19.11.2026)",
+    "anzeige": "nur Translogica-Abgleich, Detailzeile: Zeile „EU-Land“ mit TL- und WeConnect-Wert, bei Haupt- und Niederlassungen, Abweichung markiert",
+    "san_marino": "TL führt SM als EU-Land; WeConnect „nein“, bekannte Abweichung ohne Markierung (TL_EU_KNOWN_DEVIATIONS)",
+    "ohne_land": "WeConnect-Adresse ohne Land: „—“, keine Markierung",
+    "mandanten": "alle Mandanten"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/CountryEuMembership.php",
+      "sha256": "08f9fb82f3c8ac4295b032c0631d94bce12f64c0ed9f84b85d61f6da6394c291"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "48f91cc17f63ebf3c7a7f1ba22e7745612105bcd9b461ff6b6ddd85bef4e549f"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "4406736630667b9ae3fb415bb7be91981ecd92b8b36acfe6e24f3594f0a70a9b"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-detail.php",
+      "sha256": "33ada80567e4be4ea55dce61f0c385df4b84bb542746601a79e01060238fffc0"
+    },
+    {
+      "path": "tests/translogica_sync_comparison_test.php",
+      "sha256": "48a324d80dd69f0e730aca10cc164764a861fc097b9b40b5bd35c2f19a251606"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Dateien hochladen (Reihenfolge beliebig, CountryEuMembership.php zuerst empfohlen)",
+    "Seite /system/settings/translogica-sync öffnen, einen Eintrag aufklappen und Zeile „EU-Land“ prüfen"
+  ],
+  "depends_on": "TranslogicaSyncComparison.php enthält die Akzent-Regel (keysEqual) der parallelen Session, die laut Server-Hash 19.11.2026 bereits online ist",
+  "tests": [
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/customer_contact_function_mailbox_test.php",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/translogica_sync_report_mariadb_test.php",
+    "tests/translogica_vies_queue_mariadb_test.php",
+    "tools/check-class-imports.php"
+  ],
+  "visual_check": "Detailzeile mit synthetischen Daten gerendert (echtes CSS), Desktop 1280 px und Mobil 390 px, kein horizontaler Scroll; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-eu-land/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/translogica-eu-land-20261119/"
+}

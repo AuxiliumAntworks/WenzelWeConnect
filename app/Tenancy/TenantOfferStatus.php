@@ -9,7 +9,7 @@ use Throwable;
 /** First local write slice: preparation only, no approval reset, archive or delivery side effects. */
 final class TenantOfferStatus
 {
-    public const OPTIONS=['draft'=>'Entwurf','created'=>'Angelegt','review'=>'In Prüfung'];
+    public const OPTIONS=['draft'=>'Entwurf','prepared'=>'Vorbereitet','created'=>'Angelegt','review'=>'In Prüfung'];
     public function __construct(private PDO $pdo){}
     public static function enabled():bool{return OfferReadMode::enabled()&&TenantWorkspace::enabled()&&Env::get('TENANT_OFFER_STATUS_WRITES')==='1';}
     private function offer(int $actor,int $tenant,int $offer,bool $lock=false):array
@@ -29,8 +29,9 @@ final class TenantOfferStatus
     }
     public function options():array
     {
-        $rows=$this->pdo->query("SELECT status_key FROM offer_statuses WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
-        return array_intersect_key(self::OPTIONS,array_flip($rows));
+        // Bezeichnung aus den Statuseinstellungen (gemeinsam mit dem Wenzel-Pfad), Auswahl auf vorbereitende Status begrenzt.
+        $out=[];foreach($this->pdo->query("SELECT status_key,label FROM offer_statuses WHERE is_active=1")->fetchAll(PDO::FETCH_ASSOC) as $row){$key=(string)$row['status_key'];if(isset(self::OPTIONS[$key]))$out[$key]=\App\Services\OfferStatusService::label($key,[$key=>trim((string)$row['label'])?:self::OPTIONS[$key]]);}
+        return array_intersect_key(self::OPTIONS,$out) ? array_replace(array_intersect_key(self::OPTIONS,$out),$out) : [];
     }
     public static function version(array $offer):string{return hash('sha256',json_encode($offer,JSON_THROW_ON_ERROR));}
     public function context(int $actor,int $tenant,int $offer):?array

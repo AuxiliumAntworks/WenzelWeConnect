@@ -1,0 +1,32 @@
+{
+  "topic": "migrationsnachholung-513",
+  "date": "2026-11-18",
+  "request": "Nicht angewendete Teile älterer Migrationen nachziehen, soweit keine neuen Funktionen ausgelöst werden",
+  "tenant_scope": "Alle Mandanten (Nutzerentscheidung 18.11.2026); Strukturänderungen technisch gemeinsam",
+  "decisions": "Nutzer 18.11.2026: alles ohne neue Funktion; Grenzfälle 257, 201, 057, 241/283 gewählt; 257 entfällt (Variante C: Mandanten pflegen Mailtext selbst); ausgeschlossen 064, 085, 289, 303, 384",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen; Migration nicht ausgeführt; produktive Abnahme offen",
+  "upload_files": [
+    {
+      "path": "_database/migrations/513_backfill_missing_migration_effects.sql",
+      "sha256": "790fcc764f7bc71c83ac22bac536ac7c69dea4ae608326b3567cd6186519f55e",
+      "new": true
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "_manual/migrationsnachholung-513.md",
+      "sha256": "27aa8e3280b3f59c1aaec38229b1a104c3e8493da5fa052083faa0704ad53e1b"
+    }
+  ],
+  "migration": "_database/migrations/513_backfill_missing_migration_effects.sql (Struktur additiv + FK-Regeln + 3 kleine Datenkorrekturen; wiederholbar; lokal mit nachgestelltem Produktivzustand zweimal geprüft)",
+  "order": [
+    "513 hochladen",
+    "NICHT tools/migrate.php migrate (Register unvollständig): Inhalt von 513 einzeln ausführen",
+    "Agent prüft danach lesend Indizes, FK-Regeln, Spalte und Daten"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-migrationsnachholung/ (Daten vorher, DDL, ruecksicherung.sql, LIESMICH.md, SHA256SUMS)",
+  "tests": [
+    "php _manual/nachweise/migrationsstatus-20261118/test513.php (isolierte MariaDB, legt eigene Test-DB an und löscht sie)"
+  ],
+  "evidence": "_manual/nachweise/migrationsstatus-20261118/"
+}

@@ -1,0 +1,102 @@
+/* Einstellungsseite „Translogica-Abgleich“ (18.11.2026). Nur Tokens des Designsystems. */
+.wc-tl-sync__cards > .wc-section { align-content: start; }
+.wc-tl-sync__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wc-gap-block); margin-bottom: var(--wc-gap-block); }
+.wc-tl-sync__cards .wc-section__body { padding: var(--wc-space-4) var(--wc-space-5); }
+.wc-tl-sync__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--wc-gap-inline) var(--wc-gap-field); margin: 0 0 var(--wc-gap-inline); }
+.wc-tl-sync__facts dt { color: var(--wc-color-text-muted); font-weight: var(--wc-font-weight-heavy); }
+.wc-tl-sync__facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.wc-tl-sync__filter { margin: var(--wc-gap-block) 0; flex-direction: column; align-items: stretch; }
+.wc-tl-sync__categories { display: flex; flex-wrap: wrap; gap: var(--wc-gap-inline); }
+.wc-tl-sync__filter .wc-filter-surface__form { flex: 0 0 auto; grid-template-columns: minmax(16rem, 1fr) auto; }
+.wc-tl-sync__name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-tl-sync__diff { margin: var(--wc-space-1) 0 0; padding-left: var(--wc-space-4); }
+.wc-tl-sync__more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.wc-tl-sync__table td { vertical-align: top; }
+.wc-inline-form { display: inline-flex; margin: 0; }
+.wc-tl-sync__table + .wc-pagination, .wc-table-wrap + .wc-pagination { margin-top: var(--wc-gap-block); }
+@media (max-width: 800px) {
+  .wc-tl-sync__cards { grid-template-columns: 1fr; }
+  .wc-tl-sync__filter .wc-filter-surface__form { grid-template-columns: 1fr; }
+  .wc-tl-sync__name { white-space: normal; }
+}
+.wc-tl-sync__report { margin-top: var(--wc-gap-section); }
+.wc-tl-sync__report .wc-section__body { padding: var(--wc-space-4) var(--wc-space-5); }
+.wc-tl-sync__sender { display: grid; grid-template-columns: minmax(0, 28rem) auto; align-items: end; gap: var(--wc-gap-field); }
+@media (max-width: 800px) { .wc-tl-sync__sender { grid-template-columns: 1fr; } }
+.wc-tl-sync__thresholds { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 14rem) auto; align-items: start; gap: var(--wc-gap-field); }
+.wc-tl-sync__thresholds-action { justify-self: start; }
+@media (max-width: 800px) { .wc-tl-sync__thresholds { grid-template-columns: 1fr; } .wc-tl-sync__thresholds-action { justify-self: stretch; } .wc-tl-sync__thresholds-action .wc-field__label { display: none; } }
+/* Aufklappbare Detailzeile je Eintrag (19.11.2026): Übersichtszeile und Pfeil-Button (44 px) klappen auf/zu, der aufgeklappte Bereich bleibt markierbar. */
+.wc-tl-sync__row { cursor: pointer; }
+.wc-tl-sync__row:hover > td, .wc-tl-sync__row.is-open > td { background: var(--wc-color-surface-subtle); }
+.wc-tl-sync__detail > td { cursor: auto; }
+.wc-tl-sync__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--wc-gap-inline); min-width: 0; }
+.wc-tl-sync__head .wc-tl-sync__name { flex: 1 1 auto; min-width: 0; padding-top: var(--wc-space-1); }
+.wc-tl-sync__toggle { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: calc(var(--wc-space-2) * -1) calc(var(--wc-space-2) * -1) 0 0; padding: 0; border: 0; border-radius: var(--wc-radius-md, 6px); background: transparent; color: var(--wc-color-text-muted); cursor: pointer; }
+.wc-tl-sync__toggle:hover { color: var(--wc-color-dark); }
+.wc-tl-sync__toggle:focus-visible { outline: none; box-shadow: var(--wc-focus-ring); }
+.wc-tl-sync__toggle > span { transition: transform var(--wc-transition-normal); }
+.wc-tl-sync__toggle[aria-expanded="true"] > span { transform: rotate(180deg); }
+.wc-tl-sync__detail > td { background: var(--wc-color-surface-subtle); border-top: 0; }
+.wc-tl-sync__detail-note { margin: 0 0 var(--wc-gap-inline); }
+.wc-tl-sync__detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wc-gap-block); }
+.wc-tl-sync__detail-side { min-width: 0; }
+.wc-tl-sync__detail-title { margin: 0 0 var(--wc-gap-inline); font-size: var(--wc-font-size-md, 1rem); font-weight: var(--wc-font-weight-heavy); }
+.wc-tl-sync__detail-subtitle { margin: 0 0 var(--wc-space-1); font-size: var(--wc-font-size-sm, .875rem); font-weight: var(--wc-font-weight-heavy); }
+.wc-tl-sync__detail-block { padding: var(--wc-space-3) 0; border-top: 1px solid var(--wc-color-border); }
+.wc-tl-sync__detail-block:first-of-type { border-top: 0; padding-top: 0; }
+.wc-tl-sync__detail-label { margin: var(--wc-space-2) 0 0; color: var(--wc-color-text-muted); font-weight: var(--wc-font-weight-heavy); }
+.wc-tl-sync__detail .wc-tl-sync__facts { margin: 0; }
+@media (max-width: 1000px) {
+  .wc-tl-sync__table tr.wc-tl-sync__detail { margin-top: 0; }
+  .wc-tl-sync__detail > td::before { content: none; display: none; }
+}
+@media (max-width: 800px) {
+  .wc-tl-sync__detail-grid { grid-template-columns: 1fr; }
+  .wc-tl-sync__detail .wc-tl-sync__facts { grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); }
+  .wc-tl-sync__detail .wc-tl-sync__facts dt { overflow-wrap: break-word; hyphens: auto; }
+}
+/* Gegenüberstellung der Ansprechpartner in der Detailzeile (19.11.2026). */
+.wc-tl-sync__contacts { margin-top: var(--wc-gap-block); padding-top: var(--wc-space-3); border-top: 1px solid var(--wc-color-border); }
+.wc-tl-sync__contacts .wc-tl-sync__detail-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wc-gap-inline); }
+.wc-tl-sync__contacts .wc-tl-sync__detail-title .w-small { font-weight: normal; }
+.wc-tl-sync__contact-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 11rem); gap: var(--wc-gap-field); padding: var(--wc-space-2) 0; border-top: 1px solid var(--wc-color-border); overflow-wrap: anywhere; }
+.wc-tl-sync__contact-row--head { border-top: 0; color: var(--wc-color-text-muted); font-size: var(--wc-font-size-xs); font-weight: var(--wc-font-weight-heavy); text-transform: uppercase; }
+.wc-tl-sync__changed { background: var(--wc-color-warning-surface); color: inherit; padding: 0 var(--wc-space-1); border-radius: var(--wc-radius-sm); }
+@media (max-width: 800px) {
+  .wc-tl-sync__contact-row { grid-template-columns: 1fr; gap: var(--wc-space-1); }
+  .wc-tl-sync__contact-row--head { display: none; }
+  .wc-tl-sync__contact-row > [data-label]::before { content: attr(data-label); display: block; color: var(--wc-color-text-muted); font-size: var(--wc-font-size-xs); font-weight: var(--wc-font-weight-heavy); }
+}
+/* Feldweise Gegenüberstellung je Adresspaar (19.11.2026): Feld | Translogica | WeConnect in einer Zeile. */
+.wc-tl-sync__compare { padding: var(--wc-space-3) 0; border-top: 1px solid var(--wc-color-border); }
+.wc-tl-sync__compare:first-of-type { border-top: 0; padding-top: 0; }
+.wc-tl-sync__compare-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wc-gap-inline); margin-bottom: var(--wc-space-2); }
+.wc-tl-sync__compare-head .wc-tl-sync__detail-subtitle { margin: 0; }
+.wc-tl-sync__compare-head a { margin-left: auto; }
+.wc-tl-sync__compare-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 1fr); gap: var(--wc-gap-field); padding: var(--wc-space-1) 0; border-top: 1px solid var(--wc-color-border); overflow-wrap: anywhere; }
+.wc-tl-sync__compare-row--head { border-top: 0; color: var(--wc-color-text-muted); font-size: var(--wc-font-size-xs); font-weight: var(--wc-font-weight-heavy); text-transform: uppercase; }
+.wc-tl-sync__compare-label { color: var(--wc-color-text-muted); font-weight: var(--wc-font-weight-heavy); }
+@media (max-width: 800px) {
+  .wc-tl-sync__compare-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--wc-gap-field); }
+  .wc-tl-sync__compare-row--head { display: none; }
+  .wc-tl-sync__compare-label { grid-column: 1 / -1; }
+  .wc-tl-sync__compare-row > [data-label]::before { content: attr(data-label); display: block; color: var(--wc-color-text-muted); font-size: var(--wc-font-size-xs); }
+  .wc-tl-sync__compare-head a { margin-left: 0; }
+}
+/* VIES-Spalte der Hauptadresse (19.11.2026): Feld | Translogica | WeConnect | VIES. */
+.wc-tl-sync__compare-note { margin: 0 0 var(--wc-space-2); }
+.wc-tl-sync__compare-table--vies .wc-tl-sync__compare-row { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 800px) {
+  .wc-tl-sync__compare-table--vies .wc-tl-sync__compare-row { grid-template-columns: minmax(0, 1fr); gap: var(--wc-space-1); }
+  .wc-tl-sync__compare-table--vies .wc-tl-sync__compare-row > [data-label]::before { display: inline; margin-right: var(--wc-space-2); }
+  .wc-tl-sync__compare-table--vies .wc-tl-sync__compare-row > [data-label]::before { content: attr(data-label) ":"; }
+}
+
+/* Geplante Änderungen nach Aktion gruppiert (Nutzerauftrag 19.11.2026). */
+.wc-tl-sync__group { margin-top: var(--wc-space-2); }
+.wc-tl-sync__group:first-child { margin-top: 0; }
+.wc-tl-sync__group-title { color: var(--wc-color-text-muted); font-size: var(--wc-font-size-sm, .875rem); font-weight: var(--wc-font-weight-heavy); }
+.wc-tl-sync__group .wc-tl-sync__diff { margin-top: 0; overflow-wrap: anywhere; }
+.wc-tl-sync__old { color: var(--wc-color-text-muted); }
+.wc-tl-sync__hints { margin-top: var(--wc-space-2); padding-top: var(--wc-space-2); border-top: 1px solid var(--wc-color-border); color: var(--wc-color-text-muted); }

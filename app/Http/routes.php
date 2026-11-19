@@ -227,8 +227,6 @@ $router->get('/system/help', [HelpController::class, 'index'], Router::LOGIN);
 $router->get('/system/settings/monthly-vat-check/report', [DataMaintenanceController::class, 'monthlyVatReport'], Router::SUPERADMIN);
 $router->get('/system/vat-checks/report', [DataMaintenanceController::class, 'monthlyVatReport'], Router::SUPERADMIN);
 $router->post('/system/system/address0-bmd-import-process', [DataMaintenanceController::class, 'address0BmdImport'], Router::SUPERADMIN);
-$router->get('/system/tools/customer-data-compare', [DataMaintenanceController::class, 'customerDataCompare'], Router::SUPERADMIN);
-$router->post('/system/system/mssql-contacts/queue-worker', [DataMaintenanceController::class, 'mssqlQueueWorker'], 'settings.view');
 
 $router->get('/cron/backup-report', [BackupReportController::class, 'send'], Router::PUBLIC);
 $router->get('/asset/login-logo', [BrandAssetController::class, 'loginLogo'], Router::PUBLIC);
@@ -253,14 +251,18 @@ $router->post('/system/settings/shippingnet-companies/adopt-field', [Shippingnet
 $router->post('/system/settings/shippingnet-companies/decision', [\App\Http\Controller\ShippingnetDecisionController::class, 'handle'], Router::SUPERADMIN);
 $router->get('/system/settings/shippingnet-companies/status', [ShippingnetAddressController::class, 'status'], Router::SUPERADMIN);
 $router->get('/cron/shippingnet-companies-worker', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
+$router->get('/system/settings/translogica-sync', [\App\Http\Controller\TranslogicaSyncController::class, 'index'], Router::SUPERADMIN);
+$router->post('/system/settings/translogica-sync', [\App\Http\Controller\TranslogicaSyncController::class, 'index'], Router::SUPERADMIN);
+$router->get('/system/settings/translogica-sync/status', [\App\Http\Controller\TranslogicaSyncController::class, 'status'], Router::SUPERADMIN);
+$router->get('/system/settings/translogica-sync/vies-status', [\App\Http\Controller\TranslogicaSyncController::class, 'viesStatus'], Router::SUPERADMIN);
+$router->get('/cron/translogica-sync-worker', [SystemCronController::class, 'translogicaSyncWorker'], Router::PUBLIC);
+$router->get('/cron/translogica-sync-worker/index.php', [SystemCronController::class, 'translogicaSyncWorker'], Router::PUBLIC);
+$router->get('/public/cron/translogica-sync-worker/index.php', [SystemCronController::class, 'translogicaSyncWorker'], Router::PUBLIC);
 $router->get('/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
 $router->get('/public/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
 $router->get('/cron/monthly-vat-check', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
 $router->get('/cron/monthly-vat-check/index.php', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
 $router->get('/public/cron/monthly-vat-check/index.php', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
-$router->get('/cron/mssql-address-jobs', [SystemCronController::class, 'mssqlAddressJobs'], Router::PUBLIC);
-$router->get('/cron/mssql-address-jobs/index.php', [SystemCronController::class, 'mssqlAddressJobs'], Router::PUBLIC);
-$router->get('/public/cron/mssql-address-jobs/index.php', [SystemCronController::class, 'mssqlAddressJobs'], Router::PUBLIC);
 $router->get('/cron/address0-bmd-import', [SystemCronController::class, 'address0BmdImport'], Router::PUBLIC);
 $router->get('/cron/address0-bmd-import/index.php', [SystemCronController::class, 'address0BmdImport'], Router::PUBLIC);
 $router->get('/public/cron/address0-bmd-import/index.php', [SystemCronController::class, 'address0BmdImport'], Router::PUBLIC);
@@ -330,6 +332,7 @@ $router->post('/system/customer-contacts', [CustomerContactController::class, 'i
 $router->get('/system/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');
 $router->get('/system/customer-contacts/search', [CustomerContactController::class, 'search'], 'customers.view', true);
 $router->get('/system/customer-contact/create', [CustomerContactController::class, 'createPage'], 'customers.edit', true);
+$router->get('/system/customer-contact/branches', [CustomerContactController::class, 'branches'], 'customers.edit', true);
 $router->post('/system/customer-contact/create', [CustomerContactController::class, 'createPage'], 'customers.edit', true);
 $router->post('/system/customer-contact/signature-extract', [\App\Http\Controller\ContactSignatureController::class, 'customer'], 'customers.edit', true);
 $router->get('/system/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit', true);
@@ -370,23 +373,25 @@ $router->get('/system/newsletters/lists/show', [NewsletterController::class, 'sh
 $router->get('/system/newsletters/lists/edit', [NewsletterController::class, 'editList'], 'newsletters.manage');
 $router->post('/system/newsletters/lists/edit', [NewsletterController::class, 'editList'], 'newsletters.manage');
 $router->post('/system/newsletters/lists/delete', [NewsletterController::class, 'deleteList'], 'newsletters.manage');
-$router->get('/system/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
-$router->post('/system/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
+// Nutzerauftrag 18.11.2026: Kampagnen-Editor auch im Budget-Modus (budget.manage, nur Info-Mail an „Budget-Bearbeiter“).
+// Zugriff: newsletters.manage oder Budget-Modus, live geprüft in NewsletterController::authorize().
+$router->get('/system/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], Router::LOGIN);
+$router->post('/system/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], Router::LOGIN);
 $router->get('/system/newsletters/system-recipient-preset', [NewsletterController::class, 'systemRecipientPreset'], 'newsletters.manage');
 $router->post('/system/newsletters/campaigns/apply-template', [NewsletterController::class, 'applyCampaignTemplate'], 'newsletters.manage');
 $router->post('/system/newsletters/company-presentation/customer', [NewsletterController::class, 'prepareCustomerPresentation'], 'newsletters.manage');
-$router->get('/system/newsletters/campaigns/preview', [NewsletterController::class, 'previewCampaign'], 'newsletters.manage');
-$router->get('/system/newsletters/campaigns/progress', [NewsletterController::class, 'campaignProgress'], 'newsletters.manage');
+$router->get('/system/newsletters/campaigns/preview', [NewsletterController::class, 'previewCampaign'], Router::LOGIN);
+$router->get('/system/newsletters/campaigns/progress', [NewsletterController::class, 'campaignProgress'], Router::LOGIN);
 $router->post('/system/newsletters/campaigns/feedback', [NewsletterController::class, 'saveCampaignFeedback'], 'newsletters.manage');
 $router->post('/system/newsletters/campaigns/feedback/customer', [NewsletterController::class, 'prepareCustomerFromFeedback'], 'newsletters.manage');
-$router->post('/system/newsletters/campaigns/test', [NewsletterController::class, 'testCampaign'], 'newsletters.manage');
-$router->post('/system/newsletters/campaigns/delete', [NewsletterController::class, 'deleteCampaign'], 'newsletters.manage');
+$router->post('/system/newsletters/campaigns/test', [NewsletterController::class, 'testCampaign'], Router::LOGIN);
+$router->post('/system/newsletters/campaigns/delete', [NewsletterController::class, 'deleteCampaign'], Router::LOGIN);
 $router->post('/system/newsletters/campaigns/duplicate-cancelled', [NewsletterController::class, 'duplicateCancelledCampaign'], 'newsletters.manage');
 $router->post('/system/newsletters/campaigns/resend-system-contact', [NewsletterController::class, 'resendCampaignToSystemContact'], 'newsletters.manage');
-$router->post('/system/newsletters/campaigns/queue', [NewsletterController::class, 'queueCampaign'], 'newsletters.manage');
-$router->post('/system/newsletters/campaigns/cancel', [NewsletterController::class, 'cancelCampaignQueue'], 'newsletters.manage');
+$router->post('/system/newsletters/campaigns/queue', [NewsletterController::class, 'queueCampaign'], Router::LOGIN);
+$router->post('/system/newsletters/campaigns/cancel', [NewsletterController::class, 'cancelCampaignQueue'], Router::LOGIN);
 $router->post('/system/newsletters/process', [NewsletterController::class, 'processQueue'], 'newsletters.manage');
-$router->post('/system/newsletters/images/upload', [NewsletterController::class, 'uploadImage'], 'newsletters.manage');
+$router->post('/system/newsletters/images/upload', [NewsletterController::class, 'uploadImage'], Router::LOGIN);
 $router->post('/system/newsletters/images/import-attachment', [NewsletterController::class, 'importAttachmentImage'], 'newsletters.manage');
 $router->post('/system/newsletters/images/archive', [NewsletterController::class, 'archiveImage'], 'newsletters.manage');
 $router->get('/system/settings/newsletters', [NewsletterController::class, 'settings'], 'newsletters.manage');
@@ -526,8 +531,6 @@ $router->get('/system/settings/monthly-vat-check', [SystemAdministrationControll
 $router->get('/system/dashboard/monthly-vat-progress', [SystemCronController::class, 'monthlyVatProgress'], Router::SUPERADMIN);
 $router->post('/system/settings/monthly-vat-check', [SystemAdministrationController::class, 'monthlyVatCheck'], Router::SUPERADMIN);
 $router->get('/system/vat-checks', [SystemAdministrationController::class, 'vatChecks'], Router::SUPERADMIN);
-$router->get('/system/system/mssql-contacts', [SystemAdministrationController::class, 'mssqlContacts'], 'settings.view');
-$router->post('/system/system/mssql-contacts', [SystemAdministrationController::class, 'mssqlContacts'], 'settings.view');
 $router->get('/system/system/mssql-drivers', [SystemAdministrationController::class, 'mssqlDrivers'], 'settings.view');
 $router->get('/system/networks', [SystemAdministrationController::class, 'trustedNetworks'], 'networks.manage');
 $router->post('/system/networks', [SystemAdministrationController::class, 'trustedNetworks'], 'networks.manage');
@@ -727,7 +730,7 @@ $router->get('/system/settings/tender-categories', [\App\Http\Controller\TenderC
 $router->post('/system/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','tenders.edit','offers.templates']);
 $router->get('/system/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics']);
 $router->get('/system/offers', [\App\Http\Controller\OfferReadController::class, 'index'], Router::LOGIN, tenantReady: true);
-$router->post('/system/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit');
+$router->post('/system/offers/assign-default-sales', [\App\Http\Controller\TenantOfferSalesDefaultsController::class, 'apply'], 'offers.edit', tenantReady: true);
 $router->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC);
 $router->get('/angebot/download', [PublicOfferAssetController::class, 'download'], Router::PUBLIC);
 $router->get('/system/offers/show', [\App\Http\Controller\OfferReadController::class, 'show'], Router::LOGIN, tenantReady: true);
@@ -736,7 +739,7 @@ $router->get('/system/offers/approval/pdf', [\App\Http\Controller\TenantOfferPdf
 $router->get('/system/offers/pdf', [\App\Http\Controller\TenantOfferPdfController::class, 'open'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/pdf-archives', [\App\Http\Controller\TenantOfferArchiveController::class, 'index'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/download-log', [\App\Http\Controller\TenantOfferDownloadLogController::class, 'index'], 'offers.view', tenantReady: true);
-$router->get('/system/offers/documents', [OfferController::class, 'documents'], 'offers.view');
+$router->get('/system/offers/documents', [\App\Http\Controller\TenantOfferDocumentsController::class, 'index'], 'offers.view', tenantReady: true);
 $router->get('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-mail', [\App\Http\Controller\TenantOfferOperationController::class, 'mail'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-mail/reconcile', [\App\Http\Controller\TenantOfferOperationController::class, 'reconcile'], 'offers.mail', tenantReady: true);
@@ -770,6 +773,9 @@ $router->post('/system/offers/create-version', [\App\Http\Controller\TenantOffer
 $router->post('/system/offers/hide', [\App\Http\Controller\TenantOfferTrashController::class, 'hide'], Router::LOGIN, tenantReady: true);
 $router->post('/system/offers/restore', [\App\Http\Controller\TenantOfferTrashController::class, 'restore'], Router::LOGIN, tenantReady: true);
 $router->post('/system/offers/blocks-finish-all', [\App\Http\Controller\TenantOfferBlocksFinishController::class, 'finish'], 'offers.edit', tenantReady: true);
+// Nutzerauftrag 11.11.2026: Preiserhöhung je Angebot; Mandantenaktion „edit“ und Sperre werden im Service live geprüft.
+$router->get('/system/offers/price-increase', [\App\Http\Controller\OfferPriceIncreaseController::class, 'index'], 'offers.edit', tenantReady: true);
+$router->post('/system/offers/price-increase', [\App\Http\Controller\OfferPriceIncreaseController::class, 'index'], 'offers.edit', tenantReady: true);
 $router->get('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit', tenantReady: true);
 $router->post('/system/offers/customer-contact/signature-extract', [\App\Http\Controller\ContactSignatureController::class, 'offer'], 'offers.edit', tenantReady: true);
@@ -1041,21 +1047,41 @@ foreach ($tenderPostRoutes as $routePath => $method) {
     $router->post($routePath, [$tenantTender?\App\Http\Controller\TenantTenderController::class:TenderController::class, $method], $tenderPostAccess[$routePath], $tenantTender);
 }
 
-$router->get('/system/revenue', [RevenueController::class, 'overview'], 'revenue.view');
-$router->get('/system/revenue/overview', [RevenueController::class, 'overview'], 'revenue.view');
-$router->get('/system/revenue/bookings', [RevenueController::class, 'bookings'], 'revenue.view');
-$router->get('/system/revenue/bookings/show', [RevenueController::class, 'bookingShow'], 'revenue.view');
-$router->get('/system/revenue/mappings', [RevenueController::class, 'mappings'], 'revenue.manage');
-$router->get('/system/revenue/mapping-edit', [RevenueController::class, 'mappingEdit'], 'revenue.manage');
-$router->get('/system/revenue/mapping-save', [RevenueController::class, 'mappingSave'], 'revenue.manage');
-$router->post('/system/revenue/mapping-save', [RevenueController::class, 'mappingSave'], 'revenue.manage');
-$router->get('/system/revenue/customer-mappings', [RevenueController::class, 'customerMappings'], 'revenue.manage');
-$router->get('/system/revenue/customer-mapping-save', [RevenueController::class, 'customerMappingSave'], 'revenue.manage');
-$router->post('/system/revenue/customer-mapping-save', [RevenueController::class, 'customerMappingSave'], 'revenue.manage');
-$router->get('/system/revenue/customer-mapping-disable', [RevenueController::class, 'customerMappingDisable'], 'revenue.manage');
-$router->post('/system/revenue/customer-mapping-disable', [RevenueController::class, 'customerMappingDisable'], 'revenue.manage');
-$router->get('/system/revenue/customer-search', [RevenueController::class, 'customerSearch'], 'revenue.view');
-$router->get('/system/revenue/customer-addresses', [RevenueController::class, 'customerAddresses'], 'revenue.view');
+$router->get('/system/revenue', [RevenueController::class, 'overview'], 'revenue.view', true);
+$router->get('/system/revenue/overview', [RevenueController::class, 'overview'], 'revenue.view', true);
+$router->get('/system/revenue/bookings', [RevenueController::class, 'bookings'], 'revenue.view', true);
+$router->get('/system/revenue/bookings/show', [RevenueController::class, 'bookingShow'], 'revenue.view', true);
+$router->get('/system/revenue/mappings', [RevenueController::class, 'mappings'], 'revenue.manage', true);
+$router->get('/system/revenue/mapping-edit', [RevenueController::class, 'mappingEdit'], 'revenue.manage', true);
+$router->get('/system/revenue/mapping-save', [RevenueController::class, 'mappingSave'], 'revenue.manage', true);
+$router->post('/system/revenue/mapping-save', [RevenueController::class, 'mappingSave'], 'revenue.manage', true);
+$router->get('/system/revenue/customer-mappings', [RevenueController::class, 'customerMappings'], 'revenue.manage', true);
+$router->get('/system/revenue/customer-mapping-save', [RevenueController::class, 'customerMappingSave'], 'revenue.manage', true);
+$router->post('/system/revenue/customer-mapping-save', [RevenueController::class, 'customerMappingSave'], 'revenue.manage', true);
+$router->get('/system/revenue/customer-mapping-disable', [RevenueController::class, 'customerMappingDisable'], 'revenue.manage', true);
+$router->post('/system/revenue/customer-mapping-disable', [RevenueController::class, 'customerMappingDisable'], 'revenue.manage', true);
+$router->get('/system/revenue/customer-search', [RevenueController::class, 'customerSearch'], 'revenue.view', true);
+$router->get('/system/revenue/customer-addresses', [RevenueController::class, 'customerAddresses'], 'revenue.view', true);
+// Nutzerauftrag 17.11.2026: Budgetplanung. Zugriff: budget.view/budget.manage oder manuelle Abteilungszuordnung,
+// geprüft in BudgetAccess (aktueller Mandant mit freigeschalteter Budgetplanung).
+// Nutzerauftrag 18.11.2026: eigener Bereich „Controlling“ unter /system/controlling/budget; die bisherigen
+// Adressen unter /system/revenue/budget leiten nur noch per GET dorthin weiter.
+$router->get('/system/controlling/budget', [\App\Http\Controller\BudgetController::class, 'overview'], Router::LOGIN);
+$router->get('/system/controlling/budget/department', [\App\Http\Controller\BudgetController::class, 'department'], Router::LOGIN);
+$router->post('/system/controlling/budget/department', [\App\Http\Controller\BudgetController::class, 'save'], Router::LOGIN);
+$router->post('/system/controlling/budget/reopen', [\App\Http\Controller\BudgetController::class, 'reopen'], 'budget.manage');
+$router->get('/system/controlling/budget/export', [\App\Http\Controller\BudgetController::class, 'export'], Router::LOGIN);
+// Nutzerauftrag 18.11.2026: „Mail an Bearbeiter“ öffnet den Kampagnen-Editor im Budget-Modus (budget.manage, geprüft im Controller).
+$router->get('/system/controlling/budget/mail', [\App\Http\Controller\BudgetNewsletterController::class, 'start'], Router::LOGIN);
+// Nutzerauftrag 18.11.2026: Hilfedokument Budgetplanung je Mandant, gepflegt mit budget.manage; Bilder für alle mit Budgetzugriff.
+$router->get('/system/controlling/budget/help/edit', [\App\Http\Controller\BudgetHelpController::class, 'edit'], 'budget.manage');
+$router->post('/system/controlling/budget/help/save', [\App\Http\Controller\BudgetHelpController::class, 'save'], 'budget.manage');
+$router->post('/system/controlling/budget/help/image-upload', [\App\Http\Controller\BudgetHelpController::class, 'upload'], 'budget.manage');
+$router->get('/system/controlling/budget/help/image', [\App\Http\Controller\BudgetHelpController::class, 'image'], Router::LOGIN);
+$router->get('/system/revenue/budget', [\App\Http\Controller\BudgetController::class, 'legacyRedirect'], Router::LOGIN);
+$router->get('/system/revenue/budget/department', [\App\Http\Controller\BudgetController::class, 'legacyRedirect'], Router::LOGIN);
+$router->get('/system/settings/budget', [\App\Http\Controller\BudgetController::class, 'settings'], 'budget.manage');
+$router->post('/system/settings/budget', [\App\Http\Controller\BudgetController::class, 'settings'], 'budget.manage');
 
 
 // Personal workspace; each result is checked against its module and object scope.

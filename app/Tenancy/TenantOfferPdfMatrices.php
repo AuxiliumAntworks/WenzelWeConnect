@@ -69,7 +69,7 @@ final class TenantOfferPdfMatrices
                     $unit=strtoupper(trim((string)($cell['currency']??$matrix['currency']??'')));
                     if(!preg_match('/^[A-Z]{3}$/D',$unit)||($currency!==null&&$currency!==$unit))throw new DomainException('Uneindeutige Matrixwährung.');
                     $currency=$unit;
-                    $group['zones'][$zone]=['id'=>$zone,'label'=>$name,'plz'=>'','sort'=>$zone];
+                    $group['zones'][$zone]=['id'=>$zone,'label'=>$name,'plz'=>'','sort'=>$zone,'zone_number'=>$zone]; // 12.11.2026: Zonenüberschrift „Zone <Nummer>“ bei Gebiets-Freitext
                     $group['cells'][$rowId][$zone]=['price'=>(float)$cell['price'],'currency'=>$unit];
                 }
             }

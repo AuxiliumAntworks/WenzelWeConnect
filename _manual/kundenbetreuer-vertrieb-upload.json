@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-12",
+  "topic": "Angebots-PDF: Kundenbetreuer immer unter dem Bereich „Vertrieb“",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen",
+  "migration": null,
+  "order": "beliebig; keine Migration, keine Aktivierung. OfferContactSalesArea.php zusammen mit den drei geänderten Dateien hochladen (sonst Fehler „Klasse fehlt“).",
+  "upload_files": [
+    {"path": "app/Services/OfferContactSalesArea.php", "sha256": "389319384f18e80debdec18c515cde0e9f64c6e06f86d8ac868d0fbd0ddfd870", "new": true},
+    {"path": "app/Services/OfferContactAssignmentService.php", "sha256": "6d356f3daf9784d7e4c121cf50dde0efb750a2a32a2d6b9030989b26c877618a"},
+    {"path": "app/Tenancy/TenantOfferPdfParties.php", "sha256": "fd91b6135bde7f8e0c63a19198df1d600b26dfd5fce30518ff78b675386e2cdc"},
+    {"path": "app/Tenancy/TenantOfferPdfPersons.php", "sha256": "b354f268fc3643e0bc6a5a51dfb017bcf39042f2e819981a5140ebe5e9f7abb5"}
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_contact_sales_area_test.php",
+    "tests/offer_contact_sales_area_mariadb_test.php"
+  ],
+  "server_comparison": "Vor Übernahme: die drei geänderten Dateien per prod-read hashgleich mit Projektstand und HEAD; OfferContactSalesArea.php auf dem Server nicht vorhanden.",
+  "backup": "../WeConnect-Sicherungen/20261112-kundenbetreuer-vertrieb/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/kundenbetreuer-vertrieb-20261112/",
+  "open": [
+    "Nutzerupload bzw. Prüfung, ob die Dateien bereits durch die unerklärte Synchronisierung auf dem Server sind",
+    "Produktive Sichtprüfung des PDFs von Angebot 686 (Michael Pink unter „Vertrieb“)"
+  ]
+}

@@ -63,7 +63,39 @@
     if (picker) {
         const revision = field('loading_units_revision');
         if (revision) revision.value = revision.dataset.currentRevision;
+        // Nutzerauftrag 12.11.2026: Filterfeld in der Lademittelauswahl (nur Anzeige, keine Auswahländerung).
+        const filter = picker.querySelector('[data-loading-filter]');
+        const empty = picker.querySelector('[data-loading-filter-empty]');
+        const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const applyFilter = () => {
+            if (!filter) return;
+            const terms = normalize(filter.value).split(' ').filter(Boolean);
+            let visible = 0;
+            picker.querySelectorAll('.wc-tag-picker__option').forEach(option => {
+                const input = option.querySelector('input[type="checkbox"]');
+                const text = normalize([input?.dataset.scopeLabel, input?.dataset.name, input?.dataset.shortLabel, input?.value].join(' '));
+                const match = terms.every(term => text.includes(term)) && option.dataset.categoryHidden !== '1';
+                option.hidden = !match;
+                if (match) visible++;
+            });
+            if (empty) empty.hidden = visible > 0;
+        };
+        if (filter) {
+            filter.addEventListener('input', applyFilter);
+            // Nutzerauftrag 12.11.2026: Kategoriefilter nach Frachtart (freight-load-unit-category.js) mit dem Suchfilter kombinieren.
+            picker.addEventListener('wc:load-category-change', applyFilter);
+            filter.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+            picker.addEventListener('toggle', () => {
+                if (picker.open) {
+                    if (window.matchMedia('(pointer: fine)').matches) filter.focus();
+                } else if (filter.value !== '') {
+                    filter.value = '';
+                    applyFilter();
+                }
+            });
+        }
         picker.addEventListener('change', event => {
+            if (event.target === filter) return;
             const selected = choices();
             pallet.value = selected[0]?.value || '';
             field('pallet_type_name').value = selected[0]?.dataset.name || '';

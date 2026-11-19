@@ -1,0 +1,7 @@
+Tenant offer company create: validation, permissions, stale form, audit rollback, ownership, isolation, legacy path and AuditedPDO passed.
+Tenant company contacts: migration, isolation, legacy preservation, signatures, permissions, conflicts, audit rollback and revocation passed.
+Tenant company graphics (MariaDB): migration 503 repeatable, inert without migration, upload order, width/remove, tenant isolation, limits, conflicts, audit rollback, AuditedPDO writes and Wenzel PDF data passed.
+Offer validity revocation (MariaDB): migration 489 repeatable/additive, settings save, tenant boundary, audit, rollback, old forms and permissions passed.
+Alle App-Klassenimporte sind auflösbar.
+PHP runtime policy: version boundaries, previews, Composer/lock consistency and runtime report passed.
+Tenant new company browser: empty hint, alignment, field errors, duplicate prefix, submit, server error state, owned state at 1440/390 passed.

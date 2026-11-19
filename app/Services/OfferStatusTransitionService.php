@@ -19,6 +19,8 @@ final class OfferStatusTransitionService
         $newStatus=\App\Services\OfferStatusService::key((string)($input['status'] ?? ''));
         $options=\App\Services\OfferStatusService::options($pdo);
         if ($offerId <= 0 || !isset($options[$newStatus])) { return ['error'=>'invalid']; }
+        // Sperrwerte aus den Einstellungen vor der Schreibtransaktion lesen (einmal je Request).
+        \App\Services\OfferStatusService::editLocks($pdo);
         $pdo->beginTransaction();
         try {
         $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1 FOR UPDATE'); $st->execute([':id'=>$offerId]); $offer=$st->fetch();
@@ -33,7 +35,7 @@ final class OfferStatusTransitionService
             $rejectionReasonLabel=trim((string)$reasonRow['label']);
             if (mb_strlen($rejectionNote, 'UTF-8') > 4000) { $rejectionNote=mb_substr($rejectionNote,0,4000,'UTF-8'); }
         }
-        $unlockingForEdit = \App\Services\OfferStatusService::isEditLocked($oldStatus) && !\App\Services\OfferStatusService::isEditLocked($newStatus);
+        $unlockingForEdit = \App\Services\OfferStatusService::isEditLocked($oldStatus, $pdo) && !\App\Services\OfferStatusService::isEditLocked($newStatus, $pdo);
         $sets = ['status=:status','updated_by=:uid','updated_at=NOW()'];
         $params = [':status'=>$newStatus,':uid'=>$actorId,':id'=>$offerId];
         if ($newStatus === 'rejected') {
@@ -70,7 +72,7 @@ final class OfferStatusTransitionService
             try { ($this->archive)($pdo, $offerId, 'sent', $actorId); }
             catch (Throwable $e) { $archiveError=$e->getMessage(); error_log('Manual sent status PDF archive failed: '.$archiveError); }
         }
-        Audit::log('offer.status.changed', $actorId, 'offer', (string)$offerId, ['from'=>$oldStatus,'to'=>$newStatus,'edit_locked'=>\App\Services\OfferStatusService::isEditLocked($newStatus),'approval_reset'=>$unlockingForEdit,'rejection_reason_id'=>$rejectionReasonId ?: null,'rejection_reason'=>$rejectionReasonLabel ?: null,'rejection_note'=>$rejectionNote ?: null,'pdf_archive_error'=>$archiveError]);
+        Audit::log('offer.status.changed', $actorId, 'offer', (string)$offerId, ['from'=>$oldStatus,'to'=>$newStatus,'edit_locked'=>\App\Services\OfferStatusService::isEditLocked($newStatus, $pdo),'approval_reset'=>$unlockingForEdit,'rejection_reason_id'=>$rejectionReasonId ?: null,'rejection_reason'=>$rejectionReasonLabel ?: null,'rejection_note'=>$rejectionNote ?: null,'pdf_archive_error'=>$archiveError]);
         return ['error'=>'', 'archive_error'=>$archiveError, 'archived'=>$newStatus==='sent' && $oldStatus!=='sent', 'approval_reset'=>$unlockingForEdit];
     }
 }

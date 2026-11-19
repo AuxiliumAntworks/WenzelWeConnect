@@ -32,7 +32,8 @@ final class CustomerLiveSearchService
         foreach ($terms as $index => $term) {
             $parts = ['name LIKE :customer_name_'.$index];
             $params[':customer_name_'.$index] = '%'.$term.'%';
-            foreach (['main_customer_number','city','zip','uid_number','email'] as $column) {
+            // tl_match_code: TL-Matchcode durchsuchbar (Nutzerauftrag 19.11.2026, Migration 525).
+            foreach (['main_customer_number','city','zip','uid_number','email','tl_match_code'] as $column) {
                 if (!isset($columns[$column])) { continue; }
                 $placeholder = ':customer_'.$column.'_'.$index;
                 $parts[] = '`'.$column.'` LIKE '.$placeholder;

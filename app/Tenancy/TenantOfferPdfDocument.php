@@ -132,7 +132,8 @@ final class TenantOfferPdfDocument
             if($kind!=='scale'||!\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content)){
                 $contentHtml=$text->render($content,$stand,$termsFont,$listIconSize);
                 if($isIntro){
-                    $html.=$contentHtml;
+                    // Nutzerauftrag 12.11.2026: Ausrichtung direkt an den Absätzen (mPDF erbt Blocksatz nicht vom Wrapper).
+                    $html.=OfferContentRenderer::applyTextAlign($contentHtml,$align);
                 }else{
                     $contentHtml=OfferContentRenderer::applyTextAlign($contentHtml,$align);
                     $textStyle=OfferContentRenderer::textAlignStyle($align);

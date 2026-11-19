@@ -66,8 +66,10 @@ memory_limit = 256M
 upload_max_filesize = 32M
 post_max_size = 40M
 max_execution_time = 120
-max_input_vars = 5000
+max_input_vars = 10000
 ```
+
+`max_input_vars` begrenzt die Zahl der Formularwerte je Anfrage. PHP verwirft darüber hinausgehende Werte ohne Fehler; große Bausteinformulare (z. B. Intermodal mit vielen Relationen, rund 50–60 Werte je Relation) überschreiten 1.000 schnell. Produktiv auf 10.000 gesetzt (Plesk → Domain → PHP-Einstellungen, Nutzerangabe 13.11.2026). Wird ein Formular trotzdem zu groß, hält der Browser das Absenden an, und der Server lehnt abgeschnittene Anfragen mit HTTP 413 ab, ohne zu speichern ([Details](formular-feldgrenze.md)).
 
 PDF-Erzeugung und große Importe können mehr Laufzeit benötigen. Cronjobs laufen über CLI-PHP und dürfen nicht an niedrigen Web-Timeouts hängen.
 

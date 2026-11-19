@@ -88,6 +88,7 @@ Primärfarbe, dunkle Farbe, Hintergrund, Textfarbe, Schrift, Logo, Icons und PDF
 - Dunkle Flächen dienen als visuelle Zentren für wichtige Arbeits- oder Aktionsbereiche.
 - Neutrale Verwaltungs- und Navigationszustände sollen nicht grün wirken, damit sie nicht wie Geschäftsentscheidungen erscheinen.
 - Statusfarben müssen mit Text, Icon oder Beschriftung kombiniert werden.
+- Geänderte Werte in Vorschauen (Nutzerfreigabe 11.11.2026, z. B. neue Preise der Preiserhöhung) verwenden `wc-text--changed` (Token `--wc-color-danger`, fett) und stehen immer unter einer Beschriftung wie „Neu“. Katalog: `/system/settings/design-system#geaenderte-werte`.
 - Aktionsfarben:
   - `positive`: annehmen, bestätigen, fachlich abschließen
   - `review`: prüfen, Änderung, Freigabeprozess
@@ -297,6 +298,8 @@ Nutzerauftrag 08.10.2026: Die sechs Aktionen der Baustein-Speicherleiste verwend
 
 Nutzerpräzisierung 08.10.2026, alle Angebotsbausteine einschließlich Frachtbearbeitung: In jeder Baustein-Speicherleiste steht „Speichern und zurück“ direkt vor „Speichern und weiter“, mit linkem Pfeil und derselben dunkelblauen Navigationsfarbe. Tooltip: „Speichert mit aktuellem Status und öffnet den vorigen Baustein“. Alle sechs Iconaktionen bleiben mit 44 × 44 px in einer Zeile. Der ungespeicherte Rücksprung bleibt separat im gemeinsamen Seitenkopf.
 
+Nutzerauftrag 12.11.2026 (PDF-Icon): In beiden Baustein-Speicherleisten steht „Speichern und PDF öffnen“ (Icon `file-pdf`, neutral hell mit Rahmen) ganz links vor „Bearbeitungsstatus“; bis 700 px rechts neben der Status-Auswahl. Die Iconleiste rechts bleibt unverändert. Die Aktion speichert wie „Baustein speichern“ und öffnet danach das Angebots-PDF im benannten Tab. Umsetzung: `App\Views\OfferSaveDockPdfAction`, Details `_manual/bausteinleiste-pdf.md`.
+
 Farbsemantik der Bausteinbearbeitung:
 
 - Rot: Schließen ohne Speichern
@@ -343,6 +346,7 @@ Farbsemantik der Bausteinbearbeitung:
 
 - Jedes Textarea-Formularfeld ist mit einem Editor und einer Variablenauswahl umzusetzen. Diese globale Vorgabe gilt für neue und bestehende Felder.
 - Vor der jeweiligen Umsetzung den Nutzer fragen, welcher Editor verwendet werden soll. Keine eigenmächtige Editorwahl; eine bereits ausdrücklich getroffene Entscheidung für den betroffenen Umfang bleibt gültig.
+- Nutzerentscheidung 12.11.2026 – Quelltextansicht: Jedes bearbeitbare Editor.js-Feld hat rechts in der gemeinsamen Editorleiste (`.w-editor-variable-toolbar`, neben „{ } Variablen“) einen neutralen Umschalter „</>“ (32 px sichtbar, 44 px Klickfläche, `aria-pressed`). Die Quelltextansicht zeigt bearbeitbares HTML in Monospace mit Hinweis zu den übernommenen Formaten; „Variablen“ ist dort deaktiviert. Gespeichert bleibt Editor.js-JSON. Felder ohne Variablen erhalten dafür dieselbe Leiste; schreibgeschützte Editoren keinen Umschalter. Gilt nur für Editor.js – Jodit-Editoren und der alte Mail-Editor sind nicht umfasst. Umsetzung zentral in `editorjs-init.js`, keine seitenlokalen Kopien. Details: `_manual/editor-quelltextansicht.md`.
 - Die Regeldefinition vom 02.10.2026 beauftragt für sich allein keinen pauschalen Umbau bestehender Formulare. Bei der jeweiligen Umsetzung Inhalte, Berechtigungen und fachliche Abläufe erhalten und die verbindliche Formular- und Layoutprüfung aus `AGENTS.md` durchführen.
 
 ## Status, Badges und Hinweise

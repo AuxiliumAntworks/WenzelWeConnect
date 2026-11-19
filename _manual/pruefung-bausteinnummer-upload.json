@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-12",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsprüfung (Angebotsansicht): Bausteinnummer wie Spalte „Nr.“ der Angebotsbausteine vor dem Titel aller Prüfpunkte mit Bausteinbezug. Gemeinsamer Code, alle Mandanten (Wenzel- und Mandantenpfad).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/pruefung-bausteinnummer.md",
+  "backup": "../WeConnect-Sicherungen/20261112-pruefung-bausteinnummer/",
+  "upload_files": [
+    {"path": "app/Services/OfferBlockNumberingService.php", "sha256": "b8f592ccba5530e9b4c89e513cde81b71bab11eb2df077138f9cd83619718449", "baseline_sha256": "cc70f2fef1afa9ff6fe31c82d56db29f1aa8edf4cd5bd2936167efd3f42ea127"},
+    {"path": "app/Services/OfferValidationService.php", "sha256": "113a8644576b607509556e86621035d00e29ecf8c64e4089840fc6d3eeb00fa2", "baseline_sha256": "1b566e7e25d985700c7ac948fda01c8dc0838b0be6b0a51636fb8509e7766e03"},
+    {"path": "app/Views/offers/validation-panel.php", "sha256": "ec15db36a7f6ddbd8fd537f8b14936ecc1e4b676f27afe72715f4f309b041a63", "baseline_sha256": "2047ee88a7354d875c4790145fc864757d8a043b59d5a6eb44ed4d6b1d19d1a1"}
+  ],
+  "local_only_files": ["tests/offer_validation_block_number_test.php", "tests/support/offer_validation_panel_page.php", "tests/offer_validation_panel_browser_test.js"],
+  "order": ["app/Services/OfferBlockNumberingService.php", "app/Services/OfferValidationService.php", "app/Views/offers/validation-panel.php"]
+}

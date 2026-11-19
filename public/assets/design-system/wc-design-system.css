@@ -521,6 +521,13 @@
   line-height: var(--wc-line-height-normal);
 }
 
+/* Nutzerfreigabe 11.11.2026: hervorgehobener geänderter Wert (z. B. neuer Preis in der Preiserhöhungs-Vorschau).
+   Immer mit Beschriftung oder Spaltenkopf kombinieren; Farbe allein ist kein Statusmerkmal. */
+.wc-text--changed {
+  color: var(--wc-color-danger);
+  font-weight: var(--wc-font-weight-heavy);
+}
+
 .wc-field__error {
   color: var(--wc-color-danger);
   font-size: var(--wc-font-size-xs);
@@ -693,6 +700,23 @@
 .wc-tag-picker__clear:disabled {
   color: var(--wc-color-text-subtle);
   cursor: default;
+}
+
+/* Nutzerauftrag 12.11.2026: optionales Filterfeld über der Optionsliste (z. B. Lademittel in „Frachtkosten erfassen“). */
+.wc-tag-picker__search {
+  padding: var(--wc-space-2) var(--wc-space-2) 0;
+}
+
+.wc-design-system .wc-tag-picker__option[hidden],
+.wc-tag-picker__empty[hidden] {
+  display: none !important;
+}
+
+.wc-tag-picker__empty {
+  margin: 0;
+  padding: var(--wc-space-2);
+  color: var(--wc-color-text-muted);
+  font-size: var(--wc-font-size-sm);
 }
 
 .wc-tag-picker__options {
@@ -4064,6 +4088,13 @@ body > main.w-container > header.wc-page-header--compact {
   width: 7rem !important;
   min-width: 7rem !important;
 }
+/* Nutzerentscheidung 12.11.2026: Spalte „Hinweis“ rechts der letzten Zone, Freitext linksbündig wie im PDF. */
+.wc-design-system .w-customer-matrix-table :is(.w-matrix-col-hint, .w-matrix-hint-cell) {
+  width: 14rem;
+  min-width: 14rem;
+  text-align: left;
+  white-space: normal;
+}
 .wc-design-system .w-customer-matrix-table .w-matrix-row-box {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--wc-space-1);
@@ -4141,8 +4172,15 @@ body > main.w-container > header.wc-page-header--compact {
   }
 }
 @media (max-width: 960px), (pointer: coarse) {
-  .wc-design-system .w-customer-matrix-table .w-matrix-price-input {
+  .wc-design-system .w-customer-matrix-table :is(.w-matrix-price-input, .w-matrix-hint-cell .uk-input) {
     min-height: var(--wc-click-target-min) !important;
+  }
+}
+/* Hinweisspalte: neben der fixierten ersten Spalte vollständig sichtbar wie die Zonenspalten. */
+@media (max-width: 640px) {
+  .wc-design-system .w-customer-matrix-table :is(.w-matrix-col-hint, .w-matrix-hint-cell) {
+    width: 7.5rem;
+    min-width: 7.5rem;
   }
 }
 

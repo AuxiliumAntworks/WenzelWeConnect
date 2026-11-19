@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-16",
+  "status": "provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Preiserhöhung: vorher Ausgangsangebot wie „Duplizieren“ kopieren, Erhöhung und Ist-Stand-PDF in der Kopie, Original unverändert (auch gesperrt). Alle Mandanten (Nutzerentscheidungen 16.11.2026).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "instructions": "_manual/preiserhoehung.md#vorher-ausgangsangebot-duplizieren-16112026",
+  "backup": "../WeConnect-Sicherungen/20261116-preiserhoehung-kopie/",
+  "evidence": "_manual/nachweise/preiserhoehung-kopie-20261116/",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferPriceIncreaseService.php",
+      "sha256": "dc35230a17ed5f8a82cf80b5bd9df0e5d86fbeed56e15ea9a2d8b03b9e0a1e3d",
+      "baseline_sha256": "0859b809b6646af711dc1c1436f83e0f6c6b4f19a335b2cf770e7da901560dec"
+    },
+    {
+      "path": "app/Http/Controller/OfferPriceIncreaseController.php",
+      "sha256": "f636c24e2bcd30b57baa59eb4375c2b79aa2dbe478d4cbb27940efedcde7ff8a",
+      "baseline_sha256": "40efa87fa591810959304493e6519cc8619972fa5a5cec7853b3ea95a0086799"
+    },
+    {
+      "path": "app/Views/offers/price-increase.php",
+      "sha256": "9c415b41a85562c4cd8af594539c6dd1c1040f258b51b406d85829e9f5b2026f",
+      "baseline_sha256": "b5de3b36fc66015370297fda2420b3fa83c30fae49721047bd0f88faa025bcab"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "39608eaad306c24de471cbab9050d46d42e10896db47eb06ec791695ab4248ee",
+      "baseline_sha256": "39719991661b2c5ac6c5348c020302260af052052dc907f1618416643cffd48d"
+    }
+  ],
+  "local_only_files": [
+    "tests/offer_price_increase_mariadb_test.php",
+    "tests/offer_price_increase_browser_test.js",
+    "tests/support/offer_price_increase_page.php"
+  ],
+  "also_changed_docs": [
+    "_manual/preiserhoehung.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "order": [
+    "app/Services/OfferPriceIncreaseService.php",
+    "app/Http/Controller/OfferPriceIncreaseController.php",
+    "app/Views/offers/price-increase.php",
+    "app/Views/offers/show.php"
+  ],
+  "order_note": "Service und Controller gemeinsam hochladen (apply liefert jetzt Kopie und Lauf statt Lauf-ID); danach Seite und Angebotsansicht. Zwischen Service- und Controller-Upload würde „Erhöhung übernehmen“ fehlschlagen.",
+  "not_verified": [
+    "Mandantenpfad (z. B. WeCombi) durchgehend mit echter Kopie (TenantOfferClone) und echter PDF-Erzeugung",
+    "echte PDF-Erzeugung im bisherigen Weg (im Test ersetzt)",
+    "Darstellung im echten Layout/Zielsystem (lokal mit Testseite geprüft)"
+  ]
+}

@@ -15,8 +15,8 @@ final class SystemCronController extends AbstractController
     public function europeanHolidays(): never { $this->run(fn(): array=>$this->service()->europeanHolidays(),'european_holidays',true); }
     public function shippingnetCompanies(): never { $this->run(fn(): array=>$this->service()->shippingnetCompanies(),null,true); }
     public function shippingnetCompaniesWorker(): never { $this->run(fn(): array=>$this->service()->shippingnetCompaniesWorker(),null,true); }
+    public function translogicaSyncWorker(): never { $this->run(fn(): array=>$this->service()->translogicaSyncWorker(),'translogica_sync_worker',true); }
     public function monthlyVatCheck(): never { $this->run(fn(): array=>$this->service()->monthlyVatCheck(),'monthly_vat_check'); }
-    public function mssqlAddressJobs(): never { $this->run(fn(): array=>$this->service()->mssqlAddressJobs(),null,true); }
     public function address0BmdImport(): never { $this->run(fn(): array=>$this->service()->address0BmdImport(),'address0_bmd_import'); }
     public function contactDataCompletion(): never { $this->run(fn(): array=>$this->service()->contactDataCompletion(),'contact_data_completion',true); }
     public function tenderReminders(): never

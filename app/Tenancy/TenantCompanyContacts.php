@@ -14,6 +14,10 @@ final class TenantCompanyContacts
     public const CENTRAL = ['company_name','street','zip','city','country','phone','email','website','uid','company_register','court','legal_notes','certifications'];
     public const BRANCH = ['name','street','zip','city','country','phone','email'];
     public const SIGNATURE = ['website_url','logo_url','address','extra','phone','uid','company_register','court','legal_notes','certifications'];
+    /** Nutzerauftrag 16.11.2026: neues anbietendes Unternehmen, das ausschließlich dem Mandanten gehört. */
+    public const NEW_COMPANY = ['name','prefix','scope'];
+    public const COMPANY_SCOPES = ['all'=>'Alle außer Intermodal','intermodal'=>'Nur Intermodal'];
+    public const PREFIX_PATTERN = '/^[A-Z0-9_-]{1,20}$/D';
     public function __construct(private PDO $pdo) {}
     public function ready(): bool { return DatabaseSchema::cachedTableExists($this->pdo,'tenant_company_contact_audit'); }
     public function authorize(int $actor,bool $lock=false): void { (new TenantRegistry($this->pdo))->authorize($actor,$lock); }
@@ -68,7 +72,8 @@ final class TenantCompanyContacts
         if(!empty($out['email'])&&!filter_var($out['email'],FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('Ungültige E-Mail-Adresse.');
         return $out;
     }
-    public function save(int $actor,int $tenant,int $expected,array $input): void {
+    /** @param list<array{file_name:string,mime_type:string,bytes:string}> $graphicUploads bereits geprüfte Grafiken (TenantCompanyGraphics::uploads) */
+    public function save(int $actor,int $tenant,int $expected,array $input,array $graphicUploads=[]): void {
         $central=self::clean($input['central']??null,self::CENTRAL);
         if($central['company_name']==='')throw new InvalidArgumentException('Firmenname fehlt.');
         $branches=$input['branches']??[];
@@ -80,22 +85,64 @@ final class TenantCompanyContacts
         $validityInput=$input['company_validity']??[];if(!is_array($validityInput))throw new InvalidArgumentException('Ungültige Gültigkeitseinstellungen.');
         $validity=[];foreach($validityInput as $id=>$values){if(!ctype_digit((string)$id))throw new InvalidArgumentException('Ungültige Gültigkeitseinstellungen.');$validity[(int)$id]=\App\Services\OfferValidityRevocation::cleanCompanyInput($values);}
         if($validity&&!\App\Services\OfferValidityRevocation::companyReady($this->pdo))throw new DomainException('Die Gültigkeitseinstellungen benötigen das Datenbankupdate 489_offer_validity_revocable.sql.');
+        $newCompany=self::newCompanyInput($input['new_company']??null);
+        $graphics=new TenantCompanyGraphics($this->pdo);$graphicChanges=TenantCompanyGraphics::changes($input['graphics']??null);
+        if(($graphicChanges||$graphicUploads)&&!$graphics->ready())throw new DomainException('Die Grafiken benötigen das Datenbankupdate '.TenantCompanyGraphics::MIGRATION.'.');
         $this->pdo->beginTransaction();
         try {
             $this->authorize($actor,true);
             $s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$tenant]);if(!$s->fetchColumn())throw new DomainException('Mandant nicht gefunden.');
             $before=$this->load($tenant);if($before['revision']!==$expected)throw new PermissionConflict('Firmendaten wurden inzwischen geändert. Bitte neu laden.');
+            $before['signatures']=$this->companies($tenant);
+            if($newCompany!==null)$this->createCompany($tenant,$newCompany);
             $companies=$this->companies($tenant);$allowed=array_column($companies,'id');$sig=[];
             foreach($signatures as $id=>$values){if(!ctype_digit((string)$id)||!in_array((int)$id,array_map('intval',$allowed),true))throw new DomainException('Anbietendes Unternehmen gehört nicht zum Mandanten.');$sig[(int)$id]=self::clean($values,self::SIGNATURE);}
-            $before['signatures']=$companies;
+            if($graphics->ready())$before['graphics']=$graphics->list($tenant);
             $json=static fn($v)=>json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
             $this->pdo->prepare('INSERT INTO tenant_company_contacts(tenant_id,central_json,branches_json,pdf_title,page_break_mode,revision) VALUES(?,?,?,?,?,1) ON DUPLICATE KEY UPDATE central_json=VALUES(central_json),branches_json=VALUES(branches_json),pdf_title=VALUES(pdf_title),page_break_mode=VALUES(page_break_mode),revision=revision+1')->execute([$tenant,$json($central),$json($clean),trim($title),$mode]);
             foreach($validity as $id=>$v){if(!in_array($id,array_map('intval',$allowed),true))throw new DomainException('Anbietendes Unternehmen gehört nicht zum Mandanten.');$this->pdo->prepare('UPDATE offer_companies SET validity_revocable_enabled=?,validity_revocable_default=?,validity_revocable_label=?,validity_revocable_text=? WHERE id=?')->execute([$v['validity_revocable_enabled'],$v['validity_revocable_default'],$v['validity_revocable_label'],$v['validity_revocable_text'],$id]);}
             foreach($sig as $id=>$v)$this->pdo->prepare('INSERT INTO tenant_company_signatures(tenant_id,company_id,values_json) VALUES(?,?,?) ON DUPLICATE KEY UPDATE values_json=VALUES(values_json)')->execute([$tenant,$id,$json($v)]);
-            $after=$this->load($tenant);$after['signatures']=$this->companies($tenant);
+            if($graphicChanges||$graphicUploads)$graphics->apply($actor,$tenant,$graphicChanges,$graphicUploads);
+            $after=$this->load($tenant);$after['signatures']=$this->companies($tenant);if($graphics->ready())$after['graphics']=$graphics->list($tenant);
             $this->pdo->prepare('INSERT INTO tenant_company_contact_audit(tenant_id,actor_id,before_values,after_values) VALUES(?,?,?,?)')->execute([$tenant,$actor,$json($before),$json($after)]);
             $this->pdo->commit();
         }catch(Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
+    }
+    /** Bereits vergebene Firmenpräfixe (eindeutig über alle Mandanten) für die Formularprüfung. */
+    public function prefixes(): array {
+        return array_map('strval',$this->pdo->query('SELECT number_prefix FROM offer_companies ORDER BY number_prefix')->fetchAll(PDO::FETCH_COLUMN));
+    }
+    /** Leere Eingabe = kein neues Unternehmen. Fehler nennen das betroffene Feld (TenantCompanyFieldError). */
+    public static function newCompanyInput(mixed $input): ?array {
+        if($input===null)return null;
+        if(!is_array($input)||array_diff(array_keys($input),self::NEW_COMPANY))throw new InvalidArgumentException('Ungültige Angaben zum neuen Unternehmen.');
+        $value=static function(string $key)use($input):string{$v=$input[$key]??'';if(!is_string($v)||!mb_check_encoding($v,'UTF-8')||str_contains($v,"\0"))throw new InvalidArgumentException('Ungültige Angaben zum neuen Unternehmen.');return trim((string)preg_replace('/\s+/u',' ',$v));};
+        $name=$value('name');$prefix=strtoupper($value('prefix'));$scope=$value('scope')?:'all';
+        if($name===''&&$prefix==='')return null;
+        if($name==='')throw new TenantCompanyFieldError('name','Bitte den Firmennamen angeben.');
+        if(mb_strlen($name)>190)throw new TenantCompanyFieldError('name','Der Firmenname darf höchstens 190 Zeichen lang sein.');
+        if($prefix==='')throw new TenantCompanyFieldError('prefix','Bitte ein Präfix angeben.');
+        if(!preg_match(self::PREFIX_PATTERN,$prefix))throw new TenantCompanyFieldError('prefix','Nur Buchstaben A–Z, Ziffern, „-“ und „_“, höchstens 20 Zeichen.');
+        if(!isset(self::COMPANY_SCOPES[$scope]))throw new TenantCompanyFieldError('scope','Bitte einen gültigen Leistungsumfang wählen.');
+        return ['name'=>$name,'prefix'=>$prefix,'scope'=>$scope];
+    }
+    /** Legt das Unternehmen an und registriert es als Eigentum des Mandanten (nur innerhalb von save()). */
+    private function createCompany(int $tenant,array $company): int {
+        if(!DatabaseSchema::cachedTableExists($this->pdo,'tenant_offer_resources'))throw new DomainException('Die Zuordnung anbietender Unternehmen ist in dieser Datenbank nicht eingerichtet.');
+        $s=$this->pdo->prepare('SELECT id FROM offer_companies WHERE number_prefix=? FOR UPDATE');$s->execute([$company['prefix']]);
+        if($s->fetchColumn()!==false)throw new TenantCompanyFieldError('prefix','Das Präfix „'.$company['prefix'].'“ ist bereits vergeben.');
+        try {
+            $this->pdo->prepare('INSERT INTO offer_companies(name,number_prefix,service_scope,is_default,is_active,sort_order,created_at,updated_at) VALUES(?,?,?,0,1,100,NOW(),NOW())')
+                ->execute([$company['name'],$company['prefix'],$company['scope']]);
+        } catch(\PDOException $e) {
+            if((string)$e->getCode()==='23000')throw new TenantCompanyFieldError('prefix','Das Präfix „'.$company['prefix'].'“ ist bereits vergeben.');
+            throw $e;
+        }
+        $id=(int)($this->pdo instanceof \App\Core\AuditedPDO?$this->pdo->lastInsertIdForTable('offer_companies'):$this->pdo->lastInsertId());
+        if($id<1)throw new \RuntimeException('Anbietendes Unternehmen konnte nicht angelegt werden.');
+        $this->pdo->prepare("INSERT INTO tenant_offer_resources(resource_kind,resource_id,owner_tenant_id) VALUES('company',?,?)")->execute([$id,$tenant]);
+        if(DatabaseSchema::cachedTableExists($this->pdo,'tenant_company_identity_assignments'))$this->pdo->prepare('INSERT INTO tenant_company_identity_assignments(company_id,tenant_id) VALUES(?,?)')->execute([$id,$tenant]);
+        return $id;
     }
     public function signatureValues(array $offer,array $fallback,array $server=[]): array {
         $tenant=$this->tenantForOffer($offer);$profile=$this->load($tenant);$c=$profile['central'];

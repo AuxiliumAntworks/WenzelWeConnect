@@ -1,0 +1,32 @@
+{
+  "topic": "budget-abteilungen",
+  "date": "2026-11-18",
+  "request": "Budget-Abteilungen laut Liste WENZEL logistics GmbH anlegen (Nummer = KST ab 1000, Bearbeiter = Leitung, Kurzmann = ID 21, per Migration)",
+  "tenant_scope": "nur Wenzel (Hauptmandant code 'wenzel' über tenant_operation_primary)",
+  "status": "uploaded und ausgeführt (lesend geprüft 18.11.2026: 28 Abteilungen)",
+  "migration": "_database/migrations/508_budget_departments_wenzel.sql – produktiv einzeln ausführen, NICHT tools/migrate.php migrate",
+  "order": [
+    "508_budget_departments_wenzel.sql hochladen (Doku-Dateien optional)",
+    "Inhalt von 508 einzeln ausführen (wie 506), 2 Anweisungen",
+    "Kontrolle: Einstellungen → Controlling → Budgetplanung zeigt 28 Abteilungen 1000–1027; Bearbeiter wie in budgetplanung.md"
+  ],
+  "backup": "nicht erforderlich: rein ergänzende Datenänderung, bestehende Datensätze (Abteilung 1000 inkl. Zuordnung) werden nicht verändert",
+  "tests": [
+    "Migration 3× gegen isolierte MariaDB (weconnect_budget_508): 28 Abteilungen, 1000 unverändert, gesperrtes Konto/inaktive Mitgliedschaft nicht zugeordnet, Benutzer 32 nie zugeordnet, Wiederholung ohne Änderung",
+    "MigrationRunner::splitStatements: 2 Anweisungen"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/508_budget_departments_wenzel.sql",
+      "sha256": "1145e01420998c65a02fd3da7383e9f5b51a695d95dfefb3009cfdbc3d447250"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "63f24f7295b1fd211a2d9bf317d10de7a57b4fe5047824767f026355c17d5b40"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "5e6c8b84950debb0a38ef36ea66364b5984218bf95ad34d94f7a4b50d920ec90"
+    }
+  ]
+}

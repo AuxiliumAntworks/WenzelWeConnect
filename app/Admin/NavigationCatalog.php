@@ -16,8 +16,14 @@ final class NavigationCatalog
         if (Auth::can('customers.edit')) {
             $mainItems[] = ['/mail', 'WeMail', 'mail'];
         }
+        // Nutzerauftrag 18.11.2026: Hauptpunkt „Controlling“ mit den Unterpunkten „Budget“ und „Umsätze“;
+        // jeder sieht nur die Bereiche, für die er berechtigt ist.
+        $controllingItems = [];
+        if (\App\Services\BudgetAccess::menuVisible()) {
+            $controllingItems[] = ['/system/controlling/budget', 'Budget', 'table'];
+        }
         if (Auth::can('revenue.view')) {
-            $mainItems[] = ['/system/revenue', 'Umsätze', 'database'];
+            $controllingItems[] = ['/system/revenue', 'Umsätze', 'database'];
         }
         $customerItems = [
             ['/system/customers', 'Unternehmen', 'database'],
@@ -110,6 +116,7 @@ final class NavigationCatalog
         }
         return [
             'main'=>['label'=>'Direkteinstiege','sections'=>[''=>$mainItems]],
+            'controlling'=>['label'=>'Controlling','sections'=>[''=>$controllingItems]],
             'customers'=>['label'=>'Kunden','sections'=>[''=>$customerItems]],
             'leads'=>['label'=>'Leads','sections'=>$leadSections],
             'offers'=>['label'=>'Angebote','sections'=>$offerSections],

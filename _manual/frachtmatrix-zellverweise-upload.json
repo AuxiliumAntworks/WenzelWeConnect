@@ -1,0 +1,36 @@
+{
+  "topic": "frachtmatrix-zellverweise",
+  "date": "2026-11-17",
+  "request": "Angebot 794 konnte nicht dupliziert werden; Variante 1: verwaiste Frachtmatrix-Zellverweise per Migration reparieren, vorher PDF-Vergleich",
+  "tenant_scope": "Daten ausschließlich Mandant 1 (Wenzel), 20 Angebote; Migration generisch ohne Mandanten-/Angebots-IDs; kein Code geändert",
+  "decisions": "Nutzer 17.11.2026: Variante 1 (Datenreparatur aller betroffenen Angebote, vorher vollständiger PDF-Vergleich) gewählt – nicht Variante 3 (ohne versendetes Angebot 659); Fracht-PDF-Ausgabe aller 59 Bausteine vorher/nachher identisch",
+  "status": "provided (Projektordner); lokal geprüft; nicht vom Agenten hochgeladen; Migration nicht ausgeführt; produktive Abnahme offen",
+  "upload_files": [
+    {
+      "path": "_database/migrations/507_offer_freight_matrix_cell_row_relink.sql",
+      "sha256": "e0a51560ecaa511ff3a877302918d8c2fba3a4b0981b0e9a8f5d0870fb298227",
+      "new": true
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/offer_freight_matrix_cell_row_relink_mariadb_test.php",
+      "sha256": "165e21412e39cfd831a0364041c71787f61ba8ac27873106521d5e4a0f29b7ff"
+    },
+    {
+      "path": "_manual/frachtmatrix-zellverweise.md",
+      "sha256": "5f6812ce553fe2270cb9cf6816b87690d34f19331c09434d6763c2706d2904c9"
+    }
+  ],
+  "migration": "_database/migrations/507_offer_freight_matrix_cell_row_relink.sql (Datenkorrektur, wiederholbar; lokal mit Kopie der 20 Angebote und MigrationRunner geprüft)",
+  "order": [
+    "507 hochladen",
+    "/opt/plesk/php/8.5/bin/php tools/migrate.php migrate --dry-run prüfen: produktiv nur 16 Einträge in schema_migrations – wenn weitere ältere Dateien offen sind, NICHT migrate ausführen, sondern nur den Inhalt von 507 ausführen",
+    "Kontrolle: Angebot 794 duplizieren"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261117-frachtmatrix-zellverweise/ (3.377 Zellen vorher, Rücksicherungs-SQL, LIESMICH, SHA256SUMS)",
+  "tests": [
+    "php tests/offer_freight_matrix_cell_row_relink_mariadb_test.php"
+  ],
+  "evidence": "_manual/nachweise/frachtmatrix-zellverweise-20261117/"
+}

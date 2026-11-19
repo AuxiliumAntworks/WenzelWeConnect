@@ -270,10 +270,16 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
     echo '<div class="w-offer-action-groups-compact">';
 
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="file-edit"></span><span>Bearbeitung &amp; Freigabe</span></div><div class="w-offer-action-cluster__buttons">';
+    // Nutzerauftrag 11.11.2026: Preiserhöhung (eigene Seite mit Vorschau, Übernehmen und Rückgängig).
+    // Nutzerentscheidung 16.11.2026: Erhöhung entsteht in einer Kopie – auch bei gesperrten Angeboten, nach „Gesperrt“; Recht „Duplizieren“.
+    $priceIncreaseButton = $tenantOpen('/system/offers/price-increase') && $canOfferAction('duplicate') && $canOfferAction('edit')
+        ? '<a class="w-offer-action-button" href="/system/offers/price-increase?id='.(int)$o['id'].'" data-offer-price-increase><span uk-icon="arrow-up"></span><span>Preise erhöhen</span></a>' : '';
     if ($offerBlocksLocked) {
         echo '<span class="w-offer-action-button is-disabled" title="Bearbeitung gesperrt: '.e($offerEditLockReason).'"><span uk-icon="lock"></span><span>Gesperrt</span></span>';
+        echo $priceIncreaseButton;
     } elseif ($canOfferAction('edit')) {
         echo '<a class="w-offer-action-button" href="/system/offers/edit?id='.(int)$o['id'].'"><span uk-icon="pencil"></span><span>Bearbeiten</span></a>';
+        echo $priceIncreaseButton;
     }
     if ($canOfferAction('approval.view')) echo '<a class="w-offer-action-button" href="/system/offers/approval?id='.(int)$o['id'].'"><span uk-icon="git-branch"></span><span>Freigabe</span></a>';
     if (!empty($offerPreviousVersions)) {
@@ -503,12 +509,12 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
             $statusBadge = match($b['edit_status'] ?? 'open') { 'complete' => '<span class="uk-label w-badge-active">fertig</span>', 'skipped' => '<span class="uk-label w-badge-disabled">übersprungen</span>', default => '<span class="uk-label w-badge-locked">offen</span>' };
             $overviewTitle = trim((string)($b['title'] ?? ''));
             $freightScopeHint = '';
+            $freightScopeLines = [];
             if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
                 $freightScopeData = json_decode((string)($b['data_json'] ?? ''), true);
                 $freightScope = is_array($freightScopeData) ? ($freightScopeData['freight_matrix_basis_country_scope'] ?? '') : '';
-                if (is_string($freightScope) && trim($freightScope) !== '') {
-                    $freightScopeHint = '<div class="w-small w-muted uk-text-break">'.e(trim($freightScope)).'</div>';
-                }
+                // Nutzerauftrag 12.11.2026: Land, Maße, Gewicht und Lademittel in eigenen Zeilen.
+                if (is_string($freightScope)) $freightScopeLines = \App\Services\OfferFreightBasisScope::overviewLines($freightScope);
             }
             $displayNumber = \App\Services\OfferBlockNumberingService::isUnnumbered($b) ? '—' : (string)($b['display_number'] ?: '—');
             $rowClass = '';
@@ -544,6 +550,15 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
             if ($isManagedGroup) $overviewTitle=trim((string)$b['title']);
             $overviewRowAttrs = isset($logisticsToggleParents[$blockId]) ? ' data-logistics-parent="'.$logisticsToggleParents[$blockId].'"' : '';
             $overviewTitleHtml = '<strong>'.e($isManagedGroup?$b['title']:($b['library_name'] ?: $b['block_code'])).'</strong>';
+            // Nutzerauftrag 12.11.2026: Bausteintitel aus „Weitere Einstellungen“ unter dem Bausteinnamen anzeigen (nicht leer, nicht gleich dem Namen).
+            $overviewBlockName = trim((string)($b['library_name'] ?: $b['block_code']));
+            // Beim Frachtbaustein steht der Titel mit „ · “ vor dem Land in derselben Zeile.
+            $overviewSubLines = $freightScopeLines;
+            if (!$isManagedGroup && $overviewTitle !== '' && mb_strtolower($overviewTitle) !== mb_strtolower($overviewBlockName)) {
+                if ($overviewSubLines) $overviewSubLines[0] = $overviewTitle.' · '.$overviewSubLines[0];
+                else $overviewSubLines = [$overviewTitle];
+            }
+            if ($overviewSubLines) $overviewTitleHtml .= '<div class="w-small w-muted uk-text-break">'.implode('<br>', array_map('e', $overviewSubLines)).'</div>';
             $overviewToggleHtml = '';
             if (!empty($logisticsToggleChildren[$blockId])) {
                 $toggleLabel = ($overviewTitle !== '' ? $overviewTitle : 'Logistik-Leistungen');
@@ -567,6 +582,8 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
         }
         if (!$blockInstances) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Bausteine geladen. Starte mit einer Vorlage oder der Bausteinauswahl rechts.</div></td></tr>';
         echo '</tbody></table></div></div>';
+        // Nutzerauftrag 12.11.2026: Nach „Baustein entfernen“ an die Stelle des entfernten Bausteins zurückspringen.
+        echo '<script src="/assets/admin/offer-block-remove-position.js?v='.substr((string)hash_file('sha256', dirname(__DIR__,3).'/public/assets/admin/offer-block-remove-position.js'),0,16).'" defer></script>';
 
         echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Baustein laden</h2><p class="w-card-subtitle">Mehrstufige Auswahl: Sparte → Typ → Thema → konkreter Baustein. Reihenfolge und Nummerierung erfolgen automatisch nach Angebotsstruktur.</p>';
         if ($offerBlocksLocked || !$canOfferAction('edit')) { echo '<div class="uk-alert-warning" uk-alert>'.($offerBlocksLocked?'Bausteine können nicht geladen oder geändert werden, solange das Angebot gesperrt ist. Status auf Entwurf/Kalkulation zurücksetzen oder eine neue Version anlegen.':'Bausteine können ohne Bearbeitungsrecht nicht geladen oder geändert werden.').'</div></div></div></div>'; } else {

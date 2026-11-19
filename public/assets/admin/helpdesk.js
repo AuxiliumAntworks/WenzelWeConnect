@@ -6,6 +6,13 @@
   var title = drawer.querySelector('[data-help-drawer-title]');
   var body = drawer.querySelector('[data-help-drawer-body]');
   var full = drawer.querySelector('[data-help-full-article]');
+  var edit = drawer.querySelector('[data-help-edit]');
+  function editLink(url) {
+    if (!edit) return;
+    // Nutzerauftrag 18.11.2026: Bearbeiten-Link nur für Artikel, die der Server als bearbeitbar meldet (Hilfe Budgetplanung).
+    if (typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/') { edit.href = url; edit.hidden = false; }
+    else { edit.hidden = true; edit.setAttribute('href', '/system/help'); }
+  }
   var lastFocus = null;
 
   function close() {
@@ -22,6 +29,7 @@
     drawer.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('w-help-open');
     body.innerHTML = '<div class="w-help-loading">Hilfe wird geladen …</div>';
+    editLink(null);
     var url = trigger.getAttribute('href') || '/system/help/context?path=' + encodeURIComponent(location.pathname + location.search);
     fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
       .then(function (response) { if (!response.ok) throw new Error('Hilfe nicht verfügbar'); return response.json(); })
@@ -29,6 +37,7 @@
         title.textContent = data.title || 'Hilfe';
         body.innerHTML = data.html || '<p>Für diese Seite ist noch keine Hilfe verfügbar.</p>';
         full.href = data.article_url || '/system/help';
+        editLink(data.edit_url);
         drawer.querySelector('[data-help-drawer-close]').focus();
       })
       .catch(function () {

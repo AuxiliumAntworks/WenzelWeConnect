@@ -340,14 +340,17 @@ final class OfferServiceOptionsService
         return array_merge($result, array_slice($items, $postedIndex));
     }
 
-    public static function additionalServicesSnapshotForBlock(array $block): array {
+    /** $liveCatalog: heutiger Zentralkatalog (Katalogauswahl im Editor); sonst die Katalogkopie des Bausteins (11.11.2026). */
+    public static function additionalServicesSnapshotForBlock(array $block, bool $liveCatalog = false): array {
         $offerId = (int)($block['offer_id'] ?? 0);
         $blockInstanceId = (int)($block['id'] ?? 0);
         $selectedId = $offerId > 0 ? \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, $blockInstanceId) : 0;
         $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, $blockInstanceId);
         $items = [];
         $services = self::filterAdditionalTypes(
-            self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block)
+            self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry($liveCatalog
+                ? \App\Services\OfferServiceCatalogService::centralServices(true)
+                : OfferServiceCatalogSnapshot::services(OfferServiceCatalogSnapshot::dataOf($block), true), $recipientCountry), $block)
         );
         $parameterTexts = OfferServiceParameterTexts::current();
         foreach ($services as $service) {
@@ -371,11 +374,11 @@ final class OfferServiceOptionsService
             $selectedId = self::selectedServiceIdFromData($data);
             $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
             $availableServices = self::filterServicesForAdditionalContext(
-                self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry),
+                self::filterServicesByRecipientCountry(OfferServiceCatalogSnapshot::services($data, true), $recipientCountry),
                 $block
             );
             $availableServices = self::filterServicesByType($availableServices, 'transit_time');
-            $service = $selectedId > 0 ? \App\Services\OfferServiceCatalogService::byId($selectedId) : null;
+            $service = $selectedId > 0 ? OfferServiceCatalogSnapshot::byId($data, $selectedId) : null;
             if ($service && !self::matchesRecipientCountry($service, $recipientCountry)) { $service = null; }
             if ($service && !self::filterServicesForAdditionalContext([$service], $block)) { $service = null; }
             if ($service && !self::filterServicesByType([$service], 'transit_time')) { $service = null; }
@@ -409,7 +412,7 @@ final class OfferServiceOptionsService
             $items = [];
             $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, (int)($block['id'] ?? 0));
             $services = self::filterAdditionalTypes(
-                self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block)
+                self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(OfferServiceCatalogSnapshot::services($data, true), $recipientCountry), $block)
             );
             $parameterTexts = OfferServiceParameterTexts::forBlock($block);
             foreach ($services as $service) {
@@ -517,7 +520,7 @@ final class OfferServiceOptionsService
             if ($model['view'] === 'edit-form' && self::additionalServicesUseOfferSnapshot($contextData)) {
                 // Read today's catalog independently of the saved offer copies, using
                 // exactly the same country/type/category rules as the initial takeover.
-                $model['catalogItems'] = self::additionalServicesSnapshotForBlock($contextBlock);
+                $model['catalogItems'] = self::additionalServicesSnapshotForBlock($contextBlock, true);
             }
             if (OfferServiceSections::ownsOptionalTransit($contextBlock)) {
                 $model['additionalTransitPageBreak'] = !empty($contextData['additional_transit_page_break_before']);
@@ -534,7 +537,7 @@ final class OfferServiceOptionsService
         $additionalServicesOfferSnapshot = $isAdditionalServicesContext && self::additionalServicesUseOfferSnapshot($contextData);
         if (\App\Services\OfferServiceCatalogService::tableReady() && !$additionalServicesOfferSnapshot && ($isTransitTimeContext || $isAdditionalServicesContext || str_starts_with($prefix, 'default_service'))) {
             $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0));
-            $services = self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry);
+            $services = self::filterServicesByRecipientCountry(OfferServiceCatalogSnapshot::services($contextData, true), $recipientCountry);
             if ($isAdditionalServicesContext || $isTransitTimeContext) {
                 $services = self::filterServicesForAdditionalContext($services, $contextBlock);
                 $services = $isTransitTimeContext ? self::filterServicesByType($services, 'transit_time') : self::filterAdditionalTypes($services);

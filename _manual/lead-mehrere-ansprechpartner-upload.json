@@ -1,0 +1,99 @@
+{
+  "topic": "lead-mehrere-ansprechpartner",
+  "date": "2026-11-16",
+  "request": "Lead: mehrere Kunden-Ansprechpartner je Lead (Variante A); Hauptansprechpartner bleibt leads.customer_contact_id",
+  "tenant_scope": "alle Mandanten (gemeinsamer Code; Wenzel-Pfad LeadController und Mandantenformular TenantLeadFormController)",
+  "decisions": {
+    "hauptansprechpartner": "erster gewählter Kontakt; im Formular wechselbar (Stern); Folgefunktionen und automatisch erzeugte Leads nutzen nur ihn",
+    "auswahl": "Lead anlegen/bearbeiten (Wenzel + Mandantenformular), Stammdaten in Detailansicht; Folgelead/Folgetermin übernimmt alle; E-Mail-Zuordnung bleibt Einzelauswahl",
+    "liste": "Hauptansprechpartner +N; Suche q findet Haupt- und weitere Ansprechpartner (Name, E-Mail)",
+    "detail": "eigener Kontaktblock je Ansprechpartner, Hauptansprechpartner zuerst und gekennzeichnet; Kopfkachel Haupt +N",
+    "lead_pdf": "unverändert (nicht beauftragt)"
+  },
+  "status": "provided (Projektordner); lokal geprüft; nicht vom Agenten hochgeladen; Migration nicht ausgeführt; produktive Abnahme offen",
+  "upload_files": [
+    {
+      "path": "_database/migrations/505_lead_additional_contacts.sql",
+      "sha256": "d552f0e3677750f247ff3c8980c5b58dcc22552b0f4799643072e3766674d652",
+      "new": true
+    },
+    {
+      "path": "app/Admin/lead_detail_view.php",
+      "sha256": "c996f5721a3825dd7eb12f858e0fdab167b7bc2d969c96a33a397d8557f3fd13"
+    },
+    {
+      "path": "app/Admin/lead_master_details.php",
+      "sha256": "ef787112bde34eb58f06d250008edc88b92a87021185dfebb52561f563e2f9b1"
+    },
+    {
+      "path": "app/Http/Controller/LeadController.php",
+      "sha256": "4c93394df92c80ebd4d7b6f4a6c959ae35bec9174f63b40ca9c65ece70d1d2f5"
+    },
+    {
+      "path": "app/Http/Controller/TenantLeadFormController.php",
+      "sha256": "85905ece8876b27824b488f31af751c9831d6fef83edc181e0e8cc3c1fc6ff6a"
+    },
+    {
+      "path": "app/Services/LeadChangeSnapshotService.php",
+      "sha256": "cca4f2df709b02a6d8fac049f4811cfcda409c77afa7f06bbdb1cd9337d1a0c7"
+    },
+    {
+      "path": "app/Services/LeadContactService.php",
+      "sha256": "7110f19f19cb38061136043c263ca4de9d6edf21134afff4defd9ba6954b8449",
+      "new": true
+    },
+    {
+      "path": "app/Tenancy/TenantLeadPeople.php",
+      "sha256": "7aa79f6872afb1d329a0ab6b6a3b3326eeda57c6625f01af6808ca307d38a5de"
+    },
+    {
+      "path": "app/Tenancy/TenantLeadWriter.php",
+      "sha256": "3c0e4f75221f0ba919c945721487a6430d35f64d904f83643b864cd4d49859df"
+    },
+    {
+      "path": "app/Views/leads/index.php",
+      "sha256": "2ba6bf0cebd030393b14a4a892dfc3f8049d0158000ce5ef69f55b27cb927b89"
+    },
+    {
+      "path": "app/Views/tenancy/lead-form.php",
+      "sha256": "f7bd302700ab21e19abd59a9b730fe4192f549ef2710301f4f9e719b6c5a987c"
+    },
+    {
+      "path": "public/assets/admin/lead-detail-workspace-v1442.js",
+      "sha256": "57e6f90ef213e809d4ccacbc08ac466d2a7a783b1b6893f06e1768888d0e01df"
+    },
+    {
+      "path": "public/assets/admin/leads-form.js",
+      "sha256": "424f359810900b33549962aa2c4f692dceaef9a7ad23845a28f933b6d0581cf3"
+    },
+    {
+      "path": "public/assets/admin/tenant-lead-form.js",
+      "sha256": "c1ea4be732c9cd370ed71c1fa357d790b8edd90b8ff0de2c0ab34b11693c1b8f"
+    }
+  ],
+  "not_uploaded_tests": [
+    "tests/lead_additional_contacts_mariadb_test.php",
+    "tests/tenant_customer_leads_mariadb_test.php"
+  ],
+  "migration": "_database/migrations/505_lead_additional_contacts.sql",
+  "order": [
+    "1. Migration 505 einzeln ausführen (rein additiv: neue Tabelle lead_contacts). Achtung: produktives schema_migrations enthält nur 16 Einträge – ein globales `php tools/migrate.php migrate` würde viele ältere Dateien als offen ansehen; daher 505 einzeln (wie bei 355 über phpMyAdmin) oder nach Abstimmung. Mit bisherigem Code verträglich.",
+    "2. Alle upload_files hochladen. Der neue Code ist ohne Migration verträglich (Mehrfachauswahl erscheint erst, wenn die Tabelle existiert).",
+    "3. Prüfen: /system/leads/edit?id=<Lead> – weitere Ansprechpartner hinzufügen, Stern wechselt Hauptansprechpartner, speichern; Detailansicht zeigt Kontaktblöcke und „+N“; Lead-Liste zeigt „Name +N“ und Suche nach weiterem Kontakt findet den Lead."
+  ],
+  "backup": "/Volumes/Daten HD/Wenzel/Kalkulation/Programmierung/WeConnect-Sicherungen/20261116-lead-mehrere-ansprechpartner/ (12 überschriebene Dateien, Server per Hash = lokal/HEAD, SHA256SUMS, LIESMICH mit Rückweg)",
+  "evidence": "_manual/nachweise/lead-mehrere-ansprechpartner-20261116/",
+  "tests": {
+    "php tests/lead_additional_contacts_mariadb_test.php": "grün (Migration 2x, Normalisierung, Kundenbezug, Reihenfolge, Audit, Snapshot, Liste/Detail/Suche, Folgelead, Kaskaden)",
+    "php tests/tenant_customer_leads_mariadb_test.php": "grün inkl. neuer Fälle weitere Ansprechpartner im Mandantenpfad",
+    "migration": "gegen Produktivstruktur leads/customer_contacts 2x ausgeführt; tools/migrate.php status/--dry-run/migrate/Wiederholung isoliert grün",
+    "regression": "71 Lead-/Architekturtests: keine neuen Fehler; 10 bereits im Ausgangsstand rot mit identischer Ausgabe",
+    "composer check": "grün",
+    "browser": "Wenzel-Formular, Stammdaten, Detail, Liste (24 Prüfungen) und Mandantenformular, 1440 und 390 px, lokale synthetische Instanz"
+  },
+  "open": [
+    "Mandanten-Liste/-Detail (tenancy/leads, tenancy/lead-detail) zeigen weiterhin keinen Ansprechpartner – Anzeige dort ist offene Nutzerentscheidung",
+    "Mandantenformular: bestehende Personen-Livesuchen sind mobil (390 px) rechts abgeschnitten – Bestandsabweichung, nicht durch dieses Paket verursacht",
+    "Produktive Abnahme nach Upload"
+  ]
+}

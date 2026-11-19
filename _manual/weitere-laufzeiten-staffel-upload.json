@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-12",
+  "topic": "Weitere Laufzeiten: Staffel-Datenbasis je Laufzeit im Angebot bearbeitbar",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen",
+  "migration": null,
+  "order": "keine Migration. Zuerst public/assets/admin/transit-scale-editor.js und app/Views/offers/service-options/transit-scale.php, dann app/Services/OfferAdditionalTransitService.php, zuletzt app/Views/offers/service-options/additional-transit.php.",
+  "upload_files": [
+    {
+      "path": "public/assets/admin/transit-scale-editor.js",
+      "sha256": "337200f14d4248fa565b39a9d724e7ccc9b0a779613e9f9b12dd3a79ed1485cd"
+    },
+    {
+      "path": "app/Views/offers/service-options/transit-scale.php",
+      "sha256": "05d16637be94248018f120ba11750ad870d6fba0a11047f97935ee5e2c7b81a5"
+    },
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "8204a8c2ea4729b73730f228281c477706cb73aa9342c10b2e068dc045287ec1"
+    },
+    {
+      "path": "app/Views/offers/service-options/additional-transit.php",
+      "sha256": "23508485c8b0f73ddf3d69a85c937bf44db962219d6f7786025bc92ef3e22aaf"
+    }
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_additional_transit_scale_test.php"
+  ],
+  "server_comparison": "Vor Übernahme: alle vier Bestandsdateien hashgleich mit dem lokalen Ausgangsstand (prod-read hash, 12.11.2026).",
+  "backup": "../WeConnect-Sicherungen/20261112-weitere-laufzeiten-staffel/",
+  "evidence": "_manual/nachweise/weitere-laufzeiten-staffel-20261112/",
+  "open": [
+    "Nutzerupload",
+    "Produktivprüfung: Akkordeon einer weiteren Laufzeit zeigt „Staffel-Datenbasis“ unter „Beschreibender Text“; Speichern/Neuladen; PDF zeigt die Zonen unter der Laufzeit; Desktop/Handy"
+  ]
+}

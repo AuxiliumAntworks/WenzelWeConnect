@@ -4628,6 +4628,20 @@ body.w-tabs-size-compact .w-tab-count{
 .w-block-action--overview:hover,.w-block-action--overview:focus{border-color:#b85f04;background:#b85f04;color:#fff}
 .w-block-action--next{border-color:#111429;background:#111429;color:#fff}
 .w-block-action--next:hover,.w-block-action--next:focus{border-color:#252a42;background:#252a42;color:#fff}
+/* Nutzerauftrag 12.11.2026: PDF-Icon in der Bausteinleiste, neutral hell mit Rahmen (Nutzerentscheidung). */
+.w-block-action--pdf{border-color:#98a2b3;background:#fff;color:#111429}
+.w-block-action--pdf:hover,.w-block-action--pdf:focus{border-color:#98a2b3;background:#f2f4f7;color:#111429}
+.wc-design-system .w-block-save-dock .w-block-action--pdf{--wc-block-action-color:var(--wc-color-surface);--wc-block-action-text:var(--wc-color-text);--wc-button-border-color:var(--wc-color-border-strong);--wc-button-hover-border-color:var(--wc-color-border-strong)}
+/* Nutzerentscheidungen 12.11.2026: PDF-Icon ganz links vor „Bearbeitungsstatus“; bis 700 px rechts neben der Status-Auswahl. */
+@media(min-width:701px){
+  .wc-design-system .w-block-save-dock .w-block-save-dock__info--pdf{display:grid;grid-template-columns:max-content max-content minmax(0,12rem);justify-content:start;align-items:center}
+}
+@media(max-width:700px){
+  .wc-design-system .w-block-save-dock .w-block-save-dock__info--pdf{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .wc-design-system .w-block-save-dock .w-block-save-dock__info--pdf>label{grid-column:1/-1;grid-row:1}
+  .wc-design-system .w-block-save-dock .w-block-save-dock__info--pdf>select{grid-column:1;grid-row:2}
+  .wc-design-system .w-block-save-dock .w-block-save-dock__info--pdf>.w-block-action--pdf-status{grid-column:2;grid-row:2}
+}
 .w-block-action--finish{border-color:#82bc21;background:linear-gradient(135deg,#82bc21,#a4d34f);color:#111429;box-shadow:0 8px 18px rgba(130,188,33,.24)}
 .w-block-action--finish:hover,.w-block-action--finish:focus{border-color:#91c936;background:linear-gradient(135deg,#91c936,#b1dc66);color:#111429}
 @media(max-width:1450px){

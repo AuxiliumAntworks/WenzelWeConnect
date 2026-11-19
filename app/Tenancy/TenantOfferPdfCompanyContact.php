@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use App\Services\OfferContactBlockService;
+use App\Services\OfferPdfCompanyGraphics;
 use App\Views\OfferContactRenderer;
 use DomainException;
 use PDO;
@@ -23,7 +24,8 @@ final class TenantOfferPdfCompanyContact
         if(strlen((string)$row['central_json'])+strlen((string)$row['branches_json'])>2097152)throw new DomainException('Firmenkontaktdaten sind zu umfangreich.');
         try{$central=json_decode($row['central_json'],true,32,JSON_THROW_ON_ERROR);$branches=json_decode($row['branches_json'],true,32,JSON_THROW_ON_ERROR);}
         catch(\JsonException $error){throw new DomainException('Ungültige Firmenkontaktdaten.',0,$error);}
-        return ['tenant_id'=>$tenant]+self::validate($central,$branches);
+        // Grafiken am Bausteinende reisen mit Inhalt und Fingerabdruck im Stand (keine späteren Live-Lesezugriffe).
+        return ['tenant_id'=>$tenant]+self::validate($central,$branches)+['graphics'=>(new TenantCompanyGraphics($pdo))->forPdf($tenant)];
     }
 
     public function render(array $stand,array $block,array $data): string
@@ -34,7 +36,13 @@ final class TenantOfferPdfCompanyContact
         $contact=$stand['company_contact']??null;
         if(!is_array($contact)||(int)($contact['tenant_id']??0)!==(int)$stand['tenant_id'])throw new DomainException('Erfasste Firmenkontaktdaten fehlen oder gehören zu einem anderen Mandanten.');
         $values=self::validate($contact['central']??null,$contact['branches']??null);
-        return OfferContactRenderer::companyPdfHtml($values+['baseFontSize'=>TenantOfferPdfSettings::typography($stand)['base']]);
+        return OfferContactRenderer::companyPdfHtml($values+['baseFontSize'=>TenantOfferPdfSettings::typography($stand)['base'],'graphics'=>self::graphics($stand)]);
+    }
+
+    /** Erfasste Grafiken des Stands; Stände ohne Grafiken (auch ältere) ergeben eine leere Liste. */
+    public static function graphics(array $stand): array
+    {
+        return OfferPdfCompanyGraphics::normalize($stand['company_contact']['graphics']??null);
     }
 
     private static function validate(mixed $central,mixed $branches): array

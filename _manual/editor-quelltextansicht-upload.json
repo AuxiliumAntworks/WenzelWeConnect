@@ -1,0 +1,50 @@
+{
+ "date": "2026-11-12",
+ "status": "provided (Projektordner 09:54 UTC); auf dem Server hash-gleich seit 09:54:17 UTC ohne Agenten-Upload (Prüfung 10:13 UTC) – Abnahme im Zielsystem offen",
+ "scope": "Editor.js-Felder: Umschalter „</>“ rechts in der Editorleiste für eine bearbeitbare HTML-Quelltextansicht; gespeichert bleibt Editor.js-JSON. Nicht Jodit, nicht alter Mail-Editor.",
+ "online_writes": "none",
+ "migration": null,
+ "env_changes": "none",
+ "data_change": "none",
+ "backup": "../WeConnect-Sicherungen/20261112-editor-quelltextansicht/",
+ "server_state_before": "alle sechs geänderten Dateien = lokaler Stand = HEAD (prod-read hash 12.11.2026 vor Übernahme)",
+ "order": [
+  "public/assets/admin/editor-variables.js und editor-variables.css",
+  "public/assets/admin/tenant-mail-templates.js",
+  "public/assets/admin/editorjs-init.js zuletzt",
+  "Danach normal neu laden und auf einer Bausteinbearbeitung prüfen: „</>“ rechts in der Editorleiste, Umschalten hin und zurück, Speichern (ohne Versand/Statuswechsel an operativen Angeboten)"
+ ],
+ "upload_files": [
+  {
+   "path": "public/assets/admin/editor-variables.js",
+   "sha256": "c68034d85efd289789e236c35f92a91b23b1670f07528b5aa15b8bdd3c5d6c8d"
+  },
+  {
+   "path": "public/assets/admin/editor-variables.css",
+   "sha256": "478405da799d579f204c94b7a7671cc5ad8e603ba0b75b151c980a6dc996aa3b"
+  },
+  {
+   "path": "public/assets/admin/tenant-mail-templates.js",
+   "sha256": "07046b71c0e74fefdc674395932295547c1daa2b7150bfc8fc0701ebabc650be"
+  },
+  {
+   "path": "public/assets/admin/editorjs-init.js",
+   "sha256": "2644420cf9d7b7c01d26b20fbcb22efa33470ab21ec6748222e69d106108a022"
+  }
+ ],
+ "optional_test_files": [
+  {
+   "path": "tests/editorjs_source_view_browser_test.js",
+   "sha256": "e218b89d3349ea142bd82df25513e1f004f28423470320f6b16449b9562d370a"
+  },
+  {
+   "path": "tests/intermodal_load_securing_default_browser_test.js",
+   "sha256": "0c85a9bd4b375846764e21558798cc4220dd3ee39b4452ac932c1826f30695aa"
+  },
+  {
+   "path": "tests/intermodal_relation_duplicate_browser_test.js",
+   "sha256": "57e2cf492fd093ffa58441e693ea830b8ac194d15020d328babcb4478231dec8"
+  }
+ ],
+ "evidence": "_manual/nachweise/editor-quelltextansicht-20261112/"
+}

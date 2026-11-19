@@ -1,0 +1,29 @@
+{
+ "date": "2026-11-12",
+ "status": "provided (Projektordner 09:49 UTC), not uploaded",
+ "scope": "Jahresofferte-Deckblatt: neue Wahl „Kunde und Ansprechpartner“ im Kundenbereich – Kunden-Ansprechpartner rechts (120 mm) unter „Ansprechpartner“, Namen fett, eine durchgehende Linie; links Firma und Anschrift unter „Kunde“. Aktivierung je Vorlage (Wenzel 2, GlobalMind 9). Nur Deckblatt.",
+ "online_writes": "none",
+ "migration": null,
+ "env_changes": "none",
+ "data_change": "none (Aktivierung durch Speichern der Vorlageneinstellung, auditiert)",
+ "backup": "../WeConnect-Sicherungen/20261112-jahresofferte-deckblatt-ansprechpartner/",
+ "order": [
+  "app/Services/OfferPdfCoverArrangement.php zuerst, dann die übrigen App-Dateien",
+  "Einstellungen → Vorlage Jahresofferte (Wenzel, GlobalMind) → Deckblatt → Kundenbereich „Kunde und Ansprechpartner“ → Speichern",
+  "PDF-Vorschau eines Wenzel-Jahresangebots mit Kundenkontakten prüfen (ohne Versand/Statuswechsel)"
+ ],
+ "upload_files": [
+  {"path": "app/Services/OfferPdfCoverArrangement.php", "sha256": "3e86bc699156e675930cafaa750003a4b122b0054767715f8e06fd2490c559d2"},
+  {"path": "app/Services/OfferPdfDocumentService.php", "sha256": "f62bcb2ba47ead4d98fd9598899ba62417307d1c72eefa5ecff66ed4011b29e6"},
+  {"path": "app/Services/OfferPdfDataService.php", "sha256": "367c6fb1f42fe9ab11b26a15d32c2adea370fd6d76b1067a30dae6a999f53633"},
+  {"path": "app/Services/OfferPdfStackedCover.php", "sha256": "e498fb1e2d590ee7cbfdc54c0b8900aeab1eae9252ce97ab494d45a193fd54c2"},
+  {"path": "app/Tenancy/TenantOfferPdfCover.php", "sha256": "1c3ac5304187557c8bea07a9b40d0fe3a53325888a8d54343a25ffe30ba3abf4"},
+  {"path": "app/Views/offers/pdf/cover-stacked.php", "sha256": "f53a10e11fa51414f4c6143e5536a5f1d01a8d0ec12a75e7b7d76824c5916c9e"},
+  {"path": "app/Views/settings/cover-layout-fields.php", "sha256": "8b5be010c2359a4c53c06bbea6fa62f594dee47407eb5d0e3f31fc6d0775b183"}
+ ],
+ "optional_test_files": [
+  {"path": "tests/offer_cover_contacts_column_test.php", "sha256": "887454618a8be3371dea2361394a1ecd44896743983fe4df7bac1f94ef6fec8f"},
+  {"path": "tests/offer_cover_contacts_settings_mariadb_test.php", "sha256": "c8459d87c1bb98725ae0ce15c98bc6945dbd65622102f317be8d9f8b57cc78ad"},
+  {"path": "tests/offer_cover_contacts_browser_test.cjs", "sha256": "f39e55a544bc269517d4890061c72e76089e86cfb8eeb06327176715336ba970"}
+ ]
+}

@@ -82,6 +82,8 @@ final class TenantBaseSetup
             foreach (['customers', ...array_keys(TenantTenderPermissionCatalog::LABELS)] as $scope) $add('INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,?,0)', [$tenant, $scope], 'scopes');
             $add("INSERT IGNORE INTO tenant_action_policies(tenant_id,scope_code,is_enabled) VALUES(?,'customers',0)", [$tenant], 'policies');
             $add("INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,'offers',0)", [$tenant], 'scopes');
+            // Revenue area (decision 19.11.2026): created disabled, no role rights.
+            $add("INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,'revenue',0)", [$tenant], 'scopes');
             if (\App\Core\DatabaseSchema::tableExists($this->pdo, 'tenant_warehouse_catalogs')) {
                 $add("INSERT IGNORE INTO tenant_warehouse_catalogs(tenant_id,values_json,revision) VALUES(?,JSON_OBJECT('locations_json','[]','services_json','[]','module_types_text','','unit_options_text','','storage_types_text',''),1)", [$tenant], 'scopes');
             }

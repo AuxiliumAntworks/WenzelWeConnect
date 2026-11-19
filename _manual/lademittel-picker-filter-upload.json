@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-12",
+  "topic": "Frachtkosten erfassen: Lademittel-Picker alphabetisch + Filterfeld",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen.",
+  "migration": null,
+  "order": "beliebige Reihenfolge; Voraussetzung app/Services/LoadUnitOptionOrder.php ist auf dem Server bereits vorhanden (Hash = lokal, geprüft 12.11.2026); keine Migration, keine Aktivierung",
+  "upload_files": [
+    {
+      "path": "app/Views/offers/freight-loading-units.php",
+      "sha256": "99d180f22893771d2b98fd5fc9dc001ccdbe78f19166824e28a355c4ee8002f9"
+    },
+    {
+      "path": "public/assets/admin/offer-freight-basis.js",
+      "sha256": "ac8b53aa0831e800e14188e72450deb20c86b6dc50c4358a6e8972afcdaf749f"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "4c4b44ee0b9cbf2094934e9c57a2d4c38d1c89c308ba393396fb89cd1530d718"
+    }
+  ],
+  "backup": "../WeConnect-Sicherungen/20261112-lademittel-picker-filter/",
+  "notes": "wc-design-system.css enthält auch die bereits auf dem Server befindlichen Änderungen vom 11./12.11. (Serverstand = lokaler Stand vor dieser Änderung); einzige neue Änderung ist der Block .wc-tag-picker__search/__empty. offer-freight-basis.js wird über Inhalts-Hash versioniert, wc-design-system.css über Layout::staticAssetVersion."
+}

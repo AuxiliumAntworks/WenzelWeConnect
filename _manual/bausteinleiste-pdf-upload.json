@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-12",
+  "topic": "Bausteinleiste: PDF-Icon (speichern und Angebot als PDF öffnen)",
+  "status": "lokal geprüft, im Projektordner bereitgestellt; nicht durch den Agenten hochgeladen; nicht produktiv abgenommen",
+  "migration": null,
+  "order": "keine Migration, keine Aktivierung. Zuerst die drei neuen Dateien, dann Controller, admin-pro.css und die beiden Views hochladen (Views verwenden die neue Klasse OfferSaveDockPdfAction).",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/OfferPdfOpenVisibility.php",
+      "sha256": "e09f6adf0d906830fb1981c506a4ae7ed688200825adbf513c8079526218b57d",
+      "new": true
+    },
+    {
+      "path": "app/Views/OfferSaveDockPdfAction.php",
+      "sha256": "8455d6e0a65f375bc72d05ca58afe9fc9decd7895a6b6b8cc84ca29ea2204980",
+      "new": true
+    },
+    {
+      "path": "public/assets/admin/offer-save-dock-pdf.js",
+      "sha256": "c8d27f2b57641c2c701af89cfe7f7ff443957268adfae01f18343459daad89d6",
+      "new": true
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "8bc25ce7d06d3117f19ad535ecf44f218eeda4ff92672175608782dcc28e536e"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "818274941944b891c5ffb8a670ec428de8b272b7daefa278815b29ccb605be61"
+    },
+    {
+      "path": "public/assets/admin/admin-pro.css",
+      "sha256": "50f350f852fde426fb79180275066ad7672cd035223867afaf7d8705d7db3d3e"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "4803a7e064ab63622b905146c2282c63a10b74e223cc6c627e4741b88530c10c"
+    },
+    {
+      "path": "app/Views/offers/freight-save-dock.php",
+      "sha256": "c3a60ccee57d66db074741fdc842ccb505cd1820c2ade22b53497f7cc2f25c98"
+    }
+  ],
+  "not_in_package": [
+    "public/assets/design-system/wc-design-system.css – enthält eine parallele, noch nicht hochgeladene Änderung (Tag-Picker-Filterfeld 12.11.2026); von diesem Paket nicht berührt"
+  ],
+  "tests_not_for_upload": [
+    "tests/offer_save_dock_pdf_test.php",
+    "tests/offer_save_dock_pdf_browser_test.js",
+    "tests/offer_pdf_open_visibility_test.php",
+    "tests/support/intermodal_fixed_page.php",
+    "tests/support/offer_freight_save_dock_page.php"
+  ],
+  "server_comparison": "Vor Übernahme (prod-read hash 12.11.2026): die fünf geänderten Dateien hashgleich mit dem Projektstand; die drei neuen Dateien auf dem Server nicht vorhanden.",
+  "backup": "../WeConnect-Sicherungen/20261112-bausteinleiste-pdf/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/bausteinleiste-pdf-20261112/",
+  "open": [
+    "Nutzerupload bzw. Prüfung, ob die Dateien bereits durch die unerklärte Synchronisierung auf dem Server sind",
+    "Produktive Sichtprüfung Desktop/Handy und ein Klick auf das PDF-Icon in einem Angebot (speichert den Baustein!)",
+    "Mandantenpfad mit erteiltem Recht pdf.open nur über die gemeinsame Prüfung TenantOfferAccess abgedeckt, nicht separat auf MariaDB getestet"
+  ]
+}

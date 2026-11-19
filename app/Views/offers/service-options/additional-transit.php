@@ -19,7 +19,7 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
     <?php if (!$additionalTransitItems): ?>
         <div class="w-empty">Keine weiteren passenden Laufzeiten vorhanden.</div>
     <?php else: ?>
-        <div id="<?= $transitUid ?>" class="wc-accordion-list" data-service-options="1" data-service-allow-empty="1">
+        <div id="<?= $transitUid ?>" class="wc-accordion-list" data-service-options="1" data-service-allow-empty="1" data-transit-scale-editor>
             <div class="w-empty" data-service-empty hidden>Keine weiteren passenden Laufzeiten vorhanden.</div>
             <?php $currentTexts = \App\Services\OfferServiceParameterTexts::current();
             foreach ($additionalTransitItems as $item):
@@ -49,11 +49,13 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
                         <div class="wc-field"><span>Gültig für Länder</span><div class="wc-field__value"><?= $escape(OfferServiceOptionsRenderer::countriesLabel($item, $countryOptions)) ?></div></div>
                         <div class="wc-field wc-form-grid__full"><label for="<?= $fieldId ?>-description">Beschreibender Text</label><textarea id="<?= $fieldId ?>-description" class="uk-textarea" data-editorjs="on" name="transit_description[<?= $id ?>]"<?= EditorVariableCatalogService::attributes('offer-text') ?>><?= $escape($item['description']) ?></textarea></div>
                     </div>
+                    <?= (new \App\Views\ViewRenderer())->render('offers/service-options/transit-scale', ['service' => array_replace($item, ['id' => $id]), 'selectedId' => 0, 'scaleAdditional' => true]) ?>
                 </div>
             </details>
             <?php endforeach; ?>
         </div>
         <?php $assetVersion = substr(hash_file('sha256', dirname(__DIR__, 4).'/public/assets/admin/offer-service-options.js'), 0, 16); ?>
         <script src="/assets/admin/offer-service-options.js?v=<?= $assetVersion ?>" data-service-root="<?= $transitUid ?>"></script>
+        <script src="/assets/admin/transit-scale-editor.js?v=<?= substr(hash_file('sha256', dirname(__DIR__, 4).'/public/assets/admin/transit-scale-editor.js'), 0, 16) ?>"></script>
     <?php endif; ?>
 </div>

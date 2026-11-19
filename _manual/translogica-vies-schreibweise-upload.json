@@ -1,0 +1,90 @@
+{
+  "topic": "translogica-vies-schreibweise",
+  "date": "2026-11-19",
+  "status": "hochgeladen (Server-Hash 19.11.2026 = Manifest), Migration 525 ausgeführt (Spalten vorhanden), nicht produktiv abgenommen; Nachtrag siehe translogica-nl-uebernahme-upload.json",
+  "request": "Regel „VIES-Schreibweise übernehmen + Daten auffüllen“ (Beispiel TL 210414), Datenbestand prüfen; Matchcode aus Translogica übernehmen",
+  "decisions": {
+    "kriterium": "Schreibvergleich (keysEqual), nicht VIES-Wert 100 %",
+    "wirkung": "Regelfälle beim späteren Import ohne Prüfung; Testlauf-Zeile „Regel: Schreibweise VIES + Auffüllen – ohne Prüfung“; auch reine Auffüllfälle; Ansprechpartner-Abweichungen mit Notiz gehören dazu; VIES-Hausnummernschreibweise gilt",
+    "ausnahmen": "nur Groß-/Kleinschreibung → WeConnect bleibt; Italien: VIES-Provinz am Ort ignorieren",
+    "matchcode": "neues Feld je Adresse (customers/customer_addresses.tl_match_code), nur lesend, Layout „Stammdaten oben“, durchsuchbar, TL führend",
+    "mandanten": "alle Mandanten"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaViesMatch.php",
+      "sha256": "6e43e3e7b7ca3a47c7eeb1d3960bcde16d965dac070757739178582537e0c427"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "b3d52d48b50ef459bd72b3841d34d1477a9129333f63be26f84bb337643cdf15"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "737ad98d3e9540bea8af497d39b880ed83ff79c454da5ec329371bec0a64a726"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "abebb7ae37c16f75659e8e6671949d794bf0f43b8e7aa236869ca353633a832b"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "sha256": "a99856e540e57ca0ca4f0deeb3806c56a022bb26fdf252ddbdc966983682a3c6"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "1f14e405a14273f812704cf3239d0fe50ab7496486ca738520d1b21b890fc4d6"
+    },
+    {
+      "path": "app/Views/customer-addresses/edit.php",
+      "sha256": "4b4ecbdf177891e3f65e70aae908cf4077fe518bbd5843e74e1da9f915866bab"
+    },
+    {
+      "path": "app/Services/CustomerLiveSearchService.php",
+      "sha256": "dcf787f37f966cc18b45734e4823fbd0cba700783cada8827d85392d1af8460e"
+    },
+    {
+      "path": "app/Services/CustomerLookupService.php",
+      "sha256": "115b1d316a961fbe73bd234dce09353f13444a89934cb3a64aa45c93fae7368d"
+    },
+    {
+      "path": "app/Services/CustomerAddressSearchService.php",
+      "sha256": "7a1393914e23c9ce8fedddc0723646c3429131685b63bc14b8f4e9733d3b39d3"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerSearch.php",
+      "sha256": "af1f550b48d3a972b828099f852c07f0e69ac199f338c01878fd8654947de58c"
+    },
+    {
+      "path": "_database/migrations/525_translogica_match_code.sql",
+      "sha256": "4eed75a1019aaa4328588f17eae07f57d3c1901473dcf3ce71b910d2c6bb989c"
+    },
+    {
+      "path": "tests/translogica_vies_spelling_rule_test.php",
+      "sha256": "6c62a8e7a1942e36b8791cd42fb45b2a25d91766d10328a2aaf9247495519964"
+    }
+  ],
+  "migration": "_database/migrations/525_translogica_match_code.sql (Inhalt einzeln ausführen, nicht migrate.php migrate)",
+  "order": [
+    "Migration 525 einzeln ausführen",
+    "Dateien hochladen (gemeinsam mit oder nach translogica-eu-land, translogica-detailzeile, ansprechpartner-zusatzfelder)",
+    "Neuen Testlauf starten, TL 210414 und Kundenformular prüfen"
+  ],
+  "depends_on": "TranslogicaSyncComparison.php und translogica-sync.php enthalten Änderungen der bereitgestellten Pakete translogica-eu-land, translogica-detailzeile, ansprechpartner-zusatzfelder (Migration 521)",
+  "tests": [
+    "tests/translogica_vies_spelling_rule_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_sync_vies_test.php",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/translogica_sync_report_mariadb_test.php",
+    "tests/customer_live_search_test.php",
+    "tests/customer_address_search_service_test.php",
+    "tests/customer_lookup_new_structure_test.php",
+    "tests/customer_form_sections_test.php",
+    "tests/customer_address_translogica_view_test.php",
+    "composer check"
+  ],
+  "visual_check": "echtes CSS, Desktop 1440 und Mobil 390, kein horizontaler Scroll; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/translogica-vies-schreibweise-20261119/"
+}

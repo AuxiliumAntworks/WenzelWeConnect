@@ -20,7 +20,7 @@
     input.type = 'search';
     input.className = 'uk-input w-country-combobox-input';
     input.autocomplete = 'off';
-    input.placeholder = 'Land suchen ...';
+    input.placeholder = select.dataset.searchPlaceholder || 'Land suchen ...';
     input.id = (select.id || 'country-picker-' + (++nextId)) + '-search';
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
@@ -78,7 +78,7 @@
       if (!matches.length) {
         var empty = document.createElement('div');
         empty.className = 'w-country-combobox-empty';
-        empty.textContent = 'Kein Land gefunden';
+        empty.textContent = select.dataset.emptyText || 'Kein Land gefunden';
         list.appendChild(empty);
       }
       matches.forEach(function(opt, index) {
@@ -116,7 +116,7 @@
       if (list.hidden) renderList('');
     });
     input.addEventListener('input', function() {
-      input.setCustomValidity(input.value === currentLabel() ? '' : 'Bitte ein Land aus der Liste auswählen.');
+      input.setCustomValidity(input.value === currentLabel() ? '' : (select.dataset.invalidText || 'Bitte ein Land aus der Liste auswählen.'));
       renderList(input.value);
     });
     input.addEventListener('keydown', function(event) {

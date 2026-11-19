@@ -1,0 +1,8 @@
+Regression 132 Kunden-/Umsatz-/Translogica-Tests, Arbeitskopie gegen Projekt (19.11.2026):
+Projekt:  111 0
+Projekt:    5 1
+Projekt:   16 255
+Paket:    113 0
+Paket:      4 1
+Paket:     15 255
+Unterschiede nur umgebungsbedingt: customer_document_contact_mariadb_test (Schriftdatei fehlt in der Arbeitskopie, im Projekt grün), tenant_customer_document_audited/completion (verweigern Lauf im Projektordner, in der Arbeitskopie grün), translogica_tenant_numbers_mariadb_test (neu).

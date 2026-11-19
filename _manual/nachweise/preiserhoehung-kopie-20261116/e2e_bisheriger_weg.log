@@ -1,0 +1,26 @@
+ok  isolierte Instanz
+ok  Ausgangsangebot versendet = gesperrt, Seite trotzdem verfügbar
+{"run_id":1,"offer_id":2,"offer_number":"AN26-00001"}
+ok  Ausgangsangebot vollständig unverändert (Inhalts-Snapshot)
+ok  neue Angebotsnummer AN26-00001
+ok  Titel mit „ · Kopie“
+ok  Kopie ist Entwurf
+ok  Angebotsdatum heute
+ok  Kopie (nicht Version), Bezug Ausgangsangebot
+ok  Zahlungsbedingungs-Übersteuerung nicht übernommen (wie Duplizieren)
+ok  Gültigkeit = Original +1 Jahr (2027-01-01 – 2027-12-31)
+ok  Kunde/Kontakte kopiert
+ok  Frachtpreise der Kopie +3 %
+ok  Frachtpreise Original
+ok  Tauschgebühr der Kopie 2,11
+ok  SVS der Kopie
+ok  Archiv-PDF in den Dokumenten der Kopie: AN26-00001_price_increase_2026-11-16_10-52-40_eb61116f781f_85894a.pdf
+ok  Archivinhalt = Ist-Stand des Ausgangsangebots
+ok  Kein Dokument am Original
+ok  Verlauf der Kopie mit Rückgängig
+ok  Audit: offer.duplicated, offer.price_increase.applied
+ok  Rückgängig: Gültigkeit = Werte des Originals
+ok  Rückgängig: Preise der Kopie zurück
+ok  Kopie bleibt nach Rückgängig
+ok  Original weiterhin unverändert
+E2E bisheriger Weg: OK

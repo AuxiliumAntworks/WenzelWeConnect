@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-13",
+  "status": "provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Schutz vor abgeschnittenen Formularen (max_input_vars): Browser hält zu große POST-Formulare an, Server lehnt abgeschnittene Anfragen vor CSRF/Routing mit 413 ab. Gemeinsamer Code, alle Mandanten (Nutzerentscheidung 13.11.2026).",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "server_setting": "max_input_vars=10000 in Plesk (vom Nutzer gesetzt 13.11.2026, vom Agenten nicht nachgeprüft)",
+  "instructions": "_manual/formular-feldgrenze.md",
+  "backup": "../WeConnect-Sicherungen/20261113-formular-feldgrenze/",
+  "evidence": "_manual/nachweise/formular-feldgrenze-20261113/",
+  "upload_files": [
+    {
+      "path": "app/Security/InputLimitGuard.php",
+      "sha256": "c2d3a6c2f4e89db4fcd38f97bf040771984934cc4df8cc422c81ce5cf6b48193",
+      "baseline_sha256": null
+    },
+    {
+      "path": "public/assets/admin/input-limit-guard.js",
+      "sha256": "abfc0cf3f52b6d744ff9933314bbfaa2f1220b0f6eaad89742385c24eb4224c1",
+      "baseline_sha256": null
+    },
+    {
+      "path": "app/Helpers/helpers.php",
+      "sha256": "c2304fd6052375197b4187b71a6748e6b98fd365a5d7d727a0054e870e86ec29",
+      "baseline_sha256": "511a735e337d2cb50a19055131aa6fbbaaaae577a14b44b60c38cf87c4a41ae8"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "b3b44a3e592ddeaf425816471e78c665b2cadce89779bed4180413e577b2fad2",
+      "baseline_sha256": "cda6914fc5b33983e85c1f362132074a19c0b3e126a1e96b6b046d54fe533689"
+    }
+  ],
+  "local_only_files": [
+    "tests/input_limit_guard_test.php",
+    "tests/input_limit_guard_browser_test.cjs"
+  ],
+  "also_changed_docs": [
+    "_manual/02-webserver-installation.md",
+    "_manual/formular-feldgrenze.md",
+    "_manual/CHANGELOG.md"
+  ],
+  "order": [
+    "app/Security/InputLimitGuard.php",
+    "public/assets/admin/input-limit-guard.js",
+    "app/Helpers/helpers.php",
+    "app/Admin/Layout.php"
+  ]
+}

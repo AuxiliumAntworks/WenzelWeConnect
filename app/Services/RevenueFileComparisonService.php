@@ -24,10 +24,10 @@ final class RevenueFileComparisonService
         return $files;
     }
 
-    public static function revenueCheckDbSummary(PDO $pdo, string $from, string $exclusiveTo): array
+    public static function revenueCheckDbSummary(PDO $pdo, string $from, string $exclusiveTo, ?array $tenantScope = null): array
     {
-        $stmt = $pdo->prepare('SELECT DATE_FORMAT(period_month, "%Y-%m") AS period_key, COUNT(*) AS row_count, COALESCE(SUM(revenue),0) AS revenue, COALESCE(SUM(costs),0) AS costs, COALESCE(SUM(contribution_margin),0) AS margin FROM revenue_facts WHERE period_month >= :from AND period_month < :to GROUP BY DATE_FORMAT(period_month, "%Y-%m") ORDER BY period_key');
-        $stmt->execute([':from'=>$from, ':to'=>$exclusiveTo]);
+        $stmt = $pdo->prepare('SELECT DATE_FORMAT(period_month, "%Y-%m") AS period_key, COUNT(*) AS row_count, COALESCE(SUM(revenue),0) AS revenue, COALESCE(SUM(costs),0) AS costs, COALESCE(SUM(contribution_margin),0) AS margin FROM revenue_facts rf WHERE period_month >= :from AND period_month < :to'.($tenantScope !== null ? ' AND '.$tenantScope['where'] : '').' GROUP BY DATE_FORMAT(period_month, "%Y-%m") ORDER BY period_key');
+        $stmt->execute([':from'=>$from, ':to'=>$exclusiveTo] + ($tenantScope['params'] ?? []));
         $rows = [];
         foreach ($stmt->fetchAll() ?: [] as $row) {
             $rows[(string)$row['period_key']] = [

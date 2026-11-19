@@ -45,6 +45,8 @@ final class OfferServiceCatalogService
     public static function categoriesSchemaEnsure(): void {
         try {
             $pdo = Database::pdo();
+            // Fehlerkorrektur 12.11.2026: keine DDL (implizites COMMIT) innerhalb einer laufenden Transaktion.
+            if ($pdo->inTransaction()) { return; }
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_categories')) {
                 $pdo->exec("CREATE TABLE offer_service_categories (
                     code VARCHAR(80) NOT NULL PRIMARY KEY,
@@ -147,6 +149,9 @@ final class OfferServiceCatalogService
     public static function schemaEnsure(): void {
         try {
             $pdo = Database::pdo();
+            // Fehlerkorrektur 12.11.2026: DDL beendet in MariaDB eine laufende Transaktion implizit (COMMIT).
+            // Katalogleser innerhalb von Schreibtransaktionen (z. B. Katalogkopie beim Bausteineinfügen) führen keine DDL aus.
+            if ($pdo->inTransaction()) { return; }
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_options')) { return; }
             self::categoriesSchemaEnsure();
             // Alle angebotenen Aufpreisarten auch im bestehenden ENUM erhalten.

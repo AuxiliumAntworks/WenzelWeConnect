@@ -317,6 +317,8 @@ final class PublicRequestService
         }
         $orderServiceOptions=array_intersect_key($orderServiceOptions,array_flip($orderAllowedServiceCodes));
     }
+    // Nutzerauftrag 11.11.2026: Lademittel-Auswahlen alphabetisch.
+    $publicPackageTypes = \App\Services\LoadUnitOptionOrder::sortRows($publicPackageTypes);
         $countryOptions = CountryCatalogService::options($pdo, true);
         echo $this->views->render('public-request', get_defined_vars());
     }

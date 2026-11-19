@@ -27,7 +27,13 @@ if (isset($_GET['documents_uploaded'])) {
 if (!empty($_GET['document_upload_error'])) {
     Ui::toast((string)$_GET['document_upload_error'], 'danger', 'Upload fehlgeschlagen');
 }
-$canDeleteRelatedDocuments = Auth::can('offers.edit');
+// Tenant offer mode (Paket C-II-d, D9/D12): actions follow the tenant rights of the read model; targets that are not
+// released in the current tenant stay visible but disabled. Without $documentActions the existing page is unchanged.
+$tenantDocumentActions = isset($documentActions) && is_array($documentActions) ? $documentActions : null;
+$documentAction = static fn(string $action): bool => $tenantDocumentActions === null || !empty($tenantDocumentActions[$action]);
+$documentOpen = static fn(string $path): bool => \App\Http\TenantAreaBoundary::opens($path);
+$documentClosed = ' disabled title="Im aktuellen Mandanten noch nicht freigegeben"';
+$canDeleteRelatedDocuments = $tenantDocumentActions !== null ? $documentAction('documents.remove') : Auth::can('offers.edit');
 $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edit') && $relatedCustomerDocumentsReady);
 ?>
 <div class="wc-actionbar">
@@ -36,7 +42,13 @@ $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edi
         <p class="wc-card__subtitle"><?= e((string)$documentOffer['customer_name']) ?> · <?= e((string)$documentOffer['title']) ?></p>
     </div>
     <div class="wc-actions">
-        <a class="uk-button w-primary" href="/system/leads/mail-inbox?target=offer_document&amp;offer_id=<?= (int)$offerId ?>"><span uk-icon="mail"></span> Kundenmail hinzufügen</a>
+        <?php if ($documentAction('source_mail.attach')): ?>
+            <?php if ($documentOpen('/system/leads/mail-inbox')): ?>
+                <a class="uk-button w-primary" href="/system/leads/mail-inbox?target=offer_document&amp;offer_id=<?= (int)$offerId ?>"><span uk-icon="mail"></span> Kundenmail hinzufügen</a>
+            <?php else: ?>
+                <button class="uk-button w-primary" type="button"<?= $documentClosed ?>><span uk-icon="lock"></span> Kundenmail hinzufügen</button>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -58,8 +70,8 @@ $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edi
                 $isMail = (string)($doc['mime_type'] ?? '') === 'message/rfc822';
                 $isArchive = (string)($doc['document_type'] ?? '') === 'pdf' && !empty($doc['archive_event']);
                 $download = $isMail
-                    ? '/system/offers/source-mail-download?id='.(int)$doc['id']
-                    : ($isArchive ? '/system/offers/pdf-archive-download?id='.(int)$doc['id'] : '');
+                    ? ($documentAction('documents.download') ? '/system/offers/source-mail-download?id='.(int)$doc['id'] : '')
+                    : ($isArchive && $documentAction('archives.download') ? '/system/offers/pdf-archive-download?id='.(int)$doc['id'] : '');
             ?>
                 <tr>
                     <td>
@@ -94,7 +106,13 @@ $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edi
         </div>
         <?= Ui::badge((string)count($relatedDocuments), 'neutral') ?>
     </div>
-    <?php if ($canUploadOfferDocuments): ?>
+    <?php if ($canUploadOfferDocuments && !$documentOpen('/system/documents/upload')): ?>
+        <div class="wc-card__body">
+            <div class="wc-actions uk-flex-right">
+                <button class="uk-button w-primary" type="button"<?= $documentClosed ?>><span uk-icon="lock"></span> Hochladen</button>
+            </div>
+        </div>
+    <?php elseif ($canUploadOfferDocuments): ?>
         <div class="wc-card__body">
             <form method="post" action="/system/documents/upload" enctype="multipart/form-data">
                 <?= csrf_field() ?><?= \App\Tenancy\TenantCustomerDocumentForm::fields($documentUploadForm??null) ?>
@@ -143,7 +161,8 @@ $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edi
                             : (isset($tenantId)
                                 ? '/system/offers/customer-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
                                 : '/system/documents/download?id='.(int)$doc['id'].'&disposition=inline'));
-                    if (!$isLeadDocument && isset($documentContext)) $openUrl='/system/documents/'.($isLetter?'pdf':'download').'?id='.(int)$doc['id'].'&tenant='.(int)$tenantId.'&disposition=inline';
+                    // Tenant offer mode: the customer document routes only where they are open; otherwise the offer-scoped routes above.
+                    if (!$isLeadDocument && isset($documentContext) && $documentOpen('/system/documents/'.($isLetter?'pdf':'download'))) $openUrl='/system/documents/'.($isLetter?'pdf':'download').'?id='.(int)$doc['id'].'&tenant='.(int)$tenantId.'&disposition=inline';
                     $creatorName = (string)($isLeadDocument ? ($doc['uploaded_by_name'] ?? '') : ($doc['created_by_name'] ?? ''));
                 ?>
                     <tr>
@@ -153,7 +172,11 @@ $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edi
                         </td>
                         <td>
                             <?php if ($isLeadDocument): ?>
-                                <a href="/system/leads/show?id=<?= (int)$doc['lead_id'] ?>"><?= e((string)($doc['lead_subject'] ?: 'Lead #'.(int)$doc['lead_id'])) ?></a>
+                                <?php if ($documentOpen('/system/leads/show')): ?>
+                                    <a href="/system/leads/show?id=<?= (int)$doc['lead_id'] ?>"><?= e((string)($doc['lead_subject'] ?: 'Lead #'.(int)$doc['lead_id'])) ?></a>
+                                <?php else: ?>
+                                    <span title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="icon: lock; ratio: 0.8"></span> <?= e((string)($doc['lead_subject'] ?: 'Lead #'.(int)$doc['lead_id'])) ?></span>
+                                <?php endif; ?>
                                 <?php if (!empty($doc['lead_deleted_at'])): ?><div class="w-small w-muted">Gelöschter Lead</div><?php endif; ?>
                             <?php else: ?>
                                 Angebot <?= e((string)$documentOffer['offer_number']) ?>
@@ -172,7 +195,7 @@ $canUploadOfferDocuments = $canUploadOfferDocuments ?? (Auth::can('customers.edi
                         </td>
                         <td class="uk-text-right">
                             <div class="wc-actions uk-flex-right">
-                                <?php if (!$isLeadDocument): ?><a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php endif; ?>
+                                <?php if (!$isLeadDocument && $documentOpen('/system/documents/show')): ?><a class="uk-button uk-button-default uk-button-small" href="/system/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php elseif (!$isLeadDocument): ?><button class="uk-button uk-button-default uk-button-small" type="button"<?= $documentClosed ?>><span uk-icon="lock"></span> Details</button><?php endif; ?>
                                 <?php if ($isLeadDocument || ($doc['_can_download']??true)): ?><a class="uk-button uk-button-default uk-button-small" href="<?= e($openUrl) ?>" target="_blank" rel="noopener"><span uk-icon="<?= $isLetter ? 'file-pdf' : 'external-link' ?>"></span> <?= $isLetter ? 'PDF öffnen' : 'Datei öffnen' ?></a><?php endif; ?>
                                 <?php if ($canDeleteRelatedDocuments): ?>
                                     <form method="post" action="/system/offers/related-document-delete" class="uk-display-inline" onsubmit="return confirm('Dieses Dokument wird dauerhaft gelöscht. Fortfahren?');">

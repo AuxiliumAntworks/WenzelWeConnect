@@ -248,7 +248,9 @@ final class OfferBlockEditorRegistry
         // v229: Die Erkennung darf nicht an einem einzigen technischen Code hängen.
         // In alten Angeboten/Bausteinen können Name, Titel, Gruppe oder Code unterschiedlich lauten.
         $detectedKind = self::kind($block);
-        if ($detectedKind === 'acceptance_signature' || $detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list') {
+        // Nutzerauftrag 12.11.2026: Eine Leistungsgruppe (Logistik-Leistungen) ist nie ein Frachtbaustein,
+        // auch wenn ihr Titel z. B. „Frachtkosten DEU“ lautet (alle Mandanten).
+        if ($detectedKind === 'acceptance_signature' || $detectedKind === 'destination' || $detectedKind === 'freight_spot' || $detectedKind === 'ftl_price_list' || $detectedKind === 'logistics_group') {
             return false;
         }
 

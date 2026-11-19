@@ -46,8 +46,13 @@ final class OfferController extends AbstractController
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { $this->redirect('/system/offers'); }
         \csrf_check();
         \App\Http\OfferModuleAccess::requireReady();
-        $result = (new OfferSalesAssignmentService())->assignCustomerDefaultsToOffersWithoutSales(Database::pdo());
-        Audit::log('offer.sales_defaults.assigned', \current_user_id(), 'offer', 'bulk', $result);
+        $pdo = Database::pdo();
+        // Paket C-II-d, D8 (12.11.2026): the previous path only assigns offers of the legacy owner, never of other tenants.
+        $tenant = \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'tenant_id')
+            && (\App\Core\DatabaseSchema::tableExists($pdo, 'tenant_operation_primary') || \App\Core\DatabaseSchema::tableExists($pdo, 'app_tenants'))
+            ? \App\Tenancy\TenantLegacyOwner::id($pdo) : null;
+        $result = (new OfferSalesAssignmentService())->assignCustomerDefaultsToOffersWithoutSales($pdo, $tenant);
+        Audit::log('offer.sales_defaults.assigned', \current_user_id(), 'offer', 'bulk', $result + ($tenant !== null ? ['tenant_id'=>$tenant] : []));
         $this->redirect('/system/offers?'.http_build_query([
             'sales_defaults_assigned'=>$result['assigned'],
             'sales_defaults_missing'=>$result['missing'],
@@ -811,6 +816,9 @@ final class OfferController extends AbstractController
             }
             try {
             (new \App\Services\OfferBlockEditSaveService())->handle($pdo, $offerId, $blockInstanceId, $block, $offerCustomerIdForBlock);
+            } catch (\App\Services\OfferSwapFeeValidationException $exception) {
+                $swapFeeError = $exception->getMessage();
+                http_response_code(422);
             } catch (\App\Services\FtlPriceListValidationException $exception) {
                 $ftlPriceListError = $exception->getMessage();
                 http_response_code(422);
@@ -824,6 +832,22 @@ final class OfferController extends AbstractController
         $blockData = \App\Services\OfferBlockDataService::instanceData($block);
         [$block, $blockData] = \App\Services\OfferSvsProhibitedCustomerService::editorValues($block, $blockData);
         [$block, $blockData] = \App\Services\OfferLvsProhibitedCustomerService::editorValues($block, $blockData);
+        if (\App\Services\OfferSwapFeeService::applies($block)) {
+            // Nutzerauftrag 11.11.2026: Tauschgebühren-Zeilen; das Textfeld zeigt nur den Freitext.
+            $swapFeeState = isset($swapFeeError)
+                ? ['rows' => array_values(array_filter((array)($_POST['swap_fees'] ?? []), 'is_array')), 'text' => (string)($_POST['content'] ?? ''), 'suggested' => false]
+                : \App\Services\OfferSwapFeeService::editorStateForBlock($block);
+            $block['content'] = $swapFeeState['text'];
+            $swapFeeCatalog = \App\Services\OfferSwapFeeService::catalog($pdo);
+            if (isset($swapFeeError)) {
+                foreach (['title', 'edit_status'] as $field) {
+                    if (isset($_POST[$field]) && is_string($_POST[$field])) $block[$field] = $_POST[$field];
+                }
+                foreach (['page_break_mode', 'text_align'] as $field) {
+                    if (isset($_POST[$field]) && is_string($_POST[$field])) $blockData[$field] = $_POST[$field];
+                }
+            }
+        }
 
         if (isset($ftlPriceListError)) {
             $ftlPriceListRevision = \App\Services\FtlPriceListWriteService::revision($block);
@@ -1033,6 +1057,7 @@ final class OfferController extends AbstractController
         $positionParts = \App\Services\OfferBlockEditSupplementService::position($pdo, $block, (int)$offerId);
         if ($isFreightBlock && isset($_GET['matrix_check'])) { extract(\App\Services\OfferBlockEditSupplementService::check($pdo, $freightMatrixPicker), EXTR_OVERWRITE); }
         if ($isFreightBlock && isset($_GET['matrix_preview'])) { extract(\App\Services\OfferBlockEditSupplementService::preview($pdo, (int)($freightMatrixPicker['selected_set_id'] ?? 0)), EXTR_OVERWRITE); }
+        $offerPdfOpenAllowed = \App\Tenancy\OfferPdfOpenVisibility::allowed($pdo, (int)$offerId);
         echo (new \App\Views\ViewRenderer())->render('offers/block-edit', get_defined_vars());
         exit;
     }

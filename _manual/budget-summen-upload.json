@@ -1,0 +1,90 @@
+{
+  "topic": "budget-summen",
+  "date": "2026-11-18",
+  "request": "Summenbaustein mit Sub-Budgetabteilungen (Summen-Abteilungen, eine Ebene)",
+  "tenant_scope": "Mandanten mit freigeschalteter Budgetplanung (derzeit nur Wenzel); generischer Code",
+  "status": "bereitgestellt, nicht hochgeladen, nicht ausgeführt",
+  "migration": "_database/migrations/514_budget_department_sums.sql – produktiv einzeln ausführen (4 Anweisungen), NICHT tools/migrate.php migrate",
+  "order": [
+    "Alle Dateien hochladen (Code läuft ohne Migration wie bisher)",
+    "Inhalt von 514 einzeln ausführen",
+    "Kontrolle: Einstellungen → Budgetplanung → Budget-Abteilung bearbeiten zeigt „Art“ und „Gehört zu Summe“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261118-budget-summen/ (10 überschriebene Dateien, Server-Hash = Projektstand geprüft; SHA256SUMS, LIESMICH)",
+  "tests": [
+    "tests/budget_department_sums_mariadb_test.php grün",
+    "tests/budget_department_sums_browser_test.cjs grün (1440/390)",
+    "bestehende Budget-Tests grün",
+    "Guard-Tests im Ausgangsstand identisch rot"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/BudgetAccess.php",
+      "sha256": "ec5381bae06e55d901c038895b9f32d93ce689e5010f9c7b78505baf157d343d"
+    },
+    {
+      "path": "app/Services/BudgetPlanService.php",
+      "sha256": "7d8fd57c47aca2f4e5512d5176f5bd9b0da5b35f99e2c883104124ed006a271d"
+    },
+    {
+      "path": "app/Services/BudgetSettingsService.php",
+      "sha256": "35a05d901b6aed8a8e8f271f59e5e87d884ad7408cc6756e488b06c831d267f3"
+    },
+    {
+      "path": "app/Services/BudgetReminderWorker.php",
+      "sha256": "db0c2e03a504656f535d9f58059e1a42c97f7ccc14cf954db304520db90d8b42"
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "b032eaa723d1ad15f4515c7612fb6b3b6058222888452c95d62950fd66d165dd"
+    },
+    {
+      "path": "app/Views/BudgetRenderer.php",
+      "sha256": "1da541c9049314bca40a1a13d85cf4a1835162ac0fc48d98061956d084390b2a"
+    },
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "d611f64dd4a5411e3e325c79fba60a86679b4fcea467b1f2eee0427c72414cf5"
+    },
+    {
+      "path": "app/Views/budget/settings.php",
+      "sha256": "142fc1956ab39ac1cd932b99472d59e4cf21cdad75a13b17b6d1b522b00b0d96"
+    },
+    {
+      "path": "app/Views/budget/sum.php",
+      "sha256": "2e9934e4b03d5eb3c8aa3bc722e942e3b08750536b666177d120c94e56453bd5"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "7559a757faf51b7b197f018f98afb2549f3d2077c3e097f8496a9cd627e12c4b"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.js",
+      "sha256": "27eddd6f19103fe4b21a1a660431f06faa3fe833d66cb19dfe5dad5c4c944892"
+    },
+    {
+      "path": "_database/migrations/514_budget_department_sums.sql",
+      "sha256": "286d86b515cd9f96702f08bf8273759fc944d824d752e21b1653679dd9e6516b"
+    },
+    {
+      "path": "tests/budget_department_sums_mariadb_test.php",
+      "sha256": "96d21e27bfc6c87f453c6af941629b4e40059317a5a1d1e7e10dd9f4971fab3f"
+    },
+    {
+      "path": "tests/budget_department_sums_browser_test.cjs",
+      "sha256": "9e9aac4b6973fba54ebc9e626fd5a7e2bae2459c4d34b090c7a601632e13f99a"
+    },
+    {
+      "path": "_manual/budget-summen.md",
+      "sha256": "1ae2ef0006dd2dd77f31b2282248e2fe94e73843e57414ec09eeeb9bf25de09a"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "ef25feca27236096181abffb22dd1588bc4f6d218c35d5a771f4da250c066220"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "0112360cf10d043c02946b82d6f541e33f7dbcad300e386f09aa06b3beb253c5"
+    }
+  ]
+}
