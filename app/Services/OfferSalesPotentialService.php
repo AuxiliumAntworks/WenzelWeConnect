@@ -25,6 +25,30 @@ final class OfferSalesPotentialService
         return SalesPotentialValues::normalize($input);
     }
 
+    /**
+     * Nutzerentscheidung W13 (26.11.2026): Umsatzplanung im Mandanten-Angebotsformular mit dem Mandantenrecht
+     * „Umsatzpotenzial bearbeiten“ (A2) des handelnden Benutzers; wird in der Schreibtransaktion des Formulars geprüft.
+     */
+    public static function fromTenantPost(PDO $pdo, array $post, int $tenantId): ?array
+    {
+        if (!isset($post['offer_sales_potential_present'])) return null;
+        $actor = (int)(\App\Auth\Auth::user()['id'] ?? 0);
+        if (!\App\Tenancy\TenantOfferSalesPotential::rights($pdo, $actor, $tenantId)['edit']) throw new OfferFormValidationException('sales_potential_forbidden');
+        if (!self::ready($pdo)) throw new OfferFormValidationException('sales_potential_unavailable');
+        try {
+            return self::normalize($post);
+        } catch (DomainException) {
+            throw new OfferFormValidationException('sales_potential_invalid');
+        }
+    }
+
+    /** Tenant form section (W13): shown with the tenant edit right; values as on the separate tenant page. */
+    public static function tenantFormData(PDO $pdo, array $offer, int $actor, int $tenantId): array
+    {
+        if (!self::ready($pdo) || !\App\Tenancy\TenantOfferSalesPotential::rights($pdo, $actor, $tenantId)['edit']) return ['ready'=>false];
+        return \App\Tenancy\TenantOfferSalesPotential::formData($offer);
+    }
+
     /** Older forms must not clear estimates. Validate before any offer write. */
     public static function fromPost(PDO $pdo, array $post): ?array
     {

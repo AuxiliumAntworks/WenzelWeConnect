@@ -1,0 +1,38 @@
+{
+  "topic": "grundmandant-gm3b1",
+  "date": "2026-11-26",
+  "request": "GM-3b-1: Wenzel-Werte in seine Mandantenspeicher (Entscheidungen GM-3b, 26.11.2026)",
+  "tenant_scope": "Bestandsmandant Wenzel (gemeinsamer Code); andere Mandanten unverändert",
+  "status": "provided (Projektordner) ohne Newsletter-Teil; lokal geprüft (MariaDB-Test inkl. Wiederholung, Regression ohne neue Fehler); nicht hochgeladen, Migration nicht ausgeführt",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferNumberingSettings.php",
+      "sha256": "618d52d14a3b0b3e21cdc024babc193972b80c5bd3ae7708472099849db57db7"
+    }
+  ],
+  "pending": "Newsletter-Lesezugriff für Wenzel (Newsletter-Dienst): Übergabe offen, Datei enthält eine Adresse, Datenschutzfilter",
+  "migration": {
+    "path": "_database/migrations/556_legacy_owner_values_to_tenant_stores.sql",
+    "sha256": "581196477ff095bbe2a1370fbfcabf4f63dc3f47ad0a9fa4995d865083938106",
+    "execution": "einzeln ausführen (Inhalt der Datei) – vor oder nach dem Datei-Upload möglich",
+    "data_change": "Designprofil Bestandsmandant (4 Werte angeglichen, color_card_circle ergänzt), neue Einträge tenant_newsletter_settings; vorher gesichert"
+  },
+  "docs_files": [
+    {
+      "path": "tests/support/grundmandant_gm3b_schema.sql",
+      "sha256": "310803b374a867f6b8865a87c8ec9d2d53637d22df406be98b9358e2738e5976"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md"
+    }
+  ],
+  "order": [
+    "Migration 556 einzeln ausführen",
+    "TenantOfferNumberingSettings.php hochladen",
+    "Lesend prüfen: Designprofil Wenzel ohne Ust-Zeile, Lead-Ränder 15, tenant_newsletter_settings 12 Einträge"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-grundmandant-gm3b1/"
+}

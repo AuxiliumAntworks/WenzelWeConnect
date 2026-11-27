@@ -49,7 +49,12 @@ final class CommercialStatusAnalysisService
         return ['category_code'=>$category ?? '', 'from'=>$from, 'to'=>$to, 'end'=>(new DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d'), 'date_basis'=>$basis, 'sales_contact_id'=>$salesId === '' ? '' : (string)(int)$salesId];
     }
 
-    public static function report(PDO $pdo, string $kind, array $selection): array
+    /**
+     * @param array{where:list<string>,params:array<string,mixed>,tenant:int,legacy_owner:bool,sales_ids:list<int>}|null $tenantScope
+     *        Paket C-II-d d2 (decision D7, 25.11.2026): offers of the working tenant only (TenantOfferReportScope, alias o);
+     *        sales contact filter from the tenant's customer relation (legacy owner: customer master data as before).
+     */
+    public static function report(PDO $pdo, string $kind, array $selection, ?array $tenantScope = null): array
     {
         // Validate again at the query boundary; table and column names only come from allowlists.
         $selection = self::selection($kind, $selection);
@@ -59,10 +64,20 @@ final class CommercialStatusAnalysisService
         $scopeParams = [];
         if ($selection['sales_contact_id'] !== '') {
             $salesId = (int)$selection['sales_contact_id'];
-            $ids = array_map(static fn(array $row): int => (int)$row['id'], CustomerListService::salesOptions($pdo));
+            $ids = $tenantScope !== null ? $tenantScope['sales_ids'] : array_map(static fn(array $row): int => (int)$row['id'], CustomerListService::salesOptions($pdo));
             if (!in_array($salesId, $ids, true)) { throw new InvalidArgumentException('Der gewählte Kundenbetreuer ist nicht verfügbar.'); }
-            $visible .= ' AND c.default_sales_contact_id=:analysis_sales_id';
+            if ($tenantScope !== null && !$tenantScope['legacy_owner']) {
+                $visible .= ' AND EXISTS (SELECT 1 FROM customer_tenant_relations analysis_r WHERE analysis_r.customer_id=t.customer_id AND analysis_r.tenant_id=:analysis_sales_tenant AND analysis_r.default_sales_contact_id=:analysis_sales_id)';
+                $scopeParams[':analysis_sales_tenant'] = $tenantScope['tenant'];
+            } else {
+                $visible .= ' AND c.default_sales_contact_id=:analysis_sales_id';
+            }
             $scopeParams[':analysis_sales_id'] = $salesId;
+        }
+        if ($kind === 'offers' && $tenantScope !== null) {
+            // Same visibility as the tenant offer reports ("Angebote nach Typ"); one semi-join on the primary key.
+            $visible .= ' AND t.id IN (SELECT o.id FROM offers o WHERE '.implode(' AND ', $tenantScope['where']).')';
+            $scopeParams += $tenantScope['params'];
         }
         if ($kind === 'tenders' && $selection['category_code'] !== '') {
             $categoryFilter = TenderCategoryService::filter($selection['category_code']);

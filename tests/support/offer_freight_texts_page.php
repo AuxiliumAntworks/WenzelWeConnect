@@ -39,26 +39,4 @@ $values=['content'=>$state==='empty'?'':json_encode(['blocks'=>[['type'=>'paragr
 $freightTexts=['values'=>$values,'saved'=>$values,'revision'=>'synthetic','error'=>'','draft'=>[]];
 if($state==='error'){$freightTexts['error']='Die Bausteintexte wurden inzwischen geändert. Bitte gespeicherten Stand vergleichen.';$freightTexts['saved']['content']='Parallel gespeicherte Einleitung';$freightTexts['values']['content']='Meine erhaltene Einleitung';$freightTexts['draft']=['offer_line_price'=>['1'=>'88,99'],'matrix_basis_description'=>'Erhaltene Beschreibung','offer_row_until'=>['701'=>'1']];}
 if($state==='no-matrix')$lines=$zones=$customerRows=[];
-if(isset($_GET['zone_model'])){
- // Nutzerauftrag 09.11.2026: sysadmin zone model overview from a real (SQLite) query through the service.
- $zp=new PDO('sqlite::memory:');$zp->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
- $zp->exec('CREATE TABLE freight_zone_models (id INTEGER PRIMARY KEY,country_code TEXT,name TEXT,sender_location_label TEXT,is_active INTEGER,sort_order INTEGER)');
- $zp->exec('CREATE TABLE freight_zone_model_zones (id INTEGER PRIMARY KEY,zone_model_id INTEGER,zone_number INTEGER,zone_name TEXT,sort_order INTEGER)');
- $zp->exec('CREATE TABLE freight_zone_model_plz_ranges (id INTEGER PRIMARY KEY,zone_id INTEGER,plz_from TEXT,plz_to TEXT,label TEXT,sort_order INTEGER)');
- $zp->exec("INSERT INTO freight_zone_models VALUES (23,'AT','AT_AT_8402_WERNDORF_10_6 Zonen mit sehr langem synthetischem Namen','8402 Werndorf',1,100),(24,'AT','Leeres Modell','',0,100)");
- $zp->exec("INSERT INTO freight_zone_model_zones VALUES (2,23,2,'Zone 2',20),(1,23,1,'Zone 1',10),(3,23,3,'Zone 3 ohne PLZ',30)");
- $zp->exec("INSERT INTO freight_zone_model_plz_ranges VALUES (1,1,'8000','8999','',10),(2,2,'7000','7999','PLZ 70-79',20),(3,2,'2000','2999','',10),(4,2,'2000','2999','',30)");
- $zoneMode=(string)$_GET['zone_model'];
- $zoneModelId=['full'=>23,'nolink'=>23,'empty'=>24,'none'=>0][$zoneMode];
- $freightZoneModel=\App\Services\OfferFreightZoneModelOverview::load($zp,$zoneModelId,$zoneMode!=='nolink');
-}
-if(isset($_GET['zone_sync'])){
- // Comparison with the matrix PLZ (synthetic offer 658 / set 51 / model 23) through the real service.
- require_once __DIR__.'/offer_freight_zone_sync_fixture.php';
- $sp=offer_freight_zone_sync_fixture();$sync=(string)$_GET['zone_sync'];
- if($sync==='locked')$sp->exec("UPDATE offers SET status='sent' WHERE id=658");
- if($sync==='same')$sp->exec("UPDATE freight_tariff_zone_plz_ranges SET plz_from='8010',plz_to='8055',label='PLZ 8010-8055' WHERE zone_id=322");
- $freightZoneModel=\App\Services\OfferFreightZoneModelOverview::load($sp,23,true);
- $freightZoneSync=\App\Services\OfferFreightZonePlzSync::preview($sp,658,9021,51,23)+['allowed'=>$sync!=='tenant','tariff_set_id'=>51,'error'=>$sync==='failed'?'Matrix-PLZ oder Zonenmodell wurden inzwischen geändert.':''];
-}
 require $path;

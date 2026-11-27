@@ -1,0 +1,61 @@
+{
+  "topic": "translogica-skonto-notiz",
+  "date": "2026-11-20",
+  "status": "hochgeladen (Hashabgleich 20.11.2026), nicht produktiv abgenommen",
+  "request": "Skonto trotzdem importieren, Notiz zur Firma eintragen (6 Firmen mit Skontofrist ≥ Netto-Zahlungsziel, Testlauf #19)",
+  "tenants": "alle Mandanten (gemeinsamer Code)",
+  "decisions": {
+    "mandanten": "alle",
+    "pruefregel": "Skontofrist am oder nach dem Netto-Zahlungsziel überall erlaubt (Unternehmensformular, Zahlungsziel je Angebot, Import)",
+    "notiz": "Interne Notiz (customers.internal_note), Text „Translogica-Import <Datum> (<Mandant>): Skonto … liegt nicht vor dem Netto-Zahlungsziel … – bitte in Translogica und WeConnect prüfen.“"
+  },
+  "migration": null,
+  "depends_on": [
+    "translogica-import-paket-e (hochgeladen, Hashabgleich 20.11.2026)"
+  ],
+  "order": [
+    "3 Dateien hochladen",
+    "Import-Lauf „Neu“ (zuerst Trockenlauf) je Mandant Wenzel und GlobalMind"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerPaymentTermsService.php",
+      "sha256": "a478efa9bc4db55d3af89fbb410b5fbdb6cd837a146ebcc2e5ca90db42b94cd5"
+    },
+    {
+      "path": "app/Services/TranslogicaImportWriter.php",
+      "sha256": "ff8f6c50592db27b397ac7c2b3a1383b9991773cf12e94549762a36c06cd3779"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-run.php",
+      "sha256": "56a3ccd5544a9723be3f546006b33e9628e90a22bdc659fde966d41c1b5f4083"
+    }
+  ],
+  "local_only": [
+    "tests/customer_payment_terms_service_test.php",
+    "tests/translogica_import_mariadb_test.php",
+    "tests/offer_payment_terms_override_test.php",
+    "tests/tenant_customer_payment_form_test.php",
+    "tests/support/offer_payment_terms_field_page.php",
+    "tests/offer_payment_terms_field_browser_test.js",
+    "tests/customer_payment_tenancy_browser_test.js"
+  ],
+  "backup": [
+    "../WeConnect-Sicherungen/20261120-translogica-skonto-notiz/"
+  ],
+  "tests": [
+    "tests/translogica_import_mariadb_test.php (inkl. Gegenprobe)",
+    "tests/translogica_import_change_mariadb_test.php",
+    "tests/customer_payment_terms_service_test.php",
+    "tests/offer_payment_terms_override_test.php",
+    "tests/tenant_customer_payment_form_test.php",
+    "tests/offer_payment_terms_field_browser_test.js",
+    "weitere Zahlungsziel-/Translogica-Tests",
+    "composer check"
+  ],
+  "not_checked": [
+    "tests/customer_payment_tenancy_browser_test.js (benötigt vorbereiteten lokalen Webserver, nicht ausgeführt)",
+    "Zielsystem",
+    "Lauf gegen echte Daten"
+  ]
+}

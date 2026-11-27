@@ -135,7 +135,9 @@
             group.querySelector('[data-offer-contact-empty]').hidden = entries.some(entry => entry.input.checked) || entries.length === 0;
         };
         const picker = window.WenzelCompanyPicker.mount({
-            input: search, value, kind: 'contact', label: 'Ansprechpartner hinzufügen',
+            // Nutzerauftrag 26.11.2026: kein sichtbarer Text „Ansprechpartner hinzufügen“; die Rollenüberschrift benennt das Feld,
+            // der Labeltext bleibt nur für Screenreader (Rollenname).
+            input: search, value, kind: 'contact', label: (group.querySelector('.wc-field__label')?.textContent || 'Ansprechpartner').replace(/\s*\*\s*$/, ''),
             minLength: 0, requireSelection: false,
             search: async query => entries.filter(entry => !entry.input.checked && !entry.input.disabled && entry.search.includes(query.toLocaleLowerCase('de')))
                 .map(entry => ({id: entry.input.value, name: entry.name, subline: entry.subline})),
@@ -151,6 +153,10 @@
         });
         search.placeholder = 'Name, E-Mail oder Telefon …';
         group.querySelector('[data-offer-contact-picker]').hidden = false;
+        // Nutzerauftrag 26.11.2026: Rollenüberschrift in die Kopfzeile der Livesuche, auf Höhe des Kennzeichens „Livesuche“.
+        const roleHeading = group.querySelector(':scope > .wc-field__label');
+        const pickerLabel = group.querySelector('[data-offer-contact-picker] .wc-company-picker__label');
+        if (roleHeading && pickerLabel) pickerLabel.prepend(roleHeading);
         entries.forEach(entry => {
             entry.input.addEventListener('change', refresh);
             entry.choice.querySelector('[data-offer-contact-remove]').addEventListener('click', () => {

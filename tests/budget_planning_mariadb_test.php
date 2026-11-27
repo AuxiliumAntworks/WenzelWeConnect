@@ -170,13 +170,17 @@ try {
 
     // Export
     $rows=BudgetExportService::rows('2004',$o['departments'][$d801]['totals']);
-    checkBudget(count($rows)===6 && $rows[0][0]===2004 && $rows[0][1]===4000 && $rows[0][2]===1001 && $rows[0][3]==='Umsatzerlöse Inland' && $rows[0][4]===-1500.0,'Export revenue row inverted');
-    checkBudget($rows[1][1]===4050 && $rows[2][1]===4200 && $rows[3][1]===5000 && $rows[3][4]===600.0 && $rows[5][1]===5001 && !in_array(5014,array_column($rows,1),true),'Export accounts and cost sign');
+    checkBudget(count($rows)===6 && $rows[0][0]===2004 && $rows[0][1]===4000 && $rows[0][2]===1001 && $rows[0][3]==='Umsatzerlöse Inland' && $rows[0][4]===1500.0,'Export revenue row positive (25.11.2026)');
+    checkBudget($rows[1][1]===4050 && $rows[2][1]===4200 && $rows[3][1]===5000 && $rows[3][4]===-600.0 && $rows[5][1]===5001 && !in_array(5014,array_column($rows,1),true),'Export accounts and cost sign');
     checkBudget(BudgetExportService::rows('A-1',null)[0][0]==='A-1' && BudgetExportService::rows('A-1',null)[0][4]===0.0,'Export without plan');
+    // Ergebnistabelle: Aufwendungen negativ und rot (Nutzerentscheidung 25.11.2026)
+    $html=App\Views\BudgetRenderer::resultTable('Test',$o['departments'][$d801]['totals']);
+    checkBudget(preg_match('~data-budget-total="cost:cost_sub_domestic" data-budget-negative>.*?<td class="wc-budget-num wc-budget-negative"[^>]*data-month="1">-600</td>~s',$html)===1 && preg_match('~data-budget-total="cost_total"[^>]*data-budget-negative~',$html)===1 && preg_match('~data-budget-total="revenue">.*?data-month="1">1.500</td>~s',$html)===1,'Result table: costs negative and red, revenue positive');
+    checkBudget(str_contains(App\Views\BudgetRenderer::costCell(['cost_total'=>['year'=>7200.0]]),'wc-budget-negative" data-label="Aufwendungen">-7.200<') && str_contains(App\Views\BudgetRenderer::costCell(null),'>–<'),'List cell costs negative and red');
     $file=BudgetExportService::xlsx('Importdatei',$rows);
     $zip=new ZipArchive();checkBudget($zip->open($file)===true,'xlsx opens');
     $sheet=(string)$zip->getFromName('xl/worksheets/sheet1.xml');$zip->close();@unlink($file);
-    checkBudget(str_contains($sheet,'<row r="1"><c r="A1" t="inlineStr" s="1"><is><t xml:space="preserve">Kostenstelle</t>') && str_contains($sheet,'<c r="A2"><v>2004</v></c>') && str_contains($sheet,'<c r="E2" s="2"><v>-1500.00</v></c>') && substr_count($sheet,'<row ')===7,'xlsx layout like template sheet Importdatei');
+    checkBudget(str_contains($sheet,'<row r="1"><c r="A1" t="inlineStr" s="1"><is><t xml:space="preserve">Kostenstelle</t>') && str_contains($sheet,'<c r="A2"><v>2004</v></c>') && str_contains($sheet,'<c r="E2" s="2"><v>1500.00</v></c>') && substr_count($sheet,'<row ')===7,'xlsx layout like template sheet Importdatei');
 
     // Verständigungen
     $sent=[];$deliver=function(int $tenant,MailMessage $m) use (&$sent): bool { $sent[]=[$tenant,$m]; return true; };

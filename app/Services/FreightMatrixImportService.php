@@ -41,7 +41,7 @@ final class FreightMatrixImportService
             ));
         }
         if ($setId <= 0) { throw new RuntimeException('Keine Matrix ausgewählt.'); }
-        $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
+        $setStmt = $pdo->prepare('SELECT s.* FROM freight_tariff_sets s WHERE s.id=:id LIMIT 1');
         $setStmt->execute([':id'=>$setId]);
         $set = $setStmt->fetch();
         if (!$set) { throw new RuntimeException('Matrix wurde nicht gefunden.'); }
@@ -111,38 +111,21 @@ final class FreightMatrixImportService
         if ($senderLocation === '') {
             $senderLocation = trim((string)($set['zone_model_sender_location'] ?? $set['country_scope'] ?? ''));
         }
-        $zoneModelImport = \App\Services\ZoneModelService::detectOrCreate($pdo, $setId, $validation, $createMissingZones, $senderLocation);
-        if ($textZoneLabels && (int)($zoneModelImport['zone_model_id'] ?? 0) <= 0) {
-            throw new RuntimeException('Das Textzonenmodell konnte nicht zugeordnet werden. Bitte Absendeort und die Option zum Anlegen fehlender Zonen prüfen.');
+        // Nutzerauftrag 23.11.2026: Zonen und PLZ stehen nur in der Angebotsmatrix. Kein Zonenmodell und keine
+        // Länderzonen mehr anlegen oder lesen; Name/Absendeort/Paketversand werden als Kopie an der Matrix gespeichert.
+        $zonePayload = \App\Services\ZoneModelService::payloadFromValidation($validation, $senderLocation);
+        if ($textZoneLabels && !$zonePayload) {
+            throw new RuntimeException('Die Textzonen der Importdatei konnten nicht zugeordnet werden. Bitte Land und Zonenbezeichnungen prüfen.');
         }
         $isParcelShipping = !empty($validation['metadata']['is_parcel_shipping']);
-        if ($isParcelShipping && \App\Core\DatabaseSchema::cachedHasColumn($pdo, 'freight_zone_models', 'is_parcel_shipping')) {
-            $parcelZoneModelId = (int)($zoneModelImport['zone_model_id'] ?? 0);
-            if ($parcelZoneModelId <= 0) { $parcelZoneModelId = (int)($set['zone_model_id'] ?? 0); }
-            if ($parcelZoneModelId > 0) {
-                $pdo->prepare('UPDATE freight_zone_models SET is_parcel_shipping=1, updated_by=:uid, updated_at=NOW() WHERE id=:id')
-                    ->execute([':uid'=>current_user_id(), ':id'=>$parcelZoneModelId]);
-                $zoneModelImport['parcel_shipping_marked'] = true;
-                $zoneModelImport['parcel_zone_model_id'] = $parcelZoneModelId;
-            }
-        }
-    
-        // Landbezogene Zonen sicherstellen.
-        if (!$textZoneLabels && \App\Services\FreightMatrixCatalogService::countryZonesReady() && $createMissingZones) {
-            foreach ($zoneNumbers as $zoneNumber) {
-                $pdo->prepare('INSERT INTO freight_country_zones (country_code, zone_number, zone_name, description, sort_order, created_at, updated_at)
-                    VALUES (:country,:zone_number,:zone_name,NULL,:sort_order,NOW(),NOW())
-                    ON DUPLICATE KEY UPDATE zone_name=VALUES(zone_name), sort_order=VALUES(sort_order), updated_at=NOW()')
-                    ->execute([
-                        ':country'=>$countryCode,
-                        ':zone_number'=>$zoneNumber,
-                        ':zone_name'=>'Zone '.$zoneNumber,
-                        ':sort_order'=>$zoneNumber*10,
-                    ]);
-            }
-            \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, $setId);
-        }
-    
+        \App\Services\FreightMatrixOwnership::storeZoneInfo(
+            $pdo,
+            $setId,
+            $zonePayload ? \App\Services\ZoneModelService::suggestedName($zonePayload) : '',
+            $senderLocation,
+            $isParcelShipping
+        );
+
         // Matrixzonen sicherstellen und mappen.
         $zoneMap = [];
         foreach ($zoneNumbers as $zoneNumber) {
@@ -162,6 +145,9 @@ final class FreightMatrixImportService
                     ->execute([':name'=>$textZoneLabels[$zoneNumber], ':id'=>$zoneId, ':set_id'=>$setId]);
                 // These six zones are explicitly text-based. Never retain an old PLZ match on them.
                 $pdo->prepare('DELETE FROM freight_tariff_zone_plz_ranges WHERE zone_id=:id')->execute([':id'=>$zoneId]);
+            }
+            if (!$textZoneLabels && !empty($zonePayload['zones'][$zoneNumber]['ranges'])) {
+                \App\Services\FreightMatrixOwnership::replaceZoneRanges($pdo, $zoneId, $countryCode, (array)$zonePayload['zones'][$zoneNumber]['ranges']);
             }
             $zoneMap[$zoneNumber] = $zoneId;
         }
@@ -261,10 +247,11 @@ final class FreightMatrixImportService
             'rows' => $importedRows,
             'prices' => $importedPrices,
             'replace_prices' => $replacePrices,
-            'zone_model_id' => (int)($zoneModelImport['zone_model_id'] ?? 0),
-            'zone_model_action' => (string)($zoneModelImport['action'] ?? 'none'),
+            'zone_model_id' => 0,
+            'zone_model_action' => 'none',
+            'zone_model_name' => $zonePayload ? \App\Services\ZoneModelService::suggestedName($zonePayload) : '',
             'parcel_shipping' => $isParcelShipping,
-            'parcel_shipping_marked' => !empty($zoneModelImport['parcel_shipping_marked']),
+            'parcel_shipping_marked' => $isParcelShipping,
         ];
     }
 

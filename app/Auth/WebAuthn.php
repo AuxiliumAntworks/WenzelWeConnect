@@ -12,13 +12,71 @@ namespace App\Auth;
  */
 final class WebAuthn
 {
+    /** Bisherige feste RP-ID; gilt für alle Geräte ohne gespeicherte Domain und für nicht eingetragene Hosts. */
     private const RP_ID = 'weconnect.wenzel-logistics.com';
     private const RP_NAME = 'WeConnect';
-    private const ORIGIN = 'https://weconnect.wenzel-logistics.com';
 
     public static function rpId(): string
     {
         return self::RP_ID;
+    }
+
+    /**
+     * Nutzerentscheidung 23.11.2026 (alle Mandanten): Geräte sind je Domain registriert. Die RP-ID ist der
+     * aufgerufene Host, wenn er als Einstiegs- oder Zusatzdomain eines Mandanten eingetragen ist; sonst die
+     * bisherige RP-ID. Ohne Migration 531 (Spalte rp_id) bleibt es unverändert bei der bisherigen RP-ID.
+     */
+    public static function relyingPartyId(\PDO $pdo, array $server): string
+    {
+        if (!self::domainScoped($pdo)) {
+            return self::RP_ID;
+        }
+        if (!preg_match('/^([a-z0-9.-]+?)\.?(?::443)?$/iD', (string)($server['HTTP_HOST'] ?? ''), $match)) {
+            return self::RP_ID;
+        }
+        try {
+            $host = \App\Tenancy\TenantDomain::normalize($match[1]);
+        } catch (\InvalidArgumentException) {
+            return self::RP_ID;
+        }
+        if ($host === null || $host === self::RP_ID) {
+            return self::RP_ID;
+        }
+        $sql = [];
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'app_tenants', 'entry_domain')) { $sql[] = 'SELECT 1 FROM app_tenants WHERE entry_domain=?'; }
+        if (\App\Core\DatabaseSchema::tableExists($pdo, 'tenant_domains')) { $sql[] = 'SELECT 1 FROM tenant_domains WHERE domain=?'; }
+        if (!$sql) {
+            return self::RP_ID;
+        }
+        $stmt = $pdo->prepare(implode(' UNION ALL ', $sql) . ' LIMIT 1');
+        $stmt->execute(array_fill(0, count($sql), $host));
+        return $stmt->fetchColumn() ? $host : self::RP_ID;
+    }
+
+    /** Migration 531 angewendet: Geräte und offene Geräteanträge speichern ihre RP-ID. */
+    public static function domainScoped(\PDO $pdo): bool
+    {
+        return \App\Core\DatabaseSchema::hasColumn($pdo, 'user_webauthn_credentials', 'rp_id')
+            && (!\App\Core\DatabaseSchema::tableExists($pdo, 'device_registration_requests')
+                || \App\Core\DatabaseSchema::hasColumn($pdo, 'device_registration_requests', 'rp_id'));
+    }
+
+    /**
+     * SQL-Bedingung für Geräte bzw. Anträge der angegebenen RP-ID; Bestand ohne rp_id gehört zur bisherigen RP-ID.
+     * @return array{0:string,1:list<string>}
+     */
+    public static function rpCondition(\PDO $pdo, string $rpId, string $alias = ''): array
+    {
+        if (!self::domainScoped($pdo)) {
+            return ['1=1', []];
+        }
+        return ['COALESCE(NULLIF(' . $alias . 'rp_id,\'\'),?)=?', [self::RP_ID, $rpId]];
+    }
+
+    /** Wert für die Spalte rp_id: die bisherige RP-ID wird wie im Bestand als NULL gespeichert. */
+    public static function storedRpId(string $rpId): ?string
+    {
+        return $rpId === self::RP_ID ? null : $rpId;
     }
 
     public static function newChallenge(): string
@@ -26,15 +84,16 @@ final class WebAuthn
         return self::base64url(random_bytes(32));
     }
 
-    public static function buildRegistrationOptions(array $user, array $excludeCredentialIds, string $challenge): array
+    public static function buildRegistrationOptions(array $user, array $excludeCredentialIds, string $challenge, ?string $rpId = null): array
     {
+        $rpId ??= self::RP_ID;
         $exclude = [];
         foreach ($excludeCredentialIds as $rawId) {
             $exclude[] = ['id' => self::base64url((string)$rawId), 'type' => 'public-key'];
         }
 
         return [
-            'rp' => ['id' => self::RP_ID, 'name' => self::RP_NAME],
+            'rp' => ['id' => $rpId, 'name' => self::RP_NAME],
             'user' => [
                 'id' => self::base64url((string)$user['id']),
                 'name' => (string)($user['username'] ?? $user['email'] ?? ''),
@@ -65,15 +124,16 @@ final class WebAuthn
         ];
     }
 
-    public static function buildAuthenticationOptions(array $allowCredentialIds, string $challenge): array
+    public static function buildAuthenticationOptions(array $allowCredentialIds, string $challenge, ?string $rpId = null): array
     {
+        $rpId ??= self::RP_ID;
         $allow = [];
         foreach ($allowCredentialIds as $rawId) {
             $allow[] = ['id' => self::base64url((string)$rawId), 'type' => 'public-key'];
         }
 
         return [
-            'rpId' => self::RP_ID,
+            'rpId' => $rpId,
             'challenge' => $challenge,
             'timeout' => 60000,
             'userVerification' => 'required',
@@ -84,8 +144,9 @@ final class WebAuthn
     /**
      * @return array{credentialId:string,publicKeyPem:string,signCount:int,aaguid:?string}
      */
-    public static function verifyRegistration(array $credential, string $expectedChallenge): array
+    public static function verifyRegistration(array $credential, string $expectedChallenge, ?string $rpId = null): array
     {
+        $rpId ??= self::RP_ID;
         $clientDataJSON = self::base64urlDecode((string)($credential['response']['clientDataJSON'] ?? ''));
         $clientData = json_decode($clientDataJSON, true);
         if (!is_array($clientData)) {
@@ -94,7 +155,7 @@ final class WebAuthn
         if (($clientData['type'] ?? '') !== 'webauthn.create') {
             throw new \RuntimeException('Unerwarteter WebAuthn-Typ.');
         }
-        self::verifyChallengeAndOrigin($clientData, $expectedChallenge);
+        self::verifyChallengeAndOrigin($clientData, $expectedChallenge, $rpId);
 
         $attestationObject = self::base64urlDecode((string)($credential['response']['attestationObject'] ?? ''));
         $attestation = (new Cbor($attestationObject))->decode();
@@ -104,7 +165,7 @@ final class WebAuthn
 
         $parsed = self::parseAuthData((string)$attestation['authData'], true);
 
-        if ($parsed['rpIdHash'] !== hash('sha256', self::RP_ID, true)) {
+        if ($parsed['rpIdHash'] !== hash('sha256', $rpId, true)) {
             throw new \RuntimeException('RP-ID stimmt nicht überein.');
         }
         if (!$parsed['userPresent']) {
@@ -128,8 +189,9 @@ final class WebAuthn
     /**
      * @return array{signCount:int}
      */
-    public static function verifyAssertion(array $credential, string $expectedChallenge, string $publicKeyPem, int $storedSignCount): array
+    public static function verifyAssertion(array $credential, string $expectedChallenge, string $publicKeyPem, int $storedSignCount, ?string $rpId = null): array
     {
+        $rpId ??= self::RP_ID;
         $clientDataJSON = self::base64urlDecode((string)($credential['response']['clientDataJSON'] ?? ''));
         $clientData = json_decode($clientDataJSON, true);
         if (!is_array($clientData)) {
@@ -138,13 +200,13 @@ final class WebAuthn
         if (($clientData['type'] ?? '') !== 'webauthn.get') {
             throw new \RuntimeException('Unerwarteter WebAuthn-Typ.');
         }
-        self::verifyChallengeAndOrigin($clientData, $expectedChallenge);
+        self::verifyChallengeAndOrigin($clientData, $expectedChallenge, $rpId);
 
         $authData = self::base64urlDecode((string)($credential['response']['authenticatorData'] ?? ''));
         $signature = self::base64urlDecode((string)($credential['response']['signature'] ?? ''));
         $parsed = self::parseAuthData($authData, false);
 
-        if ($parsed['rpIdHash'] !== hash('sha256', self::RP_ID, true)) {
+        if ($parsed['rpIdHash'] !== hash('sha256', $rpId, true)) {
             throw new \RuntimeException('RP-ID stimmt nicht überein.');
         }
         if (!$parsed['userPresent']) {
@@ -170,14 +232,14 @@ final class WebAuthn
         return ['signCount' => $parsed['signCount']];
     }
 
-    private static function verifyChallengeAndOrigin(array $clientData, string $expectedChallenge): void
+    private static function verifyChallengeAndOrigin(array $clientData, string $expectedChallenge, string $rpId): void
     {
         $challenge = (string)($clientData['challenge'] ?? '');
         if (!hash_equals($expectedChallenge, $challenge)) {
             throw new \RuntimeException('Challenge stimmt nicht überein.');
         }
         $origin = (string)($clientData['origin'] ?? '');
-        if ($origin !== self::ORIGIN) {
+        if ($origin !== 'https://' . $rpId) {
             throw new \RuntimeException('Herkunft (Origin) stimmt nicht überein: ' . $origin);
         }
     }

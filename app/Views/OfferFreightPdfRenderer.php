@@ -67,7 +67,7 @@ final class OfferFreightPdfRenderer
             $blockData['freight_matrix_basis_pallet_length_cm'] ?? '',
             $blockData['freight_matrix_basis_pallet_width_cm'] ?? ''
         );
-        $basisHeight = \App\Services\FreightMatrixFormatService::palletHeightLabel($blockData['freight_matrix_basis_pallet_height_cm'] ?? '');
+        $basisHeight = \App\Services\FreightMatrixFormatService::basisPalletHeightLabel($blockData);
         $basisStackable = \App\Services\FreightMatrixFormatService::stackableLabel($blockData['freight_matrix_basis_stackable'] ?? '');
         $basisWeightFrom = trim((string)($blockData['freight_matrix_basis_weight_from'] ?? ''));
         $basisWeightTo = trim((string)($blockData['freight_matrix_basis_weight_to'] ?? ''));

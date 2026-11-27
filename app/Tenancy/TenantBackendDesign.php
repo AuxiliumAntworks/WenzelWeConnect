@@ -8,10 +8,11 @@ use DomainException;
 use PDO;
 
 /**
- * User decision 09.11.2026: in the backend of a further tenant (not the legacy owner) header, footer, colours, logos and
- * favicon follow that tenant's design profile (base profile + own values, as in WeMail). Presentation only: no rights,
- * releases or business values. The legacy owner, requests without tenant context and design previews (an active
- * TenantDesignParameterContext) keep their previous values.
+ * User decision 09.11.2026: in the backend of a tenant header, footer, colours, logos and favicon follow that tenant's
+ * design profile (base profile + own values, as in WeMail). Presentation only: no rights, releases or business values.
+ * Grundmandant GM-3b-2 (26.11.2026): this applies to the legacy owner as well (its profile carries the values in effect
+ * before). Requests without tenant context and design previews (an active TenantDesignParameterContext) keep their
+ * previous values.
  */
 final class TenantBackendDesign
 {
@@ -24,7 +25,7 @@ final class TenantBackendDesign
     {
         if (TenantDesignParameterContext::active() || !TenantDesignParameters::enabled()) return null;
         $context = TenantRequestContext::current();
-        if ($context === null || $context['legacy_owner']) return null;
+        if ($context === null) return null;
         $tenant = (int)$context['tenant'];
         if (!array_key_exists($tenant, self::$memo)) self::$memo[$tenant] = self::load(Database::pdo(), $tenant, (string)$context['name']);
         return self::$memo[$tenant];

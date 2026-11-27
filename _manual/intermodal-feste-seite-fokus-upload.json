@@ -1,0 +1,30 @@
+{
+  "topic": "intermodal-feste-seite-fokus",
+  "date": "2026-11-26",
+  "request": "Bereich „Feste Adresse in der Tabelle“ mehr abheben",
+  "decisions": "Globale Komponente wc-focus-surface (hellblau, blauer Rahmen, kräftiger linker Rand) je Relation; Ausnahme von „höchstens ein Fokusbereich“ in _docs/grafik-und-designregeln.md dokumentiert – Nutzerantwort 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-seite-ausgegraut (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Beide Dateien hochladen",
+    "Kontrolle: Ausgabe „Tabelle“ → Bereich „Feste Adresse in der Tabelle“ hellblau hervorgehoben"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-feste-seite-fokus/",
+  "tests": [
+    "intermodal_relation_extension_test.php, intermodal_pdf_fixed_slot_test.php: grün",
+    "4 Intermodal-Browsertests grün",
+    "Editor 1440/390 visuell geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "9e7af73803fb68c057c2f2462f0a5a8c25896a823055e5c3e0b3278986b0f55b"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "7bc5c73fadabf26acf6d30c3fad044735836481caa19a7b494af1e2133f476a1"
+    }
+  ]
+}

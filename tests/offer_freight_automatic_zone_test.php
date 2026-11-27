@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Exercise the real request handler. Catalog/storage collaborators are isolated;
 // freight_matrix_europallet_storage_test.php covers real model creation/reuse.
 namespace App\Core {
-    final class DatabaseSchema { public static function cachedTableExists(\PDO $pdo, string $table): bool { return true; } }
+    final class DatabaseSchema { public static function cachedTableExists(\PDO $pdo, string $table): bool { return true; } public static function cachedHasColumn(\PDO $pdo, string $table, string $column): bool { return false; } }
 }
 namespace App\Services {
     function current_user_id(): int { return 1; }

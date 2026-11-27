@@ -1,0 +1,67 @@
+{
+  "topic": "leistungsbeschreibung-editorjs",
+  "date": "2026-11-25",
+  "request": "Beschreibung der Leistungen mit Editor.js (Folge zu leistung-abholadresse-variablen)",
+  "decisions": "Editor.js mit Variablenauswahl in Einstellungen → Leistungen (Feld „Beschreibung“) und im Angebot (Zusatzleistungen/Zuschläge/Leistungen, Feld „Beschreibender Text“, auch neue Zeilen); Variablenauswahl = alle Angebotstext-Variablen plus Abholadresse – Nutzerantworten 25.11.2026. Technisch ausgenommen: {pdf_pagebreak} und die zwei Unterschriftsgrafik-Variablen (wirken in Tabellenzellen nicht)",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Leistungskatalog, Angebotseditor und beide PDF-Pfade)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Dateien hochladen",
+    "Einstellungen → Leistungen und einen Zusatzleistungen-Baustein normal neu laden: Editor mit „{ } Variablen“ sichtbar",
+    "Angebots-PDF prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-leistungsbeschreibung-editorjs/ (8 Dateien = Serverstand per Hash, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "offer_service_destination_variables_test.php: grün (inkl. Normalisierung leerer Editor, Variablenauswahl, Angebotsvariablen im PDF)",
+    "tenant_offer_pdf_service_destination_variables_test.php: grün (inkl. Editor.js-Beschreibung)",
+    "service_description_editor_browser_test.js: grün auf 1440/390 px (Einstellungen: Variablen, Speichern/Neuladen, Leeren; Angebot: Bestand, Katalog, neue Zeile, Senden)",
+    "123 Leistungs-/PDF-Tests: keine Abweichung zum Ausgangsstand (38 rot auch im unveränderten Projektordner)",
+    "Klartext → Editor-Absatz im PDF pixelgleich",
+    "check-class-imports: grün"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/service-options/row.php",
+      "sha256": "dc09ce55e91ab395aec2789e292a233507521439d796e332928c27917f555b0a"
+    },
+    {
+      "path": "app/Views/offers/service-options/edit-form.php",
+      "sha256": "4951f8e02273e425bdbfd9f0a16ecf00ed95a42a4e17715992ba672d8b9cd6fc"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "ae74e3ef28b0ff7837e469eb20b019d24c899d6509f437e480243ca3881328a7"
+    },
+    {
+      "path": "app/Services/OfferServicesSettingsService.php",
+      "sha256": "e7c858ecb46728e2805645b26448000b5ef918af83dc78e230b89785876f2a80"
+    },
+    {
+      "path": "app/Services/OfferServiceOptionsService.php",
+      "sha256": "738640011e6f1ccc7edd946c9e909a0d7d6a2b11108dec2e688e78b9f30b8583"
+    },
+    {
+      "path": "app/Services/OfferAdditionalTransitService.php",
+      "sha256": "ddda18d5025fa4ca3a2b95986b6a9f0058fb73a15822bf8ef0ac97b5d65d7958"
+    },
+    {
+      "path": "public/assets/admin/offer-service-options.js",
+      "sha256": "e8deda98abc5c5ed0c1a72dba41183811bd93c237ce2f33d699ff58fb6a20715"
+    },
+    {
+      "path": "app/Services/OfferServiceDestinationVariables.php",
+      "sha256": "34d39baf42c1f739d6d76d441a011cced5b6483b498e5c73a62e6f1b28948bbd"
+    }
+  ],
+  "not_uploaded": [
+    "tests/offer_service_destination_variables_test.php",
+    "tests/tenant_offer_pdf_service_destination_variables_test.php",
+    "tests/service_description_editor_browser_test.js",
+    "tests/support/service_description_editor_page.php",
+    "_manual/leistungsbeschreibung-editorjs-upload.json",
+    "_manual/leistung-abholadresse-variablen.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/leistung-abholadresse-variablen-20261125/"
+  ]
+}

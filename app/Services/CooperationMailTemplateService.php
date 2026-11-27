@@ -18,7 +18,17 @@ final class CooperationMailTemplateService
             '{customer.name}'=>(string)$o['customer_name'],
             '{customer.salutation_formal}'=>OfferTextVariableService::salutationFormal($o,false),
             '{user.name}'=>(string)($u['name']??''),'{user.email}'=>(string)($u['email']??''),
+            '{mandant.name}'=>self::tenantName($data),
         ]);
+    }
+
+    /** Firmenname der Mandantenzentrale des Kooperationsmandanten (Nutzerauftrag 25.11.2026). */
+    private static function tenantName(array $data): string
+    {
+        $tenant=(int)($data['tenant']??0);
+        if($tenant<1)return '';
+        try{return (string)(MailCompanyVariableService::values(\App\Core\Database::optionalPdo(),['tenant_id'=>$tenant],$tenant)['{company.name}']??'');}
+        catch(\Throwable $error){error_log('Cooperation tenant name failed: '.$error->getMessage());return '';}
     }
 
     public static function defaults(PDO $pdo,array $data): array

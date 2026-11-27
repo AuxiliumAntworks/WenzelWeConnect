@@ -1,7 +1,7 @@
 {
   "topic": "translogica-import-vorbereitung",
   "date": "2026-11-19",
-  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 526 nicht ausgeführt",
+  "status": "hochgeladen (Ist-Prüfung 21.11.2026: Server-Hash = lokal), Migration 526 angewendet (Kundenart intercompany vorhanden); nicht produktiv abgenommen",
   "request": "Vorbereitung echter Translogica-Import: Rubrik „Unstrittig“ um Name/Zahlung aus TL erweitern; Kundenart Intercompany",
   "decisions": {
     "unstrittig": "Firmenname und Zahlungsziel/Skonto aus TL gelten als regelkonform (TL überschreibt) → Lauf 12 nachgespielt: Unstrittig 195 statt 132, Ändern 168 statt 231",
@@ -37,5 +37,6 @@
     "tests/translogica_sync_change_list_test.php"
   ],
   "checks": "Migration 526 isoliert gegen Produktivschema customer_types zweimal ausgeführt; Lauf-12-Replay alt/neu: 63 Zeilen von Ändern nach Unstrittig, sonst identisch",
-  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-unstrittig-erweitert/ (Hashgleichheit geprüft); Migration 526 nur additiv (keine Datensicherung nötig)"
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-vies-schreibweise/server-vor-unstrittig-erweitert/ (Hashgleichheit geprüft); Migration 526 nur additiv (keine Datensicherung nötig)",
+  "status_vorher": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 526 nicht ausgeführt"
 }

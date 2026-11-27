@@ -1,0 +1,68 @@
+{
+  "topic": "angebot-vorbelegung-benutzer",
+  "date": "2026-11-26",
+  "request": "Vorbelegung von Angebotseinstellungen je Benutzer und Mandant (z. B. Klaus Kurzmann/WeCombi: Innendienst + Disponent, PDF nur Innendienst, Funktionen aus)",
+  "tenant_scope": "Alle Mandanten, generisch je Benutzer und Mandant (Wenzel- und Mandantenpfad); ohne gespeicherte Vorbelegung bisheriges Verhalten",
+  "status": "uploaded + Migration 554 ausgeführt (lesend bestätigt 26.11.2026: Server-Hash der 5 Dateien gleich, Tabelle user_offer_defaults vorhanden); Profilansicht durch Folgepaket profil-bereiche-zuklappen ersetzt; produktive Abnahme offen",
+  "upload_files": [
+    {
+      "path": "app/Services/UserOfferDefaultsService.php",
+      "sha256": "29c13bde06482aba70107939e06bb26141ab6cc1973986ad11ab96242ab276bb"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "e6b7ad72e2fae9440006fe4922af02a5ba3b6e58ca9cfb0a72c26f2e2463aec8"
+    },
+    {
+      "path": "app/Services/OfferContactPdfDefaults.php",
+      "sha256": "945b77e16302ce5d286cc9834c7471398426fd2a05c3453b3001042c987b0cb6"
+    },
+    {
+      "path": "app/Services/UserProfileService.php",
+      "sha256": "9a8ab498430860963fc4990987c3ca7bf28572548bfe90a33ceb5325c8413e25"
+    },
+    {
+      "path": "app/Http/Controller/UserAdministrationController.php",
+      "sha256": "82e004b3132f7ccf5fffede857ada13c22c7468f402bef00a12523da2e416997"
+    },
+    {
+      "path": "app/Views/users/profile.php",
+      "sha256": "e8b9a6aeb59ca6d035784432e398a91e5afee5cd754c7f2da829eff51b4d8ecb"
+    },
+    {
+      "path": "app/Views/users/profile-offer-defaults.php",
+      "sha256": "193be05aad0762fbb7faaae51495c4cca1181094b69011cac081b89de365084b"
+    },
+    {
+      "path": "public/assets/admin/user-offer-defaults.js",
+      "sha256": "fc19e353a703b17ce21369175c0a4e8f745a6e0f284a0e8a25c713ce45bb661c"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/554_user_offer_defaults.sql",
+    "sha256": "e1a8032bed45285fd206072fd059eb8c151915c47a8d72596387ed48028517bf",
+    "execution": "einzeln ausführen (Inhalt der Datei), nicht tools/migrate.php migrate",
+    "data_change": "keine; neue leere Tabelle user_offer_defaults"
+  },
+  "docs_files": [
+    {
+      "path": "tests/user_offer_defaults_mariadb_test.php",
+      "sha256": "5ac1ce0ede4b9f55546eb630ca8f6fe6a6e76593df3fccb60758ede96f05e897"
+    },
+    {
+      "path": "_manual/angebot-vorbelegung-benutzer.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_manual/nachweise/angebot-vorbelegung-benutzer-20261126/"
+    }
+  ],
+  "order": [
+    "Migration 554 hochladen und einzeln ausführen; lesend prüfen: Tabelle user_offer_defaults vorhanden",
+    "Die 8 upload_files hochladen (Code arbeitet ohne Tabelle unverändert)",
+    "Abnahme: /system/profile → Vorbelegung für neue Angebote; Mandant aktivieren, Rollen/PDF wählen, speichern; Neues Angebot im Mandanten prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-angebot-vorbelegung-benutzer/"
+}

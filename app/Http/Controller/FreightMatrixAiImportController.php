@@ -45,6 +45,8 @@ final class FreightMatrixAiImportController extends AbstractController
                 if($bytes===false)throw new RuntimeException('Die hochgeladene Datei konnte nicht gelesen werden.',422);
                 if($isImage)$imageBytes=$bytes;else $post['excel_matrix_data']=$bytes;
             }
+            // Frachttabelle aus dem Generator (Nutzerauftrag 25.11.2026): Angabenblock über der Tabelle vor der Erkennung entfernen.
+            $post['excel_matrix_data']=\App\Services\FreightTableHeaderBlock::strip($post['excel_matrix_data']);
             if(array_key_exists('freight_destination_country',$_POST)) $post['freight_destination_country']=\App\Services\OfferFreightImportCountry::fromPost($_POST);
             $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]=$post;
             $basis=FreightMatrixImportSelection::fromRequest($post);

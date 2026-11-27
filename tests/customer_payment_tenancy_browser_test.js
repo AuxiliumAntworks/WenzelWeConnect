@@ -47,10 +47,10 @@ const {chromium}=require('playwright');
   assert.ok(page.url().includes('payment_tenant=2'));
   await page.locator('[data-payment-tenant="1"]').click();assert.equal(await page.locator('[name=payment_terms_days]').inputValue(),'30');
   await page.locator('[data-payment-tenant="2"]').click();
-  await page.locator('[name="payment_discount_days[]"]').fill('70');
+  await page.locator('[name="payment_discount_days[]"]').fill('70');await page.locator('[name="payment_discount_percent[]"]').fill('0');
   await page.getByRole('button',{name:'Speichern',exact:true}).click();
   await page.getByRole('tab',{name:'Finanzen',exact:true}).click();
-  assert.ok((await page.locator('body').innerText()).includes('Skontofrist muss vor'));
+  assert.ok((await page.locator('body').innerText()).includes('Prozentsatz muss größer als 0'));
   assert.equal(await page.locator('[name="payment_discount_days[]"]').inputValue(),'70','Invalid tier preserved');
   await page.screenshot({path:'/private/tmp/weconnect-payment-tenancy-20261007/payment-validation.png',fullPage:true});
   // Reload saved profile, and return synthetic fixture to the starting stand.

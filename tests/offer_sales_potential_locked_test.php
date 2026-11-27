@@ -71,5 +71,8 @@ verify(trim($renderer->render('offers/sales-potential-summary',['o'=>$read(),'ca
 $controller=file_get_contents(__DIR__.'/../app/Http/Controller/OfferSalesPotentialController.php');
 verify(strpos($controller,'\\csrf_check();')<strpos($controller,'$service->save('),'CSRF checked before write');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-verify(substr_count($routes,"['offers.view','offers.edit','offers.sales_potential']")>=2,'Explicit read and write route permissions');
+// Decision A2 (26.11.2026): routes carry the base permissions; the legacy sales potential permission is checked in the service.
+verify(substr_count($routes,"'/system/offers/sales-potential', [\\App\\Http\\Controller\\TenantOfferSalesPotentialController::class, 'edit'], ['offers.view','offers.edit'], tenantReady: true")===2,'Explicit read and write route permissions');
+$editService=file_get_contents(__DIR__.'/../app/Services/OfferSalesPotentialEditService.php');
+verify(str_contains($editService,'OfferSalesPotentialAccess::allowed()') && str_contains($editService,"if (!self::allowed()) throw new DomainException"),'Legacy sales potential permission checked before read and write');
 echo "Locked offer planning: status/sent locks preserved, whitelist persistence, permissions, invalid/hidden/missing offers passed.\n";

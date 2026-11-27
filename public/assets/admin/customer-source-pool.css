@@ -1,0 +1,22 @@
+/* Systemadressen / Systemansprechpartner im Unternehmen (Adresspool, Paket 3, Designfreigabe 23.11.2026). */
+.wc-source-pool { margin-top: var(--wc-gap-section, 24px); }
+.wc-source-pool__counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.wc-source-pool__flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.wc-source-pool td[data-label="Status"] .wc-badge { white-space: nowrap; }
+.wc-source-pool__more { display: flex; justify-content: center; padding: var(--wc-gap-block, 16px) 0 0; }
+@media (max-width: 1000px) {
+  /* Als Karte: Umsatz und Aktionen wie die übrigen Felder linksbündig. */
+  .wc-source-pool .wc-table--responsive td.uk-text-right { text-align: left !important; }
+  .wc-source-pool .wc-table--responsive td .w-table-actions { justify-content: flex-start; }
+}
+/* Hinweis „Prüfung erforderlich“ / „Abgleich offen“ unter dem Seitenkopf (Paket 4a, Designfreigabe 23.11.2026). */
+.wc-source-review { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: var(--wc-gap-block, 16px); }
+.wc-source-review__text { flex: 1 1 420px; min-width: 0; }
+.wc-source-review__text p { margin: 4px 0 0; }
+.wc-source-review__action { flex: 0 0 auto; margin: 0; }
+@media (max-width: 640px) { .wc-source-review__action, .wc-source-review__action .wc-button { width: 100%; } }
+/* Hinweise Hauptadresse ↔ Translogica/VIES im Reiter Adressen (Paket 4b, Entwurf Paket 3). */
+.wc-source-hint__compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 8px; }
+.wc-source-hint--action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.wc-source-hint__action { margin: 0; }
+@media (max-width: 640px) { .wc-source-hint__compare { grid-template-columns: 1fr; } .wc-source-hint__action, .wc-source-hint__action .wc-button { width: 100%; } }

@@ -92,6 +92,8 @@ final class LeadCalendarActionController
             redirect(\App\Tenancy\LeadRequestContext::url('/system/leads/show?id='.$leadId.'&calendar_recreated=1'));
         } catch (Throwable $exception) {
             try {
+                // Only a lead of the authorized request tenant may be marked (Fachbereich Leads, 25.11.2026).
+                \App\Tenancy\LeadRequestContext::access($pdo)?->requireRecord($leadId,true);
                 \App\Services\LeadCalendarMutation::execute($pdo,current_user_id(),$leadId,'UPDATE leads SET outlook_sync_status="error",outlook_sync_error=:error WHERE id=:lead_id',[':error'=>mb_substr($exception->getMessage(),0,2000),':lead_id'=>$leadId]);
             } catch (Throwable $ignored) {
             }

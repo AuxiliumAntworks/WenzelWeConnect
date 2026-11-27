@@ -6,7 +6,7 @@ use DomainException;
 
 /**
  * Erweiterte Relationsdaten des Intermodal-Bausteins (Nutzerauftrag 05.11.2026):
- * Variante Direkt/Neutral, Lademittel, Preisvarianten (Gewicht × Fixplatz × Zustand), vice versa,
+ * Variante Direkt/Neutral, Lademittel, Preisvarianten (Gewicht × Fixplatz × Zustand × Lademitteltausch), vice versa,
  * ADR mit Zuschlag, Fixplätze je Werktag, enthaltene Leistungen, Ladungssicherung,
  * Besonderheiten und Regellaufzeit.
  *
@@ -17,10 +17,26 @@ final class IntermodalRelationData
 {
     public const VARIANTS=['direct'=>'Direkt','neutral'=>'Neutral'];
     public const LOAD_STATES=['loaded'=>'load','empty'=>'empty','na'=>'k. A.'];
+    /** Lademitteltausch je Preis (Nutzerauftrag 26.11.2026); Bestandspreise ohne Angabe gelten als „k. A.“. */
+    public const PALLET_EXCHANGES=['na'=>'k. A.','with'=>'mit Lademitteltausch','without'=>'ohne Lademitteltausch'];
     public const DAYS=['mon'=>'Mo','tue'=>'Di','wed'=>'Mi','thu'=>'Do','fri'=>'Fr'];
     public const SLOT_DIRECTIONS=['export'=>'Export','import'=>'Import'];
     public const ADR_UNITS=['percent'=>'%','eur_per_unit'=>'€ je Lademittel'];
     public const ADR_DISPLAYS=['surcharge'=>'Zuschlagsbetrag je Preis','total'=>'Endpreis inkl. ADR'];
+    /** Ausgabe im PDF je Baustein (Nutzerauftrag 26.11.2026): „Tabelle“ nur bei Direkt, Standard „Detail je Relation“. */
+    public const PDF_LAYOUTS=['detail'=>'Detail je Relation','table'=>'Tabelle'];
+    /**
+     * Mengen je Preiszeile für die PDF-Tabelle, optionale ganze Zahlen (Nutzerauftrag 26.11.2026; zunächst je Relation,
+     * seit Runde 6 je Preiszeile – gespeicherte Relationswerte gelten beim Lesen als Vorbelegung aller Preiszeilen).
+     */
+    public const SHIPMENT_FIELDS=['pallets_per_shipment'=>'Paletten pro Sendung','packages_per_shipment'=>'Packungen pro Sendung','planned_shipments'=>'Geplante Sendungen'];
+    /** Empfänger je Preiszeile (Freitext, Nutzerentscheidung 26.11.2026), nur für die PDF-Tabelle. */
+    public const RECIPIENT_FIELDS=['recipient_name'=>'Empfänger','recipient_zip'=>'PLZ','recipient_city'=>'Ort','recipient_country'=>'Land'];
+    /**
+     * Feste Seite je Relation in der PDF-Tabelle (Nutzerentscheidung 26.11.2026): „sender“ = Abholadresse als Zeile vor der
+     * Tabelle, Spalte „Empfänger“; „recipient“ = Zustelladresse als Zeile unter der Tabelle, Spalte „Absender“.
+     */
+    public const TABLE_FIXED_SIDES=['sender'=>'Absender','recipient'=>'Empfänger'];
     public const MAX_PRICES=12;
     /** Gewicht je Preis als Freitext (Nutzerauftrag 10.11.2026), z. B. „bis 24 t“. */
     public const MAX_WEIGHT=60;
@@ -39,6 +55,24 @@ final class IntermodalRelationData
         return $raw==='neutral' ? 'neutral' : 'direct';
     }
 
+    public static function pdfLayout(array $data): string
+    {
+        return ($data['pdf_layout'] ?? '')==='table' ? 'table' : 'detail';
+    }
+
+    public static function pdfLayoutFromPost(array $post, array $data): string
+    {
+        $raw=$post['intermodal_pdf_layout'] ?? null;
+        if (!is_string($raw)) { return self::pdfLayout($data); }
+        return $raw==='table' ? 'table' : 'detail';
+    }
+
+    /** Tabelle nur bei Direkt; bei Neutral bleibt die gespeicherte Wahl erhalten, gedruckt wird Detail. */
+    public static function usesPdfTable(array $data): bool
+    {
+        return self::variant($data)==='direct' && self::pdfLayout($data)==='table';
+    }
+
     /** Neue Felder einer Relation aus dem Formular; ungültige Strukturen werden verworfen. */
     public static function fromPost(array $row): array
     {
@@ -52,6 +86,9 @@ final class IntermodalRelationData
             // „Fixplatz im PDF“ je Relation (Nutzerauftrag 10.11.2026); vor der Umstellung geöffnete Formulare senden
             // das Feld nicht und behalten die bisherige Ausgabe mit Fixplatz.
             'pdf_fixed_slot'=>array_key_exists('pdf_fixed_slot',$row) ? self::flag($row['pdf_fixed_slot']) : '1',
+            // „Lademitteltausch im PDF“ je Relation (Nutzerauftrag 26.11.2026), Standard ein; ältere Formulare senden das Feld nicht.
+            'pdf_pallet_exchange'=>array_key_exists('pdf_pallet_exchange',$row) ? self::flag($row['pdf_pallet_exchange']) : '1',
+            'table_fixed_side'=>self::fixedSide($row),
             'adr_text'=>$text($row['adr_text'] ?? '',500),
             'adr_surcharge'=>$text($row['adr_surcharge'] ?? '',40),
             'adr_unit'=>isset(self::ADR_UNITS[$row['adr_unit'] ?? '']) ? (string)$row['adr_unit'] : 'percent',
@@ -67,18 +104,24 @@ final class IntermodalRelationData
         if (array_key_exists('pdf_features',$row)) { $relation['pdf_features']=self::flag($row['pdf_features']); }
         // Vor der Umstellung geöffnete Formulare senden nur den bisherigen Positionspreis.
         $rawPrices=$row['prices'] ?? null;
-        if (!is_array($rawPrices) && $text($row['price'] ?? '',40)!=='') { $rawPrices=[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>$row['price']]]; }
-        foreach (array_slice(is_array($rawPrices)?array_values($rawPrices):[],0,self::MAX_PRICES+1) as $price) {
+        if (!is_array($rawPrices) && $text($row['price'] ?? '',40)!=='') { $rawPrices=[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>$row['price']]]; }
+        // Zwischenzeilen der PDF-Tabelle (Nutzerauftrag 26.11.2026): im Formular zwischen den Preisen, gespeichert als
+        // Anzahl der Preise davor; die Preisliste selbst bleibt unverändert.
+        $relation['table_separators']=[];
+        foreach (array_slice(is_array($rawPrices)?array_values($rawPrices):[],0,self::MAX_PRICES*2+1) as $price) {
             if (!is_array($price)) { continue; }
+            if (self::flag($price['separator'] ?? '0')==='1') { $relation['table_separators'][]=count($relation['prices']); continue; }
             $amount=$text($price['price'] ?? '',40);
             if ($amount==='') { continue; }
             $relation['prices'][]=[
                 'weight'=>$text($price['weight'] ?? '',self::MAX_WEIGHT),
                 'fixed_slot'=>self::flag($price['fixed_slot'] ?? '0'),
                 'load_state'=>isset(self::LOAD_STATES[$price['load_state'] ?? '']) ? (string)$price['load_state'] : 'na',
+                'pallet_exchange'=>self::palletExchange($price),
                 'price'=>$amount,
-            ];
+            ]+self::priceExtrasFromPost($price,$row,$text);
         }
+        $relation['table_separators']=self::separators($relation['table_separators'],count($relation['prices']));
         $slots=is_array($row['fixed_slots'] ?? null) ? $row['fixed_slots'] : [];
         foreach (self::DAYS as $day=>$label) {
             foreach (self::SLOT_DIRECTIONS as $direction=>$directionLabel) {
@@ -109,11 +152,12 @@ final class IntermodalRelationData
                     'weight'=>is_scalar($price['weight'] ?? null) ? trim((string)$price['weight']) : '',
                     'fixed_slot'=>self::flag($price['fixed_slot'] ?? '0'),
                     'load_state'=>isset(self::LOAD_STATES[$price['load_state'] ?? '']) ? (string)$price['load_state'] : 'na',
+                    'pallet_exchange'=>self::palletExchange($price),
                     'price'=>trim((string)$price['price']),
-                ];
+                ]+self::priceExtrasView($price,$relation);
             }
         } elseif (trim((string)($relation['price'] ?? ''))!=='') {
-            $prices[]=['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>trim((string)$relation['price'])];
+            $prices[]=['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>trim((string)$relation['price'])]+self::priceExtrasView([],$relation);
         }
         $slots=[];
         foreach (self::DAYS as $day=>$label) {
@@ -136,6 +180,8 @@ final class IntermodalRelationData
             'vice_versa'=>self::flag($relation['vice_versa'] ?? '0'),
             'relation_page_break'=>OfferFreightSpotService::relationPageBreak($relation['relation_page_break'] ?? null),
             'pdf_fixed_slot'=>array_key_exists('pdf_fixed_slot',$relation) ? self::flag($relation['pdf_fixed_slot']) : '1',
+            'pdf_pallet_exchange'=>array_key_exists('pdf_pallet_exchange',$relation) ? self::flag($relation['pdf_pallet_exchange']) : '1',
+            'table_fixed_side'=>self::fixedSide($relation),
             'pdf_features'=>array_key_exists('pdf_features',$relation) ? self::flag($relation['pdf_features']) : null,
             'adr'=>self::flag($relation['adr'] ?? '0'),
             'adr_text'=>trim((string)($relation['adr_text'] ?? '')),
@@ -145,6 +191,7 @@ final class IntermodalRelationData
             'load_securing'=>trim((string)($relation['load_securing'] ?? '')),
             'special_notes'=>trim((string)($relation['special_notes'] ?? '')),
             'prices'=>$prices,
+            'table_separators'=>self::separators($relation['table_separators'] ?? [],count($prices)),
             'fixed_slots'=>$slots,
             'included_services'=>$services,
         ];
@@ -159,9 +206,18 @@ final class IntermodalRelationData
         $seen=[];
         foreach ($relation['prices'] ?? [] as $price) {
             if (!self::isAmount((string)$price['price'])) { throw new DomainException($prefix.'Bitte einen gültigen Preis angeben (z. B. 1.250,00).'); }
-            // Gewicht ist Teil der Eindeutigkeit (Nutzerentscheidung 10.11.2026); Vergleich ohne Groß-/Kleinschreibung.
-            $key=mb_strtolower(trim((string)($price['weight'] ?? ''))).'|'.$price['fixed_slot'].'|'.$price['load_state'];
-            if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Gewicht, Fixplatz und Zustand darf nur einmal vorkommen.'); }
+            // Gewicht (Nutzerentscheidung 10.11.2026) und Lademitteltausch (Nutzerauftrag 26.11.2026) sind Teil der
+            // Eindeutigkeit; Vergleich ohne Groß-/Kleinschreibung.
+            // Empfänger zählt mit (Nutzerentscheidung 26.11.2026): gleiche Preiseigenschaften für verschiedene Empfänger erlaubt.
+            $key=mb_strtolower(trim((string)($price['weight'] ?? ''))).'|'.$price['fixed_slot'].'|'.$price['load_state'].'|'.($price['pallet_exchange'] ?? 'na')
+                .'|'.mb_strtolower(implode('|',array_map(static fn(string $k): string => trim((string)($price[$k] ?? '')),array_keys(self::RECIPIENT_FIELDS))));
+            if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Gewicht, Fixplatz, Zustand, Lademitteltausch und Empfänger darf nur einmal vorkommen.'); }
+            foreach (self::SHIPMENT_FIELDS as $field=>$label) {
+                $value=(string)($price[$field] ?? '');
+                // „-“ bei Paletten und Packungen je Sendung erlaubt (Nutzerauftrag 26.11.2026), Geplante Sendungen nur Zahl.
+                if ($value==='-' && $field!=='planned_shipments') { continue; }
+                if ($value!=='' && !preg_match('/^\d{1,6}$/D',$value)) { throw new DomainException($prefix.$label.' bitte als ganze Zahl'.($field!=='planned_shipments' ? ' oder „-“' : '').' angeben.'); }
+            }
             $seen[$key]=true;
         }
         // „mit Fixplatz“ bleibt auch bei ausgeschaltetem „Fixplatz im PDF“ wählbar, ohne Sperre (Nutzerentscheidung 10.11.2026).
@@ -211,6 +267,12 @@ final class IntermodalRelationData
         return ($view['pdf_fixed_slot'] ?? '1')!=='0';
     }
 
+    /** „Lademitteltausch im PDF“ (Nutzerauftrag 26.11.2026): Spalte und Bezeichnungsteil nur bei eingeschaltetem Feld. */
+    public static function showsPalletExchange(array $view): bool
+    {
+        return ($view['pdf_pallet_exchange'] ?? '1')!=='0';
+    }
+
     /**
      * „Merkmale im PDF“ (Nutzerauftrag 10.11.2026): ganze Zeile „Merkmale“ in PDF und Textfassung. Ohne gespeicherte
      * Einstellung, auch im Bestand, bei Neutral aus und bei Direkt ein (Nutzerentscheidung 10.11.2026).
@@ -239,6 +301,18 @@ final class IntermodalRelationData
     {
         foreach ($view['prices'] ?? [] as $price) { if (($price['load_state'] ?? 'na')!=='na') { return true; } }
         return false;
+    }
+
+    /** Mindestens ein Preis mit „mit“/„ohne Lademitteltausch“; stehen alle auf „k. A.“, entfällt die PDF-Spalte. */
+    public static function hasKnownPalletExchange(array $view): bool
+    {
+        foreach ($view['prices'] ?? [] as $price) { if (($price['pallet_exchange'] ?? 'na')!=='na') { return true; } }
+        return false;
+    }
+
+    public static function palletExchangeLabel(array $price): string
+    {
+        return self::PALLET_EXCHANGES[self::palletExchange($price)];
     }
 
     public static function fixedSlotLabel(array $price): string
@@ -287,18 +361,83 @@ final class IntermodalRelationData
     }
 
     /**
-     * „Gewicht · Fixplatz · Zustand“; ohne erfasstes Gewicht unverändert „Fixplatz · Zustand“.
+     * „Gewicht · Fixplatz · Zustand · Lademitteltausch“; ohne erfasstes Gewicht unverändert „Fixplatz · Zustand“.
      * Bei ausgeschaltetem „Fixplatz im PDF“ entfällt der Fixplatz-Teil (Nutzerentscheidung 10.11.2026).
+     * Der Lademitteltausch wird nur bei „mit“/„ohne“ und eingeschaltetem „Lademitteltausch im PDF“ angehängt
+     * (Nutzerentscheidung 26.11.2026); bestehende Bezeichnungen bleiben dadurch unverändert.
      */
-    public static function priceLabel(array $price, bool $withFixedSlot=true): string
+    public static function priceLabel(array $price, bool $withFixedSlot=true, bool $withPalletExchange=true): string
     {
         $weight=trim((string)($price['weight'] ?? ''));
-        return ($weight!=='' ? $weight.' · ' : '').($withFixedSlot ? self::fixedSlotLabel($price).' · ' : '').self::loadStateLabel($price);
+        $exchange=$withPalletExchange && self::palletExchange($price)!=='na' ? ' · '.self::palletExchangeLabel($price) : '';
+        return ($weight!=='' ? $weight.' · ' : '').($withFixedSlot ? self::fixedSlotLabel($price).' · ' : '').self::loadStateLabel($price).$exchange;
     }
 
     public static function isAmount(string $value): bool
     {
         return (bool)preg_match('/^\s*(?:€|EUR)?\s*-?\d{1,3}(?:[.\s\x{00A0}]?\d{3})*(?:[,.]\d{1,2})?\s*(?:€|EUR)?\s*$/Du',$value);
+    }
+
+    /**
+     * Empfänger und Mengen einer Preiszeile aus dem Formular. Vor der Umstellung geöffnete Formulare senden die Mengen
+     * noch je Relation; dann gelten diese für alle Preiszeilen der Relation.
+     */
+    private static function priceExtrasFromPost(array $price, array $row, callable $text): array
+    {
+        $extras=[];
+        foreach (self::RECIPIENT_FIELDS as $key=>$label) { $extras[$key]=$text($price[$key] ?? '',$key==='recipient_name' ? 200 : 80); }
+        // Laufzeit je Preiszeile (Freitext, Nutzerentscheidung 26.11.2026); leer = Regellaufzeit der Relation in der PDF-Tabelle.
+        $extras['transit_time']=$text($price['transit_time'] ?? '',200);
+        $country=strtoupper($extras['recipient_country']);
+        $extras['recipient_country']=preg_match('/^[A-Z]{2}$/D',$country) ? $country : '';
+        foreach (self::SHIPMENT_FIELDS as $key=>$label) {
+            // Tausenderpunkte und Leerzeichen der formatierten Anzeige entfernen; gespeichert werden nur Ziffern.
+            $extras[$key]=preg_replace('/[.\s\x{00A0}]/u','',$text(array_key_exists($key,$price) ? $price[$key] : ($row[$key] ?? ''),12)) ?? '';
+        }
+        return $extras;
+    }
+
+    /** Darstellungswerte; ohne Mengen in der Preiszeile gelten gespeicherte Relationswerte (Vorbelegung). */
+    private static function priceExtrasView(array $price, array $relation): array
+    {
+        $extras=[];
+        foreach (self::RECIPIENT_FIELDS as $key=>$label) { $extras[$key]=is_scalar($price[$key] ?? null) ? trim((string)$price[$key]) : ''; }
+        $extras['transit_time']=is_scalar($price['transit_time'] ?? null) ? trim((string)$price['transit_time']) : '';
+        foreach (self::SHIPMENT_FIELDS as $key=>$label) {
+            $value=array_key_exists($key,$price) ? $price[$key] : ($relation[$key] ?? '');
+            $extras[$key]=is_scalar($value) ? trim((string)$value) : '';
+        }
+        return $extras;
+    }
+
+    /** Empfänger einer Preiszeile erfasst (Name, PLZ oder Ort). */
+    public static function hasPriceRecipient(array $price): bool
+    {
+        foreach (['recipient_name','recipient_zip','recipient_city'] as $key) { if (trim((string)($price[$key] ?? ''))!=='') { return true; } }
+        return false;
+    }
+
+    /** Feste Seite der Relation in der PDF-Tabelle; ohne Angabe (Bestand) „sender“. */
+    public static function fixedSide(array $relation): string
+    {
+        return ($relation['table_fixed_side'] ?? '')==='recipient' ? 'recipient' : 'sender';
+    }
+
+    /** Zwischenzeilen als Positionen 0…Anzahl Preise, aufsteigend, höchstens MAX_PRICES. */
+    public static function separators(mixed $raw, int $priceCount): array
+    {
+        $positions=[];
+        foreach (is_array($raw) ? array_slice(array_values($raw),0,self::MAX_PRICES) : [] as $value) {
+            if (is_int($value) || (is_string($value) && preg_match('/^\d+$/D',$value))) { $positions[]=min((int)$value,$priceCount); }
+        }
+        sort($positions);
+        return $positions;
+    }
+
+    private static function palletExchange(array $price): string
+    {
+        $value=$price['pallet_exchange'] ?? 'na';
+        return is_string($value) && isset(self::PALLET_EXCHANGES[$value]) ? $value : 'na';
     }
 
     private static function flag(mixed $value): string

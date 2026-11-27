@@ -66,6 +66,13 @@ with tempfile.TemporaryDirectory(prefix='weconnect-document-http-',dir='/private
   code,html,headers=request('/system/documents/edit?id='+str(doc));assert code==200,(code,headers,html)
   return next(f['fields'] for f in Forms(html).forms if f['action']=='/system/documents/edit'),html
  def post(data):return request('/system/documents/action',data)
+ # Nutzerauftrag 26.11.2026: im Mandantenweg ersetzt ein Button das Seitenformular; bereits offene alte Formulare bleiben gültig.
+ def old_internal(doc=21):
+  code,html,_=page(doc);assert code==200,(code,html)
+  token=next(f['fields']['_csrf'] for f in Forms(html).forms if '_csrf' in f['fields'])
+  return {'_csrf':token,'id':str(doc),'document_action':'send_internal'}
+ def mail_page(doc=21):return request('/system/documents/send-internal?'+urllib.parse.urlencode(dict(id=doc,tenant=w)))
+ def mail_form(html):return dict(next(f for f in Forms(html).forms if f['action'].startswith('/system/documents/send-internal'))['fields'])
  try:
   for _ in range(40):
    try:request('/fixture/session?actor=0');break
@@ -119,6 +126,19 @@ with tempfile.TemporaryDirectory(prefix='weconnect-document-http-',dir='/private
   check(sql('SELECT title FROM customer_documents WHERE id=21')[0]['title']=='Parallel gespeichert','stale form does not overwrite parallel save')
   f,_=edit();f.update(values,responsible_user_original='',offer_id='');check(request('/system/documents/edit',f)[0]==303,'offer reference can be removed')
   check(sql('SELECT offer_id FROM customer_documents WHERE id=21')[0]['offer_id'] is None and page()[0]==200,'unbound page and existing id link remain usable')
+  # Nutzerauftrag 26.11.2026: „Intern senden“ auf der Bearbeitungsseite speichert und öffnet das vorhandene Formular.
+  f,html=edit();check('name="save_action" value="save_internal"' in html or ('value="save_internal"' in html and 'Intern senden' in html),'edit page offers internal send in existing action bar')
+  f.update(values,responsible_user_original='',offer_id='',title='Intern senden HTTP',save_action='save_internal');code,_,headers=request('/system/documents/edit',f);location=headers.get('Location','')
+  check(code==303 and '/system/documents/send-internal?' in location and 'saved=1' in location and sql('SELECT title FROM customer_documents WHERE id=21')[0]['title']=='Intern senden HTTP','internal send button saves draft before opening the internal mail page')
+  code,html,_=request(location);check(code==200 and 'Dokument intern senden' in html and 'name="to_user_ids[]"' in html,'internal mail page opens after saving')
+  code,html,_=page();check(code==200 and 'id="document-send-internal"' in html and '/system/documents/send-internal?' in html and 'value="send_internal"' not in html,'show page offers internal mail page instead of side form')
+  # Nutzerauftrag 26.11.2026: Vorschau unter Dokumentdaten; rechts Freigabe & Versand, Interne Freigabe, Downloads, Verlauf.
+  main,aside=html.split('<aside',1)
+  check('id="document-preview"' in main and 'w-document-preview__frame' in main and '/system/documents/pdf?id=21&amp;disposition=inline' in main,'letter preview embedded below document data')
+  check(all(x in aside for x in ['id="document-release"','id="document-approval"','>Downloads</h3>','>Verlauf</h3>']) and aside.index('id="document-release"')<aside.index('id="document-approval"')<aside.index('>Downloads</h3>')<aside.index('>Verlauf</h3>') and 'id="document-approval"' not in main,'right column order release, approval, downloads, history')
+  sql('INSERT INTO tenant_user_action_overrides VALUES(1,?,"offers","action.offers.documents.send.internal",0)',[w]);code,html,_=request('/system/documents/edit?id=21')
+  check(code==200 and 'value="save_internal"' not in html,'internal send button hidden without internal send right');sql('DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=? AND action_code="action.offers.documents.send.internal"',[w])
+  code,html,_=request('/system/documents/edit?id=0');check(code==200 and 'value="save_internal"' not in html,'internal send button absent while creating a new letter')
   code,html,_=request('/system/documents/edit?id=21');undo=Forms(html).action('restore_version');check(post(undo)[0]==303,'restore uses existing undo/version form')
   f,_=edit(0);f.update(values,offer_id='',offer_company_id='1',responsible_user_original='');code,_,headers=request('/system/documents/edit',f);check(code==303,'new letter through same edit route')
   created=int(urllib.parse.parse_qs(urllib.parse.urlparse(headers['Location']).query)['id'][0]);check(created>0 and sql('SELECT tenant_id FROM customer_documents WHERE id=?',[created])[0]['tenant_id']==w,'new letter belongs to selected tenant')
@@ -145,7 +165,19 @@ with tempfile.TemporaryDirectory(prefix='weconnect-document-http-',dir='/private
   code,body,_=request('/system/documents/customer-search?q=Wenzel&tenant='+str(w));check(code==200 and json.loads(body)['items'],'document-specific customer livesearch')
   code,body,_=request('/system/documents/offer-search?customer_id=1&tenant='+str(w));check(code==200 and all(item['id']!=4 for item in json.loads(body)['items']),'offer livesearch preserves tenant boundary')
   sql('UPDATE customer_documents SET status="draft",public_enabled=0 WHERE id=21')
-  f=form('send_internal');f.update({'internal_user_ids[]':[2],'mail_message':'Interne Information','mail_subject':'HTTP intern'});check(post(f)[0]==303,'signed internal send creates durable plan')
+  f=old_internal();f.update({'internal_user_ids[]':['2'],'mail_message':'Interne Information','mail_subject':'HTTP intern'});code,html,_=post(f);check(code==409,'already open old internal form asks for confirmation')
+  f=Forms(html).action('send_internal');check(post(f)[0]==303,'confirmed old internal form still creates durable plan')
+  code,html,_=mail_page();check(code==200 and all(n in html for n in ['name="to_user_ids[]"','name="cc_user_ids[]"','name="bcc_user_ids[]"','name="reply_to_email"','Archiv-BCC','Interner Versandverlauf']),'internal mail page renders recipients, envelope and history')
+  (out/'send-internal.html').write_text(html)
+  mf=mail_form(html);mf.update({'to_user_ids[]':[''],'subject':'HTTP intern','mail_message':'Bitte prüfen'});before=snapshot();code,errorhtml,_=request('/system/documents/send-internal?'+urllib.parse.urlencode(dict(id=21,tenant=w)),mf)
+  check(code==422 and 'mindestens einen Empfänger' in errorhtml and 'document-mail-to_user_ids-error' in errorhtml and snapshot()==before,'missing recipient marked at field without write')
+  (out/'send-internal-error.html').write_text(errorhtml)
+  mf=mail_form(errorhtml);mf.update({'to_user_ids[]':['1'],'subject':'HTTP intern','mail_message':'Bitte prüfen'});before=snapshot();code,errorhtml,_=request('/system/documents/send-internal?'+urllib.parse.urlencode(dict(id=21,tenant=w)),mf)
+  check(code==422 and 'lokalen Testinstallation gesperrt' in errorhtml and 'HTTP intern' in errorhtml and snapshot()==before,'local installation never sends and keeps entered values')
+  bad=dict(mf,signature='bad');before=snapshot();check(request('/system/documents/send-internal?'+urllib.parse.urlencode(dict(id=21,tenant=w)),bad)[0]==403 and snapshot()==before,'tampered internal mail form rejected')
+  sql('INSERT INTO tenant_user_action_overrides VALUES(1,?,"offers","action.offers.documents.download",0)',[w]);check(mail_page()[0]==403,'internal mail page needs download right')
+  code,html,_=page();check('id="document-send-internal"' not in html and 'id="document-preview"' not in html,'show page hides internal mail and preview without download right');sql('DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=? AND action_code="action.offers.documents.download"',[w])
+  sql('INSERT INTO tenant_user_action_overrides VALUES(1,?,"offers","action.offers.documents.send.internal",0)',[w]);check(mail_page()[0]==403,'internal mail page needs internal send right');sql('DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=? AND action_code="action.offers.documents.send.internal"',[w])
   queued=sql('SELECT * FROM tenant_document_deliveries WHERE document_id=21 ORDER BY id DESC LIMIT 1')[0];check(queued['status']=='pending','local HTTP cannot invoke real transport')
   sql('UPDATE tenant_document_deliveries SET status="uncertain",started_at=NOW(6) WHERE id=?',[queued['id']])
   code,html,_=page();check(code==200 and 'Versandklärung' in html and 'data-editor-type="mail"' in html,'approved reconciliation area uses existing mail editor')

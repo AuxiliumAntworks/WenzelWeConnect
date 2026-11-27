@@ -1,0 +1,96 @@
+{
+  "topic": "zusatztext-angebot",
+  "date": "2026-11-25",
+  "request": "Zusatztext der Zahlungsbedingungen (Einleitung Jahresofferte) auch im Angebot überschreibbar",
+  "tenant_scope": "alle Mandanten (gemeinsamer Code, kein Mandantenzweig)",
+  "decisions": "Nutzer 25.11.2026: eigene Auswahl Mandantenstandard/Abweichend unabhängig von Zahlungsvorgabe; Version übernimmt, Kopie nicht; alle Mandanten",
+  "status": "bereitgestellt (Projektordner), lokal geprüft, nicht hochgeladen",
+  "depends_on": "zahlungstext-kontaktperson (Migration 547 ausgeführt, Ist-Prüfung 25.11.2026)",
+  "migration": [
+    "549_offer_payment_note_override.sql"
+  ],
+  "order": [
+    "Migration 549 einzeln ausführen (Dateiinhalt, nicht migrate.php migrate)",
+    "Dateien hochladen",
+    "Angebotsformular Jahresofferte prüfen: Abschnitt Zahlungsbedingungen, Zeile „Zusatztext“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-zusatztext-angebot/",
+  "upload_files": [
+    {
+      "path": "_database/migrations/549_offer_payment_note_override.sql",
+      "sha256": "d8132a6448e64b479d6eefc61052c01bb49bbef5cdbc4e9f3107d73577041e6b",
+      "new": true
+    },
+    {
+      "path": "app/Services/OfferPaymentNoteOverride.php",
+      "sha256": "b65d5127e2d01bcc892eedbd9dc943a472bff6807e4a172d518b843fb51abf1c",
+      "new": true
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDefaults.php",
+      "sha256": "348fafddb4a97fc1bc67e10deb5b8802975352976b68bd18ab6dc3a4f4b5a348",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "a914cf60ee9bf277eefe58ab7de96443fd526e3490e3a10a697f69a275580441",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "d2b84d3e474efc1243ccb3bd4dfb3d2a974a27d7e50e95d97e31e9ec470e4cee",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferCreationTemplatePostback.php",
+      "sha256": "fbe67c0cb1932f225ba60053705fa20b2959ac83636dd6d494df2b0310f8b4ed",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferCloneService.php",
+      "sha256": "0d946bf2c5c8f6709a37a16b66749e8bf083c5f657f56df9092e9ced3b0fc58f",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferCreationTemplateCatalog.php",
+      "sha256": "16c41a3ae8a8e4a72dccb55c33983eba5834110e0bd515b618fcc54a3fa5d48c",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "ae4580a6e08652eeea09e661f098f4b48393f5f2e7829adaaead1a57b22547fd",
+      "new": false
+    },
+    {
+      "path": "app/Views/offers/payment-terms-field.php",
+      "sha256": "8475cbf137617a1ff6188381d76f2bf78c1b21fe3b9e5ab64d2f0fa2ed6bd6da",
+      "new": false
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/offer_payment_note_override_mariadb_test.php",
+      "sha256": "11c18bb68ff88f3da7080e8277cccb94ccd46907f7e503f22cd72f790a1ca387"
+    },
+    {
+      "path": "tests/offer_payment_note_override_clone_test.php",
+      "sha256": "c9d5f902e9efaed5b951a54324c572e0b00927cf6a1e3976f5fa0db8e10a82c7"
+    },
+    {
+      "path": "tests/offer_payment_note_field_browser_test.js",
+      "sha256": "70e97018b19311c67148469b95a9ebdcdc89cc0fd7936a3da88b27184e6ac2cd"
+    },
+    {
+      "path": "tests/annual_intro_payment_pdf_test.php",
+      "sha256": "668eeb4e85935b03ff88463517260225920d0b4e67e5cd396bf470ce65382976"
+    },
+    {
+      "path": "tests/support/offer_payment_terms_field_page.php",
+      "sha256": "2c473dd67b791a6ce3fd37f5ac6e5d10fda508f4cd8d2259e5a44853ed621f1d"
+    },
+    {
+      "path": "_manual/zusatztext-angebot.md",
+      "sha256": "5d14a6a0daedf6e9fee6952e5f1c5c3df3789010de15700272465d399227a15a"
+    }
+  ]
+}

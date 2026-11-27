@@ -1,0 +1,65 @@
+{
+  "topic": "translogica-import-ergebnisseite",
+  "date": "2026-11-20",
+  "status": "hochgeladen mit translogica-import-paket-e (Ist-Prüfung 21.11.2026: Server-Hash aller Laufzeitdateien = lokal); nicht produktiv abgenommen",
+  "request": "Import-Ergebnis als eigene Seite (Seiteneinteilung zu unübersichtlich); nur letzte 3 Import-Läufe auf der Abgleichseite, alle Läufe als eigene Seite",
+  "tenants": "alle Mandanten (gemeinsamer Code)",
+  "migration": null,
+  "depends_on": [
+    "translogica-import-paket-bc (hochgeladen)"
+  ],
+  "order": [
+    "Dateien hochladen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "0586910f7c18d117119710ab5cf5959f120daf3f64e91e02479e5f46d06314bc"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "e2d02641e3cb42725deb96599d6ecbe812bda8f5b2b8edc43d3c86e300fd2c5d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "78760d876044881d6fd1db7244603fe3c120c329b3ea3985b0db8a3e056c09a8"
+    },
+    {
+      "path": "app/Services/TranslogicaImportService.php",
+      "sha256": "3b8a533dbe07cf4a48d5330d65fbe76963908e4fb12cbbf656881b7735081cb7"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-run.php",
+      "sha256": "de5cf623eeff1edaa9492bd0ed2564554628969edcfd248554b202d796f77b55"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-runs-table.php",
+      "sha256": "cdfd1fb76c96ca2a6c372b87e5681c9baad701fe3a037434f0fc5f82146d8b88"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-runs.php",
+      "sha256": "1684f58e825e62d9b394729d74871c0418c5216a2522397666dc8dbb60e2a3ab"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-import.php",
+      "sha256": "603f112ee7d84e1a350a1ecf10e1e614d7ca7fbb02b3ff7ae4103cce74044b39"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "d64ea70a20b2e840c885d23430d66abf05e59f2c4359c11160cc9f73103f8bd6"
+    },
+    {
+      "path": "_manual/translogica-import-ergebnisseite.md",
+      "sha256": "fbbf71abf53b70fe4aa874826427f07c7601761286b241c8bbe3b0c07e4780ef"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "953f8d108519a02b6eb41ad0bed5578e0c1bb95b765182276a2d52d0fa32817b"
+    }
+  ],
+  "backup": "../WeConnect-Sicherungen/20261120-translogica-import-ergebnisseite/",
+  "not_checked": [
+    "Zielsystem"
+  ],
+  "status_vorher": "lokal geprüft, bereitgestellt, nicht hochgeladen; aufgegangen in translogica-import-paket-e (gemeinsame Dateien) – mit diesem Paket hochladen"
+}

@@ -68,7 +68,7 @@ final class OfferLogisticsPdfRenderer
             $tableHeavyChild = \App\Services\OfferBlockEditorRegistry::isFreightMatrix($child)
                 || \App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($child)
                 || \App\Services\OfferServiceSections::ownsOptionalTransit($child)
-                || in_array($childKind, ['freight_spot', 'ftl_price_list', 'warehouse_logistics', 'sea_freight'], true);
+                || in_array($childKind, ['freight_spot', 'ftl_price_list', 'warehouse_logistics', 'sea_freight', 'special_transport'], true);
             $html .= self::sectionHtml($sectionTitle, $inner, true, !$tableHeavyChild);
             if (in_array($childPageFlowMode, ['after','before_after'], true)) {
                 $html .= \App\Views\OfferContentRenderer::pageBreakHtml();

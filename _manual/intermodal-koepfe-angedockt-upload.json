@@ -1,0 +1,30 @@
+{
+  "topic": "intermodal-koepfe-angedockt",
+  "date": "2026-11-26",
+  "request": "Kopf „Preise“ auch bis an den Rand mit dicker Linie links, gleiches bei Leistungen",
+  "decisions": "Köpfe „Preise“ und „Enthaltene Leistungen“ bündig links/rechts am Rand der Relation, ohne Rundung, 4 px Linie links in der Akzentfarbe der Fokusfläche; zugehörige Liste ebenfalls bündig ohne Rundung und Seitenrahmen (Nutzerentscheidung 26.11.2026)",
+  "agent_choices": "Linienfarbe wie Fokusfläche (--wc-color-record-accent); Kopf „Fixplätze je Werktag“ unverändert (nicht beauftragt)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = Paket intermodal-fokus-abstand (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Beide Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-koepfe-angedockt/",
+  "tests": [
+    "intermodal_relation_extension_test.php, intermodal_pdf_fixed_slot_test.php: grün",
+    "6 Intermodal-Browsertests grün",
+    "gemessen: Kopf und Liste links/rechts 0 px bei 1280 und 390, kein Überlauf; visuell geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "2088f37a620e3fc37823fa9c9782105a466c9536b18ca41b4c33b652d1ddfdc2"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "e0c485ee4fd1c10f9864788f08becf185a8287d9f50d886d3604c479fbd44beb"
+    }
+  ]
+}

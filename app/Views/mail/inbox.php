@@ -97,20 +97,30 @@ declare(strict_types=1);
             $existingLeadAttachmentsUrl = '/mail/assign?'.http_build_query($leadActionQuery + ['content'=>'attachments', 'assign_to'=>'lead']);
             $customerAttachmentsUrl = '/mail/assign?'.http_build_query($leadActionQuery + ['content'=>'attachments', 'assign_to'=>'customer']);
             $attachmentActionsAvailable = !empty($selectedMessage['hasAttachments']);
+            // Nutzerentscheidung 26.11.2026: follow-up actions per released area and active tenant path, otherwise locked (D12).
+            $leadOpen = \App\Tenancy\TenantWeMail::actionOpen('lead');
+            $customerOpen = \App\Tenancy\TenantWeMail::actionOpen('customer');
+            $lockedTitle = \App\Tenancy\TenantWeMail::LOCKED;
+            $menuItem = static fn(bool $open, string $url, string $icon, string $label): string => $open
+                ? '<a href="'.\e($url).'" role="menuitem"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>'
+                : '<span class="is-disabled" aria-disabled="true" title="'.\e($lockedTitle).'"><span uk-icon="lock"></span><span>'.$label.'</span></span>';
             $leadMenu = '<div class="wemail-lead-action"><button class="wc-button wc-button--main-action" type="button" aria-haspopup="menu"><span uk-icon="link"></span> Lead <span uk-icon="chevron-down"></span></button><div class="wemail-lead-menu" uk-dropdown="mode: click; pos: bottom-right; offset: 8" role="menu">';
             if ($leadId > 0) { $leadMenu .= '<a class="wemail-lead-menu__current" href="/system/leads/show?id='.$leadId.'" role="menuitem"><span uk-icon="check"></span><span>Lead #'.$leadId.' öffnen</span></a><div class="wemail-lead-menu__separator"></div>'; }
-            $leadMenu .= '<div class="wemail-lead-menu__label">Mail</div><a href="'.\e($newLeadMailUrl).'" role="menuitem"><span uk-icon="plus-circle"></span><span>Neuer Lead</span></a><a href="'.\e($existingLeadMailUrl).'" role="menuitem"><span uk-icon="link"></span><span>Zu bestehendem Lead</span></a><div class="wemail-lead-menu__separator"></div><div class="wemail-lead-menu__label">Anhang</div>';
+            $leadMenu .= '<div class="wemail-lead-menu__label">Mail</div>'.$menuItem($leadOpen, $newLeadMailUrl, 'plus-circle', 'Neuer Lead').$menuItem($leadOpen, $existingLeadMailUrl, 'link', 'Zu bestehendem Lead').'<div class="wemail-lead-menu__separator"></div><div class="wemail-lead-menu__label">Anhang</div>';
             if ($attachmentActionsAvailable) {
-                $leadMenu .= '<a href="'.\e($newLeadAttachmentsUrl).'" role="menuitem"><span uk-icon="plus-circle"></span><span>Neuer Lead</span></a><a href="'.\e($existingLeadAttachmentsUrl).'" role="menuitem"><span uk-icon="link"></span><span>Zu bestehendem Lead</span></a><a href="'.\e($customerAttachmentsUrl).'" role="menuitem"><span uk-icon="users"></span><span>Zu Unternehmen</span></a>';
+                $leadMenu .= $menuItem($leadOpen, $newLeadAttachmentsUrl, 'plus-circle', 'Neuer Lead').$menuItem($leadOpen, $existingLeadAttachmentsUrl, 'link', 'Zu bestehendem Lead').$menuItem($customerOpen, $customerAttachmentsUrl, 'users', 'Zu Unternehmen');
             } else {
                 $leadMenu .= '<span class="is-disabled" aria-disabled="true"><span uk-icon="plus-circle"></span><span>Neuer Lead</span></span><span class="is-disabled" aria-disabled="true"><span uk-icon="link"></span><span>Zu bestehendem Lead</span></span><span class="is-disabled" aria-disabled="true"><span uk-icon="users"></span><span>Zu Unternehmen</span></span>';
             }
             $leadMenu .= '</div></div>';
             $composeUrl = '/mail/compose?'.http_build_query($leadActionQuery);
-            $offerAction = \App\Auth\Auth::can('offers.edit') && !\App\Tenancy\OfferReadMode::enabled()
-                ? '<a class="wc-button wc-button--primary" href="'.\e('/mail/offer?'.http_build_query($leadActionQuery)).'"><span uk-icon="file-edit"></span> Angebot aus Mail</a>' : '';
-            $originalMailAction = !empty($resultMailAvailable) ? '<a class="wc-button wc-button--secondary" href="'.\e('/mail/tender-result?'.http_build_query($leadActionQuery + ['group'=>'original'])).'"><span uk-icon="link"></span> Als Originaldokument</a>' : '';
-            $resultMailAction = !empty($resultMailAvailable) ? '<a class="wc-button wc-button--secondary" href="'.\e('/mail/tender-result?'.http_build_query($leadActionQuery)).'"><span uk-icon="link"></span> Als Ergebnisdokument</a>' : '';
+            // Paket C-II-d d4 (decision D6): "Angebot aus Mail" also in the tenant offer mode (tenant path in MailOfferController).
+            $lockedButton = static fn(string $variant, string $label): string => '<button class="wc-button wc-button--'.$variant.'" type="button" disabled title="'.\e($lockedTitle).'"><span uk-icon="lock"></span> '.$label.'</button>';
+            $offerAction = \App\Auth\Auth::can('offers.edit')
+                ? (\App\Tenancy\TenantWeMail::actionOpen('offer') ? '<a class="wc-button wc-button--primary" href="'.\e('/mail/offer?'.http_build_query($leadActionQuery)).'"><span uk-icon="file-edit"></span> Angebot aus Mail</a>' : $lockedButton('primary', 'Angebot aus Mail')) : '';
+            $tenderOpen = \App\Tenancy\TenantWeMail::actionOpen('tender');
+            $originalMailAction = !empty($resultMailAvailable) ? ($tenderOpen ? '<a class="wc-button wc-button--secondary" href="'.\e('/mail/tender-result?'.http_build_query($leadActionQuery + ['group'=>'original'])).'"><span uk-icon="link"></span> Als Originaldokument</a>' : $lockedButton('secondary', 'Als Originaldokument')) : '';
+            $resultMailAction = !empty($resultMailAvailable) ? ($tenderOpen ? '<a class="wc-button wc-button--secondary" href="'.\e('/mail/tender-result?'.http_build_query($leadActionQuery)).'"><span uk-icon="link"></span> Als Ergebnisdokument</a>' : $lockedButton('secondary', 'Als Ergebnisdokument')) : '';
             echo '<div class="wemail-reader__toolbar"><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply').'"><span uk-icon="reply"></span> Antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=reply_all').'"><span uk-icon="users"></span> Allen antworten</a><a class="wc-button wc-button--secondary" href="'.\e($composeUrl.'&action=forward').'"><span uk-icon="forward"></span> Weiterleiten</a><span class="wemail-toolbar-spacer"></span>'.$offerAction.$originalMailAction.$resultMailAction.$leadMenu.'</div>';
             $body = is_array($selectedMessage['body'] ?? null) ? $selectedMessage['body'] : [];
             $bodyContent = (string)($body['content'] ?? '');

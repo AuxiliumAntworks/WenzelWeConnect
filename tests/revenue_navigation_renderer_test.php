@@ -21,8 +21,12 @@ namespace {
             RevenueRenderer::moduleNav($active);
             $html = ob_get_clean();
             if (!str_contains($html, 'aria-label="Umsatzmodul"')) { throw new RuntimeException('Navigation missing'); }
-            if (str_contains($html, 'href="/system/revenue/mappings"') !== $manage) { throw new RuntimeException('Management permission ignored'); }
-            $expectedActive = $active === 'mappings' && !$manage ? 0 : 1;
+            // Nutzerauftrag 20.11.2026: nur noch „Übersicht“ und „Buchungen“ in der Reiterleiste.
+            foreach (['/system/revenue/mappings', '/system/revenue/check-file', '/system/revenue/budget', '/system/budget'] as $removed) {
+                if (str_contains($html, 'href="'.$removed.'"')) { throw new RuntimeException('Removed tab still visible: '.$removed); }
+            }
+            if (substr_count($html, '<a ') !== 2) { throw new RuntimeException('Unexpected tab count'); }
+            $expectedActive = in_array($active, ['overview', 'bookings'], true) ? 1 : 0;
             if (substr_count($html, 'class="is-active"') !== $expectedActive) { throw new RuntimeException('Wrong active navigation item'); }
             if (str_contains($html, 'WenzelToastQueue.push')) { throw new RuntimeException('Unexpected flash'); }
         }

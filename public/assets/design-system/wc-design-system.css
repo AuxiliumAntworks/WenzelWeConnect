@@ -422,6 +422,8 @@
   .wc-form-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .wc-form-grid > * { grid-column: span 6; }
   .wc-form-grid > .wc-form-grid__third { grid-column: span 4; }
+  /* Nutzerentscheidung 25.11.2026: Viertelbreite, z. B. Länge | Breite | Höhe | Zusatz Höhe. */
+  .wc-form-grid > .wc-form-grid__quarter { grid-column: span 3; }
   .wc-form-grid > .wc-form-grid__wide { grid-column: span 8; }
   .wc-form-grid > .wc-form-grid__full { grid-column: 1 / -1; }
 }
@@ -2951,12 +2953,44 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: var(--wc-space-4);
-  align-items: end;
+  align-items: start;
+}
+
+/* Umsatzfilter, Nutzerauftrag 20.11.2026: Felder oben ausrichten, Beschriftungen auf Höhe der Livesuche-Kennzeichnung,
+   Firmen-Livesuche (gemeinsame company-picker-Komponente) auf breiten Ansichten über zwei Spalten, ohne Überlappung. */
+.wc-revenue-filter__grid > * { min-width: 0; }
+.wc-revenue-filter__grid > .wc-check { align-self: end; min-height: var(--wc-control-height); align-items: center; }
+.wc-revenue-filter__grid .wc-field__label {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--wc-font-size-xs) * var(--wc-line-height-normal) + 2 * var(--wc-space-1));
+  margin: 0;
+}
+@media (min-width: 960px) {
+  .wc-revenue-filter__grid > .wc-field:has(.wc-live-select) { grid-column: span 2; }
 }
 
 .wc-revenue-period-field[hidden] {
   display: none !important;
 }
+
+/* Buchungsdetail: Kennzahlen als Balken (Nutzerauftrag 20.11.2026). */
+.wc-revenue-split__total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--wc-space-3); margin-bottom: var(--wc-space-3); }
+.wc-revenue-split__total strong { font-size: var(--wc-font-size-xl, 1.5rem); }
+.wc-revenue-split { margin-bottom: var(--wc-space-4); }
+.wc-revenue-split__bar { display: flex; overflow: hidden; height: 1.25rem; border-radius: var(--wc-radius-sm); background: var(--wc-color-neutral-surface); }
+.wc-revenue-split__bar .wc-revenue-split__part { display: block; min-width: 2px; }
+.wc-revenue-split__part--costs { background: var(--wc-color-border-strong); }
+.wc-revenue-split__part--margin { background: var(--w-chart-revenue-color, #82BC21); }
+.wc-revenue-split__part--freight { background: var(--wc-color-dark); }
+.wc-revenue-split__part--diesel { background: #E7A73D; }
+.wc-revenue-split__legend { display: grid; gap: var(--wc-space-1); margin: var(--wc-space-2) 0 0; padding: 0; list-style: none; font-size: var(--wc-font-size-sm); }
+.wc-revenue-split__legend li { display: grid; grid-template-columns: .75rem minmax(0, 1fr) auto 4.5rem; align-items: center; gap: var(--wc-space-2); }
+.wc-revenue-split__swatch { width: .75rem; height: .75rem; border-radius: 2px; }
+.wc-revenue-split__legend strong { text-align: right; white-space: nowrap; }
+.wc-revenue-split__share { color: var(--wc-color-text-muted); text-align: right; white-space: nowrap; }
+.wc-revenue-split__negative { color: var(--wc-color-danger); }
+.wc-revenue-split__facts { margin: 0 0 var(--wc-space-3); color: var(--wc-color-text-muted); font-size: var(--wc-font-size-sm); }
 
 .wc-revenue-filter__actions,
 .wc-revenue-quality {

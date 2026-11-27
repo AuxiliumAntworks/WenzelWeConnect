@@ -51,17 +51,18 @@ const sql = query => execFileSync('/opt/homebrew/opt/mariadb@10.11/bin/mariadb',
       if (!(await switcher.locator('button').isDisabled())) await submit(switcher);
     };
 
-    // 1. Tenant workspace: only blocks with template settings, only the tenant's own template.
+    // 1. Tenant workspace (Grundmandant GM-1, GM1-E4, 25.11.2026): full shared block library for offers.blocks holders,
+    // PDF tabs = shared defaults ("Grunddaten") plus only the tenant's own template.
     await workspace(tenant);
     const list = await page.goto(base + '/system/settings/blocks', {timeout: 120000});
     assert.equal(list.status(), 200, 'Tenant blocks page closed');
-    assert.equal(await page.locator('.w-block-list').count(), 0, 'Shared block library shown to the tenant');
+    assert.ok(await page.locator('.w-block-list').count() > 0, 'Shared block library missing for the catalogue maintainer (GM1-E4)');
     assert.ok(await page.locator(`a[href*="edit=${cover}"]`).count() > 0, 'Cover block missing');
     await shot('01-bausteine-mandant');
     await page.goto(`${base}/system/offers/blocks/?edit=${cover}`, {timeout: 120000});
     const tabs = await page.locator('[data-block-pdf-tabs] [role="tab"]').allInnerTexts();
-    assert.deepEqual(tabs.map(t => t.trim()), ['Jahresofferte Global Mind'], 'Tenant tabs: ' + JSON.stringify(tabs));
-    assert.equal(await page.locator('form[action="/system/settings/blocks"] [name="action"][value="save_block"], button[value="save_block"]').count(), 0, 'Library form shown');
+    assert.deepEqual(tabs.map(t => t.trim()), ['Grunddaten', 'Jahresofferte Global Mind'], 'Tenant tabs: ' + JSON.stringify(tabs));
+    await page.locator(`#block-pdf-tab-${copy}`).click();
     await shot('02-deckblatt-mandant');
     // Save a different cover/intro mode for the tenant copy only.
     const form = page.locator(`#block-pdf-panel-${copy} form[data-pdf-template-form]`);
@@ -74,8 +75,7 @@ const sql = query => execFileSync('/opt/homebrew/opt/mariadb@10.11/bin/mariadb',
     assert.equal(saved.status(), 200, 'PDF template save failed: ' + (await saved.text()).slice(0, 200));
     assert.equal(sql(`SELECT pdf_cover_intro_mode FROM offer_templates WHERE id=${copy}`), target, 'Tenant copy not saved');
     assert.equal(sql(`SELECT pdf_cover_intro_mode FROM offer_templates WHERE id=${annual}`), legacyMode, 'Legacy template changed');
-    const token = await page.locator('form [name="_csrf"]').first().inputValue();
-    assert.equal((await page.request.post(base + '/system/settings/blocks', {form: {_csrf: token, action: 'create_block', new_block_name: 'X'}})).status(), 403, 'Library action accepted in the tenant workspace');
+    // GM1-E4: library actions are no longer rejected in the tenant workspace; no library write is triggered here.
     await page.setViewportSize({width: 390, height: 844});
     await page.goto(`${base}/system/offers/blocks/?edit=${cover}`, {timeout: 120000});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Horizontal scrolling on mobile');

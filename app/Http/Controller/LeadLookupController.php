@@ -238,7 +238,8 @@ final class LeadLookupController extends AbstractController
 
             $wenzelAddresses = [];
             $wenzelCustomer = $this->findWenzelCustomer($pdo);
-            if ($wenzelCustomer && ($context === null || (new \App\Tenancy\TenantLeadLookupScope($pdo))->customerAllowed($context['tenant'], (int)$wenzelCustomer['id']))) {
+            // Fachbereich Leads (25.11.2026): Wenzel's own addresses only for the legacy owner's leads.
+            if ($wenzelCustomer && ($context === null || ((int)$context['tenant'] === (new \App\Tenancy\LeadTenantOwnership($pdo))->legacyTenant() && (new \App\Tenancy\TenantLeadLookupScope($pdo))->customerAllowed($context['tenant'], (int)$wenzelCustomer['id'])))) {
                 $wenzelAddresses = $this->customerAddressOptions($pdo, $wenzelCustomer);
             }
             if ($wenzelAddresses) {

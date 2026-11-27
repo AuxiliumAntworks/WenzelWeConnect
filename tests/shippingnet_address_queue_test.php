@@ -10,9 +10,9 @@ use App\Services\ShippingnetAddressSettings;
 $pdo=shippingnetAddressFixture();
 $root=sys_get_temp_dir().'/sn-queue-'.bin2hex(random_bytes(6));mkdir($root,0700);mkdir($root.'/source',0700);
 $queue=new ShippingnetAddressQueue($pdo,$root.'/queue',$root.'/source');
-$path=$root.'/source/arbitrary.csv';$file=fopen($path,'wb');fputcsv($file,ShippingnetAddressCsv::HEADERS,';','"','');
+$path=$root.'/source/arbitrary.csv';$file=fopen($path,'wb');fputcsv($file,[...ShippingnetAddressCsv::HEADERS,'HasSalesVolumeSince2022'],';','"','');
 for ($i=1;$i<=55;$i++) {
-    $data=array_replace(array_fill_keys(ShippingnetAddressCsv::HEADERS,''),['ID'=>'A'.$i,'BusinessPartnerNumber'=>$i===1?'001':'NEW'.$i,'AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Straße 1','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'false','IsSubCarrier'=>'true']);
+    $data=array_replace(array_fill_keys([...ShippingnetAddressCsv::HEADERS,'HasSalesVolumeSince2022'],''),['ID'=>'A'.$i,'BusinessPartnerNumber'=>$i===1?'001':'NEW'.$i,'AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Straße 1','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'false','IsSubCarrier'=>'true','HasSalesVolumeSince2022'=>'true']);
     fputcsv($file,array_values($data),';','"','');
 }
 fclose($file);touch($path,time()-120);$hash=hash_file('sha256',$path);

@@ -68,11 +68,12 @@ if ($state['message']!=='') echo Ui::alert((string)$state['message'],'danger');
     <div class="wc-section__body wc-budget-stack">
         <div class="wc-actions"><?= Ui::button('Budget-Abteilung anlegen','/system/settings/budget?new=1#budget-department-editor','secondary','plus') ?></div>
         <?php if ($departments): ?>
-        <div class="wc-table-wrap"><table class="wc-table wc-table--responsive wc-table--auto">
+        <div class="wc-table-wrap"><table class="wc-table wc-table--responsive wc-table--auto wc-budget-tree">
             <thead><tr><th scope="col">Budget-Abteilung</th><th scope="col">Abteilungs-/Bereichsleitung</th><th scope="col">KST</th><th scope="col">Bearbeiter</th><th scope="col">Status</th><th scope="col"><span class="uk-hidden-visually">Aktion</span></th></tr></thead>
             <tbody>
-            <?php foreach ($departments as $d): $isSum=($d['kind']??'entry')==='sum'; $parentRow=$departments[(int)($d['parent_id']??0)]??null; ?>
-                <tr id="budget-department-<?= (int)$d['id'] ?>">
+            <?php // Nutzerauftrag 25.11.2026: Sub-Abteilungen wie in der Budgetübersicht eingerückt direkt unter ihrer Summe.
+            foreach (($departmentList??$departments) as $d): $isSum=($d['kind']??'entry')==='sum'; $isSub=(int)($d['depth']??0)===1; $parentRow=$isSub?null:($departments[(int)($d['parent_id']??0)]??null); ?>
+                <tr id="budget-department-<?= (int)$d['id'] ?>"<?= $isSum?' class="is-sum-department"':($isSub?' class="is-sub-department"':'') ?>>
                     <td data-label="Budget-Abteilung"><strong><?= e($d['number']) ?></strong> <?= e($d['name']) ?><?php if ($isSum): ?> <?= Ui::badge('Summe','info','album') ?><?php elseif ($parentRow!==null): ?><div class="w-small w-muted">Gehört zu <?= e($parentRow['number'].' '.$parentRow['name']) ?></div><?php endif; ?></td>
                     <td data-label="Abteilungs-/Bereichsleitung"><?= e($d['manager_name']!==''?$d['manager_name']:'–') ?></td>
                     <td data-label="KST"><?= e($d['cost_center']!==''?$d['cost_center']:'–') ?></td>

@@ -47,14 +47,14 @@ foreach(['grouped','grouped-missing-contacts','grouped-missing-date','grouped-lo
  OfferPdfIntroduction::native($native,$o,$intro,$cover,15,16,[],'Einleitungstext',false,null,'annual',$contacts[1],$contacts[0]);
  file_put_contents($output.'/'.$case.'-native.pdf',$native->output());
  if($case==='grouped') {
-  foreach(['Gültigkeit','von:','bis:','Ihr Kundenbetreuer','Zuständige Kontaktperson für dieses Angebot:','Disposition Teil &amp; Komplettladungen','mailto:anna@example.test','+43 664 0000000','+43 3136 000-20'] as $needle)contactRoleAssert(str_contains($html,$needle),'Missing '.$needle);
-  contactRoleAssert(strpos($html,'Ihr Kundenbetreuer')<strpos($html,'Zuständige Kontaktperson'),'Wrong role order');
+  foreach(['Gültigkeit','von:','bis:','Ihr Kundenbetreuer','Kontaktperson für dieses Angebot:','Disposition Teil &amp; Komplettladungen','mailto:anna@example.test','+43 664 0000000','+43 3136 000-20'] as $needle)contactRoleAssert(str_contains($html,$needle),'Missing '.$needle);
+  contactRoleAssert(strpos($html,'Ihr Kundenbetreuer')<strpos($html,'Kontaktperson für dieses Angebot:'),'Wrong role order');
   $groups=OfferPdfIntroContacts::groups($contacts[1],$contacts[0]);
   contactRoleAssert($groups[0]['lines'][2]['text']==='+43 664 0000000','Sales mobile preference');
   contactRoleAssert($groups[1]['lines'][3]['text']==='+43 3136 000-20','Processor phone preference');
  }
  if($case==='grouped-missing-contacts') {
-  contactRoleAssert(!str_contains($html,'Zuständige Kontaktperson')&&!str_contains($html,'Ihr Kundenbetreuer'),'Hidden contact leaked');
+  contactRoleAssert(!str_contains($html,'Kontaktperson für dieses Angebot:')&&!str_contains($html,'Ihr Kundenbetreuer'),'Hidden contact leaked');
   $contactPdo->exec('UPDATE offer_contact_assignments SET show_on_pdf=1 WHERE offer_id=10 AND assignment_role IN ("sales","processor")');
  }
  if($case==='grouped-escaped')contactRoleAssert(!str_contains($html,'<script>') && !str_contains($html,'mailto:bad') && str_contains($html,'&lt;script&gt;'),'Contact escaping');

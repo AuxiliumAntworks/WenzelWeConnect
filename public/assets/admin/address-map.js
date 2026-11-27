@@ -10,7 +10,7 @@ function countryName(value){
     const $=selector=>document.querySelector(selector), input=name=>form.elements[name];
     const status=$('[data-map-status]'), stop=$('[data-stop]'), submit=form.querySelector('[type=submit]');
     const search=$('#address-map-customer'), customerResults=$('[data-customer-results]');
-    let rows=[],page=0,running=false,cancelled=false,searchTimer,searchAbort,searchVersion=0,savedMapId=0,savedCustomerId=0,savedContentCurrent=false,savedTitle='',savedListVersion=0,preparedSource=null,dirty=false;
+    let rows=[],page=0,running=false,cancelled=false,searchTimer,searchAbort,searchVersion=0,savedMapId=0,savedCustomerId=0,savedContentCurrent=false,savedTitle='',savedListVersion=0,preparedSource=null,dirty=false,saveForm=null;
     let map,layer;const markers=new Map();
     if(window.L){
         map=L.map($('[data-map-canvas]'),{preferCanvas:true}).setView([47.6,14.1],6);layer=L.layerGroup().addTo(map);
@@ -37,7 +37,7 @@ function countryName(value){
         const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),path==='pdf'?120000:45000);
         try{const response=await fetch('/system/tools/address-map/'+path,{method:'POST',body,signal:controller.signal,headers:{Accept:'application/json'}});
             if(pdf && response.ok && (response.headers.get('content-type')||'').includes('application/pdf'))return await response.blob();
-            const result=await response.json();if(!response.ok || result.error)throw Error(result.error||'Verarbeitung fehlgeschlagen.');return result;
+            const result=await response.json();if(!response.ok || result.error){const failure=Error(result.error||'Verarbeitung fehlgeschlagen.');failure.result=result;throw failure;}return result;
         }finally{clearTimeout(timeout);}
     }
     const format=row=>[row.label,row.street,[row.zip,row.city].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
@@ -106,6 +106,8 @@ function countryName(value){
         try{
             const response=await fetch('/system/tools/address-map/saved?customer_id='+customerId,{headers:{Accept:'application/json'}}),result=await response.json();
             if(version!==savedListVersion)return;if(!response.ok || result.error)throw Error(result.error||'Karten konnten nicht geladen werden.');
+            // Mandantenweg (Nutzerentscheidung D2, 26.11.2026): signiertes Formular für eine neue Karte dieses Kunden.
+            if(!savedMapId)saveForm=result.form||null;
             select.replaceChildren(new Option(result.items.length?'Gespeicherte Karte auswählen':'Noch keine Kundenkarte gespeichert',''));
             for(const item of result.items)select.add(new Option(item.title+' · '+item.created_at,item.id));
             if(savedMapId)select.value=String(savedMapId);actions();
@@ -118,7 +120,7 @@ function countryName(value){
     }
     $('[data-new-map]').addEventListener('click',()=>{
         if(running)return;
-        savedMapId=0;savedCustomerId=0;savedContentCurrent=false;savedTitle='';mapUrl();rows=[];preparedSource=null;dirty=false;page=0;
+        savedMapId=0;savedCustomerId=0;savedContentCurrent=false;savedTitle='';saveForm=null;mapUrl();rows=[];preparedSource=null;dirty=false;page=0;refreshSaved();
         input('source').value='list';input('list').value='';$('[data-map-title]').value='Adresskarte';
         $('[data-map-saved-info]').textContent='';$('[data-saved-maps]').value='';source();render();status.textContent='Neue Karte: Standortliste eingeben und auf der Karte anzeigen.';
     });
@@ -133,6 +135,7 @@ function countryName(value){
         try{
             const response=await fetch('/system/tools/address-map/saved?id='+encodeURIComponent(id),{headers:{Accept:'application/json'}}),result=await response.json();
             if(!response.ok || result.error)throw Error(result.error||'Karte konnte nicht geladen werden.');
+            saveForm=result.form||null;
             const saved=result.map;rows=saved.rows;savedMapId=Number(saved.id);savedCustomerId=Number(saved.customer_id);savedContentCurrent=true;mapUrl();savedTitle=saved.title;page=0;
             input('customer_id').value=saved.customer_id;search.value=saved.customer_name;search.companyPicker.sync();preparedSource=saved.source;dirty=false;input('source').value='list';input('list').value=saved.source.text;input('country').value=saved.source.default_country;source();$('[data-map-title]').value=saved.title;
             const select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of Array.from(new Set(rows.map(r=>r.country_code))).sort())select.add(new Option(countryName(country),country));
@@ -150,9 +153,9 @@ function countryName(value){
         const title=$('[data-map-title]').value.trim();if(!title){status.textContent='Bitte einen Namen für die Karte eingeben.';$('[data-map-title]').focus();return;}
         running=true;submit.disabled=true;actions();status.textContent='Kartenbild wird erstellt und beim Kunden gespeichert …';
         try{
-            const result=await post('save',{map_id:savedMapId,customer_id:input('customer_id').value,title,rows:JSON.stringify(rows),source_json:JSON.stringify(preparedSource)});savedMapId=Number(result.id);savedCustomerId=Number(input('customer_id').value);savedContentCurrent=true;mapUrl();savedTitle=title;
+            const result=await post('save',Object.assign({map_id:savedMapId,customer_id:input('customer_id').value,title,rows:JSON.stringify(rows),source_json:JSON.stringify(preparedSource)},saveForm||{}));saveForm=result.form||null;savedMapId=Number(result.id);savedCustomerId=Number(input('customer_id').value);savedContentCurrent=true;mapUrl();savedTitle=title;
             savedNotice('Karte gespeichert. In Angeboten und Leads unter „Dokumente“ auswählbar.',input('customer_id').value);progress('Gespeichert. ');await refreshSaved();
-        }catch(error){status.textContent=error.name==='AbortError'?'Zeitüberschreitung. Vor erneutem Speichern die gespeicherten Karten neu laden.':error.message;}
+        }catch(error){if(error.result&&error.result.form)saveForm=error.result.form;status.textContent=error.name==='AbortError'?'Zeitüberschreitung. Vor erneutem Speichern die gespeicherten Karten neu laden.':error.message;}
         finally{running=false;submit.disabled=false;actions();}
     });
     $('[data-pdf]').addEventListener('click',async()=>{

@@ -30,7 +30,7 @@ fs.mkdirSync(out,{recursive:true});
 
  // Relation 1 befüllen.
  await first.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
- await first.locator('[name$="[transit_time]"]').fill('48 Stunden');
+ await first.locator('[name$="[transit_time]"]:not([name*="[prices]"])').fill('48 Stunden');
  await first.locator('[data-intermodal-add-price]').click();
  const rows=first.locator('[data-intermodal-price-row]');
  await rows.last().locator('[name$="[fixed_slot]"]').selectOption('1');
@@ -55,7 +55,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await copy.locator('[data-intermodal-relation-title]').textContent(),'Relation 2');
  assert.equal(await copy.locator('[name$="[load_equipment_code]"]').inputValue(),'IM_SATTEL');
  assert.equal(await copy.locator('[name$="[from_terminal_id]"]').inputValue(),await first.locator('[name$="[from_terminal_id]"]').inputValue());
- assert.equal(await copy.locator('[name$="[transit_time]"]').inputValue(),'48 Stunden');
+ assert.equal(await copy.locator('[name$="[transit_time]"]:not([name*="[prices]"])').inputValue(),'48 Stunden');
  assert.equal(await copy.locator('[data-intermodal-price-row]').count(),priceCount);
  assert.equal(await copy.locator('[data-intermodal-price-row] [name$="[price]"]').last().inputValue(),'1.000,00');
  assert.equal(await copy.locator('[data-intermodal-price-row] [name$="[fixed_slot]"]').last().inputValue(),'1');
@@ -72,7 +72,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await copy.locator('[data-intermodal-relation-summary]').textContent(),await first.locator('[data-intermodal-relation-summary]').textContent());
  // Vor-/Nachlauf und Länderauswahl.
  assert.equal(await copy.locator('[name*="[sender_stops]"][name$="[name]"]').first().inputValue(),'Werk Linz');
- const countryWrappers=await copy.locator('.w-country-combobox').count(),countrySelects=await copy.locator('select[name$="[country]"]').count();
+ const countryWrappers=await copy.locator('.w-country-combobox').count(),countrySelects=await copy.locator('select[name$="[country]"], select[name$="[recipient_country]"]').count();
  assert.ok(countrySelects>0&&countryWrappers===countrySelects,'Länderauswahl in der Kopie genau einmal aufgebaut');
  // Namen und IDs.
  assert.equal(await copy.evaluate(el=>[...el.querySelectorAll('[name]')].every(n=>n.name.startsWith('spot_request_ftl_relations[1]'))),true,'Feldnamen auf Relation 2');
@@ -80,13 +80,13 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await copy.locator('label[for]').evaluateAll(ls=>ls.every(l=>document.getElementById(l.htmlFor)&&l.closest('[data-intermodal-relation]').contains(document.getElementById(l.htmlFor)))),true,'Labels verweisen auf Felder der Kopie');
 
  // Kopie unabhängig ändern: Original bleibt.
- await copy.locator('[name$="[transit_time]"]').fill('72 Stunden');
+ await copy.locator('[name$="[transit_time]"]:not([name*="[prices]"])').fill('72 Stunden');
  await copy.locator('[data-intermodal-add-price]').click();
  const copyRow=copy.locator('[data-intermodal-price-row]').last();
  await copyRow.locator('[name$="[fixed_slot]"]').selectOption('1');await copyRow.locator('[name$="[load_state]"]').selectOption('empty');await copyRow.locator('[name$="[price]"]').fill('900');
  await copy.locator('[data-intermodal-adr-toggle]').uncheck();
  await copy.locator('.w-editorjs-holder').nth(0).locator('[contenteditable="true"]').first().click();await page.keyboard.press('End');await page.keyboard.type(' Kopie');
- assert.equal(await first.locator('[name$="[transit_time]"]').inputValue(),'48 Stunden');
+ assert.equal(await first.locator('[name$="[transit_time]"]:not([name*="[prices]"])').inputValue(),'48 Stunden');
  assert.equal(await first.locator('[data-intermodal-price-row]').count(),priceCount);
  assert.equal(await first.locator('[data-intermodal-adr-toggle]').isChecked(),true);
  assert.doesNotMatch(await first.locator('.w-editorjs-holder').nth(0).innerText(),/Kopie/);
@@ -99,7 +99,7 @@ fs.mkdirSync(out,{recursive:true});
  const [a,b]=result.data.ftl_relations;
  assert.equal(result.data.ftl_relations.length,2);
  assert.equal(a.transit_time,'48 Stunden');assert.equal(b.transit_time,'72 Stunden');
- assert.equal(a.prices.length,priceCount);assert.deepEqual(a.prices[priceCount-1],{weight:'bis 26 t',fixed_slot:'1',load_state:'loaded',price:'1.000,00'});
+ assert.equal(a.prices.length,priceCount);assert.deepEqual(a.prices[priceCount-1],{weight:'bis 26 t',fixed_slot:'1',load_state:'loaded',pallet_exchange:'na',price:'1.000,00',recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''});
  assert.equal(b.prices.length,priceCount+1);assert.deepEqual(b.prices.slice(0,priceCount),a.prices);
  assert.equal(a.adr,'1');assert.equal(b.adr,'0');
  assert.equal(a.fixed_slots.mon.export,'2');assert.equal(b.fixed_slots.mon.export,'2');

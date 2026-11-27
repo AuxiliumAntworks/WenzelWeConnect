@@ -25,7 +25,7 @@ final class CustomerController extends AbstractController
         try { $offerContext=\App\Tenancy\TenantCustomerRelation::context($pdo); }
         catch (\RuntimeException $error) { if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage()); }
         $permissions = [];
-        foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view'] as $permission) { $permissions[$permission] = Auth::can($permission); }
+        foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view', 'revenue.manage'] as $permission) { $permissions[$permission] = Auth::can($permission); }
         try {
             $paymentContext=(new \App\Tenancy\CustomerPaymentRequest($pdo))->resolve((int)\current_user_id(),$id,$_GET,[],$_SESSION,'GET',false,$offerContext);
             $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage(),$offerContext,$paymentContext); }
@@ -110,7 +110,9 @@ final class CustomerController extends AbstractController
             $fields=\App\Tenancy\PermissionFormContext::sign(['type'=>'customer_relation','actor'=>$tenantContext['actor'],'tenant'=>$tenantContext['tenant'],'customer'=>(int)($_GET['id']??0),'workspace'=>$tenantContext['workspace'],'expected'=>$tenantFormVersion],$_SESSION['tenant_permission_form_key']);
             $data['tenantFormFields']=['tenant_context'=>$fields['context'],'tenant_signature'=>$fields['signature']];
         }
-        $data['countrySelectHtml'] = \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options($pdo), 'country_code', (string)($customer['country_code'] ?? 'AT'), true);
+        // Translogica-Sperre (Nutzerentscheidung 20.11.2026): Land bei verknüpften Unternehmen deaktiviert.
+        $tlCountryLocked = !empty($data['tlLock']['linked']);
+        $data['countrySelectHtml'] = \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options($pdo), 'country_code', (string)($customer['country_code'] ?? 'AT'), true, false, 'Alle Länder', $tlCountryLocked ? 'disabled aria-describedby="customerTlLockHint_country_code"' : '');
         $data['regionSelectHtml'] = \App\Views\CountryRegionRenderer::select(\App\Services\CountryRegionService::options($pdo), 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
         return $this->render('customers/form', $data);
     }
@@ -144,6 +146,20 @@ final class CustomerController extends AbstractController
     {
         \require_login(); Auth::requirePermission('customers.edit'); \csrf_check();
         $id=(int)($_POST['customer_id']??0);
+        // Decision Z1 (26.11.2026): in the tenant path the tenant's own responsibility values are saved directly.
+        $tenantContext=\App\Tenancy\TenantCustomerRelation::context(Database::pdo());
+        if($tenantContext!==null){
+            $tenantSuffix='&tenant='.(int)$tenantContext['tenant'];
+            try {
+                if(\App\Auth\Auth::isViewAsActive()||\App\Auth\Auth::isImpersonating())throw new \RuntimeException('Bearbeitung ist im Ansichtswechsel gesperrt.',403);
+                (new \App\Tenancy\TenantCustomerOfferContacts(Database::pdo()))->save($tenantContext,$id,$_POST,\App\Services\SalesAssignmentPolicy::canManage());
+            } catch (\Throwable $error) {
+                error_log('Tenant customer offer contacts save failed: '.$error->getMessage());
+                $_SESSION['customer_offer_contacts_error']=in_array((int)$error->getCode(),[403,404,422],true)?$error->getMessage():'Die Zuständigkeit konnte nicht gespeichert werden. Bitte die aktiven Ansprechpartner prüfen.';
+                $this->redirect('/system/customers/show?id='.$id.$tenantSuffix.'#customer-offer-contact-defaults');
+            }
+            $this->redirect('/system/customers/show?id='.$id.$tenantSuffix.'&saved=1#customer-offer-contact-defaults');
+        }
         if(\App\Tenancy\LegacyOfferAccess::denyHttp())return;
         try {
             \App\Services\CustomerOfferContactService::save(Database::pdo(),$id,$_POST,\App\Services\SalesAssignmentPolicy::canManage(),\current_user_id());

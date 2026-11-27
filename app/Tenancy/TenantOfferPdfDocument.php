@@ -59,7 +59,7 @@ final class TenantOfferPdfDocument
                 continue;
             }
             $kind=OfferBlockEditorRegistry::kind($block);$matrix=isset($byBlock[$id]);
-            if(!$matrix&&!in_array($kind,['acceptance_signature','free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','warehouse_logistics','intermodal_route','interleaf'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
+            if(!$matrix&&!in_array($kind,['acceptance_signature','free_text','logistics_group','table','scale','destination','service_options','contact_placeholder','contact_group','freight_spot','ftl_price_list','sea_freight','special_transport','warehouse_logistics','intermodal_route','interleaf'],true))throw new DomainException('PDF-Spezialbaustein noch nicht angeschlossen: '.$id);
             $data=[];
             if(($block['data_json']??'')!==''){
                 try{$data=json_decode($block['data_json'],true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
@@ -70,11 +70,20 @@ final class TenantOfferPdfDocument
             if($kind==='freight_spot')$data=(new TenantOfferPdfFreightSpot())->prepare($block,$data);
             if($kind==='ftl_price_list')$data=(new TenantOfferPdfFtlPriceList())->prepare($block,$data);
             if($kind==='sea_freight')$data=(new TenantOfferPdfSeaFreight())->prepare($block,$data);
+            if($kind==='special_transport')$data=(new TenantOfferPdfSpecialTransport())->prepare($block,$data);
             if($kind==='warehouse_logistics')$data=(new TenantOfferPdfWarehouse())->prepare($block,$data,$stand);
             if($kind==='intermodal_route')$data=(new TenantOfferPdfIntermodal())->prepare($block,$data,$stand);
             $serviceItems=$kind==='service_options'?(new TenantOfferPdfServices())->items($block,$data):[];
             if($serviceItems&&\App\Services\IntermodalServiceSurcharge::anyPerRelation($serviceItems)){
                 $serviceItems=\App\Services\IntermodalServiceSurcharge::enrich($serviceItems,$this->intermodalRelations($groupParents[$groupChildren[$id]??0]??[]));
+            }
+            // Nutzerauftrag 25.11.2026: Abholadress-Variablen in Leistungsbeschreibungen aus dem erfassten Destinationenstand.
+            if($serviceItems&&\App\Services\OfferServiceDestinationVariables::itemsUse($serviceItems)){
+                $countries=$stand['destination_countries']??[];
+                $serviceItems=\App\Services\OfferServiceDestinationVariables::resolve($serviceItems,
+                    \App\Services\OfferServiceDestinationVariables::pickupFor($structure['blocks'],$id,fn(array $source):array=>$this->destinationData($source),
+                        static fn(int $blockId):int=>(int)($groupChildren[$blockId]??0)),
+                    static fn(string $code):string=>is_array($countries)&&is_string($countries[$code]??null)?trim($countries[$code]):'');
             }
             if($kind==='interleaf'){
                 // Nutzerauftrag 10.11.2026: Zwischenblatt immer auf eigener Seite, ohne Nummer; gleicher Renderer wie im Wenzel-PDF.
@@ -154,6 +163,7 @@ final class TenantOfferPdfDocument
             elseif($kind==='freight_spot')$html.=(new TenantOfferPdfFreightSpot())->render($stand,$data);
             elseif($kind==='ftl_price_list')$html.=(new TenantOfferPdfFtlPriceList())->render($stand,$data);
             elseif($kind==='sea_freight')$html.=(new TenantOfferPdfSeaFreight())->render($stand,$data);
+            elseif($kind==='special_transport')$html.=(new TenantOfferPdfSpecialTransport())->render($stand,$data);
             elseif($kind==='warehouse_logistics')$html.=(new TenantOfferPdfWarehouse())->render($stand,$data);
             elseif($kind==='intermodal_route')$html.=(new TenantOfferPdfIntermodal())->render($stand,$data);
             $tocCandidates[]=['block'=>$block,'data'=>$data,'has_structured'=>strlen($html)>$structuredStart];
@@ -217,6 +227,14 @@ final class TenantOfferPdfDocument
         if(!str_starts_with($content,'{')||strlen($content)>4096)return false;
         try{$document=json_decode($content,true,8,JSON_THROW_ON_ERROR);}catch(\JsonException){return false;}
         return is_array($document)&&($document['blocks']??null)===[];
+    }
+
+    private function destinationData(array $block): array
+    {
+        $raw=(string)($block['data_json']??'');
+        try{$data=$raw===''?[]:json_decode($raw,true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Ungültige PDF-Bausteindaten.',0,$error);}
+        if(!is_array($data))throw new DomainException('Ungültige PDF-Bausteindaten.');
+        return (new TenantOfferPdfDestinations())->data($block,$data);
     }
 
     private function intermodalRelations(array $siblings): array

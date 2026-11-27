@@ -77,7 +77,23 @@
       nameField.removeAttribute('aria-describedby');
     }, { once: true });
   }
-  const focusTarget = error => error.dataset.templateFieldError === 'name' ? nameField : addButton;
+  // Mandantenfreigabe (26.11.2026): Fokus auf den ersten Schalter, Markierung nach Korrektur entfernen.
+  const tenantSet = form && form.querySelector('#template-tenants');
+  const tenantError = form && form.querySelector('[data-template-field-error="tenant_release"]');
+  if (tenantSet && tenantError) {
+    tenantSet.addEventListener('change', () => {
+      if (!tenantSet.querySelector('input[type="checkbox"]:checked')) return;
+      tenantError.hidden = true;
+      tenantSet.removeAttribute('aria-invalid');
+      tenantSet.removeAttribute('aria-describedby');
+      tenantSet.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
+    });
+  }
+  const focusTarget = error => {
+    if (error.dataset.templateFieldError === 'name') return nameField;
+    if (error.dataset.templateFieldError === 'tenant_release') return tenantSet && tenantSet.querySelector('input[type="checkbox"]');
+    return addButton;
+  };
   const jumpTo = error => {
     const target = focusTarget(error) || error;
     target.scrollIntoView({ block: 'center', behavior: 'auto' });

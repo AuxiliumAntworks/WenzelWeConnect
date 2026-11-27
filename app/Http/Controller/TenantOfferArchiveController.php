@@ -39,7 +39,10 @@ final class TenantOfferArchiveController extends AbstractController
             $data = $archive->listing($c['actor'], $c['tenant'], $offerId);
             $canDownload = false;
             try { (new TenantOfferAccess($pdo))->offer($c['actor'],$c['tenant'],$offerId,'archives.download'); $canDownload = true; } catch (\DomainException) {}
-            return $this->render('tenancy/offer-archives', $data + compact('c','canDownload'));
+            // Nutzerentscheidung W15 (26.11.2026): Knopf „Aktuelles PDF“ wie im bisherigen Weg, mit dem Recht „PDF öffnen“.
+            $canOpenPdf = false;
+            try { (new TenantOfferAccess($pdo))->offer($c['actor'],$c['tenant'],$offerId,'pdf.open'); $canOpenPdf = true; } catch (\DomainException) {}
+            return $this->render('tenancy/offer-archives', $data + compact('c','canDownload','canOpenPdf'));
         } catch (\DomainException $error) { http_response_code(403); return \e($error->getMessage()); }
         catch (\RuntimeException $error) { if ($error->getCode() !== 403) { throw $error; } http_response_code(403); return \e($error->getMessage()); }
     }

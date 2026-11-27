@@ -28,19 +28,24 @@ final class FreightMatrixCatalogService
         exit;
     }
 
+    /**
+     * Sortierschlüssel nach Menge (Nutzerentscheidung 26.11.2026): führendes „ab“/„bis“ wird ignoriert, bei gleicher
+     * Menge gilt exakt vor „bis“ vor „ab“. Bezeichnungen ohne Zahl (z. B. Komplett, „je weitere 100 kg“) folgen danach.
+     */
     public static function rowSortToken(array $row): array {
         $label = trim((string)($row['row_label'] ?? $row['label'] ?? ''));
         $labelPlain = mb_strtolower(preg_replace('/\s+/', ' ', $label), 'UTF-8');
-        if (preg_match('/^\s*(\d+(?:[\.,]\d+)?)/u', $label, $m)) {
-            return [0, (float)str_replace(',', '.', $m[1]), $labelPlain, (int)($row['sort_order'] ?? $row['sort'] ?? 0), (int)($row['id'] ?? 0)];
+        if (preg_match('/^\s*(?:(ab|bis)\s+)?(\d+(?:[\.,]\d+)?)/iu', $label, $m)) {
+            $rank = match (mb_strtolower($m[1] ?? '')) { 'bis' => 1, 'ab' => 2, default => 0 };
+            return [0, (float)str_replace(',', '.', $m[2]), $rank, $labelPlain, (int)($row['sort_order'] ?? $row['sort'] ?? 0), (int)($row['id'] ?? 0)];
         }
-        return [1, 999999999.0, $labelPlain, (int)($row['sort_order'] ?? $row['sort'] ?? 0), (int)($row['id'] ?? 0)];
+        return [1, 999999999.0, 0, $labelPlain, (int)($row['sort_order'] ?? $row['sort'] ?? 0), (int)($row['id'] ?? 0)];
     }
 
     public static function compareRows(array $a, array $b): int {
         $ka = self::rowSortToken($a);
         $kb = self::rowSortToken($b);
-        return ($ka[0] <=> $kb[0]) ?: ($ka[1] <=> $kb[1]) ?: strnatcasecmp((string)$ka[2], (string)$kb[2]) ?: ($ka[3] <=> $kb[3]) ?: ($ka[4] <=> $kb[4]);
+        return ($ka[0] <=> $kb[0]) ?: ($ka[1] <=> $kb[1]) ?: ($ka[2] <=> $kb[2]) ?: strnatcasecmp((string)$ka[3], (string)$kb[3]) ?: ($ka[4] <=> $kb[4]) ?: ($ka[5] <=> $kb[5]);
     }
 
     public static function sortRowsByLabel(PDO $pdo, int $tariffSetId): void {

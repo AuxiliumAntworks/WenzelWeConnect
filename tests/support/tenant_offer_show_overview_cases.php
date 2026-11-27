@@ -51,9 +51,9 @@ repairAssert($readOverview()['offerPortalMode']==='unavailable',
     'Unregistered customer link was revealed after link-action denial');
 $pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.link.send'");
 $portal=$readOverview();
-repairAssert($portal['offerPortalMode']==='manage'
-    && $portal['offerPortalUrl']==='/system/offers/send-link-mail?id=9940',
-    'Missing reusable link did not retain the approved management fallback');
+// 25.11.2026: the former link-management page is gone; without a viewable link the button is disabled.
+repairAssert($portal['offerPortalMode']==='unavailable' && $portal['offerPortalUrl']==='' && $portal['offerPortalReady']===false,
+    'Missing reusable link still points to the removed management page');
 $pdo->exec('CREATE TABLE tenant_offer_public_links(token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,tenant_id INT NOT NULL,offer_id INT NOT NULL,is_enabled TINYINT NOT NULL)');
 $legacyToken=str_repeat('a',48);
 $pdo->prepare('UPDATE offers SET public_access_token=?,public_access_enabled=1 WHERE id=9940')->execute([$legacyToken]);
@@ -69,7 +69,7 @@ repairAssert($readOverview()['offerPortalMode']==='existing',
     'Existing customer link incorrectly requires the separate send right');
 $pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=1 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.link.send'");
 $pdo->exec('UPDATE tenant_offer_public_links SET is_enabled=0');
-repairAssert($readOverview()['offerPortalMode']==='manage',
+repairAssert($readOverview()['offerPortalMode']==='unavailable',
     'Revoked legacy customer link was exposed');
 $pdo->exec('DELETE FROM tenant_offer_public_links');
 $pdo->exec('UPDATE offers SET public_access_token=NULL,public_access_enabled=0 WHERE id=9940');
@@ -84,7 +84,7 @@ $full=(new App\Tenancy\TenantOfferFullPageData($pdo))->data(1,$w,9940,
     '/system/offers/show?id=9940');
 repairAssert((int)$full['id']===9940 && (int)$full['o']['id']===9940
     && isset($full['blockRemovalLinks'],$full['offerActionRights'])
-    && $full['offerPortalMode']==='manage' && !$pdo->inTransaction(),
+    && $full['offerPortalMode']==='unavailable' && !$pdo->inTransaction(),
     'Full-page data contract lost authorized overview, actions or transaction boundary');
 $_GET=[];
 $_SESSION=$fullSession;

@@ -6,7 +6,7 @@ use App\Core\Database;
 use App\Tenancy\TenantBackendDesign;
 use DomainException;
 
-/** Logos and favicon of the current further tenant in the backend (user decision 09.11.2026). */
+/** Logos and favicon of the current tenant in the backend (user decision 09.11.2026; legacy owner included since GM-3b-2, 26.11.2026). */
 final class TenantBackendDesignController
 {
     public function media(): string

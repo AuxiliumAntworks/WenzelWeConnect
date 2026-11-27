@@ -5,7 +5,9 @@ use App\Views\RevenueRenderer as R;
 use App\Services\RevenueReportingService;
 
 Layout::pageStart('Umsätze & Deckungsbeiträge', $scopeTitle . ' · getrennt nach Quelle und kumuliert.', $user, 'Controlling');
-        R::moduleNav('overview', $flash ?? []);
+        // Reiter „Buchungen“ übernimmt Unternehmen/Konzern, Zeitraum und Quelle (Nutzerauftrag 20.11.2026).
+        R::moduleNav('overview', $flash ?? [], ['period'=>'custom','from'=>(string)$range['from'],'to'=>(string)$range['to'],'source'=>(string)$source,
+            'customer_id'=>(int)($customerId ?: $groupCustomerId),'group_customer_id'=>(int)$groupCustomerId]);
         R::filterForm($range, $source, $customerId, $groupCustomerId, $selectedCustomer, $availableYears);
 
         echo '<section class="wc-revenue-kpis">';

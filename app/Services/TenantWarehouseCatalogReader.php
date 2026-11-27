@@ -33,7 +33,8 @@ final class TenantWarehouseCatalogReader
     public static function contains(string $key): bool
     {
         return str_starts_with($key, self::PREFIX)
-            && in_array(substr($key, strlen(self::PREFIX)), ['module_types_text', 'unit_options_text'], true);
+            // GM-3a (26.11.2026): storage types also come from the tenant catalog (legacy owner: identical values, checked live).
+            && in_array(substr($key, strlen(self::PREFIX)), ['module_types_text', 'unit_options_text', 'storage_types_text'], true);
     }
 
     public static function active(PDO $pdo): bool

@@ -1,0 +1,53 @@
+{
+  "topic": "news-mandanten-startseite",
+  "date": "2026-11-25",
+  "request": "News auf Dashboard für Global Mind freischalten (Nutzerauftrag 25.11.2026)",
+  "decisions": "Alle Mandanten; globale + eigene Mandanten-News; rechte Spalte wie Wenzel-Dashboard (Nutzerentscheidungen 25.11.2026)",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code; betrifft GlobalMind und WeCombi, Wenzel unverändert)",
+  "status": "provided (Projektordner); lokal geprüft (Unit-Tests, Render-Prüfung 1440/390); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "ce098965645d52521c401a10a7115f2878ed5a7ec7baa2503ba42190ecac3336"
+    },
+    {
+      "path": "app/Services/NewsContextService.php",
+      "sha256": "d9527dc7e71e6a629d7766508d3d22d9fa597497f908c7ca83ffb338bf0778be"
+    },
+    {
+      "path": "app/Http/Controller/NewsController.php",
+      "sha256": "4ccb329d7861113502c5c6dd087fb9aa7f5edf6b52d05232ea59c5fc13e9f889"
+    },
+    {
+      "path": "app/Http/Controller/TenantWorkspaceController.php",
+      "sha256": "1e0b19c94edac2470371ca35481e0d293080329b5790c537e922d35e35bef9ac"
+    },
+    {
+      "path": "app/Views/tenancy/workspace-home.php",
+      "sha256": "36487f1edc80813f052d3a14b96168787f6d5b73eefb3f92b4693b3a66eb100c"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/tenant_area_boundary_test.php",
+      "sha256": "c8db1a5a5d7f9a2b87596a3f223f3299d6e72344c536dcd023998755ec9ec430"
+    },
+    {
+      "path": "_manual/news-mandanten-startseite.md"
+    },
+    {
+      "path": "_manual/mandantenfreigaben.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Alle fünf Dateien gemeinsam hochladen (Reihenfolge beliebig)",
+    "Keine Migration",
+    "Als GlobalMind-Benutzer /system/tenant-home prüfen (Desktop/Mobil), News öffnen, ‚Alle News‘"
+  ],
+  "notes": "app/Http/TenantAreaBoundary.php baut auf dem bereits hochgeladenen Stand aus verbesserungsvorschlaege-alle-mandanten (Server-Hash 9089f102…) auf und ersetzt ihn.",
+  "backup": "../WeConnect-Sicherungen/20261125-news-mandanten-startseite/"
+}

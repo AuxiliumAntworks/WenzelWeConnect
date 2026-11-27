@@ -14,6 +14,15 @@ final class TenantDesignParameters
 {
     public function __construct(private readonly PDO $pdo){}
     public static function enabled(): bool {return Env::get('TENANT_DESIGN_PARAMETERS')==='1';}
+    /** Effective design values of a tenant (own value before base value, scope 0); null if the profiles are missing. */
+    public static function effectiveValues(PDO $pdo,int $tenant): ?array
+    {
+        if($tenant<1||!\App\Core\DatabaseSchema::cachedTableExists($pdo,'tenant_design_parameter_profiles'))return null;
+        $s=$pdo->prepare('SELECT b.values_json base_values,p.values_json own_values FROM tenant_design_parameter_profiles b LEFT JOIN tenant_design_parameter_profiles p ON p.scope_id=? WHERE b.scope_id=0');
+        $s->execute([$tenant]);$row=$s->fetch(PDO::FETCH_ASSOC);
+        if(!$row)return null;
+        return array_replace((array)json_decode((string)$row['base_values'],true,512,JSON_THROW_ON_ERROR),(array)json_decode((string)($row['own_values']??'{}'),true,512,JSON_THROW_ON_ERROR));
+    }
     public function authorize(int $actor,int $scope,bool $write=false,bool $lock=false): void
     {
         if($scope<0)throw new DomainException('Ungültiges Designprofil.');

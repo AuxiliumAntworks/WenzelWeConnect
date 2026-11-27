@@ -9,9 +9,9 @@ final class TenantOfferMailHistory
 {
     public function __construct(private readonly PDO $pdo) {}
 
-    public function inSnapshot(int $actor,int $tenant,int $offer): array
+    public function inSnapshot(int $actor,int $tenant,int $offer,string $action='pdf.send'): array
     {
-        TenantOfferMailReadSnapshot::assertCurrent($this->pdo,$actor,$tenant,$offer,'pdf.send');
+        TenantOfferMailReadSnapshot::assertCurrent($this->pdo,$actor,$tenant,$offer,$action);
         $s=$this->pdo->prepare('SELECT l.*,u.name user_name FROM offer_mail_log l JOIN offers o ON o.id=l.offer_id AND o.tenant_id=? LEFT JOIN users u ON u.id=l.sent_by WHERE o.id=? ORDER BY l.created_at DESC,l.id DESC');$s->execute([$tenant,$offer]);$logs=$s->fetchAll(PDO::FETCH_ASSOC);
         foreach($logs as &$row)$row['source']='legacy';unset($row);
         $s=$this->pdo->prepare("SELECT a.*,u.name user_name FROM tenant_offer_workflow_audit a JOIN offers o ON o.id=a.offer_id AND o.tenant_id=a.tenant_id LEFT JOIN users u ON u.id=a.actor_id WHERE a.tenant_id=? AND a.offer_id=? AND a.action_code IN ('pdf.send.prepared','pdf.send.copy','pdf.send.copy.result') ORDER BY a.id");$s->execute([$tenant,$offer]);$prepared=[];$copies=[];$results=[];
@@ -22,7 +22,7 @@ final class TenantOfferMailHistory
             else $results[$delivery]=$values;
         }
         $service=new TenantOfferDelivery($this->pdo,'');$canReconcile=$service->allowedToReconcile($actor,$tenant,$offer);
-        foreach($service->history($actor,$tenant,$offer)as$row){
+        foreach($service->history($actor,$tenant,$offer,$action)as$row){
             $proof=$prepared[(int)$row['id']]??[];$sender=$proof['message_metadata']??$proof['sender']??[];
             $record=['id'=>$row['id'],'source'=>'tenant_pdf','created_at'=>$row['created_at'],'to_email'=>$row['recipient'],'subject'=>$row['subject'],'status'=>$row['status'],'user_name'=>$row['actor_name'],
                 'from_email'=>$sender['from_email']??'','reply_to_email'=>$sender['reply_to']??'','error_message'=>''];

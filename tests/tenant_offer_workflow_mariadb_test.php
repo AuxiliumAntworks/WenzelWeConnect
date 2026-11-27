@@ -117,6 +117,7 @@ try {
     if(defined('TENANT_OFFER_BLOCKS_FINISH_TEST'))require __DIR__.'/support/tenant_offer_blocks_finish_cases.php';
     if(defined('TENANT_OFFER_OPERATIONAL_TEST'))require __DIR__.'/support/tenant_offer_operational_cases.php';
     if(defined('TENANT_OFFER_SALES_POTENTIAL_TEST'))require __DIR__.'/support/tenant_offer_sales_potential_cases.php';
+    if(defined('TENANT_CUSTOMER_OFFER_VIEWS_TEST')){require __DIR__.'/support/tenant_customer_offer_views_cases.php';return;}
     if(defined('TENANT_OFFER_COOPERATION_DELETE_TEST'))require __DIR__.'/support/tenant_offer_cooperation_delete_cases.php';
     if(defined('TENANT_OFFER_COOPERATION_LIST_TEST'))require __DIR__.'/support/tenant_offer_cooperation_list_cases.php';
     if(defined('TENANT_OFFER_COOPERATION_CREATE_TEST'))require __DIR__.'/support/tenant_offer_cooperation_create_cases.php';

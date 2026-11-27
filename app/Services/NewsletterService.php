@@ -2907,6 +2907,18 @@ final class NewsletterService
         foreach (self::SIGNATURE_VARIABLES as $key) {
             if (!isset($values[$key]) || trim((string)$values[$key]) === '') { $values[$key]=$fallback[$key] ?? ''; }
         }
+        // Grundmandant GM-3a (decision GM3-1, 26.11.2026): in a further tenant's newsletter company, website and logo come
+        // from the tenant's own company contact data (as TenantCompanyContacts::signatureValues for offer mails), never from
+        // the legacy owner's signature defaults; empty where nothing is maintained. Legacy owner unchanged.
+        $scope=$this->tenantScope();
+        if($scope!==null&&!$scope->legacy()){
+            $contacts=new \App\Tenancy\TenantCompanyContacts($this->pdo);
+            $central=$contacts->ready()?$contacts->load($scope->tenant)['central']:[];
+            $url=trim((string)($central['website']??''));
+            $values['company']=trim((string)($central['company_name']??''));
+            $values['url']=$url;$values['website']=(string)preg_replace('~^https?://~i','',$url);
+            $values['logo_url']='';
+        }
         return array_intersect_key($values,array_fill_keys(self::SIGNATURE_VARIABLES,true));
     }
 

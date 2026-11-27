@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Testseite für den Abschnitt „Zahlungsbedingungen“ im Angebotsformular (Nutzerauftrag 10.11.2026).
 // Rendert die echte Teilansicht im Raster des Abschnitts „Notizen“ mit den Stylesheets des Layouts.
+require_once dirname(__DIR__, 2).'/vendor/autoload.php';
 require_once dirname(__DIR__, 2).'/app/Helpers/helpers.php';
 if (!function_exists('selected')) { function selected(mixed $a, mixed $b): string { return (string)$a === (string)$b ? ' selected' : ''; } }
 if (!function_exists('checked')) { function checked(mixed $value): string { return $value ? ' checked' : ''; } }
@@ -15,9 +16,14 @@ if ($mode === 'custom' || $mode === 'error') {
         'payment_override_tiers_json'=>'[{"days":10,"discount_percent":3.0},{"days":20,"discount_percent":1.5}]'] + $offer;
 }
 if ($mode === 'error') {
-    $offerFormMessage = 'Zahlungsbedingungen: Skonto: Jede Skontofrist muss vor dem Netto-Zahlungsziel liegen. Ihre Eingaben bleiben erhalten.';
+    $offerFormMessage = 'Zahlungsbedingungen: Skonto: Der Prozentsatz muss mit jeder späteren Stufe sinken. Ihre Eingaben bleiben erhalten.';
 }
 if ($mode === 'new') { $offerPaymentStandard = ''; $offer['customer_id'] = 0; }
+// Nutzerauftrag 25.11.2026: Zusatztext je Angebot (Migration 549).
+$offerPaymentNoteEnabled = true;
+$offerPaymentNoteStandard = $mode === 'note-none' ? '' : 'Rechnungsversand: ausschließlich elektronisch per Mail';
+if ($mode === 'note-custom' || $mode === 'note-error') { $offer['payment_note_mode'] = 'custom'; $offer['payment_note_text'] = 'Rechnung per Post an die Buchhaltung der gesamten Unternehmensgruppe mit allen Niederlassungen'; }
+if ($mode === 'note-error') { $offerFormMessage = 'Zahlungsbedingungen: Der Zusatztext für die Zahlungsbedingungen darf nur eine Zeile enthalten. Ihre Eingaben bleiben erhalten.'; }
 $asset = static fn(string $path): string => '/'.$path;
 echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     .'<link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css">'

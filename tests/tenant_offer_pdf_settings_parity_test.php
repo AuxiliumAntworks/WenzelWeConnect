@@ -59,8 +59,11 @@ if(str_starts_with($case,'letterhead_')){
 }
 if($case==='blank_date')$stand['date_fallback']=date('Y-m-d');
 $layout=(new App\Tenancy\TenantOfferPdfLayout())->build($stand);
-contactRoleAssert($layout['settings']===$settings,'Page/font settings differ from existing path');
-contactRoleAssert($layout['css']===App\Views\OfferPdfDocumentRenderer::styles($settings),'Existing CSS contract changed');
+// Stand 26.11.2026: Der bisherige Weg ergänzt Deckblatt-/Linienwerte erst beim Rendern (OfferPdfGenerationService);
+// der Mandantenweg legt sie im Layout ab. Verglichen werden die gemeinsamen Seiten-/Schriftwerte, das Ergebnis
+// prüfen die PDF-Vergleiche unten (Seitenzahl) und der pixelgenaue Vergleich der Wenzel-Umschaltung.
+contactRoleAssert(array_intersect_key($layout['settings'],$settings)===$settings,'Page/font settings differ from existing path');
+contactRoleAssert($layout['css']===App\Views\OfferPdfDocumentRenderer::styles($layout['settings']),'Existing CSS contract changed');
 contactRoleAssert($layout['footer_html']===App\Views\OfferPdfDocumentRenderer::footerHtml($offer),'Footer differs from existing path');
 contactRoleAssert($layout['header_html']==='','Tenant-only header inserted into Wenzel PDF');
 $legacyBody=App\Views\OfferPdfDocumentRenderer::bodyHtml($offer,$rows,$settings,null);
@@ -69,7 +72,7 @@ $cover=static fn(string $html):string=>explode(App\Views\OfferContentRenderer::p
 contactRoleAssert($cover($legacyBody)===$cover($tenantBody),'Cover HTML/date differs (no date normalization allowed)');
 $toc=App\Views\OfferPdfDocumentRenderer::tocHtml(App\Services\OfferPdfDocumentService::tocEntries($rows['blocks']));
 contactRoleAssert(str_contains($tenantBody,$toc)===($case==='toc_on'),'TOC switch/content mismatch');
-if($case==='toc_on')contactRoleAssert(strpos($tenantBody,$toc)<strpos($tenantBody,'<h3>1 Leistungen'),'TOC is not before ordinary blocks');
+if($case==='toc_on')contactRoleAssert(preg_match('/<h3[^>]*>1 Leistungen/',$tenantBody,$tocHeading,PREG_OFFSET_CAPTURE)===1&&strpos($tenantBody,$toc)<$tocHeading[0][1],'TOC is not before ordinary blocks');
 $stand['sha256']=hash('sha256',json_encode($stand,JSON_THROW_ON_ERROR));
 $before=$contactPdo->queryCount;
 $tenantPdf=(new App\Tenancy\TenantOfferPdfRenderer(sys_get_temp_dir().'/weconnect-settings-parity'))->render($stand);
@@ -84,11 +87,11 @@ foreach(['legacy'=>$legacyPdf,'tenant'=>$tenantPdf] as $kind=>$pdf){
 $other=$stand;unset($other['sha256']);$other['tenant_id']=9;$other['content']['offer']['tenant_id']=9;$other['design']['tenant_id']=9;$other['pdf_settings']=$capture(9);
 $otherLayout=(new App\Tenancy\TenantOfferPdfLayout())->build($other);
 contactRoleAssert($otherLayout['settings']['font_size_base']===19.0&&$otherLayout['settings']['margin_left']===15.0&&$otherLayout['header_html']!=='','Wenzel values leaked into another tenant');
-contactRoleAssert($other['pdf_settings']===['tenant_id'=>9,'source'=>'tenant_design'],'Foreign capture read Wenzel settings');
+contactRoleAssert(($other['pdf_settings']['tenant_id']??null)===9&&($other['pdf_settings']['source']??null)==='tenant_design'&&!isset($other['pdf_settings']['values']),'Foreign capture read Wenzel settings');
 $bad=$stand;$bad['pdf_settings']['tenant_id']=9;
 try{(new App\Tenancy\TenantOfferPdfLayout())->build($bad);throw new RuntimeException('Foreign settings accepted');}catch(DomainException){}
 $initial=$stand['pdf_settings'];$contactPdo->exec("INSERT OR REPLACE INTO offer_settings(setting_key,setting_value,is_active) VALUES('pdf_margin_left_mm','31',1)");
-contactRoleAssert($capture(7)!==$initial&&$layout['settings']===$settings,'Settings drift missed or frozen stand changed');
+contactRoleAssert($capture(7)!==$initial&&array_intersect_key($layout['settings'],$settings)===$settings,'Settings drift missed or frozen stand changed');
 if($case==='fallback_footer'){
  $contactPdo->exec("UPDATE design_settings SET setting_value='0' WHERE setting_key='pdf_font_size_footer'");
  $zero=$stand;$zero['pdf_settings']=$capture(7);

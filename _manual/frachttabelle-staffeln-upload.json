@@ -1,0 +1,125 @@
+{
+  "topic": "frachttabelle-staffeln",
+  "date": "2026-11-26",
+  "request": "Ab-Preise als Lademittelpreise definieren; Ab/Bis-Preise in jeder Zeile; Spalte mit Anzahl bearbeitbar (Folgepaket zu frachttabelle-generator)",
+  "decisions": "Nutzerantworten 25./26.11.2026: „ab N“ gilt bis zur nächsten Zeile (Import erweitert); Haken „je Lademittel“ je ab-Zeile, Excel „ab N X je X“, Import akzeptiert den Zusatz; Zeilenliste mit Vorbelegung (Gestaltung freigegeben); Excel Spalte A nur bei Mengen (FP/VP) bearbeitbar; VP: Tabelle mit „je“ = ausdrücklich, sonst E15; „Nach Bezeichnung sortieren“ nach Menge; KI-Weg wertet „je“ aus; alle Mandanten.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Import-, Sortier- und Generatorcode; Wenzel- und Mandantenpfad)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "upload_files hochladen (Reihenfolge egal, keine Migration)",
+    "Frachttabelle erzeugen normal neu laden: Zeilenliste bei Paletten-/Sendungspreisen sichtbar",
+    "Ausgefüllte Datei mit „ab“ mittendrin im Angebot einlesen (Testangebot, keine operativen Angebote ohne Freigabe): Bezeichnungen und „je“ prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-frachttabelle-staffeln/ (12 Dateien = Serverstand per Hash, SHA256SUMS, LIESMICH.md)",
+  "behaviour_changes": [
+    "„ab …“ nicht mehr nur am Ende (bisher abgelehnt)",
+    "Zusatz „je <Lademittel>“ in Tabellen angenommen (bisher abgelehnt)",
+    "Behobener Fehler: „je“ (E15) blieb beim Speichern bei Lademitteln außer „Pal.“ nicht erhalten",
+    "„Nach Bezeichnung sortieren“: nach Menge (auch Gewichtszeilen numerisch statt Text)"
+  ],
+  "tests": [
+    "freight_matrix_tiers_anywhere_test.php (neu): grün; am Ausgangsstand rot",
+    "freight_matrix_ai_storage_test.php (um „je“ ergänzt, MariaDB matrixdest): grün; am Ausgangsstand rot",
+    "freight_table_generator_test.php: grün (72 + 8 Listen-Rundlauffälle)",
+    "freight_table_generator_browser_test.cjs: grün 1280/390 px",
+    "freight_matrix_ibc_tiers_test.php (2 Fälle an neue Regel angepasst), _storage (MariaDB matrix-block), _browser: grün",
+    "freight_matrix_ai_layout_storage_test, freight_matrix_rule_recognizer_storage_test: grün in beiden Ständen",
+    "Regression 87 Tests: keine unbeabsichtigte Abweichung; offer_save_dock_pdf_browser_test.js wackelt in beiden Ständen",
+    "monolith_growth_guard (vollständig): dieselben 12 Altbefunde; composer check grün"
+  ],
+  "not_checked": [
+    "Zielsystem nach Upload",
+    "Excel unter Windows",
+    "KI-Erkennung mit echtem Modellaufruf"
+  ],
+  "evidence": "_manual/nachweise/frachttabelle-staffeln-20261126/",
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixRowRule.php",
+      "sha256": "c576b41d5160825be86483ac1dd87f65f585170df34607550aa94cfeca829ffb"
+    },
+    {
+      "path": "app/Services/FreightMatrixPalletTierParser.php",
+      "sha256": "62e2662ff1e117ac46edfc91d1ed9420ea78323dd3207acc7eb88fecdd5195c8"
+    },
+    {
+      "path": "app/Services/FreightMatrixLayoutImport.php",
+      "sha256": "f40139c89f0bf209b25e1ae065f31d918e3a81ba986c94cf968f5ca675c7a0db"
+    },
+    {
+      "path": "app/Services/FreightMatrixTierUnit.php",
+      "sha256": "6dd92006c866a893ec6970398c4dbfbcf7a2084a74375cf1d6a5e228259c9a41"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiValidation.php",
+      "sha256": "3afe97a837d011a929e1efd6181053e34be0c73c43d7a4af4edf6cd9e99ad3ff"
+    },
+    {
+      "path": "app/Services/FreightMatrixAiDraft.php",
+      "sha256": "0be6033f9dc8c9c43c4c4dc5012c58f570ad5adbefa5d4f1929dfe419e80c52c"
+    },
+    {
+      "path": "app/Services/FreightMatrixCatalogService.php",
+      "sha256": "5303b7f8883e1d3a25c81d76dd2457534c944e65030435cba6840cf04024b112"
+    },
+    {
+      "path": "app/Services/FreightTableGeneratorService.php",
+      "sha256": "8376c91ca4949255fcdb8a2d51f8a255b50b18966debe04429dd63de547f7d03"
+    },
+    {
+      "path": "app/Services/FreightTableXlsxWriter.php",
+      "sha256": "234dc082949d2960afb40a58c074e257a9baf126518c06ab0ddea39a45d06dca"
+    },
+    {
+      "path": "app/Views/offers/freight-table-generator.php",
+      "sha256": "fd32479783b4f9f7f244ec6a831378282843458343acf798cb8ec4752c1b64a9"
+    },
+    {
+      "path": "public/assets/admin/freight-table-generator.js",
+      "sha256": "84b134fee0ca777b262c4b7d46421b8fbf0a6853ac5ff9c0aa6f7a49317809e3"
+    },
+    {
+      "path": "public/assets/admin/freight-table-generator.css",
+      "sha256": "319cc4526febccb7195507cd2546a4da5e248f9b28bab2a67c2d5a1b423bc5d0"
+    }
+  ],
+  "provided_not_for_server": [
+    {
+      "path": "tests/freight_matrix_tiers_anywhere_test.php",
+      "sha256": "01b5e42186e2902da4ed8d07bbbfdb95003b34d9a09730e5e26046346e6974a8"
+    },
+    {
+      "path": "tests/freight_matrix_ibc_tiers_test.php",
+      "sha256": "1aa427d0090d317dc2c2779a5f19e41bb5e330f39ae97642d45262ee113aac8e"
+    },
+    {
+      "path": "tests/freight_matrix_ai_storage_test.php",
+      "sha256": "1d1f7c53e1f873dcbc746f4e16ec772247630d81d0ef10c019b3036d44c3a166"
+    },
+    {
+      "path": "tests/freight_table_generator_test.php",
+      "sha256": "9f97026c794bee1e88b187eab8bf15263b6e2b079ed35dbb2c07170db6607903"
+    },
+    {
+      "path": "tests/freight_table_generator_browser_test.cjs",
+      "sha256": "0d541cd97512e11bedad00cf9c0874c53483282448c5fc51dc1a026a20ceb5d4"
+    },
+    {
+      "path": "tests/support/freight_table_generator_page.php",
+      "sha256": "7e388aa526a156b47e51fc28d741d91b8e1bd0cfce813b64aa4ef40322f5b24d"
+    },
+    {
+      "path": "_manual/frachttabelle-generator.md",
+      "sha256": "9b1a1520ffe10976eb2af58c503265b2f3f0d3eddfaff2423aacbe5542ac6969"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "ed3c0377b31d8d1ca8178082a5c4bd2dc9fe464b6b7c8924d441c9a3b183fec6"
+    },
+    {
+      "path": "_docs/frachtmatrix-import-vereinheitlichung-konzept.md",
+      "sha256": "b7bc368182d7b3e76992d5d0bdae3ab2f5fa737c23c93738f9f496eac321b56b"
+    }
+  ]
+}

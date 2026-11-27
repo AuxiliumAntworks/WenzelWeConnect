@@ -60,6 +60,13 @@ Code-Rückbau ist möglich; die Benutzer-Fremdschlüssel können bestehen bleibe
 
 Lokal geprüft, noch nicht produktiv bereitgestellt. `tests/sysadmin_global_access_mariadb_test.php` prüft die zentrale Regel einschließlich aller registrierten Angebotsaktionen, Rollen-Code/-Name, Filter, persönliche Sperren, Rollenansicht, Rollenentzug, gesperrte Konten, technische Sperren und wiederholbare Migration. 27 gezielte MariaDB-Regressionsprogramme für globale und normale Rechte, Kunden/Leads/Ausschreibungen, Angebote, Arbeitsmandanten, Mail, Administration und Lookup-/Exportabläufe liefen mit ausdrücklichen Abschlussnachweisen durch. Die Login-Regression prüft zusätzlich den Administrationszugang ohne operativen Arbeitsmandanten. Die Lookup-/Export-Testfixture erhielt den inzwischen erforderlichen synthetischen Gerätebeleg, damit der Test nicht vorzeitig am Login endet. Keine vollständige Testsuite oder authentifizierte Produktivprüfung; in diesem Arbeitspaket keine Oberflächenänderung.
 
+## Passwortanmeldung bei aktivem Microsoft-365-Login (23.11.2026)
+
+- Nutzerentscheidung 23.11.2026: Ist „Microsoft 365 Login aktivieren“ (`auth_m365_enabled=1`) eingeschaltet, nimmt der Server Passwortanmeldungen nur noch von **aktiven globalen Sysadmins** an (Notzugang bei Microsoft-Ausfall). Alle anderen Konten werden auch mit korrektem Passwort abgewiesen. Gilt systemweit für alle Mandanten und Domains.
+- Prüfung erst nach korrektem Passwort, live über `App\Auth\SysadminAccess` innerhalb der Login-Transaktion (`App\Auth\PasswordLoginPolicy`). Die Meldung bleibt die allgemeine Fehlermeldung, damit keine Rückschlüsse auf Konten oder Rollen möglich sind. Protokoll: `login.password_blocked_m365` in `audit_logs`. 2FA, Geräteprüfung und Drosselung bleiben unverändert; die Loginseiten sind optisch unverändert.
+- Notfall: Fällt Microsoft 365 aus, meldet sich ein aktiver Sysadmin mit Passwort an (`/system/login/password`). Voraussetzung: mindestens ein aktiver Sysadmin mit gesetztem Passwort und – bei aktiver Sysadmin-Gerätepflicht – registriertem Gerät (Stand 23.11.2026: 1 aktiver Sysadmin mit Passwort; Geräteregistrierung nicht geprüft). Ist das nicht möglich, die Einstellung nur über den genehmigten Datenbankweg abschalten.
+- NIS2-Bezug: Zugriffskontrolle/MFA (Art. 21). Keine Konformitätsbehauptung.
+
 ## Schlüssel und Rotation
 
 | Schlüssel | Wirkung | Rotationshinweis |

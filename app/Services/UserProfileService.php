@@ -8,6 +8,9 @@ use App\Core\Audit;
 
 final class UserProfileService
 {
+    public const OFFER_DEFAULTS_PERMISSION = 'offers.edit';
+    public const OFFER_DEFAULTS_SALES = 'offer_defaults.sales';
+
     public static function process(PDO $pdo, array $actor, array $permissions, array $query, array $input, array $server, array &$state, ?int $actorId): array
     {
 
@@ -18,6 +21,7 @@ final class UserProfileService
         static fn(array $definition): bool => empty($definition['permission']) || !empty($permissions[(string)$definition['permission']])
     );
     $userPreferenceError = '';
+    $offerDefaultTenants = self::offerDefaultTenants($pdo, $uid, $permissions);
     if (($server['REQUEST_METHOD'] ?? 'GET') === 'POST' && (string)($input['action'] ?? '') === 'save_user_preferences') {
         try {
             $preferenceInput = is_array($input['preferences'] ?? null) ? $input['preferences'] : [];
@@ -36,6 +40,10 @@ final class UserProfileService
                 'before' => array_intersect_key($beforePreferences, $userPreferenceDefinitions),
                 'after' => $savedPreferences,
             ]);
+            if ($offerDefaultTenants !== [] && isset($input['offer_defaults_present'])) {
+                $offerDefaultsChange = UserOfferDefaultsService::saveProfile($pdo, $uid, $offerDefaultTenants, is_array($input['offer_defaults'] ?? null) ? $input['offer_defaults'] : []);
+                Audit::log('user.offer_defaults.updated', $uid, 'user', (string)$uid, $offerDefaultsChange);
+            }
             return ['redirect'=>'/system/profile?preferences_saved=1#user-preferences'];
         } catch (Throwable $e) {
             error_log('User preferences save failed: '.$e->getMessage());
@@ -77,6 +85,29 @@ final class UserProfileService
     try{$m365Connections=\App\Services\M365ProfileService::connections($pdo,$uid);if($m365Connections){if($m365SelectedConnectionId<1)$m365SelectedConnectionId=(int)$m365Connections[0]['id'];$m365Result=\App\Services\M365ProfileService::read($pdo,$uid,$m365SelectedConnectionId);$m365SelectedConnectionId=(int)($m365Result['connection']['id']??$m365SelectedConnectionId);}}
     catch(Throwable $e){$m365Error=$e->getMessage();}
 
+    $offerDefaultValues = $offerDefaultTenants !== [] ? UserOfferDefaultsService::loadAll($pdo, $uid) : [];
+    $offerDefaultPdfRoles = $offerDefaultTenants !== [] ? UserOfferDefaultsService::pdfRoleLabels($pdo) : [];
     return ['data'=>get_defined_vars()];
+    }
+
+    /**
+     * Mandanten des Benutzers mit den aktuell zulässigen Vorbelegungsrollen seines verknüpften Ansprechpartners.
+     * @return array<int,array{id:int,name:string,allowed:list<string>}>
+     */
+    private static function offerDefaultTenants(PDO $pdo, int $uid, array $permissions): array
+    {
+        if ($uid < 1 || empty($permissions[self::OFFER_DEFAULTS_PERMISSION]) || !UserOfferDefaultsService::ready($pdo)) return [];
+        try {
+            $contact = UserOfferDefaultsService::linkedContactId($pdo, $uid);
+            $result = [];
+            foreach ((new \App\Tenancy\TenantAccess($pdo))->availableForUser($uid) as $tenant) {
+                $result[(int)$tenant['id']] = ['id' => (int)$tenant['id'], 'name' => (string)$tenant['name'],
+                    'allowed' => UserOfferDefaultsService::allowedRoles($pdo, $contact, (int)$tenant['id'], !empty($permissions[self::OFFER_DEFAULTS_SALES]))];
+            }
+            return $result;
+        } catch (Throwable $e) {
+            error_log('User offer default tenants failed: '.$e->getMessage());
+            return [];
+        }
     }
 }

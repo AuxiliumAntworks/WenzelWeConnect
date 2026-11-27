@@ -43,38 +43,39 @@ check(!isset($tl['phone_private']) && $tl['flags'] === ['is_primary', 'is_invoic
 
 $new = T::plan($tl, null, $origin);
 check($new['fill']['salutation'] === 'frau' && $new['fill']['department'] === 'Dispo' && $new['fill']['phone'] === '+43 1 234567' && $new['fill']['mobile'] === '0664 1234567'
-    && $new['fill']['is_dunning_contact'] === 1 && $new['notes'] === [] && $new['not_international'] === ['mobile'], 'Neuanlage: alle Werte, nationale Mobilnummer gekennzeichnet');
+    && $new['fill']['is_dunning_contact'] === 1 && $new['differences'] === [] && $new['not_international'] === ['mobile'], 'Neuanlage: alle Werte, nationale Mobilnummer gekennzeichnet');
 
 $wc = ['first_name' => 'Erika', 'last_name' => 'Muster', 'email' => 'erika@example.test', 'phone' => '+43 1 999999', 'mobile' => '', 'salutation' => 'frau', 'department' => 'Verkauf', 'is_primary' => 1];
 $plan = T::plan($tl, $wc, $origin);
-check(($plan['fill']['phone_2'] ?? '') === '+43 1 234567' && ($plan['fill']['mobile'] ?? '') === '0664 1234567', 'Abweichendes Telefon → Telefon 2, leeres Mobil gefüllt');
+// Abweichungen kommen ins Info-Feld statt Telefon 2/E-Mail 2/Notiz (Nutzerentscheidung 20.11.2026).
+check(!isset($plan['fill']['phone_2']) && ($plan['differences']['phone'] ?? null) === ['wc' => '+43 1 999999', 'tl' => '+43 1 234567', 'text' => '+43 1 234567'] && ($plan['fill']['mobile'] ?? '') === '0664 1234567', 'Abweichendes Telefon → Abweichung, leeres Mobil gefüllt: '.json_encode($plan));
 check(!isset($plan['fill']['is_primary']) && $plan['fill']['is_invoice_contact'] === 1, 'Zuständigkeiten nur ergänzt');
-check($plan['notes'] === ['Abteilung abweichend (Translogica): Dispo'], 'Abweichende Abteilung als Notiz, WeConnect-Wert bleibt');
+check(($plan['differences']['department'] ?? null) === ['wc' => 'Verkauf', 'tl' => 'Dispo', 'text' => 'Dispo'] && !isset($plan['fill']['department']), 'Abweichende Abteilung als Abweichung, WeConnect-Wert bleibt');
 check(($plan['fill']['title'] ?? '') === 'Mag.' && ($plan['fill']['language_code'] ?? '') === 'de', 'Leerer Titel/Sprache gefüllt');
 
 $wcFull = array_replace($wc, ['phone_2' => '+43 1 555555', 'mobile' => '+43 664 7777777', 'department' => 'Dispo', 'language_code' => 'en']);
 $plan = T::plan($tl, $wcFull, $origin);
-check(in_array('Telefon abweichend (Translogica): +43 1 234567', $plan['notes'], true) && in_array('Mobil abweichend (Translogica): 0664 1234567', $plan['notes'], true)
-    && in_array('Sprache abweichend (Translogica): Deutsch', $plan['notes'], true) && !isset($plan['fill']['phone_2']), 'Telefon 2 belegt → Notiz');
+check(($plan['differences']['phone']['tl'] ?? '') === '+43 1 234567' && ($plan['differences']['mobile']['tl'] ?? '') === '0664 1234567' && ($plan['differences']['mobile']['text'] ?? '') === '0664 1234567 (nicht international)'
+    && ($plan['differences']['language_code'] ?? null) === ['wc' => 'en', 'tl' => 'de', 'text' => 'Deutsch'] && !isset($plan['fill']['phone_2']), 'Telefon, Mobil, Sprache → Abweichungen: '.json_encode($plan['differences']));
 
 $same = T::plan($tl, ['first_name' => 'erika', 'last_name' => 'MUSTER', 'email' => 'Erika@Example.test', 'phone' => '+43 (0)1 234 567', 'mobile' => '0664/1234567',
     'salutation' => 'frau', 'title' => 'Mag.', 'department' => 'dispo', 'language_code' => 'de', 'is_primary' => 1, 'is_invoice_contact' => 1, 'is_dunning_contact' => 1], $origin);
-check($same['fill'] === [] && $same['notes'] === [], 'Gleiche Werte in anderer Schreibweise: nichts zu tun');
+check($same['fill'] === [] && $same['differences'] === [], 'Gleiche Werte in anderer Schreibweise: nichts zu tun');
 
 $mailPlan = T::plan(['email' => 'neu@example.test'], ['email' => 'alt@example.test'], $origin);
-check($mailPlan['fill'] === ['email_2' => 'neu@example.test'], 'Abweichende E-Mail → E-Mail 2');
-$mailPlan = T::plan(['email' => 'neu@example.test'], ['email' => 'alt@example.test', 'email_2' => 'zwei@example.test'], $origin);
-check($mailPlan['fill'] === [] && $mailPlan['notes'] === ['E-Mail abweichend (Translogica): neu@example.test'], 'E-Mail 2 belegt → Notiz');
+check($mailPlan['fill'] === [] && $mailPlan['differences'] === ['email' => ['wc' => 'alt@example.test', 'tl' => 'neu@example.test', 'text' => 'neu@example.test']], 'Abweichende E-Mail → Abweichung');
+$mailPlan = T::plan(['email' => 'zwei@example.test'], ['email' => 'alt@example.test', 'email_2' => 'zwei@example.test'], $origin);
+check($mailPlan['fill'] === [] && $mailPlan['differences'] === [], 'TL-E-Mail als E-Mail 2 bekannt → nichts');
 
 $twoPhones = T::plan(['phone' => '+43 1 111111', 'phone_private' => '+43 1 222222'], ['phone' => '+43 1 999999'], $origin);
-check($twoPhones['fill'] === ['phone_2' => '+43 1 111111', 'phone_private' => '+43 1 222222'], 'Privattelefon füllt eigenes leeres Feld');
+check($twoPhones['fill'] === ['phone_private' => '+43 1 222222'] && array_keys($twoPhones['differences']) === ['phone'], 'Privattelefon füllt eigenes leeres Feld, Telefon → Abweichung');
 $twoPhones = T::plan(['phone' => '+43 1 111111', 'mobile' => '+43 664 222222'], ['phone' => '+43 1 999999', 'mobile' => '+43 664 999999'], $origin);
-check($twoPhones['fill'] === ['phone_2' => '+43 1 111111'] && $twoPhones['notes'] === ['Mobil abweichend (Translogica): +43 664 222222'], 'Nur ein Telefon 2: zweite Abweichung → Notiz');
+check($twoPhones['fill'] === [] && array_keys($twoPhones['differences']) === ['phone', 'mobile'], 'Telefon und Mobil abweichend → zwei Abweichungen');
 
 $branch = ['wc_branch_id' => 42, 'label' => 'Lager Wels'];
 check(T::plan(['last_name' => 'X'], ['last_name' => 'X'], $branch)['fill'] === ['customer_address_id' => 42], 'Niederlassung gefüllt');
 check(T::plan(['last_name' => 'X'], ['last_name' => 'X', 'customer_address_id' => 42], $branch)['fill'] === [], 'Gleiche Niederlassung: nichts');
-check(T::plan(['last_name' => 'X'], ['last_name' => 'X', 'customer_address_id' => 7], $branch)['notes'] === ['Niederlassung abweichend (Translogica): Lager Wels'], 'Andere Niederlassung → Notiz');
+check(T::plan(['last_name' => 'X'], ['last_name' => 'X', 'customer_address_id' => 7], $branch)['differences'] === ['customer_address_id' => ['wc' => '7', 'tl' => '42', 'text' => 'Lager Wels']], 'Andere Niederlassung → Abweichung');
 check(T::display('language_code', 'pl') === 'Polnisch' && T::display('is_cmr_contact', 1) === 'ja' && T::display('customer_address_id', 42, [42 => 'Lager Wels']) === 'Lager Wels', 'Anzeige geplanter Werte');
 
 // 4. Formularwerte, Prüfung, Spalten vor/nach Migration, Niederlassungsauswahl (SQLite)

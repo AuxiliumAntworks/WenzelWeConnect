@@ -42,6 +42,26 @@ final class TenantLegacyCustomerMirror
         }
     }
 
+    /**
+     * Rückrichtung (Wenzel-Umschaltung Kunden, 26.11.2026, Entscheidung B8 „beide Speicherorte gleich“): Schreibt der
+     * Mandantenweg Mandantenwerte des Bestandsmandanten, werden dieselben Felder in derselben Transaktion nach
+     * `customers` übernommen. Bestehende Leser der Altspalten und der Vorwärts-Spiegel bleiben so korrekt.
+     * Zahlungsfelder bleiben ausgenommen; für weitere Mandanten geschieht nichts.
+     */
+    public static function reverse(PDO $pdo, int $tenant, array $customerIds): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $customerIds), static fn(int $id): bool => $id > 0)));
+        if (!$ids || self::tenant($pdo) !== $tenant) return;
+        if (!$pdo->inTransaction()) throw new \LogicException('Rückspiegel benötigt die Schreibtransaktion.');
+        $fields = self::fields($pdo);
+        if (!$fields) return;
+        $set = implode(',', array_map(static fn(string $f): string => "c.`$f`=r.`$f`", $fields));
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $pdo->prepare('UPDATE customers c JOIN customer_tenant_relations r ON r.tenant_id=? AND r.customer_id=c.id SET '.$set.' WHERE c.id IN ('.implode(',', array_fill(0, count($chunk), '?')).')')
+                ->execute([$tenant, ...$chunk]);
+        }
+    }
+
     /** Set-based copy of every missing or differing row (bulk writers, adoption). @return int customers copied */
     public static function syncAll(PDO $pdo): int
     {

@@ -1,0 +1,2 @@
+{"100":{"count":1,"waited":102,"q":"Wen"},"300":{"count":1,"waited":302,"q":"Wen"},"600":{"count":1,"waited":601,"q":"Wen"},"ohne Attribut":{"count":1,"waited":302,"q":"Wen"},"ungültig":{"count":1,"waited":302,"q":"Wen"}}
+live_search_delay_browser_test: OK

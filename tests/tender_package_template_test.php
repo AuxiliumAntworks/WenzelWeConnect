@@ -14,7 +14,7 @@ mailCheck(str_contains($result['body_html'],'<b>Test &amp; &lt;img'),'Variable v
 mailCheck(str_contains($result['body_html'],'16.10.2026 11:52'),'Vienna date rendered');
 mailCheck(!preg_match('/<(?:img|svg|script|a)\b|<[^>]+(?:onclick|onerror)=/i',$result['body_html'].$result['notice_html']),'Unsafe markup cannot execute');
 mailSame('<p>&lt;svg onload=alert(1)&gt;Test &amp; &lt;img src=x onerror=alert(1)&gt;&lt;/svg&gt;</p>',$result['notice_html'],'Legacy HTML stays escaped text');
-foreach(['tender_package_body','tender_package_notice'] as $field)mailSame(array_values(array_unique(array_merge(['{tender.title}','{company.name}','{download.expires_at}'],array_column(\App\Services\MailCompanyVariableService::catalog(),'token')))),array_column(EditorVariableCatalogService::forMailField($field),'token'),'Public and tenant company variables offered');
+foreach(['tender_package_body','tender_package_notice'] as $field)mailSame(array_values(array_unique(array_merge(['{tender.title}','{company.name}','{download.expires_at}'],array_column(\App\Services\MailCompanyVariableService::catalog(),'token'),['{mandant.name}']))),array_column(EditorVariableCatalogService::forMailField($field),'token'),'Public and tenant company variables offered');
 $result=Template::render(['tender_package_body'=>'','tender_package_notice'=>''],$package);
 mailSame('',$result['body_html'],'Optional text can be cleared');
 mailSame('',$result['notice_html'],'Optional notice can be cleared');

@@ -27,6 +27,10 @@ final class OfferCreationTemplatePostback
                 $offer['payment_override_tiers'][]=['days'=>is_scalar($days[$i]??null)?(string)$days[$i]:'','discount_percent'=>is_scalar($percent[$i]??null)?(string)$percent[$i]:''];
             }
         }
+        if (isset($post['payment_note_mode']) && is_string($post['payment_note_mode'])) {
+            $offer['payment_note_mode']=$post['payment_note_mode']==='custom'?'custom':'tenant';
+            $offer['payment_note_text']=is_scalar($post['payment_note_text']??null)?(string)$post['payment_note_text']:'';
+        }
         return $offer;
     }
 

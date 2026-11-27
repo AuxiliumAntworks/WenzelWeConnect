@@ -53,7 +53,7 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
         echo '</div>';
     }
     if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der PDF-Originalstand wurde mit Datum und Uhrzeit am Host archiviert.</div>'; }
-    if (\App\Auth\Auth::can('offers.edit') && $canOfferAction('edit') && !\App\Services\SalesAssignmentPolicy::canManage()) { echo '<p>'.($tenantOpen('/system/sales-assignment-requests/create') ? '<a class="uk-button uk-button-default uk-button-small" href="/system/sales-assignment-requests/create?entity_type=offer&amp;entity_id='.(int)$id.'">Kundenbetreuer: Änderung anfordern</a>' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="lock"></span> Kundenbetreuer: Änderung anfordern</button>').'</p>'; }
+    // Nutzerauftrag 26.11.2026: Button „Kundenbetreuer: Änderung anfordern“ auf der Angebotsseite entfernt (alle Mandanten).
     if (isset($_GET['mail_log_error'])) { echo '<div class="uk-alert-warning" uk-alert>Das Versandprotokoll konnte nicht gespeichert werden. Bitte den Versand prüfen, bevor die E-Mail erneut gesendet wird.</div>'; }
     elseif (isset($_GET['mail_followup_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die E-Mail wurde versendet. Ein nachgelagerter Verarbeitungsschritt konnte jedoch nicht abgeschlossen werden.</div>'; }
     if (isset($_GET['pdf_archive_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Vorgang wurde ausgeführt, der PDF-Originalstand konnte jedoch nicht archiviert werden. Bitte Migration 174 und die Schreibrechte für <code>storage/offer_pdf_archive</code> prüfen.</div>'; }
@@ -342,10 +342,16 @@ use App\Services\MailOfferNoteService as MailNoteNormalizer;
         if ($canOfferAction('duplicate')) echo '<form method="get" action="/system/offers/duplicate"><input type="hidden" name="source_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="copy"></span><span>Duplizieren</span></button></form>';
     }
     $canTrashOffer = \App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS);
-    if (empty($o['hidden_at']) && $canTrashOffer && $canOfferAction('trash.move')) {
-        echo '<form method="post" action="/system/offers/hide" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="return_to" value="show"><button type="submit"><span uk-icon="trash"></span><span>In den Papierkorb</span></button></form>';
-    } elseif (!empty($o['hidden_at']) && $canTrashOffer && $canOfferAction('trash.restore')) {
-        echo '<form method="post" action="/system/offers/restore">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="refresh"></span><span>Wiederherstellen</span></button></form>';
+    // Mandantenpfad (25.11.2026): signierter Formularbezug statt offer_id; Wenzel-Weg unverändert.
+    $tenantTrashFields = $offerTrashFields ?? null;
+    $trashInputs = $tenantTrashFields === null
+        ? '<input type="hidden" name="offer_id" value="'.(int)$o['id'].'">'
+        : implode('', array_map(static fn(string $k, string $v): string => '<input type="hidden" name="'.e($k).'" value="'.e($v).'">', array_keys($tenantTrashFields), $tenantTrashFields));
+    $trashFormReady = $tenantTrashFields === null || $tenantTrashFields !== [];
+    if (empty($o['hidden_at']) && $canTrashOffer && $canOfferAction('trash.move') && $trashFormReady) {
+        echo '<form method="post" action="/system/offers/hide" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().$trashInputs.($tenantTrashFields === null ? '<input type="hidden" name="return_to" value="show">' : '').'<button type="submit"><span uk-icon="trash"></span><span>In den Papierkorb</span></button></form>';
+    } elseif (!empty($o['hidden_at']) && $canTrashOffer && $canOfferAction('trash.restore') && $trashFormReady) {
+        echo '<form method="post" action="/system/offers/restore">'.csrf_field().$trashInputs.'<button type="submit"><span uk-icon="refresh"></span><span>Wiederherstellen</span></button></form>';
     }
     if (!$offerBlocksLocked && $canOfferAction('edit')) {
         echo '<form method="post" action="/system/offers/clear-blocks/" onsubmit="return confirm(&quot;Wirklich alle eingefügten Bausteine aus diesem Angebot löschen und Deckblatt, Einleitung sowie allgemeine Kontaktbausteine neu laden? Die Bausteinbibliothek bleibt unverändert.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button type="submit" class="is-danger"><span uk-icon="trash"></span><span>Bausteine leeren</span></button></form>';

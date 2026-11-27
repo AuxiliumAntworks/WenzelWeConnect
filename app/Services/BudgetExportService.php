@@ -8,9 +8,9 @@ use ZipArchive;
 
 /**
  * Export in the layout of the template sheet „Importdatei“: header row 1 (Kostenstelle, Konto, Buchungsart,
- * Notiz = position label, Jän … Dez), one row per position with the department's cost centre. Signs as in the
- * template (revenues negative, expenses positive); expenses are entered as positive numbers since 18.11.2026,
- * so only revenues are inverted. Area notes are not exported. Empty months count as 0.
+ * Notiz = position label, Jän … Dez), one row per position with the department's cost centre. Signs (user decision
+ * 25.11.2026): revenues positive, expenses negative – differs from the template's ×-1 convention. Expenses are entered
+ * as positive numbers. Area notes are not exported. Empty months count as 0.
  */
 final class BudgetExportService
 {
@@ -23,8 +23,8 @@ final class BudgetExportService
         foreach (BudgetPositionCatalog::exportRows() as $code=>$position) {
             $series=BudgetPositionCatalog::isRevenue($code)?($totals['regions'][$code]??null):($totals['costs'][$code]??null);
             $row=[self::code($costCenter),self::code($position['account']),self::code(BudgetPositionCatalog::BOOKING_TYPE),$position['label']];
-            // Vorzeichen wie die Vorlage (Detailwert × -1): Erlöse negativ; Aufwendungen werden positiv erfasst und bleiben positiv.
-            $sign=BudgetPositionCatalog::isRevenue($code)?-1:1;
+            // Nutzerentscheidung 25.11.2026: Erlöse positiv, Aufwendungen negativ (weicht vom Vorzeichen der Excel-Vorlage ab).
+            $sign=BudgetPositionCatalog::isRevenue($code)?1:-1;
             for ($m=1;$m<=12;$m++) { $v=$sign*(float)($series[$m]??0); $row[]=round($v==0.0?0.0:$v,2); }
             $rows[]=$row;
         }

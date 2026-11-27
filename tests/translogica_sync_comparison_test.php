@@ -135,8 +135,8 @@ tlCheck($pairs[1]['different'] === [] && $pairs[1]['wc']['first_name'] === 'karl
 tlCheck(C::contactPairs([], []) === [] && array_column(C::contactPairs($tlAddresses, []), 'status') === ['tl_only', 'tl_only', 'tl_only'], 'Kontaktpaare ohne WeConnect-Kontakte');
 
 // 13. Auffüllplan je Kontakt (Nutzerentscheidung 19.11.2026): Zusatzfelder aus TL, Telefon 2, Niederlassung, Kategorie „Ändern“.
-tlCheck($pairs[0]['plan']['fill'] === [] && $pairs[0]['plan']['notes'] === ['Nachname abweichend (Translogica): Neu'], 'Kontaktpaar: abweichender Nachname als Notiz, gleiches Telefon nichts');
-tlCheck($pairs[2]['plan']['fill']['email'] === 'nur@tl.at' && $pairs[3]['plan'] === ['fill' => [], 'notes' => [], 'not_international' => []], 'Nur TL: Neuanlage geplant; nur WC: nichts');
+tlCheck($pairs[0]['plan']['fill'] === [] && array_keys($pairs[0]['plan']['differences']) === ['last_name'] && $pairs[0]['plan']['differences']['last_name']['tl'] === 'Neu', 'Kontaktpaar: abweichender Nachname als Abweichung, gleiches Telefon nichts: '.json_encode($pairs[0]['plan']));
+tlCheck($pairs[2]['plan']['fill']['email'] === 'nur@tl.at' && $pairs[3]['plan'] === ['fill' => [], 'differences' => [], 'not_international' => []], 'Nur TL: Neuanlage geplant; nur WC: nichts');
 $sourceContact = ['address_id' => '{a-br}', 'first_name' => 'Lina', 'last_name' => 'Lager', 'email' => 'lina@muster.at', 'phone' => '0732 1234', 'mobile' => '', 'phone_private' => '',
     'responsible_for' => 'Lager', 'salutation' => 'Frau', 'title' => '', 'language_culture' => 'de-AT', 'is_primary' => 0, 'is_invoice_contact' => 0, 'is_dunning_contact' => 1, 'is_cmr_contact' => 1, 'is_payment_advice_contact' => 0];
 $planFill = C::plan([$main, $branch], [$sourceContact], $tenants);
@@ -149,8 +149,8 @@ $rowsFill = C::compare($planFill, $wcLina);
 $detailsTl = $rowsFill[0]['payload']['details']['tl'];
 tlCheck(($detailsTl[1]['wc_branch_id'] ?? null) === 55 && !isset($detailsTl[0]['wc_branch_id']), 'Details: WeConnect-Niederlassung je TL-Adresse');
 $linaPair = C::contactPairs($detailsTl, $rowsFill[0]['payload']['details']['wc']['contacts'])[0];
-tlCheck($linaPair['plan']['fill'] === ['department' => 'Lager', 'language_code' => 'de', 'customer_address_id' => 55, 'phone_2' => '0732 1234', 'is_dunning_contact' => 1, 'is_cmr_contact' => 1]
-    && $linaPair['plan']['not_international'] === ['phone_2'], 'Auffüllplan: Abteilung, Sprache, Niederlassung, nationale Nummer als Telefon 2 gekennzeichnet, Zuständigkeiten '.json_encode($linaPair['plan']));
+tlCheck($linaPair['plan']['fill'] === ['department' => 'Lager', 'language_code' => 'de', 'customer_address_id' => 55, 'is_dunning_contact' => 1, 'is_cmr_contact' => 1]
+    && ($linaPair['plan']['differences']['phone']['text'] ?? '') === '0732 1234 (nicht international)', 'Auffüllplan: Abteilung, Sprache, Niederlassung, Zuständigkeiten; abweichendes Telefon als Abweichung '.json_encode($linaPair['plan']));
 tlCheck($rowsFill[0]['category'] === 'change' && $rowsFill[0]['payload']['contact_updates'] === 1, 'Auffüllung zählt als Änderung '.$rowsFill[0]['category']);
 
 // 14. Feldweise Gegenüberstellung je Adresspaar (19.11.2026): Haupt ↔ Unternehmen, Niederlassungen über Verknüpfung bzw. Straße+PLZ.

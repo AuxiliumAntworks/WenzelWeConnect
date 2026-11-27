@@ -25,7 +25,7 @@ final class OfferBlockCategoryService
         if (str_starts_with($code, 'terms.')) {
             return 'terms';
         }
-        if (in_array($editor, ['logistics_group','contact_group','contact_placeholder','warehouse_logistics','sea_freight'], true)) {
+        if (in_array($editor, ['logistics_group','contact_group','contact_placeholder','warehouse_logistics','sea_freight','special_transport'], true)) {
             return 'custom';
         }
         if (in_array($editor, ['acceptance_signature','destination','service_options','free_text','table','scale','interleaf'], true)
@@ -69,6 +69,7 @@ final class OfferBlockCategoryService
         if ($editor === 'contact_group' || $code === 'wenzel.contact_group') { return 'contact_group'; }
         if ($editor === 'freight_spot' || $code === 'freight.spot') { return 'freight_spot'; }
         if ($editor === 'sea_freight' || $code === 'sea.freight') { return 'logistics_services'; }
+        if ($editor === 'special_transport' || $code === 'special.transport') { return 'logistics_services'; }
         if ($editor === 'destination' || $code === 'route.destinations') { return 'destinationen'; }
         if ($code === 'wenzel.contact_placeholder') { return 'company_contact'; }
         if ($code === 'wenzel.contact_persons_placeholder') { return 'contact_persons'; }

@@ -105,4 +105,15 @@ final class OfferContactPdfDefaults
         }
         return ['contactPdfBaseRoles'=>$base,'contactDefaultsExplicit'=>$explicit,'contactPdfRoles'=>$roles,'hiddenOrderMails'=>$hidden];
     }
+
+    /**
+     * Nutzerauftrag 26.11.2026: Benutzervorbelegung vor Vorlagenwerten. Als ausdrückliche Auswahl markiert, damit
+     * ein Vorlagenwechsel im Formular die Rollen nicht zurücksetzt.
+     */
+    public static function withUserDefaults(array $form,array $userRoles): array
+    {
+        foreach(OfferContactPdfService::LABELS as $role=>$label) if(array_key_exists($role,$userRoles)) $form['contactPdfRoles'][$role]=$userRoles[$role]?1:0;
+        $form['contactPdfBaseRoles']=$form['contactPdfRoles'];$form['contactDefaultsExplicit']=true;
+        return $form;
+    }
 }

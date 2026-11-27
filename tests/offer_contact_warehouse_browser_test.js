@@ -26,9 +26,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    const titles=await groups.locator('h4').allTextContents();
    assert.deepEqual(titles,['Innendienst *','Kundenbetreuer','Disponenten','Lagerverwaltung'],'Section order '+variant);
    const warehouse=groups.filter({has:page.locator('#offer-role-warehouse')}),dispatcher=groups.filter({has:page.locator('#offer-role-dispatcher')});
-   assert.equal(await warehouse.evaluate(e=>e.classList.contains('wc-form-grid__full')),true,'Full-width like Disponenten');
+   // Nutzerauftrag 26.11.2026: zweispaltig – Desktop Disponenten | Lagerverwaltung nebeneinander, mobil untereinander.
+   assert.equal(await warehouse.evaluate(e=>e.classList.contains('wc-form-grid__full')),false,'Not full-width');
    const [wb,db]=[await warehouse.boundingBox(),await dispatcher.boundingBox()];
-   assert.ok(Math.abs(wb.x-db.x)<1&&Math.abs(wb.width-db.width)<1&&wb.y>db.y,'Aligned below Disponenten '+variant);
+   if(width>=800)assert.ok(Math.abs(wb.y-db.y)<1&&Math.abs(wb.width-db.width)<1&&wb.x>db.x+db.width-1,'Beside Disponenten '+variant);
+   else assert.ok(Math.abs(wb.x-db.x)<1&&Math.abs(wb.width-db.width)<1&&wb.y>db.y,'Below Disponenten on mobile '+variant);
    assert.equal(await warehouse.locator('[data-offer-contact-picker]').isVisible(),true,'Live search visible');
    assert.equal(await warehouse.locator('[name="wenzel_contacts[warehouse][]"][value="42"]').count(),0,'Inactive contact offered');
    assert.equal(await warehouse.locator('[data-offer-contact-empty]').isVisible(),variant==='empty=1','Empty state '+variant);

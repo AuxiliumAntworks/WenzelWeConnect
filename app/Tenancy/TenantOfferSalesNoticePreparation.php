@@ -19,14 +19,15 @@ final class TenantOfferSalesNoticePreparation
      * Customer envelope must come from the prepared customer delivery, never directly from HTTP input.
      * Result is a preview, not authority to send: dispatch must bind it to a confirmed delivery and recheck access.
      */
-    public function prepare(int $actor, int $tenant, int $offerId, MailMessage $customer): array
+    public function prepare(int $actor, int $tenant, int $offerId, MailMessage $customer, string $mode='pdf'): array
     {
+        $action=TenantOfferMailMode::action($mode);
         if ($customer->tenantId !== $tenant) {
             throw new \DomainException('Kundenversand und Mandant stimmen nicht überein.');
         }
-        return (new TenantOfferMailPreparation($this->pdo))->within($actor,$tenant,$offerId,'pdf',
-            function (array $offer,array $user,array $prepared) use ($actor,$tenant,$offerId,$customer): array {
-                return TenantMailTemplateStore::within($this->pdo,$tenant,function () use ($actor,$tenant,$offerId,$customer,$offer,$prepared): array {
+        return (new TenantOfferMailPreparation($this->pdo))->within($actor,$tenant,$offerId,$mode,
+            function (array $offer,array $user,array $prepared) use ($actor,$tenant,$offerId,$customer,$mode,$action): array {
+                return TenantMailTemplateStore::within($this->pdo,$tenant,function () use ($actor,$tenant,$offerId,$customer,$offer,$prepared,$mode,$action): array {
                     if (!TenantMailConfiguration::active($this->pdo) && $tenant!==TenantMailTemplateStore::legacyTenantId($this->pdo)) {
                         throw new \DomainException('Mandantenbezogene Mailgestaltung ist noch nicht freigeschaltet.');
                     }
@@ -54,7 +55,7 @@ final class TenantOfferSalesNoticePreparation
                             $result['disabled']=($result['disabled']??0)+1;continue;
                         }
                         $messages[]=['contact_id'=>(int)$contact['id'],'contact_name'=>(string)$contact['name'],
-                            'message'=>$this->message($actor,$tenant,$offerId,$offer,$prepared['values'],$contact,$customer)];
+                            'message'=>$this->message($actor,$tenant,$offerId,$offer,$prepared['values'],$contact,$customer,$mode)];
                     }
                     return ['actor_id'=>$actor,'tenant_id'=>$tenant,'offer_id'=>$offerId,'result'=>$result,'messages'=>$messages,
                         'content_hash'=>(new TenantOfferContentSnapshot($this->pdo))->fingerprint($tenant,$offerId)];
@@ -62,7 +63,7 @@ final class TenantOfferSalesNoticePreparation
             },'');
     }
 
-    private function message(int $actor,int $tenant,int $offerId,array $offer,array $values,array $contact,MailMessage $customer): MailMessage
+    private function message(int $actor,int $tenant,int $offerId,array $offer,array $values,array $contact,MailMessage $customer,string $mode='pdf'): MailMessage
     {
         $pdo=$this->pdo;$title=trim((string)($offer['title']??''));
         $subjectTemplate=OfferSettingStore::get($pdo,'offer_sales_sent_notice_subject',self::SUBJECT,$tenant);
@@ -78,7 +79,7 @@ final class TenantOfferSalesNoticePreparation
         $signatureEnabled=SettingsReader::offer($pdo,'offer_mail_signature_enabled','1')==='1' && stripos($bodyHtml,'w-mail-signature')===false;
         $signatureText=$signatureEnabled?trim(SettingsReader::offer($pdo,'offer_mail_signature_text','')):'';
         if (preg_match('/\{\{?offer[._](?:portal_url|url)\}\}?/',MailEditorService::html($subjectTemplate).' '.MailEditorService::html($bodyTemplate).' '.MailEditorService::html($signatureText))===1) {
-            $url=TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,'pdf.send');
+            $url=TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,TenantOfferMailMode::action($mode));
             $admin=ApplicationUrlService::offer($pdo,$_SERVER,$offerId);
             foreach (['offer.portal_url','offer_portal_url','offer.url','offer_url'] as $key) {
                 $value=str_contains($key,'portal_url')?$url:($url!==''?$url:$admin);
@@ -104,7 +105,7 @@ final class TenantOfferSalesNoticePreparation
         [$body,$html]=SystemMailTemplateService::prepare($subject,$body,true,['customer'=>trim((string)($offer['customer_name']??''))?:'Kunde','title'=>$title]);
         // Mirror the existing MailDeliveryService text entry, including the disabled-frame case.
         [$body,$html]=SystemMailTemplateService::prepare($subject,$body,$html);
-        TenantOfferMailLinks::assertInSnapshot($pdo,$actor,$tenant,$offerId,'pdf',$subject,$body);
+        TenantOfferMailLinks::assertInSnapshot($pdo,$actor,$tenant,$offerId,$mode,$subject,$body);
         return new MailMessage(trim((string)$contact['email']),$subject,$body,$customer->fromEmail,$customer->fromName,
             $customer->replyTo,'','',$html,[],'text',$tenant);
     }

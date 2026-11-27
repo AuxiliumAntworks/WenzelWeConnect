@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-26",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 12:29–12:49 UTC); produktiv nicht abgenommen",
+  "migration": "keine",
+  "topic": "intermodal-moegliche-relationen-direkt",
+  "request": "Neues Angebot Intermodal: bei Direktvariante „Mögliche Relationen im PDF“ automatisch ausschalten",
+  "decisions": "Alle Mandanten; Vorbelegung, von Hand änderbar; neuer Baustein Direkt aus / Neutral an; Variantenwechsel im Editor: Direkt aus, Neutral an; gespeicherte Bausteine behalten ihren Wert bis zum Wechsel – Nutzerantworten 26.11.2026",
+  "basis": "Serverstand beider Dateien vor der Änderung per Hash = lokaler Stand (26.11.2026)",
+  "order": [
+    "Beide Dateien hochladen",
+    "Kontrolle: neues Angebot → Baustein „Intermodale Zustellung“ (Direkt): Haken „Mögliche Relationen im PDF ausgeben“ aus; auf Neutral wechseln: an"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-moegliche-relationen-direkt/",
+  "tests": [
+    "intermodal_catalog_relations_pdf_test.php (angepasst): grün",
+    "intermodal_catalog_pdf_variant_browser_test.js (neu): grün",
+    "übrige Intermodal-Browsertests grün; relation_extension_browser_test sporadisch rot bei „1000 px: Lademittel/Anzahl fluchten“ (unbeteiligte Felder, 4/4 Wiederholungen grün, Ursache ungeklärt)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/intermodal/form.php",
+      "sha256": "4966cff992dcee56ce55b6f0ec6902b2d58e459adc3f0e0bd2deb618edb1c3c2"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "6329f6d35cc30246054ad2912c902e4d57b30519bc77d96916939ccdf0ea55ba"
+    }
+  ]
+}

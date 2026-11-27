@@ -23,6 +23,7 @@ final class OfferBlockEditorRegistry
             'warehouse_logistics' => 'Lagerlogistik',
             'intermodal_route' => 'Komplettladung intermodal',
             'sea_freight' => 'Seefracht',
+            'special_transport' => 'Projekt- u. Sondertransporte',
             'interleaf' => 'Zwischenblatt',
         ];
     }
@@ -159,6 +160,8 @@ final class OfferBlockEditorRegistry
         if (in_array($earlyCode, ['warehouse.logistics','logistics.warehouse','lagerlogistik'], true)) { return 'warehouse_logistics'; }
         if (in_array($earlyCode, ['intermodal.delivery','intermodal.route','logistics.intermodal','intermodale.zustellung'], true)) { return 'intermodal_route'; }
         if (in_array($earlyCode, ['sea.freight','seafreight.offer','seefracht.angebot'], true)) { return 'sea_freight'; }
+        // Nutzerauftrag 26.11.2026: Baustein „Projekt- u. Sondertransporte“.
+        if ($earlyCode === \App\Services\SpecialTransportOfferService::CODE) { return 'special_transport'; }
         if (in_array($earlyCode, ['wenzel.contact_group','contact.group','contacts.group','kontakt.gesamt'], true)) {
             return 'contact_group';
         }
@@ -180,6 +183,7 @@ final class OfferBlockEditorRegistry
         if (in_array($editor, ['warehouse_logistics','warehouse','lagerlogistik'], true)) { return 'warehouse_logistics'; }
         if (in_array($editor, ['intermodal_route','intermodal','intermodale_zustellung'], true)) { return 'intermodal_route'; }
         if (in_array($editor, ['sea_freight','seafreight','seefracht'], true)) { return 'sea_freight'; }
+        if ($editor === \App\Services\SpecialTransportOfferService::EDITOR) { return 'special_transport'; }
         if (in_array($editor, ['destination','destinationen','destinations'], true)) {
             return 'destination';
         }

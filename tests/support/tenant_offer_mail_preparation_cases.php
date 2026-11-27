@@ -31,6 +31,8 @@ foreach(['pdf','link','internal'] as $mode){
  foreach($phoneValues as $key=>$value)repairAssert(($shared[$key]??null)===$value && ($prepared['values'][$key]??null)===$value,'Phone variable mismatch: '.$key);
  $legacy=$phoneValues+$legacy;
  repairAssert($shared===$legacy,'Shared legacy variable map differs: '.$mode);
+ // Link mail (25.11.2026): the form shows the placeholder; the secure customer link is created when sending.
+ if($mode==='link')foreach(array_keys($legacy)as$key)if(preg_match('/^\{\{?offer[._](?:portal_url|url)\}\}?$/D',$key))$legacy[$key]=App\Tenancy\TenantOfferMailMode::PLACEHOLDER;
  repairAssert($prepared['subjectDefault']===$plain($prepared['subjectTemplate'],$legacy),'Subject output changed: '.$mode);
  repairAssert($prepared['bodyDefault']===$plain($prepared['bodyTemplate'],$legacy),'Body output changed: '.$mode);
  if(!$prepared['portalVariablesRequired'])foreach(array_keys($legacy)as$key)if(preg_match('/^\{\{?offer[._](?:portal_url|url)\}\}?$/D',$key))unset($legacy[$key]);
@@ -40,7 +42,7 @@ foreach(['pdf','link','internal'] as $mode){
 $referenceChanges=array_keys(array_filter($databaseState(),static fn($state,$table):bool=>$state!==($beforePreparation[$table]??null),ARRAY_FILTER_USE_BOTH));
 echo 'Original reference side effects: '.implode(', ',$referenceChanges)."\n";
 repairAssert(!str_contains($prepared['bodyDefault'],'Foreign Recipient'),'Foreign customer contact entered salutation');
-$deny('customer_link.open');repairAssert($readPreparation()['portalUrl']===null,'PDF without portal needs disclosure');$fails(fn()=>$readPreparation('link'));
+$deny('customer_link.open');repairAssert($readPreparation()['portalUrl']===null,'PDF without portal needs disclosure');repairAssert($readPreparation('link')['portalUrl']===App\Tenancy\TenantOfferMailMode::PLACEHOLDER,'Link mail must not need existing link disclosure');
 foreach(['offer.portal_url','offer_portal_url','offer.url','offer_url']as$a)foreach(['{'.$a.'}','{{'.$a.'}}']as$v){$t=$activeTemplates;$t['offer_mail_default_body']=$v;$saveTemplates($w,$t);$fails(fn()=>$readPreparation());}
 $saveTemplates($w,$activeTemplates);$restore('customer_link.open');
 foreach(['pdf'=>'pdf.send','link'=>'link.send','internal'=>'internal.send']as$mode=>$action){$deny($action);$fails(fn()=>$readPreparation($mode));$restore($action);}

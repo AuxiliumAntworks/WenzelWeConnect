@@ -105,6 +105,7 @@ final class NavigationCatalog
             'Preisanfragen' => [
                 ['/system/offers/price-requests', 'Preisanfragen', 'comments'],
                 ['/system/offers/price-requests/create', 'Neue Anfrage', 'plus-circle'],
+            ['/system/offers/price-requests/freight-table', 'Frachttabelle erzeugen', 'table'],
             ],
             'Ausschreibungen' => $tenderItems,
         ];

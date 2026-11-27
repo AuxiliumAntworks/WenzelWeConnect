@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/freight_matrix_ibc_ldm_import_test.php';
+require_once __DIR__.'/support/freight_matrix_owned.php';
 use App\Services\FreightMatrixImportService;
 use App\Services\FreightMatrixParser;
 use App\Services\ZoneModelService;
@@ -44,16 +45,16 @@ try {
         }
         foreach([false,true] as $replace)foreach([ibcLdmInput(),str_replace("\t",';',ibcLdmInput())] as $variant){
             $repeat=$service->import($pdo,1,$variant,$replace,true,'Synthetic origin',$basis);
-            parcelAssert($repeat['zone_model_action']==='matched'&&$snapshot()===$stored,'Repeat/update changes price or zone model.');
+            /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell, PLZ an der eigenen Matrix */ parcelAssert($repeat['zone_model_action']==='none'&&$snapshot()===$stored,'Repeat/update changes price or zone model.');
         }
         try{$service->import($pdo,1,str_replace('6,0 ldm','6,0 kg',ibcLdmInput()),true,true,'Synthetic origin',$basis);throw new LogicException('Mixed units accepted.');}
         catch(RuntimeException $e){parcelAssert($snapshot()===$stored,'Invalid input changed data.');}
     }
     foreach([1=>[['3151','3151']],2=>[['5280','5280']]] as $zone=>$ranges){
-        $stmt=$pdo->prepare('SELECT r.plz_from,r.plz_to FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE z.zone_number=? ORDER BY r.sort_order,r.id');$stmt->execute([$zone]);
+        /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell, PLZ an der eigenen Matrix */ $stmt=$pdo->prepare('SELECT r.plz_from,r.plz_to FROM freight_tariff_zone_plz_ranges r JOIN freight_tariff_zones z ON z.id=r.zone_id WHERE z.tariff_set_id=1 AND z.zone_number=? ORDER BY r.sort_order,r.id');$stmt->execute([$zone]);
         parcelAssert($stmt->fetchAll(PDO::FETCH_NUM)===$ranges,'Saved PLZ differs.');
     }
-    parcelAssert((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_model_zones')->fetchColumn()===2,'Duplicated zones.');
+    /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell, PLZ an der eigenen Matrix */ parcelAssert(freightCentralZoneRows($pdo)===0&&(int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_zones WHERE tariff_set_id=1')->fetchColumn()===2,'Duplicated zones.');
     parcelAssert($pdo->query('SELECT country_code FROM freight_tariff_sets WHERE id=2')->fetchColumn()==='DE','Other matrix changed.');
     echo "IBC LDM storage: 4 prices/labels, PLZ, FP/VP, repeat/update/replace and invalid-input preservation passed\n";
 }finally{(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`');}

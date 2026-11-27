@@ -334,6 +334,8 @@ final class RevenueReportingService
             if (!empty($filters['to'])) {$where[]='rf.period_month<=:to';$params[':to']=$filters['to'];}
         }
         $source=self::normalizeSource((string)($filters['source']??'')); if($source!==''){$where[]='rf.source=:source';$params[':source']=$source;}
+        // Customer page tenant path (decision U1, 26.11.2026): one block per currency, never summed across currencies.
+        if (isset($filters['currency_code']) && is_string($filters['currency_code']) && $filters['currency_code']!=='') {$where[]='rf.currency_code=:currency_code';$params[':currency_code']=$filters['currency_code'];}
         if (!empty($filters['customer_id'])) {$where[]='rf.customer_id=:customer_id';$params[':customer_id']=(int)$filters['customer_id'];}
         if (!empty($filters['customer_ids']) && is_array($filters['customer_ids'])) {
             $ids=array_values(array_filter(array_map('intval',$filters['customer_ids']),static fn($id)=>$id>0));

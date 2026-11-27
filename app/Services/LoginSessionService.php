@@ -52,8 +52,10 @@ final class LoginSessionService
             return null;
         }
 
-        $stmt = $pdo->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL LIMIT 1');
-        $stmt->execute([':uid' => (int)$user['id']]);
+        // Geräte sind je Domain registriert (Migration 531); ein Gerät einer anderen Domain genügt hier nicht.
+        [$rpWhere, $rpParams] = \App\Auth\WebAuthn::rpCondition($pdo, \App\Auth\WebAuthn::relyingPartyId($pdo, $server));
+        $stmt = $pdo->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=? AND revoked_at IS NULL AND ' . $rpWhere . ' LIMIT 1');
+        $stmt->execute(array_merge([(int)$user['id']], $rpParams));
         if (!$stmt->fetchColumn()) {
             Audit::log('login.device_required_blocked', (int)$user['id']);
             return '/system/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.');

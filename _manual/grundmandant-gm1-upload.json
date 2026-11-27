@@ -1,0 +1,119 @@
+{
+  "topic": "grundmandant-gm1",
+  "date": "2026-11-25",
+  "request": "Paket C-II-d umsetzen; Reihenfolge: zuerst Konzept Grundmandant, Paket GM-1 gemeinsame Kataloge (Nutzerentscheidungen 25.11.2026)",
+  "decisions": "G1–G7, GM1-E1..E4 (Konzept _docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md); Abteilungen/Kontaktrollen vorerst gesperrt; News-Grundfunktion mit GM-1 wiederhergestellt",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code). Wenzel: Katalogpflege fachlich unverändert, Hinweis neu, doppelter Rücksprung Bausteinseite entfernt. Global Mind/WeCombi: Kataloge je freigegebenem Fachbereich pflegbar.",
+  "status": "provided (Projektordner); lokal geprüft (PHP-Tests, Regressionsvergleich 297 Tests ohne neue Fehler, Browsertest Desktop/Mobil Wenzel+WeCombi auf isolierter Instanz); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantBaseCatalog.php",
+      "sha256": "c1a5e83dae104c45a37acbdd533199d9e14d1fae39281710a08d25705f2faf4b"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "cecc8dfbea31c10efe8faed9e9dcdc0a73ca0fcdb64155ced7d5bac78cd86c3f"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "ab1a4af04aefc48eadd6e4bfda16647fd2b06d428a0910f48480b6635cf62f5d"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "479a3b8229b40a4fdd383436fe3a12dea3c791410c1432044d9912c904fbf36e"
+    },
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "6e58dd9fe3c827153f022f68d60a622386bb3e6d37afb64a83f080ec9e19bf58"
+    },
+    {
+      "path": "app/Admin/Ui.php",
+      "sha256": "c93eabf19ce951172d77337e5a67188914dc2f7d7f1998ab10f1c914b88b9aa0"
+    },
+    {
+      "path": "app/Http/Controller/OfferServiceCatalogController.php",
+      "sha256": "bb07d96be6cf98f3f5ea5eb6188675b7dc883ed49ecc919d2af97a4984948f23"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "025b98a98d98c22171f679ef7e00395386acc6812eb44e92d8ca8844670fa7d5"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "04c43f83cadb5c5e02c5e59b328bbaf02fb5d29978fb29a247d605b4406c4ba0"
+    },
+    {
+      "path": "app/Views/settings/global-variables.php",
+      "sha256": "4cbe1ab8866ce7956f83ca3f83dbb9c3bce18ae0fadca01b71ab9688880d48fa"
+    },
+    {
+      "path": "app/Views/settings/intermodal-terminals.php",
+      "sha256": "0a2310620e79afba2aa625f388fd5e23350c27e9dbe0c67649f0d812696b05a3"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "09f99f19939f0ffd875e8b45ef5ee4460616e989e9cb8adb5b79d621b6a17e27"
+    },
+    {
+      "path": "app/Views/settings/tender-categories.php",
+      "sha256": "20baa03acfa963a2f64896409a2f68c89b298f970573117ca6eab0ecadf9e998"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/tenant_base_catalog_test.php",
+      "sha256": "1bc07e12288be52de0146ad0e569c2a1b8e27f59110374b539f0b46c21538665"
+    },
+    {
+      "path": "tests/tenant_base_catalog_browser_test.cjs",
+      "sha256": "17c00e044bbbd2cd0a646c8a33175899fa03cf7856a14c5cbaa788086f65a679"
+    },
+    {
+      "path": "tests/tenant_offer_c2d1_links_test.php",
+      "sha256": "9ecbdc158d843b6663645cfe075f65a6a81239440f24bcf38bd1045f4a024c6d"
+    },
+    {
+      "path": "tests/tenant_offer_template_maintenance_browser_test.js",
+      "sha256": "ca608041ad55eedecfeb43390cf815206305d456dd40e8d2bac01ae3a1f28932"
+    },
+    {
+      "path": "tests/tenant_pdf_template_settings_browser_test.js",
+      "sha256": "64f48337b3743d97418793dfaedf0e2f8c883904a3b028c7079265e5d20f50b5"
+    },
+    {
+      "path": "tests/customer_types_test.php",
+      "sha256": "14ee694157ba072b162106b7d28884ad717115ce0181f87b3326a7e933cc9233"
+    },
+    {
+      "path": "tests/intermodal_controller_structure_test.php",
+      "sha256": "5d856dc0546463da5005c872c5b83e4ffdef092662f3084ba62d706c12b5e977"
+    },
+    {
+      "path": "tests/offer_settings_new_structure_test.php",
+      "sha256": "4a1f1b249c162aa69360b0935c8b50e4e7994dcf3ccf5d8807434808480c3477"
+    },
+    {
+      "path": "_manual/grundmandant-gm1.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md"
+    },
+    {
+      "path": "_manual/mandantenfreigaben.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Alle Dateien aus upload_files gemeinsam hochladen (routes.php, TenantAreaBoundary.php und TenantBaseCatalog.php gehören zusammen)",
+    "Keine Migration",
+    "Danach normal neu laden und prüfen: WeCombi /system/settings/offers (Katalogeinträge, Hinweis), /system/news als WeCombi-Benutzer, Wenzel /system/settings/blocks (ein Rücksprung)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-grundmandant-gm1/ (SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/grundmandant-gm1-20261125/",
+  "not_run": [
+    "tests/tenant_pdf_template_settings_browser_test.js und tests/tenant_offer_template_maintenance_browser_test.js (nur gemeinsame Instanz 8088) – angepasst, nicht ausgeführt"
+  ]
+}

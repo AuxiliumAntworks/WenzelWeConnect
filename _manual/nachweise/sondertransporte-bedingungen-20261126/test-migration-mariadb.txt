@@ -1,0 +1,87 @@
+offer_special_transport_terms_migration_mariadb_test: OK
+OK   Grundwerte 6/14 Punkte
+OK   alle Grundwerte Standard
+OK   Standgeld: Bezeichnung + Text
+OK   Alt: Text → Bezeichnung
+OK   Alt: Wert → Text, Standard erhalten
+OK   Katalog aus Migration 560 = Grundwerte im neuen Format
+OK   Alt: Lade-/Entladestelle → Standortname
+OK   Alt: Transportgut und Punkte lesbar
+OK   Alt: PDF unverändert lesbar
+OK   Zahl 5.450 → 5450
+OK   Zahl 5.450,50 → 5450.5
+OK   Zahl 1,6 → 1.6
+OK   Zahl 1.6 → 1.6
+OK   Zahl 17 → 17
+OK   Zahl € 1.250,00 → 1250
+OK   Zahl 5 % → 5
+OK   Zahl 0,5 → 0.5
+OK   ungültige Zahl „abc“
+OK   ungültige Zahl „1,2,3“
+OK   ungültige Zahl „-5“
+OK   ungültige Zahl „“
+OK   Aufpreis € / %
+OK   Adresszeile mit Land
+OK   Adresszeile nur Ort
+OK   leerer Transport (nur Land/Preisart) entfällt
+OK   Land/Zahlen kanonisch
+OK   Punkte gespeichert, leerer entfällt
+OK   Aufpreis % gespeichert
+OK   Prüfung price → special_transport_transports[0][price]
+OK   Prüfung goods → special_transport_transports[0][goods]
+OK   Prüfung surcharge → special_transport_excluded[1][surcharge]
+OK   Eingaben nach Fehler erhalten
+OK   Katalog gespeichert (leere Liste bleibt leer)
+OK   Katalog-Prüfung Aufpreis
+OK   Instanzkatalog verwendet
+OK   effectiveData wiederholbar
+OK   Vorlage vs. Angebotsstand
+OK   ein Aufruf des Textrenderers je Baustein
+OK   Variablen gehen an den Textrenderer
+OK   PDF Adressen
+OK   PDF Transportgut mit Inline-Formatierung
+OK   PDF Preis rechtsbündig
+OK   PDF Hinweis
+OK   Listen als Aufzählung mit zentralem Listen-Icon je angehaktem Punkt (4)
+OK   Icon-Spalte schmal, Bezeichnung und Text in derselben Spalte
+OK   Tabellenkopf Listentitel | Aufpreis mit Linie
+OK   ohne Aufpreise leere Aufpreis-Überschrift
+OK   Bezeichnung fett, Text grau wie Zusatzleistungen
+OK   PDF Punkte mit Text und Aufpreis
+OK   abgewählter Punkt nicht im PDF
+OK   keine Trennmarken im PDF
+OK   Rückfall: Einzelaufrufe und Aufzählungszeichen, wenn Trennung nicht gelingt
+OK   Schriftgrößen wie Zusatzleistungen (Basis −0,3, Beschreibung −0,2, Minimum 7,0)
+OK   Hinweis als Text maskiert
+OK   mehrere Transporte nummeriert
+OK   leerer Baustein ohne Ausgabe
+OK   Textfassung
+OK   Registry
+OK   Struktur unter Logistik
+OK   Leistungsart
+OK   Route GET/POST mit Recht offers.blocks wie Bausteinpflege
+OK   Einstellungsnavigation: Eintrag
+OK   Einstellungsnavigation: global
+OK   Position nach Intermodal-Umschlagplätze
+OK   Bausteinpflege verweist auf die Einstellungsseite
+OK   Bausteinpflege überschreibt den Katalog nicht
+OK   Grundwerte der Einheiten
+OK   Katalog ohne Einheiten (Mig. 560) → Grundwerte
+OK   neue Einheiten mit Code aus der Bezeichnung
+OK   Betrag und Einheit getrennt
+OK   Ausgabetext ohne {betrag} ohne Betrag
+OK   PDF: Betrag fett, Einheit klein darunter, rechts
+OK   Einheit ohne Ausgabetext abgelehnt
+OK   entfernte, noch verwendete Einheit abgelehnt
+OK   leere Einheitenliste abgelehnt
+OK   Ausgabetext als Kopie im Angebot
+OK   Kopie gilt, wenn Einheit aus der Liste entfernt wurde
+OK   Stand Paket 4 (Einheit %) bleibt lesbar
+OK   beschreibender Text ausdrücklich nicht fett
+OK   Mandant: alter Katalog aus Vorlage lesbar
+OK   Mandant: Angebotsstand
+OK   Mandant: ungültige Daten 0 abgelehnt
+OK   Mandant: ungültige Daten 1 abgelehnt
+OK   Mandant: ungültige Daten 2 abgelehnt
+OK   Mandant: ungültige Daten 3 abgelehnt
+Alle Prüfungen bestanden.

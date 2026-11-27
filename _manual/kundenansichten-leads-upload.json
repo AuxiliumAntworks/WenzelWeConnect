@@ -1,0 +1,33 @@
+{
+  "topic": "kundenansichten-leads",
+  "date": "2026-11-26",
+  "status": "uploaded",
+  "description": "Paket B-II-b Kundenansichten, Teilpaket 3 Leads: Lead-Bereich der Kundenseite im Mandantenweg wie im Bestand (Erklärtext, Filter Art/Status/Verantwortlich, Spalten Art/Angebot/Verantwortlich, Alle öffnen, Lead erfassen nach Mandantenrecht, Links mit Mandant); Vorstellung senden im Mandantenweg gesperrt bis zum Newsletter-Mandantenmodus (Nutzerentscheidung).",
+  "tenant_scope": "alle Mandanten im Mandantenweg; Wenzel-Bestandsweg unverändert (Text/Buttons/Links gleich, Desktop-Bild pixelgleich)",
+  "upload_files": [
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "6db0b647725e77b13fb331a66be7bf158c91711d49d503609eae9b462e51ddd5"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerLeads.php",
+      "sha256": "9fec8eaf0e8819012f8072a5978b78a2e84e67ec90d339cce6726d46fa7488b2"
+    }
+  ],
+  "delete_files": [
+    "app/Views/customers/tenant-leads.php"
+  ],
+  "migration": null,
+  "order": [
+    "Voraussetzung: Teilpaket 2 (hochgeladen)",
+    "2 Dateien hochladen",
+    "app/Views/customers/tenant-leads.php auf dem Server löschen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-kundenansichten-leads/",
+  "tests_local_only": [
+    "tests/customer_tenant_leads_view_test.php",
+    "tests/support/customer_transport_prices_http.php"
+  ],
+  "doc": "_manual/kundenansichten-angebote.md",
+  "upload_verified": "26.11.2026: show.php per Hash gleich Serverstand (12:43); TenantCustomerLeads.php nicht geprüft in diesem Abgleich; tenant-leads.php am Server noch löschen. show.php danach durch Teilpaket 4 ersetzt."
+}

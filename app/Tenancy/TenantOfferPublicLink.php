@@ -64,19 +64,37 @@ final class TenantOfferPublicLink
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
             if(!hash_equals($expected,hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Angebotsstand geändert. Kundenlink neu öffnen.');
             $binding=$customerPackage->bind($actor,$tenant,$offer,'link.send',$row,$snapshot,$preparedPdf);
-            $s=$this->pdo->prepare("SELECT TRIM(CONCAT_WS(' ',c.first_name,c.last_name)) AS name,c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active') FOR UPDATE");$s->execute([$contact,(int)$row['customer_id']]);$recipient=$s->fetch(PDO::FETCH_ASSOC);$email=trim((string)($recipient['email']??''));$name=trim((string)($recipient['name']??''))?:$email;
-            if(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($name)>255)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
-            $pdf=$binding['binary'];
-            if(strlen($pdf)<5||strlen($pdf)>self::LIMIT||!str_starts_with($pdf,'%PDF-'))throw new DomainException('Freigegebenes PDF ist nicht verfügbar.');
-            $token=bin2hex(random_bytes(32));$stored=$this->write($offer,$pdf);$expires=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->add(new DateInterval('P'.$validDays.'D'))->format('Y-m-d H:i:s.u');
-            $number=preg_replace('/[^A-Za-z0-9_-]+/','-',trim((string)$row['offer_number']))?:$offer;$fileName=UploadFilename::normalize('ANGEBOT-'.$number.'.pdf');$sha=hash('sha256',$pdf);
-            $s=$this->pdo->prepare('INSERT INTO tenant_offer_customer_links(tenant_id,offer_id,document_id,created_by,recipient_contact_id,recipient_name,recipient_email,request_key,payload_hash,token_hash,storage_path,file_name,size_bytes,document_sha256,business_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-            $s->execute([$tenant,$offer,(int)$binding['document_id'],$actor,$contact,$name,$email,$key,$payload,hash('sha256',$token),$stored['relative'],$fileName,strlen($pdf),$sha,(string)$binding['business_hash'],$expires]);
-            $s=$this->pdo->prepare('SELECT id FROM tenant_offer_customer_links WHERE tenant_id=? AND created_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();if($id<1)throw new \RuntimeException('Kundenlink konnte nicht bestätigt werden.');
-            $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,NULL,?)')->execute([$tenant,$offer,$actor,'link.send',$key,json_encode(['link_id'=>$id,'document_id'=>(int)$binding['document_id'],'recipient'=>$email,'sha256'=>$sha,'expires_at'=>$expires],JSON_THROW_ON_ERROR)]);
+            ['id'=>$id,'token'=>$token]=$this->createWithin($actor,$tenant,$offer,$row,$binding,$contact,$validDays,$key,$payload);
             $this->pdo->commit();$customerPackage->committed();$this->createdFiles=[];return compact('id','token');
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();$this->cleanup();$customerPackage->rollback();throw $error;}
     }
+
+    /**
+     * Caller owns the serializable transaction and has bound the approved document of the current offer state.
+     * On rollback the caller must call rollback(); after commit committed().
+     * @return array{id:int,token:string}
+     */
+    public function createWithin(int $actor,int $tenant,int $offer,array $row,array $binding,int $contact,int $validDays,string $key,string $payload): array
+    {
+        if(!$this->pdo->inTransaction())throw new \LogicException('Customer link creation requires the caller transaction.');
+        if($offer<1||$contact<1||$validDays<1||$validDays>90||!preg_match('/^[a-f0-9]{32}$/D',$key)||!preg_match('/^[a-f0-9]{64}$/D',$payload))throw new InvalidArgumentException('Empfänger, Laufzeit oder Freigabestand ungültig.');
+        if((int)($row['id']??0)!==$offer||(int)($row['tenant_id']??0)!==$tenant)throw new DomainException('Kundenlink gehört nicht zum Angebotsmandanten.');
+        $s=$this->pdo->prepare("SELECT TRIM(CONCAT_WS(' ',c.first_name,c.last_name)) AS name,c.email FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active') FOR UPDATE");$s->execute([$contact,(int)$row['customer_id']]);$recipient=$s->fetch(PDO::FETCH_ASSOC);$email=trim((string)($recipient['email']??''));$name=trim((string)($recipient['name']??''))?:$email;
+        if(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($name)>255)throw new DomainException('Der gewählte Kundenansprechpartner hat keine gültige E-Mail-Adresse.');
+        $pdf=$binding['binary'];
+        if(strlen($pdf)<5||strlen($pdf)>self::LIMIT||!str_starts_with($pdf,'%PDF-'))throw new DomainException('Freigegebenes PDF ist nicht verfügbar.');
+        $token=bin2hex(random_bytes(32));$stored=$this->write($offer,$pdf);$expires=(new DateTimeImmutable('now',new DateTimeZone('UTC')))->add(new DateInterval('P'.$validDays.'D'))->format('Y-m-d H:i:s.u');
+        $number=preg_replace('/[^A-Za-z0-9_-]+/','-',trim((string)$row['offer_number']))?:$offer;$fileName=UploadFilename::normalize('ANGEBOT-'.$number.'.pdf');$sha=hash('sha256',$pdf);
+        $s=$this->pdo->prepare('INSERT INTO tenant_offer_customer_links(tenant_id,offer_id,document_id,created_by,recipient_contact_id,recipient_name,recipient_email,request_key,payload_hash,token_hash,storage_path,file_name,size_bytes,document_sha256,business_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $s->execute([$tenant,$offer,(int)$binding['document_id'],$actor,$contact,$name,$email,$key,$payload,hash('sha256',$token),$stored['relative'],$fileName,strlen($pdf),$sha,(string)$binding['business_hash'],$expires]);
+        $s=$this->pdo->prepare('SELECT id FROM tenant_offer_customer_links WHERE tenant_id=? AND created_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();if($id<1)throw new \RuntimeException('Kundenlink konnte nicht bestätigt werden.');
+        $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,NULL,?)')->execute([$tenant,$offer,$actor,'link.send',$key,json_encode(['link_id'=>$id,'document_id'=>(int)$binding['document_id'],'recipient'=>$email,'sha256'=>$sha,'expires_at'=>$expires],JSON_THROW_ON_ERROR)]);
+        return compact('id','token');
+    }
+
+    public function committed(): void {$this->createdFiles=[];}
+
+    public function rollback(): void {$this->cleanup();}
 
     public function revoke(int $actor,int $tenant,int $offer,int $link,string $reason,string $key): void
     {

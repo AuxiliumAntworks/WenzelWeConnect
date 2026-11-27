@@ -1,0 +1,19 @@
+/* Abweichungen aus Translogica auf der Ansprechpartner-Seite (Nutzerentscheidung 20.11.2026).
+   Umbruchpunkte wie .wc-table--responsive: Tabelle ab 1001 px, darunter Kartenansicht. */
+.w-contact-tl-differences__value { overflow-wrap: anywhere; }
+.w-contact-tl-differences__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.w-contact-tl-differences__actions .wc-button { min-height: 44px; white-space: nowrap; }
+.w-contact-tl-differences__actions .wc-button > [uk-icon] { flex: 0 0 auto; }
+@media (min-width: 1001px) {
+  /* Feld schmal, Aktionsspalte so breit, dass beide Buttons nebeneinander stehen. */
+  .w-contact-tl-differences__table th:first-child { width: 16%; }
+  .w-contact-tl-differences__table th:last-child { width: 340px; }
+}
+@media (max-width: 1000px) {
+  .w-contact-tl-differences__actions { justify-content: flex-start; }
+}
+@media (max-width: 480px) {
+  /* Schmal: Aktionen untereinander in voller Zellbreite, ohne über die Karte hinauszuragen. */
+  .w-contact-tl-differences__actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .w-contact-tl-differences__actions .wc-button { width: 100%; min-width: 0; justify-content: center; }
+}

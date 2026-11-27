@@ -6,6 +6,33 @@ namespace App\Services;
 /** Formats offer-owned dimensions and matrix basis data without database access. */
 final class FreightMatrixFormatService
 {
+    /** Nutzerauftrag 25.11.2026: Freitext-Zusatz hinter der Palettenhöhe, z. B. „(maximal)“. */
+    public const PALLET_HEIGHT_NOTE_KEY = 'freight_matrix_basis_pallet_height_note';
+    public const PALLET_HEIGHT_NOTE_DEFAULT = '(maximal)';
+    public const PALLET_HEIGHT_NOTE_MAX_LENGTH = 100;
+
+    /** Bereinigter Zusatz für die Speicherung (einzeilig, begrenzt). */
+    public static function palletHeightNote(mixed $value): string {
+        if (!is_scalar($value)) { return ''; }
+        $note = trim((string)preg_replace('/\s+/u', ' ', (string)$value));
+        return mb_substr($note, 0, self::PALLET_HEIGHT_NOTE_MAX_LENGTH);
+    }
+
+    /** Formularwert: gespeicherter Zusatz (auch bewusst leer) oder – ohne gespeicherten Wert (fehlt/null) – die Vorbelegung. */
+    public static function palletHeightNoteFormValue(array $blockData): string {
+        return isset($blockData[self::PALLET_HEIGHT_NOTE_KEY])
+            ? self::palletHeightNote($blockData[self::PALLET_HEIGHT_NOTE_KEY])
+            : self::PALLET_HEIGHT_NOTE_DEFAULT;
+    }
+
+    /** PDF-Anzeige „200 cm (maximal)“; ohne gespeicherten Zusatz bleibt die bisherige Ausgabe. */
+    public static function basisPalletHeightLabel(array $blockData): string {
+        $height = self::palletHeightLabel($blockData['freight_matrix_basis_pallet_height_cm'] ?? '');
+        if ($height === '') { return ''; }
+        $note = self::palletHeightNote($blockData[self::PALLET_HEIGHT_NOTE_KEY] ?? '');
+        return $note !== '' ? $height.' '.$note : $height;
+    }
+
     public static function palletHeightLabel(mixed $value): string {
         $raw = trim((string)$value);
         if ($raw === '') { return ''; }
@@ -63,7 +90,7 @@ final class FreightMatrixFormatService
             $blockData['freight_matrix_basis_pallet_length_cm'] ?? '',
             $blockData['freight_matrix_basis_pallet_width_cm'] ?? ''
         );
-        $height = self::palletHeightLabel($blockData['freight_matrix_basis_pallet_height_cm'] ?? '');
+        $height = self::basisPalletHeightLabel($blockData);
         $stackable = self::stackableLabel($blockData['freight_matrix_basis_stackable'] ?? '');
         if ($pallet !== '') { $meta[] = 'Lademittel: '.$pallet; }
         // Gewicht, Abmessungen und Höhe nur aus angebotsspezifischen Matrix-Grunddaten.

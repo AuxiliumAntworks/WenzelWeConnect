@@ -40,16 +40,32 @@ final class FreightMatrixPalletTierParser
         return false;
     }
 
-    /** @return array{prefix:string,quantity:int,unit:string,pallet:bool}|null quantity 0 = Komplettladung */
+    /**
+     * @return array{prefix:string,quantity:int,unit:string,pallet:bool,per_unit:bool}|null quantity 0 = Komplettladung.
+     * per_unit: Zusatz „je <Lademittel>“ (Nutzerentscheidung 26.11.2026); der Zusatz muss zum Lademittel der Zeile passen.
+     */
     public static function tier(string $first): ?array
     {
         $first = trim(preg_replace('/\s+/u', ' ', $first) ?? $first);
-        if (preg_match('/^Komplett(?:ladung)?$/iu', $first)) { return ['prefix'=>'', 'quantity'=>0, 'unit'=>'', 'pallet'=>true]; }
+        if (preg_match('/^Komplett(?:ladung)?$/iu', $first)) { return ['prefix'=>'', 'quantity'=>0, 'unit'=>'', 'pallet'=>true, 'per_unit'=>false]; }
+        $perUnit = false;
+        if (preg_match('/^(.+?)\s+je\s+(\p{L}[\p{L}\p{N}.\-\/ ]{0,39})$/iu', $first, $je) && preg_match('/^(?:(?:bis|ab)\s+)?[1-9]\d{0,4}\b/iu', $je[1])) {
+            $base = self::tier($je[1]);
+            if ($base === null || $base['quantity'] === 0) { return null; }
+            $perUnitText = trim($je[2]);
+            $pallet = preg_match('/^'.self::UNIT.'$/iu', $perUnitText) === 1;
+            if ($base['unit'] === '') {
+                if (!preg_match('/^Lademittel$/iu', $perUnitText)) { $base['unit'] = $perUnitText; $base['pallet'] = $pallet; }
+            } elseif (mb_strtolower($base['unit']) !== mb_strtolower($perUnitText) && !($base['pallet'] && $pallet)) {
+                return null;
+            }
+            return ['per_unit'=>true] + $base;
+        }
         if (!preg_match('/^(?:(bis|ab)\s+)?([1-9]\d{0,4})(?:\s*(\p{L}[\p{L}\p{N}.\-\/ ]{0,39}))?$/iu', $first, $match)) { return null; }
         $unit = trim($match[3] ?? '');
         if ($unit !== '' && preg_match(self::NOT_A_UNIT, $unit)) { return null; }
         return ['prefix'=>mb_strtolower($match[1] ?? ''), 'quantity'=>(int)$match[2], 'unit'=>$unit,
-            'pallet'=>$unit !== '' && preg_match('/^'.self::UNIT.'$/iu', $unit) === 1];
+            'pallet'=>$unit !== '' && preg_match('/^'.self::UNIT.'$/iu', $unit) === 1, 'per_unit'=>$perUnit];
     }
 
     public static function validate(string $input, array $lines, string $basis = '', bool $anyUnit = false): array
@@ -57,8 +73,10 @@ final class FreightMatrixPalletTierParser
         $errors = $zones = $labels = $rows = $postalRows = [];
         $lastQuantity = 0;
         $fullLoadSeen = false;
-        $fromSeen = false;
         $tierUnit = null;
+        // Nutzerentscheidung 26.11.2026: Enthält die Tabelle irgendwo „je <Lademittel>“, gilt nur diese ausdrückliche
+        // Kennzeichnung („ab N“ ohne „je“ = Sendungspreis ab N). Ohne „je“ bleibt E15: VP-„ab“ = je Lademittel.
+        $explicitPerUnit = $anyUnit && (bool)array_filter($lines, static fn(string $line): bool => (self::tier(self::cells($line)[0] ?? '')['per_unit'] ?? false) === true);
         $shiftedHeader = false;
         $labelStart = 1;
         $hintColumn = null;
@@ -93,7 +111,7 @@ final class FreightMatrixPalletTierParser
             }
             $tier = self::tier($first);
             // Without an explicit basis only the established pallet notations are tiers.
-            if ($tier !== null && !$anyUnit && !$tier['pallet']) { $tier = null; }
+            if ($tier !== null && !$anyUnit && (!$tier['pallet'] || $tier['per_unit'])) { $tier = null; }
             $definition = null;
             // Nutzerentscheidung 10.11.2026: nur „x Lademittel“, „bis x Lademittel“ und
             // „ab x Lademittel“. „x Lademittel“ ist auch in Staffeltabellen für jede Menge
@@ -111,9 +129,10 @@ final class FreightMatrixPalletTierParser
                 $quantity = $definition['pallet_count'];
                 $isFrom = $tier['prefix'] === 'ab';
                 $generic = $anyUnit && $quantity > 0 && !$tier['pallet'];
-                if ($fullLoadSeen || $fromSeen || ($quantity > 0 && $quantity <= $lastQuantity)) {
+                // Nutzerentscheidung 26.11.2026: „ab N“ in jeder Zeile (gilt bis zur nächsten Grenze); Mengen bleiben aufsteigend.
+                if ($fullLoadSeen || ($quantity > 0 && $quantity <= $lastQuantity)) {
                     $errors[] = $anyUnit
-                        ? 'Zeile '.$lineNo.': Mengengrenzen müssen eindeutig und aufsteigend sein; „ab …“ und Komplettladung dürfen nur einmal am Ende stehen.'
+                        ? 'Zeile '.$lineNo.': Mengengrenzen müssen eindeutig und aufsteigend sein; Komplettladung darf nur einmal am Ende stehen.'
                         : 'Zeile '.$lineNo.': Palettengrenzen müssen eindeutig und aufsteigend sein; Komplettladung darf nur einmal am Ende stehen.';
                 }
                 if ($quantity === 0 && $basis === 'FP') { $errors[] = 'Zeile '.$lineNo.': Komplettladung benötigt einen Sendungspreis, keinen Preis je Palette.'; }
@@ -128,7 +147,6 @@ final class FreightMatrixPalletTierParser
                     if ($unitKey !== '' && $tierUnit === null) { $tierUnit = ['key'=>$unitKey, 'unit'=>$tier['unit'], 'pallet'=>$tier['pallet']]; }
                 }
                 if ($quantity === 0) { $fullLoadSeen = true; } else { $lastQuantity = $quantity; }
-                if ($isFrom) { $fromSeen = true; }
                 $priceWord = $generic && $basis === 'FP' ? 'Preis' : 'Sendungspreis';
                 $prices = [];
                 foreach ($zones as $zone => $column) {
@@ -150,13 +168,15 @@ final class FreightMatrixPalletTierParser
                 unset($price);
                 // Generic units keep the source notation until the import resolves the catalog unit.
                 $label = $generic ? trim(($tier['prefix'] !== '' ? $tier['prefix'].' ' : '').$quantity.' '.$tier['unit']) : $definition['label'];
-                // Sendungspreis-Tabelle: „ab N“ automatisch als „je Lademittel“ markieren (Nutzerentscheidung 10.11.2026).
-                $perUnitRow = $isFrom && $basis === 'VP';
+                // Sendungspreis-Tabelle: „ab N“ automatisch als „je Lademittel“ markieren (Nutzerentscheidung 10.11.2026),
+                // außer die Tabelle kennzeichnet „je“ ausdrücklich (Nutzerentscheidung 26.11.2026).
+                $perUnitRow = $explicitPerUnit ? $tier['per_unit'] : ($isFrom && $basis === 'VP');
                 if ($perUnitRow) { $label = OfferFreightRowLabelService::withPerUnit($label, true); }
                 // „x Lademittel“ ab Menge 2: kein Info-Text, wie Mengenzeilen ohne Staffel.
-                $info = $exact ? '' : ($perUnitRow ? 'Preis je Lademittel ab der angegebenen Menge' : ($basis === 'FP'
+                $info = $perUnitRow ? ($isFrom ? 'Preis je Lademittel ab der angegebenen Menge' : ($tier['prefix'] === 'bis' ? 'Preis je Lademittel bis zur angegebenen Menge' : 'Preis je Lademittel'))
+                    : ($exact ? '' : ($isFrom && $basis === 'VP' ? 'Sendungspreis ab der angegebenen Menge' : ($basis === 'FP'
                     ? ($generic ? ($isFrom ? 'Preis je Lademittel ab der angegebenen Menge' : ($tier['prefix'] === 'bis' ? 'Preis je Lademittel bis zur angegebenen Menge' : 'Preis je Lademittel')) : ($isFrom ? 'Preis je Palette ab der angegebenen Menge' : 'Preis je Palette bis zur angegebenen Menge'))
-                    : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : ($generic ? 'Sendungspreis für ein Lademittel' : 'Sendungspreis für eine Palette')))));
+                    : ($quantity === 0 ? 'Komplettladung' : ($definition['price_up_to_quantity'] === '1' ? 'Pauschalpreis bis zur angegebenen Menge' : ($generic ? 'Sendungspreis für ein Lademittel' : 'Sendungspreis für eine Palette'))))));
                 $rows[] = [
                     'line'=>$lineNo, 'row_key'=>$label, 'pallet_count'=>$quantity,
                     'measure_value'=>null, 'measure_unit'=>'', 'is_wp'=>false, 'mode'=>$basis === 'FP' ? 'FP' : 'VP',

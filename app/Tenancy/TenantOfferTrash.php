@@ -27,6 +27,18 @@ final class TenantOfferTrash
     {
         try{return self::version($this->offer($actor,$tenant,$offer,$restore));}catch(DomainException|PermissionConflict){return null;}
     }
+    /**
+     * Nutzerauftrag 25.11.2026: signierter Formularbezug für „In den Papierkorb“/„Wiederherstellen“ auf der
+     * vollständigen Angebotsseite (offers/show). return=show steuert die Weiterleitung wie im Wenzel-Weg.
+     * @return array{context?:string,signature?:string} leer, wenn die Aktion nicht zulässig ist
+     */
+    public function showFormFields(int $actor,int $tenant,int $offer,bool $restore,string $workspace,array &$session):array
+    {
+        $expected=$this->context($actor,$tenant,$offer,$restore);
+        if($expected===null)return [];
+        $session['tenant_permission_form_key']??=bin2hex(random_bytes(32));
+        return PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$tenant,'scope'=>'offers','type'=>$restore?'offer_trash_restore':'offer_trash_hide','subject'=>$offer,'expected'=>$expected,'workspace'=>$workspace,'return'=>'show'],$session['tenant_permission_form_key']);
+    }
     public static function version(array $row):string{return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));}
     public function change(int $actor,int $tenant,int $offer,bool $restore,string $expected,string $reason=''):void
     {

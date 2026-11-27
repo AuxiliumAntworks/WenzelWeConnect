@@ -46,7 +46,7 @@ final class OfferFreightMatrixService
             $tenantStmt->execute([':id'=>$offerId]);
             $tenantId = (int)($tenantStmt->fetchColumn() ?: 0);
             if ($tenantId <= 0) { return 0; }
-            $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
+            $setStmt = $pdo->prepare('SELECT s.*, '.\App\Services\FreightMatrixOwnership::zoneSelect($pdo).' FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
             $setStmt->execute([':id'=>$tariffSetId]);
             $set = $setStmt->fetch() ?: [];
             if (!$set) { return 0; }
@@ -244,6 +244,8 @@ final class OfferFreightMatrixService
                 $zmStmt->execute([':id'=>$zoneModelId]);
                 $zoneModelName = trim((string)($zmStmt->fetchColumn() ?: ''));
             }
+            // Nutzerauftrag 23.11.2026: angebotseigene Matrix ohne Zonenmodell führt den Namen als Kopie.
+            if ($zoneModelName === '') { $zoneModelName = trim((string)($matrixSet['zone_model_name'] ?? '')); }
             \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', $zoneModelId > 0 ? (string)$zoneModelId : '');
             \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', $zoneModelName);
             \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', trim((string)(($matrixSet['pallet_type_code'] ?? '') ?: ($matrixSet['loading_equipment_code'] ?? ''))));

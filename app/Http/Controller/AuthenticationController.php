@@ -58,6 +58,6 @@ final class AuthenticationController extends AbstractController
             echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             return;
         }
-        echo $this->render('auth/device-pairing', DevicePairingService::pageData($pdo, $token, $_SESSION) + ['brandTitle'=>\App\Services\BrandingService::adminTitle($pdo), 'brandSubtitle'=>\App\Services\BrandingService::loginSubtitle($pdo)]);
+        echo $this->render('auth/device-pairing', DevicePairingService::pageData($pdo, $token, $_SESSION, $_SERVER) + ['brandTitle'=>\App\Services\BrandingService::adminTitle($pdo), 'brandSubtitle'=>\App\Services\BrandingService::loginSubtitle($pdo)]);
     }
 }

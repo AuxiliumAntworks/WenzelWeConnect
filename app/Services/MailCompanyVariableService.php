@@ -61,6 +61,8 @@ final class MailCompanyVariableService
         $country=CountryDisplayService::name($value('country'));
         $map=[
             '{company}'=>$value('company_name'), '{company.name}'=>$value('company_name'),
+            // Mandantenname = Firmenname der Mandantenzentrale des Nachrichtenmandanten (25.11.2026).
+            '{mandant.name}'=>$value('company_name'), '{mandant_name}'=>$value('company_name'),
             '{company.address}'=>implode(' | ',array_filter([$value('street'),trim($value('zip').' '.$value('city')),$country])),
             '{company.street}'=>$value('street'), '{company.zip}'=>$value('zip'),
             '{company.city}'=>$value('city'), '{company.country}'=>$country,

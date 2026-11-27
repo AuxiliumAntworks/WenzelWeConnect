@@ -14,11 +14,11 @@ $designCss = (string) file_get_contents($root.'/public/assets/design-system/wc-d
 $leadDetailCss = (string) file_get_contents($root.'/public/assets/admin/lead-detail-design-system.css');
 
 $expectedRoutes = [
-    "->post('/system/leads/document-upload', [LeadDocumentController::class, 'upload'], 'customers.edit')",
-    "->get('/system/leads/document-download', [LeadDocumentController::class, 'download'], 'customers.view')",
-    "->post('/system/leads/document-delete', [LeadDocumentController::class, 'delete'], 'customers.edit')",
-    "->get('/system/leads/pdf', [LeadDocumentController::class, 'pdf'], 'customers.view')",
-    "->get('/system/leads/pdf-with-documents', [LeadDocumentController::class, 'pdfWithDocuments'], 'customers.view')",
+    "->post('/system/leads/document-upload', [LeadDocumentController::class, 'upload'], 'customers.edit', true)",
+    "->get('/system/leads/document-download', [LeadDocumentController::class, 'download'], 'customers.view', true)",
+    "->post('/system/leads/document-delete', [LeadDocumentController::class, 'delete'], 'customers.edit', true)",
+    "->get('/system/leads/pdf', [LeadDocumentController::class, 'pdf'], 'customers.view', true)",
+    "->get('/system/leads/pdf-with-documents', [LeadDocumentController::class, 'pdfWithDocuments'], 'customers.view', true)",
 ];
 foreach ($expectedRoutes as $needle) {
     if (!str_contains($routes, $needle)) {

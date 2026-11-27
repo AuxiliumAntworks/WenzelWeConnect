@@ -11,7 +11,9 @@ use PDO;
 final class OfferServiceGroupPolicy
 {
     public const KINDS = ['piece_goods'=>'Stückgut', 'warehouse'=>'Lagerlogistik', 'ltl'=>'Teilladung', 'ftl'=>'Komplettladung',
-        'ltl_ftl'=>'Teil- und Komplettladung', 'spot'=>'Tagespreis', 'intermodal'=>'Intermodal', 'sea'=>'Seefracht', 'air'=>'Luftfracht', 'custom'=>'Weitere Leistung'];
+        'ltl_ftl'=>'Teil- und Komplettladung', 'spot'=>'Tagespreis', 'intermodal'=>'Intermodal', 'sea'=>'Seefracht', 'air'=>'Luftfracht',
+        // Nutzerauftrag 26.11.2026: eigene Leistungsart; der Baustein „Projekt- u. Sondertransporte“ bleibt in jeder Gruppe zuordenbar.
+        'special_transport'=>'Projekt- u. Sondertransporte', 'custom'=>'Weitere Leistung'];
 
     public static function ready(PDO $pdo): bool
     {

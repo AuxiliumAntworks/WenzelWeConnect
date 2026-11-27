@@ -47,6 +47,14 @@ final class IntermodalQuickEntryService
         $data['ftl_relations']=$relations;
         $data['entry_mode']='ftl_terminals';
         $data['variant']=$variant;
+        // Ausgabe im PDF (Nutzerauftrag 26.11.2026); ohne Formularfeld bleibt der gespeicherte Wert.
+        $data['pdf_layout']=IntermodalRelationData::pdfLayoutFromPost($post,$data);
+        // „Mögliche Relationen im PDF“ (Nutzerauftrag 25.11.2026); ohne Formularfeld bleibt der gespeicherte Wert.
+        if (isset($post['intermodal_catalog_relations_present'])) {
+            $data['catalog_relations_pdf']=isset($post['intermodal_catalog_relations_pdf']);
+            // Seitenumbruch für „Mögliche Relationen“ wie je Relation (Nutzerauftrag 25.11.2026); fehlend = „Kein Umbruch“.
+            $data['catalog_relations_page_break']=OfferFreightSpotService::relationPageBreak($post['intermodal_catalog_relations_page_break'] ?? null);
+        }
         return $data;
     }
 
@@ -91,6 +99,9 @@ final class IntermodalQuickEntryService
             }
         }
         unset($relation);
+        // Abbild der aktiven Katalog-Relationen beim Speichern (Nutzerentscheidung 25.11.2026: kein Live-Lesen im PDF).
+        $data['catalog_relations']=IntermodalTerminalRelationCatalog::snapshot($pdo);
+        $data['catalog_relations_saved_at']=date('Y-m-d H:i:s');
         // Keep historical rail snapshots untouched; quick-entry output does not use them.
         return $data;
     }

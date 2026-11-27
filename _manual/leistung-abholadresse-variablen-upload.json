@@ -1,0 +1,44 @@
+{
+  "topic": "leistung-abholadresse-variablen",
+  "date": "2026-11-25",
+  "request": "Vorbelegung der Beschreibung von Leistung 14 aus Baustein „Destinationen“: „Ab Werk Österreich bis frei Haus “ + PLZ + „ “ + Ort + „, “ + Land",
+  "decisions": "Absender = Abholadresse; Variablen {pickup.zip} {pickup.city} {pickup.country} im Beschreibungstext; Auflösung live bei der PDF-Ausgabe; Destinationen derselben Leistungsgruppe, sonst einziger Destinationen-Baustein, bei mehreren in der Gruppe der erste; fehlt ein verwendeter Wert, entfällt die Beschreibung – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten (Wenzel-PDF und Mandanten-PDF), alle PDF-Vorlagen",
+  "status": "uploaded (Serverhash = lokal, geprüft 25.11.2026, Server-mtime 09:49); produktiv nicht abgenommen. Folgepaket: leistungsbeschreibung-editorjs-upload.json (überschreibt app/Services/OfferServiceDestinationVariables.php)",
+  "migration": "keine",
+  "order": [
+    "Dateien hochladen",
+    "Danach in Einstellungen → Leistungen, Leistung 14 „Waren-Rücksendungen“, Beschreibung eintragen: Ab Werk Österreich bis frei Haus {pickup.zip} {pickup.city}, {pickup.country}",
+    "Angebots-PDF mit Destinationen und Leistung 14 öffnen und prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-leistung-abholadresse-variablen/ (2 Dateien = Serverstand per Hash, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "offer_service_destination_variables_test.php: grün",
+    "tenant_offer_pdf_service_destination_variables_test.php: grün (0 Live-Abfragen)",
+    "79 PDF-/Leistungs-Tests: keine Abweichung zum Ausgangsstand (27 rot auch im unveränderten Projektordner)",
+    "check-class-imports: grün",
+    "Echtes mPDF-PDF lokal erzeugt und angesehen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/OfferServiceDestinationVariables.php",
+      "sha256": "fc7c44bc28742e9a8ace1d7da4e4df020f1b51d0fa1c09bd561015d0205bb64b"
+    },
+    {
+      "path": "app/Services/OfferPdfPresentationService.php",
+      "sha256": "ae51a8a4087824d9375ab84fb8c52fade5cc73b1b679adcdf7834b74882190b7"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "4f263aa6887b5d62d6ae879330bfade570175f03d7d0ada9bc943b9d506868cf"
+    }
+  ],
+  "not_uploaded": [
+    "tests/offer_service_destination_variables_test.php",
+    "tests/tenant_offer_pdf_service_destination_variables_test.php",
+    "_manual/leistung-abholadresse-variablen-upload.json",
+    "_manual/leistung-abholadresse-variablen.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/leistung-abholadresse-variablen-20261125/wenzel-pdf-zusatzleistungen.png"
+  ]
+}

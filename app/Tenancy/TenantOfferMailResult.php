@@ -9,15 +9,16 @@ final class TenantOfferMailResult
 {
     public function __construct(private readonly PDO $pdo) {}
 
-    public function redirect(int $actor,int $tenant,int $offer,string $request): string
+    public function redirect(int $actor,int $tenant,int $offer,string $request,string $mode='pdf'): string
     {
-        return TenantOfferMailReadSnapshot::run($this->pdo,$actor,$tenant,$offer,'pdf.send',function()use($actor,$tenant,$offer,$request):string{
-            (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send');
+        $action=TenantOfferMailMode::action($mode);
+        return TenantOfferMailReadSnapshot::run($this->pdo,$actor,$tenant,$offer,$action,function()use($actor,$tenant,$offer,$request,$mode,$action):string{
+            (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,$action);
             $s=$this->pdo->prepare('SELECT id,status,document_id,actor_id,request_key FROM tenant_offer_deliveries WHERE tenant_id=? AND offer_id=? AND actor_id=? AND request_key=?');
             $s->execute([$tenant,$offer,$actor,$request]);$delivery=$s->fetch(PDO::FETCH_ASSOC);
             if(!$delivery)throw new PermissionConflict('Gespeicherter Versandnachweis fehlt.');
             $query=['id'=>$offer,'tenant'=>$tenant];
-            if(in_array($delivery['status'],['sending','uncertain'],true))return '/system/offers/send-mail?'.http_build_query($query);
+            if(in_array($delivery['status'],['sending','uncertain'],true))return ($mode==='link'?'/system/offers/send-link-mail?':'/system/offers/send-mail?').http_build_query($query);
             return '/system/offers/show?'.http_build_query($query+$this->feedback($tenant,$offer,$delivery));
         });
     }

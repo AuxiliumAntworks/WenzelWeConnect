@@ -105,10 +105,12 @@ final class OfferBlockTemplateController extends AbstractController
             $selected=array_values(array_intersect($selected,array_map(fn($b)=>(int)$b['id'],$blocks)));
             $serviceGroups=$postedServiceGroups ?? (json_decode((string)($form['service_groups_json']??''),true)?:\App\Services\OfferServiceTemplateService::proposal(array_values(array_filter($blocks,fn($b)=>in_array((int)$b['id'],$selected,true)))));
         }
+        $tenantRelease = $this->tenantReleaseView($pdo, $edit, $posted);
         if ($posted !== null) {
             http_response_code(422);
         }
         return $this->render('settings/block-templates', [
+            'tenantRelease' => $tenantRelease,
             'serviceGroupsReady'=>$serviceGroupsReady,
             'serviceGroups'=>$serviceGroups,
             'serviceOrder'=>$serviceOrder,
@@ -186,6 +188,7 @@ final class OfferBlockTemplateController extends AbstractController
                 ...($serviceGroupsReady?['service_groups_json'=>$serviceGroupsJson]:[]),
             ]);
             $this->saveTemplateItems($pdo, $itemColumns, $id, $blockIds);
+            $this->saveTenantRelease($pdo, $id);
             $pdo->commit();
         } catch (OfferBlockTemplateFieldException $invalid) {
             if ($pdo->inTransaction()) {
@@ -247,6 +250,57 @@ final class OfferBlockTemplateController extends AbstractController
         }
 
         $this->redirect('/system/settings/block-templates?deleted=1');
+    }
+
+    /**
+     * Mandantenfreigabe (Nutzerauftrag 26.11.2026). Nur ein aktiver globaler Sysadmin erhält bearbeitbare Felder;
+     * alle anderen sehen die Freigabe nur lesend.
+     *
+     * @param array<string,mixed>|null $edit
+     * @param array<string,mixed>|null $posted
+     * @return array<string,mixed>
+     */
+    private function tenantReleaseView(PDO $pdo, ?array $edit, ?array $posted): array
+    {
+        $release = \App\Services\OfferBlockTemplateTenantRelease::class;
+        if (!$release::ready($pdo)) {
+            return ['ready' => false];
+        }
+        $templateId = (int)($edit['id'] ?? 0);
+        $allTenants = $edit ? (int)($edit['all_tenants'] ?? 1) === 1 : true;
+        $tenantIds = $release::tenantIds($pdo, $templateId);
+        $canEdit = \App\Auth\SysadminAccess::allows($pdo, (int)\current_user_id());
+        if ($posted !== null && $canEdit && isset($posted['tenant_release_present'])) {
+            $allTenants = isset($posted['all_tenants']);
+            $tenantIds = array_values(array_filter(array_map('intval', (array)($posted['tenant_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        }
+        return [
+            'ready' => true,
+            'canEdit' => $canEdit,
+            'allTenants' => $allTenants,
+            'tenantIds' => $tenantIds,
+            'options' => $release::tenantOptions($pdo),
+            'counts' => $release::tenantCounts($pdo),
+        ];
+    }
+
+    /** Speichert die Mandantenfreigabe in der laufenden Transaktion; ältere offene Formulare ohne Feld lassen sie unverändert. */
+    private function saveTenantRelease(PDO $pdo, int $templateId): void
+    {
+        if (!isset($_POST['tenant_release_present']) || !\App\Services\OfferBlockTemplateTenantRelease::ready($pdo)) {
+            return;
+        }
+        $actor = (int)\current_user_id();
+        $result = \App\Services\OfferBlockTemplateTenantRelease::save(
+            $pdo,
+            $actor,
+            $templateId,
+            isset($_POST['all_tenants']),
+            array_map('intval', (array)($_POST['tenant_ids'] ?? []))
+        );
+        if ($result['all_tenants'] !== $result['before_all_tenants'] || $result['tenant_ids'] !== $result['before_tenant_ids']) {
+            Audit::log('offer.block_template.tenant_release_changed', $actor, 'offer_block_template_set', (string)$templateId, $result);
+        }
     }
 
     private function existingTemplate(PDO $pdo, int $id): ?array

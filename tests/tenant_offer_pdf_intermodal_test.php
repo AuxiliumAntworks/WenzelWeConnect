@@ -88,18 +88,20 @@ $guard=new class extends PDO{public int $calls=0;public function __construct(){}
 
 $composer=new App\Tenancy\TenantOfferPdfDocument();$composed=$composer->compose($stand);
 if($debug=getenv('TENANT_INTERMODAL_TEST_HTML'))file_put_contents($debug,$composed['body_html']);
-foreach(['Intermodal FTL','Werk Graz, Testweg 1, Österreich','Werk Hamburg, Prüfstraße 2, Deutschland','€ 1.250,00','Megatrailer','Terminal Werndorf → Terminal Hamburg','Intermodal-Ausleittext.','Intermodal Route','Gespeicherter Bahnverlauf','Werndorf – Hamburg',
+foreach(['Intermodal FTL','Werk Graz, Testweg 1, 8010 Graz, Österreich','Werk Hamburg, Prüfstraße 2, 20095 Hamburg, Deutschland','€ 1.250,00','Megatrailer','Intermodal-Ausleittext.','Intermodal Route','Gespeicherter Bahnverlauf','Werndorf – Hamburg',
     // Erweiterte Relation (Nutzerauftrag 05.11.2026)
-    'Terminal Werndorf ⇄ Terminal Hamburg','Sattelauflieger kranbar','>ohne Fixplatz</td>','>load</td>','€ 1.100,00','zzgl. ADR-Zuschlag 10 %','€ 110,00','>mit Fixplatz</td>','>empty</td>','€ 900,00','€ 90,00',
-    'Fixplätze je Werktag','Export (Terminal Werndorf → Terminal Hamburg)','Import (Terminal Hamburg → Terminal Werndorf)','2 × Kranhub · Schienenfracht','UN 1203 Benzin','48 Stunden','Sicherung gemäß Angebot TEST-IM-007'] as $text){
+    'Sattelauflieger kranbar','>ohne Fixplatz</td>','>load</td>','€ 1.100,00','zzgl. ADR-Zuschlag 10 %','€ 110,00','>mit Fixplatz</td>','>empty</td>','€ 900,00','€ 90,00',
+    'Fixplätze je Werktag','2 × Kranhub · Schienenfracht','UN 1203 Benzin','48 Stunden','Sicherung gemäß Angebot TEST-IM-007'] as $text){
     $flat=trim(preg_replace('/\s+/u',' ',str_replace("\u{00A0}",' ',html_entity_decode(strip_tags($composed['body_html']),ENT_QUOTES|ENT_HTML5,'UTF-8'))));
     intermodalPdfAssert(str_contains($composed['body_html'],$text)||str_contains($flat,$text),'Intermodal-PDF-Inhalt fehlt: '.$text);
 }
+intermodalPdfAssert(preg_match('~>Export</td>~u',$composed['body_html'])===1 && preg_match('~>Import</td>~u',$composed['body_html'])===1 && !str_contains($composed['body_html'],'Export (') && !str_contains($composed['body_html'],'Import (') && !str_contains($composed['body_html'],'Terminal Hamburg → Terminal Werndorf'),'Fixplätze nur Export/Import ohne Strecke (Nutzerauftrag 25.11.2026)');
 intermodalPdfAssert(!str_contains($composed['body_html'],'border-top:0.9mm'),'Keine dicke Linie über dem Relationskopf');
 intermodalPdfAssert(preg_match('~>2 × Megatrailer</td><td[^>]*>ohne Fixplatz</td>~u',$composed['body_html'])===1 && preg_match_all('~>3 × Sattelauflieger kranbar</td><td[^>]*>(ohne|mit) Fixplatz</td>~u',$composed['body_html'])===2 && str_contains($composed['body_html'],'>Ladeeinheit</th>') && !str_contains($composed['body_html'],'>Lademittel</td>'),'Einheit mit Anzahl als Spalte „Ladeeinheit“ je Preiszeile (Nutzerentscheidung 10.11.2026)');
-intermodalPdfAssert(str_contains($composed['body_html'],'font-size:15pt;font-weight:bold;line-height:1;">&#8644;</span>'),'Größeres Richtungssymbol');
+// Direkt: keine Terminalangaben im Relationskopf, vice versa als ⇄ mit Text zwischen Abholung und Zustellung (Nutzerauftrag 26.11.2026).
+intermodalPdfAssert(preg_match('~&#8644;<br><span[^>]*>vice versa</span></td>~u',$composed['body_html'])===1 && !str_contains($composed['body_html'],'font-size:15pt;font-weight:bold;line-height:1;">&#8644;</span>'),'Direkt: vice versa zwischen Abholung und Zustellung, kein Terminalkopf');
 // Relationskopf: „vice versa“ als Text nur bei vice versa, nur im PDF-Kopf (Nutzerentscheidung 05.11.2026).
-intermodalPdfAssert(substr_count($flat,'Terminal Werndorf ⇄ Terminal Hamburg vice versa')===1,'Relationskopf mit „vice versa“');
+intermodalPdfAssert(!str_contains($flat,'Terminal Werndorf ⇄ Terminal Hamburg vice versa'),'Direkt: kein Terminal-Relationskopf');
 intermodalPdfAssert(!str_contains($flat,'Terminal Werndorf → Terminal Hamburg vice versa'),'Kein „vice versa“ ohne vice versa');
 intermodalPdfAssert(!str_contains(App\Services\IntermodalRelationData::routeLabel(['from_terminal'=>['name'=>'A'],'to_terminal'=>['name'=>'B']],['vice_versa'=>'1']),'vice versa'),'Textfassung/Zuschläge unverändert');
 // Karte und Transportdiagramm entfallen generell (Nutzerentscheidung 05.11.2026).

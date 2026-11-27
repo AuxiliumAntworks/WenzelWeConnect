@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-26",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Gemeinsame Livesuche (company-picker): Lupe wird nicht mehr vom Platzhalter verdeckt; Platz für das Leeren-Symbol rechts. Zentrale Korrektur, alle Seiten und Mandanten. Lokale Sonderregel der Angebots-Rollenfelder aus Runde 5 entfernt (überflüssig).",
+  "tenant_scope": "alle Mandanten (gemeinsame Komponente, Nutzerfreigabe 26.11.2026)",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "order": [
+    "Beide Dateien hochladen (Version per Inhalt über Layout::staticAssetVersion bzw. Inhalts-Hash); keine Migration"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-livesuche-lupe/",
+  "instructions": "_manual/angebotsformular-felder.md (Abschnitt Livesuche-Lupe)",
+  "upload_files": [
+    {
+      "path": "public/assets/admin/company-picker.css",
+      "sha256": "1cd83dfc53385e543adb06c91d273e55fcadf228c55f5b0df2f6bb0e99f0bb1e",
+      "baseline_sha256": "8948ec3da1d3e92a9889195647c378dd4682f413990c73e0abea4d02fcbb804d"
+    },
+    {
+      "path": "public/assets/admin/offer-contact-selection.css",
+      "sha256": "51ddd0dd5e69bfec25a554a146a1bef1def92167c98c90bb392d68f99f6d79a5",
+      "baseline_sha256": "869363b18828c840f7e9f92eddc096c4731c8961b2275ba3fd19a6e02579a5f5"
+    }
+  ]
+}

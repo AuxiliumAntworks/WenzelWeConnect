@@ -32,7 +32,9 @@ $pdo->prepare('INSERT INTO offer_settings VALUES(?,?,1)')->execute(['warehouse_l
 warehouseRuntimeAssert(SettingsReader::offer($pdo,'warehouse_logistics_module_types_text')===$values['module_types_text'],'Runtime still reads the stale global catalog instead of saved tenant settings.');
 warehouseRuntimeAssert(SettingsReader::offer($pdo,'warehouse_logistics_module_types_text','',12)===$foreign['module_types_text'],'Explicit tenant catalog leaked.');
 warehouseRuntimeAssert(!isset(Catalog::moduleDefinitions()['foreign'])&&!isset(Catalog::moduleDefinitions()['legacy']),'Workspace/foreign/global catalog leaked into operational Wenzel path.');
-warehouseRuntimeAssert(!TenantWarehouseCatalogReader::contains('warehouse_logistics_locations_json')&&!TenantWarehouseCatalogReader::contains('warehouse_logistics_services_json')&&!TenantWarehouseCatalogReader::contains('warehouse_logistics_storage_types_text'),'Unrelated warehouse settings were redirected.');
+warehouseRuntimeAssert(!TenantWarehouseCatalogReader::contains('warehouse_logistics_locations_json')&&!TenantWarehouseCatalogReader::contains('warehouse_logistics_services_json'),'Unrelated warehouse settings were redirected.');
+// Grundmandant GM-3a (26.11.2026): storage types come from the tenant catalog as well.
+warehouseRuntimeAssert(TenantWarehouseCatalogReader::contains('warehouse_logistics_storage_types_text'),'Storage types must come from the tenant catalog.');
 $initial=['warehouse_location'=>'Testlager','warehouse_modules'=>[['type'=>'storage','title'=>'Bestehender Vertrag','unit'=>'per_week_per_loading_unit','price_value'=>'1,83','description'=>'Unverändert']]];
 $form=Renderer::formHtml($initial);
 foreach(['Selbstabholung','Fotodokumentation','Belabelung der Ware','warehouse@example.invalid','Bestehender Vertrag','1,83'] as $text) warehouseRuntimeAssert(str_contains($form,$text),'Editor missing: '.$text);

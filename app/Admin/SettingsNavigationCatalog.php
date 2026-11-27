@@ -49,6 +49,8 @@ final class SettingsNavigationCatalog
             '/system/settings/tenant-design',
             '/system/settings/tenant-menu',
             '/system/settings/newsletter-types',
+            // Nutzerauftrag 26.11.2026: Postfachfreigaben gelten je Mandant.
+            '/system/settings/mail-senders',
         ], true);
     }
 
@@ -62,8 +64,6 @@ final class SettingsNavigationCatalog
             '/system/settings/contact-roles',
             '/system/settings/tariff-countries',
             '/system/settings/country-regions',
-            // Nutzerentscheidung C14 (04.11.2026): Zonenmodelle gelten für alle Mandanten.
-            '/system/settings/zone-models',
             '/system/settings/offer-statuses',
             '/system/settings/tender-statuses',
             '/system/settings/lead-statuses',
@@ -73,6 +73,7 @@ final class SettingsNavigationCatalog
             '/system/settings/bulkiness-units',
             '/system/settings/freight-price-units',
             '/system/settings/intermodal-terminals',
+            '/system/settings/special-transport',
             '/system/settings/offer-structure',
             '/system/settings/offer-validation',
             '/system/settings/block-templates',
@@ -103,7 +104,6 @@ final class SettingsNavigationCatalog
                 ['/system/settings/tariff-countries','Länder','Länder als Basis für Zonenmodelle pflegen.','world'],
                 ['/system/settings/country-regions','Bundesländer & Regionen','Regionen je europäischem Land verwalten.','location'],
                 // Nutzerauftrag 09.11.2026: beim Umbau auf diesen Katalog (Mandant04) entfallen; Position wie im früheren Menü.
-                ['/system/settings/zone-models','Zonenmodelle','Landbezogene Zonenmodelle mit Standort- und PLZ-Logik verwalten.','location'],
                 ['/system/settings/global-variables','Zentrale Variablen','Variablen für Textbausteine, PDF und Mailvorlagen verwalten.','code'],
                 ['/system/settings/offer-statuses','Angebotsstati','Statuswerte und Reminder-Freigaben pflegen.','tag'],
                 ['/system/settings/offer-rejection-reasons','Ablehnungsgründe','Gründe für abgelehnte Angebote anlegen, sortieren und aktivieren.','ban'],
@@ -147,8 +147,9 @@ final class SettingsNavigationCatalog
                 ['/system/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
                 ['/system/settings/intermodal','Intermodal-Einstellungen','Firmensperre und enthaltene Leistungen pflegen.','git-fork'],
                 ['/system/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
+                // Nutzerentscheidung 26.11.2026: globaler Katalog des Bausteins „Projekt- u. Sondertransporte“.
+                ['/system/settings/special-transport','Projekt- u. Sondertransporte','Katalog der Leistungen in und außerhalb der Frachtpauschale pflegen.','list'],
                 ['/system/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
-                ['/system/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
             ],
             // Nutzerauftrag 17.11.2026: Budgetplanung (Verständigungen, Erinnerungen, Planungsjahre, Budget-Abteilungen).
             'Controlling' => \App\Auth\Auth::can('budget.manage') && \App\Services\BudgetAccess::menuVisible()
@@ -167,6 +168,8 @@ final class SettingsNavigationCatalog
                 ['/system/settings/monthly-vat-check','Monatliche UID-/VAT-Prüfung','EU- und britische Steuer-IDs prüfen.','check'],
                 ['/system/vat-checks','UID-/VAT-Prüfberichte','Prüfergebnisse und Korrekturen bearbeiten.','file-text'],
                 ['/system/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
+                // Nutzerauftrag 26.11.2026: Livesuche-Verzögerung, ein Wert für alle Mandanten, nur Sysadmin (Filter unten).
+                ['/system/settings/live-search','Livesuche','Wartezeit der Livesuchen für alle Mandanten festlegen.','search'],
                 ['/system/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
                 ['/system/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
                 ['/system/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
@@ -179,6 +182,11 @@ final class SettingsNavigationCatalog
             ],
         ];
         if ($groups['Controlling'] === []) unset($groups['Controlling']);
+        // Nutzerauftrag 26.11.2026: Absenderpostfächer in Gruppe Mail nach Mailvorlagen, nur für Benutzer, die die Seite öffnen dürfen.
+        // Weitere Mandanten filtert die Bereichsgrenze unten heraus (Seite nur im Wenzel-Arbeitsbereich, Nutzerentscheidung).
+        if (self::mailSendersVisible()) {
+            $groups['Mail'][] = ['/system/settings/mail-senders','Absenderpostfächer','Microsoft-Postfächer je Mandant als Absender freigeben.','mail'];
+        }
         if (\App\Tenancy\TenantAdministrationAvailability::visible()) {
             $groups = ['Mandanten & Rechte' => [
                 ['/system/settings/tenant-rights','Mandanten & Rechte','Rollen, persönliche Rechte und Angebotsumfang je Mandant verwalten.','lock'],
@@ -192,7 +200,7 @@ final class SettingsNavigationCatalog
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/backups','/system/settings/shippingnet-companies','/system/settings/ai'],true)));
         }
         if (!\App\Auth\Auth::isSysadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system/offer-freight-snapshot-check','/system/system','/system/settings/translogica-sync'],true)));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/system/settings/improvement-suggestions','/system/system/offer-freight-snapshot-check','/system/system','/system/settings/translogica-sync','/system/settings/live-search'],true)));
         }
         if (\App\Http\Controller\TenantDesignController::enabled()) {
             $groups['Mandanten & Rechte'][] = ['/system/settings/tenant-design','Mandantendesign','Design je Mandant bearbeiten und prüfen.','paint-bucket'];
@@ -206,8 +214,6 @@ final class SettingsNavigationCatalog
         }
         if (!\App\Auth\Auth::can('offers.tariffs')) {
             $groups['Bausteine & Preise'] = array_values(array_filter($groups['Bausteine & Preise'], static fn(array $card): bool => $card[0] !== '/system/settings/bulkiness-units'));
-            // Same permission as the zone-models route.
-            $groups['Grundeinstellungen'] = array_values(array_filter($groups['Grundeinstellungen'], static fn(array $card): bool => $card[0] !== '/system/settings/zone-models'));
         }
         // Paket C-II-c1 (T5): in a further tenant's workspace overview and both menus list only reachable settings
         // (same rule as the route boundary); the legacy owner and contexts without tenant keep the full catalogue.
@@ -219,5 +225,21 @@ final class SettingsNavigationCatalog
             }
         }
         return $groups;
+    }
+
+    /** Same access rule as TenantM365SenderController; view-as/impersonation is blocked there. Memoised per request and user. */
+    private static function mailSendersVisible(): bool
+    {
+        static $memo = [];
+        $actor = (int) (\App\Auth\Auth::user()['id'] ?? 0);
+        if ($actor <= 0 || \App\Auth\Auth::isViewAsActive() || \App\Auth\Auth::isImpersonating()) return false;
+        if (array_key_exists($actor, $memo)) return $memo[$actor];
+        try {
+            $pdo = \App\Core\Database::optionalPdo();
+            return $memo[$actor] = $pdo !== null && \App\Tenancy\TenantM365SenderAdministration::menuVisible($pdo, $actor);
+        } catch (\Throwable) {
+            // An unavailable status must not break navigation or advertise the page.
+            return $memo[$actor] = false;
+        }
     }
 }

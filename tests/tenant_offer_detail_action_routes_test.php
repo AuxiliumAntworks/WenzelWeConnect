@@ -10,8 +10,8 @@ $cases=[
     ['POST','/system/offers/note-create',App\Http\Controller\TenantOfferNoteController::class,'create','offers.edit'],
     ['POST','/system/offers/blocks-finish-all',App\Http\Controller\TenantOfferBlocksFinishController::class,'finish','offers.edit'],
     ['POST','/system/offers/operational-data',App\Http\Controller\TenantOfferOperationalDataController::class,'update','offers.edit'],
-    ['GET','/system/offers/sales-potential',App\Http\Controller\TenantOfferSalesPotentialController::class,'edit',['offers.view','offers.edit','offers.sales_potential']],
-    ['POST','/system/offers/sales-potential',App\Http\Controller\TenantOfferSalesPotentialController::class,'edit',['offers.view','offers.edit','offers.sales_potential']],
+    ['GET','/system/offers/sales-potential',App\Http\Controller\TenantOfferSalesPotentialController::class,'edit',['offers.view','offers.edit']],
+    ['POST','/system/offers/sales-potential',App\Http\Controller\TenantOfferSalesPotentialController::class,'edit',['offers.view','offers.edit']],
 ];
 foreach($cases as [$verb,$path,$controller,$method,$permission]){
     $route=$routes[$verb][$path]??null;

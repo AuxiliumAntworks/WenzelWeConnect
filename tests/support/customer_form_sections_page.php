@@ -38,7 +38,7 @@ $customerNumberPreview='K00043';
 $customerTypeInstalled=true;
 $offerDeliveryPreferenceInstalled=($_GET['preference_schema'] ?? '') !== 'missing';
 $customer['preferred_offer_delivery']=$_GET['preference'] ?? null;
-$customerTypeOptions=\App\Services\CustomerTypeService::TYPES;
+$customerTypeOptions=\App\Services\CustomerTypeService::TYPES+['virtual_holding'=>'Virtuelle Holding'];
 $customer['customer_type_code']=$_GET['type'] ?? (($_GET['scenario'] ?? '') === 'empty' || !$id ? '' : 'company');
 $parentCompany=null;
 $paymentDiscountTiers=($_GET['scenario'] ?? '') === 'empty' ? [] : [['discount_percent'=>2.0, 'days'=>10], ['discount_percent'=>1.0, 'days'=>20]];

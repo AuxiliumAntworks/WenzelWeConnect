@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/mail_communication_bootstrap.php';
+// Local test installation: external services (VIES) are never called without an injected transport.
+$_ENV['APP_ENV']='local';
+// Die Tests des bisherigen Abgleichs prüfen dessen Schreiblogik weiter; im Betrieb ist sie abgeschaltet (Adresspool Paket 2,
+// ShippingnetAddressWriteGate, abgesichert durch tests/customer_source_shippingnet_mariadb_test.php).
+\App\Services\ShippingnetAddressWriteGate::$enabled=true;
 final class ShippingnetAddressTestPdo extends \Pdo\Sqlite
 {
     public array $queries=[];

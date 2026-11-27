@@ -74,7 +74,7 @@ namespace {
             check(count($cells)===10,'Weight snapshot lost.');
             foreach($cells as $i=>$cell){check((float)$cell['price']===(float)$rows[$i]['net_price']&&$cell['row_label']===$rows[$i]['from_text'],'Weight snapshot price/label lost.');}
             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Weight import changed other block.');
-            check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===1,'Zoning duplicated.');
+            /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell */ check((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_models')->fetchColumn()===0,'Zoning duplicated.');
         }
         $snapshot=static function() use($pdo): array { $out=[];foreach(['freight_tariff_sets','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_cells','freight_tariff_prices'] as $table)$out[$table]=$pdo->query('SELECT * FROM '.$table.' ORDER BY id')->fetchAll();return $out; };
         $before=$snapshot();
@@ -87,7 +87,7 @@ namespace {
         $service=new App\Services\FreightMatrixImportService();
         foreach([false,true,false] as $replace){
             $saved=$service->import($pdo,$setId,$weightPost['excel_matrix_data'],$replace,true,'DE 10115 Synthetischer Ort','GW');
-            check($saved['rows']===2&&$saved['prices']===10&&$saved['zone_model_action']==='matched','Central import/repeat differs.');
+            check($saved['rows']===2&&$saved['prices']===10&&$saved['zone_model_action']==='none'/* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot */,'Central import/repeat differs.');
             $central=$pdo->query('SELECT r.weight_to_kg,z.zone_number,p.net_price FROM freight_tariff_prices p JOIN freight_tariff_price_rows r ON r.id=p.price_row_id JOIN freight_tariff_zones z ON z.id=p.zone_id WHERE p.tariff_set_id='.$setId.' ORDER BY r.sort_order,z.zone_number')->fetchAll();
             check(count($central)===10,'Central import duplicated weights.');
             foreach($central as $i=>$cell)check((float)$cell['net_price']===regionPrices()[intdiv($i,5)][(int)$cell['zone_number']-1]&&(float)$cell['weight_to_kg']===(float)[100,200][intdiv($i,5)],'Central total or weight differs.');

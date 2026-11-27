@@ -1,0 +1,41 @@
+{
+  "topic": "budget-summen-einrueckung",
+  "date": "2026-11-25",
+  "request": "Einrückung der Kostenstellen in Summenbereichen (/system/settings/budget, z. B. #budget-department-6 = 2003 unter Summe 2000)",
+  "decisions": "Einstellungsliste wie Budgetübersicht: Sub-Abteilungen direkt unter ihrer Summe, eingerückt, Summenzeile hinterlegt, Hinweis „Gehört zu …“ entfällt bei eingerückten Zeilen; alle Mandanten – Nutzerantworten 25.11.2026",
+  "tenant_scope": "alle Mandanten (gemeinsamer Budget-Code, Daten je Mandant getrennt)",
+  "status": "provided (Projektordner); lokal geprüft (Render mit echter View/CSS, synthetische Daten); nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Alle vier Dateien hochladen",
+    "Kontrolle: /system/settings/budget#budget-departments – Summen 1023/1024/2000 hinterlegt, ihre Sub-Abteilungen eingerückt direkt darunter; Desktop und Mobil"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-budget-summen-einrueckung/ (4 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH)",
+  "tests": [
+    "tests/budget_settings_list_order_test.php: grün",
+    "Screenshots 1440/390 px mit Positionsmessung: _manual/nachweise/budget-summen-einrueckung-20261125/",
+    "tests/budget_department_sums_browser_test.cjs angepasst (Erwartung eingerückt statt „Gehört zu“), nicht ausgeführt – isolierte Webinstanz nicht verfügbar"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/budget/settings.php",
+      "sha256": "f22aadbee888548cb597c9eab1502d97344a7cc571f79184b7ee78c43ab54796"
+    },
+    {
+      "path": "app/Services/BudgetSettingsService.php",
+      "sha256": "525e6b0b39e9ba8be14a9a0402c46ddb756f8213f4a2fe2fec19f4668d90e815"
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "234fb9f884b649bb89cf90fc5254b3f68d5890ff08d941b2fd591e30ea4831de"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "fe9ef2a615636cacc0399e1958a5fc9a98e32398694f44a87f94f186f460a74f"
+    }
+  ],
+  "not_uploaded": [
+    "tests/budget_settings_list_order_test.php",
+    "tests/budget_department_sums_browser_test.cjs"
+  ]
+}

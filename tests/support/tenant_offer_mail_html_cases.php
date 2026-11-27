@@ -22,12 +22,16 @@ $referenceHtml=static function(string $mode)use($pdo,$w,$enrich,$readPreparation
  });
 };
 $comparisons=0;
+// Link mail (25.11.2026): the form shows the placeholder instead of an existing link; the link is created when sending.
+// The unsent preview keeps no placeholder href (sanitized); when sending, the created link is inserted there.
+$linkPreview=static fn(string $mode,string $html):string=>$mode!=='link'?$html:str_replace('<a href="'.App\Tenancy\TenantOfferMailMode::PLACEHOLDER.'">','<a>',str_replace($url,App\Tenancy\TenantOfferMailMode::PLACEHOLDER,$html));
 $signatureCases=['',"Mit freundlichen Grüßen\n{user.signature}\n{mandant_innendienst_name}",'<p>{company.name}<br>{user.signature}</p>',json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Mit freundlichen Grüßen {user.signature}']],['type'=>'paragraph','data'=>['text'=>'{company.name}']]]]),'<p><a href="{offer.portal_url}">Angebot öffnen</a></p>',json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Angebot {offer.portal_url}']]]]),'<p>{company.logo_url:100}<br>{company.name}</p>'];
 foreach($signatureCases as$index=>$signature){
  $setAppearance(['offer_mail_signature_text'=>$signature]);
  foreach(['pdf','link','internal']as$mode){
   $before=$databaseState();$actual=$readHtml($mode);repairAssert($databaseState()===$before,'HTML preparation wrote rows/schema');
-  $expected=$referenceHtml($mode);repairAssert($actual['body']===$expected,'HTML differs: signature '.$index.' / '.$mode);$comparisons++;
+  $expected=$linkPreview($mode,$referenceHtml($mode));
+  repairAssert($actual['body']===$expected,'HTML differs: signature '.$index.' / '.$mode);$comparisons++;
   if($index===4&&$mode==='pdf'&&getenv('WECONNECT_HTML_EVIDENCE')){
    $dir=getenv('WECONNECT_HTML_EVIDENCE');if(!is_dir($dir))mkdir($dir,0700,true);
    $prefix='<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src http://127.0.0.1:8096; style-src \'unsafe-inline\'"></head><body>';
@@ -46,7 +50,7 @@ $pdo->prepare('INSERT INTO global_mail_footers VALUES(1,?,?,1)')->execute(['Synt
 foreach(['legacy','none','1']as$footer)foreach(['0','1']as$frame){
  $t=$activeTemplates;foreach(['default','link','internal']as$key)$t['offer_mail_'.$key.'_footer_choice']=$footer;$saveTemplates($w,$t);
  $setAppearance(['system_mail_template_enabled'=>$frame,'offer_mail_signature_enabled'=>$frame]);
- foreach(['pdf','link','internal']as$mode){$before=$databaseState();$actual=$readHtml($mode);repairAssert($databaseState()===$before,'Footer/frame composition wrote');repairAssert($actual['body']===$referenceHtml($mode),'Footer/frame HTML differs: '.$footer.'/'.$frame.'/'.$mode);$comparisons++;}
+ foreach(['pdf','link','internal']as$mode){$before=$databaseState();$actual=$readHtml($mode);repairAssert($databaseState()===$before,'Footer/frame composition wrote');repairAssert($actual['body']===$linkPreview($mode,$referenceHtml($mode)),'Footer/frame HTML differs: '.$footer.'/'.$frame.'/'.$mode);$comparisons++;}
 }
 $saveTemplates($w,$activeTemplates);$setAppearance(['system_mail_template_enabled'=>'1','offer_mail_signature_enabled'=>'1','offer_mail_signature_text'=>'<p>Eigene Signatur</p>']);
 $deny('pdf.send');$fails(fn()=>$readHtml());$restore('pdf.send');$fails(fn()=>$readHtml('pdf',1,$g,1));

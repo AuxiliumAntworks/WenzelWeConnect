@@ -100,6 +100,13 @@ try {
     tlRunCheck($wild['total'] === 0, 'Platzhalter in der Suche werden maskiert');
     tlRunCheck($service->page((int)$first['id'], 3, '', '', 1, 25)['total'] === 0, 'Mandant ohne Ergebnis');
     tlRunCheck($service->page((int)$first['id'], 1, '', '', 1, 999)['per_page'] === 50, 'Ungültige Seitengröße');
+    // „Alle“ ohne „Unverändert“ (Nutzerentscheidung 21.11.2026); Kategorie „Unverändert“ zeigt sie weiter.
+    $pdo->exec("UPDATE translogica_sync_run_rows SET category='same' WHERE run_id=".(int)$first['id']." AND tenant_id=1 AND tl_customer_no IN ('2007','2008')");
+    $allPage = $service->page((int)$first['id'], 1, '', '', 1, 200);
+    tlRunCheck($allPage['all'] === 119 && $allPage['total'] === 119 && $allPage['counts']['same'] === 2 && !in_array('same', array_column($allPage['rows'], 'category'), true), 'Alle ohne Unverändert: '.json_encode([$allPage['all'], $allPage['total'], $allPage['counts']]));
+    $samePage = $service->page((int)$first['id'], 1, 'same', '', 1, 50);
+    tlRunCheck($samePage['total'] === 2 && array_column($samePage['rows'], 'tl_customer_no') === ['2007', '2008'] && $samePage['all'] === 119, 'Kategorie Unverändert abrufbar');
+    tlRunCheck($service->page((int)$first['id'], 1, '', 'neu 007', 1, 25)['total'] === 0 && $service->page((int)$first['id'], 1, 'same', 'neu 007', 1, 25)['total'] === 1, 'Suche findet Unveränderte nur unter Unverändert');
 
     // Fehlschlag: Lauf wird als fehlgeschlagen markiert, Sperre wird freigegeben.
     $failed = $service->enqueue(42);

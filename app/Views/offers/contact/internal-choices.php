@@ -2,7 +2,7 @@
     if (!$canManageSales) {
         echo '<p class="w-small w-muted">Der Kunden-Kundenbetreuer wird automatisch übernommen. Änderungen dürfen nur berechtigte Benutzer durchführen.</p>';
     }
-    echo '<input type="hidden" name="wenzel_contacts_present" value="1"><div class="w-form-section w-offer-internal-contacts"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title">Interne Ansprechpartner</h3><p class="w-card-subtitle">Die Zuordnung und der PDF-Andruck werden hier für das gesamte Angebot festgelegt.</p></div><a class="uk-button uk-button-default uk-button-small" href="/system/settings/contacts" target="_blank" rel="noopener"><span uk-icon="settings"></span> Ansprechpartner-Einstellungen</a></div>';
+    echo '<input type="hidden" name="wenzel_contacts_present" value="1"><section class="wc-section w-offer-internal-contacts"><header class="wc-section__header uk-flex-wrap"><span class="wc-section__icon" uk-icon="user" aria-hidden="true"></span><div class="wc-section__heading uk-flex-1"><h3 class="wc-section__title">Interne Ansprechpartner</h3><p class="wc-section__subtitle">Die Zuordnung und der PDF-Andruck werden hier für das gesamte Angebot festgelegt.</p></div><div class="uk-width-1-1 uk-width-auto@s"><a class="uk-button uk-button-default uk-button-small" href="/system/settings/contacts" target="_blank" rel="noopener"><span uk-icon="settings"></span> Ansprechpartner-Einstellungen</a></div></header><div class="wc-section__body">';
     $contactAssetRoot = dirname(__DIR__, 4).'/public/assets/admin/';
     $contactStyleVersion = is_file($contactAssetRoot.'offer-contact-selection.css') ? substr(hash_file('sha256', $contactAssetRoot.'offer-contact-selection.css'), 0, 12) : '1';
     $contactScriptVersion = is_file($contactAssetRoot.'offer-contact-departments.js') ? substr(hash_file('sha256', $contactAssetRoot.'offer-contact-departments.js'), 0, 12) : '1';
@@ -12,7 +12,8 @@
         $selectedIds = array_map('intval', (array)($assignedWenzelContacts[$roleKey] ?? []));
         $roleLabel = (string)$roleConfig['label'].(!empty($roleConfig['required']) ? ' *' : '');
         $roleLocked = $roleKey === 'sales' && !$canManageSales;
-        echo '<section class="wc-field'.(in_array($roleKey, ['dispatcher','warehouse'], true) ? ' wc-form-grid__full' : '').'" data-offer-contact-group aria-labelledby="offer-role-'.e($roleKey).'">';
+        // Nutzerauftrag 26.11.2026: alle Rollen zweispaltig (Disponenten | Lagerverwaltung), alle Mandanten.
+        echo '<section class="wc-field" data-offer-contact-group aria-labelledby="offer-role-'.e($roleKey).'">';
         echo '<h4 class="wc-field__label uk-margin-remove" id="offer-role-'.e($roleKey).'">'.e($roleLabel).'</h4>';
         echo '<div data-offer-contact-picker hidden><input class="uk-input" type="search" data-offer-contact-search aria-label="'.e((string)$roleConfig['label'].' suchen').'"'.($roleLocked ? ' disabled' : '').'><input type="hidden" data-offer-contact-value data-company-picker-hint=""'.($roleLocked ? ' disabled' : '').'></div>';
         echo '<div class="wc-stack wc-stack--vertical" data-offer-contact-choices>';
@@ -35,7 +36,7 @@
         echo '<p class="w-small w-muted uk-margin-remove" data-offer-contact-empty hidden>Keine Ansprechpartner ausgewählt.</p>';
         if (empty($roleConfig['contacts'])) { echo '<div class="w-offer-derived-empty">Keine aktiven Kontakte für diese Rolle gepflegt.</div>'; }
         if (!empty($roleConfig['multiple'])) { echo '<div class="w-small w-muted">Mehrfachauswahl möglich</div>'; }
-        if ($roleLocked && $id>0) { echo '<div><a class="uk-button uk-button-default uk-button-small" href="/system/sales-assignment-requests/create?entity_type=offer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>'; }
+        // Nutzerauftrag 26.11.2026: Button „Änderung anfordern“ im Angebot entfernt (alle Mandanten).
         echo '</div></section>';
     }
     echo '</div><div class="w-offer-derived-grid"><section class="w-offer-derived-card"><h4>Bereichsleitung <span class="uk-label">automatisch</span></h4><div class="w-offer-derived-list" data-derived-area-leads>';
@@ -61,5 +62,5 @@
         echo '</div>';
     }
     echo (new \App\Views\ViewRenderer())->render('offers/contact/booking-fallback', ['bookingFallbackText'=>$bookingFallbackText ?? \App\Services\OfferBookingFallbackService::DEFAULT_TEXT]);
-    echo '</section></div><script type="application/json" id="offer-contact-derivations">'.json_encode(['dailyOrderMail'=>$dailyOrderMail??[], 'contactTemplateDefaults'=>$contactTemplateDefaults??[], 'contactPdfBaseRoles'=>$contactPdfBaseRoles??[], 'contactDefaultsExplicit'=>$contactDefaultsExplicit??true, 'salesOrderMailDefaults'=>$salesOrderMailDefaults??[], 'hiddenOrderMails'=>$hiddenOrderMails??[], 'legacy'=>$dispatcherDerivations??[], 'departments'=>$offerContactDepartments['derivations']??[]],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script><script src="/assets/admin/offer-contact-departments.js?v='.e($contactScriptVersion).'" defer></script></div>';
+    echo '</section></div><script type="application/json" id="offer-contact-derivations">'.json_encode(['dailyOrderMail'=>$dailyOrderMail??[], 'contactTemplateDefaults'=>$contactTemplateDefaults??[], 'contactPdfBaseRoles'=>$contactPdfBaseRoles??[], 'contactDefaultsExplicit'=>$contactDefaultsExplicit??true, 'salesOrderMailDefaults'=>$salesOrderMailDefaults??[], 'hiddenOrderMails'=>$hiddenOrderMails??[], 'legacy'=>$dispatcherDerivations??[], 'departments'=>$offerContactDepartments['derivations']??[]],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script><script src="/assets/admin/offer-contact-departments.js?v='.e($contactScriptVersion).'" defer></script></div></section>';
 

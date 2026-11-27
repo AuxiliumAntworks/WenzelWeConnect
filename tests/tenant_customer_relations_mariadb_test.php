@@ -126,6 +126,8 @@ try {
     repairAssert(array_column(App\Services\CustomerHierarchyService::ancestors($pdo,2),'id')===[1],'Tenant switch changed shared relationship');
     $state=$workspace->state(1,$_SESSION);$workspace->select(1,2,$state['revision'],$_SESSION);
 
+    if(defined('TENANT_CUSTOMER_RESPONSIBILITY_TEST')){require __DIR__.'/support/tenant_customer_responsibility_cases.php';return;}
+    if(defined('TENANT_CUSTOMER_REVERSE_MIRROR_TEST')){require __DIR__.'/support/tenant_legacy_customer_reverse_mirror_cases.php';return;}
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=2");
     $pdo->beginTransaction();try{$relation->checkWrite(['actor'=>1,'tenant'=>2,'expected'=>$relation->version(2,1)],1);throw new RuntimeException('Revoked membership accepted');}catch(DomainException){}finally{$pdo->rollBack();}
     echo "Customer relations: migration, shared identity, private values/discounts/contacts, foreign-key ownership, optimistic conflict, atomic audit, list/search/export isolation and revocation passed.\n";

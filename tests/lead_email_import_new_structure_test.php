@@ -8,8 +8,8 @@ $service .= (string)file_get_contents(__DIR__.'/../app/Http/Controller/LeadEmail
 $view = (string) file_get_contents($root.'/app/Views/leads/email-import.php');
 $legacy = (string) file_get_contents($root.'/public/index.php').(string) file_get_contents($root.'/app/Services/LeadDocumentStorageService.php');
 foreach ([
-    "->get('/system/leads/email-import', [LeadEmailImportController::class, 'show'], 'customers.edit')" => $routes,
-    "->post('/system/leads/email-import', [LeadEmailImportController::class, 'import'], 'customers.edit')" => $routes,
+    "->get('/system/leads/email-import', [LeadEmailImportController::class, 'show'], 'customers.edit', true)" => $routes,
+    "->post('/system/leads/email-import', [LeadEmailImportController::class, 'import'], 'customers.edit', true)" => $routes,
     "Auth::requirePermission('customers.edit')" => $service,
     'csrf_check()' => $service,
     '\\App\\Services\\LeadMailImportService::import' => $service,

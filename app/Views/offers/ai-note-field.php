@@ -1,9 +1,12 @@
 <?php declare(strict_types=1);
 if(!array_key_exists('ai_assistant_note',$offer))return;
 $legacyAiNote=\App\Services\OfferAiNoteService::legacyCopy((string)($offer['internal_note']??''));
+// Nutzerauftrag 26.11.2026: KI-Auswertung immer zugeklappt (wc-accordion, alle Mandanten); bei Fehlern zum Feld geöffnet.
+$aiNoteOpen=in_array((string)($_GET['error']??''),['ai_note_invalid','ai_note_schema'],true);
 ?>
-<div class="w-form-section">
-<h3 class="w-section-title">KI-Auswertung der Kundenanfrage</h3>
+<details class="wc-accordion" id="offer-ai-note-accordion"<?= $aiNoteOpen?' open':'' ?>>
+<summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="bolt" aria-hidden="true"></span><span class="wc-accordion__title">KI-Auswertung</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary>
+<div class="wc-accordion__body">
 <p class="w-small w-muted">Analyse, Rückfragen und Ursprungsmail aus dem KI-Assistenten. Dieses Feld ist getrennt von der internen Notiz und löst deren Hinweisfenster nicht aus.</p>
 <label for="offer-ai-assistant-note">KI-Auswertung</label>
 <textarea class="uk-textarea" id="offer-ai-assistant-note" name="ai_assistant_note" rows="10" maxlength="100000" data-editorjs="off" data-plain-text="1"><?= e((string)($offer['ai_assistant_note']??'')) ?></textarea>
@@ -15,3 +18,4 @@ $legacyAiNote=\App\Services\OfferAiNoteService::legacyCopy((string)($offer['inte
 <script src="/assets/admin/offer-ai-note.js?v=1" defer></script>
 <?php endif ?>
 </div>
+</details>

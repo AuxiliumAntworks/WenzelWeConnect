@@ -1,0 +1,125 @@
+{
+  "topic": "wemail-mandanten-preiswartung",
+  "date": "2026-11-26",
+  "request": "1. Globale Preiswartung nicht mehr gebraucht; 2. WeMail freigeben (Nutzer 26.11.2026)",
+  "decisions": "Preiswartung komplett entfernen (Tabellen bleiben); WeMail Grundfunktion aller Mandanten; Folgeaktionen je Fachbereich, sonst Schloss",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code). Wenzel: WeMail unverändert; Preiswartung entfällt auch für Wenzel.",
+  "status": "provided (Projektordner); lokal geprüft (PHP-, Browser-, Regressionstests); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "eea0c40938c2cdb734c111fbf5ef04367d850ca7023e94aefc8f016f3883e5d7"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "801e4a8649f428352743e80ea27810a2a4eb0904e9c4f10534e92b7e40ead60b"
+    },
+    {
+      "path": "app/Http/Controller/LeadMailInboxController.php",
+      "sha256": "6b81edf9fade12ba5496914a5452354d6d0c1b9b7b7cbbaf9f0dd9f6638a13ca"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "94197f45a96d514283bf71cd5d616c9b3fc7e1069740ce06cb255b660dfe780c"
+    },
+    {
+      "path": "app/Http/Controller/WeMailAssignmentLookupController.php",
+      "sha256": "c1ef2f35e83d2640ddd3760177a842d1032108b3f2301e93cd6ebf09ca55b508"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "418638947d81b10656a8961b4578929a56d1d03aa02c2cd4421239a616645b0c"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "b75d9f12ab97463b7e0f33f711928692a2e9232742c4581599af7fea11b7d9ee"
+    },
+    {
+      "path": "app/Services/WeMailAssignmentSelectionService.php",
+      "sha256": "df0ead0e11cb85cf41584c7ecd61437551982e72f1452b118bdcfd094010fa46"
+    },
+    {
+      "path": "app/Tenancy/TenantWeMail.php",
+      "sha256": "acc40a7ce4613d89c66cb8558a0a5b400b470e7ed6be8d0f84faa1e440f7baf7"
+    },
+    {
+      "path": "app/Views/mail/inbox.php",
+      "sha256": "dd45b881dde2a023402a74c22ec64d6a27bb6ffad3bc543a0e699a4d0cd0655e"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "61cc75044ce662fa682f3dd54e580ef3290c21dc64099e97ade20aa7c1c698d6"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "d7634758f483648413a8d41e57a691620a20d9af315e5d87d921bf1ccf2da484"
+    },
+    {
+      "path": "app/Views/settings/services.php",
+      "sha256": "c07b834b32b5d4cf7086fdcca1f67b78b9bde81ec318ffcc88702a4c33af7d6a"
+    }
+  ],
+  "delete_files": [
+    "app/Services/OfferPriceAdjustmentSettingsService.php",
+    "app/Views/settings/price-adjustments.php"
+  ],
+  "docs_files": [
+    {
+      "path": "tests/router_declarative_permissions_test.php",
+      "sha256": "f16f95417a3faa18eff960224251b3cd7e213106d8a8b52cd40ad74accca1486"
+    },
+    {
+      "path": "tests/tenant_backend_design_test.php",
+      "sha256": "f039e188e9ca26649a447e22cce27ffe63ddde491b1c076e573f2c85452ea0ce"
+    },
+    {
+      "path": "tests/tenant_base_catalog_browser_test.cjs",
+      "sha256": "d2c8dcff39371c5bdbbd4557ad317a2f34c96fdea533f8fba5c7463edc6caf8f"
+    },
+    {
+      "path": "tests/tenant_base_catalog_test.php",
+      "sha256": "9accdf48053e56172914922f968b45cdb53ef921a48cb39e21c69e8058ce486f"
+    },
+    {
+      "path": "tests/tenant_offer_c2d1_links_test.php",
+      "sha256": "7d91a0e3cb9e5d921a6524d94553294a42837f070499bbe1aa869a11c8f5a0a2"
+    },
+    {
+      "path": "tests/tenant_offer_c2d_rest_test.php",
+      "sha256": "8ca4fe29affceb25fd5367034955ecadc69995f8c51e8713612d9819c3e05c49"
+    },
+    {
+      "path": "tests/tenant_wemail_browser_test.cjs",
+      "sha256": "33216bd6ce3af348fdf0ca57c3a3e3066762cd6a0b499bfecc242c5a96c2d863"
+    },
+    {
+      "path": "tests/tenant_wemail_test.php",
+      "sha256": "0da1779c024faaa3de34bd2b4ae8aa27fe8b889a0cd87652026366750babaf75"
+    },
+    {
+      "path": "_manual/wemail-mandanten-preiswartung.md"
+    },
+    {
+      "path": "_manual/mandantenfreigaben.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/paket-c2d-uebriges-konzept-2026-11-12.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "upload_files gemeinsam hochladen",
+    "delete_files auf dem Server löschen",
+    "Keine Migration",
+    "Prüfen: WeMail bei Global Mind/WeCombi, Wenzel unverändert, Einstellungen ohne Preiswartung"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-wemail-preiswartung/",
+  "evidence": "_manual/nachweise/wemail-preiswartung-20261126/",
+  "not_run": [
+    "WeMail mit echter Microsoft-Verbindung",
+    "tenant_wemail_design_mariadb_test, tenant_wemail_domains_mariadb_test (Testinstanz)"
+  ]
+}

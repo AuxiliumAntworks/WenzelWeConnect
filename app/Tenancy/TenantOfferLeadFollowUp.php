@@ -34,7 +34,7 @@ final class TenantOfferLeadFollowUp
                 $this->pdo->prepare('INSERT INTO tenant_offer_workflow_audit(tenant_id,offer_id,actor_id,action_code,request_key,before_values,after_values) VALUES(?,?,?,?,?,NULL,?)')->execute([$tenant,$offer,$actor,'pdf.send.lead.'.$step,self::key($delivery,$step),json_encode(['delivery_id'=>$delivery,'lead_id'=>$lead,'status'=>'processing'],JSON_THROW_ON_ERROR)]);
                 $this->pdo->commit();$claimed=true;
                 TenantOfferLeadEvent::requireMode($this->pdo,$tenant);
-                (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send');
+                (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,TenantOfferMailMode::action(TenantOfferMailMode::forDelivery($this->pdo,$tenant,$offer,$delivery)));
                 // The existing adapters recheck recipient visibility/account and the exact calendar binding.
                 $callback=$step==='activity'?$this->activity:$this->calendar;
                 if($callback===null&&Env::get('APP_ENV')==='local')throw new \DomainException('Externe Lead-Folgeaktionen sind lokal gesperrt.');

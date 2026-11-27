@@ -111,6 +111,7 @@ try{
  if(defined('TENANT_OFFER_COMPLETION_TEST'))require __DIR__.'/tenant_offer_completion_cases.php';
  if(defined('TENANT_OFFER_LEAD_EVENT_TEST'))require __DIR__.'/tenant_offer_lead_event_cases.php';
  if(defined('TENANT_OFFER_RECONCILIATION_RESULT_TEST'))require __DIR__.'/tenant_offer_reconciliation_result_cases.php';
+ if(defined('TENANT_OFFER_LINK_MAIL_TEST'))require __DIR__.'/tenant_offer_link_mail_cases.php';
  $resetDispatch();$key=bin2hex(random_bytes(16));$expected=$version();$dispatchTransport->fail=true;$before=$dispatchCount();
  repairAssert($dispatch->sendComposed(1,$w,1,$expected,$key,$input)==='uncertain','Started transport failure lost ambiguity');
  repairAssert($dispatch->sendComposed(1,$w,1,$expected,$key,$input)==='uncertain'&&$dispatchCount()===$before+1,'Uncertain delivery retried');$dispatchTransport->fail=false;

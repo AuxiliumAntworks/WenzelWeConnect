@@ -135,6 +135,8 @@ final class LeadController extends AbstractController
                 $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id'.$leadOfferJoin['sql'].' LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.implode(' AND ',$where).' ORDER BY COALESCE(l.start_at,l.follow_up_at,l.created_at) ASC,l.id ASC';
                 $st=$pdo->prepare($sql);$st->execute($params);$calendarRows=$st->fetchAll();if($leadAccess)$calendarRows=array_map($leadAccess->protect(...),$calendarRows);
                 $users=$pdo->query('SELECT id,name,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name ASC')->fetchAll();
+                // Responsible filter only lists users with lead access in the request tenant (same rule as the Outlook inbox).
+                if($leadAccess){$calendarAllowed=\App\Tenancy\TenantScopeReadFilter::userIds($pdo,$leadAccess->tenant,'leads');$users=array_values(array_filter($users,static fn(array $user):bool=>isset($calendarAllowed[(int)$user['id']])));}
                 $byDay=[];$upcoming=[];
                 foreach($calendarRows as $row){
                     $eventDates=[];
@@ -204,6 +206,13 @@ final class LeadController extends AbstractController
                 $leadFilterFirstNameSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','first_name')?'first_name':'NULL AS first_name';
                 $leadFilterLastNameSelect=\App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'users','last_name')?'last_name':'NULL AS last_name';
                 $leadFilterUsers=$pdo->query('SELECT id,name,'.$leadFilterFirstNameSelect.','.$leadFilterLastNameSelect.' FROM users')->fetchAll() ?: [];
+                if($leadAccess){
+                    // Fachbereich Leads (25.11.2026): only users with lead access in this tenant or responsible for one of its leads.
+                    $leadFilterAllowed=\App\Tenancy\TenantScopeReadFilter::userIds($pdo,$leadAccess->tenant,'leads');
+                    $leadFilterResponsible=$pdo->prepare('SELECT DISTINCT responsible_user_id FROM leads WHERE tenant_id=:tenant AND responsible_user_id IS NOT NULL');$leadFilterResponsible->execute([':tenant'=>$leadAccess->tenant]);
+                    $leadFilterAllowed+=array_fill_keys(array_map('intval',$leadFilterResponsible->fetchAll(\PDO::FETCH_COLUMN)),true);
+                    $leadFilterUsers=array_values(array_filter($leadFilterUsers,static fn(array $u):bool=>isset($leadFilterAllowed[(int)$u['id']])));
+                }
                 foreach($leadFilterUsers as &$leadFilterUser){$leadFilterUser['display_name']=wenzel_user_last_first_label($leadFilterUser);}unset($leadFilterUser);
                 usort($leadFilterUsers,static fn(array $a,array $b):int=>strnatcasecmp((string)$a['display_name'],(string)$b['display_name']));
                 echo $this->render('leads/index', [
@@ -294,8 +303,9 @@ final class LeadController extends AbstractController
                     if((int)($chainStmt->fetchColumn()?:0)>0)$failMaster('Das Unternehmen kann bei einem verknüpften Lead nicht geändert werden. Bitte zuerst die Lead-Kette lösen.');
                 }
                 if($contactId>0){$contactStmt=$pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:id LIMIT 1');$contactStmt->execute([':id'=>$contactId]);if((int)($contactStmt->fetchColumn()?:0)!==$customerId)$failMaster('Der ausgewählte Ansprechpartner gehört nicht zum Unternehmen.');}
-                if($offerId>0){$offerStmt=$pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);if((int)($offerStmt->fetchColumn()?:0)!==$customerId)$failMaster('Das ausgewählte Angebot gehört nicht zum Unternehmen.');}
-                if($tenderId>0){$tenderStmt=$pdo->prepare('SELECT customer_id FROM tenders WHERE id=:id LIMIT 1');$tenderStmt->execute([':id'=>$tenderId]);if((int)($tenderStmt->fetchColumn()?:0)!==$customerId)$failMaster('Die ausgewählte Ausschreibung gehört nicht zum Unternehmen.');}
+                // Tenant mode: offer/tender checks only via validateReferences (no unscoped probing by id).
+                if($offerId>0&&!$leadAccess){$offerStmt=$pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);if((int)($offerStmt->fetchColumn()?:0)!==$customerId)$failMaster('Das ausgewählte Angebot gehört nicht zum Unternehmen.');}
+                if($tenderId>0&&!$leadAccess){$tenderStmt=$pdo->prepare('SELECT customer_id FROM tenders WHERE id=:id LIMIT 1');$tenderStmt->execute([':id'=>$tenderId]);if((int)($tenderStmt->fetchColumn()?:0)!==$customerId)$failMaster('Die ausgewählte Ausschreibung gehört nicht zum Unternehmen.');}
                 if($responsibleUserId<1)$responsibleUserId=(int)(current_user_id()?:0);
                 if($responsibleUserId>0){$userStmt=$pdo->prepare('SELECT id FROM users WHERE id=:id AND status="active" LIMIT 1');$userStmt->execute([':id'=>$responsibleUserId]);if(!$userStmt->fetchColumn())$failMaster('Der verantwortliche Benutzer ist nicht aktiv.');}
                 $currentUid=(int)(current_user_id()?:0);$snapshotBefore=\App\Services\LeadAppointmentSnapshotService::snapshot($pdo,$leadId);
@@ -308,6 +318,7 @@ final class LeadController extends AbstractController
                         $leadBeforeWrite=$leadAccess->requireRecord($leadId,true);
                         [$offerId,$tenderId]=$leadAccess->retainProtectedReferences($leadBeforeWrite,$customerId,$offerId,$tenderId);
                         $leadAccess->validateReferences($customerId,$contactId,$customerAddressId,$offerId,$tenderId,$leadBeforeWrite);
+                        $leadAccess->requireResponsible($responsibleUserId,(int)($leadBeforeWrite['responsible_user_id']??0));
                     }
                     $masterAddressUpdateSql=$customerAddressColumnEnabled?',customer_address_id=:customer_address_id':'';
                     $masterTenderUpdateSql=$leadTenderColumnEnabled?',tender_id=:tender_id':'';
@@ -556,6 +567,7 @@ final class LeadController extends AbstractController
                     $followupTenderColumn=$leadTenderColumnEnabled?',tender_id':'';
                     $followupTenderValue=$leadTenderColumnEnabled?',:tender_id':'';
                     $leadAccess?->requireRecord($leadId,true);
+                    $leadAccess?->requireResponsible($responsibleUserId,(int)($lead['responsible_user_id']??0));
                     $leadTenantInsert = \App\Tenancy\LeadCreationTenant::parts($pdo, 'lead', $leadId);
                     $insert=$pdo->prepare('INSERT INTO leads (customer_id'.$leadTenantInsert['column'].',customer_contact_id,offer_id'.$followupTenderColumn.',responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,parent_lead_id,source_entry_id,created_at,updated_at) VALUES (:customer_id'.$leadTenantInsert['value'].',:contact_id,:offer_id'.$followupTenderValue.',:responsible_user_id,:created_by,:updated_by,"appointment","planned",:subject,:location,0,:description,NULL,:start_at,:end_at,NULL,NULL,"lead_followup",:source_reference,:metadata_json,:parent_lead_id,:source_entry_id,NOW(),NOW())');
                     $followupData=[
@@ -722,6 +734,7 @@ final class LeadController extends AbstractController
                 $leadSalesPotential=\App\Services\LeadSalesPotentialService::formData($pdo,$lead);
                 $leadReportOptions=\App\Services\LeadReportOptionsService::formData($pdo,$lead);
                 $followupUsers=$pdo->query('SELECT id,name,email,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
+                if($leadAccess){$followupAllowed=\App\Tenancy\TenantScopeReadFilter::userIds($pdo,$leadAccess->tenant,'leads');$followupAllowed[(int)($lead['responsible_user_id']??0)]=true;$followupUsers=array_values(array_filter($followupUsers,static fn(array $u):bool=>isset($followupAllowed[(int)$u['id']])));}
                 $followupAddressGroups=[];
                 $followupAddressOptions=[];
                 $customerAddressOptions=\App\Services\LeadAddressOptionsService::forCustomer($pdo,['id'=>(int)($lead['customer_id']??0),'name'=>(string)($lead['customer_name']??''),'street'=>(string)($lead['customer_street']??''),'zip'=>(string)($lead['customer_zip']??''),'city'=>(string)($lead['customer_city']??''),'country_code'=>(string)($lead['customer_country_code']??'')]);
@@ -729,7 +742,8 @@ final class LeadController extends AbstractController
                 $followupAddressGroups[]=['label'=>'Kundenadressen','items'=>$customerAddressOptions];
                 $followupAddressOptions=$customerAddressOptions;
                 $wenzelCustomer=null;
-                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customers')){
+                // Wenzel's own addresses are offered only for leads of the legacy owner (Fachbereich Leads, 25.11.2026).
+                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customers') && (!$leadAccess || $leadAccess->tenant===(new \App\Tenancy\LeadTenantOwnership($pdo))->legacyTenant())){
                     $wenzelStmt=$pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id LIMIT 1');
                     $wenzelStmt->execute([':id'=>1424]);
                     $wenzelCustomer=$wenzelStmt->fetch() ?: null;
@@ -792,7 +806,10 @@ final class LeadController extends AbstractController
                 $leadEditAddressGroups=$followupAddressGroups;
                 $leadChainLocked=(bool)$leadParent || !empty($leadChildren);
                 $leadCompanyPresentationCampaign=null;
-                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'newsletter_campaigns') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','system_lead_id')){
+                // Nutzerentscheidung 26.11.2026: nur abfragen, wenn der Newsletter im aktuellen Mandanten verfügbar ist; ohne
+                // Newsletter-Mandantenmodus lädt die Detailseite weiterer Mandanten sonst nicht (Versandbereich nicht freigegeben).
+                if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'newsletter_campaigns') && \App\Core\DatabaseSchema::hasColumn(\App\Core\Database::pdo(), 'newsletter_campaigns','system_lead_id')
+                    && \App\Tenancy\NewsletterTenantScope::menuTypes()!==[]){
                     $leadCompanyPresentationCampaign=(new NewsletterService($pdo))->campaignForSystemLead($leadId);
                 }
                 page_back_action($leadUrl('/system/leads'),'Zur Übersicht');
@@ -947,6 +964,7 @@ final class LeadController extends AbstractController
                     if($parentLeadId>0)$leadAccess->requireRecord($parentLeadId,true);
                     if($leadBeforeWrite){[$retainedOffer]=$leadAccess->retainProtectedReferences($leadBeforeWrite,(int)$data[':customer_id'],(int)($data[':offer_id']??0),0);$data[':offer_id']=$retainedOffer?:null;}
                     $leadAccess->validateReferences((int)$data[':customer_id'],(int)($data[':contact_id']??0),(int)($data[':customer_address_id']??0),(int)($data[':offer_id']??0),0,$leadBeforeWrite);
+                    $leadAccess->requireResponsible((int)$data[':user_id'],$leadBeforeWrite?(int)($leadBeforeWrite['responsible_user_id']??0):null);
                 }
                 if($leadId){
                     $updateData=$data;
@@ -1126,6 +1144,7 @@ final class LeadController extends AbstractController
             $userEmailExpr=isset($userCols['email'])?'`email`':'NULL AS `email`';
             $userWhere=isset($userCols['status'])?" WHERE `status`='active'":'';
             $users=$safeFetchAll('SELECT `id`,'.$userNameExpr.','.$userEmailExpr.','.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM `users`'.$userWhere.' ORDER BY `name` ASC','Benutzer laden');
+            if($leadAccess){$formAllowed=\App\Tenancy\TenantScopeReadFilter::userIds($pdo,$leadAccess->tenant,'leads');$formAllowed[(int)($lead['responsible_user_id']??0)]=true;$users=array_values(array_filter($users,static fn(array $u):bool=>isset($formAllowed[(int)$u['id']])));}
 
             $contacts=[];
             if(\App\Core\DatabaseSchema::cachedTableExists($pdo,'customer_contacts')){

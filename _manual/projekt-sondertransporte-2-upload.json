@@ -1,0 +1,102 @@
+{
+  "topic": "projekt-sondertransporte-2",
+  "date": "2026-11-26",
+  "request": "Nachbesserung Baustein „Projekt- u. Sondertransporte“: Lade-/Entladestelle mit Adressfeldern und Adressübernahme, Transportgut als Editor, Katalog inkl./nicht inkl. mit Bezeichnung/Text/Aufpreis % oder €, Standardeinträge, Katalog in den Einstellungen",
+  "decisions": "Adressübernahme aus Adressen des Angebotskunden und Livesuche aller Unternehmen; Felder Standortname/Straße/PLZ/Ort/Land, frei änderbar; Transportgut-Bezeichnung Editor.js, Anzahl/Gewicht/Maße bleiben; Punkte: Bezeichnung, Text (Editor.js), Aufpreis €/% nur Anzeige, Haken „Standard“; Bestand: Text → Bezeichnung, Wert → Text (beim Lesen, keine Migration); Katalog global auf eigener Seite Einstellungen → Bausteine & Preise → „Projekt- u. Sondertransporte“ nach Intermodal-Umschlagplätze, Recht offers.blocks wie Bausteinpflege – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; Katalog global (Grundmandant-Katalog wie Bausteinpflege, TenantBaseCatalog GM1-E1)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = lokaler Stand für alle 14 betroffenen App-/Asset-Dateien inkl. routes.php (prod-read hash 26.11.2026); Paket projekt-sondertransporte (Mig. 560) ist online",
+  "migration": "keine",
+  "order": [
+    "Alle Dateien hochladen (Code liest Angebote/Katalog im Stand vom 26.11.2026 weiter)",
+    "Optional auf dem Server entfernen (wird nicht mehr verwendet): app/Views/offers/special-transport/catalog-settings.php",
+    "Kontrolle: Einstellungen → „Projekt- u. Sondertransporte“ öffnen (Übersicht und Menü Desktop/Mobil), Katalog prüfen, Aufpreis/Standard pflegen, speichern",
+    "Abnahme im Angebot: bestehendes Angebot mit dem Baustein öffnen (Altdaten sichtbar), Adresse übernehmen (Kunde und Livesuche), Transportgut im Editor, Punkte mit Aufpreis, speichern, PDF Wenzel und ein Mandant prüfen"
+  ],
+  "delete_files": [
+    "app/Views/offers/special-transport/catalog-settings.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte-2/ (18 Dateien, SHA256SUMS, LIESMICH.md); keine Datenänderung",
+  "tests": [
+    "tests/special_transport_offer_test.php: grün (neues Modell, Altdaten inkl. Katalog aus Mig. 560, ein Renderer-Aufruf je Baustein, Rückfall, Mandanten-Adapter, Route/Navigation)",
+    "tests/special_transport_browser_test.js: grün (Adressübernahme Kunde + alle Unternehmen, Editoren in neuen/duplizierten Transporten und Punkten, Aufpreis/Einheit, Speichern, Altdaten, Fehlerfeld Transport und Punkt, Katalogseite, Desktop 1280/Mobil 390)",
+    "tests/settings_tenant_navigation_test.php: um globale Seite ergänzt, grün (Übersicht = Menü Desktop/Mobil)",
+    "324 betroffene vorhandene Tests: keine neue Rotmeldung gegenüber Ausgangsstand; Routen-/Bereichstests mit leerer Test-DB identisch (tenant_route_policy, tenant_area_boundary, tenant_base_catalog grün)",
+    "Nicht lokal geprüft: echte Angebots-PDF-Erzeugung mit Datenbank, Seite in der laufenden Anwendung mit Layout"
+  ],
+  "open": [
+    "Produktive Abnahme",
+    "Lange Seite: je Listenpunkt ein Editor (20 Punkte); Mindesthöhe kommt aus der globalen Editor-Komponente – Verkleinerung nur nach Entscheidung",
+    "Ansprechpartner-Profil und Angebotsarten-Statistik (aus Paket 1) weiter offen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/SpecialTransportSettingsController.php",
+      "sha256": "82e2e799279b24b8c64cb3669c78a665e4b72a4b942293dff7ddc1381ec0c9f8"
+    },
+    {
+      "path": "app/Services/SpecialTransportSettingsService.php",
+      "sha256": "72ba75dc53a8132d86ebbcc6e6b9c71b4a9b2bbe84771c5bb795f27684fdd5f8"
+    },
+    {
+      "path": "app/Services/SpecialTransportOfferService.php",
+      "sha256": "4a59e870b432c02f45002a804a247bb38ee8fa1ecc89959f7743b2c906b67949"
+    },
+    {
+      "path": "app/Views/SpecialTransportPdfRenderer.php",
+      "sha256": "094876980aa053b4e2eccba09b0033fc842968ab946024c3ae51e182360ce32c"
+    },
+    {
+      "path": "app/Views/settings/special-transport.php",
+      "sha256": "5b995acad45f92711c735c980fc132e2a8e3865fc6ac99d3dbb075fec492ad45"
+    },
+    {
+      "path": "app/Views/offers/special-transport/form.php",
+      "sha256": "60d60c3e303bdea9258ca0c12947d67c2e6a50cdca3bead33555142524ebcc7e"
+    },
+    {
+      "path": "app/Views/offers/special-transport/transport.php",
+      "sha256": "54abca913db71e217a0e808dec01b7ccc83c967d2ea33cdada9ed942f0598512"
+    },
+    {
+      "path": "app/Views/offers/special-transport/items.php",
+      "sha256": "7d7e4218776ffe7686d1ba8a080426c7221758053bc11b17c1396f601c83edf5"
+    },
+    {
+      "path": "app/Views/offers/special-transport/item-row.php",
+      "sha256": "6d62e8861d0a9b52384af90d7e1ed5e4de2df898638cf658bc67e8e1ee565b7b"
+    },
+    {
+      "path": "public/assets/admin/special-transport.js",
+      "sha256": "d05573991897f0bc48660d25e4ce4047c8399efe622d42381e14b32f11b20f78"
+    },
+    {
+      "path": "public/assets/admin/special-transport.css",
+      "sha256": "0d4baea40c04c2f196489832f00a7e7d6702b18dacdd1506510b2077f0aeac3b"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "a320aa53e7921bd200fd850ef3ca8198f08052d54b5416d04358e253a83babb5"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "8db0263c60dfb36d58f750fc2a7ea6771e028003aa8fef1ded68eb71ffbb3f14"
+    },
+    {
+      "path": "app/Tenancy/TenantBaseCatalog.php",
+      "sha256": "07d6f67f4ef808067693d6004b9ac768a7ead6bff9e2656e0e9f0d29f3678799"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "b4b61c7be26352f8d434e5cf67e523ce2c51d76e41747b68c1619760dbb1b020"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "6f55d26be71b1776e08f4696271e8b282574e45cd51b1f4461df3071fdae1915"
+    },
+    {
+      "path": "app/Services/OfferBlockCatalogActionService.php",
+      "sha256": "10ea55e0796c9cb882114f10a33eda524ebf8bbca8af9e5bb3267ad10c8bd5e7"
+    }
+  ]
+}

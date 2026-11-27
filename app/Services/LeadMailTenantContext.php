@@ -20,6 +20,9 @@ final class LeadMailTenantContext
         $s->execute([$user,$connection,$mailbox]);$ids=$s->fetchAll(PDO::FETCH_COLUMN);
         if(count($ids)!==1)throw new RuntimeException('Dieses Postfach ist keinem eindeutigen Lead-Mandanten zugeordnet.');
         $binding=(new LeadMicrosoftBindings($pdo))->requireBinding((int)$ids[0],user:$user,kind:'mailbox');
+        // Fachbereich Leads (25.11.2026): in a further tenant's workspace only mailboxes bound to that tenant.
+        $request=\App\Tenancy\TenantRequestContext::current();
+        if($request!==null && !$request['legacy_owner'] && (int)$binding['tenant_id']!==(int)$request['tenant'])throw new RuntimeException('Dieses Postfach ist einem anderen Mandanten zugeordnet. Bitte zuerst den Mandanten wechseln.');
         $context=new self($pdo,$binding);$context->revalidate();return $context;
     }
 

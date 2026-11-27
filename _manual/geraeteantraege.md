@@ -95,3 +95,7 @@ php tests/device_registration_requests_http_test.php
 ```
 
 Die Vorschau akzeptiert ausschließlich Loopback und verwendet ausschließlich die gesonderte lokale Testinstanz. Einstieg `/fixture/session?actor=2` (Antragsteller) oder `actor=1` (Sysadmin), optional `network=outside`. Die HTTP-Tests erzeugen synthetische Anträge und unterliegen demselben Tageslimit; nach mehreren Testläufen die eigens erstellte Browser-Testdatenbank gezielt neu anlegen. Testhilfen sind keine produktiven Einstiegspunkte.
+
+## Gerät je Domain (23.11.2026)
+
+Geräte und Anträge sind an die Domain gebunden, auf der sie registriert wurden (WeCombi, GlobalMind, Wenzel getrennt). Antrag bzw. Registrierungslink daher auf der Domain stellen/erzeugen, auf der das Gerät genutzt wird. Details: `webauthn-geraet-je-domain.md`.

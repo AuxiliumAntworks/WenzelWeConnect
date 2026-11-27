@@ -7,10 +7,14 @@ use App\Services\RevenueReportingService;
 
 final class RevenueRenderer
 {
-    public static function moduleNav(string $active, array $flash = []): void
+    /** @param array<string,scalar> $bookingsQuery Filter, die der Reiter „Buchungen“ übernimmt (Nutzerauftrag 20.11.2026). */
+    public static function moduleNav(string $active, array $flash = [], array $bookingsQuery = []): void
     {
         foreach ($flash as $type => $message) { Ui::toast((string)$message, (string)$type); }
-        $items=['overview'=>['Übersicht','/system/revenue','database'],'bookings'=>['Buchungen','/system/revenue/bookings','list'],'mappings'=>['Zuordnungen','/system/revenue/mappings','link'],'check'=>['Prüfung Datei','/system/revenue/check-file','search']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if($key==='mappings'&&!Auth::can('revenue.manage'))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
+        // Nutzerauftrag 20.11.2026 (alle Mandanten): Reiter „Zuordnungen“ und „Prüfung Datei“ (wie zuvor „Budgetplanung“) entfernt.
+        // Die Seiten bleiben über die vorhandenen Links erreichbar (nicht zugeordnete Buchungen, „Zuordnen“, „Externe Nummern“).
+        $bookingsQuery=array_filter($bookingsQuery,static fn($v):bool=>$v!==''&&$v!==null&&$v!==0&&$v!=='0');
+        $items=['overview'=>['Übersicht','/system/revenue','database'],'bookings'=>['Buchungen','/system/revenue/bookings'.($bookingsQuery?'?'.http_build_query($bookingsQuery):''),'list']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){echo '<a class="'.($active===$key?'is-active':'').'" href="'.\e($href).'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
     }
 
     public static function filterForm(array $range,string $source,int $customerId,int $groupCustomerId,?array $selectedCustomer,array $availableYears=[]): void
@@ -68,10 +72,119 @@ final class RevenueRenderer
         echo '<div class="wc-field wc-revenue-period-field" data-revenue-period-field="custom"'.$customHidden.'><label class="wc-field__label" for="rev-from">Von</label><input class="wc-input" id="rev-from" name="from" type="date" value="'.\e((string)$range['from']).'"'.$customDisabled.'></div>';
         echo '<div class="wc-field wc-revenue-period-field" data-revenue-period-field="custom"'.$customHidden.'><label class="wc-field__label" for="rev-to">Bis</label><input class="wc-input" id="rev-to" name="to" type="date" value="'.\e((string)$range['to']).'"'.$customDisabled.'></div>';
         echo self::select('source','Quelle',[''=>'Kumuliert / alle','shippingnet'=>'Shipping.net','translogica'=>'Translogica'],$source);
-        echo '<div class="wc-field"><label class="wc-field__label">Unternehmen / Konzern</label><div class="wc-live-select"><input class="wc-input" id="revenueCustomerSearch" type="search" autocomplete="off" placeholder="Unternehmen suchen" value="'.\e($display).'"><input type="hidden" name="customer_id" id="revenueCustomerId" value="'.($customerId ?: $groupCustomerId).'"><div id="revenueCustomerResults" class="wc-live-select__results"></div></div></div>';
-        echo self::select('scope','Auswertungsebene',['company'=>'Unternehmen','group'=>'Konzern'],($groupCustomerId>0?'group':'company'));
+        echo self::customerField($display, $customerId, $groupCustomerId);
+        echo self::scopeField($groupCustomerId);
         echo '</div><input type="hidden" name="group_customer_id" id="revenueGroupCustomerId" value="'.$groupCustomerId.'"><div class="wc-revenue-filter__actions"><button class="wc-button wc-button--primary"><span uk-icon="search"></span><span>Auswerten</span></button><a class="wc-button wc-button--ghost" href="/system/revenue">Zurücksetzen</a></div></form>';
         echo self::periodFilterScript().self::customerSearchScript($customerId?:$groupCustomerId,0,true);
+    }
+
+    /** Firmen-Livesuche „Unternehmen / Konzern“ (Übersicht und Buchungen, gemeinsame company-picker-Komponente). */
+    public static function customerField(string $display, int $customerId, int $groupCustomerId): string
+    {
+        return '<div class="wc-field"><label class="wc-field__label">Unternehmen / Konzern</label><div class="wc-live-select"><input class="wc-input" id="revenueCustomerSearch" type="search" autocomplete="off" placeholder="Unternehmen suchen" value="'.\e($display).'"><input type="hidden" name="customer_id" id="revenueCustomerId" value="'.($customerId ?: $groupCustomerId).'"><div id="revenueCustomerResults" class="wc-live-select__results"></div></div></div>';
+    }
+
+    public static function scopeField(int $groupCustomerId): string
+    {
+        return self::select('scope','Auswertungsebene',['company'=>'Unternehmen','group'=>'Konzern'],($groupCustomerId>0?'group':'company'));
+    }
+
+    /**
+     * Kennzahlen einer Buchung als Balken (Nutzerauftrag 20.11.2026, alle Mandanten/Quellen): Umsatz = Kosten + DB,
+     * bei Translogica zusätzlich Umsatz = Fracht + Treibstoffzuschlag sowie verrechneter Betrag, €/km und €/t.
+     * @param array<string,mixed> $row revenue_facts-Zeile
+     * @param array<string,mixed>|null $tl TranslogicaRevenueDetail::forOrderNo()
+     */
+    public static function bookingFigures(array $row, ?array $tl): string
+    {
+        $revenue = (float)$row['revenue'];
+        $costs = (float)$row['costs'];
+        $margin = (float)$row['contribution_margin'];
+        $html = '<div><div class="wc-card"><h3>Kennzahlen</h3>';
+        $html .= '<div class="wc-revenue-split__total"><span>Umsatz</span><strong>'.self::money($revenue).'</strong></div>';
+        $html .= self::splitBar('Umsatz aufgeteilt in Kosten und Deckungsbeitrag', $revenue, [
+            ['Kosten', $costs, 'costs'],
+            ['Deckungsbeitrag', $margin, 'margin'],
+        ]);
+        $diesel = $tl !== null ? (float)$tl['diesel'] : 0.0;
+        if ($tl !== null && abs($diesel) >= 0.005) {
+            $html .= self::splitBar('Umsatz aufgeteilt in Fracht und Treibstoffzuschlag', $revenue, [
+                ['Fracht ohne Treibstoffzuschlag', $revenue - $diesel, 'freight'],
+                ['Treibstoffzuschlag', $diesel, 'diesel'],
+            ]);
+        }
+        $facts = [];
+        if ($tl !== null) {
+            $facts[] = 'Verrechnet '.self::money((float)$tl['invoiced']);
+            if ((float)$tl['km_total'] > 0) { $facts[] = number_format($revenue / (float)$tl['km_total'], 2, ',', '.').' €/km'; }
+            if ((float)$tl['weight_kg'] > 0) { $facts[] = number_format($revenue / ((float)$tl['weight_kg'] / 1000), 0, ',', '.').' €/t'; }
+        }
+        if ($facts) { $html .= '<p class="wc-revenue-split__facts">'.\e(implode(' · ', $facts)).'</p>'; }
+        // Werte, die die Balken nicht zeigen: abweichender berechneter DB und importierter DB-%.
+        $extra = '';
+        if (abs((float)$row['contribution_margin_calculated'] - $margin) >= 0.005) { $extra .= '<dt>Deckungsbeitrag berechnet</dt><dd>'.self::money((float)$row['contribution_margin_calculated']).'</dd>'; }
+        if ($row['contribution_margin_percent_imported'] !== null && $row['contribution_margin_percent_imported'] !== '') { $extra .= '<dt>DB % importiert</dt><dd>'.self::percent($row['contribution_margin_percent_imported']).'</dd>'; }
+        if ($extra !== '') { $html .= '<dl class="uk-description-list">'.$extra.'</dl>'; }
+        return $html.'</div></div></div>';
+    }
+
+    /** @param list<array{0:string,1:float,2:string}> $parts */
+    private static function splitBar(string $label, float $total, array $parts): string
+    {
+        $positive = array_sum(array_map(static fn(array $p): float => max(0.0, $p[1]), $parts));
+        $base = max($positive, abs($total), 0.01);
+        $bar = '<div class="wc-revenue-split__bar" role="img" aria-label="'.\e($label.': '.implode(', ', array_map(static fn(array $p): string => $p[0].' '.self::plainMoney($p[1]), $parts))).'">';
+        $legend = '<ul class="wc-revenue-split__legend">';
+        foreach ($parts as [$name, $value, $kind]) {
+            $share = $total != 0.0 ? $value / $total * 100 : null;
+            if ($value > 0) { $bar .= '<span class="wc-revenue-split__part wc-revenue-split__part--'.\e($kind).'" style="flex-basis:'.round($value / $base * 100, 2).'%"></span>'; }
+            $legend .= '<li><span class="wc-revenue-split__swatch wc-revenue-split__part--'.\e($kind).'" aria-hidden="true"></span><span>'.\e($name).'</span><strong'.($value < 0 ? ' class="wc-revenue-split__negative"' : '').'>'.self::money($value).'</strong><span class="wc-revenue-split__share">'.($share === null ? '—' : number_format($share, 1, ',', '.').' %').'</span></li>';
+        }
+        return '<div class="wc-revenue-split">'.$bar.'</div>'.$legend.'</ul></div>';
+    }
+
+    private static function plainMoney(float $value): string
+    {
+        return number_format($value, 2, ',', '.').' €';
+    }
+
+    /**
+     * Quelldaten einer Buchung; bei Translogica gegliedert in Auftrag, Leistung und Belege (Nutzerauftrag 20.11.2026).
+     * @param array<string,mixed>|null $tl
+     */
+    public static function bookingSourceData(string $rawJson, ?array $tl): string
+    {
+        $table = static function (array $rows): string {
+            $html = '<div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><tbody>';
+            foreach ($rows as $key => $value) {
+                $html .= '<tr><th>'.\e((string)$key).'</th><td>'.\e(is_scalar($value) ? (string)$value : (json_encode($value, JSON_UNESCAPED_UNICODE) ?: '')).'</td></tr>';
+            }
+            return $html.'</tbody></table></div>';
+        };
+        $raw = json_decode($rawJson, true);
+        $raw = is_array($raw) ? $raw : [];
+        if ($tl === null) {
+            return '<div class="wc-card uk-margin-top"><h3>Quelldaten</h3>'.$table($raw).'</div>';
+        }
+        $data = (array)$tl['raw'];
+        $html = '<div class="uk-grid-small uk-child-width-1-2@l uk-margin-top" uk-grid>';
+        foreach (\App\Services\TranslogicaRevenueDetail::GROUPS as $title => $keys) {
+            $rows = [];
+            foreach ($keys as $key) { if (isset($data[$key]) && (string)$data[$key] !== '') { $rows[$key] = $data[$key]; } }
+            $html .= '<div><div class="wc-card"><h3>'.\e($title).'</h3>'.$table($rows).'</div></div>';
+        }
+        $html .= '</div><div class="wc-card uk-margin-top"><h3>Belege</h3>';
+        if ($tl['documents'] === []) {
+            $html .= '<p class="w-muted">Zu diesem Auftrag gibt es noch keine Belege.</p>';
+        } else {
+            $html .= '<div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Belegnummer</th><th>Belegart</th><th>Datum</th><th class="uk-text-right">Betrag</th></tr></thead><tbody>';
+            foreach ($tl['documents'] as $d) {
+                $date = preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string)$d['date'], $m) === 1 ? $m[3].'.'.$m[2].'.'.$m[1] : '';
+                $html .= '<tr><td><code>'.\e((string)$d['no']).'</code></td><td>'.\e((string)$d['label']).(empty($d['counts']) ? ' <span class="w-muted">(zählt nicht)</span>' : '').'</td><td>'.\e($date).'</td><td class="uk-text-right">'.self::money((float)$d['amount']).'</td></tr>';
+            }
+            $html .= '<tr class="wc-revenue-total-row"><td colspan="3"><strong>Verrechnet</strong></td><td class="uk-text-right"><strong>'.self::money((float)$tl['invoiced']).'</strong></td></tr></tbody></table></div>';
+        }
+        return $html.'</div>';
     }
 
     public static function periodFilterScript(): string

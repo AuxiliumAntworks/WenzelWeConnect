@@ -1,0 +1,13 @@
+OK   Reihenfolge: Subs direkt unter ihrer Summe, sonst unverändert (1020/0 1023/0 2204/1 2205/1 9002/1 2000/0 2001/1 2003/1 2004/0 3101/0 3551/0 9000/0 9001/1)
+OK   Alle Abteilungen genau einmal, ID-Schlüssel erhalten
+OK   Zuordnung zu einer Nicht-Summe bleibt oben
+OK   Zuordnung zu fehlender Abteilung bleibt oben
+OK   Leere Liste
+OK   Tabelle mit Klasse wc-budget-tree
+OK   Summenzeile markiert
+OK   Sub-Abteilung eingerückt markiert
+OK   Sub-Abteilung 2003 zwischen Summe 2000 und 2004
+OK   Kein „Gehört zu“ bei eingerückter Sub-Abteilung
+OK   „Gehört zu“ bleibt bei nicht eingerückter Zuordnung
+OK   Normale Zeile ohne Zusatzklasse
+Alle Prüfungen bestanden.

@@ -1,0 +1,1 @@
+translogica_revenue_mariadb_test: OK

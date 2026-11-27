@@ -40,7 +40,9 @@ final class TenantCustomerDocumentController extends AbstractController
                 } else {$f=TenantCustomerDocumentForm::verify($actor,'edit',$this->secret(),$input);$context=TenantCustomerRelation::documentContext($pdo,$f['tenant'],$f['workspace']);}
                 $service=new TenantCustomerDocumentMutation($pdo);
                 $result=$id?$service->save($actor,$context['tenant'],$id,$f['expected'],$f['request'],$input):$service->create($actor,$context['tenant'],$f['request'],$input);
-                $target=($input['save_action']??'save')==='save_close'?'/system/documents?':'/system/documents/edit?id='.$result['document_id'].'&';
+                $saveAction=(string)($input['save_action']??'save');
+                if ($saveAction==='save_internal' && $id>0) $this->redirect('/system/documents/send-internal?'.http_build_query(['id'=>$result['document_id'],'tenant'=>$context['tenant'],'saved'=>1]),303);
+                $target=$saveAction==='save_close'?'/system/documents?':'/system/documents/edit?id='.$result['document_id'].'&';
                 $this->redirect($target.http_build_query(['tenant'=>$context['tenant'],'saved'=>1]),303);
             }
             $context=$id?TenantCustomerDocumentRequest::read($pdo,$id,$_GET):$this->context();

@@ -53,7 +53,8 @@ try {
     $pdo->exec("INSERT INTO customer_external_ids(source,customer_id,source_customer_number,is_active) VALUES('shippingnet',1,'MAIN',1)");
     $record['data']['AddressLine1']='Wrong address 9';
     $match=ShippingnetAddressMatcher::calculate([$record],$repo->snapshot(),['excluded_prefixes'=>[],'name_threshold'=>82,'score_threshold'=>80]);
-    mailSame('manual',$match['rows'][0]['status'],'Later imports cannot overwrite established main address');
+    // User decision 21.11.2026: a differing Shipping.net address becomes a branch; the main address is never overwritten.
+    mailSame(['matched','move_new_branch',null],[$match['rows'][0]['status'],$match['rows'][0]['action'],$match['rows'][0]['customer_address_id']],'Later imports cannot overwrite established main address');
     // Two different locations produce two branches, while an existing branch is reused.
     $state=[];foreach (['customers','customer_addresses','customer_external_ids'] as $table) $state[$table]=$pdo->query('SELECT * FROM '.$table)->fetchAll();
     $third=$row;$third['data']['AddressLine1']='Drittg. 3';

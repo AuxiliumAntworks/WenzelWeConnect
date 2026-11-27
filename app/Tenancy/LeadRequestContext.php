@@ -15,6 +15,7 @@ final class LeadRequestContext
         $actor = (int)(Auth::user()['id'] ?? 0);
         $workspace = (new TenantWorkspace($pdo))->state($actor, $_SESSION);
         $post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+        $request = null;
         if ($post && (isset($_POST['_lead_context']) || isset($_POST['_lead_signature']))) {
             $payload = $_POST['_lead_context'] ?? null;
             $signature = $_POST['_lead_signature'] ?? null;
@@ -27,9 +28,18 @@ final class LeadRequestContext
         } elseif ($post) {
             // Compatibility for forms opened before deployment: the former sole tenant.
             // This path still requires live Wenzel rights and Wenzel record ownership.
-            $tenant = (new LeadTenantOwnership($pdo))->legacyTenant();
+            // Nutzerauftrag 25.11.2026 (Fachbereich Leads): in the workspace of a further tenant an unsigned POST acts
+            // in that workspace, never silently in the legacy owner.
+            $request = TenantRequestContext::current();
+            $tenant = $request !== null && !$request['legacy_owner'] ? (int)$request['tenant'] : (new LeadTenantOwnership($pdo))->legacyTenant();
         } else {
             $tenant = isset($_GET['tenant']) ? (filter_var($_GET['tenant'],FILTER_VALIDATE_INT) ?: 0) : (int)($workspace['current']['id'] ?? 0);
+        }
+        // Fachbereich Leads (25.11.2026): in a further tenant's workspace every lead request (link parameter, signed form
+        // from another tab) stays in that workspace; the area release of exactly this tenant was checked by the router.
+        $request ??= TenantRequestContext::current();
+        if ($request !== null && !$request['legacy_owner'] && $tenant !== (int)$request['tenant']) {
+            throw new RuntimeException('Dieser Lead-Aufruf gehört zu einem anderen Mandanten. Bitte zuerst den Mandanten wechseln.',403);
         }
         if (!in_array($tenant,array_map(static fn(array $t): int => (int)$t['id'],$workspace['available']),true)) {
             throw new RuntimeException('Der Arbeitsmandant ist nicht verfügbar.',403);

@@ -120,6 +120,14 @@ final class TenantTenderPublicLink
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
 
+    /** Nicht funktionsfähiger Beispiel-Link für die Mail-Vorschau; Domain wie beim echten Kundenlink. */
+    public function previewUrl(int $tenant): string
+    {
+        $s=$this->pdo->prepare('SELECT entry_domain FROM app_tenants WHERE id=? AND access_enabled=1');$s->execute([$tenant]);$domain=TenantDomain::normalize((string)($s->fetchColumn()?:''));
+        if(!$domain)throw new DomainException('Für den Mandanten ist keine aktive Einstiegsdomain hinterlegt.');
+        return (Env::get('APP_ENV')==='local'?'http://127.0.0.1:8088':'https://'.$domain).'/portal/tender?vorschau=1';
+    }
+
     public function url(int $tenant,int $link,string $token): string
     {
         if($link<1||!preg_match('/^[a-f0-9]{64}$/D',$token))throw new InvalidArgumentException('Ungültiger Kundenlink.');

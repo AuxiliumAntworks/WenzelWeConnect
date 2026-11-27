@@ -1,0 +1,7 @@
+/* Nutzerauftrag 26.11.2026: Mehrfach-Personenauswahl „Dokument intern senden“ (gemeinsame Livesuche je Zeile). */
+[data-document-internal-mail] .wc-recipient-choice { display: flex; align-items: flex-start; gap: var(--wc-gap-inline); min-width: 0; width: 100%; margin-bottom: var(--wc-gap-inline); }
+[data-document-internal-mail] .wc-recipient-choice > .wc-company-picker { flex: 1; min-width: 0; }
+[data-document-internal-mail] .wc-recipient-choice > [data-recipient-remove] { min-height: 44px; }
+[data-document-internal-mail] [data-recipient-list] .wc-company-picker__label { display: none; }
+[data-document-internal-mail] [data-recipient-list] [aria-invalid="true"] { border-color: var(--wc-color-danger); }
+[data-document-internal-mail] .wc-recipient-control { display: grid; gap: var(--wc-space-2); min-width: 0; align-content: start; }

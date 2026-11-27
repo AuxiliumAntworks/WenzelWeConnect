@@ -62,6 +62,8 @@ final class FreightMatrixTierUnit
             if (!is_array($row) || !array_key_exists('tier_prefix', $row)) { continue; }
             $prefix = (string)$row['tier_prefix'];
             $label = trim(($prefix !== '' ? $prefix.' ' : '').(int)$row['pallet_count'].' '.$unit['label']);
+            // Kennzeichnung „je Lademittel“ erhalten (bisher ging sie hier verloren; Befund 26.11.2026).
+            if (OfferFreightRowLabelService::isPerUnit((string)($row['label'] ?? ''))) { $label = OfferFreightRowLabelService::withPerUnit($label, true); }
             $validation['rows'][$index]['label'] = $label;
             $validation['rows'][$index]['row_key'] = $label;
         }

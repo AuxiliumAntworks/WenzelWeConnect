@@ -75,6 +75,7 @@ endif; ?>
     <?= csrf_field() ?>
     <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
     <input type="hidden" name="id" value="<?= (int)$contactId ?>">
+    <?php if (!empty($sourceContactId)): ?><input type="hidden" name="source_contact" value="<?= (int)$sourceContactId ?>"><?php endif; ?>
 
     <section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">
         <div class="w-signature-parser-box js-contact-signature-parser">
@@ -90,6 +91,58 @@ endif; ?>
             ?>
         </div>
     </section>
+
+    <?php
+    // Abweichungen aus Translogica (Nutzerentscheidung 20.11.2026, Position oberhalb „Person“ freigegeben): nur bei offenen
+    // Abweichungen. Die Buttons gehören zum separaten Formular contactTlDifferenceForm unterhalb des Hauptformulars.
+    $tlDifferences = is_array($tlDifferences ?? null) ? $tlDifferences : [];
+    $tlDifferenceStatus = (string)($_GET['tl_difference'] ?? '');
+    $tlDifferenceError = '';
+    if ($tlDifferenceStatus === 'error') { $tlDifferenceError = (string)($_SESSION['contact_tl_difference_error'] ?? ''); unset($_SESSION['contact_tl_difference_error']); }
+    $tlBranchLabels = [];
+    foreach ((array)($branchOptions ?? []) as $tlBranchOption) $tlBranchLabels[(int)$tlBranchOption['id']] = (string)$tlBranchOption['label'];
+    ?>
+    <?php if ($isEdit && ($tlDifferences !== [] || $tlDifferenceStatus !== '')): ?>
+    <section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-contact-tl-differences" id="contactTlDifferences" aria-labelledby="contactTlDifferencesTitle">
+        <div class="w-section-heading">
+            <div><h3 class="uk-margin-remove" id="contactTlDifferencesTitle">Abweichungen aus Translogica</h3><div class="w-small w-muted">Werte aus Translogica, die von WeConnect abweichen. „Übernehmen“ setzt den Translogica-Wert, „Ablehnen“ behält den WeConnect-Wert.</div></div>
+        </div>
+        <?php if ($tlDifferenceStatus === 'accepted'): ?><div class="uk-alert-success uk-margin-small-top" role="status">Der Translogica-Wert wurde übernommen.</div><?php endif; ?>
+        <?php if ($tlDifferenceStatus === 'rejected'): ?><div class="uk-alert-primary uk-margin-small-top" role="status">Die Abweichung wurde abgelehnt; der WeConnect-Wert bleibt.</div><?php endif; ?>
+        <?php if ($tlDifferenceStatus === 'error'): ?><div class="uk-alert-danger uk-margin-small-top" role="alert"><?= e($tlDifferenceError !== '' ? $tlDifferenceError : 'Die Aktion konnte nicht ausgeführt werden.') ?></div><?php endif; ?>
+        <?php if ($tlDifferences === []): ?>
+            <p class="w-small w-muted uk-margin-small-top uk-margin-remove-bottom">Keine offenen Abweichungen.</p>
+        <?php else: ?>
+        <div class="wc-table-wrap uk-margin-small-top">
+            <table class="wc-table wc-table--responsive w-contact-tl-differences__table">
+                <thead><tr><th scope="col">Feld</th><th scope="col">WeConnect</th><th scope="col">Translogica</th><th scope="col"><span class="uk-hidden">Aktion</span></th></tr></thead>
+                <tbody>
+                <?php foreach ($tlDifferences as $tlDifference):
+                    $tlField = (string)$tlDifference['field'];
+                    $tlLabel = \App\Services\TranslogicaContactFill::LABELS[$tlField] ?? $tlField;
+                    $tlTenant = trim((string)($tlDifference['tenant_name'] ?? ''));
+                    $tlShown = $tlField === 'customer_address_id'
+                        ? \App\Services\TranslogicaContactDifferences::display($tlField, (string)$tlDifference['tl_value'], $tlBranchLabels)
+                        : ((string)($tlDifference['tl_text'] ?? '') !== '' ? (string)$tlDifference['tl_text'] : \App\Services\TranslogicaContactDifferences::display($tlField, (string)$tlDifference['tl_value']));
+                ?>
+                    <tr>
+                        <td data-label="Feld"><strong><?= e($tlLabel) ?></strong></td>
+                        <td data-label="WeConnect" class="w-contact-tl-differences__value"><?= e(\App\Services\TranslogicaContactDifferences::display($tlField, trim((string)($contact[$tlField] ?? '')), $tlBranchLabels)) ?></td>
+                        <td data-label="Translogica" class="w-contact-tl-differences__value"><?= e($tlShown) ?><?php if ($tlTenant !== ''): ?><div class="w-small w-muted"><?= e($tlTenant) ?><?= (string)($tlDifference['tl_customer_no'] ?? '') !== '' ? ' · TL-Nr. '.e((string)$tlDifference['tl_customer_no']) : '' ?></div><?php endif; ?></td>
+                        <td data-label="Aktion">
+                            <div class="w-contact-tl-differences__actions">
+                                <button class="wc-button wc-button--secondary" type="submit" form="contactTlDifferenceForm" name="tl_difference" value="accept:<?= (int)$tlDifference['id'] ?>"><span uk-icon="check" aria-hidden="true"></span><span>Übernehmen</span></button>
+                                <button class="wc-button wc-button--ghost" type="submit" form="contactTlDifferenceForm" name="tl_difference" value="reject:<?= (int)$tlDifference['id'] ?>"><span uk-icon="close" aria-hidden="true"></span><span>Ablehnen</span></button>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
 
     <section class="uk-card uk-card-default uk-card-body w-card">
         <div class="w-section-heading">
@@ -204,6 +257,14 @@ endif; ?>
     </div>
 </form>
 
+<?php if ($isEdit && $tlDifferences !== []): ?>
+<form id="contactTlDifferenceForm" method="post" action="/system/customer-contact/tl-difference" hidden data-contact-tl-difference-form>
+    <?= csrf_field() ?>
+    <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
+    <input type="hidden" name="id" value="<?= (int)$contactId ?>">
+</form>
+<?php endif; ?>
+
 <?php if ($isEdit): ?>
     <form id="customerContactDeleteForm" method="post" action="/system/customer-contact/delete" onsubmit="return confirm('Ansprechpartner wirklich löschen? Der Kontakt wird archiviert und aus der aktiven Kundenansicht entfernt. Historische Verknüpfungen bleiben erhalten.');">
         <?= csrf_field() ?>
@@ -270,4 +331,8 @@ endif; ?>
 
 <script src="/assets/admin/offer-contact-signature-parser.js?v=a4d6098c1a73" defer></script>
 <?php if ($functionMailboxAvailable): ?><script src="/assets/admin/customer-contact-function-mailbox.js?v=<?= e(substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-contact-function-mailbox.js'), 0, 16)) ?>" defer></script><?php endif; ?>
+<?php if ($isEdit && ($tlDifferences !== [] || $tlDifferenceStatus !== '')): $tlAssetBase = dirname(__DIR__, 3).'/public/assets/admin/customer-contact-tl-differences'; ?>
+<link rel="stylesheet" href="/assets/admin/customer-contact-tl-differences.css?v=<?= e(substr((string)@hash_file('sha256', $tlAssetBase.'.css'), 0, 16)) ?>">
+<script src="/assets/admin/customer-contact-tl-differences.js?v=<?= e(substr((string)@hash_file('sha256', $tlAssetBase.'.js'), 0, 16)) ?>" defer></script>
+<?php endif; ?>
 <?php \page_end(); ?>

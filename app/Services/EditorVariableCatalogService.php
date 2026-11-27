@@ -6,15 +6,15 @@ namespace App\Services;
 final class EditorVariableCatalogService
 {
     private const KEYS = [
-        'lead' => 'lead.id lead.subject lead.type lead.status lead.url lead.admin_url lead.comment lead.change customer.name customer.number customer.contact_name customer.email offer.number responsible.name responsible.email user.name user.email user.phone user.mobile user.signature',
-        'offer-mail' => 'customer_salutation_formal customer_salutation_formal_comma offer.number offer.title offer.valid_until offer.valid_until_revocable offer.url offer.admin_url offer.portal_url customer.name customer.email customer.contact_name customer.briefanrede customer.letter_salutation customer.salutation_formal customer.salutation_formal_comma customer.salutation_short customer.lastname user.name user.email user.phone user.mobile user.signature company company.name company.website company.url company.address company.logo_url company.extra company.phone company.uid company.register company.court company.legal_notes company.certifications mandant.signatur.innendienst mandant.innendienst.signatur mandant.signature.processor mandant.signatur.aussendienst mandant.aussendienst.signatur mandant.signature.sales mandant_innendienst_name mandant_innendienst_funktion mandant_innendienst_email mandant_innendienst_telefon mandant_innendienst_mobil mandant_aussendienst_name mandant_aussendienst_funktion mandant_aussendienst_anrede mandant_aussendienst_nachname mandant_aussendienst_vorname mandant_aussendienst_email mandant_aussendienst_telefon mandant_aussendienst_mobil',
+        'lead' => 'lead.id lead.subject lead.type lead.status lead.url lead.admin_url lead.comment lead.change customer.name customer.number customer.contact_name customer.email offer.number responsible.name responsible.email user.name user.email user.phone user.mobile user.signature mandant.name',
+        'offer-mail' => 'customer_salutation_formal customer_salutation_formal_comma offer.number offer.title offer.valid_until offer.valid_until_revocable offer.url offer.admin_url offer.portal_url customer.name customer.email customer.contact_name customer.briefanrede customer.letter_salutation customer.salutation_formal customer.salutation_formal_comma customer.salutation_short customer.lastname user.name user.email user.phone user.mobile user.signature company company.name company.website company.url company.address company.logo_url company.extra company.phone company.uid company.register company.court company.legal_notes company.certifications mandant.signatur.innendienst mandant.innendienst.signatur mandant.signature.processor mandant.signatur.aussendienst mandant.aussendienst.signatur mandant.signature.sales mandant_innendienst_name mandant_innendienst_funktion mandant_innendienst_email mandant_innendienst_telefon mandant_innendienst_mobil mandant_aussendienst_name mandant_aussendienst_funktion mandant_aussendienst_anrede mandant_aussendienst_nachname mandant_aussendienst_vorname mandant_aussendienst_email mandant_aussendienst_telefon mandant_aussendienst_mobil mandant.name',
         'introduction' => 'customer.name customer.number customer.city customer.url contact.name contact.first_name contact.last_name contact.email contact.position contact.department contact.salutation_formal contact.url user.name user.email user.phone user.mobile user.signature',
         'invitation' => 'user.name user.email user.phone user.mobile user.username invite.expires_days invite.link system.name',
         'price-request' => 'price_request.id price_request.number price_request.title price_request.type price_request.status price_request.route price_request.summary price_request.url price_request.reject_url customer.name offer.number offer.title offer.label created_by.name user.name user.email user.phone user.mobile',
         'document' => 'customer_briefanrede customer.briefanrede customer.name customer.name_addition customer.number customer.street customer.street_addition customer.zip customer.city customer.contact customer.contact_name customer.ansprechpartner contact.briefanrede contact.salutation_formal contact.name contact.title contact.first_name contact.last_name contact.email document.number document.title document.subject document.date document.place document.page_break page.break offer.number offer.title offer.project company.name company.sender_name company.sender_address user.name user.signature user.signatur',
         'tender-documents' => 'tender.id tender.title tender.name tender.status tender.deadline tender.admin_url customer.name customer.number customer.email customer.contact_name customer.salutation customer.salutation_formal contact.salutation_formal contact.salutation contact.title contact.first_name contact.last_name contact.name contact.email download.url download.expires_at documents.count documents.list user.name user.email user.phone user.mobile user.signature',
-        'tender-request' => 'name ausschreibung kunde frist',
-        'cooperation-mail' => 'cooperation.number offer.number offer.title customer.name customer.salutation_formal user.name user.email',
+        'tender-request' => 'name ausschreibung kunde frist mandant.name',
+        'cooperation-mail' => 'cooperation.number offer.number offer.title customer.name customer.salutation_formal user.name user.email mandant.name',
         'cooperation' => 'offer_number customer_name offer_title',
         'public-request' => 'request.token request.kind customer.name customer.contact_name customer.email customer.phone request.service',
         'newsletter' => 'vorname nachname firma email land sprache abteilung jahr absender absender_email absender_telefon absender_signatur user.phone user.mobile',
@@ -148,7 +148,17 @@ final class EditorVariableCatalogService
         foreach(MailCompanyVariableService::catalog() as $item) {
             if(!in_array($item['token'],$used,true)) $items[]=$item;
         }
+        // {mandant.name} überall dort anbieten, wo Unternehmensvariablen aufgelöst werden (25.11.2026).
+        if(!in_array('{mandant.name}',$used,true)) $items[]=self::tenantNameItem();
         return $items;
+    }
+
+    private static function tenantNameItem(): array
+    {
+        foreach (OfferTextVariableService::systemVariableCatalog() as $row) {
+            if ($row['key'] === 'mandant.name') return ['token'=>$row['display'], 'label'=>$row['label'], 'group'=>$row['category'], 'description'=>$row['description']];
+        }
+        return self::item('mandant.name', 'Mandantenname', 'Mandant');
     }
 
     private static function customItems(): array

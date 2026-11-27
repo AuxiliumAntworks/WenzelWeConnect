@@ -1,0 +1,43 @@
+{
+  "status": "provided",
+  "topic": "wenzel-umschaltung-kunden",
+  "date": "2026-11-26",
+  "description": "Wenzel-Umschaltung Kunden (W1–W7): Sperre für „Kunden“ beim Bestandsmandanten aufgehoben, Rückrichtung des Kundenspiegels, Migration 562 (Rollenrechte ohne Rechteverlust außer bewusst customers.delete, Benutzer 19, Altkarten). Die Freischaltung erfolgt danach durch einen Sysadmin auf der Seite „Mandantenfreigaben“.",
+  "tenant_scope": "Bestandsmandant (Wenzel); gemeinsamer Code wirkt nur für den Bestandsmandanten",
+  "upload_files": [
+    {
+      "path": "_database/migrations/562_wenzel_customer_switch_rights.sql",
+      "sha256": "a7acc9134c9d7e7fe887975ea86153129fe526c894cd7fe8159086602c513a75"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "674a84d52cf8d100e4dee53a3be0d4e23283a93863c48dfb4efd3835ab3ab0d2"
+    },
+    {
+      "path": "app/Tenancy/TenantLegacyCustomerMirror.php",
+      "sha256": "af99208c5a4777345ae2ca8ba00cb8cd3b7f823d6d608afbb0e411feed0aabd6"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerRelation.php",
+      "sha256": "d1b11640c90f8d3b868024fdff2feb670ad88208e7428ee9d146debf7ecd7ab7"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerOfferContacts.php",
+      "sha256": "a24f9f6aea671ddc62f38d43dd3b8f8a14796161ef3547967ccf05ffff8f6507"
+    }
+  ],
+  "migration": "_database/migrations/562_wenzel_customer_switch_rights.sql (einzeln ausführen)",
+  "order": [
+    "1. Die 4 Code-Dateien hochladen (ohne Freischaltung keine Wirkung für Wenzel)",
+    "2. Migration 562 einzeln ausführen",
+    "3. Mandantenfreigaben → Wenzel: „Kunden“ freischalten (Begründung)",
+    "4. Mandantenfreigaben → Wenzel: „Umsätze“ freischalten (Begründung)",
+    "5. Prüfung durch den Agenten: Hash, DB-Stand, Wenzel-Kundenseiten"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-wenzel-umschaltung-kunden/",
+  "tests": [
+    "tests/tenant_legacy_customer_reverse_mirror_mariadb_test.php",
+    "tests/tenant_customer_relations_mariadb_test.php",
+    "tests/tenant_customer_responsibility_mariadb_test.php"
+  ]
+}

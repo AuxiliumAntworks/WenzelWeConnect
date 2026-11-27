@@ -21,7 +21,7 @@ $id=(int)($_GET['id']??1);$offerContext=null;$customerTransportPricesUrl=$contro
 // The exact existing customer lead area and tab script, with synthetic surrounding customer data.
 $contacts=[];$customerLeads=[];$customerLeadCount=0;$leadStatusLabels=[];$customerPresentationTemplates=[];
 $source=file_get_contents($root.'/app/Views/customers/show.php');
-$start=strpos($source,"if(\$offerContext!==null){ require __DIR__.'/tenant-leads.php'; } else {");
+$start=strpos($source,"// Paket B-II-b Kundenansichten, Teilpaket 3 (26.11.2026)");
 $end=strpos($source,"echo '<script id=\"w-customer-offer-filter-js-v1337\">",$start);
 $tabStart=strpos($source,"echo '<script id=\"w-customer-tabs-js-v1337\">");
 $tabEnd=strpos($source,"</script>';",$tabStart)+strlen("</script>';");

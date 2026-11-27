@@ -48,7 +48,8 @@ final class TenantOfferSalesNoticeDispatch
             $batch=$queue->load($tenant,$offer,$delivery,true);
             if(!$batch||$batch['customer_status']!=='sent'||($batch['progress'][$index]['status']??'')!=='pending'){$this->pdo->commit();return;}
             $item=$batch['plan']['messages'][$index];$message=TenantOfferSalesNoticeQueue::message($item);
-            $reason=$this->guard($batch,$item,$message,true);
+            $mode=TenantOfferMailMode::forDelivery($this->pdo,$tenant,$offer,$delivery);
+            $reason=$this->guard($batch,$item,$message,true,$mode);
             $queue->progress($batch,$index,$reason===''?'sending':'skipped',$reason);
             $this->pdo->commit();
             if($reason!=='')return;
@@ -63,11 +64,11 @@ final class TenantOfferSalesNoticeDispatch
         try{
             if(!$this->transport&&Env::get('APP_ENV')==='local')throw new \DomainException('Externer Versand ist lokal gesperrt.');
             $transport=$this->transport??$this->transport($batch,$message,$prepared);
-            TenantOfferMailReadSnapshot::run($this->pdo,(int)$batch['actor_id'],$tenant,$offer,'pdf.send',function()use($queue,$tenant,$offer,$delivery,$index,$item,$message):void{
+            TenantOfferMailReadSnapshot::run($this->pdo,(int)$batch['actor_id'],$tenant,$offer,TenantOfferMailMode::action($mode),function()use($queue,$tenant,$offer,$delivery,$index,$item,$message,$mode):void{
                 $fresh=$queue->load($tenant,$offer,$delivery);
                 if(!$fresh||$fresh['customer_status']!=='sent'||$fresh['progress'][$index]['status']!=='sending')throw new PermissionConflict('Benachrichtigungsversuch wurde geändert.');
-                if($this->guard($fresh,$item,$message,false)!=='')throw new PermissionConflict('Benachrichtigung ist nicht mehr freigegeben.');
-                TenantOfferMailLinks::assertInSnapshot($this->pdo,(int)$fresh['actor_id'],$tenant,$offer,'pdf',$message->subject,$message->body);
+                if($this->guard($fresh,$item,$message,false,$mode)!=='')throw new PermissionConflict('Benachrichtigung ist nicht mehr freigegeben.');
+                TenantOfferMailLinks::assertInSnapshot($this->pdo,(int)$fresh['actor_id'],$tenant,$offer,$mode,$message->subject,$message->body);
             });
             $started=true;$status=$transport->send($message)?'sent':'uncertain';$reason=$status==='sent'?'':'transport_unconfirmed';
         }catch(\Throwable $error){$status=$started?'uncertain':'blocked';$reason=$started?'transport_unconfirmed':'access_or_configuration_changed';error_log('Offer sales notice transport: '.$delivery.'/'.$index.' '.get_class($error));}
@@ -82,11 +83,11 @@ final class TenantOfferSalesNoticeDispatch
     }
 
     /** Empty permits delivery; preference/contact removal is recorded without redirecting to another recipient. */
-    private function guard(array $batch,array $item,MailMessage $message,bool $lock): string
+    private function guard(array $batch,array $item,MailMessage $message,bool $lock,string $mode='pdf'): string
     {
         $actor=(int)$batch['actor_id'];$tenant=(int)$batch['tenant_id'];$offer=(int)$batch['offer_id'];
         if($message->tenantId!==$tenant)throw new PermissionConflict('Mandantenbezug der Nachricht stimmt nicht.');
-        $access=new TenantOfferAccess($this->pdo);$record=$access->offer($actor,$tenant,$offer,'pdf.send',$lock);
+        $access=new TenantOfferAccess($this->pdo);$record=$access->offer($actor,$tenant,$offer,TenantOfferMailMode::action($mode),$lock);
         $access->customer($tenant,(int)$record['customer_id']);
         $source=$batch['plan']['source'];$sender=$source['sender'];
         if(!hash_equals($source['profile_hash'],TenantOfferDispatchGuard::profileFingerprint($this->pdo,$tenant,$sender!==null)))throw new PermissionConflict('Mailkonfiguration wurde geändert.');

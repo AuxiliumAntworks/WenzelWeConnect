@@ -1,0 +1,37 @@
+{
+  "topic": "kundenansichten-ausschreibungen",
+  "date": "2026-11-26",
+  "status": "uploaded",
+  "description": "Paket B-II-b Kundenansichten, Teilpaket 2 Ausschreibungen: Ausschreibungsteil der Kundenseite im Mandantenweg mit vollem Umfang (Listen-Link, Anlegen, Verantwortlich, Priorität, Fristfarben, Details/Bearbeiten, Reihenfolge wie Bestand); Anlegen/Bearbeiten nach globalem tenders.edit plus Mandanten-Schreibstufe Ausschreibungen. Enthält die gesonderte Korrektur: Wenzel-Bestandsweg zeigt nur Ausschreibungen des Bestandsmandanten.",
+  "tenant_scope": "alle Mandanten im Mandantenweg; Wenzel-Bestandsweg nur Mandantenfilter (Darstellung pixelgleich geprüft)",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "ce6d2b530c0696f0b3f4732747ffcbf05fa09d4ca4672b6bfefa57c94591eb4f"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "a16973b9360081e9c5ad09b28bf611ddedf8a62621df4cc89d8486c369b960fd"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerTenders.php",
+      "sha256": "af8b0de52e09c3381895af14a2740d7681e73d3ccb766483a50e449ae3f1e51c"
+    }
+  ],
+  "delete_files": [
+    "app/Views/customers/tenant-tenders.php"
+  ],
+  "migration": null,
+  "order": [
+    "Voraussetzung: Teilpaket 1 Angebote (hochgeladen)",
+    "3 Dateien hochladen",
+    "app/Views/customers/tenant-tenders.php auf dem Server löschen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-kundenansichten-ausschreibungen/",
+  "tests_local_only": [
+    "tests/tenant_customer_offer_views_mariadb_test.php",
+    "tests/support/tenant_customer_offer_views_cases.php"
+  ],
+  "doc": "_manual/kundenansichten-angebote.md",
+  "upload_verified": "26.11.2026: 3 Dateien per Hash gleich Serverstand; tenant-tenders.php am Server noch vorhanden. show.php danach durch Teilpaket 3 ersetzt."
+}

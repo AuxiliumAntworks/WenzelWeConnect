@@ -1,0 +1,31 @@
+{
+  "topic": "wecombi-storno-neu-laden",
+  "date": "2026-11-25",
+  "request": "Bei allen Offerten WeCombi die Intermodal-Stornobedingungen aus dem Baustein neu laden",
+  "decisions": "Alle 21 WeCombi-Angebote einschließlich freigegebenem WEC26-00006 und Papierkorb (WEC26-00012, WEC26-00021); jede Instanz vollständig mit der aktuellen Vorbelegung, auch Instanzen mit bisher nur einem Teil (dadurch in WEC26-00006 und WEC26-00021 je zwei Instanzen mit vollständigem Text); ausgeschaltete Instanzen ebenfalls – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Nur Mandant WeCombi (app_tenants.code = 'wecombi'); einmalige Datenänderung, kein Code",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen, nicht ausgeführt",
+  "migration": "542_wecombi_intermodal_cancellation_reload.sql – Titel/Inhalt der Instanzen von intermodal.cancellation_fees in WeCombi-Angeboten aus der Bausteinvorbelegung, data_json-Kennzeichen template_reloaded_*; Inhalt einzeln ausführen (nicht tools/migrate.php migrate)",
+  "order": [
+    "Migration 542 einzeln ausführen (keine Dateien hochzuladen außer der Migrationsdatei selbst, falls sie am Server liegen soll)",
+    "Ein WeCombi-Angebot (z. B. WEC26-00001) öffnen und das PDF prüfen"
+  ],
+  "compatibility": "Reine Datenänderung, kein Codewechsel. Liest die Vorbelegung zum Ausführungszeitpunkt; wurde der Baustein vorher erneut geändert, wird dieser Stand geladen. Wiederholbar: bereits gleiche Instanzen bleiben unverändert.",
+  "backup": "../WeConnect-Sicherungen/20261125-wecombi-storno-neu-laden/ (26 Instanzen + Vorbelegung, lesend aus Produktion 25.11.2026, Rücksicherungs-SQL isoliert geprüft, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "wecombi_storno_reload_migration_mariadb_test.php: grün (isolierte MariaDB 10.11, Produktivstruktur; Teilinhalt/freigegeben/ausgeschaltet/Papierkorb neu geladen; anderer Baustein und anderer Mandant unverändert; zweiter Lauf ohne Änderung)",
+    "Simulation mit den gesicherten 26 Echtdatensätzen und der echten Vorbelegung: 26/26 entsprechen danach der Vorbelegung",
+    "PDF nicht lokal gerendert (keine vollständige Angebotsumgebung); Prüfung nach Ausführung offen"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/542_wecombi_intermodal_cancellation_reload.sql",
+      "sha256": "44ad230f05a6d8c31975cd024ae8c5492c7193c0df1d673a1544aa757f176146"
+    }
+  ],
+  "local_only": [
+    "tests/wecombi_storno_reload_migration_mariadb_test.php",
+    "tests/support/wecombi_storno_reload_ddl.sql",
+    "_manual/wecombi-storno-neu-laden.md"
+  ]
+}

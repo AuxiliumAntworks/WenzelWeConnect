@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-26",
+  "topic": "Dokument-Detailseite: Interne Freigabe und Verlauf rechts, Vorschau unter Dokumentdaten",
+  "status": "prepared_for_user_upload",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "tenant_scope": "alle Mandanten (gemeinsame Ansicht)",
+  "migration": null,
+  "migration_required": false,
+  "activation_required": false,
+  "order": [
+    "public/assets/admin/document-preview.css",
+    "app/Views/documents/show.php"
+  ],
+  "upload_files": [
+    {
+      "path": "public/assets/admin/document-preview.css",
+      "sha256": "00ff103777a7eeeef3146657f44f9f61a4668927edd69184a166c8ea5116a952"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "35c0edb9581d419a88c7b2aa54bd56a13da76c206c40ca874510b35fb94245f0"
+    }
+  ],
+  "server_before_sha256": {
+    "app/Views/documents/show.php": "efe58c4fd276cc4aa90195b7492b99107ddd65dfc3b8b6314765c9cc171c8188"
+  },
+  "server_checked_at": "2026-11-26",
+  "backup": "../WeConnect-Sicherungen/20261126-dokument-detail-layout/",
+  "documentation_and_tests": [
+    {
+      "path": "_manual/dokument-detail-layout.md",
+      "sha256": "584be0c1a05c471b5a2ede452287968697d1d1ee6873dbdcacd475737a58c933"
+    },
+    {
+      "path": "tests/tenant_customer_document_completion_http_test.py",
+      "sha256": "fc7be878c59593c62bf14162df3b9a998d935aa10ae67a5e6e8fe07efefada35"
+    }
+  ],
+  "instructions": "Zuerst die CSS-Datei, dann show.php hochladen. Danach Dokument 42 öffnen: rechts Freigabe & Versand, Interne Freigabe, Downloads, Verlauf; links unter Dokumentdaten die PDF-Vorschau."
+}

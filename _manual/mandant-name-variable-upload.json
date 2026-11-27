@@ -1,0 +1,68 @@
+{
+  "topic": "mandant-name-variable",
+  "date": "2026-11-25",
+  "request": "Variable mit dem aktuellen Mandantennamen für Bausteine, Leads und Angebote (Anlass: Baustein „Offert- & Übernahmebedingungen für Tagespreise“)",
+  "decisions": "Nutzer 25.11.2026: neue Variable {mandant.name}; Wert = Firmenname aus den Firmendaten der Mandantenzentrale; Bezug = Mandant des Datensatzes (Angebot/Lead), nicht Arbeitsbereich; {company.name} unverändert; alle Mandanten",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code; Wert je Mandant aus tenant_company_contacts.central_json bzw. Wenzel-Altweg OfferContactDataService)",
+  "status": "uploaded (Hashabgleich 25.11.2026: alle 6 Dateien = Projektstand, Server-mtime 14:58 UTC); lokal geprüft; produktiv nicht abgenommen",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfTenantName.php",
+      "sha256": "91d4b602f1690a3a2cc07d49503a7663e4b65476c4df1183b75a5b33bcd5fb47",
+      "new": true
+    },
+    {
+      "path": "app/Services/MailCompanyVariableService.php",
+      "sha256": "7fa42275a3d53b8d71f3567b55b4659033954e5e946ac15afc87c4b8d92854eb"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "5ea441bd15e43e39bb5956c8c82757e1d6406353b40b77a3f8eee76ce16a2be9"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "5a785cd3687bd318aa500b7c3693d72a0fbfab45251408f0082b43e9c20e92ba"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "cbaf80fde95550d1fd878c3f6b1809082d5d7d2567a61a98e6fd820bbaf34194"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "6228073d6c8837152c99c589faf82ff1f96cbac27bec3cea38419c6951e0a385"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/tenant_name_variable_test.php",
+      "sha256": "bbd22cfdb884d2655ede807a85dd2fffc1db34a8c9f19e0051270975f56b06e7",
+      "note": "erweitert im Folgepaket mandant-name-variable-mails"
+    },
+    {
+      "path": "tests/tenant_offer_pdf_tenant_name_test.php",
+      "sha256": "f8538aaca4f780351d059900fb9d5f7de60e01f22d8cf6f149099c867ee8b49b"
+    },
+    {
+      "path": "_manual/mandant-name-variable.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Zuerst app/Tenancy/TenantOfferPdfTenantName.php hochladen (neue Klasse), danach die übrigen fünf Dateien",
+    "Erst nach dem Upload {mandant.name} in Bausteintexte einfügen (vorher bleibt der Platzhalter im Wenzel-PDF stehen und bricht das Mandanten-PDF ab)",
+    "Kontrolle: Baustein „Offert- & Übernahmebedingungen für Tagespreise“ bearbeiten → Variablenauswahl Gruppe „Mandant“ zeigt „Mandantenname“; PDF-Vorschau eines Angebots je eines Wenzel- und eines anderen Mandanten prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-mandant-name-variable/ (5 überschriebene Dateien, Server = lokaler Stand per Hashabgleich; SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "php tests/tenant_name_variable_test.php: grün",
+    "php tests/tenant_offer_pdf_tenant_name_test.php: grün (inkl. vollständigem Mandanten-PDF, keine Live-Abfragen beim Rendern)",
+    "36 Tests mit Bezug auf die geänderten Klassen: 27 grün; 9 rot identisch im Ausgangsstand (customer_document_tool, document_order_recipient, global_variables_tenant_catalog, mail_company_variables, monolith_growth_guard, tenant_offer_pdf_list_icon, tenant_offer_pdf_mini_table_parity, tenant_offer_pdf_payment_terms, user_phone_variables)",
+    "composer check:imports: grün"
+  ],
+  "not_checked": [
+    "Visuelle Prüfung der Variablenauswahl im Browser (nur ein zusätzlicher Katalogeintrag, keine Layoutänderung)",
+    "Wenzel-PDF-Gesamtlauf mit echter Pipeline (geprüft: OfferTextVariableService::replace mit Text und Editor.js)",
+    "Zielsystem nach Upload"
+  ],
+  "followup": "_manual/mandant-name-variable-mails-upload.json (EditorVariableCatalogService.php erneut geändert)"
+}

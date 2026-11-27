@@ -86,5 +86,5 @@ $date=static fn(?string $v): string=>$v?date('d.m.Y',strtotime($v)):'—';
 <div class="wc-actions uk-margin-top"><button class="wc-button wc-button--primary" type="submit">Portal speichern</button><a class="wc-button wc-button--secondary" href="<?= e($portalUrl('/system/tenders/portals')) ?>">Abbrechen</a></div>
 </div></form>
 <?php endif; ?>
-<script src="/assets/admin/tender-portals.js?v=3-system1" defer></script>
+<script src="/assets/admin/tender-portals.js?v=<?= e(substr((string)hash_file('sha256', dirname(__DIR__, 4).'/public/assets/admin/tender-portals.js'), 0, 16)) ?>" defer></script>
 <?php page_end(); ?>

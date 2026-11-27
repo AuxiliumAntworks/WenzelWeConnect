@@ -1,0 +1,26 @@
+{
+  "topic": "intermodal-tabelle-lmt",
+  "date": "2026-11-26",
+  "request": "PDF-Tabelle: Überschrift LADEMITTELTAUSCH → LMT, Legende klein unter der Tabelle",
+  "decisions": "Alle Mandanten (wie Tabellen-Auftrag); nur PDF-Ausgabe „Tabelle“, Detailansicht unverändert; Legende „LMT ... Lademitteltausch“ nur wenn Spalte erscheint, mit v.v.-Legende in einer Zeile „ · “ – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Renderer",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 13:43 UTC); produktiv nicht abgenommen",
+  "basis": "Setzt auf das hochgeladene Paket intermodal-pdf-tabelle auf (Server = lokaler Stand vor der Änderung, Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: Intermodal-Baustein mit Ausgabe „Tabelle“ und Preis mit/ohne Lademitteltausch → PDF-Kopf „LMT“, Legende unter der Tabelle"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-tabelle-lmt/",
+  "tests": [
+    "intermodal_relation_extension_test.php (erweitert: Kopf LMT, Legenden kombiniert/einzeln/keine, Detail unverändert): grün",
+    "weitere 6 Intermodal-PHP-Tests grün",
+    "mPDF-Ausgabe visuell geprüft (Nachweise intermodal-pdf-tabelle-20261126/pdf-tabelle-lmt-*)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "f7f041b9eb57ab8e4f8552953b401ca4a1ff5cbef6fb4d7e49d707a4482a7a2a"
+    }
+  ]
+}

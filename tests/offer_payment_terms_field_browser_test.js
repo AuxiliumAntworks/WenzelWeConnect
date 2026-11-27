@@ -103,7 +103,7 @@ const render = mode => execFileSync('php', [path.join(__dirname, 'support/offer_
 
       // Serverseitige Prüfmeldung: Meldung am Abschnitt, betroffene Felder rot und fokussiert, Korrektur entfernt Markierung.
       await open('error');
-      assert.match(await page.locator('#offerPaymentOverrideError').innerText(), /Skontofrist muss vor dem Netto-Zahlungsziel/);
+      assert.match(await page.locator('#offerPaymentOverrideError').innerText(), /Prozentsatz muss mit jeder späteren Stufe sinken/);
       const focused = await page.evaluate(() => [document.activeElement.name, document.activeElement.getAttribute('aria-invalid'), document.activeElement.getAttribute('aria-describedby')]);
       assert.deepEqual(focused, ['payment_discount_percent[]', 'true', 'offerPaymentOverrideError'], 'First invalid field not focused');
       const colors = await page.locator('[name="payment_discount_percent[]"]').first().evaluate(input => [getComputedStyle(input).borderTopColor, getComputedStyle(document.getElementById('offerPaymentOverrideError')).color]);

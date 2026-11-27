@@ -1,0 +1,69 @@
+{
+  "topic": "budget-aufwand-negativ",
+  "date": "2026-11-25",
+  "request": "Aufwendungen in den Ergebnistabellen immer negativ und rot, auch im Export negativ",
+  "decisions": "Export: Erlöse positiv, Aufwendungen negativ; „negativ und rot“ auch in der Spalte Aufwendungen der Abteilungslisten (Übersicht, Summenseite) – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Budgetplanung (Wenzel, Schalter je Mandant); gemeinsamer Budget-Code",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Alle Dateien hochladen",
+    "Kontrolle: Abteilung → Ergebnis: Subfrächter-Zeilen und Summe Kosten negativ/rot; Übersicht Spalte Aufwendungen negativ/rot; Export: Erlöse positiv, Aufwendungen negativ"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-budget-aufwand-negativ/ (10 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH)",
+  "tests": [
+    "budget_planning_mariadb_test, budget_department_sums_mariadb_test, budget_help_document_mariadb_test, budget_newsletter_list_mariadb_test: grün (Arbeitskopie und Ausgangsstand, eigene Instanz -budgetneg)",
+    "budget_excel_import_test.php: grün",
+    "Browser: budget_planning (negativ/rot Ergebnis, Live, Übersicht, Gesamtsicht, Erfassung positiv), budget_department_sums (Summenseite Ergebnis + Sub-Liste), budget_excel_import: grün"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/BudgetRenderer.php",
+      "sha256": "c0c6c4554ec59e89eca33b14bc85a11d0fcf48e229abb41d4fed60ca16fa346b"
+    },
+    {
+      "path": "app/Views/budget/overview.php",
+      "sha256": "9eb45aa2f37e1afca3a24188863700fb69382e99bb1e5cc2ca33ddde143a55a5"
+    },
+    {
+      "path": "app/Views/budget/sum.php",
+      "sha256": "1cb6e9b2bee8d9db7441206263fd6cd51ff6e525c353b11493b5078ca9736afc"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.js",
+      "sha256": "6f0dec67decb5dce7b9a368bb84e475b03b9af70210297682a7f548ef5568b91"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "4f9f6bd5dd51a4453bf5964cb562056be8925f14849e72fe5f553268462f9b8f"
+    },
+    {
+      "path": "app/Services/BudgetExportService.php",
+      "sha256": "f8bb79810256610e1151d51da19475f122325951b5f08bd0294d60b764646e90"
+    },
+    {
+      "path": "app/Services/BudgetPlanCalculator.php",
+      "sha256": "457a0c995deec5bd9ef79d491a657dbbd190d8b24bbce4a96ff217601a826abb"
+    },
+    {
+      "path": "tests/budget_planning_mariadb_test.php",
+      "sha256": "b81b3428b6644f3f679c0cb5ff55eafc1871cb36237dee4dc39a111ac80a8d44"
+    },
+    {
+      "path": "tests/budget_planning_browser_test.cjs",
+      "sha256": "e8c99414598c94d908ade1863b4b1228ffe48a36562f183d2232d25ccc460360"
+    },
+    {
+      "path": "tests/budget_department_sums_browser_test.cjs",
+      "sha256": "5d64a789200bf96df54ec27c6b2f24136d6ea0de2fdb27d4934d7e7a51249859"
+    },
+    {
+      "path": "_manual/budgetplanung.md",
+      "sha256": "17d117e643f78ff81cc09cbae51216b36bb5d59ed349803ea238243ab0842870"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "d52e7e8452613d3c2ef630d59f971643f1710bc279193ffe1532a313f6c0d7b9"
+    }
+  ]
+}

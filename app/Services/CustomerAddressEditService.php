@@ -58,6 +58,21 @@ final class CustomerAddressEditService
             }
         }
 
+        // „Übernehmen“ aus den Systemadressen (Adresspool Paket 3, P3-2/P3-4): Formular vorbefüllen, beim Speichern verknüpfen.
+        $sourceLinks = new CustomerSourceLinks($pdo);
+        $sourceAddressId = (int)($_GET['source_address'] ?? $_POST['source_address'] ?? 0);
+        $sourceAddress = null;
+        if ($sourceAddressId > 0 && $sourceLinks->ready()) {
+            $sourceAddress = $sourceLinks->address($sourceAddressId, $customerId, $sourceLinks->visibleTenants((int)current_user_id()));
+            if ($sourceAddress === null) {
+                redirect('/system/customers/show?id='.$customerId.'&address_error=source_not_found#customer-tab-addresses');
+            }
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                $addressData = CustomerSourceLinks::prefillAddress($addressData, $sourceAddress, $id <= 0);
+            }
+        }
+        $sourceAddressId = $sourceAddress !== null ? $sourceAddressId : 0;
+
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             csrf_check();
             $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($_POST['default_loading_schedule'] ?? []);
@@ -170,13 +185,16 @@ final class CustomerAddressEditService
                 } elseif ($translogicaSubmitted) {
                     CustomerExternalNumberService::saveTranslogica($pdo, $customerId, $id, $translogicaCustomerNumber, $translogicaAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id(), replaceAddressMapping: true);
                 }
+                if ($sourceAddressId > 0) {
+                    $sourceLinks->linkAddress($sourceAddressId, $customerId, $id, (int)current_user_id());
+                }
                 $pdo->commit();
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
                 $_SESSION['customer_address_error'] = $e->getMessage();
-                redirect('/system/customer-address/edit?customer_id='.$customerId.(!$wasNewAddress && $id > 0 ? '&id='.$id : '').'&error=save');
+                redirect('/system/customer-address/edit?customer_id='.$customerId.(!$wasNewAddress && $id > 0 ? '&id='.$id : '').($sourceAddressId > 0 ? '&source_address='.$sourceAddressId : '').'&error=save');
             }
             redirect('/system/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-addresses');
         }

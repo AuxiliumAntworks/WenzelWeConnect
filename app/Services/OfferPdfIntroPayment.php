@@ -19,7 +19,9 @@ final class OfferPdfIntroPayment
     {
         if (!self::enabled($layout, $kind)) return '';
         $values = OfferPaymentTermsService::snapshot($pdo, (int)$offer['id']);
-        return self::text($values['payment_terms_text'], $values['invoice_cycle_resolved_text']);
+        // Nutzerauftrag 25.11.2026: Zusatztext des Angebotsmandanten unter „Fakturenlauf“.
+        $note = (new \App\Tenancy\TenantCustomerDefaults($pdo))->introPaymentNoteForOffer((int)$offer['id']);
+        return self::text($values['payment_terms_text'], $values['invoice_cycle_resolved_text'], $note);
     }
 
     public static function fromStand(array $stand): string
@@ -28,12 +30,13 @@ final class OfferPdfIntroPayment
         $paymentTerms = new TenantOfferPdfPaymentTerms();
         $values = $paymentTerms->values($stand);
         if (!array_key_exists('customer.payment_terms', $values)) throw new \DomainException('Zahlungsbedingungsstand für die Einleitung fehlt.');
-        return self::text($values['customer.payment_terms'], $paymentTerms->introductionInvoiceCycle($stand));
+        return self::text($values['customer.payment_terms'], $paymentTerms->introductionInvoiceCycle($stand), $paymentTerms->introductionNote($stand));
     }
 
-    private static function text(string $paymentTerms, string $invoiceCycle): string
+    private static function text(string $paymentTerms, string $invoiceCycle, string $note = ''): string
     {
-        return 'Zahlungsziel: '.$paymentTerms."\n".'Fakturenlauf: '.$invoiceCycle;
+        $note = trim($note);
+        return 'Zahlungsziel: '.$paymentTerms."\n".'Fakturenlauf: '.$invoiceCycle.($note !== '' ? "\n".$note : '');
     }
 
     public static function native(SimplePdf $pdf, float $left, float $width, float &$top, array $offer, string $text, ?array $revocationRow = null): void

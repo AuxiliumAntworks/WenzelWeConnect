@@ -17,12 +17,11 @@ use App\Admin\Ui;
     </div>
     <div class="wc-actions">
         <?= Ui::button('Zu den Angeboten', '/system/offers', 'primary', 'file-text') ?>
-        <?= Ui::button('Globale Zonenmodelle', '/system/settings/zone-models', 'secondary', 'location') ?>
     </div>
 </div>
 
 <?= Ui::alert(
-    'Frachtkosten, Preisstaffeln und Matrizen werden ausschließlich im jeweiligen Angebot gespeichert und bearbeitet. Global bleiben nur die Zonenmodelle einschließlich ihrer Zonen und PLZ-Zuordnungen erhalten.',
+    'Frachtkosten, Preisstaffeln und Matrizen einschließlich ihrer Zonen und PLZ werden ausschließlich im jeweiligen Angebot gespeichert und bearbeitet.',
     'info',
     'Zentrale Funktion entfernt'
 ) ?>

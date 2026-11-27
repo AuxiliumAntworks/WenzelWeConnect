@@ -315,6 +315,7 @@ final class OfferTextVariableService
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.court', 'display'=>'{company.court}', 'label'=>'Firmenbuchgericht', 'example'=>'Handelsgericht Wien', 'description'=>'Firmenbuchgericht des anbietenden Unternehmens; sonst Wert der Mandantenzentrale.'],
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.legal_notes', 'display'=>'{company.legal_notes}', 'label'=>'Rechtliche Hinweise', 'example'=>'Es gelten unsere Geschäftsbedingungen.', 'description'=>'Rechtliche Hinweise des anbietenden Unternehmens; sonst Hinweise der Mandantenzentrale.'],
             ['category'=>'Mandant – Angebots-Mail', 'key'=>'company.certifications', 'display'=>'{company.certifications}', 'label'=>'Zertifizierungen', 'example'=>'ISO 9001', 'description'=>'Zertifizierungen des anbietenden Unternehmens; sonst Angaben der Mandantenzentrale.'],
+            ['category'=>'Mandant', 'key'=>'mandant.name', 'display'=>'{mandant.name}', 'label'=>'Mandantenname', 'example'=>'Muster Logistik GmbH', 'description'=>'Firmenname aus den Firmendaten der Mandantenzentrale des Angebots bzw. Leads; unabhängig vom anbietenden Unternehmen und vom gewählten Arbeitsbereich.'],
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_name', 'display'=>'{mandant_aussendienst_name}', 'label'=>'Kundenbetreuer – Name', 'example'=>'Maria Muster', 'description'=>'Vollständiger Name des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_funktion', 'display'=>'{mandant_aussendienst_funktion}', 'label'=>'Kundenbetreuer – Funktion', 'example'=>'Vertrieb', 'description'=>'Funktion des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
             ['category'=>'Mandant', 'key'=>'mandant_aussendienst_anrede', 'display'=>'{mandant_aussendienst_anrede}', 'label'=>'Kundenbetreuer – Anrede', 'example'=>'Frau', 'description'=>'Anrede (z. B. Herr oder Frau) des zugeordneten Kundenbetreuers. Ohne Kundenbetreuer wird wie bei der Kundenbetreuer-Signatur der Innendienst verwendet; fehlende Angaben bleiben leer.'],
@@ -335,11 +336,34 @@ final class OfferTextVariableService
         ];
     }
 
+    /** {mandant.name} inkl. {{…}}-, Unterstrich- und wenzel-Aliasen. */
+    private const TENANT_NAME_PATTERN = '/\\{\\{?(?:mandant|wenzel)[._]name\\}\\}?/';
+
+    /**
+     * Firmenname der Mandantenzentrale des Angebotsmandanten (Nutzerauftrag 25.11.2026).
+     * Ohne Angebots-/Mandantenbezug leer, nie der Arbeitsbereich oder ein fremder Mandant.
+     */
+    public static function tenantNameMap(array $offer, ?int $offerId): array {
+        $tenant = (int)($offer['tenant_id'] ?? 0);
+        $offerId = (int)($offerId ?: ($offer['id'] ?? $offer['offer_id'] ?? 0));
+        $name = '';
+        if ($tenant > 0 || $offerId > 0) {
+            try {
+                $name = (string)(MailCompanyVariableService::values(Database::pdo(), ['tenant_id'=>$tenant, 'offer_id'=>$offerId])['{company.name}'] ?? '');
+            } catch (Throwable $e) {
+                // Ein fehlender Firmenname darf die PDF-Erzeugung nicht blockieren.
+                error_log('Tenant name variable resolution failed for offer '.$offerId.': '.$e->getMessage());
+            }
+        }
+        return ['{mandant.name}'=>$name, '{{mandant.name}}'=>$name, '{mandant_name}'=>$name, '{{mandant_name}}'=>$name];
+    }
+
     public static function replace(string $text, array $offer, ?int $offerId, ?int $userId): string {
         $paymentTerms = $offerId && preg_match('/(?:offer\.(?:payment_terms_content|customer_payment_terms)|customer\.(?:payment_terms|invoice_cycle))/', $text);
+        $tenantName = preg_match(self::TENANT_NAME_PATTERN, $text) === 1;
         $cacheKey = null;
         if (self::$renderCache !== null) {
-            $cacheKey = hash('sha256', serialize([$offer, $offerId, $userId, (bool)$paymentTerms]));
+            $cacheKey = hash('sha256', serialize([$offer, $offerId, $userId, (bool)$paymentTerms, $tenantName]));
         }
         if ($cacheKey !== null && isset(self::$renderCache[$cacheKey])) {
             $replacements = self::$renderCache[$cacheKey];
@@ -352,6 +376,10 @@ final class OfferTextVariableService
                 } catch (Throwable $e) {
                     error_log('Offer payment terms variable resolution failed: '.$e->getMessage());
                 }
+            }
+            if ($tenantName) {
+                // Nur bei Verwendung auflösen; Systemwert hat Vorrang vor gleich benannten globalen Variablen.
+                $replacements = self::tenantNameMap($offer, $offerId) + $replacements;
             }
             $replacements = self::withBraceAliases($replacements);
             if ($cacheKey !== null) { self::$renderCache[$cacheKey] = $replacements; }

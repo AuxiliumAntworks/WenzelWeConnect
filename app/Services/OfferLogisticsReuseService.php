@@ -115,6 +115,8 @@ final class OfferLogisticsReuseService
         try {
             $blockMap = $this->copyBlocks($pdo, $blocks, $targetOfferId, $userId);
             $snapshotCounts = $this->copyFreightSnapshots($pdo, $sourceOfferId, $targetOfferId, $blocks, $blockMap, $userId, $tenant);
+            // Nutzerauftrag 23.11.2026: übernommene Frachtbausteine erhalten eigene Frachtmatrizen (Matrix nur im Angebot).
+            FreightMatrixOwnership::detachCopiedOffer($pdo, $targetOfferId, array_values($blockMap), $userId);
 
             if ($startedTransaction) {
                 if (!$pdo->inTransaction()) {

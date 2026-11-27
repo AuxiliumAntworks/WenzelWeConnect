@@ -92,7 +92,7 @@ final class OfferServicesSettingsService
         }
         $params = [
             ':title'=>trim((string)($_POST['title'] ?? '')),
-            ':description'=>trim((string)($_POST['description'] ?? '')),
+            ':description'=>\App\Services\OfferServiceOptionsService::descriptionNormalize($_POST['description'] ?? ''),
             ':transit_time'=>trim((string)($_POST['transit_time'] ?? '')),
             ':service_type'=>$serviceType,
             ':category_code'=>($cleanCategories[0] ?? '') !== '' ? $cleanCategories[0] : null,

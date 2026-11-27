@@ -233,7 +233,7 @@
         .catch(function(){systemResultState('Systemkontaktsuche derzeit nicht verfügbar.');});
     }
 
-    if(systemSearch){systemSearch.addEventListener('input',function(){clearTimeout(systemSearchTimer);systemSearchTimer=setTimeout(searchSystemRecipients,220);});systemSearch.addEventListener('focus',function(){if(systemSearch.value.trim().length>=2)searchSystemRecipients();});}
+    if(systemSearch){systemSearch.addEventListener('input',function(){clearTimeout(systemSearchTimer);systemSearchTimer=setTimeout(searchSystemRecipients,(Number(document.documentElement.dataset.liveSearchDelay)||300));});systemSearch.addEventListener('focus',function(){if(systemSearch.value.trim().length>=2)searchSystemRecipients();});}
 
     function blockTemplate(type) {
       var article = document.createElement('article');

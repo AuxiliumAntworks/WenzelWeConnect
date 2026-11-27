@@ -1,0 +1,62 @@
+{
+  "topic": "verbesserungsvorschlaege-alle-mandanten",
+  "date": "2026-11-25",
+  "request": "Verbesserungsvorschläge in allen Mandanten freischalten (Nutzerauftrag 25.11.2026)",
+  "decisions": "Alle Mandanten; Detaillink der Sysadmin-Mail auf Domain des Bestandsmandanten; Absender wie bisher; kein Mandantenfeld/keine Migration (Nutzerentscheidungen 25.11.2026)",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code, generisch über tenant_operation_primary)",
+  "status": "provided (Projektordner); lokal geprüft (Unit-Tests); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "9089f1027f959801c8702cd96e0130f5aa5c1414e78e55a9c04d770fb8594e51"
+    },
+    {
+      "path": "app/Services/ImprovementSuggestionUrlService.php",
+      "sha256": "f83cb7e8946abe5afeed68651c8d315df91f771922c1fe48064a5bf2e2222326"
+    },
+    {
+      "path": "app/Services/ImprovementSuggestionNotificationService.php",
+      "sha256": "43a561564423b67b69a901c785fae85e817c20cffa56af09587e63a508c25209"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/improvement_suggestion_tenant_access_test.php",
+      "sha256": "473a3bd9f43f5a567cf66105af353764282c3f3ab6cbed9a79b3ed74fbb3f1ea"
+    },
+    {
+      "path": "tests/tenant_backend_design_test.php",
+      "sha256": "9793ef85949781b89e6ecb6816491bd847372b0b3949d258096220365bfcebf4"
+    },
+    {
+      "path": "_manual/verbesserungsvorschlaege-alle-mandanten.md"
+    },
+    {
+      "path": "_manual/mandantenfreigaben.md"
+    },
+    {
+      "path": "_manual/01-systemueberblick.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Die drei Dateien unter upload_files in beliebiger Reihenfolge hochladen",
+    "Kontrolle: in einem weiteren Mandanten (z. B. weconnect.wecombi-intermodal.com) erscheint unten „Verbesserung vorschlagen“; /system/settings/improvement-suggestions bleibt dort gesperrt"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-verbesserungsvorschlaege-alle-mandanten/ (4 Dateien = Serverstand per Hashabgleich; SHA256SUMS, LIESMICH.md, serverabgleich.txt)",
+  "tests": [
+    "php tests/improvement_suggestion_tenant_access_test.php: grün (neu)",
+    "php tests/tenant_backend_design_test.php: grün (Erwartung angepasst)",
+    "tenant_area_boundary_test, tenant_route_policy_test: grün (In-Memory-SQLite statt .env-DB)",
+    "improvement_suggestion_creation/notification_preferences/reply: grün",
+    "composer check: grün",
+    "router_declarative_permissions_test, monolith_growth_guard_test: identisch rot im Ausgangsstand"
+  ],
+  "not_checked": [
+    "Visuelle Browserprüfung in weiterem Mandanten (lokale MariaDB-Instanz beschädigt)",
+    "Zielsystem nach Upload"
+  ]
+}

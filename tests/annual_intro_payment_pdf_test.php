@@ -87,4 +87,26 @@ $evil=$captured;$evil['payment_terms']['values']['invoice_cycle_resolved_text']=
 $html=(new App\Tenancy\TenantOfferPdfDocument())->compose($evil)['body_html'];
 contactRoleAssert(!str_contains($html,'<script>')&&str_contains($html,'&lt;script&gt;'),'Resolved invoice cycle not escaped');
 foreach(['bad',[],true] as $bad){try{OfferPdfIntroLayout::values(['payment_terms_position'=>$bad]);throw new RuntimeException('Invalid position accepted');}catch(InvalidArgumentException){}}
+// Nutzerauftrag 25.11.2026: Zusatztext je Mandant (Migration 547) und je Angebot (Migration 549) im erfassten Stand.
+$contactPdo->query('ALTER TABLE tenant_customer_defaults ADD COLUMN intro_payment_note TEXT NULL');
+$contactPdo->exec("UPDATE tenant_customer_defaults SET intro_payment_note=CASE tenant_id WHEN 1 THEN 'Rechnungsversand: ausschließlich elektronisch per Mail' ELSE 'FREMD' END");
+App\Core\DatabaseSchema::forget($contactPdo);
+$contactPdo->exec("UPDATE customer_tenant_relations SET invoice_cycle='7' WHERE tenant_id=1");
+$noted=$captured;$noted['payment_terms']=$capture($noted);
+contactRoleAssert(OfferPdfIntroPayment::fromStand($noted)==="Zahlungsziel: netto 21 Tage\nFakturenlauf: alle 7 Tage\nRechnungsversand: ausschließlich elektronisch per Mail",'Tenant note missing or foreign');
+contactRoleAssert(!str_contains(OfferPdfIntroPayment::fromStand($captured),'Rechnungsversand')&&substr_count(OfferPdfIntroPayment::fromStand($captured),"\n")===1,'Earlier capture gained the note');
+$contactPdo->query("ALTER TABLE offers ADD COLUMN payment_note_mode TEXT NOT NULL DEFAULT 'tenant'");$contactPdo->query('ALTER TABLE offers ADD COLUMN payment_note_text TEXT NULL');
+App\Core\DatabaseSchema::forget($contactPdo);
+$noted['payment_terms']=$capture($noted);
+contactRoleAssert(str_ends_with(OfferPdfIntroPayment::fromStand($noted),"\nRechnungsversand: ausschließlich elektronisch per Mail"),'Default offer lost tenant note');
+$contactPdo->exec("UPDATE offers SET payment_note_mode='custom',payment_note_text='Rechnung per Post' WHERE id=10");
+$noted['payment_terms']=$capture($noted);
+contactRoleAssert(OfferPdfIntroPayment::fromStand($noted)==="Zahlungsziel: netto 21 Tage\nFakturenlauf: alle 7 Tage\nRechnung per Post",'Offer note override not captured');
+$contactPdo->exec("UPDATE offers SET payment_note_text=NULL WHERE id=10");
+$noted['payment_terms']=$capture($noted);
+contactRoleAssert(OfferPdfIntroPayment::fromStand($noted)==="Zahlungsziel: netto 21 Tage\nFakturenlauf: alle 7 Tage",'Empty offer override must suppress the line');
+$frozenNote=OfferPdfIntroPayment::fromStand($noted);$contactPdo->exec("UPDATE offers SET payment_note_text='Später' WHERE id=10");
+contactRoleAssert(OfferPdfIntroPayment::fromStand($noted)===$frozenNote,'Snapshot reread offer note');
+$contactPdo->exec("UPDATE offers SET payment_note_mode='tenant',payment_note_text=NULL WHERE id=10");
+echo "PASS: tenant/offer payment note capture, empty override, frozen snapshot.\n";
 echo "PASS: nine PDF cases including annual daily-only blocks; customer/default/zero/free invoice-cycle capture, immutable historical snapshots, identity boundaries, escaping, no live reads and unchanged daily terms.\n";

@@ -5,6 +5,7 @@ use App\Core\Database;
 use App\Services\RevenueReportingService;
 use App\Services\RevenuePageService;
 use App\Services\CustomerExternalMappingService;
+use App\Services\TranslogicaRevenueSync;
 use App\Tenancy\TenantRevenueAccess;
 use App\Views\RevenueRenderer;
 use RuntimeException;
@@ -131,4 +132,29 @@ final class RevenueController extends AbstractController
 
         \redirect('/system/revenue/customer-mappings?customer_id='.$customerId);
         }
+
+    /**
+     * „Umsätze einlesen“ auf der Unternehmensseite (Nutzerentscheidung 20.11.2026): legt einen Einzellauf des
+     * Translogica-Umsatzimports an (alle TL-Adressen des Unternehmens, alle Mandanten). Ausführung im Worker.
+     */
+    public function translogicaRead(): void
+    {
+        Auth::requireLogin();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); header('Allow: POST'); echo 'Method Not Allowed'; return; }
+        \csrf_check();
+        if (!$this->ready()) { return; }
+        Auth::requirePermission('revenue.manage');
+        if ($this->tenantScope() === null) { return; }
+        $pdo = Database::pdo();
+        $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
+        $exists = $pdo->prepare('SELECT id FROM customers WHERE id = ?');
+        $exists->execute([$customerId]);
+        if ($customerId <= 0 || $exists->fetchColumn() === false) { http_response_code(404); echo 'Unternehmen nicht gefunden.'; return; }
+        $sync = new TranslogicaRevenueSync($pdo);
+        if (!TranslogicaRevenueSync::enabled() || !$sync->ready()) { http_response_code(409); echo 'Der Translogica-Umsatzimport ist nicht aktiviert.'; return; }
+        $actor = (int)(Auth::user()['id'] ?? 0);
+        $run = $sync->enqueue('customer', $customerId, $actor);
+        \App\Core\Audit::log('revenue.translogica_read_requested', $actor, 'customer', (string)$customerId, ['run_id' => (int)($run['id'] ?? 0), 'reused' => (bool)($run['reused'] ?? false)]);
+        \redirect('/system/customers/show?id='.$customerId.'#customer-tab-revenue');
+    }
 }

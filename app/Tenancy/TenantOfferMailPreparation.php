@@ -57,9 +57,11 @@ final class TenantOfferMailPreparation
                     // Submitted text replaces the form default; unused templates impose no link permission.
                     $needsPortal=preg_match('/\{\{?offer[._](?:portal_url|url)\}\}?/',MailEditorService::html($submittedBody))===1;
                     $action=match($mode){'pdf'=>'pdf.send','link'=>'link.send','internal'=>'internal.send'};
+                    // Link mail: render a marker that the delivery replaces by the newly created customer link.
                     $templates=['subjectTemplate'=>'','bodyTemplate'=>$submittedBody,
-                        'portalVariablesRequired'=>$needsPortal,'portalUrl'=>$needsPortal
-                            ? TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,$action):null];
+                        'portalVariablesRequired'=>$needsPortal,'portalUrl'=>!$needsPortal?null:($mode==='link'
+                            ? TenantOfferMailMode::MARKER
+                            : TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,$action))];
                 }
                 $values=TenantMailTemplateStore::within($pdo,$tenant,static function () use ($pdo,$offer,$user,$signatures,$templates,$contacts,$offerId): array {
                     $company=OfferMailTemplateDataService::companyValues($offer);

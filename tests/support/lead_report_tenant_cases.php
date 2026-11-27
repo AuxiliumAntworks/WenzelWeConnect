@@ -35,6 +35,31 @@ try{
     $_GET=['tenant'=>$g];
     [, $gPdf]=App\Services\LeadPdfService::create($pdo,20002);
     repairAssert(str_starts_with($wPdf,'%PDF-')&&str_starts_with($gPdf,'%PDF-'),'Bound lead report not generated');
+    // Nutzerentscheidung 25.11.2026: Lead-Bericht weiterer Mandanten im Design des Mandanten (Schrift, Listensymbol);
+    // Wenzel ohne eigene Schrift unverändert. Synthetisches 1x1-PNG als Listensymbol, eigene Schrift nur für Global Mind.
+    $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==');
+    $iconSha=hash('sha256',$png);
+    $pdo->prepare('INSERT IGNORE INTO tenant_design_parameter_assets VALUES(?,?,?,?)')->execute([$iconSha,'image/png','icon.png',$png]);
+    $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=?')->execute([json_encode(['asset:report_letterhead_pdf'=>$heads['global']['sha'],'pdf_font_family'=>'dejavuserif','asset:main_icon'=>$iconSha]),$g]);
+    $iconTemps=static fn():array=>glob(sys_get_temp_dir().'/weconnect-lead-icon-*')?:[];
+    $iconBefore=$iconTemps();
+    $_GET=['tenant'=>$g];[, $gDesignPdf]=App\Services\LeadPdfService::create($pdo,20002);
+    $_GET=['tenant'=>$w];[, $wDesignPdf]=App\Services\LeadPdfService::create($pdo,20001);
+    repairAssert(str_contains($gDesignPdf,'DejaVuSerif') && !str_contains($wDesignPdf,'DejaVuSerif'),'Mandantenschrift nicht im Global-Bericht oder in Wenzel übernommen');
+    repairAssert($iconTemps()===$iconBefore,'Temporäres Listensymbol nicht aufgeräumt');
+    // Grundmandant GM-3b-2 (26.11.2026): auch der Bestandsmandant nutzt sein Mandantendesign (eigene Schrift wirkt).
+    $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=?')->execute([json_encode(['pdf_font_family'=>'dejavuserif']),$w]);
+    $_GET=['tenant'=>$w];[, $wOwnPdf]=App\Services\LeadPdfService::create($pdo,20001);
+    repairAssert(str_contains($wOwnPdf,'DejaVuSerif'),'Mandantenschrift des Bestandsmandanten nicht übernommen');
+    $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=?')->execute(['{}',$w]);
+    if($qa=getenv('WECONNECT_LEAD_PDF_QA')){file_put_contents($qa.'/lead-global-design.pdf',$gDesignPdf);file_put_contents($qa.'/lead-wenzel-design.pdf',$wDesignPdf);}
+    $pdo->prepare('UPDATE tenant_design_parameter_assets SET mime_type=? WHERE sha256=?')->execute(['application/x-unknown',$iconSha]);
+    $_GET=['tenant'=>$g];
+    repairAssert($refused(fn()=>App\Services\LeadPdfService::create($pdo,20002)),'Listensymbol des Mandanten wurde nicht verwendet');
+    $_GET=['tenant'=>$w];[, $wStill]=App\Services\LeadPdfService::create($pdo,20001);
+    repairAssert(str_starts_with($wStill,'%PDF-'),'Wenzel-Bericht hängt vom Mandantensymbol ab');
+    $pdo->prepare('UPDATE tenant_design_parameter_assets SET mime_type=? WHERE sha256=?')->execute(['image/png',$iconSha]);
+    $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=?')->execute([json_encode(['asset:report_letterhead_pdf'=>$heads['global']['sha']]),$g]);
     $qa=getenv('WECONNECT_LEAD_PDF_QA');
     if($qa){
         repairAssert($qa===dirname(__DIR__,2).'/tmp/pdfs','Unexpected QA output directory');

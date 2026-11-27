@@ -1,0 +1,26 @@
+tests/shippingnet_address_architecture_test.php: shippingnet address architecture tests passed
+tests/shippingnet_address_comparison_test.php: shippingnet address comparison tests passed
+tests/shippingnet_address_comparison_view_test.php: shippingnet comparison view tests passed
+tests/shippingnet_address_controller_test.php: shippingnet address controller tests passed
+tests/shippingnet_address_csv_test.php: shippingnet address CSV format tests passed
+tests/shippingnet_address_field_test.php: shippingnet address field tests passed
+tests/shippingnet_address_format_test.php: shippingnet address format tests passed
+tests/shippingnet_address_identity_test.php: shippingnet address identity tests passed
+tests/shippingnet_address_import_test.php: shippingnet address import tests passed
+tests/shippingnet_address_missing_test.php: shippingnet address missing tests passed
+tests/shippingnet_address_navigation_test.php: shippingnet address navigation tests passed
+tests/shippingnet_address_progress_test.php: shippingnet address progress tests passed
+tests/shippingnet_address_queue_test.php: shippingnet address queue tests passed
+tests/shippingnet_address_report_filter_test.php: shippingnet address report filter tests passed
+tests/shippingnet_address_vat_test.php: shippingnet address VAT tests passed
+tests/shippingnet_decision_controller_test.php: shippingnet decision controller tests passed
+tests/shippingnet_decision_test.php: shippingnet decision tests passed
+tests/shippingnet_main_branch_test.php: shippingnet main branch tests passed
+tests/shippingnet_sales_volume_test.php: shippingnet sales volume tests passed
+tests/shippingnet_text_normalizer_test.php: shippingnet spelling tests passed
+tests/shippingnet_vies_name_test.php: shippingnet VIES name tests passed
+tests/shippingnet_vies_test.php: shippingnet VIES tests passed
+tests/shippingnet_address_browser_test.js: shippingnet address browser tests passed
+tests/shippingnet_decision_browser_test.js: shippingnet decision browser tests passed
+tests/shippingnet_vies_browser_test.js: shippingnet VIES browser tests passed
+tests/shippingnet_text_normalizer_test.js: shippingnet browser spelling tests passed

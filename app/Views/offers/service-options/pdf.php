@@ -11,7 +11,10 @@
                 if (!$groupItems) continue;
                 $descriptionWidth = $group === 'transit' ? 50 : 75;
                 $priceWidth = 100 - $descriptionWidth;
-                $leftEdgePadding = $group === 'transit' ? 'padding-left:0;' : '';
+                // Leistung links und Aufpreis rechts bündig mit dem Textrand, alle Gruppen, Vorlagen und Mandanten
+                // (Nutzerauftrag 26.11.2026); bisher war nur „Weitere Laufzeiten“ links bündig.
+                $leftEdgePadding = 'padding-left:0;';
+                $rightEdgePadding = 'padding-right:0;';
                 $priceCellClass = $group === 'transit' ? ' class="transit-price-cell"' : ' class="pdf-table-numeric"';
                 $priceHeadingAlignment = '';
                 if ($group === 'transit' && ($groups['additional'] || $groups['surcharge']) && !empty($additionalTransitPageBreak)) {
@@ -24,8 +27,8 @@
                 // HR bleibt auch im verwendeten mPDF-simpleTables-Modus sichtbar;
                 // eine gemeinsame Kopfzeile verbindet beide Spalten ohne Unterbrechung.
                 $html .= '<th style="width:'.$descriptionWidth.'%;padding:5px 7px 0;'.$leftEdgePadding.'text-align:left;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Leistung</th>';
-                $html .= '<th'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:5px 7px 0;'.$priceHeadingAlignment.'font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Aufpreis / Hinweis</th>';
-                $html .= '</tr><tr><td colspan="2" style="padding:0 7px 5px;'.$leftEdgePadding.'"><hr style="height:0.2mm;color:#999;background-color:#999;margin:1mm 0 0;" /></td></tr></thead><tbody>';
+                $html .= '<th'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:5px 7px 0;'.$rightEdgePadding.$priceHeadingAlignment.'font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;">Aufpreis / Hinweis</th>';
+                $html .= '</tr><tr><td colspan="2" style="padding:0 7px 5px;'.$leftEdgePadding.$rightEdgePadding.'"><hr style="height:0.2mm;color:#999;background-color:#999;margin:1mm 0 0;" /></td></tr></thead><tbody>';
                 foreach ($groupItems as $item) {
                     // Intermodal-Zuschläge „je Relation berechnen“: Beträge als Folgezeilen derselben Tabelle.
                     $relationAmounts = array_values(array_filter((array)($item[\App\Services\IntermodalServiceSurcharge::AMOUNTS_KEY] ?? []), 'is_array'));
@@ -70,14 +73,14 @@
                         $html .= '<div style="color:#6b7280;font-size:'.htmlspecialchars((string)$pdfCountryFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.18;margin-top:2px;">Gültig für: '.htmlspecialchars($countryLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
                     }
                     $html .= '</td>';
-                    $html .= '<td'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:5px 7px;'.$rowBorder.'vertical-align:top;font-weight:bold;color:#111429;white-space:normal;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">'.$priceHtml.'</td>';
+                    $html .= '<td'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:5px 7px;'.$rightEdgePadding.$rowBorder.'vertical-align:top;font-weight:bold;color:#111429;white-space:normal;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;">'.$priceHtml.'</td>';
                     $html .= '</tr>';
                     $scaleChunks = isset($scaleRenderer) ? $scaleRenderer($item, $pdfBaseFontSize, $pdfDescriptionFontSize) : array_map(
                         static fn($rows) => \App\Views\OfferServiceOptionsRenderer::scaleRowsPdfHtml(['scale_rows' => $rows], $pdfBaseFontSize, $pdfDescriptionFontSize),
                         array_chunk(\App\Services\OfferServiceOptionsService::scaleRowsNormalize($item['scale_rows'] ?? ($item['scale_json'] ?? [])), 3)
                     );
                     foreach ($scaleChunks as $scaleChunk) {
-                        $html.='<tr><td colspan="2" style="padding:0 7px;'.$leftEdgePadding.'">'.$scaleChunk.'</td></tr>';
+                        $html.='<tr><td colspan="2" style="padding:0 7px;'.$leftEdgePadding.$rightEdgePadding.'">'.$scaleChunk.'</td></tr>';
                     }
                     $lastAmount = count($relationAmounts) - 1;
                     foreach ($relationAmounts as $amountIndex => $amountLine) {
@@ -85,7 +88,7 @@
                         $amountPadding = $amountIndex === $lastAmount ? '1px 7px 5px' : '1px 7px';
                         $html .= '<tr style="page-break-inside:avoid;">';
                         $html .= '<td style="width:'.$descriptionWidth.'%;padding:'.$amountPadding.';'.$leftEdgePadding.$amountBorder.'vertical-align:top;color:#4b5563;font-size:'.htmlspecialchars((string)$pdfDescriptionFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;">'.htmlspecialchars((string)($amountLine['label'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td>';
-                        $html .= '<td'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:'.$amountPadding.';'.$amountBorder.'vertical-align:top;color:#111429;white-space:nowrap;font-size:'.htmlspecialchars((string)$pdfDescriptionFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;">'.htmlspecialchars((string)($amountLine['amount'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td>';
+                        $html .= '<td'.$priceCellClass.' style="width:'.$priceWidth.'%;padding:'.$amountPadding.';'.$rightEdgePadding.$amountBorder.'vertical-align:top;color:#111429;white-space:nowrap;font-size:'.htmlspecialchars((string)$pdfDescriptionFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;">'.htmlspecialchars((string)($amountLine['amount'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td>';
                         $html .= '</tr>';
                     }
                 }

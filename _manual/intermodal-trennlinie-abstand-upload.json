@@ -1,0 +1,25 @@
+{
+  "topic": "intermodal-trennlinie-abstand",
+  "date": "2026-11-26",
+  "request": "Abstand vor den Tabelleneinträgen nach der Kopfzeile ungleich dem Abstand vor der Trennlinie",
+  "decisions": "Zwischenzeile ohne eigenen Innenabstand; Abstand vor/nach jeder Trennlinie = Zeileninnenabstand wie unter der Kopflinie (gemessen 200 dpi: nach Kopflinie 11 px, nach Trennlinien 10–11 px)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Renderer",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-absender-abstand (lesend geholt 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: PDF „Tabelle“ mit Zwischenzeile – gleicher Abstand unter Kopflinie und um Trennlinien"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-trennlinie-abstand/",
+  "tests": [
+    "intermodal_relation_extension_test.php, tenant_offer_pdf_intermodal_test.php: grün",
+    "Abstände im gerenderten PDF gemessen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "a6203dbb1206a56d62464a5a302d6e688a47cfa701f47a5115da94a1e2e8354b"
+    }
+  ]
+}

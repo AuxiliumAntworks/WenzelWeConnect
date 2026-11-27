@@ -82,7 +82,7 @@ final class OfferServiceOptionsService
             $base['service_type'] = OfferServiceCatalogService::typeNormalize($item['service_type']);
         }
         $base['title'] = trim((string)($item['title'] ?? ''));
-        $base['description'] = trim((string)($item['description'] ?? ''));
+        $base['description'] = self::descriptionNormalize($item['description'] ?? '');
         $base['transit_time'] = trim((string)($item['transit_time'] ?? ''));
         $categoryCodes = \App\Services\OfferServiceCatalogService::categoryCodesFromDb($item['category_codes'] ?? ($item['category_codes_json'] ?? []), $item['category_code'] ?? null);
         $base['category_codes'] = $categoryCodes;
@@ -439,6 +439,16 @@ final class OfferServiceOptionsService
             $out[] = self::emptyItem();
         }
         return $out;
+    }
+
+    /**
+     * Leistungsbeschreibung (Editor.js seit 25.11.2026): ein leerer Editor speichert ein JSON-Dokument
+     * ohne sichtbaren Inhalt; dieses gilt wie bisher als leere Beschreibung.
+     */
+    public static function descriptionNormalize(mixed $value): string {
+        $value = trim(is_scalar($value) ? (string)$value : '');
+        if ($value !== '' && editorjs_is_json($value) && !editorjs_has_visible_content($value)) { return ''; }
+        return $value;
     }
 
     public static function optionsFromPost(array $post, string $prefix = 'service'): array {

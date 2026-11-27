@@ -1,0 +1,43 @@
+{
+  "topic": "intermodal-felder-nur-tabelle",
+  "date": "2026-11-26",
+  "request": "Bei „Detail je Relation“ Empfänger/Mengen in der Preiskarte ausblenden; PDF-Tabelle: Spalte Fahrzeug zu schmal",
+  "decisions": "Empfänger, PLZ, Ort, Land, Paletten, Packungen, Geplante Sendungen und Laufzeit je Preis nur bei „Ausgabe im PDF: Tabelle“ und Direkt sichtbar; sofortiges Umschalten; ausgeblendete Werte bleiben gespeichert – Nutzerantwort 26.11.2026. Fahrzeug-Spalte ohne Umbruch (einzeilig), Gewicht darunter",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 14:31 UTC); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-tabelle-kombiniert-laufzeit (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 5 Dateien hochladen",
+    "Kontrolle: Ausgabe „Detail je Relation“ → Preiskarte nur mit Gewicht…Preis und Entfernen; „Tabelle“ → Empfänger/Mengen/Laufzeit sichtbar; PDF-Tabelle: Fahrzeug einzeilig"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-felder-nur-tabelle/",
+  "tests": [
+    "intermodal_catalog_pdf_variant_browser_test.js (Detail/Tabelle/Neutral ein-/ausblenden, Werte gespeichert bei Detail): grün",
+    "alle Intermodal-PHP-Tests grün; Browsertests grün (bekannter Ausreißer 1000 px einmal, Wiederholungen grün)",
+    "PDF mit „Standardtrailer / Tautliner“ visuell geprüft"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "becccc8d822e5bdd3ddf601e97a665f236e51987f5fd88fa8e4afbe7fda69a0d"
+    },
+    {
+      "path": "app/Views/intermodal/form.php",
+      "sha256": "0f976e61a1e0355bcba43368c97dee01da31451cd9ad7fdfd7d0af3dafe7db7c"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "f58f5795a2dd87dd3bf312a427fdef2d131aeb814fd7f721a7317e8f64b2c2ee"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "245f49022b3a524ed3a047ef970e0901b98238740b29042210811638ae7ed221"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "1e069b658ec0462926c99f88c7d3518430e748678ed43ab1ecbde935ff6ccaf1"
+    }
+  ]
+}

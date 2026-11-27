@@ -12,4 +12,4 @@ $uidRequired = !$id || trim((string)($customer['uid_number'] ?? '')) !== '' || $
     </select>
     <p class="w-small w-muted uk-margin-small-top">Bei Neuanlage ist eine UID erforderlich. Liegt keine UID vor, wählen Sie den zutreffenden Ausnahmegrund.</p>
 </div>
-<script src="/assets/admin/customer-creation-validation.js?v=3" defer></script>
+<script src="/assets/admin/customer-creation-validation.js?v=<?= \e(substr((string)hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-creation-validation.js'), 0, 16)) ?>" defer></script>

@@ -1,0 +1,61 @@
+{
+  "topic": "grundmandant-gm3a",
+  "date": "2026-11-26",
+  "request": "GM-3a: Lecks von Wenzel-Werten an weitere Mandanten schließen (Entscheidung GM3-1, 26.11.2026)",
+  "tenant_scope": "Alle weiteren Mandanten (gemeinsamer Code); Wenzel unverändert",
+  "status": "provided (Projektordner); lokal geprüft (MariaDB-Test GM-3a, Regression ohne neue Fehler); nicht hochgeladen",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "89576c41832ca0d5b976ac4f71d87596934267f1aba190c8fd34975b8ffdda01"
+    },
+    {
+      "path": "app/Services/LeadExternalMailService.php",
+      "sha256": "473eb445fd56e8c0439c860ab56c9f583c28ac0f7a1abe221206eaca6386379b"
+    },
+    {
+      "path": "app/Services/NewsletterService.php",
+      "sha256": "22a8f8c82e13b7c98a3f3685a5b1712e0be67681ebef1366de11c9aa76c9b531"
+    },
+    {
+      "path": "app/Services/TenantWarehouseCatalogReader.php",
+      "sha256": "fc940d36da0b0c54247b20d1159b1a826e1caff9f5c23d6ad32c3fc6405becc6"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameters.php",
+      "sha256": "968ab41924156fbd445b911f81f8577bb9c0ea040449950121f9f56a85a78b1f"
+    }
+  ],
+  "migration": null,
+  "docs_files": [
+    {
+      "path": "tests/support/grundmandant_gm3a_schema.sql",
+      "sha256": "af926667ab548f81db2347a0da9d9af11034db195030ecddc3edd92dfc510ae7"
+    },
+    {
+      "path": "tests/tenant_gm3a_leaks_mariadb_test.php",
+      "sha256": "ee237e918f48e023630bff8c2bccc9b328b4f138ec5d85c5c396bab9cea27a93"
+    },
+    {
+      "path": "tests/warehouse_catalog_runtime_test.php",
+      "sha256": "d3dbd2c3dcab38512cf04c0ef06ae32e376002f98a819c656d1baf3947553726"
+    },
+    {
+      "path": "_manual/grundmandant-gm3a.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md"
+    }
+  ],
+  "order": [
+    "upload_files gemeinsam hochladen",
+    "Keine Migration"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-grundmandant-gm3a/",
+  "not_run": [
+    "23 bestehende MariaDB-Tests zu Kundendokumenten/Newsletter/Lager scheitern auf der eigenen Testinstanz schon bei der Einrichtung (Arbeits- = Ausgangsstand)"
+  ]
+}

@@ -8,7 +8,7 @@ $service = (string) file_get_contents($root.'/app/Services/LeadLinkSearchService
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 foreach ([
-    "->get('/system/leads/link-search', [LeadLinkController::class, 'search'], 'customers.view')" => $routes,
+    "->get('/system/leads/link-search', [LeadLinkController::class, 'search'], 'customers.view', true)" => $routes,
     'function search(): void' => $controller,
     "Auth::requirePermission('customers.view')" => $service,
     'Cache-Control: no-store' => $service,

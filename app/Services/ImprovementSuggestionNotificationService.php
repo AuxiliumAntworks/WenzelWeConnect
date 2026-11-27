@@ -44,7 +44,7 @@ final class ImprovementSuggestionNotificationService
             $senderEmail = trim((string)($suggestion['user_email'] ?? ''));
             $pageUrl = ImprovementSuggestionUrlService::page((string)($suggestion['page_url'] ?? ''), (string)($context['host'] ?? ''));
             $referrerUrl = ImprovementSuggestionUrlService::referrer((string)($suggestion['referrer_url'] ?? ''));
-            $detailUrl = \App\Services\ApplicationUrlService::absoluteAdmin((array)($context['server'] ?? ['HTTP_HOST'=>$context['host'] ?? 'weconnect.wenzel-logistics.com']), '/system/settings/improvement-suggestions/show?id='.$suggestionId);
+            $detailUrl = ImprovementSuggestionUrlService::adminDetail($pdo, (array)($context['server'] ?? ['HTTP_HOST'=>$context['host'] ?? 'weconnect.wenzel-logistics.com']), $suggestionId);
             $mailSubject = '[WeConnect #'.$suggestionId.'] '.$categoryLabel.': '.$subjectText;
             $mailBody = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px">'
                 .'<h2 style="margin-top:0">Neuer Verbesserungsvorschlag</h2>'

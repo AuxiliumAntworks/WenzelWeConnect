@@ -39,7 +39,7 @@ check(post(choices[0])[0]==303,'explicit recovered restore executes exact reques
 sql('DELETE FROM tenant_user_action_overrides');login()
 
 # Old literal text, including JSON-looking text and variables, survives the EditorJS round trip.
-internal=unsigned(form('send_internal'));literal='{"blocks":[]}\n{customer.name} bleibt wörtlich'
+internal=unsigned(old_internal());literal='{"blocks":[]}\n{customer.name} bleibt wörtlich'
 internal.pop('document_text_format',None)
 internal.update({'internal_user_ids[]':['2'],'mail_subject':'Alter interner Betreff','mail_message':literal})
 before=snapshot();code,html,_=post(internal)

@@ -37,8 +37,10 @@ final class TenantOfferMailTemplates
             return [$subjectTemplate, $bodyTemplate];
         });
         $portalVariablesRequired = self::usesPortal($subjectTemplate) || self::usesPortal($bodyTemplate);
-        $portalUrl = $portalVariablesRequired
-            ? TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,$action) : null;
+        // Link mail: the secure customer link is created only when sending; the form keeps the placeholder.
+        $portalUrl = !$portalVariablesRequired ? null : ($mailMode === 'link'
+            ? TenantOfferMailMode::PLACEHOLDER
+            : TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,$action));
         return compact('subjectTemplate','bodyTemplate','portalVariablesRequired','portalUrl');
     }
 

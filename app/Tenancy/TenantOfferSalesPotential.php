@@ -17,12 +17,20 @@ final class TenantOfferSalesPotential
 {
     public function __construct(private readonly PDO $pdo) {}
 
-    public static function globallyAllowed(int $actor): bool
+    /**
+     * Decision A2 (26.11.2026): sales potential in the tenant path follows the tenant action rights
+     * "Umsatzpotenzial ansehen/bearbeiten" (live Sysadmin authority included), only for the acting session user.
+     * @return array{view:bool,edit:bool}
+     */
+    public static function rights(PDO $pdo, int $actor, int $tenant): array
     {
-        return $actor > 0 && (int)(Auth::user()['id'] ?? 0) === $actor
-            && !Auth::isViewAsActive() && !Auth::isImpersonating()
-            && Auth::can('offers.view') && Auth::can('offers.edit')
-            && Auth::can('offers.sales_potential');
+        if ($actor < 1 || $tenant < 1 || (int)(Auth::user()['id'] ?? 0) !== $actor
+            || Auth::isViewAsActive() || Auth::isImpersonating()) return ['view'=>false, 'edit'=>false];
+        $resolver = new OfferActionPermissionResolver($pdo);
+        return [
+            'view'=>$resolver->resolve($actor, $tenant, 'action.offers.sales_potential.view')->permissionGranted,
+            'edit'=>$resolver->resolve($actor, $tenant, 'action.offers.sales_potential.edit')->permissionGranted,
+        ];
     }
 
     public function offer(int $actor, int $tenant, int $offerId): array
@@ -53,8 +61,8 @@ final class TenantOfferSalesPotential
             $access->offer($actor, $tenant, $offerId, 'view');
             // This planning field remains editable independently of document/status locks.
             $offer = $access->offer($actor, $tenant, $offerId, 'edit', true);
-            // Global legacy add-on permission is rechecked in the same write transaction.
-            if (!self::globallyAllowed($actor)) {
+            // Tenant sales potential right is rechecked in the same write transaction (decision A2).
+            if (!self::rights($this->pdo, $actor, $tenant)['edit']) {
                 throw new DomainException('Keine Berechtigung für die Angebots-Umsatzplanung.');
             }
             if (!isset($post['offer_sales_potential_present'])) {
@@ -108,7 +116,7 @@ final class TenantOfferSalesPotential
         if ($actor < 1 || $tenant < 1 || $offerId < 1) {
             throw new InvalidArgumentException('Angebot fehlt.');
         }
-        if (!self::globallyAllowed($actor)) {
+        if (!self::rights($this->pdo, $actor, $tenant)['edit']) {
             throw new DomainException('Keine Berechtigung für die Angebots-Umsatzplanung.');
         }
     }

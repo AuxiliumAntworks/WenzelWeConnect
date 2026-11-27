@@ -1,7 +1,9 @@
 <?php declare(strict_types=1);
 $customerAddressMaps=$customerAddressMaps??[];
-// The address map tool follows in a later package; for further tenants shown disabled (user decision 2026-11-02).
+// Nutzerentscheidung D2 (26.11.2026): das Werkzeug ist im Mandantenweg angeschlossen.
 $mapsOpen=\App\Http\TenantAreaBoundary::opens('/system/tools/address-map');
+// Lead-Zuordnung (26.11.2026): Auswahlseite und Speicherweg im Bereich Leads müssen beide offen sein.
+$mapsLeadOpen=\App\Http\TenantAreaBoundary::opens('/system/tools/address-map/lead') && \App\Http\TenantAreaBoundary::opens('/system/leads/address-map');
 $mapsClosed=$mapsOpen?'':' disabled title="Im aktuellen Mandanten noch nicht freigegeben"';
 ?>
 <section class="uk-margin-top" aria-label="Gespeicherte Adresskarten">
@@ -18,9 +20,9 @@ $mapsClosed=$mapsOpen?'':' disabled title="Im aktuellen Mandanten noch nicht fre
 <?php if($mapsOpen): ?><a class="uk-button uk-button-default uk-button-small" href="/system/tools/address-map?customer_id=<?= (int)$id ?>&amp;map_id=<?= (int)$customerMap['id'] ?>" target="_blank" rel="noopener">Karte öffnen</a><?php else: ?><button class="uk-button uk-button-default uk-button-small" type="button"<?= $mapsClosed ?>>Karte öffnen</button><?php endif; ?>
 <form method="post" action="/system/tools/address-map/pdf" target="_blank" rel="noopener"><?= csrf_field() ?><input type="hidden" name="map_id" value="<?= (int)$customerMap['id'] ?>"><button type="submit" class="uk-button uk-button-default uk-button-small"<?= $mapsClosed ?>><span uk-icon="file-pdf"></span> PDF</button></form>
 <?php if(!empty($permissions['customers.edit'])): ?>
-<?php if($mapsOpen): ?><a class="uk-button uk-button-default uk-button-small" href="/system/tools/address-map/lead?map_id=<?= (int)$customerMap['id'] ?>">Lead zuordnen</a><?php else: ?><button class="uk-button uk-button-default uk-button-small" type="button"<?= $mapsClosed ?>>Lead zuordnen</button><?php endif; ?>
+<?php if($mapsLeadOpen): ?><a class="uk-button uk-button-default uk-button-small" href="/system/tools/address-map/lead?map_id=<?= (int)$customerMap['id'] ?>">Lead zuordnen</a><?php else: ?><button class="uk-button uk-button-default uk-button-small" type="button" disabled title="Im aktuellen Mandanten noch nicht freigegeben">Lead zuordnen</button><?php endif; ?>
 <form method="post" action="/system/tools/address-map/delete" onsubmit="return confirm('Karte mit Standorttabelle dauerhaft löschen? In Angeboten oder Leads verwendete Karten können nicht gelöscht werden.');">
-<?= csrf_field() ?><input type="hidden" name="customer_id" value="<?= (int)$id ?>"><input type="hidden" name="map_id" value="<?= (int)$customerMap['id'] ?>">
+<?= csrf_field() ?><input type="hidden" name="customer_id" value="<?= (int)$id ?>"><input type="hidden" name="map_id" value="<?= (int)$customerMap['id'] ?>"><?php if(!empty($customerMap['delete_form'])): ?><input type="hidden" name="context" value="<?= e((string)$customerMap['delete_form']['context']) ?>"><input type="hidden" name="signature" value="<?= e((string)$customerMap['delete_form']['signature']) ?>"><?php endif; ?>
 <button type="submit" class="wc-button wc-button--danger wc-button--small"<?= $mapsClosed ?>><span uk-icon="trash"></span> Karte löschen</button>
 </form>
 <?php endif; ?>

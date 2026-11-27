@@ -1,0 +1,75 @@
+{
+  "status": "provided",
+  "topic": "wenzel-umschaltung-angebote",
+  "date": "2026-11-26",
+  "description": "Wenzel-Umschaltung Angebote (W8–W15): Angebotssperre für den Bestandsmandanten aufgehoben; Zähler-Angleichung und Portal-Link-Bindung in der Freigabe; Migration 563 (Bindungstabelle, 1.059 Links); Mandantenweg: Verwalten-Menü, Umsatzplanung und Besitzer im Formular, PDF-Archiv wie bisher (wirkt für alle Mandanten).",
+  "tenant_scope": "alle Mandanten (Liste, Formular, PDF-Archiv); Bestandsmandant (Freigabe, Zähler, Portal-Links)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/563_tenant_offer_public_links.sql",
+      "sha256": "c833dc73aae007ce85c10c736d73e34470fac28a2f5d7d51764da2870aa36dc6"
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "46ee37756474d4189232f8fb7604f4c921dd85c803fd1bc39789b9ed05032567"
+    },
+    {
+      "path": "app/Tenancy/TenantLegacyNumberAlignment.php",
+      "sha256": "393d58551715a05706231426df3304866501459e17f16d51a88993158a562c96"
+    },
+    {
+      "path": "app/Tenancy/TenantLegacyPublicLinkBinding.php",
+      "sha256": "d187afcf74cf8200ca8cc9d1f4d3c0db39601b6c118444c2c2f6ba4a6f3bdf49"
+    },
+    {
+      "path": "app/Tenancy/TenantPublicOfferAccess.php",
+      "sha256": "208cc1c95d94e879a6720df97ca46922c5dc86b4095c2ff080f86d2aff1102e3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferWriter.php",
+      "sha256": "7083fea02ed08893f88c7c50225abadbf27c683e3948df3bd9ec4537decfbb4a"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "9135413a35160a00fa911325b7265235e79388ecec0b1e375b95327de33eaae8"
+    },
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "f01e1dba6f9c0cedfb75a6b88221c7657f3bbe04c8149f8e2a1de663909aa0a2"
+    },
+    {
+      "path": "app/Services/OfferSalesPotentialService.php",
+      "sha256": "4783e42ea0c8f2a652472f785f03369895005f44431ffb049d6416758d33849e"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferFormController.php",
+      "sha256": "5e553284cb349734d53224dc23470659e06fea8eb98de20a9e83c6a025393e08"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferArchiveController.php",
+      "sha256": "a3e5968cccb0368372c9eb03b012f55dcae22f732d4b96b1ca52cd9e3ff00a4f"
+    },
+    {
+      "path": "app/Views/offers/index.php",
+      "sha256": "10b82bf5956118439005628f55ca2f2b5e722398ddb45831ad93062cb96c42e0"
+    },
+    {
+      "path": "app/Views/tenancy/offer-archives.php",
+      "sha256": "5affa64037e3dd44e64127b9d9147ce97aa49276042792b3f647c7c6cfe122f4"
+    }
+  ],
+  "migration": "_database/migrations/563_tenant_offer_public_links.sql (einzeln ausführen)",
+  "order": [
+    "1. 13 Dateien hochladen (ohne Freischaltung bleibt Wenzel bei Angeboten auf dem bisherigen Weg; Liste/Formular/PDF-Archiv ändern sich sofort für GlobalMind/WeCombi)",
+    "2. Migration 563 einzeln ausführen",
+    "3. Live-Test laut _manual/wenzel-umschaltung-angebote.md (Zeitpunkt durch Nutzer)",
+    "4. Entscheidung: Freischaltung behalten oder wieder sperren"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-wenzel-umschaltung-angebote/",
+  "tests": [
+    "tests/tenant_area_releases_mariadb_test.php",
+    "tests/tenant_legacy_number_alignment_mariadb_test.php",
+    "tests/tenant_offer_pdf_settings_parity_test.php (+ weitere *_parity_test.php)",
+    "tests/tenant_offer_archive_view_test.php"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "topic": "kundenansichten-angebote",
+  "date": "2026-11-26",
+  "status": "uploaded",
+  "description": "Paket B-II-b Kundenansichten, Teilpaket 1 Angebote: Kunden-Reiter Angebote im Mandantenweg mit vollem Umfang (Filter, Listen-Link, Angebot anlegen, Auswertung), Zeilenaktionen PDF/Bearbeiten/Freigabe und Freigabe-/Download-/Widerrufs-/Potenzialangaben in beiden Angebotslisten nach Mandantenrecht, mandantengefilterte Kunden-Angebotsauswertung, neue Mandantenrechte Umsatzpotenzial ansehen/bearbeiten mit Verwaltung. Gesonderte Korrektur (Nutzerentscheidung 26.11.2026): Der Wenzel-Bestandsweg zeigt und zählt auf der Kundenseite und in der Kunden-Angebotsauswertung nur noch Angebote des Bestandsmandanten.",
+  "tenant_scope": "alle Mandanten im Mandantenweg (GlobalMind, WeCombi; Wenzel erst nach seiner Kunden-/Angebotsfreigabe); Wenzel-Bestandsweg unverändert; Korrektur betrifft nur den Wenzel-Bestandsweg",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/TenantActionController.php",
+      "sha256": "15d7abe7ee8d2a30fac62199abab51b24bdf6dec19a9d3332bc6341d800b1298"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c8e2fdf91f40503fb0a72231907c6565a8be68733252d9a2d860bdac061732a9"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "87ca16f651289a8d5bc2e029bbdab038e3e3263b5bbcb45acb4538b814015f1f"
+    },
+    {
+      "path": "app/Services/CustomerOfferAnalysisService.php",
+      "sha256": "526cfc545dba05957563516e9c4000ae1224251396b448e3011bfb1632e6ce2c"
+    },
+    {
+      "path": "app/Services/OfferListPageService.php",
+      "sha256": "d0f026ad7d799be7a0fbc8bd4432be28be2a02996162bf37593e8a4a1fa25580"
+    },
+    {
+      "path": "app/Services/OfferListRowService.php",
+      "sha256": "1f0893f3384811755a0a2bc643d97da1370678d8cbe29e6473c17de20fbf485e"
+    },
+    {
+      "path": "app/Tenancy/OfferActionCatalog.php",
+      "sha256": "3e077ef9aee85946dc8e6f3a598d17094a51762966e1912b6ec68f3b5a84d8ea"
+    },
+    {
+      "path": "app/Tenancy/TenantBaseSetup.php",
+      "sha256": "461c931e2d5d4857fa1413e405a1e7b144e9a7faabd3dc8f1d44b92e6be9e213"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerOffers.php",
+      "sha256": "a9a5cba29fecd23edbcdd0db9d1d822bf22b5f6d9807251a7ef60c0a32f00916"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferFullPageData.php",
+      "sha256": "618ab3e4ad01f8913911624f397ed9c5af99a9ca9b70ebe6ade1708661da0cd2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesPotential.php",
+      "sha256": "70d0c6f093533838f9c8686ada6b6041e4a637fd101327270f26011f331273b8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferListActions.php",
+      "sha256": "84cb0de54fad39e8f08613b66ffbd4b002ff29c169f66631a6bc6cdaccc7c6e3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesPotentialActionCatalog.php",
+      "sha256": "111523fdb7bf176c41e527911fa1f73c8312a5ed8e579f5eb64960e994eeb079"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesPotentialAdministration.php",
+      "sha256": "4ba4d62068ab3b62f1689ecc30f12d24c81ccbb6024b94e6c51a19f5a7676991"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesPotentialRightsForm.php",
+      "sha256": "456cfca561059e75d8cbbfe8ecd892f1f4b0d03ff0c41c5922bd455a9b163653"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "135ef0784e126b4225623acc7bb8915c65c879a7a49318f95aec531a54de1a0f"
+    },
+    {
+      "path": "app/Views/offers/list-table.php",
+      "sha256": "4f9b1a011aa43a7e679ba731b77cbbb66496275d97faca40a692f8fa82daa66f"
+    },
+    {
+      "path": "app/Views/tenancy/actions.php",
+      "sha256": "b040b6bc58c8938928ecdfeacc1eb14d36a3272f31a9403f93dd96ffa1ff5929"
+    },
+    {
+      "path": "app/Views/tenancy/sales-potential-actions.php",
+      "sha256": "209de3cae58763db97b363f40e54c02c321cdc1fcca46750bd9fe0ee4843ff8c"
+    },
+    {
+      "path": "_database/migrations/557_tenant_sales_potential_rights.sql",
+      "sha256": "2f61dcdd43443b52a18e930e7bed6f16c4a98c90ceeab863d946ca382127ff86"
+    }
+  ],
+  "delete_files": [
+    "app/Views/customers/tenant-offers.php"
+  ],
+  "migration": "_database/migrations/557_tenant_sales_potential_rights.sql",
+  "order": [
+    "Migration 557 einzeln ausführen (vor den Dateien: ohne sie gibt es für Mandanten kein Umsatzpotenzial-Recht, die Spalte bliebe leer)",
+    "19 App-Dateien hochladen",
+    "app/Views/customers/tenant-offers.php auf dem Server löschen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-kundenansichten-angebote/",
+  "tests_local_only": [
+    "tests/tenant_customer_offer_views_mariadb_test.php",
+    "tests/support/tenant_customer_offer_views_cases.php",
+    "tests/customer_offer_analysis_test.php",
+    "tests/offer_lists_shared_table_test.php",
+    "tests/offer_sales_potential_locked_test.php",
+    "tests/support/tenant_offer_sales_potential_cases.php",
+    "tests/tenant_offer_detail_action_routes_test.php",
+    "tests/tenant_offer_workflow_mariadb_test.php"
+  ],
+  "doc": "_manual/kundenansichten-angebote.md",
+  "upload_verified": "26.11.2026: alle 20 Dateien per Hash gleich Serverstand, Migration 557 wirksam (Tabelle + 12 Startrechte); tenant-offers.php am Server noch vorhanden. CustomerDetailSections.php danach durch Paket kundenseite-ausschreibungen ersetzt."
+}

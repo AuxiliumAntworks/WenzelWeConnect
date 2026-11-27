@@ -1,0 +1,56 @@
+{
+  "topic": "intermodal-terminal-relationen",
+  "date": "2026-11-25",
+  "request": "Seite /system/settings/intermodal-terminals um Relationen (angebotene Strecken, z. B. Terminal Batajnica → Terminal Duisburg) ergänzen; Auswahl aus den angelegten Umschlagplätzen",
+  "decisions": "Global für alle Mandanten wie die Umschlagplätze; nur Katalog ohne Wirkung auf den Intermodal-Baustein; Checkbox vice versa; Felder Abfahrten/Laufzeit (Freitext), Sortierung, aktiv, Hinweis (Editor.js mit Angebotstext-Variablen); neuer Abschnitt unter den Umschlagplätzen im gleichen Muster; Löschen verwendeter Umschlagplätze verhindert; Paar nur einmal, bei vice versa auch Gegenrichtung gesperrt – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Katalog ohne tenant_id (wie offer_intermodal_terminals)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "540_intermodal_terminal_relations.sql – neue Tabelle offer_intermodal_terminal_relations, additiv, wiederholbar, keine Bestandsdaten betroffen; Inhalt einzeln ausführen (nicht tools/migrate.php migrate)",
+  "order": [
+    "Migration 540 einzeln auf dem Server ausführen (Inhalt der Datei)",
+    "Alle Dateien aus upload_files hochladen",
+    "Kontrolle: /system/settings/intermodal-terminals → Abschnitt „Relationen“, Relation Batajnica → Duisburg anlegen, Bearbeiten, Gegenrichtung wird abgelehnt"
+  ],
+  "compatibility": "Ohne Migration zeigt die Seite einen Hinweis, Umschlagplätze bleiben voll nutzbar; Reihenfolge Dateien vor Migration ist daher unkritisch",
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-terminal-relationen/ (2 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_terminal_relations_mariadb_test.php: grün (eigene Instanz -relations)",
+    "migrate.php migrate --dry-run: 540 geplant, ohne Fehler",
+    "intermodal_terminal_relations_browser_test.cjs: grün, Desktop 1440 / Mobil 390 px, Produktivschema + synthetische Daten",
+    "Regression intermodal_controller_structure/catalog_route/relation_extension, tenant_route_policy, composer check: grün; monolith_growth_guard und router_declarative_permissions im Ausgangsstand identisch rot"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/540_intermodal_terminal_relations.sql",
+      "sha256": "40d39905d929e944a2af1652b789723b21f47b2691984d557206049c1c29d51e"
+    },
+    {
+      "path": "app/Services/IntermodalTerminalRelationCatalog.php",
+      "sha256": "e40a472233c9b49ce37981f4e5243dcdf6f1436c6ddd62944206dcf235ec67dd"
+    },
+    {
+      "path": "app/Services/RelationValidationException.php",
+      "sha256": "980de8ddb3d46de687aab2221ce17bc0d7a0a27b08f5ed87a4a29e779cefe3e4"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "e41584d81b5460891e321b1f79e1d13dad1b9c0df69343ab231eb1f8ddee2e80"
+    },
+    {
+      "path": "app/Views/settings/intermodal-terminals.php",
+      "sha256": "a803db3f78fb3ba36e9a3a799447febca7856ee3d1bbffc5d8298461ee735064"
+    },
+    {
+      "path": "public/assets/admin/intermodal-terminal-relations.js",
+      "sha256": "947da2a10fc39b3735e47f3b0e7e6d960e57ba6346e4bba0f505597725f6c455"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_terminal_relations_mariadb_test.php",
+    "tests/intermodal_terminal_relations_browser_test.cjs",
+    "_manual/intermodal-terminal-relationen.md",
+    "_manual/intermodal-terminal-relationen-upload.json",
+    "_manual/nachweise/intermodal-terminal-relationen-20261125/",
+    "_manual/CHANGELOG.md"
+  ]
+}

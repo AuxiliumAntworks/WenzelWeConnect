@@ -16,6 +16,7 @@ use App\Core\SecurityHeaders;
 use App\Admin\Layout;
 use App\Auth\Auth;
 use App\Auth\PasswordLoginThrottle;
+use App\Auth\PasswordLoginPolicy;
 use App\Auth\TwoFactorSessionThrottle;
 use App\Services\TrustedNetworkService;
 
@@ -150,6 +151,13 @@ function direct_password_login_user(string $login, string $password): ?array
             return null;
         }
         if (password_verify($password, (string)$user['password_hash'])) {
+            // Nutzerentscheidung 23.11.2026: bei aktivem M365-Login nur Sysadmin-Notzugang (App\Auth\PasswordLoginPolicy).
+            if (!PasswordLoginPolicy::allows($pdo, (int)$user['id'])) {
+                $pdo->commit();
+                try { Audit::log('login.password_blocked_m365', (int)$user['id'], 'users', (string)$user['id'], ['ip'=>$clientIp ?: null]); } catch (Throwable) {}
+                direct_password_login_failure_delay();
+                return null;
+            }
             $pdo->commit();
             return $user;
         }

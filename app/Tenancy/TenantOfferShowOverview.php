@@ -117,7 +117,7 @@ final class TenantOfferShowOverview
     /** Existing counters/template contract; this does not grant their linked actions. */
     private function supplement(int $actor,int $tenant,int $offer): array
     {
-        $data=\App\Services\OfferDetailSupplementService::data($this->pdo,['id'=>$offer]);
+        $data=\App\Services\OfferDetailSupplementService::data($this->pdo,['id'=>$offer],$tenant);
         $data['tpls']=(new TenantOfferResources($this->pdo))->filter($tenant,'block_template',$data['tpls']);
         $permission=new OfferObjectPermission($this->pdo);
         if(!$permission->permits($actor,$tenant,$offer,'action.offers.documents.view'))$data['offerDocumentCount']=0;

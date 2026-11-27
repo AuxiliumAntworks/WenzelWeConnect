@@ -114,9 +114,10 @@ final class BudgetPlanService
     /**
      * Saves the lines and area notes; with $close the plan is closed afterwards when complete.
      * @param array<string,string> $notes area → Editor.js JSON ('' = no note)
+     * @param ?string $importFile Dateiname, wenn die Werte aus einer Excel-Vorschau übernommen werden (nur Protokoll, Nutzerauftrag 23.11.2026)
      * @return array{plan_id:int,changed:bool,closed:bool,missing:array<string,string>}
      */
-    public function save(BudgetAccess $access,int $department,int $year,array $lines,array $notes,int $expectedRevision,bool $close): array
+    public function save(BudgetAccess $access,int $department,int $year,array $lines,array $notes,int $expectedRevision,bool $close,?string $importFile=null): array
     {
         $tenant=$access->tenant;$actor=$access->actor;
         $this->pdo->beginTransaction();
@@ -157,7 +158,7 @@ final class BudgetPlanService
                 }
                 if ($changedNotes) $this->replaceNotes($planId,$notes);
                 $this->pdo->prepare('UPDATE budget_plans SET revision=revision+1,updated_by=?,updated_at=? WHERE id=?')->execute([$actor,$now,$planId]);
-                if ($changed) Audit::log('budget.plan.saved',$actor,'budget_plan',(string)$planId,['tenant'=>$tenant,'department'=>$dept['number'],'year'=>$year,'before'=>BudgetPlanCalculator::totals($existing)['db1']['year'],'after'=>BudgetPlanCalculator::totals($lines)['db1']['year'],'notes_changed'=>$changedNotes]);
+                if ($changed) Audit::log('budget.plan.saved',$actor,'budget_plan',(string)$planId,['tenant'=>$tenant,'department'=>$dept['number'],'year'=>$year,'before'=>BudgetPlanCalculator::totals($existing)['db1']['year'],'after'=>BudgetPlanCalculator::totals($lines)['db1']['year'],'notes_changed'=>$changedNotes]+($importFile!==null?['import_file'=>$importFile]:[]));
             }
             $missing=$close?BudgetPlanCalculator::missingForClose($lines):[];
             $closed=false;

@@ -125,3 +125,8 @@ Methode: Dieselben Wenzel-Seiten wurden in der synthetischen Webinstanz einmal a
 - **B10 – Darstellung:** „Nur Datenquelle“. Wenzel liest und schreibt die Mandantenfelder aus den Mandantenwerten und behält alle bisherigen Abschnitte und Bedienelemente unverändert. Der Spiegel arbeitet in Rückrichtung weiter (Mandantenwerte → `customers`), damit die übrigen Leser stimmen. Die Mandanten-Varianten der Detailseite werden für Wenzel nicht verwendet.
 - **B11 – Rechte:** wie heute. Für Wenzel bleiben die globalen Rechte `customers.view` und `customers.edit` maßgeblich; niemand verliert eine Möglichkeit.
 - **B12 – B-II-b zurückgestellt (03.11.2026):** Mit B10 und B11 würde die Umschaltung für Wenzel nichts Sichtbares oder fachlich Unterscheidbares ändern, denn beide Speicherorte sind durch den Spiegel gleich. Wieder aufgenommen wird B-II-b mit der modulweisen Umstellung der Leser oder dem Ausbau der Mandantenansichten. Der Spiegel und die Sperre der Wenzel-Freischaltung bleiben bis dahin wirksam.
+
+
+## Nachtrag 26.11.2026
+
+B-II-b wird nach Nutzerentscheidung 26.11.2026 neu aufgenommen: Die Mandantenansichten werden generisch auf vollen Umfang ausgebaut (Option 2). B10 und B12 sind damit überholt, B11 ist durch E1 ersetzt. Konzept: `paket-b2b-kundenansichten-konzept-2026-11-26.md`.

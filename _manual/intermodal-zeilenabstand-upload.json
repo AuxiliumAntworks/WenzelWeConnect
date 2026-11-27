@@ -1,0 +1,25 @@
+{
+  "topic": "intermodal-zeilenabstand",
+  "date": "2026-11-26",
+  "request": "Mehr Abstand zwischen den Zeilen und vor und nach den Linien",
+  "decisions": "Zeileninnenabstand der PDF-Tabelle oben/unten 6 px statt 3 px; da Linien keinen eigenen Abstand haben, wächst der Abstand an Kopf- und Trennlinien mit; ADR-Folgezeilen 2 px oben / 6 px unten",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Renderer",
+  "status": "superseded: nicht hochgeladen, enthalten in intermodal-zeilenlinien",
+  "basis": "Server = Paket intermodal-trennlinie-abstand (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: PDF „Tabelle“ – größere Zeilenabstände, gleichmäßig an Kopf- und Trennlinien"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-zeilenabstand/",
+  "tests": [
+    "intermodal_relation_extension_test.php, tenant_offer_pdf_intermodal_test.php: grün",
+    "mPDF-Ausgabe mit und ohne ADR-Folgezeilen visuell geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "9eb1e3a9a9d3670a239d0e97ea2af78a351188fb758b8ca0107b3b8b36a8bfb0"
+    }
+  ]
+}

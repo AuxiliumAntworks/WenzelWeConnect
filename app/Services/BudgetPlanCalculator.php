@@ -6,7 +6,8 @@ use DomainException;
 
 /**
  * Pure calculation and input handling for one budget plan (no database access).
- * Revenues are entered positive, expenses negative (template rule); DB 1 = revenues + expenses,
+ * Revenues and expenses are entered positive (user decision 18.11.2026); DB 1 = revenues − expenses (results show
+ * expenses negative and red, user decision 25.11.2026),
  * Marge = DB 1 / revenues (weighted for the year, not an average of monthly percentages).
  */
 final class BudgetPlanCalculator

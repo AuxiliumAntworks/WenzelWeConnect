@@ -1,0 +1,18 @@
+{
+  "topic": "angebot-download-kundenname",
+  "date": "2026-11-26",
+  "request": "Angebots-Download: Unternehmensname des Kunden im Dateinamen (ANGEBOT-WEL26-01030_voestalpine-Turnout-Technology-Zeltweg-GmbH.pdf). Entscheidungen 26.11.2026: alle Mandanten, nur interner Download, Umlaute umschreiben.",
+  "tenant_scope": "alle Mandanten (Wenzel-Altpfad OfferController::pdfDownload und Mandantenpfad TenantOfferPdfController)",
+  "status": "provided (Projektordner); lokal geprüft (Unit-/Quelltexttest). Nicht hochgeladen, produktiv nicht abgenommen.",
+  "upload_files": [
+    {"path": "app/Services/OfferPdfAttachmentService.php", "sha256": "6311d772aae933c60c3a48ade40022709e57a005c10cf73f9b9e169785237c5f"},
+    {"path": "app/Tenancy/TenantOfferPdfOutput.php", "sha256": "9fc3e8240e66d4e6756e3ea05bf45c4b73594c7cc41c4b09e363c4f80f8edd37"},
+    {"path": "app/Http/Controller/TenantOfferPdfController.php", "sha256": "367bb071a54486931b74886372b8d636f10f3616df160d79669ce8db7cf73eea"},
+    {"path": "app/Http/Controller/OfferController.php", "sha256": "db0615f632e1ca5824ff0339a30fcd090c2dfd90eab20572ff39bbf0aeb7c8ce"}
+  ],
+  "migration": null,
+  "order": ["app/Services/OfferPdfAttachmentService.php", "app/Tenancy/TenantOfferPdfOutput.php", "app/Http/Controller/TenantOfferPdfController.php", "app/Http/Controller/OfferController.php"],
+  "tests": ["tests/offer_pdf_download_customer_filename_test.php", "tests/tenant_offer_pdf_filename_test.php", "tests/offer_pdf_filename_uppercase_test.php", "tests/offer_pdf_attachment_service_test.php", "tests/offer_pdf_open_visibility_test.php"],
+  "backup": "../WeConnect-Sicherungen/20261126-angebot-download-kundenname/ (Serverstand, SHA256SUMS, WIEDERHERSTELLUNG.md)",
+  "docs_files": ["_manual/angebot-download-kundenname.md", "_manual/CHANGELOG.md"]
+}

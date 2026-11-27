@@ -17,6 +17,21 @@ Das abgegrenzte Paket steht in [`angebotsdetail-kooperation-pdf-upload.json`](an
 
 Für die spätere Aktivierung zuerst die vorausgesetzten Kooperationspakete, Migration 449, die gespeicherte KV-Einleitung, Wenzels neuen Mandanten-Nummernkreis, Mandantenfirma und Rechte prüfen. Der vollständige KV-PDF-HTTP-/Datenbankvergleich und die Zielsystemabnahme stehen noch aus; der synthetische Angebotsgesamtworkflow im Projektstand besteht nach Korrektur einer veralteten Test-Erwartung. Dann Dateien, Schema und Jobs als gemeinsamen Stand sichern, bestehende offene Formulare berücksichtigen und erst die koordinierte Route umschalten. Bei Fehlern den bisherigen Routenverweis wiederherstellen; keine pauschale Datenbankrücksicherung und keine Veränderung historischer PDFs. Nach normalem Neuladen Fehleransicht und PDF im Zielsystem prüfen. [Prüfnachweise und offene Grenzen](angebotsdetail-kooperation-pdf.md). Diese Codeprüfung belegt keine NIS2-Konformität; betriebliche Verantwortlichkeiten, Wiederherstellung und Meldeschritte stehen in [`07-sicherheit-und-notfall.md`](07-sicherheit-und-notfall.md).
 
+## 26.11.2026 – VS-Code-SFTP: erneut `Failure` bei „Upload Changed Files“, Testordner ausgeschlossen
+
+- **Befund (SFTP-Protokolle vom 26.11.2026):**
+  - 182 Fehlerzeilen `Error: Failure` in vier Sammel-Uploads (12:31, 12:43, 12:59 Uhr), betroffen 107 verschiedene Dateien (105 unter `tests/`, dazu `public/assets/design-system/wc-design-system.css` und `public/assets/admin/offer-create-livesearch.js`).
+  - Die Fehlschläge wechseln von Lauf zu Lauf und treten je Lauf in derselben Sekunde auf.
+  - Ein Lauf umfasste 1.065 git-geänderte Dateien.
+- **Ursache:** Die Erweiterung wurde auf `natizyskunk.sftp` 1.16.4 aktualisiert. Dabei ging die lokale Korrektur vom 14.10.2026 (höchstens 500 gleichzeitige Uploads) verloren. Der Befehl startet wieder je Datei einen eigenen Übertragungsplaner ohne gemeinsame Begrenzung, sodass `concurrency` nicht wirkt.
+  - Am 14.10.2026 war das SSH-Limit für offene Dateien 1.024. Ob es noch gilt, ist am 26.11.2026 nicht erneut geprüft.
+  - Rechte und Eigentümer am Server sind unauffällig (lesend geprüft: Dateien 0644, Verzeichnis 0755, Eigentümer = SFTP-Benutzer).
+- **Folge geprüft (Hash):** Von den 107 Dateien sind 105 am Server bytegleich zum lokalen Stand, darunter beide App-Dateien. Zwei Testdateien sind älter; sie werden am Server nicht ausgeführt.
+- **Maßnahme (Nutzerentscheidung 26.11.2026):** In `.vscode/sftp.json` ist `ignore` um `/tests` und `/_manual/nachweise` ergänzt, an der Projektwurzel verankert. Ein Lauf umfasst damit statt 1.065 noch 527 Dateien (Stand 26.11.2026). Die Regeln wurden mit der Ignore-Bibliothek der Erweiterung geprüft: `app/tests`, `vendor/…/tests` und `_manual/CHANGELOG.md` werden weiter hochgeladen.
+  - Bisheriger Eintrag: `[".vscode", ".git", ".DS_Store", ".env", ".env.*"]`.
+  - Rückweg: diese Zeile wiederherstellen.
+- **Grenze:** Die Ursache in der Erweiterung bleibt bestehen. Steigt die Zahl geänderter Dateien je Lauf wieder in die Nähe von 1.000, sind erneut Fehlschläge zu erwarten; dann ist die Erweiterung wieder zu begrenzen (Korrektur vom 14.10.2026, nach jedem Update neu einspielen).
+
 ## 14.10.2026 – VS-Code-SFTP: parallele Uploads begrenzt
 
 Beim Nutzerlauf „Upload Changed Files“ um 12:08 Uhr listete der Client 1.136 Dateien, meldete 1.021 erfolgreiche Transfers und 115 `Failure`-Antworten. Der SFTP-Server hatte noch 56 GB Speicher und freie Inodes; die geprüften Dateirechte waren korrekt. Das SSH-Limit für offene Dateien betrug 1.024. Der installierte Client `natizyskunk.sftp` 1.16.3 startete im Git-Upload-Befehl sämtliche Einzeldateien gleichzeitig und wartete vor der Ergebnisliste nicht auf deren Abschluss. Die Übereinstimmung von 1.021 erfolgreichen Transfers mit dem Limit abzüglich der bereits belegten Deskriptoren stützt die Diagnose einer erschöpften Zahl offener Dateien; der Server hat keine genauere Fehlerursache geliefert.

@@ -1,0 +1,104 @@
+{
+  "topic": "adresspool-paket-3",
+  "date": "2026-11-23",
+  "status": "hochgeladen (Server-Hash aller 17 Dateien = lokal, geprüft 23.11.2026), Migration 532 angewendet (Spalten link_target/link_source/linked_hash vorhanden). 6 Dateien inzwischen gemeinsam mit Paket 2 weiterentwickelt (CustomerSourceLinks, CustomerSourcePool, routes, source-addresses, assign, Test); Hashes hier auf den hochgeladenen gemeinsamen Stand nachgezogen. Verknüpfungen online (lesend 23.11.2026): Translogica 3.902 über Verknüpfung, 114 automatisch, 1.757 offen; Shipping.net 316 über Verknüpfung, 282 automatisch, 1.030 offen. Nicht produktiv abgenommen (Oberfläche im Zielsystem nicht geprüft)",
+  "request": "Adresspool Paket 3: Oberfläche „Systemadressen“/„Systemansprechpartner“ mit Übernehmen und Zuordnen sowie automatischer Verknüpfung (Designfreigabe 23.11.2026, P3-1 bis P3-7, P3-3b; Konzept _docs/adresspool-konzept.md); Nutzerentscheidung 23.11.2026: „Zuordnen“ auch bei verknüpften Systemadressen",
+  "tenant_scope": "alle Mandanten (Entscheidung 7 vom 21.11.2026); gemeinsamer Code, Sichtbarkeit je Mandant wie TL-Abweichungen (Sysadmin alle, sonst Arbeitsmandant bzw. Bestandsmandant)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/532_customer_source_links.sql",
+      "sha256": "32edf05af05c510880c373b601ab5a9ff6495f4747135215ac49dd6e038beda2"
+    },
+    {
+      "path": "app/Services/CustomerSourceLinks.php",
+      "sha256": "ef86ec0a77d1f271e9813001a0480e071442ce86696c95ad010885aa30ddbf79"
+    },
+    {
+      "path": "app/Services/CustomerSourcePool.php",
+      "sha256": "d5776a9cb3a46837fec36199209aaadc1bb91fe1216771216908547988bc4e32"
+    },
+    {
+      "path": "app/Http/Controller/CustomerSourceController.php",
+      "sha256": "f95044f746a1d6861580f422cd8a8e1685d62c9fa3166bc01eb938e01d3543b9"
+    },
+    {
+      "path": "app/Http/Controller/CustomerContactController.php",
+      "sha256": "db76da51f02e28dc75331169f35af0176a161ed7a5403195143be9145dfec3b3"
+    },
+    {
+      "path": "app/Services/CustomerAddressEditService.php",
+      "sha256": "fc5d34654c0b18234904997c72cfdf9514915e845f788901fa7c473c30535797"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "0d48d3c5dbb956facddc93921616e5a4552b42ebfa65abd0aaf5680459007259"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "7d346d08494f56a7f2ff6175db417b6cb653f35618a6c0e385eda7d6f5c14405"
+    },
+    {
+      "path": "app/Views/customers/source-addresses.php",
+      "sha256": "954f8569f1553d59615ee47f9085ef1061d7f4a86582662d47f8bd42a75cbcd3"
+    },
+    {
+      "path": "app/Views/customers/source-contacts.php",
+      "sha256": "c749d745e7aca4b4e1700ce317e4c080586703b6b84b447ecc21801fc8172768"
+    },
+    {
+      "path": "app/Views/customer-source/assign.php",
+      "sha256": "8bccc83df795af9630af25dd48e45c2b19df3a782bde34e124d37ccd575e95b5"
+    },
+    {
+      "path": "app/Views/customer-addresses/edit.php",
+      "sha256": "b324bbb96191c8b0e3f8b5a0ba273033f3154d0d770b1a864d7bcbe8efbcc681"
+    },
+    {
+      "path": "app/Views/customer-contacts/edit.php",
+      "sha256": "7af626557dc8cca37046a07dc7b3cf193055ad1728fb8d01cd321fd0f341760f"
+    },
+    {
+      "path": "public/assets/admin/customer-source-pool.css",
+      "sha256": "13f7208edaf792e2995eb5b60861cd07fc9877a111ba9989fdce6fd9f39fb800"
+    },
+    {
+      "path": "public/assets/admin/customer-source-assign.js",
+      "sha256": "fa8f1266419b3f66fa12c11fcee0a959943aad73049cd1489a7103b6a64dbb77"
+    },
+    {
+      "path": "tests/customer_source_links_mariadb_test.php",
+      "sha256": "f563772f0613d2b6146315fb6ef348eb6cb6bdfdba747734e2bbf9ea0b9647d8"
+    },
+    {
+      "path": "tests/customer_contact_optional_first_name_test.php",
+      "sha256": "de85ebc08f948c844a68f621d99584dd06f1f0ce8291908a5d32f2926a36949b"
+    }
+  ],
+  "migration": "_database/migrations/532_customer_source_links.sql (einzeln ausführen, nicht migrate.php migrate; additiv: neue leere Spalten und Indizes in customer_source_addresses/customer_source_contacts; Nummer 531 ist durch webauthn_rp_per_domain belegt)",
+  "env": "keine",
+  "order": [
+    "Migration 532 einzeln ausführen (vor den Dateien; ohne Migration bleibt die neue Oberfläche ausgeblendet)",
+    "alle Dateien hochladen (8 geänderte Dateien entsprachen am 23.11.2026 per Hashabgleich dem Serverstand)",
+    "Blöcke erscheinen sofort mit Status „Nicht übernommen“; automatische Verknüpfungen entstehen beim nächsten Pool-Lauf (täglich ab 0:30 Uhr, also in der Nacht auf den 24.11.2026)",
+    "danach prüfen: customer_source_pool_runs.counts_json (links_auto, contact_links_auto) und Unternehmensseite Reiter Adressen/Ansprechpartner"
+  ],
+  "tests": [
+    "tests/customer_source_links_mariadb_test.php (neu: automatische Verknüpfung, Status, Umsatz je Mandant, Rechte in der Ansicht, Übernehmen, Zuordnen, Mandantenfilter, Folgelauf)",
+    "tests/customer_source_pool_mariadb_test.php",
+    "tests/translogica_contact_differences_mariadb_test.php",
+    "tests/customer_address_*_test.php (additions, delete*, edit_new_structure, search_service, translogica_mariadb, translogica_view)",
+    "tests/customer_contact_*_test.php (additional_fields, create_button, function_mailbox, function_mailbox_mariadb, introduction_new_structure, optional_first_name mit Stub, save_sync)",
+    "tests/tenant_route_policy_test.php (gegen isolierte MariaDB)",
+    "tests/database_schema_request_cache_test.php",
+    "composer check",
+    "Basis rot und unverändert (gleiche Meldung vor/nach): monolith_growth_guard_test, router_declarative_permissions_test (/system/login/device-request), customer_show_new_structure_test (Routentext), customer_address_concurrency_mariadb_test (ANALYZE TABLE im Testaufbau)",
+    "nicht ausgeführt: tools/migrate.php --dry-run (benötigt Projekt-.env = Produktion); Migration stattdessen zweifach im Test ausgeführt"
+  ],
+  "visual_check": "Echte Bausteine (source-addresses, source-contacts, customer-source/assign) mit synthetischen Daten und Projekt-CSS/-JS gerendert, Playwright 1440 px und 390 px: kein horizontaler Überlauf, Status-Badges einzeilig, mobil Karten mit linksbündigem Umsatz/Aktion, Livesuche „Zuordnen“ findet Adressen. Nicht geprüft: vollständige Unternehmensseite im echten Layout (lokale Webinstallation nicht vorbereitet) und Zielsystem. Nachweise _manual/nachweise/adresspool-paket-3-20261123/",
+  "backup": "../WeConnect-Sicherungen/20261123-adresspool-paket-3/ (8 Dateien = Serverstand per Hashabgleich, SHA256SUMS, README.md mit Rücksicherung)",
+  "open": [
+    "Hinweise „Hauptadresse weicht von Translogica/VIES ab“ (Entwurf oben im Reiter) folgen mit Paket 4 (Hinweise/Vorschläge laut Paketliste)",
+    "Systemansprechpartner haben kein „Zuordnen“ (nicht im Entwurf)"
+  ],
+  "status_vorher": "bereitgestellt im Projektordner, lokal geprüft (MariaDB-Tests, Bausteine visuell Desktop/Mobil); nicht hochgeladen, nicht produktiv geprüft"
+}

@@ -49,6 +49,16 @@ final class Ui
      *
      * @param array<string, scalar|null|bool> $attributes
      */
+    /**
+     * Link button that follows the tenant route boundaries (decision D12): open target = normal link, closed target in the
+     * current workspace = disabled button with lock and the shared tooltip instead of an error page.
+     */
+    public static function tenantLink(string $label, string $href, string $class = 'uk-button uk-button-default'): string
+    {
+        if (\App\Http\TenantAreaBoundary::opens($href)) return '<a class="'.e($class).'" href="'.e($href).'">'.e($label).'</a>';
+        return '<button class="'.e($class).'" type="button" disabled title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="lock"></span> '.e($label).'</button>';
+    }
+
     public static function button(
         string $label,
         string $href = '',

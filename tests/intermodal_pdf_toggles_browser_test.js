@@ -1,5 +1,6 @@
 'use strict';
 /* Intermodal-Relation, Nutzerauftrag 10.11.2026: „Fixplatz im PDF“ in der Titelzeile „Preise“ (alle Geräte) und
+   seit 26.11.2026 daneben „Lademitteltausch im PDF“; mobil stehen beide untereinander unter dem Titel (Nutzerentscheidung 26.11.2026),
    „Merkmale im PDF“ in eigener Zeile unter den Merkmal-Checkboxen. Vorbelegung Merkmale: Direkt ein, Neutral aus,
    Wechsel auf Neutral schaltet aus. Fixplatz aus + Preis „mit Fixplatz“: ohne Sperre speicherbar (Nutzerentscheidung 10.11.2026).
    Aufruf: NODE_PATH=<Playwright>/node_modules node tests/intermodal_pdf_toggles_browser_test.js */
@@ -25,15 +26,16 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await fixed.isChecked(),true,'Fixplatz im PDF: Standard ein');
  assert.equal(await features.isChecked(),true,'Direkt: Merkmale im PDF ein');
  const layout=async()=>page.evaluate(()=>{const r=document.querySelector('[data-intermodal-relation]');const b=e=>e.getBoundingClientRect();
-  const head=r.querySelector('[data-intermodal-prices] .wc-table-heading'),title=head.querySelector('.wc-table-heading__title'),check=r.querySelector('[data-intermodal-pdf-fixed-slot]').closest('label');
+  const head=r.querySelector('[data-intermodal-prices] .wc-table-heading'),title=head.querySelector('.wc-table-heading__title'),check=r.querySelector('[data-intermodal-pdf-fixed-slot]').closest('label'),exchange=r.querySelector('[data-intermodal-pdf-pallet-exchange]').closest('label');
   const flags=r.querySelectorAll('.w-intermodal-relation__flags'),pdf=r.querySelector('[data-intermodal-pdf-features]').closest('label');
-  return {inHead:head.contains(check),sameLine:Math.abs((b(title).top+b(title).height/2)-(b(check).top+b(check).height/2))<=12,right:b(check).right<=b(head).right+1&&b(check).left>b(title).right,
+  return {inHead:head.contains(check)&&head.contains(exchange),exchangeH:b(exchange).height,exchangeRight:b(exchange).left>=b(check).right-1&&Math.abs(b(exchange).top-b(check).top)<=2,stacked:b(check).top>=b(title).bottom-1&&b(exchange).top>=b(check).bottom-1&&Math.abs(b(exchange).left-b(check).left)<=1,sameLine:Math.abs((b(title).top+b(title).height/2)-(b(check).top+b(check).height/2))<=12,right:b(check).right<=b(head).right+1&&b(check).left>b(title).right,
    checkH:b(check).height,below:b(pdf).top>=b(flags[0]).bottom-1,flagsCount:flags.length,overflow:document.documentElement.scrollWidth>innerWidth};});
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:1000});
   const l=await layout();
-  assert.ok(l.inHead&&l.right&&l.checkH>=44&&l.below&&l.flagsCount===2&&!l.overflow,width+': '+JSON.stringify(l));
-  if(width===1440)assert.ok(l.sameLine,'Desktop: Checkbox auf Höhe des Titels '+JSON.stringify(l));
+  assert.ok(l.inHead&&l.checkH>=44&&l.exchangeH>=44&&l.below&&l.flagsCount===2&&!l.overflow,width+': '+JSON.stringify(l));
+  if(width===1440)assert.ok(l.sameLine&&l.right&&l.exchangeRight,'Desktop: beide Checkboxen rechts auf Höhe des Titels '+JSON.stringify(l));
+  else assert.ok(l.stacked,'Mobil: beide Checkboxen untereinander unter dem Titel '+JSON.stringify(l));
   assert.equal(await fixed.isVisible(),true,width+': Fixplatz-Checkbox sichtbar');
   await first.locator('[data-intermodal-prices]').scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(out,'intermodal-pdf-toggles-'+width+'.png'),fullPage:true,animations:'disabled'});

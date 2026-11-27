@@ -1,0 +1,49 @@
+{
+  "topic": "intermodal-zwischenzeile",
+  "date": "2026-11-26",
+  "request": "PDF-Tabelle: Zwischenzeilen einfügen können → Linie",
+  "decisions": "Button „Zwischenzeile einfügen“ neben „Preis hinzufügen“; im PDF Linie wie unter dem Tabellenkopf (#c3cad3) über die ganze Breite; alle Mandanten – Nutzerantworten 26.11.2026",
+  "agent_choices": "Gespeichert als table_separators je Relation (Anzahl der Preise davor), Preisliste unverändert; neue Zwischenzeile wird am Ende der Preisliste angefügt (kein Verschieben); Button und Zwischenzeilen nur bei Ausgabe „Tabelle“ sichtbar, Werte bleiben bei Detail erhalten; Detailansicht ohne Linien; Abstand der Buttons unter der Preisliste explizit gesetzt",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, CSS nachgeladen); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-mengen-strich (Hash 26.11.2026); price-separator.php ist neu",
+  "migration": "keine",
+  "order": [
+    "public/assets/admin/intermodal-relations.css hochladen (übrige Dateien bereits identisch auf dem Server)",
+    "Kontrolle: Ausgabe „Tabelle“ → „Zwischenzeile einfügen“, speichern, PDF zeigt Linie an der Position"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-zwischenzeile/",
+  "tests": [
+    "intermodal_relation_extension_test.php (Speichern/Positionen, Bereinigung, PDF-Linien, Detail ohne Linien, Formular): grün",
+    "intermodal_catalog_pdf_variant_browser_test.js (Einfügen am Ende, Entfernen, Sichtbarkeit Tabelle/Detail, Speichern): grün",
+    "alle Intermodal-PHP- und Browsertests grün",
+    "Editor und PDF visuell geprüft"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "6512548b4f7fa53a7eebc7eec1481f7d0487a92e00f4368e7033dd90cd529606"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "062486d95f135a51a19996be9bffdb9cf7c1e889c652bf5050b2047d1652788c"
+    },
+    {
+      "path": "app/Views/intermodal/price-separator.php",
+      "sha256": "8c75e2820405fb1501e902348a072c839ba886f7491ee609314a8cf681813da8"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "0caffa459395dc386b2402e498f40519bf8349b4ca36032f13e029c2b2084b4a"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "9fe7ddcea21cfd3810f66b7e3b6896d29d8c639ba30cac56af454a715030edf8"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "1f4d9a5b6dc198b531f429298c88cd8c4c52a6b377bf70f53824731803844bfc"
+    }
+  ]
+}

@@ -6,7 +6,9 @@
 <?php foreach($requests as $request): ?>
 <section class="uk-card uk-card-default uk-card-body uk-margin" id="request-<?= (int)$request['id'] ?>">
 <h3>#<?= (int)$request['id'] ?> · <?= e((string)($request['customer_name']??$request['offer_number']??'Nicht mehr vorhanden')) ?></h3>
-<p><a href="/system/<?= $request['entity_type']==='customer'?'customers':'offers' ?>/show?id=<?= (int)$request['entity_id'] ?>">Kunde / Angebot öffnen</a></p>
+<?php // Nutzerentscheidung Z2 (26.11.2026): Mandant der Anforderung; Link öffnet den Kunden im Mandanten. ?>
+<?php if(!empty($request['tenant_name'])): ?><p>Mandant: <?= e((string)$request['tenant_name']) ?></p><?php endif; ?>
+<p><a href="/system/<?= $request['entity_type']==='customer'?'customers':'offers' ?>/show?id=<?= (int)$request['entity_id'] ?><?= !empty($request['request_tenant_id'])?'&amp;tenant='.(int)$request['request_tenant_id']:'' ?>">Kunde / Angebot öffnen</a></p>
 <p>Angefordert von <?= e((string)$request['requester_name']) ?> · <?= e((string)$request['created_at']) ?></p>
 <p>Bisheriger Kundenbetreuer: <?= e($request['previous_sales_label']) ?></p>
 <p>Gewünschter Kundenbetreuer: <strong><?= e((string)($request['requested_contact_name']??(!empty($request['requested_contact_id'])?'Kontakt #'.(int)$request['requested_contact_id'].' (nicht mehr vorhanden)':'Zuordnung entfernen'))) ?></strong></p>

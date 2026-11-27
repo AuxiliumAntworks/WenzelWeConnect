@@ -7,10 +7,14 @@ use PDO;
 /** Complete block-set templates; document/layout templates are a separate catalogue. */
 final class MailOfferTemplateService
 {
-    public static function catalog(PDO $pdo): array
+    /** @param int|null $tenant Versandmandant; null = bisheriger Weg (Bestandsmandant). Vorlagenfreigabe 26.11.2026. */
+    public static function catalog(PDO $pdo,?int $tenant=null): array
     {
         $templates=[];
-        foreach($pdo->query('SELECT * FROM offer_block_template_sets WHERE is_active=1 ORDER BY sort_order,name,id')->fetchAll(PDO::FETCH_ASSOC) as $row){
+        $rows=$pdo->query('SELECT * FROM offer_block_template_sets WHERE is_active=1 ORDER BY sort_order,name,id')->fetchAll(PDO::FETCH_ASSOC);
+        // null: bisheriger Weg ohne Mandanten-Angebotsmodus → Bestandsmandant (currentTenant).
+        $rows=OfferBlockTemplateTenantRelease::filter($pdo,$rows,$tenant);
+        foreach($rows as $row){
             $row['blocks']=[];$row['available']=true;$templates[(int)$row['id']]=$row;
         }
         if(!$templates)return [];
@@ -28,9 +32,9 @@ final class MailOfferTemplateService
         return $templates;
     }
 
-    public static function selected(PDO $pdo,array $review): array
+    public static function selected(PDO $pdo,array $review,?int $tenant=null): array
     {
-        $template=self::catalog($pdo)[(int)($review['block_template_id']??0)]??null;
+        $template=self::catalog($pdo,$tenant)[(int)($review['block_template_id']??0)]??null;
         if(!$template||!$template['available'])throw new \InvalidArgumentException('Bitte eine vollständige aktive Angebotsvorlage auf der Prüfseite auswählen.');
         if(($review['template_fingerprint']??'')!==$template['fingerprint'])throw new \InvalidArgumentException('Die Angebotsvorlage wurde inzwischen geändert. Bitte auf der Prüfseite erneut bestätigen.');
         return $template;

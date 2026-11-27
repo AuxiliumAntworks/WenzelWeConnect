@@ -18,12 +18,13 @@ final class ShippingnetAddressController extends AbstractController
     {
         $this->authorize();
         $error=''; $message=''; $plan=null; $run=null; $runs=[]; $files=[]; $latestRunId=0;
-        $jobs=[]; $job=null; $queueAvailable=true; $visibleRows=[]; $page=1; $pages=1;
-        $config=['cron_enabled'=>false,'recipients'=>[],'excluded_prefixes'=>['WENZEL ILV'],'name_threshold'=>82,'score_threshold'=>80];
+        $jobs=[]; $job=null; $queueAvailable=true; $visibleRows=[]; $page=1; $pages=1; $tenants=[];
+        $config=['cron_enabled'=>false,'sales_volume_only'=>true,'recipients'=>[],'excluded_prefixes'=>['WENZEL ILV'],'name_threshold'=>82,'score_threshold'=>80];
         try {
             $pdo=Database::pdo(); $service=new ShippingnetAddressImportService($pdo); $repo=new ShippingnetAddressRepository($pdo);
             $queue=new ShippingnetAddressQueue($pdo);
             $config=ShippingnetAddressSettings::load($pdo);
+            if (\App\Core\DatabaseSchema::tableExists($pdo,'app_tenants')) $tenants=$pdo->query('SELECT id, name FROM app_tenants ORDER BY id')->fetchAll(\PDO::FETCH_KEY_PAIR);
             $category=ShippingnetAddressResultService::category((string)($_POST['category'] ?? $_POST['current_category'] ?? $_GET['category'] ?? ''));
             $categoryQuery='&category='.rawurlencode($category);
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -93,7 +94,7 @@ final class ShippingnetAddressController extends AbstractController
             $error=$e->getMessage().' (Referenz: '.$reference.')';
             $queueAvailable=false;
         }
-        return $this->render('shippingnet-addresses/index',compact('error','message','plan','run','runs','files','latestRunId','jobs','job','queueAvailable','visibleRows','page','pages','config'));
+        return $this->render('shippingnet-addresses/index',compact('error','message','plan','run','runs','files','latestRunId','jobs','job','queueAvailable','visibleRows','page','pages','config','tenants'));
     }
     public function status(): string
     {

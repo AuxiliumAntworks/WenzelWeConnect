@@ -1,0 +1,42 @@
+{
+  "topic": "projekt-sondertransporte-7",
+  "date": "2026-11-26",
+  "request": "Für die Katalogbereiche „Bausteinstandard ohne Preise neu laden“",
+  "decisions": "Je Bereich eine Schaltfläche „Bausteinstandard ohne Preise laden“; lädt die Punkte des aktuellen Katalogs (Bezeichnung, Text, Einheit, Standard-Haken) in die Maske; eingetragene Aufpreise (Betrag und Einheit) bleiben je Punkt erhalten; eigene Punkte bleiben am Ende; übernommen beim Speichern; Transporte unberührt – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = Pakete projekt-sondertransporte-1 bis -6 (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 5 Dateien hochladen",
+    "Kontrolle: Angebot mit dem Baustein öffnen, in einem Bereich „Bausteinstandard ohne Preise laden“ → bestätigen → Punkte aus dem Katalog, Aufpreise und eigene Punkte bleiben → speichern"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte-7/",
+  "tests": [
+    "tests/special_transport_browser_test.js: grün (neuer Fall: Katalogstand übernommen, Standard-Haken aus Katalog, Angebotspreis + Einheit erhalten, eigener Punkt am Ende, anderer Bereich und Transporte unverändert, gespeichert)",
+    "tests/special_transport_offer_test.php: grün",
+    "Desktop 1280/Mobil 390 ohne Überlauf"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/special-transport/items.php",
+      "sha256": "18170bce43c40db206ecc2f4b7d301466f359cf1971738456626f2a60fa34a7a"
+    },
+    {
+      "path": "app/Views/offers/special-transport/item-row.php",
+      "sha256": "3b36a8170920917172ebb7d80189ebaeec95e3e317ca53fc51e635eb5f996487"
+    },
+    {
+      "path": "app/Views/offers/special-transport/form.php",
+      "sha256": "62538b59923a8941cc82899c82a9fcf231f6c3ba64a583b52f6512e7ffab1662"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "9097d76648a05dda6e48e7fe2819ffb940417f0e49b927c3408f6e59f64b76ea"
+    },
+    {
+      "path": "public/assets/admin/special-transport.js",
+      "sha256": "c965ffab3bff42ebfae79d44ccc200fea9bdb357abb319aa61f3b2a73b11ea27"
+    }
+  ]
+}

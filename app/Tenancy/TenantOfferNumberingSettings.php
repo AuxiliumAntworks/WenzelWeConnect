@@ -34,9 +34,13 @@ final class TenantOfferNumberingSettings
     }
     public function defaults(int $tenant): array {
         $legacy=$this->legacy($tenant);
-        if($legacy){$out=[];foreach(self::DEFAULTS as $key=>$fallback)$out[$key]=OfferSettingStore::get($this->pdo,$key,$fallback);return $out;}
-        if(!\App\Core\DatabaseSchema::tableExists($this->pdo,'tenant_offer_numbering_defaults'))return self::DEFAULTS;
-        $s=$this->pdo->prepare('SELECT values_json FROM tenant_offer_numbering_defaults WHERE tenant_id=?');$s->execute([$tenant]);$raw=$s->fetchColumn();
+        $table=\App\Core\DatabaseSchema::tableExists($this->pdo,'tenant_offer_numbering_defaults');
+        $raw=false;
+        if($table){$s=$this->pdo->prepare('SELECT values_json FROM tenant_offer_numbering_defaults WHERE tenant_id=?');$s->execute([$tenant]);$raw=$s->fetchColumn();}
+        // Grundmandant GM-3b (26.11.2026): the legacy owner reads its own tenant values (saved in both stores since the
+        // dual save); offer_settings only while no tenant row exists yet. Values checked identical live.
+        if($legacy&&$raw===false){$out=[];foreach(self::DEFAULTS as $key=>$fallback)$out[$key]=OfferSettingStore::get($this->pdo,$key,$fallback);return $out;}
+        if(!$table)return self::DEFAULTS;
         return $raw===false?self::DEFAULTS:array_replace(self::DEFAULTS,json_decode($raw,true,512,JSON_THROW_ON_ERROR));
     }
     /** Nutzerauftrag 09.11.2026: je Mandant wartbar, ob Angebote ausdrücklich ohne Kunden-Ansprechpartner gespeichert werden dürfen. Altpfad (ohne Mandant) liest den Wenzel-Wert aus offer_settings. */

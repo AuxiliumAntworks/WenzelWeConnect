@@ -316,6 +316,17 @@ final class OfferBlockEditSaveService
                 }
             }
     
+            if ($saveEditorKind === 'special_transport') {
+                // Nutzerauftrag 26.11.2026: Eingabefehler (SpecialTransportValidationException) zeigt der Controller
+                // auf derselben Seite mit markiertem Feld an; bis hierher wurde nichts gespeichert.
+                $dataJson['editor'] = 'special_transport';
+                $dataJson['special_transport'] = \App\Services\SpecialTransportOfferService::dataFromPost(
+                    $_POST,
+                    is_array($existingData['special_transport'] ?? null) ? $existingData['special_transport'] : [],
+                    \App\Services\SpecialTransportOfferService::catalogForInstance($block)
+                );
+            }
+
             if ($saveEditorKind === 'freight_spot') {
                 $dataJson['editor'] = 'freight_spot';
                 try {

@@ -14,8 +14,14 @@ final class TenantOfferWriter
         if(!$id)return '';
         return (new TenantOfferContentSnapshot($this->pdo))->fingerprint($tenant,$id);
     }
-    public function save(int $actor,int $tenant,int $id,string $expected,string $request,array $input,bool $canManageSales): int
+    /**
+     * @param \Closure(int,array):void|null $mailDraft Paket C-II-d d4 (decision D6, 25.11.2026): "Angebot aus Mail" for a new
+     *        offer. Saves like the existing mail draft (no PDF template choice, no common block initialisation) and creates the
+     *        template blocks via the callback inside this transaction, right after the master data.
+     */
+    public function save(int $actor,int $tenant,int $id,string $expected,string $request,array $input,bool $canManageSales,?\Closure $mailDraft=null): int
     {
+        if($mailDraft!==null&&$id)throw new \LogicException('Mail drafts only create new offers.');
         if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new \InvalidArgumentException('Ungültiger Formularschlüssel.');
         if($this->pdo->inTransaction())throw new \LogicException('Workflow owns its transaction');
         foreach(['booking_fallback_text','contact_pdf_roles_json'] as $column)if(!\App\Core\DatabaseSchema::hasColumn($this->pdo,'offers',$column))throw new \RuntimeException('Angebotsschema muss vor dem Mandantenbetrieb vollständig installiert werden.');
@@ -38,12 +44,16 @@ final class TenantOfferWriter
                 $s=$this->pdo->prepare('SELECT id FROM customer_contacts WHERE id=? AND customer_id=?');$s->execute([(int)$contact,$customer]);
                 if(!$s->fetchColumn())throw new DomainException('Kundenkontakt gehört nicht zum gewählten Kunden.');
             }
-            if(isset($input['owner_user_id']) && (int)$input['owner_user_id']!==(int)($offer['created_by']??$actor))throw new DomainException('Der Ersteller bleibt unverändert.');
+            // W13 (26.11.2026): Besitzerwechsel nur für Superadmins wie bisher; OfferFormSaveService prüft aktive Mitgliedschaft im Mandanten.
+            if(isset($input['owner_user_id']) && (int)$input['owner_user_id']!==(int)($offer['created_by']??$actor) && (!$id || !\current_user_is_superadmin()))throw new DomainException('Der Ersteller bleibt unverändert.');
             // Status/freigabe/versand are independent actions, never mass-assigned by edit.
             $input['status']=$offer['status']??'draft';
             $before=$offer;
-            $saved=(new OfferFormSaveService())->saveWithCreationTemplate($this->pdo,$id,$offer,$input,$actor,$tenant);
+            $saved=$mailDraft!==null
+                ? (new OfferFormSaveService())->save($this->pdo,$id,$offer,$input,$actor,$tenant)
+                : (new OfferFormSaveService())->saveWithCreationTemplate($this->pdo,$id,$offer,$input,$actor,$tenant);
             $newId=(int)$saved['id'];
+            if($mailDraft!==null)$mailDraft($newId,$saved);
             (new OfferContactAssignmentService())->save($this->pdo,$newId,$customer,$saved,$input,$canManageSales,$tenant);
             $s=$this->pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=?');$s->execute([$newId]);
             foreach($s->fetchAll(PDO::FETCH_COLUMN) as $contact)$access->contact($tenant,(int)$contact);

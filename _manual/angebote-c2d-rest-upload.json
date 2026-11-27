@@ -1,0 +1,88 @@
+{
+  "topic": "angebote-c2d-rest",
+  "date": "2026-11-26",
+  "request": "C-II-d d2–d5 umsetzen (Nutzerauftrag 26.11.2026)",
+  "decisions": "D6, D7, D10 (Konzept paket-c2d-uebriges-konzept-2026-11-12.md); d3 mit GM-1 erledigt; Preiswartung bleibt nach D3",
+  "tenant_scope": "Alle Mandanten mit freigegebenem Angebotsbereich (gemeinsamer Code). Wenzel: bisheriger Weg unverändert, außer D10 (Wiederaktivieren strenger).",
+  "status": "provided (Projektordner); lokal geprüft (PHP-, SQLite-, MariaDB- und Browsertests, Regression ohne neue Fehler); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/CommercialStatusAnalysisController.php",
+      "sha256": "2910797266f4e29781dc0e1ac49073e0802fdd01a0fc086d8a301c2df5000cc9"
+    },
+    {
+      "path": "app/Http/Controller/MailOfferController.php",
+      "sha256": "98dc675881a0e8dfc7785945d72889a49e8ed4035763c785706b1987113b6e05"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "7da56e2c9c24fd90ebd83d2c1d5f3283d3957552333c426968766c0e4d72d76e"
+    },
+    {
+      "path": "app/Services/CommercialStatusAnalysisService.php",
+      "sha256": "c1da10a652bbc91d2b17ea9226d18cdec099a1ab00cbce5bb125c941fab12439"
+    },
+    {
+      "path": "app/Services/MailOfferDraftService.php",
+      "sha256": "bb05050a70c760c9cc34bcf47b4c3e15426b72a7c758a2f09980f7cf193434d1"
+    },
+    {
+      "path": "app/Services/OfferDiagnosticService.php",
+      "sha256": "2af2eab73e026fe97468877f783e1789849f50cbee1b25878a75d2895f2c2abf"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferWriter.php",
+      "sha256": "c3c04238458e88f5ca43f0e0e93a727bb478ea387fdf1be375712433715ae893"
+    },
+    {
+      "path": "app/Views/mail/inbox.php",
+      "sha256": "9eda9610a77471fdcaaba0c561c6d7a2908f195f62741edff3ff2b3d98bf8f79"
+    },
+    {
+      "path": "app/Views/offers/index.php",
+      "sha256": "7a6c6341db597fee6267daaefae9e86d82221548cb8e28079c94d31d572fd5f5"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/commercial_status_analysis_tenant_test.php",
+      "sha256": "8b90a54d376b700d2d142b2805433e3a1cfafd34c67d56677f8d00bb33e5494a"
+    },
+    {
+      "path": "tests/tenant_mail_offer_draft_mariadb_test.php",
+      "sha256": "f5e0ac7f5b7295edbfd62b5a6f1ad6da3827fc562216c7f1afddb52c8e9589bb"
+    },
+    {
+      "path": "tests/tenant_offer_c2d1_links_test.php",
+      "sha256": "975c4af0cc9c879bea11fab2d7164ee89d45d18c2c83821d556d9324cbe57cf4"
+    },
+    {
+      "path": "tests/tenant_offer_c2d_rest_browser_test.cjs",
+      "sha256": "3f377cc2a6d3067e750f53ebcefae05194c42ff95b27a4abcf96e4316c3e25c3"
+    },
+    {
+      "path": "tests/tenant_offer_c2d_rest_test.php",
+      "sha256": "7ae23005bc6bc00ce005f53929b9778e0501ae2df6dea38793f075fcb97ad313"
+    },
+    {
+      "path": "_manual/angebote-c2d-rest.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/paket-c2d-uebriges-konzept-2026-11-12.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Alle Dateien aus upload_files gemeinsam hochladen",
+    "Keine Migration",
+    "Danach WeCombi: Angebotsliste → Suche & Filter → Auswertung prüfen; Wenzel-Auswertung unverändert"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-c2d-rest/",
+  "evidence": "_manual/nachweise/c2d-rest-20261126/",
+  "not_run": [
+    "Angebot aus Mail mit echter WeMail-/Microsoft-Verbindung und KI (extern)"
+  ]
+}

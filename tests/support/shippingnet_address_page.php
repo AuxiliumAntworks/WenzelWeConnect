@@ -6,7 +6,7 @@ function page_start(string $title,string $subtitle=''):void {echo '<!doctype htm
 function page_end():void {echo '</main></body></html>';}
 $_SESSION['_csrf']='fixture-csrf';
 parse_str($argv[1]??'',$_GET);parse_str($argv[2]??'',$_POST);$_REQUEST=array_replace($_GET,$_POST);
-$config=['recipients'=>[],'excluded_prefixes'=>['WENZEL ILV'],'name_threshold'=>82,'score_threshold'=>80,'cron_enabled'=>false];
+$config=['recipients'=>[],'excluded_prefixes'=>['WENZEL ILV'],'name_threshold'=>82,'score_threshold'=>80,'cron_enabled'=>false,'sales_volume_only'=>true];
 $error='';$jobs=[];$job=['id'=>str_repeat('b',32),'kind'=>'preview','status'=>'completed','filename'=>'beliebiger-name.csv','message'=>'Simulation abgeschlossen','error'=>''];$runs=[];$run=null;$latestRunId=0;$files=[['name'=>'beliebiger-name.csv']];
 $customers=[['id'=>42,'name'=>'MÜLLER LOGISTIK GMBH','external_customer_id'=>null,'shippingnet_numbers'=>[0=>['SN2']],'zip'=>'8010','city'=>'Graz','country_code'=>'AT','street'=>'WeConnect Straße 1','main_customer_number'=>'K0042','uid_number'=>'ATU12345678']];
 $customers[0]['latest_vat_check']=['uid_checked'=>'ATU12345678','checked_at'=>'2026-09-09 10:00:00','check_ok'=>1,'is_valid'=>1,'name_match_score'=>98,'address_match_score'=>72,'name_match_status'=>'ok','address_match_status'=>'warning','vies_name'=>'Müller Logistik GmbH','vies_address'=>"Amtliche Straße 1\n8010 Graz",'system_name'=>'Müller Logistik GmbH','system_address'=>'WeConnect Straße 1','message'=>'UID gültig'];

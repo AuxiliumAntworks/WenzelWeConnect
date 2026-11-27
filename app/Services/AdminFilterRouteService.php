@@ -8,7 +8,7 @@ final class AdminFilterRouteService
 {
     $common = ['q','search','status','type','scope','page','per_page','sort','direction','initial','month','year','from','to'];
     $routes = [
-        '/system/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page','tag_ids','tag_id','sales_contact_id','created_since','zip','city','country_code','region_id'],
+        '/system/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page','tag_ids','tag_id','sales_contact_id','created_since','address_check','zip','city','country_code','region_id'],
         '/system/customer-contacts' => ['q','status','customer_id','page','per_page','sort','direction'],
         '/system/customer-addresses' => ['q','type','customer_id','page','per_page','sort','direction'],
         '/system/leads' => ['q','type','status','completion','responsible_user_id','scope','customer_id','offer_id','page','per_page'],
@@ -41,7 +41,6 @@ final class AdminFilterRouteService
         '/system/settings/tariff-matrix' => ['tariff_set_id','set_id','country','zone_model_id','q','page','per_page'],
         '/system/offers/matrix-admin' => ['tariff_set_id','set_id','country','zone_model_id','q','page','per_page'],
         '/system/settings/matrix-admin' => ['tariff_set_id','set_id','country','zone_model_id','q','page','per_page'],
-        '/system/settings/zone-models' => ['country','q','status','page','per_page'],
         '/system/settings/contacts' => ['q','status','department','role','page','per_page'],
         '/system/offers/contacts' => ['q','status','department','role','page','per_page'],
         '/system/settings/logging' => ['q','action','entity','date_from','date_to','before_id','per_page'],

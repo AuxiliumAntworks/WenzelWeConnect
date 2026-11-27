@@ -46,6 +46,18 @@ final class CustomerOfferAnalysisService
 
         $pdo = Database::pdo();
         $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
+        // Decision A1 (26.11.2026): in the tenant path only offers of the working tenant within the read rights,
+        // governed by the tenant right "Auswertungen ansehen"; the previous path stays unchanged.
+        $tenantScope = null;
+        $context = \App\Tenancy\TenantCustomerRelation::context($pdo);
+        if (is_array($context)) {
+            $actor = (int)$context['actor'];$tenant = (int)$context['tenant'];
+            if (!(new \App\Tenancy\OfferActionPermissionResolver($pdo))->resolve($actor, $tenant, 'action.offers.analytics.view')->permissionGranted) {
+                http_response_code(403);
+                return 'Keine Berechtigung für Angebotsauswertungen in diesem Mandanten.';
+            }
+            $tenantScope = \App\Tenancy\OfferReadFilter::forUser($actor, $tenant);
+        }
         $customerStmt = $pdo->prepare('SELECT id,name,main_customer_number FROM customers WHERE id=:id');
         $customerStmt->execute([':id' => $customerId]);
         $customer = $customerStmt->fetch(PDO::FETCH_ASSOC);
@@ -55,7 +67,7 @@ final class CustomerOfferAnalysisService
         }
 
         $offersReady = \App\Core\DatabaseSchema::cachedTableExists($pdo, 'offers');
-        $offers = $offersReady ? $this->loadOffers($pdo, $customerId) : [];
+        $offers = $offersReady ? $this->loadOffers($pdo, $customerId, $tenantScope) : [];
         $currentYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
         $years = $this->availableYears($offers, $currentYear);
         $selection = self::selection($_GET, $years, $currentYear);
@@ -136,7 +148,8 @@ final class CustomerOfferAnalysisService
     }
 
     /** @return array<int,array<string,mixed>> */
-    private function loadOffers(PDO $pdo, int $customerId): array
+    /** @param array{where:list<string>,params:array<string,mixed>}|null $tenantScope */
+    private function loadOffers(PDO $pdo, int $customerId, ?array $tenantScope = null): array
     {
         $columns = ['o.id', 'o.status', 'o.offer_date', 'o.created_at'];
         foreach (['sent_at', 'accepted_at', 'rejected_at'] as $column) {
@@ -156,8 +169,18 @@ final class CustomerOfferAnalysisService
         $join = $reasonJoinReady ? ' LEFT JOIN offer_rejection_reasons rr ON rr.id=o.rejection_reason_id' : '';
         $where = 'o.customer_id=:customer_id';
         if (\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'hidden_at')) { $where .= ' AND o.hidden_at IS NULL'; }
+        $params = [':customer_id' => $customerId];
+        if ($tenantScope !== null) {
+            $where .= ' AND '.implode(' AND ', $tenantScope['where']);
+            $params += $tenantScope['params'];
+        }
+        // Nutzerentscheidung 26.11.2026 (gesonderte Korrektur): der bisherige Weg zählt nur Angebote des Bestandsmandanten.
+        elseif (\App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'tenant_id')) {
+            $where .= ' AND (o.tenant_id=:legacy_tenant OR o.tenant_id IS NULL)';
+            $params[':legacy_tenant'] = \App\Tenancy\TenantLegacyOwner::id($pdo);
+        }
         $stmt = $pdo->prepare('SELECT '.implode(',', $columns).' FROM offers o'.$join.' WHERE '.$where.' ORDER BY o.id');
-        $stmt->execute([':customer_id' => $customerId]);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 

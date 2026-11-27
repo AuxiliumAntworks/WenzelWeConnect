@@ -1,0 +1,32 @@
+{
+  "topic": "intermodal-relationen-vv-spalte",
+  "date": "2026-11-25",
+  "request": "„v.v.“ als eigene Spalte in „Mögliche Relationen“",
+  "decisions": "Spalte direkt nach „Relation“, Kopf „v.v.“ (wie andere Köpfe in Großbuchstaben), Zelle „v.v.“ bzw. leer; Spalte und Legende nur, wenn vorkommend; ⇄ in der Relationsspalte bleibt; Textfassung unverändert („… v.v.“ + Legende) – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten, alle PDF-Vorlagen (gemeinsamer Renderer)",
+  "status": "superseded – nicht einzeln hochladen; Renderer ist in intermodal-fixplaetze-ohne-strecke-upload.json enthalten (25.11.2026)",
+  "migration": "keine (offen: Migration 541 online noch nicht ausgeführt)",
+  "order": [
+    "Datei hochladen",
+    "Angebots-PDF öffnen (kein erneutes Speichern nötig)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-relationen-vv-spalte/ (1 Datei = Serverstand per Hash, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_catalog_relations_pdf_test.php: grün (Spalte v.v., entfällt ohne vice versa)",
+    "33 Intermodal-/Baustein-Tests: keine Abweichung zum Ausgangsstand",
+    "Echtes mPDF-PDF lokal erzeugt und angesehen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "d337e4b4f95677a72de22d2d696b36d9e72f5852e2799def3ef2cb73ffb80372"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_catalog_relations_pdf_test.php",
+    "_manual/intermodal-relationen-vv-spalte-upload.json",
+    "_manual/intermodal-moegliche-relationen-pdf.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/intermodal-moegliche-relationen-pdf-20261125/vv-spalte-pdf.png"
+  ]
+}

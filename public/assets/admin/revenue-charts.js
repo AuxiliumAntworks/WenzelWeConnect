@@ -16,10 +16,16 @@
     return Number.isFinite(result) ? result : 0;
   }
 
-  function money(value) {
+  // Kunden-Umsatzreiter im Mandantenweg (26.11.2026): Währung je Diagramm aus config.currency, Standard EUR.
+  function currencyCode(value) {
+    var code = String(value || 'EUR').toUpperCase();
+    return /^[A-Z]{3}$/.test(code) ? code : 'EUR';
+  }
+
+  function money(value, currency) {
     return new Intl.NumberFormat('de-AT', {
       style: 'currency',
-      currency: 'EUR',
+      currency: currencyCode(currency),
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     }).format(number(value));
@@ -195,7 +201,7 @@
         'text-anchor': 'end',
         class: 'wc-chart-axis-label wc-chart-axis-label--y'
       });
-      tickText.textContent = compact(tickValue) + ' €';
+      tickText.textContent = compact(tickValue) + (currencyCode(config.currency) === 'EUR' ? ' €' : ' ' + currencyCode(config.currency));
       grid.appendChild(tickText);
     }
     svg.appendChild(grid);
@@ -241,7 +247,7 @@
         var tooltipData = {
           period: String(label),
           series: itemLabel,
-          value: money(value)
+          value: money(value, config.currency)
         };
         var circle = svgElement('circle', {
           cx: x(index),
@@ -340,7 +346,7 @@
         });
       }
       var title = svgElement('title');
-      title.textContent = item.label + ': ' + money(item.value) + ' · ' + percentage(item.value, total);
+      title.textContent = item.label + ': ' + money(item.value, config.currency) + ' · ' + percentage(item.value, total);
       node.appendChild(title);
       svg.appendChild(node);
       currentAngle += angle;
@@ -351,7 +357,7 @@
       return {
         label: item.label,
         color: item.color,
-        value: money(item.value) + ' · ' + percentage(item.value, total)
+        value: money(item.value, config.currency) + ' · ' + percentage(item.value, total)
       };
     }));
   }

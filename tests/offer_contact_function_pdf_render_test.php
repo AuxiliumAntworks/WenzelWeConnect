@@ -83,7 +83,7 @@ foreach([[true,true],[false,true],[true,false]] as [$introOn,$signatureOn]){
  $before=$contactPdo->queryCount;
  $intro_html=(new App\Tenancy\TenantOfferPdfDocument())->compose($s)['body_html'];
  contactRoleAssert($contactPdo->queryCount===$before,'Tenant live reads');
- $introPart=substr($intro_html,(int)strpos($intro_html,'Zuständige Kontaktperson'),400);
+ $introPart=substr($intro_html,(int)strpos($intro_html,'Kontaktperson für dieses Angebot:'),400);
  contactRoleAssert(str_contains($introPart,'Anna Beispiel'),'Tenant intro name missing');
  contactRoleAssert(str_contains($introPart,'Leitung Disposition')===$introOn,'Tenant intro switch ignored');
  $s['assets']['images']['contacts'][1]=['signature'=>null];

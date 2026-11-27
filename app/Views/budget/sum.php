@@ -73,7 +73,7 @@ echo Ui::alert('Summen-Abteilung ohne eigene Erfassung: Die Werte sind die Summe
                     <td data-label="Budget-Abteilung"><?php if ($visible): ?><a class="wc-budget-name" href="/system/controlling/budget/department?id=<?= (int)$d['id'] ?>&amp;year=<?= (int)$year ?>" title="<?= e($d['number'].' – '.$d['name']) ?>"><strong><?= e($d['number']) ?></strong> <?= e($d['name']) ?></a><?php else: ?><span class="wc-budget-name"><strong><?= e($d['number']) ?></strong> <?= e($d['name']) ?></span><?php endif; ?><div class="w-small w-muted"><?= e(implode(' · ',$meta)) ?></div></td>
                     <td data-label="Status"><?= B::status($d['plan']) ?></td>
                     <td class="wc-budget-num" data-label="Umsatzerlöse"><?= e($t?B::money($t['revenue']['year']):'–') ?></td>
-                    <td class="wc-budget-num" data-label="Aufwendungen"><?= e($t?B::money($t['cost_total']['year']):'–') ?></td>
+                    <?= B::costCell($t) ?>
                     <td class="wc-budget-num" data-label="DB 1"><strong><?= e($t?B::money($t['db1']['year']):'–') ?></strong></td>
                     <td class="wc-budget-num" data-label="Marge"><?= e($t?B::percent($t['margin']['year']):'–') ?></td>
                     <td data-label="Aktion"><?php if ($visible): ?><?= Ui::button($editable?'Bearbeiten':'Ansehen','/system/controlling/budget/department?id='.(int)$d['id'].'&year='.(int)$year,$editable?'primary':'secondary',$editable?'pencil':'eye',['aria-label'=>($editable?'Bearbeiten: ':'Ansehen: ').$d['number'].' '.$d['name']]) ?><?php endif; ?></td>

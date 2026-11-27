@@ -244,9 +244,11 @@ $offerSettingsRouteExpectations = [
     '/system/offers/tariff-matrix' => [OfferSettingsController::class, 'offerScopedFreightNotice', 'offers.tariffs'],
     '/system/settings/matrix-admin' => [OfferSettingsController::class, 'offerScopedFreightNotice', 'offers.tariffs'],
     '/system/offers/matrix-admin' => [OfferSettingsController::class, 'offerScopedFreightNotice', 'offers.tariffs'],
-    '/system/settings/price-adjustments' => [OfferSettingsController::class, 'priceAdjustments', 'offers.price_adjustments'],
-    '/system/offers/price-adjustments' => [OfferSettingsController::class, 'priceAdjustments', 'offers.price_adjustments'],
 ];
+// Nutzerentscheidung 26.11.2026: globale Preiswartung entfernt.
+foreach (['/system/settings/price-adjustments','/system/offers/price-adjustments'] as $removedPath) {
+    foreach (['GET','POST'] as $removedMethod) if (isset($routes[$removedMethod][$removedPath])) throw new RuntimeException('Removed price maintenance route still registered: '.$removedMethod.' '.$removedPath);
+}
 foreach ($offerSettingsRouteExpectations as $path => [$controller, $handler, $access]) {
     foreach (['GET', 'POST'] as $method) {
         $definition = $routes[$method][$path] ?? null;

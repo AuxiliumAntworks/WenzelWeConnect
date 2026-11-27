@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-26",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 12:29–12:49 UTC); produktiv nicht abgenommen",
+  "migration": "keine",
+  "topic": "adressformat-abgang-ziel",
+  "request": "Adresse bei Abgang/Ziel richtig formatieren: „CF Austria GmbH, Tragösser Straße 109, 8600 Bruck an der Mur, Österreich“; nur Ort und Land: „Beerse, Belgien“",
+  "decisions": "Alle Mandanten; überall, wo SpotPriceRequestService::stopLabel verwendet wird (Intermodal-/SPOT-PDF, Preisanfragen/-antworten, Listen, Kurzinfos, Prüfmeldungen); „Ort, Land“ ergibt sich aus leeren Feldern, kein Schalter – Nutzerantworten 26.11.2026",
+  "basis": "Serverstand vor der Änderung per Hash = lokaler Stand (26.11.2026)",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: Intermodal- oder SPOT-PDF mit Abholadresse: „…, PLZ Ort, Land“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-adressformat-abgang-ziel/",
+  "tests": [
+    "spot_stop_address_format_test.php (neu): grün",
+    "80 Tests mit Spot/Intermodal-Bezug: vor/nach identisch bis auf tenant_offer_pdf_intermodal_test (Erwartung auf neues Format angepasst, grün); 7 bereits vorher rot (mail_company_variables, monolith_growth_guard, offer_ltl_price_up_to, php85_resource_runtime, price_request_mail_format, tenant_price_request_access_web, user_phone_variables)",
+    "Intermodal-PDF mit mPDF visuell geprüft; SPOT-PDF und Preisanfrage-Oberflächen nicht visuell geprüft"
+  ],
+  "note": "Historische PDFs/Archive bleiben unverändert; neu erzeugte PDFs und Ansichten zeigen das neue Format. Fehlt das Land, bleibt die bestehende Vorgabe AT.",
+  "upload_files": [
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "fb0c2b44c2f08f68b9511d58382fdf8ffd9e7af640b4603ec518a825f60685fe"
+    }
+  ]
+}

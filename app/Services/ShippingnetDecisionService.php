@@ -167,6 +167,7 @@ final class ShippingnetDecisionService
     }
     public function apply(array $preview,int $actor): array
     {
+        ShippingnetAddressWriteGate::assert();
         if (($preview['expires'] ?? 0)<time()) throw new RuntimeException('Vorschau abgelaufen. Bitte erneut prüfen.');
         $root=(new ShippingnetAddressImportService($this->pdo,$this->sourceDirectory))->root();
         if (is_link($root.'/.companies.lock')) throw new RuntimeException('Ungültige Import-Sperre.');

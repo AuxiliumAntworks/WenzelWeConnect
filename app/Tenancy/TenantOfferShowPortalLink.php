@@ -5,7 +5,7 @@ namespace App\Tenancy;
 use DomainException;
 use PDO;
 
-/** Existing public link when valid; otherwise the authorized link-management entry. */
+/** Existing public link when valid; otherwise unavailable. The former link-management page is gone (decision 25.11.2026). */
 final class TenantOfferShowPortalLink
 {
     public function __construct(private readonly PDO $pdo) {}
@@ -27,8 +27,6 @@ final class TenantOfferShowPortalLink
         $permission = new OfferObjectPermission($this->pdo);
         $canOpen = !empty($rights['customer_link.open'])
             && $permission->permits($actor, $tenant, $id, 'action.offers.customer_link.open');
-        $canManage = !empty($rights['link.send'])
-            && $permission->permits($actor, $tenant, $id, 'action.offers.link.send');
         $offerPortalUrl = '';
         $offerPortalMode = 'unavailable';
         if ($canOpen) {
@@ -45,10 +43,6 @@ final class TenantOfferShowPortalLink
                     }
                 }
             }
-        }
-        if ($offerPortalUrl === '' && $canManage) {
-            $offerPortalUrl = '/system/offers/send-link-mail?id='.$id;
-            $offerPortalMode = 'manage';
         }
         return ['offerPortalReady'=>$offerPortalUrl !== '', 'offerPortalUrl'=>$offerPortalUrl,
             'offerPortalMode'=>$offerPortalMode];

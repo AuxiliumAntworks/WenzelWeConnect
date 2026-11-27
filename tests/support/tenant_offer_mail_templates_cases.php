@@ -32,7 +32,8 @@ foreach(['pdf'=>'default','link'=>'link','internal'=>'internal'] as $mode=>$key)
     repairAssert($result['subjectTemplate']===$activeTemplates['offer_mail_'.$key.'_subject'],'Active subject changed: '.$mode);
     repairAssert($result['bodyTemplate']===$activeTemplates['offer_mail_'.$key.'_body'],'Active body/format changed: '.$mode);
     repairAssert($result['portalVariablesRequired']===($mode==='link'),'Wrong portal requirement: '.$mode);
-    repairAssert($result['portalUrl']===($mode==='link'?$url:null),'Wrong authorized link: '.$mode);
+    // Link mail (25.11.2026): the secure customer link is created when sending; the form keeps the placeholder.
+    repairAssert($result['portalUrl']===($mode==='link'?App\Tenancy\TenantOfferMailMode::PLACEHOLDER:null),'Wrong authorized link: '.$mode);
 }
 repairAssert($databaseState()===$stateBeforeTemplates,'Template preparation wrote data/schema');
 repairAssert(TenantMailTemplateStore::explicitTenant($pdo)===null,'Template tenant leaked');
@@ -46,7 +47,7 @@ $restore = static function(string $action)use($pdo,$w):void{
 $deny('customer_link.open');
 repairAssert($readTemplates('pdf')['portalUrl']===null,'PDF without link requires disclosure');
 repairAssert($readTemplates('internal')['portalUrl']===null,'Internal admin link requires disclosure');
-$fails(fn()=>$readTemplates('link'));
+repairAssert($readTemplates('link')['portalUrl']===App\Tenancy\TenantOfferMailMode::PLACEHOLDER,'Link mail must not disclose an existing link');
 // Both subject and body, all eight public aliases, plain and editor encodings.
 $aliasCount=0;
 foreach(['offer.portal_url','offer_portal_url','offer.url','offer_url'] as $alias)foreach(['{'.$alias.'}','{{'.$alias.'}}'] as $variable){
@@ -83,7 +84,7 @@ $foreign=TenantMailTemplateStore::within($pdo,$w,fn()=>$readTemplates('pdf',3,$g
 repairAssert($foreign['subjectTemplate']==='FOREIGN {offer.number}','Browser/outer tenant replaced explicit record tenant');
 $saveTemplates($g,[]);
 repairAssert($readTemplates('pdf',3,$g,4)['subjectTemplate']==='BASE {offer.number}','Neutral inheritance lost');
-repairAssert($readTemplates('link',3)['portalUrl']===$url,'Sysadmin link without membership blocked');
+repairAssert($readTemplates('link',3)['portalUrl']===App\Tenancy\TenantOfferMailMode::PLACEHOLDER,'Sysadmin link without membership blocked');
 // Before template activation only the legacy owner may read global values.
 $pdo->prepare('INSERT INTO offer_settings VALUES(?,?,1) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['offer_mail_default_subject','LEGACY-WENZEL-ONLY']);
 $pdo->exec('UPDATE mail_template_binding SET is_active=0');
@@ -96,11 +97,11 @@ $pdo->exec("UPDATE users SET status='active' WHERE id=3; DELETE FROM user_roles 
 
 $pdo->exec('UPDATE tenant_offer_public_links SET is_enabled=0');
 $revokedState=$databaseState();
-repairAssert($readTemplates('link')['portalUrl']==='','Revoked token revealed');
+repairAssert($readTemplates('link')['portalUrl']===App\Tenancy\TenantOfferMailMode::PLACEHOLDER,'Revoked token revealed');
 repairAssert($databaseState()===$revokedState,'Revoked token recreated');
 $pdo->exec('UPDATE tenant_offer_public_links SET is_enabled=1');
 $pdo->exec('UPDATE offers SET public_access_token=NULL WHERE id=1');
-$missingState=$databaseState();repairAssert($readTemplates('link')['portalUrl']===''&&$databaseState()===$missingState,'Missing token generated');
+$missingState=$databaseState();repairAssert($readTemplates('link')['portalUrl']===App\Tenancy\TenantOfferMailMode::PLACEHOLDER&&$databaseState()===$missingState,'Missing token generated');
 $pdo->prepare('UPDATE offers SET public_access_token=? WHERE id=1')->execute([$portalToken]);
 $pdo->beginTransaction();try{$readTemplates();throw new RuntimeException('Old transaction accepted');}catch(LogicException){}finally{$pdo->rollBack();}
 $_ENV['APP_ENV']='production';$fails(fn()=>$readTemplates());$_ENV['APP_ENV']='local';

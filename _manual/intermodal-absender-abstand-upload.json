@@ -1,0 +1,25 @@
+{
+  "topic": "intermodal-absender-abstand",
+  "date": "2026-11-26",
+  "request": "Mehr Abstand zwischen Absender und Tabelle",
+  "decisions": "Abstand unter der Absender-Zeile 5 mm (3 mm getestet: wegen Randzusammenfassung in mPDF kaum sichtbar)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Renderer",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-zwischenzeile (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: PDF „Tabelle“ – sichtbarer Abstand zwischen ABSENDER und Tabellenkopf"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-absender-abstand/",
+  "tests": [
+    "intermodal_relation_extension_test.php, tenant_offer_pdf_intermodal_test.php: grün",
+    "mPDF-Ausgabe visuell verglichen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "604dd4a36aa75e127772b01a32503cc80e01467c12928458bae0e098e3f7e727"
+    }
+  ]
+}

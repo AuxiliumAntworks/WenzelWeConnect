@@ -72,7 +72,7 @@ final class CustomerShowService
         $customerRouteCount = (int)($routeCountStmt->fetchColumn() ?: 0);
     } catch (Throwable) {}
 
-    extract($sections->revenue($id,$query,$permissions));
+    extract($sections->revenue($id,$query,$permissions,$state));
     $customerOfferStatusLabels = \App\Services\OfferStatusService::options($pdo);
     $customerOffers = \App\Views\OfferStatusRenderer::rows($customerOffers, $customerOfferStatusLabels, \App\Services\OfferStatusColorService::load($pdo));
     $customerOfferContactsError=(string)($state['customer_offer_contacts_error']??'');
@@ -86,6 +86,7 @@ final class CustomerShowService
     $customerDefaultProcessorOptions = $offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->contactOptions($offerContext['tenant'],'processor'):OfferContactRoleService::options($pdo, 'processor');
     $customerDefaultSalesOptions = $offerContext!==null?(new \App\Tenancy\TenantCustomerRelation($pdo))->contactOptions($offerContext['tenant'],'sales'):OfferContactRoleService::options($pdo, 'sales');
     $customerDefaultContactLabels = OfferContactDefaultService::customerDefaultLabels($pdo, $c);
+    $customerTenantSalesContacts = CustomerTenantSalesContactsService::forCustomer($pdo, $id);
     $customerRegionName = \App\Services\CountryRegionService::name($pdo, (int)($c['region_id'] ?? 0));
     foreach ($addresses as &$address) { $address['region_name'] = \App\Services\CountryRegionService::name($pdo, (int)($address['region_id'] ?? 0)); }
     unset($address);

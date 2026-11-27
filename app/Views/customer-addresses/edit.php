@@ -6,7 +6,7 @@ if (!empty($_SESSION['customer_address_error'])) {
     echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['customer_address_error']).'</div>';
     unset($_SESSION['customer_address_error']);
 }
-echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$customerId.'"><input type="hidden" name="id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Adresstyp</label><select class="uk-select" name="address_type">';
+echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$customerId.'"><input type="hidden" name="id" value="'.(int)$id.'">'.(!empty($sourceAddressId) ? '<input type="hidden" name="source_address" value="'.(int)$sourceAddressId.'">' : '').'<div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Adresstyp</label><select class="uk-select" name="address_type">';
 foreach ($customerAddressTypeLabels as $key => $label) {
     echo '<option value="'.e($key).'"'.selected($addressData['address_type'], $key).'>'.e($label).'</option>';
 }

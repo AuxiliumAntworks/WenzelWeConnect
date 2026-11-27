@@ -1,0 +1,56 @@
+{
+  "topic": "budget-excel-import",
+  "date": "2026-11-23",
+  "request": "Budget: Import über Excel (Vorlage VORLAGE Budget_2026_AL HU-RO-BG_AK.xlsx) auf der Erfassungsseite, Vorschau mit Abweichungen, Übernahme mit „Speichern“",
+  "tenant_scope": "alle Mandanten mit freigeschalteter Budgetplanung (gemeinsamer Code; aktiv nur Wenzel)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Alle 9 Dateien hochladen (routes.php enthält auch die parallele Adresspool-Paket-3-Route; die ist dort ohnehin bereitgestellt)",
+    "Kontrolle: /system/controlling/budget → Abteilung öffnen → Bereich „Excel-Import“ unter der Aktionsleiste; Vorlage hochladen → gelber Vorschauhinweis und Abweichungstabelle; erst „Speichern“ übernimmt"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261123-budget-excel-import/ (6 überschriebene Dateien, Serverstand per Hash = lokaler Stand)",
+  "tests": [
+    "php tests/budget_excel_import_test.php \"_importbeispiele/VORLAGE Budget_2026_AL HU-RO-BG_AK.xlsx\"",
+    "node tests/budget_excel_import_browser_test.cjs (isolierte Webinstanz)",
+    "php tests/budget_planning_mariadb_test.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/BudgetExcelImport.php",
+      "sha256": "25b732754459772ba3b87b7eeec1f7c9a549299dc16105f5e4c647c1720909a6"
+    },
+    {
+      "path": "app/Http/Controller/BudgetController.php",
+      "sha256": "faa292b6eeb00f7ead08e309aa49a6da7dc48bb5a4c9a37047b373d6637af512"
+    },
+    {
+      "path": "app/Services/BudgetPlanService.php",
+      "sha256": "ed7e7ff6cdbf13095b4d7fc789db4e7f734e502ec0e9cec9931ca904e619de33"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "0d48d3c5dbb956facddc93921616e5a4552b42ebfa65abd0aaf5680459007259"
+    },
+    {
+      "path": "app/Views/budget/department.php",
+      "sha256": "96a62ad3471fdc01dd21f41f5f44293eb3b5e6ce882008532afca99c18cd4924"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.js",
+      "sha256": "b995f097e286d28697d270e392942ffe0b895c551b7d3dd98c9837b3987ed713"
+    },
+    {
+      "path": "public/assets/admin/budget-planning.css",
+      "sha256": "37cd16b17361ed812de402f264ba47afc9f8715dcf9f377338f2649bd4370449"
+    },
+    {
+      "path": "tests/budget_excel_import_test.php",
+      "sha256": "568a66b0d55ce8d538b8d2f4557c6fd1d134448ec43b993ccb082a8ef53f92cd"
+    },
+    {
+      "path": "tests/budget_excel_import_browser_test.cjs",
+      "sha256": "1743d1b13ff7642573b8f21b199763169048dfae9079d22f3a1c114b9cbfc9b3"
+    }
+  ]
+}

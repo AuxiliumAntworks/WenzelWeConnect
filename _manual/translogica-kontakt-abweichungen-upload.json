@@ -1,0 +1,134 @@
+{
+  "topic": "translogica-kontakt-abweichungen",
+  "date": "2026-11-20",
+  "status": "hochgeladen (Ist-Prüfung 21.11.2026: Server-Hash aller Laufzeitdateien = lokal), Migration 529 angewendet (Tabelle vorhanden, 0 Einträge); nicht produktiv abgenommen",
+  "request": "Unternehmen immer von TL korrigieren; Ansprechpartner-Abweichungen in Info-Feld mit „Übernehmen / Ablehnen“; TL-synchronisierte Felder bei verknüpften Unternehmen deaktiviert",
+  "tenants": "alle Mandanten (gemeinsamer Code)",
+  "decisions": {
+    "unternehmen": "TL überschreibt immer (Unternehmen, Niederlassungen, Zahlungsziel/Skonto), auch nach Änderung seit dem Vergleich; UID nie",
+    "kontakte": "leere Felder füllen; jede Abweichung eines belegten Felds ins Info-Feld (ersetzt Telefon 2/E-Mail 2/Notiz); Bestand bleibt unverändert",
+    "ablehnen": "gilt, bis sich der TL-Wert ändert",
+    "darstellung": "Karte „Abweichungen aus Translogica“ oberhalb „Person“ auf der Bearbeiten-Seite + Badge „TL-Abweichung“ in der Ansprechpartnerliste des Unternehmens",
+    "rechte": "wer den Ansprechpartner bearbeiten darf (customers.edit + Kundenaktion im Mandanten); Sicht: aktueller Mandant bzw. Grundmandant, aktive Sysadmins alle",
+    "sperre": "Name, Name 2, Straße, PLZ, Ort, Land (Unternehmensformular) und Zahlungsziel/Skonto im Mandanten mit TL-Nummer; verknüpft = aktive TL-Nummer in irgendeinem Mandanten; für alle inkl. Sysadmins, serverseitig"
+  },
+  "migration": "_database/migrations/529_translogica_contact_differences.sql (Inhalt einzeln ausführen, nicht migrate.php migrate; nur neue Tabelle, keine Bestandsdaten)",
+  "order": [
+    "Migration 529 einzeln ausführen (vor dem Code, sonst merkt der Import keine Abweichungen vor)",
+    "alle upload_files hochladen",
+    "Unternehmen mit TL-Nummer öffnen: Felder deaktiviert; Finanzen je Mandant prüfen",
+    "neuen Testlauf, dann Trockenlauf „Unstrittig“/„Ändern“ durchsehen"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/529_translogica_contact_differences.sql",
+      "sha256": "4e9b938447b9d808a8e54b646bdab7945d9e0277227496f15382dc924ccdbb27"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "f9505c34a39696a36777d29b87e81ecddb744ba015aefd6406fb92dcfdd9f114"
+    },
+    {
+      "path": "app/Http/Controller/CustomerContactController.php",
+      "sha256": "8b57e14d5db9016ce8c14a2efe519e8e0036f9a2d661d722992eac7fbd494241"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "349ca8d38a8f5da1696db882175268ca26b77d2cc7a00d7c5be6343318891cc4"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "33ef6c9576d27d5b7c546bc646174c23a972fdae160207928d66b6225aade18d"
+    },
+    {
+      "path": "app/Services/TranslogicaContactDifferences.php",
+      "sha256": "dec0fe617a5a31b6d41340c76e3df3ab378b774086f2c150604fdec8da75314c"
+    },
+    {
+      "path": "app/Services/TranslogicaContactFill.php",
+      "sha256": "b659c27f75fa58743afd5f6e806c1417e2db657baacb42b1ed2263520a7b21d4"
+    },
+    {
+      "path": "app/Services/TranslogicaFieldLock.php",
+      "sha256": "9dc26fa2a2ba4168a8c6f2a5c5605f03d1d2183a543779000efa3b89130d96d0"
+    },
+    {
+      "path": "app/Services/TranslogicaImportWriter.php",
+      "sha256": "9c81bb2bbad7d2656b0563f82fa4fc17a44b427bfed1363f9e571d800a6cea19"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "f4a4c480b31c387f6b0dcdc2e4ab2b5002b1c864fa700418c754e724b7baec8a"
+    },
+    {
+      "path": "app/Views/customer-contacts/edit.php",
+      "sha256": "3b05152923de7b4a93a0b2fbcd96e9f5a5aff9d87b3dc30d37e0bdf93ce92cd6"
+    },
+    {
+      "path": "app/Views/customers/finance.php",
+      "sha256": "84119f8fd0af08a8d12020e8cf78d76bf8601942ccec8306efba63d0a0e60acf"
+    },
+    {
+      "path": "app/Views/customers/form.php",
+      "sha256": "b33607c86c5f9b18b69893c6953f502a27b703ea5739ab4c6797be75cc248c57"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "fe79633722b011cf9c5befb9eaa8c7f443c91fdb8f002a885d9d07439b05e178"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-run.php",
+      "sha256": "774518be825d0c05f549bf265e880fd3439413de6fa800a2f077c4b2fca6eac8"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-detail.php",
+      "sha256": "da06b2d28dfe1113fa627ece1230aa0442e40256029b878341a1dd6309f954cd"
+    },
+    {
+      "path": "public/assets/admin/customer-contact-tl-differences.css",
+      "sha256": "6dd2db5c79d09f458a7dab2478a0e74e63055a90c1305aa7215f18b607c5ae2c"
+    },
+    {
+      "path": "public/assets/admin/customer-contact-tl-differences.js",
+      "sha256": "5d94349eb1f490183d05d33f3b5847c3e1a6afd2e8cf70943115666bdd7911bd"
+    },
+    {
+      "path": "public/assets/admin/customer-payment-terms.js",
+      "sha256": "06d36894fa13200a730b8026a5183380897480eb9b473b3d3b2142e2cb7308e5"
+    }
+  ],
+  "local_only": [
+    "tests/translogica_contact_differences_mariadb_test.php",
+    "tests/translogica_import_mariadb_test.php",
+    "tests/customer_contact_additional_fields_test.php",
+    "tests/tenant_customer_payment_form_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "tests/translogica_vies_spelling_rule_test.php"
+  ],
+  "depends_on": [
+    "translogica-skonto-notiz (hochgeladen, Hashabgleich 20.11.2026)",
+    "translogica-import-paket-e (hochgeladen)"
+  ],
+  "backup": [
+    "../WeConnect-Sicherungen/20261120-translogica-kontakt-abweichungen/"
+  ],
+  "tests": [
+    "tests/translogica_contact_differences_mariadb_test.php (inkl. Gegenprobe)",
+    "tests/translogica_import_mariadb_test.php",
+    "tests/translogica_import_change_mariadb_test.php",
+    "tests/tenant_customer_payment_form_test.php",
+    "tests/customer_invoice_cycle_test.php",
+    "tests/customer_contact_additional_fields_test.php",
+    "tests/translogica_sync_comparison_test.php",
+    "composer check",
+    "router/tenant_route_policy wie Ausgangsstand",
+    "migrate.php migrate --dry-run (isolierte MariaDB)",
+    "Sichtprüfung 320–1440 px (gerenderte Views)"
+  ],
+  "not_checked": [
+    "Zielsystem",
+    "Lauf gegen echte Daten",
+    "Unternehmensseite als Ganzes im Browser (Badge nur als Listenzeile gerendert)"
+  ],
+  "status_vorher": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen"
+}

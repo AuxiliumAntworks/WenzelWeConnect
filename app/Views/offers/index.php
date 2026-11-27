@@ -9,7 +9,7 @@ echo $offerRowViews->render('offers/detail-pane');
 if ($tenantId) {
     // Pilot hint removed for released tenants (user decision 2026-11-03); the tenant badge stays.
     echo \App\Admin\Ui::badge($tenant['name'], 'neutral', 'world');
-    if(!empty($canViewTenantTrash))echo \App\Admin\Ui::button('Papierkorb','/system/offers/trash?tenant='.(int)$tenantId,'secondary','trash');
+    // Nutzerentscheidung W12 (26.11.2026): Papierkorb wie im bisherigen Weg unter „Verwalten“ (siehe unten).
 }
 $mobileListStyleVersion = substr((string)hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/mobile-entity-lists.css'), 0, 16);
 echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v='.e($mobileListStyleVersion).'">';
@@ -36,7 +36,8 @@ if ($approvalScopeActive) {
 }
 $scopeButtons = '';
 $analysisButton = '';
-if (!$tenantId && \App\Auth\Auth::can('offers.analytics')) {
+// Paket C-II-d d2 (decision D7): both report buttons also in the tenant list (tenant scope via TenantOfferReportScope).
+if (\App\Auth\Auth::can('offers.analytics')) {
     $analysisButton = '<a class="uk-button uk-button-default w-offer-list-analysis" href="/system/offers/analysis"><span uk-icon="table"></span> Auswertung</a>';
     $scopeButtons .= '<a class="uk-button uk-button-default" href="/system/offers/statistik"><span uk-icon="ratio"></span> Angebote nach Typ</a>';
 }
@@ -74,7 +75,15 @@ $salesDefaultAction = ((!$tenantId || !empty($canApplyTenantSalesDefaults)) && \
 if (!$tenantId && \App\Services\SalesAssignmentPolicy::canManage()) { $salesDefaultAction .= ' <a class="uk-button uk-button-default" href="/system/sales-assignment-requests">Kundenbetreuer-Änderungsanforderungen</a>'; }
 echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'</nav></div>';
 if (!$tenantId) { echo '<div class="w-offer-list-secondary-actions">'.$analysisButton.'<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions">'.(\App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS) ? '<a class="uk-button uk-button-default" href="/system/offers/trash"><span uk-icon="trash"></span> Papierkorb</a>' : '').'<a class="uk-button uk-button-default" href="/system/settings/offer-numbering">Einstellungen</a>'.$salesDefaultAction.'</div></details></div>'; }
-elseif ($salesDefaultAction !== '') { echo '<div class="w-offer-list-secondary-actions"><details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions">'.$salesDefaultAction.'</div></details></div>'; }
+else {
+    // Nutzerentscheidung W12 (26.11.2026): „Verwalten“ wie im bisherigen Weg, für alle Mandanten, jeweils nur mit Recht bzw.
+    // offenem Ziel: Papierkorb, Einstellungen (mandantenfähige Nummernkreisseite) und Kundenbetreuer-Änderungsanforderungen.
+    $tenantAdminActions = (!empty($canViewTenantTrash) ? '<a class="uk-button uk-button-default" href="/system/offers/trash?tenant='.(int)$tenantId.'"><span uk-icon="trash"></span> Papierkorb</a>' : '')
+        .(\App\Auth\Auth::can('offers.templates') && \App\Http\TenantAreaBoundary::opens('/system/offers/settings') ? '<a class="uk-button uk-button-default" href="/system/offers/settings?tenant='.(int)$tenantId.'">Einstellungen</a>' : '')
+        .$salesDefaultAction
+        .(\App\Services\SalesAssignmentPolicy::canManage() && \App\Http\TenantAreaBoundary::opens('/system/sales-assignment-requests') ? ' <a class="uk-button uk-button-default" href="/system/sales-assignment-requests">Kundenbetreuer-Änderungsanforderungen</a>' : '');
+    if ($analysisButton !== '' || $tenantAdminActions !== '') { echo '<div class="w-offer-list-secondary-actions">'.$analysisButton.($tenantAdminActions !== '' ? '<details class="w-offer-list-admin-actions"><summary class="uk-button uk-button-default"><span uk-icon="settings"></span> Verwalten <span uk-icon="chevron-down"></span></summary><div class="w-actions">'.$tenantAdminActions.'</div></details>' : '').'</div>'; }
+}
 echo '</div></div></details></div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
 echo \App\Views\PaginationRenderer::render($_GET, (string)($_SERVER['REQUEST_URI'] ?? ''), $pagination);
 echo $offerRowViews->render('offers/list-table', ['offers'=>$offers, 'canViewOfferSalesPotential'=>$canViewOfferSalesPotential, 'tenantId'=>$tenantId, 'statusOptions'=>$statusOptions, 'approvalScopeActive'=>$approvalScopeActive, 'returnParam'=>$returnParam]);

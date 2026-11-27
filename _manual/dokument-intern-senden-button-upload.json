@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-26",
+  "topic": "Kundenanschreiben: Button „Intern senden“ auf der Bearbeitungsseite",
+  "status": "uploaded_hash_verified",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "tenant_scope": "alle Mandanten (gemeinsamer Code, Mandanten- und Wenzel-Bestandspfad)",
+  "upload_files": [
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "463eeb5926687f18bd08a7140b2d54e31ac6c5a12a73d42d0b634d1d79406f82"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "92018eafb3a2d73f6766b5a31dc47e21036032e2e084cf117dcf32f0ef29ee0b"
+    },
+    {
+      "path": "app/Http/Controller/TenantCustomerDocumentController.php",
+      "sha256": "2ea872f35c629083b12cc7ec68333677a7394d0dd0e9e9fc854f8ec47f64f694"
+    },
+    {
+      "path": "app/Http/Controller/CustomerDocumentController.php",
+      "sha256": "ef0689d7b045b7cf91bda10fde1e6a26ed100f3ab971f08a0593b38ddd17e9e9"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPages.php",
+      "sha256": "548bbe62fd9c8b77bcbbf93d5834ffca9fcef559a227b91b459285c4ff354de2"
+    }
+  ],
+  "order": [
+    "app/Views/documents/edit.php",
+    "app/Views/documents/show.php",
+    "app/Http/Controller/TenantCustomerDocumentController.php",
+    "app/Http/Controller/CustomerDocumentController.php",
+    "app/Tenancy/TenantCustomerDocumentPages.php"
+  ],
+  "server_before_sha256": {
+    "app/Views/documents/edit.php": "a0e0bb5043d0b1217605b6a96847afcf083cc10ec8b0641d6b0b5897ba80bfdd",
+    "app/Views/documents/show.php": "58bbb5269ee8ac3a750f98c9332a9bc16e7c77ba12ee77908317fd68a65131d6",
+    "app/Http/Controller/TenantCustomerDocumentController.php": "3f5c3fc46127430b03488d68645dfff334376b3619860ecdd98ecc2102917e39",
+    "app/Http/Controller/CustomerDocumentController.php": "47728dcfdc7591b399ba3cbdd763467fae441b7bf637d2d9def94dc26346ca22",
+    "app/Tenancy/TenantCustomerDocumentPages.php": "00466fa4ba5c8a91451a1a9b8f482f66d0edb46e53f4117a5ca81346aea0dded"
+  },
+  "server_checked_at": "2026-11-26",
+  "migration": null,
+  "migration_required": false,
+  "activation_required": false,
+  "backup": "../WeConnect-Sicherungen/20261126-dokument-intern-senden-button/",
+  "documentation_and_tests": [
+    {
+      "path": "tests/tenant_customer_document_completion_http_test.py",
+      "sha256": "46f7f5399fd449491f8d0931603362bf025cdb5686676dda8dd5480168a5878e"
+    },
+    {
+      "path": "_manual/dokument-intern-senden-button.md",
+      "sha256": "c68e7686c1c6af4d6038d51cec27f7b4a836f129599ad056512af0f9bebfc291"
+    }
+  ],
+  "instructions": "Die 5 Dateien hochladen; vorher Serverhashes = server_before_sha256 prüfen. Danach /system/documents/edit?id=42&tenant=1 öffnen: Button „Intern senden“ vor „Speichern“; Klick speichert und springt zum Formular „Intern senden“ auf der Detailseite. Kein SQL.",
+  "uploaded_check": "26.11.2026: Serverhashes der 5 Dateien = Paketstand (Server-mtime 26.11.2026 12:20 MEZ)",
+  "superseded_by": "_manual/dokument-intern-senden-dialog-upload.json"
+}

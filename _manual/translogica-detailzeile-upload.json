@@ -12,7 +12,7 @@
     "akzente": "Akzent-Unterschiede sind keine Abweichung (Nutzer 19.11.2026): TranslogicaViesMatch key/keysEqual/score akzentfrei, Umlaute in beiden Schreibweisen, VatComparisonService unverändert"
   },
   "tenant_scope": "alle Mandanten; kein mandantenspezifischer Code",
-  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "status": "lokal geprüft, hochgeladen (Serverhashes aller Paketdateien = lokal, geprüft 19.11.2026), vom Nutzer produktiv abgenommen 19.11.2026",
   "migration": "keine",
   "depends_on": "_manual/translogica-vies-abgleich-upload.json (inkl. Schwellwert- und VIES-Status-Nachtrag, Migration 520). Die hier gelisteten Dateien enthalten jene Änderungen bereits und dürfen nur gemeinsam mit oder nach diesem Paket hochgeladen werden (Server-Stand 19.11.2026: Schwellwert-Nachtrag nicht hochgeladen, TranslogicaViesThresholds.php fehlt). Zusätzlich seit 19.11.2026 (Übernahme durch Paket ansprechpartner-zusatzfelder): Die geteilten Dateien verwenden TranslogicaContactFill und ContactLanguageCatalog. Deshalb auch _manual/ansprechpartner-zusatzfelder-upload.json gemeinsam oder vorher hochladen (Migration 521 laut dortigem Manifest auch nachträglich möglich).",
   "order": [

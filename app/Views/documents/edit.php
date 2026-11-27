@@ -38,6 +38,9 @@ $selectedOfferLabel = $selectedOffer
                     <?= Ui::button('Letzte Änderung rückgängig', '', 'secondary', 'history', ['type'=>'submit','form'=>'document-version-undo-form','onclick'=>"return confirm('Letzte gespeicherte Änderung wirklich rückgängig machen? Bestehende Freigaben werden zurückgesetzt.');"]) ?>
                 <?php endif; ?>
             <?php endif; ?>
+            <?php if ((int)$document['id'] > 0 && (!isset($documentCanEdit) || $documentCanEdit) && ($documentCanSendInternal ?? true)): ?>
+                <?= Ui::button('Intern senden', '', 'secondary', 'mail', ['type'=>'submit','name'=>'save_action','value'=>'save_internal','title'=>'Entwurf speichern und „Dokument intern senden“ öffnen']) ?>
+            <?php endif; ?>
             <?= Ui::button('Speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save','disabled'=>isset($documentCanEdit)&&!$documentCanEdit]) ?>
             <?= Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close','disabled'=>isset($documentCanEdit)&&!$documentCanEdit]) ?>
             <?= Ui::button('Abbrechen', (int)$document['id'] > 0 ? '/system/documents/show?id='.(int)$document['id'] : '/system/documents', 'secondary') ?>

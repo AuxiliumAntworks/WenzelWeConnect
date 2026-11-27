@@ -82,6 +82,7 @@ echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__ti
 echo '</div><div class="w-offer-action-surface__footer"><div class="w-offer-action-hint"><span uk-icon="info"></span><span>Alle zentralen Kundenaktionen sind hier gebündelt. Der Firmenname bleibt im Seitenkopf.</span></div></div></section>';
 echo '<div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
 $customerAddressCount = 1 + count($addresses); // Hauptadresse aus dem Kundenstamm plus Zusatzadressen.
+echo (new \App\Views\ViewRenderer())->render('customers/source-review', ['customerId' => (int)$id, 'canEdit' => Auth::can('customers.edit')]);
 echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Kundenakt Bereiche"><div class="w-tabs-nav" role="tablist" aria-label="Kundenakt">';
 $customerTabs = [
     ['overview','Übersicht','home',null,'customer-tab-panel-overview'],
@@ -120,8 +121,9 @@ $customerOverviewAddressHtml = ($customerOverviewAddress !== '' || $customerOver
 $customerOverviewRevenue = $customerRevenueReady ? number_format((float)($customerRevenueTotals['revenue'] ?? 0), 0, ',', '.').' EUR' : '—';
 $customerOverviewBookings = $customerRevenueReady ? (int)($customerRevenueTotals['booking_count'] ?? 0).' Buchungen' : 'Umsatzmodul nicht geladen';
 if($offerContext!==null && $customerRevenueReady){
-    $currencyRows=$tenantRevenue['currencies'];
-    $customerOverviewRevenue=count($currencyRows)===1?number_format((float)$currencyRows[0]['revenue'],0,',','.').' '.$currencyRows[0]['currency_code']:(count($currencyRows)>1?'Mehrere Währungen':'—');
+    // Teilpaket 6 (26.11.2026): Mandantenweg je Währung, nie über Währungen summiert (U1).
+    $customerOverviewRevenue=count($customerRevenueBlocks)>1?'Mehrere Währungen':number_format((float)($customerRevenueTotals['revenue'] ?? 0), 0, ',', '.').' '.(string)($customerRevenueBlocks[0]['currency'] ?? 'EUR');
+    $customerOverviewBookings=(int)array_sum(array_map(static fn(array $block): int => (int)($block['totals']['booking_count'] ?? 0), $customerRevenueBlocks)).' Buchungen';
 }
 $customerOverviewRevenueHref = $customerRevenueReady ? '#customer-tab-revenue' : '#customer-tab-overview';
 $customerOverviewTiles = [
@@ -201,6 +203,7 @@ if ($customerLoadSecuringImages) {
 echo '</section>';
 $customerCasNotes = \App\Services\CustomerProfileService::casNotes($c['cas_notes'] ?? '');
 echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Notizen CAS</h3><div class="w-customer-overview-note">'.nl2br(e($customerCasNotes !== '' ? $customerCasNotes : '—')).'</div></section>';
+echo '<section id="customer-tenant-sales-contacts" class="uk-card uk-card-default uk-card-body w-card"><h3>Kundenbetreuer</h3><div class="w-dashboard-list w-customer-system-list">'; foreach((array)($customerTenantSalesContacts ?? []) as $tenantSalesContact) echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e((string)$tenantSalesContact['name']).'</strong>'.((string)$tenantSalesContact['contact'] !== '' ? '<div class="w-small w-muted">'.e((string)$tenantSalesContact['contact']).'</div>' : '').'</div><div class="w-dashboard-list-status"><span class="w-small w-muted">'.e((string)$tenantSalesContact['tenant_name']).'</span></div></div>'; if(empty($customerTenantSalesContacts)) echo '<div class="w-empty">Kein Kundenbetreuer hinterlegt.</div>'; echo '</div></section>';
 echo '</div></div>';
 
 $companyAncestors = $companyHierarchy['ancestors'] ?? [];
@@ -260,19 +263,23 @@ if ($companyOtherRelated) {
 }
 echo '</div>';
 $customerOfferContactsManageLink = Auth::can('offers.blocks')
-    ? '<a class="uk-button uk-button-default uk-button-small" href="/system/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a>'
+    ? ($tenantOpen('/system/settings/contacts')
+        ? '<a class="uk-button uk-button-default uk-button-small" href="/system/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a>'
+        : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="users"></span> Ansprechpartner verwalten</button>')
     : '';
 echo '<div id="customer-offer-contact-defaults" class="uk-card uk-card-default uk-card-body w-card w-tab-panel uk-margin-top" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Zuständigkeit Angebote</h3><div class="w-small w-muted">Vordefinierter Innendienst und Kundenbetreuer für neue Angebote dieses Kunden.</div></div>'.$customerOfferContactsManageLink.'</div><div class="uk-margin-small-top">'.(new \App\Views\ViewRenderer())->render('offers/contact/customer-default-cards', ['labels'=>$customerDefaultContactLabels]).'</div>';
 if ($customerOfferContactsError!=='') { echo '<div class="uk-alert-danger" uk-alert>'.e($customerOfferContactsError).'</div>'; }
-if (Auth::can('customers.edit') && $offerContext!==null) echo \App\Admin\Ui::button('Betreuung bearbeiten','/system/customers/edit?'.http_build_query(['id'=>$id,'tenant'=>$offerContext['tenant']]),'secondary','pencil');
-if (Auth::can('customers.edit') && $offerContext===null) {
+// Paket B-II-b Kundenansichten, Teilpaket 4 (26.11.2026): Zuständigkeit in beiden Wegen direkt auf der Seite; im
+// Mandantenweg speichert derselbe Einstieg die Mandantenwerte (TenantCustomerOfferContacts), Anfrage mit Mandant.
+$customerOfferContactsTenantSuffix = $offerContext!==null ? '&amp;tenant='.(int)$offerContext['tenant'] : '';
+if (Auth::can('customers.edit')) {
     echo '<form method="post" action="/system/customers/default-offer-contacts" class="uk-margin-top"><input type="hidden" name="_csrf" value="'.e(csrf_token()).'"><input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
     foreach (\App\Services\PersonNameService::forList($customerDefaultProcessorOptions) as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
     echo '</select></div>';
     echo '<div class="uk-width-1-2@m"><label>Kundenbetreuer Standard</label>'.'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Kundenbetreuer</option>';
     foreach (\App\Services\PersonNameService::forList($customerDefaultSalesOptions) as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
-    echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/system/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
+    echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/system/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.$customerOfferContactsTenantSuffix.'">Änderung anfordern</a></div>' : '').'</div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
 }
 echo '</div>';
 $customerPaymentNetDays = (($c['payment_terms_days'] ?? '') !== '' && ($c['payment_terms_days'] ?? null) !== null) ? (int)$c['payment_terms_days'] : null;
@@ -392,8 +399,20 @@ return false;
 })();
 </script>';
 echo '<div id="customer-tab-panel-contacts" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="contacts" role="tabpanel" aria-labelledby="customer-tab-button-contacts" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Ansprechpartner</h3><div class="w-small w-muted">Alle dem Unternehmen zugeordneten Ansprechpartner und Kontaktkanäle.</div></div><a class="uk-button uk-button-small w-primary" href="/system/customer-contact/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Ansprechpartner anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Name</th><th>Funktion</th><th>Kontakt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+// Badge „TL-Abweichung“ (Nutzerentscheidung 20.11.2026): offene, noch bestehende Abweichungen aus Translogica der sichtbaren Mandanten.
+$contactTlDifferenceCounts = [];
+try {
+    $contactTlDifferenceService = new \App\Services\TranslogicaContactDifferences(\App\Core\Database::pdo());
+    if ($contacts !== [] && $contactTlDifferenceService->available()) {
+        $contactTlDifferenceCounts = $contactTlDifferenceService->openCounts((int)$id, $contacts, $contactTlDifferenceService->visibleTenants((int)\current_user_id()));
+    }
+} catch (\Throwable $contactTlDifferenceError) {
+    error_log('Translogica contact difference badge failed for customer '.(int)$id.': '.$contactTlDifferenceError->getMessage());
+}
 foreach(\App\Services\PersonNameService::forList($contacts) as $r) {
     $primaryContactBadge=(new \App\Views\ViewRenderer())->render('customer-contacts/primary-badge', ['contact'=>$r]).(\App\Services\CustomerContactFunctionMailbox::is($r) ? '<span class="w-contact-role">Funktionspostfach</span>' : '');
+    $contactTlDifferenceCount = (int)($contactTlDifferenceCounts[(int)($r['id'] ?? 0)] ?? 0);
+    if ($contactTlDifferenceCount > 0) $primaryContactBadge .= '<span style="white-space:nowrap" title="'.e($contactTlDifferenceCount === 1 ? '1 offene Abweichung aus Translogica' : $contactTlDifferenceCount.' offene Abweichungen aus Translogica').'">'.\App\Admin\Ui::badge('TL-Abweichung', 'warning').'</span>';
     $contactStatus = strtolower(trim((string)($r['status'] ?? 'active')));
     $contactIsInactive = $contactStatus === 'inactive';
     $contactName = \App\Services\PersonNameService::listLabel($r);
@@ -407,12 +426,34 @@ foreach(\App\Services\PersonNameService::forList($contacts) as $r) {
     echo '<tr id="customer-contact-'.(int)$r['id'].'" class="wc-customer-contact-overview-row'.($contactIsInactive ? ' is-inactive' : '').'"><td><div class="w-contact-name-row"><strong>'.e($contactName !== '' ? $contactName : 'Ansprechpartner').'</strong>'.$primaryContactBadge.($contactIsInactive ? '<span class="w-contact-status is-inactive">Inaktiv</span>' : '').'</div>'.(!empty($r['department'])?'<div class="w-small w-muted">'.e((string)$r['department']).'</div>':'').($contactBranch!==''?'<div class="w-small w-muted"><span uk-icon="location; ratio: .7"></span> '.e($contactBranch).'</div>':'').'</td><td>'.e((string)($r['position'] ?: '—')).'</td><td>'.($contactChannels ? implode('<br>',$contactChannels) : '<span class="w-muted">—</span>').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="/system/customer-contact/edit?customer_id='.$id.'&id='.(int)$r['id'].'" aria-label="Ansprechpartner bearbeiten" title="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a><form method="post" action="/system/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.$id.'"><input type="hidden" name="return_to" value="customer"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form></div></td></tr>';
 }
 if(!$contacts) echo '<tr><td colspan="4"><div class="w-empty">Noch keine Ansprechpartner vorhanden.</div></td></tr>';
-echo '</tbody></table></div></div>';
+echo '</tbody></table></div>';
+// Systemadressen/-ansprechpartner aus dem Adresspool (Paket 3, Designfreigabe 23.11.2026): Blöcke unter den bestehenden Tabellen.
+$sourcePoolAddresses = ['total' => 0];
+$sourcePoolContacts = ['total' => 0];
+$sourcePoolShowAll = (string)($_GET['source_all'] ?? '');
+try {
+    $sourcePoolLinks = new \App\Services\CustomerSourceLinks(\App\Core\Database::pdo());
+    if ($sourcePoolLinks->ready()) {
+        $sourcePoolTenants = $sourcePoolLinks->visibleTenants((int)\current_user_id());
+        $sourcePoolAddresses = $sourcePoolLinks->addressesFor((int)$id, $c, $addresses, $sourcePoolTenants, Auth::can('revenue.view'), $sourcePoolShowAll === 'addresses');
+        $sourcePoolContacts = $sourcePoolLinks->contactsFor((int)$id, $contacts, $sourcePoolTenants, $sourcePoolShowAll === 'contacts');
+    }
+} catch (\Throwable $sourcePoolError) {
+    error_log('Customer source pool failed for customer '.(int)$id.': '.$sourcePoolError->getMessage());
+}
+if ($sourcePoolAddresses['total'] > 0 || $sourcePoolContacts['total'] > 0) {
+    echo '<link rel="stylesheet" href="/assets/admin/customer-source-pool.css?v='.e(substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/customer-source-pool.css'), 0, 12)).'">';
+}
+echo (new \App\Views\ViewRenderer())->render('customers/source-contacts', ['customerId' => (int)$id, 'pool' => $sourcePoolContacts, 'canEdit' => Auth::can('customers.edit'), 'showAll' => $sourcePoolShowAll === 'contacts']);
+echo '</div>';
 
 $customerAddressTypeLabels = \App\Services\CustomerAddressService::typeLabels();
 $mainAddressQualityReason = trim((string)($c['address_quality_reason'] ?? ''));
 $mainAddressQualityHtml = trim((string)($c['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($mainAddressQualityReason !== '' ? $mainAddressQualityReason : 'Diese Hauptadresse ist als pruefpflichtig markiert.')).'</div>' : '';
-echo '<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Adressen</h3>'.($tenantOpen('/system/tools/address-map') ? '<a class="wc-button wc-button--secondary wc-button--small" href="/system/tools/address-map?customer_id='.$id.'">Adresskarten</a>' : '<button class="wc-button wc-button--secondary wc-button--small" type="button" disabled title="'.$tenantClosed.'">Adresskarten</button>').'<div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Kundennummern.</div></div><a class="uk-button uk-button-small w-primary" href="/system/customer-address/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Adresse anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+echo '<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Adressen</h3>'.($tenantOpen('/system/tools/address-map') ? '<a class="wc-button wc-button--secondary wc-button--small" href="/system/tools/address-map?customer_id='.$id.'">Adresskarten</a>' : '<button class="wc-button wc-button--secondary wc-button--small" type="button" disabled title="'.$tenantClosed.'">Adresskarten</button>').'<div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Kundennummern.</div></div><a class="uk-button uk-button-small w-primary" href="/system/customer-address/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Adresse anlegen</a></div>';
+// Hinweise Hauptadresse ↔ Translogica/VIES (Adresspool Paket 4b, Darstellung freigegeben mit Entwurf Paket 3).
+echo (new \App\Views\ViewRenderer())->render('customers/source-hints', ['customerId' => (int)$id, 'customer' => $c, 'tlMainDiffers' => $sourcePoolAddresses['tl_main_differs'] ?? [], 'canEdit' => Auth::can('customers.edit')]);
+echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
 $mainCustomerNameHtml = e((string)($c['name'] ?? '')).(!empty($c['name_addition']) ? '<br>'.e((string)$c['name_addition']) : '');
 $mainCustomerStreetHtml = implode('<br>', array_map(static fn(string $line): string => e($line), array_values(array_filter([
     trim((string)($c['street'] ?? '')),
@@ -433,31 +474,34 @@ foreach($addresses as $r) {
     echo '</div></td></tr>';
 }
 if(!$addresses) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Zusatzadressen vorhanden.</div></td></tr>';
-echo '</tbody></table></div></div>';
+echo '</tbody></table></div>';
+echo (new \App\Views\ViewRenderer())->render('customers/source-addresses', ['customerId' => (int)$id, 'pool' => $sourcePoolAddresses, 'canEdit' => Auth::can('customers.edit'), 'showAll' => $sourcePoolShowAll === 'addresses']);
+echo '</div>';
 
 echo $customerRoutesHtml;
 
 $customerOfferStatusOptions = $customerOfferStatusLabels;
-echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-offer-total="'.(int)$customerOfferCount.'" data-total="'.(int)$customerCommercialCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Angebote &amp; Ausschreibungen</h3><div class="w-small w-muted">Kommerzielle Vorgänge dieses Unternehmens mit direktem Zugriff auf Angebote und Ausschreibungen.</div></div>'.($offerContext===null && Auth::can('offers.analytics') ? ''.($tenantOpen('/system/customers/offer-analysis') ? '<a class="wc-button wc-button--secondary" href="/system/customers/offer-analysis?customer_id='.$id.'"><span uk-icon="grid"></span> Auswertung</a>' : '<button class="wc-button wc-button--secondary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="grid"></span> Auswertung</button>').'' : '').'</div>';
-if ($offerContext!==null) {
-    require __DIR__.'/tenant-offers.php';
-} elseif ($customerOffers) {
+echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-offer-total="'.(int)$customerOfferCount.'" data-total="'.(int)$customerCommercialCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Angebote &amp; Ausschreibungen</h3><div class="w-small w-muted">Kommerzielle Vorgänge dieses Unternehmens mit direktem Zugriff auf Angebote und Ausschreibungen.</div></div>'.(!empty($customerOfferRights['analytics']) ? ''.($tenantOpen('/system/customers/offer-analysis') ? '<a class="wc-button wc-button--secondary" href="/system/customers/offer-analysis?customer_id='.$id.'"><span uk-icon="grid"></span> Auswertung</a>' : '<button class="wc-button wc-button--secondary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="grid"></span> Auswertung</button>').'' : '').'</div>';
+// Paket B-II-b Kundenansichten (Entscheidung 26.11.2026): Bestands- und Mandantenweg mit derselben Darstellung;
+// Daten und Rechte im Mandantenweg mandantenbezogen (CustomerDetailSections::offers).
+if ($customerOffers) {
     echo '<div class="w-actionbar w-offers-actionbar uk-margin-top"><div class="w-filter-grid"><div><label for="customerOfferLiveSearch">Livesuche</label><input class="uk-input" id="customerOfferLiveSearch" type="search" autocomplete="off" placeholder="Angebotsnummer, Titel, Projekt, Status"></div><div><label for="customerOfferStatusFilter">Status</label><select class="uk-select" id="customerOfferStatusFilter"><option value="">Alle Stati</option>';
     foreach ($customerOfferStatusOptions as $offerStatusCode=>$offerStatusLabel) { echo '<option value="'.e($offerStatusCode).'">'.e($offerStatusLabel).'</option>'; }
     echo '</select></div><div><label for="customerOfferCompanyFilter">Anbietendes Unternehmen</label><select class="uk-select" id="customerOfferCompanyFilter"><option value="">Alle Unternehmen</option>';
     foreach($customerOfferCompanies as $companyId=>$companyName)echo '<option value="'.(int)$companyId.'">'.e($companyName).'</option>';
-    echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="refresh"></span> Zurücksetzen</button></div></div><div class="w-actions">'.($tenantOpen('/system/offers') ? '<a class="uk-button uk-button-default" href="/system/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a>' : '<button class="uk-button uk-button-default" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="list"></span> In Angebotsliste öffnen</button>').''.($tenantOpen('/system/offers/create') ? '<a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a>' : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Angebot anlegen</button>').'</div></div><div class="w-muted w-small uk-margin-small-bottom" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</div>';
+    echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="refresh"></span> Zurücksetzen</button></div></div><div class="w-actions">'.($tenantOpen('/system/offers') ? '<a class="uk-button uk-button-default" href="/system/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a>' : '<button class="uk-button uk-button-default" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="list"></span> In Angebotsliste öffnen</button>').''.($tenantOpen('/system/offers/create') ? (!empty($customerOfferRights['create']) ? '<a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a>' : '') : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Angebot anlegen</button>').'</div></div><div class="w-muted w-small uk-margin-small-bottom" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</div>';
     // Gemeinsamer Tabellenbaustein mit /system/offers (Nutzerauftrag 04.11.2026); nur der Kundenname entfällt.
-    echo (new \App\Views\ViewRenderer())->render('offers/list-table-assets').(new \App\Views\ViewRenderer())->render('offers/list-table', ['offers'=>$customerOffers, 'canViewOfferSalesPotential'=>!empty($customerCanViewOfferSalesPotential), 'tenantId'=>0, 'statusOptions'=>$customerOfferStatusLabels, 'showCustomer'=>false, 'rowIdPrefix'=>'customer-offer-', 'rowClass'=>'w-customer-offer-row']);
+    echo (new \App\Views\ViewRenderer())->render('offers/list-table-assets').(new \App\Views\ViewRenderer())->render('offers/list-table', ['offers'=>$customerOffers, 'canViewOfferSalesPotential'=>!empty($customerCanViewOfferSalesPotential), 'tenantId'=>$offerContext!==null ? (int)$offerContext['tenant'] : 0, 'statusOptions'=>$customerOfferStatusLabels, 'showCustomer'=>false, 'rowIdPrefix'=>'customer-offer-', 'rowClass'=>'w-customer-offer-row']);
     echo '<div class="w-empty uk-margin-small-top" id="customerOfferNoMatches" hidden>Keine passenden Angebote gefunden.</div>';
 } else {
-    echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch kein Angebot vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Lege das erste Angebot direkt mit diesem Unternehmen als Kunde an.</div></div>'.($tenantOpen('/system/offers/create') ? '<a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a>' : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Angebot anlegen</button>').'</div>';
+    echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch kein Angebot vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Lege das erste Angebot direkt mit diesem Unternehmen als Kunde an.</div></div>'.($tenantOpen('/system/offers/create') ? (!empty($customerOfferRights['create']) ? '<a class="uk-button w-primary" href="/system/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a>' : '') : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Angebot anlegen</button>').'</div>';
 }
-if (!empty($customerTendersVisible) && $offerContext!==null) {
-    require __DIR__.'/tenant-tenders.php';
-} elseif (!empty($customerTendersVisible)) {
+// Paket B-II-b Kundenansichten, Teilpaket 2 (26.11.2026): Bestands- und Mandantenweg mit derselben Darstellung; Daten und
+// Schreibrecht im Mandantenweg mandantenbezogen (CustomerDetailSections::tenders), Detail-/Bearbeiten-Links mit Mandant.
+if (!empty($customerTendersVisible)) {
     $customerTenderStatusLabels = \App\Services\TenderCatalogService::statuses(false);
-    echo '<hr class="uk-margin-large-top uk-margin-medium-bottom"><div class="w-actionbar"><div><h3 class="uk-margin-remove">Ausschreibungen</h3><div class="w-small w-muted uk-margin-small-top">Ausschreibungen dieses Unternehmens, nach Einreichfrist und letzter Änderung gereiht.</div></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/tenders?customer_id='.$id.'"><span uk-icon="list"></span> In Ausschreibungsliste öffnen</a>'.(Auth::can('tenders.edit') ? '<a class="uk-button w-primary" href="/system/tenders/create?customer_id='.$id.'"><span uk-icon="plus"></span> Ausschreibung anlegen</a>' : '').'</div></div>';
+    $customerTenderSuffix = $offerContext!==null ? '&tenant='.(int)$offerContext['tenant'] : '';
+    echo '<hr class="uk-margin-large-top uk-margin-medium-bottom"><div class="w-actionbar"><div><h3 class="uk-margin-remove">Ausschreibungen</h3><div class="w-small w-muted uk-margin-small-top">Ausschreibungen dieses Unternehmens, nach Einreichfrist und letzter Änderung gereiht.</div></div><div class="w-actions">'.($tenantOpen('/system/tenders') ? '<a class="uk-button uk-button-default" href="/system/tenders?customer_id='.$id.'"><span uk-icon="list"></span> In Ausschreibungsliste öffnen</a>' : '<button class="uk-button uk-button-default" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="list"></span> In Ausschreibungsliste öffnen</button>').(!empty($customerTenderCanWrite) ? ($tenantOpen('/system/tenders/create') ? '<a class="uk-button w-primary" href="/system/tenders/create?customer_id='.$id.'"><span uk-icon="plus"></span> Ausschreibung anlegen</a>' : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Ausschreibung anlegen</button>') : '').'</div></div>';
     if ($customerTenders) {
         $customerTenderFinalStatuses = \App\Services\TenderCatalogService::finalStatuses();
         echo '<div class="w-muted w-small uk-margin-small-bottom">'.count($customerTenders).' von '.$customerTenderCount.' Ausschreibungen geladen</div><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Ausschreibung</th><th>Verantwortlich</th><th>Priorität</th><th>Einreichfrist</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
@@ -470,18 +514,18 @@ if (!empty($customerTendersVisible) && $offerContext!==null) {
                 $deadlineTs = strtotime((string)$tenderRow['submission_deadline']);
                 $deadlineClass = $deadlineTs < time() ? ' uk-text-danger' : ($deadlineTs < strtotime('+7 days') ? ' uk-text-warning' : '');
             }
-            echo '<tr><td><strong>'.\App\Views\TextDisplay::truncated((string)($tenderRow['title'] ?? 'Ausschreibung #'.(int)$tenderRow['id'])).'</strong><div class="w-small w-muted">Ausschreibung #'.(int)$tenderRow['id'].'</div></td><td>'.e((string)(($tenderRow['processor_name'] ?? '') ?: ($tenderRow['owner_name'] ?? '') ?: '—')).'</td><td>'.e(\App\Services\TenderCatalogService::priorityLabel((string)($tenderRow['priority_code'] ?? 'normal'))).'</td><td class="'.trim($deadlineClass).'">'.e($tenderDeadline).'</td><td><span class="uk-label w-badge-inactive">'.e($tenderStatusLabel).'</span></td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/system/tenders/show?id='.(int)$tenderRow['id'].'">Details</a>'.(Auth::can('tenders.edit') ? '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/tenders/edit?id='.(int)$tenderRow['id'].'" title="Ausschreibung bearbeiten" aria-label="Ausschreibung bearbeiten"><span uk-icon="pencil"></span></a>' : '').'</div></td></tr>';
+            echo '<tr><td><strong>'.\App\Views\TextDisplay::truncated((string)($tenderRow['title'] ?? 'Ausschreibung #'.(int)$tenderRow['id'])).'</strong><div class="w-small w-muted">Ausschreibung #'.(int)$tenderRow['id'].'</div></td><td>'.e((string)(($tenderRow['processor_name'] ?? '') ?: ($tenderRow['owner_name'] ?? '') ?: '—')).'</td><td>'.e(\App\Services\TenderCatalogService::priorityLabel((string)($tenderRow['priority_code'] ?? 'normal'))).'</td><td class="'.trim($deadlineClass).'">'.e($tenderDeadline).'</td><td><span class="uk-label w-badge-inactive">'.e($tenderStatusLabel).'</span></td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/system/tenders/show?id='.(int)$tenderRow['id'].$customerTenderSuffix.'">Details</a>'.(!empty($customerTenderCanWrite) ? '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/system/tenders/edit?id='.(int)$tenderRow['id'].$customerTenderSuffix.'" title="Ausschreibung bearbeiten" aria-label="Ausschreibung bearbeiten"><span uk-icon="pencil"></span></a>' : '').'</div></td></tr>';
         }
         echo '</tbody></table></div>';
     } else {
-        echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch keine Ausschreibung vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Ausschreibungen werden hier gemeinsam mit den Angeboten dargestellt.</div></div>'.(Auth::can('tenders.edit') ? '<a class="uk-button w-primary" href="/system/tenders/create?customer_id='.$id.'"><span uk-icon="plus"></span> Ausschreibung anlegen</a>' : '').'</div>';
+        echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch keine Ausschreibung vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Ausschreibungen werden hier gemeinsam mit den Angeboten dargestellt.</div></div>'.(!empty($customerTenderCanWrite) ? ($tenantOpen('/system/tenders/create') ? '<a class="uk-button w-primary" href="/system/tenders/create?customer_id='.$id.'"><span uk-icon="plus"></span> Ausschreibung anlegen</a>' : '<button class="uk-button w-primary" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Ausschreibung anlegen</button>') : '').'</div>';
     }
 }
 echo '</div>';
 
 if($offerContext!==null && empty($customerDocumentTenantMode)){require __DIR__.'/tenant-documents.php';}else{
 echo '<div id="customer-tab-panel-documents" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerDocumentCount.'" data-customer-tab-panel="documents" role="tabpanel" aria-labelledby="customer-tab-button-documents" hidden>';
-echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Dokumente</h3><div class="w-small w-muted">Anschreiben, hochgeladene Dokumente und gespeicherte Adresskarten dieses Unternehmens.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/system/documents?customer_id='.(int)$id.'"><span uk-icon="folder"></span> Alle Dokumente</a>'.(($canCreateCustomerDocument ?? Auth::can('customers.edit')) ? '<a class="uk-button w-primary uk-button-small" href="/system/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Neues Anschreiben</a>' : '').'</div></div>';
+echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Dokumente</h3><div class="w-small w-muted">Anschreiben, hochgeladene Dokumente und gespeicherte Adresskarten dieses Unternehmens.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px">'.($tenantOpen('/system/documents') ? '<a class="uk-button uk-button-default uk-button-small" href="/system/documents?customer_id='.(int)$id.'"><span uk-icon="folder"></span> Alle Dokumente</a>' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="folder"></span> Alle Dokumente</button>').(($canCreateCustomerDocument ?? Auth::can('customers.edit')) ? ($tenantOpen('/system/documents/edit') ? '<a class="uk-button w-primary uk-button-small" href="/system/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Neues Anschreiben</a>' : '<button class="uk-button w-primary uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Neues Anschreiben</button>') : '').'</div></div>';
 require __DIR__.'/address-maps.php';
 if (!$customerDocumentsReady) {
     echo '<div class="uk-alert-warning uk-margin-top" uk-alert>'.(!empty($customerDocumentUnavailableMessage)
@@ -516,139 +560,13 @@ echo '</div>';
 
 }
 echo $customerTenderOriginalsPanel ?? '';
-if($customerRevenueReady && $offerContext!==null){require __DIR__.'/tenant-revenue.php';}elseif ($customerRevenueReady) {
-    $revMoney = static fn(float $value): string => number_format($value, 2, ',', '.') . ' €';
-    $revPercent = static fn(mixed $value): string => $value === null || $value === '' ? '—' : number_format((float)$value, 2, ',', '.') . ' %';
-    $companyRevenue = (float)($customerRevenueTotals['revenue'] ?? 0);
-    $companyMargin = (float)($customerRevenueTotals['contribution_margin'] ?? 0);
-    $companyMarginPercent = $companyRevenue != 0.0 ? $companyMargin / $companyRevenue * 100 : null;
-    $groupRevenue = (float)($customerGroupRevenueTotals['revenue'] ?? 0);
-    $groupMargin = (float)($customerGroupRevenueTotals['contribution_margin'] ?? 0);
-    $groupMarginPercent = $groupRevenue != 0.0 ? $groupMargin / $groupRevenue * 100 : null;
-    $companyRevenueUrl = '/system/revenue?'.http_build_query(['period'=>'custom','from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_id'=>$id]);
-    $groupRevenueUrl = '/system/revenue?'.http_build_query(['period'=>'custom','from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'group_customer_id'=>$id]);
-    $bookingsRevenueUrl = '/system/revenue/bookings?'.http_build_query(['period'=>'custom','from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_id'=>$id]);
-    $revenueExternalManageLink = Auth::can('revenue.manage') ? '<a class="uk-button uk-button-default uk-button-small" href="/system/revenue/customer-mappings?customer_id='.(int)$id.'"><span uk-icon="link"></span> Externe Nummern</a>' : '';
+// Paket B-II-b Kundenansichten, Teilpaket 6 (26.11.2026): Umsatz-Reiter in beiden Wegen über dieselbe Ansicht.
+if ($customerRevenueReady) { require __DIR__.'/revenue.php'; }
 
-    $chartSettings = Layout::settings();
-    $chartColor = static function (mixed $value, string $fallback): string {
-        $candidate = strtoupper(trim((string)$value));
-        return preg_match('/^#[0-9A-F]{6}$/', $candidate) ? $candidate : $fallback;
-    };
-    $chartRevenueColor = $chartColor($chartSettings['chart_revenue_color'] ?? '', '#82BC21');
-    $chartMarginColor = $chartColor($chartSettings['chart_margin_color'] ?? '', '#111429');
-    $chartTeamDefaults = ['#82BC21','#111429','#2F6FA3','#E7A73D','#8B5FBF','#2A9D8F','#D96C6C','#65758B'];
-    $chartTeamPalette = [];
-    foreach ($chartTeamDefaults as $chartTeamIndex => $chartTeamFallback) {
-        $chartTeamPalette[] = $chartColor($chartSettings['chart_team_color_'.($chartTeamIndex + 1)] ?? '', $chartTeamFallback);
-    }
-
-    $customerChartSeries = RevenueReportingService::adaptiveChartSeries(
-        $customerRevenueByMonth,
-        (string)$customerRevenueRange['from'],
-        (string)$customerRevenueRange['to']
-    );
-    $customerChartGranularityLabel = (string)($customerChartSeries['granularity_label'] ?? 'Monatliche');
-    $revenueLineChart = [
-        'labels'=>$customerChartSeries['labels'] ?? [],
-        'series'=>[
-            ['label'=>'Umsatz','color'=>$chartRevenueColor,'values'=>$customerChartSeries['revenue'] ?? []],
-            ['label'=>'Deckungsbeitrag','color'=>$chartMarginColor,'values'=>$customerChartSeries['margin'] ?? []],
-        ],
-        'currency'=>'EUR',
-        'granularity'=>$customerChartSeries['granularity'] ?? 'month',
-    ];
-
-    $teamRowsPositive = [];
-    $teamRowsNonPositive = false;
-    foreach ($customerRevenueByTeam as $teamRow) {
-        $teamValue = round((float)($teamRow['revenue'] ?? 0), 2);
-        if ($teamValue <= 0) {
-            if ($teamValue < 0) { $teamRowsNonPositive = true; }
-            continue;
-        }
-        $teamLabel = trim((string)($teamRow['group_key'] ?? ''));
-        if ($teamLabel === '' || $teamLabel === '—') { $teamLabel = 'Ohne Team'; }
-        $teamRowsPositive[] = ['label'=>$teamLabel,'value'=>$teamValue];
-    }
-    if (count($teamRowsPositive) > 8) {
-        $teamOtherRows = array_splice($teamRowsPositive, 7);
-        $teamOtherValue = array_sum(array_column($teamOtherRows, 'value'));
-        $teamRowsPositive[] = ['label'=>'Sonstige','value'=>round((float)$teamOtherValue, 2)];
-    }
-    $teamPieItems = [];
-    foreach ($teamRowsPositive as $teamIndex => $teamRow) {
-        $teamPieItems[] = [
-            'label'=>(string)$teamRow['label'],
-            'value'=>(float)$teamRow['value'],
-            'color'=>$chartTeamPalette[$teamIndex % count($chartTeamPalette)],
-        ];
-    }
-    $teamPieChart = ['items'=>$teamPieItems,'currency'=>'EUR'];
-    $lineChartJson = json_encode($revenueLineChart, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '{}';
-    $pieChartJson = json_encode($teamPieChart, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '{}';
-
-    echo '<div id="customer-tab-panel-revenue" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="revenue" role="tabpanel" aria-labelledby="customer-tab-button-revenue" hidden>';
-    echo '<div class="wc-revenue-panel-header"><div><h3 class="uk-margin-remove">Umsätze & Deckungsbeiträge</h3><div class="w-small w-muted">'.e($customerRevenuePeriodSentence).' · Shipping.net und Translogica getrennt sowie kumuliert.</div></div><div class="wc-revenue-panel-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($companyRevenueUrl).'"><span uk-icon="database"></span> Unternehmensauswertung</a><a class="uk-button uk-button-default uk-button-small" href="'.e($groupRevenueUrl).'"><span uk-icon="users"></span> Konzernauswertung</a><a class="uk-button w-primary uk-button-small" href="'.e($bookingsRevenueUrl).'"><span uk-icon="list"></span> Buchungen</a>'.$revenueExternalManageLink.'</div></div>';
-    echo '<div class="wc-revenue-year-filter uk-margin-top" aria-label="Umsatzzeitraum auswählen"><span class="wc-revenue-year-filter__label">Zeitraum</span><div class="wc-revenue-year-filter__buttons">';
-    $totalActive = $customerRevenueIsTotal;
-    $totalUrl = '/system/customers/show?'.http_build_query(['id'=>$id,'revenue_year'=>'all']).'#customer-tab-revenue';
-    echo '<a class="wc-revenue-year-button'.($totalActive?' is-active':'').'" href="'.e($totalUrl).'"'.($totalActive?' aria-current="page"':'').'>Gesamt</a>';
-    foreach ($customerRevenueYears as $revenueYearOption) {
-        $yearActive = !$customerRevenueIsTotal && (int)$revenueYearOption === (int)$customerRevenueYear;
-        $yearUrl = '/system/customers/show?'.http_build_query(['id'=>$id,'revenue_year'=>(int)$revenueYearOption]).'#customer-tab-revenue';
-        echo '<a class="wc-revenue-year-button'.($yearActive?' is-active':'').'" href="'.e($yearUrl).'"'.($yearActive?' aria-current="page"':'').'>'.(int)$revenueYearOption.'</a>';
-    }
-    echo '</div></div>';
-    echo '<div class="wc-revenue-kpis uk-margin-top"><article class="wc-revenue-kpi"><span class="wc-revenue-kpi__icon" uk-icon="database"></span><div><span>Umsatz Unternehmen</span><strong>'.$revMoney($companyRevenue).'</strong><small>'.(int)($customerRevenueTotals['booking_count'] ?? 0).' Buchungen</small></div></article><article class="wc-revenue-kpi"><span class="wc-revenue-kpi__icon" uk-icon="trending-up"></span><div><span>DB Unternehmen</span><strong>'.$revPercent($companyMarginPercent).'</strong><small>'.$revMoney($companyMargin).'</small></div></article><article class="wc-revenue-kpi"><span class="wc-revenue-kpi__icon" uk-icon="users"></span><div><span>Umsatz Konzern</span><strong>'.$revMoney($groupRevenue).'</strong><small>'.(int)($customerGroupRevenueTotals['booking_count'] ?? 0).' Buchungen</small></div></article><article class="wc-revenue-kpi"><span class="wc-revenue-kpi__icon" uk-icon="tag"></span><div><span>DB Konzern</span><strong>'.$revPercent($groupMarginPercent).'</strong><small>'.$revMoney($groupMargin).'</small></div></article></div>';
-    echo '<div class="wc-revenue-chart-grid uk-margin-top"><section class="wc-card wc-chart-card" aria-labelledby="customer-revenue-line-title"><div class="wc-chart-card__header"><div><h4 id="customer-revenue-line-title">Umsatz und Deckungsbeitrag · '.e($customerRevenuePeriodLabel).'</h4><p>'.e($customerChartGranularityLabel).' Entwicklung des ausgewählten Unternehmens.</p></div></div>';
-    if ($customerRevenueByMonth) {
-        echo '<div class="wc-chart-host" data-wc-chart="line" data-chart-config="customerRevenueLineChart"></div><script type="application/json" id="customerRevenueLineChart">'.$lineChartJson.'</script>';
-    } else {
-        echo '<div class="wc-chart-empty">Für '.e($customerRevenuePeriodSentence).' sind keine Monatswerte vorhanden.</div>';
-    }
-    echo '</section><section class="wc-card wc-chart-card" aria-labelledby="customer-revenue-team-title"><div class="wc-chart-card__header"><div><h4 id="customer-revenue-team-title">Umsatz nach Teams · '.e($customerRevenuePeriodLabel).'</h4><p>Anteil der Teams am positiven Nettoumsatz des Unternehmens.</p></div></div>';
-    if ($teamPieItems) {
-        echo '<div class="wc-chart-host" data-wc-chart="pie" data-chart-config="customerRevenueTeamChart"></div><script type="application/json" id="customerRevenueTeamChart">'.$pieChartJson.'</script>';
-        if ($teamRowsNonPositive) { echo '<div class="wc-chart-note">Teams mit negativem Nettoumsatz werden im Anteilsdiagramm nicht dargestellt.</div>'; }
-    } else {
-        echo '<div class="wc-chart-empty">Für '.e($customerRevenuePeriodSentence).' sind keine positiven Teamumsätze vorhanden.</div>';
-    }
-    echo '</section></div><script src="/assets/admin/revenue-charts.js?v=1385" defer></script>';
-    echo '<div class="uk-grid-small uk-child-width-1-2@l uk-margin-top" uk-grid><div><div class="wc-card"><h4>Quellenvergleich · '.e($customerRevenuePeriodLabel).'</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Quelle</th><th class="uk-text-right">Umsatz</th><th class="uk-text-right">Kosten</th><th class="uk-text-right">DB</th><th class="uk-text-right">DB %</th></tr></thead><tbody>';
-    foreach ($customerRevenueBySource as $revRow) {
-        echo '<tr><td><strong>'.e(RevenueReportingService::sourceLabel((string)$revRow['group_key'])).'</strong></td><td class="uk-text-right">'.$revMoney((float)$revRow['revenue']).'</td><td class="uk-text-right">'.$revMoney((float)$revRow['costs']).'</td><td class="uk-text-right"><strong>'.$revMoney((float)$revRow['contribution_margin']).'</strong></td><td class="uk-text-right">'.$revPercent($revRow['contribution_margin_percent']).'</td></tr>';
-    }
-    if ($customerRevenueBySource) {
-        echo '<tr class="wc-revenue-total-row"><td><strong>Gesamt / kumuliert</strong></td><td class="uk-text-right"><strong>'.$revMoney($companyRevenue).'</strong></td><td class="uk-text-right"><strong>'.$revMoney((float)($customerRevenueTotals['costs'] ?? 0)).'</strong></td><td class="uk-text-right"><strong>'.$revMoney($companyMargin).'</strong></td><td class="uk-text-right"><strong>'.$revPercent($companyMarginPercent).'</strong></td></tr>';
-    } else {
-        echo '<tr><td colspan="5" class="w-muted">Für '.e($customerRevenuePeriodSentence).' sind keine Umsätze für dieses Unternehmen vorhanden.</td></tr>';
-    }
-    echo '</tbody></table></div></div></div><div><div class="wc-card"><h4>Externe Kundennummern</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Quelle</th><th>Kundennummer</th><th>Adresse</th></tr></thead><tbody>';
-    foreach ($customerExternalIds as $extRow) {
-        $addressLabel = trim((string)($extRow['address_label'] ?: $extRow['address_name'] ?: ''));
-        if ($addressLabel === '') { $addressLabel = 'Hauptadresse'; }
-        $addressMeta = trim((string)($extRow['address_street'] ?? '').' '.(string)($extRow['address_zip'] ?? '').' '.(string)($extRow['address_city'] ?? ''));
-        $externalCustomerNumber = trim((string)($extRow['source_customer_number'] ?? ''));
-        $isShippingnetExternal = (string)($extRow['source'] ?? '') === 'shippingnet';
-        echo '<tr><td>'.e(RevenueReportingService::sourceLabel((string)$extRow['source'])).'</td><td>'.($externalCustomerNumber !== ''?'<code>'.e($externalCustomerNumber).'</code>'.($isShippingnetExternal?'<div class="w-small w-muted">Primärschlüssel Umsatz</div>':''):'—').'</td><td><strong>'.e($addressLabel).'</strong>'.($addressMeta !== '' ? '<div class="w-small w-muted">'.e($addressMeta).'</div>' : '').'</td></tr>';
-    }
-    if (!$customerExternalIds) { echo '<tr><td colspan="3" class="w-muted">Noch keine Shipping.net- oder Translogica-Kundennummer zugeordnet.</td></tr>'; }
-    echo '</tbody></table></div></div></div></div>';
-    echo '<div class="wc-card uk-margin-top"><h4>Adressen und externe Nummern · '.e($customerRevenuePeriodLabel).'</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Adresse / Quelle</th><th class="uk-text-right">Buchungen</th><th class="uk-text-right">Umsatz</th><th class="uk-text-right">Kosten</th><th class="uk-text-right">DB</th><th class="uk-text-right">DB %</th></tr></thead><tbody>';
-    foreach ($customerRevenueByAddress as $revRow) {
-        $rowRevenue = (float)$revRow['revenue'];
-        $rowMargin = (float)$revRow['contribution_margin'];
-        $rowSource = (string)($revRow['source'] ?? '');
-        $rowExternalNumber = in_array($rowSource, ['shippingnet','translogica'], true) ? (string)($revRow['source_customer_number'] ?? '') : (string)($revRow['external_address_id'] ?? '');
-        $rowExternalLabel = $rowSource === 'shippingnet' ? 'SN-Kundennr.' : ($rowSource === 'translogica' ? 'TL-Kundennr.' : 'Adressnr.');
-        echo '<tr><td><strong>'.e((string)($revRow['group_label'] ?: 'Hauptadresse')).'</strong><div class="w-small w-muted">'.e(RevenueReportingService::sourceLabel($rowSource)).($rowExternalNumber !== ''?' · '.e($rowExternalLabel).' <code>'.e($rowExternalNumber).'</code>':'').'</div></td><td class="uk-text-right">'.(int)$revRow['booking_count'].'</td><td class="uk-text-right">'.$revMoney($rowRevenue).'</td><td class="uk-text-right">'.$revMoney((float)$revRow['costs']).'</td><td class="uk-text-right"><strong>'.$revMoney($rowMargin).'</strong></td><td class="uk-text-right">'.$revPercent($rowRevenue != 0.0 ? $rowMargin / $rowRevenue * 100 : null).'</td></tr>';
-    }
-    if (!$customerRevenueByAddress) { echo '<tr><td colspan="6" class="w-muted">Für '.e($customerRevenuePeriodSentence).' sind keine Adressumsätze vorhanden.</td></tr>'; }
-    echo '</tbody></table></div></div></div>';
-}
-
-if($offerContext!==null){ require __DIR__.'/tenant-leads.php'; } else {
+// Paket B-II-b Kundenansichten, Teilpaket 3 (26.11.2026): Bestands- und Mandantenweg mit derselben Darstellung; Daten,
+// Anlegen und Links im Mandantenweg mandantenbezogen, Firmenvorstellung bis zum Newsletter-Mandantenmodus gesperrt.
+{
+$customerLeadTenantSuffix = $offerContext!==null ? '&tenant='.(int)$offerContext['tenant'] : '';
 $customerLeadTypeOptions = [];
 $customerLeadStatusOptions = [];
 $customerLeadOwnerOptions = [];
@@ -692,7 +610,8 @@ foreach ((array)$contacts as $presentationContact) {
 usort($customerPresentationContacts,static fn(array $left,array $right): int => \App\Services\PersonNameService::compareLabels((string)$left['label'],(string)$right['label']));
 $customerPresentationGeneralEmail=trim((string)($c['email'] ?? ''));
 if (filter_var($customerPresentationGeneralEmail,FILTER_VALIDATE_EMAIL)===false) { $customerPresentationGeneralEmail=''; }
-$canPrepareCustomerPresentation=Auth::can('customers.edit') && Auth::can('newsletters.manage') && in_array('presentation',\App\Tenancy\NewsletterTenantScope::menuTypes(),true);
+$canPrepareCustomerPresentation=Auth::can('customers.edit') && Auth::can('newsletters.manage') && in_array('presentation',\App\Tenancy\NewsletterTenantScope::menuTypes(),true)
+    && ($offerContext===null || $tenantOpen('/system/newsletters/company-presentation/customer'));
 $customerPresentationAction='';
 if ($canPrepareCustomerPresentation && ($customerPresentationContacts || $customerPresentationGeneralEmail!=='') && !empty($customerPresentationTemplates)) {
     // Die Livesuche muss den gültigen Empfänger 0 von einer leeren Auswahl unterscheiden.
@@ -714,10 +633,14 @@ if ($canPrepareCustomerPresentation && ($customerPresentationContacts || $custom
         : '<a class="uk-button uk-button-default uk-button-small" href="/system/customers/edit?id='.(int)$id.'" title="Zuerst eine allgemeine E-Mail-Adresse oder einen Ansprechpartner mit gültiger E-Mail-Adresse erfassen"><span uk-icon="mail"></span> Vorstellung senden</a>';
 }
 
+if ($offerContext!==null && $customerPresentationAction==='' && Auth::can('customers.edit') && Auth::can('newsletters.manage')) {
+    // Nutzerentscheidung 26.11.2026: aktiv, sobald der Newsletter-Mandantenmodus die Vorstellungsroute im Mandanten freigibt.
+    $customerPresentationAction='<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="mail"></span> Vorstellung senden</button>';
+}
 echo '<style id="w-customer-lead-filter-css-v1232">
 .w-customer-presentation-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.w-customer-presentation-form .uk-select{width:auto;min-width:220px;max-width:320px}.w-customer-lead-filter{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(145px,.7fr)) auto;gap:8px;align-items:end;background:#f8fafc;border:1px solid rgba(17,20,41,.08);border-radius:14px;padding:12px}.w-customer-lead-filter label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#667085;margin-bottom:4px;display:block}.w-customer-lead-filter-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.w-customer-lead-filter-count{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#fff;border:1px solid rgba(17,20,41,.08);padding:4px 10px;font-size:.82rem;color:#344054}.w-customer-lead-row[hidden]{display:none!important}.w-customer-lead-matchmark{background:rgba(130,188,33,.16);border-radius:4px;padding:0 2px}@media(max-width:1100px){.w-customer-lead-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.w-customer-lead-filter>div:first-child{grid-column:1/-1}}@media(max-width:700px){.w-customer-presentation-form,.w-customer-presentation-form .uk-select,.w-customer-presentation-form .uk-button{width:100%;max-width:none}.w-customer-lead-filter{grid-template-columns:1fr}.w-customer-lead-filter>div:first-child{grid-column:auto}.w-customer-lead-filter .uk-button{width:100%}}
 </style>';
-echo '<div id="customer-leads-activities" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerLeadCount.'" data-customer-tab-panel="leads" role="tabpanel" aria-labelledby="customer-tab-button-leads" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Leads & Aktivitäten</h3><div class="w-small w-muted">Telefonate, Termine, Kommentare und automatisch protokollierte Angebotsmails. Zeitangaben: Europe/Vienna.</div></div><div class="uk-flex uk-flex-wrap uk-flex-middle" style="gap:6px">'.$customerPresentationAction.'<a class="uk-button uk-button-default uk-button-small" href="/system/leads?customer_id='.(int)$id.'"><span uk-icon="history"></span> Alle öffnen</a><a class="uk-button w-primary uk-button-small" href="/system/leads/create?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Lead erfassen</a></div></div>';
+echo '<div id="customer-leads-activities" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerLeadCount.'" data-customer-tab-panel="leads" role="tabpanel" aria-labelledby="customer-tab-button-leads" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Leads & Aktivitäten</h3><div class="w-small w-muted">Telefonate, Termine, Kommentare und automatisch protokollierte Angebotsmails. Zeitangaben: Europe/Vienna.</div></div><div class="uk-flex uk-flex-wrap uk-flex-middle" style="gap:6px">'.$customerPresentationAction.($offerContext===null || $tenantOpen('/system/leads') ? '<a class="uk-button uk-button-default uk-button-small" href="/system/leads?customer_id='.(int)$id.$customerLeadTenantSuffix.'"><span uk-icon="history"></span> Alle öffnen</a>' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="history"></span> Alle öffnen</button>').($offerContext===null ? '<a class="uk-button w-primary uk-button-small" href="/system/leads/create?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Lead erfassen</a>' : (!$tenantOpen('/system/leads/create') ? '<button class="uk-button w-primary uk-button-small" type="button" disabled title="'.$tenantClosed.'"><span uk-icon="plus"></span> Lead erfassen</button>' : (!empty($canCreateTenantLead) ? '<a class="uk-button w-primary uk-button-small" href="/system/leads/create?customer_id='.(int)$id.$customerLeadTenantSuffix.'"><span uk-icon="plus"></span> Lead erfassen</a>' : ''))).'</div></div>';
 if ($customerLeads) {
     echo '<div class="w-customer-lead-filter uk-margin-top" aria-label="Leads und Aktivitäten filtern"><div><label for="customerLeadLiveSearch">Schnellfilter</label><input class="uk-input" id="customerLeadLiveSearch" type="search" autocomplete="off" placeholder="Geladene Aktivitäten filtern …"></div><div><label for="customerLeadTypeFilter">Art</label><select class="uk-select" id="customerLeadTypeFilter"><option value="">Alle Arten</option>';
     foreach ($customerLeadTypeOptions as $typeCode => $typeLabel) {
@@ -745,7 +668,7 @@ if ($customerLeads) {
         $userName = (string)($leadRow['user_name'] ?: '—');
         $subject = (string)($leadRow['subject'] ?? '');
         $searchText = trim($subject.' '.$offerNumber.' '.$userName.' '.$typeLabel.' '.$statusLabel.' '.$typeCode.' '.$statusCode.' '.date('d.m.Y H:i',$leadDateTs));
-        echo '<tr class="w-customer-lead-row" data-type="'.e($typeCode).'" data-status="'.e($statusCode).'" data-owner="'.$ownerId.'" data-search="'.e(mb_strtolower($searchText,'UTF-8')).'"><td>'.e(date('d.m.Y',$leadDateTs)).'<div class="w-small w-muted">'.e(date('H:i',$leadDateTs)).'</div></td><td>'.e($typeLabel).'</td><td><a href="/system/leads/show?id='.(int)$leadRow['id'].'"><strong>'.e($subject).'</strong></a></td><td>'.e($offerNumber).'</td><td>'.e($userName).'</td><td><span class="uk-label '.(in_array($statusCode,['completed'],true)?'w-badge-active':'w-badge-inactive').'">'.e($statusLabel).'</span></td></tr>';
+        echo '<tr class="w-customer-lead-row" data-type="'.e($typeCode).'" data-status="'.e($statusCode).'" data-owner="'.$ownerId.'" data-search="'.e(mb_strtolower($searchText,'UTF-8')).'"><td>'.e(date('d.m.Y',$leadDateTs)).'<div class="w-small w-muted">'.e(date('H:i',$leadDateTs)).'</div></td><td>'.e($typeLabel).'</td><td><a href="/system/leads/show?id='.(int)$leadRow['id'].$customerLeadTenantSuffix.'"><strong>'.e($subject).'</strong></a></td><td>'.e($offerNumber).'</td><td>'.e($userName).'</td><td><span class="uk-label '.(in_array($statusCode,['completed'],true)?'w-badge-active':'w-badge-inactive').'">'.e($statusLabel).'</span></td></tr>';
     }
     echo '</tbody></table></div><div class="w-empty uk-margin-small-top" id="customerLeadNoMatches" hidden>Keine passenden Leads oder Aktivitäten gefunden.</div>';
     echo '<script id="w-customer-lead-filter-js-v1232">

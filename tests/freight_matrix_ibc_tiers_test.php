@@ -67,19 +67,22 @@ ibcTierCheck(Selection::validate($kg, 'FP')['schema'] === 'parcel_weight_zones' 
 foreach ([
     str_replace('bis 5 IBC', 'bis 5 HP', $input),                       // two load units
     str_replace('bis 5 IBC', 'bis 3 IBC', $input),                      // not ascending
-    str_replace('bis 3 IBC', 'ab 3 IBC', $input),                       // „ab“ not at the end
     str_replace('ab 6 IBC', 'Komplett', $input),                        // full load needs a shipment price
     str_replace('€ 44,39', 'bad', $input),
     str_replace('€ 44,39', '', $input),
     str_replace('Untersteiermark', '', $input),
     str_replace('Zone 5', 'Zone 4', $input),
-    $input."bis 9 IBC\t1\t2\t3\t4\t5\n",
     $input."wrong row\n",
     str_replace("€ 140,67\n", "€ 140,67\tx\n", $input),
 ] as $invalid) {
     ibcTierCheck(!Selection::validate($invalid, 'FP')['ok'], 'Invalid input accepted: '.$invalid);
 }
-echo "IBC tiers: user matrix in 6 formats, FP unit prices, shifted header, VP/PP/GW/legacy routing, unitless/unknown units, pallet labels, weight tiers and 12 invalid cases passed\n";
+// Nutzerentscheidung 26.11.2026: „ab N“ in jeder Zeile (gilt bis zur nächsten Grenze); Mengen bleiben aufsteigend.
+$fromInside = Selection::validate(str_replace('bis 3 IBC', 'ab 3 IBC', $input), 'FP');
+ibcTierCheck($fromInside['ok'] && array_column($fromInside['rows'], 'label') === ['1 IBC','ab 3 IBC','bis 5 IBC','ab 6 IBC'], '„ab“ inside the table: '.implode('; ', $fromInside['errors']));
+$afterFrom = Selection::validate($input."bis 9 IBC\t1\t2\t3\t4\t5\n", 'FP');
+ibcTierCheck($afterFrom['ok'] && array_column($afterFrom['rows'], 'label') === ['1 IBC','bis 3 IBC','bis 5 IBC','ab 6 IBC','bis 9 IBC'], 'Rows after „ab“: '.implode('; ', $afterFrom['errors']));
+echo "IBC tiers: user matrix in 6 formats, FP unit prices, shifted header, VP/PP/GW/legacy routing, unitless/unknown units, pallet labels, weight tiers and 10 invalid cases, „ab“ inside the table passed\n";
 
 // Nutzerentscheidung 10.11.2026: nur „x Lademittel“, „bis x Lademittel“, „ab x Lademittel“.
 // „x Lademittel“ ist in Staffeltabellen für jede Menge zulässig: genau diese Menge,

@@ -4,7 +4,7 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
-use App\Services\{BudgetAccess,BudgetConflict,BudgetExportService,BudgetNotificationService,BudgetPlanCalculator,BudgetPlanService,BudgetSettingsService,BudgetValidation};
+use App\Services\{BudgetAccess,BudgetConflict,BudgetExcelImport,BudgetExportService,BudgetNotificationService,BudgetPlanCalculator,BudgetPlanService,BudgetSettingsService,BudgetValidation};
 use DomainException;
 use Throwable;
 
@@ -51,13 +51,16 @@ final class BudgetController extends AbstractController
         [$lines,$errors]=BudgetPlanCalculator::fromPost($_POST['lines']??null);
         [$notes,$noteErrors]=BudgetPlanCalculator::notesFromPost($_POST['notes']??null);
         $errors+=$noteErrors;
-        if ($errors) { $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>$errors,'message'=>'Bitte die markierten Felder prüfen. Es wurde nichts gespeichert.','revision'=>(int)($_POST['revision']??0)]); return; }
+        // Übernahme einer Excel-Vorschau (Nutzerauftrag 23.11.2026): Dateiname nur für Protokoll und erneute Anzeige.
+        $importFile=is_string($_POST['import_file']??null)?mb_substr(trim((string)preg_replace('/[^\pL\pN._ ()-]+/u','_',$_POST['import_file'])),0,200):'';
+        $import=$importFile!==''?['import'=>['filename'=>$importFile,'hints'=>[],'differences'=>null]]:[];
+        if ($errors) { $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>$errors,'message'=>'Bitte die markierten Felder prüfen. Es wurde nichts gespeichert.','revision'=>(int)($_POST['revision']??0)]+$import); return; }
         try {
-            $result=(new BudgetPlanService($pdo))->save($access,$department,$year,$lines,$notes,(int)($_POST['revision']??0),$close);
+            $result=(new BudgetPlanService($pdo))->save($access,$department,$year,$lines,$notes,(int)($_POST['revision']??0),$close,$importFile!==''?$importFile:null);
         } catch (BudgetConflict $e) {
-            $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>[],'message'=>$e->getMessage(),'conflict'=>true]); return;
+            $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>[],'message'=>$e->getMessage(),'conflict'=>true]+$import); return;
         } catch (DomainException $e) {
-            $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>[],'message'=>$e->getMessage(),'revision'=>(int)($_POST['revision']??0)]); return;
+            $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>[],'message'=>$e->getMessage(),'revision'=>(int)($_POST['revision']??0)]+$import); return;
         }
         if ($close && $result['missing']) {
             $this->renderDepartment($access,$department,$year,['lines'=>$lines,'notes'=>$notes,'errors'=>$result['missing'],'message'=>'Die Eingaben wurden gespeichert. Final abschließen ist erst möglich, wenn alle Aufwendungen für alle zwölf Monate erfasst sind (0 ist erlaubt).']); return;
@@ -70,6 +73,36 @@ final class BudgetController extends AbstractController
             $_SESSION['budget_flash']=['success'=>$result['changed']?'Budget gespeichert.':'Keine Änderungen.'];
         }
         $this->redirect(BudgetNotificationService::url($department,$year));
+    }
+
+    /**
+     * Excel-Import (Nutzerauftrag 23.11.2026): liest die hochgeladene Budgetvorlage und zeigt die Erfassung mit den
+     * importierten Werten als Vorschau samt Abweichungen. Nichts wird gespeichert; übernommen wird erst mit „Speichern“
+     * (bestehende Revisions-, Rechte- und Abschlussprüfung). Notizen bleiben unverändert. Die Datei wird nicht abgelegt.
+     */
+    public function import(): void
+    {
+        $this->post();
+        $access=$this->access();
+        $pdo=Database::pdo();$service=new BudgetPlanService($pdo);
+        $departmentId=(int)($_POST['department_id']??0);$year=(int)($_POST['year']??0);
+        if (!$access->canEditDepartment($departmentId)) $this->deny();
+        $department=$service->department($access->tenant,$departmentId);
+        if (!$department) $this->deny(404);
+        if (!isset($service->years($access->tenant)[$year])) { $this->renderDepartment($access,$departmentId,$year); return; }
+        $current=$service->load($access->tenant,$departmentId,$year);
+        if (($department['kind']??'entry')==='sum' || (int)$department['is_active']!==1 || ($current['plan']['status']??'')==='closed') {
+            $this->renderDepartment($access,$departmentId,$year,['message'=>'Für dieses Budget ist kein Import möglich, weil es nicht bearbeitet werden kann.','errors'=>[]]); return;
+        }
+        try {
+            $result=BudgetExcelImport::fromUpload(is_array($_FILES['budget_file']??null)?$_FILES['budget_file']:[],(string)$department['number'],$year);
+        } catch (DomainException $e) {
+            $this->renderDepartment($access,$departmentId,$year,['errors'=>['import_file'=>$e->getMessage()],'message'=>'']); return;
+        }
+        $differences=BudgetExcelImport::differences($current['lines'],$result['lines']);
+        \App\Core\Audit::log('budget.import.preview',$access->actor,'budget_plan',$departmentId.':'.$year,['tenant'=>$access->tenant,'department'=>$department['number'],'year'=>$year,'file'=>$result['filename'],'sha256'=>$result['sha256'],'changed_lines'=>count($differences)]);
+        $this->renderDepartment($access,$departmentId,$year,['lines'=>$result['lines'],'errors'=>$result['errors'],'message'=>'',
+            'import'=>['filename'=>$result['filename'],'hints'=>$result['hints'],'differences'=>$differences]]);
     }
 
     public function reopen(): void
@@ -154,7 +187,7 @@ final class BudgetController extends AbstractController
         $departments=$settings->departments($access->tenant);
         echo $this->render('budget/settings',[
             'user'=>Auth::user(),'settings'=>$settings->settings($access->tenant),'years'=>(new BudgetPlanService($pdo))->years($access->tenant),
-            'departments'=>$departments,'edit'=>$departments[$editId]??null,'editRequested'=>$editId>0||isset($_GET['new'])||$state['form']==='save_department',
+            'departments'=>$departments,'departmentList'=>BudgetSettingsService::listOrder($departments),'edit'=>$departments[$editId]??null,'editRequested'=>$editId>0||isset($_GET['new'])||$state['form']==='save_department',
             'candidates'=>$settings->candidateUsers($access->tenant),'state'=>$state,'flash'=>$this->flash(),
             // Nutzerauftrag 18.11.2026: Abschnitt „Hilfedokument“ (Stand des bearbeitbaren Hilfedokuments Budgetplanung).
             'help'=>\App\Help\BudgetHelpService::ready($pdo)?\App\Help\BudgetHelpService::forRequest()->load($access->tenant):null,
@@ -181,13 +214,15 @@ final class BudgetController extends AbstractController
         $editable=$access->canEditDepartment($id) && (int)$department['is_active']===1 && ($plan===null || $plan['status']!=='closed');
         $lines=$posted['lines']??$data['lines'];
         $notes=$posted['notes']??$data['notes'];
-        if ($posted) http_response_code(!empty($posted['conflict'])?409:422);
+        // Excel-Vorschau ohne Fehler ist eine normale Anzeige (200); sonst wie bisher 409/422.
+        if ($posted && !(isset($posted['import']['differences']) && empty($posted['errors']))) http_response_code(!empty($posted['conflict'])?409:422);
         echo $this->render('budget/department',[
             'user'=>Auth::user(),'access'=>$access,'department'=>$department,'year'=>$year,'deadline'=>$years[$year]['deadline'],'plan'=>$plan,
             'lines'=>$lines,'notes'=>$notes,'totals'=>BudgetPlanCalculator::totals($lines),'editable'=>$editable,
             'revision'=>!empty($posted['conflict'])?(int)($plan['revision']??0):($posted['revision']??(int)($plan['revision']??0)),
             'errors'=>$posted['errors']??[],'message'=>$posted['message']??'','conflict'=>!empty($posted['conflict']),
             'events'=>$plan?$service->events((int)$plan['id']):[],'flash'=>$this->flash(),
+            'import'=>$editable?($posted['import']??null):null,'savedLines'=>$data['lines'],
         ]);
     }
 

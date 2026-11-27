@@ -46,7 +46,7 @@ final class NewsController extends AbstractController
             }
             $context=NewsContextService::reader($pdo,$actor);
             if($action==='image'){$image=(new NewsImageService($pdo,self::storageRoot()))->read($actor,$context['tenant'],self::id($_GET['id']??null),$context['admin']);header('Content-Type: '.$image['mime']);header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($image['bytes']));return $image['bytes'];}
-            $canManage=$context['admin']&&$service->canManage($actor);
+            $canManage=NewsContextService::canManageHere($service,$actor,$context['admin']);
             if($action==='show')return $this->render('news/show',['news'=>$service->find($actor,$context['tenant'],self::id($_GET['id']??null),$context['admin']),'canManage'=>$canManage]);
             return $this->render('news/index',$service->feed($actor,$context['tenant'],self::page(),$context['admin'],(int)($_GET['per_page']??5))+['canManage'=>$canManage]);
         }catch(\DomainException|\InvalidArgumentException $e){http_response_code($e instanceof \DomainException?403:422);return $json?json_encode(['ok'=>false,'error'=>$e->getMessage()],JSON_THROW_ON_ERROR):$this->render('news/unavailable',['error'=>$e->getMessage()]);}

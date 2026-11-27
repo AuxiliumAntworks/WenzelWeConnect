@@ -1,3 +1,19 @@
+## 26.11.2026 – Schritt 3: Kunden-Detailseite zuerst (Nutzerentscheidung)
+
+Lesend geprüft am 26.11.2026:
+- Wenzel: Kundenwerte vollständig übernommen (3.532, 0 fehlend, 0 abweichend), 1.057 Angebote mit Mandant Wenzel.
+- Mandanten-Nummernkreis Wenzel 608, Bestandsweg 1032: vor der Angebots-Umschaltung angleichen.
+- Die Angebots-Freigabe setzt die Kunden-Freigabe voraus. **Nutzerentscheidung:** Die Kunden-Detailseite wird für alle Mandanten generisch auf vollen Umfang ausgebaut. E1: Mandantenrechte. E2: Listenaktionen mit Recht. E3: Umsätze voll je Mandant, je Währung. E4: Reihenfolge Angebote, Ausschreibungen, Leads, Zuständigkeit, Dokumente, Umsätze. Konzept: `mandantenfaehigkeit/paket-b2b-kundenansichten-konzept-2026-11-26.md`.
+
+## 25.11.2026 – Ist-Stand und Konzept „Grundmandant“
+
+**Lesend geprüft am 25.11.2026 (SQL, Schalter, Hash); überholt die Angaben vom 12.11.:**
+- Bereichsfreigaben live: Wenzel nur Ausschreibungen (Kunden/Angebote durch `LEGACY_OWNER_PENDING` gesperrt); Global Mind Kunden, Ausschreibungen und **Angebote (seit 16.11.2026)**; WeCombi Kunden, Angebote, Ausschreibungen.
+- Schalter live = lokal: `TENANT_OFFER_READS`, `TENANT_OFFER_TRASH`, `TENANT_OFFER_DELIVERY`, `TENANT_PUBLIC_OFFER_LINKS`, `TENANT_CUSTOMER_READS`, `TENANT_DESIGN_PARAMETERS` = 1; `TENANT_OFFER_STATUS_WRITES`, `TENANT_OFFER_COMMENTS` nicht gesetzt.
+- Angebote live: Wenzel 1055, Global Mind 3, WeCombi 23. 19 `/system/offers*`-Deklarationen ohne `tenantReady`.
+- C-II-d: D7, D10 entschieden, D5 entfallen (25.11.2026). **Nutzerentscheidung Reihenfolge 25.11.2026:** zuerst Konzept Grundmandant, dann C-II-d vollständig.
+- Konzept mit Bestandsaufnahme und offenen Entscheidungen G1–G7: `mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md`.
+
 ## 12.11.2026 – Ist-Stand Angebote und Konzept C-II-d
 
 **Lesend geprüft am 12.11.2026 (Server-Hash, SQL, Schalter); überholt die Aussagen zum Angebotsbetrieb im Abschnitt 02.11. unten:**

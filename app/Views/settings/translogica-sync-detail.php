@@ -106,7 +106,8 @@ $wcCustomer = $details['wc'] ?? null;
             if ($addresses !== []) $lines[] = '<span class="w-muted">Adresse: '.e(implode('; ', $addresses)).'</span>';
             return implode('<br>', $lines);
         };
-        // Geplante Auffüllung bzw. Neuanlage und Notiz-Abweichungen je Kontakt (Nutzerentscheidung 19.11.2026).
+        // Geplante Auffüllung bzw. Neuanlage (Nutzerentscheidung 19.11.2026) und Abweichungen für das Info-Feld des
+        // Ansprechpartners mit „Übernehmen / Ablehnen“ (Nutzerentscheidung 20.11.2026).
         $branchLabels = [];
         foreach ((array)($wcCustomer['branches'] ?? []) as $wcBranch) {
             $branchLabels[(int)($wcBranch['id'] ?? 0)] = implode(', ', array_filter([trim((string)($wcBranch['name'] ?? '')), (string)($wcBranch['city'] ?? '')], static fn(string $s): bool => $s !== ''));
@@ -114,8 +115,8 @@ $wcCustomer = $details['wc'] ?? null;
         $planCell = static function (array $pair) use ($branchLabels): string {
             $plan = (array)($pair['plan'] ?? []);
             $fill = (array)($plan['fill'] ?? []);
-            $notes = (array)($plan['notes'] ?? []);
-            if ($fill === [] && $notes === []) return '';
+            $differences = (array)($plan['differences'] ?? []);
+            if ($fill === [] && $differences === []) return '';
             $html = '';
             if ($fill !== []) {
                 $items = [];
@@ -126,8 +127,12 @@ $wcCustomer = $details['wc'] ?? null;
                 }
                 $html .= '<div class="w-small">'.($pair['status'] === 'tl_only' ? 'wird angelegt mit' : 'wird ergänzt').':</div><ul class="wc-tl-sync__diff">'.implode('', $items).'</ul>';
             }
-            if ($notes !== []) {
-                $html .= '<div class="w-small">in Notiz:</div><ul class="wc-tl-sync__diff">'.implode('', array_map(static fn(string $n): string => '<li>'.e($n).'</li>', $notes)).'</ul>';
+            if ($differences !== []) {
+                $items = [];
+                foreach ($differences as $field => $difference) {
+                    $items[] = '<li>'.e(\App\Services\TranslogicaContactFill::LABELS[$field].': '.(string)($difference['text'] ?? '')).'</li>';
+                }
+                $html .= '<div class="w-small">Abweichung zur Prüfung (Übernehmen / Ablehnen):</div><ul class="wc-tl-sync__diff">'.implode('', $items).'</ul>';
             }
             return $html;
         };

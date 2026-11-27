@@ -1,0 +1,26 @@
+{
+  "topic": "intermodal-tabelle-gewicht",
+  "date": "2026-11-26",
+  "request": "PDF-Tabelle: Spalte Gewicht nach der Spalte Fahrzeug",
+  "decisions": "Nur PDF-Ausgabe „Tabelle“ (Spalte Fahrzeug gibt es nur dort), alle Mandanten wie Tabellen-Auftrag; Detailansicht unverändert",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Renderer",
+  "status": "uploaded (Renderer auf dem Server, 13:59 UTC, inzwischen mit Paket intermodal-empfaenger-je-preis überlagert); produktiv nicht abgenommen",
+  "basis": "Setzt auf das hochgeladene Paket intermodal-tabelle-lmt auf (Server = lokaler Stand vor der Änderung, Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: Intermodal-Tabelle mit Gewicht → Spalte Gewicht direkt nach Fahrzeug"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-tabelle-gewicht/",
+  "tests": [
+    "intermodal_relation_extension_test.php (Kopf- und Zeilenreihenfolge): grün",
+    "4 weitere Intermodal-PHP-Tests grün",
+    "mPDF-Ausgabe visuell geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "fd5237cbf2128bf98f9e4de5f238096722cdeada405783a1efa01fa83f72bf14"
+    }
+  ]
+}

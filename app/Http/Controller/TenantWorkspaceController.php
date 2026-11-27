@@ -26,7 +26,9 @@ final class TenantWorkspaceController extends AbstractController
             }
             $state=$service->state($actor,$_SESSION);$canReadOffers=false;
             if($state['current']&&OfferReadMode::enabled())$canReadOffers=(new OfferActionPermissionResolver(Database::pdo()))->resolve($actor,(int)$state['current']['id'],'action.offers.view')->permissionGranted;
-            return $this->render('tenancy/workspace-home',compact('state','canReadOffers'));
+            // Nutzerauftrag 25.11.2026: System-News auf der Mandanten-Startseite aller Mandanten (globale + eigene Mandanten-News).
+            $newsData=$state['current']?\App\Services\NewsContextService::dashboard(Database::pdo(),$actor,(int)$state['current']['id']):null;
+            return $this->render('tenancy/workspace-home',compact('state','canReadOffers','newsData'));
         }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage()).' <a href="/system/tenant-home">Startseite neu laden</a>';}
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}
         catch(InvalidArgumentException $e){http_response_code(422);return \e($e->getMessage());}

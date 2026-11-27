@@ -1,0 +1,47 @@
+{
+  "topic": "kundenansichten-dokumente",
+  "date": "2026-11-26",
+  "status": "provided",
+  "description": "Paket B-II-b Kundenansichten, Teilpaket 5: (5a, D1) /system/documents gehört zum Bereich Kunden; Dokumentliste, Anschreiben, Upload, Download, PDF öffnen im Mandantenweg. (5b, D2) Adresskarten-Werkzeug /system/tools/address-map mandantenfähig angeschlossen (vorhandene Mandanten-Kartendienste: eigene Karten, signierte Speicher-/Löschformulare, Wiederholschutz, Mandanten-PDF); Lead-Zuordnung aus dem Werkzeug bleibt gesperrt.",
+  "tenant_scope": "alle Mandanten mit freigegebenem Bereich Kunden (live GlobalMind, WeCombi); Wenzel unverändert (Reiter pixelgleich)",
+  "upload_files": [
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "115ecf346a9e7d06fe016373c47afec2a34eb335f60c51e8907a6f6808fc9cfd"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "906e720d3d733d4a19512346eec5a7ff6c36e043c0f3ba741cba0415b7ea8a97"
+    },
+    {
+      "path": "app/Http/Controller/AddressMapController.php",
+      "sha256": "df731c8709ca4e8c19d589659b0bf236570a5cdf4180b20c28dd98e9510d542f"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "a83106e82d83272936e3df9db5df40b70d5021451913cec957a29bc9550c7543"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "3bf507c362f1e76a1a0aa7d2753fab156cabb631cf2792a3f3bd3df20221b118"
+    },
+    {
+      "path": "app/Views/customers/address-maps.php",
+      "sha256": "0eb6eb828c9d2dccb58999662d885dacfc182066199e80bcbdac48c54d5372c2"
+    },
+    {
+      "path": "public/assets/admin/address-map.js",
+      "sha256": "3ac0abf0bcdca644c4f53284777ba10c697d224c8ba4c1314c68d4eb2667c74b"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Voraussetzung: Teilpaket 4 (hochgeladen)",
+    "7 Dateien hochladen (address-map.js wird über die Layout-Version neu geladen)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-kundenansichten-dokumente/",
+  "tests_local_only": [
+    "tests/customer_document_unavailable_view_test.php"
+  ],
+  "doc": "_manual/kundenansichten-angebote.md"
+}

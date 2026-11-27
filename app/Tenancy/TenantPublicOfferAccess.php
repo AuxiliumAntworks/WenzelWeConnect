@@ -24,6 +24,8 @@ final class TenantPublicOfferAccess
         if(!self::enabled()||!preg_match('/^[a-f0-9]{48}$/D',$token))return null;
         $tenants=TenantDomain::tenants($host??(string)($_SERVER['HTTP_HOST']??''),Env::get('APP_ENV')==='local',$pdo);
         if(!in_array('wenzel',$tenants,true))return null;
+        // W10 (26.11.2026): ohne Bindungstabelle kein Link statt Fehler 500 (Migration 563 legt sie an).
+        if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'tenant_offer_public_links'))return null;
         $columns=$full?'o.*':'o.id,o.tenant_id,o.offer_number,o.title,o.status,o.offer_date,o.valid_until';
         $s=$pdo->prepare("SELECT ".$columns.",c.name AS customer_name,t.name AS tenant_name
             FROM tenant_offer_public_links l

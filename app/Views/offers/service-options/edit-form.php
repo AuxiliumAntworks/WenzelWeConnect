@@ -6,7 +6,7 @@
     }
     $listClass = $isAdditionalServicesContext ? ' wc-accordion-list--compact' : '';
     $listStyle = $isAdditionalServicesContext ? '' : ' style="display:grid;gap:12px;align-items:start"';
-    $html .= '<div class="uk-width-1-1'.$listClass.'" id="'.$uid.'" data-service-options="1" data-next-index="'.count($items).'"'.$listStyle.'>';
+    $html .= '<div class="uk-width-1-1'.$listClass.'" id="'.$uid.'" data-service-options="1" data-next-index="'.count($items).'"'.$listStyle.\App\Services\EditorVariableCatalogService::attributes(\App\Services\OfferServiceDestinationVariables::editorItems()).'>';
     foreach ($items as $i => $item) {
         $html .= \App\Views\OfferServiceOptionsRenderer::rowHtml($item, $i, $prefix, $isAdditionalServicesContext, $referenceServices ?? [], !empty($relationCalculationContext));
     }

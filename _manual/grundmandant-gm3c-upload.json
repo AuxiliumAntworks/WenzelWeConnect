@@ -1,0 +1,31 @@
+{
+  "topic": "grundmandant-gm3c",
+  "date": "2026-11-26",
+  "request": "GM-3c: veraltete offer_settings-Schlüssel und abgelöste Mailvorlagen-Altwerte löschen (Entscheidung GM3-4)",
+  "tenant_scope": "global (offer_settings ohne Mandantenbezug); keine Wirkung zur Laufzeit",
+  "status": "provided (Projektordner); lokal geprüft (MariaDB-Test inkl. Wiederholung, Leserprüfung im Code); Migration nicht ausgeführt",
+  "upload_files": [],
+  "migration": {
+    "path": "_database/migrations/555_offer_settings_remove_obsolete_keys.sql",
+    "sha256": "e7bc3a466dafbd0adab73266746779cfdc6650efdc46fa88a1d4f42b2d3c3eb4",
+    "execution": "einzeln ausführen (Inhalt der Datei), nicht tools/migrate.php migrate",
+    "data_change": "löscht 114 Zeilen aus offer_settings; vorher gesichert (7 Cron-Secrets ohne Wert)"
+  },
+  "docs_files": [
+    {
+      "path": "tests/offer_settings_obsolete_keys_mariadb_test.php",
+      "sha256": "fab54bee28203363fd88f9a4c92e404e6e774008f22a5fc2c7571055fa16c9ba"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md"
+    }
+  ],
+  "order": [
+    "Migration 555 einzeln ausführen",
+    "Lesend prüfen: 0 der 114 Schlüssel vorhanden"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-offer-settings-altloeschung/"
+}

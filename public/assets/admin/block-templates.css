@@ -160,3 +160,21 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Mandantenfreigabe je Vorlage (Nutzerauftrag 26.11.2026): Legende wie die übrigen Feldbeschriftungen;
+   bei „Für alle Mandanten“ wird die Einzelauswahl ausgeblendet. */
+.w-block-template-tenants legend {
+    padding: 0;
+    font-weight: 750;
+    font-size: 13px;
+}
+
+.w-block-template-tenants:has(input[name="all_tenants"]:checked) .w-block-template-tenants__list {
+    display: none;
+}
+
+.w-block-template-tenants[aria-invalid="true"] .w-block-template-tenants__list {
+    border: 1px solid var(--wc-color-danger);
+    border-radius: 8px;
+    padding: 0 8px;
+}

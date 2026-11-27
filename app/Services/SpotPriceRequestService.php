@@ -287,8 +287,10 @@ final class SpotPriceRequestService
         $countryName = $countryOptions === null
             ? \App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $stop['country'])
             : \App\Services\CountryDisplayService::name($stop['country'], $countryOptions);
-        $place = trim($countryName.' '.$stop['zip'].' '.$stop['city']);
+        // „Name, Straße, PLZ Ort, Land“; nur Ort und Land z. B. „Beerse, Belgien“ (Nutzerauftrag 26.11.2026, alle Mandanten).
+        $place = trim($stop['zip'].' '.$stop['city']);
         if ($place !== '') { $parts[] = $place; }
+        if (trim((string)$countryName) !== '') { $parts[] = trim((string)$countryName); }
         return implode(', ', array_values(array_filter($parts, static fn($v) => trim((string)$v) !== '')));
     }
 

@@ -107,6 +107,44 @@
         if (sheetBox) sheetBox.hidden = true;
         if (sheetSelect) sheetSelect.replaceChildren();
     }
+    // Frachttabelle aus dem Generator (Nutzerauftrag 25.11.2026): Kennung „WeConnect-Frachttabelle“ in A1.
+    // Die Angaben darüber belegen Preisart, Lademittel, Gewicht und Höhe vor; den Block selbst entfernt der Server beim Import.
+    function generatorValues(text) {
+        const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+        const first = lines.findIndex(line => line.replace(/\t/g, '').trim() !== '');
+        if (first < 0 || lines[first].split('\t')[0].trim() !== 'WeConnect-Frachttabelle') return null;
+        const values = {};
+        for (const line of lines.slice(first + 1)) {
+            const [label = '', value = ''] = line.split('\t').map(cell => cell.trim());
+            if (label === 'Notiz' || /^Zone\s+1$/i.test(value)) break;
+            let match;
+            if (label === 'Preisart' && (match = value.match(/\((FP|VP|PP|GW)\)\s*$/))) values.matrix_import_price_basis = match[1];
+            else if (label === 'Lademittel' && (match = value.match(/\(([^()]{1,80})\)\s*$/))) values.freight_load_unit_code = match[1].trim();
+            else if (label === 'Gewicht von/bis') {
+                if ((match = value.match(/^([\d.,]+)\s*[–-]\s*([\d.,]+)\s*kg$/))) { values.freight_weight_from = match[1]; values.freight_weight_to = match[2]; }
+                else if ((match = value.match(/^bis\s+([\d.,]+)\s*kg$/))) values.freight_weight_to = match[1];
+                else if ((match = value.match(/^ab\s+([\d.,]+)\s*kg$/))) values.freight_weight_from = match[1];
+            } else if (label === 'Höhe' && (match = value.match(/^([\d.,]+)\s*cm$/))) values.freight_height_cm = match[1];
+        }
+        return values;
+    }
+    function applyGeneratorValues(text) {
+        const values = generatorValues(text);
+        if (!values) return '';
+        const applied = [], missing = [];
+        for (const [name, value] of Object.entries(values)) {
+            const control = form.querySelector(`[name="${name}"]`);
+            if (!control || control.disabled || control.type === 'hidden') continue;
+            if (control.tagName === 'SELECT' && !Array.from(control.options).some(option => option.value === value)) { missing.push(name === 'freight_load_unit_code' ? `Lademittel ${value}` : value); continue; }
+            control.value = value;
+            control.dispatchEvent(new Event('input', {bubbles: true}));
+            control.dispatchEvent(new Event('change', {bubbles: true}));
+            applied.push(name);
+        }
+        let note = applied.length ? ' Angaben aus der Frachttabelle übernommen (Preisart, Lademittel, Gewicht, Höhe) – bitte prüfen.' : '';
+        if (missing.length) note += ` Nicht auswählbar: ${missing.join(', ')}.`;
+        return note;
+    }
     async function applySheet(index) {
         const result = await workbook.sheetText(index);
         const name = workbook.sheets[index];
@@ -121,7 +159,8 @@
         sheetIndex = index;
         source.dispatchEvent(new Event('input', {bubbles: true}));
         source.dispatchEvent(new Event('change', {bubbles: true}));
-        say(`Tabellenblatt „${name}“ aus „${workbookName}“ eingelesen: ${result.rows} ${result.rows === 1 ? 'Zeile' : 'Zeilen'}. Bitte den Inhalt prüfen.`);
+        const generatorNote = applyGeneratorValues(result.text);
+        say(`Tabellenblatt „${name}“ aus „${workbookName}“ eingelesen: ${result.rows} ${result.rows === 1 ? 'Zeile' : 'Zeilen'}. Bitte den Inhalt prüfen.${generatorNote}`);
         return true;
     }
     async function loadWorkbook(file) {

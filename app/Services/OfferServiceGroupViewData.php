@@ -20,7 +20,7 @@ final class OfferServiceGroupViewData
     public static function markers(array $blocks, array $units): array
     {
         $prefixes = ['piece_goods'=>'SG', 'warehouse'=>'LL', 'ltl'=>'Teilladung ', 'ftl'=>'Komplettladung ',
-            'ltl_ftl'=>'Teil- und Komplettladung ', 'spot'=>'TP', 'intermodal'=>'IM', 'sea'=>'SF', 'air'=>'LF', 'custom'=>'WL'];
+            'ltl_ftl'=>'Teil- und Komplettladung ', 'spot'=>'TP', 'intermodal'=>'IM', 'sea'=>'SF', 'air'=>'LF', 'special_transport'=>'PS', 'custom'=>'WL'];
         $groups = []; $counts = []; $markers = [];
         foreach ($units as $unit) {
             $group = $unit['parent'];

@@ -11,6 +11,8 @@ namespace App\Services {
  final class CustomerContactSchemaService { static function ensure(\PDO $p): void {} }
  final class CustomerMasterAudit { static function snapshot(...$a): ?array { return null; } static function created(...$a): void {} static function updated(...$a): void {} }
  final class CustomerProfileService { static function casNotes(mixed $s): string { return trim((string)$s); } }
+ // Adresspool Paket 3: ohne Migration 532 keine Systemansprechpartner (Formular unverändert).
+ final class CustomerSourceLinks { function __construct(\PDO $p) {} function ready(): bool { return false; } }
  final class CustomerContactAddressBookService { function syncAssignedUsers(int $id): array { $GLOBALS['synced'][]=$id; return ['skipped'=>0]; } function status(...$args): array { return []; } }
 }
 namespace App\Http\Controller {

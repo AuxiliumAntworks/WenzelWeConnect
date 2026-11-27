@@ -18,7 +18,8 @@ $viesStatus ??= null;
 $thresholds ??= ['same' => \App\Services\TranslogicaViesThresholds::DEFAULT_SAME, 'review' => \App\Services\TranslogicaViesThresholds::DEFAULT_REVIEW, 'set_at' => ''];
 $thresholdErrors ??= [];
 $thresholdInput ??= null;
-$match = ['tl_no' => 'über TL-Nummer', 'uid' => 'über UID', 'none' => 'kein Treffer'];
+$match = ['tl_no' => 'über TL-Nummer', 'uid' => 'über UID', 'assigned' => 'zugeordnet', 'none' => 'kein Treffer'];
+$import ??= ['ready' => false, 'runs' => [], 'decisions' => [], 'created' => [], 'open' => false];
 $statusText = ['queued' => 'wartet', 'running' => 'läuft', 'completed' => 'abgeschlossen', 'failed' => 'fehlgeschlagen'];
 $date = static fn(?string $value): string => $value ? date('d.m.Y H:i', strtotime($value) ?: time()) : '—';
 $country = static fn(string $code): string => $code === '' ? '' : \App\Services\CountryDisplayService::name($code);
@@ -34,6 +35,7 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
 <?php if ($error !== ''): ?><div class="uk-alert-danger" role="alert" data-w-toast-ignore="1"><?= e($error) ?></div><?php endif; ?>
 <?php if (isset($_GET['thresholds_saved'])): ?><div class="uk-alert-success" role="status" data-w-toast-ignore="1">Schwellwerte gespeichert. Sie gelten ab dem nächsten Testlauf.</div><?php endif; ?>
 <?php if (isset($_GET['sender_saved'])): ?><div class="uk-alert-success" role="status" data-w-toast-ignore="1">Absender für den Wochenreport gespeichert.</div><?php endif; ?>
+<?php if (isset($_GET['import_queued'])): ?><div class="uk-alert-success" role="status" data-w-toast-ignore="1">Import-Lauf #<?= (int)$_GET['import_queued'] ?> eingereiht. <?= (int)($_GET['import_ahead'] ?? 0) > 0 ? 'Davor warten noch '.(int)$_GET['import_ahead'].' Läufe; der Hintergrund-Worker führt sie nacheinander aus.' : 'Der Hintergrund-Worker startet ihn innerhalb einer Minute.' ?></div><?php endif; ?>
 <?php if (isset($_GET['queued'])): ?><div class="uk-alert-success" role="status" data-w-toast-ignore="1">Testlauf eingereiht. Der Hintergrund-Worker startet ihn innerhalb einer Minute.</div><?php endif; ?>
 
 <div class="wc-tl-sync__cards">
@@ -70,6 +72,8 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
     </section>
 </div>
 
+<?php if (!empty($import['ready'])) require __DIR__.'/translogica-sync-import.php'; ?>
+
 <?php if ($tenants !== []): ?>
 <nav class="wc-tabs wc-tenant-switcher" aria-label="Mandant">
     <?php foreach ($tenants as $id => $name): ?>
@@ -85,7 +89,7 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
         <input type="hidden" name="tenant" value="<?= (int)$tenantId ?>">
         <input type="hidden" name="category" value="<?= e($category) ?>">
         <div class="wc-tl-sync__categories" role="group" aria-label="Kategorien">
-            <a class="wc-button <?= $category === '' ? 'wc-button--primary' : 'wc-button--secondary' ?>" href="<?= e($query(['category' => '', 'page' => null])) ?>"<?= $category === '' ? ' aria-current="page"' : '' ?>>Alle <?= array_sum($result['counts']) ?></a>
+            <a class="wc-button <?= $category === '' ? 'wc-button--primary' : 'wc-button--secondary' ?>" href="<?= e($query(['category' => '', 'page' => null])) ?>"<?= $category === '' ? ' aria-current="page"' : '' ?>>Alle <?= (int)($result['all'] ?? array_sum($result['counts'])) ?></a>
             <?php foreach ($labels as $key => $label): ?>
                 <a class="wc-button <?= $category === $key ? 'wc-button--primary' : 'wc-button--secondary' ?>" href="<?= e($query(['category' => $key, 'page' => null])) ?>"<?= $category === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?> <?= (int)$result['counts'][$key] ?></a>
             <?php endforeach; ?>
@@ -117,7 +121,8 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
                 <tr><td colspan="4">Keine Einträge für diese Auswahl.</td></tr>
             <?php endif; ?>
             <?php foreach ($result['rows'] as $rowIndex => $row): $p = $row['payload']; $main = $p['main'] ?? null; $branches = $p['branches'] ?? []; $detailId = 'tlSyncDetail'.(int)$rowIndex; ?>
-                <tr class="wc-tl-sync__row">
+                <?php $liveDecision = $import['decisions'][(string)$row['tl_customer_no']] ?? null; ?>
+                <tr class="wc-tl-sync__row" id="tl-<?= e((string)$row['tl_customer_no']) ?>">
                     <td data-label="Unternehmen / TL-Nr.">
                         <div class="wc-tl-sync__head">
                             <strong class="wc-tl-sync__name" title="<?= e((string)$p['name']) ?>"><?= e((string)$p['name']) ?></strong>
@@ -125,7 +130,7 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
                         </div>
                         <div class="w-small">TL-Nr. <?= e((string)$row['tl_customer_no']) ?><?= $p['uid'] !== '' ? ' · '.e((string)$p['uid']) : '' ?><?= !empty($p['private']) ? ' · Privatperson' : '' ?></div>
                         <?php if ($main): ?><div class="w-small w-muted"><?= e(trim($main['street'].', '.$main['zip'].' '.$main['city'].', '.$country((string)$main['country']), ', ')) ?></div><?php endif; ?>
-                        <div><?= Ui::badge($labels[$row['category']] ?? $row['category'], $badge[$row['category']] ?? 'neutral') ?></div>
+                        <div><?= Ui::badge($labels[$row['category']] ?? $row['category'], $badge[$row['category']] ?? 'neutral') ?><?php if ($liveDecision !== null): ?> <?= Ui::badge(\App\Services\TranslogicaImportService::DECISIONS[$liveDecision['decision']].($liveDecision['decision'] === 'assign' && $liveDecision['customer_name'] !== '' ? ': '.$liveDecision['customer_name'] : ''), ['release' => 'success', 'exclude' => 'neutral', 'assign' => 'info'][$liveDecision['decision']] ?? 'neutral') ?><?php endif; ?></div>
                     </td>
                     <?php $plan = $p['plan'] ?? []; $vies = $p['vies'] ?? ['status' => 'none']; $source = (string)($plan['main_source'] ?? ($main ? 'tl' : 'unclear')); ?>
                     <td data-label="Rolle">
@@ -160,7 +165,7 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
                             <?php foreach ($changeGroups[$groupKey] as $entry): ?><li><?= e($entry) ?></li><?php endforeach; ?>
                         </ul></div><?php endforeach; ?>
                         <div class="wc-tl-sync__hints">
-                        <?php if (($vies['status'] ?? '') === 'ok'): ?><div class="w-small">VIES: <?= e((string)$vies['address']) ?><?php if (isset($vies['score_tl'])): ?> · Übereinstimmung <?= (int)$vies['score_tl'] ?> %<?= isset($vies['score_wc']) ? ' (WeConnect '.(int)$vies['score_wc'].' %)' : '' ?><?php endif; ?></div><?php if (($plan['rule'] ?? '') === \App\Services\TranslogicaSyncComparison::RULE_SPELLING_FILL): ?><div class="w-small">Regel: Schreibweise VIES + Auffüllen – ohne Prüfung</div><?php elseif (($vies['spelling'] ?? '') !== ''): ?><div class="w-small">Schreibweise: <?= $vies['spelling'] === 'tl' ? 'TL' : 'VIES' ?></div><?php endif; ?>
+                        <?php if (($vies['status'] ?? '') === 'ok'): ?><div class="w-small">VIES: <?= e((string)$vies['address']) ?><?php if (isset($vies['score_tl'])): ?> · Übereinstimmung <?= (int)$vies['score_tl'] ?> %<?= isset($vies['score_wc']) ? ' (WeConnect '.(int)$vies['score_wc'].' %)' : '' ?><?php endif; ?></div><?php if (($plan['rule'] ?? '') === \App\Services\TranslogicaSyncComparison::RULE_SPELLING_FILL): ?><div class="w-small">Regel: ohne Prüfung (VIES-Schreibweise, Auffüllen, Name/Zahlung aus TL)</div><?php elseif (($vies['spelling'] ?? '') !== ''): ?><div class="w-small">Schreibweise: <?= $vies['spelling'] === 'tl' ? 'TL' : 'VIES' ?></div><?php endif; ?>
                         <?php elseif (($vies['status'] ?? '') === 'unparsed'): ?><div class="w-small">VIES: <?= e((string)$vies['address']) ?> · nicht zerlegbar, erneute Prüfung eingeplant</div><?php endif; ?>
                         <?php if (!empty($p['uid_group'])): ?><div class="w-small">Gleiche UID wie TL-Nr. <?= e(implode(', ', $p['uid_group'])) ?> → ein Unternehmen</div><?php endif; ?>
                         <?php if ($row['category'] !== 'review' || !empty($p['payment']['title'])): ?><div class="w-small">Zahlung TL: <?= e((string)($p['payment']['title'] ?? '—')) ?></div><?php endif; ?>
@@ -168,7 +173,7 @@ $cssVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/a
                     </td>
                 </tr>
                 <tr class="wc-tl-sync__detail" id="<?= e($detailId) ?>" hidden>
-                    <td colspan="4"><?php require __DIR__.'/translogica-sync-detail.php'; ?></td>
+                    <td colspan="4"><?php if (!empty($import['ready'])) require __DIR__.'/translogica-sync-actions.php'; ?><?php require __DIR__.'/translogica-sync-detail.php'; ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -230,10 +235,13 @@ $firstThresholdError = array_key_first(array_intersect_key(['same' => 1, 'review
 <?php if ($viesStatus !== null && ($viesStatus['open'] > 0 || $busy)): ?>
 <script>(function(){var box=document.getElementById('tlSyncRun');var open=box&&box.querySelector('[data-tl-vies-open]');var state=box&&box.querySelector('[data-tl-vies-state]');if(!open||!state)return;var timer=0;function stop(){if(timer){window.clearInterval(timer);timer=0;}}function tick(){if(document.hidden)return;fetch('<?= e($path) ?>/vies-status',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(s){if(!s||s.status!=='ok')return;open.textContent=s.open_text;state.innerHTML=s.vies_html;if(s.open===0&&!box.hasAttribute('data-run'))stop();}).catch(function(){});}function start(){if(!timer)timer=window.setInterval(tick,10000);}document.addEventListener('visibilitychange',function(){if(!document.hidden&&timer)tick();});start();})();</script>
 <?php endif; ?>
+<?php if (!empty($import['open'])): ?>
+<script>(function(){var box=document.getElementById('tlSyncImport');var id=box&&box.getAttribute('data-import-run');if(!id)return;var timer=window.setInterval(function(){fetch('<?= e($path) ?>/import-status?id='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(s){var st=box.querySelector('[data-tl-import-message]');if(st&&s.message)st.textContent=s.message;if(s.status==='completed'||s.status==='failed'){window.clearInterval(timer);window.location.reload();}}).catch(function(){});},5000);})();</script>
+<?php endif; ?>
 <?php if ($busy): ?>
 <script>(function(){var box=document.getElementById('tlSyncRun');if(!box)return;var id=box.getAttribute('data-run');var timer=window.setInterval(function(){fetch('<?= e($path) ?>/status?id='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(s){var st=box.querySelector('[data-tl-sync-message]');if(st&&s.message)st.textContent=s.message;if(s.status==='completed'||s.status==='failed'){window.clearInterval(timer);window.location.reload();}}).catch(function(){});},5000);})();</script>
 <?php endif; ?>
-<?php if ($result !== null && $result['rows'] !== []): $jsVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/translogica-sync.js'), 0, 12); ?>
+<?php if (($result !== null && $result['rows'] !== []) || !empty($import['ready'])): $jsVersion = substr((string)@hash_file('sha256', dirname(__DIR__, 3).'/public/assets/admin/translogica-sync.js'), 0, 12); ?>
 <script src="/assets/admin/translogica-sync.js?v=<?= e($jsVersion) ?>" defer></script>
 <?php endif; ?>
 <?php page_end(); ?>

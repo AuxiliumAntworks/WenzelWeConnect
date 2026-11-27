@@ -223,7 +223,7 @@
                 }
                 searchInput.setCustomValidity('');
                 clearTimeout(timer);
-                timer = setTimeout(search, 180);
+                timer = setTimeout(search, (Number(document.documentElement.dataset.liveSearchDelay)||300));
             });
             searchInput.addEventListener('focus', function () {
                 if (!valueInput.value || kind === 'contact' || kind === 'offer') {

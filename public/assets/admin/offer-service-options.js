@@ -51,6 +51,8 @@
             });
         }
         root.insertBefore(row, root.querySelector('[data-service-catalog]') || root.querySelector('[data-service-add]').parentElement);
+        // Beschreibender Text: Editor.js mit Variablenauswahl auch für neue Zeilen (Nutzerauftrag 25.11.2026).
+        if (window.WenzelEditorJs) window.WenzelEditorJs.init(row);
         renumber();
         return row;
     }

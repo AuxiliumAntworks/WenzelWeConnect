@@ -107,6 +107,7 @@ async function shot(page, name) { if (shots) await page.screenshot({path: shots 
         assert.strictEqual(sum.trim(), '120.000', 'Live region sum');
         const db1 = await page.locator('[data-budget-result] [data-budget-total="db1"] [data-month="1"]').textContent();
         assert.strictEqual(db1.trim(), '6.500,50', 'Live DB 1');
+        assert.strictEqual((await page.locator('[data-budget-result] [data-budget-total="cost_total"] [data-month="1"]').textContent()).trim(), '-6.000', 'Live costs negative in result');
         const margin = await page.locator('[data-budget-result] [data-budget-total="margin"] [data-month="1"]').textContent();
         assert.strictEqual(margin.trim(), '52,0 %', 'Live margin');
         await page.fill('[name="lines[cost_sub_eu:0][m][3]"]', 'abc');
@@ -122,7 +123,12 @@ async function shot(page, name) { if (shots) await page.screenshot({path: shots 
         await page.waitForSelector('[data-budget-note="revenue_domestic"] + .w-editorjs-holder .ce-paragraph');
         assert.strictEqual((await page.locator('[data-budget-note="revenue_domestic"] + .w-editorjs-holder .ce-paragraph').innerText()).trim(), 'Großkunde wächst 2027', 'Area note reloaded');
         assert.strictEqual((await page.locator('[data-budget-note="costs"] + .w-editorjs-holder .ce-paragraph').innerText()).trim(), 'Subfrächter teurer', 'Cost note reloaded');
-        assert.strictEqual((await page.locator('[data-budget-result] [data-budget-total="cost_total"] [data-month="1"]').textContent()).trim(), '6.000', 'Costs shown positive');
+        // Nutzerentscheidung 25.11.2026: Aufwendungen in Ergebnistabellen negativ und rot.
+        const costCell = page.locator('[data-budget-result] [data-budget-total="cost_total"] [data-month="1"]');
+        assert.strictEqual((await costCell.textContent()).trim(), '-6.000', 'Costs shown negative in result');
+        assert.strictEqual(await costCell.evaluate(td => getComputedStyle(td).color), await page.evaluate(() => { const p = document.createElement('span'); p.style.color = 'var(--wc-color-danger)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }), 'Costs shown red');
+        assert.strictEqual((await page.locator('[data-budget-result] [data-budget-total="cost:cost_sub_domestic"] [data-month="year"]').textContent()).trim(), '-6.000', 'Cost row year negative');
+        assert.strictEqual((await page.locator('[data-budget-line="cost_sub_domestic:0"] [data-budget-line-total]').textContent()).trim(), '6.000', 'Entry stays positive');
         assert.strictEqual((await page.locator('[data-budget-result] [data-budget-total="db1"] [data-month="1"]').textContent()).trim(), '6.500,50', 'DB 1 after reload');
         assert.strictEqual(await page.locator('th:has-text("Vorjahr"), td[data-label="Plan Vorjahr"]').count(), 0, 'No previous-year column');
         const rowHeight = await page.locator('[data-budget-line="revenue_domestic:2"]').evaluate(r => r.getBoundingClientRect().height);
@@ -196,6 +202,9 @@ async function shot(page, name) { if (shots) await page.screenshot({path: shots 
 
         ({context, page} = await login(browser, 'local-admin', desktop));
         await page.goto(base + '/system/controlling/budget?year=2027');
+        const listCost = page.locator('.wc-budget-list tbody tr').first().locator('td[data-label="Aufwendungen"]');
+        assert.ok((await listCost.textContent()).trim().startsWith('-') && await listCost.evaluate(td => td.classList.contains('wc-budget-negative')), 'Overview costs negative and red');
+        assert.ok((await page.locator('[data-budget-total="cost_total"] [data-month="year"]').first().textContent()).trim().startsWith('-'), 'Overall view costs negative');
         await shot(page, 'budget-overview-1440');
         await noHorizontalOverflow(page, 'overview desktop');
         await context.close();

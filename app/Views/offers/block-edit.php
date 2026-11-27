@@ -616,7 +616,7 @@ HTML;
     }
     if ($editorKind === 'intermodal_route') {
         if (!empty($intermodalError)) { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" role="alert" data-intermodal-error>'.e($intermodalError).'</div></div>'; }
-        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock, $intermodalEquipment ?? [], $intermodalIncludedCatalog ?? [], $intermodalRelationDefaults ?? []);
+        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock, $intermodalEquipment ?? [], $intermodalIncludedCatalog ?? [], $intermodalRelationDefaults ?? [], $intermodalCatalogRelations ?? []);
     }
     if ($editorKind === 'sea_freight') {
         $seaEditorData = $blockData['sea_freight'] ?? $blockData;
@@ -625,6 +625,13 @@ HTML;
         $seaEditorData['extra_definitions'] = $seaCostDefinitions;
         echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions, $seaCustomerAddresses ?? []);
         require __DIR__.'/sea-freight-additional-texts.php';
+    }
+    if ($editorKind === 'special_transport') {
+        $specialTransportData = $specialTransportData ?? \App\Services\SpecialTransportOfferService::forBlock($block, $blockData);
+        // Adresssuche: Adressen des Angebotskunden zuerst (Nutzerentscheidung 26.11.2026).
+        $specialTransportCustomerId = (int)$offerCustomerIdForBlock;
+        $specialTransportLibraryCatalog = \App\Services\SpecialTransportOfferService::catalogFromBlock($block);
+        require __DIR__.'/special-transport/form.php';
     }
     if ($editorKind === 'service_options') {
         echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($serviceOptionsForm);
@@ -648,7 +655,7 @@ HTML;
 
     if (($block['block_code'] ?? '') === 'surcharge.svs' && $svsReady) {
         echo '<div data-svs-standard'.($svsProhibited ? ' hidden' : '').'>';
-        echo '<div class="w-form-section"><h3 class="w-section-title">SVS-Preisstaffel</h3><p class="w-card-subtitle">Zentrale Staffel. Änderungen an der Staffel erfolgen unter Angebote → Preiswartung bzw. SVS-Staffel.</p><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Warenwert</th><th>Preis pro Sendung</th><th>Hinweis</th></tr></thead><tbody>';
+        echo '<div class="w-form-section"><h3 class="w-section-title">SVS-Preisstaffel</h3><p class="w-card-subtitle">Zentrale Staffel. Änderungen an der Staffel erfolgen unter SVS-Staffel.</p><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Warenwert</th><th>Preis pro Sendung</th><th>Hinweis</th></tr></thead><tbody>';
         foreach($svsRows as $sr) {
             $range = 'ab € '.number_format((float)$sr['goods_value_from'],2,',','.');
             if ($sr['goods_value_to'] !== null) $range = 'bis € '.number_format((float)$sr['goods_value_to'],2,',','.');

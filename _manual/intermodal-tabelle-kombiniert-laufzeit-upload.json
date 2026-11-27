@@ -1,0 +1,45 @@
+{
+  "topic": "intermodal-tabelle-kombiniert-laufzeit",
+  "date": "2026-11-26",
+  "request": "PDF-Tabelle: Fahrzeug/Gewicht in einer Spalte (zweizeilig), PLZ/Ort übereinander, Laufzeit je Zeile erfassen; Köpfe „Pal. je Sendung“, „Pack. je Sendung“, „Gepl. Sendungen“ vor Laufzeit nach Fahrzeug",
+  "decisions": "Köpfe zweizeilig wie Inhalt (nur vorhandene Teile); PLZ/Ort nur PDF; Laufzeit je Preiszeile als Freitext in der Preiskarte (Zeile 3 vor Entfernen, Entfernen eigene Zeile), PDF-Tabelle: Preiswert, sonst Regellaufzeit der Relation (Regellaufzeit bleibt); Köpfe einheitlich „je“; Reihenfolge … v.v. | Fahrzeug/Gewicht | Pal. je Sendung | Pack. je Sendung | Gepl. Sendungen | Laufzeit … – Nutzerantworten 26.11.2026",
+  "agent_choices": "Editor 800–1000 px: Mengenfelder im Zweispalten-Standard statt Drittel (vorher unruhiges Raster); Platzhalter-Label bei Entfernen nur im Zweispaltenbereich",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 14:23–14:27 UTC); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-preiskarten (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 5 Dateien hochladen",
+    "Kontrolle: Preiskarte mit Feld „Laufzeit“; PDF „Tabelle“: PLZ/Ort und Fahrzeug/Gewicht zweizeilig, Pal./Pack./Gepl. nach Fahrzeug, Laufzeit je Zeile"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-laufzeit-je-preis/",
+  "tests": [
+    "intermodal_relation_extension_test.php (kombinierte Spalten, Köpfe, Reihenfolge, Laufzeit je Zeile/Fallback, Speichern): grün",
+    "weitere 7 Intermodal-PHP-Tests grün",
+    "alle 8 Intermodal-Browsertests grün (bekannter Ausreißer „1000 px: Lademittel/Anzahl fluchten“ einmal, 3 Wiederholungen grün)",
+    "PDF und Editor 1440/900/390 visuell geprüft"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "18f5736c162e93de10db0ba0b6c3559692fed14bb29b3b57e584d71826b76143"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "5ce4531e96dfe742f1b0a07975015f7f15f8eb518b5af6854b4b9a0052caac7e"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "3d76b46ce485f58536cd95fe6c606be02019dadd1222e28f9f87d2cb8dff5e6d"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "1b2069f0ee5057f7a4e7875070475cadea1de0688633a2a73a9e17072de07b2e"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "86dd13daf57a4c07b446d8fadeffad0dcab98a346ed3cc3af1b12fe968b828a5"
+    }
+  ]
+}

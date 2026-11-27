@@ -1,0 +1,9 @@
+Messung 20.11.2026, isolierte MariaDB 10.11 (lokal), simulierte Translogica-Quelle (misst die WeConnect-Seite):
+Erstbefüllung 20.000 Aufträge: 5,6 s in 1 Worker-Aufruf, Spitze 154 MB (inkl. simulierter Quelldaten im selben Prozess), 20.000 Buchungen
+Neuberechnung 20.000 Aufträge: 3,0 s, Spitze 160 MB
+Plan „Sendungen je Auftrag“: Index idx_translogica_sending_order
+Translogica-Seite (lesend über den WeConnect-Server, prod-read): Änderungsabfrage 2 Tage = 2.660 Aufträge in ca. 2 s;
+Beleg- und Tourabfrage für 2.000 Aufträge je ca. 1,3–1,8 s.
+Echte Abfragen des Dienstes (TranslogicaRevenueSource) gegen TL_WEU für Kundennummer 210594: 11 Aufträge, Summe 13.545,42 €
+= Translogica-Auftragsliste; Kosten, Tour-km, Relation und Belege (inkl. Sammelrechnung/Storno/Neurechnung) wie in der Excel-Auswertung.
+Nicht geprüft: Laufzeit der Erstbefüllung auf dem Server (abhängig von Translogica-Last); Zielsystem.

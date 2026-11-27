@@ -390,7 +390,18 @@ final class LeadExternalMailService
         $content = \App\Services\MailBadgeService::withoutBadge($content);
 
         $footer = MailFooterService::resolve('lead_mail_external', $tenant, $pdo);
-        return NewsletterService::infoMailFrameHtml($content, footerHtml:$footer['html'] ?? '');
+        // Grundmandant GM-3a (decision GM3-1, 26.11.2026): a further tenant's mail width comes from its own newsletter
+        // settings (default 640), not from the legacy owner's value in offer_settings; legacy owner unchanged.
+        $mailWidth = null;
+        if ($tenant !== null && $tenant > 0 && $tenant !== \App\Tenancy\TenantLegacyOwner::id($pdo)) {
+            $mailWidth = 640;
+            if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'tenant_newsletter_settings')) {
+                $q = $pdo->prepare("SELECT setting_value FROM tenant_newsletter_settings WHERE tenant_id=? AND setting_key='newsletter_mail_width'");
+                $q->execute([$tenant]);$stored = $q->fetchColumn();
+                if ($stored !== false && is_numeric($stored)) $mailWidth = (int)$stored;
+            }
+        }
+        return NewsletterService::infoMailFrameHtml($content, '', $mailWidth, $footer['html'] ?? '');
     }
 
     public function personalSignatureHtml(PDO $pdo, int $userId, ?int $tenant=null): string

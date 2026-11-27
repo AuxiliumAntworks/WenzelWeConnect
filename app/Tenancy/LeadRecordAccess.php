@@ -76,6 +76,16 @@ final class LeadRecordAccess
         return $s->fetch(PDO::FETCH_ASSOC) ?: throw new RuntimeException('Lead nicht gefunden oder kein Zugriff.',404);
     }
 
+    /**
+     * Fachbereich Leads (25.11.2026): a newly chosen responsible user needs lead access in this tenant. An unchanged stored
+     * responsible user stays allowed so existing leads remain editable. Call inside the write transaction.
+     */
+    public function requireResponsible(int $userId, ?int $retained = null): void
+    {
+        if ($userId < 1 || ($retained !== null && $userId === $retained)) return;
+        if (!(new self($this->pdo,$userId,$this->tenant))->allowed()) throw new RuntimeException('Der verantwortliche Benutzer hat keinen Zugriff auf Leads in diesem Mandanten.',422);
+    }
+
     /** Shared customer/contact/address identities do not confer a commercial tenant. */
     public function validateReferences(int $customer, int $contact, int $address, int $offer, int $tender, ?array $before = null): void
     {

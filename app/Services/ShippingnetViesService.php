@@ -31,7 +31,7 @@ final class ShippingnetViesService
 
     public static function checkRow(array $row, ?callable $http = null): array
     {
-        if (!in_array($row['status'],['manual','matched','branch'],true)) throw new RuntimeException('VIES-Prüfung ist nur für zuordenbare Importzeilen verfügbar.');
+        if (!in_array($row['status'],['manual','matched','branch','error'],true) || empty($row['data'])) throw new RuntimeException('VIES-Prüfung ist nur für zuordenbare oder fehlerhafte Importzeilen mit Daten verfügbar.');
         $source=ShippingnetAddressComparisonService::source($row['data']);
         $uid=trim($source['uid_number']);
         $normalized=VatNumberService::normalize($uid,$source['country_code']);

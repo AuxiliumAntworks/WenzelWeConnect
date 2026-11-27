@@ -1,10 +1,11 @@
 <?php
 use App\Admin\Ui;
 use App\Services\OfferPdfArchiveService;
-page_start('PDF-Archiv', (string)$offer['offer_number']);
+// Nutzerentscheidung W15 (26.11.2026): Titel und „Aktuelles PDF“ wie im bisherigen Weg, für alle Mandanten.
+page_start('PDF-Originalstände '.(string)$offer['offer_number'], 'Unveränderliche PDF-Stände aus Freigabe, Kundenversand und Kundenannahme.');
 ?>
 <div class="wc-stack wc-stack--vertical">
-<div class="wc-stack"><?= Ui::badge($c['name'],'neutral','world') ?><?= Ui::button('Zum Angebot','/system/offers/show?id='.(int)$offer['id'].'&tenant='.(int)$c['tenant'],'secondary','arrow-left') ?></div>
+<div class="wc-stack"><?= Ui::badge($c['name'],'neutral','world') ?><?= Ui::button('Zum Angebot','/system/offers/show?id='.(int)$offer['id'].'&tenant='.(int)$c['tenant'],'secondary','arrow-left') ?><?php if (!empty($canOpenPdf)): ?><?= Ui::button('Aktuelles PDF','/system/offers/pdf?id='.(int)$offer['id'].'&tenant='.(int)$c['tenant'],'secondary','file-pdf',['target'=>'wc-offer-pdf-'.(int)$offer['id']]) ?><?php endif; ?></div>
 <section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h2 class="wc-section__title">Gespeicherte PDF-Stände</h2></div></header><div class="wc-section__body">
 <p>Archivstände zeigen das Angebot zum damaligen Zeitpunkt. Aktuelle Änderungen werden nicht übernommen.</p>
 <?php if (!$archives): ?>

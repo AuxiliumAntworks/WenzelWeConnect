@@ -1,0 +1,53 @@
+{
+  "topic": "mandant-name-variable-mails",
+  "date": "2026-11-25",
+  "request": "{mandant.name} auch in weiteren Mailarten anbieten (Nutzer: „Ja“ auf Rückfrage 25.11.2026)",
+  "decisions": "Wert/Bezug/Mandanten wie Paket mandant-name-variable (Firmenname Mandantenzentrale, Mandant des Datensatzes, alle Mandanten). Vorstellungsmail und Newsletter zurückgestellt (Rückfrage offen).",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code)",
+  "depends_on": "mandant-name-variable (hochgeladen 25.11.2026)",
+  "status": "provided (Projektordner); lokal geprüft (Unit-Tests); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "8f4a6ad02e766a75cd2a7799fea904f08c6906a3974792f519eec4a7e0aaa927"
+    },
+    {
+      "path": "app/Services/CooperationMailTemplateService.php",
+      "sha256": "bc7d1ff01b61093b47092cb9141b71f87fd05cdb7c39e2991f5a7dc2b1e958f1"
+    },
+    {
+      "path": "app/Services/TenderMailService.php",
+      "sha256": "40e79e87e7def78000e5a3728bc40fbf99d8ef262073c4880eb2b6205ed0c1fd"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/tenant_name_variable_test.php",
+      "sha256": "bbd22cfdb884d2655ede807a85dd2fffc1db34a8c9f19e0051270975f56b06e7"
+    },
+    {
+      "path": "tests/tender_package_template_test.php",
+      "sha256": "a7823e93aa7869e64885b9e65619091fa85ac6167ee6697f816d4fc8b0a45a1f"
+    },
+    {
+      "path": "_manual/mandant-name-variable.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Drei Dateien in beliebiger Reihenfolge hochladen",
+    "Kontrolle: Einstellungen → Mailvorlagen (z. B. Einladung, Preisanfrage, Kooperationsmail) → Variablenauswahl zeigt „Mandantenname“ in Gruppe „Mandant“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-mandant-name-variable-mails/ (3 Dateien = Serverstand per Hashabgleich; SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "php tests/tenant_name_variable_test.php: grün (Auswahl in 17 Kontexten, Kooperationsmail, Ausschreibungs-Preisabfrage Text/Editor.js, Ausschreibungspaket)",
+    "php tests/tender_package_template_test.php: grün (Erwartung um {mandant.name} ergänzt)",
+    "Weitere rote Tests (cooperation_mail_controller, public_request_recipient_settings, tenant_route_policy, mail_company_variables, customer_document_tool, monolith_growth_guard, user_phone_variables): identisch rot im Ausgangsstand",
+    "composer check:imports: grün"
+  ],
+  "not_checked": [
+    "MariaDB-Tests Kooperationsmail (gemeinsame lokale MariaDB-Instanz beschädigt: mysql.* fehlt)",
+    "Visuelle Prüfung der Variablenauswahl im Browser",
+    "Zielsystem nach Upload"
+  ]
+}

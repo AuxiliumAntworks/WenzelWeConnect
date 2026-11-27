@@ -13,9 +13,9 @@ require_once __DIR__.'/support/shippingnet_address_bootstrap.php';
 $pdo=shippingnetAddressFixture();
 $root=sys_get_temp_dir().'/sn-address-test-'.bin2hex(random_bytes(5));mkdir($root,0700);
 $service=new ShippingnetAddressImportService($pdo,$root);$repo=new ShippingnetAddressRepository($pdo);$config=ShippingnetAddressSettings::load($pdo);
-$row=static fn(array $replace=[]):array=>array_replace(array_fill_keys(ShippingnetAddressCsv::HEADERS,''),['ID'=>'A1','BusinessPartnerNumber'=>'001','InternalName'=>'Nur Anzeige','AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Musterstraße 1','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'false','IsSubCarrier'=>'true'],$replace);
+$row=static fn(array $replace=[]):array=>array_replace(array_fill_keys(ShippingnetAddressCsv::HEADERS,''),['ID'=>'A1','BusinessPartnerNumber'=>'001','InternalName'=>'Nur Anzeige','AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Musterstraße 1','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'false','IsSubCarrier'=>'true','HasSalesVolumeSince2022'=>'true'],$replace);
 $write=static function(string $name,array $rows,array $extraHeaders=[]) use($root):string {
-    $path=$root.'/'.$name;$f=fopen($path,'wb');$headers=[...ShippingnetAddressCsv::HEADERS,...$extraHeaders];fputcsv($f,$headers,';','"','');
+    $path=$root.'/'.$name;$f=fopen($path,'wb');$headers=[...ShippingnetAddressCsv::HEADERS,'HasSalesVolumeSince2022',...$extraHeaders];fputcsv($f,$headers,';','"','');
     foreach($rows as $row){if(is_string($row))fwrite($f,$row."\n");else fputcsv($f,array_map(static fn($k)=>$row[$k]??'',$headers),';','"','');}fclose($f);touch($path,time()-120);return $path;
 };
 $dump=static function()use($pdo):array{$out=[];foreach(['customers','customer_addresses','customer_external_ids','shippingnet_address_runs','offer_settings']as$t)$out[$t]=$pdo->query('SELECT * FROM '.$t)->fetchAll();return $out;};

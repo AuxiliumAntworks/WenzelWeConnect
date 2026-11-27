@@ -88,11 +88,14 @@ final class TenantCustomerDocumentPages
             }
             $versions=$id?CustomerDocumentService::versionRows($pdo,$id):[];$documentRestoreForm=null;$documentCanDownload=false;
             if ($id) {try {$access->document($actor,$tenant,$id,'documents.download');$documentCanDownload=true;}catch (DomainException) {}}
+            $documentCanSendInternal=false;
+            // Nutzerentscheidung 26.11.2026: interner Versand mit Anhang benötigt zusätzlich das Download-Recht.
+            if ($id && $documentCanDownload) {try {$access->document($actor,$tenant,$id,'documents.send.internal');$documentCanSendInternal=true;}catch (DomainException) {}}
             if ($id) {
                 try {$access->document($actor,$tenant,$id,'documents.version.restore');$documentRestoreForm=TenantOfferCustomerDocumentForm::sign($actor,$tenant,(int)($raw['offer_id']??0),$id,'restore_version',$context['workspace'],$expected,$secret);}catch (DomainException) {}
             }
             $pdo->commit();
-            return compact('document','errors','offerCompanies','documentResponsibleReady','documentDateReady','documentVersionsReady','responsibleOriginal','responsibleUsers','selectedCustomer','selectedContact','selectedOffer','uploads','selectedAttachmentIds','versions','documentEditForm','documentRestoreForm','documentCanDownload','documentCanEdit')+['tenantId'=>$tenant,'documentWorkspace'=>$context['workspace']];
+            return compact('document','errors','offerCompanies','documentResponsibleReady','documentDateReady','documentVersionsReady','responsibleOriginal','responsibleUsers','selectedCustomer','selectedContact','selectedOffer','uploads','selectedAttachmentIds','versions','documentEditForm','documentRestoreForm','documentCanDownload','documentCanEdit','documentCanSendInternal')+['tenantId'=>$tenant,'documentWorkspace'=>$context['workspace']];
         } catch (Throwable $error) {if ($pdo->inTransaction()) $pdo->rollBack();throw $error;}
     }
 

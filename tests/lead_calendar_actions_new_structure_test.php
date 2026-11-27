@@ -10,11 +10,11 @@ $legacy = (string) file_get_contents($root.'/public/index.php');
 
 $routesExpected = [
     "->post('/system/leads/calendar/pull-all', [LeadCalendarActionController::class, 'pullAll'], 'customers.edit')",
-    "->get('/system/leads/pull', [LeadCalendarActionController::class, 'pull'], 'customers.edit')",
+    "->get('/system/leads/pull', [LeadCalendarActionController::class, 'pull'], 'customers.edit', true)",
     "->post('/system/leads/calendar/sync-all', [LeadCalendarActionController::class, 'syncAll'], 'customers.edit')",
     "->post('/system/leads/calendar/resync-appointments', [LeadCalendarActionController::class, 'resyncAppointments'], 'customers.edit')",
-    "->get('/system/leads/sync', [LeadCalendarActionController::class, 'sync'], 'customers.edit')",
-    "->post('/system/leads/recreate-outlook', [LeadCalendarActionController::class, 'recreateOutlook'], 'customers.edit')",
+    "->get('/system/leads/sync', [LeadCalendarActionController::class, 'sync'], 'customers.edit', true)",
+    "->post('/system/leads/recreate-outlook', [LeadCalendarActionController::class, 'recreateOutlook'], 'customers.edit', true)",
 ];
 foreach ($routesExpected as $needle) {
     if (!str_contains($routes, $needle)) {

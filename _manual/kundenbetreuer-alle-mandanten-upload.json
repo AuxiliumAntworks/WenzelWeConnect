@@ -1,0 +1,33 @@
+{
+  "topic": "kundenbetreuer-alle-mandanten",
+  "date": "2026-11-25",
+  "request": "Kundenansicht Reiter Übersicht: Karte mit den Kundenbetreuern aller Mandanten ausgeben",
+  "decisions": "Nutzer 25.11.2026: alle Benutzer sehen alle Mandanten; eigene neue Karte; nur Mandanten mit KB; alle Mandanten (gleiche Ausgabe in jedem Arbeitsmandanten)",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code customers/show, Quelle customer_tenant_relations für alle Mandanten)",
+  "status": "provided (Projektordner); lokal geprüft (Unit-Test, isoliertes Rendering Desktop/Mobil); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    { "path": "app/Services/CustomerTenantSalesContactsService.php", "sha256": "8dbb4156c933f37c3938f257f76451572b21861a2682d309f2092f1b733f57b8", "new": true },
+    { "path": "app/Services/CustomerShowService.php", "sha256": "4717b9bd6610351cd096146be056ac949a5b95f9d75d524d9f22ea77e365995b" },
+    { "path": "app/Views/customers/show.php", "sha256": "a74f31cd5e2ee9e3d028d5d5835240d53f275925801e789ccf00135fa076347f" }
+  ],
+  "docs_files": [
+    { "path": "tests/customer_tenant_sales_contacts_test.php", "sha256": "b596c3356ac51986085de13104837fe40cc7e8685a1ddd4b488fbbdada633bd3" },
+    { "path": "_manual/kundenbetreuer-alle-mandanten.md" }
+  ],
+  "migration": null,
+  "order": [
+    "Zuerst app/Services/CustomerTenantSalesContactsService.php hochladen, danach CustomerShowService.php und app/Views/customers/show.php",
+    "Kontrolle: /system/customers/show?id=18508 normal neu laden; Karte „Kundenbetreuer“ zeigt Werner Moritz (Wenzel Logistics GmbH) und Florian Gollenz (GlobalMind), WeCombi nicht"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-kundenbetreuer-alle-mandanten/ (2 überschriebene Dateien als Serverstand, hash-gleich geprüft; SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "php tests/customer_tenant_sales_contacts_test.php: grün",
+    "composer check: grün",
+    "php tests/customer_show_new_structure_test.php: rot auch im Ausgangsstand (Routenerwartung ohne tenantReady)"
+  ],
+  "not_checked": [
+    "Vollständiger Seitenaufruf mit Anmeldung/Datenbank lokal (gemeinsame MariaDB-Instanz beschädigt)",
+    "Zielsystem nach Upload"
+  ],
+  "evidence": "_manual/nachweise/kundenbetreuer-alle-mandanten-20261125/"
+}

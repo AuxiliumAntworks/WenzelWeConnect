@@ -76,6 +76,46 @@ final class TenantTenderDelivery
         return !$link||$link['revoked_at']!==null?$submission:null;
     }
 
+    /**
+     * Mail-Vorschau (Nutzerauftrag 26.11.2026): rendert Betreff und Nachricht wie send(),
+     * ohne Schreibzugriff, ohne Kundenlink und ohne Versand. Der Downloadlink ist ein Beispiel.
+     * @return array{subject:string,body:string,html:bool,recipient:string,hints:list<string>}
+     */
+    public function preview(int $actor,int $tenant,int $tender,?int $contact,string $subject,string $body,?array $selectedIds=null): array
+    {
+        $subject=trim($subject);$body=trim($body);
+        foreach([$subject,$body] as $text)if(!mb_check_encoding($text,'UTF-8')||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$text))throw new InvalidArgumentException('Ungültiger Nachrichtentext.');
+        if($subject===''||mb_strlen($subject)>255||mb_strlen($body)>100000||preg_match('/[\r\n]/',$subject))throw new InvalidArgumentException('Betreff oder Nachricht ungültig.');
+        if($selectedIds!==null){
+            if(count($selectedIds)>100)throw new InvalidArgumentException('Zu viele ausgewählte Dateien.');
+            foreach($selectedIds as $selectedId)if(!is_int($selectedId)||$selectedId<1)throw new InvalidArgumentException('Ungültige Dateiauswahl.');
+            $selectedIds=array_values(array_unique($selectedIds));
+        }
+        if(!$this->allowed($actor,$tenant,$tender))throw new DomainException('Kein Recht, die Ausschreibung per E-Mail einzureichen.');
+        $parent=(new TenantTenderWorkspace($this->pdo))->find($actor,$tenant,$tender);$hints=[];$contactRow=[];
+        if($contact!==null){
+            $s=$this->pdo->prepare("SELECT c.* FROM customer_contacts c WHERE c.id=? AND c.customer_id=? AND (c.status IS NULL OR c.status='' OR c.status='active')");$s->execute([$contact,(int)$parent['customer_id']]);$contactRow=$s->fetch(PDO::FETCH_ASSOC)?:[];
+            if(!$contactRow)throw new DomainException('Der gewählte Kundenansprechpartner ist nicht verfügbar.');
+        }else $hints[]='Kein Kundenansprechpartner ausgewählt. Anrede und Kontaktangaben bleiben in der Vorschau leer.';
+        $s=$this->pdo->prepare('SELECT * FROM customers WHERE id=?');$s->execute([(int)$parent['customer_id']]);$customer=$s->fetch(PDO::FETCH_ASSOC)?:[];
+        $s=$this->pdo->prepare('SELECT * FROM users WHERE id=?');$s->execute([$actor]);$user=$s->fetch(PDO::FETCH_ASSOC)?:[];
+        $documents=array_values(array_filter((new TenantTenderDocuments($this->pdo,$this->root))->listing($actor,$tenant,$tender,false),static fn(array $document):bool=>$document['document_group']==='final'&&empty($document['successor_id'])));
+        if($selectedIds!==null){
+            if(array_diff($selectedIds,array_map('intval',array_column($documents,'id'))))throw new PermissionConflict('Ausgewählte Datei ist nicht im aktuellen Ergebnisstand verfügbar.');
+            $documents=array_values(array_filter($documents,static fn(array $document):bool=>in_array((int)$document['id'],$selectedIds,true)));
+        }
+        $linkBody=\editorjs_is_json($body)?json_encode(json_decode($body,true,512,JSON_THROW_ON_ERROR),JSON_THROW_ON_ERROR):$body;
+        if($documents!==[]&&!preg_match('/\{\{?download\.url\}\}?/',$linkBody))$hints[]='Beim Senden fehlt die Variable {download.url} im Nachrichtentext. Ausgewählte Dokumente werden ausschließlich über den Downloadlink bereitgestellt.';
+        $download=[];
+        if($selectedIds!==[]&&\App\Services\TenderSubmissionMessage::needsDownload($subject,$body)){
+            $days=max(1,min(365,(int)\App\Services\SettingsReader::offer($this->pdo,'tender_final_documents_link_valid_days','14',$tenant)));
+            $download=['url'=>(new TenantTenderPublicLink($this->pdo,$this->root))->previewUrl($tenant),'expires_at'=>(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Vienna')))->add(new \DateInterval('P'.$days.'D'))->format('d.m.Y H:i')];
+            $hints[]='Der Downloadlink ist ein Beispiel. Der echte Kundenlink wird erst beim Senden erzeugt.';
+        }
+        $content=\App\Services\TenderSubmissionMessage::render($subject,$body,\App\Services\TenderSubmissionMessage::values($parent,$customer,$contactRow,$user,$documents,$download,$this->pdo),$tenant,$this->pdo);
+        return $content+['recipient'=>trim((string)($contactRow['email']??'')),'hints'=>$hints];
+    }
+
     public function send(int $actor,int $tenant,int $tender,int $round,string $expected,string $key,int $contact,string $subject,string $body,?array $selectedIds=null): string
     {
         $subject=trim($subject);$body=trim($body);

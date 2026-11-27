@@ -25,8 +25,11 @@ try {
         direct_redirect('/system/login/');
     }
 
-    $credStmt = Database::pdo()->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL');
-    $credStmt->execute([':uid' => (int)$uid]);
+    // Geräte sind je Domain registriert (Migration 531); nur Geräte dieser Domain kommen in Frage.
+    $rpId = WebAuthn::relyingPartyId(Database::pdo(), $_SERVER);
+    [$rpWhere, $rpParams] = WebAuthn::rpCondition(Database::pdo(), $rpId);
+    $credStmt = Database::pdo()->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=? AND revoked_at IS NULL AND ' . $rpWhere);
+    $credStmt->execute(array_merge([(int)$uid], $rpParams));
     $credentials = $credStmt->fetchAll();
     if (!$credentials) {
         unset($_SESSION['pre_device_user_id']);
@@ -62,7 +65,7 @@ try {
         }
 
         try {
-            $result = WebAuthn::verifyAssertion($credential, (string)$_SESSION['device_verify_challenge'], (string)$matched['public_key'], (int)$matched['sign_count']);
+            $result = WebAuthn::verifyAssertion($credential, (string)$_SESSION['device_verify_challenge'], (string)$matched['public_key'], (int)$matched['sign_count'], $rpId);
             Database::pdo()->prepare('UPDATE user_webauthn_credentials SET sign_count=:sc, last_used_at=NOW(), updated_at=NOW() WHERE id=:id')
                 ->execute([':sc' => $result['signCount'], ':id' => (int)$matched['id']]);
             unset($_SESSION['device_verify_challenge']);
@@ -83,7 +86,7 @@ try {
     $allowIds = array_map(static fn(array $row): string => (string)$row['credential_id'], $credentials);
     $challenge = WebAuthn::newChallenge();
     $_SESSION['device_verify_challenge'] = $challenge;
-    $optionsJson = json_encode(WebAuthn::buildAuthenticationOptions($allowIds, $challenge));
+    $optionsJson = json_encode(WebAuthn::buildAuthenticationOptions($allowIds, $challenge, $rpId));
 } catch (Throwable $e) {
     error_log('Admin device-verify failed: ' . $e->getMessage());
     http_response_code(500);

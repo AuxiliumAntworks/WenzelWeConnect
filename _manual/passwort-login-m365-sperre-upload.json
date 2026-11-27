@@ -1,0 +1,31 @@
+{
+  "topic": "passwort-login-m365-sperre",
+  "date": "2026-11-23",
+  "status": "bereitgestellt im Projektordner, lokal geprüft; nicht hochgeladen, nicht produktiv geprüft",
+  "request": "Gesamtprüfung 23.11.2026: Passwortanmeldung bei aktivem Microsoft-365-Login serverseitig sperren, Notzugang nur aktive globale Sysadmins",
+  "tenant_scope": "systemweit (Einstellung auth_m365_enabled gilt für alle Mandanten und Domains)",
+  "upload_files": [
+    {
+      "path": "app/Auth/PasswordLoginPolicy.php",
+      "sha256": "229aa1b83f593dfa08e99f6e7fcef4c96c314ed71a33fa88391d81be6fa03cae"
+    },
+    {
+      "path": "public/admin/_direct_bootstrap.php",
+      "sha256": "54cd05d9d3028950674b52221b6da469d648236f0579a809724b770213fcd23b"
+    },
+    {
+      "path": "tests/password_login_m365_policy_mariadb_test.php",
+      "sha256": "2a668edfd6d4bd3eaaa88156789abdc1e8f36d697db082c1ec87851c14c81785"
+    },
+    {
+      "path": "_manual/07-sicherheit-und-notfall.md",
+      "sha256": "0ebe85831ffbfa671fd1624142d31d00c6ae54e5545c60bec7dc11e1d449c4ef"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "app/Auth/PasswordLoginPolicy.php zuerst, danach public/admin/_direct_bootstrap.php (sonst Fatal Error beim Login)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261123-passwort-login-m365-sperre/",
+  "checks_after_upload": "Anmeldung per Microsoft wie bisher; Passwortanmeldung eines Nicht-Sysadmins abgewiesen (Audit login.password_blocked_m365); Sysadmin-Notzugang nur mit ausdrücklich festgelegtem Testfall prüfen"
+}

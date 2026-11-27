@@ -21,17 +21,18 @@ final class TenantOfferMailParties
     }
 
     /** Reuse only the matching authorized mail snapshot; never start a nested transaction. */
-    public function inSnapshot(int $actor,int $tenant,int $offerId,array $input=[]): array
+    public function inSnapshot(int $actor,int $tenant,int $offerId,array $input=[],string $action='pdf.send'): array
     {
-        TenantOfferMailReadSnapshot::assertCurrent($this->pdo,$actor,$tenant,$offerId,'pdf.send');
-        return $this->build($actor,$tenant,$offerId,$input);
+        TenantOfferMailReadSnapshot::assertCurrent($this->pdo,$actor,$tenant,$offerId,$action);
+        return $this->build($actor,$tenant,$offerId,$input,$action);
     }
 
-    private function build(int $actor,int $tenant,int $offerId,array $input): array
+    private function build(int $actor,int $tenant,int $offerId,array $input,string $action='pdf.send'): array
     {
+        if(!in_array($action,['pdf.send','link.send'],true))throw new DomainException('Unbekannte Versandart.');
         $explicit=TenantOfferPersonalSender::mailboxId($input);
         $access=new TenantOfferAccess($this->pdo);
-        $offer=$access->offer($actor,$tenant,$offerId,'pdf.send');
+        $offer=$access->offer($actor,$tenant,$offerId,$action);
         $access->customer($tenant,(int)$offer['customer_id']);
         $s=$this->pdo->prepare('SELECT c.name AS customer_name,c.customer_logo_path,c.email AS customer_email,
             cc.id AS selected_contact_id,cc.email AS contact_email,cc.salutation AS contact_salutation,

@@ -16,6 +16,8 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <?php if ($job['status']==='failed'): ?><form method="post" action="/system/settings/shippingnet-companies"><?= csrf_field() ?><input type="hidden" name="job_id" value="<?= e($job['id']) ?>"><button type="submit" name="action" value="retry" class="uk-button uk-button-default">Erneut einreihen</button></form><?php endif; ?>
 </section>
 <?php endif; ?>
+<?php // Adresspool Paket 2 (Nutzerentscheidung 23.11.2026): der Abgleich schreibt nicht mehr in den Adressstamm. ?>
+<div class="uk-alert-primary" role="status" data-w-toast-ignore="1">Der Unternehmensabgleich ist abgeschaltet: Er legt keine Unternehmen oder Niederlassungen mehr an und ändert keine Zuordnungen. Neue Dateien im Importeingang werden automatisch als Systemadressen übernommen und im Unternehmen unter „Adressen“ angezeigt.</div>
 <?php if (isset($_GET['saved'])): ?><div class="uk-alert-success" role="status" data-w-toast-ignore="1">Gespeichert.</div><?php endif; ?>
 <details class="w-form-panel uk-margin-bottom"><summary>Einstellungen</summary>
 <form method="post" action="/system/settings/shippingnet-companies" class="uk-form-stacked">
@@ -25,7 +27,10 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <div><label class="uk-form-label" for="snExclusions">Ausgeschlossene Namenspräfixe</label><textarea id="snExclusions" class="uk-textarea" name="excluded_prefixes" data-editorjs="off" data-plain-text="1" rows="3"><?= e(implode("\n",$config['excluded_prefixes'])) ?></textarea></div>
 <div><label class="uk-form-label" for="snNameScore">Mindestähnlichkeit Firmenname (%)</label><input id="snNameScore" class="uk-input" type="number" min="60" max="100" name="name_threshold" value="<?= (int)$config['name_threshold'] ?>"></div>
 <div><label class="uk-form-label" for="snScore">Mindestscore Vorschlag (%)</label><input id="snScore" class="uk-input" type="number" min="60" max="100" name="score_threshold" value="<?= (int)$config['score_threshold'] ?>"></div>
+<?php // Adresspool Paket 2 (Nutzerentscheidung 23.11.2026): Mandant der Shipping.net-Systemadressen als Einstellung, Startwert Wenzel. ?>
+<div><label class="uk-form-label" for="snPoolTenant">Mandant der Systemadressen</label><select id="snPoolTenant" class="uk-select" name="pool_tenant_id"><option value="0">Keine Übernahme in die Systemadressen</option><?php foreach (($tenants ?? []) as $tenantId=>$tenantName): ?><option value="<?= (int)$tenantId ?>"<?= (int)($config['pool_tenant_id'] ?? 0)===(int)$tenantId ? ' selected' : '' ?>><?= e((string)$tenantName) ?></option><?php endforeach; ?></select><p class="w-small w-muted">Neue Dateien im Importeingang werden automatisch als Systemadressen dieses Mandanten übernommen.</p></div>
 </div>
+<p><label><input class="uk-checkbox" type="checkbox" name="sales_volume_only" value="1"<?= !empty($config['sales_volume_only']) ? ' checked' : '' ?>> Nur Unternehmen mit Umsatz seit 2022 einlesen (HasSalesVolumeSince2022)</label></p>
 <p><label><input class="uk-checkbox" type="checkbox" name="cron_enabled" value="1"<?= $config['cron_enabled'] ? ' checked' : '' ?>> Automatischen Unternehmensabgleich aktivieren</label></p>
 <button type="submit" class="uk-button uk-button-primary">Einstellungen speichern</button>
 </form></details>

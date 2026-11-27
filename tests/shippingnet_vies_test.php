@@ -18,6 +18,8 @@ foreach ([''=>'Keine UID','CH123'=>'keine VIES'] as $uid=>$message) {
 }
 mailSame(1,$calls,'Unavailable UIDs never call VIES');
 mailThrows(fn()=>ShippingnetViesService::checkRow(array_replace($row,['status'=>'excluded']),$http),'nur für zuordenbare');
+mailSame(true,ShippingnetViesService::checkRow(array_replace($row,['status'=>'error']),static fn()=>['ok'=>true,'http_code'=>200,'body'=>'<valid>true</valid><name>X</name>'])['ok'],'Faulty rows can be checked read-only');
+mailThrows(fn()=>ShippingnetViesService::checkRow(['line'=>2,'status'=>'error','data'=>[]],$http),'mit Daten');
 $failed=ShippingnetViesService::checkRow($row,static fn()=>['ok'=>false,'http_code'=>503]);
 mailSame(false,$failed['ok'],'Outage is not invalid UID');
 $invalid=ShippingnetViesService::checkRow($row,static fn()=>['ok'=>true,'http_code'=>200,'body'=>'<valid>false</valid>']);

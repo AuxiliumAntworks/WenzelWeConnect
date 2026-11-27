@@ -1,0 +1,26 @@
+{
+  "topic": "projekt-sondertransporte-5",
+  "date": "2026-11-26",
+  "request": "PDF: Einträge „In der Frachtpauschale inkludiert / nicht inkludiert“ als Aufzählung, Beschreibungen gleich eingerückt",
+  "decisions": "Zentrales Listen-Icon (PDF-Einstellungen) als Aufzählungszeichen je Punkt; Bezeichnung und Beschreibung in derselben eingerückten Spalte; Aufpreis rechtsbündig, Kopfzeile und Linie unverändert – Nutzerauftrag 26.11.2026",
+  "tenant_scope": "Alle Mandanten; Wenzel- und Mandanten-PDF",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = Paket projekt-sondertransporte-4 (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: Angebots-PDF mit dem Baustein (Wenzel und ein Mandant): Aufzählungs-Icon je Punkt, Beschreibung bündig unter der Bezeichnung"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte-5/",
+  "tests": [
+    "tests/special_transport_offer_test.php: grün (Icon je angehaktem Punkt, Spaltenaufbau, Rückfall „•“)",
+    "tests/special_transport_browser_test.js: grün",
+    "mPDF-Probedruck: Icon-Spalte schmal, Beschreibung bündig; Icon-Grafik nur im Angebots-PDF mit Server prüfbar"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/SpecialTransportPdfRenderer.php",
+      "sha256": "112f7dc05332701171b6fc00809dd6e82e9c8a414b6837b7083ba75a71bbb734"
+    }
+  ]
+}

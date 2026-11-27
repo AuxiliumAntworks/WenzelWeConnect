@@ -3,7 +3,10 @@ declare(strict_types=1);
 namespace App\Core {
     final class Database { public static bool $available = true; public static function optionalPdo(): ?\PDO { return self::$available ? self::pdo() : null; } public static function pdo(): \PDO { return new \PDO('sqlite::memory:'); } }
 }
-namespace App\Tenancy { final class TenantContactScope { public static bool $active=false; public static function enabled():bool{return self::$active;} } }
+namespace App\Tenancy { final class TenantContactScope { public static bool $active=false; public static function enabled():bool{return self::$active;} }
+    // Nutzerauftrag 26.11.2026: Zugriffsregel selbst ist in tenant_m365_sender_grants_mariadb_test.php nativ geprüft.
+    final class TenantM365SenderAdministration { public static bool $visible=false; public static int $calls=0; public static function menuVisible(\PDO $pdo,int $actor):bool{self::$calls++;return self::$visible;} }
+}
 namespace App\Services {
     final class SmsAccess { public static function menu(bool $settings=false):bool{return false;} }
     final class TenantMailTemplateStore {
@@ -22,6 +25,8 @@ namespace App\Auth {
         public static function isSuperadmin(): bool { return self::$superadmin; }
         public static bool $sysadmin = true;
         public static function isSysadmin(): bool { return self::$sysadmin; }
+        public static ?array $user = null;
+        public static function user(): ?array { return self::$user; }
         public static bool $viewAs = false;
         public static bool $impersonating = false;
         public static function isViewAsActive(): bool { return self::$viewAs; }
@@ -106,7 +111,7 @@ namespace {
             if ($xpath->query('//a[@href="/system/networks"]//span[@uk-icon="lock"]')->length !== 1) throw new \RuntimeException('Settings overview lost the existing security lock icon');
             $expectedLinks = []; $expectedBadges = [];
             foreach ($xpath->query('//a[.//span[contains(@class,"wc-badge")]]') as $link) $expectedBadges[] = $link->getAttribute('href');
-            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','zone-models','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
+            $marked = array_map(static fn(string $slug): string => '/system/settings/'.$slug, ['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','special-transport','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai']);
             $marked = array_merge($marked, ['/system/settings/customer-defaults','/system/settings/offer-numbering','/system/settings/warehouse-logistics','/system/settings/pdf-templates','/system/settings/text-templates']);
             if ($visible) $marked = array_merge(['/system/settings/tenant-rights','/system/settings/tenants','/system/settings/tenant-memberships'], $marked);
             if ($visible && \App\Auth\Auth::isSysadmin()) $marked[] = '/system/settings/tenant-releases';
@@ -148,6 +153,29 @@ namespace {
     }
     }
     $_ENV['TENANT_DESIGN_PARAMETERS'] = '0';
+    // Nutzerauftrag 26.11.2026: Absenderpostfächer in Gruppe Mail nach Mailvorlagen, nur wer die Seite öffnen darf, Menü = Übersicht.
+    $_ENV['APP_ENV'] = 'local'; $_ENV['TENANT_PERMISSION_UI'] = '1'; \App\Auth\Auth::$viewAs = false; \App\Auth\Auth::$impersonating = false;
+    $mailPaths = static fn(): array => array_column(json_decode((new \App\Http\Controller\OfferSettingsController())->index(), true, 512, JSON_THROW_ON_ERROR)['Mail'] ?? [], 0);
+    \App\Auth\Auth::$user = ['id'=>41]; \App\Tenancy\TenantM365SenderAdministration::$visible = true;
+    if ($mailPaths() !== ['/system/settings/mail', '/system/settings/mail-templates', '/system/settings/mail-senders']) throw new \RuntimeException('Sender mailbox entry missing or wrong position');
+    $senderGroups = \App\Admin\SettingsNavigationCatalog::groups();
+    $senderCard = array_values(array_filter($senderGroups['Mail'], static fn(array $card): bool => $card[0] === '/system/settings/mail-senders'));
+    if ($senderCard !== [['/system/settings/mail-senders','Absenderpostfächer','Microsoft-Postfächer je Mandant als Absender freigeben.','mail']]) throw new \RuntimeException('Sender mailbox card text changed');
+    if (\App\Tenancy\TenantM365SenderAdministration::$calls !== 1) throw new \RuntimeException('Sender mailbox visibility not memoised per request');
+    $senderMenu = \App\Admin\NavigationCatalog::groups(['id'=>41])['settings']['sections'];
+    if ($senderMenu !== array_map(static fn(array $cards): array => array_map(static fn(array $card): array => [$card[0],$card[1],$card[3]], $cards), $senderGroups)) throw new \RuntimeException('Sender mailbox menu differs from overview');
+    if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/mail-senders?tenant=2') !== 'M') throw new \RuntimeException('Sender mailbox entry must be marked tenant-bound');
+    foreach ([false,true] as $mobile) {
+        $html = (new \App\Views\ViewRenderer())->render('navigation/settings-sections', ['settingsSections'=>$senderMenu,'mobile'=>$mobile,'isActive'=>static fn(string $href): bool=>false]);
+        if (substr_count($html, 'class="w-submenu-link" href="/system/settings/mail-senders"') !== 1 || !str_contains($html, 'Absenderpostfächer')) throw new \RuntimeException('Sender mailbox entry missing in rendered menu');
+    }
+    $overview = (new \App\Views\ViewRenderer())->render('settings/offers', ['settingsGroups'=>$senderGroups]);
+    if (substr_count($overview, 'href="/system/settings/mail-senders"') !== 1) throw new \RuntimeException('Sender mailbox entry missing in overview');
+    \App\Auth\Auth::$viewAs = true; if (in_array('/system/settings/mail-senders', $mailPaths(), true)) throw new \RuntimeException('Sender mailbox entry in view-as'); \App\Auth\Auth::$viewAs = false;
+    \App\Auth\Auth::$impersonating = true; if (in_array('/system/settings/mail-senders', $mailPaths(), true)) throw new \RuntimeException('Sender mailbox entry while impersonating'); \App\Auth\Auth::$impersonating = false;
+    \App\Auth\Auth::$user = ['id'=>42]; \App\Tenancy\TenantM365SenderAdministration::$visible = false;
+    if ($mailPaths() !== ['/system/settings/mail', '/system/settings/mail-templates']) throw new \RuntimeException('Sender mailbox entry without page access');
+    \App\Auth\Auth::$user = null;
     $freightCheckPath = '/system/system/offer-freight-snapshot-check';
     $sysadminCards = array_values(array_filter(\App\Admin\SettingsNavigationCatalog::groups()['System'], static fn(array $card): bool => $card[0] === $freightCheckPath));
     if (count($sysadminCards) !== 1 || $sysadminCards[0][1] !== 'Angebots-Frachtprüfung') throw new \RuntimeException('Sysadmin freight check navigation missing');
@@ -172,7 +200,7 @@ namespace {
     if (!\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Active tenant design preview must be marked');
     \App\Http\Controller\TenantDesignController::$available = false;
     if (\App\Admin\SettingsNavigationCatalog::tenantCapable('/system/settings/design-patterns')) throw new \RuntimeException('Global design preview must not be marked');
-    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','zone-models','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
+    foreach (['departments','contact-roles','customer-types','tariff-countries','country-regions','offer-statuses','tender-statuses','lead-statuses','offer-rejection-reasons','tender-categories','package-sizes','bulkiness-units','freight-price-units','service-parameters','intermodal-terminals','special-transport','offer-structure','offer-validation','block-templates','global-variables','block-groups','service-categories','services','blocks','sectors','ai'] as $slug) {
         if (\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=9#edit') !== 'G') throw new \RuntimeException('Global reference scope missing');
     }
     foreach (['mail','unknown'] as $slug) {
@@ -199,7 +227,8 @@ namespace {
     \App\Tenancy\TenantContactScope::$active=true;
     foreach(['contacts','responsibilities','order-mail'] as $slug)if(\App\Admin\SettingsNavigationCatalog::scopeCode('/system/settings/'.$slug.'?tenant=2')!=='M')throw new \RuntimeException('Contact tenant scope missing');
     $zoneCards = array_values(array_filter(\App\Admin\SettingsNavigationCatalog::groups()['Grundeinstellungen'], static fn(array $card): bool => $card[0] === '/system/settings/zone-models'));
-    if (count($zoneCards) !== 1 || $zoneCards[0][1] !== 'Zonenmodelle') throw new \RuntimeException('Zone models navigation missing');
+    // Nutzerauftrag 23.11.2026: Zonenmodell-Seite entfällt (Frachtmatrix nur im Angebot).
+    if ($zoneCards !== []) throw new \RuntimeException('Removed zone models navigation still listed');
     \App\Auth\Auth::$tariffs = false;
     $restrictedGroups = \App\Admin\SettingsNavigationCatalog::groups();
     if (in_array('/system/settings/bulkiness-units', array_column($restrictedGroups['Bausteine & Preise'],0), true)) throw new \RuntimeException('Units catalog visible without tariff permission');

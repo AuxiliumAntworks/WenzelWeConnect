@@ -155,7 +155,7 @@ final class CustomerDocumentController extends AbstractController
         $errors = [];
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             csrf_check();
-            $saveAction = (string)($_POST['save_action'] ?? 'save') === 'save_close' ? 'save_close' : 'save';
+            $saveAction = in_array((string)($_POST['save_action'] ?? 'save'), ['save_close', 'save_internal'], true) ? (string)$_POST['save_action'] : 'save';
             $customerId = (int)($_POST['customer_id'] ?? 0);
             $contactId = (int)($_POST['customer_contact_id'] ?? 0);
             $offerId = (int)($_POST['offer_id'] ?? 0);
@@ -237,6 +237,9 @@ final class CustomerDocumentController extends AbstractController
                     $pdo->commit();
                     if ($saveAction === 'save_close') {
                         redirect('/system/documents?saved=1');
+                    }
+                    if ($saveAction === 'save_internal' && (int)($_POST['id'] ?? 0) > 0) {
+                        redirect('/system/documents/show?id='.$id.'&saved=1#document-send-internal');
                     }
                     redirect('/system/documents/edit?id='.$id.'&saved=1');
                 } catch (Throwable $e) {

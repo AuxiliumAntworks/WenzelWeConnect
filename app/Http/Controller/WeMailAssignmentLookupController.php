@@ -17,6 +17,8 @@ final class WeMailAssignmentLookupController
         header('Cache-Control: no-store');
         $kind=(string)($_GET['kind']??'customer');
         if(!in_array($kind,['customer','lead','contact'],true)){http_response_code(400);return '{"ok":false,"items":[]}';}
+        // Nutzerentscheidung 26.11.2026: same follow-up rule as the assignment page (TenantWeMail).
+        if(!\App\Tenancy\TenantWeMail::actionOpen($kind==='lead'?'lead':'customer')){http_response_code(403);return '{"ok":false,"items":[]}';}
         try{
             $pdo=Database::pdo();
             $mailContext=$kind==='lead'?\App\Services\LeadMailTenantContext::resolve($pdo,(int)Auth::user()['id'],(int)($_GET['connection_id']??0),(int)($_GET['mailbox_id']??0)):null;

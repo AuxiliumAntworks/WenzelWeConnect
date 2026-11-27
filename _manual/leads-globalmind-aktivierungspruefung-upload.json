@@ -1,0 +1,70 @@
+{
+  "topic": "leads-globalmind-aktivierungspruefung",
+  "date": "2026-11-25",
+  "request": "Leads für Global Mind aktivieren? – zuerst lesende Aktivierungsprüfung; 3 unzugeordnete Outlook-Add-in-Leads Wenzel zuordnen",
+  "tenant_scope": "Daten: 3 Leads → Mandant Wenzel (Code wenzel, nicht fest per ID); kein Code geändert; Lead-Aktivierung (global TENANT_LEAD_WORKFLOWS) nicht Teil des Pakets",
+  "decisions": "Nutzer 25.11.2026: erst Aktivierungsprüfung; IDs 1086, 1088, 1134 alle Wenzel",
+  "status": "544 hochgeladen und ausgeführt (Ist-Prüfung 25.11. abends); 545/546 bereitgestellt (Projektordner), lokal geprüft, nicht hochgeladen; Schalter aus",
+  "upload_files": [
+    {
+      "path": "_database/migrations/544_lead_outlook_addin_wenzel_assignment.sql",
+      "sha256": "70a54aa4984a0131126297a07682c2f330a79efc3f299e78a352272c831ae75a",
+      "new": true,
+      "state": "hochgeladen und ausgeführt"
+    },
+    {
+      "path": "_database/migrations/545_lead_tenant_permission_scope.sql",
+      "sha256": "c2870e660286c54078a8b91f3baeb890a9afbf54545c5fe0370d48d235f0ea09",
+      "new": true
+    },
+    {
+      "path": "_database/migrations/546_lead_microsoft_legacy_adoption.sql",
+      "sha256": "39a607a291fc6b0407f099ebb5584a399c3a72a26b31f1dbcb9e15408fcf281e",
+      "new": true
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/lead_outlook_addin_wenzel_migration_mariadb_test.php",
+      "sha256": "34e8601ae468febf96853b02574efc7df8b52235c260dbe79de22c635bb63bdd"
+    },
+    {
+      "path": "tests/lead_activation_migrations_mariadb_test.php",
+      "sha256": "f8af1b9a80caa12ca893b938b723ee4646072efe87162aa880c09ab3201043f8"
+    },
+    {
+      "path": "tests/support/lead_activation_ddl.sql",
+      "sha256": "f178fc634e56be6930d5d0ed2f0e2123f7332f7b6fa6f75f7555497635e07531"
+    },
+    {
+      "path": "_manual/leads-globalmind-aktivierungspruefung.md",
+      "sha256": "8fd5666071f4507e107a178a7ee38c2f9ad08cdc17b7d5b4d94c666107eaea55"
+    }
+  ],
+  "migration": "545 (Rechte, INSERT IGNORE, inhaltlich bereits erfüllt), 546 (Übernahme Partition 0) – jeweils Inhalt einzeln ausführen",
+  "order": [
+    "Add-in-Paket lead-mandant-postfach hochladen und Dienst neu starten",
+    "546 (und optional 545) hochladen",
+    "Unmittelbar vor dem Einschalten Inhalt von 546 einzeln ausführen",
+    "TENANT_LEAD_WORKFLOWS=1 – nur nach ausdrücklicher Freigabe, Server und lokal identisch",
+    "546 sofort erneut ausführen",
+    "Lesende Kontrolle (Partition 0, Fehlerlog, Kalenderjob, Leadlisten)"
+  ],
+  "backup": [
+    "../WeConnect-Sicherungen/20261125-lead-544-outlook-addin-wenzel/ (Vorher-Zustand 3 Zeilen, LIESMICH, SHA256SUMS)",
+    "../WeConnect-Sicherungen/20261125-lead-aktivierung-545-546/"
+  ],
+  "tests": [
+    "WECONNECT_MARIADB_RUNTIME=/private/tmp/weconnect-mariadb-<UID>-lead544 php tests/lead_activation_migrations_mariadb_test.php",
+    "WECONNECT_MARIADB_RUNTIME=… php tests/lead_outlook_addin_wenzel_migration_mariadb_test.php",
+    "php tests/migration_inventory_test.php",
+    "php tests/migration_runner_test.php"
+  ],
+  "not_done": [
+    "php tools/migrate.php migrate --dry-run (lädt Projekt-.env = Produktion)"
+  ],
+  "related_packages": [
+    "../WeConnect Outlook Add-in/_manual/lead-mandant-postfach-upload.json (vor dem Schalter hochladen)",
+    "_manual/lead-fachbereich-upload.json (Fachbereich Leads + Migration 547, vor dem Schalter)"
+  ]
+}

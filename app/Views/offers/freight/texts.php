@@ -35,7 +35,6 @@ $textLabel = $freightTextPart === 'intro' ? 'Einleittext' : 'Ausleittext';
             <div class="wc-field"><label for="blockPageBreak">Seitenumbruch im PDF</label><select form="customerMatrixForm" class="uk-select" id="blockPageBreak" name="page_break_mode"><?php foreach (\App\Services\OfferBlockPageFlowService::options() as $key=>$label): ?><option value="<?= e($key) ?>"<?= selected($textValues['page_break_mode'], $key) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
         </div>
         <div class="w-actions uk-margin-top"><a class="uk-button uk-button-default" href="/system/offers/pdf?id=<?= (int)$offerId ?>" target="wc-offer-pdf-<?= (int)$offerId ?>" title="Angebots-PDF öffnen"><span uk-icon="file-pdf" aria-hidden="true"></span><span class="uk-hidden-visually">Angebots-PDF öffnen</span></a><button class="uk-button uk-button-default" type="submit" form="freightBlockDefaultsForm" name="load_current_block_template" value="1"><span uk-icon="refresh" aria-hidden="true"></span> Bausteinstandard laden</button></div>
-        <?php require __DIR__.'/zone-model.php'; ?>
     </div>
 </details>
 <script type="application/json" data-freight-text-draft><?= json_encode($freightTexts['draft'], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>

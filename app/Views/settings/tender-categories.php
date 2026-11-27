@@ -11,7 +11,7 @@ if ($input && ($input['code'] ?? '') === '') {
 }
 ?>
 <div class="wc-stack uk-margin-bottom">
-    <a class="uk-button uk-button-default" href="/system/settings">Zurück zu Einstellungen</a>
+    <a class="uk-button uk-button-default" href="/system/settings/offers">Zurück zu Einstellungen</a>
     <?php if (!$disabled): ?><a class="uk-button w-primary" href="#new-category">Neue Kategorie</a><?php endif; ?>
 </div>
 <?php if (!$installed): ?><div class="uk-alert uk-alert-warning" role="alert">Zum Verwalten bitte zuerst Datenbankmigration 333 ausführen.</div><?php endif; ?>

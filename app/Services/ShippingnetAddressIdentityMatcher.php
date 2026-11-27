@@ -2,58 +2,104 @@
 declare(strict_types=1);
 namespace App\Services;
 
-/** Exact identity lookup; similarity scores and UID history never establish an identity. */
+/**
+ * UID-based identity (user decision 20.11.2026): the same UID is the same company, a different UID a different company.
+ * Exactly one WeConnect customer with the Shipping.net UID is assigned automatically: to the main address or branch with
+ * the same street/PLZ/country (city ignored, PLZ defines it, e.g. "b.Graz"/"bei Graz"), otherwise as a new branch. Similarity scores never establish an identity.
+ */
 final class ShippingnetAddressIdentityMatcher
 {
-    private array $identities=[];
+    private array $byUid=[];
+    private array $addresses=[];
     private array $mappings=[];
     private array $customers=[];
+    private array $leading=[];
 
     public function __construct(array $snapshot)
     {
         $this->customers=array_column($snapshot['customers'],null,'id');
-        foreach ($snapshot['customers'] as $customer) $this->add($customer,null);
+        foreach ($snapshot['customers'] as $customer) {
+            $uid=self::uid((string)($customer['uid_number'] ?? ''));
+            if ($uid!=='') $this->byUid[$uid][]=(int)$customer['id'];
+            $this->addAddress((int)$customer['id'],null,$customer);
+        }
         foreach ($snapshot['addresses'] as $address) {
-            $customer=$this->customers[$address['customer_id']] ?? null;
-            if ($customer) $this->add($customer,$address);
+            if (isset($this->customers[$address['customer_id']])) $this->addAddress((int)$address['customer_id'],(int)$address['id'],$address);
         }
         foreach ($snapshot['mappings'] as $mapping) $this->mappings[$mapping['customer_id'].':'.(int)($mapping['customer_address_id'] ?? 0)][]=$mapping;
+        foreach ($snapshot['leading_branches'] ?? [] as $addressId) $this->leading[(int)$addressId]=true;
     }
+
+    /** Branch ids (not the main address) of a company at the given address key. */
+    public function branchesAt(int $customerId, string $key): array
+    {
+        return array_values(array_filter($this->addresses[$customerId][$key] ?? [],static fn($id)=>$id!==null));
+    }
+
+    /**
+     * Branch for a Shipping.net address among a company's branches at that address (user decision 21.11.2026):
+     * none → new branch; one → that one; several identical → the oldest, unless one of them is kept by the
+     * leading system, then a new branch. @return array{address_id:?int,new:bool}
+     */
+    public function pickBranch(array $branchIds): array
+    {
+        $branchIds=array_map('intval',$branchIds);
+        if (!$branchIds) return ['address_id'=>null,'new'=>true];
+        if (count($branchIds)===1) return ['address_id'=>$branchIds[0],'new'=>false];
+        foreach ($branchIds as $id) if (isset($this->leading[$id])) return ['address_id'=>null,'new'=>true];
+        return ['address_id'=>min($branchIds),'new'=>false];
+    }
+
+    /** Canonical UID for comparison; empty when no UID is given. */
+    public static function uid(string $value): string
+    {
+        return trim($value)==='' ? '' : (string)VatNumberService::normalize($value)['display'];
+    }
+
+    /** @return array{match:?array,reason:string,new_branch:bool} */
     public function find(array $data): array
     {
-        $key=self::key(['uid_number'=>$data['_uid'] ?? '', 'name'=>$data['AddressName1'] ?? '', 'street'=>$data['AddressLine1'] ?? '',
-            'zip'=>$data['AddressPostalCode'] ?? '', 'city'=>$data['AddressCity'] ?? '', 'country_code'=>$data['AddressCountryID'] ?? '']);
-        $matches=$key===null ? [] : ($this->identities[$key] ?? []);
-        if (!$matches) return ['match'=>null,'reason'=>''];
-        if (count($matches)!==1) return ['match'=>null,'reason'=>'UID, Firmenname und vollständige Adresse passen zu mehreren WeConnect-Adressen. Manuelle Zuordnung erforderlich.'];
-        $match=$matches[0];$number=(string)$data['BusinessPartnerNumber'];
-        $existing=$this->mappings[$match['customer_id'].':'.(int)$match['customer_address_id']] ?? [];
-        $legacy=(string)($this->customers[$match['customer_id']]['external_customer_id'] ?? '');
-        if (count($existing)>1 || (!$match['customer_address_id'] && $legacy!=='' && $legacy!==$number)) return $this->conflict();
-        if ($existing) {
-            $existingNumber=(string)($existing[0]['source_customer_number'] ?? '');
-            if ($existingNumber!=='' && $existingNumber!==$number) return $this->conflict();
-            $match['id']=$existing[0]['id'];
-        }
-        return ['match'=>$match,'reason'=>''];
+        $none=['match'=>null,'reason'=>'','new_branch'=>false];
+        $uid=self::uid((string)($data['_uid'] ?? ''));
+        if ($uid==='') return $none;
+        $candidates=$this->byUid[$uid] ?? [];
+        if (!$candidates) return $none;
+        if (count($candidates)>1) return ['match'=>null,'reason'=>'UID '.$uid.' ist bei mehreren WeConnect-Unternehmen hinterlegt. Manuelle Zuordnung erforderlich.','new_branch'=>false];
+        $customerId=$candidates[0];
+        $key=self::addressKey(['street'=>$data['AddressLine1'] ?? '','zip'=>$data['AddressPostalCode'] ?? '','country_code'=>$data['AddressCountryID'] ?? '']);
+        if ($key===null) return ['match'=>null,'reason'=>'Gleiche UID wie ein WeConnect-Unternehmen, aber Straße/PLZ unvollständig. Manuelle Zuordnung erforderlich.','new_branch'=>false];
+        $hits=$this->addresses[$customerId][$key] ?? [];
+        if (count($hits)>1 && in_array(null,$hits,true)) return ['match'=>null,'reason'=>'Gleiche UID; die Adresse ist Hauptadresse und zugleich Niederlassung dieses WeConnect-Unternehmens. Manuelle Zuordnung erforderlich.','new_branch'=>false];
+        $picked=$hits===[null] ? ['address_id'=>null,'new'=>false] : $this->pickBranch($hits);
+        if ($picked['new']) return ['match'=>['customer_id'=>$customerId,'customer_address_id'=>null,'id'=>null],'reason'=>'','new_branch'=>true];
+        $addressId=$picked['address_id'];
+        $existing=$this->mappings[$customerId.':'.(int)$addressId] ?? [];
+        $legacy=(string)($this->customers[$customerId]['external_customer_id'] ?? '');
+        // Same UID = same company (user decision 20.11.2026): further numbers at an already linked address are added
+        // as link only. A single mapping without number is reused; several are not chosen arbitrarily.
+        $blank=array_values(array_filter($existing,static fn($m)=>(string)($m['source_customer_number'] ?? '')===''));
+        if (count($blank)>1) return $this->conflict();
+        $shared=count($blank)<count($existing) || (!$addressId && $legacy!=='');
+        return ['match'=>['customer_id'=>$customerId,'customer_address_id'=>$addressId,'id'=>$blank[0]['id'] ?? null,'shared'=>$shared],'reason'=>'','new_branch'=>false];
     }
+
     private function conflict(): array
     {
-        return ['match'=>null,'reason'=>'UID, Firmenname und Adresse stimmen überein, aber die vorhandene Shipping.net-Nummernzuordnung widerspricht dem Import. Manuelle Prüfung erforderlich.'];
+        return ['match'=>null,'reason'=>'Gleiche UID und Adresse, aber mehrere Shipping.net-Zuordnungen ohne Kundennummer an dieser Adresse. Manuelle Prüfung erforderlich.','new_branch'=>false];
     }
-    private function add(array $customer,?array $address): void
+
+    private function addAddress(int $customerId,?int $addressId,array $values): void
     {
-        $values=$address ?? $customer;$values['uid_number']=$customer['uid_number'] ?? '';
-        if (trim((string)($customer['legal_name'] ?? ''))!=='') $values['name']=$customer['legal_name'];
-        $key=self::key($values);
-        if ($key!==null) $this->identities[$key][]=['customer_id'=>(int)$customer['id'],'customer_address_id'=>$address ? (int)$address['id'] : null,'id'=>null];
+        $key=self::addressKey($values);
+        if ($key!==null) $this->addresses[$customerId][$key][]=$addressId;
     }
-    private static function key(array $values): ?string
+
+    /** Same address = same street, PLZ and country (user decision 20.11.2026); the city spelling is not compared. */
+    public static function addressKey(array $values): ?string
     {
         $parts=[];
-        foreach (['uid_number','name','street','zip','city','country_code'] as $field) {
-            $value=(string)($values[$field] ?? '');
-            $value=$field==='uid_number' ? (string)VatNumberService::normalize($value)['display'] : ShippingnetTextNormalizer::key($value,$field);
+        foreach (['street','zip','country_code'] as $field) {
+            $value=ShippingnetTextNormalizer::key((string)($values[$field] ?? ''),$field);
             if ($value==='') return null;
             $parts[]=$value;
         }

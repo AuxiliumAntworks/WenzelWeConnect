@@ -2,6 +2,8 @@
 use App\Admin\Ui;
 page_start($state['current']?'Arbeitsbereich · '.$state['current']['name']:'Arbeitsmandant wählen','Dein aktueller Mandantenkontext.');
 ?>
+<?php /* Nutzerauftrag 25.11.2026: System-News wie auf dem Wenzel-Dashboard als rechte Spalte (gemeinsame Komponente news/sidebar.php). */ ?>
+<?php if(isset($newsData)): ?><div class="uk-grid-medium" uk-grid><div class="uk-width-1-1 uk-width-2-3@l"><?php endif; ?>
 <div class="wc-stack wc-stack--vertical">
 <?php if($state['current']): ?>
 <?php require __DIR__.'/../workspace/today.php'; ?>
@@ -12,4 +14,6 @@ page_start($state['current']?'Arbeitsbereich · '.$state['current']['name']:'Arb
 </div></section>
 <?php elseif($state['available']): ?><?= Ui::alert('Wähle oben in der Kopfzeile deinen Arbeitsmandanten.','info','Mandant auswählen') ?>
 <?php else: ?><?= Ui::emptyState('Kein Arbeitsmandant freigegeben','Für dein Konto ist derzeit keine aktive und operativ freigegebene Mitgliedschaft vorhanden.','world') ?><?php endif; ?>
-</div><?php page_end(); ?>
+</div>
+<?php if(isset($newsData)): ?></div><aside class="uk-width-1-1 uk-width-1-3@l" aria-label="System-News"><?php require __DIR__.'/../news/sidebar.php'; ?></aside></div><?php endif; ?>
+<?php page_end(); ?>

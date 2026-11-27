@@ -46,12 +46,29 @@ final class CommercialStatusAnalysisController extends AbstractController
         Auth::requirePermission($kind.'.view');
         Auth::requirePermission($kind.'.analytics');
         $config = CommercialStatusAnalysisService::configuration($kind);
-        $salesOptions = \App\Services\PersonNameService::sorted(\App\Services\CustomerListService::salesOptions(Database::pdo()));
+        $pdo = Database::pdo();
+        $tenantScope = null;
+        if ($kind === 'offers' && \App\Tenancy\OfferReadMode::enabled()) {
+            // Paket C-II-d d2 (decision D7): tenant offer mode, same access rule as "Angebote nach Typ".
+            header('Cache-Control: no-store');
+            try {
+                $scope = \App\Tenancy\TenantOfferReportScope::current($pdo);
+                $tenant = (int)\App\Tenancy\TenantCustomerRelation::context($pdo)['tenant'];
+            } catch (\DomainException) { http_response_code(403); return 'Keine Berechtigung für diese Mandantenauswertung.'; }
+            catch (\RuntimeException $e) { if ($e->getCode() !== 403) throw $e; http_response_code(403); return \e($e->getMessage()); }
+            $legacyOwner = \App\Tenancy\TenantLegacyOwner::id($pdo) === $tenant;
+            $options = $legacyOwner ? \App\Services\CustomerListService::salesOptions($pdo) : \App\Services\CustomerListService::salesOptions($pdo, $tenant);
+            $tenantScope = ($scope ?? ['where'=>['1=0'],'params'=>[]]) + ['tenant'=>$tenant, 'legacy_owner'=>$legacyOwner,
+                'sales_ids'=>array_map(static fn(array $row): int => (int)$row['id'], $options)];
+            $salesOptions = \App\Services\PersonNameService::sorted($options);
+        } else {
+            $salesOptions = \App\Services\PersonNameService::sorted(\App\Services\CustomerListService::salesOptions($pdo));
+        }
         $report = null;
         $error = '';
         try {
             $selection = CommercialStatusAnalysisService::selection($kind, $_GET);
-            $report = CommercialStatusAnalysisService::report(Database::pdo(), $kind, $selection);
+            $report = CommercialStatusAnalysisService::report($pdo, $kind, $selection, $tenantScope);
         } catch (InvalidArgumentException $e) {
             http_response_code(422);
             $error = $e->getMessage();

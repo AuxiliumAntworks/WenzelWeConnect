@@ -22,7 +22,7 @@ final class FreightMatrixPageDataService
         return $result;
     }
     public static function activeMatrices(PDO $pdo): array {
-            $matrixOptions = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.country_code, zm.sort_order, zm.name, s.pallet_type_code, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+            $matrixOptions = $pdo->query('SELECT s.*, '.\App\Services\FreightMatrixOwnership::zoneSelect($pdo).' FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.country_code, zm.sort_order, zm.name, s.pallet_type_code, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
         return $matrixOptions;
     }
 }

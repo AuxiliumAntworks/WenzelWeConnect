@@ -1,0 +1,63 @@
+{
+  "topic": "grundmandant-gm2",
+  "date": "2026-11-26",
+  "request": "Grundmandant GM-2: Startwerte aus dem Grundmandanten (Nutzer 26.11.2026 „weiter“)",
+  "decisions": "Feldliste Konzept Abschn. 8; GM2-1..GM2-5",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code); Design-Grundwert-Neutralisierung wirkt sofort für Global Mind/WeCombi; Wenzel unverändert",
+  "status": "uploaded + Migration 552 ausgeführt (lesend bestätigt 26.11.2026: Server-Hash aller Dateien gleich; tenant_base_values 4 Bereiche ohne Wenzel-Text; Design scope 0 fünf Felder leer; wenzel-initial is_offered=0; bestehende Kopien GM/WC den Grundwert-Quellen zugeordnet). Sichtabnahme Mandantenfreigaben GlobalMind 26.11.2026 durch Nutzer-Screenshot: Startwerte vom Grundmandanten 3/3, 6/6, 4/4, 1/1",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantBaseValues.php",
+      "sha256": "cd6fe39561ba7eba6422849bc8337e74fa8d0d38e97f1333f470bb86084e5314"
+    },
+    {
+      "path": "app/Tenancy/TenantSetupTemplates.php",
+      "sha256": "501487305f915b8a53836de26b2719dd3683f58d2c16e89f0eba57ffa0128b51"
+    },
+    {
+      "path": "app/Tenancy/TenantStartValues.php",
+      "sha256": "12466a4571abb338e2628a634f46ecdd60c935f1cca59fb6055488358ba9267b"
+    },
+    {
+      "path": "app/Views/tenancy/area-releases.php",
+      "sha256": "fde2cf95968273f3e57cc7419799e7f0429e00124c011da4230c35b1d574dc97"
+    }
+  ],
+  "migration": {
+    "path": "_database/migrations/552_tenant_base_values.sql",
+    "sha256": "abd4cef743db9d8971dee6e0d226aa5f4cd533d990f8cadcc00692ed13e5fdc1",
+    "execution": "einzeln ausführen (Inhalt der Datei), nicht tools/migrate.php migrate",
+    "data_change": "Design-Grundwert scope 0 (5 Felder leer), tenant_setup_templates.is_offered; vorher gesichert"
+  },
+  "docs_files": [
+    {
+      "path": "tests/support/grundmandant_gm2_schema.sql",
+      "sha256": "0e11884e782de7711e0acbe0daba0f92db9cd04ffbed590187118ce3b19c508d"
+    },
+    {
+      "path": "tests/tenant_base_start_values_browser_test.cjs",
+      "sha256": "dc6ac07faa594b2e85bb6997fd51b4c295f7fda9cbe981af1454e14b130484fd"
+    },
+    {
+      "path": "tests/tenant_base_start_values_mariadb_test.php",
+      "sha256": "e5d20f653540680137b8ddc8064203584dc7f234a21815e3d8de094add3d9c24"
+    },
+    {
+      "path": "_manual/grundmandant-gm2.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md"
+    }
+  ],
+  "order": [
+    "upload_files hochladen",
+    "Migration 552 einzeln ausführen",
+    "Lesend prüfen: tenant_base_values (4 Bereiche), Design scope 0, is_offered",
+    "Mandantenfreigaben: Abschnitt „Startwerte vom Grundmandanten“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-grundmandant-gm2/",
+  "evidence": "_manual/nachweise/grundmandant-gm2-20261126/"
+}

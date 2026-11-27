@@ -20,8 +20,8 @@ final class ShippingnetProgressObservedPdo extends PDO
 }
 $pdo=shippingnetAddressFixture();
 $root=sys_get_temp_dir().'/sn-progress-'.bin2hex(random_bytes(5));mkdir($root,0700);
-$file=$root.'/source.csv';$stream=fopen($file,'wb');fputcsv($stream,ShippingnetAddressCsv::HEADERS,';','"','');
-$base=array_replace(array_fill_keys(ShippingnetAddressCsv::HEADERS,''),['ID'=>'A','BusinessPartnerNumber'=>'001','AddressName1'=>'Müller Logistik GmbH','AddressCountryID'=>'AT','AddressCity'=>'Graz','IsCustomer'=>'true','IsSubCarrier'=>'false']);
+$file=$root.'/source.csv';$stream=fopen($file,'wb');fputcsv($stream,[...ShippingnetAddressCsv::HEADERS,'HasSalesVolumeSince2022'],';','"','');
+$base=array_replace(array_fill_keys([...ShippingnetAddressCsv::HEADERS,'HasSalesVolumeSince2022'],''),['ID'=>'A','BusinessPartnerNumber'=>'001','AddressName1'=>'Müller Logistik GmbH','AddressCountryID'=>'AT','AddressCity'=>'Graz','IsCustomer'=>'true','IsSubCarrier'=>'false','HasSalesVolumeSince2022'=>'true']);
 foreach ([$base,array_replace($base,['ID'=>'B','BusinessPartnerNumber'=>'ILV','AddressName1'=>'WENZEL ILV intern']),array_replace($base,['ID'=>'C','BusinessPartnerNumber'=>'NEW','AddressName1'=>'Unknown']),array_replace($base,['ID'=>'D','BusinessPartnerNumber'=>'BAD','AddressCountryID'=>''])] as $row) fputcsv($stream,array_values($row),';','"','');
 fclose($stream);touch($file,time()-120);
 try {

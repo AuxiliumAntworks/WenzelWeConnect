@@ -6,48 +6,44 @@ $freightImportService=file_get_contents($root.'/app/Services/FreightMatrixImport
 if(!is_string($freightImportService)||substr_count($freightImportService,"method_exists(\$pdo, 'withoutAudit')")<3){throw new RuntimeException('freight matrix create, import and copy operations must be audit-safe');}
 $freightNoticeView=file_get_contents($root.'/app/Views/settings/offer-scoped-freight-notice.php');
 if(!is_string($freightNoticeView)||!str_contains($freightNoticeView,'\\page_start(')||!str_contains($freightNoticeView,'\\page_end();')||!str_contains($freightNoticeView,'wc-actionbar')){throw new RuntimeException('offer-scoped freight notice must use the complete new page structure');}
-$zoneImportView=file_get_contents($root.'/app/Views/settings/zone-model-import.php');
-if(!is_string($zoneImportView)||!str_contains($zoneImportView,'\\page_start(')||!str_contains($zoneImportView,'\\page_end();')||!str_contains($zoneImportView,'wc-table')){throw new RuntimeException('zone model import must use the complete new page structure');}
 $expected=[
     "\$router->get('/system/settings/offers', [OfferSettingsController::class, 'index'], 'offers.templates', tenantReady: true);",
-    "\$router->get('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');",
-    "\$router->post('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs');",
-    "\$router->get('/system/settings/country-regions', [OfferSettingsController::class, 'countryRegions'], 'offers.tariffs');",
-    "\$router->post('/system/settings/country-regions', [OfferSettingsController::class, 'countryRegions'], 'offers.tariffs');",
-    "\$router->get('/system/settings/global-variables', [OfferSettingsController::class, 'globalVariables'], 'offers.templates');",
-    "\$router->post('/system/settings/global-variables', [OfferSettingsController::class, 'globalVariables'], 'offers.templates');",
+    "\$router->get('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs', tenantReady: true);",
+    "\$router->post('/system/settings/weight-classes', [OfferSettingsController::class, 'weightClasses'], 'offers.tariffs', tenantReady: true);",
+    "\$router->get('/system/settings/country-regions', [OfferSettingsController::class, 'countryRegions'], 'offers.tariffs', tenantReady: true);",
+    "\$router->post('/system/settings/country-regions', [OfferSettingsController::class, 'countryRegions'], 'offers.tariffs', tenantReady: true);",
+    "\$router->get('/system/settings/global-variables', [OfferSettingsController::class, 'globalVariables'], 'offers.templates', tenantReady: true);",
+    "\$router->post('/system/settings/global-variables', [OfferSettingsController::class, 'globalVariables'], 'offers.templates', tenantReady: true);",
     "\$router->get('/system/settings/warehouse-logistics', [OfferSettingsController::class, 'warehouseLogistics'], 'settings.manage');",
     "\$router->post('/system/settings/warehouse-logistics', [OfferSettingsController::class, 'warehouseLogistics'], 'settings.manage');",
     "\$router->get('/system/settings/offer-validation', [OfferSettingsController::class, 'offerValidation'], 'settings.view');",
     "\$router->post('/system/settings/offer-validation', [OfferSettingsController::class, 'offerValidation'], 'settings.edit');",
-    "\$router->get('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs');",
-    "\$router->post('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs');",
-    "\$router->get('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks');",
-    "\$router->post('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks');",
-    "\$router->get('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services');",
-    "\$router->post('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services');",
-    "\$router->get('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates');",
-    "\$router->post('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates');",
+    "\$router->get('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs', tenantReady: true);",
+    "\$router->post('/system/settings/package-sizes', [OfferSettingsController::class, 'packageSizes'], 'offers.tariffs', tenantReady: true);",
+    "\$router->get('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks', tenantReady: true);",
+    "\$router->post('/system/settings/sectors', [OfferSettingsController::class, 'sectors'], 'offers.blocks', tenantReady: true);",
+    "\$router->get('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services', tenantReady: true);",
+    "\$router->post('/system/settings/service-categories', [OfferSettingsController::class, 'serviceCategories'], 'offers.services', tenantReady: true);",
+    "\$router->get('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates', tenantReady: true);",
+    "\$router->post('/system/settings/offer-statuses', [OfferSettingsController::class, 'offerStatuses'], 'offers.templates', tenantReady: true);",
     "\$router->get('/system/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
     "\$router->post('/system/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
+    // Grundmandant GM-1 (25.11.2026): shared catalogues are tenant-ready (TenantBaseCatalog).
     // Paket C-II-c1 (T5): tenant-ready behind TenantOfferTemplateMaintenance.
     "\$router->get('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates', tenantReady: true);",
     "\$router->post('/system/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates', tenantReady: true);",
-    "\$router->get('/system/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates');",
-    "\$router->post('/system/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates');",
-    "\$router->get('/system/settings/offer-structure', [OfferSettingsController::class, 'offerStructure'], 'settings.view');",
-    "\$router->post('/system/settings/offer-structure', [OfferSettingsController::class, 'offerStructure'], 'settings.edit');",
-    "\$router->get('/system/settings/zone-models', [OfferSettingsController::class, 'zoneModels'], 'offers.tariffs');",
-    "\$router->post('/system/settings/zone-models', [OfferSettingsController::class, 'zoneModels'], 'offers.tariffs');",
+    "\$router->get('/system/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates', tenantReady: true);",
+    "\$router->post('/system/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates', tenantReady: true);",
+    "\$router->get('/system/settings/offer-structure', [OfferSettingsController::class, 'offerStructure'], 'settings.view', tenantReady: true);",
+    "\$router->post('/system/settings/offer-structure', [OfferSettingsController::class, 'offerStructure'], 'settings.edit', tenantReady: true);",
 ];
 foreach($expected as $route){if(!str_contains($routes,$route)){throw new RuntimeException('declarative settings route missing: '.$route);}}
-foreach(['public function index(): string','public function weightClasses(): void','public function countryRegions(): void','public function globalVariables(): void','public function warehouseLogistics(): void','public function offerValidation(): void','public function packageSizes(): void','public function sectors(): void','public function serviceCategories(): void','public function offerStatuses(): void','public function textTemplates(): void','public function intermodalTerminals(): void','public function offerStructure(): void','public function zoneModels(): void',"render('settings/offers'","render('settings/weight-classes'","render('settings/country-regions'","render('settings/global-variables'","render('settings/warehouse-logistics'","render('settings/offer-validation'","render('settings/package-sizes'","render('settings/code-catalog'","render('settings/offer-statuses'","render('settings/text-templates'","render('settings/intermodal-terminals'","render('settings/offer-structure'","render('settings/zone-models'"] as $needle){if(!str_contains($controller,$needle)){throw new RuntimeException('new settings implementation missing: '.$needle);}}
+foreach(['public function index(): string','public function weightClasses(): void','public function countryRegions(): void','public function globalVariables(): void','public function warehouseLogistics(): void','public function offerValidation(): void','public function packageSizes(): void','public function sectors(): void','public function serviceCategories(): void','public function offerStatuses(): void','public function textTemplates(): void','public function intermodalTerminals(): void','public function offerStructure(): void',"render('settings/offers'","render('settings/weight-classes'","render('settings/country-regions'","render('settings/global-variables'","render('settings/warehouse-logistics'","render('settings/offer-validation'","render('settings/package-sizes'","render('settings/code-catalog'","render('settings/offer-statuses'","render('settings/text-templates'","render('settings/intermodal-terminals'","render('settings/offer-structure'"] as $needle){if(!str_contains($controller,$needle)){throw new RuntimeException('new settings implementation missing: '.$needle);}}
 
 foreach([
     "\$router->get('/system/settings/tariffs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
     "\$router->get('/system/settings/tariff-matrix', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
     "\$router->get('/system/settings/freight-import', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');",
-    "\$router->get('/system/settings/zone-model-import', [OfferSettingsController::class, 'zoneModelImport'], 'offers.tariffs');",
 ] as $needle){if(!str_contains($routes,$needle)){throw new RuntimeException('global freight matrix endpoint must be read-only notice: '.$needle);}}
 
 if(str_contains($controller,"public function freightCosts()")||str_contains($controller,"render('settings/freight-costs'")){throw new RuntimeException('removed global freight costs page must not have a dedicated controller implementation');}
@@ -91,4 +87,6 @@ foreach([
     'function wenzel_matrix_import_input_from_request(',
     'function wenzel_copy_freight_tariff_matrix(',
 ] as $removedFreightHelper){if(is_string($legacy)&&str_contains($legacy,$removedFreightHelper)){throw new RuntimeException('unused global freight import helper must be removed: '.$removedFreightHelper);}}
+// Nutzerauftrag 23.11.2026: Zonenmodell-Seiten entfallen (Frachtmatrix nur im Angebot).
+foreach(['/system/settings/zone-models','/system/settings/zone-model-import'] as $removed){if(str_contains($routes,"'".$removed."'"))throw new RuntimeException('removed zone model route still registered: '.$removed);}
 echo "offer settings new structure test passed\n";

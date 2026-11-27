@@ -7,3 +7,12 @@
     overflow-wrap: anywhere;
 }
 [data-offer-contact-grid] [data-offer-contact-department]:empty { display: none; }
+
+/* Nutzerauftrag 26.11.2026: Rollenüberschrift deutlicher und (per Skript) in der Kopfzeile der Livesuche;
+   Picker-Label nur für Screenreader, „Livesuche“ rechts auf derselben Höhe. */
+[data-offer-contact-group] .wc-field__label[id^="offer-role-"] { font-size: var(--wc-font-size-md); line-height: var(--wc-line-height-tight); }
+[data-offer-contact-group] .wc-company-picker__label > span:not(.wc-company-picker__badge) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+[data-offer-contact-group] .wc-company-picker__label > .wc-company-picker__badge { margin-left: auto; }

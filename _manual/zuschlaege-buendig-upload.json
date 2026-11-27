@@ -1,0 +1,26 @@
+{
+  "topic": "zuschlaege-buendig",
+  "date": "2026-11-26",
+  "request": "Leistungen unter Zuschläge ganz nach links bzw. rechts",
+  "decisions": "Spalte „Leistung“ links bündig, „Aufpreis / Hinweis“ rechts bündig (Kopf, Trennlinie, Folgezeilen, Staffeln); Zuschläge und Zusatzleistungen, Weitere Laufzeiten rechts ebenfalls bündig; alle PDF-Vorlagen, alle Mandanten – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsame PDF-Ansicht (Wenzel- und Mandantenweg)",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 13:52 UTC); produktiv nicht abgenommen",
+  "basis": "Server = lokaler Stand = HEAD vor der Änderung (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: Angebots-PDF mit Zusatzleistungen/Zuschlägen → Leistung bündig mit Überschrift links, Preis bündig rechts"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-zuschlaege-buendig/",
+  "tests": [
+    "offer_service_surcharges_pdf_test, intermodal_service_surcharge_test u. a.: grün",
+    "14 Tests rund um Zusatzleistungen rot – in isolierter Kopie mit altem Stand identisch rot (gleiche Meldungen), also Altfehler",
+    "Jahresofferte vorher/nachher visuell verglichen (Nachweise zuschlaege-buendig-20261126)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/service-options/pdf.php",
+      "sha256": "f816467d22fa1afd0b718287bc5d3ff92aa1774c5e750fb1b2533970b09a34fa"
+    }
+  ]
+}

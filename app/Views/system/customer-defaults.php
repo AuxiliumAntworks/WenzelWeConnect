@@ -34,6 +34,13 @@ alert_saved();
                 <input class="uk-input" type="number" min="0" max="3650" step="1" required id="customer-invoice-cycle" data-base-value="<?= (int)($baseValues[\App\Tenancy\TenantCustomerDefaults::KEYS[1]] ?? 30) ?>" name="customer_default_invoice_cycle_days" value="<?= (int)$invoiceCycleDays ?>">
             </div>
         </div>
+        <?php if ($tenant > 0 && !empty($noteReady)): ?>
+        <div>
+            <label for="customer-intro-payment-note">Zusatztext Zahlungsbedingungen</label>
+            <input class="uk-input" type="text" maxlength="<?= \App\Tenancy\TenantCustomerDefaults::NOTE_MAX ?>" id="customer-intro-payment-note" name="<?= \App\Tenancy\TenantCustomerDefaults::NOTE_KEY ?>" value="<?= e($introPaymentNote ?? '') ?>" aria-describedby="customer-intro-payment-note-help">
+            <p class="w-small w-muted uk-margin-remove-bottom" id="customer-intro-payment-note-help">Erscheint in der Jahresofferte unter „Fakturenlauf“ bei den Zahlungsbedingungen. Gilt immer für diesen Mandanten, auch bei „Grundwert verwenden“. Leer = keine Zusatzzeile.</p>
+        </div>
+        <?php endif; ?>
     </div>
     <?php if ($tenant === 0): ?>
     <p class="w-small w-muted uk-margin-top">Gemeinsame Vorbelegung für Mandanten ohne eigene Werte. Bestehende Kundenbedingungen bleiben unverändert.</p>

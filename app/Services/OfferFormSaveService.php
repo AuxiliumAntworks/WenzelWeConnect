@@ -30,9 +30,11 @@ final class OfferFormSaveService
         $validityStart=OfferValidityStart::fromPost($pdo,$post,$offer);
         $aiNote=OfferAiNoteService::fromPost($pdo,$post);
         $isNew=$id<=0;
+        // Adresspool Paket 4a (P4-2): Unternehmen mit offener Prüfung sind für neue Angebote gesperrt; Formular bleibt mit Eingaben erhalten.
+        if($isNew)(new CustomerSourceReview($pdo))->assertOfferAllowed((int)($post['customer_id']??0));
         $serviceSectionsVersion=$isNew?OfferServiceSections::creationVersion($pdo,(int)($post['template_id']??0)):null;
         $ownershipTenantId=$isNew?\App\Tenancy\OfferTenantOwnershipService::forCreate($pdo,$tenantId):$tenantId;
-        $salesPotential = OfferSalesPotentialService::fromPost($pdo, $post);
+        $salesPotential = $tenantId!==null ? OfferSalesPotentialService::fromTenantPost($pdo, $post, $tenantId) : OfferSalesPotentialService::fromPost($pdo, $post);
         if($tenantId===null)OfferCompanyService::ensureSchema($pdo);
         $previousOfferCompanyId=(int)($offer['offer_company_id']??0);
         $offerCompanyId=(int)($post['offer_company_id']??0);
@@ -74,6 +76,11 @@ final class OfferFormSaveService
             try{$paymentOverride=OfferPaymentTermsService::overrideFromPost($post);}
             catch(RuntimeException $e){throw new OfferCreationTemplateException('Zahlungsbedingungen: '.$e->getMessage().' Ihre Eingaben bleiben erhalten.',0,$e);}
         }
+        // Nutzerauftrag 25.11.2026: Zusatztext je Angebot (Migration 549), nur wenn das Formular die Auswahl enthält.
+        if(array_key_exists('payment_note_mode',$post)&&OfferPaymentNoteOverride::available($pdo)){
+            try{$paymentOverride+=OfferPaymentNoteOverride::fromPost($post);}
+            catch(RuntimeException $e){throw new OfferCreationTemplateException('Zahlungsbedingungen: '.$e->getMessage().' Ihre Eingaben bleiben erhalten.',0,$e);}
+        }
         $offerNumber=$id?(string)($offer['offer_number']??''):($tenantId!==null?\App\Tenancy\TenantNumberService::reserve($pdo,$tenantId,'offers'):\App\Services\OfferNumberService::reserve($pdo,(string)$offerCompany['number_prefix']));
         if($tenantId===null && $offerCompanyChanged){
             $previousCompany=OfferCompanyService::find($pdo,$previousOfferCompanyId);
@@ -82,6 +89,9 @@ final class OfferFormSaveService
             if((int)$numberCheck->fetchColumn()>0)throw new OfferFormValidationException('offer_company_number_conflict');
         }
         $data=[':offer_number'=>$offerNumber,':offer_company_id'=>$offerCompanyId,':customer_id'=>$customerId,':customer_address_id'=>$addressId?:null,':customer_contact_id'=>$contactId?:null,':template_id'=>(int)($post['template_id']??0)?:null,':title'=>trim(\App\Views\TextDisplay::decode((string)($post['title']??''))),':project_name'=>trim(\App\Views\TextDisplay::decode((string)($post['project_name']??''))),':status'=>trim((string)($post['status']??'draft')),':offer_date'=>($post['offer_date']??'')?:null,':valid_until'=>($post['valid_until']??'')?:null,':customer_reminder_days'=>max(0,(int)($post['customer_reminder_days']??0)),':sales_reminder_days'=>max(0,(int)($post['sales_reminder_days']??0)),':currency'=>strtoupper(substr(trim((string)($post['currency']??'EUR')),0,3)),':internal_note'=>trim((string)($post['internal_note']??'')),':customer_note'=>trim((string)($post['customer_note']??'')),':load_securing_mode'=>$loadSecuringMode,':load_securing_requirements'=>trim((string)($post['load_securing_requirements']??'')),':show_load_securing'=>!empty($post['show_load_securing'])?1:0,':uid'=>$userId];
+        // Gesamtprüfung 23.11.2026: offers.status ist ein Textfeld (Migration 537). Übernommen werden nur gepflegte
+        // Statusschlüssel (offer_statuses) oder der bisherige Status; sonst bleibt der bisherige Status (neu: Entwurf).
+        $data[':status']=self::acceptedStatus($pdo,(string)$data[':status'],(string)($offer['status']??''));
         $optional=['customer_address_id'=>':customer_address_id','customer_contact_id'=>':customer_contact_id','template_id'=>':template_id','project_name'=>':project_name','status'=>':status','offer_date'=>':offer_date','valid_until'=>':valid_until','customer_reminder_days'=>':customer_reminder_days','sales_reminder_days'=>':sales_reminder_days','currency'=>':currency','internal_note'=>':internal_note','customer_note'=>':customer_note','load_securing_mode'=>':load_securing_mode','load_securing_requirements'=>':load_securing_requirements','show_load_securing'=>':show_load_securing','updated_by'=>':uid'];
         if($isNew && $serviceSectionsVersion!==null){$optional[OfferServiceSections::KEY]=':service_sections_version';$data[':service_sections_version']=$serviceSectionsVersion;}
         foreach($validityStart as $column=>$value){$optional[$column]=':'.$column;$data[':'.$column]=$value;}
@@ -137,5 +147,16 @@ final class OfferFormSaveService
         }
         if ($isNew && $tenantId===null) { CustomerActivityNotificationService::notify($pdo,'customer_offer_created',$id,$userId); }
         return ['id'=>$id,'is_new'=>$isNew,'customer_changed'=>!$isNew && (int)($offer['customer_id']??0)!==$customerId,'customer_id'=>$customerId,'customer_address_id'=>$addressId,'customer_contact_id'=>$contactId,'customer_contact_ids'=>is_array($post['customer_contact_ids']??null)?$post['customer_contact_ids']:[],'customer_contact_email_ids'=>is_array($post['customer_contact_email_ids']??null)?$post['customer_contact_email_ids']:[],'owner_changed'=>$ownerChanged,'previous_owner_id'=>$previousOwnerId,'owner_user_id'=>$ownerId,'offer_company_changed'=>$offerCompanyChanged,'previous_offer_company_id'=>$previousOfferCompanyId,'offer_company_id'=>$offerCompanyId,'offer_number'=>$offerNumber];
+    }
+
+    private static function acceptedStatus(PDO $pdo,string $requested,string $current):string
+    {
+        if($requested!==''&&$requested===$current)return $requested;
+        if($requested!==''&&!\App\Core\DatabaseSchema::tableExists($pdo,'offer_statuses'))return $requested;
+        if($requested!==''){
+            $check=$pdo->prepare('SELECT 1 FROM offer_statuses WHERE status_key=? LIMIT 1');$check->execute([$requested]);
+            if($check->fetchColumn()!==false)return $requested;
+        }
+        return $current!==''?$current:'draft';
     }
 }

@@ -1,0 +1,51 @@
+{
+  "status": "provided",
+  "topic": "kundenansichten-umsaetze",
+  "date": "2026-11-26",
+  "description": "Paket B-II-b Kundenansichten, Teilpaket 6 Umsätze: Umsatz-Reiter der Kundenseite im Mandantenweg im vollen Bestandsumfang (E3), ein Block je Währung (U1), Externe Nummern/Umsätze einlesen mit globalem revenue.manage (U2), Jahresauswahl je Unternehmen in der Sitzung gemerkt (U3, Fehlerkorrektur beide Wege).",
+  "tenant_scope": "alle Mandanten (gemeinsamer Code, Mandantenweg nur bei freigeschaltetem Bereich „Umsätze“)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantCustomerRevenue.php",
+      "sha256": "4019f2f8bdb8084d8302034763245fe7fdaa661e9a3f7557a8b6370fe8c72dfb"
+    },
+    {
+      "path": "app/Services/RevenueReportingService.php",
+      "sha256": "9f08eb855333975ffcae49ac6c1d285e276dfb0d1acfa9350ad13fc0cb49fec7"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "627eadf625b9a9eb1c2f93cc8dfda882309fdd6ade2ead917452ec18f81a0bbd"
+    },
+    {
+      "path": "app/Services/CustomerShowService.php",
+      "sha256": "ac20093f325a8d68445ba864ac21acb34d31567a52d4f37c9907b6093d9ca3ec"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "bd44ef4fa91c012e967f119842321895767d3452b11210d37391635213ca77f5"
+    },
+    {
+      "path": "app/Views/customers/revenue.php",
+      "sha256": "a97c96ea45f7e90103202e15cea30c0c9da8d7de8ce3df0926345ce81a76aaaa"
+    },
+    {
+      "path": "public/assets/admin/revenue-charts.js",
+      "sha256": "5063dab84c6bf63da63535332f28c5c0aa91811258972bb7c2da999780e4d8cc"
+    }
+  ],
+  "delete_files": [
+    "app/Views/customers/tenant-revenue.php"
+  ],
+  "migration": null,
+  "order": [
+    "7 Dateien hochladen",
+    "app/Views/customers/tenant-revenue.php auf dem Server löschen (wird nicht mehr eingebunden)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-kundenansichten-umsaetze/",
+  "tests": [
+    "tests/customer_tenant_revenue_view_test.php",
+    "tests/tenant_customer_revenue_mariadb_test.php",
+    "tests/revenue_tenant_scope_mariadb_test.php"
+  ]
+}

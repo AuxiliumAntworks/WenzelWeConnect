@@ -27,4 +27,5 @@ page_start('Angebotsrechte · '.$panel['target']['name'],$type==='role'?'Wirksam
 <?php endforeach; ?><?php endif; ?></div></section>
 <?php if (!empty($documentPanel)): require __DIR__.'/document-actions.php'; endif; ?>
 <?php if (!empty($priceRequestPanel)): require __DIR__.'/price-request-actions.php'; endif; ?>
+<?php if (!empty($salesPotentialPanel)): require __DIR__.'/sales-potential-actions.php'; endif; ?>
 </div><?php page_end(); ?>

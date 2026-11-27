@@ -21,7 +21,7 @@ Ein Mandant soll unabhängig von der Anzahl der Mandanten über Daten und protok
 - **A3 – Wirkung je Anfrage:**
   - Für den Bestandsmandanten (`tenant_operation_primary`, heute Wenzel) bleibt alles wie bisher.
   - Für jeden anderen Arbeitsmandanten gilt die Grundregel (Entscheidung 13): Erreichbar sind nur freigeschaltete Fachbereiche über ausdrücklich mandantenfähige Routen sowie die Grundfunktionen.
-  - Grundfunktionen: Mandanten-Startseite und -wechsel, Abmelden, Profil, Ansichtseinstellungen, Gerätefreigabe.
+  - Grundfunktionen: Mandanten-Startseite und -wechsel, Abmelden, Profil, Ansichtseinstellungen, Gerätefreigabe, „Verbesserung vorschlagen“ (seit 25.11.2026; nur Anlage, die Verwaltung bleibt beim Bestandsmandanten), System-News lesen (seit 25.11.2026; Spalte auf der Mandanten-Startseite, `/system/news`, die Pflege bleibt beim Bestandsmandanten).
   - Alles andere zeigt eine Hinweisseite (403) im gemeinsamen Layout mit Rücksprung zur Mandanten-Startseite. `/system` führt zur Mandanten-Startseite.
   - `OfferReadMode` und `TenantTenderMode` werten die Freigaben des aktuellen Mandanten aus. `TENANT_OFFER_READS` und `TENANT_TENDER_WORKFLOWS` bleiben globale Notabschaltungen (Entscheidung 9).
   - Der bisherige Anlageweg für Ausschreibungen setzt den Bestandsmandanten, denn eine Ausschreibung ohne Mandant wie Nr. 196 darf nicht mehr entstehen.
@@ -106,3 +106,18 @@ Das ist eine technisch notwendige Änderung am frühen Bootstrap ohne Fachlogik,
 - **Ausschreibung 196:** Sie gehört Wenzel, ohne Protokolleintrag zur Zuordnung. Auf Nutzerentscheidung vom 02.11.2026 ist der Punkt erledigt; die Herkunft wird nicht weiter geklärt.
 - **Fest codierte Mandanten-Kürzel:** Das Inventar steht in `_docs/mandantenfaehigkeit/fest-codierte-mandanten-2026-11-02.md` und wird je Paket abgearbeitet.
 - **Produktive Abnahme:** Sie ist nach dem Upload offen.
+
+## Gemeinsame Kataloge (Grundmandant GM-1, 25.11.2026)
+
+- Gemeinsame Kataloge (u. a. Bausteine, Leistungen, Länder, Lademittel, Angebots-/Ausschreibungsstatus, Kundenarten, Leadstatus) sind in jedem Mandanten pflegbar, in dem der zugehörige Fachbereich freigegeben ist; Voraussetzung bleibt das bestehende globale Katalogrecht (z. B. `offers.blocks`, `offers.tariffs`). Liste und Zuordnung: `App\Tenancy\TenantBaseCatalog`.
+- Änderungen wirken für alle Mandanten; die Seiten zeigen den Hinweis „Gemeinsamer Katalog“. Wer Katalogrechte vergibt, vergibt damit die Pflege für alle Mandanten.
+- Abteilungen und Kontaktrollen bleiben für weitere Mandanten gesperrt (gemeinsame Seite mit der Ansprechpartnerverwaltung).
+- Details: `_manual/grundmandant-gm1.md`.
+
+## WeMail in allen Mandanten (26.11.2026)
+
+- WeMail ist Grundfunktion in jedem Mandanten (eigene Microsoft-Postfächer). Folgeaktionen nur bei freigegebenem Fachbereich und aktivem Mandantenweg (`App\Tenancy\TenantWeMail`), sonst mit Schloss. Details: `_manual/wemail-mandanten-preiswartung.md`.
+
+## Startwerte vom Grundmandanten (26.11.2026)
+
+- Startwerte neuer Mandanten (und „Startwerte übernehmen“) kommen aus dem Grundmandanten (`tenant_base_values`, Migration 552): Angebotsvorlagen, Textvorlagen, Lagerlogistik, KV-Einleitung. Mailvorlagen und PDF-Design werden geerbt. Einrichtungsvorlage „Wenzel–Grundkonfiguration“ wird nicht mehr angeboten. Details: `_manual/grundmandant-gm2.md`.

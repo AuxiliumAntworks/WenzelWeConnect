@@ -1,0 +1,48 @@
+{
+  "topic": "buchungsdetail-diagramm",
+  "date": "2026-11-20",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "request": "Buchungsdetail: Kennzahlen als Diagramm in Kombination mit den Quelldaten, Anteil Treibstoffzuschlag",
+  "tenant_scope": "alle Mandanten, alle Quellen (Nutzerentscheidung 20.11.2026); Diesel-Balken und Gliederung nur bei Translogica-Buchungen",
+  "upload_files": [
+    {
+      "path": "app/Views/RevenueRenderer.php",
+      "sha256": "023ec9e2dd33b8ceebdc029978ed9273505b01c63da21c2e419ac602d190f69b"
+    },
+    {
+      "path": "app/Views/revenue/booking-show.php",
+      "sha256": "5e03b649c7429e30a6a42a634d86d1ef4c276a79302081a10d3069d6c54f24c4"
+    },
+    {
+      "path": "app/Services/RevenuePageService.php",
+      "sha256": "13613a454ee85d8ebe09bb0cee3045ea6e617726fa6f61dd36088d08494a19b0"
+    },
+    {
+      "path": "app/Services/TranslogicaRevenueRules.php",
+      "sha256": "7a806bdf36dcaf0ee6ced0ba6f1ee006185bd65c8497035909322123bc68d86f"
+    },
+    {
+      "path": "app/Services/TranslogicaRevenueDetail.php",
+      "sha256": "4645e016ebccfa493f22371ced563062c76bd0e1d7f413478125b9e9dddd91be"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "2fd61b0d58243b0931e850b0fd078407b724946935c06457404ce1121d8a08af"
+    }
+  ],
+  "migration": "keine",
+  "order": [
+    "alle 6 Dateien hochladen",
+    "/system/revenue/bookings/show?id=47327 prüfen: Balken Kosten/DB und Fracht/Treibstoffzuschlag, Karten Auftrag/Leistung/Belege"
+  ],
+  "tests": [
+    "tests/revenue_navigation_renderer_test.php",
+    "tests/revenue_module_decomposition_test.php",
+    "tests/translogica_revenue_mariadb_test.php",
+    "composer check",
+    "Browser lokal 1440/390: Translogica mit Diesel, Storno/Neurechnung, Shipping.net mit negativem DB; kein horizontaler Scroll, keine JS-Fehler"
+  ],
+  "visual_check": "lokal mit synthetischen Daten; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261120-buchungsdetail-diagramm/",
+  "evidence": "_manual/nachweise/buchungsdetail-diagramm-20261120/"
+}

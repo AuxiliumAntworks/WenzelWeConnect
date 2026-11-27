@@ -56,7 +56,8 @@ if (str_contains($terminalView, 'latitude') || str_contains($terminalView, 'inte
     throw new RuntimeException('terminal search/coordinates must be removed from the UI');
 }
 
-if (!str_starts_with($terminalView, "<?php \\page_back_action('/system/settings/intermodal','Zur Intermodal-Übersicht');page_start(") || str_contains($terminalView, 'href="/system/settings/intermodal"><span uk-icon="arrow-left">')) {
+// Grundmandant GM-1 (25.11.2026): further tenants without the intermodal overview go back to the settings overview.
+if (!str_starts_with($terminalView, "<?php \\App\\Http\\TenantAreaBoundary::opens('/system/settings/intermodal') ? \\page_back_action('/system/settings/intermodal','Zur Intermodal-Übersicht') : \\page_back_action('/system/settings/offers','Zurück zu den Einstellungen');page_start(") || str_contains($terminalView, 'href="/system/settings/intermodal"><span uk-icon="arrow-left">')) {
     throw new RuntimeException('terminal page back action must use page_back_action in the page header');
 }
 foreach (['public/assets/admin/intermodal-form.js','public/assets/admin/intermodal-map.js','app/Views/intermodal/map.php'] as $legacyFile) {

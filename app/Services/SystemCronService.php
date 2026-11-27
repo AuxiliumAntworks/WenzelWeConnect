@@ -60,6 +60,55 @@ final class SystemCronService
         $runs=new TranslogicaSyncRunService($pdo);
         $result=$runs->processNext(TranslogicaSyncRunService::fromTranslogica());
         if (!in_array($result['status'] ?? '',['idle','busy'],true)) CronStatusService::record($pdo,'translogica_sync_worker',$result);
+        if (($result['status'] ?? '')==='idle') {
+            // Translogica-Import (Paket B, Nutzerentscheidungen 19.11.2026): nur wenn kein Testlauf wartet; eigene Sperre.
+            try {
+                $import=new TranslogicaImportService($pdo);
+                if ($import->ready()) $result['import']=$import->processNext(TranslogicaSyncRunService::fromTranslogica(), static function(string $event,int $user,string $type,string $id,array $data): void { \App\Core\Audit::log($event,$user,$type,$id,$data); });
+            } catch (\Throwable $e) {
+                $result['import']=['ok'=>false,'status'=>'failed','error'=>mb_substr($e->getMessage(),0,300)];
+            }
+            if (!in_array($result['import']['status'] ?? 'idle',['idle','busy'],true)) CronStatusService::record($pdo,'translogica_import_worker',$result['import']);
+        }
+        if (($result['status'] ?? '')==='idle') {
+            // Adresspool „Systemadressen“ (Konzept _docs/adresspool-konzept.md, 21.11.2026): täglich ab 0:30, vor dem Umsatzlauf; eigene Sperre.
+            try {
+                $result['pool']=(new CustomerSourcePool($pdo))->runIfDue(static fn(): TranslogicaPoolSource => new TranslogicaPoolSource(\App\External\TranslogicaConfig::connect()));
+            } catch (\Throwable $e) {
+                $result['pool']=['status'=>'failed','error'=>mb_substr($e->getMessage(),0,300)];
+            }
+            if (!in_array($result['pool']['status'] ?? 'idle',['idle','busy'],true)) CronStatusService::record($pdo,'customer_source_pool',$result['pool']);
+            // Shipping.net-Systemadressen (Adresspool Paket 2, 23.11.2026): jede neue Datei im SN-Eingang automatisch, eigene Sperre wie oben.
+            try {
+                $result['pool_shippingnet']=(new CustomerSourcePool($pdo))->runShippingnet(new ShippingnetPoolSource());
+            } catch (\Throwable $e) {
+                $result['pool_shippingnet']=['status'=>'failed','error'=>mb_substr($e->getMessage(),0,300)];
+            }
+            if (!in_array($result['pool_shippingnet']['status'] ?? 'idle',['idle','busy'],true)) CronStatusService::record($pdo,'customer_source_pool_shippingnet',$result['pool_shippingnet']);
+            // Neuanlage aus dem Pool (Paket 4a, Konzept _docs/adresspool-konzept.md): nur mit Schalter customer_source_create_enabled = 1; eigene Sperre.
+            try {
+                $result['pool_create']=(new CustomerSourceCreation($pdo))->runIfEnabled();
+            } catch (\Throwable $e) {
+                $result['pool_create']=['status'=>'failed','error'=>mb_substr($e->getMessage(),0,300)];
+            }
+            if (!in_array($result['pool_create']['status'] ?? 'idle',['idle','busy'],true)) CronStatusService::record($pdo,'customer_source_creation',$result['pool_create']);
+            // Kennzeichen für den Kundenlistenfilter „Adressabgleich“ (Paket 4b): täglich ab 0:45, eigene Sperre.
+            try {
+                $result['pool_flags']=(new CustomerSourceFlags($pdo))->refreshIfDue();
+            } catch (\Throwable $e) {
+                $result['pool_flags']=['status'=>'failed','error'=>mb_substr($e->getMessage(),0,300)];
+            }
+            if (!in_array($result['pool_flags']['status'] ?? 'idle',['idle','busy'],true)) CronStatusService::record($pdo,'customer_source_flags',$result['pool_flags']);
+        }
+        if (($result['status'] ?? '')==='idle' && TranslogicaRevenueSync::enabled()) {
+            // Translogica-Umsatzimport (Konzept 20.11.2026): Erstbefüllung, täglich 1:00, sonntags Vollabgleich, „Umsätze einlesen“; eigene Sperre.
+            try {
+                $result['revenue']=(new TranslogicaRevenueSync($pdo))->processNext(static fn(): TranslogicaRevenueSource => new TranslogicaRevenueSource(\App\External\TranslogicaConfig::connect()));
+            } catch (\Throwable $e) {
+                $result['revenue']=['status'=>'failed','error'=>mb_substr($e->getMessage(),0,300)];
+            }
+            if (!in_array($result['revenue']['status'] ?? 'idle',['idle','busy','running'],true)) CronStatusService::record($pdo,'translogica_revenue_worker',$result['revenue']);
+        }
         if (($result['status'] ?? '')!=='busy') {
             // VIES-Warteschlange des Abgleichs: gedrosselt, höchstens 15 UIDs bzw. 40 s je Aufruf.
             $result['vies']=(new TranslogicaViesQueue($pdo))->processBatch(static fn(string $uid): array=>ViesVatService::check($uid));

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 // User decisions 09.11.2026: further tenants see their own design in the backend (header, footer, colours, logos,
-// favicon) and no navigation entries or header/footer actions whose target is closed there. The legacy owner and
-// requests without tenant context stay unchanged. Synthetic SQLite data only; never loads .env.
+// favicon) and no navigation entries or header/footer actions whose target is closed there. Requests without tenant
+// context stay unchanged; GM-3b-2 (26.11.2026): the legacy owner uses its own design profile, navigation unchanged. Synthetic SQLite data only; never loads .env.
 require_once dirname(__DIR__).'/app/bootstrap.php';
 require_once dirname(__DIR__).'/app/Helpers/admin.php';
 
@@ -32,15 +32,28 @@ $areas = ['customers'=>false,'offers'=>false,'tenders'=>true];
 $router = require dirname(__DIR__).'/app/Http/routes.php';
 $routes = (new ReflectionProperty($router, 'routes'))->getValue($router);
 
-// 1. No context and legacy owner: unchanged.
+// 1. No context: unchanged. Navigation of the legacy owner stays unchanged as well.
 foreach ([null, ['tenant'=>1,'name'=>'Wenzel','legacy_owner'=>true,'areas'=>$areas]] as $context) {
     TenantRequestContext::reset($context, true); TenantBackendDesign::reset();
-    backendCheck(TenantBackendDesign::settings($operative) === $operative, 'Operative design must stay unchanged');
-    backendCheck(TenantBackendDesign::assetUrl('main_logo_dark') === null && TenantBackendDesign::name('Wenzel') === 'Wenzel', 'Operative logo/name must stay');
-    backendCheck(TenantBackendDesign::media($pdo, 'main_logo') === null, 'No tenant media outside a further tenant');
+    if ($context === null) {
+        backendCheck(TenantBackendDesign::settings($operative) === $operative, 'Operative design must stay unchanged');
+        backendCheck(TenantBackendDesign::assetUrl('main_logo_dark') === null && TenantBackendDesign::name('Wenzel') === 'Wenzel', 'Operative logo/name must stay');
+        backendCheck(TenantBackendDesign::media($pdo, 'main_logo') === null, 'No tenant media without tenant context');
+    }
     $nav = ['customers'=>['sections'=>[''=>[['/system/customers','Kunden','users']]]]];
     backendCheck(TenantNavigationFilter::navigation($nav) === $nav && TenantNavigationFilter::allows('/system/leads') && TenantNavigationFilter::parent('/system/leads', []) === '/system/leads', 'Navigation must stay unchanged');
 }
+
+// 1b. Grundmandant GM-3b-2 (26.11.2026): the legacy owner gets its own design profile (base + own) like every tenant,
+// its tenant name as logo alt text and its profile media; crawler policy stays operative.
+$pdo->prepare('INSERT INTO tenant_design_parameter_profiles VALUES (1,?,1,"")')->execute([json_encode(['admin_brand_title'=>'WeConnect','color_primary'=>'#82bc21','asset:main_logo_dark'=>$favSha])]);
+TenantRequestContext::reset(['tenant'=>1,'name'=>'Wenzel Logistics GmbH','legacy_owner'=>true,'areas'=>$areas], true); TenantBackendDesign::reset();
+$s = TenantBackendDesign::settings($operative);
+backendCheck($s['admin_brand_title'] === 'WeConnect' && $s['color_primary'] === '#82bc21' && $s['admin_footer_company_name'] === 'Basis Fuss' && $s['seo_noindex_nofollow'] === '1', 'Legacy owner design not applied: '.json_encode($s));
+backendCheck(TenantBackendDesign::name('Wenzel') === 'Wenzel Logistics GmbH', 'Logo alt text must name the legacy owner tenant');
+backendCheck(str_contains((string)TenantBackendDesign::assetUrl('main_logo_dark'), 'v='.substr($favSha,0,16)), 'Legacy owner logo from its profile');
+backendCheck((TenantBackendDesign::media($pdo, 'main_logo_dark')['contents'] ?? '') === $fav, 'Legacy owner media served from its profile');
+$pdo->exec('DELETE FROM tenant_design_parameter_profiles WHERE scope_id=1');
 
 // 2. Further tenant: base + own profile, crawler policy stays operative.
 TenantRequestContext::reset(['tenant'=>3,'name'=>'WeCombi','legacy_owner'=>false,'areas'=>$areas], true); TenantBackendDesign::reset();
@@ -74,12 +87,17 @@ $nav = [
     'offers'=>['sections'=>['Angebote'=>[['/system/offers?scope=mine','Meine','x']],'Ausschreibungen'=>[['/system/tenders','Ausschreibungen','x'],['/system/tenders/analysis','Analyse','x']]]],
 ];
 $filtered = TenantNavigationFilter::navigation($nav);
-backendCheck($filtered['main']['sections'][''] === [['/system','Dashboard','home']], 'Main: only dashboard (tenant start page) may stay: '.json_encode($filtered['main']));
+// Nutzerentscheidung 26.11.2026: WeMail is a basic function in every tenant and stays in the main menu.
+backendCheck($filtered['main']['sections'][''] === [['/system','Dashboard','home'],['/mail','WeMail','mail']], 'Main: dashboard and WeMail stay, closed areas disappear: '.json_encode($filtered['main']));
 backendCheck($filtered['customers']['sections'] === [] && TenantNavigationFilter::parent('/system/customers', $filtered['customers']['sections']) === null, 'Closed customer group must disappear');
 backendCheck(array_keys($filtered['offers']['sections']) === ['Ausschreibungen'] && $filtered['offers']['sections']['Ausschreibungen'] === [['/system/tenders','Ausschreibungen','x']], 'Offer group must keep only open tender entries: '.json_encode($filtered['offers']));
 backendCheck(TenantNavigationFilter::parent('/system/offers?scope=mine', $filtered['offers']['sections']) === '/system/tenders', 'Parent must lead to the first open entry');
 backendCheck(TenantNavigationFilter::items([['/system/profile','P','u'],['/system/leads/mail-accounts','M','m'],['/system/help','H','q'],['/system/address-book-sync','A','r']]) === [['/system/profile','P','u'],['/system/leads/mail-accounts','M','m']], 'User menu filter wrong');
-foreach (['/system/impressum','/system/improvement-suggestions/create','/system/help/context','/system/settings/offers','/mail'] as $closed) backendCheck(!TenantNavigationFilter::allows($closed), 'Closed action must be hidden: '.$closed);
+foreach (['/system/impressum','/system/help/context','/system/settings/offers','/system/settings/improvement-suggestions'] as $closed) backendCheck(!TenantNavigationFilter::allows($closed), 'Closed action must be hidden: '.$closed);
+// Nutzerentscheidung 26.11.2026: WeMail is a basic function in every tenant.
+backendCheck(TenantNavigationFilter::allows('/mail'), 'WeMail must stay open in every tenant');
+// Nutzerauftrag 25.11.2026: „Verbesserung vorschlagen“ ist in allen Mandanten eine Grundfunktion.
+backendCheck(TenantNavigationFilter::allows('/system/improvement-suggestions/create'), 'Suggestion button must stay open in every tenant');
 // User decision 09.11.2026 (parallel package schreibtisch-mandanten): the personal desk is a basic function, so its
 // header buttons and panel stay available in every tenant.
 foreach (TenantAreaBoundary::PERSONAL_WORKSPACE as $open) backendCheck(TenantNavigationFilter::allows($open), 'Desk route must stay open: '.$open);
@@ -90,4 +108,4 @@ foreach (['/system/customers','/system/revenue','/system/help','/system/leads'] 
     http_response_code(200); ob_start(); $allowed = TenantAreaBoundary::enforce($path, false); ob_end_clean();
     backendCheck(!$allowed && !TenantNavigationFilter::allows($path), 'Filter and blocking page differ: '.$path);
 }
-echo "PASS: legacy owner/no context unchanged; further tenant gets its design (base+own, operative crawler policy), own logo/favicon via login basic function, closed navigation entries and header/footer actions hidden by the blocking-page rule.\n";
+echo "PASS: no context unchanged; legacy owner gets its own profile design and tenant name (navigation unchanged); further tenant gets its design (base+own, operative crawler policy), own logo/favicon via login basic function, closed navigation entries and header/footer actions hidden by the blocking-page rule.\n";

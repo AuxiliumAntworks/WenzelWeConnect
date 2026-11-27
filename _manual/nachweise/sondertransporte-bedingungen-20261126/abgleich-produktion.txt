@@ -1,0 +1,6 @@
+Feldvergleich Produktion offer_blocks id 69 (lesend, 26.11.2026 17:3x MEZ) gegen Ergebnis der Migration 563 auf isolierter MariaDB:
+verglichene Felder: 26 | Abweichungen: keine
+MD5 default_content: 70c48aa441c43354c26a5eda84109321
+MD5 default_data_json: 236bb95bf42c5eba759069336b7e0f99
+Sparten: road:10
+Produktiv angelegt: 2026-11-26 16:25:43 UTC; kein change_logs-Eintrag; nicht in schema_migrations; Migrationsdatei nicht auf dem Server (Hashprüfung).

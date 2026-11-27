@@ -372,7 +372,8 @@ final class OfferBlockCatalogActionService
                 'service_options' => isset($_POST['default_service_title']) ? \App\Services\OfferServiceOptionsService::optionsFromPost($_POST, 'default_service') : [],
                 'selected_service_id' => isset($_POST['default_selected_service_id']) ? (int)$_POST['default_selected_service_id'] : null,
                 'post_content' => trim((string)($_POST['default_post_content'] ?? '')),
-                'freight_tariff_set_id' => (int)($_POST['default_freight_tariff_set_id'] ?? 0),
+                // Nutzerentscheidung 23.11.2026: keine Standard-Frachtmatrix in der Bibliothek (Matrix nur im Angebot).
+                'freight_tariff_set_id' => 0,
                 'page_break_before' => (bool)$defaultPageBreakBefore,
                 'page_break_after' => (bool)$defaultPageBreakAfter,
                 'loaded_from_block' => true,
@@ -402,6 +403,14 @@ final class OfferBlockCatalogActionService
                 $defaultData['editor'] = 'sea_freight';
                 $defaultData['sea_freight'] = isset($existingDefaultData['sea_freight']) && is_array($existingDefaultData['sea_freight'])
                     ? $existingDefaultData['sea_freight']
+                    : [];
+            }
+            if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'special_transport') {
+                // Der Katalog wird auf der eigenen Einstellungsseite gepflegt (Nutzerentscheidung 26.11.2026);
+                // die allgemeine Bausteinpflege übernimmt ihn unverändert, auch eine bewusst leere Liste.
+                $defaultData['editor'] = 'special_transport';
+                $defaultData['special_transport'] = isset($existingDefaultData['special_transport']) && is_array($existingDefaultData['special_transport'])
+                    ? $existingDefaultData['special_transport']
                     : [];
             }
             if ($id > 0) {
@@ -567,6 +576,8 @@ final class OfferBlockCatalogActionService
                     'sea_extra_definitions'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['extra_definitions'] ?? []) : null,
                     'sea_carrier_options'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['carrier_options'] ?? []) : null,
                     'sea_incoterm_definitions'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['incoterm_definitions'] ?? []) : null,
+                    'special_transport_included'=>$postedEditorKind === 'special_transport' ? count($defaultData['special_transport']['catalog']['included'] ?? []) : null,
+                    'special_transport_excluded'=>$postedEditorKind === 'special_transport' ? count($defaultData['special_transport']['catalog']['excluded'] ?? []) : null,
                 ]);
             }
             redirect('/system/offers/blocks/?edit='.$id.'&saved=1'.(((int)($appliedExistingAlignCount ?? 0) > 0) ? '&align_applied='.(int)$appliedExistingAlignCount : '').(((int)($appliedExistingStatusCount ?? 0) > 0) ? '&status_applied='.(int)$appliedExistingStatusCount : ''));

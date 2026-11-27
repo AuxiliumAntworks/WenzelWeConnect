@@ -120,7 +120,7 @@ final class TranslogicaSyncComparison
      */
     public static function compare(array $groups, array $wc): array
     {
-        $wc += ['vies' => [], 'vies_pending' => [], 'vies_thresholds' => null];
+        $wc += ['vies' => [], 'vies_pending' => [], 'vies_thresholds' => null, 'decisions' => []];
         // Index für den Dubletten-Verdacht bei neuen Unternehmen (einmal je Lauf, Nutzerentscheidung 19.11.2026).
         $wc['similar_index'] ??= self::similarIndex($wc['customers'] ?? []);
         $uidByNumber = [];
@@ -170,6 +170,11 @@ final class TranslogicaSyncComparison
         $reference = $group['main'] ?? $group['branches'][0];
         $uid = (string)$reference['uid'];
         $matchType = 'none';
+        // „Zuordnen“ je Mandant und TL-Nummer (Import, Nutzerentscheidung 19.11.2026) hat Vorrang vor TL-Nummer und UID.
+        $assigned = (int)($wc['decisions'][(int)$group['tenant_id']][(string)$group['tl_no']]['customer_id'] ?? 0);
+        if ($assigned > 0 && ($wc['decisions'][(int)$group['tenant_id']][(string)$group['tl_no']]['decision'] ?? '') === 'assign' && isset($wc['customers'][$assigned])) {
+            return ['match_type' => 'assigned', 'customer_ids' => [$assigned], 'customer_id' => $assigned];
+        }
         // Mit TL-Nummern je Mandant (Migration 527): Nummer UND Mandant; sonst wie bisher über die Nummer.
         $customerIds = !empty($wc['tenant_scoped'])
             ? ($wc['by_tl_no_tenant'][(int)$group['tenant_id']][self::numberKey((string)$group['tl_no'])] ?? [])
@@ -243,15 +248,16 @@ final class TranslogicaSyncComparison
         $branchRows = [];
         $missingContacts = [];
         if ($customer !== null) {
-            if ($matchType === 'uid') {
+            if ($matchType === 'uid' || $matchType === 'assigned') {
                 $known = !empty($wc['tenant_scoped']) ? ($wc['tl_no_by_customer_tenant'][$tenant][$customerId] ?? []) : ($wc['tl_no_by_customer'][$customerId] ?? []);
                 if ($known !== []) {
                     $reasons[] = 'Unternehmen hat in WeConnect eine andere TL-Nummer ('.implode(', ', $known).').';
                 }
                 $differences['tl_no'] = ['wc' => implode(', ', $known), 'tl' => $number];
             }
-            if ($customer['uid'] !== '' && $uid !== '' && $customer['uid'] !== $uid) {
-                $reasons[] = 'UID in WeConnect ('.$customer['uid'].') weicht ab.';
+            // Abweichende UID (auch: TL ohne UID) kommt in die Prüfliste, der Import ändert die UID nie (Nutzer 20.11.2026).
+            if ($customer['uid'] !== '' && $customer['uid'] !== $uid) {
+                $reasons[] = 'UID in WeConnect ('.$customer['uid'].') weicht ab'.($uid === '' ? ' (Translogica ohne UID)' : '').'.';
             }
             $wcBranches = $wc['branches'][$customerId] ?? [];
             // WeConnect-Niederlassung an der VIES-Adresse wird Hauptadresse (Nutzerentscheidung 19.11.2026, Bsp. TL 209367):
@@ -337,9 +343,12 @@ final class TranslogicaSyncComparison
         $contactUpdates = 0;
         if ($customer !== null) {
             foreach (self::contactPairs($details['tl'], $wc['contacts'][$customerId] ?? []) as $pair) {
-                if ($pair['status'] === 'both' && ($pair['plan']['fill'] !== [] || $pair['plan']['notes'] !== [])) $contactUpdates++;
+                if ($pair['status'] === 'both' && ($pair['plan']['fill'] !== [] || $pair['plan']['differences'] !== [])) $contactUpdates++;
             }
         }
+        // Kategorie ohne Prüfgründe: Grundlage für „Freigeben“ (Import nach Plan trotz Prüfgrund, Nutzer 19.11.2026).
+        $baseCategory = $plan['vies_deviation'] ? 'vies' : ($customer === null ? 'new'
+            : (($differences !== [] || $branchChanges > 0 || $missingContacts !== [] || $contactUpdates > 0) ? 'change' : 'same'));
         if ($reasons !== []) {
             $category = 'review';
         } elseif ($plan['vies_deviation']) {
@@ -358,6 +367,10 @@ final class TranslogicaSyncComparison
             && self::onlySpellingAndFill($differences, $branchRows) ? self::RULE_SPELLING_FILL : '';
         if ($plan['rule'] === self::RULE_SPELLING_FILL) {
             $category = 'rule';
+        }
+        if ($baseCategory === 'change' && $customer !== null && ($vies['status'] ?? '') === 'ok' && $plan['tl_role'] === 'main' && !$plan['wc_main_to_branch']
+            && self::onlySpellingAndFill($differences, $branchRows)) {
+            $baseCategory = 'rule';
         }
         $name = (string)($group['main']['name1'] ?? $reference['name1']);
         // VIES-Felder und -Name bleiben für die VIES-Spalte der Detailzeile im Ergebnis (Nutzerauftrag 19.11.2026).
@@ -396,7 +409,10 @@ final class TranslogicaSyncComparison
                 'contact_updates' => $contactUpdates,
                 'reasons' => $reasons,
                 'vies' => $viesView,
-                'plan' => array_intersect_key($plan, array_flip(['main_source', 'tl_role', 'tl_billing', 'main_billing', 'wc_main_to_branch', 'main_tl_no', 'rule', 'promote_branch_id', 'promote_branch_name'])),
+                'plan' => array_intersect_key($plan, array_flip(['main_source', 'tl_role', 'tl_billing', 'main_billing', 'wc_main_to_branch', 'main_tl_no', 'rule', 'promote_branch_id', 'promote_branch_name', 'target'])),
+                // Import (Nutzerentscheidungen 19.11.2026): Kategorie ohne Prüfgründe und gespeicherte Entscheidung je Datensatz.
+                'base_category' => $baseCategory,
+                'decision' => $wc['decisions'][$tenant][$number] ?? null,
                 'uid_group' => $uidGroup,
                 'similar' => $similar,
                 'details' => $details,
@@ -779,6 +795,8 @@ final class TranslogicaSyncComparison
             'eu' => (int)($row['eu'] ?? 0) === 1,
             'uid' => self::uid((string)($row['uid'] ?? '')),
             'private' => (int)($row['allocation_type'] ?? 0) === 2,
+            // Kundenart für den Import (AccountAllocationType: 0 Firma, 1 Intercompany, 2 Privatperson; Nutzer 19.11.2026).
+            'allocation' => (int)($row['allocation_type'] ?? 0),
             'fibu_locked' => (int)($row['fibu_locked'] ?? 0) === 1,
             'invoices' => (int)($row['invoices'] ?? 0),
             'last_invoice' => self::text($row['last_invoice'] ?? ''),
@@ -1069,7 +1087,7 @@ final class TranslogicaSyncComparison
             $pairs[] = ['status' => 'both', 'tl' => $contact, 'wc' => $wc, 'addresses' => $entry['addresses'], 'different' => $different, 'plan' => TranslogicaContactFill::plan($contact, $wc, $entry['origin'])];
         }
         foreach ($wcContacts as $index => $wc) {
-            if (!isset($used[$index])) $pairs[] = ['status' => 'wc_only', 'tl' => null, 'wc' => $wc, 'addresses' => [], 'different' => [], 'plan' => ['fill' => [], 'notes' => [], 'not_international' => []]];
+            if (!isset($used[$index])) $pairs[] = ['status' => 'wc_only', 'tl' => null, 'wc' => $wc, 'addresses' => [], 'different' => [], 'plan' => ['fill' => [], 'differences' => [], 'not_international' => []]];
         }
         return $pairs;
     }

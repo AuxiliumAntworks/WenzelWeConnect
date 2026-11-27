@@ -1,0 +1,37 @@
+{
+  "topic": "intermodal-seite-ausgegraut",
+  "date": "2026-11-26",
+  "request": "Abgewählte Karte Absender/Empfänger nicht ausblenden, sondern hellgrau und nicht bearbeitbar; Adresszeile: Bezeichnung in eigener Zeile, Adresse darunter, danach +5 mm Abstand",
+  "decisions": "Abgewählte Adresskarte bei „Tabelle“ sichtbar, hellgrau (Deckkraft 45 %, Graustufen) und über inert nicht bedienbar; Felder werden weiter gesendet, Werte bleiben erhalten. PDF: „ABSENDER“/„EMPFÄNGER“ als eigene Zeile, Adresse darunter; Abstand Absender → Tabelle 10 mm",
+  "agent_choices": "Abstand Tabelle → Empfänger-Zeile unverändert 5 mm",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-feste-seite (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 3 Dateien hochladen",
+    "Kontrolle: Ausgabe „Tabelle“, feste Seite wechseln → andere Karte grau und nicht bedienbar; PDF: Bezeichnung über der Adresse, 10 mm Abstand zur Tabelle"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-seite-ausgegraut/",
+  "tests": [
+    "intermodal_catalog_pdf_variant_browser_test.js (ausgegraut, inert, nicht bearbeitbar, mitgesendet): grün",
+    "intermodal_relation_extension_test.php (zweizeilige Adresszeile, 10 mm): grün",
+    "alle Intermodal-PHP- und Browsertests grün",
+    "Editor 1440/390 und PDF visuell geprüft"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "47946931c948852fb1678feabd2e72b01648a5e7ea83cb4878eac30c3b0686d6"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "69dc254250b9bf2554d2d2be5df03664425e57732446368ddd986a972793cd66"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "78309980dc3f619a01d3b95b5120848b87a8f8e86d8250e3b2c06e7b95411eb3"
+    }
+  ]
+}

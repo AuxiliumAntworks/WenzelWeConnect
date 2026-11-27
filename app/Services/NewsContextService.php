@@ -7,15 +7,23 @@ use PDO;
 
 final class NewsContextService
 {
-    public static function dashboard(PDO $pdo,int $actor): ?array
+    /** @param ?int $tenant current workspace tenant if the caller already resolved it (avoids a second state lookup). */
+    public static function dashboard(PDO $pdo,int $actor,?int $tenant=null): ?array
     {
         $service=new NewsService($pdo);if(!$service->ready())return null;
-        $context=self::reader($pdo,$actor);return $service->feed($actor,$context['tenant'],1,$context['admin'])+['canManage'=>$context['admin']&&$service->canManage($actor)];
+        $context=$tenant===null?self::reader($pdo,$actor):['tenant'=>$tenant,'admin'=>self::adminView()];
+        return $service->feed($actor,$context['tenant'],1,$context['admin'])+['canManage'=>self::canManageHere($service,$actor,$context['admin'])];
     }
+    /** Nutzerauftrag 25.11.2026: management links only where the management routes open (legacy owner, TenantAreaBoundary). */
+    public static function canManageHere(NewsService $service,int $actor,bool $admin): bool
+    {
+        return $admin&&\App\Http\TenantAreaBoundary::opens('/system/news/manage')&&$service->canManage($actor);
+    }
+    private static function adminView(): bool{return !Auth::isViewAsActive()&&!Auth::isImpersonating();}
     public static function reader(PDO $pdo,int $actor): array
     {
         $state=(new TenantWorkspace($pdo))->state($actor,$_SESSION);
-        return ['tenant'=>(int)($state['current']['id']??0),'admin'=>!Auth::isViewAsActive()&&!Auth::isImpersonating()];
+        return ['tenant'=>(int)($state['current']['id']??0),'admin'=>self::adminView()];
     }
     public static function requireManagementView(): void
     {

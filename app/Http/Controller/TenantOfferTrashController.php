@@ -45,6 +45,8 @@ final class TenantOfferTrashController extends AbstractController
             if(($c['type']??null)!==($restore?'offer_trash_restore':'offer_trash_hide')||($c['scope']??null)!=='offers'||!is_int($c['tenant']??null)||!is_int($c['subject']??null)||!is_string($c['expected']??null)||!is_string($c['workspace']??null))throw new DomainException('Falscher Formularbezug.');
             $pdo=Database::pdo();TenantCustomerRelation::context($pdo,$c['tenant'],$c['workspace']);
             (new TenantOfferTrash($pdo))->change($actor,$c['tenant'],$c['subject'],$restore,$c['expected'],$reason);
+            // Von der Angebotsseite (signiert return=show) wie im Wenzel-Weg: Ausblenden → Papierkorb, Wiederherstellen → Angebot.
+            if(($c['return']??null)==='show'){$this->redirect($restore?'/system/offers/show?id='.$c['subject'].'&restored=1':'/system/offers/trash?tenant='.$c['tenant'].'&hidden=1',303);return '';}
             $this->redirect(($restore?'/system/offers/trash':'/system/offers').'?tenant='.$c['tenant'].'&'.($restore?'restored':'hidden').'=1',303);return '';
         }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage());}
         catch(DomainException $e){http_response_code(403);return \e($e->getMessage());}

@@ -38,8 +38,12 @@ $check(TenantAreaBoundary::opens('/system/offers/services') && TenantOfferRouteB
 // 2. Offer mode on for the legacy owner (later switch): links follow TenantOfferRouteBoundary (D12).
 $env('1');
 TenantRequestContext::reset($wenzel + ['areas'=>$areas(false,true,true)], true);
-foreach (['/system/offers/services','/system/offers/svs-insurance','/system/offers/analysis','/system/offers/freight/zone-plz-sync'] as $path) {
-    $check(!TenantAreaBoundary::opens($path), 'Legacy owner in offer mode: closed offer route must not be linked: '.$path);
+// Nutzerentscheidung 26.11.2026: globale Preiswartung entfernt; kein Angebotspfad mehr ohne Mandantenweg.
+// Paket C-II-d d2 (D7, 25.11.2026): the status analysis is tenant-ready.
+$check(TenantAreaBoundary::opens('/system/offers/analysis'), 'Legacy owner in offer mode: status analysis stays linked');
+// Grundmandant GM-1 (25.11.2026): shared catalogue pages are tenant-ready and stay linked in offer mode.
+foreach (['/system/offers/services','/system/offers/svs-insurance'] as $path) {
+    $check(TenantAreaBoundary::opens($path), 'Legacy owner in offer mode: shared catalogue stays linked: '.$path);
 }
 foreach (['/system/offers/documents','/system/offers/show','/system/leads/mail-inbox','/system/tools/address-map','/system/settings/services'] as $path) {
     $check(TenantAreaBoundary::opens($path), 'Legacy owner in offer mode keeps '.$path);
@@ -49,7 +53,12 @@ $check(!TenantAreaBoundary::opens('/system/offers/send-mail'), 'Delivery stays c
 // 3. Further tenant with released offers and customers (WeCombi today).
 TenantRequestContext::reset($weCombi + ['areas'=>$areas(true,true,true)], true);
 $check(TenantAreaBoundary::opens('/system/offers/documents'), 'WeCombi: document page is open');
-foreach (['/system/offers/services','/system/offers/analysis','/system/tenders/analysis','/system/leads/mail-inbox','/system/leads/show','/system/tools/address-map','/system/documents/upload','/system/documents/show','/system/documents/download'] as $path) {
+// Grundmandant GM-1: shared catalogues open in WeCombi (offers released).
+foreach (['/system/offers/services','/system/offers/svs-insurance','/system/settings/services','/system/settings/tariff-countries'] as $path) {
+    $check(TenantAreaBoundary::opens($path), 'WeCombi: shared catalogue is open: '.$path);
+}
+$check(TenantAreaBoundary::opens('/system/offers/analysis'), 'WeCombi: status analysis is open (D7)');
+foreach (['/system/tenders/analysis','/system/leads/mail-inbox','/system/leads/show','/system/tools/address-map','/system/documents/upload','/system/documents/show','/system/documents/download'] as $path) {
     $check(!TenantAreaBoundary::opens($path), 'WeCombi: link must be shown disabled: '.$path);
 }
 foreach (['/system/offers/customer-document-download','/system/offers/customer-letter-pdf','/system/offers/lead-document-download','/system/offers/source-mail-download','/system/offers/pdf-archive-download','/system/offers/related-document-delete','/system/offers/address-map'] as $path) {

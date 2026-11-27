@@ -1,0 +1,33 @@
+{
+  "status": "provided",
+  "topic": "newsletter-mandantenmodus",
+  "date": "2026-11-26",
+  "description": "Newsletter-Mandantenmodus aktivieren (N1–N3): Migration 561 (384-Rest, Bindung, Versandarten, Einschalten), Newsletter-Seiten und Vorstellung im Bereich Leads für weitere Mandanten.",
+  "tenant_scope": "alle Mandanten; Wenzel alle vier Versandarten, weitere bestehende Mandanten nur Firmenvorstellung",
+  "upload_files": [
+    {
+      "path": "_database/migrations/561_tenant_newsletter_activation.sql",
+      "sha256": "77f6df515c017f4886cf897952625c8e0578d5b574857af59188cde3dc79dd05"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "9bde31a4e125a7d235f8825c7eaa4336eb1cb4d46fcd7c6871bc19f83b7505ca"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "7e9d9d1f21720c91feb421ba8c489b6620cfb867bd187c5b02a40bbe1ed6fd65"
+    },
+    {
+      "path": "tools/tenant-newsletter-rollout.php",
+      "sha256": "6a5b8de84dd83ae679ff08a3571a98706536d6ad127929db1059ddcc1f9555ad"
+    }
+  ],
+  "migration": "_database/migrations/561_tenant_newsletter_activation.sql (einzeln ausführen)",
+  "order": [
+    "1. Migration 561 einzeln ausführen, während keine Newsletter-Warteschlange läuft (live 26.11.: keine offenen Kampagnen)",
+    "2. Prüfen: tenant_newsletter_binding.is_active=1",
+    "3. Die 3 Code-Dateien hochladen",
+    "optional: TENANT_NEWSLETTER_POLICY_UI=1 in der Server-.env und lokal, wenn die Sysadmin-Seite „Newsletter-Versandarten“ sichtbar sein soll"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-newsletter-mandantenmodus/"
+}

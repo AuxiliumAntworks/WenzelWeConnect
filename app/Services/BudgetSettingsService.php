@@ -96,6 +96,29 @@ final class BudgetSettingsService
         return $rows;
     }
 
+    /**
+     * Einstellungsliste (Nutzerauftrag 25.11.2026, wie Budgetübersicht): Sub-Abteilungen folgen direkt ihrer
+     * Summen-Abteilung (depth 1) in der bestehenden Reihenfolge; ohne vorhandene Summe bleiben sie oben (depth 0).
+     * @param array<int,array> $departments result of departments()
+     * @return array<int,array> same rows (id keys) in list order with 'depth'
+     */
+    public static function listOrder(array $departments): array
+    {
+        $children=[];
+        foreach ($departments as $id=>$d) {
+            $parent=($d['kind']??'entry')==='sum'?0:(int)($d['parent_id']??0);
+            if ($parent>0 && ($departments[$parent]['kind']??'entry')==='sum') $children[$parent][]=$id;
+        }
+        $isChild=$children?array_fill_keys(array_merge(...array_values($children)),true):[];
+        $list=[];
+        foreach ($departments as $id=>$d) {
+            if (isset($isChild[$id])) continue;
+            $list[$id]=$d+['depth'=>0];
+            foreach ($children[$id]??[] as $child) $list[$child]=$departments[$child]+['depth'=>1];
+        }
+        return $list;
+    }
+
     /** Active users that are active members of the tenant (assignment candidates). */
     public function candidateUsers(int $tenant): array
     {

@@ -25,7 +25,7 @@ foreach ([
 }
 foreach ([
     'warehouse.logistics'=>'warehouse_logistics','logistics.intermodal'=>'intermodal_route',
-    'sea.freight'=>'sea_freight','freight.spot'=>'freight_spot','logistics.services'=>'logistics_group',
+    'sea.freight'=>'sea_freight','special.transport'=>'special_transport','freight.spot'=>'freight_spot','logistics.services'=>'logistics_group',
     'wenzel.contact_group'=>'contact_group','surcharge.svs'=>'scale','surcharge.fuel'=>'scale',
 ] as $code=>$kind) {
     $assert(Registry::kind(['block_code'=>$code,'config_json'=>'{"editor":"free_text"}']) === $kind, 'Canonical block code lost precedence over stale editor: '.$code);
@@ -40,5 +40,6 @@ $assert(Registry::isContactPlaceholder(['group_code'=>'ansprechpartner']), 'Lega
 foreach (['wenzel.booking_contact_placeholder'=>'booking_contact','wenzel.contact_persons_placeholder'=>'contact_persons','wenzel.contact_placeholder'=>'company_contact'] as $code=>$source) {
     $assert(Registry::kind(['code'=>$code]) === 'contact_placeholder' && Registry::contactPlaceholderDefaultSource(['code'=>$code]) === $source, 'Contact source classification changed.');
 }
-$assert(count(Registry::options()) === 15 && Registry::label('interleaf') === 'Zwischenblatt' && Registry::kind(['config_json'=>['editor'=>'interleaf']]) === 'interleaf' && Registry::label('destination') === 'Destinationen' && Registry::label('custom') === 'custom', 'Editor choices or label fallback changed.');
+// 16 Editortypen seit „Projekt- u. Sondertransporte“ (Nutzerauftrag 26.11.2026).
+$assert(count(Registry::options()) === 16 && Registry::label('special_transport') === 'Projekt- u. Sondertransporte' && Registry::label('interleaf') === 'Zwischenblatt' && Registry::kind(['config_json'=>['editor'=>'interleaf']]) === 'interleaf' && Registry::label('destination') === 'Destinationen' && Registry::label('custom') === 'custom', 'Editor choices or label fallback changed.');
 echo "offer block editor registry test passed\n";

@@ -14,7 +14,9 @@ page_start('Angebot anlegen');
 echo '<form id="offer-form"><label>Projekttitel<input class="uk-input" name="title" value="Ungespeicherter Entwurf"></label><input name="internal_note" value="Notiz erhalten"><input name="mail_message_id" value="original-mail">';
 $offer=['customer_id'=>1,'customer_contact_id'=>0];$id=0;$customers=[['id'=>1,'name'=>'Firma Ä']];$contacts=[];$branchAddresses=[];
 $source=file_get_contents(__DIR__.'/../../app/Views/offers/form.php');
-$start=strpos($source,"    echo '<div class=\"w-form-section w-offer-party-section\"");
+// Stand 26.11.2026: Abschnitte als globale Section; Helferdefinition aus form.php mit übernehmen.
+$helperStart=strpos($source,"    \$offerSectionOpen=static fn");$helperEnd=strpos($source,"\n",strpos($source,"    \$offerSectionClose="));eval(substr($source,$helperStart,$helperEnd-$helperStart));
+$start=strpos($source,"    echo \$offerSectionOpen('Unternehmen'");
 $end=strpos($source,"    echo '</div><div class=\"w-offer-party-actions\"",$start);
 $end=strpos($source,"\n",$end);
 eval(substr($source,$start,$end-$start));

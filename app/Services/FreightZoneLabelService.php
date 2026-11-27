@@ -71,7 +71,10 @@ final class FreightZoneLabelService
             if ($missingZoneIds) {
                 $zoneIdList = implode(',', array_unique($missingZoneIds));
                 if (\App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_zones') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_tariff_sets') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_zones') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_model_plz_ranges')) {
-                    $zoneRows = $pdo->query('SELECT z.id, z.zone_number, z.zone_name, s.zone_model_id FROM freight_tariff_zones z LEFT JOIN freight_tariff_sets s ON s.id=z.tariff_set_id WHERE z.id IN ('.$zoneIdList.') ORDER BY z.id')->fetchAll() ?: [];
+                    // Nutzerauftrag 23.11.2026: angebotseigene Matrizen (Migration 538/539) führen ihre PLZ selbst; der
+                    // Rückfall auf das zentrale Zonenmodell gilt nur noch für Altbestand ohne Eigentum.
+                    $ownedOnly = \App\Services\FreightMatrixOwnership::ready($pdo) ? ' AND s.owner_offer_id IS NULL' : '';
+                    $zoneRows = $pdo->query('SELECT z.id, z.zone_number, z.zone_name, s.zone_model_id FROM freight_tariff_zones z LEFT JOIN freight_tariff_sets s ON s.id=z.tariff_set_id WHERE z.id IN ('.$zoneIdList.')'.$ownedOnly.' ORDER BY z.id')->fetchAll() ?: [];
                     $modelZoneIds = [];
                     foreach ($zoneRows as $zoneRow) {
                         $zoneId = (int)($zoneRow['id'] ?? 0);

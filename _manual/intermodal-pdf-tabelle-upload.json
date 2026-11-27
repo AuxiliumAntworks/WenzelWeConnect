@@ -1,0 +1,49 @@
+{
+  "topic": "intermodal-pdf-tabelle",
+  "date": "2026-11-26",
+  "request": "Intermodal: unterschiedliche Ausgabevarianten im PDF, tabellarische Version für viele Relationen (Vorbild Excel Land|Kunde|ZIP|Ort|Paletten|Packungen|Fahrzeug|Geplante Sendungen|Laufzeit|Preis)",
+  "decisions": "Alle Mandanten. Auswahl „Ausgabe im PDF“ (Detail je Relation / Tabelle) im Baustein unter Angebotsvariante, nur bei Direkt sichtbar, Standard Detail für Bestand und neue, Wert bleibt bei Neutral gespeichert (Neutral druckt Detail). Neue optionale Felder je Relation (ganze Zahlen): Paletten pro Sendung, Packungen pro Sendung, Geplante Sendungen, eigene Zeile unter Lademittel. Tabelle: Land (ISO-Kürzel, Ausnahme von globaler Länderanzeige) | Kunde | PLZ | Ort (Zustelladresse) | v.v. (nur wenn vorkommend, Legende) | Paletten | Packungen | Fahrzeug (nur Lademittel) | Geplante Sendungen | Laufzeit | Gewicht | Fixplatz | Zustand | Lademitteltausch (nur wenn genutzt, Kurzwerte mit/ohne) | Preis je LE; leere Spalten entfallen; eine Zeile je Zustelladresse × Preis; ADR wie Detail; übrige Angaben entfallen; Mögliche Relationen bleibt eigenständig – Nutzerantworten 26.11.2026 (5 Runden)",
+  "agent_choices": "Spalte „v.v.“ nach „Ort“; Seitenumbruch je Relation in der Tabelle ohne Wirkung; Spaltenbreiten automatisch durch mPDF (feste Breiten führten zu Wortbrüchen)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code, Wenzel- und Mandanten-PDF über denselben Renderer",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 13:32–13:38 UTC); produktiv nicht abgenommen",
+  "basis": "Setzt auf die hochgeladenen Pakete intermodal-lademitteltausch, intermodal-moegliche-relationen-direkt und adressformat-abgang-ziel auf; Serverstand der 6 Dateien = Sicherung (lesender Vergleich 26.11.2026)",
+  "migration": "keine (Werte im Baustein-JSON)",
+  "order": [
+    "Alle 6 Dateien hochladen",
+    "Kontrolle: Intermodal-Baustein (Direkt) → „Ausgabe im PDF: Tabelle“, Mengen je Relation erfassen, speichern, PDF zeigt eine Tabelle; Neutral zeigt weiter die Detaildarstellung"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-pdf-tabelle/ (6 Dateien = Serverstand, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_relation_extension_test.php (erweitert: Speichern, Validierung, Tabelle, Spalten, Kurzwerte, ADR, Neutral, Formular): grün",
+    "intermodal_catalog_pdf_variant_browser_test.js (erweitert: Sichtbarkeit Auswahl, Wert bei Neutral, Überlauf 1440/390): grün",
+    "alle Intermodal-Browsertests grün; 80 PHP-Tests mit Spot/Intermodal-Bezug: nur die 7 bekannten Altfehler rot",
+    "mPDF-Ausgabe visuell: Beispiel mit 10 Spalten einwandfrei; Extremfall mit 15 Spalten ohne Wortbrüche, aber schmale Spalte Kunde (lange Namen mehrzeilig)"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; Wenzel- und Mandanten-PDF-Vorlagen im echten Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "891d91f25c27b370df6df8bda068533a2e788a83f5217d22d85b46019823f62a"
+    },
+    {
+      "path": "app/Services/IntermodalQuickEntryService.php",
+      "sha256": "9cc0b75b778ee280b38900bf9fa58f89c15b89e11414daf6a6c0acc3dfbee9b1"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "9deed5e8d624fe86f48ab939abdecb92848cbbe9651a05650ae4d4be10395c8b"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "d3b53b1167b3d11ccad405201595bad2c8ba516ba1025e4d4ddacae4d16a9e30"
+    },
+    {
+      "path": "app/Views/intermodal/form.php",
+      "sha256": "c53ed1c8b80948193067c48f3e65fd33a936db136c3fc4905fef5afd8ff741db"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "db6adc42e8bb49238318abb7836e1a8db8166d0404e7713fda01efde10023c23"
+    }
+  ]
+}

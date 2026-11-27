@@ -1,0 +1,50 @@
+{
+  "topic": "intermodal-lademitteltausch",
+  "date": "2026-11-26",
+  "request": "Intermodal-Baustein: Preisangabe mit und ohne Palettentausch; zusätzlich: bei Direktangeboten die Terminalangaben im PDF ausblenden",
+  "decisions": "Alle Mandanten, alle PDF-Vorlagen. Preiszeile: Auswahl Lademitteltausch k. A. (Standard/Bestand) / mit / ohne, Begriff „Lademitteltausch“, Merkmal-Häkchen je Relation unabhängig; PDF-Spalte nach Zustand mit vollen Texten, entfällt bei allen k. A.; Schalter „Lademitteltausch im PDF“ neben „Fixplatz im PDF“, Standard ein; Preisbezeichnung (Text/Zuschläge) mit „· mit/ohne Lademitteltausch“ außer k. A./Schalter aus; Editor-Spaltenbreiten ab 1001 px fest, mobil Schalter untereinander. Direkt-PDF: nur Relationskopf ohne Terminals, vice versa als ⇄ + „vice versa“ zwischen Abholung und Zustellung – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code, Wenzel- und Mandanten-PDF über denselben Renderer",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 12:29–12:49 UTC); produktiv nicht abgenommen",
+  "basis": "Serverstand aller 6 Dateien vor der Änderung per Hash = lokaler Stand (26.11.2026)",
+  "migration": "keine (Werte im Baustein-JSON; Bestand liest sich als k. A.)",
+  "order": [
+    "Alle Dateien hochladen (Reihenfolge beliebig, kein Zwischenstand mit Fehlern: alter Code ignoriert das neue Feld)",
+    "Kontrolle: Angebot mit Intermodal-Baustein (Direkt) → Preis mit/ohne Lademitteltausch anlegen, speichern, PDF: Spalte „Lademitteltausch“, Relationskopf ohne Terminals"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-lademitteltausch/ (6 Upload-Dateien + Test = Serverstand per Hash 26.11.2026, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_relation_extension_test.php (erweitert): grün",
+    "intermodal_pdf_fixed_slot_test, tenant_offer_pdf_intermodal_test, intermodal_quick_entry_test, intermodal_service_surcharge_test, intermodal_catalog_relations_pdf_test, intermodal_relation_page_break_test, intermodal_ftl_test: grün (Erwartungen Terminalkopf/Markup angepasst)",
+    "Browser (Playwright): pdf_toggles, relation_extension, relation_duplicate, service_surcharge, relation_page_break, fixed, load_securing_default: grün; Editor 1920/1440/1024/1001 Auswahltexte vollständig, 390 ohne Überlauf",
+    "mPDF-Ausgabe Direkt/Schalter aus/Neutral visuell geprüft (_manual/nachweise/intermodal-lademitteltausch-20261126/)",
+    "monolith_growth_guard_test rot durch OfferStatus-Dienste (unabhängig von diesem Paket)",
+    "composer check grün"
+  ],
+  "not_tested": "Keine lokale Webinstanz mit Produktivschema und echtem Angebot; Prüfung über Fixture-Seiten, Baustein-Speichern (SQLite) und mPDF",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "311f3a2ec63147b3858f63eb1cc72eb79601de512d4b29845c6c8836d55ed88b"
+    },
+    {
+      "path": "app/Services/IntermodalServiceSurcharge.php",
+      "sha256": "01656b9bd407adc090130eb143340a7e383802ba97599cd3d6ddeed75f787900"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "04d84f298e4fb4d69dc63f3f43bb310afb62b5883aeb8437c3efcde7e4dcef61"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "e9d8e1d2d03419a4679cb2ab66163fb3e8c85f9a198bbf7b60759786f535eb93"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "8ca93cbecae9428cb7961bff29d978a7544afe11e7ad614508bea743f08a1648"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "2a67980aa97d0b076bfa861b27e09297e10b2a8ed66f5dbfef5b3ea150b8f9e3"
+    }
+  ]
+}

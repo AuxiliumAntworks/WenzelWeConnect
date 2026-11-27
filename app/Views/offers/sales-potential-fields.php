@@ -2,8 +2,10 @@
 use App\Services\OfferSalesPotentialService;
 if (!($offerSalesPotential['ready'] ?? false)) return;
 ?>
-<section class="w-form-section" aria-label="Umsatzplanung">
+<?php // Im Angebotsformular als globale Section (Nutzerauftrag 26.11.2026); eigene Seite sales-potential-edit unverändert. ?>
+<?php if (isset($offerSectionOpen)): ?><?= $offerSectionOpen('Umsatzplanung','future','','',' aria-label="Umsatzplanung"') ?><?php else: ?><section class="w-form-section" aria-label="Umsatzplanung">
     <h3 class="w-section-title">Umsatzplanung</h3>
+<?php endif; ?>
     <p class="w-small w-muted">Interne Einschätzung wie bei Leads. Der erwartete Umsatz wird in EUR erfasst.</p>
     <input type="hidden" name="offer_sales_potential_present" value="1">
     <div class="uk-grid-small" uk-grid>
@@ -29,5 +31,5 @@ if (!($offerSalesPotential['ready'] ?? false)) return;
             </select>
         </div>
     </div>
-</section>
+<?= isset($offerSectionOpen) ? $offerSectionClose : '</section>' ?>
 <script src="/assets/admin/lead-sales-potential.js?v=1" defer></script>

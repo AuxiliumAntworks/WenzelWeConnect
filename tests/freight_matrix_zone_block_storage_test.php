@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/freight_matrix_zone_block_import_test.php';
+require_once __DIR__.'/support/freight_matrix_owned.php';
 use App\Services\FreightMatrixImportService;
 use App\Services\FreightMatrixParser;
 use App\Services\ZoneModelService;
@@ -37,23 +38,24 @@ try {
     blockAssert($service->completePreviewCountry($pdo, 1, $foreignPreview) === $foreignPreview, 'Explicit country overwritten.');
     $snapshot = static fn(): array => $pdo->query('SELECT r.pallet_count,z.zone_number,p.net_price FROM freight_tariff_prices p JOIN freight_tariff_price_rows r ON r.id=p.price_row_id JOIN freight_tariff_zones z ON z.id=p.zone_id ORDER BY r.pallet_count,z.zone_number')->fetchAll();
     $first = $service->import($pdo, 1, $input, true, true, 'Synthetic origin');
-    blockAssert($first['rows'] === 3 && $first['prices'] === 24 && $first['zones'] === 8 && $first['zone_model_action'] === 'created', 'Import dimensions/model differ.');
+    blockAssert($first['rows'] === 3 && $first['prices'] === 24 && $first['zones'] === 8 && /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – PLZ an der eigenen Matrix, kein zentrales Zonenmodell */ $first['zone_model_action'] === 'none' && $first['zone_model_id'] === 0, 'Import dimensions/model differ.');
     $stored = $snapshot();
     foreach ($stored as $cell) {
         $row = array_values(array_filter($preview['rows'], static fn(array $row): bool => $row['pallet_count'] === (int)$cell['pallet_count']))[0];
         blockAssert((float)$cell['net_price'] === $row['prices'][(int)$cell['zone_number']], 'Persisted price differs from preview.');
     }
     $again = $service->import($pdo, 1, $input, true, true, 'Synthetic origin');
-    blockAssert($again['zone_model_action'] === 'matched' && $snapshot() === $stored, 'Repeated import changes prices or duplicates zone model.');
+    /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – PLZ an der eigenen Matrix, kein zentrales Zonenmodell */ blockAssert($again['zone_model_action'] === 'none' && $snapshot() === $stored, 'Repeated import changes prices or duplicates zone model.');
     $service->import($pdo, 1, $input, false, false, 'Synthetic origin');
     blockAssert($snapshot() === $stored, 'Update import duplicates rows or divides prices again.');
-    blockAssert((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_model_zones')->fetchColumn() === 8, 'Zone model duplicated.');
-    $ranges = $pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE z.zone_number IN (7,8) ORDER BY z.zone_number')->fetchAll();
+    /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – PLZ an der eigenen Matrix, kein zentrales Zonenmodell */ 
+    blockAssert(freightCentralZoneRows($pdo) === 0 && (int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_zones WHERE tariff_set_id=1')->fetchColumn() === 8, 'Zone model duplicated.');
+    $ranges = $pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_tariff_zone_plz_ranges r JOIN freight_tariff_zones z ON z.id=r.zone_id WHERE z.tariff_set_id=1 AND z.zone_number IN (7,8) ORDER BY z.zone_number')->fetchAll();
     blockAssert($ranges === [['zone_number'=>7,'plz_from'=>'60','plz_to'=>'66'],['zone_number'=>8,'plz_from'=>'67','plz_to'=>'69']], 'Stored PLZ mapping differs.');
     try { $service->import($pdo, 1, str_replace("\t96\t", "\tmissing\t", $input)); throw new LogicException('Invalid import accepted.'); }
     catch (RuntimeException $e) { blockAssert($snapshot() === $stored, 'Invalid import changed stored prices.'); }
     blockAssert($pdo->query('SELECT country_code FROM freight_tariff_sets WHERE id=2')->fetchColumn() === 'DE', 'Unrelated matrix changed.');
-    echo "freight_matrix_zone_block_storage_test: preview, save/reload, replace, update, zone model reuse and invalid-input preservation passed\n";
+    echo "freight_matrix_zone_block_storage_test: preview, save/reload, replace, update, no central zone model and invalid-input preservation passed\n";
 } finally {
     (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, null);
     $pdo->exec('DROP DATABASE `'.$database.'`');

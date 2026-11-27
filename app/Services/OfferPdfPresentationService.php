@@ -35,6 +35,17 @@ final class OfferPdfPresentationService
                         IntermodalServiceSurcharge::relationsForChild(array_values($rows['blocks']),(int)($block['id'] ?? 0))
                     );
                 }
+                // Nutzerauftrag 25.11.2026: Abholadress-Variablen in Leistungsbeschreibungen erst bei der Ausgabe auflösen.
+                if (OfferServiceDestinationVariables::itemsUse($rows['blocks'][$index]['_serviceItems'])) {
+                    $destination ??= self::destination($pdo);
+                    $countries=$destination['countries'];
+                    $rows['blocks'][$index]['_serviceItems']=OfferServiceDestinationVariables::resolve(
+                        $rows['blocks'][$index]['_serviceItems'],
+                        OfferServiceDestinationVariables::pickupFor(array_values($rows['blocks']),(int)($block['id'] ?? 0),
+                            static fn(array $source): array=>OfferBlockDataService::effectiveInstanceData($source)),
+                        static fn(string $code): string=>CountryDisplayService::name($code,$countries)
+                    );
+                }
             }
             if (OfferBlockEditorRegistry::kind($block)==='destination' && !isset($block['_destinationPresentation'])) {
                 $destination ??= self::destination($pdo);

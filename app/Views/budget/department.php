@@ -63,14 +63,49 @@ if ($closed) {
 } else {
     echo Ui::alert('Umsatzerlöse und Aufwendungen als positive Zahl eingeben; die Aufwendungen werden von den Umsatzerlösen abgezogen. Final abschließen ist möglich, sobald alle Aufwendungen für alle zwölf Monate erfasst sind (0 ist erlaubt).','info');
 }
+// Excel-Import (Nutzerauftrag 23.11.2026): Vorschau der importierten Werte, gespeichert wird erst mit „Speichern“.
+$import=$import??null;
+$importKeys=[];
+if ($import!==null) {
+    echo '<div class="wc-stack wc-stack--vertical wc-budget-import-preview">';
+    echo Ui::alert('Die Werte aus „'.$import['filename'].'“ sind unten eingetragen, aber noch nicht gespeichert. Mit „Speichern“ wird die bisherige Erfassung durch diese Werte ersetzt; die Notizen bleiben unverändert. Mit „Import verwerfen“ gilt weiterhin der gespeicherte Stand.','warning','Vorschau Excel-Import – noch nicht gespeichert');
+    foreach ($import['hints'] as $hint) echo Ui::alert((string)$hint,'info','Hinweis zur Datei');
+    if (is_array($import['differences'])) {
+        foreach ($import['differences'] as $d) $importKeys[]=$d['key'];
+        echo '<section class="wc-section wc-budget-section" id="budget-import-diff" data-budget-import-diff><div class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="file-edit"></span><div class="wc-section__heading"><h2 class="wc-section__title">Abweichungen zur gespeicherten Erfassung</h2><p class="wc-section__subtitle">'
+            .e($import['differences']?count($import['differences']).' '.(count($import['differences'])===1?'Zeile weicht':'Zeilen weichen').' ab. Die betroffenen Bereiche sind unten aufgeklappt.':'Die Datei enthält dieselben Werte wie die gespeicherte Erfassung.').'</p></div></div>';
+        if ($import['differences']) {
+            echo '<div class="wc-section__body"><div class="wc-table-wrap"><table class="wc-table wc-table--responsive wc-budget-diff"><thead><tr><th scope="col">Bereich</th><th scope="col">Position</th><th scope="col">Geänderte Monate</th><th scope="col" class="wc-budget-num">Bisher Gesamt</th><th scope="col" class="wc-budget-num">Neu Gesamt</th></tr></thead><tbody>';
+            foreach ($import['differences'] as $d) {
+                $position=e($d['position']);
+                if ($d['old_label']!=='' || $d['new_label']!=='') {
+                    $position.=$d['label_changed']
+                        ?'<div class="w-small"><span class="w-muted">Bisher '.e($d['old_label']!==''?$d['old_label']:'–').'</span><br>Neu <strong class="wc-text--changed">'.e($d['new_label']!==''?$d['new_label']:'–').'</strong></div>'
+                        :'<div class="w-small">'.e($d['new_label']).'</div>';
+                }
+                $monthNames=count($d['months'])===12?'alle 12 Monate':($d['months']?implode(', ',array_map(static fn(int $m): string=>C::MONTHS[$m-1],$d['months'])):'–');
+                $yearChanged=abs($d['old_year']-$d['new_year'])>=0.005;
+                echo '<tr><td data-label="Bereich">'.e($d['area']).'</td><td data-label="Position">'.$position.'</td><td data-label="Geänderte Monate">'.e($monthNames).'</td>'
+                    .'<td class="wc-budget-num" data-label="Bisher Gesamt">'.e(B::money($d['old_year'])).'</td>'
+                    .'<td class="wc-budget-num" data-label="Neu Gesamt">'.($yearChanged?'<strong class="wc-text--changed">'.e(B::money($d['new_year'])).'</strong>':e(B::money($d['new_year']))).'</td></tr>';
+            }
+            echo '</tbody></table></div></div>';
+        }
+        echo '</section>';
+    }
+    echo '</div>';
+}
 ?>
 <form method="post" action="/system/controlling/budget/department" class="wc-budget-form" data-budget-form<?= $editable?' data-budget-editable':'' ?> novalidate>
     <?= csrf_field() ?>
     <input type="hidden" name="department_id" value="<?= (int)$department['id'] ?>"><input type="hidden" name="year" value="<?= (int)$year ?>"><input type="hidden" name="revision" value="<?= (int)$revision ?>">
+    <?php if ($import!==null): ?><input type="hidden" name="import_file" value="<?= e($import['filename']) ?>"><?php endif; ?>
     <?php // Fünf zuklappbare Bereiche (Nutzerentscheidung 18.11.2026): globale wc-accordion, beim Seitenaufruf zugeklappt.
     // Nach einer Rückmeldung mit Feldfehlern öffnen sich die Bereiche, die einen Fehler enthalten.
-    $hasError=static function(array $prefixes) use ($errors): bool {
+    $hasError=static function(array $prefixes) use ($errors,$importKeys): bool {
         foreach (array_keys($errors) as $key) foreach ($prefixes as $prefix) if (str_starts_with((string)$key,$prefix)) return true;
+        // Excel-Vorschau: Bereiche mit Abweichungen aufklappen.
+        foreach ($importKeys as $key) foreach ($prefixes as $prefix) if (str_starts_with($key,$prefix)) return true;
         return false;
     };
     $accordion=static function(string $id,string $icon,string $title,string $subtitle,string $body,string $attributes='',bool $open=false): string {
@@ -105,11 +140,24 @@ if ($closed) {
             <?php if ($editable): ?>
                 <?= Ui::button('Speichern','', 'primary','check',['type'=>'submit','name'=>'action','value'=>'save']) ?>
                 <?= Ui::button('Final abschließen','', 'main-action','lock',['type'=>'submit','name'=>'action','value'=>'close','data-budget-close'=>'','title'=>'Speichert die Eingaben und schließt die Dateneingabe endgültig ab']) ?>
+                <?php if ($import!==null): ?><?= Ui::button('Import verwerfen',BudgetNotificationService::url((int)$department['id'],(int)$year),'secondary','close',['data-budget-import-discard'=>'']) ?><?php endif; ?>
             <?php endif; ?>
             <?= Ui::button('Export Importdatei','/system/controlling/budget/export?year='.$year.'&department='.(int)$department['id'],'secondary','download') ?>
         </div>
     </div>
 </form>
+<?php if ($editable): $importError=$errors['import_file']??''; ?>
+<section class="wc-section wc-budget-section" id="budget-import">
+    <div class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="upload"></span><div class="wc-section__heading"><h2 class="wc-section__title">Excel-Import</h2><p class="wc-section__subtitle">Budgetvorlage (.xlsx) mit den Blättern „03_Umsatzerlöse“ und „02_DetailBudget“. Sie sehen zuerst eine Vorschau; gespeichert wird erst mit „Speichern“.</p></div></div>
+    <form method="post" action="/system/controlling/budget/import" enctype="multipart/form-data" class="wc-section__body" data-budget-validate data-budget-import novalidate>
+        <?= csrf_field() ?><input type="hidden" name="department_id" value="<?= (int)$department['id'] ?>"><input type="hidden" name="year" value="<?= (int)$year ?>">
+        <div class="wc-form-grid">
+            <div class="wc-field"><span class="wc-field__label" id="budgetImportFile-label">Excel-Datei *</span><?= Ui::filePicker('budget_file','budgetImportFile',false,'.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',['required'=>true,'aria-label'=>'Excel-Datei']+($importError!==''?['aria-invalid'=>'true','aria-describedby'=>'budgetImportFile-err']:[])) ?><div class="wc-budget-field-notes" data-budget-field-notes><?= $importError!==''?'<span class="wc-field__error" id="budgetImportFile-err">'.e($importError).'</span>':'' ?><span class="wc-field__help">Aufwendungen stehen in der Vorlage mit Minuszeichen und werden positiv übernommen.</span></div></div>
+        </div>
+        <div class="wc-actions"><?= Ui::button('Vorschau anzeigen','', 'secondary','upload',['type'=>'submit']) ?></div>
+    </form>
+</section>
+<?php endif; ?>
 <?php if ($closed && $access->canManage()): ?>
 <section class="wc-section wc-budget-section" id="budget-reopen">
     <div class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="unlock"></span><div class="wc-section__heading"><h2 class="wc-section__title">Wieder öffnen</h2><p class="wc-section__subtitle">Nur für Verwalter der Budgetplanung. Die zugeordneten Bearbeiter werden per Mail verständigt.</p></div></div>

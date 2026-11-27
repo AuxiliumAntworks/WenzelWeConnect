@@ -49,10 +49,12 @@ final class CustomerDefaultsController extends AbstractController
             $inherited = $values['inherited'];
             $paymentTermsDays = $values[TenantCustomerDefaults::KEYS[0]];
             $invoiceCycleDays = $values[TenantCustomerDefaults::KEYS[1]];
+            $introPaymentNote = $values[TenantCustomerDefaults::NOTE_KEY];
+            $noteReady = $service->noteReady();
             $tenantName = '';
             foreach ($tenants as $row) if ((int)$row['id'] === $tenant) $tenantName = $row['name'];
             $fields = PermissionFormContext::sign(['actor'=>$actor, 'tenant'=>$tenant, 'type'=>'customer_defaults', 'workspace'=>$workspaceRevision, 'expected'=>$values['revision'], 'base_revision'=>$values['base_revision']], $secret);
-            return $this->render('system/customer-defaults', compact('tenants','tenant','tenantName','paymentTermsDays','invoiceCycleDays','fields','inherited','baseValues'));
+            return $this->render('system/customer-defaults', compact('tenants','tenant','tenantName','paymentTermsDays','invoiceCycleDays','fields','inherited','baseValues','introPaymentNote','noteReady'));
         } catch (PermissionConflict $e) { http_response_code(409); return \e($e->getMessage()); }
         catch (DomainException $e) { http_response_code(403); return \e($e->getMessage()); }
         catch (InvalidArgumentException $e) { http_response_code(422); return \e($e->getMessage()); }

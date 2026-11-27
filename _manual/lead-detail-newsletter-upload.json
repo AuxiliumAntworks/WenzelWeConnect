@@ -1,0 +1,19 @@
+{
+  "topic": "lead-detail-newsletter",
+  "date": "2026-11-26",
+  "status": "provided",
+  "description": "Lead-Detailseite: Die Vorstellungskampagne des Leads wird nur abgefragt, wenn der Newsletter im aktuellen Mandanten verfügbar ist. Ohne Newsletter-Mandantenmodus scheiterte die Detailseite bei GlobalMind/WeCombi mit „Dieser Versandbereich ist noch nicht freigegeben“ (Nutzerentscheidung 26.11.2026).",
+  "tenant_scope": "alle Mandanten; Wenzel unverändert (Detailseite vorher/nachher gleich geprüft)",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/LeadController.php",
+      "sha256": "f04e82727081a936909a0f6ab4175100b678f549e24975877ace129143c26ca2"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-lead-detail-newsletter/",
+  "doc": "_manual/kundenansichten-angebote.md"
+}

@@ -1,0 +1,141 @@
+{
+  "topic": "projekt-sondertransporte",
+  "date": "2026-11-26",
+  "request": "Neuer Angebotsbaustein Schwer-/Sondertransport nach Word-Vorlage _importbeispiele/Angebot Sonder.docx",
+  "decisions": "Name „Projekt- u. Sondertransporte“; Umfang Kern (Eckdaten, Preis, Listen inkludiert/nicht inkludiert); mehrere Transporte je Baustein; Felder Lade-/Entladestelle, Lade-/Entladedatum, Genehmigungsdauer, Transportgut + Anzahl/Gewicht je Stück (t)/L×B×H (m), Preisbezeichnung (Frachtpreis/Preisindikation) + Betrag + Zusatz, Hinweis (Editor.js mit Variablen); Listen als globaler Katalog in der Bausteinvorlage, im Angebot abwählbar/Text und Wert änderbar/eigene Punkte; Grundwerte = Leervorlage Angebot Sonder.docx; PDF ein Layout für alle Vorlagen; eigener Strukturbereich unter Logistik-Bausteinen nach Seefracht – Nutzerantworten 26.11.2026; Nachtrag 26.11.2026: neue Leistungsart „Projekt- u. Sondertransporte“ (special_transport, Kürzel PS, alle Mandanten), Baustein in jeder Leistungsgruppe zuordenbar",
+  "tenant_scope": "Alle Mandanten; Baustein, Strukturregel und Katalog sind global (TenantOfferResources::GLOBAL_KINDS), gemeinsamer Code, Wenzel- und Mandanten-PDF-Weg",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen; Migration nicht ausgeführt",
+  "basis": "Server = lokaler Stand für alle 16 geänderten Bestandsdateien (prod-read hash 26.11.2026); neue Dateien auf dem Server nicht vorhanden",
+  "migration": "_database/migrations/560_offer_special_transport_block.sql – additiv, wiederholbar; Inhalt einzeln ausführen (nicht tools/migrate.php migrate, Register unvollständig)",
+  "order": [
+    "Alle Dateien hochladen (Code ist ohne Migration unwirksam und unschädlich: Baustein existiert erst nach 560)",
+    "Migration 560 einzeln ausführen",
+    "Kontrolle lesend: offer_blocks code='special.transport', offer_structure_rules area_key='special_transport' (sort_order = Seefracht + 5, produktiv erwartet 265)",
+    "Abnahme: Einstellungen → Bausteine → „Projekt- u. Sondertransporte“ Katalog prüfen; Test-Angebot: Baustein einfügen, Transport erfassen, speichern, PDF (Wenzel und ein Mandant) prüfen; Leistungsgruppe „Projekt- u. Sondertransporte“ anlegen und Kürzel PS1 in der Bausteinliste prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte/ (17 Dateien, SHA256SUMS, LIESMICH.md); keine Datensicherung nötig (nur neue Einträge)",
+  "tests": [
+    "Leistungsart: special_transport_offer_test.php erweitert (Art, Kürzel PS1, Zuordnung zu jeder Gruppe), grün; Leistungsgruppen-Tests ohne neue Rotmeldung gegenüber Ausgangsstand",
+    "tests/special_transport_offer_test.php: grün (Datenmodell, Zahlen, Prüfung, Katalog, PDF/Text, Mandanten-Adapter, Verdrahtung)",
+    "tests/special_transport_browser_test.js: grün (Maske Desktop 1280/Mobil 390, Editor.js je Transport, Duplizieren/Entfernen, Speichern über Editor-Submit, Fehlerfeld rot/fokussiert/Eingabe erhalten, Katalogpflege)",
+    "tests/offer_block_editor_registry_test.php: angepasst (16 Editortypen), grün",
+    "Migration 560 gegen Produktivschema der 5 Tabellen: Lauf 1 legt an, Lauf 2 ändert nichts, ohne Seefracht-Regel 165; tools/migrate.php migrate --dry-run zeigt nur 560",
+    "205 betroffene vorhandene PHP-Tests: gegenüber Ausgangsstand keine neue Rotmeldung (rote Tests identisch, u. a. monolith_growth_guard, router/tenant_route wegen fehlender DB)",
+    "PDF-Probedruck mPDF (Layout, Beträge rechtsbündig) geprüft; echter Angebots-PDF-Lauf mit Datenbank nicht lokal geprüft"
+  ],
+  "open": [
+    "Produktive Abnahme (Bausteinbearbeitung, PDF Wenzel und Mandant) nach Upload und Migration",
+    "Ansprechpartner-Filter: Bereich special_transport setzt kein Straßen-Profil; ob Straßen-/Sondertransport-Kontakte erscheinen sollen, ist nicht entschieden",
+    "Auswertung Angebotsarten (OfferTypeStatisticsService) kennt den Baustein nicht – zählt als „Allgemein / Straße“; Änderung nur nach Entscheidung"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/560_offer_special_transport_block.sql",
+      "sha256": "2b6df50c01b652c0ec0a1253af5cbddb95c266961cd010b5eb6863931c62dc0f"
+    },
+    {
+      "path": "app/Services/SpecialTransportOfferService.php",
+      "sha256": "94dca82780448cbb4d4550ba2ef8bbdcc7c668232c5d9c9cef7fcabdaf0977b2"
+    },
+    {
+      "path": "app/Services/SpecialTransportValidationException.php",
+      "sha256": "25ddccde5fa04e06047d0feda295f6123b192ca1d8940ae9de79dd1ab9fe0457"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSpecialTransport.php",
+      "sha256": "753658edf508501041f24672c689ab6d4af68a0641b61dc9c0b0d88d48c2704b"
+    },
+    {
+      "path": "app/Views/SpecialTransportPdfRenderer.php",
+      "sha256": "eb0a402323d1c34fabb083637aa8147b79cfd884b73b2893b32b110f8c604659"
+    },
+    {
+      "path": "app/Views/offers/special-transport/form.php",
+      "sha256": "5c254c8779efda693b19293a4d5318308bef5727f7107df0a08567e4500d8b6b"
+    },
+    {
+      "path": "app/Views/offers/special-transport/transport.php",
+      "sha256": "7f8856601f83343d3bf466636fa6233cee18ec7ba64cbcb6efb61fbbbd3a406c"
+    },
+    {
+      "path": "app/Views/offers/special-transport/item-row.php",
+      "sha256": "c869b7bc68c3533f0b634b2e2d6b2588be2833e98111729fda272c5c9b9d25b3"
+    },
+    {
+      "path": "app/Views/offers/special-transport/catalog-settings.php",
+      "sha256": "b37007aa853da8e072928aca50e3fe68cd54c684b85c127515e6ef81fac3cd48"
+    },
+    {
+      "path": "public/assets/admin/special-transport.js",
+      "sha256": "1a6ac5084bfb12f0ae16fdf9623eb58f387825f6dd871d275fecee54db2708d0"
+    },
+    {
+      "path": "public/assets/admin/special-transport.css",
+      "sha256": "b3657128a9afa25379a505f3e3ca3b76bd43e4e3f199d7a6e01c36fa05664a09"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "edd03257ac415711fec4933d89ad5fe27824ccbf4a69d54f3736bf483f8d25c7"
+    },
+    {
+      "path": "app/Services/OfferBlockCatalogActionService.php",
+      "sha256": "0e57d245948cffd2e0c66f0ebe637a3b1688fc906322a938427402d88ca219f9"
+    },
+    {
+      "path": "app/Services/OfferBlockCategoryService.php",
+      "sha256": "4ec399cf6c125c695ace46f531c3ae0f18d121d51c68c248e25d625e05a023cc"
+    },
+    {
+      "path": "app/Services/OfferBlockDataService.php",
+      "sha256": "41061a081514ab5abbe180bb781c03d4ee42f6a15a04a5e85005e5ccfa475d22"
+    },
+    {
+      "path": "app/Services/OfferBlockEditSaveService.php",
+      "sha256": "e3115b590946512f55d56d79699f9c073ddbba85c6848c91a260295db8dfbd9f"
+    },
+    {
+      "path": "app/Services/OfferBlockEditorRegistry.php",
+      "sha256": "8fcb90375a963f3e525f723a9e3522e8117aa8dd0b6202482fd37a7f1fd28b2d"
+    },
+    {
+      "path": "app/Services/OfferBlockPageFlowService.php",
+      "sha256": "4f8028006ffd1b0d36ac4626d8460655d22d687385a6a589477a3d0875626eb7"
+    },
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "f115e6226ace4ba4f4e90660836bd8a1f14a7a84b7f7b1fbb39c9d7bd05b0d1f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDocument.php",
+      "sha256": "79afaf4abe5e676f7accd5165f7b6db369fc93592f225e21b2b777092169fde3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfLogisticsSections.php",
+      "sha256": "4516a7a51dad35efef34be0987e9a1dedf5751b5a4950c2c364aa7106d5ea7ea"
+    },
+    {
+      "path": "app/Views/OfferBlockRenderer.php",
+      "sha256": "bb5be81d012ff5b5a90729cf42be6b9c9195f86552796f879a300e79fd222d5c"
+    },
+    {
+      "path": "app/Views/OfferLogisticsPdfRenderer.php",
+      "sha256": "2c89f6293ef2666fda60224fce5349a0c330f5b33e444ce3aa6e01cd5461d4fb"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "6ac0bf2b96638335367b05cf05265728eef97be866cc44625bf28db22fd4209b"
+    },
+    {
+      "path": "app/Views/settings/blocks.php",
+      "sha256": "07193e4b9e4cf071c1acecb809325fb64d2aca06c6737e0fd3be84844490ef99"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupPolicy.php",
+      "sha256": "7fd60ec84c09d244aa31ba763919411a7a028fb0aee3693169ddb36f28f3064d"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupViewData.php",
+      "sha256": "c1326bd5b1cae8fb32d63dba75272536e68675968cfea25c415e436057eac641"
+    }
+  ]
+}

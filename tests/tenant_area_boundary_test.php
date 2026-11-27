@@ -46,6 +46,10 @@ foreach (TenantAreaBoundary::NEUTRAL as $path) {
     foreach (['GET','POST'] as $verb) if (isset($routes[$verb][$path])) { $found = true; boundaryCheck($routes[$verb][$path]['access'] === App\Http\Router::LOGIN, 'Neutral path must be a plain login route: '.$path); }
     boundaryCheck($found, 'Neutral path not registered: '.$path);
 }
+// Nutzerauftrag 25.11.2026: System-News lesen in allen Mandanten; Pflege bleibt beim Bestandsmandanten.
+TenantRequestContext::reset(['tenant'=>2,'name'=>'GlobalMind','legacy_owner'=>false,'areas'=>$areas(false,false,false)], true);
+foreach (['/system/news','/system/news/show','/system/news/image'] as $path) boundaryCheck($run($path, false)[0] && TenantAreaBoundary::opens($path), 'News reading must be reachable in every tenant: '.$path);
+foreach (['/system/news/manage','/system/news/edit','/system/news/save','/system/news/image-upload'] as $path) boundaryCheck(!$run($path, false)[0] && !TenantAreaBoundary::opens($path), 'News management must stay with the legacy owner: '.$path);
 // User decision 09.11.2026: own Microsoft mail accounts are a basic function in every tenant; the rest of leads stays closed.
 TenantRequestContext::reset(['tenant'=>3,'name'=>'WeCombi','legacy_owner'=>false,'areas'=>$areas(false,false,false)], true);
 foreach (TenantAreaBoundary::PERSONAL_MAIL as $path) {

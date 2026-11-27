@@ -33,6 +33,8 @@ foreach($bodies as $index=>$body)foreach(['pdf','link','internal']as$mode){
  $subject='  Eigener Betreff {offer.number}  ';
  $state=$databaseState();$actual=$compose($body,$subject,$mode);repairAssert($state===$databaseState(),'Edited composition wrote database/schema');
  $expected=$referenceEdited($body,$subject,$mode);
+ // Link mail (25.11.2026): a portal placeholder becomes the marker that the delivery replaces by the new customer link.
+ if($mode==='link'&&str_contains($body,'{offer.portal_url}'))$expected['body']=str_replace($literal,App\Tenancy\TenantOfferMailMode::MARKER,$expected['body']);
  foreach($expected as$key=>$value)repairAssert($actual[$key]===$value,'Edited legacy parity: '.$index.'/'.$mode.'/'.$key);
  repairAssert($actual['subject']==='Eigener Betreff {offer.number}','Submitted subject was expanded');$count++;
  if($index===3&&$mode==='pdf'&&getenv('WECONNECT_HTML_EVIDENCE')){

@@ -1,0 +1,60 @@
+{
+  "topic": "kundenansichten-zustaendigkeit",
+  "date": "2026-11-26",
+  "status": "uploaded",
+  "description": "Paket B-II-b Kundenansichten, Teilpaket 4 Zuständigkeit: Innendienst/Kundenbetreuer-Standard im Mandantenweg direkt auf der Kundenseite pflegbar (nur Mandantenwerte, Mandantenkontakte, Mandantenrecht „Mandantenwerte bearbeiten“, Audit je Mandant); Kundenbetreuer-Änderungsanfragen mandantenfähig (Migration 559 tenant_id, Anlage/Genehmigung je Mandant, Prüfliste nach Mandantenzugriff); „Ansprechpartner verwalten“ gesperrt, wo im Mandanten nicht freigegeben.",
+  "tenant_scope": "alle Mandanten; Wenzel-Bestandsweg unverändert (Block pixelgleich), bestehende Anfragen bleiben Wenzel",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "7aa9ab7724ce8699b732340f3d7f7acacf67c7513d733eaebdd69791508299bc"
+    },
+    {
+      "path": "app/Http/Controller/SalesAssignmentController.php",
+      "sha256": "d6d7082a4a7a701ce5915e4f6f33e44671e459d18fbfca92b8742f0b063eb669"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "8a2cb5201d3760968c22e198b49ff070ac7f75e164f6e35934b8c8f6913c7e79"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "aec9c80c9c2d19792b8e238ecbafc0689c2a9a36179d0ae07718bcfe24b8d8bf"
+    },
+    {
+      "path": "app/Services/SalesAssignmentRequestService.php",
+      "sha256": "f09a17221de276287d00ab70bce0c8f3b109efb1be0d7ef7038eb0d5d81de4f0"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "03a0c6111b7648a13b90389faef63c5879bf6ee40923db56dca3c97a3d7fea15"
+    },
+    {
+      "path": "app/Views/sales-assignment/review.php",
+      "sha256": "1bf22cd7a0a87a7c519e39015bd552e989dee78a6d973cb6ab8465cb3fa37284"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerOfferContacts.php",
+      "sha256": "7806f9b2c61e67c37210fc7b90ea11b745f988fe22e9a73fb0cb1a86615309bf"
+    },
+    {
+      "path": "_database/migrations/559_sales_assignment_requests_tenant.sql",
+      "sha256": "da2223c64cb88325cdb3d916ad38b6eaa11a3f77398b867c041687c16e735f64"
+    }
+  ],
+  "migration": "_database/migrations/559_sales_assignment_requests_tenant.sql",
+  "order": [
+    "Voraussetzung: Teilpaket 3 (hochgeladen)",
+    "Migration 559 einzeln ausführen (Dateien laufen auch vorher; ohne Spalte arbeitet der Anfrage-Ablauf wie bisher)",
+    "8 App-Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-kundenansichten-zustaendigkeit/",
+  "tests_local_only": [
+    "tests/tenant_customer_responsibility_mariadb_test.php",
+    "tests/support/tenant_customer_responsibility_cases.php",
+    "tests/tenant_customer_relations_mariadb_test.php",
+    "tests/customer_actions_new_structure_test.php"
+  ],
+  "doc": "_manual/kundenansichten-angebote.md",
+  "upload_verified": "26.11.2026: TenantCustomerOfferContacts.php, SalesAssignmentRequestService.php, show.php, TenantAreaBoundary.php per Hash gleich Serverstand; Migration 559 wirksam (Spalte tenant_id vorhanden). show.php/TenantAreaBoundary.php danach durch Teilpaket 5a ersetzt."
+}

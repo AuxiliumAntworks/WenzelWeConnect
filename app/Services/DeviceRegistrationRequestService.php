@@ -64,11 +64,13 @@ final class DeviceRegistrationRequestService
         if ($label === '' || mb_strlen($label) > 150 || preg_match('/[\x00-\x1f\x7f]/u', $label)) {
             throw new DomainException('Bitte eine Gerätebezeichnung mit höchstens 150 Zeichen eingeben.');
         }
-        $ids = $pdo->prepare('SELECT credential_id FROM user_webauthn_credentials WHERE user_id=? AND revoked_at IS NULL UNION ALL SELECT credential_id FROM device_registration_requests WHERE user_id=? AND status=\'pending\' AND expires_at>NOW()');
-        $ids->execute([(int)$user['id'], (int)$user['id']]);
+        $rpId = WebAuthn::relyingPartyId($pdo, $server);
+        [$rpWhere, $rpParams] = WebAuthn::rpCondition($pdo, $rpId);
+        $ids = $pdo->prepare('SELECT credential_id FROM user_webauthn_credentials WHERE user_id=? AND revoked_at IS NULL AND '.$rpWhere.' UNION ALL SELECT credential_id FROM device_registration_requests WHERE user_id=? AND status=\'pending\' AND expires_at>NOW() AND '.$rpWhere);
+        $ids->execute(array_merge([(int)$user['id']], $rpParams, [(int)$user['id']], $rpParams));
         $challenge = WebAuthn::newChallenge();
-        $session[self::SESSION_KEY] = ['user_id'=>(int)$user['id'], 'challenge'=>$challenge, 'label'=>$label, 'expires'=>time()+600];
-        return WebAuthn::buildRegistrationOptions($user, $ids->fetchAll(PDO::FETCH_COLUMN), $challenge);
+        $session[self::SESSION_KEY] = ['user_id'=>(int)$user['id'], 'challenge'=>$challenge, 'label'=>$label, 'expires'=>time()+600, 'rp_id'=>$rpId];
+        return WebAuthn::buildRegistrationOptions($user, $ids->fetchAll(PDO::FETCH_COLUMN), $challenge, $rpId);
     }
 
     public static function submit(PDO $pdo, array &$session, array $server, array $credential): int
@@ -76,10 +78,13 @@ final class DeviceRegistrationRequestService
         $user = self::applicant($pdo, $session, $server);
         $ceremony = $session[self::SESSION_KEY] ?? [];
         unset($session[self::SESSION_KEY]);
-        if (($ceremony['user_id'] ?? 0) !== (int)$user['id'] || ($ceremony['expires'] ?? 0) < time()) {
+        $rpId = WebAuthn::relyingPartyId($pdo, $server);
+        if (($ceremony['user_id'] ?? 0) !== (int)$user['id'] || ($ceremony['expires'] ?? 0) < time()
+            || !hash_equals((string)($ceremony['rp_id'] ?? WebAuthn::rpId()), $rpId)) {
             throw new DomainException('Die Gerätebestätigung ist abgelaufen. Bitte den Antrag erneut starten.');
         }
-        try { $key = WebAuthn::verifyRegistration($credential, (string)$ceremony['challenge']); }
+        $scoped = WebAuthn::domainScoped($pdo);
+        try { $key = WebAuthn::verifyRegistration($credential, (string)$ceremony['challenge'], $rpId); }
         catch (Throwable $error) { throw new DomainException('Die Gerätebestätigung ist ungültig. Bitte den Antrag erneut starten.', 0, $error); }
         if ($key['credentialId'] === '' || strlen($key['credentialId']) > 512) {
             throw new DomainException('Dieser Geräteschlüssel wird von der vorhandenen Geräteverwaltung nicht unterstützt.');
@@ -96,8 +101,10 @@ final class DeviceRegistrationRequestService
             $duplicate = $pdo->prepare('SELECT 1 FROM user_webauthn_credentials WHERE credential_id=? LIMIT 1');
             $duplicate->execute([$key['credentialId']]);
             if ($duplicate->fetchColumn()) { throw new DomainException('Dieser Geräteschlüssel ist bereits registriert.'); }
-            $insert = $pdo->prepare('INSERT INTO device_registration_requests (user_id,device_label,credential_hash,credential_id,public_key,sign_count,aaguid,authenticator_attachment,transports,user_agent,requested_ip,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),DATE_ADD(NOW(), INTERVAL 7 DAY))');
-            $insert->execute([(int)$user['id'], $ceremony['label'], hash('sha256',$key['credentialId']), $key['credentialId'], $key['publicKeyPem'], $key['signCount'], $key['aaguid'], in_array($attachment,['platform','cross-platform'],true)?$attachment:null, json_encode($transports), mb_substr((string)($server['HTTP_USER_AGENT'] ?? ''),0,500), TrustedNetworkService::resolveClientIp($server)]);
+            $insert = $pdo->prepare('INSERT INTO device_registration_requests (user_id,device_label,credential_hash,credential_id,public_key,sign_count,aaguid,authenticator_attachment,transports,user_agent,requested_ip,'.($scoped?'rp_id,':'').'created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'.($scoped?'?,':'').'NOW(),DATE_ADD(NOW(), INTERVAL 7 DAY))');
+            $values = [(int)$user['id'], $ceremony['label'], hash('sha256',$key['credentialId']), $key['credentialId'], $key['publicKeyPem'], $key['signCount'], $key['aaguid'], in_array($attachment,['platform','cross-platform'],true)?$attachment:null, json_encode($transports), mb_substr((string)($server['HTTP_USER_AGENT'] ?? ''),0,500), TrustedNetworkService::resolveClientIp($server)];
+            if ($scoped) { $values[] = WebAuthn::storedRpId($rpId); }
+            $insert->execute($values);
             $id = self::insertId($pdo, 'device_registration_requests');
             self::event($pdo, $id, (int)$user['id'], 'requested');
             $pdo->commit();
@@ -138,8 +145,12 @@ final class DeviceRegistrationRequestService
             if ($decision === 'approved') {
                 $ua = (string)$request['user_agent'];
                 $type = preg_match('/iPad|Tablet/i',$ua) ? 'tablet' : (preg_match('/iPhone|Android.*Mobile|Mobile/i',$ua) ? 'mobile' : (preg_match('/Macintosh|Windows|Linux/i',$ua) ? 'laptop' : 'unknown'));
-                $insert = $pdo->prepare('INSERT INTO user_webauthn_credentials (user_id,credential_id,public_key,sign_count,name,device_type,aaguid,authenticator_attachment,transports,user_agent,registered_ip,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())');
-                $insert->execute([(int)$request['user_id'],$request['credential_id'],$request['public_key'],$request['sign_count'],$request['device_label'],$type,$request['aaguid'],$request['authenticator_attachment'],$request['transports'],$request['user_agent'],$request['requested_ip']]);
+                // Die Domain des Antrags geht unverändert auf das Gerät über (Migration 531).
+                $scoped = array_key_exists('rp_id', $request) && WebAuthn::domainScoped($pdo);
+                $insert = $pdo->prepare('INSERT INTO user_webauthn_credentials (user_id,credential_id,public_key,sign_count,name,device_type,aaguid,authenticator_attachment,transports,user_agent,registered_ip,'.($scoped?'rp_id,':'').'created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'.($scoped?'?,':'').'NOW(),NOW())');
+                $values = [(int)$request['user_id'],$request['credential_id'],$request['public_key'],$request['sign_count'],$request['device_label'],$type,$request['aaguid'],$request['authenticator_attachment'],$request['transports'],$request['user_agent'],$request['requested_ip']];
+                if ($scoped) { $values[] = $request['rp_id']; }
+                $insert->execute($values);
                 $credentialId = self::insertId($pdo, 'user_webauthn_credentials');
             }
             $pdo->prepare('UPDATE device_registration_requests SET status=?,decided_at=NOW(),decided_by=?,credential_record_id=? WHERE id=?')->execute([$decision,$actor,$credentialId,$id]);

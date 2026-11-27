@@ -8,7 +8,7 @@ final class CustomerVatRequirementService
 {
     public static function reasons(): array
     {
-        return ['small_business'=>'Kleinunternehmer', 'public_organization'=>'Verwaltungsorganisation', 'association'=>'Verein', 'private_person'=>'Privatperson'];
+        return ['small_business'=>'Kleinunternehmer', 'public_organization'=>'Verwaltungsorganisation', 'association'=>'Verein', 'private_person'=>'Privatperson', 'virtual_holding'=>'Virtuelle Holding'];
     }
 
     public static function validate(mixed $uid, mixed $reason, bool $required): ?string

@@ -1,0 +1,41 @@
+{
+  "topic": "gesamtpruefung-paket1",
+  "date": "2026-11-23",
+  "status": "bereitgestellt im Projektordner, lokal geprüft (MariaDB, native Prepares, Produktiv-sql_mode); nicht hochgeladen, Migration nicht ausgeführt, nicht produktiv geprüft",
+  "request": "Gesamtprüfung 23.11.2026, Paket 1: AuditedPDO::lastInsertId() liefert nach dem Audit die Fach-ID statt der change_logs-ID; Reparatur der Dokumentverweise der Kunden-Transportaufträge",
+  "tenant_scope": "alle Mandanten (gemeinsamer Code); Datenreparatur betrifft die vorhandenen Transportauftragsteile (alle Wenzel-Leads)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/536_transport_order_document_ids_repair.sql",
+      "sha256": "5d492d2d592eabc5b509850462fb899d28e0dcf0a32d272733ebf0ec06d2b254"
+    },
+    {
+      "path": "app/Core/AuditedPDO.php",
+      "sha256": "4f0f2dc88dc3c0fe9a68413762786ec53719c3b58c3fb732fff517e96b240a46"
+    },
+    {
+      "path": "app/Core/AuditedPDOStatement.php",
+      "sha256": "5b79d90f55267e609cb33656d04da3a4626343424e66e743f27214a7a3ed661b"
+    },
+    {
+      "path": "tests/audited_pdo_last_insert_id_test.php",
+      "sha256": "3609db3fbfd7a8054f0038183f469c8bb430186e11b32929293a22a9c05b3f55"
+    },
+    {
+      "path": "tests/audited_pdo_raw_last_insert_id_mariadb_test.php",
+      "sha256": "841786de4dea5a23aa10f34d9e4286bf8baaeebe98cc7577a3dcbe2f6fe7111a"
+    },
+    {
+      "path": "tests/transport_order_document_ids_repair_mariadb_test.php",
+      "sha256": "e4141c68ed11e39b5756827fb90de6237488408c3c6c68eae75fcf7f68cb3fa1"
+    }
+  ],
+  "migration": "_database/migrations/536_transport_order_document_ids_repair.sql – Inhalt einzeln ausführen (nicht tools/migrate.php migrate)",
+  "order": [
+    "app/Core/AuditedPDO.php und app/Core/AuditedPDOStatement.php gemeinsam hochladen (beide Dateien zusammen, sonst Fatal Error)",
+    "danach Migration 536 einzeln ausführen – zeitnah, da change_logs nach 30 Tagen bereinigt wird (ältester benötigter Eintrag 22.10.2026)",
+    "Tests und Migrationsdatei optional mit hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261123-gesamtpruefung-paket1/ und ~/.claude/weconnect-backups/gesamtpruefung-paket1-20261123/",
+  "checks_after_upload": "prod-read: SELECT COUNT(*) FROM public_transport_order_parts x JOIN public_lead_requests r ON r.id=x.request_id LEFT JOIN lead_documents d ON d.id=x.order_document_id AND d.lead_id=r.lead_id WHERE d.id IS NULL → 0 (ebenso delivery_document_id)"
+}

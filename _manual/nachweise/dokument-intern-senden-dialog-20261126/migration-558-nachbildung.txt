@@ -1,0 +1,30 @@
+Lauf 1 ok
+Lauf 2 ok
+Bestand unverändert (ace22c5e8de3d859fe733c853b82db6f)
+COLUMN_NAME	COLUMN_TYPE	IS_NULLABLE
+id	bigint(20) unsigned	NO
+tenant_id	bigint(20) unsigned	NO
+document_id	bigint(20) unsigned	NO
+operation_id	bigint(20) unsigned	NO
+actor_id	bigint(20) unsigned	NO
+action_code	varchar(40)	NO
+recipient_user_id	bigint(20) unsigned	YES
+recipient	varchar(4000)	NO
+cc_recipients	text	YES
+bcc_recipients	text	YES
+reply_to	varchar(254)	YES
+recipient_user_ids	text	YES
+sender_mailbox_id	bigint(20) unsigned	YES
+from_email	varchar(254)	YES
+attachment_name	varchar(255)	YES
+attachment_sha256	char(64)	YES
+subject	text	NO
+body	longtext	NO
+payload_sha256	char(64)	NO
+document_sha256	char(64)	NO
+status	varchar(20)	NO
+reason	varchar(80)	YES
+claimed_by	bigint(20) unsigned	YES
+created_at	datetime(6)	NO
+started_at	datetime(6)	YES
+completed_at	datetime(6)	YES

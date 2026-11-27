@@ -20,6 +20,29 @@ final class ImprovementSuggestionUrlService
         return in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http','https'], true) ? $url : '';
     }
 
+    /**
+     * Nutzerauftrag 25.11.2026: Die Verwaltung der Vorschläge ist nur beim Bestandsmandanten geöffnet. Der Detaillink
+     * zeigt deshalb auf dessen Einstiegsdomain, auch wenn der Vorschlag in einem anderen Mandanten erfasst wurde.
+     * Ohne gepflegte Domain oder lokal bleibt die bisherige Request-Domain (keine Links aus der Vorschau ins Livesystem).
+     */
+    public static function adminDetail(\PDO $pdo, array $server, int $suggestionId): string
+    {
+        $path = '/system/settings/improvement-suggestions/show?id='.$suggestionId;
+        if (\App\Core\Env::get('APP_ENV') !== 'local') {
+            try {
+                if (\App\Core\DatabaseSchema::hasColumn($pdo, 'app_tenants', 'entry_domain')) {
+                    $stmt = $pdo->prepare('SELECT entry_domain FROM app_tenants WHERE id=? LIMIT 1');
+                    $stmt->execute([\App\Tenancy\TenantLegacyOwner::id($pdo)]);
+                    $domain = \App\Tenancy\TenantDomain::normalize((string)($stmt->fetchColumn() ?: ''));
+                    if ($domain !== null) { return 'https://'.$domain.$path; }
+                }
+            } catch (\Throwable $e) {
+                error_log('Improvement suggestion detail link falls back to request host: '.$e->getMessage());
+            }
+        }
+        return ApplicationUrlService::absoluteAdmin($server, $path);
+    }
+
     public static function returnUrl(string $candidate, array $flags = []): string
     {
         $candidate = \App\Http\SystemUrl::canonical(trim($candidate));

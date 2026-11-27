@@ -1,0 +1,47 @@
+{
+  "topic": "projekt-sondertransporte-4",
+  "date": "2026-11-26",
+  "request": "Formatierung der Bereiche „In der Frachtpauschale inkludiert / nicht inkludiert“ wie die Zusatzleistungen im Baustein Zusatzleistungen; Katalog unübersichtlich",
+  "decisions": "Maske und PDF; sortierbar per Griff (accordion-sort.js, Reihenfolge wird gespeichert); Haken „Im PDF“/„Standard“ im Akkordeonkopf (ausdrücklich gewählte Ausnahme zur Akkordeonregel) – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code, Wenzel- und Mandanten-PDF",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = Pakete projekt-sondertransporte-2 und -3 (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 6 Dateien hochladen",
+    "Kontrolle: Einstellungen → „Projekt- u. Sondertransporte“: Punkte eingeklappt, Haken im Kopf, Sortieren per Griff, speichern; Angebot: gleiche Darstellung; PDF: Listen als Tabelle wie Zusatzleistungen (Wenzel und ein Mandant)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte-4/",
+  "tests": [
+    "tests/special_transport_offer_test.php: grün (PDF-Tabelle wie Zusatzleistungen, Schriftgrößen, ohne Icons)",
+    "tests/special_transport_browser_test.js: grün (eingeklappt, Haken im Kopf ohne Aufklappen, Sortieren per Tastatur gespeichert, Kopf zeigt Aufpreis/Zustand, Fehlerpunkt aufgeklappt, Katalog)",
+    "Sichtprüfung Desktop 1280/Mobil 390; Seitenhöhe Angebotsmaske 2.448 px statt 8.227 px",
+    "PDF-Probe mPDF geprüft; echter Angebots-PDF-Lauf mit Datenbank nicht lokal geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/special-transport/item-row.php",
+      "sha256": "4d02e262074a5c0908464f05495013a5f67634a1e3e01ee8f969db7684fc45e1"
+    },
+    {
+      "path": "app/Views/offers/special-transport/items.php",
+      "sha256": "d931d70176668d05788b952de719cbc8a3863c90b6f1a167da51852f6a312e32"
+    },
+    {
+      "path": "public/assets/admin/special-transport.css",
+      "sha256": "40688a33809f58bdcacf6cd2462af52059142c298c3c0f60574d396eb5ae5c41"
+    },
+    {
+      "path": "public/assets/admin/special-transport.js",
+      "sha256": "0ad8c4dc108f4c610f885491bb0e7dcf12a14d3c8c3d7e888b771e33da06bcc4"
+    },
+    {
+      "path": "app/Views/SpecialTransportPdfRenderer.php",
+      "sha256": "0c27221864ddf52af545b4b4582a9325ed6eaafd304ada531d7d67bcebdd8ea6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSpecialTransport.php",
+      "sha256": "c16c3b0088a7f1815b446f694f9770078f789fe29af75c7686fcd1cf6e80db36"
+    }
+  ]
+}

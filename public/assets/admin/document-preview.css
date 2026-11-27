@@ -1,0 +1,4 @@
+/* Nutzerauftrag 26.11.2026: Dokumentvorschau unter „Dokumentdaten“ auf /system/documents/show. */
+.w-document-preview__frame { display: block; width: 100%; height: min(80vh, 1100px); min-height: 480px; border: 1px solid var(--wc-color-border); border-radius: var(--wc-radius-sm); background: var(--wc-color-surface-muted); }
+.w-document-preview__image { display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid var(--wc-color-border); border-radius: var(--wc-radius-sm); }
+@media (max-width: 959px) { .w-document-preview__frame { height: 70vh; min-height: 360px; } }

@@ -580,12 +580,12 @@
 
   function scheduleCustomerSearch() {
     window.clearTimeout(customerTimer);
-    customerTimer = window.setTimeout(searchCustomers, 180);
+    customerTimer = window.setTimeout(searchCustomers, (Number(document.documentElement.dataset.liveSearchDelay)||300));
   }
 
   function scheduleContactSearch() {
     window.clearTimeout(contactTimer);
-    contactTimer = window.setTimeout(searchContacts, 180);
+    contactTimer = window.setTimeout(searchContacts, (Number(document.documentElement.dataset.liveSearchDelay)||300));
   }
 
   function activeButtons(box) {
@@ -729,4 +729,20 @@
     ensureSelectedContactOption(contactItemFromOption(initialContact));
   }
   renderSelected();
+  // Serverseitige Sperre „Prüfung erforderlich“ (Adresspool Paket 4a): Feld rot markieren, hinspringen und fokussieren;
+  // nach Auswahl eines anderen Unternehmens wird die Meldung entfernt.
+  var customerServerError = document.getElementById('offerCustomerError');
+  if (customerServerError) {
+    var blockedCustomer = customerSelect.value;
+    customerInput.setAttribute('aria-invalid', 'true');
+    customerInput.setAttribute('aria-describedby', 'offerCustomerError');
+    if (customerPicker) customerPicker.scrollIntoView({ block: 'center' });
+    customerInput.focus({ preventScroll: true });
+    customerSelect.addEventListener('change', function () {
+      if (customerSelect.value === blockedCustomer || !customerServerError.parentNode) return;
+      customerServerError.parentNode.removeChild(customerServerError);
+      customerInput.removeAttribute('aria-describedby');
+      customerInput.setAttribute('aria-invalid', 'false');
+    });
+  }
 }());

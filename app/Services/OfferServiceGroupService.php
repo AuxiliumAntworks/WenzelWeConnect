@@ -101,7 +101,7 @@ final class OfferServiceGroupService
                 'move_drop'=>OfferManualOrder::moveTo($this->pdo,$offer,$actor,$rows,$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
                 'delete'=>$this->deleteGroup($offer,$actor,$rows,$input),
                 'restore'=>$this->restoreGroup($offer,$actor,$rows,$input),
-                'template'=>$this->loadTemplate($offer,$actor,$rows,(int)($input['template_id']??0),$input),
+                'template'=>$this->loadTemplate($offer,$actor,$rows,(int)($input['template_id']??0),$input,$tenantAccess ? (int)$authorizedOffer['tenant_id'] : null),
                 'load_block'=>$this->loadBlock($offer,$actor,$rows,$input),
                 // Nutzerauftrag 10.11.2026: Leistungsgruppe vom Schreibtisch als neue Gruppe ans Ende kopieren.
                 'copy_group'=>(new OfferServiceGroupCopy($this->pdo))->copy($actor,$authorizedOffer,(int)($input['source_group_id']??0),
@@ -355,7 +355,7 @@ final class OfferServiceGroupService
         }unset($g);return $plan;
     }
 
-    private function loadTemplate(int $offer,int $actor,array $rows,int $templateId,array $input=[]): array
+    private function loadTemplate(int $offer,int $actor,array $rows,int $templateId,array $input=[],?int $tenant=null): array
     {
         // Nutzerauftrag 10.11.2026: wahlweise in EINE vorhandene Leistungsgruppe einfügen.
         // Ohne Auswahl (z. B. vor dem Update geöffnete Formulare) bleibt das bisherige Verhalten: neue Gruppen.
@@ -363,6 +363,8 @@ final class OfferServiceGroupService
         if(!in_array($choice,['','new','existing'],true))throw new DomainException('Ungültige Leistungsgruppenauswahl.');
         $s=$this->pdo->prepare('SELECT * FROM offer_block_template_sets WHERE id=? AND is_active=1 FOR UPDATE');$s->execute([$templateId]);$tpl=$s->fetch(PDO::FETCH_ASSOC);
         if(!$tpl)throw new DomainException('Vorlage nicht verfügbar.');
+        // Mandantenfreigabe der Vorlage (Nutzerauftrag 26.11.2026); bisheriger Weg: Bestands-/Arbeitsmandant.
+        if(!OfferBlockTemplateTenantRelease::allows($this->pdo,$templateId,$tenant))throw new DomainException('Vorlage nicht verfügbar.');
         $libraries=$this->pdo->query('SELECT * FROM offer_blocks WHERE is_active=1')->fetchAll(PDO::FETCH_ASSOC);
         if(trim((string)($tpl['service_groups_json']??''))==='') {
             $items=$this->pdo->prepare('SELECT b.* FROM offer_block_template_items i JOIN offer_blocks b ON b.id=i.block_id WHERE i.template_id=? AND b.is_active=1 ORDER BY i.sort_order,i.id');

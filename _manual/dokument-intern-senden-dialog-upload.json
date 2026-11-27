@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-26",
+  "topic": "Dokument intern senden – eigener Versanddialog wie „Angebot intern senden“ (Paket 2)",
+  "status": "prepared_for_user_upload",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "tenant_scope": "alle Mandanten (gemeinsamer Code, Mandantenweg der Kundendokumente)",
+  "migration": "_database/migrations/558_document_internal_mail_envelope.sql",
+  "migration_sha256": "5947fc4fc76be9bbd33944345fe38184d0014249259d6766a05b55c8f9933950",
+  "migration_required": true,
+  "migration_instructions": "Inhalt von 558 einzeln ausführen (nicht 'php tools/migrate.php migrate', Register unvollständig). Danach Struktur von tenant_document_deliveries lesend prüfen (recipient varchar(4000), Spalten cc_recipients … attachment_sha256).",
+  "order": [
+    "1. Migration 558 einzeln ausführen (vor dem Datei-Upload: die neue Seite liest die neuen Spalten)",
+    "2. Neue Dateien hochladen: app/Tenancy/TenantCustomerDocumentInternalMail.php, app/Http/Controller/TenantCustomerDocumentInternalMailController.php, app/Views/documents/send-internal.php, public/assets/admin/document-internal-mail.js, public/assets/admin/document-internal-mail.css",
+    "3. Geänderte Dateien hochladen, routes.php zuletzt: app/Tenancy/TenantCustomerDocumentDelivery.php, app/Tenancy/TenantCustomerDocumentPages.php, app/Http/Controller/TenantCustomerDocumentController.php, app/Views/documents/edit.php, app/Views/documents/show.php, app/Http/routes.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentInternalMail.php",
+      "sha256": "1a0f4b35de756b96effdf62e39e7d98e756ec26fb33f6f48a035d10e3be912ca"
+    },
+    {
+      "path": "app/Http/Controller/TenantCustomerDocumentInternalMailController.php",
+      "sha256": "44083703118265b0315e5490721cc3173ac03b9ef80978bad5d6f1219d79fc36"
+    },
+    {
+      "path": "app/Views/documents/send-internal.php",
+      "sha256": "5271b049dc094013b4568a3058c79435d86199c4034039ec504697946b2694be"
+    },
+    {
+      "path": "public/assets/admin/document-internal-mail.js",
+      "sha256": "9ca4bc31f813aca5bb7d7203425870de2714bc34d187338abcdab63fe767ddb8"
+    },
+    {
+      "path": "public/assets/admin/document-internal-mail.css",
+      "sha256": "0a2cf7df180e9c309a4ef0a30878804bc4017e967f2f012a2598970866f7149d"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentDelivery.php",
+      "sha256": "2a081e78c34e33d2f1783fc56cf27b2d376c500de8557831ee673c2f8cf9f3d6"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentPages.php",
+      "sha256": "3cd96499a4497e0e9a7da1eadaa3241101c4e66d3d35095b2f70821e332f0979"
+    },
+    {
+      "path": "app/Http/Controller/TenantCustomerDocumentController.php",
+      "sha256": "e790cbc5271cc5a580d9d010e40280b8ac7777e5ffa936529c7776e2cbed1f1b"
+    },
+    {
+      "path": "app/Views/documents/edit.php",
+      "sha256": "1071cc35655815756480276d1eb7b04d2b956e9b75fe40c1af63c418cca41a16"
+    },
+    {
+      "path": "app/Views/documents/show.php",
+      "sha256": "efe58c4fd276cc4aa90195b7492b99107ddd65dfc3b8b6314765c9cc171c8188"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "5167c3d4227185ade33bf1189bc8f365d195e56293558e6934e4ad11df88d4ec"
+    }
+  ],
+  "server_before_sha256": {
+    "app/Tenancy/TenantCustomerDocumentDelivery.php": "e956d85c30637d41f46c2a3125225f05d7ae2737ba0aff04175cc5a28340e936",
+    "app/Tenancy/TenantCustomerDocumentPages.php": "548bbe62fd9c8b77bcbbf93d5834ffca9fcef559a227b91b459285c4ff354de2",
+    "app/Http/Controller/TenantCustomerDocumentController.php": "2ea872f35c629083b12cc7ec68333677a7394d0dd0e9e9fc854f8ec47f64f694",
+    "app/Views/documents/edit.php": "463eeb5926687f18bd08a7140b2d54e31ac6c5a12a73d42d0b634d1d79406f82",
+    "app/Views/documents/show.php": "92018eafb3a2d73f6766b5a31dc47e21036032e2e084cf117dcf32f0ef29ee0b",
+    "app/Http/routes.php": "c8e2fdf91f40503fb0a72231907c6565a8be68733252d9a2d860bdac061732a9"
+  },
+  "server_before_new_files": "auf Server nicht vorhanden (geprüft 26.11.2026)",
+  "server_checked_at": "2026-11-26",
+  "activation_required": false,
+  "backup": "../WeConnect-Sicherungen/20261126-dokument-intern-senden-dialog/",
+  "supersedes": "_manual/dokument-intern-senden-button-upload.json (Paket 1, bereits auf dem Server)",
+  "documentation_and_tests": [
+    {
+      "path": "_manual/dokument-intern-senden-dialog.md",
+      "sha256": "41515c3f3a602665f4cdb499ecf7792641f585cd97583276574d624f36e17665"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_internal_mail_cases.php",
+      "sha256": "78fe6aa6efdb239a5be8d93217a1b1d88068d135d4268b42eac0d80c64a3eb25"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_completion_cases.php",
+      "sha256": "f70a6041b962e0af12b6e883a84475a2b320d9bcafb35ecb496b2d6705c0e368"
+    },
+    {
+      "path": "tests/tenant_customer_document_completion_http_test.py",
+      "sha256": "d50d9b37dfb233a617fa1055c51c52acf70a8f08748f6b4fd755601ae423c84d"
+    },
+    {
+      "path": "tests/support/tenant_customer_document_recovery_http_cases.py",
+      "sha256": "b8dd7f3bbde61662a72bff1c428d9f802238f7ef3898e2245d4ea081ed2ea08f"
+    }
+  ],
+  "instructions": "Nach Upload: Dokument öffnen → „Freigabe & Versand“ → „Intern senden“ (bzw. auf der Bearbeitungsseite „Intern senden“). Seite prüfen, mit sich selbst als Empfänger einen Testversand machen; Anhang, Archiv-BCC und Kopie kontrollieren."
+}

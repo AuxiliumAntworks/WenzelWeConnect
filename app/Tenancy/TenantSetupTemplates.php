@@ -16,7 +16,9 @@ final class TenantSetupTemplates
         (new TenantRegistry($this->pdo))->authorize($actor);
         $s = $this->pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tenant_setup_templates'");
         if (!(int)$s->fetchColumn()) return [];
-        $rows = $this->pdo->query('SELECT * FROM tenant_setup_templates ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+        // Grundmandant GM-2 (decision GM2-5, 26.11.2026): templates switched off by migration 552 are no longer offered.
+        $offered = \App\Core\DatabaseSchema::hasColumn($this->pdo, 'tenant_setup_templates', 'is_offered') ? ' WHERE is_offered=1' : '';
+        $rows = $this->pdo->query('SELECT * FROM tenant_setup_templates'.$offered.' ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as &$row) {
             $row['hash'] = self::hash($row);
             $row['values'] = self::validate($row);
@@ -62,7 +64,7 @@ final class TenantSetupTemplates
         $s = $this->pdo->prepare('SELECT * FROM tenant_setup_templates WHERE id=? FOR UPDATE');
         $s->execute([$template]);
         $row = $s->fetch(PDO::FETCH_ASSOC);
-        if (!$row || !hash_equals(self::hash($row), $hash)) throw new PermissionConflict('Die Einrichtungsvorlage wurde geändert oder entfernt. Bitte neu laden.');
+        if (!$row || !hash_equals(self::hash($row), $hash) || (int)($row['is_offered'] ?? 1) !== 1) throw new PermissionConflict('Die Einrichtungsvorlage wurde geändert oder entfernt. Bitte neu laden.');
         $s = $this->pdo->prepare('SELECT access_enabled,revision FROM app_tenants WHERE id=? FOR UPDATE');
         $s->execute([$tenant]);
         $target = $s->fetch(PDO::FETCH_ASSOC);

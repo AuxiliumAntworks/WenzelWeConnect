@@ -1,0 +1,36 @@
+{
+  "topic": "intermodal-ruecksprung-button",
+  "date": "2026-11-25",
+  "request": "Bestandsabweichungen auf /system/settings/intermodal-terminals beheben: doppelter Rücksprung im Seitenkopf, Button „Bearbeiten“ bricht um",
+  "decisions": "Nur „Zur Intermodal-Übersicht“ bleibt (Seite in die Ausnahmeliste des automatischen Einstellungs-Rücksprungs); Aktionszellen beider Tabellen mit uk-text-nowrap – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsame Seite und gemeinsamer Code, wirkt nur auf /system/settings/intermodal-terminals",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Setzt auf das bereits hochgeladene Paket intermodal-terminal-relationen auf (Server 25.11.2026 08:33 UTC, Migration 540 ausgeführt – lesend geprüft)",
+  "migration": "keine",
+  "order": [
+    "Beide Dateien hochladen",
+    "Kontrolle: /system/settings/intermodal-terminals – im Seitenkopf nur „Zur Intermodal-Übersicht“, „Bearbeiten“ einzeilig; Desktop und Mobil"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-ruecksprung-button/ (2 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "settings_navigation_test.php: grün (Arbeitskopie und Ausgangsstand)",
+    "intermodal_terminal_relations_browser_test.cjs: grün, erweitert um genau einen Rücksprung und einzeilige Bearbeiten-Buttons, Desktop 1440 / Mobil 390 px"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "dc28769e8aed4e20bce2fb3d8e62c65476b202c93ea32ae65873102c97db761d"
+    },
+    {
+      "path": "app/Views/settings/intermodal-terminals.php",
+      "sha256": "3371f801b877ecfaf1630a6a949a9e1b09cbfc4e79da47941ea3fbc65455df08"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_terminal_relations_browser_test.cjs",
+    "_manual/intermodal-terminal-relationen.md",
+    "_manual/intermodal-ruecksprung-button-upload.json",
+    "_manual/nachweise/intermodal-terminal-relationen-20261125/",
+    "_manual/CHANGELOG.md"
+  ]
+}

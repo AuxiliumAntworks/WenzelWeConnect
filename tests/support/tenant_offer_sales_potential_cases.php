@@ -29,6 +29,8 @@ $pdo->exec("INSERT INTO permissions VALUES(1,'offers.view'),(2,'offers.edit'),(3
 $pdo->exec("INSERT INTO roles VALUES(91,'offer_sales_potential','Sales potential')");
 $pdo->exec('INSERT INTO role_permissions VALUES(91,1),(91,2),(91,3)');
 $pdo->exec('INSERT INTO user_roles VALUES(1,91)');
+// Decision A2 (26.11.2026): tenant rights "Umsatzpotenzial ansehen/bearbeiten" decide, not the global permission.
+$pdo->exec("INSERT INTO tenant_role_action_permissions VALUES ($w,1,'offers','action.offers.sales_potential.view',1),($w,1,'offers','action.offers.sales_potential.edit',1)");
 $state=static fn():string=>serialize([
     $pdo->query('SELECT id,expected_revenue,expected_revenue_period,closing_probability,status,sent_at,approval_status FROM offers ORDER BY id')->fetchAll(),
     $pdo->query('SELECT user_id,event_type,entity_type,entity_id,new_data FROM audit_logs ORDER BY id')->fetchAll(),
@@ -75,9 +77,18 @@ try {
     $reject(fn()=>$service->save(1,$w,1,$post));
     $pdo->exec('DELETE FROM tenant_user_action_overrides');
     $service->offer(1,$w,1);
-    $pdo->exec('DELETE FROM role_permissions WHERE role_id=91 AND permission_id=3');
+    // Global permission alone no longer suffices; without it the tenant right still decides (decision A2).
+    $pdo->exec("DELETE FROM tenant_role_action_permissions WHERE tenant_id=$w AND action_code='action.offers.sales_potential.edit'");
     $reject(fn()=>$service->save(1,$w,1,$post));
+    repairAssert(TenantOfferSalesPotential::rights($pdo,1,$w)===['view'=>true,'edit'=>false],'Tenant sales potential rights not resolved per action');
+    $pdo->exec("INSERT INTO tenant_role_action_permissions VALUES ($w,1,'offers','action.offers.sales_potential.edit',1)");
+    $pdo->exec('DELETE FROM role_permissions WHERE role_id=91 AND permission_id=3');
+    $service->save(1,$w,1,$post);
     $pdo->exec('INSERT INTO role_permissions VALUES(91,3)');
+    $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.sales_potential.edit',0)");
+    $reject(fn()=>$service->save(1,$w,1,$post));
+    $pdo->exec('DELETE FROM tenant_user_action_overrides');
+    repairAssert(TenantOfferSalesPotential::rights($pdo,1,$g)===['view'=>false,'edit'=>false],'Sales potential rights leaked to another tenant');
     $pdo->exec("UPDATE user_tenant_memberships SET status='disabled' WHERE user_id=1 AND tenant_id=$w");
     $reject(fn()=>$service->save(1,$w,1,$post));
     $pdo->exec("UPDATE user_tenant_memberships SET status='active' WHERE user_id=1 AND tenant_id=$w");
@@ -96,7 +107,7 @@ try {
     $pdo->exec('DELETE FROM user_roles WHERE user_id=3');
     $reject(fn()=>$service->save(3,$w,3,$post));
     repairAssert(!$pdo->inTransaction(),'Sales-potential service left a transaction open');
-    echo "Offer sales potential: delivered values, accepted offer, current global/tenant/object rights, Sysadmin and atomic audit passed.\n";
+    echo "Offer sales potential: delivered values, accepted offer, tenant sales potential rights (A2), tenant/object rights, Sysadmin and atomic audit passed.\n";
 } finally {
     $_SESSION=$oldSession;
     $databasePdo->setValue(null,$oldPdo);

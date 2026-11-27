@@ -9,6 +9,8 @@ function renderDocumentSection(string $source, bool $ready, ?string $message): s
     $code=substr($source,$start,$end-$start);
     $code=str_replace("__DIR__.'/address-maps.php'",var_export(__DIR__.'/../app/Views/customers/address-maps.php',true),$code);
     $offerContext=null;$customerDocumentTenantMode=true;$id=22;
+    // Teilpaket 5a (26.11.2026): the section uses the tenant boundary helpers of show.php (previous path: open).
+    $tenantOpen=static fn(string $path): bool => true;$tenantClosed='Im aktuellen Mandanten noch nicht freigegeben';
     $customerDocumentCount=0;$customerDocuments=[];$customerAddressMaps=[];
     $canCreateCustomerDocument=false;$canUploadCustomerDocument=false;
     $customerDocumentsReady=$ready;$customerDocumentUnavailableMessage=$message;

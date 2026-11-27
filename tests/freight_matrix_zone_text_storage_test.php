@@ -7,6 +7,7 @@ spl_autoload_register(static function(string $class): void {
     if (str_starts_with($class, 'App\\')) { require_once dirname(__DIR__).'/app/'.str_replace('\\', '/', substr($class, 4)).'.php'; }
 });
 use App\Services\FreightMatrixImportService;
+require_once __DIR__.'/support/freight_matrix_owned.php';
 
 function current_user_id(): int { return 1; }
 function zoneStoreAssert(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
@@ -34,6 +35,7 @@ try {
     $pdo->exec('CREATE TABLE freight_zone_models (id INT AUTO_INCREMENT PRIMARY KEY, country_code CHAR(2), name VARCHAR(180), sender_location_label VARCHAR(180), description TEXT, is_parcel_shipping INT DEFAULT 0, is_active INT, sort_order INT, created_by INT, updated_by INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_zones (id INT AUTO_INCREMENT PRIMARY KEY, zone_model_id INT, zone_number INT, zone_name VARCHAR(120), description TEXT, sort_order INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_plz_ranges (id INT AUTO_INCREMENT PRIMARY KEY, zone_id INT, plz_from VARCHAR(12), plz_to VARCHAR(12), label VARCHAR(120), sort_order INT, created_at DATETIME, updated_at DATETIME)');
+    freightOwnedSchema($pdo);
     $pdo->exec("INSERT INTO freight_tariff_sets(id,name,country_code,created_at,updated_at) VALUES(1,'Pallet tier','AT',NOW(),NOW()),(2,'Parcel','AT',NOW(),NOW()),(3,'Single price','AT',NOW(),NOW()),(4,'Parcel PLZ','AT',NOW(),NOW()),(5,'Untouched','DE',NOW(),NOW())");
     $service = new FreightMatrixImportService();
     $zones = static fn(int $set): array => $pdo->query('SELECT zone_number,zone_name FROM freight_tariff_zones WHERE tariff_set_id='.$set.' ORDER BY zone_number')->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -54,9 +56,10 @@ try {
     $parcel = "\tZone 1\tZone 2\n\tBilla Wr.Neudorf\tSpar Wels\nbis 5 kg\t5,00 €\t6,00 €\nbis 10 kg\t7,00 €\t8,00 €";
     $result = $service->import($pdo, 2, $parcel, true, true, 'Synthetic origin', 'PP');
     zoneStoreAssert($zones(2) === [1=>'Billa Wr.Neudorf', 2=>'Spar Wels'] && $ranges(2) === 0 && $prices(2) === [5.0, 6.0, 7.0, 8.0], 'Parcel text zones stored.');
-    zoneStoreAssert((int)$pdo->query('SELECT m.is_parcel_shipping FROM freight_zone_models m JOIN freight_tariff_sets s ON s.zone_model_id=m.id WHERE s.id=2')->fetchColumn() === 1, 'Parcel model flag lost.');
+    // Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – Paketversand an der Matrix, kein zentrales Zonenmodell.
+    zoneStoreAssert(freightSetZoneInfo($pdo, 2)['is_parcel_shipping'] === 1, 'Parcel model flag lost.');
     $model = (int)$result['zone_model_id'];
-    zoneStoreAssert($model > 0 && $service->import($pdo, 2, $parcel, true, true, 'Synthetic origin', 'PP')['zone_model_id'] === $model, 'Text model not reused on repeat.');
+    zoneStoreAssert($model === 0 && freightCentralZoneRows($pdo) === 0 && $service->import($pdo, 2, $parcel, true, true, 'Synthetic origin', 'PP')['zone_model_id'] === 0 && $zones(2) === [1=>'Billa Wr.Neudorf', 2=>'Spar Wels'] && freightCentralZoneRows($pdo) === 0, 'Text model not reused on repeat.');
 
     // Single price row with text zones.
     $single = "\tZone 1\tZone 2\n\tBilla Wr.Neudorf\tSpar Wels\n1 HP\t€ 545,00\t€ 685,00";
@@ -90,7 +93,7 @@ try {
     // Re-import without the hint column (prices only) keeps manually maintained hints.
     $service->import($pdo, 1, str_replace(["\tHinweis", "\t1/4 LKW", "\t1/2 LKW", "\tKomplett LKW", "\tÖsterreich\t"], ['', '', '', '', "\tÖsterreich"], $hinted), false, true, 'Synthetic origin', 'VP');
     zoneStoreAssert($hints(1) === ['bis 12 Pal.'=>'1/4 LKW', 'bis 24 Pal.'=>'1/2 LKW', 'bis 48 Pal.'=>'Komplett LKW'], 'Import without hint column cleared hints.');
-    echo "Zone text storage: user table, parcel and single-price text zones, model reuse, PLZ kept for clear ranges, hints with migration 491 passed\n";
+    echo "Zone text storage: user table, parcel and single-price text zones, no central model, PLZ kept for clear ranges, hints with migration 491 passed\n";
 } finally {
     (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, null);
     $pdo->exec('DROP DATABASE `'.$database.'`');

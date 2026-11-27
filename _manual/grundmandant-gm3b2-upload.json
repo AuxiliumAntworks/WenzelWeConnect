@@ -1,0 +1,37 @@
+{
+  "topic": "grundmandant-gm3b2",
+  "date": "2026-11-26",
+  "status": "provided",
+  "description": "Grundmandant GM-3b-2: Wenzel (Bestandsmandant) nutzt im Backend (Farben, Logo, Favicon, Logo-Alt-Text = Mandantenname), im Lead-Bericht und für die Adresskarten-Typografie sein eigenes Mandantendesign. Abgleich mit den Live-Werten: in der Wirkung keine Abweichung.",
+  "tenant_scope": "nur Bestandsmandant (Wenzel); gemeinsamer Mandantenweg, kein Wenzel-Code; andere Mandanten unverändert",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantBackendDesign.php",
+      "sha256": "c65409e6ce07ac58396db260545e934c1eac3abf8e6a184aead47b2f359fba3f"
+    },
+    {
+      "path": "app/Services/LeadPdfService.php",
+      "sha256": "81095df8f781afb7892a156ebe75e0f2e4e76c0e8912c3056e5f4532bc875612"
+    },
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfContext.php",
+      "sha256": "c832512833f1dc5d4e400981a290b8587abd3dabc037e4b6bd816eff7ab35841"
+    },
+    {
+      "path": "app/Http/Controller/TenantBackendDesignController.php",
+      "sha256": "4b7609b3df1fcfa4ff1d714faf7c986824ae389065b19b09f1ece84f4aa1cc17"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Migration 556 muss ausgeführt sein (online geprüft 26.11.2026: wirksam)",
+    "4 Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-grundmandant-gm3b2/",
+  "tests_local_only": [
+    "tests/tenant_backend_design_test.php",
+    "tests/support/lead_report_tenant_cases.php",
+    "tests/support/tenant_address_map_pdf_cases.php"
+  ],
+  "doc": "_manual/grundmandant-gm3b2.md"
+}

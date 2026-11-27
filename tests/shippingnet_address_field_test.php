@@ -8,8 +8,8 @@ use App\Services\ShippingnetAddressFieldService;
 $pdo=shippingnetAddressFixture();$root=sys_get_temp_dir().'/sn-field-'.bin2hex(random_bytes(5));mkdir($root,0700);
 $pdo->exec("UPDATE customers SET external_customer_id=NULL,street='WeConnect Straße 1',phone='KEEP',email='keep@example.test' WHERE id=1");
 $pdo->exec("INSERT INTO customer_addresses(id,customer_id,name,street,zip,city,country_code) VALUES(5,1,'Lager','Lagerstraße 5','8020','Graz','AT'),(6,2,'Andere Firma','Andere Straße','6000','Innsbruck','AT')");
-$file=$root.'/source.csv';$stream=fopen($file,'wb');$headers=[...ShippingnetAddressCsv::HEADERS,'VATID'];fputcsv($stream,$headers,';','"','');
-$data=array_replace(array_fill_keys($headers,''),['ID'=>'ADDRESS-NEW','BusinessPartnerNumber'=>'8096','AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Importstraße 7','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'true','IsSubCarrier'=>'false','VATID'=>'ATU87654321']);
+$file=$root.'/source.csv';$stream=fopen($file,'wb');$headers=[...ShippingnetAddressCsv::HEADERS,'VATID','HasSalesVolumeSince2022'];fputcsv($stream,$headers,';','"','');
+$data=array_replace(array_fill_keys($headers,''),['ID'=>'ADDRESS-NEW','BusinessPartnerNumber'=>'8096','AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Importstraße 7','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'true','IsSubCarrier'=>'false','VATID'=>'ATU87654321','HasSalesVolumeSince2022'=>'true']);
 foreach ([$data,array_replace($data,['ID'=>'BLANK','BusinessPartnerNumber'=>'BLANK','AddressLine1'=>'']),array_replace($data,['ID'=>'BAD','BusinessPartnerNumber'=>'BAD','AddressCountryID'=>''])] as $source) fputcsv($stream,array_values($source),';','"','');fclose($stream);
 try {
     $queue=new ShippingnetAddressQueue($pdo,$root.'/queue',$root);$job=$queue->enqueue('preview','source.csv',7);$queue->processNext();

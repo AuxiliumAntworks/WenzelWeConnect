@@ -1,0 +1,28 @@
+{
+  "topic": "gesamtpruefung-paket2",
+  "date": "2026-11-23",
+  "status": "bereitgestellt im Projektordner, lokal geprüft (MariaDB, Produktiv-sql_mode); nicht hochgeladen, Migration nicht ausgeführt, nicht produktiv geprüft",
+  "request": "Gesamtprüfung 23.11.2026, Paket 2 (Entscheidung „Freies Textfeld“): offers.status und offer_blocks.block_type als VARCHAR; 33 leere Bausteintypen nachtragen; Statusprüfung im Angebotsformular",
+  "tenant_scope": "alle Mandanten (gemeinsame Tabellen und gemeinsamer Formularweg)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/537_offer_status_block_type_varchar.sql",
+      "sha256": "ab038c9af35bf9d67f1b9083e906cd1706facf7a980a0f3adb07e7397fdff094"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "f0fbba85b42f937a307aa05880020cc68b1baa9c46fbc1809012eacc659c847a"
+    },
+    {
+      "path": "tests/offer_status_block_type_varchar_mariadb_test.php",
+      "sha256": "384048627c4014b69bfb3fde8331bce5aa5c13ff6bd51becebc3622dea57172a"
+    }
+  ],
+  "migration": "_database/migrations/537_offer_status_block_type_varchar.sql – Inhalt einzeln ausführen (nicht tools/migrate.php migrate)",
+  "order": [
+    "Migration 537 einzeln ausführen",
+    "danach app/Services/OfferFormSaveService.php hochladen (funktioniert auch vor der Migration; Reihenfolge unkritisch)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261123-gesamtpruefung-paket2/",
+  "checks_after_upload": "prod-read: COLUMN_TYPE offers.status = varchar(80), offer_blocks.block_type = varchar(40); SELECT COUNT(*) FROM offer_blocks WHERE block_type='' → 0"
+}

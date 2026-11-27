@@ -1,0 +1,117 @@
+{
+  "topic": "translogica-import-paket-e",
+  "date": "2026-11-20",
+  "status": "hochgeladen (Hashabgleich aller 19 Dateien am 20.11.2026), nicht produktiv abgenommen",
+  "request": "Translogica-Import: weitere Importarten „Ändern“ und „VIES abweichend“ (Paket E); enthält das Paket Ergebnisseite/Laufliste",
+  "tenants": "alle Mandanten (gemeinsamer Code, Lauf je Mandant)",
+  "decisions": {
+    "niederlassungen": "TL überschreibt",
+    "uid": "abweichende UID → Prüfliste, keine Änderung",
+    "ladedaten": "wandern mit der Adresse"
+  },
+  "migration": null,
+  "includes": [
+    "translogica-import-ergebnisseite"
+  ],
+  "depends_on": [
+    "translogica-import-paket-bc (hochgeladen)"
+  ],
+  "order": [
+    "alle Dateien hochladen",
+    "neuen Testlauf starten",
+    "Trockenläufe „Ändern“/„VIES abweichend“ je Mandant durchsehen",
+    "echte Läufe nach Freigabe"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Admin/SettingsNavigation.php",
+      "sha256": "0586910f7c18d117119710ab5cf5959f120daf3f64e91e02479e5f46d06314bc"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "e2d02641e3cb42725deb96599d6ecbe812bda8f5b2b8edc43d3c86e300fd2c5d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "78760d876044881d6fd1db7244603fe3c120c329b3ea3985b0db8a3e056c09a8"
+    },
+    {
+      "path": "app/Services/TranslogicaImportService.php",
+      "sha256": "3b8a533dbe07cf4a48d5330d65fbe76963908e4fb12cbbf656881b7735081cb7"
+    },
+    {
+      "path": "app/Services/TranslogicaImportWriter.php",
+      "sha256": "604ddd91e26feec8d563c6b2fb756eb61f8fe4ea45779a9289419a396195b480"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "0df8a16d25c2edd7dbd91dc08e41f6c32c6f75b104061983c9c59605e9bffcf9"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-run.php",
+      "sha256": "de5cf623eeff1edaa9492bd0ed2564554628969edcfd248554b202d796f77b55"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-runs-table.php",
+      "sha256": "cdfd1fb76c96ca2a6c372b87e5681c9baad701fe3a037434f0fc5f82146d8b88"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-runs.php",
+      "sha256": "1684f58e825e62d9b394729d74871c0418c5216a2522397666dc8dbb60e2a3ab"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-actions.php",
+      "sha256": "aa9dde5fba6bfc7510f529a17e616035e67d20bfea485355fb9522d13236c602"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-import.php",
+      "sha256": "603f112ee7d84e1a350a1ecf10e1e614d7ca7fbb02b3ff7ae4103cce74044b39"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "d64ea70a20b2e840c885d23430d66abf05e59f2c4359c11160cc9f73103f8bd6"
+    },
+    {
+      "path": "tests/translogica_import_change_mariadb_test.php",
+      "sha256": "74841396a908cb289dc189cecf328d06e922e4f465bb05174d6fbdde0d44d496"
+    },
+    {
+      "path": "tests/translogica_import_mariadb_test.php",
+      "sha256": "e8cfe4c37ed6cfcb65ba2ff05bec4fc780ffeb8cecb065762f43073988d89e60"
+    },
+    {
+      "path": "_manual/translogica-import-paket-e.md",
+      "sha256": "b6f048a2aefd95964c722bfc1c4822deae55404c6e81948ea977d771ab4f30f4"
+    },
+    {
+      "path": "_manual/translogica-import-ergebnisseite.md",
+      "sha256": "fbbf71abf53b70fe4aa874826427f07c7601761286b241c8bbe3b0c07e4780ef"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "953f8d108519a02b6eb41ad0bed5578e0c1bb95b765182276a2d52d0fa32817b"
+    },
+    {
+      "path": "_manual/06-integrationen.md",
+      "sha256": "b99cf89de56407af35861eadf2882369de3db9ad1c653eff116cf11722d71b71"
+    },
+    {
+      "path": "_docs/translogica-import-konzept.md",
+      "sha256": "5a611fa21a7bba9c339fee19b8f65f93da8c6af05c27561aac10dc9c9fb3e9df"
+    }
+  ],
+  "backup": [
+    "../WeConnect-Sicherungen/20261120-translogica-import-paket-e/",
+    "../WeConnect-Sicherungen/20261120-translogica-import-ergebnisseite/"
+  ],
+  "tests": [
+    "tests/translogica_import_change_mariadb_test.php",
+    "tests/translogica_import_mariadb_test.php",
+    "tests/translogica_*_test.php",
+    "composer check"
+  ],
+  "not_checked": [
+    "Zielsystem",
+    "Lauf gegen echte Daten"
+  ]
+}

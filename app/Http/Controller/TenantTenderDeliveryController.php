@@ -56,4 +56,33 @@ final class TenantTenderDeliveryController extends AbstractController
             return $this->render('tenancy/tender-delivery',compact('resultText','deliveryDocuments','mailDefaults','originalsAvailable','embedded','guideStep','tenant','id','row','round','submission','recipients','forms','deliveries'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
+
+    /** Mail-Vorschau (Nutzerauftrag 26.11.2026): nur lesend, gleiche Formularbindung wie der Versand. */
+    public function preview(): string
+    {
+        header('Cache-Control: no-store');header('Content-Type: application/json; charset=utf-8');
+        $json=static fn(array $data):string=>json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        if(!TenantTenderMode::enabled()){http_response_code(404);return $json(['error'=>'Nicht verfügbar.']);}
+        try{
+            if(($_SERVER['REQUEST_METHOD']??'GET')!=='POST')throw new \InvalidArgumentException('Ungültige Anfrage.');
+            Auth::requireLogin();Auth::requirePermission('tenders.view');\csrf_check();
+            ['actor'=>$actor,'tenant'=>$tenant,'workspace'=>$revision]=TenantCustomerRelation::tenderContext(Database::pdo());
+            $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);if(!$id||$id<1)throw new \InvalidArgumentException('Ungültige Ausschreibung.');
+            if(Auth::isViewAsActive()||Auth::isImpersonating()||!Auth::can('tenders.edit'))throw new \DomainException('Kein Recht, die Ausschreibung per E-Mail einzureichen.');
+            foreach(['context','signature','subject','body'] as $key)if(!is_string($_POST[$key]??null))throw new \InvalidArgumentException('Ungültiges Formular.');
+            $secret=$_SESSION['tenant_permission_form_key']??null;if(!is_string($secret))throw new \DomainException('Formularbezug abgelaufen. Bitte neu laden.');
+            $signed=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$secret,$actor);
+            if(($signed['type']??null)!=='tender_delivery'||($signed['operation']??null)!=='send'||($signed['tenant']??null)!==$tenant||($signed['subject']??null)!==$id||($signed['workspace']??null)!==$revision)throw new \DomainException('Falscher Formularbezug.');
+            $contact=null;$rawContact=$_POST['recipient_contact_id']??'';
+            if($rawContact!==''){$contact=is_string($rawContact)?filter_var($rawContact,FILTER_VALIDATE_INT):false;if(!$contact||$contact<1)throw new \InvalidArgumentException('Ungültiger Kundenansprechpartner.');}
+            $selectedIds=null;
+            if(($signed['file_selection']??null)===1){
+                $posted=$_POST['document_ids']??[];if(!is_array($posted)||count($posted)>100)throw new \InvalidArgumentException('Ungültige Dateiauswahl.');
+                $selectedIds=[];foreach($posted as $value){$document=is_string($value)?filter_var($value,FILTER_VALIDATE_INT):false;if(!$document||$document<1)throw new \InvalidArgumentException('Ungültige Dateiauswahl.');$selectedIds[]=$document;}
+            }
+            $pdo=Database::pdo();(new TenantTenderWorkspace($pdo))->requireWrite($actor,$tenant);
+            $preview=(new TenantTenderDelivery($pdo,dirname(__DIR__,3)))->preview($actor,$tenant,$id,$contact,$_POST['subject'],$_POST['body'],$selectedIds);
+            return $json(['subject'=>$preview['subject'],'html'=>$preview['html']?$preview['body']:'<pre style="white-space:pre-wrap;font-family:inherit">'.\e($preview['body']).'</pre>','recipient'=>$preview['recipient'],'hints'=>$preview['hints']]);
+        }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return $json(['error'=>$error->getMessage()]);}
+    }
 }

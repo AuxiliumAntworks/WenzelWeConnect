@@ -1,0 +1,158 @@
+{
+  "topic": "kundenlink-versand-mandant",
+  "date": "2026-11-25",
+  "request": "Warum kann Gollenz (Global Mind) keinen Kundenlink senden? → „Das Formular stimmt nicht“ (Nutzerauftrag 25.11.2026)",
+  "decisions": "Formular wie Wenzel; alle Mandanten; V4 bleibt (sicherer Kundenlink, 90 Tage fest); An = aktiver Kundenkontakt sonst Feldfehler; CC/BCC erlaubt; fehlender Platzhalter → Link anhängen; Seite Kundenlinks entfällt; Button Kundenlink ausgegraut (Nutzerentscheidungen 25.11.2026)",
+  "tenant_scope": "Alle Mandanten im Mandanten-Angebotsweg (gemeinsamer Code; aktuell Global Mind und WeCombi). Wenzel (bisheriger Weg) unverändert.",
+  "status": "provided (Projektordner); lokal geprüft (MariaDB-Versandkette vorher/nachher, neuer Linktest, Formular-Render Desktop/Mobil); nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/TenantOfferMailController.php",
+      "sha256": "911a5b364f0371634e1bc7577b975466832c2673fc3473488faa9e5ec6475585"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferPublicLinkController.php",
+      "sha256": "46b520af799086085f42335b3a28645453ffa241dc0603c840e23cf9e416176f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDelivery.php",
+      "sha256": "c6db9c2dc7e299e85d357cf076d3557771679e7d14e87ea5eddbc79134447b93"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDispatchGuard.php",
+      "sha256": "d8969c1911c81bff3f1ef1ddface50bf4d4b6a1f42e83d4cd13d554be6757dcd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLeadFollowUp.php",
+      "sha256": "c8a574e04bd78eca22b45e44ac4f413b44080a1f17cae2caffacc9fceb62e3c6"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailForm.php",
+      "sha256": "781034a2564260bd9884206eb62d4dafbe5e45911c389390f38c3fb13e8301b5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailHistory.php",
+      "sha256": "e9b328b23d1fd74e856fef516573b468a0040df73de03d210b6678f51489bd4c"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailHtml.php",
+      "sha256": "2bc98ea7ad746cd77e544086cb3a8a37e3456ccdedfb276721be970ad8419886"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailPageData.php",
+      "sha256": "193e286b27b43919e275ab067002a5302d65657ed573a7e5fe03ba4d8aa47db5"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailParties.php",
+      "sha256": "fd26b9a1d1a7e57d5f951abdaeac535c8c2a7b2187ad5dcad8e92f4b1438274f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailPreparation.php",
+      "sha256": "a71dd9a362a1ae8fc88a83e30cdd4c3e0c67b5045485af9d3f13b8f6b3c9e5fd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailResult.php",
+      "sha256": "b374e89ba0aaa7d518a8afa46986093b0c4eab0177a2c184d0510913bd11575f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailSubmission.php",
+      "sha256": "1832008f049f7e7f5db108ee79144988f2c06e4f08ebcd2a73f89be9c929daca"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailTemplates.php",
+      "sha256": "e61a26e5195b6e475fd059b66997bc1bbad92e425a63c171149238558dc461f2"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPublicLink.php",
+      "sha256": "4f8df0eaa48debc470951e40d5e7cbb35f176d42e44eb395455b35d4c2065646"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticeDispatch.php",
+      "sha256": "6f88a4bc0c36aaaaf5343839388cab8bbd23f12ee7ad529af61d77667a150c5d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticePreparation.php",
+      "sha256": "d55e3dcd733af29d538ff3ceba6d2ab546d860717b5172c600b9cce37eb92e8b"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesNoticeQueue.php",
+      "sha256": "8a04a21a32c3b4ab2a7b2d9a180c95b4c9b0c81e830919135f1ca32dd8faf4fd"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowPortalLink.php",
+      "sha256": "d91f9ca96586d852f344ee4a0d8d8024f820bc0409ab37b362e2ce9d1163376b"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferUserCopy.php",
+      "sha256": "d181841389f0673279cac4046ec9d207d23d415a0d5e002ca10d6dfa47381bcf"
+    },
+    {
+      "path": "app/Views/offers/send-mail.php",
+      "sha256": "679e94fc03a68a11ee8bea584e72df12b9e806c9de103efd6d570033d5c10f47"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferMailMode.php",
+      "sha256": "82fc33dc9364f0f83033c00d11edce4902ad70c9d1cd6baa4953c32e6951fde4"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLinkRecipientInvalid.php",
+      "sha256": "5c4c936af4325c32818158deacb6f42d98d99ed2bf8346ba3683216a9d30b167"
+    },
+    {
+      "path": "public/assets/admin/offer-mail-field-errors.js",
+      "sha256": "b97c93a462e160a8c489f1248980309bddfe138f991e935975186b7701d5f37e"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/support/tenant_offer_mail_dispatch_cases.php",
+      "sha256": "333cd9d1ff638fdd6ed36e15d22e069b216acfd34740922f2c1a0fb9274449b4"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_templates_cases.php",
+      "sha256": "791cb17091e2786c8803f1c5139c8e2b5dd538182b734be4d70eb5430c0b7765"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_html_cases.php",
+      "sha256": "28fede11ecfa7134644865e42832a8a9bad5de2aac2db19e5be2ab7d41222335"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_edited_cases.php",
+      "sha256": "85895c4720887ea422e6cd59f9c0b2c00c8d88179f837c30c69185d7805bbfa5"
+    },
+    {
+      "path": "tests/support/tenant_offer_show_overview_cases.php",
+      "sha256": "afc448708ccd47349a9e11fb00096dc85ba5b56752ebe5d1c32072c2df21d6a8"
+    },
+    {
+      "path": "tests/support/tenant_offer_mail_preparation_cases.php",
+      "sha256": "8a734d12e368597943d1a8894e11ab5db023f9f7aa798012bf8bdb972949dc4e"
+    },
+    {
+      "path": "tests/support/tenant_offer_link_mail_cases.php",
+      "sha256": "a59ee0b7c0e11b5a4d2031f78333d707d81c3e8edd5d4ef7342b91989bf45572"
+    },
+    {
+      "path": "tests/tenant_offer_link_mail_mariadb_test.php",
+      "sha256": "b551d6ee4cf73382478380c7ab7c444a79f279d81b807317bcfa1298bb34ff9c"
+    },
+    {
+      "path": "_manual/kundenlink-versand-mandant.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Alle Dateien aus upload_files hochladen (keine Reihenfolgeabhängigkeit, keine Migration)",
+    "Danach im Mandanten Global Mind ein freigegebenes Testangebot öffnen → „Link senden“ → Formular prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-kundenlink-versand-mandant/ (21 überschriebene Dateien, SHA256SUMS, LIESMICH.md)",
+  "switches": "TENANT_OFFER_DELIVERY=1 und TENANT_PUBLIC_OFFER_LINKS=1 bereits produktiv gesetzt (lesend geprüft 25.11.2026)",
+  "open": [
+    "Klärung eines ungeklärten Linkversands über die bestehende Klärungsseite setzt PDF-Versandrecht voraus",
+    "Routen send-link-mail/deliver und /reconcile noch registriert, aber ohne Oberfläche",
+    "Zwei Versandtests (Kundenbetreuer-Info-Vergleich, Angebotsübersicht) sind bereits im Ausgangsstand rot"
+  ]
+}

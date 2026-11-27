@@ -453,6 +453,7 @@ final class OfferController extends AbstractController
         $id = (int)($_GET['id'] ?? 0);
         try {
             [$offerFull, $filename, $pdf] = \App\Services\OfferPdfAttachmentService::create($pdo, \current_user_id(), $id);
+            $filename = \App\Services\OfferPdfAttachmentService::downloadFilename($offerFull, (string)($offerFull['customer_name'] ?? ''));
             \App\Services\OfferPublicDownloadService::markDownloaded($pdo, $id, \current_user_id());
             Audit::log('offer.pdf.downloaded', current_user_id(), 'offer', (string)$id, ['filename'=>$filename]);
             \App\Http\PdfResponse::stream($pdf, $filename, false);
@@ -822,6 +823,10 @@ final class OfferController extends AbstractController
             } catch (\App\Services\FtlPriceListValidationException $exception) {
                 $ftlPriceListError = $exception->getMessage();
                 http_response_code(422);
+            } catch (\App\Services\SpecialTransportValidationException $exception) {
+                $specialTransportError = $exception->getMessage();
+                $specialTransportErrorField = $exception->field();
+                http_response_code(422);
             } catch (\DomainException $exception) {
                 if (\App\Services\OfferBlockEditorRegistry::kind($block) !== 'intermodal_route') { throw $exception; }
                 $intermodalError = $exception->getMessage();
@@ -847,6 +852,17 @@ final class OfferController extends AbstractController
                     if (isset($_POST[$field]) && is_string($_POST[$field])) $blockData[$field] = $_POST[$field];
                 }
             }
+        }
+
+        if (isset($specialTransportError)) {
+            // Eingaben nach einem Prüfungsfehler erhalten (globale Pflichtfeldregel 20.10.2026).
+            foreach (['content', 'title', 'edit_status'] as $field) {
+                if (isset($_POST[$field]) && is_string($_POST[$field])) $block[$field] = $_POST[$field];
+            }
+            foreach (['post_content', 'page_break_mode', 'text_align'] as $field) {
+                if (isset($_POST[$field]) && is_string($_POST[$field])) $blockData[$field] = $_POST[$field];
+            }
+            $specialTransportData = \App\Services\SpecialTransportOfferService::formDataFromPost($_POST);
         }
 
         if (isset($ftlPriceListError)) {
@@ -879,7 +895,7 @@ final class OfferController extends AbstractController
         if ($isFreightBlock && \App\Services\FreightMatrixCatalogService::tariffReady()) {
             try {
                 $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
-                $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1'.\App\Tenancy\LegacyOfferResourceFilter::scope($pdo, 'tariff', 's').' ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+                $freightSets = $pdo->query('SELECT s.*, '.\App\Services\FreightMatrixOwnership::zoneSelect($pdo).', zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1'.\App\Tenancy\LegacyOfferResourceFilter::scope($pdo, 'tariff', 's').' ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
                 $freightSets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($freightSets, $recipientCountry);
                 // Further tenants choose only tariff sets owned by or granted to them (the tenant PDF requires it).
                 if (($resourceTenant = \App\Tenancy\LegacyOfferTenantGate::tenant()) !== null) { $freightSets = (new \App\Tenancy\TenantOfferResources($pdo))->filter($resourceTenant, 'tariff', $freightSets); }
@@ -1001,7 +1017,10 @@ final class OfferController extends AbstractController
         $intermodalEquipment = [];
         $intermodalIncludedCatalog = [];
         $intermodalRelationDefaults = [];
+        $intermodalCatalogRelations = [];
         if ($editorKind === 'intermodal_route') {
+            // Vorschau „Mögliche Relationen“: aktueller Katalogstand, Übernahme erst beim Speichern (25.11.2026).
+            $intermodalCatalogRelations = \App\Services\IntermodalTerminalRelationCatalog::snapshot($pdo);
             $intermodalTerminals = \App\Services\IntermodalQuickEntryService::terminals($pdo);
             $intermodalEquipment = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'rail_intermodal');
             $intermodalIncludedCatalog = \App\Services\IntermodalIncludedServiceCatalog::rows($pdo);

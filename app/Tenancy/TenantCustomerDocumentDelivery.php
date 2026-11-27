@@ -127,7 +127,8 @@ final class TenantCustomerDocumentDelivery
         } catch (Throwable) {$this->rollback();error_log('Customer document delivery receipt uncertain: '.$id);return 'uncertain';}
     }
 
-    private function body(int $tenant,int $document,string $action,array $row,string $subject,string $message): string
+    /** Existing document mail body (message, system button, document number); shared with the internal mail page. */
+    public function body(int $tenant,int $document,string $action,array $row,string $subject,string $message): string
     {
         if (Database::optionalPdo()!==$this->pdo || !TenantMailConfiguration::active($this->pdo) || !TenantMailTemplateStore::active($this->pdo)) throw new DomainException('Mandanten-Mailvorlagen nicht bereit.');
         return TenantMailTemplateStore::within($this->pdo,$tenant,function()use($document,$action,$row,$subject,$message):string {

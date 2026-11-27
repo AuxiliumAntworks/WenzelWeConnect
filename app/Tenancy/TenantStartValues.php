@@ -10,7 +10,12 @@ use PDO;
 use Throwable;
 
 /**
- * Start values of further tenants (user decisions C13/C14, S1–S8, 2026-11-04): a one-time copy of the legacy owner's
+ * Konzept Grundmandant, Paket GM-2 (26.11.2026, G3, GM2-1..GM2-5): the source of the start values is the neutral base tenant
+ * (TenantBaseValues, migration 552), no longer the legacy owner. Copied: offer templates, text templates, warehouse catalog and
+ * cooperation intro. Mail templates and offer PDF design are inherited from their base sets and no longer copied (GM2-4);
+ * annual/daily templates are no longer granted and letterheads never copied (G3). Existing copies stay unchanged.
+ *
+ * History – start values of further tenants (user decisions C13/C14, S1–S8, 2026-11-04): a one-time copy of the legacy owner's
  * offer templates (annual/daily PDF templates granted, decision S9), text templates, mail templates, offer PDF design parameters, warehouse catalog (without locations)
  * and cooperation intro into the tenant's own records. Only missing values are added; existing tenant values are never
  * overwritten. Shared catalogs (services, blocks, zone models) and tariff sets are not copied. Texts naming the legacy
@@ -49,36 +54,25 @@ final class TenantStartValues
     /** @return array{available:bool,source:int,source_name:string,items:list<array{key:string,label:string,done:int,total:int}>,complete:bool,version:string,review:list<array{area:string,item:string,url:string}>} */
     public function state(int $tenant, bool $lock = false): array
     {
-        if (!self::ready($this->pdo)) return ['available'=>false,'source'=>0,'source_name'=>'','items'=>[],'complete'=>true,'version'=>'','review'=>[]];
-        $source = TenantLegacyOwner::id($this->pdo);
-        $name = $this->tenantName($source);
-        if ($tenant === $source) return ['available'=>false,'source'=>$source,'source_name'=>$name,'items'=>[],'complete'=>true,'version'=>'','review'=>[]];
+        if (!self::ready($this->pdo) || !TenantBaseValues::ready($this->pdo)) return ['available'=>false,'source'=>0,'source_name'=>'','items'=>[],'complete'=>true,'version'=>'','review'=>[]];
+        $name = 'Grundmandant';
+        // The legacy owner keeps its own values until its own derivation (GM-3/GM-5); it receives no start values.
+        if ($tenant === TenantLegacyOwner::id($this->pdo)) return ['available'=>false,'source'=>0,'source_name'=>$name,'items'=>[],'complete'=>true,'version'=>'','review'=>[]];
+        $base = new TenantBaseValues($this->pdo);
         $items = [];
-        if (self::OWN_TEMPLATE_COPIES) {
-            foreach ([['template','Angebotsvorlagen'],['text_template','Textvorlagen']] as [$kind,$label]) {
-                $sources = $this->sourceResources($source,$kind);$done = 0;
-                // Decision T2 (06.11.2026): annual/daily PDF templates are copied as well (own layout per tenant).
-                foreach ($sources as $id) if ($this->copiedTarget($tenant,$kind,$id,$lock) !== null) $done++;
-                $items[] = ['key'=>$kind,'label'=>$label,'done'=>$done,'total'=>count($sources)];
-            }
-        } else {
-            $shared = array_values(array_filter($this->sourceResources($source,'template'),fn(int $id): bool => $this->sharedPdfTemplate($id)));
-            $done = count(array_filter($shared,fn(int $id): bool => $this->granted($tenant,$id,$lock)));
-            $items[] = ['key'=>'template','label'=>'Jahres- und Tagespreisofferte','done'=>$done,'total'=>count($shared)];
-            $items[] = ['key'=>'own_templates','label'=>'Angebots- und Textvorlagen','done'=>0,'total'=>0,'deferred'=>true];
+        foreach ([['template','offer_templates','Angebotsvorlagen'],['text_template','text_templates','Textvorlagen']] as [$kind,$area,$label]) {
+            $rows = $base->rows($area,$lock);$done = 0;
+            foreach ($rows as $row) if ($this->copiedTarget($tenant,$kind,(int)$row['source_id'],$lock) !== null) $done++;
+            $items[] = ['key'=>$kind,'label'=>$label,'done'=>$done,'total'=>count($rows)];
         }
-        [$mailDone,$mailTotal] = $this->mailCounts($source,$tenant,$lock);
-        $items[] = ['key'=>'mail','label'=>'Mailvorlagen','done'=>$mailDone,'total'=>$mailTotal];
-        [$designDone,$designTotal] = $this->designCounts($source,$tenant,$lock);
-        $items[] = ['key'=>'design','label'=>'PDF-Design','done'=>$designDone,'total'=>$designTotal];
-        [$warehouseDone,$warehouseTotal] = $this->warehouseCounts($source,$tenant,$lock);
+        [$warehouseDone,$warehouseTotal] = $this->warehouseCounts($base,$tenant,$lock);
         $items[] = ['key'=>'warehouse','label'=>'Lagerlogistik','done'=>$warehouseDone,'total'=>$warehouseTotal];
-        $intro = $this->hasTable('tenant_cooperation_intro_settings') ? (int)$this->introStored($tenant,$lock) : 0;
-        $items[] = ['key'=>'intro','label'=>'KV-Einleitung','done'=>$intro,'total'=>$this->hasTable('tenant_cooperation_intro_settings')?1:0];
+        $introTotal = $this->hasTable('tenant_cooperation_intro_settings') && $this->baseIntro($base,$lock) !== '' ? 1 : 0;
+        $items[] = ['key'=>'intro','label'=>'KV-Einleitung','done'=>$introTotal && $this->introStored($tenant,$lock) ? 1 : 0,'total'=>$introTotal];
         $complete = true;
         foreach ($items as $item) if ($item['done'] < $item['total']) $complete = false;
-        return ['available'=>true,'source'=>$source,'source_name'=>$name,'review_term'=>mb_convert_case(TenantLegacyOwner::code($this->pdo),MB_CASE_TITLE,'UTF-8'),'items'=>$items,'complete'=>$complete,
-            'version'=>hash('sha256',json_encode([$source,$items],JSON_THROW_ON_ERROR)),'review'=>$this->review($tenant)];
+        return ['available'=>true,'source'=>0,'source_name'=>$name,'review_term'=>mb_convert_case(TenantLegacyOwner::code($this->pdo),MB_CASE_TITLE,'UTF-8'),'items'=>$items,'complete'=>$complete,
+            'version'=>hash('sha256',json_encode(['base',$items],JSON_THROW_ON_ERROR)),'review'=>$this->review($tenant)];
     }
 
     /** S1: explicit action for existing tenants on "Mandantenfreigaben". */
@@ -110,6 +104,7 @@ final class TenantStartValues
         // Without migration 482 (deployment window) the creation is not blocked; the registry audit records the skip
         // and "Startwerte übernehmen" on "Mandantenfreigaben" catches up afterwards (decision S1).
         if (!self::ready($this->pdo)) return ['skipped'=>'Startwerte übersprungen: Migration 482 fehlt'];
+        if (!TenantBaseValues::ready($this->pdo)) return ['skipped'=>'Startwerte übersprungen: Migration 552 fehlt'];
         $before = $this->state($tenant,true);
         if (!$before['available']) return [];
         $copied = $this->copy($actor,$tenant,'Neuer Mandant: Startwerte übernommen');
@@ -119,108 +114,38 @@ final class TenantStartValues
 
     private function copy(int $actor, int $tenant, string $reason): array
     {
-        $source = TenantLegacyOwner::id($this->pdo);
         $s = $this->pdo->prepare('SELECT id FROM app_tenants WHERE id=? FOR UPDATE');$s->execute([$tenant]);
         if (!$s->fetchColumn()) throw new DomainException('Mandant nicht gefunden.');
-        if ($tenant === $source) throw new DomainException('Der Bestandsmandant ist die Quelle der Startwerte.');
+        if ($tenant === TenantLegacyOwner::id($this->pdo)) throw new DomainException('Der Bestandsmandant erhält keine Startwerte.');
+        $base = new TenantBaseValues($this->pdo);
         return [
-            'template'=>$this->copyTemplates($actor,$source,$tenant),
-            'text_template'=>self::OWN_TEMPLATE_COPIES ? $this->copyTextTemplates($actor,$source,$tenant) : 0,
-            'mail'=>$this->copyMail($actor,$source,$tenant),
-            'design'=>$this->copyDesign($actor,$source,$tenant,$reason),
-            'warehouse'=>$this->copyWarehouse($actor,$source,$tenant),
-            'intro'=>$this->copyIntro($actor,$source,$tenant),
+            'template'=>$this->copyRows($actor,$tenant,$base,'offer_templates','template','offer_templates'),
+            'text_template'=>$this->copyRows($actor,$tenant,$base,'text_templates','text_template','offer_text_templates'),
+            'warehouse'=>$this->copyWarehouse($actor,$base,$tenant),
+            'intro'=>$this->copyIntro($actor,$base,$tenant),
         ];
     }
 
-    private function copyTemplates(int $actor, int $source, int $tenant): int
+    /** Own copies of the base rows (templates without letterhead, text templates), registered per base source_id. */
+    private function copyRows(int $actor, int $tenant, TenantBaseValues $base, string $area, string $kind, string $table): int
     {
         $copied = 0;
-        foreach ($this->sourceResources($source,'template') as $id) {
-            if ($this->copiedTarget($tenant,'template',$id) !== null) continue;
-            $s = $this->pdo->prepare('SELECT * FROM offer_templates WHERE id=? FOR UPDATE');$s->execute([$id]);
-            $row = $s->fetch(PDO::FETCH_ASSOC);
-            if (!$row) continue;
-            // Decision S9: annual/daily PDF templates are granted (existing offers of the tenant keep rendering with them).
-            // Letterheads stay per tenant (offer_template_letterheads).
-            $shared = $this->sharedPdfTemplate($id);
-            if ($shared && !$this->granted($tenant,$id,true)) {
-                $this->pdo->prepare("INSERT INTO tenant_offer_resource_grants(resource_kind,resource_id,tenant_id,created_by) VALUES('template',?,?,?)")->execute([$id,$tenant,$actor]);
-                if (!self::OWN_TEMPLATE_COPIES) $copied++;
-            }
-            if (!self::OWN_TEMPLATE_COPIES) continue;
-            // Decision T2 (06.11.2026): with the own copies the tenant also gets its own annual/daily template (same
-            // pdf_layout_key; uniqueness per owner since migration 488) and keeps an uploaded letterhead.
-            unset($row['id']);
+        foreach ($base->rows($area,true) as $row) {
+            $source = (int)$row['source_id'];
+            if ($this->copiedTarget($tenant,$kind,$source) !== null) continue;
+            unset($row['source_id'],$row['id']);
             $row['created_by'] = $actor;$row['updated_by'] = $actor;$row['created_at'] = date('Y-m-d H:i:s');$row['updated_at'] = $row['created_at'];
-            $target = $this->insertRow('offer_templates',$row);
-            $this->register($tenant,'template',$id,$target,$actor);
-            if ($shared) $this->copyLetterhead($tenant,$id,$target);
+            $target = $this->insertRow($table,$row);
+            $this->register($tenant,$kind,$source,$target,$actor);
             $copied++;
         }
         return $copied;
     }
 
-    private function copyTextTemplates(int $actor, int $source, int $tenant): int
-    {
-        $copied = 0;
-        foreach ($this->sourceResources($source,'text_template') as $id) {
-            if ($this->copiedTarget($tenant,'text_template',$id) !== null) continue;
-            $s = $this->pdo->prepare('SELECT * FROM offer_text_templates WHERE id=? FOR UPDATE');$s->execute([$id]);
-            $row = $s->fetch(PDO::FETCH_ASSOC);
-            if (!$row) continue;
-            unset($row['id']);
-            $row['created_by'] = $actor;$row['updated_by'] = $actor;$row['created_at'] = date('Y-m-d H:i:s');$row['updated_at'] = $row['created_at'];
-            $target = $this->insertRow('offer_text_templates',$row);
-            $this->register($tenant,'text_template',$id,$target,$actor);
-            $copied++;
-        }
-        return $copied;
-    }
-
-    private function copyMail(int $actor, int $source, int $tenant): int
-    {
-        if (!$this->hasTable('tenant_mail_templates')) return 0;
-        $from = TenantMailTemplateStore::set($this->pdo,$source,true)['values'];
-        $own = TenantMailTemplateStore::set($this->pdo,$tenant,true);
-        $after = $own['values'];$added = 0;
-        foreach ($this->mailKeys() as $key) {
-            if (array_key_exists($key,$after) || !array_key_exists($key,$from) || $from[$key] === null) continue;
-            $after[$key] = $from[$key];$added++;
-        }
-        if ($added === 0) return 0;
-        $json = json_encode($after,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-        $this->pdo->prepare('INSERT INTO tenant_mail_templates(tenant_id,values_json,revision,updated_by) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE values_json=VALUES(values_json),revision=revision+1,updated_by=VALUES(updated_by),updated_at=CURRENT_TIMESTAMP(6)')
-            ->execute([$tenant,$json,$actor]);
-        $this->pdo->prepare('INSERT INTO tenant_mail_template_audit(tenant_id,actor_id,before_values,after_values) VALUES(?,?,?,?)')
-            ->execute([$tenant,$actor,json_encode($own['values'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$json]);
-        return $added;
-    }
-
-    private function copyDesign(int $actor, int $source, int $tenant, string $reason): int
-    {
-        if (!$this->hasTable('tenant_design_parameter_profiles')) return 0;
-        $from = $this->designValues($source,true);
-        $before = $this->designValues($tenant,true);
-        $after = $before;$added = 0;
-        foreach (self::DESIGN_KEYS as $key) {
-            if (array_key_exists($key,$after) && $after[$key] !== null) continue;
-            if (!array_key_exists($key,$from) || $from[$key] === null) continue;
-            $after[$key] = $from[$key];$added++;
-        }
-        if ($added === 0) return 0;
-        ksort($after);
-        $json = json_encode($after,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-        $this->pdo->prepare('INSERT INTO tenant_design_parameter_profiles(scope_id,values_json,revision) VALUES(?,?,1) ON DUPLICATE KEY UPDATE values_json=VALUES(values_json),revision=revision+1')->execute([$tenant,$json]);
-        $this->pdo->prepare('INSERT INTO tenant_design_parameter_history(scope_id,actor_id,before_values,after_values,reason) VALUES(?,?,?,?,?)')
-            ->execute([$tenant,$actor,json_encode($before,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$json,mb_substr('Startwerte: '.$reason,0,190)]);
-        return $added;
-    }
-
-    private function copyWarehouse(int $actor, int $source, int $tenant): int
+    private function copyWarehouse(int $actor, TenantBaseValues $base, int $tenant): int
     {
         if (!$this->hasTable('tenant_warehouse_catalogs')) return 0;
-        $from = $this->warehouseValues($source,true);
+        $from = $base->get('warehouse_catalog',true);
         if ($from === null) return 0;
         $before = $this->warehouseValues($tenant,true);
         $after = $before ?? ['locations_json'=>'[]','services_json'=>'[]','module_types_text'=>'','unit_options_text'=>'','storage_types_text'=>''];
@@ -238,13 +163,19 @@ final class TenantStartValues
         return $added;
     }
 
-    private function copyIntro(int $actor, int $source, int $tenant): int
+    private function copyIntro(int $actor, TenantBaseValues $base, int $tenant): int
     {
         if (!$this->hasTable('tenant_cooperation_intro_settings')) return 0;
         if ($this->introStored($tenant,true)) return 0;
-        $settings = new TenantCooperationIntroSettings($this->pdo);
-        $text = $settings->sourceTextWithin($actor,$source);
-        return $settings->copyWithin($actor,$tenant,$text) ? 1 : 0;
+        $text = $this->baseIntro($base,true);
+        if ($text === '') return 0;
+        return (new TenantCooperationIntroSettings($this->pdo))->copyWithin($actor,$tenant,$text) ? 1 : 0;
+    }
+
+    private function baseIntro(TenantBaseValues $base, bool $lock): string
+    {
+        $text = (string)(($base->get('cooperation_intro',$lock) ?? [])['template_text'] ?? '');
+        return trim($text) === '' ? '' : $text;
     }
 
     /** S2/S7: the tenant's own texts that name the legacy owner, determined live. @return list<array{area:string,item:string,url:string}> */
@@ -286,44 +217,6 @@ final class TenantStartValues
         return $value === '' || $value === '[]' || $value === '{}';
     }
 
-    /** @return list<int> */
-    private function sourceResources(int $source, string $kind): array
-    {
-        $s = $this->pdo->prepare('SELECT resource_id FROM tenant_offer_resources WHERE resource_kind=? AND owner_tenant_id=? ORDER BY resource_id');
-        $s->execute([$kind,$source]);
-        return array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));
-    }
-
-    private function sharedPdfTemplate(int $template): bool
-    {
-        if (!DatabaseSchema::hasColumn($this->pdo,'offer_templates','pdf_layout_key')) return false;
-        $s = $this->pdo->prepare('SELECT pdf_layout_key FROM offer_templates WHERE id=?');$s->execute([$template]);
-        $key = $s->fetchColumn();
-        return is_string($key) && $key !== '';
-    }
-
-    /** T2: an existing letterhead of the tenant for the shared template is kept for its own copy. */
-    private function copyLetterhead(int $tenant, int $source, int $target): void
-    {
-        if (!$this->hasTable('offer_template_letterheads')) return;
-        $s = $this->pdo->prepare('SELECT * FROM offer_template_letterheads WHERE tenant_id=? AND template_id=? FOR UPDATE');
-        $s->execute([$tenant,$source]);
-        $row = $s->fetch(PDO::FETCH_ASSOC);
-        if (!$row) return;
-        $row['template_id'] = $target;
-        // Composite key (tenant_id, template_id): no generated id, so not through insertRow().
-        $row = array_intersect_key($row,DatabaseSchema::columns($this->pdo,'offer_template_letterheads'));
-        $keys = array_keys($row);
-        $this->pdo->prepare('INSERT INTO offer_template_letterheads (`'.implode('`,`',$keys).'`) VALUES ('.implode(',',array_fill(0,count($keys),'?')).')')->execute(array_values($row));
-    }
-
-    private function granted(int $tenant, int $template, bool $lock): bool
-    {
-        $s = $this->pdo->prepare("SELECT 1 FROM tenant_offer_resource_grants WHERE resource_kind='template' AND resource_id=? AND tenant_id=?".($lock?' FOR UPDATE':''));
-        $s->execute([$template,$tenant]);
-        return (bool)$s->fetchColumn();
-    }
-
     private function copiedTarget(int $tenant, string $kind, int $source, bool $lock = true): ?int
     {
         $s = $this->pdo->prepare('SELECT target_id FROM tenant_start_value_copies WHERE tenant_id=? AND kind=? AND source_id=?'.($lock?' FOR UPDATE':''));
@@ -351,46 +244,11 @@ final class TenantStartValues
         return (int)$id;
     }
 
-    /** @return list<string> */
-    private function mailKeys(): array
-    {
-        return array_values(array_filter(array_keys(TenantMailTemplateStore::catalog()),static fn(string $key): bool => TenantMailTemplateStore::inheritable($key)));
-    }
-
     /** @return array{0:int,1:int} */
-    private function mailCounts(int $source, int $tenant, bool $lock): array
-    {
-        if (!$this->hasTable('tenant_mail_templates')) return [0,0];
-        $from = TenantMailTemplateStore::set($this->pdo,$source,$lock)['values'];
-        $own = TenantMailTemplateStore::set($this->pdo,$tenant,$lock)['values'];
-        $total = 0;$done = 0;
-        foreach ($this->mailKeys() as $key) {
-            if (!array_key_exists($key,$from) || $from[$key] === null) continue;
-            $total++;
-            if (array_key_exists($key,$own)) $done++;
-        }
-        return [$done,$total];
-    }
-
-    /** @return array{0:int,1:int} */
-    private function designCounts(int $source, int $tenant, bool $lock): array
-    {
-        if (!$this->hasTable('tenant_design_parameter_profiles')) return [0,0];
-        $from = $this->designValues($source,$lock);$own = $this->designValues($tenant,$lock);
-        $total = 0;$done = 0;
-        foreach (self::DESIGN_KEYS as $key) {
-            if (!array_key_exists($key,$from) || $from[$key] === null) continue;
-            $total++;
-            if (array_key_exists($key,$own) && $own[$key] !== null) $done++;
-        }
-        return [$done,$total];
-    }
-
-    /** @return array{0:int,1:int} */
-    private function warehouseCounts(int $source, int $tenant, bool $lock): array
+    private function warehouseCounts(TenantBaseValues $base, int $tenant, bool $lock): array
     {
         if (!$this->hasTable('tenant_warehouse_catalogs')) return [0,0];
-        $from = $this->warehouseValues($source,$lock);
+        $from = $base->get('warehouse_catalog',$lock);
         if ($from === null) return [0,0];
         $own = $this->warehouseValues($tenant,$lock) ?? [];
         $total = 0;$done = 0;
@@ -434,12 +292,6 @@ final class TenantStartValues
     private function hasTable(string $table): bool
     {
         return DatabaseSchema::tableExists($this->pdo,$table);
-    }
-
-    private function tenantName(int $tenant): string
-    {
-        $s = $this->pdo->prepare('SELECT name FROM app_tenants WHERE id=?');$s->execute([$tenant]);
-        return (string)($s->fetchColumn() ?: '');
     }
 
     private function audit(int $actor, int $tenant, string $reason, array $before, array $copied): void

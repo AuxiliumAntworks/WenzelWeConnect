@@ -79,7 +79,9 @@ async function enter(page, id, domestic, cost) {
         const c = await department(page, {inputs: {'#budgetDeptNumber': '1000', '#budgetDeptName': 'Strassenverkehre WIEN WEST', '#budgetDeptCost_center': '1000', '#budgetDeptSort': '1'}});
         await page.goto(base + '/system/settings/budget#budget-departments');
         assert.ok((await page.locator('#budget-department-' + sum).textContent()).includes('Summe'), 'Sum badge in settings');
-        assert.ok((await page.locator('#budget-department-' + a + ' td').first().textContent()).includes('Gehört zu 2000'), 'Parent shown in settings');
+        // Nutzerauftrag 25.11.2026: Sub-Abteilung eingerückt direkt unter ihrer Summe statt Hinweis „Gehört zu …“.
+        assert.ok(await page.locator('#budget-department-' + a).evaluate(el => el.classList.contains('is-sub-department') && el.previousElementSibling?.id === 'budget-department-' + sum), 'Sub row indented below sum in settings');
+        assert.ok(!(await page.locator('#budget-department-' + a + ' td').first().textContent()).includes('Gehört zu'), 'No parent hint for indented row');
         await shot(page, 'sums-settings-list-1440');
 
         await enter(page, a, '100.000', '60.000');
@@ -95,6 +97,9 @@ async function enter(page, id, domestic, cost) {
         assert.strictEqual(await domestic.count(), 3, 'Two subs plus sum row');
         assert.strictEqual((await page.locator('#budget-revenue_domestic [data-budget-region="revenue_domestic"] [data-month="year"]').textContent()).trim(), '150.000', 'Domestic sum');
         assert.strictEqual((await page.locator('#budget-result [data-budget-total="db1"] [data-month="year"]').textContent()).trim(), '45.000', 'DB 1 of the sum');
+        // Nutzerentscheidung 25.11.2026: Aufwendungen in der Ergebnistabelle und in der Sub-Liste negativ und rot.
+        assert.ok((await page.locator('#budget-result [data-budget-total="cost_total"] [data-month="year"]').textContent()).trim().startsWith('-'), 'Sum page result costs negative');
+        assert.ok(await page.locator('#budget-sub-departments td.wc-budget-negative[data-label="Aufwendungen"]').count() >= 1, 'Sub list costs negative and red');
         assert.strictEqual(await page.locator('#budget-sub-departments tbody tr').count(), 2, 'Sub list');
         assert.ok(await page.locator('.wc-page-header__back').count() === 1, 'Back action in header');
         await noHorizontalOverflow(page, 'sum page 1440');

@@ -1,0 +1,61 @@
+{
+  "topic": "intermodal-moegliche-relationen-pdf",
+  "date": "2026-11-25",
+  "request": "Im Baustein „Intermodale Zustellung“ anhaken, ob die möglichen Relationen (Katalog Einstellungen → Intermodal-Umschlagplätze) im PDF ausgegeben werden",
+  "decisions": "Alle Mandanten, alle PDF-Vorlagen; alle aktiven Katalog-Relationen in Katalog-Sortierung; Abbild beim Speichern des Bausteins (kein Live-Lesen); PDF am Ende des Bausteins, Überschrift „Mögliche Relationen“, Tabelle Relation | Abfahrten | Laufzeit (leere Spalten entfallen), Hinweis als Zeile darunter; Editor: eigene Section nach „Komplettladung-Daten“ mit Haken und Vorschau; Vorbelegung neue Bausteine an, gespeicherte ohne Wert aus – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code, Wenzel- und Mandanten-PDF über denselben Renderer",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Setzt auf das hochgeladene Paket intermodal-terminal-relationen (Migration 540 online ausgeführt, lesend geprüft) auf",
+  "migration": "keine",
+  "order": [
+    "Alle Dateien hochladen",
+    "Kontrolle: Angebot 917 (WeCombi) → Baustein „Intermodale Zustellung“: Section „Mögliche Relationen“, Haken setzen, speichern, PDF zeigt am Ende „Mögliche Relationen“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-moegliche-relationen-pdf/ (8 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_catalog_relations_pdf_test.php (neu): grün – Abbild, Haken an/aus, Bestand ohne Schlüssel aus, leere Spalten, Katalogänderung erst nach Speichern, Vorbelegung, Vorschau, ohne Migration",
+    "32 Intermodal-/Baustein-Tests: kein Unterschied zum Ausgangsstand (monolith_growth_guard dort bereits rot)",
+    "Lokale Webinstanz (Produktivschema, synthetische Daten): Speichern mit/ohne Haken, echtes mPDF-PDF mit pdftotext/Bild geprüft, Editor Desktop 1440 / Mobil 390 px ohne Überlauf"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalTerminalRelationCatalog.php",
+      "sha256": "bf194df733b9ff15fce0e2792a69982b23c680b64bf751adad1659f67964929d"
+    },
+    {
+      "path": "app/Services/IntermodalQuickEntryService.php",
+      "sha256": "26c7dfc36bc930ff700ba92de166ffc070d0ff03fddd95ba7b0c793b9ec1bb07"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "bb3d8314cbb696c95e4238e5051d3256522cbd44566be57919b7b9a30dc9e2a7"
+    },
+    {
+      "path": "app/Views/intermodal/form.php",
+      "sha256": "0f6d05d6ba5eba12f5c5d8a6803778b4bfbc5b694277be3c681e2b92c03b2d83"
+    },
+    {
+      "path": "app/Services/IntermodalRenderer.php",
+      "sha256": "af8dbd713a24d23d3483cf3f84ca9506daab32f051d43eb9e149c0cb403e2a64"
+    },
+    {
+      "path": "app/Http/Controller/OfferController.php",
+      "sha256": "ed9caac9f6583fb9ff5a960fdeb57862f99b8a390f6e9e4dacfc080140e92ab4"
+    },
+    {
+      "path": "app/Views/offers/block-edit.php",
+      "sha256": "71e4d31c758a5f754e25236dd5b58286e48e842f5d66950afa588313be3bab25"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "50866a7b3f4b4705f6cd8c9e71f4042540316db7aa7e888746b730a46cbb905f"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_catalog_relations_pdf_test.php",
+    "_manual/intermodal-moegliche-relationen-pdf.md",
+    "_manual/intermodal-moegliche-relationen-pdf-upload.json",
+    "_manual/nachweise/intermodal-moegliche-relationen-pdf-20261125/",
+    "_manual/CHANGELOG.md"
+  ]
+}

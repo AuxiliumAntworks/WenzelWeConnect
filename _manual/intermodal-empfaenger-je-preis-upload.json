@@ -1,0 +1,49 @@
+{
+  "topic": "intermodal-empfaenger-je-preis",
+  "date": "2026-11-26",
+  "request": "Intermodal-Tabelle: Paletten/Packungen/Geplante Sendungen je Zeile; KUNDE → EMPFÄNGER; Zeile über der Tabelle: Absender; Empfänger je Zeile",
+  "decisions": "Mengen und Empfänger (Freitext Name, PLZ, Ort, Land) je Preiszeile als zweite Zeile im Editor (immer sichtbar); Relationsfelder entfallen, gespeicherte Relationswerte gelten beim Lesen als Vorbelegung; 1 Preiszeile = 1 Tabellenzeile, ohne Empfänger erste Zustelladresse der Relation; Eindeutigkeit inkl. Empfänger; Spalte „Empfänger“; Zeile „ABSENDER“ mit allen unterschiedlichen Abholadressen („ · “), ohne Abholadresse keine Zeile; nur Tabellenausgabe, Detail unverändert; alle Mandanten – Nutzerantworten 26.11.2026 (Runden 6–8)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, CSS 14:05 / JS 14:02 UTC); produktiv nicht abgenommen; überlagert durch intermodal-preiskarten",
+  "basis": "Setzt auf intermodal-pdf-tabelle, -tabelle-lmt, -tabelle-gewicht auf",
+  "migration": "keine (Werte im Baustein-JSON)",
+  "order": [
+    "public/assets/admin/intermodal-relations.css und public/assets/admin/intermodal-relations.js hochladen (übrige 4 Dateien sind bereits identisch auf dem Server)",
+    "Kontrolle: Intermodal-Baustein → Preis hinzufügen → zweite Zeile Empfänger/PLZ/Ort/Land/Paletten/Packungen/Geplante Sendungen lesbar; Relation duplizieren; PDF „Tabelle“ mit Absender-Zeile und Spalte Empfänger"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-empfaenger-je-preis/ (Serverstand vor dem Zwischen-Upload, SHA256SUMS)",
+  "tests": [
+    "intermodal_relation_extension_test.php (Empfänger/Mengen je Preis, Vorbelegung aus Relation, altes Formular, Eindeutigkeit, Fallback Zustelladresse, Absender einzeln/mehrfach/keiner): grün",
+    "weitere 7 Intermodal-PHP-Tests grün",
+    "intermodal_catalog_pdf_variant_browser_test.js (Hinzufügen, Fokus, Länderauswahl, Labels, Entfernen beider Zeilen, Überlauf 1440/1024/390, Speichern): grün",
+    "alle 8 Intermodal-Browsertests grün (duplicate: Label-Korrektur für Länderfeld)",
+    "Editor und PDF visuell geprüft (Nachweise intermodal-pdf-tabelle-20261126)"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "a30db5ede6ecf47b06d1849adedda79076552295046d0902631b2491fcd9c724"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "3660277508058ff1f5e4c8759b69da8b6c9fd4a560e47709133c6e65ed4d7bc8"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "60580fe73bb09c30812193d3aab1406853743643b6f1566479e4c10603a3271a"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "8141f202df28a98239343f81e28064573f01a8c6ed440d65f25ebcd8edc80e4e"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "e04f78c356ba1241f8caeed962d90732d107241fb86cd995034caf66c8b215b0"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "2e0e2f0bd2970777154053967efd384ad4690f1b7edd4e59b8c75c10187ccd13"
+    }
+  ]
+}

@@ -1,0 +1,555 @@
+== account_links_routes_test.php rc=0
+== address_map_captured_pdf_test.php rc=0
+== address_map_snapshot_test.php rc=255
+Stack trace:
+#0  Mpdf\Fonts\FontFileFinder->findFontFile('Montserrat-Regu...')
+#1  Mpdf\Mpdf->AddFont('montserrat', '')
+#2  Mpdf\Mpdf->SetFont('montserrat')
+#3  Mpdf\Mpdf->SetDefaultFont('montserrat')
+#4  Mpdf\Mpdf->__construct(Array)
+#5 {main}
+  thrown in  on line 33
+== address_map_pdf_test.php rc=0
+== address_map_test.php rc=0
+== admin_html_utf8_test.php rc=0
+== address_map_update_test.php rc=0
+== ai_request_log_controller_test.php rc=0
+== ai_settings_page_test.php rc=0
+== audit_sensitive_params_test.php rc=0
+== authenticity_controller_test.php rc=0
+== backup_history_test.php rc=0
+== backup_settings_test.php rc=255
+#1 {main}
+  thrown in  on line 10
+
+Fatal error: Uncaught RuntimeException: Backup-Einstellungsintegration fehlt: '/system/settings/backups', 'Backups' in 
+Stack trace:
+#0  {closure:
+#1 {main}
+  thrown in  on line 10
+== backup_report_integration_test.php rc=0
+== commercial_status_analysis_test.php rc=0
+== contact_department_assignments_test.php rc=0
+== contact_responsibility_matrix_test.php rc=0
+== contact_signature_routes_test.php rc=0
+== cooperation_edit_controller_test.php rc=0
+== cooperation_mail_controller_test.php rc=255
+
+Fatal error: Uncaught Error: Call to undefined method App\Core\Database::optionalPdo() in 
+Stack trace:
+#0  App\Tenancy\TenantCustomerDocumentMode::binding()
+#1  App\Tenancy\TenantCustomerDocumentMode::selected()
+#2  require('
+#3 {main}
+  thrown in  on line 21
+== customer_actions_new_structure_test.php rc=0
+== customer_activity_notification_tenant_test.php rc=0
+== customer_address_edit_new_structure_test.php rc=0
+== customer_address_translogica_view_test.php rc=0
+== customer_address_delete_test.php rc=0
+== customer_contact_address_book_sync_test.php rc=1
+Missing address book sync structure: $mode==='renew'||$mode==='contacts'
+== customer_contact_create_button_test.php rc=0
+== customer_contact_introduction_new_structure_test.php rc=0
+== customer_creation_log_test.php rc=0
+== customer_creation_identity_test.php rc=0
+== customer_document_tool_test.php rc=1
+Missing static document font: Montserrat-Regular.ttf
+== customer_form_new_structure_test.php rc=1
+GET-Route für Kundenanlage fehlt.
+== customer_form_price_list_load_items_test.php rc=0
+== customer_internal_note_permission_test.php rc=0
+== customer_list_address_filters_test.php rc=0
+== customer_lead_responsible_filter_test.php rc=0
+== customer_lookup_new_structure_test.php rc=0
+== customer_offer_analysis_test.php rc=0
+== customer_logo_new_structure_test.php rc=0
+== customer_presentation_recipient_test.php rc=255
+#1 {main}
+  thrown in  on line 11
+
+Fatal error: Uncaught RuntimeException: Empty selection must differ from company recipient 0 in 
+Stack trace:
+#0  {closure: 'Empty selection...')
+#1 {main}
+  thrown in  on line 11
+== customer_original_routes_test.php rc=0
+== customer_show_new_structure_test.php rc=1
+Deklarative Kundendetailroute fehlt.
+== customer_portal_test.php rc=0
+== customer_reconciliation_queue_test.php rc=0
+== customer_tenant_leads_view_test.php rc=0
+== customer_types_test.php rc=0
+== customer_unlinked_deactivation_test.php rc=0
+== department_area_lead_test.php rc=0
+== design_tag_picker_test.php rc=0
+== department_responsibility_test.php rc=0
+== device_registration_request_routes_test.php rc=0
+== department_lead_constraint_names_test.php rc=0
+== document_order_recipient_test.php rc=255
+  thrown in  on line 47
+
+Fatal error: Uncaught ArgumentCountError: Too few arguments to function App\Services\TransportOrderService::notify(), 3 passed and exactly 4 expected in 
+Stack trace:
+#0 [internal function]: App\Services\TransportOrderService->notify(Object(PDO@anonymous), Array, Array)
+#1  ReflectionMethod->invoke(Object(App\Services\TransportOrderService), Object(PDO@anonymous), Array, Array)
+#2 {main}
+  thrown in  on line 47
+== design_button_settings_test.php rc=0
+== editor_variable_catalog_test.php rc=0
+== european_holiday_cron_test.php rc=0
+== european_holidays_new_structure_test.php rc=0
+== excel_compare_routes_test.php rc=0
+== file_picker_standard_test.php rc=0
+== favicon_route_test.php rc=0
+== european_holiday_verification_test.php rc=0
+== foreign_key_integrity_test.php rc=0
+== freight_converter_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 14
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] Connection refused in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 14
+== freight_converter_access_test.php rc=0
+== freight_matrix_destination_country_test.php rc=0
+== freight_matrix_format_service_test.php rc=0
+== freight_matrix_ibc_free_destinations_test.php rc=0
+== freight_matrix_ibc_tiers_test.php rc=0
+== freight_matrix_monolith_extraction_test.php rc=0
+== freight_matrix_zone_block_import_test.php rc=0
+== fuel_surcharge_block_only_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 26
+
+Fatal error: Uncaught RuntimeException: block-only fuel surcharge behavior missing: Baustein pflegen in 
+Stack trace:
+#0 {main}
+  thrown in  on line 26
+== global_variables_tenant_catalog_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 28
+
+Fatal error: Uncaught RuntimeException: Catalog must describe a supported mail variable: name in 
+Stack trace:
+#0 {main}
+  thrown in  on line 28
+== freight_zone_label_service_test.php rc=0
+== intermodal_controller_structure_test.php rc=0
+== input_limit_guard_test.php rc=0
+== improvement_suggestion_tenant_access_test.php rc=0
+== intermodal_fixed_connections_test.php rc=0
+== internal_transport_request_controller_test.php rc=255
+#1 {main}
+  thrown in  on line 70
+
+Fatal error: Uncaught RuntimeException: Permission enforced in 
+Stack trace:
+#0  internalCheck(false, 'Permission enfo...')
+#1 {main}
+  thrown in  on line 70
+== lead_calendar_data_services_test.php rc=0
+== internal_transport_request_test.php rc=0
+== lead_address_map_test.php rc=0
+== lead_address_options_service_test.php rc=0
+== lead_calendar_sync_services_test.php rc=0
+== lead_calendar_description_test.php rc=0
+== lead_document_eml_upload_test.php rc=0
+== lead_calendar_integrations_new_structure_test.php rc=0
+== lead_create_input_integrity_test.php rc=0
+== lead_email_import_new_structure_test.php rc=0
+== lead_customer_address_selection_test.php rc=0
+== lead_document_open_inline_test.php rc=0
+== lead_foundation_service_test.php rc=0
+== lead_additional_calendar_oauth_test.php rc=0
+== lead_document_storage_service_test.php rc=0
+== lead_entry_permission_test.php rc=0
+== lead_calendar_actions_new_structure_test.php rc=0
+== lead_internal_mail_new_structure_test.php rc=0
+== lead_external_mail_new_structure_test.php rc=0
+== lead_calendar_navigation_test.php rc=0
+== lead_history_editor_test.php rc=1
+Das geänderte Lead-JavaScript benötigt eine neue Cache-Version.
+Die geänderte Editor-Initialisierung benötigt eine neue Cache-Version.
+== lead_html_content_display_test.php rc=0
+== lead_list_period_separation_test.php rc=0
+== lead_link_search_new_structure_test.php rc=0
+== lead_detail_header_test.php rc=0
+== lead_introduction_test.php rc=255
+#1 {main}
+  thrown in  on line 22
+
+Fatal error: Uncaught Error: Class "App\Services\BudgetAccess" not found in 
+Stack trace:
+#0  App\Admin\NavigationCatalog::groups(Array)
+#1 {main}
+  thrown in  on line 22
+== lead_mail_rendered_editorjs_regression_test.php rc=0
+== lead_mail_import_service_test.php rc=0
+== lead_documents_new_structure_test.php rc=0
+== lead_newsletter_aux_forms_test.php rc=0
+== lead_mail_accounts_new_structure_test.php rc=0
+== lead_followup_parent_completion_test.php rc=0
+== lead_microsoft_oauth_new_structure_test.php rc=0
+== lead_notification_customer_isolation_test.php rc=0
+== lead_imported_mail_test.php rc=0
+== lead_pdf_service_test.php rc=0
+== lead_newsletter_forms_test.php rc=0
+== lead_list_period_grouping_test.php rc=0
+== lead_pdf_filename_test.php rc=0
+== lead_sales_potential_test.php rc=0
+== lead_pdf_address_maps_test.php rc=0
+== lead_mail_offer_reference_test.php rc=0
+== lead_report_options_test.php rc=0
+== lead_pdf_teams_link_test.php rc=0
+== lead_navigation_context_test.php rc=0
+== lead_statistics_test.php rc=0
+== lead_shared_calendar_oauth_test.php rc=0
+== lead_notification_digest_test.php rc=0
+== lead_pdf_potential_test.php rc=0
+== lead_tender_link_test.php rc=0
+== list_search_accordion_test.php rc=0
+== lead_responsible_notification_editorjs_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 20
+
+Fatal error: Uncaught RuntimeException: Lead notification normalization missing: \App\Services\MailEditorService::plain($subjectTemplate) in 
+Stack trace:
+#0 {main}
+  thrown in  on line 20
+== m365_connection_services_test.php rc=0
+== lead_status_form_test.php rc=0
+== mail_account_http_access_test.php rc=0
+== load_equipment_catalog_test.php rc=0
+== mail_logo_asset_test.php rc=0
+== mail_offer_workflow_test.php rc=0
+== mail_company_variables_test.php rc=255
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: cooperation_mail_body offers {company.name} Expected true; got false in 
+Stack trace:
+#0  mailSame(true, false, 'cooperation_mai...')
+#1  mailCheck(false, 'cooperation_mai...')
+#2 {main}
+  thrown in  on line 17
+== mail_settings_permission_test.php rc=0
+== mail_log_controller_test.php rc=0
+== mail_template_services_test.php rc=0
+== mail_outer_background_test.php rc=0
+== mautrechner_removed_test.php rc=0
+== monthly_vat_check_actions_new_structure_test.php rc=0
+== monthly_vat_cancel_test.php rc=0
+== monolith_growth_guard_test.php rc=1
+Status-/Sperrdienste benötigen explizite Daten, Benutzer und PDO-Verbindung.
+== newsletter_system_test.php rc=0
+== news_structure_test.php rc=0
+== monthly_vat_progress_permission_test.php rc=0
+== oauth_login_page_test.php rc=0
+== newsletter_presentation_queue_test.php rc=255
+#1 {main}
+  thrown in  on line 55
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] Connection refused in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 55
+== offer_acceptance_pdf_notification_test.php rc=0
+== newsletter_attachment_categories_test.php rc=0
+== newsletter_template_categories_test.php rc=255
+#1 {main}
+  thrown in  on line 21
+
+Fatal error: Uncaught RuntimeException: Kategorielogik im NewsletterService fehlt: AND category=:category in 
+Stack trace:
+#0  {closure: 'Kategorielogik ...')
+#1 {main}
+  thrown in  on line 21
+== newsletter_system_recipient_picker_test.php rc=0
+== offer_acceptance_mail_heading_test.php rc=0
+== offer_address_ai_routes_test.php rc=0
+== offer_approval_controller_test.php rc=0
+== offer_block_group_settings_new_structure_test.php rc=0
+== offer_comment_storage_test.php rc=0
+== offer_comment_read_test.php rc=0
+== offer_comment_actions_test.php rc=0
+== offer_comment_renderer_test.php rc=0
+== offer_contact_block_service_test.php rc=0
+== offer_contact_defaults_assignment_test.php rc=0
+== offer_contact_pdf_defaults_pdf_test.php rc=255
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2  require('
+#3  require('
+#4 {main}
+  thrown in  on line 25
+== offer_contact_function_contact_block_pdf_test.php rc=0
+== offer_contact_function_pdf_test.php rc=0
+== offer_contact_renderer_test.php rc=0
+== offer_contact_pdf_controls_test.php rc=0
+== offer_contact_pdf_priority_test.php rc=0
+== offer_contact_pdf_defaults_test.php rc=0
+== offer_contact_pdf_selection_test.php rc=0
+== offer_contact_role_area_service_test.php rc=0
+== offer_contact_sales_area_test.php rc=0
+== offer_contact_structure_test.php rc=0
+== offer_daily_price_contact_rules_test.php rc=0
+== offer_destination_renderer_test.php rc=0
+== offer_default_sales_backfill_test.php rc=0
+== offer_documents_new_structure_test.php rc=0
+== offer_destination_service_test.php rc=0
+== offer_freight_bulkiness_table_pdf_test.php rc=0
+== offer_freight_import_price_basis_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_new_structure_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 49
+
+Fatal error: Uncaught RuntimeException: matrix basis must be editable without a matrix name and expose the freight type in 
+Stack trace:
+#0 {main}
+  thrown in  on line 49
+== offer_freight_snapshot_recovery_page_test.php rc=0
+== offer_freight_tour_test.php rc=0
+== offer_logistics_reuse_test.php rc=0
+== offer_loading_ai_routes_test.php rc=0
+== offer_mail_delivery_workflow_test.php rc=0
+== offer_operational_data_test.php rc=0
+== offer_pdf_template_routes_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught RuntimeException: Admin route registered on signature surface in 
+Stack trace:
+#0 {main}
+  thrown in  on line 13
+== offer_portal_action_service_test.php rc=0
+== offer_price_adjustments_settings_new_structure_test.php rc=0
+== offer_portal_shared_mailbox_notification_test.php rc=0
+== offer_public_download_service_test.php rc=0
+== offer_reminder_processor_service_test.php rc=0
+== offer_remaining_direct_routes_test.php rc=0
+== offer_rejection_settings_test.php rc=0
+== offer_reminder_rules_service_test.php rc=0
+== offer_sent_lead_adapters_test.php rc=0
+== offer_sales_potential_locked_test.php rc=0
+== offer_service_parameter_texts_test.php rc=0
+== offer_services_settings_new_structure_test.php rc=1
+Bausteine filtern Leistungen nicht nach Typkategorie.
+== offer_settings_new_structure_test.php rc=0
+== offer_stale_daily_price_service_test.php rc=0
+== offer_spot_dispatcher_service_test.php rc=0
+== offer_svs_insurance_settings_new_structure_test.php rc=0
+== offer_structure_hierarchical_numbering_test.php rc=0
+== offer_tariff_countries_settings_new_structure_test.php rc=0
+== offer_text_template_controller_test.php rc=0
+== offer_type_comparison_test.php rc=0
+== offer_type_details_test.php rc=0
+== offer_visible_number_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 9
+
+Fatal error: Uncaught RuntimeException: Wrong offer context 486 in 
+Stack trace:
+#0 {main}
+  thrown in  on line 9
+== offer_trash_storage_test.php rc=0
+== offer_type_statistics_test.php rc=0
+== offer_type_excel_export_test.php rc=0
+== page_header_kicker_test.php rc=0
+== page_start_view_contract_test.php rc=0
+== price_request_conversation_controller_test.php rc=0
+== portal_assets_notification_service_test.php rc=0
+== public_offer_assets_new_structure_test.php rc=0
+== public_request_mail_delivery_test.php rc=0
+== public_request_driver_photos_test.php rc=0
+== portal_download_http_test.php rc=0
+== price_request_conversation_notification_test.php rc=0
+== recent_navigation_test.php rc=0
+== price_request_permission_test.php rc=0
+== router_declarative_permissions_test.php rc=1
+GET /system/login/device-request must not be declared public
+== public_request_recipient_settings_test.php rc=255
+Fatal error: Uncaught Error: RecipientStatement object is uninitialized in 
+Stack trace:
+#0  PDOStatement->fetch(2)
+#1  App\Services\TenantMailTemplateStore::binding(Object(RecipientPdo))
+#2  App\Services\TenantMailTemplateStore::active(Object(RecipientPdo))
+#3  App\Http\Controller\MailTemplateSettingsController->index()
+#4 {main}
+  thrown in  on line 33
+== sales_assignment_user_settings_test.php rc=0
+== recent_navigation_controller_test.php rc=0
+== revenue_module_decomposition_test.php rc=0
+== sea_freight_settings_test.php rc=0
+== settings_navigation_test.php rc=0
+== sales_assignment_views_structure_test.php rc=255
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: Assignment inputs must respect prepared permission: offers/form.php Expected true; got false in 
+Stack trace:
+#0  mailSame(true, false, 'Assignment inpu...')
+#1  mailCheck(false, 'Assignment inpu...')
+#2 {main}
+  thrown in  on line 17
+== shippingnet_address_architecture_test.php rc=0
+== settings_tenant_navigation_test.php rc=0
+== security_headers_test.php rc=0
+== shippingnet_address_import_test.php rc=0
+== shippingnet_address_missing_test.php rc=0
+== signature_contact_test.php rc=255
+#1 {main}
+  thrown in  on line 11
+
+Fatal error: Uncaught RuntimeException: Signature host exposes only its dedicated GET routes in 
+Stack trace:
+#0  signatureCheck(false, 'Signature host ...')
+#1 {main}
+  thrown in  on line 11
+== shippingnet_decision_controller_test.php rc=0
+== shippingnet_main_branch_test.php rc=0
+== system_compatibility_check_test.php rc=0
+== submenu_navigation_test.php rc=0
+== tenant_base_catalog_test.php rc=0
+== system_error_notification_test.php rc=0
+== system_cron_key_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 37
+
+Fatal error: Uncaught RuntimeException: System-Cron-Invariante fehlt: /system/system/cron-jobs in 
+Stack trace:
+#0 {main}
+  thrown in  on line 37
+== system_url_test.php rc=0
+== tenant_area_boundary_test.php rc=255
+#1 {main}
+  thrown in  on line 10
+
+Fatal error: Uncaught RuntimeException: News reading must be reachable in every tenant: /system/news in 
+Stack trace:
+#0  boundaryCheck(false, 'News reading mu...')
+#1 {main}
+  thrown in  on line 10
+== tenant_backend_design_test.php rc=0
+== tenant_m365_routes_test.php rc=0
+== tenant_lead_detail_view_test.php rc=0
+== tenant_name_variable_test.php rc=0
+== tenant_lead_list_view_test.php rc=0
+== tenant_offer_address_map_controller_test.php rc=0
+== tenant_offer_approval_read_controller_test.php rc=255
+#1 {main}
+  thrown in  on line 626
+
+Fatal error: Uncaught Error: Class "App\Tenancy\TenantCustomerDocumentMode" not found in 
+Stack trace:
+#0  require()
+#1 {main}
+  thrown in  on line 626
+== tenant_offer_contact_asset_route_test.php rc=0
+== tenant_offer_c2d1_links_test.php rc=0
+== tenant_offer_cooperation_routes_test.php rc=0
+== tenant_offer_customer_document_route_test.php rc=0
+== tenant_offer_lead_document_controller_test.php rc=0
+== tenant_offer_detail_action_routes_test.php rc=0
+== tenant_offer_lead_document_route_test.php rc=0
+== tenant_offer_mail_controller_test.php rc=0
+== tenant_offer_pdf_contact_group_parity_test.php rc=255
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2 {main}
+  thrown in  on line 25
+== tenant_offer_related_document_delete_route_test.php rc=0
+== tenant_offer_related_document_delete_controller_test.php rc=0
+== tenant_offer_removal_controller_test.php rc=0
+== tenant_offer_source_mail_route_test.php rc=0
+== tenant_offer_source_mail_import_controller_test.php rc=0
+== tenant_offer_source_mail_view_test.php rc=255
+
+Fatal error: Uncaught RuntimeException: PHP Warning:  include(/app/Views/mail/lead-inbox.php): Failed to open stream: No such file or directory in  on line 32
+PHP Warning:  include(): Failed opening '/app/Views/mail/lead-inbox.php' for inclusion (include_path='.:/opt/homebrew/Cellar/php/8.5.12_1/share/php/pear') in  on line 32
+ in 
+Stack trace:
+#0  {closure:
+#1 {main}
+  thrown in  on line 3
+== tenant_tender_note_context_test.php rc=0
+== tenant_route_policy_test.php rc=0
+== tender_categories_test.php rc=0
+== tender_list_sorting_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 62
+
+Fatal error: Uncaught RuntimeException: Sortieroberfläche der Ausschreibungsliste unvollständig: >AD< in 
+Stack trace:
+#0 {main}
+  thrown in  on line 62
+== tender_category_settings_test.php rc=0
+== tender_notes_test.php rc=0
+== tender_document_upload_test.php rc=0
+== tender_status_form_consistency_test.php rc=0
+== tender_portal_test.php rc=0
+== trailer_tool_routes_test.php rc=0
+== tender_trash_routes_test.php rc=0
+== transport_default_trailer_test.php rc=0
+== transport_price_lead_summary_test.php rc=0
+== transport_order_dates_test.php rc=255
+  thrown in  on line 18
+
+Fatal error: Uncaught RuntimeException: Missing local marker in 
+Stack trace:
+#0  transportCheck(false, 'Missing local m...')
+#1  transportPdo()
+#2 {main}
+  thrown in  on line 18
+== user_microsoft_assignment_test.php rc=0
+== user_list_tenant_filter_test.php rc=0
+== user_notification_preferences_test.php rc=0
+== user_notification_delivery_test.php rc=0
+== user_phone_variables_test.php rc=255
+#1 {main}
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: Newsletter landline alias Expected "+43 <123>"; got null in 
+Stack trace:
+#0  mailSame('+43 <123>', NULL, 'Newsletter land...')
+#1 {main}
+  thrown in  on line 17
+== wemail_assignment_contact_test.php rc=0
+== user_offer_pdf_preference_test.php rc=0
+== wemail_surface_test.php rc=1
+Missing WeMail surface invariant: ['/mail', 'WeMail', 'mail']
+== warehouse_delivery_hours_test.php rc=0
+== workspace_controller_test.php rc=0
+== wemail_assignment_selection_test.php rc=255
+  thrown in  on line 5
+
+Fatal error: Uncaught Error: Call to undefined function page_back_action() in 
+Stack trace:
+#0  require()
+#1  App\Views\ViewRenderer->render('mail/assign', Array)
+#2 {main}
+  thrown in  on line 5
+== wemail_views_service_test.php rc=0

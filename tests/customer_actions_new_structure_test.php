@@ -24,7 +24,7 @@ $actions = [
     '/system/customers/price-lists/configure-access' => 'configureFormPriceList',
 ];
 foreach ($actions as $path => $method) {
-    $assert(str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit');") || str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit', true);"), 'Deklarative POST-Route fehlt: '.$path);
+    $assert(str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit');") || str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit', true);") || str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit', tenantReady: true);"), 'Deklarative POST-Route fehlt: '.$path);
     $assert(str_contains($controller, 'public function '.$method.'(): void'), 'Controller-Methode fehlt: '.$method);
     $assert(in_array($method, ['generateRequestAccess','updateRequestAccess'], true) ? str_contains($controller, 'CustomerAccessConfigurationService') : ($method === 'checkVat' ? str_contains($controller, 'CustomerVatCheckService::check') : ($method === 'saveDefaultOfferContacts' ? str_contains($controller, 'CustomerOfferContactService') : str_contains($service, 'public function '.$method.'(): void'))), 'Service-Methode fehlt: '.$method);
     $assert(!str_contains($legacy, "if (\$path === '".$path."')"), 'Legacy-Aktionsblock ist noch vorhanden: '.$path);

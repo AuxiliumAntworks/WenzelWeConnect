@@ -105,7 +105,21 @@ final class CustomerFormService
             if (array_key_exists('payment_discount_tiers', $recovery) && is_array($recovery['payment_discount_tiers'])) { $paymentDiscountTiers = $recovery['payment_discount_tiers']; }
         }
     }
+    // Translogica-Sperre (Nutzerentscheidung 20.11.2026): Bei verknüpften Unternehmen bleiben Name, Name 2, Straße, PLZ, Ort,
+    // Land sowie Zahlungsziel/Skonto des Mandanten mit TL-Nummer serverseitig unverändert, auch bei manipulierten Anfragen.
+    $tlLock = $id > 0 ? TranslogicaFieldLock::forCustomer($pdo, $id) : ['linked' => false, 'tenants' => []];
+    $tlPaymentTenant = $paymentContext['tenant'] ?? $tenantContext['tenant'] ?? null;
+    if ($tlPaymentTenant === null && $tlLock['tenants'] !== []) { try { $tlPaymentTenant = $paymentStore->legacyTenant(); } catch (Throwable $e) { $tlPaymentTenant = null; } }
+    $tlPaymentLocked = TranslogicaFieldLock::paymentLocked($tlLock, $tlPaymentTenant === null ? null : (int)$tlPaymentTenant);
     if ($method==='POST') {
+        if ($tlLock['linked']) {
+            foreach (TranslogicaFieldLock::CUSTOMER_FIELDS as $tlLockedField) $input[$tlLockedField] = (string)($customer[$tlLockedField] ?? '');
+        }
+        if ($tlPaymentLocked) {
+            $input['payment_terms_days'] = ($customer['payment_terms_days'] ?? null) === null ? '' : (string)$customer['payment_terms_days'];
+            $input['payment_discount_days'] = array_map(static fn(array $tier): string => (string)$tier['days'], $paymentDiscountTiers);
+            $input['payment_discount_percent'] = array_map(static fn(array $tier): string => (string)$tier['discount_percent'], $paymentDiscountTiers);
+        }
         // Normalize the selection before any validation recovery so all error paths retain it.
         if (($input['invoice_cycle_mode'] ?? null) === 'order') $input['invoice_cycle'] = 'pro Auftrag';
         $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($input['default_loading_schedule'] ?? []);
@@ -196,6 +210,12 @@ final class CustomerFormService
             }
         }
         $customerData += $deliveryPreferenceData + $bookingLinkData;
+        // Translogica-Sperre: gespeicherte Werte unverändert übernehmen (auch leer/NULL), siehe oben.
+        if ($tlLock['linked']) {
+            foreach (TranslogicaFieldLock::CUSTOMER_FIELDS as $tlLockedField) {
+                if (array_key_exists($tlLockedField, $customer)) $customerData[$tlLockedField] = $customer[$tlLockedField];
+            }
+        }
         // Kennzeichen „Hauptadresse ist Rechnungsadresse“ (Nutzerentscheidung 19.11.2026, Migration 527).
         if (isset($cols['is_billing']) && array_key_exists('is_billing_form', $input)) {
             $customerData['is_billing'] = !empty($input['is_billing']) ? 1 : 0;
@@ -298,7 +318,10 @@ final class CustomerFormService
         $removeLogo = !empty($input['remove_customer_logo']);
         if ($uploadedLogo !== null && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = $uploadedLogo; }
         elseif ($removeLogo && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = null; }
-        $parentValidationError = \App\Services\CustomerHierarchyService::parentError($pdo, $id, (int)($customerData['parent_customer_id'] ?? 0));
+        // Virtuelle Holding ist immer Konzernspitze: nur als Muttergesellschaft wählbar, selbst ohne Muttergesellschaft (Nutzerentscheidung 26.11.2026).
+        $parentValidationError = ($customerData['customer_type_code'] ?? null) === 'virtual_holding' && (int)($customerData['parent_customer_id'] ?? 0) > 0
+            ? 'Eine Virtuelle Holding kann keine Muttergesellschaft haben. Bitte die Zuordnung zur übergeordneten Gesellschaft entfernen.'
+            : \App\Services\CustomerHierarchyService::parentError($pdo, $id, (int)($customerData['parent_customer_id'] ?? 0));
         if ($parentValidationError !== null) {
             $state['customer_upload_error'] = $parentValidationError;
             return ['redirect'=>$id ? '/system/customers/edit?id='.$id.'&error=company-relationship' : '/system/customers/create?error=company-relationship'];

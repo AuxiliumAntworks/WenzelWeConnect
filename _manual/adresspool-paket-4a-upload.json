@@ -1,0 +1,101 @@
+{
+  "topic": "adresspool-paket-4a",
+  "date": "2026-11-23",
+  "status": "hochgeladen (Server-Hash = lokal, geprüft 23.11.2026), Migration 534 angewendet (Schalter = 0); 826 UIDs in VIES-Warteschlange eingereiht. Mehrere Dateien mit Paket 4b weiterentwickelt (dort geführt). Nicht produktiv abgenommen; Neuanlage nicht eingeschaltet",
+  "request": "Adresspool Paket 4a: Neuanlage von Unternehmen aus dem Pool, Kennzeichen „Prüfung erforderlich“/„Abgleich offen“, Sperre für neue Angebote, „Prüfung abgeschlossen“ (Entscheidungen 2, 3, 8, 13, 14, 19, 20, 22, P4-1 bis P4-6 vom 21./23.11.2026)",
+  "tenant_scope": "alle Mandanten; Mandantenbeziehung je Quellmandant der Pooladressen plus Bestandsmandant (wie Anlage im Formular); Zahlung je Mandant aus TL",
+  "upload_files": [
+    {
+      "path": "_database/migrations/534_customer_source_creation.sql",
+      "sha256": "e660fdc487d869ccb5e807befa380139a891991df5baaa4990a13df693502fff"
+    },
+    {
+      "path": "app/Services/CustomerSourceCreation.php",
+      "sha256": "99deb1958bff001cb400d83b025b7d6592c7e6699465e638096bc74dc7c367a2"
+    },
+    {
+      "path": "app/Services/CustomerSourceReview.php",
+      "sha256": "bf1135b2d466e4cb1bf12e3237464b33fd19013f377aae4b2600f81a3dde3f44"
+    },
+    {
+      "path": "app/Services/CustomerSourcePool.php",
+      "sha256": "2f443891c9dc3473b66d45281d3b2c0ef2653b18f0da90dcf1f6f33400b439df"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "9222d102e7256e32f9a1c755395f774f4e2ecd16399d5932ab3879b509607220"
+    },
+    {
+      "path": "app/Services/OfferFormSaveService.php",
+      "sha256": "1a409c50c8deca697092feb0d7502601a0ecd09db9144ac19cdcefb39a359009"
+    },
+    {
+      "path": "app/Services/OfferLookupService.php",
+      "sha256": "ce3637c332274bda477fc449d467d0a5e3fc99d5b0898badbb50ec3db49990c8"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferLookupController.php",
+      "sha256": "537143a2c98f6e9f713dbf94a3c3b36687dd3d94997e6e677f93f8ba28b84e48"
+    },
+    {
+      "path": "app/Http/Controller/CustomerSourceController.php",
+      "sha256": "ab2d3540ad600efc61c1b3dadddd067386b6cd618e7e7b258df6f3258337bf57"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "cd94118678c9231f9d9483b9474fca88f1e94f623e4ffe0afe4b6bc26561e30b"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "64bc6de63c4bda3e76cd69a7c57d0deae7bebb6c31106558b45dfdcd003c7b0f"
+    },
+    {
+      "path": "app/Views/customers/source-review.php",
+      "sha256": "39050ae99937c3453dd6d48ff65fc2f79d18a357d42dad26b99604d83181dd9d"
+    },
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "b5db2efd9235406db12a2d9c0a59ed7ed19d802244560026db826b50850b62e2"
+    },
+    {
+      "path": "public/assets/admin/offer-create-livesearch.js",
+      "sha256": "dea3736306ebc052ad13464eddff7e66d4ad2490f76eaf7c29655a796c64dc49"
+    },
+    {
+      "path": "public/assets/admin/customer-source-pool.css",
+      "sha256": "bdde3c828962ff96838359f7026b410e3065b3cd63d58e2d519ecb43dff040c4"
+    },
+    {
+      "path": "tests/customer_source_creation_mariadb_test.php",
+      "sha256": "0ef39f1b0978e79d1814e4c50b2653cc5e820c41947be19251afac35b9d8b331"
+    }
+  ],
+  "migration": "_database/migrations/534_customer_source_creation.sql (einzeln ausführen, nicht migrate.php migrate; additiv: 5 leere Spalten an customers, Einstellung customer_source_create_enabled = 0)",
+  "env": "keine",
+  "order": [
+    "Migration 534 einzeln ausführen",
+    "alle 16 Dateien hochladen (11 geänderte = Serverstand per Hash 23.11.2026)",
+    "Neuanlage bleibt aus; der Worker reiht fehlende UIDs (lesend 827) in die VIES-Warteschlange ein (15 je Minute, mit bestehenden 502 offenen ca. 1,5 h)",
+    "danach erstellt der Agent die vollständige Vorschau neu; Stichprobenprüfung durch den Nutzer",
+    "Einschalten per eigener kleiner Migration (customer_source_create_enabled = 1) nach Freigabe; dann 25 Unternehmen je Minute"
+  ],
+  "preview": "../WeConnect-Vorschau/adresspool-neuanlage-vorschau-20261123.csv (außerhalb des Projektordners; echte Daten lesend 23.11.2026, lokal mit dem Planungscode berechnet, Wegwerf-DB gelöscht): 710 anlegbar (416 VIES-Hauptadresse, 181 ohne UID, 112 UID ungültig, 1 ohne VIES-Adresse), 827 warten auf VIES, 536 mit Zahlungsziel aus TL",
+  "tests": [
+    "tests/customer_source_creation_mariadb_test.php (neu)",
+    "tests/customer_source_pool_mariadb_test.php",
+    "tests/customer_source_links_mariadb_test.php",
+    "tests/customer_source_shippingnet_mariadb_test.php",
+    "tests/offer_creation_template_writer_mariadb_test.php (Angebotsspeicherweg, isolierte Instanz)",
+    "tests/tenant_route_policy_test.php (isolierte MariaDB)",
+    "55 weitere betroffene Tests: unverändert grün bzw. im Ausgangsstand mit gleicher Meldung rot (Vergleich mit unverändertem Projektstand)",
+    "composer check"
+  ],
+  "visual_check": "Hinweis „Prüfung erforderlich“/„Abgleich offen“ mit echter Ansicht und Projekt-CSS 1440/390 px: kein Überlauf, Button 44 px (Nachweise _manual/nachweise/adresspool-paket-4a-20261123/). Nicht visuell geprüft: Feldfehler und Kennzeichen im Angebotsformular (nur Server-/Renderlogik getestet), vollständige Seiten im echten Layout, Zielsystem",
+  "backup": "../WeConnect-Sicherungen/20261123-adresspool-paket-4a/ (11 Dateien = Serverstand, SHA256SUMS, README.md)",
+  "open": [
+    "Paket 4b: Hinweiskarten „Hauptadresse weicht von Translogica/VIES ab“ und Filter in der Kundenliste (Designfreigabe Filter offen)",
+    "Feldfehler im Angebotsformular nach Upload im Zielsystem prüfen",
+    "Einschalt-Migration nach Vorschau-Freigabe"
+  ],
+  "status_vorher": "bereitgestellt im Projektordner, lokal geprüft; nicht hochgeladen, nicht produktiv geprüft. Neuanlage nach Upload ausgeschaltet (P4-3)"
+}

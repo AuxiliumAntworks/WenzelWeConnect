@@ -51,7 +51,7 @@ trCheck(!isset($row['payload']['differences']['street']) && !isset($row['payload
 $tlContact = ['address_id' => '48FE5D02-A007-46F9-AF2C-E38B83410E59', 'first_name' => 'Yusuf', 'last_name' => 'Muster', 'email' => 'y.muster@example.test', 'phone' => '', 'mobile' => '', 'responsible_for' => 'Projektentwicklung'];
 $planWithContact = C::plan([$address([])], [$tlContact], $tenants);
 $row = C::compare($planWithContact, $state($customer, ['contacts' => [5732 => [['first_name' => 'Yusuf', 'last_name' => 'Muster', 'email' => 'y.muster@example.test', 'position' => '', 'phone' => '', 'mobile' => '', 'department' => 'Einkauf']]]]))[0];
-$notes = array_filter(C::contactPairs($row['payload']['details']['tl'], [['first_name' => 'Yusuf', 'last_name' => 'Muster', 'email' => 'y.muster@example.test', 'position' => '', 'phone' => '', 'mobile' => '', 'department' => 'Einkauf']]), static fn(array $p): bool => $p['status'] === 'both' && $p['plan']['notes'] !== []);
+$notes = array_filter(C::contactPairs($row['payload']['details']['tl'], [['first_name' => 'Yusuf', 'last_name' => 'Muster', 'email' => 'y.muster@example.test', 'position' => '', 'phone' => '', 'mobile' => '', 'department' => 'Einkauf']]), static fn(array $p): bool => $p['status'] === 'both' && $p['plan']['differences'] !== []);
 trCheck($notes !== [] && $row['payload']['plan']['rule'] === C::RULE_SPELLING_FILL, 'Notiz-Abweichung beim Ansprechpartner: Regel '.json_encode([count($notes), $row['payload']['plan']['rule']]));
 
 // 4. Nicht unter der Regel: Überschreiben (Name, Zahlungsziel), inhaltlich andere Adresse trotz VIES-Wert, neue Niederlassung.

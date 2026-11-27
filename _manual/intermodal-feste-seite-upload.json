@@ -1,0 +1,49 @@
+{
+  "topic": "intermodal-feste-seite",
+  "date": "2026-11-26",
+  "request": "Tabellenversion: je Relation Absender oder Empfänger aktivieren; Bezeichnung in der Tabelle danach; Absender-Adresse vor der Tabelle, bei Empfänger Adresszeile unter der Tabelle",
+  "decisions": "Auswahl je Relation „Feste Adresse in der Tabelle“: Absender (Zeile vor der Tabelle, Spalte/Feld „Empfänger“) oder Empfänger (Zeile unter der Tabelle, Spalte/Feld „Absender“), Standard Absender; andere Adressseite bei „Tabelle“ im Editor ausgeblendet (Werte bleiben gespeichert); kein Ersatzwert aus der ausgeblendeten Seite (leer); immer eine Tabelle je Relation – Nutzerantworten 26.11.2026",
+  "agent_choices": "Reihenfolge unter der Tabelle: Empfänger-Zeile (5 mm Abstand), danach Legenden; 8 mm Abstand zwischen den Relationstabellen; Spaltenbreiten je Tabelle automatisch (können zwischen Tabellen abweichen); Seitenumbruch je Relation wirkt weiterhin nicht in der Tabellenausgabe; technische Feldnamen recipient_* bleiben (Bedeutung: Gegenseite). Enthält die noch nicht hochgeladenen Pakete intermodal-zeilenabstand und intermodal-zeilenlinien",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, ab 15:13 UTC); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-zwischenzeile + trennlinie-abstand (Hash/lesender Vergleich 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 6 Dateien hochladen",
+    "Kontrolle: Ausgabe „Tabelle“, Relation → „Feste Adresse in der Tabelle: Empfänger“ → Absenderblock ausgeblendet, Feld heißt „Absender“; PDF: je Relation eigene Tabelle, Empfänger-Zeile unter der Tabelle"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-feste-seite/",
+  "tests": [
+    "intermodal_relation_extension_test.php (feste Seite, Spalte, Zeile vor/unter der Tabelle, Tabelle je Relation, gemischt, kein Ersatzwert, Speichern/Bestand, Formular): grün",
+    "intermodal_catalog_pdf_variant_browser_test.js (Umschalten, Ausblenden der anderen Seite, Beschriftung, Detail zeigt beide): grün",
+    "alle Intermodal-PHP- und Browsertests grün",
+    "Editor 1440/390 und PDF visuell geprüft"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "6439f9aec2fe0d66b77f138b68f9f3e53b678ed62495a686c587e0d132108439"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "0c5f73f89edde1ba271f19219d9023baf8f22b06034c8b29f5271e272e9ae1a6"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "df0073a41838a626ad4ed99f9f571e8bd53a8d801303a82e55c2157c87240169"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "0e88b538c8bcdad6931b8a5642a8080dd29698bfbedec929d19f2e9fd65c1c00"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "84cfb37a18aea26147f91c2fb8823927ac1bc5643afe028954853fdfda1e56cc"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "97bb031037a6794237768e3bccdc3a6859e011e9be76b323de511db625354f4d"
+    }
+  ]
+}

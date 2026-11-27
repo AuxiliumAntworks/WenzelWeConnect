@@ -1,0 +1,45 @@
+{
+  "topic": "absenderpostfaecher-einstellungen",
+  "date": "2026-11-26",
+  "request": "Seite Absenderpostfächer in den Einstellungen hinzufügen (Nutzerauftrag 26.11.2026)",
+  "decisions": "Alle Mandanten; Gruppe Mail nach Mailvorlagen; nur sichtbar für Benutzer mit Seitenzugang; nur Wenzel-Arbeitsbereich; Rechte unverändert (Nutzerentscheidungen 26.11.2026)",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Katalog); Eintrag erscheint nur im Wenzel-Arbeitsbereich, Freigaben für alle Mandanten über Reiter",
+  "status": "provided (Projektordner); lokal geprüft (MariaDB- und Navigationstests); Browser-Sichtprüfung offen; nicht hochgeladen; Zielsystem nicht geprüft",
+  "upload_files": [
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "183041b5dbc86fc7e208c19b24f83dc0c94a4c98aafc0a67543d0709c1c5f6f2"
+    },
+    {
+      "path": "app/Tenancy/TenantM365SenderAdministration.php",
+      "sha256": "70ecdb2bc5263f02063d2b7f42395536ed6680345bb852c6681b3c4b8bf7bce4"
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/settings_tenant_navigation_test.php",
+      "sha256": "f51dd249fc4abf87eedb084a719a1623c5ada2587b1a2023e8fa9bc21818909e"
+    },
+    {
+      "path": "tests/tenant_m365_sender_grants_mariadb_test.php",
+      "sha256": "b2e003a3c1d89babb148fb23cdcc2aae40773288580e6ff3974b9df6cc3cca7f"
+    },
+    {
+      "path": "_manual/absenderpostfaecher-einstellungen.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "app/Tenancy/TenantM365SenderAdministration.php",
+    "app/Admin/SettingsNavigationCatalog.php"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-absenderpostfaecher-einstellungen/",
+  "post_upload_checks": [
+    "Einstellungsübersicht /system/settings/offers als Sysadmin: Gruppe Mail enthält Absenderpostfächer nach Mailvorlagen",
+    "Desktop- und Mobilmenü gleich",
+    "Benutzer ohne Mail-Verwaltungsrecht sieht den Eintrag nicht"
+  ]
+}

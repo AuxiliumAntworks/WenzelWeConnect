@@ -1,0 +1,25 @@
+{
+  "topic": "intermodal-fokus-abstand",
+  "date": "2026-11-26",
+  "request": "Hinweis per Screenshot: Fokusfläche „Feste Adresse in der Tabelle“ ohne Abstand nach oben; danach: oben und unten Abstand, links und rechts andocken, keine Rundungen",
+  "decisions": "Abstand oben/unten je 16 px (var(--wc-gap-block)); links und rechts bündig am Rand der Relation (negativer Außenabstand = Innenabstand des Akkordeon-Inhalts), keine Rundung, rechter Rand entfällt",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-feste-seite-fokus (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-fokus-abstand/",
+  "tests": [
+    "intermodal_catalog_pdf_variant_browser_test.js: grün",
+    "im Browser gemessen: links 0, rechts 0, Rundung 0, Abstand oben/unten 16 px; Desktop 1280 und Mobil 390 visuell geprüft"
+  ],
+  "note": "Terminalname ID 26 „Terminal St. Michael in OStmk. (Österreich))“ ist so in den Produktivdaten gespeichert (doppelte Klammer, Ort leer) – Datenkorrektur über Einstellungen → Intermodal-Umschlagplätze, nicht Teil dieses Pakets",
+  "upload_files": [
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "94a4e704c84a4e304132775c8ed548ce1c2b68ec53d89906187c81d0509b53fe"
+    }
+  ]
+}

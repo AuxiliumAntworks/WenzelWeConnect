@@ -19,6 +19,7 @@ final class OfferLookupService
         try {
             $pdo = Database::pdo();
             $items = (new CustomerLiveSearchService())->search($pdo, trim((string)($_GET['q'] ?? '')));
+            $items = (new CustomerSourceReview($pdo))->decorateOfferSearch($items); // Adresspool Paket 4a (P4-2)
             echo json_encode(['ok'=>true,'items'=>$items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $e) {
             $reference = 'OFFER-CUSTOMER-SEARCH-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);

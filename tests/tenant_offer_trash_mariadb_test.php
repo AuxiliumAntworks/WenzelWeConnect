@@ -110,6 +110,18 @@ try {
     $service->change(1,$w,1,true,$restore);repairAssert($reader->find(1,$w,1)!==null,'Restore not visible');
     $fails(fn()=>$service->change(1,$w,1,false,$expected),App\Tenancy\PermissionConflict::class);
     repairAssert((int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_trash_audit')->fetchColumn()===2,'Audit count wrong');
+    // Nutzerauftrag 25.11.2026: Angebotsseite (offers/show) im Mandantenpfad sendete offer_id/return_to → „Nicht unterstützte Formularfelder.“
+    $session=[];
+    foreach([false,true] as $restoreForm){
+        $fields=$service->showFormFields(1,$w,1,$restoreForm,'rev-1',$session);
+        repairAssert(array_keys($fields)===['context','signature'],'Show trash form must only carry signed fields');
+        $c=App\Tenancy\PermissionFormContext::verify($fields['context'],$fields['signature'],$session['tenant_permission_form_key'],1);
+        repairAssert($c['type']===($restoreForm?'offer_trash_restore':'offer_trash_hide')&&$c['scope']==='offers'&&$c['subject']===1&&$c['tenant']===$w&&$c['workspace']==='rev-1'&&$c['return']==='show','Show trash context wrong');
+        repairAssert($service->showFormFields(1,$w,1,!$restoreForm,'rev-1',$session)===[],'Show trash form offered for wrong trash state');
+        $service->change(1,$w,1,$restoreForm,$c['expected']);
+    }
+    repairAssert($reader->find(1,$w,1)!==null,'Show trash hide/restore round trip failed');
+    repairAssert($service->showFormFields(1,$w,4,false,'rev-1',$session)===[],'Foreign tenant offer got show trash form');
     $pdo->exec("UPDATE tenant_role_offer_scopes SET scope_mode='all_read' WHERE tenant_id=$w");repairAssert($service->context(1,$w,3,false)===null,'all_read wrote foreign');
     $pdo->exec("UPDATE tenant_role_offer_scopes SET scope_mode='all_write' WHERE tenant_id=$w");repairAssert($service->context(1,$w,3,false)!==null,'all_write denied');
     $pdo->exec("UPDATE offers SET title='Literal 100%' WHERE id=6");repairAssert(count($service->page(1,$w,'100%')['rows'])===1&&count($service->page(1,$w,'100_')['rows'])===0,'Search wildcards not literal');

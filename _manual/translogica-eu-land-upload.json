@@ -1,7 +1,7 @@
 {
   "topic": "translogica-eu-land",
   "date": "2026-11-19",
-  "status": "bereitgestellt, nicht hochgeladen",
+  "status": "hochgeladen (Ist-Prüfung 21.11.2026: Server-Hash aller Laufzeitdateien = lokal); nicht produktiv abgenommen",
   "request": "Translogica-Feld „EU-Land“ in WeConnect anlegen und aus der Länderzuordnung berechnen",
   "decisions": {
     "speicherung": "live berechnet aus freight_countries.is_eu (Einstellungen → Tarifländer), kein DB-Feld (Nutzer 19.11.2026)",
@@ -49,5 +49,6 @@
   ],
   "visual_check": "Detailzeile mit synthetischen Daten gerendert (echtes CSS), Desktop 1280 px und Mobil 390 px, kein horizontaler Scroll; Zielsystem nicht geprüft",
   "backup": "../WeConnect-Sicherungen/20261119-translogica-eu-land/ (SHA256SUMS, LIESMICH.md)",
-  "evidence": "_manual/nachweise/translogica-eu-land-20261119/"
+  "evidence": "_manual/nachweise/translogica-eu-land-20261119/",
+  "status_vorher": "bereitgestellt, nicht hochgeladen"
 }

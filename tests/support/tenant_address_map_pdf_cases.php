@@ -24,7 +24,9 @@ $pdo->exec('CREATE TABLE tenant_design_parameter_assets(sha256 CHAR(64) PRIMARY 
 $pdo->exec('CREATE TABLE tenant_design_parameter_history(scope_id INT,before_values LONGTEXT,after_values LONGTEXT)');
 $pdo->exec('CREATE TABLE tenant_design_profiles(scope_id INT PRIMARY KEY,tenant_id INT NULL,values_json LONGTEXT)');
 $pdo->exec('CREATE TABLE offer_settings(setting_key VARCHAR(100) PRIMARY KEY,setting_value TEXT,is_active TINYINT)');
-$pdo->exec("INSERT INTO offer_settings VALUES('pdf_font_family','Montserrat',1),('pdf_font_size_base','10',1),('pdf_margin_top_mm','28',1),('pdf_margin_bottom_mm','22',1)");
+// Grundmandant GM-3b-2 (26.11.2026): Wenzel typography comes from its design profile; differing offer_settings must be ignored.
+$pdo->exec("INSERT INTO offer_settings VALUES('pdf_font_family','DejaVu Serif',1),('pdf_font_size_base','14',1),('pdf_margin_top_mm','99',1),('pdf_margin_bottom_mm','99',1)");
+$wenzelTypography=['pdf_font_family'=>'Montserrat','pdf_font_size_base'=>'10','pdf_margin_top_mm'=>'28','pdf_margin_bottom_mm'=>'22'];
 $pdo->prepare('INSERT INTO tenant_design_profiles VALUES(0,NULL,?)')->execute([json_encode(TenantDesignCatalog::defaults())]);
 $pdo->prepare('INSERT INTO tenant_design_profiles VALUES(?,?,?)')->execute([$g,$g,json_encode(['pdf_font_family'=>'DejaVu Sans','pdf_font_size_base'=>'12'])]);
 $oldEnv=$_ENV;$_ENV['APP_ENV']='local';$_ENV['TENANT_OFFER_READS']='1';$_ENV['TENANT_WORKSPACE_UI']='1';$_ENV['TENANT_DESIGN_PARAMETERS']='1';$_ENV['TENANT_LEAD_WORKFLOWS']='1';
@@ -36,9 +38,9 @@ foreach(['base','own','other']as$key){
     $heads[$key]=$pdf->Output('','S');
     $scope=match($key){'base'=>0,'own'=>$w,'other'=>$g};$sha=hash('sha256',$heads[$key]);
     $pdo->prepare('INSERT INTO tenant_brand_media VALUES(?,?,?, ?,?)')->execute([$scope,$sha,'application/pdf','synthetic.pdf',$heads[$key]]);
-    $pdo->prepare('INSERT INTO tenant_design_parameter_profiles VALUES(?,?)')->execute([$scope,json_encode(['asset:offer_letterhead_pdf'=>$sha])]);
+    $pdo->prepare('INSERT INTO tenant_design_parameter_profiles VALUES(?,?)')->execute([$scope,json_encode(['asset:offer_letterhead_pdf'=>$sha]+($key==='own'?$wenzelTypography:[]))]);
 }
-$ownProfile=json_encode(['asset:offer_letterhead_pdf'=>hash('sha256',$heads['own'])]);
+$ownProfile=json_encode(['asset:offer_letterhead_pdf'=>hash('sha256',$heads['own'])]+$wenzelTypography);
 $im=imagecreatetruecolor(1200,720);imagefill($im,0,0,imagecolorallocate($im,230,236,225));
 imagestring($im,5,50,50,'SYNTHETISCHE KARTE',imagecolorallocate($im,40,60,90));ob_start();imagepng($im);$png=ob_get_clean();unset($im);
 $files=new TenantAddressMapFiles($root);$image=$files->create($w,$png);$foreign=$files->create($g,$png);
@@ -60,7 +62,7 @@ $performance=[];
 try{
     $first=$capture();
     $assert($first['pdf']['letterhead']===$heads['own'],'own tenant design letterhead used');
-    $assert($first['pdf']['settings']['font_family']==='Montserrat'&&$first['pdf']['settings']['margin_top']===28.0,'Wenzel existing typography and margins preserved');
+    $assert($first['pdf']['settings']['font_family']==='Montserrat'&&$first['pdf']['settings']['margin_top']===28.0,'Wenzel typography and margins from its design profile, offer_settings ignored');
     $pdo->prepare("UPDATE tenant_design_parameter_profiles SET values_json='{}' WHERE scope_id=?")->execute([$w]);
     $assert($capture()['pdf']['letterhead']===$heads['base'],'explicit base-profile inheritance retained');
     $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=?')->execute([json_encode(['asset:offer_letterhead_pdf'=>'']),$w]);

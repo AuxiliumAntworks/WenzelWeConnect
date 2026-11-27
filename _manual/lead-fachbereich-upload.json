@@ -1,0 +1,137 @@
+{
+  "topic": "lead-fachbereich",
+  "date": "2026-11-25",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen; 547 nicht ausgeführt; nicht freigeschaltet",
+  "tenant_scope": "gemeinsamer Code, generisch für alle Mandanten; Wirkung nur in weiteren Mandanten nach Bereichsfreigabe und bei TENANT_LEAD_WORKFLOWS=1; Wenzel unverändert (Ausnahme bei eingeschaltetem Schalter: Benutzerlisten/Verantwortlicher auf Lead-berechtigte Benutzer)",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/LeadCalendarActionController.php",
+      "sha256": "76df0bcc8d0b38c4c9d8ce7b3b5b5b84679d9b409ea812b95712755b98f87312",
+      "new": false
+    },
+    {
+      "path": "app/Http/Controller/LeadController.php",
+      "sha256": "dedc84c8b603ad1181096d6a38b11b76a759b8e0c903785133793e8caaaaa05e",
+      "new": false
+    },
+    {
+      "path": "app/Http/Controller/LeadLookupController.php",
+      "sha256": "53720e4e4dd1babac5184b26748413ccebff43e4acb58f88d3d8f6e00b34eaa7",
+      "new": false
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "9a6ea922f95b99a7363c86bda3a927a659b72ed53d16507fde0da64ece5e27f3",
+      "new": false
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "3de8ee73581d32d35d6a240189054d1ebf68af0b72ed7d3a8504828db44e43f4",
+      "new": false
+    },
+    {
+      "path": "app/Services/LeadAddressMapService.php",
+      "sha256": "f2c3705b5cc91e2a91d0fc20170b6795ef175b2e8d39f1ce34b25cc0655d45b3",
+      "new": false
+    },
+    {
+      "path": "app/Services/LeadMailTenantContext.php",
+      "sha256": "2267cb9c921c23ac874cf951fc18fc6ee5691371d9ac2327341c2eaab0b4297f",
+      "new": false
+    },
+    {
+      "path": "app/Services/LeadPdfService.php",
+      "sha256": "f2255e4f174e9f55141dee7f843001ad2cda23f6f25c09fb77010eda6291ab4d",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/LeadRecordAccess.php",
+      "sha256": "75745a16b0d5d8db1547aa695279eed500a44786a2ad0b345504f389ed1930c5",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/LeadRequestContext.php",
+      "sha256": "bfd00d3912d59eed764230429fae7717b54b1a3544341a25d68bf5cb758e5da4",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantAreaReleases.php",
+      "sha256": "9a5d430ed3013f7d60e46a8a9affd8fe11492300f27b690aba9c25b10261f7ab",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantBaseSetup.php",
+      "sha256": "0c0187ac9d4cdb1c776b598224a2db7a74f66c87ce089951cecd197eeeda62c3",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantScopeReadFilter.php",
+      "sha256": "f327f719bf70c1f435476236718f90c84ccdef72ac48c1b6657e74b362a006fd",
+      "new": false
+    },
+    {
+      "path": "_database/migrations/547_lead_tenant_area.sql",
+      "sha256": "fffe2b45ed908132ad383697ad0f999a5fe8e3c204880e22591373a0871ff50a",
+      "new": true
+    }
+  ],
+  "dev_files": [
+    {
+      "path": "tests/lead_calendar_actions_new_structure_test.php",
+      "sha256": "ffa25308bec47cc917d289b5b6bdd295e17b771c10eac70d8b47e49b8cb9fffe"
+    },
+    {
+      "path": "tests/lead_documents_new_structure_test.php",
+      "sha256": "994c59ef2cb908906f5c2cd38854cdf04f88721796f9b8a8077f2e3e193a1035"
+    },
+    {
+      "path": "tests/lead_email_import_new_structure_test.php",
+      "sha256": "4fa00a07846935d6eb9214656ab96b53747212798db35c48bd3263538e2a2c79"
+    },
+    {
+      "path": "tests/lead_external_mail_new_structure_test.php",
+      "sha256": "cf51de42ecfc9747ce702d41ef2529419a1fb54992e917c067e4e4e700ce1194"
+    },
+    {
+      "path": "tests/lead_internal_mail_new_structure_test.php",
+      "sha256": "17b68c045ac75d60e67cbee17ad7a7c601689f41338bb7b7070f73666695ef92"
+    },
+    {
+      "path": "tests/lead_link_search_new_structure_test.php",
+      "sha256": "51490d506cf781352f41bae9e88e6afe5095c8333c4328afb575a2cf955410c4"
+    },
+    {
+      "path": "tests/support/lead_report_tenant_cases.php",
+      "sha256": "a776145e40862010729ba9e2289b990272d2278834c2d39c5a592a4906190226"
+    },
+    {
+      "path": "tests/support/lead_tenant_area_cases.php",
+      "sha256": "8840ee5b73fc22151162f266f5aa9e865584bad12228804475eba850866ca1fe"
+    },
+    {
+      "path": "tests/tenant_area_releases_mariadb_test.php",
+      "sha256": "7340b907335b7574446163e8dd83620696aa3ff78b5ed85d633e5bd42377d627"
+    },
+    {
+      "path": "tests/tenant_customer_leads_mariadb_test.php",
+      "sha256": "18b348cb6da201d5ca76445bb7daf5472c3aa5eb4db173f588d4815467231a71"
+    },
+    {
+      "path": "tests/lead_activation_migrations_mariadb_test.php",
+      "sha256": "f8af1b9a80caa12ca893b938b723ee4646072efe87162aa880c09ab3201043f8"
+    },
+    {
+      "path": "_manual/lead-fachbereich.md",
+      "sha256": "34637e96198330a8692e84f7aa76208906f780101567ec5b562d0865d2bf12bb"
+    }
+  ],
+  "migration": "_database/migrations/547_lead_tenant_area.sql – Inhalt einzeln ausführen (kein migrate)",
+  "order": [
+    "13 Laufzeitdateien + 547 hochladen",
+    "Inhalt von 547 einzeln ausführen",
+    "weiter gemäß leads-globalmind-aktivierungspruefung.md (Add-in-Paket, 546, Schalter nach Freigabe, 546 erneut)",
+    "Sysadmin: Einstellungen → Mandantenfreigaben → Global Mind → Leads freischalten"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-lead-fachbereich/",
+  "server_hash_check": "13/13 Laufzeitdateien vor Übernahme = Server (25.11.2026)"
+}

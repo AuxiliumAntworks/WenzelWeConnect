@@ -1,0 +1,30 @@
+{
+  "topic": "projekt-sondertransporte-3",
+  "date": "2026-11-26",
+  "request": "Lade- und Entladestellen kompakter darstellen",
+  "decisions": "Eingabemaske: Lade- und Entladestelle nebeneinander ab 1001 px (mobil untereinander), ohne graue Kopfzeile, je Stelle Adresssuche, Standortname, Straße, PLZ | Ort | Land in einer Zeile; Hinweistext unter der Adresssuche entfällt – Nutzerantworten 26.11.2026. PDF unverändert.",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = Paket projekt-sondertransporte-2 (alle 17 Dateien per Hash bestätigt 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Beide Dateien hochladen",
+    "Kontrolle: Angebot mit Baustein öffnen, Transport aufklappen – Lade-/Entladestelle nebeneinander (Desktop), untereinander (Mobil); normales Neuladen genügt (CSS-Version per Inhalts-Hash)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte-3/",
+  "tests": [
+    "tests/special_transport_browser_test.js: grün",
+    "Feldkanten gemessen: 1280 px beide Stellen auf gleicher Höhe, PLZ/Ort/Land in einer Zeile; 900 px und 390 px untereinander, kein horizontales Überlaufen",
+    "tests/special_transport_offer_test.php: grün"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/special-transport/transport.php",
+      "sha256": "cbcc63a6cb138094561a4e828924c3e2f848d8880e5145e4e8f66f4eaca5da04"
+    },
+    {
+      "path": "public/assets/admin/special-transport.css",
+      "sha256": "8c299382c69884e352c8c048e9fa9c7ec375f16fa5b62eccae608684c13fb8ef"
+    }
+  ]
+}

@@ -8,14 +8,18 @@ $pdo = $contactPdo;
 $tiers = Terms::tiersFromInput(['14','7','','0'],['1,50','3,257','','5'],30);
 orderingAssertSame([['days'=>0,'discount_percent'=>5.0],['days'=>7,'discount_percent'=>3.26],['days'=>14,'discount_percent'=>1.5]], $tiers, 'Skonto sorting, decimal comma, zero days or rounding changed.');
 orderingAssertSame([], Terms::tiersFromInput([''],[''],null), 'Blank tier was not ignored.');
+// Skontofrist am oder nach dem Netto-Zahlungsziel ist zulässig (Nutzerentscheidung 20.11.2026).
+orderingAssertSame([['days'=>14,'discount_percent'=>3.0]], Terms::tiersFromInput(['14'],['3'],14), 'Discount period equal to net days rejected.');
+orderingAssertSame([['days'=>20,'discount_percent'=>3.0]], Terms::tiersFromInput(['20'],['3'],10), 'Discount period after net days rejected.');
+orderingAssertSame([['days'=>0,'discount_percent'=>1.0]], Terms::tiersFromInput(['0'],['1'],0), 'Zero discount period with zero net days rejected.');
 orderingAssertSame([['days'=>3650,'discount_percent'=>100.0]], Terms::tiersFromInput(['3650'],['100'],null), 'Inclusive upper limits changed.');
 foreach ([
     [array_fill(0,11,'1'),array_fill(0,11,'1'),null],
     [['7'],[],30], [[],['2'],30], [['1.5'],['2'],30], [['-1'],['2'],30],
     [['3651'],['2'],null], [['7'],['invalid'],30], [['7'],['0'],30],
-    [['7'],['100.01'],30], [['7'],['0.001'],30], [['30'],['2'],30],
-    [['31'],['2'],30], [['7','7'],['3','2'],30], [['7','14'],['2','2'],30],
-    [['7','14'],['2','3'],30], [['0'],['1'],0],
+    [['7'],['100.01'],30], [['7'],['0.001'],30],
+    [['7','7'],['3','2'],30], [['7','14'],['2','2'],30],
+    [['7','14'],['2','3'],30],
 ] as [$days,$percent,$net]) {
     customerTermsAssertThrows(fn()=>Terms::tiersFromInput($days,$percent,$net), 'Invalid discount tiers accepted: '.json_encode([$days,$percent,$net]));
 }

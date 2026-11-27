@@ -6,9 +6,9 @@ namespace App\Services;
 /**
  * Auffüllplan für einen Ansprechpartner aus Translogica (Nutzerentscheidungen 19.11.2026):
  * - Leere WeConnect-Felder werden mit dem Translogica-Wert gefüllt.
- * - Abweichendes Telefon/Mobil/Privattelefon kommt in „Telefon 2“, abweichende E-Mail in „E-Mail 2“, sofern leer.
- * - Ist auch das Zweitfeld belegt oder weicht ein anderes Feld ab (Anrede, Titel, Name, Abteilung, Sprache,
- *   Niederlassung), bleibt der WeConnect-Wert; die Abweichung wird als Notiz vorgemerkt.
+ * - Jede Abweichung eines belegten Felds (Anrede, Titel, Name, Abteilung, Sprache, Niederlassung, E-Mail, Telefon, Mobil,
+ *   Privattelefon) bleibt in WeConnect und kommt als offene Abweichung in das Info-Feld des Ansprechpartners, mit
+ *   „Übernehmen / Ablehnen“ (Nutzerentscheidung 20.11.2026; ersetzt Telefon 2/E-Mail 2 und Notizzeilen).
  * - Zuständigkeiten werden nur ergänzt, nie entfernt.
  * - Telefonnummern: TL-Gliederung bleibt, nur sichere Änderungen (ContactPhoneNumber::fromTranslogica);
  *   nicht sicher umwandelbare Nummern werden unverändert übernommen und als „nicht international“ gekennzeichnet.
@@ -88,13 +88,13 @@ final class TranslogicaContactFill
      * @param array<string,mixed> $tl      gespeicherte TL-Kontaktdaten (fromSource)
      * @param array<string,mixed>|null $wc WeConnect-Kontakt oder null (Kontakt wird neu angelegt)
      * @param array{wc_branch_id:?int,label:string} $origin  Niederlassung, an der der Kontakt in TL hängt (null = Hauptadresse)
-     * @return array{fill:array<string,mixed>,notes:list<string>,not_international:list<string>}
+     * @return array{fill:array<string,mixed>,differences:array<string,array{wc:string,tl:string,text:string}>,not_international:list<string>}
      */
     public static function plan(array $tl, ?array $wc, array $origin): array
     {
         $wc ??= [];
         $fill = [];
-        $notes = [];
+        $differences = [];
         $notInternational = [];
         // Referenz auf $fill: bereits geplante Werte zählen als belegt (Pfeilfunktionen würden $fill nur kopieren).
         $current = static function (string $field) use (&$fill, $wc): string {
@@ -128,8 +128,7 @@ final class TranslogicaContactFill
             if ($existing === '') {
                 $fill[$field] = $value;
             } elseif (self::compareKey($existing) !== self::compareKey($value)) {
-                $shown = $field === 'language_code' ? ContactLanguageCatalog::name($value) : ($field === 'salutation' ? ucfirst($value) : $value);
-                $notes[] = self::LABELS[$field].' abweichend (Translogica): '.$shown;
+                $differences[$field] = ['wc' => $existing, 'tl' => $value, 'text' => self::display($field, $value)];
             }
         }
 
@@ -139,7 +138,7 @@ final class TranslogicaContactFill
             if ($existing === 0) {
                 $fill['customer_address_id'] = $branchId;
             } elseif ($existing !== $branchId) {
-                $notes[] = 'Niederlassung abweichend (Translogica): '.($origin['label'] ?? '');
+                $differences['customer_address_id'] = ['wc' => (string)$existing, 'tl' => (string)$branchId, 'text' => (string)($origin['label'] ?? '')];
             }
         }
 
@@ -149,8 +148,7 @@ final class TranslogicaContactFill
             $known = array_map(static fn(string $v): string => mb_strtolower($v, 'UTF-8'), [$current('email'), $current('email_2')]);
             if (!in_array($lower, $known, true)) {
                 if ($current('email') === '') $fill['email'] = $email;
-                elseif ($current('email_2') === '') $fill['email_2'] = $email;
-                else $notes[] = 'E-Mail abweichend (Translogica): '.$email;
+                else $differences['email'] = ['wc' => $current('email'), 'tl' => $email, 'text' => $email];
             }
         }
 
@@ -160,20 +158,19 @@ final class TranslogicaContactFill
             $key = ContactPhoneNumber::key($number['value']);
             $known = array_map(static fn(string $v): string => ContactPhoneNumber::key($v), array_filter([$current('phone'), $current('mobile'), $current('phone_2'), $current('phone_private')], static fn(string $v): bool => $v !== ''));
             if (in_array($key, $known, true)) continue;
-            $target = $current($field) === '' ? $field : ($current('phone_2') === '' ? 'phone_2' : null);
-            if ($target === null) {
-                $notes[] = self::LABELS[$field].' abweichend (Translogica): '.$number['value'];
+            if ($current($field) !== '') {
+                $differences[$field] = ['wc' => $current($field), 'tl' => $number['value'], 'text' => $number['value'].($number['international'] ? '' : ' (nicht international)')];
                 continue;
             }
-            $fill[$target] = $number['value'];
-            if (!$number['international']) $notInternational[] = $target;
+            $fill[$field] = $number['value'];
+            if (!$number['international']) $notInternational[] = $field;
         }
 
         foreach ((array)($tl['flags'] ?? []) as $flag) {
             if (in_array($flag, self::FLAGS, true) && (int)($wc[$flag] ?? 0) !== 1) $fill[$flag] = 1;
         }
 
-        return ['fill' => $fill, 'notes' => $notes, 'not_international' => $notInternational];
+        return ['fill' => $fill, 'differences' => $differences, 'not_international' => $notInternational];
     }
 
     /** Lesbare Darstellung eines geplanten Feldwerts für den Testlauf. */

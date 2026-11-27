@@ -1,4 +1,4 @@
-<div class="w-form-section" id="offer-contact-pdf">
+<?php if (isset($sectionOpenHtml)): ?><div id="offer-contact-pdf"><?= $sectionOpenHtml ?><?php else: ?><div class="w-form-section" id="offer-contact-pdf"><?php endif; ?>
     <h3 class="w-section-title">Ansprechpartner im PDF</h3>
     <p class="w-small w-muted">Die Auswahl gilt für das gesamte Angebot. Deaktivierte Funktionen werden nicht angedruckt. Bestehende individuelle PDF-Vorgaben bleiben bei unveränderter Auswahl erhalten.</p>
     <input type="hidden" name="offer_contact_pdf_present" value="1">
@@ -16,4 +16,4 @@
         <?php endforeach; ?>
     </div>
     <p class="w-small w-muted">Steuert, ob die hinterlegte Funktion der Personen (z. B. „Leitung Vertrieb“) in der Einleitung, in der Signatur bzw. im Kontaktbaustein (Abschnitt „Ansprechpartner“) des PDFs angedruckt wird. In gepflegten Signaturtexten entfällt nur eine Zeile, die genau der hinterlegten Funktion entspricht.</p>
-</div>
+<?= $sectionCloseHtml ?? '' ?></div>

@@ -19,7 +19,9 @@ final class TenantOfferPdfPaymentTerms
         $tenant=(int)$stand['tenant_id'];$offer=(int)$stand['offer_id'];$customer=(int)($stand['content']['offer']['customer_id']??0);
         // Nutzerauftrag 10.11.2026: Übersteuerung im Angebot im selben Lesestand erfassen.
         $overrideAvailable=OfferPaymentTermsService::overrideAvailable($pdo);
-        $q=$pdo->prepare('SELECT customer_id'.($overrideAvailable?','.implode(',',OfferPaymentTermsService::OVERRIDE_COLUMNS):'').' FROM offers WHERE tenant_id=? AND id=?');$q->execute([$tenant,$offer]);
+        // Nutzerauftrag 25.11.2026: Zusatztext-Übersteuerung (Migration 549) im selben Lesestand.
+        $noteOverride=\App\Services\OfferPaymentNoteOverride::available($pdo);
+        $q=$pdo->prepare('SELECT customer_id'.($overrideAvailable?','.implode(',',OfferPaymentTermsService::OVERRIDE_COLUMNS):'').($noteOverride?','.implode(',',\App\Services\OfferPaymentNoteOverride::COLUMNS):'').' FROM offers WHERE tenant_id=? AND id=?');$q->execute([$tenant,$offer]);
         $row=$q->fetch(PDO::FETCH_ASSOC);
         if($customer<1||!$row||(int)$row['customer_id']!==$customer)throw new DomainException('Ungültiger Angebotskunde für Zahlungsbedingungen.');
         $override=$overrideAvailable?OfferPaymentTermsService::overrideFromRow($row):null;
@@ -42,7 +44,10 @@ final class TenantOfferPdfPaymentTerms
             if(OfferContactRoleService::isPrimaryDailyPriceBlock($block))$daily=true;
             elseif(OfferContactRoleService::countsAgainstPureDailyPrice($block,$layout))$other=true;
         }
-        return ['tenant_id'=>$tenant,'offer_id'=>$offer,'customer_id'=>$customer,'values'=>OfferPaymentTermsService::formatSnapshot($net,$cycle,$tiers,$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],$daily&&!$other,$override!==null)];
+        $values=OfferPaymentTermsService::formatSnapshot($net,$cycle,$tiers,$defaults['customer_default_payment_terms_days'],$defaults['customer_default_invoice_cycle_days'],$daily&&!$other,$override!==null);
+        // Nutzerauftrag 25.11.2026: Mandanten-Zusatztext im selben Lesestand erfassen.
+        $values[TenantCustomerDefaults::NOTE_KEY]=\App\Services\OfferPaymentNoteOverride::resolve($row,(string)($defaults[TenantCustomerDefaults::NOTE_KEY]??''));
+        return ['tenant_id'=>$tenant,'offer_id'=>$offer,'customer_id'=>$customer,'values'=>$values];
     }
 
     /** Annual introduction only; older captures keep their original stored value. */
@@ -54,6 +59,15 @@ final class TenantOfferPdfPaymentTerms
         if (!array_key_exists('invoice_cycle_resolved_text', $captured)) return $values['customer.invoice_cycle'];
         if (!is_string($captured['invoice_cycle_resolved_text'])) throw new DomainException('Ungültiger Fakturenlauf für die Einleitung.');
         return $captured['invoice_cycle_resolved_text'];
+    }
+
+    /** Annual introduction only; stands captured before 25.11.2026 have no additional line. */
+    public function introductionNote(array $stand): string
+    {
+        $this->values($stand);
+        $note = $stand['payment_terms']['values'][TenantCustomerDefaults::NOTE_KEY] ?? '';
+        if (!is_string($note)) throw new DomainException('Ungültiger Zusatztext für die Einleitung.');
+        return trim($note);
     }
 
     public function values(array $stand): array

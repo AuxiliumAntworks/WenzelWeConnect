@@ -157,6 +157,28 @@ final class CustomerDocumentService
         return $relativePath;
     }
 
+    /**
+     * Grundmandant GM-3a (decision GM3-1, 26.11.2026): letters of a further tenant never fall back to the legacy owner's
+     * letterhead or document layout from offer_settings; legacy owner and documents without tenant stay unchanged.
+     */
+    private static function furtherTenant(?PDO $pdo, array $document): ?int
+    {
+        $tenant = (int)($document['tenant_id'] ?? 0);
+        if (!$pdo || $tenant < 1) return null;
+        try { return $tenant === \App\Tenancy\TenantLegacyOwner::id($pdo) ? null : $tenant; }
+        catch (\DomainException) { return null; }
+    }
+
+    /** GM-3a: a further tenant's letter uses its own document layout (own design value before base value) instead of the
+     * legacy owner's values in offer_settings; legacy owner and documents without tenant unchanged. */
+    private static function layoutForDocument(PDO $pdo, array $document): array
+    {
+        $designTenant = self::furtherTenant($pdo, $document);
+        $designValues = $designTenant !== null && \App\Tenancy\TenantDesignParameters::enabled() ? \App\Tenancy\TenantDesignParameters::effectiveValues($pdo, $designTenant) : null;
+        return $designValues === null ? self::documentLayoutSettings()
+            : \App\Tenancy\TenantDesignParameterContext::within($designTenant, $designValues, static fn(): array => self::documentLayoutSettings());
+    }
+
     public static function letterheadPath(?PDO $pdo = null, array $document = []): string
     {
         if ($pdo) {
@@ -169,6 +191,8 @@ final class CustomerDocumentService
                 if ($offerPath !== null) return $offerPath;
             }
         }
+        // GM-3a: without a letterhead of its offering company a further tenant's letter has no letterhead.
+        if (self::furtherTenant($pdo, $document) !== null) return '';
         $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_letterhead_path', ''));
         $fallback = self::templateRoot().'/Wenzel_Briefpapier.pdf';
         $candidate = $configured !== '' ? $configured : $fallback;
@@ -193,6 +217,7 @@ final class CustomerDocumentService
             if ($company && empty($company['is_default'])
                 && OfferCompanyService::documentLetterheadPath($pdo, $document) !== null) return null;
         }
+        if (self::furtherTenant($pdo, $document) !== null) return null;
         $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_following_letterhead_path', ''));
         $candidate = $configured !== '' ? $configured : self::templateRoot().'/Wenzel_Briefpapier_Folgeseite.pdf';
         if (!str_starts_with($candidate, '/')) {
@@ -208,6 +233,7 @@ final class CustomerDocumentService
     public static function documentLetterheadTemplatePath(?PDO $pdo = null, array $document = []): string
     {
         $firstPage = self::letterheadPath($pdo,$document);
+        if ($firstPage === '') return '';
         $followingPage = self::followingPageLetterheadPath($pdo,$document);
         if ($followingPage === null) {
             return $firstPage;
@@ -405,61 +431,235 @@ final class CustomerDocumentService
         return $html;
     }
 
+    /**
+     * Brieftextzeilen mit „|“ werden im PDF zu einer Tabelle ohne Linien (alle Mandanten, Nutzerauftrag 26.11.2026).
+     * Eine Zeile ist ein Absatz oder ein mit Umschalt+Enter (<br>) getrennter Teil eines Absatzes, auch mit
+     * gespeicherter Textausrichtung. Aufeinanderfolgende „|“-Zeilen bilden eine gemeinsame Tabelle; übrige Zeilen
+     * desselben Absatzes bleiben Absätze mit ihrer Ausrichtung. Absätze ohne „|“-Zeile bleiben unverändert.
+     * Eine eigene Zeile „[70mm|50mm]“ bzw. „[40%|60%]“ direkt vor den „|“-Zeilen legt die Spaltenbreiten der
+     * folgenden Tabelle fest und wird nicht gedruckt; Prozent beziehen sich auf die Textbreite zwischen den Rändern.
+     * Ohne Angabe gilt die bisherige Breitenschätzung.
+     */
     public static function pipeRowsToTables(string $html, float $availableWidthMm = 170.0): string
     {
+        if (!str_contains($html, '|')) {
+            return $html;
+        }
+        $paragraph = '(<p(?:\s+style="text-align:(?:left|center|right|justify)")?>)((?:(?!<\/p>).)*)<\/p>(\s*)';
         return preg_replace_callback(
-            '/(?:<p>(?:(?!<\/p>).)*\|(?:(?!<\/p>).)*<\/p>\s*)+/isu',
-            static function (array $match) use ($availableWidthMm): string {
-                preg_match_all('/<p>((?:(?!<\/p>).)*)<\/p>/isu', (string)$match[0], $rows);
-                $tableCells = [];
-                $columnWidths = [];
-                foreach ($rows[1] ?? [] as $rowHtml) {
-                    $cells = preg_split('/\s*\|\s*/u', trim((string)$rowHtml));
-                    if (!is_array($cells) || count($cells) < 2) {
+            '/(?:'.$paragraph.')+/isu',
+            static function (array $match) use ($availableWidthMm, $paragraph): string {
+                $run = (string)$match[0];
+                if (!str_contains($run, '|')) {
+                    return $run;
+                }
+                preg_match_all('/'.$paragraph.'/isu', $run, $paragraphs, PREG_SET_ORDER);
+                $items = [];
+                foreach ($paragraphs as $paragraphIndex => [, , $content]) {
+                    $lines = preg_split('/<br\s*\/?>/iu', (string)$content) ?: [(string)$content];
+                    if (count($lines) > 1 && !self::pipeLinesBalanced($lines)) {
+                        $lines = [(string)$content];
+                    }
+                    foreach ($lines as $line) {
+                        $items[] = ['paragraph' => $paragraphIndex, 'html' => $line,
+                            'cells' => self::pipeLineCells($line), 'spec' => self::pipeWidthSpec($line)];
+                    }
+                }
+                // Eine Breitenzeile gilt nur direkt vor einer „|“-Zeile; sonst bleibt sie gewöhnlicher Text.
+                foreach ($items as $index => $item) {
+                    if ($item['spec'] === null) continue;
+                    $next = $items[$index + 1] ?? null;
+                    if ($next === null || $next['cells'] === null || $next['spec'] !== null) {
+                        $items[$index]['spec'] = null;
+                    }
+                    $items[$index]['cells'] = null;
+                }
+                $output = '';
+                $rows = [];
+                $spec = null;
+                $flush = static function () use (&$output, &$rows, &$spec, $availableWidthMm): void {
+                    $output .= self::pipeTableHtml($rows, $availableWidthMm, $spec);
+                    $rows = [];
+                    $spec = null;
+                };
+                foreach ($paragraphs as $paragraphIndex => [$full, $open, , $space]) {
+                    $own = array_values(array_filter($items, static fn(array $item): bool => $item['paragraph'] === $paragraphIndex));
+                    if (!array_filter($own, static fn(array $item): bool => $item['cells'] !== null || $item['spec'] !== null)) {
+                        $flush();
+                        $output .= $full;
                         continue;
                     }
-                    $tableCells[] = $cells;
-                    foreach ($cells as $index => $cell) {
-                        $plain = trim(html_entity_decode(strip_tags((string)$cell), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-                        $length = function_exists('mb_strlen') ? mb_strlen($plain, 'UTF-8') : strlen($plain);
-                        $columnWidths[$index] = max((float)($columnWidths[$index] ?? 0), min(70.0, max(12.0, ceil($length * 1.65) + 8.0)));
+                    $text = [];
+                    foreach ($own as $item) {
+                        if ($item['spec'] === null && $item['cells'] === null) {
+                            $text[] = $item['html'];
+                            continue;
+                        }
+                        if (self::pipeTextHasContent($text)) {
+                            $flush();
+                            $output .= $open.implode('<br>', $text).'</p>';
+                        }
+                        $text = [];
+                        if ($item['spec'] !== null) {
+                            $flush();
+                            $spec = $item['spec'];
+                            continue;
+                        }
+                        $rows[] = $item['cells'];
+                    }
+                    if (self::pipeTextHasContent($text)) {
+                        $flush();
+                        $output .= $open.implode('<br>', $text).'</p>'.$space;
                     }
                 }
-                if (!$tableCells) {
-                    return (string)$match[0];
-                }
-                $maximumWidth = max(40.0, $availableWidthMm);
-                if (count($columnWidths) === 2) {
-                    $firstColumnWidth = min($columnWidths[0], max(12.0, $maximumWidth - 12.0));
-                    $columnWidths = [
-                        $firstColumnWidth,
-                        max(12.0, $maximumWidth - $firstColumnWidth),
-                    ];
-                    $tableWidth = $maximumWidth;
-                } else {
-                    $tableWidth = array_sum($columnWidths);
-                }
-                if ($tableWidth > $maximumWidth) {
-                    $factor = $maximumWidth / $tableWidth;
-                    foreach ($columnWidths as $index => $width) {
-                        $columnWidths[$index] = max(12.0, $width * $factor);
-                    }
-                    $tableWidth = min($maximumWidth, array_sum($columnWidths));
-                }
-                $tableRows = [];
-                foreach ($tableCells as $cells) {
-                    $renderedCells = [];
-                    foreach ($cells as $index => $cell) {
-                        $width = round((float)($columnWidths[$index] ?? 12.0), 1);
-                        $renderedCells[] = '<td style="width:'.$width.'mm">'.$cell.'</td>';
-                    }
-                    $tableRows[] = '<tr>'.implode('', $renderedCells).'</tr>';
-                }
-                return '<table class="pipe-table" style="width:'.round($tableWidth, 1).'mm">'
-                    .implode('', $tableRows).'</table>';
+                $flush();
+                return $output;
             },
             $html
         ) ?? $html;
+    }
+
+    /** Breitenzeile „[70mm|50mm]“ / „[40%|60%]“ (auch gemischt, Komma oder Punkt) als Liste [Wert, Einheit]. */
+    private static function pipeWidthSpec(string $line): ?array
+    {
+        $plain = html_entity_decode(strip_tags($line), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plain = trim(preg_replace('/[\s\x{00a0}\x{200b}-\x{200d}\x{feff}]+/u', '', $plain) ?? '');
+        $value = '(\d{1,4}(?:[.,]\d{1,2})?)(mm|%)';
+        if (preg_match('/^\[(?:'.$value.')(?:\|'.$value.')*\]$/iu', $plain) !== 1) {
+            return null;
+        }
+        preg_match_all('/'.$value.'/iu', $plain, $values, PREG_SET_ORDER);
+        return array_map(
+            static fn(array $part): array => [(float)str_replace(',', '.', (string)$part[1]), strtolower((string)$part[2])],
+            $values
+        );
+    }
+
+    /** Nur auf <br> teilen, wenn jede Zeile ihre Inline-Formatierung selbst schließt; sonst bisheriges Verhalten. */
+    private static function pipeLinesBalanced(array $lines): bool
+    {
+        foreach ($lines as $line) {
+            foreach (['strong', 'b', 'em', 'i', 'u', 's', 'a'] as $tag) {
+                if (preg_match_all('/<'.$tag.'\b/iu', (string)$line) !== preg_match_all('/<\/'.$tag.'\s*>/iu', (string)$line)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Zellen einer Zeile; „|“ innerhalb von HTML-Tags (z. B. Linkziele) trennt nicht. Null ohne Spaltentrenner. */
+    private static function pipeLineCells(string $line): ?array
+    {
+        if (!preg_match('/\|(?![^<]*>)/u', $line)) {
+            return null;
+        }
+        $cells = preg_split('/\|(?![^<]*>)/u', $line);
+        if (!is_array($cells) || count($cells) < 2) {
+            return null;
+        }
+        return array_map(
+            // Führendes geschütztes Leerzeichen (Jodit: „|&nbsp;Text“) entfernen; am Ende wie bisher nur Leerraum.
+            static fn(string $cell): string => preg_replace('/^(?:\s|&nbsp;|&#160;|\x{00a0})+|\s+$/u', '', $cell) ?? trim($cell),
+            $cells
+        );
+    }
+
+    private static function pipeTextHasContent(array $lines): bool
+    {
+        $text = implode('', $lines);
+        if (preg_match('/<(?:img|hr|table)\b/iu', $text)) {
+            return true;
+        }
+        $plain = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return preg_replace('/[\s\x{00a0}\x{200b}-\x{200d}\x{feff}]+/u', '', $plain) !== '';
+    }
+
+    private static function pipeTableHtml(array $tableCells, float $availableWidthMm, ?array $widthSpec = null): string
+    {
+        if (!$tableCells) {
+            return '';
+        }
+        if ($widthSpec) {
+            return self::pipeTableRowsHtml($tableCells, ...self::pipeSpecifiedWidths(
+                max(array_map('count', $tableCells)),
+                $widthSpec,
+                max(40.0, $availableWidthMm)
+            ));
+        }
+        $columnWidths = [];
+        foreach ($tableCells as $cells) {
+            foreach ($cells as $index => $cell) {
+                $plain = trim(html_entity_decode(strip_tags((string)$cell), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $length = function_exists('mb_strlen') ? mb_strlen($plain, 'UTF-8') : strlen($plain);
+                $columnWidths[$index] = max((float)($columnWidths[$index] ?? 0), min(70.0, max(12.0, ceil($length * 1.65) + 8.0)));
+            }
+        }
+        $maximumWidth = max(40.0, $availableWidthMm);
+        if (count($columnWidths) === 2) {
+            $firstColumnWidth = min($columnWidths[0], max(12.0, $maximumWidth - 12.0));
+            $columnWidths = [
+                $firstColumnWidth,
+                max(12.0, $maximumWidth - $firstColumnWidth),
+            ];
+            $tableWidth = $maximumWidth;
+        } else {
+            $tableWidth = array_sum($columnWidths);
+        }
+        if ($tableWidth > $maximumWidth) {
+            $factor = $maximumWidth / $tableWidth;
+            foreach ($columnWidths as $index => $width) {
+                $columnWidths[$index] = max(12.0, $width * $factor);
+            }
+            $tableWidth = min($maximumWidth, array_sum($columnWidths));
+        }
+        return self::pipeTableRowsHtml($tableCells, $columnWidths, $tableWidth);
+    }
+
+    /**
+     * Breiten aus der Breitenzeile: mm direkt, % von der Textbreite. Spalten ohne Wert teilen sich die Restbreite
+     * (mindestens 12 mm), überzählige Werte entfallen; ist die Summe zu breit, wird proportional verkleinert.
+     * @return array{0: array<int, float>, 1: float}
+     */
+    private static function pipeSpecifiedWidths(int $columns, array $widthSpec, float $maximumWidth): array
+    {
+        $widths = [];
+        for ($index = 0; $index < $columns; $index++) {
+            [$value, $unit] = $widthSpec[$index] ?? [0.0, 'mm'];
+            if ($value > 0) {
+                $widths[$index] = $unit === '%' ? $maximumWidth * $value / 100 : $value;
+            }
+        }
+        $open = $columns - count($widths);
+        if ($open > 0) {
+            $share = max(12.0, ($maximumWidth - array_sum($widths)) / $open);
+            for ($index = 0; $index < $columns; $index++) {
+                $widths[$index] ??= $share;
+            }
+        }
+        ksort($widths);
+        $tableWidth = array_sum($widths);
+        if ($tableWidth > $maximumWidth) {
+            $factor = $maximumWidth / $tableWidth;
+            $widths = array_map(static fn(float $width): float => $width * $factor, $widths);
+            $tableWidth = $maximumWidth;
+        }
+        return [$widths, $tableWidth];
+    }
+
+    private static function pipeTableRowsHtml(array $tableCells, array $columnWidths, float $tableWidth): string
+    {
+        $tableRows = [];
+        foreach ($tableCells as $cells) {
+            $renderedCells = [];
+            foreach ($cells as $index => $cell) {
+                $width = round((float)($columnWidths[$index] ?? 12.0), 1);
+                $renderedCells[] = '<td style="width:'.$width.'mm">'.$cell.'</td>';
+            }
+            $tableRows[] = '<tr>'.implode('', $renderedCells).'</tr>';
+        }
+        return '<table class="pipe-table" style="width:'.round($tableWidth, 1).'mm">'
+            .implode('', $tableRows).'</table>';
     }
 
     public static function statusLabel(string $status): string
@@ -1124,7 +1324,7 @@ final class CustomerDocumentService
         if (!class_exists(Mpdf::class)) {
             throw new RuntimeException('mPDF ist nicht verfügbar.');
         }
-        $layout = self::documentLayoutSettings();
+        $layout = self::layoutForDocument($pdo, $document);
         $offerCompany=OfferCompanyService::companyForDocument($pdo,$document);
         $companySenderName=trim((string)($offerCompany['sender_name']??$offerCompany['name']??''));
         $companySenderAddress=trim((string)($offerCompany['sender_address']??''));
@@ -1191,7 +1391,8 @@ final class CustomerDocumentService
         ]);
         $mpdf->SetTitle((string)$document['document_number'].' - '.(string)$document['title']);
         $mpdf->SetAuthor($companySenderName!==''?$companySenderName:'Wenzel Logistics GmbH');
-        $mpdf->SetDocTemplate(self::documentLetterheadTemplatePath($pdo,$document), true);
+        $letterheadTemplate = self::documentLetterheadTemplatePath($pdo,$document);
+        if ($letterheadTemplate !== '') $mpdf->SetDocTemplate($letterheadTemplate, true);
         $contactName = self::contactName($document);
         $addressLines = array_filter([
             (string)$document['customer_name'],

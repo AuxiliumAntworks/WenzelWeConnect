@@ -1,0 +1,31 @@
+{
+  "topic": "mailtexte-grundwert",
+  "date": "2026-11-26",
+  "request": "Mailtexte mit „Wenzel“ bei Global Mind/WeCombi auf den neutralen Grundwert zurücksetzen (Nutzerentscheidung 26.11.2026)",
+  "tenant_scope": "Alle weiteren Mandanten (live: Global Mind 9, WeCombi 7 Felder); Grundwert und Wenzel unverändert",
+  "status": "uploaded + Migration 553 ausgeführt (lesend bestätigt 26.11.2026: Server-Hash gleich; keine eigenen Mailfelder mit „Wenzel“ bei weiteren Mandanten; Global Mind 68, WeCombi 70 eigene Felder; Grundwert/Wenzel 77)",
+  "upload_files": [],
+  "migration": {
+    "path": "_database/migrations/553_tenant_mail_templates_reset_wenzel_texts.sql",
+    "sha256": "dec2670682265f4ed325dc8774977fe56c2a04b89ba2cccd88e237bca402155b",
+    "execution": "einzeln ausführen (Inhalt der Datei), nicht tools/migrate.php migrate",
+    "data_change": "entfernt eigene Mailtext-Felder mit „Wenzel“ bei weiteren Mandanten; vorher gesichert"
+  },
+  "docs_files": [
+    {
+      "path": "tests/tenant_mail_templates_reset_mariadb_test.php",
+      "sha256": "3aee5299ba8f33cd87b7cb65d24c2a65a7236a825c3e3af710747a36887d1e23"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_manual/grundmandant-gm2.md"
+    }
+  ],
+  "order": [
+    "Migration 553 hochladen und einzeln ausführen",
+    "Lesend prüfen: keine eigenen Mailfelder mit „Wenzel“ bei weiteren Mandanten; Prüfliste auf Mandantenfreigaben leer"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-mailtexte-grundwert/"
+}

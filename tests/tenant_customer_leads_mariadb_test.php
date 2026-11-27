@@ -221,6 +221,7 @@ try {
     require __DIR__.'/support/lead_mail_import_tenant_cases.php';
     require __DIR__.'/support/lead_mail_sender_fixture.php';
     require __DIR__.'/support/lead_form_context_cases.php';
+    require __DIR__.'/support/lead_tenant_area_cases.php';
     require __DIR__.'/support/lead_mail_write_scope_cases.php';
     require __DIR__.'/support/lead_mail_dispatch_scope_cases.php';
     require __DIR__.'/support/lead_mail_sender_cases.php';

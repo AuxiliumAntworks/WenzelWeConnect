@@ -1,0 +1,32 @@
+{
+  "topic": "intermodal-relationen-vv-legende",
+  "date": "2026-11-25",
+  "request": "In „Mögliche Relationen“ „ vice versa“ als „v.v.“, darunter Legende „v.v. ... vice versa“",
+  "decisions": "Nur Tabelle „Mögliche Relationen“ (Relationsköpfe unverändert); Legende nur, wenn eine Relation vice versa ist; Textfassung ebenso – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten, alle PDF-Vorlagen (gemeinsamer Renderer)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine (offen aus dem Vorpaket: Migration 541 ist online noch nicht ausgeführt, lesend geprüft 25.11.2026)",
+  "order": [
+    "Datei hochladen",
+    "Angebots-PDF öffnen: „v.v.“ in der Tabelle, Legende darunter (kein erneutes Speichern nötig)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-relationen-vv-legende/ (1 Datei = Serverstand per Hash, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_catalog_relations_pdf_test.php: grün (v.v., Legende nur bei vice versa, Textfassung)",
+    "33 Intermodal-/Baustein-Tests: keine Abweichung zum Ausgangsstand",
+    "Echtes mPDF-PDF lokal erzeugt und angesehen"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "4e3f35c17e2f3588ea528156191c75b1965ea658e8d3e10d0c9d6027eb6a7725"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_catalog_relations_pdf_test.php",
+    "_manual/intermodal-relationen-vv-legende-upload.json",
+    "_manual/intermodal-moegliche-relationen-pdf.md",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/intermodal-moegliche-relationen-pdf-20261125/vv-legende-pdf.png"
+  ]
+}

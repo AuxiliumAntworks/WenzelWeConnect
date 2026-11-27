@@ -51,6 +51,13 @@ final class TenantM365SenderAdministration
         catch(DomainException){return false;}
     }
 
+    /** Nutzerauftrag 26.11.2026: settings entry only for actors who can open the page for at least one tenant (same rule as the controller without ?tenant). */
+    public static function menuVisible(PDO $pdo,int $actor): bool
+    {
+        if($actor<=0||!TenantM365SenderAccess::ready($pdo))return false;
+        return (new TenantOperationSettings($pdo))->contexts($actor,'mail')!==[];
+    }
+
     public function change(int $actor,int $tenant,int $mailbox,int $expected,string $identity,bool $allow): bool
     {
         if($mailbox<=0||$expected<0||!preg_match('/^[a-f0-9]{64}$/D',$identity))throw new \InvalidArgumentException('Ungültige Postfachfreigabe.');

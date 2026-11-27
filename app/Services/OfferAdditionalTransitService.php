@@ -61,8 +61,10 @@ final class OfferAdditionalTransitService
 
     public static function resolvePdfDescriptions(array $block, array $offer, ?int $userId): array
     {
+        // Seit 25.11.2026 (Variablenauswahl an jeder Leistungsbeschreibung) auch Zusatzleistungen, Zuschläge
+        // und Laufzeiten; Beschreibungen ohne Variable bleiben unberührt (Editor.js-JSON allein löst nichts aus).
         foreach ($block['_serviceItems'] ?? [] as $index => $item) {
-            if ((int)($item['source_service_id'] ?? 0) > 0) {
+            if ((int)($item['source_service_id'] ?? 0) > 0 || preg_match('/\{\{?[A-Za-z_]/', (string)($item['description'] ?? '')) === 1) {
                 $block['_serviceItems'][$index]['description'] = OfferTextVariableService::replace(
                     (string)($item['description'] ?? ''), $offer, (int)$offer['id'], $userId
                 );

@@ -2,7 +2,6 @@
 declare(strict_types=1);
 namespace App\Tenancy;
 
-use App\Core\DatabaseSchema;
 use DomainException;
 use PDO;
 
@@ -34,19 +33,14 @@ final class TenantAddressMapPdfContext
         $settings=['font_family'=>'Montserrat','font_size_base'=>10.0,'margin_left'=>15.0,
             'margin_right'=>15.0,'margin_top'=>20.0,'margin_bottom'=>20.0];
         if($tenant===TenantLegacyOwner::id($this->pdo)){
-            // Preserve the existing legacy owner (Wenzel) layout. This connects only the approved letterhead,
-            // not all currently non-operative design-parameter settings.
+            // Preserve the existing legacy owner (Wenzel) layout: typography and margins of its PDF design.
+            // Grundmandant GM-3b-2 (26.11.2026): read from its design profile (values identical to the former offer_settings).
             $keys=['pdf_font_family'=>'font_family','pdf_font_size_base'=>'font_size_base',
                 'pdf_margin_left_mm'=>'margin_left','pdf_margin_right_mm'=>'margin_right',
                 'pdf_margin_top_mm'=>'margin_top','pdf_margin_bottom_mm'=>'margin_bottom'];
-            $columns=DatabaseSchema::columns($this->pdo,'offer_settings');
-            if(isset($columns['setting_key'],$columns['setting_value'],$columns['is_active'])){
-                $q=$this->pdo->prepare('SELECT setting_key,setting_value FROM offer_settings
-                    WHERE is_active=1 AND setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');
-                $q->execute(array_keys($keys));
-                foreach($q->fetchAll(PDO::FETCH_KEY_PAIR) as $key=>$value){
-                    if($value!==null&&$value!=='')$settings[$keys[$key]]=$key==='pdf_font_family'?(string)$value:(float)$value;
-                }
+            foreach($keys as $key=>$target){
+                $value=$values[$key]??null;
+                if(is_scalar($value)&&(string)$value!=='')$settings[$target]=$key==='pdf_font_family'?(string)$value:(float)$value;
             }
         }else{
             // Match the established operative tenant-PDF typography, never Wenzel's live settings.

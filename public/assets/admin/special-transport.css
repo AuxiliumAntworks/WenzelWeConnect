@@ -1,0 +1,29 @@
+/* Baustein „Projekt- u. Sondertransporte“: Abstände und Spaltenbreiten (nur Design-Tokens, Muster wie Intermodal). */
+[data-special-transport-form] [hidden] { display: none !important; }
+.w-special-transport__block { margin-top: var(--wc-gap-section); }
+/* Lade-/Entladestelle kompakt (Nutzerauftrag 26.11.2026): nebeneinander ab 1001 px, je Stelle PLZ 3 | Ort 5 | Land 4. */
+.w-special-transport__stops { display: grid; gap: var(--wc-gap-section); }
+.w-special-transport__stop-title { margin: 0 0 var(--wc-gap-field); }
+.w-special-transport__stop .wc-company-picker__hint:empty { display: none; }
+@media (min-width: 1001px) {
+  .w-special-transport__stops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .w-special-transport__stop .wc-form-grid > .w-special-transport__zip { grid-column: span 3; }
+  .w-special-transport__stop .wc-form-grid > .w-special-transport__city { grid-column: span 5; }
+  .w-special-transport__stop .wc-form-grid > .w-special-transport__country { grid-column: span 4; }
+}
+/* Listenpunkte wie Zusatzleistungen (Nutzerauftrag 26.11.2026): wc-accordion mit Sortiergriff; Haken im Kopf
+   (ausdrücklich gewählte Ausnahme), 44-px-Klickfläche, Kopf bleibt mit Titel bedienbar. */
+.w-special-transport-entry > .wc-accordion__summary:has(> .wc-accordion__handle) {
+  grid-template-columns: var(--wc-click-target-min) var(--wc-click-target-min) minmax(0, 1fr) var(--wc-space-5);
+}
+.w-special-transport-entry__toggle { min-width: var(--wc-click-target-min); align-items: center; justify-content: center; padding: 0; }
+[data-special-transport-items-empty] { margin-top: var(--wc-gap-field); }
+@media (min-width: 1001px) {
+  /* Inhalt: Bezeichnung 8 | Aufpreis 2 | Einheit 2; darunter Text volle Breite. */
+  .wc-form-grid > .w-special-transport-entry__surcharge,
+  .wc-form-grid > .w-special-transport-entry__unit { grid-column: span 2; }
+}
+/* Einheiten des Aufpreises (Einstellungen): Köpfe links, Aktionsspalte schmal. */
+.w-special-transport-units th { text-align: left; }
+.w-special-transport-units td:last-child { width: 1%; white-space: nowrap; }
+@media (max-width: 1000px) { .w-special-transport-units td:last-child { width: 100%; white-space: normal; } }

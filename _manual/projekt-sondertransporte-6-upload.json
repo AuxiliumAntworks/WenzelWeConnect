@@ -1,0 +1,59 @@
+{
+  "topic": "projekt-sondertransporte-6",
+  "date": "2026-11-26",
+  "request": "Einheiten im Katalog (z. B. je Tag und Fahrzeug, je Std. und Fahrzeug) in den Einstellungen definierbar; beschreibender Text nicht fett; Preise rechts",
+  "decisions": "Eigene globale Einheitenliste auf der Einstellungsseite „Projekt- u. Sondertransporte“ (Bezeichnung + Ausgabetext mit {betrag}), nicht Leistungsparameter; Grundwerte € pauschal, %, je Std. und Fahrzeug, je Tag und Fahrzeug; PDF-Spalte Aufpreis rechts: Betrag fett, Einheit klein darunter; Text unter der Bezeichnung ausdrücklich nicht fett – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; Einheitenliste global wie der Katalog",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = Pakete projekt-sondertransporte-1 bis -5 (Hash 26.11.2026)",
+  "migration": "keine (ohne gespeicherte Liste gelten die Grundwerte; bisherige Einheiten € und % bleiben gültig)",
+  "order": [
+    "Alle 9 Dateien hochladen",
+    "Einstellungen → „Projekt- u. Sondertransporte“: Bereich „Einheiten des Aufpreises“ prüfen, ggf. ergänzen, Katalog speichern",
+    "Angebot: Punkt mit Aufpreis und Einheit „je Std. und Fahrzeug“, speichern, PDF prüfen (Betrag fett, Einheit klein darunter, rechts)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-projekt-sondertransporte-6/",
+  "tests": [
+    "tests/special_transport_offer_test.php: grün (Grundwerte, neue Einheit mit Code, Betrag/Einheit getrennt, Text ohne {betrag}, Ablehnung leerer Ausgabetext / entfernter verwendeter Einheit / leerer Liste, Kopie im Angebot, Stand Paket 4 lesbar, Text nicht fett)",
+    "tests/special_transport_browser_test.js: grün (Einheiten-Auswahl, Kopf mit Ausgabetext, Einheiten hinzufügen/entfernen/speichern)",
+    "mPDF-Probedruck und Einstellungsbereich gesichtet"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/SpecialTransportOfferService.php",
+      "sha256": "c7180f474c6a7f3b9076bf2851aad505605ac62a805e31be2ba671c9983c1711"
+    },
+    {
+      "path": "app/Views/SpecialTransportPdfRenderer.php",
+      "sha256": "675f5f3d1bb0a6c68087f734ebc32374aa702c2788384cde2a2a2b452a92d5cb"
+    },
+    {
+      "path": "app/Views/offers/special-transport/item-row.php",
+      "sha256": "24773927abeaf04bb4211473fd3fd82bba2d689aa159ca094df834c9c22e095f"
+    },
+    {
+      "path": "app/Views/offers/special-transport/items.php",
+      "sha256": "94706d09496b061830de92882b9348e745a78da8af9918419a0c19d0c3440e48"
+    },
+    {
+      "path": "app/Views/offers/special-transport/form.php",
+      "sha256": "3d6dd3d15220cc58fd0171796c3b049b3af964665cfe4ecbeb1379e24d463ee7"
+    },
+    {
+      "path": "app/Views/offers/special-transport/units.php",
+      "sha256": "cc81571927d61208f2e327ad99aa78b969c3d4f299c7a394a1afa88ef4b97421"
+    },
+    {
+      "path": "app/Views/settings/special-transport.php",
+      "sha256": "79cf1f5fd7733e924c57380de3f86b5ebdfe8e3a902f61fc584b35397750c4ee"
+    },
+    {
+      "path": "public/assets/admin/special-transport.js",
+      "sha256": "7e09e818c2be798ec1882e132977347ee5140507146439e3420e70e185ef6ad4"
+    },
+    {
+      "path": "public/assets/admin/special-transport.css",
+      "sha256": "827fe447d3030add669c2567eb50d2c2cb32958f4a2b6d39a67441db06e3df12"
+    }
+  ]
+}

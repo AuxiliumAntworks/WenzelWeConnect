@@ -95,7 +95,7 @@ $result=$form->process($pdo,0,[],$post,[],$state,'POST',7,true,false,[]);
 mailSame('/system/customers/create?error=customer-type',$result['redirect'],'Inactive company cannot silently become another type');
 mailCheck(str_contains($state['customer_upload_error'],'inaktiv'),'Inactive company error remains actionable');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');
-mailCheck(str_contains($routes,"'index'], ['settings.view','settings.edit'])"),'Write route requires settings edit');
+mailCheck(str_contains($routes,"'index'], ['settings.view','settings.edit']"),'Write route requires settings edit');
 $pdo->exec('ALTER TABLE customers DROP COLUMN customer_type_code');
 $result=$form->process($pdo,1,[],$post+['customer_type_code'=>'company'],[],$state,'POST',7,true,false,[]);
 mailSame('/system/customers/edit?id=1&error=customer-type',$result['redirect'],'Missing migration does not silently discard submitted type');

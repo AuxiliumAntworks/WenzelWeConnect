@@ -62,16 +62,6 @@
     return option && option.value ? option.textContent.replace(/\s*\(gespeichert\)$/, '').trim() : '';
   }
 
-  function syncDirections(rel) {
-    var from = terminalName(rel, 'from');
-    var to = terminalName(rel, 'to');
-    var labels = { export: [from, to], import: [to, from] };
-    rel.querySelectorAll('[data-intermodal-direction]').forEach(function (span) {
-      var pair = labels[span.dataset.intermodalDirection] || [];
-      span.textContent = pair[0] && pair[1] ? pair[0] + ' → ' + pair[1] : '';
-    });
-  }
-
   // Akkordeonkopf: Terminalpaar · Lademittel · Preisanzahl.
   function syncSummary(rel) {
     var target = rel.querySelector('[data-intermodal-relation-summary]');
@@ -96,8 +86,10 @@
     var html = template.innerHTML
       .replace(/spot_request_ftl_relations\[[^\]]+\]/g, prefix)
       .replace(/__ROW__/g, String(rowCounter++));
+    var last = body.lastElementChild;
     body.insertAdjacentHTML('beforeend', html);
-    return body.lastElementChild;
+    // Erste neue Zeile zurückgeben; Preiszeilen bestehen aus zwei Tabellenzeilen (Nutzerauftrag 26.11.2026).
+    return last ? last.nextElementSibling : body.firstElementChild;
   }
 
   function addService(rel, source, quantity, text) {
@@ -110,7 +102,23 @@
     (text ? row.querySelector('[data-intermodal-service-quantity]') : row.querySelector('[data-intermodal-service-text]')).focus();
   }
 
+  // Feste Seite bei „Tabelle“ (Nutzerentscheidung 26.11.2026): abgewählte Adresskarte hellgrau und nicht bearbeitbar.
+  // „inert“ statt „disabled“, damit die Felder weiter gesendet werden und die Werte erhalten bleiben.
+  function syncFixedSide(rel) {
+    var table = root.dataset.intermodalPdfLayoutCurrent === 'table' && variant() !== 'neutral';
+    var fixed = rel.dataset.intermodalFixedSide === 'recipient' ? 'recipient' : 'sender';
+    rel.querySelectorAll('.w-spot-stop-editor[data-stop-side]').forEach(function (editor) {
+      var column = editor.parentElement;
+      if (!column) return;
+      var inactive = table && editor.dataset.stopSide !== fixed;
+      column.inert = inactive;
+      column.classList.toggle('w-intermodal-side-inactive', inactive);
+      if (inactive) column.setAttribute('aria-disabled', 'true'); else column.removeAttribute('aria-disabled');
+    });
+  }
+
   function prepareRelation(rel) {
+    syncFixedSide(rel);
     var uid = 'im' + Math.random().toString(16).slice(2, 10);
     rel.querySelectorAll('[id*="__UID__"],[for*="__UID__"],[aria-describedby*="__UID__"]').forEach(function (el) {
       ['id', 'for', 'aria-describedby'].forEach(function (attr) {
@@ -122,7 +130,6 @@
     syncPrices(rel);
     syncServices(rel);
     syncAdr(rel);
-    syncDirections(rel);
     syncSummary(rel);
     if (window.WenzelEditorJs) window.WenzelEditorJs.init(rel);
     syncDefaultButtons(rel);
@@ -240,6 +247,9 @@
       copy.querySelectorAll('.w-country-combobox').forEach(function (wrapper) {
         var select = wrapper.querySelector('select');
         if (!select) { wrapper.remove(); return; }
+        // Die Komponente lenkt Labels auf ihr Suchfeld um; vor dem Zurückbauen wieder auf das Auswahlfeld setzen.
+        var search = wrapper.querySelector('input[id]');
+        if (search && select.id) copy.querySelectorAll('label[for]').forEach(function (label) { if (label.htmlFor === search.id) label.htmlFor = select.id; });
         select.classList.remove('w-country-original-select');
         select.removeAttribute('tabindex');
         delete select.dataset.countryEnhanced;
@@ -287,6 +297,11 @@
     if (ev.target.closest('[data-intermodal-duplicate-relation]')) { duplicateRelation(rel); return; }
     var loadDefault = ev.target.closest('[data-intermodal-load-default]');
     if (loadDefault) { loadFieldDefault(rel, loadDefault); return; }
+    // Zwischenzeile der PDF-Tabelle am Ende der Preisliste (Nutzerauftrag 26.11.2026).
+    if (ev.target.closest('[data-intermodal-add-separator]')) {
+      addRow(rel, '[data-intermodal-separator-template]', '[data-intermodal-price-rows]');
+      return;
+    }
     if (ev.target.closest('[data-intermodal-add-price]')) {
       var priceRow = addRow(rel, '[data-intermodal-price-template]', '[data-intermodal-price-rows]');
       syncPrices(rel);
@@ -305,7 +320,8 @@
     }
     var remove = ev.target.closest('[data-intermodal-remove-row]');
     if (remove) {
-      var row = remove.closest('tr');
+      // Preisposition (Formularkarte), Zwischenzeile bzw. Tabellenzeile der enthaltenen Leistungen entfernen.
+      var row = remove.closest('[data-intermodal-price-row]') || remove.closest('[data-intermodal-separator]') || remove.closest('tr');
       if (row) row.remove();
       syncPrices(rel);
       syncServices(rel);
@@ -313,18 +329,51 @@
     }
   });
 
+  // Zahlenformat beim Verlassen des Feldes (Nutzerentscheidung 26.11.2026): Preis „1.390,00“, Mengen „1.104“.
+  // Nicht eindeutig lesbare Eingaben bleiben unverändert; die serverseitige Prüfung meldet sie.
+  function parseDecimal(raw) {
+    var value = String(raw || '').replace(/€|EUR/gi, '').replace(/[\s\u00a0]/g, '');
+    if (value === '') return null;
+    if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(value)) value = value.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d+(,\d{1,2})?$/.test(value)) value = value.replace(',', '.');
+    else if (!/^-?\d+(\.\d{1,2})?$/.test(value)) return null;
+    var number = Number(value);
+    return isFinite(number) ? number : null;
+  }
+  function formatField(field) {
+    if (field.matches('[data-intermodal-money]')) {
+      var amount = parseDecimal(field.value);
+      if (amount !== null) field.value = amount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } else if (field.matches('[data-intermodal-quantity]')) {
+      var digits = String(field.value || '').replace(/[.\s\u00a0]/g, '');
+      if (/^\d{1,6}$/.test(digits)) field.value = Number(digits).toLocaleString('de-DE', { maximumFractionDigits: 0 });
+    }
+  }
+
   root.addEventListener('change', function (ev) {
+    if (ev.target.matches('[data-intermodal-money], [data-intermodal-quantity]')) formatField(ev.target);
+    // Ausgabe im PDF: Felder nur für „Tabelle“ sofort ein-/ausblenden (Nutzerentscheidung 26.11.2026).
+    if (ev.target.matches('[data-intermodal-pdf-layout]')) { root.dataset.intermodalPdfLayoutCurrent = ev.target.value === 'table' ? 'table' : 'detail'; relations().forEach(syncFixedSide); return; }
+    // Feste Seite je Relation: andere Adressseite und Beschriftung sofort umschalten (Nutzerentscheidung 26.11.2026).
+    if (ev.target.matches('[data-intermodal-fixed-side-choice]')) {
+      var fixedRel = ev.target.closest('[data-intermodal-relation]');
+      if (fixedRel) { fixedRel.dataset.intermodalFixedSide = ev.target.value === 'recipient' ? 'recipient' : 'sender'; syncFixedSide(fixedRel); }
+      return;
+    }
     if (ev.target.matches('[data-intermodal-variant-choice]')) {
       applyVariant(root);
       // Wechsel auf Neutral: „Merkmale im PDF“ aller Relationen ausschalten (Nutzerentscheidung 10.11.2026).
       if (variant() === 'neutral') root.querySelectorAll('[data-intermodal-pdf-features]').forEach(function (el) { el.checked = false; });
+      // „Mögliche Relationen im PDF“: Wechsel auf Direkt aus, auf Neutral ein; danach von Hand änderbar (Nutzerauftrag 26.11.2026).
+      root.querySelectorAll('[data-intermodal-catalog-pdf]').forEach(function (el) { el.checked = variant() === 'neutral'; });
+      relations().forEach(syncFixedSide);
       return;
     }
     var rel = ev.target.closest('[data-intermodal-relation]');
     if (!rel) return;
     if (ev.target.matches('[data-intermodal-fixed-slot]')) syncPrices(rel);
     if (ev.target.matches('[data-intermodal-adr-toggle]')) syncAdr(rel);
-    if (ev.target.matches('select[name$="_terminal_id]"]')) { syncDirections(rel); syncSummary(rel); }
+    if (ev.target.matches('select[name$="_terminal_id]"]')) { syncSummary(rel); }
     if (ev.target.matches('select[name$="[load_equipment_code]"]')) syncSummary(rel);
   });
 
@@ -344,7 +393,7 @@
     (target ? [target] : list).forEach(function (rel) { rel.open = true; });
   }
 
-  relations().forEach(function (rel) { syncPrices(rel); syncServices(rel); syncAdr(rel); syncDirections(rel); syncSummary(rel); });
+  relations().forEach(function (rel) { syncPrices(rel); syncServices(rel); syncAdr(rel); syncSummary(rel); syncFixedSide(rel); });
   // Editoren werden von editorjs-init.js bei DOMContentLoaded erzeugt; Button danach einhängen.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { syncDefaultButtons(root); }, 0); });
   else setTimeout(function () { syncDefaultButtons(root); }, 0);

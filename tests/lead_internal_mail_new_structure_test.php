@@ -10,8 +10,8 @@ $detail = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 foreach ([
-    "->get('/system/leads/send-internal', [LeadInternalMailController::class, 'show'], 'offers.mail')",
-    "->post('/system/leads/send-internal', [LeadInternalMailController::class, 'send'], 'offers.mail')",
+    "->get('/system/leads/send-internal', [LeadInternalMailController::class, 'show'], 'offers.mail', true)",
+    "->post('/system/leads/send-internal', [LeadInternalMailController::class, 'send'], 'offers.mail', true)",
 ] as $needle) {
     if (!str_contains($routes, $needle)) {
         fwrite(STDERR, "Missing internal lead mail route: {$needle}\n");

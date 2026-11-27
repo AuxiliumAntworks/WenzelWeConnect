@@ -1,0 +1,45 @@
+{
+  "topic": "angebot-papierkorb-mandant",
+  "date": "2026-11-25",
+  "request": "„Nicht unterstützte Formularfelder“ beim Verschieben eines WeCombi-Angebots in den Papierkorb",
+  "cause": "Festgestellt (lokaler Code = Serverstand per Hash, Server-.env TENANT_OFFER_READS=1/TENANT_OFFER_TRASH=1, tenant_area_releases: offers freigegeben für GlobalMind (2) und WeCombi (3)): Für diese Mandanten nimmt /system/offers/hide den Mandantenendpunkt TenantOfferTrashController, der nur _csrf/context/signature/reason annimmt; die Angebotsseite offers/show.php sendete offer_id/return_to → 422. Wiederherstellen hatte denselben Fehler. Wenzel (Bereich nicht freigegeben) nutzt den bisherigen Weg und war nicht betroffen.",
+  "decisions": "Alle Mandanten (gemeinsamer Code); Weiterleitung nach dem Verschieben wie im Wenzel-Weg auf den Papierkorb – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten mit freigegebenem Angebotsbereich (heute GlobalMind, WeCombi); Wenzel-Weg unverändert",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Alle vier Dateien hochladen",
+    "Kontrolle als WeCombi-Benutzer mit Löschrecht: Angebot → Verwaltung → „In den Papierkorb“ → Rückfrage bestätigen → Papierkorb des Mandanten zeigt das Angebot; dort oder auf der Angebotsseite „Wiederherstellen“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-angebot-papierkorb-mandant/ (4 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "tests/offer_show_trash_form_fields_test.php (neu): grün; im Ausgangsstand rot mit „unerwartete Felder _csrf,offer_id,return_to“",
+    "tests/tenant_offer_trash_mariadb_test.php (erweitert um signierten Formularbezug der Angebotsseite, Hin- und Rückweg, fremder Mandant): grün auf eigener MariaDB-Instanz",
+    "tests/tenant_offer_workflow_mariadb_test.php: grün vorher/nachher",
+    "offer_trash_actions_test, monolith_growth_guard_test, router_declarative_permissions_test, tenant_route_policy_test: im Ausgangsstand bereits rot, unverändert gleiches Fehlerbild",
+    "composer check: grün",
+    "Nicht durchgeführt: Browserprüfung der vollständigen Mandanten-Angebotsseite (sichtbares Button-Markup unverändert, nur verborgene Felder geändert)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferFullPageData.php",
+      "sha256": "07ae491a3147ab933cf576bda5f4b8a4bf1448508232a3339ffd1b299a0b7d6d"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferTrash.php",
+      "sha256": "4f3b88476338d38e96b8238749dd80c1ce6f87bd98226abee596ba56e7f96a8c"
+    },
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "0cc6426e4c0bb43869a1a42a184d73a781e67496ff1b4680c7aceaa070075125"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferTrashController.php",
+      "sha256": "7ee99759baee3cd6a6ebd626d676a607f61832901523e70d7f1a6b5125432c1b"
+    }
+  ],
+  "not_uploaded": [
+    "tests/offer_show_trash_form_fields_test.php",
+    "tests/tenant_offer_trash_mariadb_test.php"
+  ]
+}

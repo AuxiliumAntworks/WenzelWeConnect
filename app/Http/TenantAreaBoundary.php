@@ -18,6 +18,13 @@ final class TenantAreaBoundary
         '/system/account-links/start', '/system/account-links/confirm', '/system/account-links/unlink',
         // User decision 09.11.2026: the current tenant's own logos/favicon in the backend.
         '/system/tenant-design-media',
+        // Nutzerauftrag 25.11.2026: „Verbesserung vorschlagen“ ist in allen Mandanten eine Grundfunktion (nur Anlage;
+        // die Verwaltung bleibt beim Bestandsmandanten, der Detaillink der Sysadmin-Mail zeigt auf dessen Domain).
+        '/system/improvement-suggestions/create',
+        // Nutzerauftrag 25.11.2026: System-News lesen ist in allen Mandanten eine Grundfunktion (globale und eigene
+        // Mandanten-News, Leseregel NewsService::readerSql). Die Pflege (manage/edit/save/upload) bleibt beim Bestandsmandanten.
+        // Wiederhergestellt mit Grundmandant GM-1 (Nutzerentscheidung 25.11.2026), nachdem der Leads-Upload sie überschrieben hatte.
+        '/system/news', '/system/news/show', '/system/news/image',
     ];
     /**
      * User decision 09.11.2026: the user's own Microsoft mail accounts (connect/renew, mailboxes, default sender) are a
@@ -36,10 +43,16 @@ final class TenantAreaBoundary
      */
     public const PERSONAL_WORKSPACE = ['/system/workspace/search', '/system/workspace/pins', '/system/workspace/today'];
     /** Path prefixes of the business areas; only routes marked tenantReady can open them. */
+    // Nutzerentscheidungen D1/D2 (26.11.2026): Kundendokumente und Adresskarten-Werkzeug folgen dem Bereich Kunden.
     // Paket C-II-c1/c2b (T5/T6, 06.11.2026): the offer settings overview and the tenant-maintained offer settings belong to the
     // offers area; only their explicitly tenant-ready routes open, every other settings page stays closed.
     // Nutzerauftrag 19.11.2026: Umsatzmodul als eigener Fachbereich (Freigabe „Umsätze“, TenantRevenueAccess).
-    private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing'], 'revenue'=>['/system/revenue']];
+    // Nutzerentscheidung N3 (26.11.2026): Newsletter und Firmenvorstellungen gehören zum Bereich Leads.
+    // Nutzerauftrag 25.11.2026: Leads als eigener Fachbereich (Freigabe „Leads“); Mailkonten bleiben Grundfunktion (PERSONAL_MAIL).
+    private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing','/system/documents','/system/tools/address-map'], 'revenue'=>['/system/revenue'], 'leads'=>['/system/leads','/system/newsletters','/system/settings/newsletters']];
+    /** Nutzerentscheidung 26.11.2026: WeMail follow-up pages belong to their business area (exact paths). */
+    // Nutzerentscheidung Z2 (26.11.2026): Kundenbetreuer-Änderungsanfragen gehören zum Bereich Kunden.
+    private const AREA_PATHS = ['/mail/offer'=>'offers', '/mail/tender-result'=>'tenders', '/system/sales-assignment-requests'=>'customers', '/system/sales-assignment-requests/create'=>'customers'];
 
     public static function enforce(string $path, bool $tenantReady): bool
     {
@@ -48,7 +61,7 @@ final class TenantAreaBoundary
         if ($path === '/system') { header('Location: /system/tenant-home', true, 303); return false; }
         if (self::basic($path)) return true;
         $area = self::area($path);
-        if ($tenantReady && $area !== null && $context['areas'][$area]) return true;
+        if ($tenantReady && $area !== null && ($context['areas'][$area] ?? false)) return true;
         http_response_code(403);
         header('Cache-Control: no-store');
         \App\Core\PageRuntime::markNewStructure();
@@ -66,17 +79,23 @@ final class TenantAreaBoundary
         if (self::basic($path)) return true;
         $area = self::area($path);
         // Same rule as enforce(): the target route itself must be tenant-ready (unknown/prefix paths: area rule only).
-        return $area !== null && $context['areas'][$area] && Router::tenantReadyPath($path) !== false
+        return $area !== null && ($context['areas'][$area] ?? false) && Router::tenantReadyPath($path) !== false
             && !TenantOfferRouteBoundary::deliveryClosed((string)parse_url($path, PHP_URL_PATH));
     }
 
     private static function basic(string $path): bool
     {
-        return in_array($path, self::NEUTRAL, true) || in_array($path, self::PERSONAL_MAIL, true) || in_array($path, self::PERSONAL_WORKSPACE, true);
+        // Nutzerentscheidung 26.11.2026: WeMail is a basic function in every tenant (follow-up actions: TenantWeMail).
+        return in_array($path, self::NEUTRAL, true) || in_array($path, self::PERSONAL_MAIL, true) || in_array($path, self::PERSONAL_WORKSPACE, true)
+            || \App\Tenancy\TenantWeMail::basic($path);
     }
 
     public static function area(string $path): ?string
     {
+        // Konzept Grundmandant GM-1 (25.11.2026, GM1-E1): shared catalogue pages belong to their business area.
+        $catalog = \App\Tenancy\TenantBaseCatalog::area($path);
+        if ($catalog !== null) return $catalog;
+        if (isset(self::AREA_PATHS[$path])) return self::AREA_PATHS[$path];
         foreach (self::AREA_PREFIXES as $area => $prefixes) {
             foreach ($prefixes as $prefix) if ($path === $prefix || str_starts_with($path, $prefix.'/')) return $area;
         }

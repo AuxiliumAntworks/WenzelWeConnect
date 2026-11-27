@@ -46,7 +46,7 @@ final class TenantOfferMailHtml
                     $needsSignatureLink=$textRaw!=='' && preg_match('/\{\{?offer[._](?:portal_url|url)\}\}?/',MailEditorService::html($textRaw))===1;
                     if ($needsSignatureLink && !$prepared['portalVariablesRequired']) {
                         $action=match($mode){'pdf'=>'pdf.send','link'=>'link.send','internal'=>'internal.send'};
-                        $url=TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,$action);
+                        $url=$mode==='link'?TenantOfferMailMode::MARKER:TenantOfferMailPortalContext::inSnapshot($pdo,$actor,$tenant,$offerId,$action);
                         $admin=ApplicationUrlService::offer($pdo,$_SERVER,$offerId);
                         foreach(['offer.portal_url','offer_portal_url','offer.url','offer_url'] as $key) {
                             $value=str_contains($key,'portal_url')?$url:($url!==''?$url:$admin);

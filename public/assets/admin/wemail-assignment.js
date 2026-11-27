@@ -102,7 +102,7 @@
   if (leadSearch) {
     leadSearch.addEventListener('input', function () {
       initialLead = null; resetLeads();
-      leadTimer = window.setTimeout(function () { loadLeads(false); }, 200);
+      leadTimer = window.setTimeout(function () { loadLeads(false); }, (Number(document.documentElement.dataset.liveSearchDelay)||300));
     });
     more.addEventListener('click', function () { loadLeads(true); });
   }

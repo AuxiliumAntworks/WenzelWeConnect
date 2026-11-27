@@ -16,6 +16,12 @@ final class WeMailAssignmentSelectionService
         $columns = DatabaseSchema::columns($pdo, 'customers');
         if (isset($columns['status'])) { $where .= ' AND (c.status IS NULL OR c.status<>"archived")'; }
         if (isset($columns['deleted_at'])) { $where .= ' AND c.deleted_at IS NULL'; }
+        // Further tenant (WeMail, 26.11.2026): customers archived or blocked for the working tenant are not offered,
+        // same rule as TenantOfferAccess::customer(); legacy owner and previous path unchanged.
+        $context = \App\Tenancy\TenantRequestContext::current();
+        if ($context !== null && !$context['legacy_owner'] && DatabaseSchema::tableExists($pdo, 'customer_tenant_relations')) {
+            $where .= ' AND NOT EXISTS (SELECT 1 FROM customer_tenant_relations wm_r WHERE wm_r.customer_id=c.id AND wm_r.tenant_id='.(int)$context['tenant']." AND wm_r.status IN ('archived','blocked'))";
+        }
         return $where;
     }
 

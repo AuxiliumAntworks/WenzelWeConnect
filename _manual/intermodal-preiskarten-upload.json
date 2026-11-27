@@ -1,0 +1,46 @@
+{
+  "topic": "intermodal-preiskarten",
+  "date": "2026-11-26",
+  "request": "Formatierung der Eingabefelder der Intermodal-Preiszeilen nach Standards",
+  "decisions": "Alle vier Korrekturen (Nutzerauswahl 26.11.2026): Standardraster wc-form-grid/wc-field, einheitliche sichtbare Feldlabels (Preisposition als Formularkarte statt Tabellenzeile mit Kopf), eine Markierung (record-highlight) je Preisposition, Zahlenformat beim Verlassen (Preis „1.390,00“, Mengen „1.104“; gespeichert werden Ziffern)",
+  "agent_choices": "Aufteilung ab 1001 px: Zeile 1 Gewicht 2 | Fixplatz 2 | Zustand 2 | Lademitteltausch 3 | Preis 3; Zeile 2 Empfänger 4 | PLZ 2 | Ort 3 | Land 3; Zeile 3 Paletten 3 | Packungen 3 | Geplante Sendungen 3 | Entfernen 3 (Entfernen aus Platzgründen in Zeile 3); darunter Standard 2 bzw. 1 Spalte; Preis wird nur im Formular formatiert, gespeicherte Bestandspreise bleiben bis zur nächsten Bearbeitung unverändert; PDF-Mengen weiter ohne Tausenderpunkt",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 14:12 UTC); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-empfaenger-je-preis (Hashabgleich 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 5 Dateien hochladen",
+    "Kontrolle: Intermodal-Baustein → Preise als Formularkarten mit Labels, Preis „1390“ → „1.390,00“, Menge „1104“ → „1.104“, Hover markiert ganze Position; speichern, PDF-Tabelle unverändert"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-preiskarten/ (Serverstand lesend geholt, SHA256SUMS)",
+  "tests": [
+    "intermodal_relation_extension_test.php (Feldreihenfolge, formatierte Menge gespeichert als Ziffern, Formular): grün",
+    "weitere 7 Intermodal-PHP-Tests grün",
+    "intermodal_catalog_pdf_variant_browser_test.js (Formatierung, Kartenmarkierung, Entfernen, Überlauf 1440/1024/390, Speichern): grün",
+    "alle 8 Intermodal-Browsertests grün; relation_extension sporadisch rot bei „1000 px: Lademittel/Anzahl fluchten“ (bekannt, Wiederholung grün)",
+    "Editor visuell 1440/1024/390 geprüft (Nachweise editor-preiskarten-*)"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "d77f44c63ad0e49b8ab828bb579f05073acbcf4bb91f5ca8a6c922c1c2aee412"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "ad2912963496b85c48a81d375da28071ff21f2fb59ed571b85fd04a10c0f2a48"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "9b1219ad8a3e88fd2e977cf6e74e5c0a95920fd214b894ccb240af67e497ba5e"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "12e1cf71584c4949f83970f2bfe3f8f5b2d30ac3cfcfafa79b90719a26f4496f"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "85bfa1f2ffd617b62bb35ae363fa4519f2259b4f3856cbdf9e5496afae43b2f4"
+    }
+  ]
+}

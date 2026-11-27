@@ -88,12 +88,12 @@ try {
     areaAssert(TenantAreaReleases::ready($pdo), 'Schema must be ready after migration');
     foreach ([2,3,4] as $actor) areaThrows(static fn() => $service->load($actor, 1), DomainException::class, 'Only active global sysadmin may load (actor '.$actor.')');
 
-    // Wenzel: legacy owner, tenders released by migration, customers/offers blocked by open implementation + data takeover.
+    // Wenzel: legacy owner, tenders released by migration; customers/offers implemented (Wenzel-Umschaltung 26.11.2026), data takeover still required.
     $w = $service->load(1, 1)['state'];
     areaAssert($w['workspace']['released'] && $w['workspace']['legacy_owner'], 'Wenzel workspace must be released legacy owner');
     areaAssert($w['areas']['tenders']['released'] && !$w['areas']['customers']['released'] && !$w['areas']['offers']['released'], 'Wenzel area state mismatch');
-    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['offers']['missing'], true), 'Offers stay blocked until package C');
-    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Legacy owner customer pages stay on the previous views until B-II-b');
+    areaAssert(!in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['offers']['missing'], true), 'Offers releasable for the legacy owner (Wenzel-Umschaltung W4/W9)');
+    areaAssert(!in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Customers releasable for the legacy owner (Wenzel-Umschaltung, Kundenansichten B-II-b)');
     areaAssert(in_array('Kundendaten freigeschaltet', $w['areas']['offers']['missing'], true), 'Offers must require customers');
     areaAssert($w['workspace']['block_blockers'] === ['zuerst Ausschreibungen sperren'], 'Workspace block must require released areas to be blocked first');
 
@@ -110,7 +110,11 @@ try {
     areaThrows(static fn() => $service->change(1, 2, 'workspace', true, 'Testbetrieb starten', 'stale'), PermissionConflict::class, 'Stale version must conflict');
     areaThrows(static fn() => $service->change(2, 2, 'workspace', true, 'Testbetrieb starten', $g['version']), DomainException::class, 'Admin without sysadmin must not write');
     areaThrows(static fn() => $service->change(1, 2, 'tenders', true, 'Testbetrieb starten', $g['version']), DomainException::class, 'Tenders without workspace must be refused');
-    areaThrows(static fn() => $service->change(1, 2, 'leads', true, 'Testbetrieb starten', $g['version']), InvalidArgumentException::class, 'Unknown area must be refused');
+    areaThrows(static fn() => $service->change(1, 2, 'unbekannt', true, 'Testbetrieb starten', $g['version']), InvalidArgumentException::class, 'Unknown area must be refused');
+    // Leads (Nutzerauftrag 25.11.2026): eigener Fachbereich mit Voraussetzung Kundendaten und Notschalter TENANT_LEAD_WORKFLOWS.
+    areaAssert(isset($g['areas']['leads']) && $g['areas']['leads']['label']==='Leads', 'Leads area listed');
+    areaAssert(in_array('Kundendaten freigeschaltet', $g['areas']['leads']['missing'], true) && in_array('Globaler Schalter TENANT_LEAD_WORKFLOWS eingeschaltet', $g['areas']['leads']['missing'], true) && in_array('Rollen mit Lead-Rechten', $g['areas']['leads']['missing'], true), 'Leads prerequisites: '.json_encode($g['areas']['leads']['missing']));
+    areaThrows(static fn() => $service->change(1, 2, 'leads', true, 'Testbetrieb starten', $g['version']), DomainException::class, 'Leads without prerequisites must be refused');
 
     // Emergency switch is a prerequisite: switched off it blocks the release even when all else is set.
     areaAssert(in_array('Globaler Schalter TENANT_CUSTOMER_READS eingeschaltet', $g['areas']['customers']['missing'], true), 'Customer switch must be a prerequisite');
@@ -195,10 +199,16 @@ try {
     areaAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_permission_scopes WHERE tenant_id=3 AND is_enabled=1 AND (scope_code='customers' OR scope_code LIKE 'tenders%')")->fetchColumn() === 0 && (int)$pdo->query("SELECT is_enabled FROM tenant_action_policies WHERE tenant_id=3 AND scope_code='customers'")->fetchColumn() === 0, 'Scopes and policy must be created closed');
     areaAssert($pdo->query("SELECT COUNT(*) FROM user_tenant_memberships WHERE tenant_id=3")->fetchColumn() == 0 && $pdo->query("SELECT COUNT(*) FROM tenant_area_releases WHERE tenant_id=3")->fetchColumn() == 0, 'Setup must not assign users or release areas');
     areaThrows(static fn() => $setup->apply(1, 3, 'Zweites Mal', $setup->state(3)['version']), PermissionConflict::class, 'Complete setup must not run again');
+    // Leads (Grundwert 25.11.2026): Bereich geschlossen angelegt, Rollenstufe wie Angebote (Leser 2, sonst 3).
+    areaAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_permission_scopes WHERE tenant_id=3 AND scope_code='leads' AND is_enabled=0")->fetchColumn() === 1, 'Lead scope created closed');
+    $leadLevels = $pdo->query("SELECT r.code,p.access_level FROM tenant_role_permissions p JOIN tenant_roles r ON r.id=p.role_id WHERE p.tenant_id=3 AND p.scope_code='leads' ORDER BY r.code")->fetchAll(PDO::FETCH_KEY_PAIR);
+    areaAssert(array_map('intval',$leadLevels) === ['admin'=>3,'disponent'=>3,'sales_external'=>3,'sales_internal'=>3,'viewer'=>2], 'Lead role levels: '.json_encode($leadLevels));
     // Offers (2026-11-03): closed scope/policy, data tier, object scope (Kundenbetreuer/Leser all_read) and 39 actions per role as for the legacy owner.
     $offerScopes = $pdo->query("SELECT r.code,s.scope_mode FROM tenant_role_offer_scopes s JOIN tenant_roles r ON r.id=s.role_id WHERE s.tenant_id=3 ORDER BY r.code")->fetchAll(PDO::FETCH_KEY_PAIR);
     areaAssert($offerScopes === ['admin'=>'all_write','disponent'=>'all_write','sales_external'=>'all_read','sales_internal'=>'all_write','viewer'=>'all_read'], 'Offer object scopes: '.json_encode($offerScopes));
-    areaAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_role_action_permissions WHERE tenant_id=3 AND scope_code='offers'")->fetchColumn() === 5 * count(\App\Tenancy\OfferActionCatalog::LABELS), 'All offer action values per role');
+    // Price request and sales potential actions (own catalogs) are added by the base setup too; count the 39-action standard only.
+    $offerCodes = implode(',', array_map(static fn(string $k): string => $pdo->quote('action.offers.'.$k), array_keys(\App\Tenancy\OfferActionCatalog::LABELS)));
+    areaAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_role_action_permissions WHERE tenant_id=3 AND scope_code='offers' AND action_code IN ($offerCodes)")->fetchColumn() === 5 * count(\App\Tenancy\OfferActionCatalog::LABELS), 'All offer action values per role');
     areaAssert($pdo->query("SELECT CONCAT(s.is_enabled,p.is_enabled) FROM tenant_permission_scopes s JOIN tenant_action_policies p ON p.tenant_id=s.tenant_id AND p.scope_code=s.scope_code WHERE s.tenant_id=3 AND s.scope_code='offers'")->fetchColumn() === '00', 'Offer scope and policy created closed');
     areaAssert((int)$pdo->query("SELECT access_level FROM tenant_role_permissions p JOIN tenant_roles r ON r.id=p.role_id WHERE p.tenant_id=3 AND r.code='viewer' AND p.scope_code='offers'")->fetchColumn() === 2, 'Viewer offer data tier 2');
     areaAssert(in_array('setup', array_column($service->load(1, 3)['history'], 'action'), true), 'Setup must be audited');
@@ -233,7 +243,7 @@ try {
     $w = $service->load(1, 1)['state'];
     areaAssert($w['adoption']['pending'] === 0 && in_array('adopt', array_column($service->load(1, 1)['history'], 'action'), true), 'Adoption must complete and be audited');
     areaThrows(static fn() => $service->adopt(1, 1, 'Zweites Mal', $w['version']), PermissionConflict::class, 'Complete adoption must not run again');
-    areaAssert(in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Adoption must not make the legacy owner releasable (B-II-b)');
+    areaAssert(!in_array('Mandantenweg für alle Funktionen umgesetzt', $w['areas']['customers']['missing'], true), 'Customers implemented for the legacy owner after B-II-b');
 
     // Performance: fixed number of statements for one page load, independent of data volume.
     $pdo->statements = 0; $service->load(1, 1); $small = $pdo->statements;

@@ -1,0 +1,38 @@
+{
+  "topic": "profil-bereiche-zuklappen",
+  "date": "2026-11-26",
+  "request": "/system/profile → Persönliche Einstellungen: alle Bereiche zuklappen",
+  "tenant_scope": "Alle Mandanten (gemeinsame Profilseite)",
+  "status": "provided_locally_tested; not_uploaded",
+  "upload_files": [
+    {
+      "path": "app/Views/users/profile.php",
+      "sha256": "dd14bf2114f73ddcfaa8da5df07ed008060d1fb254d676b6265e2a9d6764c907"
+    },
+    {
+      "path": "app/Views/users/profile-offer-defaults.php",
+      "sha256": "55343cb69f5afe8af32d290cb9a43931e35a0d6718e35469eec2eb1983244058"
+    },
+    {
+      "path": "public/assets/admin/profile-sections.js",
+      "sha256": "6e77b9be2051fb2ac3240ca486315c8ce0bde1732b1ea8334b8bc5352ea21428"
+    }
+  ],
+  "migration": null,
+  "docs_files": [
+    {
+      "path": "_manual/angebot-vorbelegung-benutzer.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    },
+    {
+      "path": "_manual/nachweise/angebot-vorbelegung-benutzer-20261126/"
+    }
+  ],
+  "order": [
+    "Die 3 upload_files hochladen (keine Migration)",
+    "Abnahme: /system/profile – alle Bereiche zu; Bereiche öffnen, speichern → geöffnete bleiben offen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-profil-bereiche-zuklappen/"
+}

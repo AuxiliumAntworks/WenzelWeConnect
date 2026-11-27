@@ -105,8 +105,9 @@ final class TranslogicaSyncWeConnectData
         foreach ($byTlNoTenant as $tenantId => $numbers) {
             foreach ($numbers as $number => $ids) $byTlNoTenant[$tenantId][$number] = array_values(array_unique($ids));
         }
-        foreach ($tlNoByCustomerTenant as $tenantId => $customers) {
-            foreach ($customers as $customerId => $numbers) $tlNoByCustomerTenant[$tenantId][$customerId] = array_values($numbers);
+        // Eigene Schleifenvariable: $customers enthält die Unternehmensdaten und darf nicht überschrieben werden (Fehler 19.11.2026).
+        foreach ($tlNoByCustomerTenant as $tenantId => $numbersByCustomer) {
+            foreach ($numbersByCustomer as $customerId => $numbers) $tlNoByCustomerTenant[$tenantId][$customerId] = array_values($numbers);
         }
 
         $payments = [];
@@ -157,7 +158,16 @@ final class TranslogicaSyncWeConnectData
             $contacts[(int)$row['customer_id']][] = $contact;
         }
 
+        // Entscheidungen je Mandant und TL-Nummer (Freigeben, Ausschließen, Zuordnen; Migration 527, Nutzer 19.11.2026).
+        $decisions = [];
+        if (DatabaseSchema::tableExists($this->pdo, 'translogica_row_decisions')) {
+            foreach ($this->pdo->query('SELECT tenant_id, tl_customer_no, decision, customer_id FROM translogica_row_decisions')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $decisions[(int)$row['tenant_id']][(string)$row['tl_customer_no']] = ['decision' => (string)$row['decision'], 'customer_id' => $row['customer_id'] === null ? null : (int)$row['customer_id']];
+            }
+        }
+
         return [
+            'decisions' => $decisions,
             'customers' => $customers,
             'by_uid' => $byUid,
             'by_tl_no' => $byTlNo,

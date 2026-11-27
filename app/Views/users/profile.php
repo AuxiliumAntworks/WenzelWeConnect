@@ -23,19 +23,26 @@ use App\Services\UserPreferenceService;
     echo '<div class="wc-card__header"><div><h2 class="wc-card__title">Persönliche Einstellungen</h2><p class="wc-card__subtitle">Legt fest, wie WeConnect für diesen Benutzer startet. Weitere persönliche Anzeige- und Filtereinstellungen werden hier ergänzt.</p></div><div class="wc-actions">'.Ui::button('Einstellungen speichern', '', 'primary', 'check', ['type' => 'submit']).'</div></div>';
     if (isset($query['preferences_saved'])) { echo '<div class="wc-alert wc-alert--success"><strong>Gespeichert.</strong> Die persönlichen Einstellungen werden ab dem nächsten Aufruf des jeweiligen Bereichs verwendet.</div>'; }
     if ($userPreferenceError !== '') { echo '<div class="wc-alert wc-alert--danger"><strong>Speichern fehlgeschlagen.</strong> '.e($userPreferenceError).'</div>'; }
-    if ($userPreferenceDefinitions === []) {
+    if ($userPreferenceDefinitions === [] && ($offerDefaultTenants ?? []) === []) {
         echo '<div class="wc-empty">Für die vorhandenen Berechtigungen stehen derzeit keine persönlichen Einstellungen zur Verfügung.</div>';
     } else {
+        echo '<div class="wc-accordion-list" data-profile-sections>';
         $preferenceGroups = [];
         foreach ($userPreferenceDefinitions as $preferenceKey => $definition) { $preferenceGroups[(string)$definition['group']][$preferenceKey] = $definition; }
         foreach ($preferenceGroups as $groupLabel => $groupDefinitions) {
-            echo '<section class="wc-section"><header class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="settings"></span><div class="wc-section__heading"><h3 class="wc-section__title">'.e($groupLabel).'</h3></div></header><div class="wc-section__body"><div class="wc-stack wc-stack--vertical">';
+            // Nutzerauftrag 26.11.2026: Gruppen als zugeklapptes wc-accordion (alle Mandanten).
+            echo '<details class="wc-accordion" data-profile-section="'.e(substr(hash('sha256', (string)$groupLabel), 0, 12)).'"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" aria-hidden="true" uk-icon="settings"></span><span class="wc-accordion__heading"><span class="wc-accordion__title">'.e($groupLabel).'</span></span><span class="wc-accordion__chevron" aria-hidden="true" uk-icon="chevron-down"></span></summary><div class="wc-accordion__body"><div class="wc-stack wc-stack--vertical">';
             foreach ($groupDefinitions as $preferenceKey => $definition) {
                 $checked = UserPreferenceService::booleanValue($userPreferenceValues, (string)$preferenceKey);
                 echo Ui::checkbox('preferences['.(string)$definition['input_name'].']', (string)$definition['label'], $checked, '1', (string)$definition['description']);
             }
-            echo '</div></div></section>';
+            echo '</div></div></details>';
         }
+    }
+    require __DIR__ . '/profile-offer-defaults.php';
+    if ($userPreferenceDefinitions !== [] || ($offerDefaultTenants ?? []) !== []) {
+        $profileSectionsScript = dirname(__DIR__, 3).'/public/assets/admin/profile-sections.js';
+        echo '</div><script src="/assets/admin/profile-sections.js?v='.e(is_file($profileSectionsScript) ? substr((string)hash_file('sha256', $profileSectionsScript), 0, 16) : '1').'" defer></script>';
     }
     echo '</form></div>';
 

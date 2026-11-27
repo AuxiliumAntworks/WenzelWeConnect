@@ -31,7 +31,7 @@ $summaryParts=array_values(array_filter([
     $view['prices'] ? count($view['prices']).' '.(count($view['prices'])===1 ? 'Preis' : 'Preise') : '',
 ],static fn(string $part): bool => $part!==''));
 ?>
-<details class="wc-accordion js-spot-ftl-relation w-intermodal-relation" data-intermodal-relation<?= !empty($open) ? ' open' : '' ?>>
+<details class="wc-accordion js-spot-ftl-relation w-intermodal-relation" data-intermodal-relation data-intermodal-fixed-side="<?= e(RelationData::fixedSide($view)) ?>"<?= !empty($open) ? ' open' : '' ?>>
     <summary class="wc-accordion__summary">
         <span class="wc-accordion__icon" uk-icon="location" aria-hidden="true"></span>
         <span class="wc-accordion__heading"><span class="wc-accordion__title" data-intermodal-relation-title>Relation</span><span class="wc-accordion__subtitle" data-intermodal-relation-summary><?= e($summaryParts ? implode(' · ',$summaryParts) : 'Noch nicht erfasst') ?></span></span>
@@ -56,6 +56,14 @@ $summaryParts=array_values(array_filter([
     <label class="wc-check w-intermodal-relation__vice-versa"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[vice_versa]" value="1"<?= $view['vice_versa']==='1'?' checked':'' ?>><span class="wc-check__text">vice versa<small>Preise gelten auch in Gegenrichtung</small></span></label>
     </div>
 
+    <?php /* Feste Seite in der PDF-Tabelle je Relation (Nutzerentscheidung 26.11.2026); nur bei Ausgabe „Tabelle“ und Direkt sichtbar.
+       Als Fokusfläche hervorgehoben (Nutzerentscheidung 26.11.2026, dokumentierte Ausnahme in den Designregeln). */ ?>
+    <div class="wc-field wc-focus-surface w-intermodal-relation__fixed-side" role="radiogroup" aria-labelledby="<?= e($uid) ?>-fixed-side-label" data-intermodal-table-only>
+        <span class="uk-form-label wc-field__label" id="<?= e($uid) ?>-fixed-side-label">Feste Adresse in der Tabelle</span>
+        <div class="wc-actions">
+            <?php foreach (RelationData::TABLE_FIXED_SIDES as $code=>$label): ?><label class="wc-radio"><input class="wc-radio__control" type="radio" name="<?= e($base) ?>[table_fixed_side]" value="<?= e($code) ?>"<?= RelationData::fixedSide($view)===$code?' checked':'' ?> data-intermodal-fixed-side-choice><span class="wc-radio__text"><?= e($label) ?><small><?= $code==='sender' ? 'Zeile vor der Tabelle, Spalte „Empfänger“' : 'Zeile unter der Tabelle, Spalte „Absender“' ?></small></span></label><?php endforeach; ?>
+        </div>
+    </div>
     <div class="uk-grid-small" uk-grid data-intermodal-direct-only>
         <?= \App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base,'sender',$senderStops,false,$preserve) ?>
         <?= \App\Services\SpotPriceRequestRenderer::stopsEditorHtml($base,'recipient',$recipientStops,false,$preserve) ?>
@@ -95,23 +103,27 @@ $summaryParts=array_values(array_filter([
     </div>
 
     <div class="w-intermodal-relation__block" data-intermodal-prices>
-        <div class="wc-table-heading">
+        <div class="wc-table-heading w-intermodal-relation__docked-heading">
             <h5 class="wc-table-heading__title">Preise</h5>
-            <?php /* „Fixplatz im PDF“ je Relation (Nutzerauftrag 10.11.2026), auf allen Geräten in der Titelzeile. */ ?>
-            <input type="hidden" name="<?= e($base) ?>[pdf_fixed_slot]" value="0">
-            <label class="wc-check"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[pdf_fixed_slot]" value="1"<?= RelationData::showsFixedSlot($view)?' checked':'' ?> data-intermodal-pdf-fixed-slot><span class="wc-check__text">Fixplatz im PDF</span></label>
+            <?php /* „Fixplatz im PDF“ (Nutzerauftrag 10.11.2026) und „Lademitteltausch im PDF“ (Nutzerauftrag 26.11.2026) je Relation, auf allen Geräten in der Titelzeile. */ ?>
+            <div class="wc-actions w-intermodal-relation__pdf-switches">
+                <input type="hidden" name="<?= e($base) ?>[pdf_fixed_slot]" value="0">
+                <label class="wc-check"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[pdf_fixed_slot]" value="1"<?= RelationData::showsFixedSlot($view)?' checked':'' ?> data-intermodal-pdf-fixed-slot><span class="wc-check__text">Fixplatz im PDF</span></label>
+                <input type="hidden" name="<?= e($base) ?>[pdf_pallet_exchange]" value="0">
+                <label class="wc-check"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[pdf_pallet_exchange]" value="1"<?= RelationData::showsPalletExchange($view)?' checked':'' ?> data-intermodal-pdf-pallet-exchange><span class="wc-check__text">Lademitteltausch im PDF</span></label>
+            </div>
         </div>
-        <div class="wc-table-wrap">
-            <table class="wc-table wc-table--responsive w-intermodal-table">
-                <thead><tr><th scope="col">Gewicht</th><th scope="col">Fixplatz</th><th scope="col">Zustand</th><th scope="col" class="w-intermodal-table__numeric">Preis €</th><th scope="col"><span class="uk-hidden-visually">Aktion</span></th></tr></thead>
-                <tbody data-intermodal-price-rows>
-                    <?php foreach ($view['prices'] as $p=>$price): ?><?= $view_->render('intermodal/price-row',$rowArgs((string)$p,$price)) ?><?php endforeach; ?>
-                </tbody>
-            </table>
+        <?php /* Preispositionen als Formularkarten im Standardraster (Nutzerentscheidungen 26.11.2026). */ ?>
+        <div class="wc-table-wrap w-intermodal-prices" data-intermodal-price-rows>
+            <?php /* Zwischenzeilen an ihrer Position vor dem jeweiligen Preis bzw. am Ende (Nutzerauftrag 26.11.2026). */
+            $separatorAt=static fn(int $position): string => implode('',array_map(static fn(int $k): string => $view_->render('intermodal/price-separator',['base'=>$base,'row'=>'s'.$k]),array_keys(array_filter($view['table_separators'],static fn(int $s): bool => $s===$position))));
+            $priceList=array_values($view['prices']); ?>
+            <?php foreach ($priceList as $p=>$price): ?><?= $separatorAt($p) ?><?= $view_->render('intermodal/price-row',$rowArgs((string)$p,$price)) ?><?php endforeach; ?><?= $separatorAt(count($priceList)) ?>
         </div>
-        <template data-intermodal-price-template><?= $view_->render('intermodal/price-row',['base'=>$base,'row'=>'__ROW__','price'=>['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>''],'uid'=>$uid]) ?></template>
+        <template data-intermodal-price-template><?= $view_->render('intermodal/price-row',['base'=>$base,'row'=>'__ROW__','price'=>['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>'','recipient_name'=>'','recipient_zip'=>'','recipient_city'=>'','recipient_country'=>'','pallets_per_shipment'=>'','packages_per_shipment'=>'','planned_shipments'=>'','transit_time'=>''],'uid'=>$uid]) ?></template>
         <p class="w-small w-muted" data-intermodal-prices-empty<?= $view['prices'] ? ' hidden' : '' ?>>Noch kein Preis erfasst.</p>
-        <div class="wc-actions"><button type="button" class="uk-button uk-button-default uk-button-small" data-intermodal-add-price><span uk-icon="plus"></span> Preis hinzufügen</button></div>
+        <template data-intermodal-separator-template><?= $view_->render('intermodal/price-separator',['base'=>$base,'row'=>'__ROW__']) ?></template>
+        <div class="wc-actions"><button type="button" class="uk-button uk-button-default uk-button-small" data-intermodal-add-price><span uk-icon="plus"></span> Preis hinzufügen</button><button type="button" class="uk-button uk-button-default uk-button-small" data-intermodal-add-separator data-intermodal-table-only><span uk-icon="minus"></span> Zwischenzeile einfügen</button></div>
     </div>
 
     <div class="w-intermodal-relation__block" data-intermodal-fixed-slots<?= RelationData::hasFixedSlotPrice($view) ? '' : ' hidden' ?>>
@@ -122,7 +134,7 @@ $summaryParts=array_values(array_filter([
                 <tbody>
                 <?php foreach (RelationData::SLOT_DIRECTIONS as $direction=>$directionLabel): ?>
                     <tr>
-                        <td data-label="Richtung"><strong><?= e($directionLabel) ?></strong> <span class="w-small w-muted" data-intermodal-direction="<?= e($direction) ?>"><?= e($direction==='export' ? trim($fromName.' → '.$toName,' →') : trim($toName.' → '.$fromName,' →')) ?></span></td>
+                        <td data-label="Richtung"><strong><?= e($directionLabel) ?></strong></td>
                         <?php foreach (RelationData::DAYS as $day=>$label): ?>
                         <td data-label="<?= e($label) ?>"><input class="uk-input uk-text-right" inputmode="numeric" pattern="\d{0,3}" maxlength="3" aria-label="<?= e($directionLabel.' '.$label) ?>" name="<?= e($base) ?>[fixed_slots][<?= e($day) ?>][<?= e($direction) ?>]" value="<?= e($view['fixed_slots'][$day][$direction]) ?>"></td>
                         <?php endforeach; ?>
@@ -172,7 +184,7 @@ $summaryParts=array_values(array_filter([
     </div>
 
     <div class="w-intermodal-relation__block" data-intermodal-services>
-        <div class="wc-table-heading"><h5 class="wc-table-heading__title">Enthaltene Leistungen</h5></div>
+        <div class="wc-table-heading w-intermodal-relation__docked-heading"><h5 class="wc-table-heading__title">Enthaltene Leistungen</h5></div>
         <div class="wc-table-wrap">
             <table class="wc-table wc-table--responsive w-intermodal-table">
                 <thead><tr><th scope="col" class="w-intermodal-table__quantity">Anzahl</th><th scope="col">Leistung</th><th scope="col"><span class="uk-hidden-visually">Aktion</span></th></tr></thead>

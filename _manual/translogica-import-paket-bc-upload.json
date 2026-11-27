@@ -1,0 +1,113 @@
+{
+  "topic": "translogica-import-paket-bc",
+  "date": "2026-11-19",
+  "status": "hochgeladen (Serverhashes der 13 Laufzeitdateien = lokal, geprüft 20.11.2026), vom Nutzer produktiv abgenommen 20.11.2026; Import-Läufe #1–#11 produktiv ausgeführt (durch den Nutzer)",
+  "request": "Translogica-Import Paket B (Import-Dienst: Trockenlauf, Schreiben, Protokoll, Rücknahme, Worker) und C (Bereich „Import“, Aktionen je Datensatz, Status-Badges, Hinweiszeile); Fehlerbehebung TranslogicaSyncWeConnectData",
+  "tenants": "alle Mandanten (gemeinsamer Code, Lauf je Mandant)",
+  "decisions": {
+    "stufen": "zuerst Unstrittig + Neu; Ändern/VIES abweichend eigenes Paket",
+    "kontakte": "fehlende anlegen + vorhandene auffüllen",
+    "anzahl": "Reihenfolge der Ergebnisliste",
+    "freigeben": "Import nach Plan trotz Prüfgrund",
+    "ruecknahme": "neu angelegte Unternehmen vollständig löschen inkl. Import-Einträgen in customer_tenant_audit; verwendete bleiben"
+  },
+  "migration": null,
+  "depends_on": [
+    "translogica-import-paket-a (Migration 527, auf dem Server vorhanden)",
+    "translogica-import-vorbereitung (Migration 526, auf dem Server vorhanden)"
+  ],
+  "order": [
+    "Dateien hochladen",
+    "neuen Testlauf starten (Fehlerbehebung)",
+    "Trockenlauf Unstrittig/Wenzel prüfen",
+    "echter Lauf erst nach Freigabe (Paket D)"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaSyncComparison.php",
+      "sha256": "d402fefc559c69b2576cf324d3c7a553fa8d31ad70ec5cef6377083d708bfb4f"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "ead2c999c9119bd71eb531de6d48b105c13706a275c74c6ad5f7b0e52ec88b85"
+    },
+    {
+      "path": "app/Services/TranslogicaImportService.php",
+      "sha256": "68367ab9351f8a27b869c580f65ed0da2a30c59793cf4edd9b6fbc2d393f7887"
+    },
+    {
+      "path": "app/Services/TranslogicaImportWriter.php",
+      "sha256": "3ae2039534ebc001cb655fd46e417fc85f68da6da79a3b200f2e908011a4a4ec"
+    },
+    {
+      "path": "app/Services/TranslogicaImportSkip.php",
+      "sha256": "edffe1189383bc52b5b8e7c160d7cb9adf58275250a8bf9f66efc7a625c0c150"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "d58d3784f01e2114f4894f2ed953d333983d517b0f1cdfb483162326326215c6"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "6db3f19e85b885d8c36207598fa0aeb37b0122c2fbea68ff31e6038f243dcf2d"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "9804f8403f98e7feb2e772330e3366a1aa83914912d42ac833e6f7c826e5e0d5"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "40cde308370effdaed34447b550f96c3e597889a8598bd3cb6df0c1dae7f327e"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-import.php",
+      "sha256": "ce2b8d116674c39ac72493658877f69fdf2852ac6814e128b62079e1ffe2b96f"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-actions.php",
+      "sha256": "b42eced22d7adc1a010b468b25cb6812a7cfa8f7cefb467e93bfbbb9c4e87f74"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.js",
+      "sha256": "1a50977d7ebec0d8a6fa319c811c7621d9b72e2dcb62ed22c03793f186aac9b6"
+    },
+    {
+      "path": "public/assets/admin/translogica-sync.css",
+      "sha256": "d9d77aa2bc8d65a4356243d656938c664b5039190acc5867f8481ec2704bda03"
+    },
+    {
+      "path": "tests/translogica_import_mariadb_test.php",
+      "sha256": "ec21e62933f0432f6b187fb0cd4cc61cd220115fb6ffeb46fa14460f2e37e95b"
+    },
+    {
+      "path": "tests/fixtures_translogica_import_schema.php",
+      "sha256": "14781699802944cfe02a0553d76cb094243673d98aa3cdbfb487f02226e1adb7"
+    },
+    {
+      "path": "_manual/translogica-import-paket-bc.md",
+      "sha256": "40a29c178cc220eb13e306ed56f70c2f7703b4de33484b192813a385284cd517"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "cee49cb73a62add00b8b3726429f04ee70211269fc40daf879b2bdd70a63413b"
+    },
+    {
+      "path": "_manual/06-integrationen.md",
+      "sha256": "6a2ac1cf51a4cb31e8785cc5706f5386fde8ad790c4c04d5b98619368c9dbfba"
+    },
+    {
+      "path": "_docs/translogica-import-konzept.md",
+      "sha256": "e05cb2536afc5b1731911e6178c2b6405b55b8166b35108806ade53b5c775d6c"
+    }
+  ],
+  "backup": "../WeConnect-Sicherungen/20261119-translogica-import-bc/",
+  "tests": [
+    "tests/translogica_import_mariadb_test.php",
+    "tests/translogica_sync_*_test.php",
+    "composer check"
+  ],
+  "not_checked": [
+    "Zielsystem",
+    "Lauf gegen echte Translogica-Daten (Paket D)"
+  ]
+}

@@ -29,6 +29,7 @@ final class TenantOfferLookupController extends AbstractController
                 foreach((new TenantCustomerSearch($pdo))->search($tenant,$query,null,0,true) as $row){
                     try{(new TenantOfferAccess($pdo))->customer($tenant,(int)$row['id']);$items[]=$row;}catch(\DomainException){}
                 }
+                $items=(new \App\Services\CustomerSourceReview($pdo))->decorateOfferSearch($items);
             }else{
                 $relation=(new TenantOfferAccess($pdo))->customer($tenant,$customer);
                 if($kind==='note'){

@@ -9,7 +9,7 @@
     const groups = [...form.querySelectorAll('[data-register-kind]')];
     const updateUid = () => {
         const customerType = type?.value || '';
-        const visible = {company: !['association', 'private_person'].includes(customerType), association: customerType === 'association'};
+        const visible = {company: !['association', 'private_person', 'virtual_holding'].includes(customerType), association: customerType === 'association'};
         groups.forEach(group => {
             const show = visible[group.dataset.registerKind];
             group.hidden = !show;
@@ -93,7 +93,7 @@
         clearTimeout(timer); pending?.abort(); version++;
         box.hidden = true;
         const current = version;
-        timer = setTimeout(() => search(current), 400);
+        timer = setTimeout(() => search(current), (Number(document.documentElement.dataset.liveSearchDelay)||300));
     };
     form.addEventListener('input', schedule);
     form.addEventListener('change', schedule);

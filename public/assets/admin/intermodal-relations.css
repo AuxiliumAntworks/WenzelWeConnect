@@ -45,6 +45,68 @@
   .w-intermodal-relation .js-spot-stop > .uk-grid > .uk-width-1-6\@m:nth-child(4) { width: 25%; }
 }
 .w-intermodal-relation .wc-table-heading__title { margin: 0; }
+/* Preispositionen als Formularkarten im Standardraster wc-form-grid/wc-field (Nutzerentscheidungen 26.11.2026).
+   Ab 1001 px: Zeile 1 Gewicht 2 | Fixplatz 2 | Zustand 2 | Lademitteltausch 3 | Preis 3,
+   Zeile 2 Empfänger 4 | PLZ 2 | Ort 3 | Land 3, Zeile 3 Paletten 3 | Packungen 3 | Geplante Sendungen 3 | Laufzeit 3,
+   Zeile 4 Entfernen;
+   darunter der Standard (2 bzw. 1 Spalte). */
+.w-intermodal-prices { padding: 0; }
+.w-intermodal-prices:empty { display: none; }
+.w-intermodal-price { padding: var(--wc-gap-block); border-top: 1px solid #edf0f3; background: var(--wc-color-surface); }
+.w-intermodal-prices > .w-intermodal-price:first-child { border-top: 0; }
+.w-intermodal-price:hover,
+.w-intermodal-price:focus-within { background: var(--wc-color-record-highlight); }
+.w-intermodal-price__action { align-content: end; }
+.w-intermodal-price__action .uk-button { justify-self: start; }
+/* Leere Platzhalter-Beschriftung nur, wenn „Entfernen“ neben einem Feld steht (zwei Spalten 800–1000 px). */
+.w-intermodal-price__action > .wc-field__label { display: none; }
+@media (min-width: 50rem) and (max-width: 1000px) { .w-intermodal-price__action > .wc-field__label { display: block; } }
+@media (min-width: 1001px) {
+  .wc-form-grid > .w-intermodal-price__weight,
+  .wc-form-grid > .w-intermodal-price__slot,
+  .wc-form-grid > .w-intermodal-price__state,
+  .wc-form-grid > .w-intermodal-price__zip { grid-column: span 2; }
+  .wc-form-grid > .w-intermodal-price__exchange,
+  .wc-form-grid > .w-intermodal-price__amount,
+  .wc-form-grid > .w-intermodal-price__city,
+  .wc-form-grid > .w-intermodal-price__country,
+  .wc-form-grid > .w-intermodal-price__quantity,
+  .wc-form-grid > .w-intermodal-price__transit { grid-column: span 3; }
+  .wc-form-grid > .w-intermodal-price__action { grid-column: 1 / span 3; }
+  .wc-form-grid > .w-intermodal-price__recipient { grid-column: span 4; }
+}
+/* Abstand der Aktionen unter der Preisliste unabhängig von den dazwischenliegenden Vorlagen. */
+[data-intermodal-prices] > .wc-actions { margin-top: var(--wc-gap-field); }
+/* Zwischenzeile der PDF-Tabelle (Nutzerauftrag 26.11.2026): Linie mit Hinweis und Entfernen. */
+.w-intermodal-price-separator { display: flex; align-items: center; gap: var(--wc-gap-field); padding: var(--wc-space-2) var(--wc-gap-block); border-top: 1px solid #edf0f3; background: var(--wc-color-surface-muted); }
+.w-intermodal-prices > .w-intermodal-price-separator:first-child { border-top: 0; }
+.w-intermodal-price-separator__label { flex: 1 1 auto; display: flex; align-items: center; gap: var(--wc-gap-field); color: var(--wc-color-text-muted); font-size: var(--wc-font-size-sm); }
+.w-intermodal-price-separator__label::after { content: ""; flex: 1 1 auto; height: 0; border-top: 1px solid #c3cad3; }
+.w-intermodal-price-separator:hover,
+.w-intermodal-price-separator:focus-within { background: var(--wc-color-record-highlight); }
+/* Feste Seite je Relation bei „Tabelle“ (Nutzerentscheidung 26.11.2026): Beschriftung der Adresse in der Preiskarte
+   passend „Empfänger“ bzw. „Absender“; die andere Adresskarte wird ausgegraut (siehe unten). */
+/* Köpfe „Preise“ und „Enthaltene Leistungen“ wie die Fokusfläche bis an den Rand der Relation, ohne Rundung, mit dicker
+   Linie links (Nutzerauftrag 26.11.2026). */
+.w-intermodal-relation .w-intermodal-relation__docked-heading { margin-inline: calc(-1 * var(--wc-space-4)); padding-inline: var(--wc-space-4); border-radius: 0; border-inline-start: 4px solid var(--wc-color-record-accent); }
+/* Zugehörige Liste ebenfalls bündig, ohne Rundung und Seitenrahmen (Nutzerentscheidung 26.11.2026). */
+.w-intermodal-relation .w-intermodal-relation__docked-heading + .wc-table-wrap { margin-inline: calc(-1 * var(--wc-space-4)); border-radius: 0; border-inline-width: 0; }
+/* Links und rechts an den Rand der Relation angedockt, ohne Rundung; Abstand oben/unten (Nutzerauftrag 26.11.2026).
+   Negativer Außenabstand = Innenabstand von .wc-accordion__body. */
+.w-intermodal-relation__fixed-side { margin: var(--wc-gap-block) calc(-1 * var(--wc-space-4)); gap: var(--wc-space-3); border-radius: 0; border-inline-end-width: 0; padding-inline: var(--wc-space-4); }
+.w-intermodal-relation__fixed-side .wc-field__label { font-weight: 700; }
+[data-intermodal-counterpart="sender"] { display: none; }
+[data-intermodal-fixed-side="recipient"] [data-intermodal-counterpart="sender"] { display: inline; }
+[data-intermodal-fixed-side="recipient"] [data-intermodal-counterpart="recipient"] { display: none; }
+/* Abgewählte Adresskarte hellgrau, nicht bearbeitbar (inert über JavaScript); Werte bleiben erhalten (Nutzerauftrag 26.11.2026). */
+.w-intermodal-side-inactive { opacity: .45; filter: grayscale(1); cursor: not-allowed; user-select: none; }
+.w-intermodal-side-inactive * { pointer-events: none; }
+/* Empfänger, Mengen und Laufzeit je Preis nur bei „Ausgabe im PDF: Tabelle“ und Direkt (Nutzerentscheidung 26.11.2026);
+   ausgeblendete Felder werden weiter gesendet, die Werte bleiben erhalten. */
+[data-intermodal-form]:not([data-intermodal-pdf-layout-current="table"]) [data-intermodal-table-only],
+[data-intermodal-variant="neutral"] [data-intermodal-table-only] { display: none !important; }
+/* „Ausgabe im PDF“ unter der Angebotsvariante (Nutzerauftrag 26.11.2026). */
+.w-intermodal-pdf-layout { margin-top: var(--wc-gap-block); }
 .w-intermodal-relation .wc-table-wrap + template + .w-small,
 .w-intermodal-relation .wc-table-wrap + template + .w-small + .wc-actions,
 .w-intermodal-relation .wc-table-wrap + template + .wc-actions,
@@ -71,3 +133,7 @@
 /* „Bausteinstandard laden“ in der Editorleiste neben „Variablen“ (Nutzerauftrag 05.11.2026); mobil umbrechen. */
 [data-intermodal-form] .w-editorjs-holder > .w-editor-variable-toolbar { flex-wrap: wrap; }
 [data-intermodal-form] .w-editor-variable-toolbar > .w-intermodal-default-button:disabled { opacity: .5; cursor: not-allowed; background: #fff; border-color: var(--w-border, #e7e9ee); }
+
+/* „Mögliche Relationen“ (Nutzerauftrag 25.11.2026): Vorschau der Katalog-Relationen unter dem Haken. */
+.wc-intermodal-catalog-list { margin: var(--wc-space-2, 8px) 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.wc-intermodal-catalog-list li { overflow-wrap: anywhere; }

@@ -35,7 +35,7 @@ final class TenantOfferPdfController extends AbstractController
             if(($offer['status']??'')==='sent'&&!$frozen)$frozen=$service->hasPreparedPackage($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open');
             $result=$frozen?$service->approved($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open'):$service->create($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open');
             header('Content-Type: application/pdf');header('X-Content-Type-Options: nosniff');
-            header('Content-Disposition: '.($download?'attachment':'inline').'; filename="'.$result['filename'].'"');
+            header('Content-Disposition: '.($download?'attachment':'inline').'; filename="'.($download?($result['download_filename']??$result['filename']):$result['filename']).'"');
             header('Content-Length: '.strlen($result['binary']));
             if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo $result['binary'];
             return null;

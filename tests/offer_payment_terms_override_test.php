@@ -42,7 +42,7 @@ foreach ([
     [['payment_override_mode'=>'custom','payment_terms_days'=>'3651'], 'Zahlungsziel'],
     [['payment_override_mode'=>'custom','payment_terms_days'=>['30']], 'Zahlungsziel'],
     [['payment_override_mode'=>'custom','invoice_cycle_mode'=>'period','invoice_cycle'=>str_repeat('x',121)], 'Fakturenlauf'],
-    [['payment_override_mode'=>'custom','payment_terms_days'=>'10','payment_discount_days'=>['10'],'payment_discount_percent'=>['2']], 'Skonto:'],
+    [['payment_override_mode'=>'custom','payment_terms_days'=>'10','payment_discount_days'=>['10'],'payment_discount_percent'=>['0']], 'Skonto:'],
     [['payment_override_mode'=>'custom','payment_discount_days'=>['10','20'],'payment_discount_percent'=>['1','2']], 'Skonto:'],
     [['payment_override_mode'=>'custom','payment_discount_days'=>[['10']],'payment_discount_percent'=>['2']], 'Skonto:'],
     [['payment_override_mode'=>'custom','payment_discount_days'=>'10','payment_discount_percent'=>'2'], 'Skonto:'],

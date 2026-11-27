@@ -1,3 +1,629 @@
+## 26.11.2026 – Wenzel-Umschaltung Angebote vorbereitet (bereitgestellt)
+
+- „Angebote“ ist für Wenzel freigebbar. Die Freigabe gleicht die Nummernzähler an und bindet die Portal-Links.
+- Migration 563 bindet die 1.059 aktiven Wenzel-Portal-Links.
+- Für alle Mandanten:
+  - Angebotsliste mit „Verwalten“ wie bisher
+  - Umsatzplanung und Besitzer im Angebotsformular
+  - PDF-Archiv mit Titel und „Aktuelles PDF“ wie bisher
+- PDF-Paritätstests wieder lauffähig (32 PDF-Paare pixelgleich).
+- Details und Live-Testablauf: `_manual/wenzel-umschaltung-angebote.md`.
+
+## 26.11.2026 – Livesuche-Verzögerung einheitlich und einstellbar (bereitgestellt)
+
+- Alle 13 Livesuchen mit Serversuche warten jetzt einheitlich auf denselben Wert. Bisher waren es fest 180, 200, 220, 260 oder 400 ms. Der Grundwert ist 300 ms.
+- Neue Einstellungsseite „Livesuche“ (`/system/settings/live-search`, Gruppe System). Sie gilt für alle Mandanten, erlaubt sind 100–1000 ms. Nur aktive Sysadmins sehen und ändern sie.
+- Gespeichert wird in `offer_settings.live_search_delay_ms`, mit Protokolleintrag `settings.live_search_delay.updated`. Ohne Eintrag gilt 300 ms. Keine Migration.
+- `customer-list.js` und `tender-portals.js` werden jetzt mit Inhaltsversion statt fester `?v=` geladen.
+- Details: `_manual/livesuche-verzoegerung.md`.
+
+## 26.11.2026 – Ergänzende Offert- und Übernahmebedingungen für Projekt- u. Sondertransporte (bereitgestellt)
+
+- Für alle Mandanten gibt es einen neuen Freitext-Baustein im Bereich „Bedingungen“. Er ergänzt die Offert- und Übernahmebedingungen um 25 Punkte aus dem Word-Angebot Pontons.
+- Er ist an die Leistungsart „Projekt- u. Sondertransporte“ gebunden.
+- Der Baustein „Offert- und Übernahmebedingungen“ bleibt unverändert.
+- Migration 563, kein Code.
+- Der Baustein ist in der Produktion bereits feldgleich vorhanden (id 69). Seine Herkunft ist ungeklärt.
+- Details: `_manual/sondertransporte-bedingungen.md`.
+
+## 26.11.2026 – Wenzel-Umschaltung Kunden vorbereitet (bereitgestellt)
+
+- Wenzel kann jetzt auf den Mandantenweg für Kunden und Umsätze umgeschaltet werden.
+- Migration 562 ergänzt die Wenzel-Rollenrechte, sodass niemand Rechte verliert. Ausnahme: Ansprechpartner und Adressen löschen nur noch Administratoren.
+- Rückrichtung des Kundenspiegels.
+- Freischaltung danach auf der Seite „Mandantenfreigaben“.
+- Details: `_manual/wenzel-umschaltung-kunden.md`.
+
+## 26.11.2026 – Intermodal: Köpfe „Preise“ und „Enthaltene Leistungen“ bis an den Rand (bereitgestellt)
+
+- Alle Mandanten: Beide Köpfe samt ihrer Liste schließen links und rechts bündig mit der Relation ab, ohne Rundung; die Köpfe haben links eine dicke blaue Linie wie die Fokusfläche. Manifest: `_manual/intermodal-koepfe-angedockt-upload.json`.
+
+## 26.11.2026 – Intermodal: Abstand über „Feste Adresse in der Tabelle“ (bereitgestellt)
+
+- Alle Mandanten: Die Fokusfläche hat oben und unten gleichen Abstand und schließt links und rechts bündig mit dem Rand der Relation ab, ohne Rundung. Manifest: `_manual/intermodal-fokus-abstand-upload.json`.
+
+## 26.11.2026 – Intermodal: „Feste Adresse in der Tabelle“ als Fokusfläche (bereitgestellt)
+
+- Alle Mandanten: Die Auswahl je Relation steht in der hellblauen Fokusfläche (`wc-focus-surface`); die Ausnahme ist in den Designregeln dokumentiert. Manifest: `_manual/intermodal-feste-seite-fokus-upload.json`.
+
+## 26.11.2026 – Lead-Zuordnung aus dem Kartenwerkzeug im Mandantenweg (bereitgestellt)
+
+- „Lead zuordnen“ funktioniert für alle Mandanten; es werden nur Karten des eigenen Mandanten angeboten.
+- Behoben: Mandanten-Karten wurden bei der Lead-Zuordnung als „Ungültige Kartendatei“ abgelehnt.
+- Upload laut `_manual/lead-kartenzuordnung-upload.json` (3 Dateien), keine Migration.
+
+## 26.11.2026 – Intermodal-Tabelle: abgewählte Adresskarte ausgegraut, Adresszeile zweizeilig (bereitgestellt)
+
+- Alle Mandanten: Bei „Tabelle“ bleibt die nicht feste Adresskarte sichtbar, ist aber hellgrau und nicht bearbeitbar; ihre Werte bleiben erhalten.
+- PDF: „ABSENDER“ bzw. „EMPFÄNGER“ steht in einer eigenen Zeile, die Adresse darunter; zwischen Absender und Tabelle 10 mm Abstand. Manifest: `_manual/intermodal-seite-ausgegraut-upload.json`.
+
+## 26.11.2026 – Intermodal-Tabelle: feste Adresse je Relation (Absender oder Empfänger), Tabelle je Relation (bereitgestellt)
+
+- Alle Mandanten, Ausgabe „Tabelle“: Je Relation wird gewählt, ob der Absender oder der Empfänger fest ist. Absender: Adresszeile „ABSENDER“ vor der Tabelle, Spalte und Preiskarten-Feld „Empfänger“. Empfänger: Spalte „Absender“, Adresszeile „EMPFÄNGER“ unter der Tabelle. Die jeweils andere Adressseite ist im Editor ausgeblendet; ohne Adresse in der Preiszeile bleibt die Zelle leer.
+- Jede Relation bekommt eine eigene Tabelle. Enthält außerdem den größeren Zeilenabstand und die dünnen Linien zwischen den Zeilen. Manifest: `_manual/intermodal-feste-seite-upload.json`.
+
+## 26.11.2026 – Newsletter-Mandantenmodus aktivieren (bereitgestellt)
+
+- Migration 561 ergänzt den fehlenden Teil von 384, bindet den Bestandsmandanten, setzt die Versandarten (Wenzel alle, weitere Mandanten nur Firmenvorstellung) und schaltet den Modus ein.
+- Die Newsletter-Seiten und „Vorstellung senden“ gehören für weitere Mandanten zum Bereich Leads.
+- Das Rollout-Werkzeug zeigt nur noch den Stand an.
+- Details: `_manual/newsletter-mandantenmodus.md`. Upload laut `_manual/newsletter-mandantenmodus-upload.json`: erst die Migration, dann 3 Dateien.
+
+## 26.11.2026 – Intermodal-Tabelle: dünne Linien zwischen den Zeilen (bereitgestellt)
+
+- Alle Mandanten: Zwischen zwei Preiszeilen der PDF-Tabelle steht eine dünne helle Linie; an Zwischenzeilen bleibt die kräftigere Linie, ADR-Folgezeilen bleiben am Preis. Enthält den größeren Zeilenabstand. Manifest: `_manual/intermodal-zeilenlinien-upload.json`.
+
+## 26.11.2026 – Intermodal-Tabelle: größerer Zeilenabstand (bereitgestellt)
+
+- Alle Mandanten: Die Zeilen der PDF-Tabelle haben oben und unten 6 px statt 3 px Innenabstand; der Abstand an Kopf- und Trennlinien wächst entsprechend mit. Manifest: `_manual/intermodal-zeilenabstand-upload.json`.
+
+## 26.11.2026 – Intermodal-Tabelle: gleicher Abstand an Trennlinien (bereitgestellt)
+
+- Alle Mandanten: Zwischenzeilen haben keinen eigenen Innenabstand mehr; vor und nach einer Trennlinie steht derselbe Abstand wie unter der Kopflinie. Manifest: `_manual/intermodal-trennlinie-abstand-upload.json`.
+
+## 26.11.2026 – Intermodal-Tabelle: mehr Abstand unter „Absender“ (bereitgestellt)
+
+- Alle Mandanten: Zwischen der Absender-Zeile und dem Tabellenkopf stehen jetzt 5 mm Abstand. Manifest: `_manual/intermodal-absender-abstand-upload.json`.
+
+## 26.11.2026 – Kundenseite Umsätze im Mandantenweg (Teilpaket 6, bereitgestellt)
+
+- Der Umsatz-Reiter zeigt im Mandantenweg den vollen Bestandsumfang: Kennzahlen Unternehmen/Konzern, Verlauf, Teams, Quellenvergleich, externe Nummern, Adressen. Es gelten nur die Buchungen des Mandanten, mit einem Block je Währung.
+- Beide Wege nutzen dieselbe Ansicht `app/Views/customers/revenue.php`.
+- Die Jahresauswahl wird je Unternehmen in der Sitzung gemerkt (Fehlerkorrektur).
+- Diagramme beschriften die Währung aus ihrer Konfiguration.
+- Upload laut `_manual/kundenansichten-umsaetze-upload.json` (7 Dateien), `app/Views/customers/tenant-revenue.php` löschen, keine Migration.
+
+## 26.11.2026 – Intermodal-Tabelle: Zwischenzeilen (hochgeladen)
+
+- Alle Mandanten: Bei „Ausgabe im PDF: Tabelle“ fügt „Zwischenzeile einfügen“ am Ende der Preisliste eine Zwischenzeile ein; im PDF erscheint dort eine mittelgraue Linie wie unter dem Tabellenkopf. Zwischenzeilen sind einzeln entfernbar, die Preise bleiben unverändert. Manifest: `_manual/intermodal-zwischenzeile-upload.json` (neue Datei `app/Views/intermodal/price-separator.php`).
+
+## 26.11.2026 – Projekt- u. Sondertransporte: Bausteinstandard ohne Preise laden (bereitgestellt)
+
+- In beiden Bereichen „In der Frachtpauschale inkludiert / nicht inkludiert“ lädt die Schaltfläche „Bausteinstandard ohne Preise laden“ die Punkte des aktuellen Katalogs. Eingetragene Aufpreise und eigene Punkte bleiben, Transporte bleiben unberührt; übernommen wird beim Speichern. Manifest: `_manual/projekt-sondertransporte-7-upload.json`.
+
+## 26.11.2026 – Projekt- u. Sondertransporte: Einheiten des Aufpreises (hochgeladen)
+
+- Einstellungen → „Projekt- u. Sondertransporte“ hat den Bereich „Einheiten des Aufpreises“: Bezeichnung und Ausgabetext mit {betrag}, z. B. „€ {betrag} je Tag und Fahrzeug“, global. Grundwerte: € pauschal, %, je Std. und Fahrzeug, je Tag und Fahrzeug.
+- Im PDF steht der Betrag fett rechts, die Einheit klein darunter; der beschreibende Text ist nicht fett. Angebote speichern den Ausgabetext als Kopie. Manifest: `_manual/projekt-sondertransporte-6-upload.json`.
+
+## 26.11.2026 – Projekt- u. Sondertransporte: Aufzählung im PDF (hochgeladen)
+
+- Im PDF stehen die Punkte „In der Frachtpauschale inkludiert / nicht inkludiert“ als Aufzählung mit dem zentralen Listen-Icon. Die Beschreibung beginnt bündig unter der Bezeichnung, der Aufpreis steht rechts. Manifest: `_manual/projekt-sondertransporte-5-upload.json`.
+
+## 26.11.2026 – Projekt- u. Sondertransporte: Listen wie Zusatzleistungen (hochgeladen)
+
+- „In der Frachtpauschale inkludiert / nicht inkludiert“ in Angebot und Katalog wie die Zusatzleistungen: je Punkt ein eingeklapptes Akkordeon mit Sortiergriff, Haken „Im PDF“/„Standard“ im Kopf, Kopf mit Aufpreis und Zustand. Im PDF als Tabelle wie die Zusatzleistungen (Bezeichnung fett, Text darunter, Aufpreis rechts). Manifest: `_manual/projekt-sondertransporte-4-upload.json`.
+
+## 26.11.2026 – Projekt- u. Sondertransporte: Lade-/Entladestelle kompakt (hochgeladen)
+
+- In der Eingabemaske stehen Lade- und Entladestelle auf dem Desktop nebeneinander, mit PLZ, Ort und Land in einer Zeile; der Hinweistext unter der Adresssuche entfällt. Mobil bleiben sie untereinander. PDF unverändert. Manifest: `_manual/projekt-sondertransporte-3-upload.json`.
+
+## 26.11.2026 – Projekt- u. Sondertransporte: Adressen, Transportgut-Editor, Katalog in den Einstellungen (hochgeladen)
+
+- Lade- und Entladestelle haben die Felder Standortname, Straße, PLZ, Ort und Land. Sie lassen sich aus den Adressen des Angebotskunden oder per Livesuche über alle Unternehmen belegen und bleiben frei änderbar.
+- Das Transportgut wird als Editor mit Variablen erfasst.
+- Punkte „inkludiert / nicht inkludiert“ haben Bezeichnung, Text (Editor) und Aufpreis in € oder %, mit Haken „Standard“.
+- Der Katalog ist global und wird unter Einstellungen → Bausteine & Preise → „Projekt- u. Sondertransporte“ gepflegt.
+- Bestehende Angebote und der Katalog aus Migration 560 werden ohne Migration übernommen. Manifest: `_manual/projekt-sondertransporte-2-upload.json`.
+
+## 26.11.2026 – Neuer Angebotsbaustein „Projekt- u. Sondertransporte“ (hochgeladen, Migration 560 ausgeführt)
+
+- Alle Mandanten: Der Baustein enthält mehrere Transporte. Jeder hat Lade-/Entladestelle, Lade-/Entladedatum, Genehmigungsdauer, Transportgut mit Anzahl, Gewicht und Maßen, Preis (Frachtpreis oder Preisindikation) und Hinweis mit Editor.js.
+- Dazu kommen die Listen „In der Frachtpauschale inkludiert / nicht inkludiert“ aus einem globalen Katalog in der Bausteinvorlage. Grundwerte stammen aus der Word-Vorlage, im Angebot sind sie abwählbar und änderbar.
+- Ein PDF-Layout für alle Vorlagen. Eigener Strukturbereich unter „Logistik-Bausteine“ nach Seefracht.
+- Neue Leistungsart „Projekt- u. Sondertransporte“ (Kürzel PS) für Leistungsgruppen. Der Baustein bleibt in jeder Gruppe zuordenbar.
+- Migration 560 (einzeln ausführen). Notiz: `_manual/projekt-sondertransporte.md`, Manifest: `_manual/projekt-sondertransporte-upload.json`.
+
+## 26.11.2026 – Intermodal: „-“ bei Paletten/Packungen je Sendung (bereitgestellt)
+
+- Alle Mandanten: In der Preiskarte ist bei „Paletten pro Sendung“ und „Packungen pro Sendung“ neben einer ganzen Zahl auch „-“ erlaubt; das PDF zeigt „-“. „Geplante Sendungen“ bleibt eine Zahl. Manifest: `_manual/intermodal-mengen-strich-upload.json`.
+
+## 26.11.2026 – Intermodal: Tabellenfelder nur bei Ausgabe „Tabelle“, Fahrzeug einzeilig (bereitgestellt)
+
+- Alle Mandanten: Empfänger, PLZ, Ort, Land, Mengen und Laufzeit je Preis erscheinen in der Preiskarte nur bei „Ausgabe im PDF: Tabelle“ (Direkt). Ausgeblendete Werte bleiben gespeichert.
+- PDF-Tabelle: Die Fahrzeugbezeichnung bricht nicht mehr um, das Gewicht steht darunter. Manifest: `_manual/intermodal-felder-nur-tabelle-upload.json`.
+
+## 26.11.2026 – Intermodal-Tabelle: kombinierte Spalten, Laufzeit je Preiszeile (bereitgestellt)
+
+- Alle Mandanten, PDF-Ausgabe „Tabelle“: PLZ/Ort und Fahrzeug/Gewicht stehen jeweils zweizeilig in einer Spalte. „Pal. je Sendung“, „Pack. je Sendung“ und „Gepl. Sendungen“ folgen direkt auf Fahrzeug/Gewicht.
+- Laufzeit je Preiszeile: neues Feld in der Preiskarte. Die Tabelle nutzt diesen Wert, sonst die Regellaufzeit der Relation; Detailansicht und Regellaufzeit bleiben unverändert. Manifest: `_manual/intermodal-tabelle-kombiniert-laufzeit-upload.json`.
+
+## 26.11.2026 – Kundenansichten Teilpaket 5a: Dokumente im Mandantenweg erreichbar (bereitgestellt)
+
+- `/system/documents` gehört zum Bereich „Kunden“. Bei Mandanten mit freigegebenem Kundenbereich (GlobalMind, WeCombi) öffnen Dokumentliste, Anschreiben, Upload und Detail, die bisher auf „Bereich nicht freigegeben“ führten. Rechte unverändert, Wenzel unverändert. Zusätzlich (5b): Das Adresskarten-Werkzeug ist im Mandantenweg angeschlossen; Karten werden je Mandant gespeichert, geladen, als PDF exportiert und gelöscht, mit signierten Formularen. Upload laut `_manual/kundenansichten-dokumente-upload.json` (7 Dateien).
+
+## 26.11.2026 – Intermodal: Preispositionen als Formularkarten im Standardraster (bereitgestellt)
+
+- Alle Mandanten: Jede Preisposition im Intermodal-Baustein ist eine Formularkarte im gemeinsamen Raster (`wc-form-grid`/`wc-field`) mit sichtbaren Feldlabels: Gewicht, Fixplatz, Zustand, Lademitteltausch, Preis / Empfänger, PLZ, Ort, Land / Paletten, Packungen, Geplante Sendungen, Entfernen. Darunter gilt der Standard mit zwei Spalten bzw. mobil einer.
+- Hover und Fokus markieren die ganze Position. Preis und Mengen werden beim Verlassen formatiert („1.390,00“, „1.104“); gespeichert werden Mengen als Ziffern. Das PDF bleibt unverändert. Manifest: `_manual/intermodal-preiskarten-upload.json`.
+
+## 26.11.2026 – Intermodal-Tabelle: Empfänger und Mengen je Preiszeile, Absender-Zeile (teilweise hochgeladen)
+
+- Alle Mandanten: Jede Preiszeile des Intermodal-Bausteins hat eine zweite Zeile mit Empfänger (Name, PLZ, Ort, Land) sowie Paletten pro Sendung, Packungen pro Sendung und Geplante Sendungen. Die bisherigen Mengenfelder je Relation entfallen; schon erfasste Werte gelten als Vorbelegung aller Preiszeilen.
+- PDF-Ausgabe „Tabelle“: eine Zeile je Preis, Spalte „Empfänger“ (ohne Eintrag die erste Zustelladresse der Relation), darüber „ABSENDER“ mit allen Abholadressen. Die Detailansicht ist unverändert.
+- Beim Duplizieren einer Relation zeigen Labels von Länderfeldern wieder auf die Felder der Kopie.
+- Ein Zwischenstand ist am 26.11.2026 13:58 UTC auf den Server gelangt. CSS und JS fehlen noch, siehe `_manual/intermodal-empfaenger-je-preis-upload.json`.
+
+## 26.11.2026 – PDF: Zusatzleistungen/Zuschläge links und rechts bündig (bereitgestellt)
+
+- Alle Mandanten, alle PDF-Vorlagen: In der Tabelle der Zusatzleistungen und Zuschläge steht „Leistung“ ohne linken Innenabstand bündig mit dem Textrand, „Aufpreis / Hinweis“ ohne rechten Innenabstand bündig rechts. Das gilt auch für Kopf, Trennlinie, Folgezeilen und Staffeln, bei Weiteren Laufzeiten rechts. Manifest: `_manual/zuschlaege-buendig-upload.json`.
+
+## 26.11.2026 – Kundenansichten Teilpaket 4: Zuständigkeit und Kundenbetreuer-Anfragen je Mandant (Migration 559, bereitgestellt)
+
+- Alle Mandanten: „Zuständigkeit Angebote“ ist im Mandantenweg direkt auf der Kundenseite pflegbar (nur Mandantenwerte und -kontakte, Mandantenrecht, Audit). Kundenbetreuer-Änderungsanfragen tragen den Mandanten; Genehmigung schreibt den Wert dieses Mandanten, Prüfer sehen nur Mandanten mit Zugriff. Wenzel unverändert. Upload laut `_manual/kundenansichten-zustaendigkeit-upload.json` (Migration 559 einzeln, 8 Dateien).
+
+## 26.11.2026 – Intermodal-PDF „Tabelle“: Gewicht nach Fahrzeug (bereitgestellt)
+
+- Alle Mandanten, nur PDF-Ausgabe „Tabelle“: Die Spalte „Gewicht“ steht direkt nach „Fahrzeug“, vor „Geplante Sendungen“. Manifest: `_manual/intermodal-tabelle-gewicht-upload.json`.
+
+## 26.11.2026 – Intermodal-PDF „Tabelle“: Spalte „LMT“ mit Legende (bereitgestellt)
+
+- Alle Mandanten, nur PDF-Ausgabe „Tabelle“: Die Überschrift „Lademitteltausch“ lautet „LMT“. Unter der Tabelle steht klein „LMT ... Lademitteltausch“, zusammen mit „v.v. ... vice versa“ in einer Zeile. Die Detailansicht bleibt unverändert. Manifest: `_manual/intermodal-tabelle-lmt-upload.json`.
+
+## 26.11.2026 – Intermodal: PDF-Ausgabe „Tabelle“ für viele Relationen (bereitgestellt)
+
+- Alle Mandanten, Baustein „Intermodale Zustellung“, nur Direkt: Unter „Angebotsvariante“ wählt „Ausgabe im PDF“ zwischen „Detail je Relation“ (bisher, Standard) und „Tabelle“. Die Tabelle zeigt je Zustelladresse und Preis eine Zeile mit Land (Kürzel), Kunde, PLZ, Ort, v.v., Paletten/Packungen pro Sendung, Fahrzeug, Geplante Sendungen, Laufzeit, gegebenenfalls Gewicht/Fixplatz/Zustand/Lademitteltausch und Preis je LE. Leere Spalten entfallen, die übrigen Angaben werden nicht ausgegeben.
+- Neue optionale Felder je Relation: Paletten pro Sendung, Packungen pro Sendung, Geplante Sendungen (ganze Zahlen). Im PDF erscheinen sie nur in der Tabelle.
+- Keine Migration. Details: `_manual/intermodal-pdf-tabelle.md`.
+
+## 26.11.2026 – Lead-Detailseite bei weiteren Mandanten ohne Newsletter-Mandantenmodus (bereitgestellt)
+
+- Alle Mandanten: Die Detailseite fragt die Vorstellungskampagne nur ab, wenn der Newsletter im Mandanten verfügbar ist. Bisher scheiterte sie bei GlobalMind/WeCombi, sobald dort ein Lead existierte. Wenzel unverändert. Upload: 1 Datei laut `_manual/lead-detail-newsletter-upload.json`.
+
+## 26.11.2026 – Abhol-/Zieladressen im Format „PLZ Ort, Land“ (bereitgestellt)
+
+- Alle Mandanten, überall wo Abgang/Ziel-Adressen von Preisanfragen, SPOT- und Intermodal-Relationen ausgegeben werden: „CF Austria GmbH, Tragösser Straße 109, 8600 Bruck an der Mur, Österreich“ statt „…, Österreich 8600 Bruck an der Mur“. Nur Ort und Land ergibt „Beerse, Belgien“. Bereits archivierte PDFs bleiben unverändert. Keine Migration. Manifest: `_manual/adressformat-abgang-ziel-upload.json`.
+
+## 26.11.2026 – Intermodal: „Mögliche Relationen im PDF“ bei Direkt ausgeschaltet (bereitgestellt)
+
+- Alle Mandanten: Neue Intermodal-Bausteine mit Direkt starten mit ausgeschaltetem Haken „Mögliche Relationen im PDF ausgeben“, mit Neutral eingeschaltet. Der Variantenwechsel im Editor schaltet um (Direkt aus, Neutral an). Der Haken bleibt von Hand änderbar, gespeicherte Bausteine behalten ihren Wert. Keine Migration. Manifest: `_manual/intermodal-moegliche-relationen-direkt-upload.json`.
+
+## 26.11.2026 – Kundenansichten Teilpaket 3: Leads im Mandantenweg mit vollem Umfang (bereitgestellt)
+
+- Alle Mandanten im Mandantenweg: Der Lead-Bereich der Kundenseite zeigt wie im Bestandsweg Erklärtext, Filter, die Spalten Art, Angebot und Verantwortlich sowie „Alle öffnen“ und „Lead erfassen“ (nach Mandantenrecht). „Vorstellung senden“ ist bis zum Newsletter-Mandantenmodus gesperrt. Wenzel unverändert. Upload laut `_manual/kundenansichten-leads-upload.json` (2 Dateien, `tenant-leads.php` löschen).
+
+## 26.11.2026 – Intermodal: Preis mit/ohne Lademitteltausch, Direkt-PDF ohne Terminals im Relationskopf (bereitgestellt)
+
+- Alle Mandanten, Baustein „Intermodale Zustellung“: Jede Preiszeile hat die neue Auswahl „Lademitteltausch“ („k. A.“, „mit Lademitteltausch“, „ohne Lademitteltausch“). Dadurch kann derselbe Preis einmal mit und einmal ohne Tausch angegeben werden. Neben „Fixplatz im PDF“ steht der Schalter „Lademitteltausch im PDF“. Im PDF steht eine eigene Spalte nach „Zustand“. Sie entfällt, wenn alle Preise „k. A.“ haben oder der Schalter aus ist. In Zuschlags- und Textbezeichnungen steht „· mit/ohne Lademitteltausch“. Bestandsangebote bleiben unverändert („k. A.“).
+- Direkt-Relationen: Der PDF-Relationskopf zeigt keine Terminals mehr. vice versa erscheint als ⇄ mit „vice versa“ zwischen Abholung und Zustellung. Neutral, Zuschlagszeilen, Textfassung und „Mögliche Relationen“ bleiben unverändert.
+- Keine Migration. Details und Uploadumfang: `_manual/intermodal-lademitteltausch.md`.
+
+## 26.11.2026 – Dokument-Detailseite: Freigabe und Verlauf rechts, Vorschau (bereitgestellt)
+
+- Alle Mandanten, `/system/documents/show`: Rechts stehen Freigabe & Versand, Interne Freigabe, Downloads und Verlauf. Links steht unter den Dokumentdaten die Vorschau (PDF eingebettet, Bilder als Bild, sonst ein Hinweis mit „Herunterladen“), nur mit Download-Recht. Inhalte und Rechte der Bereiche bleiben unverändert. Details: `_manual/dokument-detail-layout.md`.
+
+## 26.11.2026 – Dokument intern senden: eigener Versanddialog wie beim Angebot (bereitgestellt, Migration 558)
+
+- Alle Mandanten: Die neue Seite `/system/documents/send-internal` bietet Absender-Postfach (Postfachfreigabe je Mandant), An/CC/BCC als Livesuche (nur Mitglieder mit Sehen und Download), Reply-To, Archiv-BCC und Kopie an mich aus den Angebots-Maileinstellungen. Es geht eine Mail an alle mit dem Dokument als Anhang (PDF bzw. Originaldatei) und dem Button „Dokument im System öffnen“. Der Versand wird als ein Beleg gespeichert, ungeklärte Versuche werden über die bestehende Versandklärung geklärt. Der Button „Intern senden“ ersetzt das Seitenformular auf der Detailseite. Auf der Bearbeitungsseite speichert er und öffnet die neue Seite. Migration 558 vor dem Upload einzeln ausführen. Details: `_manual/dokument-intern-senden-dialog.md`.
+- Korrektur zu Paket 1 („Button auf der Bearbeitungsseite“): Es ist auf dem Server bereits hochgeladen (Hashabgleich 26.11.2026).
+
+## 26.11.2026 – VS-Code-SFTP: Testordner und Nachweisbilder vom Upload ausgeschlossen
+
+- Ursache der `Failure`-Meldungen: Das Update der Erweiterung auf 1.16.4 hat die Begrenzung vom 14.10.2026 überschrieben. Dadurch starten wieder über 1.000 Uploads gleichzeitig. `.vscode/sftp.json` schließt jetzt `/tests` und `/_manual/nachweise` aus (527 statt 1.065 Dateien je Lauf). Details in `05-deployment-und-updates.md`.
+
+## 26.11.2026 – Kundenansichten Teilpaket 2: Ausschreibungen im Mandantenweg mit vollem Umfang (bereitgestellt)
+
+- Alle Mandanten im Mandantenweg: Der Ausschreibungsteil der Kundenseite zeigt wie im Bestandsweg den Listen-Link, „Ausschreibung anlegen“, Verantwortlich, Priorität, Fristfarben sowie Details und Bearbeiten; die Rechte entsprechen der Ausschreibungsliste im Mandantenweg. Enthält die gesonderte Korrektur: Im Wenzel-Bestandsweg zeigt und zählt die Kundenseite nur noch Wenzel-Ausschreibungen (bisher erschien 1 WeCombi-Ausschreibung). Upload laut `_manual/kundenansichten-ausschreibungen-upload.json` (3 Dateien, `tenant-tenders.php` löschen, keine Migration).
+
+## 26.11.2026 – Kundenansichten Teilpaket 1: Angebote im Mandantenweg mit vollem Umfang (Migration 557, bereitgestellt)
+
+- Alle Mandanten im Mandantenweg: Der Kunden-Reiter „Angebote“ zeigt Filter, Listen-Link, „Angebot anlegen“ und „Auswertung“ wie der Bestandsweg. Beide Angebotslisten zeigen PDF, Bearbeiten und Freigabe je Zeile nach Mandantenrecht. Die Kunden-Angebotsauswertung ist mandantengefiltert. Neue Mandantenrechte „Umsatzpotenzial ansehen/bearbeiten“ (Startwert Administrator und Kundenbetreuer) mit eigenem Abschnitt in der Rechteverwaltung. Wenzel-Bestandsweg unverändert bis auf eine gesonderte Korrektur (Nutzerentscheidung): Die Kundenseite und die Kunden-Angebotsauswertung zeigen und zählen dort nur noch Wenzel-Angebote; bisher erschienen 22 Angebote weiterer Mandanten bei 20 Kunden. Upload laut `_manual/kundenansichten-angebote-upload.json` (Migration 557 zuerst, `app/Views/customers/tenant-offers.php` löschen); Notiz `_manual/kundenansichten-angebote.md`.
+
+## 26.11.2026 – Kundenanschreiben: Button „Intern senden“ auf der Bearbeitungsseite (bereitgestellt)
+
+- Alle Mandanten: Auf `/system/documents/edit` steht bei bestehenden Anschreiben „Intern senden“ vor „Speichern“. Der Button speichert den Entwurf und öffnet die Detailseite am vorhandenen Formular „Intern senden“ (`#document-send-internal`). Er ist nur mit Bearbeitungsrecht und `documents.send.internal` sichtbar. Versand, Rechte und Speicherprüfung sind unverändert, es gibt keine Migration. Details: `_manual/dokument-intern-senden-button.md`.
+
+## 26.11.2026 – Kundendokument: einfache Tabelle mit „|“ und Spaltenbreite (bereitgestellt)
+
+- Alle Mandanten, Brieftext unter „Dokument schreiben“: „|“-Zeilen werden im PDF jetzt auch bei Textausrichtung (Blocksatz), Umschalt+Enter (`<br>`) und `|&nbsp;` zur Tabelle ohne Linien. Neu ist eine eigene Zeile `[70mm|50mm]` bzw. `[40%|60%]` direkt davor: Sie legt die Spaltenbreiten fest und wird nicht gedruckt. Ohne Angabe gilt die bisherige Breite; das freigegebene Dokument 2 bleibt bytegleich. Den Seitenumbruch gibt es schon über die Variable „Seitenumbruch“. Editor und Design sind unverändert. Keine Migration. Upload nur `app/Services/CustomerDocumentService.php`. Details `kundendokument-pipe-tabelle.md`, Manifest `kundendokument-pipe-tabelle-upload.json`.
+
+## 26.11.2026 – Grundmandant GM-3b-2: Wenzel-Backend, Lead-Bericht und Adresskarten im Mandantendesign (bereitgestellt)
+
+- Nur Bestandsmandant (Wenzel), gemeinsamer Mandantenweg: Backend-Farben, Logo, Favicon, Lead-Bericht und Adresskarten-Typografie kommen aus Wenzels Mandantendesign. Der Logo-Alt-Text ist der Mandantenname. Abgleich mit den Live-Werten: keine sichtbare Abweichung. Keine Migration (Voraussetzung: 556, online wirksam). Upload: 4 Dateien laut `_manual/grundmandant-gm3b2-upload.json`; Notiz `_manual/grundmandant-gm3b2.md`.
+
+## 26.11.2026 – Angebots-Download mit Unternehmensname im Dateinamen (bereitgestellt)
+
+- Alle Mandanten: Der Download auf der Angebotsseite heißt `ANGEBOT-<Nr>_<Unternehmensname>.pdf` (Umlaute umgeschrieben, Sonderzeichen → „-“, max. 80 Zeichen). Mailanhang, Kundenlink, Freigabe-/Archiv-PDFs und „PDF öffnen“ unverändert. Keine Migration. Details `angebot-download-kundenname.md`, Manifest `angebot-download-kundenname-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-angebot-download-kundenname/`.
+
+## 26.11.2026 – Ausschreibungsabgabe: Button „Mail-Vorschau“ (bereitgestellt)
+
+- Alle Mandanten: Schritt 7 → Mail, links neben „Ergebnisdokumente senden“. Zeigt Empfänger, Betreff und die fertig gerenderte Mail im Dialog; nichts wird gespeichert oder versendet, Downloadlink als Beispiel. Neue Route `POST /system/tenders/delivery/preview`. Keine Migration. Details `ausschreibung-mail-vorschau.md`, Manifest `ausschreibung-mail-vorschau-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-ausschreibung-mail-vorschau/`.
+
+## 26.11.2026 – Grundmandant GM-3b-1: Wenzel-Werte in Mandantenspeicher (Migration 556, bereitgestellt)
+
+- Wenzels Designprofil wird an die heute wirksamen Werte angeglichen (PDF-Fußzeile ohne Ust-Zeile, Lead-PDF 15 mm, Metazeilen, Kreisfarbe); Newsletter-Gestaltung in `tenant_newsletter_settings` übernommen. Angebots-Grundwerte liest Wenzel aus dem Mandantenspeicher (Werte gleich). Keine sichtbare Änderung. Newsletter-Lesezugriff folgt (Übergabe offen). Migration 556 einzeln ausführen. Manifest `grundmandant-gm3b1-upload.json`.
+
+## 26.11.2026 – Grundmandant GM-3c: veraltete offer_settings-Schlüssel löschen (Migration 555, bereitgestellt)
+
+- 37 veraltete Schlüssel ohne Leser und 77 durch die Mandanten-Mailvorlagen abgelöste Altwerte werden aus `offer_settings` gelöscht; keine Laufzeitwirkung. `customer_portal_color_*`, Mailkonfiguration und Systempostfach bleiben. Migration 555 einzeln ausführen. Manifest `grundmandant-gm3c-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-offer-settings-altloeschung/` (Cron-Secrets ohne Wert).
+
+## 26.11.2026 – Profil: persönliche Einstellungen zugeklappt (bereitgestellt)
+
+- Alle Mandanten: Gruppen unter „Persönliche Einstellungen“ (`/system/profile`) als `wc-accordion`, beim Öffnen geschlossen; zuvor geöffnete Bereiche bleiben nach Speichern/Neuladen im selben Browser-Tab offen (sessionStorage, `profile-sections.js` mit Inhaltsversion). In „Vorbelegung für neue Angebote“ stehen die Mandanten als flache Unterkarten (keine verschachtelten Akkordeons). Keine Migration. Manifest `profil-bereiche-zuklappen-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-profil-bereiche-zuklappen/`. Vorgängerpaket Vorbelegung: hochgeladen, Migration 554 ausgeführt (lesend bestätigt).
+
+## 26.11.2026 – Grundmandant GM-3a: keine Wenzel-Werte mehr bei weiteren Mandanten (bereitgestellt)
+
+- Kundenschreiben weiterer Mandanten: Layout/Absenderzeile aus den eigenen Designwerten, kein Wenzel-Briefpapier als Rückfall; Lagerarten aus dem Mandanten-Lagerkatalog; Newsletter-Signatur aus den Mandanten-Firmenkontakten; Lead-Mailbreite je Mandant. Wenzel unverändert. Keine Migration. Details `grundmandant-gm3a.md`, Manifest `grundmandant-gm3a-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-grundmandant-gm3a/`.
+
+## 26.11.2026 – Livesuche: Lupe nicht mehr vom Platzhalter verdeckt (bereitgestellt)
+
+- Gemeinsame Livesuche (`company-picker.css`) für alle Seiten und Mandanten: Der Lupenabstand gewinnt jetzt gegen die allgemeine Feldregel des Design-Systems, die das Layout später lädt. Mit Eingabe gilt weiter 12 px links; rechts bleibt Platz für „×“. Keine Migration. Manifest `livesuche-lupe-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-livesuche-lupe/`.
+
+## 26.11.2026 – Vorbelegung neuer Angebote je Benutzer und Mandant (Migration 554, bereitgestellt)
+
+- Profil (`/system/profile`) → „Vorbelegung für neue Angebote“: je Mandant aktivierbar; eigener verknüpfter Ansprechpartner als Innendienst/Disponent/Kundenbetreuer (nur zulässige Rollen), „Ansprechpartner im PDF“ und „Funktion im PDF“. Wirkt nur bei Neuanlage (auch Mail → Angebot) im jeweiligen Mandanten; Kunden-Standard vor Benutzer, Benutzer vor Vorlagen-PDF-Vorgaben; gespeicherte Vorbelegung ersetzt im Wenzel-Pfad die Ersteller-Automatik. Ohne Vorbelegung unverändert. Migration 554 einzeln ausführen. Details `angebot-vorbelegung-benutzer.md`, Manifest `angebot-vorbelegung-benutzer-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-angebot-vorbelegung-benutzer/`.
+
+## 26.11.2026 – Mailtexte weiterer Mandanten mit „Wenzel“ auf Grundwert zurückgesetzt (Migration 553, bereitgestellt)
+
+- Global Mind (9) und WeCombi (7): eigene Mailtext-Felder mit „Wenzel“ (Kopien aus S5) werden entfernt und erben den neutralen Mail-Grundwert; andere eigene Texte bleiben. Die betroffenen Mails werden dadurch zu den kürzeren Standardtexten. Migration 553 einzeln ausführen. Manifest `mailtexte-grundwert-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-mailtexte-grundwert/`.
+
+## 26.11.2026 – Grundmandant GM-2: Startwerte aus dem Grundmandanten (Migration 552, bereitgestellt)
+
+- Neue Grundwerte (Vorlagen, Textvorlagen, Lagerlogistik, KV-Einleitung) aus dem Wenzel-Stand, neutralisiert; Startwerte neuer Mandanten kommen daraus, Mail/PDF-Design werden geerbt. 5 Wenzel-Texte im Design-Grundwert geleert (wirkt sofort für Global Mind/WeCombi). Einrichtungsvorlage „Wenzel–Grundkonfiguration“ nicht mehr angeboten. Migration 552 einzeln ausführen. Details `grundmandant-gm2.md`, Manifest `grundmandant-gm2-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-grundmandant-gm2/`.
+
+## 26.11.2026 – Angebotsformular: Status, Reminder Kunde, Notizhinweise, KI-Auswertung (bereitgestellt)
+
+- Alle Mandanten: Status bei Neuanlage ausgeblendet (immer Entwurf), „Reminder Kunde nach Tagen“ ausgeblendet (gespeicherter Wert bzw. Standard bleibt wirksam), Hinweise unter Kundennotiz („Kunde kann im Portal diese Info sehen.“) und Interner Notiz („Kann Kunde nicht sehen.“), KI-Auswertung als zugeklapptes `wc-accordion`.
+- Nachtrag (Runde 2): Status auch beim Bearbeiten ausgeblendet (Wechsel über die Angebotsseite, aktueller Wert wird mitgesendet); interne Ansprechpartner zweispaltig (Disponenten | Lagerverwaltung).
+- Nachtrag (Runde 3): Abschnitte neu geordnet – Angebotsdaten (inkl. anbietendes Unternehmen) → Umsatzplanung → Unternehmen → Interne Ansprechpartner → Notizen → PDF-Darstellungen → KI-Auswertung; einheitlicher dunkler Abschnittskopf; Kopfleiste „Angebot“.
+- Nachtrag (Runde 4): Abschnitte als globale Section (`wc-section`) statt Aktionsfläche, KI-Auswertung als globales Akkordeon, Kopfaktionen mobil unter dem Titel; Button „Änderung anfordern“ im Angebot (Seite und Formular) entfernt.
+- Nachtrag (Runde 5): Interne Ansprechpartner ohne Text „Ansprechpartner hinzufügen“, Rollenüberschriften deutlicher; Lupe im Rollen-Suchfeld nicht mehr vom Platzhalter verdeckt (CSS-Reihenfolge Layout).
+- Nachtrag (Runde 6): Rollenüberschriften der internen Ansprechpartner auf Höhe des Kennzeichens „Livesuche“.
+- Nachtrag (Runde 7): Angebotsnummer als nicht bearbeitbare Wertanzeige statt Eingabefeld.
+- Nachtrag (Runde 8): Feld „Währung“ ausgeblendet; Preise verwenden fest €/EUR, Wert bleibt erhalten.
+- Nachtrag (Runde 9): Angebotsdatum rechts neben der Angebotsnummer.
+- Offen: Kundennotiz wird derzeit nicht im Portal ausgegeben. Keine Migration. Details `angebotsformular-felder.md`, Manifest `angebotsformular-felder-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-angebotsformular-felder/`.
+
+## 26.11.2026 – Angebotsvorlagen je Mandant freischalten (bereitgestellt)
+
+- In jeder Angebotsvorlage (`/system/settings/block-templates`) Bereich „Freigegeben für Mandanten“: Schalter „Für alle Mandanten (auch künftige)“ oder Einzelauswahl. Pflege nur durch globale Sysadmins, andere sehen die Freigabe lesend. Wirkt bei „Vorlage laden“ (Wenzel- und Mandantenpfad, mit/ohne Leistungsgruppen) und „Angebot aus Mail“; auch Sysadmins sehen im Angebot nur die für den Mandanten freigegebenen Vorlagen. Bestand nach Migration 551 unverändert für alle Mandanten. Details `vorlagen-mandantenfreigabe.md`, Manifest `vorlagen-mandantenfreigabe-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-vorlagen-mandantenfreigabe/`.
+
+## 26.11.2026 – Neue Kundenart „Virtuelle Holding“ (bereitgestellt)
+
+- Kundenart „Virtuelle Holding“ (Code `virtual_holding`) für alle Mandanten: keine UID/Firmenbuchnummer (Bereich „Register & Steuerdaten“ ausgeblendet), neuer UID-Ausnahmegrund „Virtuelle Holding“, nur als Muttergesellschaft wählbar (selbst keine Muttergesellschaft, serverseitig geprüft). Migration 550 stellt den online über die Einstellungen angelegten, unbenutzten Eintrag (`type_c3c8a4bfe7422cd2`) auf den festen Code um. `customer-creation-validation.js` wird jetzt mit Inhaltsversion statt `?v=3` geladen. Details `virtuelle-holding.md`, Manifest `virtuelle-holding-upload.json`, Sicherung `../WeConnect-Sicherungen/virtuelle-holding-20261126/`.
+
+## 26.11.2026 – WeMail in allen Mandanten, globale Preiswartung entfernt (bereitgestellt)
+
+- WeMail als Grundfunktion für alle Mandanten; Folgeaktionen (Lead, Unternehmen, Angebot, Ausschreibung) nur bei freigegebenem Fachbereich und aktivem Mandantenweg, sonst Schloss. Globale Preiswartung (Seite, Routen, Menü, Buttons) entfernt; Tabellen bleiben. Keine Migration; 2 Serverdateien löschen. Details `wemail-mandanten-preiswartung.md`, Manifest `wemail-mandanten-preiswartung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-wemail-preiswartung/`.
+
+## 26.11.2026 – Frachtmatrix: „ab“ in jeder Zeile, „je Lademittel“, Zeilenliste im Generator (bereitgestellt)
+
+- Matrix-Import (alle Wege): „ab N“ in jeder Zeile (gilt bis zur nächsten Grenze), Zusatz „je <Lademittel>“ wird angenommen. Enthält die Tabelle „je“, gilt nur diese Kennzeichnung; sonst unverändert (VP-„ab“ = je Lademittel). „Nach Bezeichnung sortieren“ sortiert nach Menge. Behoben: „je“ ging beim Speichern bei Lademitteln außer „Pal.“ verloren.
+- Frachttabelle erzeugen: Zeilenliste für Paletten-/Sendungspreise (Form x/ab/bis, Menge, „je“ bei ab), Excel-Spalte A bei Mengen bearbeitbar.
+- Alle Mandanten, keine Migration. Details `frachttabelle-generator.md` (Paket 2), Manifest `frachttabelle-staffeln-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-frachttabelle-staffeln/`.
+
+## 26.11.2026 – Absenderpostfächer in Einstellungsübersicht und -menü (bereitgestellt)
+
+- Neuer Eintrag „Absenderpostfächer“ (`/system/settings/mail-senders`) in der Gruppe „Mail“ nach „Mailvorlagen“, Kennzeichen „M“. Sichtbar nur für Benutzer mit Seitenzugang (Sysadmin oder Mail-Verwaltungsrecht), nur im Wenzel-Arbeitsbereich. Rechte, Seite und Freigabelogik unverändert. Anlass: GlobalMind hatte keine Postfachfreigabe, deshalb „Kein Microsoft-Absender verfügbar“. Keine Migration. Details `absenderpostfaecher-einstellungen.md`, Manifest `absenderpostfaecher-einstellungen-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-absenderpostfaecher-einstellungen/`.
+
+## 26.11.2026 – Angebote C-II-d d2/d4/d5 im Mandantenweg (bereitgestellt)
+
+- Statusauswertung je Mandant (D7) mit Buttons in der Mandantenliste, „Angebot aus Mail“ mit Mandantenschreibweg (D6; für weitere Mandanten erst mit geöffnetem WeMail erreichbar), Frachtmatrix-PDF-Prüfung mit Lese-/Bearbeitungsrecht (D10, Wiederaktivieren auch für Wenzel strenger). Unter `/system/offers*` ist nur die Preiswartung (D3) ohne Mandantenweg. Keine Migration. Details `angebote-c2d-rest.md`, Manifest `angebote-c2d-rest-upload.json`, Sicherung `../WeConnect-Sicherungen/20261126-c2d-rest/`.
+
+## 25.11.2026 – Grundmandant GM-1: gemeinsame Kataloge in allen Mandanten (bereitgestellt)
+
+- Gemeinsame Kataloge in jedem Mandanten mit freigegebenem Fachbereich pflegbar (bestehende Katalogrechte), Hinweis „Gemeinsamer Katalog“, volle Bausteinbibliothek für weitere Mandanten, Schloss statt Fehlerseite, doppelter Rücksprung Bausteinseite behoben. News-Grundfunktion in `TenantAreaBoundary` wiederhergestellt (durch Leads-Upload überschrieben). Abteilungen/Kontaktrollen bleiben gesperrt. Keine Migration. Details `grundmandant-gm1.md`, Manifest `grundmandant-gm1-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-grundmandant-gm1/`.
+
+## 25.11.2026 – Kundenlink-Versand im Mandantenweg mit dem Wenzel-Formular (bereitgestellt)
+
+- Weitere Mandanten (Global Mind, WeCombi): „Link senden“ öffnet das bestehende Formular „Angebotslink per E-Mail senden“ statt der Seite „Kundenlinks“. Beim Senden entsteht automatisch der sichere Kundenlink (V4, 90 Tage) für den Empfänger „An“; dieser muss aktiver Ansprechpartner des Kunden sein (sonst Feldfehler). Gleiche Folgeschritte wie beim PDF-Versand, ohne Anhang. Fehlt `{offer.portal_url}`, wird der Link angehängt. Seite „Kundenlinks“ entfällt; Button „Kundenlink“ auf der Angebotsseite bei weiteren Mandanten ausgegraut. Wenzel unverändert.
+- Keine Migration. Details `kundenlink-versand-mandant.md`, Manifest `kundenlink-versand-mandant-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-kundenlink-versand-mandant/`.
+
+## 25.11.2026 – System-News auf der Mandanten-Startseite aller Mandanten (bereitgestellt)
+
+- Weitere Mandanten (GlobalMind, WeCombi) sehen auf `/system/tenant-home` die Spalte „System-News“ wie auf dem Wenzel-Dashboard: globale und eigene Mandanten-News. `/system/news`, `/show` und `/image` sind Grundfunktionen; die Pflege bleibt beim Bestandsmandanten, der Verwaltungsbutton erscheint nur dort. Alle Mandanten, keine Migration.
+- Details `news-mandanten-startseite.md`, Manifest `news-mandanten-startseite-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-news-mandanten-startseite/`.
+
+## 25.11.2026 – Konzept „Grundmandant“ und Ist-Stand Mandantenfähigkeit
+
+- Bestandsaufnahme und offene Entscheidungen G1–G7: `_docs/mandantenfaehigkeit/grundmandant-konzept-2026-11-25.md`. C-II-d: D7/D10 entschieden, D5 entfallen. Projektauftrag mit lesend geprüftem Ist-Stand fortgeschrieben (Global Mind Angebote frei seit 16.11.2026). Keine Code-, Daten- oder Konfigurationsänderung.
+
+## 25.11.2026 – Zusatztext Zahlungsbedingungen je Angebot überschreibbar (bereitgestellt)
+
+- Angebotsformular, Abschnitt „Zahlungsbedingungen“: neue Zeile „Zusatztext“ mit „Mandantenstandard übernehmen / Abweichend für dieses Angebot“, daneben der Mandantenstandard. Unabhängig von Zahlungsziel/Fakturenlauf. Leerer abweichender Text = keine Zusatzzeile. Neue Version übernimmt, Kopie nicht. Alle Mandanten.
+- Migration 549 (zwei Angebotsspalten mit Standardwert, keine Datenänderung), einzeln ausführen. Details `zusatztext-angebot.md`, Manifest `zusatztext-angebot-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-zusatztext-angebot/`.
+- Paket `zahlungstext-kontaktperson` (547/548): hochgeladen und ausgeführt (Ist-Prüfung 25.11.2026: Dateien hashgleich, Spalte und WeCombi-Text vorhanden, Vorlagen 2/6/9 umbenannt).
+
+## 25.11.2026 – Zusatztext Zahlungsbedingungen je Mandant; „Kontaktperson für dieses Angebot“ (bereitgestellt)
+
+- Grundeinstellungen → Unternehmen: neues Feld „Zusatztext Zahlungsbedingungen“ je Mandant (unabhängig von „Grundwert verwenden“). Der Text erscheint in der Jahresofferte als Zeile unter „Fakturenlauf“. Nur WeCombi ist vorbelegt („Rechnungsversand: ausschließlich elektronisch per Mail“). Bereits erfasste PDF-Stände bleiben unverändert.
+- „Zuständige Kontaktperson für dieses Angebot“ heißt jetzt „Kontaktperson für dieses Angebot“: Einleitung der Jahresofferte und Innendienst-Bezeichnung der Vorlagen (nur dort, wo noch der alte Text stand), alle Mandanten.
+- Migrationen 547 (Spalte + WeCombi-Vorbelegung) und 548 (Vorlagenwerte), jeweils einzeln ausführen. Details `zahlungstext-kontaktperson.md`, Manifest `zahlungstext-kontaktperson-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-zahlungstext-kontaktperson/`.
+
+## 25.11.2026 – Verbesserungsvorschläge in allen Mandanten (bereitgestellt)
+
+- „Verbesserung vorschlagen“ (Fußzeile) und „Problem melden“ (Hilfe) stehen jetzt in allen Mandanten zur Verfügung. Die Anlageroute ist eine Grundfunktion. Bisher waren beide außerhalb des Bestandsmandanten ausgeblendet und gesperrt. Die Verwaltung der Vorschläge bleibt beim Bestandsmandanten.
+- Der Detaillink in der Sysadmin-Mail zeigt immer auf die Einstiegsdomain des Bestandsmandanten (Nutzerentscheidung). Absender (wie bisher) und Datensatz (kein Mandantenfeld, Mandant über die Domain der Formularseite erkennbar) sind unverändert.
+- Keine Migration. Details `verbesserungsvorschlaege-alle-mandanten.md`, Manifest `verbesserungsvorschlaege-alle-mandanten-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-verbesserungsvorschlaege-alle-mandanten/`.
+
+## 25.11.2026 – Variable `{mandant.name}` in weiteren Mailarten (bereitgestellt)
+
+- Auswahl und Auflösung zusätzlich in Einladung, Preisanfrage, Ausschreibungsdokumenten/-paket/-abgabe, externer Anfrage, Kooperationsmail und Ausschreibungs-Preisabfrage. Newsletter bewusst ohne (Nutzerentscheidung); Vorstellungsmail offen, da sie über den Newsletter-Kampagneneditor läuft.
+- Keine Migration. Manifest `mandant-name-variable-mails-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-mandant-name-variable-mails/`. Paket 1 (`mandant-name-variable`) ist hochgeladen (hashgleich 25.11.2026).
+
+## 25.11.2026 – Variable `{mandant.name}` für Bausteine, Angebote und Leads (hochgeladen)
+
+- Neue Variable `{mandant.name}` = Firmenname aus den Firmendaten der Mandantenzentrale des Angebots bzw. Leads (nicht Arbeitsbereich), alle Mandanten. Aufgelöst in Bausteintexten (Wenzel- und Mandanten-PDF, dort im Snapshot erfasst), Angebots- und Lead-Mails; in der Variablenauswahl Gruppe „Mandant“. `{company.name}` unverändert.
+- Keine Migration. Details `mandant-name-variable.md`, Manifest `mandant-name-variable-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-mandant-name-variable/`.
+
+## 25.11.2026 – Kundenübersicht: Karte „Kundenbetreuer“ aller Mandanten (bereitgestellt)
+
+- Neue Karte „Kundenbetreuer“ am Ende des Übersichts-Rasters der Kundenansicht: je Mandant mit hinterlegtem Kundenbetreuer Name, E-Mail (ersatzweise Telefon) und Mandantenname. Sichtbar für alle Benutzer mit Kundenzugriff, gleich in jedem Arbeitsmandanten (Nutzerentscheidung). „Zuständigkeit Angebote“ bleibt unverändert.
+- Quelle `customer_tenant_relations.default_sales_contact_id`, eine Abfrage (`CustomerTenantSalesContactsService`). Keine Migration. Details `kundenbetreuer-alle-mandanten.md`, Manifest `kundenbetreuer-alle-mandanten-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-kundenbetreuer-alle-mandanten/`.
+
+## 25.11.2026 – Fachbereich „Leads“ in den Mandantenfreigaben (bereitgestellt)
+
+- Weitere Mandanten (z. B. Global Mind) erhalten Leads über einen eigenen Fachbereich: Freischaltung je Mandant durch Sysadmin (Voraussetzungen Kundendaten, `TENANT_LEAD_WORKFLOWS=1`, Rollen mit Lead-Rechten). Migration 547 erweitert die zulässigen Bereichswerte. Wenzel unverändert.
+- Lead-Routen einzeln auf Mandantentrennung geprüft und `tenantReady`; Korrekturen u. a. Bindung an den Arbeitsmandanten, Benutzerlisten, Verantwortlicher, Adresskarten, Mail-Eingang; Lead-Bericht weiterer Mandanten im Mandantendesign. Details `lead-fachbereich.md`, Manifest `lead-fachbereich-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-lead-fachbereich/`.
+
+## 25.11.2026 – Lead-Aktivierung vorbereitet: Migrationen 545/546 (bereitgestellt)
+
+- 545: Rechtebereich „leads“ je Mandant an, Lead-Stufe je Rolle = Angebotsstufe (Grundwert, Nutzerentscheidung). In Produktion inhaltlich bereits vorhanden (Herkunft ohne Protokoll ungeklärt); Lauf unschädlich.
+- 546: Wenzel-Microsoft-Altquellen aus Partition 0 per Regel des Übernahmewerkzeugs zuordnen (882 Leads, 52 Wiedervorlagen, 31 Inbox, 3 Sync-Zustände, 1 Subscription). Unmittelbar vor und nach dem Einschalten von `TENANT_LEAD_WORKFLOWS` ausführen.
+- Korrektur: aktives Outlook-Add-in liegt unter `add-in/` (älterer Build), nicht `httpdocs/addon`; Add-in-Sofortmaßnahme zurückgezogen. Details `leads-globalmind-aktivierungspruefung.md`, Sicherung `../WeConnect-Sicherungen/20261125-lead-aktivierung-545-546/`.
+
+## 25.11.2026 – Leads für Global Mind: Aktivierungsprüfung, Migration 544 (bereitgestellt)
+
+- Lesende Prüfung: Leads sind nur global über `TENANT_LEAD_WORKFLOWS` schaltbar (Server: nicht gesetzt); keine Freigabe je Mandant. Lead-Paket (158 Dateien) hashgleich, Schema 386–394 angewendet. Blocker: Wenzel-Microsoft-Altquellen in Partition 0 nicht übernommen und wachsend; Quelle `outlook_addin` = eigenständiger Outlook-Add-in-Dienst ohne Mandantenbezug (Leads, Angebote, Dokumente). Leads für Global Mind **nicht aktiviert**.
+- Migration 544 ordnet die drei Leads ohne Mandant (1086, 1088, 1134) Wenzel zu (Nutzerentscheidung); einzeln ausführen. Details `leads-globalmind-aktivierungspruefung.md`, Manifest `leads-globalmind-aktivierungspruefung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-lead-544-outlook-addin-wenzel/`.
+
+## 25.11.2026 – Frachttabelle erzeugen (Generator für leere Frachttabellen, bereitgestellt)
+
+- Neue Seite Preisanfragen → „Frachttabelle erzeugen“ (`/system/offers/price-requests/freight-table`): Preisart, Lademittel, Gewicht von/bis, Höhe, Zonen (1–30, PLZ/Freitext/keine, 1–10 Zeilen Zonenangaben), Zeilen (1–50, bei GW optional „je weitere 100 kg“, bei FP/VP optional Schlusszeile „ab“), Hinweisspalte, Notiz mit Editor.js (Variablen Benutzer), Live-Vorschau. Download als .xlsx mit Angabenblock und Blattschutz ohne Kennwort; bearbeitbar nur Preise, Zonenangaben und Hinweise.
+- Benannte Vorlagen je Mandant (Migration 543, neue Tabelle `freight_table_templates`). Frachtmatrix-Import im Angebot: Generator-Dateien belegen Preisart, Lademittel, Gewicht und Höhe vor; der Angabenblock wird vor dem Parsen entfernt. Andere Tabellen unverändert.
+- Alle Mandanten. Rechte: `offers.view` + Preisanfragen-Ansicht, Vorlagen `offers.edit`. Details `frachttabelle-generator.md`, Manifest `frachttabelle-generator-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-frachttabelle-generator/`.
+
+## 25.11.2026 – Leistungsbeschreibung mit Editor.js und Variablenauswahl (bereitgestellt)
+
+- Einstellungen → Leistungen, Feld „Beschreibung“, und im Angebot das Feld „Beschreibender Text“ je Leistung (auch neue Zeilen) nutzen Editor.js mit Variablenauswahl (Angebotstext-Variablen und Abholadresse). Leerer Editor = leere Beschreibung.
+- Wenzel-PDF ersetzt Angebotstext-Variablen jetzt in allen Leistungsbeschreibungen. Bestehende Klartexte bleiben im PDF pixelgleich.
+- Alle Mandanten, keine Migration. Das Vorgängerpaket `leistung-abholadresse-variablen` ist laut Serverhash hochgeladen. Details `leistung-abholadresse-variablen.md`, Manifest `leistungsbeschreibung-editorjs-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-leistungsbeschreibung-editorjs/`.
+
+## 25.11.2026 – „Mögliche Relationen“: Seitenumbruch im PDF (bereitgestellt)
+
+- Im Baustein „Intermodale Zustellung“ unter „Mögliche Relationen“ neue Auswahl „Seitenumbruch im PDF“: Kein Umbruch / Vor / Nach / Vor und nach „Mögliche Relationen“, wie je Relation. Standard und Bestand „Kein Umbruch“. Alle Mandanten und Vorlagen, keine Migration.
+- Manifest `intermodal-relationen-seitenumbruch-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-intermodal-relationen-seitenumbruch/`. Paket „Fixplätze ohne Strecke“ ist hochgeladen (lesend geprüft).
+
+## 25.11.2026 – Intermodale Zustellung: Fixplätze ohne Strecke (bereitgestellt)
+
+- Tabelle „Fixplätze je Werktag“ zeigt in PDF und Baustein-Editor nur noch „Export“/„Import“, ohne „(Start → Ziel)“. Alle Mandanten und Vorlagen, keine Migration.
+- Upload: `IntermodalRelationPdfRenderer.php`, `intermodal/relation.php`, `intermodal-relations.js`. Der Renderer enthält das noch nicht hochgeladene Paket „v.v. als eigene Spalte“ (dessen Manifest als ersetzt markiert). Manifest `intermodal-fixplaetze-ohne-strecke-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-intermodal-fixplaetze-ohne-strecke/`.
+
+## 25.11.2026 – Leistungsbeschreibung: Variablen der Abholadresse (bereitgestellt)
+
+- Neue Variablen `{pickup.zip}`, `{pickup.city}`, `{pickup.country}` in Leistungsbeschreibungen; Werte aus der Abholadresse des Bausteins „Destinationen“ derselben Leistungsgruppe (sonst einziger Destinationen-Baustein), Land ausgeschrieben, Auflösung erst bei der PDF-Ausgabe. Fehlt ein Wert, entfällt die Beschreibung im PDF.
+- Für Leistung 14 „Waren-Rücksendungen“ nach dem Upload eintragen: „Ab Werk Österreich bis frei Haus {pickup.zip} {pickup.city}, {pickup.country}“.
+- Alle Mandanten, keine Migration. Details `leistung-abholadresse-variablen.md`, Manifest `leistung-abholadresse-variablen-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-leistung-abholadresse-variablen/`.
+
+## 25.11.2026 – „Mögliche Relationen“: „v.v.“ als eigene Spalte (bereitgestellt)
+
+- PDF-Tabelle: Relation | v.v. | Abfahrten | Laufzeit, Spalte und Legende nur bei vorkommenden vice-versa-Relationen. Alle Mandanten, keine Migration. Manifest `intermodal-relationen-vv-spalte-upload.json`.
+
+## 25.11.2026 – „Mögliche Relationen“: „v.v.“ mit Legende (bereitgestellt)
+
+- Tabelle „Mögliche Relationen“ im Intermodal-PDF (und Textfassung): „v.v.“ statt „vice versa“, darunter „v.v. ... vice versa“, nur wenn vorkommend. Relationsköpfe unverändert.
+- Alle Mandanten. Keine Migration. Manifest `intermodal-relationen-vv-legende-upload.json`.
+
+## 25.11.2026 – WeCombi: Stornogebühren Intermodal aus dem Baustein neu laden (Migration 542, bereitgestellt)
+
+- Alle 26 Instanzen des Bausteins „Stornogebühren Intermodal“ in den 21 WeCombi-Angeboten (auch freigegeben, Papierkorb, ausgeschaltet) erhalten Titel und Inhalt der aktuellen Bausteinvorbelegung.
+- Nur WeCombi, reine Datenänderung. Migration 542 einzeln ausführen. Details `wecombi-storno-neu-laden.md`, Manifest `wecombi-storno-neu-laden-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-wecombi-storno-neu-laden/`.
+
+## 25.11.2026 – „Mögliche Relationen“: ohne „Terminal“, Abfahrten mehrzeilig, Laufzeit rechts (Migration 541, bereitgestellt)
+
+- PDF-Tabelle „Mögliche Relationen“ ohne führendes „Terminal“; Laufzeit rechtsbündig.
+- Einstellungen → Intermodal-Umschlagplätze: „Abfahrten“ als Editor mit Variablen und Zeilenumbruch; Migration 541 erweitert die Spalte auf TEXT, Bestandstexte bleiben.
+- Alle Mandanten. Migration 541 einzeln ausführen, dann Dateien hochladen. Manifest `intermodal-relationen-pdf-optimierung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-intermodal-relationen-pdf-optimierung/`.
+
+## 25.11.2026 – Intermodal-Baustein: „Mögliche Relationen im PDF“ (bereitgestellt)
+
+- Neue Section „Mögliche Relationen“ im Baustein „Intermodale Zustellung“ mit Haken „Mögliche Relationen im PDF ausgeben“ und Vorschau. Beim Speichern werden die aktiven Relationen aus Einstellungen → Intermodal-Umschlagplätze ins Angebot übernommen; das PDF zeigt sie am Ende des Bausteins als Tabelle Relation | Abfahrten | Laufzeit mit Hinweis.
+- Neue Bausteine mit Haken, bestehende ohne. Alle Mandanten, alle PDF-Vorlagen. Keine Migration. Details `intermodal-moegliche-relationen-pdf.md`, Manifest `intermodal-moegliche-relationen-pdf-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-intermodal-moegliche-relationen-pdf/`.
+
+## 25.11.2026 – Angebot „In den Papierkorb“ bei Mandanten (z. B. WeCombi) korrigiert (bereitgestellt)
+
+- Bei Mandanten mit freigegebenem Angebotsbereich führten „In den Papierkorb“ und „Wiederherstellen“ auf der Angebotsseite zu „Nicht unterstützte Formularfelder.“. Die Angebotsseite sendet dort jetzt den signierten Formularbezug. Danach öffnet sich wie im Wenzel-Weg der Papierkorb.
+- Alle Mandanten, der Wenzel-Weg ist unverändert. Keine Migration. Details `angebot-papierkorb-mandant.md`, Manifest `angebot-papierkorb-mandant-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-angebot-papierkorb-mandant/`.
+
+## 25.11.2026 – Intermodal-Umschlagplätze: ein Rücksprung, Bearbeiten-Button einzeilig (bereitgestellt)
+
+- Seitenkopf zeigt nur noch „Zur Intermodal-Übersicht“ (Seite in die Ausnahmeliste des automatischen Einstellungs-Rücksprungs aufgenommen); „Bearbeiten“ bricht in beiden Tabellen nicht mehr um.
+- Alle Mandanten, nur diese Seite. Keine Migration. Manifest `intermodal-ruecksprung-button-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-intermodal-ruecksprung-button/`.
+
+## 25.11.2026 – Budget-Einstellungen: Sub-Abteilungen eingerückt unter ihrer Summe (bereitgestellt)
+
+- `/system/settings/budget` → „Budget-Abteilungen“: Sub-Abteilungen stehen wie in der Budgetübersicht direkt unter ihrer Summe und sind eingerückt. Die Summenzeile ist hinterlegt, „Gehört zu …“ entfällt bei eingerückten Zeilen.
+- Alle Mandanten. Keine Migration. Details `budget-summen-einrueckung.md`, Manifest `budget-summen-einrueckung-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-budget-summen-einrueckung/`.
+
+## 25.11.2026 – Intermodal-Umschlagplätze: Relationen (Migration 540, bereitgestellt)
+
+- `/system/settings/intermodal-terminals` erhält unter den Umschlagplätzen den Abschnitt „Relationen“: angebotene Strecken Start → Ziel aus den angelegten Umschlagplätzen, Checkbox „vice versa“ (Anzeige ↔), Abfahrten/Frequenz, Laufzeit, Sortierung, aktiv, Hinweis (Editor.js mit Variablen).
+- Reiner Katalog ohne Wirkung auf den Intermodal-Baustein. Ein Terminalpaar nur einmal, bei vice versa ist auch die Gegenrichtung belegt; Umschlagplätze, die in Relationen verwendet werden, können nicht gelöscht werden (Deaktivieren bleibt).
+- Alle Mandanten (gemeinsamer Katalog wie die Umschlagplätze). Migration 540 einzeln ausführen. Details `intermodal-terminal-relationen.md`, Manifest `intermodal-terminal-relationen-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-intermodal-terminal-relationen/`.
+
+## 25.11.2026 – Frachtmatrix: Zusatz Palettenhöhe „(maximal)“ (bereitgestellt)
+
+- Matrix-Grunddaten: neues Feld „Zusatz Palettenhöhe“, vorbelegt mit „(maximal)“. Im PDF steht der Text hinter der Höhe („Palettenhöhe: 200 cm (maximal)“). Bestehende Matrizen ändern sich erst nach dem Speichern; ein geleertes Feld bedeutet keinen Zusatz.
+- Länge, Breite, Palettenhöhe und Zusatz stehen auf dem Desktop als vier Viertel in einer Zeile (neue Rasterklasse `wc-form-grid__quarter`, Designregeln ergänzt).
+- Alle Mandanten, alle PDF-Vorlagen. Keine Migration. Details `palettenhoehe-zusatz.md`, Manifest `palettenhoehe-zusatz-upload.json`, Sicherung `../WeConnect-Sicherungen/20261125-palettenhoehe-zusatz/`.
+
+## 25.11.2026 – Budget: Aufwendungen negativ und rot, Export-Vorzeichen (bereitgestellt)
+
+- Ergebnistabellen (Abteilung, Summenseite, Gesamtsicht, Live-Rechnung) und Spalte „Aufwendungen“ der Abteilungslisten zeigen Aufwendungen negativ und rot; Erfassung bleibt positiv.
+- Export „Importdatei“: Erlöse positiv, Aufwendungen negativ (bisher wie Vorlage umgekehrt). Keine Migration. Details `budgetplanung.md`, Paket `budget-aufwand-negativ-upload.json`.
+
+## 23.11.2026 – Frachtmatrix nur im Angebot, keine zentralen Zonenmodelle (Migrationen 538/539, bereitgestellt)
+
+- Jede Frachtmatrix inkl. Zonen, PLZ, Zeilen, Preise und Paketversand gehört genau einem Angebotsbaustein. Der Import legt keine Zonenmodelle/Länderzonen mehr an (PLZ aus der Datei direkt in die Matrix); Duplizieren, Preiserhöhung mit Kopie, Leistungsgruppe kopieren und Logistik wiederverwenden legen eine eigene Matrix an; der Editor bearbeitet und zeigt nur die Matrix des eigenen Bausteins.
+- Entfallen: Seiten „Zonenmodelle“/„Zonenmodell-Import“ samt Menüeintrag, „PLZ aus Zonenmodell übernehmen“ und Zonenmodell-Übersicht (Sysadmin), zentrale Übernahme-Aktionen des Editors, Standard-Matrix in der Baustein-Bibliothek, in der Preiswartung „Tarifmatrix-Preise“. „Leere Frachtmatrix herunterladen“ bleibt lesend bis zu den neuen Vorlagen.
+- Migration 539 überführt den Bestand aus dem Angebots-Abbild (= PDF); lokal gegen die gesicherten Produktivdaten: PDF und Bearbeitungsmaske 259/259 Bausteine unverändert, Altbestand unverändert.
+- Alle Mandanten. Migrationen 538, dann 539 einzeln ausführen, danach Dateien hochladen und gelöschte Dateien auf dem Server entfernen. Details `frachtmatrix-angebotsgebunden.md`, Manifest `frachtmatrix-angebotsgebunden-upload.json`, Sicherung `../WeConnect-Sicherungen/20261123-frachtmatrix-angebot/`.
+
+## 23.11.2026 – Gesamtprüfung Paket 2: Angebotsstatus und Bausteintyp als Textfeld (Migration 537, bereitgestellt)
+
+- Nicht strikter `sql_mode` speicherte unbekannte ENUM-Werte still als leer: 33 Bausteine ohne Typ; der aktive Status „Nicht angeboten“ hätte den Angebotsstatus geleert. `offers.status` und `offer_blocks.block_type` werden VARCHAR, die 33 Bausteintypen werden nachgetragen.
+- Angebotsformular übernimmt nur gepflegte Statusschlüssel oder den bisherigen Status.
+- Alle Mandanten. Migration 537 einzeln ausführen. Details `gesamtpruefung-paket2.md`, Sicherung `../WeConnect-Sicherungen/20261123-gesamtpruefung-paket2/`.
+
+## 23.11.2026 – Passwortanmeldung bei aktivem Microsoft-365-Login gesperrt (bereitgestellt)
+
+- Bei `auth_m365_enabled=1` nimmt der Server Passwortanmeldungen nur noch von aktiven globalen Sysadmins an (Notzugang); alle anderen werden mit der allgemeinen Fehlermeldung abgewiesen (Audit `login.password_blocked_m365`). Loginseiten unverändert.
+- Systemweit. Keine Migration. Details `passwort-login-m365-sperre.md`, Betriebshandbuch `07-sicherheit-und-notfall.md`, Sicherung `../WeConnect-Sicherungen/20261123-passwort-login-m365-sperre/`.
+
+## 23.11.2026 – Adresspool Paket 4b: Hinweise Translogica/VIES, Kundenlistenfilter „Adressabgleich“ (Migration 535, bereitgestellt)
+
+- Reiter „Adressen“: Hinweis „Hauptadresse weicht von Translogica ab“ (nur Information, Korrektur in Translogica) und „Hauptadresse weicht von VIES ab“ mit „VIES-Adresse übernehmen“.
+- Kundenliste: Filter „Adressabgleich“ (Prüfung erforderlich, Abgleich offen, Abweichung Translogica/VIES, irgendeine). Die Abweichungen werden täglich ab 0:45 vorberechnet.
+- Alle Mandanten. Migration 535 einzeln ausführen. Details `adresspool-paket-4b.md`, Sicherung `../WeConnect-Sicherungen/20261123-adresspool-paket-4b/`.
+
+## 23.11.2026 – Gesamtprüfung Paket 1: Fach-ID nach Insert, Transportauftrags-Dokumente (Migration 536, bereitgestellt)
+
+- `AuditedPDO::lastInsertId()` liefert nach auditierten Anweisungen wieder die ID des fachlichen Datensatzes statt der `change_logs`-ID. Das behebt zentral rund 60 Stellen (u. a. Transportaufträge, Rollen, Mandanten-Angebotsversand, Bereichsrollen, Preislisten).
+- Migration 536 repariert die Dokumentverweise aller Kunden-Transportaufträge (live 21/21 betroffen) über `change_logs`; einzeln und zeitnah ausführen (30-Tage-Bereinigung).
+- Alle Mandanten. Beide Core-Dateien gemeinsam hochladen. Details `gesamtpruefung-paket1.md`, Sicherung `../WeConnect-Sicherungen/20261123-gesamtpruefung-paket1/`.
+
+## 23.11.2026 – Adresspool Paket 4a: Neuanlage aus dem Pool, „Prüfung erforderlich“, Angebotssperre (Migration 534, bereitgestellt)
+
+- Unternehmen aus Systemadressen mit in WeConnect unbekannter UID bzw. ohne UID werden automatisch angelegt: VIES-Name und VIES-Hauptadresse, Zahlung aus TL, keine Niederlassungen und keine Ansprechpartner. Die Neuanlage ist nach dem Upload ausgeschaltet; eingeschaltet wird erst nach Prüfung der Vorschau.
+- Ohne bzw. mit ungültiger UID: gelber Hinweis auf der Unternehmensseite mit „Prüfung abgeschlossen“; bis dahin ist das Anlegen neuer Angebote gesperrt (Feldfehler am Unternehmen, Kennzeichen in der Angebots-Livesuche).
+- Alle Mandanten. Migration 534 einzeln ausführen. Details `adresspool-paket-4a.md`, Sicherung `../WeConnect-Sicherungen/20261123-adresspool-paket-4a/`.
+
+## 23.11.2026 – Adresspool Paket 2: Shipping.net-Adressen als Systemadressen (Migration 533, bereitgestellt)
+
+- Jede neue CSV im Shipping.net-Eingang wird automatisch (minütlicher Translogica-Worker) als Systemadressen übernommen, nur `HasSalesVolumeSince2022 = true`. Die Zuordnung erfolgt über eine bestehende SN-Verknüpfung oder die UID, nie über Nummern. Der Stamm bleibt unverändert. Danach wird die Datei nach `success/pool-<Lauf>-…` verschoben.
+- Der schreibende Shipping.net-Unternehmensabgleich ist abgeschaltet: Lauf, Einzelentscheidungen, Feldübernahme und Automatik werden abgewiesen. Seite und Protokolle bleiben, mit Hinweis.
+- Neue Einstellung „Mandant der Systemadressen“, Startwert Wenzel per Migration 533. Der Block „Systemadressen“ zeigt beide Quellen.
+- Ergänzung (Nutzerentscheidung 23.11.2026): Alle bestehenden Verknüpfungen (Translogica und Shipping.net) werden über die Systemadressen abgebildet, also „Übernommen“ mit der verknüpften Adresse, ohne Adresse die Hauptadresse. Rangfolge: manuell > Verknüpfung > automatisch. Verknüpfte SN-Zeilen kommen auch ohne Umsatz seit 2022 in den Pool.
+- Alle Mandanten. 15 von 17 Dateien lagen bereits durch parallelen Upload inhaltsgleich am Server; Migration 533 ist nicht angewendet. Details `adresspool-paket-2.md`, Sicherung `../WeConnect-Sicherungen/20261123-adresspool-paket-2/`.
+
+## 23.11.2026 – Budgetplanung: Excel-Import der Budgetvorlage (bereitgestellt)
+
+- Erfassungsseite einer Budget-Abteilung: neuer Bereich „Excel-Import“ unter der Aktionsleiste. Die Budgetvorlage (.xlsx) wird gelesen: Kunden und Monatswerte aus „… 03_Umsatzerlöse“, Subfrächter Inland/Drittland/EU aus „… 02_DetailBudget“ (Minuszeichen umgekehrt). Ergebnis ist eine Vorschau mit Abweichungstabelle; gespeichert wird erst mit „Speichern“ (ersetzt alle Werte, Notizen bleiben). „Import verwerfen“ kehrt zum gespeicherten Stand zurück.
+- Abweichende Bereichsnummer im Blattnamen oder abweichendes Wirtschaftsjahr führen nur zu Hinweisen. Nicht geführte Zeilen (z. B. CMR, Personal) werden gemeldet, nicht übernommen. Abgeschlossene Budgets: kein Import.
+- Rechte wie Speichern (zugeordnete Bearbeiter, `budget.manage`, Superadmin/Sysadmin). Alle Mandanten mit freigeschalteter Budgetplanung. Neue Route `POST /system/controlling/budget/import`; Datei wird nicht gespeichert; Protokoll `budget.import.preview` und Dateiname im Protokoll `budget.plan.saved`.
+- Keine Migration. Details `budget-excel-import.md`, Sicherung `../WeConnect-Sicherungen/20261123-budget-excel-import/`.
+
+## 23.11.2026 – Adresspool Paket 3: Systemadressen und Systemansprechpartner im Unternehmen (Migration 532, bereitgestellt)
+
+- Unternehmensseite: neue Blöcke „Systemadressen“ (Reiter Adressen) und „Systemansprechpartner“ (Reiter Ansprechpartner) unter den unveränderten Tabellen. Sie zeigen Status, Rollen und Umsatz seit 2022 (nur mit Umsatzrecht) und bieten „Übernehmen“ (vorbefülltes Bestandsformular) und „Zuordnen“ (neue Seite mit Livesuche).
+- Der tägliche Pool-Lauf verknüpft automatisch bei gleicher UID und Adresse bzw. bei gleicher E-Mail; es wird nichts geändert oder angelegt.
+- Alle Mandanten. Migration 532 einzeln ausführen (531 ist durch die Geräte-Registrierung belegt). Details `adresspool-paket-3.md`, Sicherung `../WeConnect-Sicherungen/20261123-adresspool-paket-3/`.
+
+## 23.11.2026 – Geräte-Registrierung je Mandantendomain (Migration 531, bereitgestellt)
+
+- Fehler auf WeCombi (und GlobalMind): „The relying party ID is not a registrable domain suffix of … the current domain“. Ursache: RP-ID/Origin fest `weconnect.wenzel-logistics.com`.
+- Jetzt gilt die aufgerufene, eingetragene Mandantendomain als RP-ID; Geräte und Geräteanträge speichern ihre Domain (`rp_id`, NULL = Wenzel). Ein Gerät gilt nur auf seiner Domain (Nutzerentscheidung „Gerät je Domain“, alle Mandanten). Bestehende Geräte bleiben auf der Wenzel-Domain gültig.
+- Registrierungslink bzw. Geräteantrag auf der Domain erzeugen, auf der das Gerät genutzt werden soll. Migration 531 einzeln ausführen. Details `webauthn-geraet-je-domain.md`, Sicherung `../WeConnect-Sicherungen/20261123-webauthn-domain/`.
+
+## 21.11.2026 – Adresspool „Systemadressen“ Paket 1, TL-Import abgeschaltet, Feldsperre aufgehoben (Migration 530, bereitgestellt)
+
+- Neuer täglicher Schritt im Translogica-Worker (ab 0:30 Uhr, vor dem Umsatzlauf): Translogica-Adressen (verrechnete Kundennummern und alle Auftraggeber ab 2022) und Ansprechpartner werden in `customer_source_addresses`/`customer_source_contacts` gespiegelt und WeConnect-Unternehmen zugeordnet (Verknüpfung, sonst UID). Stammdaten werden nicht verändert. Cron-Status `customer_source_pool`.
+- Umsatzzuordnung: ohne TL-Verknüpfung im Mandanten gilt die zugeordnete Systemadresse. Simulation mit Echtdaten: 61.729 von 74.416 nicht zugeordneten Buchungen werden zugeordnet.
+- Translogica-Import: schreibende Läufe abgeschaltet (Trockenlauf und Rücknahme bleiben); Feldsperre bei TL-Verknüpfung aufgehoben – Name, Adresse, Land und Zahlungsbedingungen sind wieder bearbeitbar.
+- Alle Mandanten. Migration 530 einzeln ausführen. Konzept `_docs/adresspool-konzept.md`, Details `adresspool-paket-1.md`.
+
+## 21.11.2026 – Translogica-Abgleich: „Alle“ ohne „Unverändert“ (bereitgestellt)
+
+- Die Ergebnisliste „Alle“ zeigt und zählt unveränderte Einträge nicht mehr (alle Mandanten); sie bleiben über den Button „Unverändert“ abrufbar. Keine Migration. Details `translogica-alle-ohne-unveraendert.md`.
+
+## 20.11.2026 – Translogica: Unternehmen immer aus TL, Kontakt-Abweichungen mit „Übernehmen / Ablehnen“, Feldsperre (Migration 529, bereitgestellt)
+
+- Der Import korrigiert Unternehmen, Niederlassungen und Zahlungsziel/Skonto immer aus Translogica, auch nach einer Änderung seit dem Vergleich (UID nie).
+- Abweichungen bei vorhandenen Ansprechpartnern stehen nicht mehr in Telefon 2/E-Mail 2/Notiz, sondern in der neuen Karte „Abweichungen aus Translogica“ auf der Bearbeiten-Seite. Dort gibt es „Übernehmen“ und „Ablehnen“; „Ablehnen“ gilt, bis sich der TL-Wert ändert. In der Ansprechpartnerliste des Unternehmens erscheint das Badge „TL-Abweichung“. Neue Route `POST /system/customer-contact/tl-difference`, Tabelle `customer_contact_tl_differences` (Migration 529, einzeln ausführen).
+- Bei Unternehmen mit aktiver TL-Nummer sind Kundenbezeichnung, Ergänzender Firmenname, Straße, PLZ, Ort und Land deaktiviert. Zahlungsziel/Skonto sind im Mandanten mit TL-Nummer deaktiviert. Die Sperre gilt für alle Benutzer und wird serverseitig durchgesetzt. Details `translogica-kontakt-abweichungen.md`.
+- Paket `translogica-skonto-notiz` ist laut Hashabgleich hochgeladen.
+
+## 20.11.2026 – Buchungsdetail: Kennzahlen als Diagramm (bereitgestellt)
+
+- Umsatzbuchung: Balken „Kosten | Deckungsbeitrag“, bei Translogica zusätzlich „Fracht | Treibstoffzuschlag“ sowie verrechneter Betrag, €/km und €/t; Quelldaten gegliedert in Auftrag, Leistung und Belege. Alle Mandanten, keine Migration. Details `buchungsdetail-diagramm.md`.
+
+## 20.11.2026 – Umsatzmodul: Filter, Reiter, Livesuche in Buchungen (bereitgestellt)
+
+- Filterfläche: Felder oben bündig, Firmen-Livesuche über zwei Spalten ohne Überlappung (Übersicht, Buchungen, Zuordnungen; alle Mandanten).
+- Reiterleiste nur noch „Übersicht“ und „Buchungen“; Zuordnungsseite bleibt über „nicht zugeordnete Buchungen“, „Zuordnen“ und „Externe Nummern“ erreichbar; Budgetplanung unter Controlling.
+- Buchungen: Livesuche „Unternehmen / Konzern“ und „Auswertungsebene“ vorne im Filter; der Reiter „Buchungen“ übernimmt aus der Übersicht Unternehmen/Konzern, Zeitraum und Quelle. Externe IDs nur noch in den Buchungsdetails.
+- Keine Migration. Details `umsatz-oberflaeche.md`.
+
+## 21.11.2026 – Shipping.net-Abgleich: mehrere Nummern je Kunde, Niederlassungen (bereitgestellt)
+
+- Bestehende Zuordnung an der Hauptadresse, Shipping.net-Adresse weicht ab: Shipping.net-Adresse wird Niederlassung, Nummer umgehängt, Hauptadresse unverändert – unabhängig von VIES (Fall Profine 13428). Gleiche Niederlassungen: die älteste; mit Translogica-Verbindung → neue Niederlassung. Genau eine passende Niederlassung wird immer verwendet, auch mit Translogica-Verbindung (Entscheidung 23.11.2026). Mehrere Nummern derselben Firma mit gleicher neuer Adresse → eine gemeinsame Niederlassung. Keine VIES-Abfrage vor dem Abgleich. Keine Migration.
+
+## 21.11.2026 – Shipping.net-Abgleich: mehrere Nummern je Firma, Adressvergleich ohne Ort, VIES-Name (bereitgestellt)
+
+- Mehrere Shipping.net-Nummern mit gleicher UID auf derselben Adresse werden alle verknüpft, ohne Datenübernahme (Fall Legero 3512/6388).
+- Gleiche Adresse bei gleicher UID = Straße + PLZ + Land; der Ort wird nicht verglichen („bei Graz“/„b.Graz“).
+- Nach jedem echten Lauf: VIES-Abfrage im Worker für zugeordnete Unternehmen; eindeutige Fälle (UID gültig, eine Firma, Hauptadresse = VIES) übernehmen den VIES-Namen in Kundenname und Rechtlichen Namen. Nur Groß-/Kleinschreibung anders → bleibt. Aktive Translogica-Zuordnung → Name bleibt, keine Abfrage. Bericht + Audit. Keine Migration, keine neue externe URL (bestehender VIES-Dienst). Details `shippingnet-umsatzfilter.md`, Handbuch Kapitel 21.
+
+## 20.11.2026 – Shipping.net-Abgleich: VIES-Prüfung auch bei fehlerhaften Zeilen (bereitgestellt)
+
+- Die automatische, rein lesende VIES-Prüfung der Import-UID läuft jetzt auch in der Kategorie „Zeile fehlerhaft“ (Nutzerhinweis „Der VIES Abgleich fehlt“, Beispiel Legero). „Wert übernehmen“ bleibt auf zuordenbare Zeilen beschränkt; unlesbare Zeilen ohne Daten werden nicht geprüft. Keine Migration.
+
+## 20.11.2026 – Shipping.net-Abgleich: Zuordnung über die UID (bereitgestellt)
+
+- Gleiche UID = dieselbe Firma: automatische Zuordnung zu genau einem WeConnect-Unternehmen mit dieser UID, unabhängig vom Namen; passende Haupt-/Niederlassungsadresse wird verknüpft, neue Adresse als Niederlassung angelegt. Andere UID = andere Firma: kein Ähnlichkeitsvorschlag mehr (Fall HOLZ-HER → Hauser), bestehende Zuordnung mit abweichender UID wird als fehlerhaft gemeldet und nicht aktualisiert. Namensähnlichkeit nur noch, wenn eine UID fehlt. Kein Translogica-Bezug. Keine Migration. Details `shippingnet-umsatzfilter.md`, Handbuch Kapitel 21.
+
+## 20.11.2026 – Shipping.net-Abgleich: Zeilen ohne Umsatz nicht mehr anzeigen (bereitgestellt)
+
+- Nicht zugeordnete Zeilen mit `HasSalesVolumeSince2022=false` werden übersprungen und erscheinen weder im Bericht noch in den Zahlen, auch nicht als Formatfehler (Nutzerentscheidung, ersetzt „Ausgeschlossen“ aus der ersten Stufe). Doppelte Nummern bleiben Fehler; zugeordnete Nummern werden weiter aktualisiert. Keine Migration. Details `shippingnet-umsatzfilter.md`.
+
+## 20.11.2026 – Shipping.net-Unternehmensabgleich: nur Unternehmen mit Umsatz seit 2022 (bereitgestellt)
+
+- Neue Einstellung „Nur Unternehmen mit Umsatz seit 2022 einlesen (HasSalesVolumeSince2022)“, Standard an, gemeinsamer Abgleich für alle Mandanten. Nicht zugeordnete Zeilen mit `false` → „Ausgeschlossen“; bestehende Zuordnungen werden weiter aktualisiert; ungültiger Wert → Zeilenfehler; fehlende Spalte bei aktivem Filter → Datei wird abgelehnt (`error/`).
+- Keine Migration (Einstellung im bestehenden JSON). Handbuch Kapitel 21 ergänzt und korrigiert: Shipping.net nutzt aktuell nur Wenzel. Details `shippingnet-umsatzfilter.md`.
+
+## 20.11.2026 – Translogica-Umsatzimport je Auftrag und „Umsätze einlesen“ (bereitgestellt)
+
+- Neuer Umsatzimport aus Translogica (alle Mandanten): ein Datensatz je Auftrag ab 01.01.2022, Volumen = Auftragswert, Kunde = Auftraggeber, Monat = erstes Ladedatum; Kosten/DB, km, Gewicht, Relation, Team/Disponent, Dieselzuschlag, verrechneter Betrag und Rechnungsnummern. Rohdaten getrennt gespeichert, Buchungen jederzeit neu berechenbar. Erstbefüllung automatisch, täglich 1:00 Uhr, sonntags Vollabgleich – im bestehenden Translogica-Worker.
+- Button „Umsätze einlesen“ im Reiter „Umsätze“ der Unternehmensseite (Recht `revenue.manage`) mit Statuszeile.
+- Migration 528 (neue Tabellen, Inhalt einzeln ausführen), neuer `.env`-Schalter `TRANSLOGICA_REVENUE_ENABLED` (Standard 0). Details `translogica-umsatz-import.md`, Handbuch Kapitel 6.
+
+## 20.11.2026 – Translogica-Import: mehrere Läufe einreihen (bereitgestellt)
+
+- Trockenläufe und Importe lassen sich einreihen, auch mehrere je Mandant; der Worker arbeitet sie nacheinander ab. Rücknahme nur, wenn für den Mandanten nichts wartet oder läuft. Keine Migration. Details `translogica-import-warteschlange.md`.
+
+## 20.11.2026 – Skonto am oder nach dem Netto-Zahlungsziel zulässig, Translogica-Import mit Notiz (bereitgestellt)
+
+- Die Prüfung „Jede Skontofrist muss vor dem Netto-Zahlungsziel liegen“ entfällt im Unternehmensformular, beim Zahlungsziel je Angebot und im Import (Nutzerentscheidung, alle Mandanten). Übrige Skonto-Prüfungen bleiben.
+- Der Translogica-Import übernimmt solche Zahlungsbedingungen und vermerkt sie in der internen Notiz des Unternehmens; „Zurücknehmen“ entfernt die Notiz. Keine Migration. Details `translogica-skonto-notiz.md`.
+- Paket E (`translogica-import-paket-e`) ist laut Hashabgleich hochgeladen.
+
+## 20.11.2026 – Translogica-Import Paket E: Stufen „Ändern“ und „VIES abweichend“ (bereitgestellt)
+
+- Neue Stufen im Bereich „Import“: „Ändern“ (Name/Adresse/Niederlassungen aus TL, TL-Hauptadresse an anderem Ort als Niederlassung + Rechnungsadresse) und „VIES abweichend“ (VIES-Anschrift wird Hauptadresse, bisherige Hauptadresse Niederlassung, Niederlassung an der VIES-Adresse wird Hauptadresse; neue Unternehmen mit VIES-Anschrift). Ladedaten wandern mit der Adresse; Rücknahme stellt auch aufgelöste Niederlassungen wieder her.
+- Abweichende UID bei Bestandskunden ist jetzt Prüffall (auch ohne TL-UID); der Import ändert keine UID.
+- Keine Migration; gemeinsam mit `translogica-import-ergebnisseite` hochladen. Details `translogica-import-paket-e.md`.
+
+## 20.11.2026 – Translogica-Import: Ergebnis als eigene Seite (bereitgestellt)
+
+- Ergebnis eines Import-Laufs unter `/system/settings/translogica-sync/import-run?id=N` (Sysadmin) mit Filter nach Ergebnis und Paginierung; Rücksprung „Zurück zum Translogica-Abgleich“. Das Akkordeon auf der Abgleichseite entfällt. Die Abgleichseite zeigt nur die letzten 3 Läufe, alle Läufe unter `/system/settings/translogica-sync/import-runs`. Details `translogica-import-ergebnisseite.md`.
+
+## 19.11.2026 – Translogica-Import Paket B/C: Trockenlauf, Import, Rücknahme, Aktionen je Datensatz (bereitgestellt)
+
+- Einstellungen → Translogica-Abgleich, Bereich „Import“ (nur aktive Sysadmins): Stufe („Unstrittig“, „Neu“), Mandant, Anzahl, „Trockenlauf“ / „Import starten“, letzte Läufe mit Ergebnis und „Zurücknehmen“. Der Worker verarbeitet Läufe, wenn kein Testlauf wartet; jede Zeile mit Vor- und Nachwerten im Importprotokoll.
+- Detailzeile: Freigeben, Ausschließen, Zuordnen (Livesuche), Sofort importieren; Entscheidung als Badge in der Übersicht. Hinweiszeile „Unstrittig“ neu.
+- Fehlerbehebung: Der Testlauf verglich seit Paket A mit falschen Unternehmensdaten (Läufe #13/#14). Nach dem Upload neuen Testlauf starten.
+- Keine Migration. Details `translogica-import-paket-bc.md`, Manifest `translogica-import-paket-bc-upload.json`.
+
 ## 19.11.2026 – Translogica-Import Paket A: TL-Nummer je Mandant, Rechnungsadresse (Migration 527, bereitgestellt)
 
 - TL-Kundennummern werden je Mandant gespeichert (`customer_external_ids.tenant_id`); Kunden- und Niederlassungsformular zeigen je Mandant ein Feld, änderbar ist der eigene Mandant, aktive Sysadmins alle. Eindeutigkeit je Mandant. Vorhandene TL-Einträge erhalten den Mandanten Wenzel.

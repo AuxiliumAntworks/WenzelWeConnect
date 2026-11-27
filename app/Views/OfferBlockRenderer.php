@@ -13,6 +13,7 @@ final class OfferBlockRenderer
         if ($kind === 'warehouse_logistics') { return \App\Views\OfferWarehouseRenderer::pdfHtml($data); }
         if ($kind === 'intermodal_route') { return \App\Services\IntermodalRenderer::pdfHtml($data['intermodal'] ?? $data, $richText); }
         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::pdfHtml($data['sea_freight'] ?? $data); }
+        if ($kind === 'special_transport') { return SpecialTransportPdfRenderer::html(\App\Services\SpecialTransportOfferService::forBlock($block, $data), $richText); }
         if ($kind === 'contact_placeholder') {
             $source = \App\Services\OfferContactBlockService::placeholderSource($block, $data);
             if ($source === 'company_contact' && method_exists(\App\Views\OfferContactRenderer::class, 'companyPdfHtml')) {
@@ -76,6 +77,7 @@ final class OfferBlockRenderer
         if ($kind === 'acceptance_signature') { return OfferAcceptanceSignatureRenderer::plain((string)($block[OfferAcceptanceSignatureRenderer::PARTY_KEY] ?? '')); }
         if ($kind === 'ftl_price_list') { return FtlPriceListRenderer::plain($data['ftl_price_list'] ?? []); }
         if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::plain($data['sea_freight'] ?? $data); }
+        if ($kind === 'special_transport') { return SpecialTransportPdfRenderer::plain(\App\Services\SpecialTransportOfferService::forBlock($block, $data)); }
         if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::plain($data, $block['_destinationPresentation']['countries'] ?? []); }
         if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::plain($block, $block['_serviceItems'] ?? \App\Services\OfferServiceOptionsService::normalizeOptions($data), $block['_serviceCountryOptions'] ?? []); }
         if ($kind === 'scale') {

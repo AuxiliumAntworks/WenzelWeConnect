@@ -12,6 +12,7 @@ final class ShippingnetAddressFieldService
     public function __construct(private readonly PDO $pdo,private readonly ?string $queueDirectory=null,private readonly ?string $sourceDirectory=null) {}
     public function apply(array $input,int $actor): array
     {
+        ShippingnetAddressWriteGate::assert();
         $field=(string)($input['field'] ?? '');
         if (!array_key_exists($field,ShippingnetAddressComparisonService::FIELDS)) throw new RuntimeException('Dieses Feld kann nicht übernommen werden.');
         $customerId=(int)($input['customer_id'] ?? 0);$addressId=(int)($input['address_id'] ?? 0);$line=(int)($input['line'] ?? 0);

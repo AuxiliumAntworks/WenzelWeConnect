@@ -26,6 +26,19 @@ $basis = ['freight_matrix_basis_pallet_type_name'=>'Europalette Angebot','freigh
     'freight_matrix_basis_weight_to'=>'800','freight_matrix_basis_stackable'=>'ja'];
 orderingAssertSame(['Lademittel: Europalette Angebot','Gewicht: 0–800 kg','Abmessungen: 120 × 80 cm','Palettenhöhe: 180 cm','Stapelbar: Ja'],Format::basisMeta($basis,$group),'Matrix metadata precedence or order changed.');
 
+// Nutzerauftrag 25.11.2026: Zusatz zur Palettenhöhe.
+$noteKey = Format::PALLET_HEIGHT_NOTE_KEY;
+orderingAssertSame('(maximal)',Format::palletHeightNoteFormValue([]),'Missing note is not prefilled.');
+orderingAssertSame('(maximal)',Format::palletHeightNoteFormValue([$noteKey=>null]),'Reset note is not prefilled.');
+orderingAssertSame('',Format::palletHeightNoteFormValue([$noteKey=>'']),'Deliberately empty note was prefilled.');
+orderingAssertSame('bis 2 m',Format::palletHeightNoteFormValue([$noteKey=>" bis\n 2  m "]),'Note not normalized to one line.');
+orderingAssertSame('',Format::palletHeightNote(['x']),'Non-scalar note accepted.');
+orderingAssertSame(100,mb_strlen(Format::palletHeightNote(str_repeat('ä',150))),'Note length not limited by characters.');
+orderingAssertSame('180 cm',Format::basisPalletHeightLabel($basis),'Missing note changed existing height output.');
+orderingAssertSame('180 cm (maximal)',Format::basisPalletHeightLabel($basis+[$noteKey=>'(maximal)']),'Note not appended behind height.');
+orderingAssertSame('',Format::basisPalletHeightLabel([$noteKey=>'(maximal)']),'Note printed without height.');
+orderingAssertSame(['Lademittel: Europalette Angebot','Gewicht: 0–800 kg','Abmessungen: 120 × 80 cm','Palettenhöhe: 180 cm (maximal)','Stapelbar: Ja'],Format::basisMeta($basis+[$noteKey=>'(maximal)'],$group),'basisMeta lost the height note.');
+
 orderingAssertSame([''],Renderer::plzLines(' '),'Empty PLZ text changed.');
 orderingAssertSame(['0010-0019, 0020','0030-0039'],Renderer::plzLines('0010-0019, 0020, 0030-0039'),'PLZ wrapping split ranges or removed leading zeros.');
 orderingAssertSame(['Österreich','Grüße'],Renderer::plzLines('Österreich, Grüße',10),'PLZ wrapping counts UTF-8 bytes instead of characters.');

@@ -18,6 +18,7 @@ final class ShippingnetAddressQueue
     public function enqueue(string $kind, string $filename, int $actor, string $expectedHash = '', array $decisions = []): array
     {
         if (!in_array($kind,['preview','import'],true)) throw new RuntimeException('Unbekannter Queue-Auftrag.');
+        if ($kind === 'import') ShippingnetAddressWriteGate::assert();
         $source=$this->service()->source($filename);
         if ($expectedHash !== '' && !hash_equals($expectedHash,$source['sha256'])) throw new RuntimeException('Datei seit dem Testlauf geändert. Erneuten Testlauf starten.');
         $decisions=self::decisions($decisions);
@@ -173,7 +174,7 @@ final class ShippingnetAddressQueue
     }
     public function enqueueIncoming(bool $simulation = false): array
     {
-        if (!$simulation && !ShippingnetAddressSettings::load($this->pdo)['cron_enabled']) return ['ok'=>true,'status'=>'disabled','queued'=>0];
+        if (!$simulation && (!ShippingnetAddressWriteGate::$enabled || !ShippingnetAddressSettings::load($this->pdo)['cron_enabled'])) return ['ok'=>true,'status'=>'disabled','queued'=>0];
         $age=max(1,(int)($_ENV['SHIPPINGNET_COMPANIES_MIN_AGE_SECONDS'] ?? getenv('SHIPPINGNET_COMPANIES_MIN_AGE_SECONDS') ?: 60));
         $jobs=[];$errors=[];
         foreach ($this->service()->files() as $file) {

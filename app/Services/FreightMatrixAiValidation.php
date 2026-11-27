@@ -170,6 +170,8 @@ final class FreightMatrixAiValidation
                 $label=(string)($tiers[$i+1]['label_cell']['t']??'');
                 $prefix=OfferFreightRowLabelService::isFrom($label)?'ab':(OfferFreightRowLabelService::isUntil($label)?'bis':'');
                 if($prefix!=='')$row['label']=OfferFreightRowLabelService::withPrefix($row['label'],$prefix);
+                // Nutzerentscheidung 26.11.2026: „je <Lademittel>“ der Quellbeschriftung als Kennzeichnung übernehmen.
+                if(OfferFreightRowLabelService::isPerUnit($label))$row['label']=OfferFreightRowLabelService::withPerUnit($row['label'],true);
             }
             unset($row);
         }

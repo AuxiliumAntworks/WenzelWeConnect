@@ -45,7 +45,7 @@
           results.style.opacity = '1';
           feedback.textContent = 'Livesuche fehlgeschlagen. Bitte die Seite neu laden.';
         });
-    }, 220);
+    }, (Number(document.documentElement.dataset.liveSearchDelay)||300));
   }
   var country = document.getElementById('customerCountryFilter');
   var region = document.getElementById('customerRegionFilter');

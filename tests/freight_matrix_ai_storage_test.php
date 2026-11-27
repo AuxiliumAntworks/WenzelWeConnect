@@ -98,8 +98,9 @@ namespace {
             check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer/block changed');
             if($name==='multiline'){
                 parse_str((string)parse_url($r['url'],PHP_URL_QUERY),$query);
-                $modelId=(int)($query['zone_model_id']??0);check($modelId>0,'Multiline postal model missing');
-                $actual=$pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_zone_model_zones z JOIN freight_zone_model_plz_ranges r ON r.zone_id=z.id WHERE z.zone_model_id='.$modelId.' ORDER BY z.zone_number,r.plz_from,r.plz_to')->fetchAll();
+                /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – PLZ an der eigenen Matrix, kein zentrales Zonenmodell */ 
+                $modelId=(int)($query['zone_model_id']??0);check($modelId===0&&(int)$pdo->query('SELECT (SELECT COUNT(*) FROM freight_zone_models)+(SELECT COUNT(*) FROM freight_zone_model_zones)+(SELECT COUNT(*) FROM freight_zone_model_plz_ranges)')->fetchColumn()===0,'Central postal model created');
+                $actual=$pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_tariff_zones z JOIN freight_tariff_zone_plz_ranges r ON r.zone_id=z.id JOIN offer_freight_matrices m ON m.source_tariff_set_id=z.tariff_set_id WHERE m.id='.(int)$matrix.' ORDER BY z.zone_number,r.plz_from,r.plz_to')->fetchAll();
                 $expectedRanges=[];foreach($fixtures['multiline'][1]['zones'] as $zone)foreach($zone['geo_cells'] as $cell)foreach(App\Services\ZoneModelService::parsePostalCodeCell($cell['t']) as $range)$expectedRanges[]=[$zone['zone_number'],$range['from'],$range['to']];
                 usort($expectedRanges,static fn($a,$b)=>$a<=>$b);
                 check(array_map(static fn($row)=>[(int)$row['zone_number'],$row['plz_from'],$row['plz_to']],$actual)===$expectedRanges,'Postal ranges assigned to wrong zones');
@@ -123,6 +124,14 @@ namespace {
         check(count($saved)===4,'Wrong prefixed price count');
         foreach($saved as $row)check(str_starts_with($row['from_text'],((int)$row['pallet_count']===1?'ab ':'bis ')),'Saved quantity prefix lost');
         check(array_map(static fn($r)=>(float)$r['net_price'],$saved)===[45.34,52.0,78.1,90.4],'Prefixes altered existing price calculation');
+        // Nutzerentscheidung 26.11.2026: „je <Lademittel>“ in der Quelle wird als Kennzeichnung je Zeile gespeichert.
+        $perUnit=$fixtures['pallet_vp'];$cells=(new App\Services\FreightMatrixAiGrid($perUnit[0]))->cells;
+        foreach(['ab 1 Box je Box','bis 2 Kiste'] as $i=>$label){$cell=$perUnit[1]['tiers'][$i]['label_cell'];$cells[$cell['r']][$cell['c']]=$label;$perUnit[1]['tiers'][$i]['label_cell']['t']=$label;$perUnit[1]['tiers'][$i]['kind']=$i===0?'quantity_from':'quantity_up_to';}
+        $perUnit[0]=implode("\n",array_map(static fn($row)=>implode("\t",$row),$cells));
+        $r=$request($perUnit);check(str_contains($r['url'],'excel_imported=1'),'Per-unit quantity import failed: '.urldecode(json_encode($r)));
+        $saved=$pdo->query('SELECT pallet_count,from_text,net_price FROM offer_freight_tariff_lines WHERE offer_id=1 AND block_instance_id IS NULL ORDER BY pallet_count,zone_id')->fetchAll();
+        foreach($saved as $row)check(App\Services\OfferFreightRowLabelService::isPerUnit($row['from_text'])===((int)$row['pallet_count']===1),'„je“ not stored per row: '.$row['from_text']);
+        check(array_map(static fn($r)=>(float)$r['net_price'],$saved)===[45.34,52.0,78.1,90.4],'Per-unit marking altered prices');
         $snapshot=static function()use($pdo):array{$out=[];foreach(['freight_tariff_sets','offer_freight_tariff_lines','offer_freight_matrices','offer_freight_matrix_cells','audit_logs'] as $table)$out[$table]=$pdo->query('SELECT * FROM '.$table.' ORDER BY id')->fetchAll();return $out;};
         foreach(['tamper','revoke','audit_failure'] as $scenario){
             $before=$snapshot();$r=$request($fixtures['pallet_vp'],$scenario);
@@ -133,6 +142,6 @@ namespace {
         }
         $r=$request($fixtures['pallet_vp'],'stale');check(str_contains($r['url'],'excel_import_error='),'Stale preview imported');
         check((int)$pdo->query('SELECT COUNT(*) FROM offer_freight_tariff_lines WHERE offer_id=1 AND block_instance_id IS NULL AND net_price=123.45')->fetchColumn()===1,'Concurrent edit overwritten');
-        echo "AI import MariaDB: reviewed FP/VP/LDM data, free colli captions and persisted ab/bis, kg tiers and additional 100kg, repeated import, unchanged other blocks, atomic snapshot/audit, revoked access, tampering, concurrent edit and complete rollback passed\n";
+        echo "AI import MariaDB: reviewed FP/VP/LDM data, free colli captions and persisted ab/bis and „je“, kg tiers and additional 100kg, repeated import, unchanged other blocks, atomic snapshot/audit, revoked access, tampering, concurrent edit and complete rollback passed\n";
     } finally { (new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,null);$pdo->exec('DROP DATABASE `'.$database.'`'); }
 }

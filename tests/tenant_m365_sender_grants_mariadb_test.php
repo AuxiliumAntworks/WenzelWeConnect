@@ -68,6 +68,7 @@ foreach([1,2,3,4,5] as $id){
 $pdo->exec("INSERT INTO user_m365_mailboxes(id,connection_id,mailbox_address,display_name,mailbox_type,can_send,created_at,updated_at) VALUES(22,2,'shared@example.invalid','Shared','shared',1,NOW(),NOW())");
 $access=new Access($pdo);$admin=new Admin($pdo);
 check(!Access::ready($pdo)&&!Admin::available($pdo,1,1),'Missing schema advertised');
+check(!Admin::menuVisible($pdo,1),'Settings entry without schema');
 denied(fn()=>$access->options(2,1));
 $schema=file_get_contents(dirname(__DIR__).'/_database/migrations/383_tenant_m365_sender_grants.sql');
 $installer=new App\Tenancy\TenantM365SenderSchema($pdo,dirname(__DIR__));
@@ -77,6 +78,10 @@ check(!Access::ready($pdo),'Mismatched installer hash created table');
 check($installer->install($inspection['schema_sha256'])['created'],'First installation failed');
 check(!$installer->install($inspection['schema_sha256'])['created'],'Repeated installation rewrites schema');
 check(Access::ready($pdo),'Schema missing');
+// Nutzerauftrag 26.11.2026: settings entry follows the page access rule (sysadmin or mail administration right).
+foreach([1=>true,6=>true,7=>true,2=>false,3=>false,4=>false,5=>false,0=>false] as $actor=>$visible)check(Admin::menuVisible($pdo,$actor)===$visible,'Settings entry visibility for actor '.$actor);
+$pdo->exec('DELETE FROM user_roles WHERE user_id=1');check(!Admin::menuVisible($pdo,1),'Settings entry after sysadmin revocation');$pdo->exec('INSERT INTO user_roles VALUES(1,1)');
+$pdo->exec("UPDATE users SET status='locked' WHERE id=6");check(!Admin::menuVisible($pdo,6),'Settings entry for locked mail administrator');$pdo->exec("UPDATE users SET status='active' WHERE id=6");
 check((int)$pdo->query('SELECT COUNT(*) FROM tenant_m365_sender_grants')->fetchColumn()===0,'Automatic grant');
 $baseline=$pdo->query('SELECT * FROM user_m365_connections ORDER BY id')->fetchAll();
 check($access->options(2,1)===[]&&$access->options(2,2)===[],'Ungrantable default');

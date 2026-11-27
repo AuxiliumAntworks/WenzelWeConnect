@@ -56,6 +56,6 @@ final class TenantOfferPdfOutput
         $fingerprint=hash('sha256',json_encode($stand['content'],JSON_THROW_ON_ERROR));
         $current=(new TenantOfferPdfPreparation($this->pdo,$this->root))->capture($actor,$tenant,$offer,$action);
         if(!hash_equals($stand['sha256'],$current['sha256']))throw new PermissionConflict('Angebot oder PDF-Grundlagen während der Erstellung geändert. Bitte erneut öffnen.');
-        return ['binary'=>$binary,'filename'=>\App\Services\OfferPdfAttachmentService::filename($stand['content']['offer']),'content_hash'=>$fingerprint,'stand_hash'=>$stand['sha256']];
+        return ['binary'=>$binary,'filename'=>\App\Services\OfferPdfAttachmentService::filename($stand['content']['offer']),'download_filename'=>\App\Services\OfferPdfAttachmentService::downloadFilename($stand['content']['offer'],(string)($stand['parties']['customer']['name']??'')),'content_hash'=>$fingerprint,'stand_hash'=>$stand['sha256']];
     }
 }

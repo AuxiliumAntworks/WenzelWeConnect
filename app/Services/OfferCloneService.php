@@ -38,6 +38,8 @@ final class OfferCloneService
         // Nutzerentscheidung 10.11.2026: Neue Version übernimmt die Zahlungsbedingungs-Übersteuerung, eine Kopie nicht.
         if ($mode === 'version') {
             foreach (OfferPaymentTermsService::OVERRIDE_COLUMNS as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
+            // Nutzerentscheidung 25.11.2026: Zusatztext-Übersteuerung wie die Zahlungsübersteuerung (Version ja, Kopie nein).
+            foreach (OfferPaymentNoteOverride::COLUMNS as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
         }
         $data['title']=trim((string)($src['title'] ?? '')) . ($mode === 'duplicate' ? ' · Kopie' : '');
         if (isset($cols['status'])) { $data['status']='draft'; }
@@ -152,6 +154,8 @@ final class OfferCloneService
             OfferServiceGroupService::remapClonedGroups($pdo,$newId,$blockMap);
             if($tenantId!==null)(new \App\Tenancy\TenantOfferCloneChildren($pdo))->copy($tenantId,$sourceId,$newId,$blockMap,(int)$actorId);
             else OfferFreightCloneService::copy($pdo,$sourceId,$newId,$blockMap,$actorId);
+            // Nutzerauftrag 23.11.2026: die Kopie erhält eigene Frachtmatrizen (Matrix nur im jeweiligen Angebot).
+            FreightMatrixOwnership::detachCopiedOffer($pdo,$newId,array_values($blockMap),$actorId);
             if ($startedTransaction) { $pdo->commit(); }
         } catch (Throwable $e) {
             if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }

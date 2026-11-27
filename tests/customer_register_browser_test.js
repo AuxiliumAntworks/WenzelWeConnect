@@ -17,17 +17,17 @@ const root=path.resolve(__dirname,'..');
   for(const width of [1440,800,390,320]){
    await page.setViewportSize({width,height:1100});
    for(const scenario of ['edit','new','empty','restricted']){
-    for(const type of ['company','association','private_person','']){
+    for(const type of ['company','association','private_person','virtual_holding','']){
      await page.goto(`http://register.test/edit?scenario=${scenario}&type=${type}#customer-edit-register`);
      const panel=page.locator('#customer-edit-register');await panel.waitFor({state:'visible'});
      assert.equal(await panel.locator('.wc-section .wc-section').count(),0,'Sections must not be nested');
-     assert.deepEqual(await panel.locator('.wc-section:visible h2').allTextContents(),[...(type==='association'?['Vereinsregister']:type==='private_person'?[]:['Register & Steuerdaten']),'Profil','Finanzdaten','Zahlungsbedingungen']);
-     assert.equal(await page.locator('[name=company_register_number]').isVisible(),!['association','private_person'].includes(type));
+     assert.deepEqual(await panel.locator('.wc-section:visible h2').allTextContents(),[...(type==='association'?['Vereinsregister']:['private_person','virtual_holding'].includes(type)?[]:['Register & Steuerdaten']),'Profil','Finanzdaten','Zahlungsbedingungen']);
+     assert.equal(await page.locator('[name=company_register_number]').isVisible(),!['association','private_person','virtual_holding'].includes(type));
      assert.equal(await page.locator('[name=zvr_number]').isVisible(),type==='association');
      const data=await page.locator('#customerEditForm').evaluate(el=>Object.fromEntries(new FormData(el)));
-     assert.equal('company_register_number' in data,!['association','private_person'].includes(type));
+     assert.equal('company_register_number' in data,!['association','private_person','virtual_holding'].includes(type));
      assert.equal('zvr_number' in data,type==='association');
-     if(['association','private_person'].includes(type))assert.equal('uid_number' in data,false);
+     if(['association','private_person','virtual_holding'].includes(type))assert.equal('uid_number' in data,false);
      for(const field of ['industry','general_info','financial_data','financial_data_source','bmd_debitor_number','payment_terms_days','invoice_cycle'])assert.equal(await panel.locator(`[name=${field}]`).isVisible(),true,field);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`${scenario}/${type}/${width}`);
      if(scenario==='edit'&&[1440,390].includes(width)&&type){await page.locator('h1').scrollIntoViewIfNeeded();await page.screenshot({path:`/private/tmp/customer-register-${type}-${width}.png`,fullPage:true});}
@@ -50,6 +50,11 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#customer-edit-tab-master').click();await type.selectOption('private_person');
   await page.locator('#customer-edit-tab-register').click();
   assert.equal(await page.locator('[name=zvr_number]').isVisible(),false);
+  await page.locator('#customer-edit-tab-master').click();await type.selectOption('virtual_holding');
+  await page.locator('#customer-edit-tab-register').click();
+  assert.equal(await page.locator('[name=company_register_number]').isVisible(),false);
+  assert.equal(await page.locator('[name=uid_number]').isVisible(),false);
+  assert.equal(await page.locator('[name=uid_number]').evaluate(el=>el.willValidate),false);
   await page.locator('#customer-edit-tab-master').click();await type.selectOption('company');
   await page.locator('#customer-edit-tab-register').click();
   assert.equal(await page.locator('[name=company_register_number]').inputValue(),'123456z');
@@ -60,6 +65,6 @@ const root=path.resolve(__dirname,'..');
   const tiers=page.locator('.w-payment-discount-row');assert.equal(await tiers.count(),3);
   await tiers.last().getByRole('button',{name:'Skontostufe entfernen'}).click();assert.equal(await tiers.count(),2);
   assert.deepEqual(errors,[]);
-  console.log('Customer registers: 4 widths, 4 scenarios, all customer types, flat sections, switching, values and hidden validation passed.');
+  console.log('Customer registers (incl. virtual holding): 4 widths, 4 scenarios, all customer types, flat sections, switching, values and hidden validation passed.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

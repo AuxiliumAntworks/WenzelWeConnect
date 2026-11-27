@@ -26,7 +26,7 @@ final class OfferBlockEditSupplementService
                     $checkIssues[] = 'Keine konkrete Gewicht-/Matrixauswahl gefunden.';
                 } else {
                     try {
-                        $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
+                        $setStmt = $pdo->prepare('SELECT s.*, '.\App\Services\FreightMatrixOwnership::zoneSelect($pdo).' FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
                         $setStmt->execute([':id'=>$checkSetId]);
                         $checkSet = $setStmt->fetch();
                         if (!$checkSet) {
@@ -99,7 +99,7 @@ final class OfferBlockEditSupplementService
     public static function preview(PDO $pdo, int $previewSetId): array {
         $previewSet = null; $previewZones = []; $previewRows = []; $previewPriceMap = []; $previewError = '';
         try {
-                        $previewSetStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
+                        $previewSetStmt = $pdo->prepare('SELECT s.*, '.\App\Services\FreightMatrixOwnership::zoneSelect($pdo).' FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
                         $previewSetStmt->execute([':id'=>$previewSetId]);
                         $previewSet = $previewSetStmt->fetch();
             if ($previewSet) {

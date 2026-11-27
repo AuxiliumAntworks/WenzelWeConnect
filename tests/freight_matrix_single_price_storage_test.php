@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/freight_matrix_single_price_import_test.php';
+require_once __DIR__.'/support/freight_matrix_owned.php';
 use App\Services\FreightMatrixImportService;
 use App\Services\FreightMatrixParser;
 use App\Services\ZoneModelService;
@@ -28,6 +29,7 @@ try {
     $pdo->exec('CREATE TABLE freight_zone_models (id INT AUTO_INCREMENT PRIMARY KEY, country_code CHAR(2), name VARCHAR(180), sender_location_label VARCHAR(180), description TEXT, is_active INT, sort_order INT, created_by INT, updated_by INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_zones (id INT AUTO_INCREMENT PRIMARY KEY, zone_model_id INT, zone_number INT, zone_name VARCHAR(120), description TEXT, sort_order INT, created_at DATETIME, updated_at DATETIME)');
     $pdo->exec('CREATE TABLE freight_zone_model_plz_ranges (id INT AUTO_INCREMENT PRIMARY KEY, zone_id INT, plz_from VARCHAR(12), plz_to VARCHAR(12), label VARCHAR(120), sort_order INT, created_at DATETIME, updated_at DATETIME)');
+    freightOwnedSchema($pdo); /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell */
     $pdo->exec("INSERT INTO freight_tariff_sets(id,name,country_code,created_at,updated_at) VALUES(1,'Synthetic matrix','AT',NOW(),NOW()),(2,'Untouched matrix','DE',NOW(),NOW())");
     $service = new FreightMatrixImportService();
     $input = singleInput();
@@ -37,7 +39,7 @@ try {
     $explicit = FreightMatrixParser::validate($input); $explicit['country_code'] = 'CH';
     singleAssert($service->completePreviewCountry($pdo, 2, $explicit) === $explicit, 'Explicit country overwritten.');
     $first = $service->import($pdo, 1, $input, true, true, 'Synthetic origin');
-    singleAssert($first['rows'] === 1 && $first['prices'] === 6 && $first['zones'] === 6 && $first['zone_model_action'] === 'created', 'Saved matrix dimensions differ.');
+    singleAssert($first['rows'] === 1 && $first['prices'] === 6 && $first['zones'] === 6 && $first/* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell */ ['zone_model_action'] === 'none', 'Saved matrix dimensions differ.');
     $stored = $snapshot();
     foreach ($stored as $cell) {
         singleAssert((float)$cell['net_price'] === singlePrices()[(int)$cell['zone_number']-1], 'Saved price changed/divided.');
@@ -45,18 +47,17 @@ try {
     foreach ([true, false] as $replace) {
         foreach ([$input, $withoutTitle, $markdown, $quantityInput, $quantityMarkdown] as $variant) {
             $again = $service->import($pdo, 1, $variant, $replace, true, 'Synthetic origin');
-            singleAssert($again['zone_model_action'] === 'matched' && $snapshot() === $stored, 'Repeat/replace/update changed matrix or model.');
+            singleAssert($again/* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell */ ['zone_model_action'] === 'none' && $snapshot() === $stored, 'Repeat/replace/update changed matrix or model.');
         }
     }
     $preview = $service->completePreviewCountry($pdo, 1, FreightMatrixParser::validate($input));
     singleAssert($preview['country_code'] === 'AT', 'Preview did not use selected matrix country.');
     $expectedPayload = ZoneModelService::payloadFromValidation($preview, 'Synthetic origin');
     foreach ($expectedPayload['zones'] as $zone => $expected) {
-        $stmt = $pdo->prepare('SELECT r.plz_from AS `from`,r.plz_to AS `to`,r.label FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE z.zone_number=? ORDER BY r.sort_order,r.id');
-        $stmt->execute([$zone]);
-        singleAssert($stmt->fetchAll() === $expected['ranges'], 'Stored PLZ differ for zone '.$zone);
+        /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell */ 
+        singleAssert(freightSetZoneRanges($pdo, 1, (int)$zone) === $expected['ranges'], 'Stored PLZ differ for zone '.$zone);
     }
-    singleAssert((int)$pdo->query('SELECT COUNT(*) FROM freight_zone_model_zones')->fetchColumn() === 6, 'Zone model duplicated.');
+    singleAssert(/* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – kein zentrales Zonenmodell */ freightCentralZoneRows($pdo) === 0 && (int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_zones WHERE tariff_set_id=1')->fetchColumn() === 6, 'Zone model duplicated.');
     singleAssert((int)$pdo->query('SELECT COUNT(*) FROM freight_tariff_price_rows WHERE weight_from_kg IS NOT NULL OR weight_to_kg IS NOT NULL')->fetchColumn() === 0, '300 kg from ignored title became a weight tier.');
     try { $service->import($pdo, 1, str_replace('€ 25,00', 'missing', $input)); throw new LogicException('Invalid matrix accepted.'); }
     catch (RuntimeException $e) { singleAssert($snapshot() === $stored, 'Invalid input changed stored matrix.'); }

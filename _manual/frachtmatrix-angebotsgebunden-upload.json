@@ -1,0 +1,263 @@
+{
+ "topic": "frachtmatrix-angebotsgebunden",
+ "date": "2026-11-23",
+ "status": "bereitgestellt im Projektordner, lokal geprüft; nicht hochgeladen, Migrationen nicht ausgeführt, nicht produktiv geprüft",
+ "request": "Nutzerauftrag 23.11.2026: Frachtmatrix inkl. Zonenmodell nur im jeweiligen Angebot speichern, keine zentrale Verwaltung; Entscheidungen siehe frachtmatrix-angebotsgebunden.md",
+ "tenant_scope": "alle Mandanten (gemeinsamer Code, keine Mandantenzweige)",
+ "migration": [
+  {
+   "path": "_database/migrations/538_freight_matrix_offer_owned_schema.sql",
+   "sha256": "b4e0445dedebbc92c4960b806ffe8335a0c626e5756b3d9b1d7621a0e2147a34"
+  },
+  {
+   "path": "_database/migrations/539_freight_matrix_offer_owned_backfill.sql",
+   "sha256": "6a659b2ae00061206943d245561985d74132d7e0ea931929f826bd9af58a8bb6"
+  },
+  {
+   "hinweis": "je einzeln ausführen (nicht migrate.php migrate); 538 additiv (Spalten/Indizes), 539 Bestandsübernahme wiederholbar, ca. 1 s lokal mit Produktivdatenmenge"
+  }
+ ],
+ "upload_files": [
+  {
+   "path": "_manual/frachtmatrix-angebotsgebunden.md",
+   "sha256": "1158a27bdcb4d3310a90632373638caca10d599601b969aa45463267a2cd7703"
+  },
+  {
+   "path": "app/Admin/SettingsNavigationCatalog.php",
+   "sha256": "de2f0b48a8a601a371fe4e58d8ccba9cf85b1872e8541fae5407b0ba9512bb23"
+  },
+  {
+   "path": "app/Http/Controller/OfferController.php",
+   "sha256": "e7ddc6c18ba8e3e4e94bd5d7d843263d6165a88ce62b957727e08dfb7513629b"
+  },
+  {
+   "path": "app/Http/Controller/OfferSettingsController.php",
+   "sha256": "4b3a3123f072fd581b3f36c2667b5bef45d684963780f3f7bc5cb06d0677c310"
+  },
+  {
+   "path": "app/Http/routes.php",
+   "sha256": "c89d97a6359e3687ab419b1132675a918aaf531993abb11819e8c790b47e16eb"
+  },
+  {
+   "path": "app/Services/AdminFilterRouteService.php",
+   "sha256": "6c9381e1a01e261cc3489c7466cd75dd12196145d5a8e8cad8bbb0e41c5e3010"
+  },
+  {
+   "path": "app/Services/FreightMatrixImportService.php",
+   "sha256": "3e9e300660293948ea3c9051cc0fe31e506d65c3b0335228e25924187633f0a3"
+  },
+  {
+   "path": "app/Services/FreightMatrixPageDataService.php",
+   "sha256": "0e32b23a84859778b9a9ef163ddcf452c75a2c9635dd3dc8743a230468d75cd2"
+  },
+  {
+   "path": "app/Services/FreightZoneLabelService.php",
+   "sha256": "270c21cf0972b923c7d50d3a636e5eb5c97d2ad7193b2ae158df6b5728c7fb02"
+  },
+  {
+   "path": "app/Services/OfferBlockCatalogActionService.php",
+   "sha256": "885de0beb3ca38234de21e54260524431c2b0e46356010cbec6ece9e23317561"
+  },
+  {
+   "path": "app/Services/OfferBlockEditSupplementService.php",
+   "sha256": "4bb4e993c01afb6592b1463647a394213b677aea77be456fe66f6c0fad476976"
+  },
+  {
+   "path": "app/Services/OfferBlockInstanceService.php",
+   "sha256": "8437a5258b13dcade7b129aea6885c687dff7cc04b4c05de658fd634517ce048"
+  },
+  {
+   "path": "app/Services/OfferCloneService.php",
+   "sha256": "ad1b9f5d9a698e8cbe57525d6e9b275586afca4906e9996f898c6c6fa050901d"
+  },
+  {
+   "path": "app/Services/OfferFreightMatrixService.php",
+   "sha256": "7796d9106c0ace79225f8c634e0b3daa24bc086a4e904f294b301782846dee53"
+  },
+  {
+   "path": "app/Services/OfferFreightPdfDataService.php",
+   "sha256": "548f156d14447f55394e9d16180b405298cbe6e9119e4fc8bce161587dd4abb0"
+  },
+  {
+   "path": "app/Services/OfferFreightSaveService.php",
+   "sha256": "923b151b1dc83c2380cae8bfc892b578067d59be0ebaa461b24a072c767fb4d6"
+  },
+  {
+   "path": "app/Services/OfferLogisticsReuseService.php",
+   "sha256": "96df207d9b2699de56b38582d5c611dbdcf56e641d5359aad12f0a7ece5e8638"
+  },
+  {
+   "path": "app/Services/OfferPriceAdjustmentSettingsService.php",
+   "sha256": "9a510f0f248d2cda3909d7c12732d089a19e8ff51c2a376efaae3c6af880fa88"
+  },
+  {
+   "path": "app/Services/OfferServiceGroupCopy.php",
+   "sha256": "63adda59737695e1095bac29b5f8ce92e8a21662c920db22748c3ecf6154caaf"
+  },
+  {
+   "path": "app/Services/OfferServicePieceGoodsScope.php",
+   "sha256": "dfd72270eebd76a32e684856e4c36b6fd8afbcaf71af8d959ea18aa09f2412a9"
+  },
+  {
+   "path": "app/Views/offers/freight/texts.php",
+   "sha256": "454f0dee98e25e3ef37223585587439fb92fef5018e4ddbf7a2275403dde897a"
+  },
+  {
+   "path": "app/Views/settings/blocks.php",
+   "sha256": "34a939157bfd8f46349376341df8501906ea21390f575361ac1605006015a413"
+  },
+  {
+   "path": "app/Views/settings/offer-scoped-freight-notice.php",
+   "sha256": "bc9541c91c39622accd6088b704265f149dd43e2b084638076a3dc13dfeeac1d"
+  },
+  {
+   "path": "app/Views/settings/price-adjustments.php",
+   "sha256": "b2168ba5c9c5f5c45f44c5dd66d86abaca7f1480d14f653a41866e6c087e39ef"
+  },
+  {
+   "path": "tests/freight_matrix_ai_layout_storage_test.php",
+   "sha256": "691e26851a09cc10682012b96a66579455011ab5b9b89fab4551415902217222"
+  },
+  {
+   "path": "tests/freight_matrix_ai_storage_test.php",
+   "sha256": "050c771b86ae21714f44bddafc8b6f77aabf30b36fd97ac1806f142aad915e98"
+  },
+  {
+   "path": "tests/freight_matrix_europallet_storage_test.php",
+   "sha256": "ca186499dd7a712c5a757f0027ed00776176ba6760c0ad2acc3326d2875cda80"
+  },
+  {
+   "path": "tests/freight_matrix_ewp_text_zones_storage_test.php",
+   "sha256": "20d9386a8cbd842e1265f6e5d6efb5e4da70891ea31e3685513e104896d12029"
+  },
+  {
+   "path": "tests/freight_matrix_ibc_ldm_storage_test.php",
+   "sha256": "192d5b8202daed32af4189f0062da4a3b3a76a84cc46b8cdcff6baeea876e056"
+  },
+  {
+   "path": "tests/freight_matrix_import_selection_storage_test.php",
+   "sha256": "4519b89f2c8b4a7d4ac81304851ea188d6936c95473c953a568ef5957e70f9be"
+  },
+  {
+   "path": "tests/freight_matrix_inline_ldm_storage_test.php",
+   "sha256": "4e61203b57913c7ea462e367c3b2ee4804753df2cf5d4606f0a9cfb327a56271"
+  },
+  {
+   "path": "tests/freight_matrix_monolith_extraction_test.php",
+   "sha256": "46f9eeac929fff8f8d83286104a2fc68af083f3b8a9a6f5969a7d1c7d9e5b765"
+  },
+  {
+   "path": "tests/freight_matrix_rule_recognizer_storage_test.php",
+   "sha256": "0d7b563cc240b378a670a9703941b1e90a50e5d5ae2aa2f55084284615bb758e"
+  },
+  {
+   "path": "tests/freight_matrix_single_price_storage_test.php",
+   "sha256": "350cd470cbf87a05f2c773c8efa21b54cf035e4526e36d427aae84aa52857157"
+  },
+  {
+   "path": "tests/freight_matrix_zone_block_storage_test.php",
+   "sha256": "81e31f441a167437ecf402f59f1ccd50c560b07fab1ae55bc51cd7874660dc76"
+  },
+  {
+   "path": "tests/freight_matrix_zone_text_storage_test.php",
+   "sha256": "71cfa8c5a5f097b7a58553546ddd3cf3caaad9d2be8806e039da549178403d76"
+  },
+  {
+   "path": "tests/offer_freight_automatic_zone_test.php",
+   "sha256": "31f4622a4f948aeb15b1389f9a4265d13dcc7146a2759fdef73d2eb92088a235"
+  },
+  {
+   "path": "tests/offer_freight_import_price_basis_test.php",
+   "sha256": "b808884c4f5919548805a044c2f29d3c528ff7d9945894569c7bad9d23e91f8a"
+  },
+  {
+   "path": "tests/offer_freight_weight_import_test.php",
+   "sha256": "03b019105752863989ee716907e2743b74705219f89bbb4bd082087bd483b454"
+  },
+  {
+   "path": "tests/offer_freight_weight_plz_storage_test.php",
+   "sha256": "0371d5dd1062340a696440e1e5c6a0b3d7e85118e4798339ab0aef3d95163047"
+  },
+  {
+   "path": "tests/offer_freight_weight_regions_test.php",
+   "sha256": "2d39eb7260dcadc1900998e540e580843a262e28ecb31fbc7d99f3e830d18e2a"
+  },
+  {
+   "path": "tests/offer_settings_new_structure_test.php",
+   "sha256": "d3ce464e9e9310332566350f9684e7f168e22b46402226972bd99a86aafbb508"
+  },
+  {
+   "path": "tests/settings_tenant_navigation_test.php",
+   "sha256": "3c4474138de2fc3ef92db8aac68a9897d820efeb0b73a1d42b9471f8796e65ef"
+  },
+  {
+   "path": "tests/support/offer_freight_texts_page.php",
+   "sha256": "f80f78cdb2a513eadf7ffcbb3671a65b748223c2d7990daccd64a09d7ce02679"
+  },
+  {
+   "path": "tests/tenant_offer_c2d1_links_test.php",
+   "sha256": "e2fcb1637b5f46801847711d96cb1aec004ab0f477f147813cdaa8b505857e61"
+  },
+  {
+   "path": "app/Services/FreightMatrixOwnership.php",
+   "sha256": "5460e5c2230f0759df2a6943ac3327bc7d22acda23ee92666b2136d0b937871a"
+  },
+  {
+   "path": "tests/freight_matrix_ownership_mariadb_test.php",
+   "sha256": "9340d98b208be0c232b739f5e0d0af0186b8836c23b9cf6946d29dece566c536"
+  },
+  {
+   "path": "tests/support/freight_matrix_owned.php",
+   "sha256": "ca4cd327989862ac5066bf3cdc9084081651ccce8afce9fc6c64332b96358b64"
+  },
+  {
+   "path": "_manual/CHANGELOG.md",
+   "sha256": "504891f1767dd4fb1775fea589ec936664128c5f112765857bc4acdbedad3dd3"
+  }
+ ],
+ "delete_files_on_server": [
+  "app/Http/Controller/OfferFreightZoneSyncController.php",
+  "app/Services/OfferFreightZoneModelOverview.php",
+  "app/Services/OfferFreightZonePlzSync.php",
+  "app/Services/ZoneModelImportService.php",
+  "app/Services/ZoneModelZoneEditor.php",
+  "app/Views/offers/freight/zone-model.php",
+  "app/Views/settings/zone-model-import.php",
+  "app/Views/settings/zone-models/",
+  "app/Views/settings/zone-models.php",
+  "public/assets/admin/zone-model-zones.js",
+  "tests/offer_freight_zone_model_overview_test.php",
+  "tests/offer_freight_zone_plz_sync_test.php",
+  "tests/support/offer_freight_zone_sync_fixture.php",
+  "tests/support/zone_model_fixture.php",
+  "tests/support/zone_models_page.php",
+  "tests/zone_model_import_service_test.php",
+  "tests/zone_model_plz_mariadb_test.php",
+  "tests/zone_model_zone_editor_test.php",
+  "tests/zone_model_zones_browser_test.cjs"
+ ],
+ "order": [
+  "Migration 538 einzeln ausführen",
+  "Migration 539 einzeln ausführen",
+  "alle upload_files hochladen (überschriebene Dateien = Serverstand per Hash 23.11.2026)",
+  "delete_files_on_server auf dem Server löschen (Seiten/Route sind bereits aus routes.php entfernt; ungelöschte Dateien wären unerreichbar)",
+  "Migration 539 ein zweites Mal ausführen (erfasst zwischenzeitlich mit altem Code entstandene Matrizen; sonst keine Änderung)"
+ ],
+ "tests": [
+  "tests/freight_matrix_ownership_mariadb_test.php (neu)",
+  "Migrationsvergleich gegen gesicherte Produktivdaten: PDF 259/259 und Bearbeitungsmaske 259/259 identisch; alter Code auf migrierten Daten ebenfalls 259/259 identisch",
+  "224 betroffene Tests: grün bzw. im Ausgangsstand mit gleicher Meldung rot; angepasst nur Tests der entfernten Funktionen bzw. des früheren Zonenmodell-Anlegens",
+  "tenant_route_policy_test und tenant_offer_c2d1_links_test (isolierte MariaDB) grün"
+ ],
+ "visual_check": "Preiswartung und Hinweisseite mit echter Ansicht und Projekt-CSS 1366/390 px: kein Überlauf; offen: Lücke rechts neben „Land optional“ (Desktop). Nicht visuell geprüft: Baustein-Bibliothek und „Weitere Einstellungen“ (nur vollständige Felder/Bereiche entfernt), Zielsystem",
+ "backup": "../WeConnect-Sicherungen/20261123-frachtmatrix-angebot/ (dateien-vor-upload: 64 Dateien = Serverstand; db-vor-migration; SHA256SUMS; LIESMICH.md mit Rückweg)",
+ "checks_after_upload": [
+  "lesend: keine offer_freight_tariff_lines/offer_freight_matrices/Bausteine mehr auf Matrizen ohne owner_offer_id; keine Matrix von mehreren Bausteinen genutzt",
+  "Angebot mit Frachtmatrix öffnen: Bearbeitungsmaske und PDF unverändert",
+  "Import einer Frachtmatrix in einem Testangebot nur mit konkret festgelegtem Testfall"
+ ],
+ "open": [
+  "Neue Frachttabellen-Vorlagen (eigenes Paket)",
+  "Layout Preiswartung Desktop (Nutzerentscheidung)"
+ ]
+}

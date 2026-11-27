@@ -53,10 +53,10 @@ const sql = query => execFileSync('/opt/homebrew/opt/mariadb@10.11/bin/mariadb',
     assert.equal(overview.status(), 200, 'Overview closed for the tenant');
     const links = await settingsLinks();
     assert.ok(links.includes('/system/settings/text-templates') && links.includes('/system/settings/pdf-templates'), 'Tenant settings missing: ' + links.join(','));
-    // Paket C-II-c2b (T6): "Bausteine" opens the tenant's PDF template settings; other settings stay closed.
-    assert.ok(links.includes('/system/settings/blocks') && !links.includes('/system/settings/mail') && !links.includes('/system/settings/services'), 'Tenant settings list: ' + links.join(','));
+    // Grundmandant GM-1 (25.11.2026, G2/GM1-E1): shared catalogues (e.g. services) open with released offers; mail stays closed.
+    assert.ok(links.includes('/system/settings/blocks') && !links.includes('/system/settings/mail') && links.includes('/system/settings/services'), 'Tenant settings list: ' + links.join(','));
     await shot('01-uebersicht-mandant');
-    assert.equal((await page.request.get(base + '/system/settings/services')).status(), 403, 'Shared catalogue open for the tenant');
+    assert.equal((await page.request.get(base + '/system/settings/services')).status(), 200, 'Shared catalogue closed for the tenant (GM-1)');
 
     // 2. Text templates of the tenant: empty before, new row belongs to the tenant, foreign row untouched (T1/T4).
     await page.goto(base + '/system/settings/text-templates', {timeout: 120000});

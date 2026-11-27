@@ -1,0 +1,103 @@
+{
+  "topic": "adresspool-paket-2",
+  "date": "2026-11-23",
+  "status": "hochgeladen (Server-Hash aller 18 Dateien = lokal, geprüft 23.11.2026), Migration 533 angewendet (shippingnet_pool_tenant_id = 1); SN-Pool-Läufe #4 (09:47) und #5 (09:48) erfolgreich. Nicht produktiv abgenommen",
+  "request": "Adresspool Paket 2: Shipping.net-Adressen als Systemadressen (Konzept _docs/adresspool-konzept.md); Nutzerentscheidungen 23.11.2026: automatisch je neuer CSV im Eingang, schreibender SN-Abgleich abgeschaltet, Mandant per Einstellung (Startwert Wenzel), nur HasSalesVolumeSince2022 = true; Übernehmen = vorbefülltes Formular (Paket 3); Ergänzung 23.11.2026: alle bestehenden Verknüpfungen (customer_external_ids, Translogica und Shipping.net) über die Systemadressen abbilden – Systemadresse „Übernommen“ mit der verknüpften Adresse (ohne Adresse → Hauptadresse), Rang manuell > Verknüpfung > automatisch; verknüpfte SN-Zeilen immer im Pool, auch ohne Umsatz seit 2022",
+  "tenant_scope": "alle Mandanten (Entscheidung 7 vom 21.11.2026); Shipping.net-Einträge gehören zum Mandanten der Einstellung „Mandant der Systemadressen“ (Startwert Wenzel, derzeit einziger SN-Nutzer)",
+  "migration": "_database/migrations/533_shippingnet_pool_tenant.sql (einzeln ausführen, nicht migrate.php migrate; legt nur die Einstellung shippingnet_pool_tenant_id = Mandant „wenzel“ an, falls nicht vorhanden)",
+  "env": "keine (Eingang wie bisher SHIPPINGNET_COMPANIES_DIR bzw. import/import_sn/adresses, Mindestalter SHIPPINGNET_COMPANIES_MIN_AGE_SECONDS)",
+  "order": [
+    "alle 18 Dateien hochladen (abweichend am Server, geprüft 23.11.2026: app/Services/CustomerSourceLinks.php, app/Services/CustomerSourcePool.php, tests/customer_source_shippingnet_mariadb_test.php, tests/customer_source_links_mariadb_test.php; übrige 14 inhaltsgleich online)",
+    "Migration 533 einzeln ausführen – erst damit startet die Übernahme: der minütliche Translogica-Worker liest dann jede neue CSV im SN-Eingang",
+    "Abbildung der bestehenden Translogica-Verknüpfungen geschieht beim nächsten TL-Pool-Lauf (täglich ab 0:30 Uhr); erwartet einmalig bis ca. 3.900 Verknüpfungen (Zähler links_mapping in customer_source_pool_runs.counts_json)",
+    "SN-Datei in den Eingang legen (bzw. Lieferung abwarten); nach ≥ 60 s Lauf, Datei danach unter success/pool-<Lauf>-<Name>",
+    "prüfen: customer_source_pool_runs (source = shippingnet, counts_json), offer_settings cron_status_customer_source_pool_shippingnet, Unternehmensseite Reiter Adressen"
+  ],
+  "tests": [
+    "tests/customer_source_shippingnet_mariadb_test.php (neu: Migration 533 2×, Umfang true/false/Ausschluss/Duplikat/fehlerhaft, Zuordnung SN-Verknüpfung/Nummer-Altverknüpfung/UID/mehrdeutig/neu/ohne UID, automatische Verknüpfung, Stamm unverändert, Anzeige beider Quellen, Mandantensicht, Zuordnen/Verknüpfen, Lauf aus Eingang mit Archiv, junge Datei, Entfernt, Geändert, fehlende Spalte → error/, ohne Mandant, alle abgeschalteten Schreibwege)",
+    "tests/customer_source_pool_mariadb_test.php, tests/customer_source_links_mariadb_test.php",
+    "22 tests/shippingnet*_test.php (bisheriger Abgleich mit eingeschaltetem Testschalter)",
+    "tests/translogica*_test.php, tests/tenant_route_policy_test.php, tests/shippingnet_address_architecture_test.php (gegen isolierte MariaDB)",
+    "composer check",
+    "Migration 533 mit MigrationRunner (baseline, status, migrate --dry-run, migrate, status, dry-run danach 0) in Wegwerf-DB",
+    "Basis rot und unverändert: monolith_growth_guard_test (OfferStatus-Dienste), router_declarative_permissions_test (/system/login/device-request, bereits in HEAD)"
+  ],
+  "performance": "synthetisch 4.448 Zeilen (1.598 true), 3.528 Unternehmen, 347 SN-Verknüpfungen: Erstlauf 324 ms / 1.330 Abfragen (einmalig 347 Verknüpfungen + 938 automatische Verknüpfungen, je eine UPDATE-Abfrage), Folgelauf 138 ms / 32 Abfragen, Spitzenspeicher ca. 28 MB; TL-Erstlauf online einmalig bis ca. 3.900 Einzel-Updates erwartet (nicht gemessen)",
+  "evidence": "_manual/nachweise/adresspool-paket-2-20261123/",
+  "backup": "../WeConnect-Sicherungen/20261123-adresspool-paket-2/ (Stand vor Paket 2, rekonstruiert; 4 Dateien per Hash gegen Paket-3-Manifest belegt)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/533_shippingnet_pool_tenant.sql",
+      "sha256": "179727472ef8fd8ec6d8ca46d1e0436f043ed1170d692ed65041b8e41dca2502"
+    },
+    {
+      "path": "app/Services/ShippingnetPoolSource.php",
+      "sha256": "6f03f3912eb3d64b8c82d7db06782d57eea87a34ad68cc8d548d29cf4fbb0968"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressWriteGate.php",
+      "sha256": "9370c65305285205b6eb4789b1da11fcba919951774fafda07f102df9d460751"
+    },
+    {
+      "path": "app/Services/CustomerSourcePool.php",
+      "sha256": "d5776a9cb3a46837fec36199209aaadc1bb91fe1216771216908547988bc4e32"
+    },
+    {
+      "path": "app/Services/CustomerSourceLinks.php",
+      "sha256": "ef86ec0a77d1f271e9813001a0480e071442ce86696c95ad010885aa30ddbf79"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressSettings.php",
+      "sha256": "6dc5db1d72115016b05efbd309c1c3b3bb97af0ac0563782b9e2537110228bae"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressImportService.php",
+      "sha256": "0ebd68b57fead882359c400d93defb45c0874f54b3db9b52e59449d69dcda560"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressQueue.php",
+      "sha256": "f8f8a1d5d2237cea3acc2d132b5c7aac6539cd1c5f2366527033aec1bcd38050"
+    },
+    {
+      "path": "app/Services/ShippingnetDecisionService.php",
+      "sha256": "b4fc477bb641919db7c8ce5bb005f40a415349dbc08766bb724351e6dcb2ab61"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressFieldService.php",
+      "sha256": "08e029313f0f89c52b0c3e99da2a2d393361d75740824ae76b3c4b2a8aef58d8"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "9a18d36dfec90f27a795daaac0928b703128f4c844bc0709d8878401d2f363ef"
+    },
+    {
+      "path": "app/Http/Controller/ShippingnetAddressController.php",
+      "sha256": "aa4ea79928b7a89b1e06562732292be33c847a38d8afa8d3b05a15deb75e0a00"
+    },
+    {
+      "path": "app/Views/shippingnet-addresses/index.php",
+      "sha256": "984ac23f1f1925848fb63d9a91cd9ba378f302e34fe90280a7d408cc2e56b869"
+    },
+    {
+      "path": "app/Views/customers/source-addresses.php",
+      "sha256": "954f8569f1553d59615ee47f9085ef1061d7f4a86582662d47f8bd42a75cbcd3"
+    },
+    {
+      "path": "app/Views/customer-source/assign.php",
+      "sha256": "8bccc83df795af9630af25dd48e45c2b19df3a782bde34e124d37ccd575e95b5"
+    },
+    {
+      "path": "tests/customer_source_shippingnet_mariadb_test.php",
+      "sha256": "ff9a63193fe1077f8c6d42fdebd99d98a7fa23c26bb5205a9ad2918e4923ef05"
+    },
+    {
+      "path": "tests/support/shippingnet_address_bootstrap.php",
+      "sha256": "742ac1efa15dc7de266d4d1ea30187b67a86587213cfb45cd3e1676ee6491c40"
+    },
+    {
+      "path": "tests/customer_source_links_mariadb_test.php",
+      "sha256": "f563772f0613d2b6146315fb6ef348eb6cb6bdfdba747734e2bbf9ea0b9647d8"
+    }
+  ],
+  "status_vorher": "bereitgestellt im Projektordner, lokal geprüft (MariaDB-Tests, Migrationsrunner, Leistungsmessung, Ansicht Desktop/Mobil). Am Server liegen seit 23.11.2026 09:26–09:31 Zwischenstände (paralleler Upload, nicht durch den Agenten); nach der Ergänzung „Verknüpfungen abbilden“ abweichend bzw. fehlend: CustomerSourceLinks.php, CustomerSourcePool.php, beide Tests (source-addresses.php inzwischen inhaltsgleich online); Migration 533 nicht angewendet; nicht produktiv geprüft"
+}

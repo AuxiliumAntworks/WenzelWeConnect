@@ -58,6 +58,8 @@ final class OfferCreationTemplateCatalog
             &&($offer['payment_override_net_days']??null)===null&&($offer['payment_override_invoice_cycle']??null)===null&&($offer['payment_override_tiers_json']??null)===null){
             unset($offer['payment_override_mode'],$offer['payment_override_net_days'],$offer['payment_override_invoice_cycle'],$offer['payment_override_tiers_json']);
         }
+        // Migration 549: dasselbe für den Zusatztext.
+        if(OfferPaymentNoteOverride::isDefault($offer))unset($offer['payment_note_mode'],$offer['payment_note_text']);
         return $offer;
     }
 }

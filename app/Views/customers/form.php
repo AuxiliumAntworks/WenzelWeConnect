@@ -38,6 +38,9 @@ foreach ($fieldGroups as $fieldGroup) {
             continue;
         }
         $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
+        // Translogica-Sperre (Nutzerentscheidung 20.11.2026): bei verknüpften Unternehmen deaktiviert, Hinweis wie beim TL-Matchcode.
+        $tlFieldLocked = $id && !empty($tlLock['linked']) && in_array($name, \App\Services\TranslogicaFieldLock::CUSTOMER_FIELDS, true);
+        $tlLockHint = $tlFieldLocked ? '<div class="w-small w-muted" id="customerTlLockHint_'.e($name).'">'.e(\App\Services\TranslogicaFieldLock::HINT).'</div>' : '';
         echo '<div class="'.($name === 'customer_type_code' ? 'uk-width-1-1' : 'uk-width-1-2@m').'"><label'.($id && $name === 'main_customer_number' ? ' for="customerMainNumber"' : '').'>'.e($label).'</label>';
         if ($id && $name === 'main_customer_number') {
             echo '<input class="uk-input" id="customerMainNumber" value="'.e((string)$value).'" readonly placeholder="Noch keine Kundennummer">';
@@ -49,7 +52,7 @@ foreach ($fieldGroups as $fieldGroup) {
             echo '</select>';
             if (empty($customerTypeInstalled)) { echo '<div class="wc-field__help">Kundenarten benötigen Datenbankmigration 363.</div>'; }
         } elseif($name==='country_code'){
-            echo $countrySelectHtml;
+            echo $countrySelectHtml.$tlLockHint;
         } elseif($name==='region_id'){
             echo $regionSelectHtml;
             // Kennzeichen „Hauptadresse ist Rechnungsadresse“ volle Breite nach Land/Bundesland (freigegeben 19.11.2026).
@@ -59,7 +62,7 @@ foreach ($fieldGroups as $fieldGroup) {
         } else {
             $required = in_array($name, ['name', 'legal_name'], true) ? 'required' : '';
             $placeholder = (!$id && $name==='main_customer_number') ? 'placeholder="Automatisch, wenn leer"' : '';
-            echo '<input class="uk-input" name="'.e($name).'" value="'.e((string)$value).'" '.$required.' '.$placeholder.'>';
+            echo '<input class="uk-input" name="'.e($name).'" value="'.e((string)$value).'" '.($tlFieldLocked ? 'disabled aria-describedby="customerTlLockHint_'.e($name).'"' : $required).' '.$placeholder.'>'.$tlLockHint;
             if(!$id && $name==='main_customer_number'){ echo '<div class="w-small w-muted">Wird bei leerem Feld automatisch aus dem Nummernkreis vergeben. Vorschau: <code>'.e($customerNumberPreview).'</code></div>'; }
         }
         echo '</div>';

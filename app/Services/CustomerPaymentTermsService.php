@@ -79,7 +79,7 @@ final class CustomerPaymentTermsService
             $percent = round((float)$normalizedPercent, 2);
             if ($days < 0 || $days > 3650) { throw new RuntimeException('Skonto: Die Frist muss zwischen 0 und 3650 Tagen liegen.'); }
             if ($percent <= 0 || $percent > 100) { throw new RuntimeException('Skonto: Der Prozentsatz muss größer als 0 und höchstens 100 sein.'); }
-            if ($netDays !== null && $days >= $netDays) { throw new RuntimeException('Skonto: Jede Skontofrist muss vor dem Netto-Zahlungsziel liegen.'); }
+            // Skontofrist darf dem Netto-Zahlungsziel entsprechen oder danach liegen (Nutzerentscheidung 20.11.2026).
             $tiers[] = ['days'=>$days, 'discount_percent'=>$percent];
         }
         usort($tiers, static fn(array $a, array $b): int => $a['days'] <=> $b['days']);

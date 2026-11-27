@@ -28,6 +28,8 @@
 .wc-budget-grid tr.is-result > :is(th, td) { background: var(--wc-color-surface-muted); font-weight: var(--wc-font-weight-heavy); color: var(--wc-color-dark); }
 .wc-budget-year { font-weight: var(--wc-font-weight-semibold); }
 .wc-budget-short { cursor: help; }
+/* Aufwendungen in Ergebnisdarstellungen negativ und rot (Nutzerentscheidung 25.11.2026). */
+.wc-budget-negative { color: var(--wc-color-danger); }
 .wc-budget-area { display: grid; gap: var(--wc-gap-field); min-width: 0; }
 .wc-budget-note-field { min-width: 0; }
 .wc-budget-note-field.is-invalid .w-editorjs-holder { border-color: var(--wc-color-danger); }
@@ -112,3 +114,18 @@
 @media (max-width: 1000px) {
   .wc-budget-list tr.is-sub-department { margin-left: var(--wc-space-5); }
 }
+/* Einstellungsliste Budget-Abteilungen (Nutzerauftrag 25.11.2026): dieselbe Summen-Darstellung wie die Übersicht. */
+.wc-budget-tree tr.is-sum-department > td { background: var(--wc-color-surface-muted); }
+@media (min-width: 1001px) {
+  .wc-table.wc-budget-tree tr.is-sub-department > td:first-child { padding-left: calc(var(--wc-space-4) + var(--wc-space-5)); }
+}
+@media (max-width: 1000px) {
+  .wc-table--responsive.wc-budget-tree tr.is-sub-department { width: calc(100% - var(--wc-space-5)); margin-left: var(--wc-space-5); }
+}
+
+/* Excel-Import (Nutzerauftrag 23.11.2026): Fehlermarkierung am sichtbaren Dateiwähler, Abweichungstabelle der Vorschau. */
+.wc-design-system .wc-budget-section .wc-file-picker:has(.wc-file-picker__input[aria-invalid="true"]) { border-color: var(--wc-color-danger); }
+.wc-budget-diff { font-size: var(--wc-font-size-sm); }
+.wc-budget-import-preview { margin-top: var(--wc-gap-block); }
+.wc-budget-import-preview > .wc-budget-section { margin-top: 0; }
+.wc-budget-field-notes { display: grid; gap: var(--wc-space-1); align-content: start; }

@@ -56,7 +56,7 @@ final class TenantOfferFormController extends AbstractController
                 'offerMailMessageId'=>'','offerMailConnectionId'=>0,'offerMailMailboxId'=>0,'offerMailFolderId'=>'','offerMailSubject'=>'',
                 'offerFormStatusOptions'=>[$offer['status']=>OfferStatusService::label($offer['status'])],'offerFormStatusKey'=>$offer['status'],
                 'customerReminderDefaultDays'=>0,'salesReminderDefaultDays'=>0,'dispatcherDerivations'=>[],
-                'hasCustomerAddress'=>true,'offerSalesPotential'=>OfferSalesPotentialService::formData($pdo,$offer),
+                'hasCustomerAddress'=>true,'offerSalesPotential'=>OfferSalesPotentialService::tenantFormData($pdo,$offer,$actor,$tenant),
             ]);
         }catch(PermissionConflict $e){http_response_code(409);return \e($e->getMessage());}
         catch(\DomainException $e){http_response_code(403);return \e($e->getMessage());}

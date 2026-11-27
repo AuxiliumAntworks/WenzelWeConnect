@@ -16,18 +16,22 @@ final class SalesAssignmentController extends AbstractController
         if(!in_array($type,['customer','offer'],true)){http_response_code(400);return 'Ungültiger Bezug.';}
         Auth::requirePermission($type==='customer'?'customers.edit':'offers.edit');
         $id=(int)($_POST['entity_id']??$_GET['entity_id']??0);$pdo=Database::pdo();$error='';$result=null;
+        // Decision Z2 (26.11.2026): the working tenant's own sales assignment (previous path: legacy owner).
+        $context=\App\Tenancy\TenantCustomerRelation::context($pdo);
+        $tenant=$context!==null?(int)$context['tenant']:null;
+        $tenantSuffix=$tenant!==null?'&tenant='.$tenant:'';
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             \csrf_check();
-            try {$result=SalesAssignmentRequestService::create($pdo,$type,$id,(int)($_POST['contact_id']??0),(string)($_POST['reason']??''),(int)\current_user_id());}
+            try {$result=SalesAssignmentRequestService::create($pdo,$type,$id,(int)($_POST['contact_id']??0),(string)($_POST['reason']??''),(int)\current_user_id(),null,$tenant);}
             catch(Throwable $e){$error=$e->getMessage();}
         }
         try {$target=SalesAssignmentRequestService::target($pdo,$type,$id);}
         catch(Throwable $e){http_response_code(404);return \e($e->getMessage());}
-        $options=OfferContactRoleService::options($pdo,'sales');
-        $current=SalesAssignmentRequestService::current($pdo,$type,$id);
+        $options=SalesAssignmentRequestService::options($pdo,$tenant);
+        $current=SalesAssignmentRequestService::current($pdo,$type,$id,$tenant);
         $names=SalesAssignmentRequestService::contactNames($pdo,$current);
         $currentLabel=implode(', ',array_map(static fn($id): string=>$names[$id]??('Kontakt #'.$id),$current)) ?: 'Keine Zuordnung';
-        $back='/system/'.($type==='customer'?'customers':'offers').'/show?id='.$id;
+        $back='/system/'.($type==='customer'?'customers':'offers').'/show?id='.$id.$tenantSuffix;
         return (new ViewRenderer())->render('sales-assignment/request',compact('type','id','target','options','currentLabel','back','error','result'));
     }
     public function userSettings(): string
@@ -77,7 +81,7 @@ final class SalesAssignmentController extends AbstractController
                 $saved=true;
             }catch(Throwable $e){$error=$e->getMessage();}
         }
-        $requests=SalesAssignmentRequestService::rows($pdo);
+        $requests=SalesAssignmentRequestService::rows($pdo,$actor);
         return (new ViewRenderer())->render('sales-assignment/review',compact('requests','error','saved'));
     }
 }

@@ -124,6 +124,37 @@ namespace {
         check($xp->query('//select[@name="matrix_basis_country_code"]/option[@selected]')->item(0)->getAttribute('value')==='DE','Reloaded matrix destination lost');
         $request(array_replace($scopePost,['matrix_basis_scope_mode'=>'','matrix_basis_country_scope'=>'Legacy open form']));
         check(App\Services\OfferBlockInstanceService::data($pdo,11)['freight_matrix_basis_country_scope']==='Legacy open form','Older open form contract changed');
+        // Nutzerauftrag 25.11.2026: Zusatz zur Palettenhöhe (Vorbelegung „(maximal)“, leer = kein Zusatz).
+        $noteKey=App\Services\FreightMatrixFormatService::PALLET_HEIGHT_NOTE_KEY;
+        $renderForm=static function(array $data): DOMXPath {
+            $render=proc_open([PHP_BINARY,__DIR__.'/support/offer_freight_basis_page.php','stored'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);
+            fwrite($pipes[0],json_encode($data,JSON_THROW_ON_ERROR));fclose($pipes[0]);
+            $html=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+            check(proc_close($render)===0 && $err==='','Note render failed: '.$err);
+            $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$html);return new DOMXPath($dom);
+        };
+        $noteValue=static function(DOMXPath $xp): ?string { $n=$xp->query('//input[@name="matrix_basis_pallet_height_note"]')->item(0); return $n?$n->getAttribute('value'):null; };
+        $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+        check(!array_key_exists($noteKey,$data),'Older open form without note field stored a note');
+        check($noteValue($renderForm($data))==='(maximal)','Unsaved note not prefilled with (maximal)');
+        check(in_array('Palettenhöhe: 200 cm',App\Services\FreightMatrixFormatService::basisMeta($data),true),'Existing offer PDF changed before saving the note');
+        $request(array_replace($scopePost,['matrix_basis_pallet_height_note'=>'  (maximal)  ']));
+        $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+        check(($data[$noteKey]??null)==='(maximal)','Saved note missing: '.json_encode($data));
+        check($noteValue($renderForm($data))==='(maximal)','Saved note missing after reload');
+        check(in_array('Palettenhöhe: 200 cm (maximal)',App\Services\FreightMatrixFormatService::basisMeta($data),true),'Note missing behind pallet height');
+        $request(array_replace($scopePost,['matrix_basis_pallet_height_note'=>'Höhe <b>max</b> & mehr']));
+        $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+        check($noteValue($renderForm($data))==='Höhe <b>max</b> & mehr','Free-text note not round-tripped');
+        $request(array_replace($scopePost,['matrix_basis_pallet_height_note'=>'']));
+        $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+        check(($data[$noteKey]??null)==='','Deliberately emptied note not stored');
+        check($noteValue($renderForm($data))==='','Deliberately emptied note was prefilled again');
+        check(in_array('Palettenhöhe: 200 cm',App\Services\FreightMatrixFormatService::basisMeta($data),true),'Empty note still printed');
+        $request(['action'=>'delete_offer_matrix','tariff_set_id'=>(string)$setId]);
+        $data=App\Services\OfferBlockInstanceService::data($pdo,11);
+        check(array_key_exists($noteKey,$data) && $data[$noteKey]===null,'Matrix deletion did not reset the height note');
+        check($noteValue($renderForm($data))==='(maximal)','Height note not prefilled again after matrix deletion');
         check($pdo->query('SELECT * FROM offer_freight_tariff_lines WHERE block_instance_id=22 ORDER BY id')->fetchAll()===$untouched,'Other offer modified');
         echo "Matrix basis save, snapshot and rendered values passed\n";
     }finally{$pdo->exec('DROP DATABASE IF EXISTS `'.$database.'`');}

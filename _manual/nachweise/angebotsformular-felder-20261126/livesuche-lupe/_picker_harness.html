@@ -1,0 +1,14 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css">
+<script>document.write('<link rel="stylesheet" href="/assets/admin/'+(location.search.includes('base')?'company-picker.base.css':'company-picker.css')+'">');</script>
+<link rel="stylesheet" href="/assets/design-system/wc-design-system.css"><script src="/assets/admin/company-picker.js"></script></head>
+<body class="wc-design-system"><main class="uk-container uk-margin-top">
+<div class="wc-form-grid"><div class="wc-field"><label for="a">Unternehmen</label><input class="uk-input" id="a" placeholder="Name, Kürzel oder Ort …"></div>
+<div class="wc-field"><label for="b">Ansprechpartner</label><input class="uk-input" id="b" placeholder="Name, E-Mail oder Telefon …"></div></div>
+<div class="wc-filter-surface"><form class="wc-filter-surface__form wc-filter-surface__form--extended"><div class="wc-field"><label for="c">Kunde</label><input class="uk-input" id="c" placeholder="Firma suchen …"></div></form></div>
+<div class="uk-inline uk-width-1-1"><input class="uk-input" id="d" placeholder="Inline …"></div>
+<table class="uk-table"><tr><td><input class="uk-input" id="e" placeholder="Tabelle …"></td></tr></table>
+<label for="f">Auswahl</label><select id="f" data-company-picker="company"><option value="">Bitte wählen</option><option value="1" selected>Muster GmbH</option></select>
+</main><script>
+for(const id of ['a','b','c','d','e']){const i=document.getElementById(id);WenzelCompanyPicker.mount({input:i,value:Object.assign(document.createElement('input'),{type:'hidden'}),kind:'company',label:'Suche',minLength:0,search:async()=>[{id:1,name:'Muster GmbH'}],onSelect:()=>{}});}
+</script></body></html>

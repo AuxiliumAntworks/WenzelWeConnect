@@ -47,7 +47,7 @@ foreach(['grouped','grouped-missing-contacts','grouped-missing-date','grouped-lo
  OfferPdfIntroduction::native($native,$o,$intro,$cover,15,16,[],'Einleitungstext',false,null,'annual',$contacts[1],$contacts[0]);
  file_put_contents($output.'/'.$case.'-native.pdf',$native->output());
  if($case==='grouped') {
-  foreach(['Gültigkeit','von:','bis:','Zuständige Kontaktperson für dieses Angebot:','Disposition Teil &amp; Komplettladungen','mailto:anna@example.test','+43 3136 000-20'] as $needle)contactRoleAssert(str_contains($html,$needle),'Missing '.$needle);
+  foreach(['Gültigkeit','von:','bis:','Kontaktperson für dieses Angebot:','Disposition Teil &amp; Komplettladungen','mailto:anna@example.test','+43 3136 000-20'] as $needle)contactRoleAssert(str_contains($html,$needle),'Missing '.$needle);
   $introHtml=substr($html,strpos($html,'Gültigkeit'));
   contactRoleAssert(!str_contains($introHtml,'Ihr Kundenbetreuer')&&!str_contains($introHtml,'Max Muster')&&!str_contains($introHtml,'max@example.test')&&!str_contains($introHtml,'+43 664 0000000'),'Sales contact in introduction');
   $segment=explode('<pagebreak', $introHtml)[0];
@@ -58,7 +58,7 @@ foreach(['grouped','grouped-missing-contacts','grouped-missing-date','grouped-lo
   contactRoleAssert($groups[1]['lines'][3]['text']==='+43 3136 000-20','Processor phone preference');
  }
  if($case==='grouped-missing-contacts') {
-  contactRoleAssert(!str_contains($html,'Zuständige Kontaktperson')&&!str_contains($html,'Ihr Kundenbetreuer'),'Hidden contact leaked');
+  contactRoleAssert(!str_contains($html,'Kontaktperson für dieses Angebot:')&&!str_contains($html,'Ihr Kundenbetreuer'),'Hidden contact leaked');
   $contactPdo->exec('UPDATE offer_contact_assignments SET show_on_pdf=1 WHERE offer_id=10 AND assignment_role IN ("sales","processor")');
  }
  if($case==='grouped-escaped')contactRoleAssert(!str_contains($html,'<script>') && !str_contains($html,'mailto:bad') && str_contains($html,'&lt;script&gt;'),'Contact escaping');

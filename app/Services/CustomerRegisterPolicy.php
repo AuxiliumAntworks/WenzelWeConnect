@@ -7,7 +7,8 @@ final class CustomerRegisterPolicy
 {
     public static function visibility(?string $type): array
     {
-        return ['company'=>!in_array($type, ['association','private_person'], true), 'association'=>$type === 'association'];
+        // Virtuelle Holding: keine UID und keine Firmenbuchnummer (Nutzerentscheidung 26.11.2026).
+        return ['company'=>!in_array($type, ['association','private_person','virtual_holding'], true), 'association'=>$type === 'association'];
     }
 
     /** Hidden data is retained even when a stale or crafted form submits it. */

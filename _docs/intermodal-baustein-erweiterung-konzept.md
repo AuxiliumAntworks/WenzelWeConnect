@@ -154,6 +154,32 @@ ADR-Zuschlag in % oder € je Lademittel, Infrastrukturbeitrag in € oder % des
 - Offen: Verhalten beim Wechsel Neutral → Direkt (derzeit keine automatische Änderung).
 - Umsetzung: `_manual/intermodal-pdf-schalter.md`.
 
+## Nutzerentscheidungen 26.11.2026: Lademitteltausch je Preis und Direkt-PDF ohne Terminals
+
+- Alle Mandanten, alle PDF-Vorlagen.
+- Neue Spalte „Lademitteltausch“ in der Preiszeile nach „Zustand“: Auswahl „k. A.“ (Standard, auch für alle Bestandspreise), „mit Lademitteltausch“, „ohne Lademitteltausch“. Eindeutigkeit Gewicht × Fixplatz × Zustand × Lademitteltausch.
+- Sichtbarer Begriff „Lademitteltausch“. Das Merkmal-Häkchen „Lademitteltausch“ je Relation bleibt unabhängig und unverändert (PDF-Merkmal weiter „Palettentausch“/„kein Palettentausch“).
+- PDF: eigene Spalte „Lademitteltausch“ nach „Zustand“ mit den vollen Texten. Sie entfällt, wenn alle Preise der Relation „k. A.“ haben oder „Lademitteltausch im PDF“ aus ist.
+- Schalter „Lademitteltausch im PDF“ je Relation neben „Fixplatz im PDF“ in der Titelzeile „Preise“, Standard ein (auch Bestand). Aus: Spalte und Bezeichnungsteil entfallen, die Werte bleiben gespeichert.
+- Preisbezeichnung (Textfassung, Zuschläge „je Relation berechnen“): „· mit/ohne Lademitteltausch“ wird angehängt, nicht bei „k. A.“ oder ausgeschaltetem Schalter.
+- Editor Desktop ab 1001 px: feste Spaltenbreiten (Fixplatz 19 %, Zustand 13 %, Lademitteltausch 27 %, Preis 14 %, Aktion 8rem, Gewicht Rest). Mobil stehen beide Schalter untereinander unter dem Titel.
+- Direkt-PDF: Der Relationskopf zeigt keine Terminals mehr (nur „Relation NN“ und gegebenenfalls die Beladungsart). Bei vice versa steht zwischen „Abgang / Abholung“ und „Ziel / Zustellung“ ⇄ mit „vice versa“, sonst →. Zuschlagszeilen, Textfassung und „Mögliche Relationen“ bleiben unverändert, Neutral ebenso.
+- Umsetzung: `_manual/intermodal-lademitteltausch.md`.
+- „Mögliche Relationen im PDF“ (26.11.2026): Vorbelegung neuer Bausteine Direkt aus, Neutral an. Variantenwechsel im Editor schaltet um, von Hand änderbar. Manifest `_manual/intermodal-moegliche-relationen-direkt-upload.json`.
+- Adressen Abgang/Ziel (26.11.2026, überall über `SpotPriceRequestService::stopLabel`): „Name, Straße, PLZ Ort, Land“. Manifest `_manual/adressformat-abgang-ziel-upload.json`.
+
+## Nutzerentscheidungen 26.11.2026: PDF-Ausgabe „Tabelle“
+
+- Alle Mandanten. Auswahl „Ausgabe im PDF“ (Detail je Relation / Tabelle) in der Section „Angebotsvariante“, nur bei Direkt sichtbar. Standard ist Detail für Bestand und neue Bausteine. Bei Neutral bleibt der Wert gespeichert, gedruckt wird Detail.
+- Neue optionale Felder je Relation (ganze Zahlen) in eigener Zeile unter Lademittel: Paletten pro Sendung, Packungen pro Sendung, Geplante Sendungen. Im PDF erscheinen sie nur in der Tabelle.
+- Tabelle: Land (ISO-Kürzel, ausdrückliche Ausnahme von der globalen Länderanzeige) | Kunde | PLZ | Ort aus der Zustelladresse | v.v. (nur wenn vorkommend, mit Legende) | Paletten pro Sendung | Packungen pro Sendung | Fahrzeug (nur Lademittel) | Gewicht (Nachtrag 26.11.2026: direkt nach Fahrzeug) | Geplante Sendungen | Laufzeit | Fixplatz | Zustand | Lademitteltausch (nur wenn genutzt, Zellen kurz „mit“/„ohne“/„k. A.“) | Preis je LE.
+- Leere Spalten entfallen. Eine Zeile je Zustelladresse und Preis. ADR wie in der Detailansicht.
+- Beschreibung, Merkmale, Leistungen, Ladungssicherung, Besonderheiten, Fixplätze und Abholung entfallen. „Mögliche Relationen“ und Zuschläge bleiben eigenständig, die Textfassung bleibt unverändert.
+- Vom Agenten festgelegt (gemeldet): v.v. nach Ort; Seitenumbruch je Relation ohne Wirkung in der Tabelle; automatische Spaltenbreiten.
+- Nachtrag 26.11.2026: In der Tabelle Überschrift „LMT“ statt „Lademitteltausch“, Legende „LMT ... Lademitteltausch“ klein unter der Tabelle (mit v.v. in einer Zeile). Detailansicht unverändert.
+- Nachtrag 26.11.2026 (Runden 6–8): Empfänger (Freitext Name/PLZ/Ort/Land) und Mengen je Preiszeile als zweite Zeile im Editor; Relationsfelder entfallen (Vorbelegung aus gespeicherten Werten); eine Tabellenzeile je Preis, ohne Empfänger erste Zustelladresse; Eindeutigkeit inkl. Empfänger; Spalte „Empfänger“; Zeile „ABSENDER“ mit allen Abholadressen.
+- Umsetzung: `_manual/intermodal-pdf-tabelle.md`.
+
 ## Arbeitspakete
 
 1. Relationen: Variante, Lademittel, Preistabelle, vice versa, ADR, Fixplätze, enthaltene Leistungen

@@ -11,7 +11,7 @@ final class OfferPdfIntroContacts
     public static function groups(?array $sales, ?array $processor): array
     {
         $groups=[];
-        foreach ([['Ihr Kundenbetreuer',$sales,false],['Zuständige Kontaktperson für dieses Angebot:',$processor,true]] as [$heading,$contact,$showFunction]) {
+        foreach ([['Ihr Kundenbetreuer',$sales,false],['Kontaktperson für dieses Angebot:',$processor,true]] as [$heading,$contact,$showFunction]) {
             if (!$contact) continue;
             $lines=[];
             $values=[trim((string)($contact['name']??''))];

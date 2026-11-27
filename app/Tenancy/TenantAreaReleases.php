@@ -15,18 +15,19 @@ use Throwable;
  */
 final class TenantAreaReleases
 {
-    public const AREAS = ['customers'=>'Kundendaten','offers'=>'Angebote','tenders'=>'Ausschreibungen','revenue'=>'Umsätze'];
+    public const AREAS = ['customers'=>'Kundendaten','offers'=>'Angebote','tenders'=>'Ausschreibungen','revenue'=>'Umsätze','leads'=>'Leads'];
     /** Area that must be released first (and may only be blocked after its dependants). */
-    private const REQUIRES = ['customers'=>'workspace','offers'=>'customers','tenders'=>'workspace','revenue'=>'customers'];
+    private const REQUIRES = ['customers'=>'workspace','offers'=>'customers','tenders'=>'workspace','revenue'=>'customers','leads'=>'customers'];
     /** Complete tenant paths for the released routes; offers (Paket C) are still open. Customers: Paket B-I. */
     /** Offers for further tenants up to PDF/archive (Paket C-I); delivery stays behind TENANT_OFFER_DELIVERY (C3). */
-    private const IMPLEMENTED = ['customers'=>true,'offers'=>true,'tenders'=>true,'revenue'=>true];
-    /** The legacy owner keeps its previous customer pages (B-II-b, deferred) and offer paths (Paket C covers further tenants only). */
-    private const LEGACY_OWNER_PENDING = ['customers','offers'];
+    // Nutzerauftrag 25.11.2026: Leads als Fachbereich; Lead-Routen einzeln auf Mandantentrennung geprüft (tenantReady).
+    private const IMPLEMENTED = ['customers'=>true,'offers'=>true,'tenders'=>true,'revenue'=>true,'leads'=>true];
+    /** Wenzel-Umschaltung (W4, 26.11.2026): Kunden und Angebote sind für den Bestandsmandanten freigebbar. */
+    private const LEGACY_OWNER_PENDING = [];
     /** Global emergency switches (user decision 9); an area cannot be released while its switch is off. */
-    public const SWITCHES = ['customers'=>'TENANT_CUSTOMER_READS','offers'=>'TENANT_OFFER_READS','tenders'=>'TENANT_TENDER_WORKFLOWS','revenue'=>TenantRevenueAccess::SWITCH];
+    public const SWITCHES = ['customers'=>'TENANT_CUSTOMER_READS','offers'=>'TENANT_OFFER_READS','tenders'=>'TENANT_TENDER_WORKFLOWS','revenue'=>TenantRevenueAccess::SWITCH,'leads'=>'TENANT_LEAD_WORKFLOWS'];
     /** Scopes opened on release and closed on block; tender mail scopes keep their separate activation. */
-    private const AREA_SCOPES = ['customers'=>['customers'], 'offers'=>['offers'], 'tenders'=>['tenders','tenders.documents','tenders.approval','tenders.submission','tenders.result','tenders.submission.correction','tenders.result.correction','tenders.archive','tenders.public_link'], 'revenue'=>[TenantRevenueAccess::AREA]];
+    private const AREA_SCOPES = ['customers'=>['customers'], 'offers'=>['offers'], 'tenders'=>['tenders','tenders.documents','tenders.approval','tenders.submission','tenders.result','tenders.submission.correction','tenders.result.correction','tenders.archive','tenders.public_link'], 'revenue'=>[TenantRevenueAccess::AREA], 'leads'=>['leads']];
 
     public function __construct(private readonly PDO $pdo) {}
 
@@ -69,6 +70,12 @@ final class TenantAreaReleases
             $blockers=$release?$entry['missing']:$entry['block_blockers'];
             if($blockers)throw new DomainException(($release?'Freischalten nicht möglich: ':'Sperren nicht möglich: ').implode('; ',$blockers).'.');
             $before=['released'=>$entry['released']];
+            $after=['released'=>$release];
+            // Nutzerentscheidung W9 (26.11.2026): Beim Freischalten der Angebote des Bestandsmandanten werden dessen
+            // Mandantenzähler in derselben Transaktion auf den höheren Wert des bisherigen Zählers gesetzt.
+            if($target==='offers' && $release && !empty($state['workspace']['legacy_owner'])){[$before['numbers'],$after['numbers']]=TenantLegacyNumberAlignment::align($this->pdo,$tenant);
+                // W10: Portal-Links, die nach Migration 563 im bisherigen Weg entstanden sind, in derselben Transaktion binden.
+                $after['portal_links_bound']=TenantLegacyPublicLinkBinding::bind($this->pdo,$tenant);}
             if($target==='workspace') {
                 $this->pdo->prepare('UPDATE app_tenants SET access_enabled=?,revision=revision+1 WHERE id=?')->execute([(int)$release,$tenant]);
                 $this->pdo->prepare('INSERT INTO tenant_workspace_releases(tenant_id,is_ready) VALUES(?,?) ON DUPLICATE KEY UPDATE is_ready=VALUES(is_ready)')->execute([$tenant,(int)$release]);
@@ -79,18 +86,21 @@ final class TenantAreaReleases
                 $scopes=self::AREA_SCOPES[$target];
                 // Revenue scope (migration 524 / base setup); created disabled if a tenant was added without it.
                 if($target==='revenue')$this->pdo->prepare('INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,?,0)')->execute([$tenant,TenantRevenueAccess::AREA]);
+                // Lead scope (migration 545 / base setup); created disabled if a tenant was added without it.
+                if($target==='leads')$this->pdo->prepare("INSERT IGNORE INTO tenant_permission_scopes(tenant_id,scope_code,is_enabled) VALUES(?,'leads',0)")->execute([$tenant]);
                 $this->pdo->prepare('UPDATE tenant_permission_scopes SET is_enabled=? WHERE tenant_id=? AND scope_code IN ('.implode(',',array_fill(0,count($scopes),'?')).')')
                     ->execute([(int)$release,$tenant,...$scopes]);
                 if(in_array($target,['customers','offers'],true))$this->pdo->prepare('UPDATE tenant_action_policies SET is_enabled=? WHERE tenant_id=? AND scope_code=?')->execute([(int)$release,$tenant,$target]);
             }
             $this->pdo->prepare('INSERT INTO tenant_area_release_audit(tenant_id,area,actor_id,action,reason,before_json,after_json) VALUES(?,?,?,?,?,?,?)')
-                ->execute([$tenant,$target,$actor,$release?'release':'block',$reason,json_encode($before,JSON_THROW_ON_ERROR),json_encode(['released'=>$release],JSON_THROW_ON_ERROR)]);
+                ->execute([$tenant,$target,$actor,$release?'release':'block',$reason,json_encode($before,JSON_THROW_ON_ERROR),json_encode($after,JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();
         } catch(Throwable $e) {
             if($this->pdo->inTransaction())$this->pdo->rollBack();
             throw $e;
         }
     }
+
 
     /**
      * B-II-a (user decision B9): copies the legacy owner's customer tenant values into its relation rows.
@@ -162,6 +172,8 @@ final class TenantAreaReleases
                 $checks[]=['Rollen mit Angebotsrechten',$facts['role_levels']['offers']>0];
             } elseif($area==='revenue') {
                 $checks[]=['Rollen mit Umsatzrechten',$facts['role_levels']['revenue']>0];
+            } elseif($area==='leads') {
+                $checks[]=['Rollen mit Lead-Rechten',$facts['role_levels']['leads']>0];
             } else {
                 $checks[]=['Ausschreibungsbereiche angelegt ('.$facts['tender_scopes'].' von '.count(TenantTenderPermissionCatalog::LABELS).')',$facts['tender_scopes']===count(TenantTenderPermissionCatalog::LABELS)];
                 $checks[]=['Rollen mit Ausschreibungsrechten',$facts['role_levels']['tenders']>0];
@@ -188,8 +200,8 @@ final class TenantAreaReleases
     {
         $s=$this->pdo->prepare("SELECT COUNT(*) FROM user_tenant_memberships m JOIN users u ON u.id=m.user_id WHERE m.tenant_id=? AND m.status='active' AND u.status='active'");
         $s->execute([$tenant]);$members=(int)$s->fetchColumn();
-        $s=$this->pdo->prepare("SELECT SUBSTRING_INDEX(scope_code,'.',1) area,MAX(access_level) level FROM tenant_role_permissions WHERE tenant_id=? AND scope_code IN ('customers','offers','tenders','revenue') GROUP BY area");
-        $s->execute([$tenant]);$levels=['customers'=>0,'offers'=>0,'tenders'=>0,'revenue'=>0];
+        $s=$this->pdo->prepare("SELECT SUBSTRING_INDEX(scope_code,'.',1) area,MAX(access_level) level FROM tenant_role_permissions WHERE tenant_id=? AND scope_code IN ('customers','offers','tenders','revenue','leads') GROUP BY area");
+        $s->execute([$tenant]);$levels=['customers'=>0,'offers'=>0,'tenders'=>0,'revenue'=>0,'leads'=>0];
         foreach($s->fetchAll(PDO::FETCH_ASSOC) as $r)$levels[$r['area']]=(int)$r['level'];
         $s=$this->pdo->prepare("SELECT COUNT(*) FROM tenant_permission_scopes WHERE tenant_id=? AND (scope_code='tenders' OR scope_code LIKE 'tenders.%')");
         $s->execute([$tenant]);$tenderScopes=(int)$s->fetchColumn();

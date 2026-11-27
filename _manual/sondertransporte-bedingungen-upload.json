@@ -1,0 +1,30 @@
+{
+  "topic": "sondertransporte-bedingungen",
+  "date": "2026-11-26",
+  "request": "Eigene ergänzende Offert- und Übernahmebedingungen für Projekt- u. Sondertransporte aus dem Word-Angebot Pontons, zusätzlich zu terms.conditions",
+  "decisions": "Alle Mandanten; nur Ergänzungen (Word-Punkte 8, 21, 24 entfallen); Ladungssicherung beim Auftraggeber nur, sofern nicht als inkludierte Leistung angeführt; offensichtliche Schreibfehler korrigiert – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; globaler Baustein",
+  "status": "provided (Projektordner); lokal geprüft; Produktivdatensatz bereits vorhanden und feldgleich (id 69, Herkunft ungeklärt); Migrationsdatei nicht hochgeladen",
+  "migration": "_database/migrations/563_offer_special_transport_terms_block.sql (wiederholbar; in Produktion bereits wirksam, Ausführung ändert nichts)",
+  "order": [
+    "Migrationsdatei hochladen (Ablage für Register/Repository-Gleichstand)",
+    "Keine Ausführung nötig: Baustein id 69 ist online bereits feldgleich vorhanden. Falls dennoch ausgeführt, nur diese Datei einzeln, nicht tools/migrate.php migrate",
+    "Abnahme: Angebot mit Leistungsgruppe „Projekt- u. Sondertransporte“ → Baustein „Ergänzende Offert- und Übernahmebedingungen für Projekt- u. Sondertransporte“ hinzufügen → PDF prüfen (25 nummerierte Punkte, Blocksatz)"
+  ],
+  "backup": "nicht erforderlich: additiv, keine bestehenden Daten oder Dateien verändert",
+  "tests": [
+    "tests/offer_special_transport_terms_migration_mariadb_test.php: grün (isolierte MariaDB, Wiederholung)",
+    "tests/special_transport_offer_test.php: grün",
+    "Feldvergleich Produktion id 69 gegen Migrationsergebnis: 26 Felder, keine Abweichung"
+  ],
+  "not_tested": [
+    "php tools/migrate.php migrate --dry-run (lokale .env = Produktion, Register unvollständig)",
+    "echter Angebots-PDF-Lauf und Bausteinauswahl in der laufenden Anwendung"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/563_offer_special_transport_terms_block.sql",
+      "sha256": "3a244857fa7c5db0453dea5b5287d0b152fd2dae68a5d5fd6e7c3410abe53250"
+    }
+  ]
+}

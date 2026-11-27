@@ -14,16 +14,32 @@ $data=array_replace(array_fill_keys(ShippingnetAddressCsv::HEADERS,''),['ID'=>'A
 $record=['line'=>15,'data'=>$data,'raw'=>'','error'=>''];
 $calculate=static fn(array $snapshot,array $replace=[])=>ShippingnetAddressMatcher::calculate([array_replace($record,['data'=>array_replace($data,$replace)])],$snapshot,$config);
 $result=$calculate($state);$row=$result['rows'][0];
-mailSame('matched',$row['status'],'Exact UID/name/full address automatically assigned');mailSame('auto_assign',$row['action'],'First assignment only links');mailSame(1,$row['customer_id'],'Existing customer chosen');mailSame(null,$row['customer_address_id'],'Main address chosen');
-mailCheck(str_contains($row['message'],'identische UID'),'Reason shown in preview');
+mailSame('matched',$row['status'],'Same UID and full address automatically assigned');mailSame('auto_assign',$row['action'],'First assignment only links');mailSame(1,$row['customer_id'],'Existing customer chosen');mailSame(null,$row['customer_address_id'],'Main address chosen');
+mailCheck(str_contains($row['message'],'gleiche UID'),'Reason shown in preview');
 mailSame('auto_assign',$calculate($state,['AddressName1'=>' BEISPIEL   ANLAGENBAU GMBH ','AddressCity'=>'AMSTETTEN','AddressLine1'=>'MUSTERPLATZ 1'])['rows'][0]['action'],'Case and whitespace ignored');
 $legal=$state;$legal['customers'][0]['legal_name']=$company['name'];$legal['customers'][0]['name']='Interner Kurzname';
 mailSame('auto_assign',$calculate($legal)['rows'][0]['action'],'Legal name matches independently of internal display name');
 $legal['customers'][0]['external_customer_id']='12028';mailSame('sync',$calculate($legal)['rows'][0]['action'],'Display name does not block matching legal name');
 $formatted=$state;$formatted['customers'][0]['uid_number']='at u12345678';mailSame('auto_assign',$calculate($formatted)['rows'][0]['action'],'UID canonical form compared');
-foreach ([['_uid',''],['AddressLine1',''],['AddressPostalCode',''],['AddressCity',''],['AddressName1','Andere GmbH'],['AddressLine1','Musterplatz 2']] as [$field,$value]) mailCheck($calculate($state,[$field=>$value])['rows'][0]['action']!=='auto_assign','Incomplete or different '.$field.' cannot auto-assign');
-mailCheck($calculate($state,['AddressLine1'=>'Musterplatz-1'])['rows'][0]['action']!=='auto_assign','Punctuation is not guessed away');
-$otherUid=$state;$otherUid['customers'][0]['uid_number']='ATU87654321';mailCheck($calculate($otherUid)['rows'][0]['action']!=='auto_assign','Different UID blocks identity match');
+mailCheck($calculate($state,['_uid'=>''])['rows'][0]['action']==='','Without UID no automatic assignment');
+foreach (['AddressLine1','AddressPostalCode'] as $field) {$r=$calculate($state,[$field=>''])['rows'][0];mailSame(['manual',''],[$r['status'],$r['action']],'Incomplete '.$field.' with same UID needs manual decision');}
+mailSame('auto_assign',$calculate($state,['AddressCity'=>'Amstetten bei Linz'])['rows'][0]['action'],'City spelling is not compared: street, PLZ and country decide (20.11.2026)');
+mailSame('auto_branch',$calculate($state,['AddressPostalCode'=>'3301'])['rows'][0]['action'],'Different PLZ is a different address');
+mailSame('auto_assign',$calculate($state,['AddressName1'=>'Andere Schreibweise GmbH'])['rows'][0]['action'],'Same UID: company name does not block assignment (user decision 20.11.2026)');
+$newBranch=$calculate($state,['AddressLine1'=>'Musterplatz 2'])['rows'][0];
+mailSame(['matched','auto_branch',1,null],[$newBranch['status'],$newBranch['action'],$newBranch['customer_id'],$newBranch['customer_address_id']],'Same UID with new address becomes new branch automatically');
+mailCheck(str_contains($newBranch['message'],'als Niederlassung angelegt'),'New branch reason shown');
+mailSame('auto_branch',$calculate($state,['AddressLine1'=>'Musterplatz-1'])['rows'][0]['action'],'Punctuation is not guessed away: different street is a new branch');
+$otherUid=$state;$otherUid['customers'][0]['uid_number']='ATU87654321';$otherRow=$calculate($otherUid)['rows'][0];
+mailCheck($otherRow['action']==='' && $otherRow['suggestions']===[],'Different UID is a different company: no assignment and no suggestion');
+$noUid=$state;$noUid['customers'][0]['uid_number']=null;mailSame('branch',$calculate($noUid)['rows'][0]['status'],'Name similarity still suggests where WeConnect has no UID');
+$mapped=$otherUid;$mapped['mappings'][]=['id'=>7,'customer_id'=>1,'customer_address_id'=>null,'source_customer_number'=>'12028'];$mappedRow=$calculate($mapped)['rows'][0];
+mailSame(['error',''],[$mappedRow['status'],$mappedRow['action']],'Existing mapping with different UID is reported and not updated');
+mailCheck(str_contains($mappedRow['message'],'UID weicht ab'),'UID conflict explained');
+$legacyOther=$otherUid;$legacyOther['customers'][0]['external_customer_id']='12028';mailSame('error',$calculate($legacyOther)['rows'][0]['status'],'Legacy number with different UID is reported');
+$holz=['customers'=>[['id'=>16678,'name'=>'Hauser Maschinenbau GmbH','street'=>'Anton Regner Straße 67','zip'=>'8720','city'=>'Knittelfeld','country_code'=>'AT','uid_number'=>'ATU68428999','external_customer_id'=>null]],'addresses'=>[],'mappings'=>[]];
+$holzRow=ShippingnetAddressMatcher::calculate([array_replace($record,['data'=>array_replace($data,['BusinessPartnerNumber'=>'14029','AddressName1'=>'HOLZ-HER Maschinenbau GmbH','AddressLine1'=>'Grazer Vorstadt 110','AddressPostalCode'=>'8570','AddressCity'=>'Voitsberg','_uid'=>'ATU65565113'])])],$holz,$config)['rows'][0];
+mailSame(['manual',[]],[$holzRow['status'],$holzRow['suggestions']],'Reported case HOLZ-HER is no longer suggested for Hauser Maschinenbau');
 $duplicate=$state;$duplicate['customers'][]=array_replace($company,['id'=>2]);mailSame('manual',$calculate($duplicate)['rows'][0]['status'],'Duplicate company identity is ambiguous');
 $branch=['id'=>8,'customer_id'=>1,'name'=>$company['name'],'street'=>'Lagerstraße 5','zip'=>'8010','city'=>'Graz','country_code'=>'AT'];
 $withBranch=$state;$withBranch['addresses'][]=$branch;$withBranch['customers'][0]['external_customer_id']='MAIN-NUMBER';
@@ -32,15 +48,21 @@ mailSame('auto_assign',$branchRow['action'],'Existing branch uses parent UID and
 $sameAddress=$state;$sameAddress['addresses'][]=array_replace($branch,array_intersect_key($company,array_flip(['name','street','zip','city','country_code'])));
 mailSame('manual',$calculate($sameAddress)['rows'][0]['status'],'Identical main and additional address are ambiguous');
 $conflict=$state;$conflict['mappings'][]=['id'=>7,'customer_id'=>1,'customer_address_id'=>null,'source_customer_number'=>'OTHER'];
-mailSame('manual',$calculate($conflict)['rows'][0]['status'],'Different existing target number is not overwritten');
-$conflict=$state;$conflict['customers'][0]['external_customer_id']='OTHER';mailSame('manual',$calculate($conflict)['rows'][0]['status'],'Legacy main number conflict also blocks assignment');
+$sharedRow=$calculate($conflict)['rows'][0];
+mailSame(['matched','auto_assign',null,true],[$sharedRow['status'],$sharedRow['action'],$sharedRow['mapping_id'],$sharedRow['link_only'] ?? false],'Further number of same company at linked address is added as link only (20.11.2026)');
+mailCheck(str_contains($sharedRow['message'],'nur Verknüpfung'),'Link-only reason shown');
+$conflict=$state;$conflict['customers'][0]['external_customer_id']='OTHER';$legacyShared=$calculate($conflict)['rows'][0];
+mailSame(['auto_assign',true],[$legacyShared['action'],$legacyShared['link_only'] ?? false],'Legacy main number of same company: link only');
 $blankMapping=$state;$blankMapping['mappings'][]=['id'=>7,'customer_id'=>1,'customer_address_id'=>null,'source_customer_number'=>''];
 mailSame(7,$calculate($blankMapping)['rows'][0]['mapping_id'],'Single mapping without number reused');
 $blankMapping['mappings'][]=['id'=>8,'customer_id'=>1,'customer_address_id'=>null,'source_customer_number'=>''];mailSame('manual',$calculate($blankMapping)['rows'][0]['status'],'Multiple blank mappings are not chosen arbitrarily');
 $exact=$state;$exact['customers'][0]['external_customer_id']='12028';mailSame('sync',$calculate($exact)['rows'][0]['action'],'Existing number-based behavior keeps priority');
 $second=array_replace($record,['line'=>16,'data'=>array_replace($data,['ID'=>'ADDR-16','BusinessPartnerNumber'=>'OTHER'])]);
-$double=ShippingnetAddressMatcher::calculate([$record,$second],$state,$config);mailSame(['error','error'],array_column($double['rows'],'status'),'Two incoming numbers cannot claim the same address');
-mailSame(['',''],array_column($double['rows'],'action'),'Neither conflicting assignment is persisted');
+$double=ShippingnetAddressMatcher::calculate([$record,$second],$state,$config);mailSame(['matched','matched'],array_column($double['rows'],'status'),'Two numbers with the same UID on one address are both linked (Legero case)');
+mailSame(['auto_assign','auto_assign'],array_column($double['rows'],'action'),'Both numbers assigned');mailSame([true,true],array_column($double['rows'],'link_only'),'Both only linked, no data taken over');
+$legacyState=$state;$legacyState['customers'][0]['external_customer_id']='OTHER';
+$noUid=ShippingnetAddressMatcher::calculate([$record,array_replace($second,['data'=>array_replace($second['data'],['_uid'=>''])])],$legacyState,$config);
+mailSame(['error','error'],array_column($noUid['rows'],'status'),'Shared address without matching UID on every row stays a conflict');
 $duplicateNumber=ShippingnetAddressMatcher::calculate([$record,array_replace($record,['line'=>16])],$state,$config);mailSame(['error','error'],array_column($duplicateNumber['rows'],'status'),'Duplicate CSV numbers remain errors');
 mailThrows(fn()=>ShippingnetAddressMatcher::calculate([$record],$state,$config,[15=>['action'=>'new_customer']]),'Vorgemerkte Entscheidung entfernen');
 
@@ -48,8 +70,8 @@ $root=sys_get_temp_dir().'/sn-identity-'.bin2hex(random_bytes(5));mkdir($root,07
 try {
     $pdo->prepare('UPDATE customers SET external_customer_id=NULL,name=?,street=?,zip=?,city=?,phone=?,email=? WHERE id=1')->execute([$company['name'],$company['street'],$company['zip'],$company['city'],'KEEP PHONE','keep@example.test']);
     $write=static function(string $name,array $source)use($root):void {
-        $f=fopen($root.'/'.$name,'wb');$headers=[...ShippingnetAddressCsv::HEADERS,'VATID'];fputcsv($f,$headers,';','"','');
-        fputcsv($f,array_map(static fn($key)=>$key==='VATID'?$source['_uid']:($source[$key] ?? ''),$headers),';','"','');fclose($f);touch($root.'/'.$name,time()-120);
+        $f=fopen($root.'/'.$name,'wb');$headers=[...ShippingnetAddressCsv::HEADERS,'VATID','HasSalesVolumeSince2022'];fputcsv($f,$headers,';','"','');
+        foreach (array_is_list($source) ? $source : [$source] as $one) fputcsv($f,array_map(static fn($key)=>$key==='HasSalesVolumeSince2022'?'true':($key==='VATID'?$one['_uid']:($one[$key] ?? '')),$headers),';','"','');fclose($f);touch($root.'/'.$name,time()-120);
     };
     $write('identity.csv',$data);$service=new ShippingnetAddressImportService($pdo,$root);
     $before=$pdo->query('SELECT * FROM customers')->fetchAll();$mappingCount=(int)$pdo->query('SELECT COUNT(*) FROM customer_external_ids')->fetchColumn();
@@ -67,6 +89,22 @@ try {
     $write('branch.csv',array_replace($data,['ID'=>'BRANCH','BusinessPartnerNumber'=>'BRANCH','AddressLine1'=>$branch['street'],'AddressPostalCode'=>$branch['zip'],'AddressCity'=>$branch['city']]));
     $branchRun=$service->run('branch.csv',7);mailSame(8,$branchRun['rows'][0]['customer_address_id'],'Existing branch linked on real run');
     mailSame(1,(int)$pdo->query('SELECT COUNT(*) FROM customer_addresses')->fetchColumn(),'Branch assignment does not duplicate address');
+    $write('new-branch.csv',array_replace($data,['ID'=>'NEWBR','BusinessPartnerNumber'=>'NEWBR','AddressName1'=>'Beispiel Werk Linz','AddressLine1'=>'Hafenstraße 9','AddressPostalCode'=>'4020','AddressCity'=>'Linz']));
+    $customerBefore=$pdo->query('SELECT * FROM customers WHERE id=1')->fetch();
+    $newRun=$service->run('new-branch.csv',7);mailSame('auto_branch',$newRun['rows'][0]['action'],'Real run keeps automatic branch action');
+    $created=$pdo->query("SELECT a.customer_id,a.street,a.city,a.address_type,e.customer_address_id FROM customer_addresses a JOIN customer_external_ids e ON e.customer_address_id=a.id WHERE e.source_customer_number='NEWBR'")->fetch();
+    mailSame(['customer_id'=>1,'street'=>'Hafenstraße 9','city'=>'Linz','address_type'=>'branch'],array_intersect_key($created,array_flip(['customer_id','street','city','address_type'])),'Branch created with Shipping.net address and linked');
+    mailSame($customerBefore,$pdo->query('SELECT * FROM customers WHERE id=1')->fetch(),'Main company data unchanged by new branch');
+    mailCheck(str_contains($newRun['rows'][0]['message'],'Niederlassung angelegt'),'Persisted reason for new branch');
+    // Legero case: second Shipping.net number of the same company at the linked main address.
+    $customerBefore=$pdo->query('SELECT * FROM customers WHERE id=1')->fetch();
+    $write('second-number.csv',array_replace($data,['ID'=>'SECOND','BusinessPartnerNumber'=>'SECOND','AddressName1'=>'Kurzname','AddressName2'=>'Zusatz GmbH']));
+    $secondRun=$service->run('second-number.csv',7);mailSame([true],array_column($secondRun['rows'],'link_only'),'Second number linked only');
+    mailSame([1],array_map('intval',$pdo->query("SELECT customer_id FROM customer_external_ids WHERE source_customer_number='SECOND' AND customer_address_id IS NULL")->fetchAll(PDO::FETCH_COLUMN)),'Second number on main address');
+    $write('both-numbers.csv',[$data,array_replace($data,['ID'=>'SECOND','BusinessPartnerNumber'=>'SECOND','AddressName1'=>'Kurzname','AddressName2'=>'Zusatz GmbH'])]);
+    $bothRun=$service->run('both-numbers.csv',7);
+    mailSame(['sync','sync'],array_column($bothRun['rows'],'action'),'Both numbers keep syncing on later runs');mailSame([true,true],array_column($bothRun['rows'],'link_only'),'Later runs only link');
+    mailSame($customerBefore,$pdo->query('SELECT * FROM customers WHERE id=1')->fetch(),'Company data (incl. empty name addition) unchanged by shared numbers');
     echo "shippingnet address identity tests passed\n";
 } finally {
     foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $entry) {$entry->isDir()?rmdir($entry->getPathname()):unlink($entry->getPathname());}rmdir($root);

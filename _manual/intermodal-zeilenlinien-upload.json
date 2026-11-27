@@ -1,0 +1,26 @@
+{
+  "topic": "intermodal-zeilenlinien",
+  "date": "2026-11-26",
+  "request": "Mehrere Zeilen: dünne Linie zwischen den Zeilen",
+  "decisions": "Dünne helle Linie (0,15 mm, #e1e6ec) zwischen zwei Preiszeilen der PDF-Tabelle; nicht neben einer Zwischenzeile, nicht am Tabellenende, ADR-Folgezeile bleibt am Preis (Linie danach); als eigene Linienzeile, weil mPDF-simpleTables Zellrahmen ignoriert. Enthält den noch nicht hochgeladenen Zeilenabstand 6 px (Paket intermodal-zeilenabstand)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Renderer",
+  "status": "superseded: nicht hochgeladen, enthalten in intermodal-feste-seite",
+  "basis": "Server = Paket intermodal-trennlinie-abstand (lesend geholt 26.11.2026, erneut hochgeladen 15:01 UTC mit gleichem Inhalt)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: PDF „Tabelle“ mit mehreren Preisen – dünne Linien zwischen den Zeilen, kräftige Linie an Zwischenzeilen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-zeilenlinien/",
+  "tests": [
+    "intermodal_relation_extension_test.php (Linie zwischen Preisen, keine neben Trennlinie, nach ADR-Folgezeile): grün",
+    "tenant_offer_pdf_intermodal_test.php: grün",
+    "mPDF-Ausgabe mit und ohne ADR visuell geprüft"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "a496081b21075a0957bbb64f70ba00335a0ef3b309bed6d5bcc5ccbe8a3c91fe"
+    }
+  ]
+}

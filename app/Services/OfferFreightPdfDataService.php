@@ -200,7 +200,14 @@ final class OfferFreightPdfDataService
                     $blockData[$target] = $value;
                 }
             }
-            if (trim((string)($blockData['freight_matrix_basis_zone_model_name'] ?? '')) === '' && !empty($matrix['zone_model_id']) && is_callable('App\\Core\\DatabaseSchema::cachedTableExists') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
+            // Nutzerauftrag 23.11.2026: Zonenmodell-Name als Kopie an der angebotseigenen Matrix; zentrales Zonenmodell
+            // nur noch für Altbestand ohne Eigentum.
+            $ownedZoneInfo = \App\Services\FreightMatrixOwnership::zoneInfo($pdo, (int)($matrix['source_tariff_set_id'] ?? 0));
+            if ($ownedZoneInfo['owned']) {
+                if (trim((string)($blockData['freight_matrix_basis_zone_model_name'] ?? '')) === '' && $ownedZoneInfo['zone_model_name'] !== '') {
+                    $blockData['freight_matrix_basis_zone_model_name'] = $ownedZoneInfo['zone_model_name'];
+                }
+            } elseif (trim((string)($blockData['freight_matrix_basis_zone_model_name'] ?? '')) === '' && !empty($matrix['zone_model_id']) && is_callable('App\\Core\\DatabaseSchema::cachedTableExists') && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
                 $zm = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
                 $zm->execute([':id' => (int)$matrix['zone_model_id']]);
                 $zoneModelName = trim((string)($zm->fetchColumn() ?: ''));

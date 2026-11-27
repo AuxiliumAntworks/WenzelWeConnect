@@ -5,19 +5,34 @@ use PDO;
 final class TenantCustomerRevenue
 {
     public function __construct(private PDO $pdo){}
+
+    /**
+     * Tenant row condition for revenue on the customer page (alias rf, unique placeholders), or null when the area is
+     * not released or the actor lacks the tenant read right. Decision 19.11.2026: switch TENANT_REVENUE_READS and
+     * released area "revenue"; rows only of the tenant, with consistent address/external number of the same customer.
+     * Package B-II-b customer views, Teilpaket 6 (26.11.2026): shared by page() and the full customer revenue tab.
+     * @return ?array{where:string,params:array<string,int|string>}
+     */
+    public function scope(int $actor,int $tenant): ?array
+    {
+        if(!TenantRevenueAccess::releasedFor($this->pdo,$tenant))return null;
+        $permission=TenantScopeReadFilter::forUser($actor,$tenant,'revenue','tcr_');
+        $s=$this->pdo->prepare('SELECT '.$permission['where']);$s->execute($permission['params']);
+        if(!$s->fetchColumn())return null;
+        $where="(rf.tenant_id=:tcr_scope_tenant
+          AND ".TenantCustomerRelation::belongsToRow('rf')."
+          AND (rf.customer_address_id IS NULL OR EXISTS(SELECT 1 FROM customer_addresses ca_scope WHERE ca_scope.id=rf.customer_address_id AND ca_scope.customer_id=rf.customer_id))
+          AND (rf.customer_external_id IS NULL OR EXISTS(SELECT 1 FROM customer_external_ids cei_scope WHERE cei_scope.id=rf.customer_external_id AND cei_scope.customer_id=rf.customer_id AND cei_scope.source=rf.source))
+          AND ".$permission['where'].')';
+        return ['where'=>$where,'params'=>[':tcr_scope_tenant'=>$tenant]+$permission['params']];
+    }
+
     public function page(int $actor,int $tenant,int $customer,mixed $requested=''):array
     {
-        // Decision 19.11.2026: tenant revenue only with switch TENANT_REVENUE_READS and released area "revenue".
-        if(!TenantRevenueAccess::releasedFor($this->pdo,$tenant))return ['ready'=>false,'years'=>[],'selection'=>'','count'=>0,'currencies'=>[],'sources'=>[]];
-        $permission=TenantScopeReadFilter::forUser($actor,$tenant,'revenue');
-        $s=$this->pdo->prepare('SELECT '.$permission['where']);$s->execute($permission['params']);
-        if(!$s->fetchColumn())return ['ready'=>false,'years'=>[],'selection'=>'','count'=>0,'currencies'=>[],'sources'=>[]];
-        $where="rf.tenant_id=:tenant AND rf.customer_id=:customer
-          AND ".TenantCustomerRelation::belongsToRow('rf')."
-          AND (rf.customer_address_id IS NULL OR EXISTS(SELECT 1 FROM customer_addresses ca WHERE ca.id=rf.customer_address_id AND ca.customer_id=rf.customer_id))
-          AND (rf.customer_external_id IS NULL OR EXISTS(SELECT 1 FROM customer_external_ids cei WHERE cei.id=rf.customer_external_id AND cei.customer_id=rf.customer_id AND cei.source=rf.source))
-          AND ".$permission['where'];
-        $params=[':tenant'=>$tenant,':customer'=>$customer]+$permission['params'];
+        $scope=$this->scope($actor,$tenant);
+        if($scope===null)return ['ready'=>false,'years'=>[],'selection'=>'','count'=>0,'currencies'=>[],'sources'=>[]];
+        $where='rf.customer_id=:customer AND '.$scope['where'];
+        $params=[':customer'=>$customer]+$scope['params'];
         $s=$this->pdo->prepare('SELECT DISTINCT YEAR(rf.period_month) AS year FROM revenue_facts rf WHERE '.$where.' AND YEAR(rf.period_month) BETWEEN 2000 AND 2100 ORDER BY year DESC');
         $s->execute($params);$years=array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));
         $current=(int)(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Vienna')))->format('Y');

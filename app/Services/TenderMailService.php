@@ -44,6 +44,13 @@ final class TenderMailService
             '{kunde}'=>(string)($data['customer_name'] ?? ''),
             '{frist}'=>$deadline,
         ];
+        // {mandant.name}: Firmenname der Mandantenzentrale (Altweg = Wenzel bzw. tenant_id der Ausschreibung); nur bei Verwendung gelesen (25.11.2026).
+        if(preg_match('/\{\{?(?:mandant|wenzel)[._]name\}\}?/',$template)===1){
+            $name='';
+            try{$name=(string)(\App\Services\MailCompanyVariableService::values(\App\Core\Database::optionalPdo(),['tenant_id'=>(int)($data['tenant_id']??0)])['{company.name}']??'');}
+            catch(\Throwable $error){error_log('Tender request tenant name failed: '.$error->getMessage());}
+            foreach(['{mandant.name}','{{mandant.name}}','{mandant_name}','{{mandant_name}}','{wenzel.name}','{wenzel_name}'] as $token)$variables[$token]=$name;
+        }
         $editorData=json_decode($template, true);
         if(is_array($editorData) && isset($editorData['blocks']) && is_array($editorData['blocks'])){
             $editorVariables=[];

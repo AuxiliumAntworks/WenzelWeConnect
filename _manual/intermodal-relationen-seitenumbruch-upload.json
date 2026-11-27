@@ -1,0 +1,22 @@
+{
+  "topic": "intermodal-relationen-seitenumbruch",
+  "date": "2026-11-25",
+  "request": "„Mögliche Relationen“ im Baustein „Intermodale Zustellung“: Seitenumbruchoptionen einbauen",
+  "decisions": "Gleiche 4 Optionen wie je Relation (Kein Umbruch / Vor / Nach / Vor und nach „Mögliche Relationen“), Auswahl in der Section „Mögliche Relationen“ unter dem Haken; alle Mandanten und PDF-Vorlagen; Standard und Bestand „Kein Umbruch“ (Nutzerantworten 25.11.2026). Umbruch nur, wenn der Abschnitt ausgegeben wird; kein doppelter Umbruch nach „Nach der Relation“; Textfassung ohne Umbruch.",
+  "tenant_scope": "Alle Mandanten, alle PDF-Vorlagen (gemeinsamer Code)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine (Wert im data_json des Bausteins; offen: Migration 541 online noch nicht ausgeführt)",
+  "order": ["Alle drei Dateien hochladen", "Baustein öffnen, Seitenumbruch wählen, speichern"],
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-relationen-seitenumbruch/ (server/ = Serverstand per Hash; SHA256SUMS.txt; HERKUNFT-UND-RUECKSICHERUNG.md)",
+  "tests": [
+    "intermodal_catalog_relations_pdf_test.php: grün (alle 4 Optionen, Standard/Bestand, ungültiger Wert, kein Doppelumbruch, Haken aus, Textfassung, Editor-Auswahl)",
+    "33 Intermodal-/Baustein-Tests: keine Abweichung (monolith_growth_guard im Ausgangsstand rot)",
+    "Lokale Webinstanz: „Vor“ gewählt, gespeichert, nach Neuladen erhalten; Desktop 1440 und Mobil 390 ohne Überlauf; echtes PDF: Abschnitt beginnt oben auf neuer Seite"
+  ],
+  "upload_files": [
+    {"path": "app/Views/IntermodalRelationPdfRenderer.php", "sha256": "edb0d25a30a0db10d423315c43265dc4f9285c6326f4f1201fee9150e701b15a"},
+    {"path": "app/Services/IntermodalQuickEntryService.php", "sha256": "0db85c8e05f80071d4e3236d984650a877029708d2b57030457089a3c3688d39"},
+    {"path": "app/Views/intermodal/form.php", "sha256": "21414b5d9cf6c82a55b831e0909eb65fe6fd58e907d68af1442ae5a834c76e35"}
+  ],
+  "not_uploaded": ["tests/intermodal_catalog_relations_pdf_test.php", "_manual/intermodal-relationen-seitenumbruch-upload.json", "_manual/CHANGELOG.md", "_manual/nachweise/intermodal-relationen-seitenumbruch-20261125/"]
+}

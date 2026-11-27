@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf Systemadressen</title>
+<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css">
+<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">
+<link rel="stylesheet" href="/assets/admin/admin-pro.css">
+<link rel="stylesheet" href="/assets/design-system/wc-design-system.css">
+<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>
+<style>td[data-label="Status"] .wc-badge{white-space:nowrap}</style></head>
+<body class="wc-design-system">
+<div class="uk-container uk-container-large uk-margin-top uk-margin-large-bottom">
+
+<div class="uk-alert-primary" uk-alert><strong>Entwurf Paket 3 – Reiter „Adressen“</strong> · Beispieldaten erfunden · bestehende Tabelle unverändert, neu: Hinweise oben und Block „Systemadressen“ unten</div>
+
+<!-- ===== Reiter Adressen ===== -->
+<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel">
+  <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px">
+    <div><h3 class="uk-margin-remove">Adressen</h3><a class="wc-button wc-button--secondary wc-button--small" href="#">Adresskarten</a><div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Kundennummern.</div></div>
+    <a class="uk-button uk-button-small w-primary" href="#"><span uk-icon="plus"></span> Adresse anlegen</a>
+  </div>
+
+  <!-- NEU: Hinweise (dauerhafter Hinweis als Alert im Inhalt) -->
+  <div class="uk-alert-warning uk-margin-top" uk-alert>
+    <div><strong><span uk-icon="warning"></span> Hauptadresse weicht von Translogica ab</strong> · Wenzel, TL-Nr. 210594</div>
+    <div class="uk-grid-small uk-child-width-1-2@m uk-margin-small-top" uk-grid>
+      <div><div class="w-small w-muted">WeConnect-Hauptadresse</div>Hauptplatz 1<br>4020 Linz · Österreich</div>
+      <div><div class="w-small w-muted">Translogica</div>Industriestraße 5<br>4020 Linz · Österreich</div>
+    </div>
+    <div class="w-small uk-margin-small-top">Korrektur in Translogica (keine Übernahme in WeConnect).</div>
+  </div>
+  <div class="uk-alert-warning uk-margin-small-top" uk-alert>
+    <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px">
+      <div><strong><span uk-icon="warning"></span> Hauptadresse weicht von VIES ab</strong> · UID ATU12345678, geprüft 21.11.2026<div class="uk-margin-small-top">VIES: Industriestraße 5, 4020 Linz</div></div>
+      <a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="check"></span> VIES-Adresse übernehmen</a>
+    </div>
+  </div>
+
+  <!-- bestehende Tabelle (unverändert) -->
+  <div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>
+    <tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">Muster Logistik GmbH</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>Hauptplatz 1<br>4020 Linz<div class="w-small w-muted">Österreich · Oberösterreich</div></td><td><code>13428</code></td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="#"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>
+    <tr><td><strong>Lager Wels</strong><div class="w-small w-muted">Muster Logistik GmbH – Lager Wels</div></td><td><span class="uk-label w-badge-inactive">Niederlassung</span></td><td>Logistikpark 12, 4600 Wels<div class="w-small w-muted">Österreich · Oberösterreich</div></td><td>—</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="#"><span uk-icon="pencil"></span> Bearbeiten</a> <button class="uk-button uk-button-danger uk-button-small" type="button"><span uk-icon="trash"></span></button></div></td></tr>
+  </tbody></table></div>
+
+  <!-- NEU: Systemadressen -->
+  <div class="wc-table-heading uk-margin-medium-top">
+    <div>
+      <h3 class="wc-table-heading__title">Systemadressen</h3>
+      <div class="w-small w-muted">Aus Translogica · zuletzt aktualisiert 21.11.2026, 11:54</div>
+    </div>
+    <div class="uk-flex uk-flex-wrap" style="gap:8px">
+      <span class="wc-badge wc-badge--neutral"><span>5 Adressen</span></span>
+      <span class="wc-badge wc-badge--success"><span>1 übernommen</span></span>
+      <span class="wc-badge wc-badge--warning"><span>2 mit Hinweis</span></span>
+    </div>
+  </div>
+  <div class="wc-table-wrap">
+  <table class="wc-table wc-table--responsive wc-table--auto">
+    <thead><tr><th scope="col">Quelle</th><th scope="col">Adresse</th><th scope="col">Rolle</th><th scope="col" class="uk-text-right">Umsatz seit 2022</th><th scope="col">Status</th><th scope="col" class="uk-text-right">Aktion</th></tr></thead>
+    <tbody>
+      <tr>
+        <td data-label="Quelle"><span class="wc-badge wc-badge--info"><span>Translogica</span></span><div class="w-small w-muted">Wenzel</div><code>210594</code></td>
+        <td data-label="Adresse"><strong>Muster Logistik GmbH</strong><br>Industriestraße 5<br>4020 Linz<div class="w-small w-muted">Österreich</div></td>
+        <td data-label="Rolle"><span class="uk-label w-badge-inactive">Hauptadresse</span> <span class="uk-label w-badge-inactive">Rechnungsadresse</span></td>
+        <td data-label="Umsatz seit 2022" class="uk-text-right"><strong>412.380 €</strong><div class="w-small w-muted">212 Aufträge</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--warning"><span uk-icon="icon: warning; ratio: .75"></span><span>Weicht ab</span></span><div class="w-small w-muted">von der Hauptadresse</div></td>
+        <td data-label="Aktion" class="uk-text-right"><div class="w-table-actions"><a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="link"></span> Zuordnen</a></div></td>
+      </tr>
+      <tr>
+        <td data-label="Quelle"><span class="wc-badge wc-badge--info"><span>Translogica</span></span><div class="w-small w-muted">Wenzel</div><code>210594</code></td>
+        <td data-label="Adresse"><strong>Muster Logistik GmbH – Lager Wels</strong><br>Logistikpark 12<br>4600 Wels<div class="w-small w-muted">Österreich</div></td>
+        <td data-label="Rolle"><span class="uk-label w-badge-inactive">Niederlassung</span></td>
+        <td data-label="Umsatz seit 2022" class="uk-text-right"><strong>88.140 €</strong><div class="w-small w-muted">61 Aufträge</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--success"><span uk-icon="icon: check; ratio: .75"></span><span>Übernommen</span></span><div class="w-small"><a href="#">Niederlassung „Lager Wels“</a></div></td>
+        <td data-label="Aktion" class="uk-text-right">—</td>
+      </tr>
+      <tr>
+        <td data-label="Quelle"><span class="wc-badge wc-badge--info"><span>Translogica</span></span><div class="w-small w-muted">WeCombi</div><code>210594</code></td>
+        <td data-label="Adresse"><strong>Muster Logistik GmbH</strong><br>Hafenstraße 47<br>4020 Linz<div class="w-small w-muted">Österreich</div></td>
+        <td data-label="Rolle"><span class="uk-label w-badge-inactive">Auftraggeber</span></td>
+        <td data-label="Umsatz seit 2022" class="uk-text-right"><strong>36.910 €</strong><div class="w-small w-muted">44 Aufträge</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--warning"><span uk-icon="icon: refresh; ratio: .75"></span><span>Geändert</span></span><div class="w-small w-muted">in Translogica, Straße bisher „Hafenstr. 45“</div></td>
+        <td data-label="Aktion" class="uk-text-right"><div class="w-table-actions"><a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="plus"></span> Übernehmen</a> <a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="link"></span> Zuordnen</a></div></td>
+      </tr>
+      <tr>
+        <td data-label="Quelle"><span class="wc-badge wc-badge--info"><span>Translogica</span></span><div class="w-small w-muted">Global Mind</div><code>254880</code></td>
+        <td data-label="Adresse"><strong>Muster Logistik GmbH Zweigniederlassung Graz-Liebenau und Umgebung</strong><br>Puchstraße 172<br>8055 Graz<div class="w-small w-muted">Österreich</div></td>
+        <td data-label="Rolle"><span class="uk-label w-badge-inactive">Niederlassung</span></td>
+        <td data-label="Umsatz seit 2022" class="uk-text-right"><strong>9.200 €</strong><div class="w-small w-muted">7 Aufträge</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--neutral"><span>Nicht übernommen</span></span></td>
+        <td data-label="Aktion" class="uk-text-right"><div class="w-table-actions"><a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="plus"></span> Übernehmen</a> <a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="link"></span> Zuordnen</a></div></td>
+      </tr>
+      <tr>
+        <td data-label="Quelle"><span class="wc-badge wc-badge--info"><span>Translogica</span></span><div class="w-small w-muted">Wenzel</div><code>210594</code></td>
+        <td data-label="Adresse"><strong>Muster Logistik GmbH</strong><br>Alte Gasse 3<br>4030 Linz<div class="w-small w-muted">Österreich</div></td>
+        <td data-label="Rolle"><span class="uk-label w-badge-inactive">Niederlassung</span></td>
+        <td data-label="Umsatz seit 2022" class="uk-text-right">—</td>
+        <td data-label="Status"><span class="wc-badge wc-badge--neutral"><span uk-icon="icon: close; ratio: .75"></span><span>Entfernt</span></span><div class="w-small w-muted">in Translogica seit 18.11.2026</div></td>
+        <td data-label="Aktion" class="uk-text-right">—</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="uk-alert-primary uk-margin-large-top" uk-alert><strong>Entwurf Paket 3 – Reiter „Ansprechpartner“</strong> · bestehende Tabelle unverändert, neu: Block „Systemansprechpartner“ unten</div>
+
+<!-- ===== Reiter Ansprechpartner ===== -->
+<div id="customer-tab-panel-contacts" class="uk-card uk-card-default uk-card-body w-card w-tab-panel">
+  <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Ansprechpartner</h3><div class="w-small w-muted">Alle dem Unternehmen zugeordneten Ansprechpartner und Kontaktkanäle.</div></div><a class="uk-button uk-button-small w-primary" href="#"><span uk-icon="plus"></span> Ansprechpartner anlegen</a></div>
+  <div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Name</th><th>Funktion</th><th>Kontakt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>
+    <tr><td><div class="w-contact-name-row"><strong>Maria Beispiel</strong></div><div class="w-small w-muted">Disposition</div></td><td>Leitung</td><td><a href="#"><span uk-icon="receiver; ratio: .75"></span> +43 732 000 00-10</a><br><a href="#"><span uk-icon="mail; ratio: .75"></span> m.beispiel@muster.example</a></td><td class="uk-text-right"><div class="w-table-actions"><a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="#" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil"></span></a> <button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="button" aria-label="Ansprechpartner löschen"><span uk-icon="trash"></span></button></div></td></tr>
+  </tbody></table></div>
+
+  <!-- NEU: Systemansprechpartner -->
+  <div class="wc-table-heading uk-margin-medium-top">
+    <div>
+      <h3 class="wc-table-heading__title">Systemansprechpartner</h3>
+      <div class="w-small w-muted">Aus Translogica · zuletzt aktualisiert 21.11.2026, 11:54</div>
+    </div>
+    <div class="uk-flex uk-flex-wrap" style="gap:8px">
+      <span class="wc-badge wc-badge--neutral"><span>3 Ansprechpartner</span></span>
+      <span class="wc-badge wc-badge--success"><span>1 übernommen</span></span>
+    </div>
+  </div>
+  <div class="wc-table-wrap">
+  <table class="wc-table wc-table--responsive wc-table--auto">
+    <thead><tr><th scope="col">Name</th><th scope="col">Kontakt</th><th scope="col">Systemadresse</th><th scope="col">Status</th><th scope="col" class="uk-text-right">Aktion</th></tr></thead>
+    <tbody>
+      <tr>
+        <td data-label="Name"><strong>Frau Maria Beispiel</strong><div class="uk-flex uk-flex-wrap uk-margin-small-top" style="gap:4px"><span class="uk-label w-badge-inactive">Hauptkontakt</span></div></td>
+        <td data-label="Kontakt">+43 732 000 00-10<br>m.beispiel@muster.example</td>
+        <td data-label="Systemadresse">Translogica · Wenzel · <code>210594</code><div class="w-small w-muted">Industriestraße 5, 4020 Linz</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--success"><span uk-icon="icon: check; ratio: .75"></span><span>Übernommen</span></span><div class="w-small"><a href="#">Maria Beispiel</a></div></td>
+        <td data-label="Aktion" class="uk-text-right">—</td>
+      </tr>
+      <tr>
+        <td data-label="Name"><strong>Herr Ing. Thomas Muster</strong><div class="uk-flex uk-flex-wrap uk-margin-small-top" style="gap:4px"><span class="uk-label w-badge-inactive">Rechnung</span> <span class="uk-label w-badge-inactive">Mahnung</span></div></td>
+        <td data-label="Kontakt">+43 732 000 00-22<br>buchhaltung@muster.example</td>
+        <td data-label="Systemadresse">Translogica · Wenzel · <code>210594</code><div class="w-small w-muted">Industriestraße 5, 4020 Linz</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--neutral"><span>Nicht übernommen</span></span></td>
+        <td data-label="Aktion" class="uk-text-right"><a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="plus"></span> Übernehmen</a></td>
+      </tr>
+      <tr>
+        <td data-label="Name"><strong>Sabine Lagerleiterin-Mustermann</strong></td>
+        <td data-label="Kontakt">+43 7242 000 00<br>—</td>
+        <td data-label="Systemadresse">Translogica · Wenzel · <code>210594</code><div class="w-small w-muted">Logistikpark 12, 4600 Wels</div></td>
+        <td data-label="Status"><span class="wc-badge wc-badge--warning"><span uk-icon="icon: refresh; ratio: .75"></span><span>Geändert</span></span><div class="w-small w-muted">in Translogica, Telefon bisher +43 7242 000 01</div></td>
+        <td data-label="Aktion" class="uk-text-right"><a class="wc-button wc-button--secondary wc-button--small" href="#"><span uk-icon="plus"></span> Übernehmen</a></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+</div>
+</body></html>

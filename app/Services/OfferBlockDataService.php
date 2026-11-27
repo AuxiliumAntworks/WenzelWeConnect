@@ -89,6 +89,11 @@ final class OfferBlockDataService
         } elseif ($editor === 'sea_freight') {
             $data['editor'] = 'sea_freight';
             $data['sea_freight'] = \App\Services\SeaFreightOfferService::effectiveData($data['sea_freight'] ?? $data);
+        } elseif ($editor === 'special_transport') {
+            // Bausteinvorlage: nur den Katalog führen (Pflege in der Bausteinbearbeitung).
+            $section = is_array($data['special_transport'] ?? null) ? $data['special_transport'] : [];
+            $data['editor'] = 'special_transport';
+            $data['special_transport'] = ['catalog' => \App\Services\SpecialTransportOfferService::catalog($section['catalog'] ?? null)];
         } elseif ($editor === 'freight_spot') {
             $data['editor'] = 'freight_spot';
             $data['spot_service_date_from'] = (string)($data['spot_service_date_from'] ?? '');
@@ -253,6 +258,8 @@ final class OfferBlockDataService
             'intermodal' => \App\Services\IntermodalOfferService::effectiveData($data['intermodal'] ?? $data),
             'ftl_price_list' => FtlPriceListService::normalize($data['ftl_price_list'] ?? []),
             'sea_freight' => \App\Services\SeaFreightOfferService::effectiveData($data['sea_freight'] ?? $data),
+            // Rohstand; Katalogübernahme erst mit Bausteinbezug (SpecialTransportOfferService::forBlock).
+            'special_transport' => is_array($data['special_transport'] ?? null) ? $data['special_transport'] : [],
             'page_break_before' => !empty($data['page_break_before']),
             'page_break_after' => !empty($data['page_break_after']),
             'page_break_mode' => \App\Services\OfferBlockPageFlowService::normalizeMode($data['page_break_mode'] ?? null),
@@ -370,6 +377,9 @@ final class OfferBlockDataService
             $merged = array_replace_recursive($defaults, $data);
             $data['editor'] = 'sea_freight';
             $data['sea_freight'] = \App\Services\SeaFreightOfferService::effectiveData($merged['sea_freight'] ?? $merged);
+        } elseif ($kind === 'special_transport') {
+            $data['editor'] = 'special_transport';
+            $data['special_transport'] = \App\Services\SpecialTransportOfferService::forBlock($block, $data);
         } elseif ($kind === 'freight_spot') {
             $data = $mergeMissing($data, $defaults, ['spot_service_date_from', 'spot_service_date_to', 'spot_transit_time', 'spot_service_description', 'spot_dispatcher_user_id', 'spot_dispatcher_source', 'spot_price_request_id', 'spot_show_ltl_unit_prices_pdf', 'spot_show_ftl_unit_prices_pdf', 'spot_pdf_price_settings_v2', 'spot_show_ltl_relation_total_price_pdf', 'spot_show_ltl_total_price_pdf', 'spot_show_ftl_total_price_pdf', 'spot_pdf_total_settings_v1', 'spot_show_unit_prices_pdf', 'spot_rows', 'spot_tours']);
             $spotPdfPriceSettings = \App\Services\OfferFreightSpotService::pdfPriceSettings($data);

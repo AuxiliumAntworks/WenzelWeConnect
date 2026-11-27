@@ -86,9 +86,10 @@ ok(preg_match('~<thead><tr><th class="pdf-table-numeric" style="width:100%;~u',$
 
 // 5) Formular: Checkbox in der Titelzeile „Preise“, Hidden-Wert 0, Zustand aus den Daten, Vorlage eingeschaltet.
 $form=Renderer::formHtml($off,[],[],[],[],'',$terminals,5,$equipment,[]);
-ok(preg_match('~<div class="wc-table-heading">\s*<h5 class="wc-table-heading__title">Preise</h5>\s*<input type="hidden" name="spot_request_ftl_relations\[0\]\[pdf_fixed_slot\]" value="0">\s*<label class="wc-check"><input class="wc-check__control" type="checkbox" name="spot_request_ftl_relations\[0\]\[pdf_fixed_slot\]" value="1" data-intermodal-pdf-fixed-slot><span class="wc-check__text">Fixplatz im PDF</span></label>~u',$form)===1,'Formular: ausgeschaltete Checkbox in der Titelzeile');
+ok(preg_match('~<div class="wc-table-heading w-intermodal-relation__docked-heading">\s*<h5 class="wc-table-heading__title">Preise</h5>\s*<div class="wc-actions w-intermodal-relation__pdf-switches">\s*<input type="hidden" name="spot_request_ftl_relations\[0\]\[pdf_fixed_slot\]" value="0">\s*<label class="wc-check"><input class="wc-check__control" type="checkbox" name="spot_request_ftl_relations\[0\]\[pdf_fixed_slot\]" value="1" data-intermodal-pdf-fixed-slot><span class="wc-check__text">Fixplatz im PDF</span></label>~u',$form)===1,'Formular: ausgeschaltete Checkbox in der Titelzeile');
 ok(preg_match('~name="spot_request_ftl_relations\[__FTL_INDEX__\]\[pdf_fixed_slot\]" value="1" checked data-intermodal-pdf-fixed-slot~u',$form)===1,'Vorlage neuer Relationen: eingeschaltet');
-ok(str_contains($form,'<th scope="col">Gewicht</th><th scope="col">Fixplatz</th><th scope="col">Zustand</th>'),'Spaltenkopf im Formular unverändert');
+// Seit 26.11.2026 Preisposition als Formularkarte mit sichtbaren Feldlabels in fester Reihenfolge.
+ok(str_contains($form,'data-intermodal-price-row') && str_contains($form,'>Gewicht</label>') && strpos($form,'>Gewicht</label>')<strpos($form,'>Fixplatz</label>') && strpos($form,'>Fixplatz</label>')<strpos($form,'>Zustand</label>'),'Feldreihenfolge der Preisposition');
 $onForm=Renderer::formHtml($old,[],[],[],[],'',$terminals,5,$equipment,[]);
 ok(preg_match('~name="spot_request_ftl_relations\[0\]\[pdf_fixed_slot\]" value="1" checked~u',$onForm)===1,'Eingeschaltet gespeichert: Checkbox gesetzt');
 

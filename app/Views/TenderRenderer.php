@@ -364,7 +364,7 @@ $deadline = \App\Services\TenderReminderService::submissionDeadlineAt($tender);
           .catch(function(error){if(error&&error.name==="AbortError"){return;}state(contactResults,"Kontaktsuche derzeit nicht verfügbar.");});
       }
 
-      if(contactSearch){contactSearch.addEventListener("input",function(){clearTimeout(contactTimer);contactTimer=setTimeout(searchContacts,220);});contactSearch.addEventListener("focus",function(){searchContacts();});}
+      if(contactSearch){contactSearch.addEventListener("input",function(){clearTimeout(contactTimer);contactTimer=setTimeout(searchContacts,(Number(document.documentElement.dataset.liveSearchDelay)||300));});contactSearch.addEventListener("focus",function(){searchContacts();});}
       document.addEventListener("click",function(event){
         const customerBox=document.getElementById("tenderCustomerPicker"), contactBox=document.getElementById("tenderContactPicker");
         if(customerBox&&!customerBox.contains(event.target)){close(customerResults);}

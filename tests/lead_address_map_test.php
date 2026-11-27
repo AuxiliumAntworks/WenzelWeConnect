@@ -60,5 +60,10 @@ try{
     foreach(["'/system/tools/address-map/lead'","'/system/leads/address-map'"] as $route)portalCheck((bool)preg_match('/'.preg_quote($route,'/').'.*customers.edit/',$routes),'Routes require edit permission');
     $controller=file_get_contents(__DIR__.'/../app/Http/Controller/LeadAddressMapController.php');
     portalCheck(str_contains($controller,'\\csrf_check()') && substr_count($controller,"Auth::requirePermission('customers.edit')")===2,'POST CSRF and controller permission enforcement');
+    // Lead-Zuordnung aus dem Kartenwerkzeug im Mandantenweg (26.11.2026): Auswahl nur für Karten des eigenen Mandanten.
+    $pdo->prepare('INSERT INTO customer_address_maps VALUES(2,1,?,?,?,?,NOW())')->execute(['Fremde Karte','[]',str_repeat('b',48).'.png',1]);
+    $pdo->exec('ALTER TABLE customer_address_maps ADD COLUMN tenant_id INTEGER');$pdo->exec('UPDATE customer_address_maps SET tenant_id=1 WHERE id=2');
+    try{$service->selection($pdo,2,new App\Tenancy\LeadRecordAccess($pdo,1,3));throw new LogicException('Foreign tenant map accepted');}catch(DomainException $e){portalCheck($e->getMessage()==='Gespeicherte Karte nicht gefunden.','Foreign tenant map rejected in selection');}
+    portalCheck(str_contains($routes,"'/system/tools/address-map/lead', [\\App\\Http\\Controller\\LeadAddressMapController::class, 'index'], 'customers.edit', tenantReady: true"),'Selection route tenant-ready');
     echo "Lead address map tests passed.\n";
 }finally{foreach(glob($root.'/*')?:[] as $path)unlink($path);rmdir($root);}

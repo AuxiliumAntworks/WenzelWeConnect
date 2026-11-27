@@ -181,6 +181,10 @@ final class LeadMailInboxController extends AbstractController
         if (!in_array($target, ['customer', 'lead'], true)) { $target = 'lead'; }
         if (!in_array($content, ['mail', 'attachments'], true)) { $content = 'attachments'; }
         if ($target === 'customer') { $content = 'attachments'; }
+        // Nutzerentscheidung 26.11.2026: follow-up action only with released area and active tenant path (TenantWeMail).
+        if (!\App\Tenancy\TenantWeMail::actionOpen($target)) {
+            $this->redirect($this->mailReturnUrl($context, ['message_id'=>$messageId, 'mail_error'=>'Diese WeMail-Aktion ist im aktuellen Mandanten noch nicht freigegeben.']));
+        }
         if (!$mailbox || $messageId === '') {
             $this->redirect($this->mailReturnUrl($context, ['mail_error'=>'Keine Nachricht für die Anhangzuordnung ausgewählt.']));
         }

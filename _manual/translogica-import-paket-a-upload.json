@@ -1,7 +1,7 @@
 {
   "topic": "translogica-import-paket-a",
   "date": "2026-11-19",
-  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 527 nicht ausgeführt, nicht produktiv abgenommen",
+  "status": "hochgeladen (Ist-Prüfung 21.11.2026: Server-Hash aller Laufzeitdateien = lokal), Migration 527 angewendet (is_billing/translogica_import_runs vorhanden); nicht produktiv abgenommen",
   "request": "Echter Translogica-Import, Paket A: TL-Nummer je Mandant, Rechnungsadresse, Grundtabellen für Import-Läufe/Protokoll/Entscheidungen",
   "upload_files": [
     {
@@ -73,5 +73,6 @@
   ],
   "visual_check": "Desktop 1440 / Mobil 390 mit echtem CSS, kein horizontaler Scroll, keine JS-Fehler; Zielsystem nicht geprüft",
   "backup": "../WeConnect-Sicherungen/20261119-translogica-import-paket-a/ (9 Serverdateien, 734 TL-Zeilen vor Migration, SHA256SUMS, LIESMICH.md)",
-  "evidence": "_manual/nachweise/translogica-import-paket-a-20261119/"
+  "evidence": "_manual/nachweise/translogica-import-paket-a-20261119/",
+  "status_vorher": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 527 nicht ausgeführt, nicht produktiv abgenommen"
 }

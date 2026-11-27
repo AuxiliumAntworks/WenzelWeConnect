@@ -65,12 +65,18 @@ foreach ($offers as $offer) {
     // Nutzerauftrag 12.11.2026: PDF-Icon links vom Status (Desktop), nicht mehr in der Aktionszeile.
     $pdfAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button w-offer-list-secondary-action" href="/system/offers/pdf?id='.$offerId.'" target="wc-offer-pdf-'.$offerId.'" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span><span class="w-offer-list-mobile-label">PDF</span></a>';
     $editAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button w-offer-list-secondary-action" href="/system/offers/edit?id='.$offerId.'&return_to='.$returnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span><span class="w-offer-list-mobile-label">Bearbeiten</span></a>';
-    if ($tenantId) { $pdfAction = $editAction = $approvalAction = ''; }
+    // Entscheidung E2 (26.11.2026): im Mandantenweg je Zeile nach Mandantenrecht und Objektbereich (OfferListRowService).
+    $rowActions = $tenantId ? (array)($offer['list_actions'] ?? []) : ['pdf'=>true, 'edit'=>true, 'approval'=>true];
+    if (empty($rowActions['pdf'])) { $pdfAction = ''; }
+    if (empty($rowActions['edit'])) { $editAction = ''; }
+    if (empty($rowActions['approval'])) { $approvalAction = ''; }
     $actions = '<div class="w-table-actions w-offer-list-actions'.($approvalAction !== '' ? ' has-approval-action' : '').'"><div class="w-offer-list-actions__row w-offer-list-actions__row--primary">'.$approvalAction.$detailsAction.$editAction.'</div></div>';
     $mobilePdfAction = '<a class="w-mobile-offer-quick-action" href="/system/offers/pdf?id='.$offerId.'" target="wc-offer-pdf-'.$offerId.'" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a>';
     $mobileEditAction = '<a class="w-mobile-offer-quick-action" href="/system/offers/edit?id='.$offerId.'&return_to='.$returnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a>';
     $mobileApprovalAction = $approvalAction !== '' ? '<a class="w-mobile-offer-approval-action" href="/system/offers/approval?id='.$offerId.'"><span uk-icon="check"></span> Freigabe prüfen</a>' : '';
-    if ($tenantId) { $mobilePdfAction = $mobileEditAction = $mobileApprovalAction = ''; }
+    if (empty($rowActions['pdf'])) { $mobilePdfAction = ''; }
+    if (empty($rowActions['edit'])) { $mobileEditAction = ''; }
+    if (empty($rowActions['approval'])) { $mobileApprovalAction = ''; }
     $offerSalesPotentialHtml = $canViewOfferSalesPotential ? $offerRowViews->render('offers/sales-potential-list', ['offer'=>$offer]) : '';
     $mobilePeople = [
         ['label'=>'Inhaber', 'short'=>'INH', 'names'=>$ownerName !== '' ? $ownerName : 'Nicht zugeordnet', 'avatars'=>$ownerAvatar],

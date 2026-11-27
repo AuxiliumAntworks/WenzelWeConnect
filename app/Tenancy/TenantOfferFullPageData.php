@@ -58,17 +58,28 @@ final class TenantOfferFullPageData
         $sentEditQuerySuffix = $sentEditOverride ? '&confirm_sent_block_edit=1' : '';
         $sentEditOverrideInput = $sentEditOverride
             ? '<input type="hidden" name="confirm_sent_block_edit" value="1">' : '';
-        $canViewOfferSalesPotential = Auth::can('offers.sales_potential');
-        $canEditOfferSalesPotential = TenantOfferSalesPotential::globallyAllowed($actor)
+        // Decision A2 (26.11.2026): tenant rights "Umsatzpotenzial ansehen/bearbeiten" instead of the global permission.
+        $salesPotentialRights = TenantOfferSalesPotential::rights($this->pdo, $actor, (int)$tenant);
+        $canViewOfferSalesPotential = $salesPotentialRights['view'];
+        $canEditOfferSalesPotential = $salesPotentialRights['edit']
             && !empty($rights['edit']) && OfferSalesPotentialService::ready($this->pdo)
             && empty($o['hidden_at']);
         $externalOrdersReady = OfferExternalOrderService::ready($this->pdo);
         $canEditExternalOrders = Auth::can('offers.edit')
             && !empty($rights['operational_data.edit']) && empty($o['hidden_at']);
+        // Nutzerauftrag 25.11.2026: Der Mandanten-Papierkorbendpunkt nimmt nur signierte Felder an
+        // (keine offer_id); die Angebotsseite erhält deshalb ihren signierten Formularbezug.
+        $offerTrashFields = [];
+        $trashRestore = !empty($o['hidden_at']);
+        if (TenantOfferTrash::enabled() && \App\Auth\TrashPermission::can(\App\Auth\TrashPermission::OFFERS)
+            && !empty($rights[$trashRestore ? 'trash.restore' : 'trash.move'])) {
+            $offerTrashFields = (new TenantOfferTrash($this->pdo))->showFormFields(
+                $actor, $tenant, $offer, $trashRestore, (string)($workspace['workspace'] ?? ''), $session);
+        }
         return $data + compact('o', 'offerCommentsHtml', 'offerBlockLockWarningHtml',
             'sentEditOverride', 'sentEditQuerySuffix', 'sentEditOverrideInput',
             'canViewOfferSalesPotential', 'canEditOfferSalesPotential',
-            'externalOrdersReady', 'canEditExternalOrders')
+            'externalOrdersReady', 'canEditExternalOrders', 'offerTrashFields')
             + ['id'=>$offer, 'debugShow'=>isset($query['debug'])];
     }
 }

@@ -1,0 +1,56 @@
+{
+  "topic": "intermodal-relationen-pdf-optimierung",
+  "date": "2026-11-25",
+  "request": "Ausgabe „Mögliche Relationen“ optimieren: Wort „Terminal“ entfernen, Abfahrten mit Zeilenumbruch in den Einstellungen, Laufzeit nach rechts",
+  "decisions": "„Terminal“ entfällt nur in der PDF-Tabelle „Mögliche Relationen“ (inkl. Textfassung), gespeicherte Namen/Relationsköpfe/Vorschau/Einstellungen unverändert; Abfahrten als Editor.js mit Angebotstext-Variablen; Laufzeit rechtsbündig (Kopf und Werte); alle Mandanten/Vorlagen wie bisher – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Katalog und Renderer",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Setzt auf die hochgeladenen Pakete intermodal-terminal-relationen und intermodal-moegliche-relationen-pdf auf (Server 25.11.2026, hashgleich geprüft)",
+  "migration": "541_intermodal_relation_departures_text.sql – departures VARCHAR(190) → TEXT NOT NULL DEFAULT '', Bestandswerte unverändert; Inhalt einzeln ausführen (nicht tools/migrate.php migrate)",
+  "order": [
+    "Migration 541 einzeln ausführen",
+    "Dateien hochladen",
+    "Einstellungen → Intermodal-Umschlagplätze: Abfahrten der Relationen 2 und 5 mit Zeilenumbruch (Umschalt+Enter) neu eingeben und speichern",
+    "Angebot 917: Baustein „Intermodale Zustellung“ speichern (übernimmt das Abbild), PDF prüfen"
+  ],
+  "compatibility": "Dateien vor Migration: Speichern von Editor.js-Abfahrten über 190 Zeichen schlägt fehl, Anzeige funktioniert; deshalb Migration zuerst",
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-relationen-pdf-optimierung/ (4 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "intermodal_catalog_relations_pdf_test.php: grün (ohne „Terminal“, Laufzeit rechts, Abfahrten Editor.js mehrzeilig + Bestandstext)",
+    "intermodal_terminal_relations_mariadb_test.php: grün (541 zweimal, Bestandstext erhalten, lange Editor.js-Abfahrten)",
+    "intermodal_terminal_relations_browser_test.cjs: grün (Abfahrten-Editor mit Zeilenumbruch, Desktop/Mobil)",
+    "33 Intermodal-/Baustein-Tests: keine Abweichung zum Ausgangsstand",
+    "Echtes mPDF-PDF lokal erzeugt und angesehen"
+  ],
+  "upload_files": [
+    {
+      "path": "_database/migrations/541_intermodal_relation_departures_text.sql",
+      "sha256": "043c68e8441308dc9a6ab5905449db19264e0254e30b6adbdce95e9354e8b294"
+    },
+    {
+      "path": "app/Services/IntermodalTerminalRelationCatalog.php",
+      "sha256": "86afd335d92bb5a6edd48ae5937a3bee5c4ced87817ca57b4cab8a1123c88ca6"
+    },
+    {
+      "path": "app/Views/settings/intermodal-terminals.php",
+      "sha256": "3d3f031a1ab0a24e5c92928f97ea7f28f10cf5d47487c54c5de16c644f5a3541"
+    },
+    {
+      "path": "app/Views/intermodal/form.php",
+      "sha256": "e7cf88fea0127f2a58c5e9d9b7919d615da833d26b9be336ff057fc5cc3a509f"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "341af17113dea7a95f9ce2e1776b0ea3efceab49a14f4c57f51d4cf3bc5b0b57"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_catalog_relations_pdf_test.php",
+    "tests/intermodal_terminal_relations_mariadb_test.php",
+    "tests/intermodal_terminal_relations_browser_test.cjs",
+    "_manual/intermodal-relationen-pdf-optimierung-upload.json",
+    "_manual/intermodal-moegliche-relationen-pdf.md",
+    "_manual/nachweise/intermodal-moegliche-relationen-pdf-20261125/",
+    "_manual/CHANGELOG.md"
+  ]
+}

@@ -1,0 +1,272 @@
+== account_links_routes_test.php rc=0
+== address_map_pdf_test.php rc=0
+== address_map_test.php rc=0
+== address_map_snapshot_test.php rc=255
+Stack trace:
+#0  Mpdf\Fonts\FontFileFinder->findFontFile('Montserrat-Regu...')
+#1  Mpdf\Mpdf->AddFont('montserrat', '')
+#2  Mpdf\Mpdf->SetFont('montserrat')
+#3  Mpdf\Mpdf->SetDefaultFont('montserrat')
+#4  Mpdf\Mpdf->__construct(Array)
+#5 {main}
+  thrown in  on line 33
+== ai_request_log_controller_test.php rc=0
+== ai_settings_page_test.php rc=0
+== authenticity_controller_test.php rc=0
+== backup_history_test.php rc=0
+== backup_settings_test.php rc=255
+#1 {main}
+  thrown in  on line 10
+
+Fatal error: Uncaught RuntimeException: Backup-Einstellungsintegration fehlt: '/system/settings/backups', 'Backups' in 
+Stack trace:
+#0  {closure:
+#1 {main}
+  thrown in  on line 10
+== commercial_status_analysis_test.php rc=0
+== backup_report_integration_test.php rc=0
+== commercial_status_analysis_tenant_test.php rc=1
+Could not open input file: tests/commercial_status_analysis_tenant_test.php
+== cooperation_mail_controller_test.php rc=255
+
+Fatal error: Uncaught Error: Call to undefined method App\Core\Database::optionalPdo() in 
+Stack trace:
+#0  App\Tenancy\TenantCustomerDocumentMode::binding()
+#1  App\Tenancy\TenantCustomerDocumentMode::selected()
+#2  require('
+#3 {main}
+  thrown in  on line 21
+== contact_signature_routes_test.php rc=0
+== cooperation_edit_controller_test.php rc=0
+== customer_address_edit_new_structure_test.php rc=0
+== customer_address_delete_test.php rc=0
+== customer_contact_create_button_test.php rc=0
+== customer_actions_new_structure_test.php rc=0
+== customer_creation_identity_test.php rc=0
+== customer_contact_address_book_sync_test.php rc=1
+Missing address book sync structure: $mode==='renew'||$mode==='contacts'
+== customer_contact_introduction_new_structure_test.php rc=0
+== customer_document_tool_test.php rc=1
+Missing static document font: Montserrat-Regular.ttf
+== customer_creation_log_test.php rc=0
+== customer_form_price_list_load_items_test.php rc=0
+== customer_form_new_structure_test.php rc=1
+GET-Route für Kundenanlage fehlt.
+== customer_internal_note_permission_test.php rc=0
+== customer_logo_new_structure_test.php rc=0
+== customer_original_routes_test.php rc=0
+== customer_lookup_new_structure_test.php rc=0
+== customer_portal_test.php rc=0
+== customer_offer_analysis_test.php rc=0
+== customer_reconciliation_queue_test.php rc=0
+== customer_show_new_structure_test.php rc=1
+Deklarative Kundendetailroute fehlt.
+== customer_types_test.php rc=0
+== device_registration_request_routes_test.php rc=0
+== excel_compare_routes_test.php rc=0
+== favicon_route_test.php rc=0
+== european_holiday_cron_test.php rc=0
+== european_holidays_new_structure_test.php rc=0
+== freight_converter_access_test.php rc=0
+== improvement_suggestion_tenant_access_test.php rc=0
+== intermodal_controller_structure_test.php rc=0
+== intermodal_fixed_connections_test.php rc=0
+== lead_address_map_test.php rc=0
+== intermodal_company_lock_override_test.php rc=0
+== internal_transport_request_controller_test.php rc=255
+#1 {main}
+  thrown in  on line 70
+
+Fatal error: Uncaught RuntimeException: Permission enforced in 
+Stack trace:
+#0  internalCheck(false, 'Permission enfo...')
+#1 {main}
+  thrown in  on line 70
+== lead_calendar_actions_new_structure_test.php rc=0
+== lead_introduction_test.php rc=255
+#1 {main}
+  thrown in  on line 22
+
+Fatal error: Uncaught Error: Class "App\Services\BudgetAccess" not found in 
+Stack trace:
+#0  App\Admin\NavigationCatalog::groups(Array)
+#1 {main}
+  thrown in  on line 22
+== lead_documents_new_structure_test.php rc=0
+== lead_mail_accounts_new_structure_test.php rc=0
+== lead_email_import_new_structure_test.php rc=0
+== lead_microsoft_oauth_new_structure_test.php rc=0
+== lead_calendar_integrations_new_structure_test.php rc=0
+== lead_internal_mail_new_structure_test.php rc=0
+== lead_mail_offer_reference_test.php rc=0
+== lead_external_mail_new_structure_test.php rc=0
+== lead_link_search_new_structure_test.php rc=0
+== mail_logo_asset_test.php rc=0
+== lead_statistics_test.php rc=0
+== mail_offer_note_test.php rc=0
+== legacy_offer_company_tenant_filter_test.php rc=0
+== mail_settings_permission_test.php rc=0
+== list_search_accordion_test.php rc=0
+== mail_offer_definitions_test.php rc=0
+== mail_offer_workflow_test.php rc=0
+== monthly_vat_check_actions_new_structure_test.php rc=0
+== mail_log_controller_test.php rc=0
+== mail_offer_ai_test.php rc=0
+== news_structure_test.php rc=0
+== mobile_offer_customer_lists_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 34
+
+Fatal error: Uncaught RuntimeException: Mobile Angebotszusammenfassung fehlt: date('d.m.y' in 
+Stack trace:
+#0 {main}
+  thrown in  on line 34
+== mail_offer_source_access_test.php rc=0
+== monthly_vat_cancel_test.php rc=0
+== monthly_vat_progress_permission_test.php rc=0
+== mautrechner_removed_test.php rc=0
+== monolith_growth_guard_test.php rc=1
+Status-/Sperrdienste benötigen explizite Daten, Benutzer und PDO-Verbindung.
+== newsletter_template_categories_test.php rc=255
+#1 {main}
+  thrown in  on line 21
+
+Fatal error: Uncaught RuntimeException: Kategorielogik im NewsletterService fehlt: AND category=:category in 
+Stack trace:
+#0  {closure: 'Kategorielogik ...')
+#1 {main}
+  thrown in  on line 21
+== newsletter_system_test.php rc=0
+== offer_acceptance_pdf_notification_test.php rc=0
+== newsletter_attachment_categories_test.php rc=0
+== newsletter_system_recipient_picker_test.php rc=0
+== offer_address_ai_routes_test.php rc=0
+== offer_approval_controller_test.php rc=0
+== offer_companies_test.php rc=0
+== offer_default_sales_backfill_test.php rc=0
+== offer_diagnostics_new_structure_test.php rc=0
+== offer_documents_new_structure_test.php rc=0
+== offer_freight_new_structure_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 49
+
+Fatal error: Uncaught RuntimeException: matrix basis must be editable without a matrix name and expose the freight type in 
+Stack trace:
+#0 {main}
+  thrown in  on line 49
+== offer_freight_snapshot_recovery_page_test.php rc=0
+== offer_list_contacts_test.php rc=0
+== offer_index_company_column_test.php rc=0
+== offer_list_approval_tooltip_test.php rc=0
+== offer_lists_shared_table_test.php rc=0
+== offer_loading_ai_routes_test.php rc=0
+== offer_logistics_reuse_test.php rc=0
+== offer_operational_data_test.php rc=0
+== offer_owner_initials_test.php rc=0
+== offer_pdf_template_routes_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught RuntimeException: Admin route registered on signature surface in 
+Stack trace:
+#0 {main}
+  thrown in  on line 13
+== offer_pdf_new_structure_test.php rc=0
+== offer_sales_potential_locked_test.php rc=0
+== offer_rejection_settings_test.php rc=0
+== offer_remaining_direct_routes_test.php rc=0
+== offer_settings_new_structure_test.php rc=0
+== offer_type_statistics_test.php rc=0
+== offer_type_excel_export_test.php rc=0
+== openai_region_test.php rc=0
+== offer_type_details_test.php rc=0
+== price_request_permission_test.php rc=0
+== public_offer_assets_new_structure_test.php rc=0
+== php85_resource_runtime_test.php rc=255
+  thrown in  on line 140
+
+Fatal error: Uncaught ArgumentCountError: Too few arguments to function App\Services\MailOfferAiService::request(), 3 passed and exactly 4 expected in 
+Stack trace:
+#0 [internal function]: App\Services\MailOfferAiService->request(Array, 'synthetic-key', Object(App\Services\AiRequestLogContext))
+#1  ReflectionMethod->invoke(Object(App\Services\MailOfferAiService), Array, 'synthetic-key', Object(App\Services\AiRequestLogContext))
+#2 {main}
+  thrown in  on line 140
+== price_request_conversation_controller_test.php rc=0
+== revenue_module_decomposition_test.php rc=0
+== router_declarative_permissions_test.php rc=1
+GET /system/login/device-request must not be declared public
+== sales_assignment_user_settings_test.php rc=0
+== recent_navigation_test.php rc=0
+== sea_freight_settings_test.php rc=0
+== sales_assignment_views_structure_test.php rc=255
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: Assignment inputs must respect prepared permission: offers/form.php Expected true; got false in 
+Stack trace:
+#0  mailSame(true, false, 'Assignment inpu...')
+#1  mailCheck(false, 'Assignment inpu...')
+#2 {main}
+  thrown in  on line 17
+== shippingnet_decision_controller_test.php rc=0
+== shippingnet_address_architecture_test.php rc=0
+== system_cron_key_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 37
+
+Fatal error: Uncaught RuntimeException: System-Cron-Invariante fehlt: /system/system/cron-jobs in 
+Stack trace:
+#0 {main}
+  thrown in  on line 37
+== system_url_test.php rc=0
+== tenant_area_boundary_test.php rc=0
+== tenant_backend_design_test.php rc=0
+== signature_contact_test.php rc=255
+#1 {main}
+  thrown in  on line 11
+
+Fatal error: Uncaught RuntimeException: Signature host exposes only its dedicated GET routes in 
+Stack trace:
+#0  signatureCheck(false, 'Signature host ...')
+#1 {main}
+  thrown in  on line 11
+== tenant_base_catalog_test.php rc=0
+== system_compatibility_check_test.php rc=0
+== tenant_m365_routes_test.php rc=0
+== tenant_offer_address_map_controller_test.php rc=0
+== tenant_offer_approval_read_controller_test.php rc=255
+#1 {main}
+  thrown in  on line 626
+
+Fatal error: Uncaught Error: Class "App\Tenancy\TenantCustomerDocumentMode" not found in 
+Stack trace:
+#0  require()
+#1 {main}
+  thrown in  on line 626
+== tenant_offer_c2d_rest_test.php rc=1
+Could not open input file: tests/tenant_offer_c2d_rest_test.php
+== tenant_offer_cooperation_routes_test.php rc=0
+== tenant_offer_customer_document_route_test.php rc=0
+== tenant_offer_c2d1_links_test.php rc=0
+== tenant_offer_contact_asset_route_test.php rc=0
+== tenant_offer_detail_action_routes_test.php rc=0
+== tenant_offer_mail_controller_test.php rc=0
+== tenant_offer_lead_document_route_test.php rc=0
+== tenant_offer_related_document_delete_route_test.php rc=0
+== tenant_offer_source_mail_route_test.php rc=0
+== tenant_offer_source_mail_import_controller_test.php rc=0
+== tenant_route_policy_test.php rc=0
+== tender_category_settings_test.php rc=0
+== tender_categories_test.php rc=0
+== tender_portal_test.php rc=0
+== tender_notes_test.php rc=0
+== tender_trash_routes_test.php rc=0
+== transport_default_trailer_test.php rc=0
+== trailer_tool_routes_test.php rc=0
+== user_notification_preferences_test.php rc=0
+== wemail_views_service_test.php rc=0
+== wemail_surface_test.php rc=1
+Missing WeMail surface invariant: ['/mail', 'WeMail', 'mail']

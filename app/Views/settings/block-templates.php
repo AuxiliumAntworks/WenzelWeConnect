@@ -10,6 +10,7 @@
 /** @var array<string,string> $fieldErrors */
 /** @var array<int,array<int,int>> $serviceOrder */
 $fieldErrors = $fieldErrors ?? [];
+$tenantRelease = $tenantRelease ?? ['ready' => false];
 $serviceOrder = $serviceOrder ?? [];
 
 $selectedSet = array_flip($selected);
@@ -82,6 +83,36 @@ $blocks = array_values(array_filter($blocks, static function (array $block) use 
                             <label for="template-description">Beschreibung</label>
                             <textarea class="uk-textarea" id="template-description" name="description" rows="4" data-editorjs="off"><?= e((string)$form['description']) ?></textarea>
                         </div>
+                        <?php if (!empty($tenantRelease['ready'])): ?>
+                            <?php
+                            $releaseIds = array_flip($tenantRelease['tenantIds']);
+                            $releaseError = $fieldErrors['tenant_release'] ?? '';
+                            ?>
+                            <?php if (!empty($tenantRelease['canEdit'])): ?>
+                            <fieldset class="uk-fieldset uk-margin-small w-block-template-tenants" id="template-tenants"<?= $releaseError !== '' ? ' aria-invalid="true" aria-describedby="template-tenants-error"' : '' ?>>
+                                <input type="hidden" name="tenant_release_present" value="1">
+                                <legend>Freigegeben für Mandanten</legend>
+                                <label class="w-block-template-active"><input class="uk-checkbox" type="checkbox" name="all_tenants" value="1"<?= $tenantRelease['allTenants'] ? ' checked' : '' ?>> Für alle Mandanten (auch künftige)</label>
+                                <div class="w-block-template-tenants__list">
+                                    <?php foreach ($tenantRelease['options'] as $tenantOption): ?>
+                                        <label class="w-block-template-active"><input class="uk-checkbox" type="checkbox" name="tenant_ids[]" value="<?= (int)$tenantOption['id'] ?>"<?= isset($releaseIds[(int)$tenantOption['id']]) ? ' checked' : '' ?><?= $releaseError !== '' ? ' aria-invalid="true"' : '' ?>> <?= e($tenantOption['name']) ?></label>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if ($releaseError !== ''): ?><p class="wc-field__error uk-margin-remove-bottom" id="template-tenants-error" data-template-field-error="tenant_release" role="alert"><?= e($releaseError) ?></p><?php endif; ?>
+                            </fieldset>
+                            <?php else: ?>
+                            <?php
+                            $releaseNames = [];
+                            foreach ($tenantRelease['options'] as $tenantOption) {
+                                if (isset($releaseIds[(int)$tenantOption['id']])) $releaseNames[] = $tenantOption['name'];
+                            }
+                            ?>
+                            <fieldset class="uk-fieldset uk-margin-small w-block-template-tenants">
+                                <legend>Freigegeben für Mandanten</legend>
+                                <div class="wc-field__value"><?= e($tenantRelease['allTenants'] ? 'Für alle Mandanten (auch künftige)' : ($releaseNames ? implode(', ', $releaseNames) : '—')) ?></div>
+                            </fieldset>
+                            <?php endif; ?>
+                        <?php endif; ?>
                         <div class="w-block-template-editor__settings">
                             <div>
                                 <label for="template-sort">Sortierung</label>
@@ -106,7 +137,7 @@ $blocks = array_values(array_filter($blocks, static function (array $block) use 
                                 <article class="w-block-template-list__item<?= $isCurrent ? ' is-current' : '' ?>">
                                     <div>
                                         <strong><?= e((string)$template['name']) ?></strong>
-                                        <div class="w-small w-muted"><?= e((string)$template['code']) ?> · <?= (int)$template['item_count'] ?> Bausteine</div>
+                                        <div class="w-small w-muted"><?= e((string)$template['code']) ?> · <?= (int)$template['item_count'] ?> Bausteine<?php if (!empty($tenantRelease['ready'])): ?><?php $releaseCount = (int)($tenantRelease['counts'][(int)$template['id']] ?? 0); ?> · <?= (int)($template['all_tenants'] ?? 1) === 1 ? 'alle Mandanten' : ($releaseCount === 1 ? '1 Mandant' : $releaseCount.' Mandanten') ?><?php endif; ?></div>
                                     </div>
                                     <a class="uk-button <?= $isCurrent ? 'w-primary' : 'uk-button-default' ?> uk-button-small" href="/system/settings/block-templates?edit=<?= (int)$template['id'] ?>"><span uk-icon="pencil"></span> Bearbeiten</a>
                                 </article>

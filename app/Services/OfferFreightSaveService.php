@@ -25,10 +25,18 @@ final class OfferFreightSaveService
             if (isset($_POST['freight_text_present']) && !in_array($action, ['save_offer_matrix','save_offer_matrix_and_previous','save_offer_matrix_and_next','save_offer_matrix_and_close','finish_offer_matrix_and_next'], true)) {
                 OfferFreightTextService::remember($offerId, $blockInstanceId, $_POST, '');
             }
+            // Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – zentrale Übernahme-/Auswahlwege entfallen.
+            if (in_array($action, ['freight_assistant_apply','insert_matrix','push_offer_matrix_to_general','save_offer_matrix_basis','save_offer_matrix_as_new_general'], true)) {
+                http_response_code(410); header('Cache-Control: no-store'); exit(\e('Diese Funktion steht nicht mehr zur Verfügung: Frachtmatrizen werden nur noch im jeweiligen Angebot gespeichert.'));
+            }
             $postedSetId=(int)($_POST['tariff_set_id'] ?? 0);
             // Further tenants: no writes to shared catalogs (decision C5); own tariff sets stay editable.
-            if (in_array($action, ['push_offer_matrix_to_general','save_offer_matrix_as_new_general'], true)) \App\Tenancy\LegacyOfferTenantGate::denyInTenantMode('Das Übernehmen in den allgemeinen Tarifkatalog');
             \App\Tenancy\LegacyOfferTenantGate::tariff($postedSetId, in_array($action, ['save_price_matrix','renumber_offer_matrix_rows','move_offer_matrix_row','add_offer_matrix_row'], true));
+            // Nutzerauftrag 23.11.2026: Matrix nur im Angebot – Schreiben nur auf die Matrix des eigenen Bausteins.
+            if ($postedSetId > 0) {
+                try { FreightMatrixOwnership::assertEditable($pdo, $postedSetId, (int)$offerId, (int)$blockInstanceId); }
+                catch (RuntimeException $ownershipError) { http_response_code(403); header('Cache-Control: no-store'); exit(\e($ownershipError->getMessage())); }
+            }
             $countryParcel=false;
             $palletToll=false;
             $hasMatrixLayout = ($postedSetId > 0 || !empty($_POST['offer_line_price']))
@@ -67,48 +75,6 @@ final class OfferFreightSaveService
                     }
                 }
             }
-            if ($action === 'freight_assistant_apply') {
-                $originLabel = trim((string)($_POST['freight_origin_label'] ?? ''));
-                $destinationCountry = strtoupper(substr(trim((string)($_POST['freight_destination_country'] ?? '')), 0, 2));
-                $destinationLabel = trim((string)($_POST['freight_destination_label'] ?? ''));
-                $loadUnitCode = trim((string)($_POST['freight_load_unit_code'] ?? ''));
-                $weightFrom = \App\Services\FreightMatrixParser::decimalOrNull($_POST['freight_weight_from'] ?? '');
-                $weightTo = \App\Services\FreightMatrixParser::decimalOrNull($_POST['freight_weight_to'] ?? '');
-                $lengthCm = trim((string)($_POST['freight_length_cm'] ?? ''));
-                $widthCm = trim((string)($_POST['freight_width_cm'] ?? ''));
-                $heightCm = trim((string)($_POST['freight_height_cm'] ?? ''));
-                $stackable = trim((string)($_POST['freight_stackable'] ?? ''));
-                if ($destinationCountry === '') { $destinationCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId) ?: 'AT'; }
-                if ($blockInstanceId > 0) {
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_origin_label', $originLabel);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_destination_country', $destinationCountry);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_destination_label', $destinationLabel);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_load_unit_code', $loadUnitCode);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_weight_from', $weightFrom !== null ? (string)$weightFrom : '');
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_weight_to', $weightTo !== null ? (string)$weightTo : '');
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_length_cm', $lengthCm);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_width_cm', $widthCm);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', $lengthCm);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_width_cm', $widthCm);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_height_cm', $heightCm);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_assistant_stackable', $stackable);
-                }
-                $where = ['s.is_active=1'];
-                $paramsFind = [];
-                if ($destinationCountry !== '') { $where[] = 'UPPER(s.country_code)=:country'; $paramsFind[':country'] = $destinationCountry; }
-                if ($loadUnitCode !== '') { $where[] = '(s.pallet_type_code=:load_unit1 OR s.loading_equipment_code=:load_unit2 OR s.tariff_basis=:load_unit3)'; $paramsFind[':load_unit1'] = $loadUnitCode; $paramsFind[':load_unit2'] = $loadUnitCode; $paramsFind[':load_unit3'] = $loadUnitCode; }
-                if ($weightTo !== null) { $where[] = '(s.max_weight_to_kg IS NULL OR s.max_weight_to_kg=0 OR s.max_weight_to_kg>=:weight_to1 OR s.max_weight_kg>=:weight_to2)'; $paramsFind[':weight_to1'] = $weightTo; $paramsFind[':weight_to2'] = $weightTo; }
-                if ($weightFrom !== null) { $where[] = '(s.max_weight_from_kg IS NULL OR s.max_weight_from_kg<=:weight_from)'; $paramsFind[':weight_from'] = $weightFrom; }
-                $sqlFind = 'SELECT s.id FROM freight_tariff_sets s WHERE '.implode(' AND ', $where).\App\Tenancy\LegacyOfferResourceFilter::scope($pdo, 'tariff', 's').' ORDER BY s.is_default DESC, ABS(COALESCE(s.max_weight_to_kg,s.max_weight_kg,0)-'.($weightTo !== null ? ':order_weight' : '0').') ASC, s.name ASC, s.id ASC LIMIT 1';
-                if ($weightTo !== null) { $paramsFind[':order_weight'] = $weightTo; }
-                $findStmt = $pdo->prepare($sqlFind);
-                $findStmt->execute($paramsFind);
-                $foundSetId = (int)($findStmt->fetchColumn() ?: 0);
-                $target = '/system/offers/freight?offer_id='.(int)$offerId.($blockInstanceId ? '&block_instance_id='.(int)$blockInstanceId : '').'&country_code='.rawurlencode($destinationCountry).'&pallet_type_code='.rawurlencode($loadUnitCode);
-                if ($foundSetId > 0) { $target .= '&tariff_set_id='.$foundSetId.'&assistant_match=1'; }
-                else { $target .= '&matrix_not_found=1'; }
-                redirect($target.'#freight-assistant');
-            }
     
             if ($action === 'delete_line') {
                 $deleteId = (int)($_POST['line_id'] ?? 0);
@@ -125,7 +91,8 @@ final class OfferFreightSaveService
     
             if ($action === 'import_offer_excel_matrix') {
                 $tariffSetId = 0;
-                $rawExcel = (string)($_POST['excel_matrix_data'] ?? '');
+                // Frachttabelle aus dem Generator (Nutzerauftrag 25.11.2026): Angabenblock über der Tabelle vor dem Parsen entfernen.
+                $rawExcel = FreightTableHeaderBlock::strip((string)($_POST['excel_matrix_data'] ?? ''));
                 $returnBase = '/system/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId;
                 try {
                     if (trim($rawExcel) === '') { throw new RuntimeException('Keine Excel-Daten eingefügt.'); }
@@ -190,6 +157,8 @@ final class OfferFreightSaveService
                     if ($tariffSetId <= 0) { throw new RuntimeException('Frachtmatrix konnte nicht angelegt werden.'); }
                     // Decision W4: in the tenant offer path the imported set belongs to the importing tenant.
                     \App\Tenancy\LegacyOfferResourceFilter::ownImported($pdo, $tariffSetId);
+                    // Nutzerauftrag 23.11.2026: die importierte Matrix gehört genau diesem Angebotsbaustein.
+                    \App\Services\FreightMatrixOwnership::assign($pdo, $tariffSetId, (int)$offerId, (int)$blockInstanceId);
                     $importResult = $matrixImport->import($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation, $priceBasis, $destinationCountry, $prevalidated);
                     $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
                     $deleteParams = [':offer_id'=>$offerId];
@@ -210,12 +179,9 @@ final class OfferFreightSaveService
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_sender_zip', $senderZip);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_sender_city', $senderCity);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_country_code', (string)($validation['country_code'] ?? ''));
-                        \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', (string)($importResult['zone_model_id'] ?? ''));
-                        if (!empty($importResult['zone_model_id']) && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
-                            $zmNameStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
-                            $zmNameStmt->execute([':id'=>(int)$importResult['zone_model_id']]);
-                            \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', trim((string)($zmNameStmt->fetchColumn() ?: '')));
-                        }
+                        // Nutzerauftrag 23.11.2026: kein zentrales Zonenmodell mehr; Name als Kopie aus der Matrix.
+                        \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', '');
+                        \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', trim((string)($importResult['zone_model_name'] ?? '')));
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', (string)$basis['load_unit_code']);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', (string)$basis['load_unit_name']);
                         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', (string)$basis['length_cm']);
@@ -296,26 +262,6 @@ final class OfferFreightSaveService
                 redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_saved=1');
             }
     
-            if ($action === 'insert_matrix') {
-                $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
-                if ($tariffSetId > 0) {
-                    $stmt = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id AND is_active=1 LIMIT 1');
-                    $stmt->execute([':id'=>$tariffSetId]);
-                    $matrixSet = $stmt->fetch();
-                    $recipientCountryForInsert = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
-                    if ($matrixSet && $recipientCountryForInsert !== '') {
-                        $matrixCountryForInsert = strtoupper(trim((string)($matrixSet['country_code'] ?? '')));
-                        if ($matrixCountryForInsert === '' || $matrixCountryForInsert !== $recipientCountryForInsert) {
-                            $matrixSet = false;
-                        }
-                    }
-                    if ($matrixSet) {
-                        \App\Services\OfferFreightMatrixService::materialize($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id(), true);
-                        \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id());
-                    }
-                }
-                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_loaded=1#customer-matrix');
-            }
     
             if ($action === 'sort_offer_matrix_rows_by_label') {
                 $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
@@ -754,151 +700,9 @@ final class OfferFreightSaveService
                 redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&zone_adjustment_saved=1#customer-matrix-adjustment');
             }
     
-            if ($action === 'push_offer_matrix_to_general') {
-                $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
-                if ($tariffSetId > 0) {
-                    $whereBlock = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
-                    $params = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
-                    if ($blockInstanceId > 0) { $params[':block_instance_id'] = $blockInstanceId; }
-                    $stmt = $pdo->prepare('SELECT tariff_set_id, zone_id, price_row_id, net_price FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id'.$whereBlock.' AND zone_id IS NOT NULL AND price_row_id IS NOT NULL');
-                    $stmt->execute($params);
-                    $upsert = $pdo->prepare('INSERT INTO freight_tariff_prices (tariff_set_id, price_row_id, zone_id, net_price, currency, created_at, updated_at) VALUES (:tariff_set_id, :price_row_id, :zone_id, :net_price, "EUR", NOW(), NOW()) ON DUPLICATE KEY UPDATE net_price=VALUES(net_price), updated_at=NOW()');
-                    foreach ($stmt->fetchAll() as $row) {
-                        $upsert->execute([
-                            ':tariff_set_id' => (int)$row['tariff_set_id'],
-                            ':price_row_id' => (int)$row['price_row_id'],
-                            ':zone_id' => (int)$row['zone_id'],
-                            ':net_price' => (float)$row['net_price'],
-                        ]);
-                    }
-                }
-                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&general_matrix_saved=1#customer-matrix');
-            }
     
     
-            if ($action === 'save_offer_matrix_basis') {
-                $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
-                $freightType = $this->resolveFreightType($offerId, $blockInstanceId, $_POST['freight_type'] ?? 'piece_goods');
-                if (!in_array($freightType, ['piece_goods', 'ltl', 'ftl'], true)) {
-                    throw new RuntimeException('Bitte eine gültige Frachtart wählen.');
-                }
-                $basisCountry = strtoupper(substr(trim((string)($_POST['matrix_basis_country_code'] ?? '')), 0, 2));
-                $basisZoneModelId = (int)($_POST['matrix_basis_zone_model_id'] ?? 0);
-                $basisZoneModelName = '';
-                if ($basisZoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
-                    $basisZmStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
-                    $basisZmStmt->execute([':id'=>$basisZoneModelId]);
-                    $basisZoneModelName = trim((string)($basisZmStmt->fetchColumn() ?: ''));
-                }
-                $basisPalletName = trim((string)($_POST['matrix_basis_pallet_type_name'] ?? ''));
-                $basisPalletCodePosted = trim((string)($_POST['matrix_basis_pallet_type_code'] ?? ''));
-                if ($basisPalletName === '' && $basisPalletCodePosted !== '' && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_pallet_types')) {
-                    try {
-                        $basisPalletNameStmt = $pdo->prepare('SELECT name FROM freight_pallet_types WHERE code=:code LIMIT 1');
-                        $basisPalletNameStmt->execute([':code'=>$basisPalletCodePosted]);
-                        $basisPalletName = trim((string)($basisPalletNameStmt->fetchColumn() ?: ''));
-                    } catch (Throwable) {}
-                }
-                $basisPalletHeight = trim((string)($_POST['matrix_basis_pallet_height_cm'] ?? ''));
-                $basisPalletLength = trim((string)($_POST['matrix_basis_pallet_length_cm'] ?? ''));
-                $basisPalletWidth = trim((string)($_POST['matrix_basis_pallet_width_cm'] ?? ''));
-                $weightFrom = trim((string)($_POST['matrix_basis_weight_from'] ?? ''));
-                $weightTo = trim((string)($_POST['matrix_basis_weight_to'] ?? ''));
-                $basisScope = trim((string)($_POST['matrix_basis_country_scope'] ?? ''));
-                $basisDescription = trim((string)($_POST['matrix_basis_description'] ?? ''));
-                // v1136/KAL-200: Grunddaten im Angebot immer speichern, auch wenn gerade noch
-                // keine Stammmatrix-ID sauber übergeben wurde. Diese Werte sind Angebots-/Baustein-Overrides.
-                if ($blockInstanceId > 0) {
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_type', $freightType);
-                    $logisticsParent = \App\Services\OfferLogisticsContextService::parentForChild(\App\Services\OfferLogisticsContextService::blocksForOffer($offerId), $blockInstanceId);
-                    $logisticsParentId = (int)($logisticsParent['id'] ?? 0);
-                    if ($logisticsParentId > 0) {
-                        \App\Services\OfferBlockInstanceService::setValue($pdo, $logisticsParentId, 'freight_type', $freightType);
-                    }
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_country_code', $basisCountry);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', $basisZoneModelId > 0 ? (string)$basisZoneModelId : '');
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', $basisZoneModelName);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', $basisPalletCodePosted);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', $basisPalletName);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', $basisPalletLength);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_width_cm', $basisPalletWidth);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_height_cm', $basisPalletHeight);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_stackable', trim((string)($_POST['matrix_basis_stackable'] ?? '')));
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', $weightFrom);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', $weightTo);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_country_scope', $basisScope);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_description', $basisDescription);
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_valid_from', trim((string)($_POST['matrix_basis_valid_from'] ?? '')));
-                    \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_valid_to', trim((string)($_POST['matrix_basis_valid_to'] ?? '')));
-                }
-                if ($tariffSetId > 0) { \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $tariffSetId, $blockInstanceId, current_user_id()); }
-                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_basis_saved=1#customer-matrix-basis');
-            }
     
-            if ($action === 'save_offer_matrix_as_new_general') {
-                $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
-                if ($tariffSetId > 0) {
-                    $newName = trim((string)($_POST['matrix_basis_name'] ?? ''));
-                    if ($newName === '') { $newName = 'Neue Matrix aus Angebot '.(OfferBlockContextService::load($pdo, $offerId)['offer_number'] ?: 'ohne Angebotsnummer'); }
-                    $overrides = [
-                        'name' => $newName,
-                        'country_code' => strtoupper(substr(trim((string)($_POST['matrix_basis_country_code'] ?? '')), 0, 2)),
-                        'country_scope' => trim((string)($_POST['matrix_basis_country_scope'] ?? '')),
-                        'zone_model_id' => (int)($_POST['matrix_basis_zone_model_id'] ?? 0),
-                        'pallet_type_code' => trim((string)($_POST['matrix_basis_pallet_type_code'] ?? '')),
-                        'pallet_type_name' => trim((string)($_POST['matrix_basis_pallet_type_name'] ?? '')),
-                        'pallet_length_cm' => trim((string)($_POST['matrix_basis_pallet_length_cm'] ?? '')),
-                        'pallet_width_cm' => trim((string)($_POST['matrix_basis_pallet_width_cm'] ?? '')),
-                        'pallet_height_cm' => trim((string)($_POST['matrix_basis_pallet_height_cm'] ?? '')),
-                        'stackable' => trim((string)($_POST['matrix_basis_stackable'] ?? '')),
-                        'description' => trim((string)($_POST['matrix_basis_description'] ?? '')),
-                        'loading_equipment_code' => trim((string)($_POST['matrix_basis_pallet_type_code'] ?? '')),
-                        'loading_equipment_name' => trim((string)($_POST['matrix_basis_pallet_type_name'] ?? '')),
-                        'max_weight_from_kg' => trim((string)($_POST['matrix_basis_weight_from'] ?? '')),
-                        'max_weight_to_kg' => trim((string)($_POST['matrix_basis_weight_to'] ?? '')),
-                        'valid_from' => trim((string)($_POST['matrix_basis_valid_from'] ?? '')),
-                        'valid_to' => trim((string)($_POST['matrix_basis_valid_to'] ?? '')),
-                        'copy_prices' => false,
-                    ];
-                    $newSetId = (new FreightMatrixImportService())->copyTariffMatrix($pdo, $tariffSetId, $overrides);
-                    $oldRowsStmt = $pdo->prepare('SELECT id FROM freight_tariff_price_rows WHERE tariff_set_id=:id ORDER BY sort_order, row_label, pallet_count, id');
-                    $oldRowsStmt->execute([':id'=>$tariffSetId]);
-                    $oldRows = array_map('intval', array_column($oldRowsStmt->fetchAll(), 'id'));
-                    $newRowsStmt = $pdo->prepare('SELECT id FROM freight_tariff_price_rows WHERE tariff_set_id=:id ORDER BY sort_order, row_label, pallet_count, id');
-                    $newRowsStmt->execute([':id'=>$newSetId]);
-                    $newRows = array_map('intval', array_column($newRowsStmt->fetchAll(), 'id'));
-                    $rowMap = [];
-                    foreach ($oldRows as $i=>$oldId) { if (isset($newRows[$i])) { $rowMap[$oldId] = (int)$newRows[$i]; } }
-    
-                    $oldZonesStmt = $pdo->prepare('SELECT id FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY zone_number ASC, sort_order ASC, id ASC');
-                    $oldZonesStmt->execute([':id'=>$tariffSetId]);
-                    $oldZones = array_map('intval', array_column($oldZonesStmt->fetchAll(), 'id'));
-                    $newZonesStmt = $pdo->prepare('SELECT id FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY zone_number ASC, sort_order ASC, id ASC');
-                    $newZonesStmt->execute([':id'=>$newSetId]);
-                    $newZones = array_map('intval', array_column($newZonesStmt->fetchAll(), 'id'));
-                    $zoneMap = [];
-                    foreach ($oldZones as $i=>$oldId) { if (isset($newZones[$i])) { $zoneMap[$oldId] = (int)$newZones[$i]; } }
-    
-                    $whereBlock = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
-                    $params = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
-                    if ($blockInstanceId > 0) { $params[':block_instance_id'] = $blockInstanceId; }
-                    $lineStmt = $pdo->prepare('SELECT id, zone_id, price_row_id, net_price FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id'.$whereBlock.' AND zone_id IS NOT NULL AND price_row_id IS NOT NULL ORDER BY sort_order,id');
-                    $lineStmt->execute($params);
-                    $insertPrice = $pdo->prepare('INSERT INTO freight_tariff_prices (tariff_set_id, price_row_id, zone_id, net_price, currency, created_at, updated_at) VALUES (:set_id,:row_id,:zone_id,:net_price,"EUR",NOW(),NOW()) ON DUPLICATE KEY UPDATE net_price=VALUES(net_price), updated_at=NOW()');
-                    $updateLine = $pdo->prepare('UPDATE offer_freight_tariff_lines SET tariff_set_id=:new_set_id, price_row_id=:new_row_id, zone_id=:new_zone_id, updated_by=:uid, updated_at=NOW() WHERE id=:line_id AND offer_id=:offer_id');
-                    foreach ($lineStmt->fetchAll() as $lineRow) {
-                        $oldRowId = (int)$lineRow['price_row_id'];
-                        $oldZoneId = (int)$lineRow['zone_id'];
-                        if (!isset($rowMap[$oldRowId], $zoneMap[$oldZoneId])) { continue; }
-                        $insertPrice->execute([':set_id'=>$newSetId, ':row_id'=>$rowMap[$oldRowId], ':zone_id'=>$zoneMap[$oldZoneId], ':net_price'=>(float)$lineRow['net_price']]);
-                        $updateLine->execute([':new_set_id'=>$newSetId, ':new_row_id'=>$rowMap[$oldRowId], ':new_zone_id'=>$zoneMap[$oldZoneId], ':uid'=>current_user_id(), ':line_id'=>(int)$lineRow['id'], ':offer_id'=>$offerId]);
-                    }
-                    if ($blockInstanceId > 0) { \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_tariff_set_id', $newSetId); }
-                    \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $newSetId, $blockInstanceId, current_user_id());
-                    redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$newSetId.'&new_general_matrix_saved=1#customer-matrix');
-                }
-                redirect('/system/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_clone_error=1#customer-matrix-basis');
-            }
     
             $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0) ?: null;
             $zoneId = (int)($_POST['zone_id'] ?? 0) ?: null;
@@ -1002,6 +806,8 @@ final class OfferFreightSaveService
                 ] as $freightClearKey) {
                     \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, $freightClearKey, '');
                 }
+                // Nutzerauftrag 25.11.2026: Zusatz Palettenhöhe zurück auf „nicht gespeichert“ (Formular wieder mit „(maximal)“ vorbelegt).
+                \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, \App\Services\FreightMatrixFormatService::PALLET_HEIGHT_NOTE_KEY, null);
             }
             $pdo->commit();
         } catch (Throwable $e) {
@@ -1045,13 +851,7 @@ final class OfferFreightSaveService
             throw new RuntimeException('Bitte eine gültige Frachtart wählen.');
         }
         $basisCountry = strtoupper(substr(trim((string)($_POST['matrix_basis_country_code'] ?? '')), 0, 2));
-        $basisZoneModelId = (int)($_POST['matrix_basis_zone_model_id'] ?? 0);
-        $basisZoneModelName = '';
-        if ($basisZoneModelId > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'freight_zone_models')) {
-            $basisZmStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
-            $basisZmStmt->execute([':id'=>$basisZoneModelId]);
-            $basisZoneModelName = trim((string)($basisZmStmt->fetchColumn() ?: ''));
-        }
+        // Nutzerauftrag 23.11.2026: kein zentrales Zonenmodell mehr – Zonenmodell-Angaben des Bausteins bleiben unverändert.
         $_POST = OfferFreightLoadingUnits::save($pdo, $offerId, $blockInstanceId, $_POST, (int)current_user_id());
         $basisPalletName = trim((string)($_POST['matrix_basis_pallet_type_name'] ?? ''));
         $basisPalletCode = trim((string)($_POST['matrix_basis_pallet_type_code'] ?? ''));
@@ -1076,13 +876,15 @@ final class OfferFreightSaveService
             }
             \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_sender_country', $basisSenderCountry);
         }
-        \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', $basisZoneModelId > 0 ? (string)$basisZoneModelId : '');
-        \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', $basisZoneModelName);
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', $basisPalletCode);
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', $basisPalletName);
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', trim((string)($_POST['matrix_basis_pallet_length_cm'] ?? '')));
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_width_cm', trim((string)($_POST['matrix_basis_pallet_width_cm'] ?? '')));
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_height_cm', trim((string)($_POST['matrix_basis_pallet_height_cm'] ?? '')));
+        // Nutzerauftrag 25.11.2026: Zusatz zur Palettenhöhe; leer gespeichert = kein Zusatz im PDF.
+        if (array_key_exists('matrix_basis_pallet_height_note', $_POST)) {
+            \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, \App\Services\FreightMatrixFormatService::PALLET_HEIGHT_NOTE_KEY, \App\Services\FreightMatrixFormatService::palletHeightNote($_POST['matrix_basis_pallet_height_note']));
+        }
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_stackable', trim((string)($_POST['matrix_basis_stackable'] ?? '')));
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', trim((string)($_POST['matrix_basis_weight_from'] ?? '')));
         \App\Services\OfferBlockInstanceService::setValue($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', trim((string)($_POST['matrix_basis_weight_to'] ?? '')));

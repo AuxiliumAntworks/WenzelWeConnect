@@ -1,0 +1,87 @@
+{
+  "topic": "vorlagen-mandantenfreigabe",
+  "date": "2026-11-26",
+  "status": "lokal geprüft und im Projektordner bereitgestellt; nicht hochgeladen, Migration nicht ausgeführt, nicht produktiv abgenommen",
+  "request": "Angebotsvorlagen (/system/settings/block-templates) je Mandant freischalten",
+  "decisions": {
+    "mandanten": "gemeinsame Technik für alle Mandanten",
+    "bestand": "alle Vorlagen „Für alle Mandanten“",
+    "mechanik": "Schalter alle (auch künftige) + Einzelauswahl",
+    "pflege": "nur aktive globale Sysadmins",
+    "darstellung": "Bereich unter „Beschreibung“ + Listenzusatz",
+    "sysadmin_im_angebot": "nur für den Mandanten freigegebene Vorlagen"
+  },
+  "upload_files": [
+    {
+      "path": "_database/migrations/551_offer_block_template_tenant_release.sql",
+      "sha256": "339463bd21b6c34fecb827cd864da1fb3e72a35be312668d5bf9095dc8e532aa"
+    },
+    {
+      "path": "app/Services/OfferBlockTemplateTenantRelease.php",
+      "sha256": "32f6b3af67a7f650fea4d4dcb737ebf5be49b649372826dda2024bccc31940ec"
+    },
+    {
+      "path": "app/Http/Controller/OfferBlockTemplateController.php",
+      "sha256": "aef4ac49a87b26b2de79f55fdc8f0b08751cdf022f136d2052ae6cb1e65e5145"
+    },
+    {
+      "path": "app/Views/settings/block-templates.php",
+      "sha256": "448159e6267d64a0461cd6126039180885ff06c70063808128584f562f7b9baf"
+    },
+    {
+      "path": "public/assets/admin/block-templates.css",
+      "sha256": "3f464e4514656660544deb63854b92341ce30c13a8a6f2e11a171d940d66ee28"
+    },
+    {
+      "path": "public/assets/admin/offer-template-service-groups.js",
+      "sha256": "cb31e6b78502e602f3198adfea6e8f2d9e39f1cb930badadb5e9678bb91fc4b2"
+    },
+    {
+      "path": "app/Services/OfferDetailSupplementService.php",
+      "sha256": "913b28227e56622f87ca666d403d925a439a453081a2981bc14287fe157fc095"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowOverview.php",
+      "sha256": "a9940f454185033f2efd1e3f3c0bd25092c46b095e9900770f2e90c0903a6d48"
+    },
+    {
+      "path": "app/Services/OfferBlockActionService.php",
+      "sha256": "14ea1557d291054b8f8e28fd62b48af59e4d96141077acfc6945cea8b5ce9572"
+    },
+    {
+      "path": "app/Services/OfferServiceGroupService.php",
+      "sha256": "7173efaabdc36d0228d7e33d93540393bbcf813993d210744d9e56ba97245cbd"
+    },
+    {
+      "path": "app/Services/MailOfferTemplateService.php",
+      "sha256": "74cf2363955db0fab816734ef9bbbd68b219da272baf86529190f3f6021d3ac6"
+    },
+    {
+      "path": "app/Services/MailOfferDraftService.php",
+      "sha256": "e6a640ef147f2f97c73854b951c0409b909890073f935c0a9c1e7a0aa33c54ae"
+    },
+    {
+      "path": "app/Http/Controller/MailOfferController.php",
+      "sha256": "331757a2c1bcc04c2f7f3662d4313f6a256aae98520fdc3aa1a3c6c28d876f38"
+    },
+    {
+      "path": "tests/offer_block_template_tenant_release_mariadb_test.php",
+      "sha256": "c2197edeef2293fc4b835ce0fd0a82dbab6016e8dcc4f762285bf63e42ed79af"
+    }
+  ],
+  "migration": [
+    "551_offer_block_template_tenant_release.sql"
+  ],
+  "order": [
+    "Migration 551 einzeln ausführen (Dateiinhalt, nicht migrate.php migrate); additiv, alter Code ignoriert sie",
+    "Dateien hochladen",
+    "Als Sysadmin /system/settings/block-templates?edit=<id> öffnen: Bereich „Freigegeben für Mandanten“ sichtbar, Liste zeigt „alle Mandanten“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-vorlagen-mandantenfreigabe/",
+  "server_check": "26.11.2026: 9 Dateien Server = HEAD; MailOfferDraftService/MailOfferController Server ≠ HEAD (Upload 07:19 UTC), lokal = Server + nur diese Änderung",
+  "evidence": "_manual/nachweise/vorlagen-mandantenfreigabe-20261126/",
+  "open": [
+    "Zielsystemprüfung nach Upload",
+    "Mail-Angebot-Bestandstests (Standardinstanz beschädigt) nicht gelaufen"
+  ]
+}

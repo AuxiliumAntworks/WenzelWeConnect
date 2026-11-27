@@ -55,7 +55,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert.equal(result.data.ftl_relations[0].trailer,'Standard-Planentrailer','Bestandstrailer bleibt erhalten, bis ein Lademittel gewählt wird');
  assert.equal(result.data.ftl_relations[0].sender_stops.length,2);
  assert.equal(result.data.ftl_relations[0].from_terminal.name,'Terminal Nord');
- assert.deepEqual(result.data.ftl_relations[0].prices,[{weight:'',fixed_slot:'0',load_state:'na',price:'1.250,50'}]);
+ assert.deepEqual(result.data.ftl_relations[0].prices,[{weight:'',fixed_slot:'0',load_state:'na',pallet_exchange:'na',price:'1.250,50',recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''}]);
  assert.equal(result.data.ftl_relations[1].load_equipment_label,'Sattelauflieger kranbar');
  assert.ok(result.pdf.includes('€ 1.250,50')&&result.pdf.includes('€ 500,00')&&!result.pdf.includes('3.001,00'),'Einzelpreise je Preisvariante, kein Gesamtpreis');
  assert.ok(!result.pdf.includes('Bahnverbindung:')&&!result.pdf.includes('Kartendaten')&&!result.pdf.includes('intermodal-transport-diagram'),'Quick PDF ohne Bahnsnapshot, Karte und Transportdiagramm');

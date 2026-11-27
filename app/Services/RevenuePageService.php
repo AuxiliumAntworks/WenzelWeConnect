@@ -98,14 +98,18 @@ final class RevenuePageService
         $total=RevenueReportingService::bookingCount($pdo,$filters);$page=max(1,(int)($input['page']??1));$perPage=(int)($input['per_page']??50);if(!in_array($perPage,[25,50,100],true))$perPage=50;$pages=max(1,(int)ceil($total/$perPage));$page=min($page,$pages);$offset=($page-1)*$perPage;
         $rows=RevenueReportingService::bookings($pdo,$filters,$perPage,$offset);
         $totals=RevenueReportingService::totals($pdo,$filters);
-                return compact('range', 'groupCustomerId', 'filters', 'total', 'page', 'perPage', 'rows', 'totals');
+        // Firmen-Livesuche im Buchungsfilter (Nutzerauftrag 20.11.2026): angezeigter Name der Auswahl.
+        $selectedCustomer = self::customerById($pdo, $groupCustomerId > 0 ? $groupCustomerId : (int)$filters['customer_id']);
+                return compact('range', 'groupCustomerId', 'filters', 'total', 'page', 'perPage', 'rows', 'totals', 'selectedCustomer');
     }
 
     public static function bookingShow(PDO $pdo, array $input, ?array $tenantScope = null): ?array
     {
 
         $id=(int)($input['id']??0);$stmt=$pdo->prepare('SELECT rf.*,c.name AS customer_name,ca.label AS address_label,ca.name AS address_name,rif.original_filename,rif.archive_path,rif.profile_id,rip.name AS profile_name,rip.version_no FROM revenue_facts rf LEFT JOIN customers c ON c.id=rf.customer_id LEFT JOIN customer_addresses ca ON ca.id=rf.customer_address_id LEFT JOIN revenue_import_files rif ON rif.id=rf.import_file_id LEFT JOIN revenue_import_profiles rip ON rip.id=rif.profile_id WHERE rf.id=:id'.($tenantScope!==null?' AND '.$tenantScope['where']:'').' LIMIT 1');$stmt->execute([':id'=>$id]+($tenantScope['params']??[]));$row=$stmt->fetch();if(!$row){return null;}
-                return compact('id', 'row');
+        // Kennzahlen als Diagramm, Quelldaten gegliedert (Nutzerauftrag 20.11.2026): Detailwerte aus den Translogica-Rohdaten.
+        $translogicaDetail = (string)$row['source'] === 'translogica' ? \App\Services\TranslogicaRevenueDetail::forOrderNo($pdo, (string)$row['external_revenue_id']) : null;
+                return compact('id', 'row', 'translogicaDetail');
     }
 
     public static function customerMappings(PDO $pdo, array $input, ?array $tenantScope = null): ?array

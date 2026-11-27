@@ -57,6 +57,8 @@ final class OfferBlockInstanceService
         ];
 
         $instanceDefaultData = \App\Services\OfferBlockDataService::defaultData($block);
+        // Nutzerentscheidung 23.11.2026: Frachtmatrix nur im Angebot – keine Matrix aus der Bibliothek übernehmen.
+        if (is_array($instanceDefaultData) && !empty($instanceDefaultData['freight_tariff_set_id'])) { $instanceDefaultData['freight_tariff_set_id'] = 0; }
         $instanceContent = $block['default_content'] ?? null;
         if (OfferServiceOptionsService::isTransitTimeBlock($block) || OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
             $separated = OfferServiceSections::forOffer($pdo, $offerId);

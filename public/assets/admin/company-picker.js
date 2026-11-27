@@ -105,8 +105,8 @@
             input.setCustomValidity(config.requireSelection !== false && (input.value || input.required) ? selectionMessage : '');
             emitChange();
         }
-        input.addEventListener('input', () => { invalidate(); hint.textContent = idleHint; timer = setTimeout(search, 180); });
-        input.addEventListener('focus', () => { if (!hasSelection(value.value)) timer = setTimeout(search, 180); });
+        input.addEventListener('input', () => { invalidate(); hint.textContent = idleHint; timer = setTimeout(search, (Number(document.documentElement.dataset.liveSearchDelay)||300)); });
+        input.addEventListener('focus', () => { if (!hasSelection(value.value)) timer = setTimeout(search, (Number(document.documentElement.dataset.liveSearchDelay)||300)); });
         input.addEventListener('keydown', event => {
             const buttons = Array.from(results.querySelectorAll('button'));
             if (event.key === 'Escape' || event.key === 'Tab') { close(); return; }

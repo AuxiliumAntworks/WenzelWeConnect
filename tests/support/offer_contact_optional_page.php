@@ -12,7 +12,9 @@ $offerContactOptional=$mode!=='off';$fixedOfferCompany=null;$hasCustomerAddress=
 $offer=['customer_id'=>1,'customer_contact_id'=>0];$id=$mode==='edit-none'?5:0;
 $customers=[['id'=>1,'name'=>'ALFRED TALKE GmbH & Co KG']];$contacts=[];$branchAddresses=[];
 $source=file_get_contents(__DIR__.'/../../app/Views/offers/form.php');
-$start=strpos($source,"    echo '<div class=\"w-form-section w-offer-party-section\"");
+// Stand 26.11.2026: Abschnitte als globale Section; Helferdefinition aus form.php mit übernehmen.
+$helperStart=strpos($source,"    \$offerSectionOpen=static fn");$helperEnd=strpos($source,"\n",strpos($source,"    \$offerSectionClose="));eval(substr($source,$helperStart,$helperEnd-$helperStart));
+$start=strpos($source,"    echo \$offerSectionOpen('Unternehmen'");
 $end=strpos($source,"    echo '</div><div class=\"w-offer-party-actions\"",$start);
 $end=strpos($source,"\n",$end);
 $offerContactStart=strpos($source,"    \$offerContactOptional = !empty(\$offerContactOptional);");

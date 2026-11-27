@@ -22,7 +22,8 @@ final class TenantOfferSalesNoticeQueue
             if(!hash_equals($existing['parent_message_sha256'],$hash))throw new PermissionConflict('Kundenbetreuerinformation gehört zu einem anderen Versand.');
             return;
         }
-        $plan=(new TenantOfferSalesNoticePreparation($this->pdo))->prepare($actor,$tenant,$offer,$message);
+        $mode=($prepared['mail_mode']??'pdf')==='link'?'link':'pdf';
+        $plan=(new TenantOfferSalesNoticePreparation($this->pdo))->prepare($actor,$tenant,$offer,$message,$mode);
         if(!hash_equals($expected,$plan['content_hash']))throw new PermissionConflict('Angebotsstand während der Kundenbetreuervorbereitung geändert.');
         foreach($plan['messages']as&$item)$item['message']=get_object_vars($item['message']);unset($item);
         $plan['source']=['profile_hash'=>$profile,'sender'=>$prepared['sender_evidence']??null,'transport'=>$prepared['transport']??'personal'];
@@ -30,7 +31,7 @@ final class TenantOfferSalesNoticeQueue
         $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$this->pdo->beginTransaction();
         try{
             $this->parent($actor,$tenant,$offer,$delivery,$hash,true);
-            (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send',true);
+            (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,TenantOfferMailMode::action($mode),true);
             if(!$this->load($tenant,$offer,$delivery,true)){
                 $this->pdo->prepare('INSERT INTO tenant_offer_sales_notice_batches(delivery_id,tenant_id,offer_id,actor_id,parent_message_sha256,plan_sha256,plan_json,progress_json,status) VALUES(?,?,?,?,?,?,?,?,?)')
                     ->execute([$delivery,$tenant,$offer,$actor,$hash,hash('sha256',$json),$json,json_encode($progress,JSON_THROW_ON_ERROR),$progress?'pending':'complete']);

@@ -160,7 +160,7 @@
                     if (!data.items.length) { state('Kein passendes Unternehmen gefunden.'); return; }
                     data.items.forEach((item,index)=>results.appendChild(resultButton(item,'customer',index,choose))); open();
                 } catch(error) { if (generation===version && error.name!=='AbortError') state('Die Unternehmenssuche konnte nicht geladen werden.',true); }
-            },180);
+            },(Number(document.documentElement.dataset.liveSearchDelay)||300));
         }
         renderSelected();
         clear.addEventListener('click',remove);

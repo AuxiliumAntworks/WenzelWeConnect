@@ -90,6 +90,18 @@ final class OfferServicePieceGoodsScope
         foreach (['load_unit_code', 'pallet_type_code', 'loading_equipment_code'] as $key) {
             if (strtoupper(trim((string)($matrix[$key] ?? ''))) === 'PK') return true;
         }
+        // Nutzerauftrag 23.11.2026: Paketversand steht als Kopie an der angebotseigenen Matrix; das zentrale
+        // Zonenmodell gilt nur noch für Altbestand ohne Eigentum.
+        if (FreightMatrixOwnership::ready($pdo)) {
+            $set = $matrix;
+            $setId = (int)($matrix['source_tariff_set_id'] ?? 0);
+            if (!array_key_exists('owner_offer_id', $set) && $setId > 0) {
+                $stmt = $pdo->prepare('SELECT owner_offer_id, is_parcel_shipping FROM freight_tariff_sets WHERE id=?');
+                $stmt->execute([$setId]);
+                $set = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            }
+            if (($set['owner_offer_id'] ?? null) !== null) return (int)($set['is_parcel_shipping'] ?? 0) === 1;
+        }
         $zone = (int)($matrix['zone_model_id'] ?? 0);
         if ($zone > 0 && DatabaseSchema::cachedHasColumn($pdo, 'freight_zone_models', 'is_parcel_shipping')) {
             $stmt = $pdo->prepare('SELECT is_parcel_shipping FROM freight_zone_models WHERE id=?');

@@ -1,0 +1,60 @@
+{
+  "topic": "ausschreibung-mail-vorschau",
+  "date": "2026-11-26",
+  "request": "Ausschreibung Schritt 7, Reiter Mail: Button für Mail-Vorschau (Entscheidungen 26.11.2026: alle Mandanten, Dialog, links neben Senden, Beispiel-Link/Kontakt ggf. leer)",
+  "tenant_scope": "alle Mandanten (gemeinsamer Mandantenpfad Ausschreibungen)",
+  "status": "provided (Projektordner); lokal geprüft (MariaDB-Integrationstest, Browser-Prüfgerüst Desktop/Mobil). Serverabgleich 26.11.2026 10:35: alle Dateien außer tender-delivery.php bereits im aktuellen Stand hochgeladen; tender-delivery.php auf dem Server ist ein Zwischenstand (Dialogbreite/-höhe). Produktiv nicht abgenommen.",
+  "upload_files": [
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "sha256": "6615be79e917fcf263de4dcb839273bb889625a5f78fadb6a0bd5862cdb87475"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "b9e65fe593012bd96a0e8d2b18fec25a43954cad31d5b6f4ae0070b695ec75bd"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "4dfbf9fc976cd2cae44805be89d05334bb1d5150fd6183cd32112fa4a0b83ee7"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderPublicLink.php",
+      "sha256": "c0afeb2a593fa918a6422f01a987f59d0c6f0af10dd8f68635e1270d0512a476"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "ffe4245a6e53372bc3ec401be8d5050881e47e5b8567620b96d30c4b7bb7edb8"
+    },
+    {
+      "path": "public/assets/admin/tender-mail-preview.js",
+      "sha256": "fe3d60b3045f62792147041ebe61c2afd207f2d4f90c1499141c6830c7d6d352"
+    }
+  ],
+  "upload_pending": [
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "reason": "Server hat Zwischenstand (Dialog 600 px breit, Vorschau 480 px hoch)"
+    }
+  ],
+  "migration": null,
+  "docs_files": [
+    {
+      "path": "tests/support/tenant_tender_delivery_preview_cases.php",
+      "sha256": "37a159ba2c4176c5deeb609be7dae1e58e58bb37711cbe6221668de82b307d55"
+    },
+    {
+      "path": "tests/support/tenant_tender_delivery_cases.php"
+    },
+    {
+      "path": "_manual/ausschreibung-mail-vorschau.md"
+    },
+    {
+      "path": "_manual/CHANGELOG.md"
+    }
+  ],
+  "order": [
+    "app/Views/tenancy/tender-delivery.php erneut hochladen (übrige Dateien sind laut Hash bereits aktuell)",
+    "Ausschreibung Schritt 7 → Mail öffnen, normal neu laden, „Mail-Vorschau“ klicken: Dialog mit Empfänger, Betreff und Mail; nichts wird versendet"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-ausschreibung-mail-vorschau/"
+}

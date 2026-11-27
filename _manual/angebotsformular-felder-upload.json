@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-26",
+  "status": "rounds1-8_uploaded_round9_locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebotsformular alle Mandanten: Status immer ausgeblendet (Wert wird mitgesendet), Reminder Kunde ausgeblendet (Wert bleibt), Hinweise Kundennotiz/Interne Notiz, KI-Auswertung zugeklappt, interne Ansprechpartner zweispaltig (Disponenten | Lagerverwaltung). Runde 3: Abschnitte neu geordnet (Angebotsdaten inkl. anbietendes Unternehmen → Umsatzplanung → Unternehmen → Interne Ansprechpartner → Notizen → PDF-Darstellungen → KI-Auswertung), einheitlicher dunkler Abschnittskopf, Kopfleiste „Angebot“. Runde 4: alle Abschnitte als globale Section (wc-section, _docs/grafik-und-designregeln.md „Sections“), KI-Auswertung als globales Akkordeon, Kopfaktionen umbrechend; Button „Änderung anfordern“ auf Angebotsseite und im Formular entfernt. Runde 5: Interne Ansprechpartner ohne sichtbaren Text „Ansprechpartner hinzufügen“ (nur Screenreader), Rollenüberschrift 16 px, Lupe im Suchfeld nicht mehr vom Platzhalter verdeckt. Runde 6: Rollenüberschrift in der Kopfzeile der Livesuche, auf Höhe „Livesuche“. Runde 7: Angebotsnummer als nicht bearbeitbare Wertanzeige (wc-field__value). Runde 8: Feld „Währung“ ausgeblendet (Wert wird verborgen mitgesendet). Runde 9: Angebotsdatum rechts auf Höhe der Angebotsnummer.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 26.11.2026)",
+  "online_writes": "none",
+  "migration": null,
+  "env_changes": "none",
+  "order": [
+    "Runde 9: app/Views/offers/form.php hochladen; keine Migration. Rücksicherung: ../WeConnect-Sicherungen/20261126-angebotsformular-felder-9/ (= Serverstand, Hash geprüft)"
+  ],
+  "backup": [
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-2/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-3/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-4/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-5/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-6/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-7/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-8/",
+    "../WeConnect-Sicherungen/20261126-angebotsformular-felder-9/"
+  ],
+  "instructions": "_manual/angebotsformular-felder.md",
+  "upload_files": [
+    {
+      "path": "app/Views/offers/form.php",
+      "sha256": "cb707fd8756e10f84373c5d0d394667f11d936227ea5d94ee6bf8fe791babd60",
+      "baseline_sha256": "9ec59707d62e29d930e4cff04078a86f923f359e5e400e1fbf2aa547d280c8da",
+      "round": 9
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+/* Frachttabelle erzeugen (Nutzerauftrag 25.11.2026, Design freigegeben 25.11.2026). */
+.w-freight-table { display: grid; gap: var(--wc-gap-block, 16px); }
+.w-freight-table__inline { display: flex; align-items: center; gap: var(--wc-gap-inline, 8px); min-width: 0; }
+.w-freight-table__inline > form { margin: 0; }
+.w-freight-table__inline .wc-select { flex: 1 1 auto; min-width: 0; }
+.w-freight-table__inline .wc-button { flex: 0 0 auto; width: auto; min-height: 44px; }
+.w-freight-table__load { flex: 1 1 auto; min-width: 0; }
+.w-freight-table__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--wc-gap-inline, 8px); padding-top: var(--wc-gap-block, 16px); }
+.w-freight-table__preview { max-height: 480px; overflow: auto; }
+.w-freight-table__grid th, .w-freight-table__grid td { white-space: nowrap; min-width: 72px; }
+.w-freight-table__grid tbody th { text-transform: none; letter-spacing: normal; text-align: left; font-weight: 600; }
+.w-freight-table__grid td.w-freight-table__input { background: var(--wc-color-warning-surface); }
+@media (max-width: 640px) {
+  .w-freight-table__actions > .wc-button { flex: 1 1 100%; justify-content: center; }
+}
+/* Zeilenliste Mengen (Nutzerentscheidung 26.11.2026, Gestaltung freigegeben). */
+.w-freight-table__rows { display: grid; gap: var(--wc-gap-inline, 8px); }
+.w-freight-table__rows-head,
+.w-freight-table__row { display: grid; grid-template-columns: 2.5rem minmax(96px, 160px) minmax(88px, 160px) minmax(0, 1fr) 44px; gap: var(--wc-gap-field, 12px); align-items: center; }
+.w-freight-table__rows-head { font-size: var(--wc-font-size-xs, 12px); font-weight: 600; color: var(--wc-color-text-muted, #5b6472); padding-bottom: 2px; border-bottom: 1px solid var(--wc-color-border, #dfe5ec); }
+.w-freight-table__row > .wc-field { margin: 0; min-width: 0; }
+.w-freight-table__row-no { font-weight: 600; color: var(--wc-color-text-muted, #5b6472); text-align: right; }
+.w-freight-table__row-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.w-freight-table__row .wc-button--icon { min-width: 44px; min-height: 44px; }
+.w-freight-table__row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wc-gap-inline, 8px); }
+@media (max-width: 640px) {
+  .w-freight-table__rows-head { display: none; }
+  .w-freight-table__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; grid-template-areas: "no no remove" "form quantity quantity" "unit unit unit"; padding: var(--wc-gap-field, 12px); border: 1px solid var(--wc-color-border, #dfe5ec); border-radius: var(--wc-radius-md, 8px); }
+  .w-freight-table__row-no { grid-area: no; text-align: left; }
+  .w-freight-table__row-no::before { content: "Zeile "; }
+  .w-freight-table__row > .wc-field:nth-of-type(1) { grid-area: form; }
+  .w-freight-table__row > .wc-field:nth-of-type(2) { grid-area: quantity; }
+  .w-freight-table__per-unit { grid-area: unit; }
+  .w-freight-table__row > [data-ft-row-remove] { grid-area: remove; justify-self: end; }
+  .w-freight-table__row-label { position: static; width: auto; height: auto; margin: 0 0 4px; overflow: visible; clip: auto; white-space: normal; }
+}
+.w-freight-table__per-unit--off { visibility: hidden; }
+@media (max-width: 640px) { .w-freight-table__per-unit--off { display: none; } }

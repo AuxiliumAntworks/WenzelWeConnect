@@ -1,0 +1,63 @@
+{
+  "topic": "adresspool-paket-1",
+  "date": "2026-11-21",
+  "status": "hochgeladen (Server-Hash aller 7 Dateien = lokal, geprüft 21.11.2026), Migration 530 angewendet (3 Tabellen vorhanden); erster Pool-Lauf #1 21.11.2026 11:54 erfolgreich in 7 s: 5.773 Adressen (3.900 Verknüpfung, 662 UID, 1.201 UID unbekannt, 10 ohne UID), 15.742 Ansprechpartner (12.856 zugeordnet); Stamm unverändert. Umsatzzuordnung erst nach dem Tageslauf ab 1:00 Uhr prüfbar (vorher 74.416 nicht zugeordnet). Nicht produktiv abgenommen",
+  "request": "Adresspool „Systemadressen/Systemansprechpartner“ Paket 1: TL-Spiegel, Zuordnung, Umsatzzuordnung über den Pool, Rückbau des Überschreibens (Konzept _docs/adresspool-konzept.md, Entscheidungen 1–24 vom 21.11.2026)",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 7 vom 21.11.2026); gemeinsamer Code ohne Mandantenzweige, TL-Firma → Mandant über translogica_company_tenants",
+  "upload_files": [
+    {
+      "path": "_database/migrations/530_customer_source_pool.sql",
+      "sha256": "5c45316642878e8aad7ac87cb3aff6b989cba89b340cb4cfa20c4ce7e48f6550"
+    },
+    {
+      "path": "app/Services/CustomerSourcePool.php",
+      "sha256": "29900592e0ae6471d519a79507dfd959f5698918990c61da94ed1e9b1e376f06"
+    },
+    {
+      "path": "app/Services/TranslogicaPoolSource.php",
+      "sha256": "b9896dad6d3f40df863c77185142864c9c2791ca8a4122377f4acf2549e37176"
+    },
+    {
+      "path": "app/Services/TranslogicaRevenueSync.php",
+      "sha256": "eda5e910c16b071b4607e9e3b9c9861b0aeb197a2a2be01cccdc82258acd3abf"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "efa8880f51bf5ff486956f86f19f75b0253646dc5e4a49d58ca15ff62880ed6d"
+    },
+    {
+      "path": "app/Services/TranslogicaImportService.php",
+      "sha256": "4fa1eb70ca08c8fbd6793716777b407c4606f2a0cabb6677fd745d8425caaed3"
+    },
+    {
+      "path": "app/Services/TranslogicaFieldLock.php",
+      "sha256": "de64efc638413d0f35995737d531c2eca72e5a916d0b5444d7213d4f8ab2f7f2"
+    }
+  ],
+  "migration": "_database/migrations/530_customer_source_pool.sql (Inhalt einzeln ausführen, nicht migrate.php migrate; additiv, nur neue Tabellen, keine Bestandsdaten)",
+  "env": "keine",
+  "order": [
+    "Migration 530 einzeln ausführen",
+    "alle Dateien hochladen (TranslogicaRevenueSync.php, SystemCronService.php, TranslogicaImportService.php, TranslogicaFieldLock.php entsprechen dem Serverstand plus dieser Änderung, Hashabgleich 21.11.2026)",
+    "beim nächsten Worker-Aufruf (etwa 1 Minute) läuft der erste Pool-Lauf; Ergebnis in customer_source_pool_runs bzw. Cron-Status customer_source_pool",
+    "Erwartung (Simulation 21.11.2026): 5.773 Pooladressen, davon 3.900 über Verknüpfung und 662 über UID zugeordnet, 1.201 UID unbekannt, 10 ohne UID",
+    "nach dem nächsten Umsatz-Tageslauf (ab 1:00 Uhr): nicht zugeordnete TL-Buchungen von 74.416 auf etwa 12.700"
+  ],
+  "tests": [
+    "tests/customer_source_pool_mariadb_test.php (neu)",
+    "tests/translogica_revenue_mariadb_test.php",
+    "tests/translogica_import_mariadb_test.php (Schreibweg ausdrücklich eingeschaltet)",
+    "tests/translogica_import_change_mariadb_test.php (Schreibweg ausdrücklich eingeschaltet)",
+    "tests/translogica_contact_differences_mariadb_test.php (Feldsperre abgeschaltet)",
+    "tests/tenant_customer_payment_form_test.php (Stammdaten/Zahlung trotz TL-Nummer bearbeitbar)",
+    "tests/translogica_tenant_numbers_mariadb_test.php",
+    "tests/customer_contact_additional_fields_test.php",
+    "composer check",
+    "Migration 530 mit tools/migrate.php (dry-run, migrate, status --check) in Wegwerf-Datenbank der isolierten MariaDB; zweifache Ausführung im Test",
+    "Basis rot und unverändert: tests/monolith_growth_guard_test.php"
+  ],
+  "visual_check": "keine neue Oberfläche. Sichtbare Folgen ohne Browserprüfung: Kundenformular ohne Hinweis „aus Translogica“ und mit wieder bearbeitbaren Feldern (Zustand vor 20.11.2026); „Import starten“ zeigt die Abschaltmeldung als Fehlermeldung. Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261121-adresspool-paket-1/ (4 Dateien = Serverstand per Hashabgleich, SHA256SUMS, README.md mit Rücksicherung)",
+  "evidence": "Simulation mit Echtdaten (nur lesend) und Testläufe: siehe adresspool-paket-1.md",
+  "status_vorher": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 530 nicht ausgeführt, nicht produktiv abgenommen"
+}

@@ -41,6 +41,9 @@ final class UserAdministrationController extends AbstractController
         foreach (UserPreferenceService::definitions() as $definition) {
             if (!empty($definition['permission'])) { $permissions[$definition['permission']] = Auth::can($definition['permission']); }
         }
+        // Nutzerauftrag 26.11.2026: Vorbelegung für neue Angebote nur mit Angebotsbearbeitung; Kundenbetreuer wie im Angebotsformular.
+        $permissions[UserProfileService::OFFER_DEFAULTS_PERMISSION] = Auth::can('offers.edit');
+        $permissions[UserProfileService::OFFER_DEFAULTS_SALES] = \App\Services\SalesAssignmentPolicy::canManage();
         $result = UserProfileService::process(Database::pdo(), Auth::user() ?: [], $permissions, $_GET, $_POST, $_SERVER, $_SESSION, \current_user_id());
         if (isset($result['data']) && is_array($result['data'])) {
             $result['data']['accountLinks'] = AccountLinkController::profileData((int)\current_user_id(), $_SERVER, $_SESSION);

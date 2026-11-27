@@ -21,6 +21,7 @@ use App\Services\IntermodalRenderer as Renderer;
 
 function ok(bool $value,string $message): void { if(!$value) throw new RuntimeException('FEHLER: '.$message); }
 function flat(string $html): string { return trim(preg_replace('/\s+/u',' ',str_replace("\u{00A0}",' ',html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8')))); }
+function core(array $prices): array { return array_map(static fn(array $p): array => array_intersect_key($p,array_flip(['weight','fixed_slot','load_state','pallet_exchange','price'])),$prices); }
 function denies(callable $action,string $fragment): void {
     try { $action(); } catch (DomainException $error) { ok(str_contains($error->getMessage(),$fragment),'Unerwartete Meldung: '.$error->getMessage()); return; }
     throw new RuntimeException('FEHLER: Prüfung fehlt: '.$fragment);
@@ -76,17 +77,17 @@ $legacy=['entry_mode'=>'ftl_terminals','ftl_relations'=>[[
     'to_terminal'=>App\Services\IntermodalOfferService::stationFromTerminal($terminals[0],'rail_to_road'),
 ]]];
 $legacyView=Relation::view($legacy['ftl_relations'][0]);
-ok($legacyView['prices']===[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>'1.250,50']] && $legacyView['load_equipment_label']==='Megatrailer' && $legacyView['legacy_trailer']==='Megatrailer','Bestandsabbildung beim Lesen');
+ok(core($legacyView['prices'])===[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>'1.250,50']] && $legacyView['load_equipment_label']==='Megatrailer' && $legacyView['legacy_trailer']==='Megatrailer','Bestandsabbildung beim Lesen');
 $legacyForm=Renderer::formHtml($legacy,[],[],[],[],'',$terminals,5,$equipment,$catalog);
 ok(str_contains($legacyForm,'Bisher gespeichert: Megatrailer') && str_contains($legacyForm,'value="1.250,50"'),'Bestandswerte im Formular sichtbar');
 ok(!str_contains(substr($legacyForm,0,strpos($legacyForm,'js-spot-ftl-relation-template')),'value="Kranhub"'),'Bestehende Relationen erhalten keine nachträgliche Standardvorbelegung');
 $legacyPdf=Renderer::pdfHtml($legacy);
-ok(str_contains($legacyPdf,'Megatrailer') && str_contains($legacyPdf,'€ 1.250,50') && str_contains(flat($legacyPdf),'Terminal Wels → Terminal Duisburg'),'Bestandsrelation im PDF unverändert lesbar');
+ok(str_contains($legacyPdf,'Megatrailer') && str_contains($legacyPdf,'€ 1.250,50') && !str_contains(flat($legacyPdf),'Terminal Wels') && str_contains($legacyPdf,'Abgang / Abholung') && str_contains($legacyPdf,'&#8594;'),'Bestandsrelation (Direkt) im PDF lesbar, ohne Terminals im Kopf (Nutzerauftrag 26.11.2026)');
 
 // Ein vor der Umstellung geöffnetes Formular (nur price/trailer) bleibt speicherbar.
 $oldPost=['intermodal_ftl_quick_present'=>'1','spot_request_ftl_relations'=>[[ 'quantity'=>'2','trailer'=>'Megatrailer','price'=>'1.250,50','loading_type'=>'side','from_terminal_id'=>'2','to_terminal_id'=>'1','sender_stops'=>[['name'=>'Werk','city'=>'Linz','country'=>'AT']]]]];
 $oldSaved=(new Block())->saveData($pdo,$legacy,$oldPost);
-ok($oldSaved['ftl_relations'][0]['prices']===[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>'1.250,50']] && $oldSaved['variant']==='direct','Altes Formular: Preis und Variante bleiben erhalten');
+ok(core($oldSaved['ftl_relations'][0]['prices'])===[['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>'1.250,50']] && $oldSaved['variant']==='direct','Altes Formular: Preis und Variante bleiben erhalten');
 
 // Speichern der erweiterten Relation.
 $relationPost=[
@@ -105,7 +106,7 @@ $post=['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_
 $saved=(new Block())->saveData($pdo,$empty,$post);
 $r=$saved['ftl_relations'][0];
 ok($r['load_equipment_code']==='IM_SATTEL' && $r['load_equipment_label']==='Sattelauflieger kranbar','Lademittel mit Bezeichnungs-Snapshot');
-ok($r['prices']===[['weight'=>'','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.000,00'],['weight'=>'','fixed_slot'=>'1','load_state'=>'empty','price'=>'800']],'Leere Preiszeilen werden verworfen');
+ok(core($r['prices'])===[['weight'=>'','fixed_slot'=>'0','load_state'=>'loaded','pallet_exchange'=>'na','price'=>'1.000,00'],['weight'=>'','fixed_slot'=>'1','load_state'=>'empty','pallet_exchange'=>'na','price'=>'800']],'Leere Preiszeilen werden verworfen');
 ok($r['included_services']===[['source_id'=>(string)$catalog[0]['id'],'quantity'=>'2','text'=>'Kranhub'],['source_id'=>'0','quantity'=>'','text'=>'Gestellung Leerequipment']],'Leistungen als Angebotskopie, leere Zeilen verworfen');
 ok($r['fixed_slots']['fri']===['export'=>'3','import'=>'2'] && $r['vice_versa']==='1' && $r['transit_time']==='48 Stunden','Fixplätze, vice versa, Regellaufzeit gespeichert');
 ok($r['sender_stops'][0]['city']==='Linz' && $saved['variant']==='direct','Direkt: Vor-/Nachlauf erhalten');
@@ -136,12 +137,20 @@ ok(Relation::adrAmount(Relation::view(array_replace($r,['adr'=>'0'])),1000.0)===
 $calls=0;
 $rich=static function(string $text) use (&$calls): string { $calls++; return '<p>'.e(str_replace('{offer.number}','AN-2026-0815',editorjs_plain_text($text))).'</p>'; };
 $html=Renderer::pdfHtml($saved,$rich);
-foreach (['Relation 01','Terminal Wels ⇄ Terminal Duisburg','Werk Linz','Lager Köln','Sattelauflieger kranbar','Kranbeladung','Stahlcoils','48 Stunden','UN 1203',
-    '>ohne Fixplatz</td>','>load</td>','€ 1.125,00','inkl. ADR-Zuschlag 12,5 %','>mit Fixplatz</td>','>empty</td>','€ 900,00','Fixplätze je Werktag','Export (Terminal Wels → Terminal Duisburg)','Import (Terminal Duisburg → Terminal Wels)',
+foreach (['Relation 01','Werk Linz','Lager Köln','Sattelauflieger kranbar','Kranbeladung','Stahlcoils','48 Stunden','UN 1203',
+    '>ohne Fixplatz</td>','>load</td>','€ 1.125,00','inkl. ADR-Zuschlag 12,5 %','>mit Fixplatz</td>','>empty</td>','€ 900,00','Fixplätze je Werktag',
     '2 × Kranhub · Gestellung Leerequipment','Ladungssicherung','Sicherung nach AN-2026-0815','Besonderheiten','Wochenendzustellung nach Absprache','pdf-table-numeric','Gefahrengut (ADR)'] as $text) {
     ok(str_contains($html,$text)||str_contains(flat($html),$text),'PDF enthält: '.$text);
 }
 ok($calls===2,'Beide Texte über den Variablen-Renderer');
+// Direkt: keine Terminalangaben im Relationskopf, vice versa als ⇄ zwischen Abholung und Zustellung (Nutzerauftrag 26.11.2026).
+ok(!str_contains($html,'Terminal Wels') && !str_contains($html,'Terminal Duisburg'),'Direkt-PDF ohne Terminalangaben');
+ok(preg_match('~&#8644;<br><span[^>]*>vice versa</span></td>~u',$html)===1 && !str_contains($html,'Relation 01</span><br></td>'),'Direkt-PDF: vice versa als ⇄ mit Text zwischen Abholung und Zustellung');
+$oneWayHtml=Renderer::pdfHtml(array_replace_recursive($saved,['ftl_relations'=>[0=>['vice_versa'=>'0']]]));
+ok(str_contains($oneWayHtml,'font-weight:bold;">&#8594;</td>') && !str_contains($oneWayHtml,'vice versa'),'Direkt-PDF ohne vice versa: einfacher Pfeil');
+// Fixplätze nur mit „Export“/„Import“, ohne Strecke (Nutzerauftrag 25.11.2026).
+ok(preg_match('~>Export</td>~u',$html)===1 && preg_match('~>Import</td>~u',$html)===1,'Fixplatzzeilen nur Export/Import');
+foreach (['Export (','Import (','Terminal Wels → Terminal Duisburg','Terminal Duisburg → Terminal Wels'] as $text) { ok(!str_contains($html,$text),'PDF enthält keine Strecke bei Fixplätzen: '.$text); }
 foreach (['Transportablauf','<svg','Kartendaten','€ 1.000,00','Gesamtpreis'] as $text) { ok(!str_contains($html,$text),'PDF enthält nicht: '.$text); }
 $surcharge=Renderer::pdfHtml(array_replace_recursive($saved,['ftl_relations'=>[0=>['adr_display'=>'surcharge']]]));
 ok(str_contains($surcharge,'€ 1.000,00') && str_contains($surcharge,'zzgl. ADR-Zuschlag 12,5 %') && str_contains($surcharge,'€ 125,00') && str_contains($surcharge,'€ 100,00'),'ADR als Zuschlagsbetrag je Preis');
@@ -155,7 +164,7 @@ ok(preg_match('~<td colspan="4"[^>]*><hr ~',$html)===1 && preg_match('~<td colsp
 $weightPost=$with(['prices'=>[['weight'=>' bis 24 t ','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.000,00'],['weight'=>'bis 28 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.100,00'],['weight'=>'','fixed_slot'=>'1','load_state'=>'empty','price'=>'800']]]);
 $weightSaved=(new Block())->saveData($pdo,$saved,$weightPost);
 ok(array_column($weightSaved['ftl_relations'][0]['prices'],'weight')===['bis 24 t','bis 28 t',''],'Gewicht gespeichert, gleiche Variante mit verschiedenen Gewichten erlaubt');
-denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1'],['weight'=>'BIS 24 T','fixed_slot'=>'0','load_state'=>'loaded','price'=>'2']]])),'Gewicht, Fixplatz und Zustand');
+denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1'],['weight'=>'BIS 24 T','fixed_slot'=>'0','load_state'=>'loaded','price'=>'2']]])),'Gewicht, Fixplatz, Zustand, Lademitteltausch und Empfänger');
 ok(mb_strlen(Relation::fromPost(['prices'=>[['weight'=>str_repeat('ä',100),'price'=>'1']]])['prices'][0]['weight'])===Relation::MAX_WEIGHT,'Gewicht auf Höchstlänge begrenzt');
 ok(Relation::priceLabel(['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded'])==='bis 24 t · ohne Fixplatz · load' && Relation::priceLabel(['fixed_slot'=>'1','load_state'=>'na'])==='mit Fixplatz · k. A.','Bezeichnung mit Gewicht nur bei erfasstem Gewicht');
 $weightHtml=Renderer::pdfHtml($weightSaved);
@@ -181,7 +190,7 @@ ok(Relation::hasKnownLoadState(Relation::view($naData['ftl_relations'][0]))===fa
 ok(substr_count($weightHtml,'>Preis je LE</th>')===1 && !str_contains($weightHtml,'>Preis</th>'),'Überschrift Preisspalte „Preis je LE“');
 ok(str_contains(Renderer::plain($weightSaved),'3 × Sattelauflieger kranbar · bis 24 t · ohne Fixplatz · load: '),'Textausgabe mit Gewicht');
 $weightForm=Renderer::formHtml($weightSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
-ok(preg_match('~\[prices\]\[0\]\[weight\]" value="bis 24 t"~',$weightForm)===1 && str_contains($weightForm,'[prices][__ROW__][weight]"') && str_contains($weightForm,'<th scope="col">Gewicht</th><th scope="col">Fixplatz</th><th scope="col">Zustand</th>'),'Formular: Spalte Gewicht vor Fixplatz, Wert und Vorlage');
+ok(preg_match('~\[prices\]\[0\]\[weight\]" value="bis 24 t"~',$weightForm)===1 && str_contains($weightForm,'[prices][__ROW__][weight]"') && (static function(string $html): bool { $p=[]; foreach (['Gewicht','Fixplatz','Zustand','Lademitteltausch','Preis €','Empfänger','PLZ','Ort','Land','Paletten pro Sendung','Packungen pro Sendung','Geplante Sendungen'] as $l) { $p[]=preg_match('~-0-[a-z_-]+">(?:<span data-intermodal-counterpart="recipient">)?'.preg_quote($l,'~').'(?:</span>|</label>)~u',$html,$m,PREG_OFFSET_CAPTURE) ? $m[0][1] : -1; } return !in_array(-1,$p,true) && $p===array_values(array_unique($p)) && $p==array_values((function(array $a){sort($a);return $a;})($p)); })($weightForm),'Formular: Preisposition mit Feldlabels in Reihenfolge, Wert und Vorlage');
 
 // Neutral: Vor- und Nachlauf entfallen im PDF und werden nicht gespeichert, wenn das Formular sie nicht sendet.
 $neutralPost=$post;$neutralPost['intermodal_variant']='neutral';unset($neutralPost['spot_request_ftl_relations'][0]['sender_stops'],$neutralPost['spot_request_ftl_relations'][0]['recipient_stops']);
@@ -189,6 +198,7 @@ $neutral=(new Block())->saveData($pdo,$saved,$neutralPost);
 ok($neutral['variant']==='neutral' && $neutral['ftl_relations'][0]['sender_stops']===[],'Neutral gespeichert, ohne Vor-/Nachlauf');
 $neutralHtml=Renderer::pdfHtml($neutral);
 ok(str_contains($neutralHtml,'Relation 01') && !str_contains($neutralHtml,'Intermodal Neutral') && !str_contains($neutralHtml,'Abgang / Abholung') && !str_contains($neutralHtml,'Werk Linz'),'Neutral-PDF ohne Vor-/Nachlauf');
+ok(str_contains(flat($neutralHtml),'Terminal Wels ⇄ Terminal Duisburg vice versa'),'Neutral-PDF behält Terminals im Kopf');
 ok(!str_contains($neutralHtml,'Beladungsart') && !str_contains($neutralHtml,'Kranbeladung') && str_contains($neutralHtml,'3 × Sattelauflieger kranbar'),'Neutral-PDF ohne Beladungsart, Lademittel im Kopf');
 ok(preg_match('~>3 × Sattelauflieger kranbar</td><td[^>]*>ohne Fixplatz</td>~u',$html)===1 && str_contains($html,'Kranbeladung') && str_contains($html,'Gefahrengut (ADR): UN 1203') && substr_count($html,'UN 1203')===1 && str_contains($html,'Zustellung B2B'),'Direkt: Einheit in Spalte „Ladeeinheit“, Beladungsart im Kopf, ADR-Text einmal, B2B/B2C bleibt');
 ok(!str_contains($neutralHtml,'Zustellung B2') && !str_contains($neutralHtml,'border-top:0.9mm') && substr_count($neutralHtml,'border-left:0.9mm solid')>=3,'Neutral ohne B2B/B2C, keine dicke Linie');
@@ -221,4 +231,131 @@ ok(substr_count($legacySecuringForm,'LS-Vorgabe aus Baustein')===2 && str_contai
 ok(substr_count($legacySecuringForm,'data-intermodal-default-field="load_securing"')===substr_count($legacySecuringForm,'[load_securing]"') && substr_count($legacySecuringForm,'data-intermodal-default-field="special_notes"')===substr_count($legacySecuringForm,'[special_notes]"'),'„Bausteinstandard laden“ bei jeder Ladungssicherung und Besonderheit');
 ok(str_contains(Renderer::formHtml($legacy,[],[],[],[],'',$terminals,5,$equipment,$catalog,['special_notes'=>'BS-Vorgabe']),'data-intermodal-default-special_notes="BS-Vorgabe"'),'Feld-Standard Besonderheiten verfügbar');
 ok(str_contains(Renderer::formHtml($legacy,[],[],[],[],'',$terminals,5,$equipment,$catalog),'data-intermodal-default-load_securing=""'),'Ohne Vorbelegung leerer Feld-Standard');
+// Lademitteltausch je Preis (Nutzerauftrag 26.11.2026).
+ok(Relation::PALLET_EXCHANGES===['na'=>'k. A.','with'=>'mit Lademitteltausch','without'=>'ohne Lademitteltausch'],'Auswahl k. A./mit/ohne');
+$exPost=$with(['prices'=>[['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'1.000,00'],['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'without','price'=>'950,00'],['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'x','price'=>'900,00']]]);
+$exSaved=(new Block())->saveData($pdo,$saved,$exPost);
+$exRel=$exSaved['ftl_relations'][0];
+ok(array_column($exRel['prices'],'pallet_exchange')===['with','without','na'] && $exRel['pdf_pallet_exchange']==='1','Speichern: mit/ohne, ungültig = k. A., Schalter Standard ein');
+denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'1'],['fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'2']]])),'Lademitteltausch und Empfänger darf nur einmal');
+$exHtml=Renderer::pdfHtml($exSaved);
+ok(str_contains($exHtml,'>Lademitteltausch</th>') && str_contains($exHtml,'>mit Lademitteltausch</td>') && str_contains($exHtml,'>ohne Lademitteltausch</td>') && str_contains($exHtml,'>k. A.</td>'),'PDF-Spalte Lademitteltausch mit Werten');
+ok(strpos($exHtml,'>Zustand</th>')===false || strpos($exHtml,'>Zustand</th>')<strpos($exHtml,'>Lademitteltausch</th>'),'Spalte nach Zustand');
+$exOff=$with(['pdf_pallet_exchange'=>'0','prices'=>$exPost['spot_request_ftl_relations'][0]['prices']]);
+$exOffSaved=(new Block())->saveData($pdo,$saved,$exOff);
+$exOffHtml=Renderer::pdfHtml($exOffSaved);
+ok($exOffSaved['ftl_relations'][0]['pdf_pallet_exchange']==='0' && !str_contains($exOffHtml,'Lademitteltausch</th>') && !str_contains($exOffHtml,'mit Lademitteltausch') && array_column($exOffSaved['ftl_relations'][0]['prices'],'pallet_exchange')===['with','without','na'],'Schalter aus: Spalte und Bezeichnung entfallen, Werte bleiben gespeichert');
+ok(!str_contains(Renderer::pdfHtml($saved),'Lademitteltausch</th>'),'Alle k. A. (Bestand): keine Spalte');
+ok(str_contains(Renderer::plain($exSaved),'· mit Lademitteltausch: ') && !str_contains(Renderer::plain($exSaved),'k. A. · k. A.'),'Textfassung mit Lademitteltausch, k. A. ohne Zusatz');
+ok(Relation::priceLabel(['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded','pallet_exchange'=>'with'])==='bis 24 t · ohne Fixplatz · load · mit Lademitteltausch'
+    && Relation::priceLabel(['fixed_slot'=>'0','load_state'=>'loaded','pallet_exchange'=>'without'],true,false)==='ohne Fixplatz · load'
+    && Relation::priceLabel(['fixed_slot'=>'1','load_state'=>'na'])==='mit Fixplatz · k. A.','Bezeichnung: Zusatz nur bei mit/ohne und Schalter ein');
+$exLines=App\Services\IntermodalServiceSurcharge::lines(['relation_calculation'=>'per_relation','price_mode'=>'absolute','price_value'=>'10'],$exSaved['ftl_relations']);
+ok(count($exLines)===3 && str_ends_with($exLines[0]['label'],'· mit Lademitteltausch') && str_ends_with($exLines[1]['label'],'· ohne Lademitteltausch') && str_ends_with($exLines[2]['label'],'k. A.'),'Zuschlagszeilen mit Lademitteltausch, k. A. ohne Zusatz');
+$exForm=Renderer::formHtml($exSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(strpos($exForm,'-0-load-state">Zustand</label>')<strpos($exForm,'-0-pallet-exchange">Lademitteltausch</label>') && preg_match('~\[prices\]\[0\]\[pallet_exchange\]"[^>]*>\s*<option value="na">k\. A\.</option><option value="with" selected>~u',$exForm)===1 && str_contains($exForm,'[prices][__ROW__][pallet_exchange]"') && str_contains($exForm,'Lademitteltausch im PDF'),'Formular: Spalte, Vorbelegung, Vorlage, Schalter');
+// PDF-Ausgabe „Tabelle“ (Nutzerentscheidungen 26.11.2026).
+ok(Relation::pdfLayout($saved)==='detail' && Relation::pdfLayout([])==='detail','Standard Detail (Bestand und neu)');
+$tablePost=$post;$tablePost['intermodal_pdf_layout']='table';
+// Empfänger und Mengen je Preiszeile (Nutzerentscheidungen 26.11.2026, Runden 6–8).
+$rp=$relationPost;$rp['transit_time']='A auf B';
+$rp['prices']=['1007'=>['fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.000,00','recipient_name'=>'Maes','recipient_zip'=>'1480','recipient_city'=>'Saintes','recipient_country'=>'be','pallets_per_shipment'=>'26','packages_per_shipment'=>'1104','planned_shipments'=>'24'],
+    '1008'=>['fixed_slot'=>'1','load_state'=>'empty','price'=>'800','recipient_name'=>'OCB','recipient_zip'=>'52525','recipient_city'=>'Heinsberg','recipient_country'=>'DE','pallets_per_shipment'=>'','packages_per_shipment'=>'1104','planned_shipments'=>'500']];
+$tablePost['spot_request_ftl_relations']=[$rp];
+$tableSaved=(new Block())->saveData($pdo,$empty,$tablePost);
+$tr=$tableSaved['ftl_relations'][0];
+ok($tableSaved['pdf_layout']==='table' && !array_key_exists('pallets_per_shipment',$tr) && $tr['prices'][0]['recipient_name']==='Maes' && $tr['prices'][0]['recipient_country']==='BE' && $tr['prices'][0]['pallets_per_shipment']==='26' && $tr['prices'][1]['planned_shipments']==='500','Tabelle, Empfänger und Mengen je Preiszeile gespeichert');
+$badQty=$rp;$badQty['prices']['1007']['pallets_per_shipment']='ca. 26';
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$badQty]]),'Paletten pro Sendung bitte als ganze Zahl oder „-“ angeben');
+$dotted=$rp;$dotted['prices']['1007']['packages_per_shipment']='1.104';
+ok((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$dotted]])['ftl_relations'][0]['prices'][0]['packages_per_shipment']==='1104','Formatierte Menge „1.104“ wird als Ziffern gespeichert');
+// „-“ bei Paletten/Packungen je Sendung erlaubt, nicht bei Geplante Sendungen (Nutzerauftrag 26.11.2026).
+$dash=$rp;$dash['prices']['1007']['pallets_per_shipment']='-';$dash['prices']['1007']['packages_per_shipment']=' - ';
+$dashSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$dash]]);
+ok($dashSaved['ftl_relations'][0]['prices'][0]['pallets_per_shipment']==='-' && $dashSaved['ftl_relations'][0]['prices'][0]['packages_per_shipment']==='-','„-“ bei Paletten/Packungen gespeichert');
+$dashTable=$dashSaved;$dashTable['pdf_layout']='table';
+ok(preg_match('~>Pal\. je Sendung</th>~u',Renderer::pdfHtml($dashTable))===1 && str_contains(Renderer::pdfHtml($dashTable),'text-align:right;">-</td>'),'„-“ in der Tabelle');
+$dashPlanned=$rp;$dashPlanned['prices']['1007']['planned_shipments']='-';
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$dashPlanned]]),'Geplante Sendungen bitte als ganze Zahl angeben');
+// Zwischenzeilen der PDF-Tabelle (Nutzerauftrag 26.11.2026): Position = Anzahl der Preise davor.
+$sepPost=$rp;$sepPost['prices']=['1007'=>$rp['prices']['1007'],'s1'=>['separator'=>'1'],'1008'=>$rp['prices']['1008'],'s2'=>['separator'=>'1']];
+$sepSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$sepPost]]);
+ok($sepSaved['ftl_relations'][0]['table_separators']===[1,2] && count($sepSaved['ftl_relations'][0]['prices'])===2,'Zwischenzeilen gespeichert, Preise unverändert');
+ok(Relation::view(['table_separators'=>['9','x',0],'prices'=>[['price'=>'1','fixed_slot'=>'0','load_state'=>'na']]])['table_separators']===[0,1],'Positionen bereinigt und begrenzt');
+$sepHtml=Renderer::pdfHtml($sepSaved);
+$hr='<hr style="margin:0;height:0.35mm;border:0;color:#c3cad3;background-color:#c3cad3;">';
+ok(substr_count($sepHtml,$hr)===3 && strpos($sepHtml,'>Maes</td>')<strpos($sepHtml,'data-table-separator') && strpos($sepHtml,'data-table-separator')<strpos($sepHtml,'>OCB</td>') && str_contains($sepHtml,'style="padding:0;border:0;font-size:0;line-height:0;" data-table-separator'),'Linie zwischen den Preisen und am Ende (plus Kopflinie)');
+// Dünne Linie zwischen zwei Preiszeilen (Nutzerauftrag 26.11.2026), nicht neben Zwischenzeilen.
+ok(substr_count(Renderer::pdfHtml($tableSaved),'data-table-row-line')===1 && substr_count($sepHtml,'data-table-row-line')===0,'Dünne Linie zwischen Preisen, nicht neben Trennlinie');
+$lineAdr=$tableSaved;$lineAdr['ftl_relations'][0]['adr_display']='surcharge';$lineAdrHtml=Renderer::pdfHtml($lineAdr);
+ok(substr_count($lineAdrHtml,'data-table-row-line')===1 && strpos($lineAdrHtml,'zzgl. ADR-Zuschlag')<strpos($lineAdrHtml,'data-table-row-line'),'Linie erst nach der ADR-Folgezeile');
+$sepDetail=$sepSaved;$sepDetail['pdf_layout']='detail';
+ok(!str_contains(Renderer::pdfHtml($sepDetail),'data-table-separator'),'Detailansicht ohne Zwischenzeilen');
+$sepForm=Renderer::formHtml($sepSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(substr_count($sepForm,'[separator]" value="1"')===4 && str_contains($sepForm,'[prices][s1][separator]') && strpos($sepForm,'[prices][0][recipient_name]')<strpos($sepForm,'[prices][s0][separator]') && strpos($sepForm,'[prices][s0][separator]')<strpos($sepForm,'[prices][1][recipient_name]') && str_contains($sepForm,'data-intermodal-add-separator'),'Formular: Zwischenzeilen an ihrer Position, Vorlage, Button');
+$sameForTwo=$rp;$sameForTwo['prices']['1008']=['fixed_slot'=>'0','load_state'=>'loaded','price'=>'990','recipient_name'=>'OCB'];
+ok(count((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$sameForTwo]])['ftl_relations'][0]['prices'])===2,'Gleiche Preiseigenschaften für verschiedene Empfänger erlaubt');
+$oldForm=$relationPost;$oldForm['pallets_per_shipment']='12';
+ok(array_column((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$oldForm]])['ftl_relations'][0]['prices'],'pallets_per_shipment')===['12','12'],'Altes Formular: Relationsmenge gilt für alle Preiszeilen');
+$legacyQty=Relation::view(['planned_shipments'=>'40','prices'=>[['fixed_slot'=>'0','load_state'=>'na','price'=>'100'],['fixed_slot'=>'1','load_state'=>'na','price'=>'90','planned_shipments'=>'7']]]);
+ok(array_column($legacyQty['prices'],'planned_shipments')===['40','7'],'Gespeicherte Relationsmenge als Vorbelegung, Preiswert gewinnt');
+ok(!array_key_exists('pdf_layout',$post) && (new Block())->saveData($pdo,$tableSaved,array_diff_key($tablePost,['intermodal_pdf_layout'=>1]))['pdf_layout']==='table','Ohne Formularfeld bleibt die gespeicherte Wahl');
+$tableHtml=Renderer::pdfHtml($tableSaved);
+$flatTable=flat($tableHtml);
+foreach (['>Land</th>','>Empfänger</th>','>PLZ<br>Ort</th>','>v.v.</th>','>Pal. je Sendung</th>','>Pack. je Sendung</th>','>Fahrzeug</th>','>Gepl. Sendungen</th>','>Laufzeit</th>','>Preis je LE</th>','>BE</td>','>DE</td>','>Maes</td>','>1480<br>Saintes</td>','>52525<br>Heinsberg</td>','>24</td>','>500</td>','>Absender</span>','>Sattelauflieger kranbar</td>','>A auf B</td>','v.v. ... vice versa','inkl. ADR-Zuschlag 12,5 %'] as $text) { ok(str_contains($tableHtml,$text),'Tabelle enthält: '.$text); }
+ok(str_contains($tableHtml,'>ohne</td>') && str_contains($tableHtml,'>mit</td>') && !str_contains($tableHtml,'Fixplatz</td>'),'Tabelle: Kurzwerte mit/ohne bei Fixplatz');
+$exTable=$exSaved;$exTable['pdf_layout']='table';$exTableHtml=Renderer::pdfHtml($exTable);
+$weightTable=$tableSaved;$weightTable['ftl_relations'][0]['prices'][0]['weight']='bis 24 t';$weightTableHtml=Renderer::pdfHtml($weightTable);
+// Fahrzeug und Gewicht in einer Spalte, Kopf und Zelle zweizeilig (Nutzerentscheidung 26.11.2026); Zeile ohne Gewicht nur Fahrzeug.
+ok(preg_match('~>Fahrzeug<br>Gewicht</th><th[^>]*>Pal\. je Sendung</th><th[^>]*>Pack\. je Sendung</th><th[^>]*>Gepl\. Sendungen</th>~u',$weightTableHtml)===1 && preg_match('~>Sattelauflieger kranbar<br>bis 24 t</td><td[^>]*>26</td><td[^>]*>1104</td><td[^>]*>24</td>~u',$weightTableHtml)===1 && str_contains($weightTableHtml,'>Sattelauflieger kranbar</td><td'),'Tabelle: Fahrzeug/Gewicht zweizeilig in einer Spalte');
+ok(!str_contains($weightTableHtml,'>Packungen pro Sendung</th>'),'Kurzkopf Pack. je Sendung');
+// Laufzeit je Preiszeile, sonst Regellaufzeit der Relation (Nutzerentscheidung 26.11.2026).
+$transitTable=$tableSaved;$transitTable['ftl_relations'][0]['prices'][0]['transit_time']='A auf C';$transitHtml=Renderer::pdfHtml($transitTable);
+ok(str_contains($transitHtml,'>A auf C</td>') && str_contains($transitHtml,'>A auf B</td>'),'Laufzeit je Preiszeile, leer = Regellaufzeit');
+$transitPost=$rp;$transitPost['prices']['1007']['transit_time']=' 48 h ';
+ok((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$transitPost]])['ftl_relations'][0]['prices'][0]['transit_time']==='48 h','Laufzeit je Preiszeile gespeichert');
+ok(str_contains($exTableHtml,'>LMT</th>') && !str_contains($exTableHtml,'>Lademitteltausch</th>') && str_contains($exTableHtml,'>k. A.</td>') && !str_contains($exTableHtml,'Lademitteltausch</td>'),'Tabelle: Kopf LMT, Kurzwerte, k. A. bleibt');
+ok(str_contains($exTableHtml,'v.v. ... vice versa · LMT ... Lademitteltausch'),'Legenden v.v. und LMT in einer Zeile');
+$exTableOneWay=$exTable;$exTableOneWay['ftl_relations'][0]['vice_versa']='0';
+ok(str_contains(Renderer::pdfHtml($exTableOneWay),'>LMT ... Lademitteltausch</div>'),'Nur LMT-Legende ohne vice versa');
+ok(!str_contains(Renderer::pdfHtml($tableSaved),'LMT'),'Ohne Spalte keine LMT-Legende');
+ok(str_contains(Renderer::pdfHtml($exSaved),'>Lademitteltausch</th>') && !str_contains(Renderer::pdfHtml($exSaved),'LMT'),'Detailansicht unverändert');
+ok(str_contains(Renderer::pdfHtml($exSaved),'>mit Lademitteltausch</td>'),'Detailansicht behält volle Texte');
+ok(substr_count($tableHtml,'>Maes</td>')===1 && substr_count($tableHtml,'>OCB</td>')===1 && !str_contains($tableHtml,'Lager Köln'),'Eine Zeile je Preis mit eigenem Empfänger');
+ok(str_contains($tableHtml,'>Absender</span><br>Werk Linz, Werkstraße 1, 4020 Linz'),'Absender: Bezeichnung in eigener Zeile, Adresse darunter');
+ok(str_contains($tableHtml,'<div style="margin:2px 0 10mm 0;'),'Abstand Absender zur Tabelle 10 mm');
+ok(str_contains($tableHtml,'padding:6px 6px 6px 0;') && str_contains($tableHtml,'padding:6px 0 6px 6px;'),'Zeileninnenabstand 6 px');
+$fallbackTable=$tableSaved;foreach (['recipient_name','recipient_zip','recipient_city','recipient_country'] as $k) { $fallbackTable['ftl_relations'][0]['prices'][1][$k]=''; }
+$fallbackHtml=Renderer::pdfHtml($fallbackTable);
+// Ohne Adresse in der Preiszeile bleibt sie leer; die ausgeblendete Gegenseite wird nicht verwendet (Nutzerentscheidung 26.11.2026).
+ok(!str_contains($fallbackHtml,'Lager Köln') && substr_count($fallbackHtml,'>Maes</td>')===1,'Ohne Empfänger in der Preiszeile: leer, kein Ersatzwert');
+// Eine Tabelle je Relation mit eigener Adresszeile (Nutzerentscheidung 26.11.2026).
+$twoSenders=$tableSaved;$twoSenders['ftl_relations'][]=array_replace($tableSaved['ftl_relations'][0],['sender_stops'=>[['name'=>'Werk Graz','zip'=>'8010','city'=>'Graz','country'=>'AT'],['name'=>'Werk Wels','city'=>'Wels','country'=>'AT']]]);
+$twoHtml=Renderer::pdfHtml($twoSenders);
+ok(substr_count($twoHtml,'<thead>')===2 && substr_count($twoHtml,'>Absender</span>')===2 && str_contains(flat($twoHtml),'Werk Graz, 8010 Graz, Österreich · Werk Wels, Wels, Österreich') && strpos($twoHtml,'Werk Linz')<strpos($twoHtml,'Werk Graz'),'Je Relation eigene Tabelle und Absenderzeile');
+// Feste Seite „Empfänger“: Zustelladresse unter der Tabelle, Spalte „Absender“.
+$recipientSide=$tableSaved;$recipientSide['ftl_relations'][0]['table_fixed_side']='recipient';$rsHtml=Renderer::pdfHtml($recipientSide);
+ok(str_contains($rsHtml,'>Absender</th>') && !str_contains($rsHtml,'>Empfänger</th>') && str_contains($rsHtml,'>Empfänger</span>') && strpos($rsHtml,'</table>')<strpos($rsHtml,'>Empfänger</span>') && str_contains($rsHtml,'>Empfänger</span><br>Lager Köln, Rheinweg 3, 50667 Köln') && !str_contains($rsHtml,'Werk Linz'),'Empfänger fest: Zeile unter der Tabelle, Spalte Absender, Abholung nicht verwendet');
+$mixed=$tableSaved;$mixed['ftl_relations'][]=array_replace($tableSaved['ftl_relations'][0],['table_fixed_side'=>'recipient']);$mixedHtml=Renderer::pdfHtml($mixed);
+ok(substr_count($mixedHtml,'<thead>')===2 && str_contains($mixedHtml,'>Empfänger</th>') && str_contains($mixedHtml,'>Absender</th>'),'Gemischt: je Relation eigene Tabelle mit passender Spalte');
+$fsPost=$rp;$fsPost['table_fixed_side']='recipient';
+ok((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$fsPost]])['ftl_relations'][0]['table_fixed_side']==='recipient' && Relation::fixedSide([])==='sender','Feste Seite gespeichert, Bestand Absender');
+$fsForm=Renderer::formHtml($recipientSide,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(str_contains($fsForm,'data-intermodal-fixed-side="recipient"') && str_contains($fsForm,'name="spot_request_ftl_relations[0][table_fixed_side]" value="recipient" checked') && str_contains($fsForm,'<span data-intermodal-counterpart="sender">Absender</span>'),'Formular: feste Seite je Relation und wechselnde Beschriftung');
+$noSender=$tableSaved;$noSender['ftl_relations'][0]['sender_stops']=[];
+ok(!str_contains(Renderer::pdfHtml($noSender),'>Absender</span>'),'Ohne Abholadresse keine Absender-Zeile');
+ok(strpos($tableHtml,'Ort</th>')<strpos($tableHtml,'>v.v.</th>') && strpos($tableHtml,'>Fahrzeug</th>')<strpos($tableHtml,'>Pal. je Sendung</th>') && strpos($tableHtml,'>Laufzeit</th>')<strpos($tableHtml,'>Fixplatz</th>'),'Spaltenreihenfolge');
+foreach (['Relation 01','Abgang / Abholung','Stahlcoils','Ladungssicherung','Besonderheiten','Fixplätze je Werktag','Merkmale','Belgien','3 × Sattelauflieger'] as $text) { ok(!str_contains($flatTable,$text),'Tabelle ohne: '.$text); }
+ok(!str_contains($tableHtml,'>gewicht</th>') && !str_contains($tableHtml,'>Gewicht</th>') && !str_contains($tableHtml,'>Lademitteltausch</th>'),'Leere Spalten entfallen');
+$tableNoVv=$tableSaved;$tableNoVv['ftl_relations'][0]['vice_versa']='0';$tableNoVv['ftl_relations'][0]['prices'][0]['pallets_per_shipment']='';
+$noVvHtml=Renderer::pdfHtml($tableNoVv);
+ok(!str_contains($noVvHtml,'v.v.') && !str_contains($noVvHtml,'Pal. je Sendung'),'Ohne vice versa/Paletten: Spalten und Legende entfallen');
+$tableSurcharge=$tableSaved;$tableSurcharge['ftl_relations'][0]['adr_display']='surcharge';
+ok(str_contains(Renderer::pdfHtml($tableSurcharge),'zzgl. ADR-Zuschlag 12,5 %'),'ADR als Folgezeile wie in der Detailansicht');
+$tableNeutral=$tableSaved;$tableNeutral['variant']='neutral';
+ok(str_contains(flat(Renderer::pdfHtml($tableNeutral)),'Relation 01') && !str_contains(Renderer::pdfHtml($tableNeutral),'>Empfänger</th>'),'Neutral druckt immer Detail');
+ok(str_contains(Renderer::plain($tableSaved),'Relation 1 (Direkt)'),'Textfassung unverändert');
+$tableForm=Renderer::formHtml($tableSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(str_contains($tableForm,'name="intermodal_pdf_layout" value="table" checked') && str_contains($tableForm,'data-intermodal-direct-visible') && preg_match('~\[prices\]\[0\]\[pallets_per_shipment\]" value="26"~',$tableForm)===1 && preg_match('~\[prices\]\[0\]\[recipient_name\]" value="Maes"~',$tableForm)===1 && str_contains($tableForm,'[prices][__ROW__][recipient_country]"') && str_contains($tableForm,'w-intermodal-price__recipient') && preg_match('~\[prices\]\[0\]\[packages_per_shipment\]" value="1\.104" data-intermodal-quantity~',$tableForm)===1 && str_contains($tableForm,'data-intermodal-money') && !str_contains($tableForm,'w-intermodal-relation__shipment'),'Formular: Auswahl, Empfänger und Mengen je Preiszeile, Vorlage');
+ok(str_contains(Renderer::formHtml($empty,[],[],[],[],'',$terminals,5,$equipment,$catalog),'name="intermodal_pdf_layout" value="detail" checked'),'Neuer Baustein: Detail vorbelegt');
 echo "intermodal relation extension tests passed\n";

@@ -59,6 +59,8 @@ final class OfferStructureService
             ['area_key'=>'intermodal_delivery', 'label'=>'Intermodale Zustellung', 'parent_key'=>'logistics_container', 'sort_order'=>155, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'rail', 'label'=>'Schiene', 'parent_key'=>'logistics_container', 'sort_order'=>150, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'sea', 'label'=>'Seefracht', 'parent_key'=>'logistics_container', 'sort_order'=>160, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
+            // Nutzerauftrag 26.11.2026: eigener nummerierter Bereich unter den Logistik-Bausteinen.
+            ['area_key'=>'special_transport', 'label'=>'Projekt- u. Sondertransporte', 'parent_key'=>'logistics_container', 'sort_order'=>165, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'air', 'label'=>'Luftfracht', 'parent_key'=>'logistics_container', 'sort_order'=>170, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
             ['area_key'=>'logistics_payment_terms', 'label'=>'Zahlungsbedingungen', 'parent_key'=>'logistics_container', 'sort_order'=>180, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>0],
             ['area_key'=>'charges_container', 'label'=>'Zuschläge & Mehrkosten', 'parent_key'=>'', 'sort_order'=>200, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>0],
@@ -99,7 +101,8 @@ final class OfferStructureService
             foreach (self::defaultRules() as $rule) {
                 // Migrations 463/476 place new rules after the actual sibling rules.
                 // Do not seed it at the fallback position during a staged file upload.
-                if (in_array($rule['area_key'], ['road_surcharge', 'contact_acceptance'], true)) { continue; }
+                // special_transport: nur über Migration 560 (keine Datenänderung zur Laufzeit, Nutzerauftrag 09.11.2026).
+                if (in_array($rule['area_key'], ['road_surcharge', 'contact_acceptance', 'special_transport'], true)) { continue; }
                 $stmt->execute([
                     ':area_key'=>$rule['area_key'],
                     ':label'=>$rule['label'],
@@ -168,7 +171,7 @@ final class OfferStructureService
             $rules['charges_container']['is_active'] = 0;
         }
         foreach ([
-            'road_destination','road_freight','road_transit','road_additional','road_surcharge','warehouse_logistics','intermodal_delivery','rail','sea','air','logistics_payment_terms'
+            'road_destination','road_freight','road_transit','road_additional','road_surcharge','warehouse_logistics','intermodal_delivery','rail','sea','special_transport','air','logistics_payment_terms'
         ] as $logisticsArea) {
             if (isset($rules[$logisticsArea])) { $rules[$logisticsArea]['parent_key'] = 'logistics_container'; }
         }
@@ -352,6 +355,7 @@ final class OfferStructureService
             'intermodal_delivery' => 'logistics_container',
             'rail' => 'logistics_container',
             'sea' => 'logistics_container',
+            'special_transport' => 'logistics_container',
             'air' => 'logistics_container',
             'logistics_payment_terms' => 'logistics_container',
             'contact_company' => 'contact_container',

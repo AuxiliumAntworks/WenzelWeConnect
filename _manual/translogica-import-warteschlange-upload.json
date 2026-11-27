@@ -1,0 +1,61 @@
+{
+  "topic": "translogica-import-warteschlange",
+  "date": "2026-11-20",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "request": "Mehrere Importe starten können",
+  "tenants": "alle Mandanten (gemeinsamer Code, Sysadmin-Funktion); Warteschlange je Mandant",
+  "decisions": {
+    "variante": "A – Läufe einreihen, Worker arbeitet nacheinander ab (nie parallel)",
+    "je_mandant": "beliebig viele Läufe, auch mehrere je Mandant",
+    "ruecknahme": "nur einreihbar, wenn für den Mandanten des Laufs nichts wartet oder läuft"
+  },
+  "migration": null,
+  "depends_on": [
+    "translogica-import-paket-e, translogica-import-ergebnisseite, translogica-skonto-notiz (Ausgangsstand der 7 Dateien laut Hashabgleich 20.11.2026 = Server)"
+  ],
+  "order": [
+    "7 Dateien hochladen",
+    "Seite neu laden, zwei Trockenläufe nacheinander einreihen und Abarbeitung beobachten"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261120-translogica-import-warteschlange/ (Serverstand, SHA256SUMS, LIESMICH.md)",
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaImportService.php",
+      "sha256": "0d67f6c09dcc208a843b8d6e8e6d80b5c9517eca82022c6b862adbb5e63cd67e"
+    },
+    {
+      "path": "app/Http/Controller/TranslogicaSyncController.php",
+      "sha256": "b499088b572f7b4823409deef4855fa303448b8231c982ecdfdcf3561a284d07"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "aa37bf4947eabe2c44316c04291c4b8f851fbcf5aa9b56a751bb42eb012b4695"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-import.php",
+      "sha256": "617c6045c36e2165ca8a2cc195968039fef34fba822c26894f456c6dba3660aa"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync-actions.php",
+      "sha256": "9dea06c0f35aa981c1f82e6b795d16f08e1b527270803fa57d03d53468473043"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-runs.php",
+      "sha256": "3b0013d09066bf4c76629064fa2e44731ea797b269ca6d5cf27c4c702e669ebb"
+    },
+    {
+      "path": "app/Views/settings/translogica-import-runs-table.php",
+      "sha256": "5ff8a2ebee95116d7293ba9bbc86f0e260f383e20b124294972f6d0a3bf53b04"
+    }
+  ],
+  "tests": [
+    "tests/translogica_import_mariadb_test.php OK",
+    "tests/translogica_import_change_mariadb_test.php OK",
+    "php -l aller Dateien OK",
+    "Render-Prüfung Importbereich (Buttons frei, Rücknahme je Mandant gesperrt, Statusabfrage auf ersten offenen Lauf)"
+  ],
+  "not_checked": [
+    "Browser-Sichtprüfung Desktop/Mobil (nur Attribute/Hinweistext geändert, kein Layout)",
+    "produktive Abnahme"
+  ]
+}

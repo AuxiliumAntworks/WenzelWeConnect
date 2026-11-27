@@ -38,5 +38,5 @@ $locked=(new App\Views\ViewRenderer())->render('offers/contact/internal-choices'
 $document->loadHTML($locked);
 $xpath=new DOMXPath($document);
 orderingAssertSame(0,$xpath->query('//input[@data-offer-contact-role="sales" and not(@disabled)]')->length,'Locked sales are excluded from submission');
-contactRoleAssert(str_contains($locked,'Änderung anfordern'),'Existing assignment request remains available');
+contactRoleAssert(!str_contains($locked,'Änderung anfordern'),'Nutzerauftrag 26.11.2026: kein „Änderung anfordern“ im Angebot');
 echo "Offer contact selection: rendered POST contract, department persistence/reload, escaped names and locked sales passed\n";

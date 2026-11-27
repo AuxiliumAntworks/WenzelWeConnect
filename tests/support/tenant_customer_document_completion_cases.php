@@ -43,6 +43,7 @@ $deny('save audit rollback',fn()=>$mutation->save(1,$w,21,$v,bin2hex(random_byte
 $pdo->exec("INSERT INTO tenant_user_action_overrides VALUES(1,$w,'offers','action.offers.documents.edit',0)");$deny('save permission revoked',fn()=>$mutation->save(1,$w,21,$v,bin2hex(random_bytes(16)),$input));$pdo->exec('DELETE FROM tenant_user_action_overrides');
 require __DIR__.'/tenant_customer_document_delivery_cases.php';
 require __DIR__.'/tenant_customer_document_output_cases.php';
+require __DIR__.'/tenant_customer_document_internal_mail_cases.php';
 require __DIR__.'/tenant_customer_document_mail_import_cases.php';
 require __DIR__.'/tenant_customer_document_rollout_cases.php';
 if(getenv('DOCUMENT_COMPLETION_PDF')==='1') require __DIR__.'/tenant_customer_document_pdf_completion_cases.php';

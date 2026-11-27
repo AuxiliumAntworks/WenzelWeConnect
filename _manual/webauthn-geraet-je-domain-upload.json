@@ -1,0 +1,52 @@
+{
+  "topic": "webauthn-geraet-je-domain",
+  "date": "2026-11-23",
+  "status": "bereitgestellt (lokal geprüft); nicht hochgeladen, nicht produktiv abgenommen",
+  "request": "Geräte-Registrierung auf WeCombi schlägt fehl (RP-ID fest auf Wenzel-Domain)",
+  "decisions": {
+    "loesung": "Gerät je Domain (Nutzer 23.11.2026)",
+    "mandanten": "alle Mandanten"
+  },
+  "upload_files": [
+    {
+      "path": "_database/migrations/531_webauthn_rp_per_domain.sql",
+      "sha256": "8b19010140155f0ec2c3a37ab170606deeffd95dcd546b2c06e99acb2b9c206f"
+    },
+    {
+      "path": "app/Auth/WebAuthn.php",
+      "sha256": "b9aae87cb90a7f5866b0ab8ea1f01f9d35b061eb879a0424c7dcafaa56946c93"
+    },
+    {
+      "path": "app/Services/LoginSessionService.php",
+      "sha256": "ae5a0a58f9611dfd5672cd69e400251d3fe4a9b6f75a1d546a4a5d579b7c7fd7"
+    },
+    {
+      "path": "app/Services/DeviceRegistrationRequestService.php",
+      "sha256": "52963b6277cae7286b112b1337e506c06e1ce982f82e54253669136639f3492d"
+    },
+    {
+      "path": "app/Services/DevicePairingService.php",
+      "sha256": "7143e73928b388b59a8cacb68c160b13804fb96f6a0d8804bd052bde4b7070a6"
+    },
+    {
+      "path": "app/Http/Controller/AuthenticationController.php",
+      "sha256": "438dcdf51ca44c2f18bac338192e4d812ce836cccfa4e0c0725ea2916f97e22a"
+    },
+    {
+      "path": "public/admin/device-verify/index.php",
+      "sha256": "c82e41882f2b017e3b1972aef68721880b7865231a41c763d9165597f52732c9"
+    },
+    {
+      "path": "tests/webauthn_rp_per_domain_mariadb_test.php",
+      "sha256": "b40245907fbb6f7a1526e5ef9f7c515d2acee8832bae42e4460f39fbcb68eacc"
+    }
+  ],
+  "migration": "531_webauthn_rp_per_domain.sql (Inhalt einzeln ausführen, nicht tools/migrate.php migrate)",
+  "order": [
+    "Migration 531 einzeln ausführen (additiv; alter Code ignoriert die Spalten)",
+    "Übrige Dateien hochladen (Reihenfolge beliebig; ohne 531 arbeitet der Code wie bisher)",
+    "Auf https://weconnect.wecombi-intermodal.com einen Registrierungslink erzeugen bzw. Geräteantrag stellen und Gerät registrieren; danach Anmeldung mit Geräteprüfung auf WeCombi und auf der Wenzel-Domain prüfen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261123-webauthn-domain/",
+  "doc": "_manual/webauthn-geraet-je-domain.md"
+}

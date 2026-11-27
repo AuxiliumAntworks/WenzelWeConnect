@@ -1,0 +1,80 @@
+{
+  "topic": "translogica-umsatz-import",
+  "date": "2026-11-20",
+  "status": "hochgeladen (Ist-Prüfung 21.11.2026: Server-Hash aller Laufzeitdateien = lokal), Migration 528 angewendet; revenue_facts 317.903 Zeilen, davon 74.416 ohne Kundenzuordnung; nicht produktiv abgenommen",
+  "request": "Translogica-Umsatzimport je Auftrag (Konzept _docs/translogica-umsatz-konzept.md, Freigabe 20.11.2026) und Button „Umsätze einlesen“ auf der Unternehmensseite",
+  "tenant_scope": "alle Mandanten (TL-Firma → Mandant), gemeinsamer Code ohne Mandantenzweige; Button auf dem bisherigen Kundenseitenweg (Wenzel)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/528_translogica_revenue.sql",
+      "sha256": "6be2a5a0327d0a84fde71b0d8ce99dbb370550e26a60825cfe972c33531159b1"
+    },
+    {
+      "path": "app/Services/TranslogicaRevenueSource.php",
+      "sha256": "55f3022c0cdef601bad27e3bf89f0aa866c2fc6d55f6ddb3fb33fd5d122377c3"
+    },
+    {
+      "path": "app/Services/TranslogicaRevenueRules.php",
+      "sha256": "7ee35b7addbc3597285e49354185297eef5abf3bb9497e9128cfee66314a8d40"
+    },
+    {
+      "path": "app/Services/TranslogicaRevenueSync.php",
+      "sha256": "44f037b80b3433f8c77bd356ce36d196afbdb14234f325432db7b40ea833bd25"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "f4d2a329632042cf2f49f4e2431a4ed2e27d68ce5b204746569fec83cb744145"
+    },
+    {
+      "path": "app/Services/CustomerDetailSections.php",
+      "sha256": "17966e45430d6e457cc34e5d49f8b1ade3b53dbb9f06a5c3027ad3405fa22b5f"
+    },
+    {
+      "path": "app/Http/Controller/CustomerController.php",
+      "sha256": "99ef29848c0d48fd94b89d7948052beb79b3d7ce8d684cd3a376180fc16e4352"
+    },
+    {
+      "path": "app/Http/Controller/RevenueController.php",
+      "sha256": "c0ba2053a53fc5382f317338c0c2ded0e8cde25b67e839e9fc5159f0b9566908"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "b350ab21ecfdc52c876c087e8cedcdc99f0b1f88117e5876acd5c73043d365d2"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "0d47f7a3c80da0c21820b41d805130668a868621bb1fa6840891e6b671a46b95"
+    },
+    {
+      "path": "tests/translogica_revenue_mariadb_test.php",
+      "sha256": "8840aede4facdb885db296e089448dbe0e6fb2361ac3b4a8cac728baa24cb1c9"
+    },
+    {
+      "path": "tests/fixtures_revenue_schema.php",
+      "sha256": "eea268fefd293d89bf1b6399d5cdf869ecc96981c5eca5cdd9040a7e330b9038"
+    }
+  ],
+  "migration": "_database/migrations/528_translogica_revenue.sql (Inhalt einzeln ausführen, nicht migrate.php migrate; additiv, nur neue Tabellen)",
+  "env": "TRANSLOGICA_REVENUE_ENABLED=1 in der Server-.env setzen, erst nach Upload und Migration (Standard 0 = aus)",
+  "order": [
+    "Migration 528 einzeln ausführen",
+    "alle Dateien hochladen (SystemCronService.php und routes.php entsprechen dem Serverstand plus dieser Änderung, Hashabgleich 20.11.2026)",
+    "Unternehmen 22 aufrufen: Reiter „Umsätze“ zeigt noch keinen Button (Schalter aus)",
+    "TRANSLOGICA_REVENUE_ENABLED=1 setzen: Erstbefüllung startet beim nächsten Worker-Aufruf (Dauer geschätzt 15–30 Minuten)",
+    "danach Unternehmen 22 prüfen: 11 Aufträge, 13.545,42 € (Stand 20.11.2026); Buchungsdetail „Quelldaten“"
+  ],
+  "tests": [
+    "tests/translogica_revenue_mariadb_test.php",
+    "tests/translogica_import_mariadb_test.php",
+    "tests/translogica_import_change_mariadb_test.php",
+    "tests/revenue_module_decomposition_test.php",
+    "tests/database_schema_request_cache_test.php",
+    "tests/tenant_route_policy_test.php",
+    "composer check",
+    "Basis rot und unverändert: tests/router_declarative_permissions_test.php (/system/login/device-request), tests/monolith_growth_guard_test.php"
+  ],
+  "visual_check": "lokal Desktop 1440 / Mobil 390 (synthetische Daten): Aktionsleiste mit Button, Status „Einlesen läuft …“ (Button gesperrt), „Translogica zuletzt eingelesen“, Reiter mit Daten, Buchungsdetail „Quelldaten“; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261120-translogica-umsatz-import/ (6 Dateien = Serverstand, SHA256SUMS, LIESMICH.md mit Rücksicherung)",
+  "evidence": "_manual/nachweise/translogica-umsatz-import-20261120/",
+  "status_vorher": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, Migration 528 nicht ausgeführt, Schalter nicht gesetzt, nicht produktiv abgenommen"
+}

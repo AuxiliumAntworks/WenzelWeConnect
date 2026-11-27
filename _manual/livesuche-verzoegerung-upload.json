@@ -1,0 +1,114 @@
+{
+  "topic": "livesuche-verzoegerung",
+  "date": "2026-11-26",
+  "request": "Livesuche-Verzögerung auf 300 ms vereinheitlichen und in den Einstellungen wartbar machen",
+  "decisions": "Ein globaler Wert für alle Mandanten; eigene Einstellungsseite „Livesuche“; nur Sysadmin; alle Livesuchen mit Serversuche inkl. Kundenliste, Schreibtisch, Route, Dublettenprüfung; Bereich 100–1000 ms – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Code, ein globaler Wert",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "basis": "Server = lokaler Stand für alle 18 überschriebenen Dateien (prod-read hash 26.11.2026); 3 Dateien neu",
+  "migration": "keine (Wert offer_settings.live_search_delay_ms entsteht beim ersten Speichern; ohne Eintrag gilt 300 ms)",
+  "order": [
+    "Alle 21 Dateien hochladen (die 3 neuen Dateien zusammen mit app/Http/routes.php)",
+    "Kontrolle: als Sysadmin Einstellungen → System → „Livesuche“ zeigt 300; Seitenquelltext enthält data-live-search-delay=\"300\"; Firmenauswahl reagiert nach ca. 0,3 s"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-livesuche-verzoegerung/",
+  "tests": [
+    "tests/live_search_delay_settings_mariadb_test.php: grün",
+    "tests/live_search_delay_wiring_test.php: grün (gegen Ausgangsstand 35 Fehler)",
+    "tests/live_search_delay_browser_test.cjs: grün (102/302/601 ms bei 100/300/600; Desktop 1280/Mobil 390, Standard/Fehler/Gespeichert)",
+    "70 betroffene Tests vorher/nachher identisch (19 bereits vorher rot)",
+    "composer check grün"
+  ],
+  "local_only": [
+    "tests/live_search_delay_settings_mariadb_test.php",
+    "tests/live_search_delay_wiring_test.php",
+    "tests/live_search_delay_browser_test.cjs",
+    "tests/support/live_search_settings_page.php"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/LiveSearchDelaySettings.php",
+      "sha256": "38f05d7217850aa5d17d4a00686116c5e4d144166d0fa2bec2f142e57d27be7e"
+    },
+    {
+      "path": "app/Http/Controller/LiveSearchSettingsController.php",
+      "sha256": "b938015af8b592f94eb0d032a9e356dc58fb485637baf8e29056cb7ef62a02f3"
+    },
+    {
+      "path": "app/Views/settings/live-search.php",
+      "sha256": "a5f4db0f4492197e8c63d30429b061f8dee92ae4657d2af1ee31bf1f68da75c9"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "eefb01d63adbff328f2814e8a44dcb43915c854bd6cb133b00b1b0ce87e08e52"
+    },
+    {
+      "path": "app/Admin/SettingsNavigationCatalog.php",
+      "sha256": "0f38e3619223d7d1f4859335a4338aef0e788fda71f36a2391b7c6e7ad231ecc"
+    },
+    {
+      "path": "app/Admin/Layout.php",
+      "sha256": "f52d71b41a9327a72ac5736a0f1c2c7246ad855e735811de36c68fd95fb5da45"
+    },
+    {
+      "path": "public/assets/admin/company-picker.js",
+      "sha256": "6b2a244c1496144197a662719211b7a6fa97045f82d48d55cb5982a7897de496"
+    },
+    {
+      "path": "public/assets/admin/offer-create-livesearch.js",
+      "sha256": "0261afceccfe2dd01f15d5f277dfc1f56dff1a36b98ca9529fc3f948d95b7de8"
+    },
+    {
+      "path": "public/assets/admin/customer-document-livesearch.js",
+      "sha256": "4dd3d7221b8e5bf7acb3423767f37bb94bad63b25b27d30dd8fa41d2052412fc"
+    },
+    {
+      "path": "public/assets/admin/lead-mail-create.js",
+      "sha256": "3ac181932d85cdacb4f4dca9c663e87bcddd9df02b7cc2ebae1529006b777dcd"
+    },
+    {
+      "path": "public/assets/admin/tender-portals.js",
+      "sha256": "4067a38c443306ffa73b93ec21c0fd927f20bf244f8c8f0ec51283493a46012a"
+    },
+    {
+      "path": "public/assets/admin/wemail-assignment.js",
+      "sha256": "4abbbf89990509b7f54384e1e40f4bb4a3f31810d1415d44bb8c886d84610cc6"
+    },
+    {
+      "path": "public/assets/admin/lead-detail-workspace-v1442.js",
+      "sha256": "c5376c07d42e136e7ae802eee91f2c9f90899c914451cb1d776d89968283a1ca"
+    },
+    {
+      "path": "app/Views/TenderRenderer.php",
+      "sha256": "eb95d7b65238399613a5b82056dabd6a9724edc3cb7049dc0f2d1c508ec431d5"
+    },
+    {
+      "path": "public/assets/admin/newsletters.js",
+      "sha256": "f38a699defd80accb30c61d0f2f4ba0239ae0b18fca8aa12564c3230439e8745"
+    },
+    {
+      "path": "public/assets/admin/customer-list.js",
+      "sha256": "9086fbe83499b429ae1275d5951c84ebb84829db5359073f837fadeee70c3569"
+    },
+    {
+      "path": "public/assets/admin/workspace.js",
+      "sha256": "db697446706bf58e3cf4675c96d5e8bfce6a54659b33868cfd5874b0e9a8e607"
+    },
+    {
+      "path": "public/assets/admin/route-distance.js",
+      "sha256": "d392cb2fa600f71178cbfc50f10d1457cfff4a06f1f753eaf4372835a23c2caa"
+    },
+    {
+      "path": "public/assets/admin/customer-creation-validation.js",
+      "sha256": "65e104ef22b3d12ed1b162765416086e99c1ffab58f510b604b9837587e76c52"
+    },
+    {
+      "path": "app/Views/customers/index.php",
+      "sha256": "6075af5398e0ce82de481b9e0c356727c9ad9450e0cb8da3dc3b77791ead8cbb"
+    },
+    {
+      "path": "app/Views/tenders/portals/index.php",
+      "sha256": "1f26a10000f703e80b41546fc85fa27c30af0ef37e3f812ebcd526f1141e506d"
+    }
+  ]
+}

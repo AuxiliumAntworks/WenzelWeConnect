@@ -130,7 +130,10 @@ final class TranslogicaSyncRunService
     /**
      * Ergebnisseite eines Laufs für einen Mandanten.
      *
-     * @return array{counts:array<string,int>,total:int,rows:list<array<string,mixed>>,page:int,pages:int,per_page:int,offset:int}
+     * „Alle“ (leere Kategorie) zeigt und zählt „Unverändert“ nicht (Nutzerentscheidung 21.11.2026, alle Mandanten: importiert und
+     * stimmig); über die Kategorie „Unverändert“ bleiben sie abrufbar und durchsuchbar.
+     *
+     * @return array{counts:array<string,int>,all:int,total:int,rows:list<array<string,mixed>>,page:int,pages:int,per_page:int,offset:int}
      */
     public function page(int $runId, int $tenantId, string $category, string $search, int $page, int $perPage): array
     {
@@ -153,8 +156,10 @@ final class TranslogicaSyncRunService
             $params[] = $category;
             $total = $counts[$category];
         } else {
-            $total = array_sum($counts);
+            $where .= " AND category <> 'same'";
+            $total = array_sum($counts) - $counts['same'];
         }
+        $all = array_sum($counts) - $counts['same'];
         $pages = max(1, (int)ceil($total / $perPage));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * $perPage;
@@ -166,7 +171,7 @@ final class TranslogicaSyncRunService
             unset($row['payload_json']);
             $rows[] = $row;
         }
-        return compact('counts', 'total', 'rows', 'page', 'pages', 'offset') + ['per_page' => $perPage];
+        return compact('counts', 'all', 'total', 'rows', 'page', 'pages', 'offset') + ['per_page' => $perPage];
     }
 
     /** @param list<array<string,mixed>> $rows */

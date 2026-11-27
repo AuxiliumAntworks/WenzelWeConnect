@@ -395,7 +395,9 @@ final class Layout
         $actionChangeText = e($contrastColor($actionChangeRaw));
         $actionRejectText = e($contrastColor($actionRejectRaw));
 
-        echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+        // Nutzerauftrag 26.11.2026: einheitliche Livesuche-Verzögerung für alle Livesuchen (Einstellung „Livesuche“).
+        try { $liveSearchDelay = \App\Services\LiveSearchDelaySettings::delay(\App\Core\Database::optionalPdo()); } catch (Throwable) { $liveSearchDelay = \App\Services\LiveSearchDelaySettings::DEFAULT_MS; }
+        echo '<!doctype html><html lang="de" data-live-search-delay="' . (int)$liveSearchDelay . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
         echo '<title>' . e($title) . '</title>';
         if (($s['seo_noindex_nofollow'] ?? '1') === '1') {
             echo '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">';
@@ -567,7 +569,6 @@ final class Layout
             '/system/offers/tariffs',
             '/system/offers/tariff-matrix',
             '/system/offers/matrix-admin',
-            '/system/offers/price-adjustments',
         ];
         foreach ($legacySettingsPaths as $href) {
             if ($isActive($href)) { $settingsActive = true; $offerActive = false; break; }
@@ -812,6 +813,10 @@ final class Layout
         }
         echo '</header>';
         \App\Views\WorkspaceRenderer::render();
+        // Grundmandant GM-1 (decision GM1-E2, 25.11.2026): shared catalogues apply to every tenant.
+        if (\App\Tenancy\TenantBaseCatalog::isCatalog((string)($_SERVER['REQUEST_URI'] ?? ''))) {
+            echo '<div class="uk-alert-primary w-base-catalog-notice" uk-alert role="note" data-w-toast-ignore="1"><strong>Gemeinsamer Katalog</strong> – Änderungen gelten für alle Mandanten.</div>';
+        }
         if (isset($_GET['improvement_saved'])) {
             $sysadminMailFailed = isset($_GET['improvement_mail_failed']);
             $confirmationFailed = isset($_GET['improvement_confirmation_failed']);

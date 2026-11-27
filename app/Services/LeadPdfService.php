@@ -16,10 +16,41 @@ final class LeadPdfService
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar.'); }
         $lead=\App\Services\LeadDataService::find($pdo,$leadId); $entries=\App\Services\LeadDataService::entries($pdo,$leadId); $entryComments=\App\Services\LeadDataService::comments($pdo,$leadId); $documents=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId); $attendees=\App\Services\LeadAttendeeService::load($pdo,$leadId);
 
-        return LeadReportLetterheadService::with($pdo,$leadId,fn(?string $letterheadPath,string $author):array=>self::renderReport($pdo,$lead,$entries,$entryComments,$documents,$attendees,$letterheadPath,$author));
+        // Nutzerentscheidung 25.11.2026: der Lead-Bericht eines Mandanten nutzt dessen Design (Schrift, Lead-PDF-Werte,
+        // Listensymbol); Grundmandant GM-3b-2 (26.11.2026): auch der Bestandsmandant. Betrieb ohne Mandanten-Leads bleibt unverändert.
+        $design=self::tenantDesign($pdo,\App\Tenancy\LeadRequestContext::access($pdo));
+        $run=fn():array=>LeadReportLetterheadService::with($pdo,$leadId,fn(?string $letterheadPath,string $author):array=>self::renderReport($pdo,$lead,$entries,$entryComments,$documents,$attendees,$letterheadPath,$author,$design['icon']??null));
+        if($design===null)return $run();
+        try{
+            return \App\Tenancy\TenantDesignParameterContext::within($design['tenant'],$design['values'],$run);
+        }finally{
+            if(($design['icon']??'')!=='')@unlink($design['icon']);
+        }
     }
 
-    private static function renderReport(PDO $pdo,array $lead,array $entries,array $entryComments,array $documents,array $attendees,?string $letterheadPath,string $author): array
+    /** Effective design values (base + own) and list icon file of the lead tenant; null without tenant lead access. */
+    private static function tenantDesign(PDO $pdo,?\App\Tenancy\LeadRecordAccess $access): ?array
+    {
+        if(!$access)return null;
+        $s=$pdo->prepare('SELECT b.values_json base_values,p.values_json own_values FROM tenant_design_parameter_profiles b LEFT JOIN tenant_design_parameter_profiles p ON p.scope_id=? WHERE b.scope_id=0');
+        $s->execute([$access->tenant]);$row=$s->fetch(PDO::FETCH_ASSOC);
+        if(!$row)throw new RuntimeException('Die Designwerte dieses Mandanten sind noch nicht eingerichtet.');
+        $values=array_replace(json_decode($row['base_values'],true,512,JSON_THROW_ON_ERROR),json_decode($row['own_values']??'{}',true,512,JSON_THROW_ON_ERROR));
+        $icon='';
+        $sha=(string)($values['asset:main_icon']??'');
+        if($sha!==''){
+            $asset=(new \App\Tenancy\TenantDesignParameterAssets($pdo,$access->tenant))->read($sha);
+            $extension=['image/png'=>'png','image/jpeg'=>'jpg','image/svg+xml'=>'svg','image/gif'=>'gif','image/webp'=>'webp'][$asset['mime_type']]??null;
+            if($extension===null)throw new RuntimeException('Das Listensymbol des Mandanten hat kein unterstütztes Bildformat.');
+            $base=tempnam(sys_get_temp_dir(),'weconnect-lead-icon-');
+            if($base===false)throw new RuntimeException('Listensymbol konnte nicht bereitgestellt werden.');
+            $icon=$base.'.'.$extension;@unlink($base);
+            if(file_put_contents($icon,$asset['contents'])!==strlen($asset['contents'])){@unlink($icon);throw new RuntimeException('Listensymbol konnte nicht bereitgestellt werden.');}
+        }
+        return ['tenant'=>$access->tenant,'values'=>$values,'icon'=>$icon];
+    }
+
+    private static function renderReport(PDO $pdo,array $lead,array $entries,array $entryComments,array $documents,array $attendees,?string $letterheadPath,string $author,?string $listIcon=null): array
     {
 
         $layout=LeadPdfDesignService::load($pdo);
@@ -58,7 +89,7 @@ final class LeadPdfService
         [$css, $html] = \App\Views\LeadPdfRenderer::render(
             $lead, $entries, $entryComments, $documents, $attendees,
             LeadCatalogService::statuses($pdo, false), $fontFamily, $fontSizeBase,
-            ['unordered_list_icon_src' => (OfferPdfSettingsService::listIconSource() ?: ''), 'unordered_list_icon_size_mm' => OfferPdfSettingsService::listIconSizeMm()],
+            ['unordered_list_icon_src' => ($listIcon ?? (OfferPdfSettingsService::listIconSource() ?: '')), 'unordered_list_icon_size_mm' => OfferPdfSettingsService::listIconSizeMm()],
             LeadSalesPotentialService::pdfSummary($lead), $layout
         );
         $mpdf->WriteHTML($css, \Mpdf\HTMLParserMode::HEADER_CSS);
@@ -127,11 +158,7 @@ final class LeadPdfService
                     }
                 }
             }
-            $mapStorage = new AddressMapSnapshotService($projectRoot !== null ? rtrim($projectRoot,'/').'/storage/customer_address_maps' : null);
-            $maps = $mapStorage->forLead($pdo, $leadId);
-            foreach ($maps as $map) {
-                try {
-                    $mapBinary = AddressMapPdfService::create($pdo, $map, (string)file_get_contents($mapStorage->imagePath($map)));
+            $appendMap = function(array $map, string $mapBinary) use ($merged, &$mapPaths, &$usedNames, &$associatedFiles, $leadId): void {
                     $mapPath = tempnam(sys_get_temp_dir(), 'wenzel-lead-map-');
                     if ($mapPath === false) throw new RuntimeException('Temporäre Karten-PDF konnte nicht erstellt werden.');
                     $mapPaths[] = $mapPath;
@@ -145,8 +172,31 @@ final class LeadPdfService
                         'description' => 'Adresskarte zum Lead #'.$leadId.': '.$map['title'],
                         'AFRelationship' => 'Data',
                     ];
-                } catch (Throwable $mapError) {
-                    throw new RuntimeException('Adresskarte konnte nicht angefügt werden: '.$map['title'].'. '.$mapError->getMessage(), 0, $mapError);
+            };
+            $mapCount = 0;
+            $access = \App\Tenancy\LeadRequestContext::access($pdo);
+            if ($access && $access->tenant !== (new \App\Tenancy\LeadTenantOwnership($pdo))->legacyTenant()) {
+                // Further tenants (decision 25.11.2026): only maps of the lead tenant, rendered with its captured map letterhead.
+                $root = $projectRoot ?? dirname(__DIR__, 2);
+                (new \App\Tenancy\TenantLeadPdfMaps($pdo, $root))->withCaptured($access->actor, $access->tenant, $leadId, function (?array $context, iterable $captured) use ($appendMap, &$mapCount): void {
+                    foreach ($captured as $entry) {
+                        try {
+                            $appendMap($entry['map'], AddressMapPdfService::createCaptured($entry['map'], $entry['image'], $context['settings'], $context['letterhead']));
+                            $mapCount++;
+                        } catch (Throwable $mapError) {
+                            throw new RuntimeException('Adresskarte konnte nicht angefügt werden: '.$entry['map']['title'].'. '.$mapError->getMessage(), 0, $mapError);
+                        }
+                    }
+                });
+            } else {
+                $mapStorage = new AddressMapSnapshotService($projectRoot !== null ? rtrim($projectRoot,'/').'/storage/customer_address_maps' : null);
+                foreach ($mapStorage->forLead($pdo, $leadId) as $map) {
+                    try {
+                        $appendMap($map, AddressMapPdfService::create($pdo, $map, (string)file_get_contents($mapStorage->imagePath($map))));
+                        $mapCount++;
+                    } catch (Throwable $mapError) {
+                        throw new RuntimeException('Adresskarte konnte nicht angefügt werden: '.$map['title'].'. '.$mapError->getMessage(), 0, $mapError);
+                    }
                 }
             }
             if ($associatedFiles) {
@@ -160,7 +210,7 @@ final class LeadPdfService
                 Audit::log('lead.pdf_with_documents.created', $actorId, 'lead', (string)$leadId, [
                     'document_count' => count($documents),
                     'appended_pdf_count' => $appendedPdfCount,
-                    'appended_map_count' => count($maps),
+                    'appended_map_count' => $mapCount,
                     'embedded_file_count' => count($associatedFiles),
                 ]);
             } catch (Throwable $auditError) {

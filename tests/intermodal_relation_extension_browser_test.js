@@ -37,24 +37,31 @@ fs.mkdirSync(out,{recursive:true});
  await first.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await first.locator('[name$="[from_terminal_id]"]').selectOption('1');
  await first.locator('[name$="[to_terminal_id]"]').selectOption('2');
- await first.locator('[name$="[transit_time]"]').fill('48 Stunden');
+ await first.locator('[name$="[transit_time]"]:not([name*="[prices]"])').fill('48 Stunden');
  await first.locator('[name$="[description]"]').fill('Stahlcoils');
  await first.locator('[data-intermodal-add-price]').click();
  let rows=first.locator('[data-intermodal-price-row]');
  assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.name||''),await rows.nth(0).locator('[name$="[weight]"]').getAttribute('name'),'Neue Preiszeile: Fokus im ersten Feld „Gewicht“');
  await rows.nth(0).locator('[name$="[weight]"]').fill('bis 24 t');
  await rows.nth(0).locator('[name$="[load_state]"]').selectOption('loaded');
+ await rows.nth(0).locator('[name$="[pallet_exchange]"]').selectOption('without');
  await rows.nth(0).locator('[name$="[price]"]').fill('1.000,00');
  await first.locator('[data-intermodal-add-price]').click();
  await rows.nth(1).locator('[name$="[fixed_slot]"]').selectOption('1');
  await rows.nth(1).locator('[name$="[load_state]"]').selectOption('empty');
  await rows.nth(1).locator('[name$="[price]"]').fill('800');
  // Gewicht vor Fixplatz, Zustand, Preis in derselben Zeile (Nutzerauftrag 10.11.2026).
- { const cells=await rows.nth(0).locator('input,select').evaluateAll(e=>e.map(x=>{const b=x.getBoundingClientRect();return {n:x.name.replace(/^.*\]\[/,'').replace(']',''),x:b.x,y:b.y,h:b.height};}));
-   assert.deepEqual(cells.map(c=>c.n),['weight','fixed_slot','load_state','price'],'Reihenfolge Gewicht, Fixplatz, Zustand, Preis');
+ { const cells=await rows.nth(0).locator('input[name],select[name]').evaluateAll(e=>e.map(x=>{const b=x.getBoundingClientRect();return {n:x.name.replace(/^.*\]\[/,'').replace(']',''),x:b.x,y:b.y,h:b.height};}));
+   // Seit 26.11.2026 Formularkarte: Zeile 1 Gewicht…Preis, danach Empfänger und Mengen (Nutzerentscheidungen 26.11.2026).
+   assert.deepEqual(cells.map(c=>c.n),['weight','fixed_slot','load_state','pallet_exchange','price','recipient_name','recipient_zip','recipient_city','recipient_country','pallets_per_shipment','packages_per_shipment','planned_shipments','transit_time'],'Reihenfolge der Felder in der Preisposition');
+   cells.splice(5);
+   const fit=await rows.nth(0).locator('select:not([data-country-enhanced])').evaluateAll(e=>e.map(x=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(x);c.font=s.font;return x.clientWidth-(c.measureText(x.options[x.selectedIndex].text).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight));}));
+   assert.ok(fit.every(v=>v>=0),'Auswahltexte vollständig lesbar: '+JSON.stringify(fit));
    assert.ok(Math.max(...cells.map(c=>c.y))-Math.min(...cells.map(c=>c.y))<=1&&Math.max(...cells.map(c=>c.h))-Math.min(...cells.map(c=>c.h))<=1,'Preisfelder fluchten: '+JSON.stringify(cells)); }
  assert.equal(await first.locator('[data-intermodal-fixed-slots]').isVisible(),true,'Fixplatztabelle bei Fixplatz-Preis');
- assert.match(await first.locator('[data-intermodal-direction=export]').textContent(),/^Terminal Wels → Terminal Duisburg/);
+ // Fixplätze nur „Export“/„Import“ ohne Strecke (Nutzerauftrag 25.11.2026).
+ assert.equal(await first.locator('[data-intermodal-direction]').count(),0,'Keine Strecke bei Fixplätzen');
+ assert.deepEqual((await first.locator('[data-intermodal-fixed-slots] tbody td[data-label=Richtung]').allTextContents()).map(t=>t.trim()),['Export','Import'],'Richtung nur Export/Import');
  assert.equal(await first.locator('[data-intermodal-relation-summary]').textContent(),'Terminal Wels → Terminal Duisburg (DeCeTe) mit sehr langer Bezeichnung · Sattelauflieger kranbar · 2 Preise','Kurzinfo im Kopf');
  await first.locator('[name$="[fixed_slots][mon][export]"]').fill('2');
  await first.locator('[name$="[fixed_slots][fri][import]"]').fill('1');
@@ -130,7 +137,8 @@ fs.mkdirSync(out,{recursive:true});
  const [a,b]=result.data.ftl_relations;
  assert.equal(result.data.variant,'direct');
  assert.equal(a.load_equipment_label,'Sattelauflieger kranbar');
- assert.deepEqual(a.prices,[{weight:'bis 24 t',fixed_slot:'0',load_state:'loaded',price:'1.000,00'},{weight:'',fixed_slot:'1',load_state:'empty',price:'800'}]);
+ const extras={recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''};
+ assert.deepEqual(a.prices,[{weight:'bis 24 t',fixed_slot:'0',load_state:'loaded',pallet_exchange:'without',price:'1.000,00',...extras},{weight:'',fixed_slot:'1',load_state:'empty',pallet_exchange:'na',price:'800,00',...extras}]);
  assert.equal(a.fixed_slots.mon.export,'2');assert.equal(a.fixed_slots.fri.import,'1');
  assert.deepEqual(a.included_services.map(s=>s.quantity+'|'+s.text),['2|Kranhub','1|Zwischenlagerung im Terminal (max. 48 Stunden)','|Gestellung Leerequipment']);
  assert.equal(a.adr,'1');assert.equal(a.adr_display,'total');assert.equal(a.sender_stops[0].name,'Werk Linz');

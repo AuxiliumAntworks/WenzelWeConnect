@@ -13,7 +13,7 @@ final class OfferServiceCatalogController extends AbstractController
     public function index(): string
     {
         \require_login();Auth::requirePermission('offers.edit');\App\Http\OfferModuleAccess::requireReady();
-        \App\Tenancy\LegacyOfferAccess::requireLegacy();
+        // Grundmandant GM-1 (25.11.2026): shared block catalogue, tenant-ready (TenantBaseCatalog); no legacy-only lock.
         $pdo=Database::pdo();$id=(int)($_POST['id']??$_GET['id']??0);$error='';
         if(!Policy::ready($pdo))throw new DomainException('Leistungsgruppen sind noch nicht aktiviert.');
         $query=$pdo->prepare('SELECT * FROM offer_blocks WHERE id=?');$query->execute([$id]);$block=$query->fetch(\PDO::FETCH_ASSOC);

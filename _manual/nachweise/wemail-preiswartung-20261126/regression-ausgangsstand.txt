@@ -1,0 +1,1254 @@
+== account_links_routes_test.php rc=0
+== address_map_snapshot_test.php rc=255
+Stack trace:
+#0  Mpdf\Fonts\FontFileFinder->findFontFile('Montserrat-Regu...')
+#1  Mpdf\Mpdf->AddFont('montserrat', '')
+#2  Mpdf\Mpdf->SetFont('montserrat')
+#3  Mpdf\Mpdf->SetDefaultFont('montserrat')
+#4  Mpdf\Mpdf->__construct(Array)
+#5 {main}
+  thrown in  on line 33
+== address_map_pdf_test.php rc=0
+== address_map_test.php rc=0
+== admin_csrf_session_recovery_test.php rc=0
+== admin_html_utf8_test.php rc=0
+== ai_request_log_controller_test.php rc=0
+== ai_settings_page_test.php rc=0
+== annual_intro_payment_pdf_test.php rc=0
+== annual_offer_cover_sections_migration_test.php rc=255
+#1 {main}
+  thrown in  on line 11
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 11
+== annual_offer_customer_logo_gap_migration_test.php rc=255
+#1 {main}
+  thrown in  on line 11
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 11
+== audited_pdo_last_insert_id_test.php rc=0
+== authenticity_controller_test.php rc=0
+== backup_history_test.php rc=0
+== authenticity_transport_test.php rc=0
+== backup_report_integration_test.php rc=0
+== backup_settings_test.php rc=255
+#1 {main}
+  thrown in  on line 10
+
+Fatal error: Uncaught RuntimeException: Backup-Einstellungsintegration fehlt: '/system/settings/backups', 'Backups' in 
+Stack trace:
+#0  {closure:
+#1 {main}
+  thrown in  on line 10
+== commercial_status_analysis_test.php rc=0
+== commercial_status_analysis_tenant_test.php rc=0
+== contact_signature_routes_test.php rc=0
+== cooperation_edit_controller_test.php rc=0
+== cooperation_mail_controller_test.php rc=255
+
+Fatal error: Uncaught Error: Call to undefined method App\Core\Database::optionalPdo() in 
+Stack trace:
+#0  App\Tenancy\TenantCustomerDocumentMode::binding()
+#1  App\Tenancy\TenantCustomerDocumentMode::selected()
+#2  require('
+#3 {main}
+  thrown in  on line 21
+== customer_address_edit_new_structure_test.php rc=0
+== customer_actions_new_structure_test.php rc=0
+== customer_address_delete_test.php rc=0
+== customer_contact_create_button_test.php rc=0
+== customer_contact_address_book_sync_test.php rc=1
+Missing address book sync structure: $mode==='renew'||$mode==='contacts'
+== customer_contact_introduction_new_structure_test.php rc=0
+== customer_creation_log_test.php rc=0
+== customer_creation_identity_test.php rc=0
+== customer_document_tool_test.php rc=1
+Missing static document font: Montserrat-Regular.ttf
+== customer_form_price_list_load_items_test.php rc=0
+== customer_form_new_structure_test.php rc=1
+GET-Route für Kundenanlage fehlt.
+== customer_internal_note_permission_test.php rc=0
+== customer_logo_new_structure_test.php rc=0
+== customer_lookup_new_structure_test.php rc=0
+== customer_original_routes_test.php rc=0
+== customer_offer_analysis_test.php rc=0
+== customer_portal_test.php rc=0
+== customer_reconciliation_queue_test.php rc=0
+== customer_show_new_structure_test.php rc=1
+Deklarative Kundendetailroute fehlt.
+== customer_types_test.php rc=0
+== daily_offer_company_section_settings_test.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== daily_offer_company_section_view_test.php rc=0
+== design_tag_picker_test.php rc=0
+== design_button_settings_test.php rc=0
+== editor_variable_catalog_test.php rc=0
+== device_registration_request_routes_test.php rc=0
+== excel_compare_routes_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 14
+
+Fatal error: Uncaught RuntimeException: Navigation fixture failed in 
+Stack trace:
+#0 {main}
+  thrown in  on line 14
+== european_holiday_cron_test.php rc=0
+== favicon_route_test.php rc=0
+== european_holidays_new_structure_test.php rc=0
+== freight_converter_access_test.php rc=0
+== file_picker_standard_test.php rc=0
+== freight_matrix_ai_draft_test.php rc=0
+== freight_matrix_ai_layout_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 24
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 24
+== freight_matrix_ai_controller_test.php rc=0
+== freight_matrix_ai_references_test.php rc=0
+== freight_matrix_ai_flexible_test.php rc=0
+== freight_matrix_ai_image_test.php rc=0
+== freight_matrix_ai_layout_controller_test.php rc=0
+== freight_matrix_ai_layout_test.php rc=0
+== freight_matrix_ai_test.php rc=0
+== freight_matrix_ai_quantity_test.php rc=0
+== freight_matrix_ai_price_preview_test.php rc=0
+== freight_matrix_country_parcel_test.php rc=0
+== freight_matrix_ai_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 19
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 19
+== freight_matrix_bundle_pdf_test.php rc=255
+#1 {main}
+  thrown in  on line 4
+
+Fatal error: Uncaught TypeError: json_decode(): Argument #1 ($json) must be of type string, false given in 
+Stack trace:
+#0  json_decode(false, true, 512, 4194304)
+#1 {main}
+  thrown in  on line 4
+== freight_matrix_europallet_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_matrix_bundle_test.php rc=0
+== freight_matrix_country_parcel_plain_weights_test.php rc=0
+== freight_matrix_ibc_destinations_pdf_test.php rc=255
+#1 {main}
+  thrown in  on line 4
+
+Fatal error: Uncaught TypeError: json_decode(): Argument #1 ($json) must be of type string, false given in 
+Stack trace:
+#0  json_decode(false, true, 512, 4194304)
+#1 {main}
+  thrown in  on line 4
+== freight_matrix_einwegpalette_import_test.php rc=0
+== freight_matrix_europallet_import_test.php rc=0
+== freight_matrix_ewp_text_zones_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_matrix_ibc_ldm_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_matrix_ewp_text_zones_test.php rc=0
+== freight_matrix_import_selection_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_matrix_ibc_destinations_test.php rc=0
+== freight_matrix_ibc_free_destinations_test.php rc=0
+== freight_matrix_ibc_ldm_import_test.php rc=0
+== freight_matrix_ibc_tiers_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== freight_matrix_layout_import_test.php rc=0
+== freight_matrix_ibc_tiers_test.php rc=0
+== freight_matrix_inline_ldm_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_matrix_import_selection_test.php rc=0
+== freight_matrix_pallet_tiers_pdf_test.php rc=255
+#1 {main}
+  thrown in  on line 4
+
+Fatal error: Uncaught TypeError: json_decode(): Argument #1 ($json) must be of type string, false given in 
+Stack trace:
+#0  json_decode(false, true, 512, 4194304)
+#1 {main}
+  thrown in  on line 4
+== freight_matrix_inline_ldm_import_test.php rc=0
+== freight_matrix_ldm_import_test.php rc=255
+#1 {main}
+  thrown in  on line 185
+
+Fatal error: Uncaught Error: Class "App\Services\FreightMatrixPalletToll" not found in 
+Stack trace:
+#0  App\Services\FreightMatrixParser::validate('LDM\tZone 1\tZone...')
+#1 {main}
+  thrown in  on line 185
+== freight_matrix_pallet_toll_pdf_test.php rc=255
+#1 {main}
+  thrown in  on line 4
+
+Fatal error: Uncaught RuntimeException: Unmarked custom matrix was reinterpreted. in 
+Stack trace:
+#0  matrixAssert(false, 'Unmarked custom...')
+#1 {main}
+  thrown in  on line 4
+== freight_matrix_pallet_tiers_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== freight_matrix_parcel_country_test.php rc=0
+== freight_matrix_pallet_toll_draft_test.php rc=0
+== freight_matrix_pallet_tiers_test.php rc=0
+== freight_matrix_pallet_toll_test.php rc=0
+== freight_matrix_pdf_spacing_test.php rc=0
+== freight_matrix_parcel_country_pdf_test.php rc=255
+#1 {main}
+  thrown in  on line 4
+
+Fatal error: Uncaught TypeError: json_decode(): Argument #1 ($json) must be of type string, false given in 
+Stack trace:
+#0  json_decode(false, true, 512, 4194304)
+#1 {main}
+  thrown in  on line 4
+== freight_matrix_pallet_unit_tiers_test.php rc=0
+== freight_matrix_parcel_import_test.php rc=0
+== freight_matrix_row_hint_test.php rc=0
+== freight_matrix_pdf_headers_test.php rc=0
+== freight_matrix_parcel_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== freight_matrix_single_price_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_matrix_price_identity_preview_test.php rc=0
+== freight_matrix_pdf_zone_area_test.php rc=0
+== freight_matrix_user_tables_20261110_test.php rc=1
+FEHLER (1 von 109)
+- Unzulässig angenommen: ab vor bis
+== freight_matrix_single_price_import_test.php rc=0
+== freight_matrix_rule_recognizer_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 24
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 24
+== freight_matrix_rule_recognizer_test.php rc=0
+== freight_matrix_weight_regions_pdf_test.php rc=0
+== freight_matrix_tiers_anywhere_test.php rc=0
+== freight_matrix_single_zone_parcel_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== freight_matrix_single_zone_parcel_test.php rc=0
+== freight_matrix_zone_text_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== freight_matrix_weight_plz_test.php rc=0
+== freight_matrix_weight_additional_pdf_test.php rc=0
+== freight_matrix_weight_import_test.php rc=0
+== freight_matrix_zone_block_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 13
+== freight_price_units_pdf_test.php rc=0
+== freight_matrix_weight_regions_test.php rc=0
+== freight_matrix_zone_block_import_test.php rc=0
+== freight_weight_header_native_test.php rc=0
+== freight_matrix_zone_text_test.php rc=0
+== freight_price_units_view_test.php rc=0
+== freight_table_generator_test.php rc=0
+== ftl_price_list_tenant_pdf_test.php rc=0
+== freight_wp_retirement_test.php rc=255
+#1 {main}
+  thrown in  on line 15
+
+Fatal error: Uncaught RuntimeException: Explicit quantity price changed. Expected 5 got 55 in 
+Stack trace:
+#0  orderingAssertSame(5.0, 55.0, 'Explicit quanti...')
+#1 {main}
+  thrown in  on line 15
+== ftl_price_list_pdf_test.php rc=0
+== frontcontroller_dependency_test.php rc=0
+== ftl_price_list_test.php rc=0
+== graph_read_throttling_test.php rc=0
+== intermodal_catalog_relations_pdf_test.php rc=0
+== intermodal_controller_structure_test.php rc=0
+== input_limit_guard_test.php rc=0
+== improvement_suggestion_tenant_access_test.php rc=0
+== intermodal_fixed_connections_test.php rc=0
+== intermodal_company_lock_override_test.php rc=0
+== intermodal_quick_entry_test.php rc=0
+== intermodal_customer_addresses_test.php rc=0
+== intermodal_ftl_test.php rc=0
+== intermodal_service_surcharge_test.php rc=0
+== intermodal_pdf_fixed_slot_test.php rc=0
+== intermodal_relation_page_break_test.php rc=0
+== intermodal_relation_extension_test.php rc=0
+== internal_transport_request_controller_test.php rc=255
+#1 {main}
+  thrown in  on line 70
+
+Fatal error: Uncaught RuntimeException: Permission enforced in 
+Stack trace:
+#0  internalCheck(false, 'Permission enfo...')
+#1 {main}
+  thrown in  on line 70
+== lead_address_map_test.php rc=0
+== lead_calendar_integrations_new_structure_test.php rc=0
+== lead_email_import_new_structure_test.php rc=0
+== lead_calendar_actions_new_structure_test.php rc=0
+== lead_internal_mail_new_structure_test.php rc=0
+== lead_external_mail_new_structure_test.php rc=0
+== lead_documents_new_structure_test.php rc=0
+== lead_history_editor_test.php rc=1
+Das geänderte Lead-JavaScript benötigt eine neue Cache-Version.
+Die geänderte Editor-Initialisierung benötigt eine neue Cache-Version.
+== lead_link_search_new_structure_test.php rc=0
+== lead_introduction_test.php rc=255
+#1 {main}
+  thrown in  on line 22
+
+Fatal error: Uncaught Error: Class "App\Services\BudgetAccess" not found in 
+Stack trace:
+#0  App\Admin\NavigationCatalog::groups(Array)
+#1 {main}
+  thrown in  on line 22
+== lead_mail_accounts_new_structure_test.php rc=0
+== lead_microsoft_oauth_new_structure_test.php rc=0
+== lead_mail_offer_reference_test.php rc=0
+== lead_sales_potential_test.php rc=0
+== lead_pdf_potential_test.php rc=0
+== lead_statistics_test.php rc=0
+== login_branding_test.php rc=0
+== mail_company_variables_test.php rc=255
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: cooperation_mail_body offers {company.name} Expected true; got false in 
+Stack trace:
+#0  mailSame(true, false, 'cooperation_mai...')
+#1  mailCheck(false, 'cooperation_mai...')
+#2 {main}
+  thrown in  on line 17
+== mail_logo_asset_test.php rc=0
+== mail_log_controller_test.php rc=0
+== mail_offer_definitions_test.php rc=0
+== mail_offer_note_test.php rc=0
+== mail_offer_ai_test.php rc=0
+== mail_offer_workflow_test.php rc=0
+== mail_settings_permission_test.php rc=0
+== mail_offer_source_access_test.php rc=0
+== mautrechner_removed_test.php rc=0
+== monolith_completion_test.php rc=255
+#1 {main}
+  thrown in  on line 4
+
+Fatal error: Uncaught RuntimeException: Prepare database values before rendering settings/blocks in 
+Stack trace:
+#0  completionAssert(false, 'Prepare databas...')
+#1 {main}
+  thrown in  on line 4
+== monthly_vat_check_actions_new_structure_test.php rc=0
+== monolith_growth_guard_test.php rc=1
+Status-/Sperrdienste benötigen explizite Daten, Benutzer und PDO-Verbindung.
+== news_structure_test.php rc=0
+== monthly_vat_cancel_test.php rc=0
+== newsletter_attachment_categories_test.php rc=0
+== newsletter_system_recipient_picker_test.php rc=0
+== newsletter_system_test.php rc=0
+== monthly_vat_progress_permission_test.php rc=0
+== offer_acceptance_pdf_notification_test.php rc=0
+== newsletter_template_categories_test.php rc=255
+#1 {main}
+  thrown in  on line 21
+
+Fatal error: Uncaught RuntimeException: Kategorielogik im NewsletterService fehlt: AND category=:category in 
+Stack trace:
+#0  {closure: 'Kategorielogik ...')
+#1 {main}
+  thrown in  on line 21
+== offer_additional_transit_page_break_test.php rc=0
+== offer_additional_service_filter_test.php rc=0
+== offer_additional_transit_pdf_test.php rc=255
+#1 {main}
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Edited transit price missing from document. in 
+Stack trace:
+#0  contactRoleAssert(false, 'Edited transit ...')
+#1 {main}
+  thrown in  on line 25
+== offer_additional_transit_scale_test.php rc=0
+== offer_address_ai_routes_test.php rc=0
+== offer_additional_transit_group_pdf_test.php rc=0
+== offer_b2c_aviso_test.php rc=255
+#1 {main}
+  thrown in  on line 6
+
+Fatal error: Uncaught RuntimeException: PDF output lost the saved Aviso. in 
+Stack trace:
+#0  {closure: 'PDF output lost...')
+#1 {main}
+  thrown in  on line 6
+== offer_additional_transit_test.php rc=255
+#1 {main}
+  thrown in  on line 8
+
+Fatal error: Uncaught RuntimeException: PDF omitted edited alternatives or duplicated standard. in 
+Stack trace:
+#0  {closure: 'PDF omitted edi...')
+#1 {main}
+  thrown in  on line 8
+== offer_address_ai_save_test.php rc=0
+== offer_approval_controller_test.php rc=0
+== offer_block_edit_priority_layout_test.php rc=0
+== offer_block_catalog_category_test.php rc=0
+== offer_block_header_back_test.php rc=0
+== offer_block_data_service_test.php rc=0
+== offer_automatic_intro_template_test.php rc=0
+== offer_block_pdf_template_tabs_test.php rc=0
+== offer_block_price_request_test.php rc=0
+== offer_block_edit_new_structure_test.php rc=0
+== offer_block_sector_catalog_test.php rc=0
+== offer_block_template_daily_price_selection_test.php rc=0
+== offer_block_renderer_test.php rc=255
+#1 {main}
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Fuel divider must follow the headings without extra spacing. in 
+Stack trace:
+#0  contactRoleAssert(false, 'Fuel divider mu...')
+#1 {main}
+  thrown in  on line 25
+== offer_block_sector_presentation_test.php rc=255
+PHP Fatal error:  Cannot redeclare function page_back_action() (previously declared in  in  on line 36
+Stack trace:
+#0 {main}
+
+Fatal error: Cannot redeclare function page_back_action() (previously declared in  in  on line 36
+Stack trace:
+#0 {main}
+== offer_block_previous_save_test.php rc=0
+== offer_catalog_structure_order_test.php rc=0
+== offer_block_text_parser_test.php rc=0
+== offer_company_service_scope_test.php rc=0
+== offer_contact_pdf_selection_test.php rc=0
+== offer_contact_role_area_service_test.php rc=0
+== offer_contact_structure_test.php rc=0
+== offer_daily_price_contact_rules_test.php rc=0
+== offer_daily_colli_layout_test.php rc=0
+== offer_default_sales_backfill_test.php rc=0
+== offer_destination_renderer_test.php rc=0
+== offer_documents_new_structure_test.php rc=0
+== offer_edit_lock_service_test.php rc=0
+== offer_framework_agreements_save_test.php rc=0
+== offer_freight_area_prices_test.php rc=0
+== offer_freight_bundle_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_clone_service_test.php rc=0
+== offer_freight_conversion_skip_from_test.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== offer_freight_ewp_text_zones_import_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_country_parcel_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_ibc_ldm_import_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_ibc_destinations_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_import_price_basis_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_import_feedback_test.php rc=0
+== offer_freight_inline_ldm_import_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_import_validation_test.php rc=0
+== offer_freight_loading_units_native_test.php rc=0
+== offer_freight_matrix_schema_test.php rc=0
+== offer_freight_navigation_test.php rc=255
+  thrown in  on line 55
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such table: freight_tariff_sets in 
+Stack trace:
+#0  PDO->prepare('SELECT DISTINCT...')
+#1  App\Services\OfferFreightSaveService->handle(Object(Pdo\Sqlite), 535, 7771, 0)
+#2 {main}
+  thrown in  on line 55
+== offer_freight_matrix_service_test.php rc=0
+== offer_freight_pallet_tiers_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_matrix_delete_test.php rc=0
+== offer_freight_pallet_unit_tiers_test.php rc=255
+  thrown in  on line 23
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1  App\Core\AuditedPDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#2 {main}
+  thrown in  on line 23
+== offer_freight_pallet_toll_test.php rc=255
+#1 {main}
+  thrown in  on line 19
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 19
+== offer_freight_parcel_import_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_new_structure_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 49
+
+Fatal error: Uncaught RuntimeException: matrix basis must be editable without a matrix name and expose the freight type in 
+Stack trace:
+#0 {main}
+  thrown in  on line 49
+== offer_freight_pdf_connection_fallback_test.php rc=255
+#1 {main}
+  thrown in  on line 508
+
+Fatal error: Uncaught Error: Class "App\Services\FreightMatrixPalletToll" not found in 
+Stack trace:
+#0  App\Services\OfferFreightPdfDataService::matrixGroups(Array)
+#1 {main}
+  thrown in  on line 508
+== offer_freight_pdf_data_service_test.php rc=0
+== offer_freight_parcel_country_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_pdf_renderer_test.php rc=0
+== offer_freight_per_unit_label_test.php rc=0
+== offer_freight_per_unit_pdf_test.php rc=0
+== offer_freight_row_hint_edit_test.php rc=0
+== offer_freight_pdf_single_line_prices_test.php rc=0
+== offer_freight_row_label_test.php rc=0
+== offer_freight_save_dock_test.php rc=0
+== offer_freight_single_zone_parcel_import_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_snapshot_recovery_page_test.php rc=0
+== offer_freight_snapshot_isolation_test.php rc=0
+== offer_freight_spot_custom_name_test.php rc=0
+== offer_freight_spot_feature_line_test.php rc=0
+== offer_freight_spot_mixed_totals_test.php rc=0
+== offer_freight_spot_custom_name_save_test.php rc=0
+== offer_freight_spot_pdf_relation_header_test.php rc=0
+== offer_freight_spot_pdf_dimensions_position_test.php rc=0
+== offer_freight_spot_relation_toll_test.php rc=0
+== offer_freight_spot_pallet_exchange_test.php rc=0
+== offer_freight_spot_vice_versa_test.php rc=0
+== offer_freight_spot_service_test.php rc=0
+== offer_freight_spot_relation_total_test.php rc=0
+== offer_freight_tour_view_test.php rc=0
+== offer_freight_tour_test.php rc=0
+== offer_freight_texts_view_test.php rc=0
+== offer_freight_weight_regions_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_freight_weight_plz_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 19
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 19
+== offer_freight_weight_import_test.php rc=255
+#1 {main}
+  thrown in  on line 18
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 18
+== offer_fuel_import_storage_test.php rc=255
+#1 {main}
+  thrown in  on line 9
+
+Fatal error: Uncaught TypeError: file_get_contents(): Argument #1 ($filename) must be of type string, null given in 
+Stack trace:
+#0  file_get_contents(NULL)
+#1 {main}
+  thrown in  on line 9
+== offer_ftl_positions_test.php rc=0
+== offer_intro_library_reload_test.php rc=0
+== offer_loading_ai_routes_test.php rc=0
+== offer_logistics_freight_type_test.php rc=0
+== offer_logistics_pdf_renderer_test.php rc=0
+== offer_logistics_reuse_test.php rc=0
+== offer_ltl_price_up_to_test.php rc=255
+#1 {main}
+  thrown in  on line 9
+
+Fatal error: Uncaught RuntimeException: Textsumme ist falsch. in 
+Stack trace:
+#0  {closure: 'Textsumme ist f...')
+#1 {main}
+  thrown in  on line 9
+== offer_operational_data_test.php rc=0
+== offer_pdf_compact_rows_test.php rc=255
+#1 {main}
+  thrown in  on line 5
+
+Fatal error: Uncaught RuntimeException: Tabellenkörper hat falschen Zeilenabstand: surcharge.additional_costs in 
+Stack trace:
+#0  {closure: 'Tabellenk\xC3\xB6rper...')
+#1 {main}
+  thrown in  on line 5
+== offer_payment_terms_service_test.php rc=0
+== offer_pdf_data_service_test.php rc=0
+== offer_pdf_contact_visibility_view_test.php rc=0
+== offer_pdf_price_alignment_test.php rc=0
+== offer_pdf_list_alignment_test.php rc=0
+== offer_pdf_template_routes_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 13
+
+Fatal error: Uncaught RuntimeException: Admin route registered on signature surface in 
+Stack trace:
+#0 {main}
+  thrown in  on line 13
+== offer_price_request_new_structure_test.php rc=0
+== offer_rejection_settings_test.php rc=0
+== offer_price_increase_test.php rc=0
+== offer_price_adjustment_service_test.php rc=0
+== offer_remaining_direct_routes_test.php rc=0
+== offer_relation_page_break_test.php rc=0
+== offer_sales_potential_locked_test.php rc=0
+== offer_service_catalog_snapshot_test.php rc=0
+== offer_service_catalog_takeover_test.php rc=0
+== offer_service_collection_parameters_test.php rc=0
+== offer_service_complete_values_test.php rc=255
+#1 {main}
+  thrown in  on line 5
+
+Fatal error: Uncaught RuntimeException: Fields lost in POST in 
+Stack trace:
+#0  {closure: 'Fields lost in ...')
+#1 {main}
+  thrown in  on line 5
+== offer_service_custom_catalog_test.php rc=0
+== offer_service_collection_settings_test.php rc=0
+== offer_service_custom_parameters_test.php rc=0
+== offer_service_custom_transit_test.php rc=0
+== offer_service_destination_variables_test.php rc=0
+== offer_service_event_parameters_test.php rc=0
+== offer_service_freight_surcharge_settings_test.php rc=0
+== offer_service_freight_surcharge_test.php rc=0
+== offer_service_options_reorder_test.php rc=255
+#1 {main}
+  thrown in  on line 9
+
+Fatal error: Uncaught RuntimeException: Reordering/deleting detached a title from its price, description, countries, category or scale. in 
+Stack trace:
+#0  {closure: 'Reordering/dele...')
+#1 {main}
+  thrown in  on line 9
+== offer_service_options_service_test.php rc=255
+#1 {main}
+  thrown in  on line 9
+
+Fatal error: Uncaught RuntimeException: Offer snapshot unnecessarily loaded the live service catalog. in 
+Stack trace:
+#0  {closure: 'Offer snapshot ...')
+#1 {main}
+  thrown in  on line 9
+== offer_service_options_renderer_test.php rc=0
+== offer_service_parameter_texts_test.php rc=0
+== offer_service_pdf_minimum_test.php rc=255
+#1 {main}
+  thrown in  on line 9
+
+Fatal error: Uncaught RuntimeException: Saved minimum lost in PDF output. in 
+Stack trace:
+#0  {closure: 'Saved minimum l...')
+#1 {main}
+  thrown in  on line 9
+== offer_service_pdf_order_test.php rc=0
+== offer_service_per_booking_test.php rc=255
+#1 {main}
+  thrown in  on line 10
+
+Fatal error: Uncaught RuntimeException: Booking price missing from offer output. in 
+Stack trace:
+#0  {closure: 'Booking price m...')
+#1 {main}
+  thrown in  on line 10
+== offer_service_parcel_filter_test.php rc=0
+== offer_service_pdf_width_test.php rc=0
+== offer_service_search_test.php rc=0
+== offer_service_piece_goods_scope_test.php rc=0
+== offer_service_sections_test.php rc=0
+== offer_service_piece_goods_scope_settings_test.php rc=0
+== offer_service_sections_pdf_test.php rc=0
+== offer_service_type_filter_test.php rc=0
+== offer_service_surcharges_test.php rc=0
+== offer_services_eu_countries_save_test.php rc=0
+== offer_service_surcharges_pdf_test.php rc=0
+== offer_settings_new_structure_test.php rc=0
+== offer_services_settings_new_structure_test.php rc=1
+Bausteine filtern Leistungen nicht nach Typkategorie.
+== offer_spot_country_options_test.php rc=0
+== offer_spot_address_hours_test.php rc=0
+== offer_spot_dispatcher_service_test.php rc=0
+== offer_stale_daily_price_service_test.php rc=0
+== offer_spot_type_choice_test.php rc=0
+== offer_spot_relation_duplicate_test.php rc=0
+== offer_swap_fees_test.php rc=0
+== offer_text_template_service_test.php rc=0
+== offer_tour_service_filters_test.php rc=255
+#1 {main}
+  thrown in  on line 8
+
+Fatal error: Uncaught RuntimeException: Visible filters differ from effective tour context. in 
+Stack trace:
+#0  {closure: 'Visible filters...')
+#1 {main}
+  thrown in  on line 8
+== offer_text_variable_service_test.php rc=0
+== offer_transit_price_note_test.php rc=0
+== offer_transit_pdf_layout_test.php rc=0
+== offer_transit_time_override_test.php rc=0
+== offer_transit_scale_test.php rc=0
+== offer_type_excel_export_test.php rc=0
+== offer_type_statistics_test.php rc=0
+== offer_type_details_test.php rc=0
+== offer_validation_service_callback_test.php rc=0
+== offer_validation_block_number_test.php rc=0
+== offer_warehouse_address_pdf_test.php rc=0
+== offer_warehouse_booking_strict_source_test.php rc=0
+== offer_warehouse_renderer_test.php rc=0
+== offer_warehouse_multiple_test.php rc=0
+== openai_region_test.php rc=0
+== offer_warehouse_service_test.php rc=0
+== offer_warehouse_reorder_test.php rc=0
+== page_header_kicker_test.php rc=0
+== parcel_country_simple_pdf_test.php rc=0
+== pdf_row_spacing_preview.php rc=255
+  thrown in  on line 9637
+
+Fatal error: Uncaught ValueError: Path must not be empty in 
+Stack trace:
+#0  fopen('', 'wb')
+#1  Mpdf\Mpdf->Output(NULL, 'F')
+#2 {main}
+  thrown in  on line 9637
+== price_request_conversation_controller_test.php rc=0
+== php85_resource_runtime_test.php rc=255
+  thrown in  on line 140
+
+Fatal error: Uncaught ArgumentCountError: Too few arguments to function App\Services\MailOfferAiService::request(), 3 passed and exactly 4 expected in 
+Stack trace:
+#0 [internal function]: App\Services\MailOfferAiService->request(Array, 'synthetic-key', Object(App\Services\AiRequestLogContext))
+#1  ReflectionMethod->invoke(Object(App\Services\MailOfferAiService), Array, 'synthetic-key', Object(App\Services\AiRequestLogContext))
+#2 {main}
+  thrown in  on line 140
+== price_request_conversation_test.php rc=0
+== price_request_show_conversation_test.php rc=0
+== price_request_conversation_notification_test.php rc=0
+== price_request_conversation_list_test.php rc=0
+== price_request_mail_format_test.php rc=255
+#1 {main}
+  thrown in  on line 8
+
+Fatal error: Uncaught RuntimeException: Template content lost: /system/offers/price-requests/show?id=18 in 
+Stack trace:
+#0  checkMailFormat(false, 'Template conten...')
+#1 {main}
+  thrown in  on line 8
+== price_request_permission_test.php rc=0
+== price_request_delete_placement_test.php rc=0
+== public_offer_assets_new_structure_test.php rc=0
+== price_request_summary_test.php rc=0
+== public_request_optional_fields_test.php rc=0
+== recent_navigation_test.php rc=0
+== revenue_module_decomposition_test.php rc=0
+== router_declarative_permissions_test.php rc=1
+GET /system/login/device-request must not be declared public
+== sales_assignment_views_structure_test.php rc=255
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: Assignment inputs must respect prepared permission: offers/form.php Expected true; got false in 
+Stack trace:
+#0  mailSame(true, false, 'Assignment inpu...')
+#1  mailCheck(false, 'Assignment inpu...')
+#2 {main}
+  thrown in  on line 17
+== sales_assignment_user_settings_test.php rc=0
+== sea_freight_block_costs_test.php rc=0
+== sea_freight_cost_catalog_test.php rc=0
+== sea_freight_offer_test.php rc=0
+== sea_freight_customs_stop_test.php rc=0
+== sea_freight_settings_test.php rc=0
+== sea_freight_text_fields_test.php rc=255
+#1 {main}
+  thrown in  on line 2
+
+Fatal error: Uncaught Error: Call to undefined function page_back_action() in 
+Stack trace:
+#0  require()
+#1 {main}
+  thrown in  on line 2
+== security_headers_test.php rc=0
+== settings_tenant_navigation_test.php rc=0
+== settings_navigation_test.php rc=0
+== setup_contact_visibility_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== setup_company_section_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== setup_daily_title_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== setup_cover_position_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== setup_intro_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== setup_heading_typography_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== setup_pdf_template_http.php rc=255
+#1 {main}
+  thrown in  on line 12
+
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [2002] No such file or directory in 
+Stack trace:
+#0  PDO->__construct('mysql:unix_sock...', 'wernermoritz', Object(SensitiveParameterValue), Array)
+#1 {main}
+  thrown in  on line 12
+== shippingnet_address_architecture_test.php rc=0
+== shippingnet_decision_controller_test.php rc=0
+== signature_contact_test.php rc=255
+#1 {main}
+  thrown in  on line 11
+
+Fatal error: Uncaught RuntimeException: Signature host exposes only its dedicated GET routes in 
+Stack trace:
+#0  signatureCheck(false, 'Signature host ...')
+#1 {main}
+  thrown in  on line 11
+== spot_price_offer_transfer_test.php rc=0
+== spot_price_request_search_test.php rc=0
+== spot_price_response_test.php rc=0
+== spot_price_request_address_hours_test.php rc=0
+== submenu_navigation_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 16
+
+Fatal error: Uncaught RuntimeException: Navigation fixture failed in 
+Stack trace:
+#0 {main}
+  thrown in  on line 16
+== spot_price_request_service_smoke_test.php rc=0
+== system_cron_key_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 37
+
+Fatal error: Uncaught RuntimeException: System-Cron-Invariante fehlt: /system/system/cron-jobs in 
+Stack trace:
+#0 {main}
+  thrown in  on line 37
+== system_url_test.php rc=0
+== system_compatibility_check_test.php rc=0
+== tenant_area_boundary_test.php rc=0
+== tenant_backend_design_test.php rc=0
+== tenant_batch_queries_test.php rc=0
+== tenant_base_catalog_test.php rc=0
+== tenant_customer_payment_offer_test.php rc=0
+== tenant_domain_data_test.php rc=0
+== tenant_m365_routes_test.php rc=0
+== tenant_name_variable_test.php rc=0
+== tenant_offer_address_map_controller_test.php rc=0
+== tenant_offer_approval_read_controller_test.php rc=255
+#1 {main}
+  thrown in  on line 626
+
+Fatal error: Uncaught Error: Class "App\Tenancy\TenantCustomerDocumentMode" not found in 
+Stack trace:
+#0  require()
+#1 {main}
+  thrown in  on line 626
+== tenant_offer_c2d_rest_test.php rc=0
+== tenant_offer_c2d1_links_test.php rc=0
+== tenant_offer_contact_asset_route_test.php rc=0
+== tenant_offer_cooperation_routes_test.php rc=0
+== tenant_offer_detail_action_routes_test.php rc=0
+== tenant_offer_customer_document_route_test.php rc=0
+== tenant_offer_detail_view_test.php rc=0
+== tenant_offer_lead_document_route_test.php rc=0
+== tenant_offer_mail_controller_test.php rc=0
+== tenant_offer_pdf_document_test.php rc=0
+== tenant_offer_pdf_ibc_destinations_test.php rc=0
+== tenant_offer_pdf_country_parcel_test.php rc=0
+== tenant_offer_pdf_freight_spot_test.php rc=0
+== tenant_offer_pdf_intermodal_test.php rc=0
+== tenant_offer_pdf_logistics_parity_test.php rc=255
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2 {main}
+  thrown in  on line 25
+== tenant_offer_pdf_matrix_labels_test.php rc=255
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2  require('
+#3 {main}
+  thrown in  on line 25
+== tenant_offer_pdf_legacy_content_test.php rc=0
+== tenant_offer_pdf_pallet_tiers_test.php rc=0
+== tenant_offer_pdf_matrices_test.php rc=0
+== tenant_offer_pdf_matrix_presentation_test.php rc=255
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2  require('
+#3 {main}
+  thrown in  on line 25
+== tenant_offer_pdf_service_references_test.php rc=255
+Stack trace:
+#0 {main}
+  thrown in  on line 14
+
+Fatal error: Uncaught RuntimeException: Foreign catalog accepted in 
+Stack trace:
+#0 {main}
+  thrown in  on line 14
+== tenant_offer_pdf_sea_freight_test.php rc=0
+== tenant_offer_pdf_service_scales_test.php rc=0
+== tenant_offer_pdf_payment_terms_test.php rc=255
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2 {main}
+  thrown in  on line 25
+== tenant_offer_pdf_service_destination_variables_test.php rc=0
+== tenant_offer_pdf_text_flow_parity_test.php rc=255
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2 {main}
+  thrown in  on line 25
+== tenant_offer_pdf_services_test.php rc=0
+== tenant_offer_pdf_service_resolution_test.php rc=0
+== tenant_offer_pdf_toc_test.php rc=255
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2 {main}
+  thrown in  on line 25
+== tenant_offer_related_document_delete_route_test.php rc=0
+== tenant_offer_pdf_typography_parity_test.php rc=255
+  thrown in  on line 25
+
+Fatal error: Uncaught RuntimeException: Page/font settings differ from existing path in 
+Stack trace:
+#0  contactRoleAssert(false, 'Page/font setti...')
+#1  require('
+#2 {main}
+  thrown in  on line 25
+== tenant_offer_pdf_warehouse_test.php rc=0
+== tenant_offer_source_mail_route_test.php rc=0
+== tenant_offer_source_mail_import_controller_test.php rc=0
+== tenant_route_policy_test.php rc=0
+== tender_activity_projection_test.php rc=0
+== tenant_wemail_test.php rc=1
+Could not open input file: tests/tenant_wemail_test.php
+== tender_category_settings_test.php rc=0
+== tender_guide_test.php rc=0
+== tender_category_write_test.php rc=0
+== tender_notes_test.php rc=0
+== tender_progress_test.php rc=0
+== tender_page_actions_test.php rc=0
+== tender_portal_test.php rc=0
+== tender_portal_registration_test.php rc=0
+== tender_trash_routes_test.php rc=0
+== tender_signal_filter_test.php rc=0
+== tender_status_form_consistency_test.php rc=0
+== trailer_tool_routes_test.php rc=0
+== transport_order_dates_test.php rc=255
+  thrown in  on line 18
+
+Fatal error: Uncaught RuntimeException: Missing local marker in 
+Stack trace:
+#0  transportCheck(false, 'Missing local m...')
+#1  transportPdo()
+#2 {main}
+  thrown in  on line 18
+== transport_default_trailer_test.php rc=0
+== transport_price_lead_summary_test.php rc=0
+== user_phone_variables_test.php rc=255
+#1 {main}
+  thrown in  on line 17
+
+Fatal error: Uncaught RuntimeException: Newsletter landline alias Expected "+43 <123>"; got null in 
+Stack trace:
+#0  mailSame('+43 <123>', NULL, 'Newsletter land...')
+#1 {main}
+  thrown in  on line 17
+== user_notification_preferences_test.php rc=0
+== wemail_assignment_selection_test.php rc=255
+  thrown in  on line 5
+
+Fatal error: Uncaught Error: Call to undefined function page_back_action() in 
+Stack trace:
+#0  require()
+#1  App\Views\ViewRenderer->render('mail/assign', Array)
+#2 {main}
+  thrown in  on line 5
+== wemail_mailbox_navigation_test.php rc=0
+== wemail_tender_result_controller_test.php rc=0
+== warehouse_catalog_runtime_test.php rc=0
+== wemail_views_service_test.php rc=0
+== wemail_assignment_contact_test.php rc=0
+== wemail_compose_service_test.php rc=0
+== wemail_tender_source_test.php rc=0
+== wemail_surface_test.php rc=1
+Missing WeMail surface invariant: ['/mail', 'WeMail', 'mail']
+== workspace_price_request_test.php rc=0

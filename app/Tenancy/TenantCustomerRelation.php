@@ -155,6 +155,7 @@ final class TenantCustomerRelation
             $values=['tenant_id'=>$tenant,'customer_id'=>$customer]+$values+['created_by'=>$context['actor'],'updated_by'=>$context['actor']];
             $this->pdo->prepare('INSERT INTO customer_tenant_relations('.implode(',',array_keys($values)).') VALUES('.implode(',',array_fill(0,count($values),'?')).')')->execute(array_values($values));
         }
+        TenantLegacyCustomerMirror::reverse($this->pdo,$tenant,[$customer]);
         $this->pdo->prepare('DELETE FROM customer_tenant_discount_tiers WHERE tenant_id=? AND customer_id=?')->execute([$tenant,$customer]);
         $s=$this->pdo->prepare('INSERT INTO customer_tenant_discount_tiers VALUES(?,?,?,?,?)');
         foreach($tiers as $i=>$tier)$s->execute([$tenant,$customer,($i+1)*10,$tier['days'],$tier['discount_percent']]);

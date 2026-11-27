@@ -34,7 +34,9 @@ final class OfferFormDataService
         $branches=\App\Services\CustomerAddressService::branches($pdo,$selectedCustomerId);if($offerId<=0&&(int)($offer['customer_address_id']??0)<=0&&!empty($selectedContact['customer_address_id']))$offer['customer_address_id']=(int)$selectedContact['customer_address_id'];
         // Previous path: templates of another tenant stay hidden (LegacyOfferResourceFilter); tenant mode filters below.
         $templates=$pdo->query('SELECT t.id,t.name FROM offer_templates t WHERE t.is_active=1'.($tenantId===null?\App\Tenancy\LegacyOfferResourceFilter::condition($pdo,'template','t'):'').' ORDER BY t.is_default DESC,t.name')->fetchAll();
-        [$roles,$assigned,$pdf]=$this->internalContacts($pdo,$offerId,$offer,$canManageSales,$tenantId);
+        // Nutzerauftrag 26.11.2026: Vorbelegung je Benutzer und Mandant nur bei der Neuanlage.
+        $userOfferDefaults=$offerId?null:UserOfferDefaultsService::forNewOffer($pdo,(int)\current_user_id(),$tenantId);
+        [$roles,$assigned,$pdf]=$this->internalContacts($pdo,$offerId,$offer,$canManageSales,$tenantId,$userOfferDefaults);
         $offerContactDepartments=OfferContactDepartmentService::form($pdo,$offerId,$roles,$tenantId===null);
         $dispatcherDepartments=$offerContactDepartments['selected']['dispatcher']??[];
         $derivedAreaLeadContexts=$offerId>0&&!\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
@@ -46,7 +48,8 @@ final class OfferFormDataService
             $offerCompanies=$resource->filter($tenantId,'company',$offerCompanies);
             $templates=$resource->filter($tenantId,'template',$templates);
             $customers=(new \App\Tenancy\TenantCustomerRelation($pdo))->overlayMany($customers,$tenantId);
-            $ownerUsers=[];
+            // Nutzerentscheidung W13 (26.11.2026): Besitzer-Auswahl wie im bisherigen Weg (Superadmin, nur aktive Mitglieder des
+            // Angebotsmandanten über OfferOwnerCandidates).
             // Department-derived recipients need separate explicit ownership before display.
             $derivedAreaLeadContexts=[];$derivedOrderMailContexts=[];
             $range=$pdo->prepare("SELECT prefix,format,next_value FROM tenant_number_ranges WHERE tenant_id=? AND kind='offers'");$range->execute([$tenantId]);$range=$range->fetch();
@@ -61,6 +64,7 @@ final class OfferFormDataService
         $creationTemplateChoices=OfferCreationTemplateCatalog::enabled($pdo)?OfferCreationTemplateCatalog::choices($pdo,$tenantId,$offerId?(int)($offer['template_id']??0):0):null;
         if($creationTemplateChoices!==null)UserViewPreferenceService::applyOfferDefault($pdo,(int)(\current_user_id()?:0),$offerId,(string)($_SERVER['REQUEST_METHOD']??'GET'),$offer,$creationTemplateChoices);
         $contactDefaults=OfferContactPdfDefaults::form($pdo,$offerId,$offer,$derivedOrderMailContexts);
+        if($userOfferDefaults!==null)$contactDefaults=OfferContactPdfDefaults::withUserDefaults($contactDefaults,$userOfferDefaults['pdf_roles']);
         $contactTemplateDefaults=[];
         foreach ($creationTemplateChoices ?? $templates as $choice) $contactTemplateDefaults[(int)$choice['id']]=OfferContactPdfDefaults::forTemplate($pdo,(int)$choice['id']);
         $salesOrderMailDefaults=[];
@@ -74,7 +78,14 @@ final class OfferFormDataService
             try{$standard=OfferPaymentTermsService::snapshot($pdo,$offerId,true);$offerPaymentStandard=(string)$standard['payment_terms_text'].((string)$standard['invoice_cycle_text']!==''?' · Fakturenlauf: '.$standard['invoice_cycle_text']:'');}
             catch(\Throwable $e){error_log('Offer payment standard hint failed: '.$e->getMessage());}
         }
-        return $contactDefaults + ['offerPaymentOverrideEnabled'=>$offerPaymentOverrideEnabled,'offerPaymentStandard'=>$offerPaymentStandard,'offerContactOptional'=>\App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,$tenantId),'contactFunctionPdf'=>OfferContactFunctionPdfService::forOffer($pdo,$offerId),'dailyOrderMail'=>$dailyOrderMail,'contactTemplateDefaults'=>$contactTemplateDefaults,'salesOrderMailDefaults'=>$salesOrderMailDefaults,'validFromEnabled'=>\App\Core\DatabaseSchema::hasColumn($pdo,'offers','valid_from'),'validityRevocationEnabled'=>OfferValidityRevocation::offerReady($pdo)&&OfferValidityRevocation::companyReady($pdo),'creationTemplateChoices'=>$creationTemplateChoices,'orderMailPdfEnabled'=>$tenantId===null,'salesOrderMailChoices'=>$tenantId===null?OfferSalesOrderMailService::forForm($pdo,$offerId,$offer):[],'offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'ownerTenantName'=>$ownerUsers?OfferOwnerCandidates::tenantName($pdo,$offer):'','wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
+        // Nutzerauftrag 25.11.2026: Zusatztext je Angebot (Migration 549); Hinweis zeigt den Text des Angebotsmandanten.
+        $offerPaymentNoteEnabled=$offerPaymentOverrideEnabled&&OfferPaymentNoteOverride::available($pdo);$offerPaymentNoteStandard='';
+        if($offerPaymentNoteEnabled){
+            try{$defaults=new \App\Tenancy\TenantCustomerDefaults($pdo);$noteTenant=(int)($offer['tenant_id']??0)?:($tenantId??\App\Tenancy\TenantLegacyOwner::id($pdo));
+                $offerPaymentNoteEnabled=$defaults->noteReady();if($offerPaymentNoteEnabled&&$noteTenant>0)$offerPaymentNoteStandard=$defaults->load($noteTenant)[\App\Tenancy\TenantCustomerDefaults::NOTE_KEY];}
+            catch(\Throwable $e){$offerPaymentNoteEnabled=false;error_log('Offer payment note hint failed: '.$e->getMessage());}
+        }
+        return $contactDefaults + ['offerPaymentOverrideEnabled'=>$offerPaymentOverrideEnabled,'offerPaymentStandard'=>$offerPaymentStandard,'offerPaymentNoteEnabled'=>$offerPaymentNoteEnabled,'offerPaymentNoteStandard'=>$offerPaymentNoteStandard,'offerContactOptional'=>\App\Tenancy\TenantOfferNumberingSettings::contactOptional($pdo,$tenantId),'contactFunctionPdf'=>$userOfferDefaults['function_display']??OfferContactFunctionPdfService::forOffer($pdo,$offerId),'dailyOrderMail'=>$dailyOrderMail,'contactTemplateDefaults'=>$contactTemplateDefaults,'salesOrderMailDefaults'=>$salesOrderMailDefaults,'validFromEnabled'=>\App\Core\DatabaseSchema::hasColumn($pdo,'offers','valid_from'),'validityRevocationEnabled'=>OfferValidityRevocation::offerReady($pdo)&&OfferValidityRevocation::companyReady($pdo),'creationTemplateChoices'=>$creationTemplateChoices,'orderMailPdfEnabled'=>$tenantId===null,'salesOrderMailChoices'=>$tenantId===null?OfferSalesOrderMailService::forForm($pdo,$offerId,$offer):[],'offerContactDepartments'=>$offerContactDepartments,'bookingFallbackText' =>OfferBookingFallbackService::text($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'addressScheduleHints'=>OfferAddressScheduleService::hints($pdo,$selectedCustomerId,$branches),'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'ownerTenantName'=>$ownerUsers?OfferOwnerCandidates::tenantName($pdo,$offer):'','wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
     }
 
     private function ownerUsers(PDO $pdo,int $offerId,array $offer): array
@@ -84,7 +95,7 @@ final class OfferFormDataService
         return OfferOwnerCandidates::forOffer($pdo,$offer);
     }
 
-    private function internalContacts(PDO $pdo,int $offerId,array $offer,bool $canManageSales,?int $tenantId=null): array
+    private function internalContacts(PDO $pdo,int $offerId,array $offer,bool $canManageSales,?int $tenantId=null,?array $userOfferDefaults=null): array
     {
         $hasDepartments=\App\Core\DatabaseSchema::cachedTableExists($pdo,'wenzel_contact_departments');$hasAreas=\App\Core\DatabaseSchema::cachedTableExists($pdo,'wenzel_contact_areas');$hasRoles=\App\Core\DatabaseSchema::cachedTableExists($pdo,'wenzel_contact_roles');$hasDepartmentId=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','department_id');$hasAreaId=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','area_id');$hasRoleId=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','role_id');$hasProcessor=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','is_processor');$hasSales=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','is_sales');$hasSort=\App\Core\DatabaseSchema::hasColumn($pdo, 'wenzel_contacts','sort_order');
         $select=['wc.*'];$joins=[];if($hasDepartments&&$hasDepartmentId){$select[]='d.name department_name';$select[]='d.sort_order department_sort_order';$joins[]='LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id';}else{$select[]='NULL department_name';$select[]='999 department_sort_order';}if($hasAreas&&$hasAreaId){$select[]='ca.name area_name';$select[]='ca.sort_order area_sort_order';$joins[]='LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id';}else{$select[]='NULL area_name';$select[]='999 area_sort_order';}if($hasRoles&&$hasRoleId){$select[]='cr.name contact_role_name';$select[]='cr.code contact_role_code';$joins[]='LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id';}else{$select[]='NULL contact_role_name';$select[]='NULL contact_role_code';}
@@ -94,8 +105,9 @@ final class OfferFormDataService
         if(\App\Services\OfferContactRoleService::warehouseReady($pdo))$roles['warehouse']=['label'=>'Lagerverwaltung','contacts'=>\App\Services\OfferContactRoleService::safeOptions($pdo, 'warehouse',$tenantId),'required'=>false,'multiple'=>true];
         $assigned=['processor'=>[],'sales'=>[],'dispatcher'=>[],'area_lead'=>[],'mailbox'=>[],'warehouse'=>[]];$pdf=['processor'=>$offerId?1:0,'sales'=>$offerId?1:0,'dispatcher'=>$offerId?1:0,'area_lead'=>$offerId?1:0,'warehouse'=>$offerId?1:0,'mailbox'=>$offerId?1:0];
         if($offerId&&\App\Core\DatabaseSchema::cachedTableExists($pdo,'offer_contact_assignments')){$columns=['assignment_role','contact_id'];if(\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments','show_on_offer'))$columns[]='show_on_offer';if(\App\Core\DatabaseSchema::hasColumn($pdo, 'offer_contact_assignments','show_on_pdf'))$columns[]='show_on_pdf';$stmt=$pdo->prepare('SELECT '.implode(', ',$columns).' FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox","warehouse")');$stmt->execute([':id'=>$offerId]);foreach($stmt->fetchAll() as $row){$role=(string)$row['assignment_role'];if(!array_key_exists($role,$assigned))continue;$assigned[$role][]=(int)$row['contact_id'];$pdf[$role]=(int)($row['show_on_pdf']??$row['show_on_offer']??$pdf[$role]);}}
-        if($tenantId===null && !$assigned['processor']){try{$author=$offerId?\App\Services\OfferContactAssignmentService::ensureAuthorProcessor($offerId, \current_user_id()):null;$contactId=(int)($author['id']??0);if($contactId<=0&&!$offerId)$contactId=\App\Services\OfferContactDefaultService::userProcessorId($pdo, \current_user_id());if($contactId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $contactId, 'processor')){$assigned['processor'][]=$contactId;$pdf['processor']=(int)UserNotificationPreferenceService::pdfVisible($pdo,$contactId);}}catch(Throwable){}}
-        if($tenantId===null && !$assigned['sales']){$customerDefault=\App\Services\OfferContactDefaultService::salesContact($pdo, $offer);$currentSalesId=$canManageSales&&$offerId<=0?\App\Services\OfferContactDefaultService::userSalesId($pdo, \current_user_id()):0;$default=$customerDefault?:($currentSalesId>0?['id'=>$currentSalesId]:null);if($default&&(int)($default['id']??0)>0){$assigned['sales'][]=(int)$default['id'];$pdf['sales']=(int)UserNotificationPreferenceService::pdfVisible($pdo,(int)$default['id']);}}
+        // Gespeicherte Benutzervorbelegung ersetzt die automatische Ersteller-Vorbelegung (Nutzerentscheidung 26.11.2026).
+        if($tenantId===null && $userOfferDefaults===null && !$assigned['processor']){try{$author=$offerId?\App\Services\OfferContactAssignmentService::ensureAuthorProcessor($offerId, \current_user_id()):null;$contactId=(int)($author['id']??0);if($contactId<=0&&!$offerId)$contactId=\App\Services\OfferContactDefaultService::userProcessorId($pdo, \current_user_id());if($contactId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $contactId, 'processor')){$assigned['processor'][]=$contactId;$pdf['processor']=(int)UserNotificationPreferenceService::pdfVisible($pdo,$contactId);}}catch(Throwable){}}
+        if($tenantId===null && !$assigned['sales']){$customerDefault=\App\Services\OfferContactDefaultService::salesContact($pdo, $offer);$currentSalesId=$userOfferDefaults===null&&$canManageSales&&$offerId<=0?\App\Services\OfferContactDefaultService::userSalesId($pdo, \current_user_id()):0;$default=$customerDefault?:($currentSalesId>0?['id'=>$currentSalesId]:null);if($default&&(int)($default['id']??0)>0){$assigned['sales'][]=(int)$default['id'];$pdf['sales']=(int)UserNotificationPreferenceService::pdfVisible($pdo,(int)$default['id']);}}
         if($tenantId!==null){
             $relations=new \App\Tenancy\TenantCustomerRelation($pdo);
             $defaults=$relations->row($tenantId,(int)($offer['customer_id']??0))??[];
@@ -106,6 +118,16 @@ final class OfferFormDataService
                 $default=(int)($defaults['default_'.$role.'_contact_id']??0);
                 if(!$offerId && !$assigned[$role] && in_array($default,$allowed))$assigned[$role]=[$default];
             }unset($definition);
+        }
+        // Kunden-Standard vor Benutzer: nur leere Rollen; nur wenn der eigene Kontakt in dieser Rolle auswählbar ist.
+        if($userOfferDefaults!==null && !$offerId){
+            $own=(int)($userOfferDefaults['contact_id']??0);
+            foreach(UserOfferDefaultsService::ROLES as $role=>$label){
+                if($own<1||empty($userOfferDefaults['assign'][$role])||$assigned[$role]||!isset($roles[$role]))continue;
+                if($role==='sales'&&!$canManageSales)continue;
+                if(!in_array($own,array_map('intval',array_column($roles[$role]['contacts'],'id')),true))continue;
+                $assigned[$role]=[$own];$pdf[$role]=(int)UserNotificationPreferenceService::pdfVisible($pdo,$own);
+            }
         }
         return [$roles,$assigned,$pdf];
     }

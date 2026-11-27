@@ -27,6 +27,17 @@ foreach ([true,false] as $simulation) {
         mailCheck(str_contains($html,'CSV-Original'),'Normalization visibly marked even without a local target');
     }
 }
+// VIES live check for assignable and faulty rows (20.11.2026); value adoption only for assignable rows.
+foreach ([['matched',1,true],['manual',1,true],['branch',1,true],['error',1,false],['excluded',0,false]] as [$status,$vies,$adopt]) {
+    $plan=['simulation'=>true];$job=['id'=>'abc'];$run=null;$row=$base+['status'=>$status];
+    $html=(new ViewRenderer())->render('shippingnet-addresses/comparison',get_defined_vars());
+    mailSame($vies,substr_count($html,'sn-vies-live'),"VIES live check for $status");
+    mailSame($vies,substr_count($html,'sn-vies-retry'),"VIES retry for $status");
+    mailSame($adopt,str_contains($html,'sn-adopt-field'),"Value adoption for $status");
+}
+$plan=['simulation'=>true];$job=['id'=>'abc'];$row=['line'=>2,'data'=>[],'raw'=>'x','status'=>'error'];
+mailSame(0,substr_count((new ViewRenderer())->render('shippingnet-addresses/comparison',get_defined_vars()),'sn-vies-live'),'Unreadable row has nothing to check');
+$plan=['simulation'=>false];$job=null;$run=null;
 $row=['line'=>2,'data'=>$data,'status'=>'error'];
 $html=(new ViewRenderer())->render('shippingnet-addresses/comparison',get_defined_vars());
 mailCheck(str_contains($html,'Originalfelder nicht verfügbar'),'Old reports do not masquerade as original CSV');

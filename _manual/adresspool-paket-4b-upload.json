@@ -1,0 +1,90 @@
+{
+  "topic": "adresspool-paket-4b",
+  "date": "2026-11-23",
+  "status": "hochgeladen (Server-Hash = lokal, geprüft 23.11.2026), Migration 535 angewendet (Tabelle customer_source_flags vorhanden); erster Kennzeichenlauf #12 23.11.2026 20:04 erfolgreich: 228 TL-Abweichungen (je Mandant), 146 VIES-Abweichungen. Oberfläche im Zielsystem nicht geprüft",
+  "request": "Adresspool Paket 4b: Hinweiskarten „Hauptadresse weicht von Translogica/VIES ab“ (Darstellung freigegeben mit Entwurf Paket 3) mit „VIES-Adresse übernehmen“, Kundenlistenfilter „Adressabgleich“ (Designfreigabe 23.11.2026); Entscheidungen 1, 9, 16, 23",
+  "tenant_scope": "alle Mandanten; TL-Abweichung je sichtbarem Mandanten (Hinweis und Filter), VIES mandantenunabhängig",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/CustomerSourceController.php",
+      "sha256": "e929d4d77f1f0e58e540323dc312ffce6a23232321f6f09074e8c2d427e5ffd1"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "b63981e836c628562fc25b2fe054d6a3afead202e7616d47434ef243757d553e"
+    },
+    {
+      "path": "app/Views/customers/index.php",
+      "sha256": "51d1b366f4785c5aab35fa921facdd0bfd1d41f0339903f4a5f4b344ebf43f9e"
+    },
+    {
+      "path": "app/Views/customers/show.php",
+      "sha256": "b8515155a014d9181eb73f2d3924b3a2e0994cb409edea9036a4d4790c3d325d"
+    },
+    {
+      "path": "app/Services/AdminFilterRouteService.php",
+      "sha256": "19787fb49daf880b1822e7ca08549cdc17af69191245454f482c0da8e05e5469"
+    },
+    {
+      "path": "app/Services/CustomerSourceLinks.php",
+      "sha256": "68f3c5e679113c40c06bab9e7ac0182b6f8d3ef4bfe201cea9cc126a3186b23f"
+    },
+    {
+      "path": "app/Services/SystemCronService.php",
+      "sha256": "0708a7335a131199d9319c94b08ba3939d41f81967297043b316a1700f79b494"
+    },
+    {
+      "path": "app/Services/CustomerListService.php",
+      "sha256": "1fa388dbf72253bbb9bcc0bd763975ed47aac64df787805ba5672fa21c613439"
+    },
+    {
+      "path": "public/assets/admin/customer-source-pool.css",
+      "sha256": "5b984be1e9578f4a5fc9d5bf8fd632dbcf529caf2f0179e3d106e1dab078e31e"
+    },
+    {
+      "path": "_database/migrations/535_customer_source_flags.sql",
+      "sha256": "f582b1e3e6e61d2171278bec00e9d88dc71ee9d5b7671ff7c2642e31aafe0fe1"
+    },
+    {
+      "path": "app/Services/CustomerViesAddressHint.php",
+      "sha256": "cd918d4dcd5a14892a7ea1da4524d1ba1a68dde1c754cba27ad23f73a05bb46a"
+    },
+    {
+      "path": "app/Services/CustomerSourceFlags.php",
+      "sha256": "f57c3db3d7ec2c56ab2fcbbdcb73975498aa0e57583b55d6b38244d291bdc7b8"
+    },
+    {
+      "path": "app/Services/CustomerSourceListFilter.php",
+      "sha256": "2a2c6f0642c7c62dd940473f34bcc784fe2cad3483439b3fc2009a7d67e178cb"
+    },
+    {
+      "path": "app/Views/customers/source-hints.php",
+      "sha256": "1e824642a803c84ea543372031803facdd210a7a91981c927d0539901548e022"
+    },
+    {
+      "path": "tests/customer_source_hints_mariadb_test.php",
+      "sha256": "332910616014a0f8043c68ffe4045c0b5744445ef3375cf3dd4d70510357382c"
+    }
+  ],
+  "migration": "_database/migrations/535_customer_source_flags.sql (einzeln ausführen, nicht migrate.php migrate; additiv: neue Tabelle customer_source_flags). Hinweis: parallel existiert 536_transport_order_document_ids_repair.sql (nicht Teil dieses Pakets)",
+  "env": "keine",
+  "order": [
+    "Migration 535 einzeln ausführen",
+    "alle 15 Dateien hochladen (9 geänderte = Serverstand per Hash 23.11.2026)",
+    "Hinweiskarten sofort; Filterkennzeichen TL/VIES nach dem ersten Worker-Aufruf (erster Lauf sofort, danach täglich ab 0:45; Cron-Status customer_source_flags)"
+  ],
+  "tests": [
+    "tests/customer_source_hints_mariadb_test.php (neu: Hinweise, Übernahme, Vorberechnung, Filterbedingungen je Mandant, UID-Kollation)",
+    "tests/customer_source_pool|links|shippingnet|creation_mariadb_test.php",
+    "38 betroffene Tests: grün bzw. im Ausgangsstand mit gleicher Meldung rot",
+    "tests/tenant_route_policy_test.php (isolierte MariaDB)",
+    "composer check"
+  ],
+  "visual_check": "Hinweiskarten mit echter Ansicht und Projekt-CSS 1440/390 px: kein Überlauf, Button 44 px (_manual/nachweise/adresspool-paket-4b-20261123/). Nicht visuell geprüft: Auswahlfeld „Adressabgleich“ in der Kundenliste (gleiche Feldart wie „Kundenbetreuer“), Zielsystem",
+  "backup": "../WeConnect-Sicherungen/20261123-adresspool-paket-4b/ (9 Dateien = Serverstand, SHA256SUMS, README.md)",
+  "open": [
+    "Filterkennzeichen TL/VIES sind Stand des letzten Tageslaufs; Adressänderungen im Formular wirken bis zum nächsten Lauf nicht (VIES-Übernahme entfernt ihr Kennzeichen sofort)",
+    "Kundenliste und Hinweise nach Upload im Zielsystem prüfen"
+  ],
+  "status_vorher": "bereitgestellt im Projektordner, lokal geprüft; nicht hochgeladen, nicht produktiv geprüft"
+}

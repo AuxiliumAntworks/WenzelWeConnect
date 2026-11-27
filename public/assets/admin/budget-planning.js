@@ -35,7 +35,9 @@
             note = document.createElement('span');
             note.className = 'wc-field__error';
             note.id = input.id + '-err';
-            input.after(note);
+            // Dateiwähler (Excel-Import, 23.11.2026): Meldung unter dem sichtbaren Bedienelement, in der Hinweiszeile des Felds.
+            const notes = input.closest('.wc-field')?.querySelector('[data-budget-field-notes]');
+            if (notes) notes.prepend(note); else input.after(note);
             input.setAttribute('aria-describedby', note.id);
         }
         note.textContent = message;
@@ -44,7 +46,7 @@
         const first = fields.find(Boolean);
         if (!first) return;
         first.closest('details')?.setAttribute('open', '');
-        first.scrollIntoView({block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        (first.closest('.wc-file-picker') || first).scrollIntoView({block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
         first.focus({preventScroll: true});
     };
 
@@ -59,11 +61,14 @@
             });
             return values;
         };
+        // Ergebniszeilen der Aufwendungen (data-budget-negative) werden negativ ausgegeben (Nutzerentscheidung 25.11.2026).
         const writeRow = (row, series) => {
             if (!row) return;
+            const sign = row.hasAttribute('data-budget-negative') ? -1 : 1;
             row.querySelectorAll('[data-month]').forEach(cell => {
                 const key = cell.dataset.month;
-                cell.textContent = format(key === 'year' ? series.slice(1).reduce((a, b) => a + b, 0) : series[Number(key)]);
+                const value = sign * (key === 'year' ? series.slice(1).reduce((a, b) => a + b, 0) : series[Number(key)]);
+                cell.textContent = format(Math.abs(value) < 0.005 ? 0 : value);
             });
         };
         const recalc = () => {
@@ -243,6 +248,15 @@
         document.querySelectorAll('[data-budget-validate]').forEach(initRequired);
         document.querySelectorAll('[data-budget-department-form]').forEach(initUsers);
         document.querySelectorAll('[data-budget-year-form] select').forEach(select => select.addEventListener('change', () => select.form.requestSubmit()));
+        // Excel-Import (Nutzerauftrag 23.11.2026): serverseitiger Dateifehler → zum Dateiwähler springen.
+        document.querySelectorAll('[data-budget-import]').forEach(form => {
+            const invalid = form.querySelector('[aria-invalid="true"]');
+            if (invalid) focusFirst([invalid]);
+            form.addEventListener('change', event => {
+                const input = event.target;
+                if (input.type === 'file' && input.files?.length && input.getAttribute('aria-invalid') === 'true') setError(input, '');
+            });
+        });
         document.querySelectorAll('[data-budget-reopen]').forEach(form => form.addEventListener('submit', event => {
             if (!window.confirm('Budget wieder öffnen? Die zugeordneten Bearbeiter werden per Mail verständigt.')) event.preventDefault();
         }));

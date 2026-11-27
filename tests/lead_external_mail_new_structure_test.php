@@ -15,8 +15,8 @@ $newsletterService = (string) file_get_contents($root.'/app/Services/NewsletterS
 $migration = (string) file_get_contents($root.'/_database/migrations/300_lead_customer_mail_drafts.sql');
 
 foreach ([
-    '->get(\'/system/leads/send-external\', [LeadExternalMailController::class, \'show\'], \'offers.mail\')' => $routes,
-    '->post(\'/system/leads/send-external\', [LeadExternalMailController::class, \'send\'], \'offers.mail\')' => $routes,
+    '->get(\'/system/leads/send-external\', [LeadExternalMailController::class, \'show\'], \'offers.mail\', true)' => $routes,
+    '->post(\'/system/leads/send-external\', [LeadExternalMailController::class, \'send\'], \'offers.mail\', true)' => $routes,
     'function show(): void' => $controller,
     'function send(): void' => $controller,
     'Auth::requirePermission(\'offers.mail\')' => $service,

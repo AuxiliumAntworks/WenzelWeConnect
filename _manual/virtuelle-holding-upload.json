@@ -1,0 +1,62 @@
+{
+  "topic": "virtuelle-holding",
+  "date": "2026-11-26",
+  "status": "lokal geprüft und im Projektordner bereitgestellt; nicht hochgeladen, Migration nicht ausgeführt, nicht produktiv abgenommen",
+  "request": "Neue Kundenart „Virtuelle Holding“",
+  "decisions": {
+    "mandanten": "alle Mandanten (gemeinsamer Kundenstamm customer_types)",
+    "anlage": "Migration 550 mit festem Code virtual_holding",
+    "register": "UID und Firmenbuchnummer ausgeblendet; UID-Ausnahmegrund „Virtuelle Holding“",
+    "hierarchie": "nur als Muttergesellschaft wählbar, selbst keine Muttergesellschaft",
+    "bestand": "online über Einstellungen angelegter Eintrag type_c3c8a4bfe7422cd2 (0 Kunden am 26.11.2026) wird auf virtual_holding umgestellt"
+  },
+  "upload_files": [
+    {
+      "path": "_database/migrations/550_customer_type_virtual_holding.sql",
+      "sha256": "5cf61fa015c7a056c5ce5546d8c408a06cd83807fb7308d6477b2e737fa9830d"
+    },
+    {
+      "path": "app/Services/CustomerRegisterPolicy.php",
+      "sha256": "71739b956f941e53729348299207fe510046c28961c6e583a93e2479562dfe14"
+    },
+    {
+      "path": "app/Services/CustomerVatRequirementService.php",
+      "sha256": "967e993f51720f6abd48393d5c8e02d7a0f16d7124585ca634ca20a7a684ea17"
+    },
+    {
+      "path": "app/Services/CustomerFormService.php",
+      "sha256": "1f5fa32657b57edee7d893e5dc8c6176c62da5a8a787619ca02105b0a2e1abdf"
+    },
+    {
+      "path": "public/assets/admin/customer-creation-validation.js",
+      "sha256": "e49fef9fced36fb702277ab8ba9089e6f3d40e9488c70148490a8ab801998e2e"
+    },
+    {
+      "path": "app/Views/customers/uid-absence.php",
+      "sha256": "03de019c7407597ba2ebc8b8eae3ef3d8246f8a312c0e69083fc7717f7a5aa7b"
+    },
+    {
+      "path": "tests/customer_register_policy_test.php",
+      "sha256": "fcbaa14c92689b95eb3578a9a65878d82a28f7f61a1a6b26fd32aef21d2f2f4b"
+    },
+    {
+      "path": "tests/customer_register_browser_test.js",
+      "sha256": "7e4c3f2783102a9f30a023e11ee4eb7cb6a2166b89add5cbfb64755afdc30cc2"
+    },
+    {
+      "path": "tests/support/customer_form_sections_page.php",
+      "sha256": "7f3e99994b675f2be78489f661061043c6bd64b53e0cacbf18010847be705890"
+    }
+  ],
+  "migration": [
+    "550_customer_type_virtual_holding.sql"
+  ],
+  "order": [
+    "Vorher lesend prüfen: SELECT COUNT(*) FROM customers WHERE customer_type_code='type_c3c8a4bfe7422cd2' muss 0 sein (sonst bleibt der alte Eintrag zusätzlich stehen)",
+    "Migration 550 einzeln ausführen (Dateiinhalt, nicht migrate.php migrate)",
+    "Dateien hochladen",
+    "Kunde bearbeiten: Kundenart „Virtuelle Holding“ wählen → Bereich „Register & Steuerdaten“ entfällt; mit gesetzter Muttergesellschaft speichern → Meldung"
+  ],
+  "backup": "../WeConnect-Sicherungen/virtuelle-holding-20261126/",
+  "evidence": "_manual/nachweise/virtuelle-holding-20261126/"
+}

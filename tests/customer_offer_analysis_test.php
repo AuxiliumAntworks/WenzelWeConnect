@@ -14,13 +14,17 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) { fwrite(STDERR, $message.PHP_EOL); exit(1); }
 };
 
-$assert(str_contains($routes, "\$router->get('/system/customers/offer-analysis', [CustomerController::class, 'offerAnalysis'], 'offers.analytics');"), 'Berechtigte Route für Angebotsauswertung fehlt.');
+$assert(str_contains($routes, "\$router->get('/system/customers/offer-analysis', [CustomerController::class, 'offerAnalysis'], 'offers.analytics', tenantReady: true);"), 'Berechtigte Route für Angebotsauswertung fehlt.');
+// Entscheidung A1 (26.11.2026): im Mandantenweg Mandantenrecht und Mandanten-Lesefilter.
+$service = (string)file_get_contents($root.'/app/Services/CustomerOfferAnalysisService.php');
+$assert(str_contains($service, "'action.offers.analytics.view'") && str_contains($service, 'OfferReadFilter::forUser($actor, $tenant)'), 'Mandantenfilter der Angebotsauswertung fehlt.');
 $assert(str_contains($controller, "Auth::requirePermission('offers.analytics')"), 'Berechtigungsprüfung im CustomerController fehlt.');
 $assert(str_contains($service, "Auth::requirePermission('offers.analytics')"), 'Berechtigungsprüfung im Auswertungsservice fehlt.');
 $assert(str_contains($controller, "Auth::requirePermission('customers.view')") && str_contains($service, "Auth::requirePermission('customers.view')"), 'Kundensichtrecht muss zusätzlich erforderlich sein.');
 $assert(str_contains($migration, "'offers.analytics'"), 'Konfigurierbare Berechtigung fehlt in der Migration.');
 $assert(str_contains($migration, "'admin', 'superadmin', 'sysadmin'"), 'Initiale Admin-Rollenzuweisung fehlt.');
-$assert(str_contains($customerView, "Auth::can('offers.analytics')") && str_contains($customerView, '/system/customers/offer-analysis?customer_id='), 'Berechtigter Einstieg im Angebots-Tab fehlt.');
+$sections = (string)file_get_contents($root.'/app/Services/CustomerDetailSections.php');
+$assert(str_contains($customerView, "!empty(\$customerOfferRights['analytics'])") && str_contains($sections, "Auth::can('offers.analytics')") && str_contains($customerView, '/system/customers/offer-analysis?customer_id='), 'Berechtigter Einstieg im Angebots-Tab fehlt.');
 
 foreach (['single', 'years', 'periods', 'q1', 'q2', 'q3', 'q4'] as $needle) {
     $assert(str_contains($service, "'{$needle}'"), "Auswahl {$needle} fehlt.");

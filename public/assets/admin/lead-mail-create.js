@@ -121,7 +121,7 @@
 
   function scheduleSearch() {
     window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(search, 180);
+    searchTimer = window.setTimeout(search, (Number(document.documentElement.dataset.liveSearchDelay)||300));
   }
 
   input.addEventListener('input', function () {

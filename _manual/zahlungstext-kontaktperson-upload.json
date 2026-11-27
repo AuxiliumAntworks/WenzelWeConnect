@@ -1,0 +1,83 @@
+{
+  "topic": "zahlungstext-kontaktperson",
+  "date": "2026-11-25",
+  "request": "Zahlungsbedingungen auf Einleitung: vordefinierter Text je Mandant (WeCombi: Rechnungsversand: ausschließlich elektronisch per Mail); „Zuständige Kontaktperson für dieses Angebot“ → „Kontaktperson für dieses Angebot“",
+  "tenant_scope": "Feld alle Mandanten, Vorbelegung nur WeCombi (Code wecombi); Umbenennung alle Mandanten (Code + Vorlagenwerte mit altem Text)",
+  "decisions": "Nutzer 25.11.2026: Pflege bei Zahlungsziel/Fakturenlauf, Text unabhängig von Grundwert-Vererbung, unter Fakturenlauf, einzeilig; Umbenennung beide Stellen, alle Mandanten",
+  "status": "hochgeladen und Migrationen 547/548 ausgeführt (Ist-Prüfung 25.11.2026: Dateien hashgleich, Daten vorhanden); PDF-Ausgabe produktiv nicht geprüft",
+  "migration": [
+    "547_tenant_intro_payment_note.sql",
+    "548_annual_processor_label_rename.sql"
+  ],
+  "order": [
+    "Migration 547 einzeln ausführen (Dateiinhalt, nicht migrate.php migrate)",
+    "Migration 548 einzeln ausführen",
+    "Dateien hochladen",
+    "Jahresofferte WeCombi PDF prüfen (Zeile unter Fakturenlauf, Überschrift „Kontaktperson für dieses Angebot:“)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-zahlungstext-kontaktperson/",
+  "upload_files": [
+    {
+      "path": "_database/migrations/547_tenant_intro_payment_note.sql",
+      "sha256": "0eacbce8a1c6265966cbd3b6d95a709651c3bff30a6d22d61b25cc1d1cb1ef7d",
+      "new": true
+    },
+    {
+      "path": "_database/migrations/548_annual_processor_label_rename.sql",
+      "sha256": "dda2744c64a044a3b8c4f18b5749e283beb1eef9dc0e1d0032ff772bfcc8d006",
+      "new": true
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDefaults.php",
+      "sha256": "273cbc08641aa301e687dddb862f9ccee0839df727b92663a370f1666f4ae4f3",
+      "new": false
+    },
+    {
+      "path": "app/Http/Controller/CustomerDefaultsController.php",
+      "sha256": "5bd8b7d00592a85713cf4b949d48e21f8a61e3fd3c7fc41f4b448c5ab7bde35c",
+      "new": false
+    },
+    {
+      "path": "app/Views/system/customer-defaults.php",
+      "sha256": "a662e3fd9c8d3e53a403d9b01855b50f972f6820c7f4fd69e6d8c290b83fe7d5",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferPdfIntroPayment.php",
+      "sha256": "6b8d0c1b0eaf4d3832f7769269754064812d54bcf27f4bb3218652aeaf6da6de",
+      "new": false
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPaymentTerms.php",
+      "sha256": "deced07ccbdc5ac2c1d17ffb014ed60c3e5218ef11294e6329071a216bc1253c",
+      "new": false
+    },
+    {
+      "path": "app/Services/OfferPdfIntroContacts.php",
+      "sha256": "8b6fe03ef30c119a5b7f7b9001ab8d68d2b57a350e951bd285dbd2d47016e848",
+      "new": false
+    }
+  ],
+  "docs_files": [
+    {
+      "path": "tests/tenant_intro_payment_note_mariadb_test.php",
+      "sha256": "244ad37467b871db3df451e182500ca6a8abcde0e28e241b1113400795a1db0c"
+    },
+    {
+      "path": "tests/annual_intro_contacts_pdf_test.php",
+      "sha256": "2d52db573ea95f57da1b578ba56e01f56f68b5cfe1b946f489d3cc60adf8d4ef"
+    },
+    {
+      "path": "tests/annual_intro_revision_pdf_test.php",
+      "sha256": "61767daf662a27a64350a651913002a70507ae96c81e2fa9121a60740e932f9a"
+    },
+    {
+      "path": "tests/offer_contact_function_pdf_render_test.php",
+      "sha256": "7fa613bd56c3fdf091c16f93af185c6045d639ab265d882affd9776cff9383ee"
+    },
+    {
+      "path": "_manual/zahlungstext-kontaktperson.md",
+      "sha256": "c9f9c669e57557443dabada036cbf63728e3b88010d3e034ade8f2da1930286c"
+    }
+  ]
+}

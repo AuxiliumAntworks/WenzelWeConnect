@@ -1,0 +1,47 @@
+{
+  "topic": "umsatz-oberflaeche",
+  "date": "2026-11-20",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "request": "Umsatzmodul: Filter ausrichten (Livesuche), Reiter Zuordnungen/Prüfung Datei/Budgetplanung entfernen, Livesuche in Buchungen mit Übernahme aus der Übersicht, externe ID nur in den Details",
+  "tenant_scope": "alle Mandanten (gemeinsamer Code/CSS, Nutzerentscheidung 20.11.2026)",
+  "upload_files": [
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "6aa3d26e5ff8344adf6aa4caa729821dcd11e68e530db39569aae8bdbc308c5b"
+    },
+    {
+      "path": "app/Views/RevenueRenderer.php",
+      "sha256": "0782041507418692261e394c8b2c3f0cb824c3a92a1aec40c95dbbf476acb2db"
+    },
+    {
+      "path": "app/Views/revenue/overview.php",
+      "sha256": "640721446716f23e525eb37d7f3a6a38ccd063c2beceebc3e4bd31872f9a9db3"
+    },
+    {
+      "path": "app/Views/revenue/bookings.php",
+      "sha256": "b298e7e302ed107b6fe280ca8f77a9db2df8b04fcc2fecffa878a0c88bd8497a"
+    },
+    {
+      "path": "app/Services/RevenuePageService.php",
+      "sha256": "e14260738e6f52c5c80d1a0c1776ce5fe064a52ce6bb462a4ea4c30c833f1948"
+    },
+    {
+      "path": "tests/revenue_navigation_renderer_test.php",
+      "sha256": "6146aef651b4b5fd985f34c2a18bc7f3ff090712030eac40d180057942304a2f"
+    }
+  ],
+  "migration": "keine",
+  "order": [
+    "alle 6 Dateien hochladen (unabhängig vom Paket translogica-umsatz-import)",
+    "/system/revenue mit gewähltem Unternehmen: Felder bündig, Karte ohne Überlappung; Reiter nur Übersicht/Buchungen; Klick „Buchungen“ übernimmt Unternehmen, Zeitraum, Quelle; Liste ohne externe IDs"
+  ],
+  "note": "RevenueRenderer.php und tests/revenue_navigation_renderer_test.php enthalten auch den bisher nicht hochgeladenen Stand der Budget-Pakete (budget-controlling/budget-kompakt/budget-kurztexte: Reiter „Budgetplanung“ entfernt) – vom Nutzer jetzt ausdrücklich gewünscht. wc-design-system.css: Version über Dateiinhalt/mtime (Layout::staticAssetVersion).",
+  "tests": [
+    "tests/revenue_navigation_renderer_test.php",
+    "tests/revenue_module_decomposition_test.php",
+    "Browser lokal (synthetisch): Feldpositionen 1440/1180/1024/390 (Beschriftung und Eingabeoberkante gleich), Übernahme Übersicht→Buchungen inkl. Konzern, neue Auswahl in Buchungen, keine JS-Fehler, kein horizontaler Scroll"
+  ],
+  "visual_check": "lokal Desktop/Laptop/Mobil, Vorher/Nachher in Nachweisen; Zielsystem nicht geprüft",
+  "backup": "../WeConnect-Sicherungen/20261120-umsatz-oberflaeche/ (Serverstand der 6 Dateien, SHA256SUMS, LIESMICH.md)",
+  "evidence": "_manual/nachweise/umsatz-oberflaeche-20261120/"
+}

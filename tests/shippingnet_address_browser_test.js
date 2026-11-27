@@ -132,7 +132,7 @@ const root=path.join(__dirname,'..');
   assert.equal(await identityRow.locator('.sn-customer-search').inputValue(),'MÜLLER LOGISTIK GMBH','Preselected company uses its real name');
   assert.equal(await identityRow.locator('.wc-company-picker__selected strong').innerText(),'MÜLLER LOGISTIK GMBH');
   assert.equal((await identityRow.innerText()).includes('Ausgewähltes Unternehmen #'),false);
-  assert.ok((await identityRow.innerText()).includes('identische UID, Firmenname und vollständige Adresse'));
+  assert.ok((await identityRow.innerText()).includes('gleiche UID und Adresse'));
   assert.equal(await identityRow.locator('.sn-address-choice[data-form]').count(),1,'Explicit correction decisions also available for mapped identities');
   assert.equal(await identityRow.locator('[data-field=shippingnet_number] .sn-local-value').innerText(),'—','Preview honestly shows not-yet-stored local number');
   await page.goto('https://fixture.invalid/system/settings/shippingnet-companies?field=1');

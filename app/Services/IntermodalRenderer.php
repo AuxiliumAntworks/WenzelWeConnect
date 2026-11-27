@@ -22,13 +22,13 @@ final class IntermodalRenderer
         return implode(', ', $parts);
     }
     
-    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0, array $equipment = [], array $includedCatalog = [], array $relationDefaults = []): string {
+    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0, array $equipment = [], array $includedCatalog = [], array $relationDefaults = [], array $catalogRelations = []): string {
         return (new \App\Views\ViewRenderer())->render('intermodal/form', [
             'intermodalData'=>IntermodalOfferService::effectiveData($data), 'connections'=>$connections,
             'countries'=>$countries ?: IntermodalOfferService::countryOptions(), 'post'=>$post,
             'customerAddresses'=>$customerAddresses, 'customerAddressError'=>$customerAddressError,
             'terminalOptions'=>$terminalOptions, 'customerId'=>$customerId,
-            'equipment'=>$equipment, 'includedCatalog'=>$includedCatalog, 'relationDefaults'=>$relationDefaults,
+            'equipment'=>$equipment, 'includedCatalog'=>$includedCatalog, 'relationDefaults'=>$relationDefaults, 'catalogRelations'=>$catalogRelations,
         ]);
     }
 

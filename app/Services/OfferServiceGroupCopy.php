@@ -83,6 +83,8 @@ final class OfferServiceGroupCopy
         if ($groupData !== $values['data_json']) $this->update($newGroup, (int)$target['id'], ['data_json'=>$groupData]);
 
         $this->copyFreight($freight, (int)$target['id'], $map, $actor, $tenant);
+        // Nutzerauftrag 23.11.2026: kopierte Frachtbausteine erhalten eigene Frachtmatrizen (Matrix nur im Angebot).
+        FreightMatrixOwnership::detachCopiedOffer($this->pdo, (int)$target['id'], array_values($map), $actor);
         return ['group_id'=>$newGroup, 'kind'=>(string)$group['service_group_kind'], 'source_offer_id'=>(int)$group['offer_id'],
             'source_group_id'=>$sourceGroupId, 'copied_ids'=>array_values($map)];
     }

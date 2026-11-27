@@ -1,0 +1,26 @@
+{
+  "topic": "intermodal-mengen-strich",
+  "date": "2026-11-26",
+  "request": "Paletten je Sendung, Packungen je Sendung: „-“ erlauben",
+  "decisions": "„-“ bei Paletten/Packungen je Sendung erlaubt (gespeichert und im PDF „-“); Geplante Sendungen weiterhin nur ganze Zahl; „0“ bleibt „0“ – Nutzerantworten 26.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 26.11.2026, 14:36 UTC); produktiv nicht abgenommen",
+  "basis": "Server = Paket intermodal-felder-nur-tabelle (Hash 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: Preiskarte (Ausgabe Tabelle) Paletten „-“ speichern → keine Fehlermeldung, PDF zeigt „-“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-intermodal-mengen-strich/",
+  "tests": [
+    "intermodal_relation_extension_test.php („-“ gespeichert, im PDF, bei Gepl. Sendungen abgelehnt): grün",
+    "intermodal_catalog_pdf_variant_browser_test.js („-“ bleibt beim Formatieren erhalten und wird gespeichert): grün",
+    "weitere Intermodal-PHP-Tests grün"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "ce8a587a5841efb51f99933548c52e9b77999d0ee2f78de79f50e3148db06d94"
+    }
+  ]
+}

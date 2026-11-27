@@ -11,7 +11,9 @@ label:has(+ #spotQuickRequestType) {
   margin-bottom:var(--wc-space-2);
 }
 .wc-company-picker__control { position:relative; }
-.wc-company-picker .wc-company-picker__input { box-sizing:border-box; width:100%; height:var(--wc-control-height); padding-left:2.625rem; padding-right:2.625rem; }
+/* Nutzerauftrag 26.11.2026: höhere Gewichtung als .wc-design-system .uk-input (padding-inline), das Layout lädt
+   wc-design-system.css nach dieser Datei; sonst verdeckt der Platzhalter die Lupe. has-value folgt gleich gewichtet. */
+.wc-company-picker .wc-company-picker__control .wc-company-picker__input { box-sizing:border-box; width:100%; height:var(--wc-control-height); padding-left:2.625rem; padding-right:2.625rem; }
 .wc-company-picker__search-icon { position:absolute; left:var(--wc-space-3); top:50%; transform:translateY(-50%); color:var(--wc-color-text-muted); font-size:1.6rem; pointer-events:none; }
 .wc-company-picker .has-value .wc-company-picker__input { padding-left:var(--wc-space-3); }
 .wc-company-picker__clear { position:absolute; right:var(--wc-space-2); top:50%; display:inline-flex; align-items:center; justify-content:center; width:1.875rem; height:1.875rem; padding:0; transform:translateY(-50%); border:0; border-radius:var(--wc-radius-sm); background:var(--wc-color-neutral-surface); color:var(--wc-color-text-muted); cursor:pointer; font-size:1.3rem; }

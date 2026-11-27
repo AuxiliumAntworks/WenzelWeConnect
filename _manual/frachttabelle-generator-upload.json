@@ -1,0 +1,123 @@
+{
+  "topic": "frachttabelle-generator",
+  "date": "2026-11-25",
+  "request": "Generator für leere Frachttabellen (Struktur Paket/kg/Lademittel, Zonen, PLZ/Freitext, Zeilen, ab/bis, je weitere 100 kg) – in WeConnect mit Excel-Download",
+  "decisions": "Nutzerantworten 25.11.2026: in WeConnect generieren; eigene Seite im Menü Preisanfragen; Lademittel-Excel-Verknüpfung nicht mehr nötig; „je weitere 100 kg“ (nur GW); Zusatzangaben Gewicht von/bis, Höhe, Lademittel, Preisart; Notiz Editor.js (Variablen nur Benutzer), in Excel und als benannte Vorlage je Mandant gespeichert; Blattschutz ohne Kennwort, frei nur Preise/Zonenangaben/Hinweis; Angaben über der Tabelle, Import belegt vor; Rechte wie Preisanfragen-Ansicht, Vorlagen offers.edit; bis 30 Zonen, 50 Zeilen, 1–10 Zeilen Zonenangaben; Seiten- und Excel-Aufbau freigegeben. Zur Bestätigung offen: Generator lehnt Kombinationen ab, die der Import nicht vollständig übernimmt („bis x“/„ab“ ohne Zonenangaben, Hinweisspalte bei GW/PP ohne Zonenangaben).",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code, Routen tenantReady im Bereich Angebote, Vorlagen je Mandant)",
+  "status": "hochgeladen (Hashgleichheit Server = Paket, Server-mtime 25.11.2026 12:47 UTC); Migration 543 ausgeführt (Tabelle freight_table_templates vorhanden, lesend geprüft 26.11.2026); produktive Abnahme offen. routes.php: Server enthält die 5 Generator-Routen; der Projektordner enthält zusätzlich eine spätere parallele Änderung (nicht Teil dieses Pakets).",
+  "migration": "_database/migrations/543_freight_table_templates.sql – additiv (neue leere Tabelle), Inhalt einzeln ausführen (nicht migrate.php migrate, Register unvollständig)",
+  "order": [
+    "Migration 543 einzeln ausführen (vor oder nach dem Dateiupload; ohne Migration funktioniert Erzeugen, Vorlagen zeigen Hinweis)",
+    "upload_files hochladen",
+    "Menü Preisanfragen → „Frachttabelle erzeugen“ normal neu laden: Seite, Live-Vorschau, Download prüfen",
+    "Ausgefüllte Datei im Angebot → Frachtmatrix-Import einlesen: Vorbelegung prüfen (keine Testimporte auf operative Angebote ohne Freigabe)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-frachttabelle-generator/ (5 überschriebene Dateien = Serverstand per Hash, SHA256SUMS, LIESMICH.md)",
+  "tests": [
+    "freight_table_generator_test.php: grün (72 Rundlauffälle durch den echten Importweg, Grenzen, Vorbelegung, Blattschutz)",
+    "freight_table_templates_mariadb_test.php: grün (isolierte MariaDB 10.11, AuditedPDO, Migration 2×, Mandantentrennung, FK)",
+    "freight_table_generator_browser_test.cjs: grün 1280/390 px (Seite, Fehler, Vorlage, Leserecht, Download, Einlesen mit Vorbelegung, Importweg)",
+    "Excel für Mac: Datei öffnet ohne Reparatur, Blattschutz und freie Zellen korrekt",
+    "Regression 74 betroffene Tests: keine Abweichung zum Ausgangsstand (32 grün, 42 auch ohne Änderung rot, identische Fehlerausgabe)",
+    "router_declarative_permissions (vollständig, Abbruch deaktiviert): 908 statt 903 Routen, dieselben 11 Altbefunde; tenant_route_policy grün; monolith_growth_guard: dieselben 12 Altbefunde",
+    "composer check: grün"
+  ],
+  "not_checked": [
+    "Excel unter Windows",
+    "Zielsystem nach Upload (Darstellung, Menü, Download)",
+    "Seitenaufruf mit echter Datenbank und Anmeldung"
+  ],
+  "evidence": "_manual/nachweise/frachttabelle-generator-20261125/",
+  "upload_files": [
+    {
+      "path": "_database/migrations/543_freight_table_templates.sql",
+      "sha256": "3a7e6e27b1ac2f2d9f44642ccf586fcfa295690acfbccd78545a1f8e07e47060"
+    },
+    {
+      "path": "app/Services/FreightTableGeneratorService.php",
+      "sha256": "545295ab341f3236689ec3cd42fc279fe0c3981216129c68adec3d8919ae44a3"
+    },
+    {
+      "path": "app/Services/FreightTableXlsxWriter.php",
+      "sha256": "bba72a580599f00fe9dfdfbe4268cd7d06f80908f3c16c7cd33fee0909c38a7f"
+    },
+    {
+      "path": "app/Services/FreightTableHeaderBlock.php",
+      "sha256": "4c3c6d452fad464ff4372ce641bf0f9d2908f967ba64bb083ba69bcdaca8c124"
+    },
+    {
+      "path": "app/Services/FreightTableTemplateStore.php",
+      "sha256": "ef91cbb621e3206873596e485f6ba6a34378a04a68f160312b46e18199afccbd"
+    },
+    {
+      "path": "app/Http/Controller/FreightTableGeneratorController.php",
+      "sha256": "bb5dbf43199c014d5ef08897ca86e3b2ab41a352a5f8caac4f3f1bdea867db74"
+    },
+    {
+      "path": "app/Views/offers/freight-table-generator.php",
+      "sha256": "ec2642540b30cf18f88f81efc30027255935e60f8316eb1adc68fdbd09e63f2e"
+    },
+    {
+      "path": "public/assets/admin/freight-table-generator.js",
+      "sha256": "51632b5f5c6674efb484b10accf00c7c26d4ddf958a3d0bfcfeecef5cc5bd494"
+    },
+    {
+      "path": "public/assets/admin/freight-table-generator.css",
+      "sha256": "813ee9cd6761c2330d548ae6425aed78cd92b7541a139c7a3aec745585fa4fd2"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "f0f40f5c99633ae9484b746607f7dc790ac7042ed942efc18f4b793eab62b0fc"
+    },
+    {
+      "path": "app/Admin/NavigationCatalog.php",
+      "sha256": "d165179659d1227c86cae8885530955cdf1e31f4197420caf4dfba864b6eba06"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "b553508d9898c4dac6d475e382e93d0ba8e0d6bc473824625a20dd40a3b3d68b"
+    },
+    {
+      "path": "app/Http/Controller/FreightMatrixAiImportController.php",
+      "sha256": "0851cdae0ad931b6fe42e0203e8323fe92ec0891f6dd64c8513f7128b35ed3b2"
+    },
+    {
+      "path": "public/assets/admin/freight-matrix-ai-import.js",
+      "sha256": "8bebb859b7f440689409ca3abe0425cf034d1f99d98f019e9fd77668714d2d85"
+    }
+  ],
+  "provided_not_for_server": [
+    {
+      "path": "tests/freight_table_generator_test.php",
+      "sha256": "edc545051a85cdfe1237a99f96b936089107f3a2d90e22c39faa440b5eca151c"
+    },
+    {
+      "path": "tests/freight_table_templates_mariadb_test.php",
+      "sha256": "fe7f3b28baf12fc3bd3630f92d67e488ebb91b341b42fc227812ce61d36525ff"
+    },
+    {
+      "path": "tests/freight_table_generator_browser_test.cjs",
+      "sha256": "cfea238e8ade749057af0c7931abd452ac8c03b045ff6654b094dc2429606e77"
+    },
+    {
+      "path": "tests/support/freight_table_generator_page.php",
+      "sha256": "206e33e34b5a21c9fc10e4acb1fe21b5af0fc81b592dd080fce741436b656171"
+    },
+    {
+      "path": "tests/support/freight_table_generator_browser_router.php",
+      "sha256": "cef070c1cae871b5e04872bb84baf23a71271f42eb3e85c6e12c2a2acea8fc20"
+    },
+    {
+      "path": "tests/support/freight_table_generator_pipeline_check.php",
+      "sha256": "17a15713137f4e35cb7f6435fe63977117e6c216ad6444d66173843d72eef5df"
+    },
+    {
+      "path": "_manual/frachttabelle-generator.md",
+      "sha256": "5f13235f92b30038e00792045011416148d19aca7cc5b11994b72c73101208e6"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "54a87534e38c725087e7b68e640a5a1279d1ebf849d3697ad02db5e0fde38d4a"
+    }
+  ]
+}

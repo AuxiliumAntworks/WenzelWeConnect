@@ -6,6 +6,9 @@ require dirname(__DIR__).'/app/bootstrap.php';
 $options=getopt('',['prepare','activate','actor:','confirm:']);
 try{
     $root=dirname(__DIR__);$pdo=\App\Core\Database::pdo();
+    // Nutzerentscheidung N1 (26.11.2026): Vorbereitung und Aktivierung nur noch über Migration 561; das Werkzeug zeigt
+    // nur noch den Stand an.
+    if(isset($options['prepare'])||isset($options['activate']))throw new RuntimeException('Vorbereitung und Aktivierung erfolgen über die Migration 561_tenant_newsletter_activation.sql. Dieses Werkzeug zeigt nur den Stand an.');
     $mutate=isset($options['prepare'])||isset($options['activate']);
     if(isset($options['prepare'],$options['activate']))throw new RuntimeException('Vorbereitung und Aktivierung separat ausführen.');
     if($mutate){

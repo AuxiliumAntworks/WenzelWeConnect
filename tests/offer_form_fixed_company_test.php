@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Nutzerauftrag 09.11.2026 (feste Mandantenzuteilung): Ist für den Angebotsweg genau ein anbietendes Unternehmen
 // zulässig, entfällt im Angebotsformular der Schritt „Anbietendes Unternehmen wählen“. Das Unternehmen wird als
-// verstecktes Feld übertragen, „Angebotsempfänger“ wird Schritt 1. Bei mehreren Unternehmen (oder einem bestehenden
+// verstecktes Feld übertragen, (Stand 26.11.2026: ohne Schrittnummer, Abschnitt „Angebotsdaten“). Bei mehreren Unternehmen (oder einem bestehenden
 // Angebot mit abweichender/inaktiver Firma) bleibt die bisherige Auswahl unverändert. Rein lesende Quelltextprüfung.
 $root = dirname(__DIR__);
 function fixedCompanyCheck(bool $ok, string $message): void { if (!$ok) { fwrite(STDERR, "FAIL: $message\n"); exit(1); } }
@@ -22,11 +22,12 @@ $hidden = strpos($form, 'name="offer_company_id" value="');
 $formOpen = strpos($form, 'id="offer-form"');
 fixedCompanyCheck($formOpen !== false && $hidden > $formOpen, 'Verstecktes Firmenfeld liegt innerhalb des Angebotsformulars');
 $else = strpos($form, '} else {', $hidden);
-$section = strpos($form, 'w-offer-company-first__step', $hidden);
-$sectionEnd = strpos($form, "zulässigen Leistungen.</div></section>';\n    }", $hidden);
+$section = strpos($form, 'w-offer-company-field', $hidden);
+$sectionEnd = strpos($form, "Wenzel Logistics.')).'</div></div>';\n    }", $hidden);
 fixedCompanyCheck($else !== false && $section > $else && $sectionEnd > $section, 'Bisherige Auswahl bleibt im else-Zweig vollständig erhalten');
-fixedCompanyCheck(str_contains($form, 'Anbietendes Unternehmen wählen') && str_contains($form, 'id="offer-company-select" required'), 'Auswahl bei mehreren Unternehmen unverändert');
-fixedCompanyCheck(str_contains($form, "'.(\$fixedOfferCompany?'1':'2').' · Angebotsempfänger"), 'Nummerierung des Empfängerschritts');
+fixedCompanyCheck(str_contains($form, '<label for="offer-company-select">Anbietendes Unternehmen') && str_contains($form, 'id="offer-company-select" required'), 'Auswahl bei mehreren Unternehmen unverändert');
+// Nutzerauftrag 26.11.2026: Schrittnummerierung entfällt; Auswahl steht im Abschnitt „Angebotsdaten“ vor „Unternehmen“.
+fixedCompanyCheck(strpos($form, "\$offerSectionOpen('Angebotsdaten'") < $hidden && $hidden < strpos($form, "\$offerSectionOpen('Unternehmen'"), 'Anbietendes Unternehmen in Angebotsdaten vor Unternehmen');
 fixedCompanyCheck(str_contains($form, "if(!\$id&&empty(\$tenantId))\$offer['offer_number']=(string)(\$fixedOfferCompany['number_preview']??\$offer['offer_number']);"), 'Nummernvorschau ohne Auswahlskript (bisheriger Wenzel-Weg)');
 
 // Simulated decision table for the view condition.

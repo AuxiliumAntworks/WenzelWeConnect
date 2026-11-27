@@ -49,6 +49,10 @@ final class CustomerListService
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $createdSince);
             if (!$date || $date->format('Y-m-d') !== $createdSince) { throw new InvalidArgumentException('Bitte einen gültigen Stichtag eingeben (JJJJ-MM-TT).'); }
         }
+        // Filter „Adressabgleich“ (Adresspool Paket 4b, Entscheidung 16, Designfreigabe 23.11.2026).
+        $addressCheckOptions = CustomerSourceListFilter::options($pdo);
+        $addressCheck = trim((string)($input['address_check'] ?? ''));
+        if ($addressCheck !== '' && !isset($addressCheckOptions[$addressCheck])) { throw new InvalidArgumentException('Bitte einen gültigen Adressabgleich auswählen.'); }
         $salesOptions = self::salesOptions($pdo, $tenant);
         $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);
         $initial = mb_strtoupper(trim((string)($input['initial'] ?? '')), 'UTF-8');
@@ -106,6 +110,11 @@ final class CustomerListService
             $where[] = 'c.created_at>=:created_since';
             $params[':created_since'] = $createdSince.' 00:00:00';
         }
+        if ($addressCheck !== '') {
+            [$addressCheckSql, $addressCheckParams] = CustomerSourceListFilter::condition($pdo, $addressCheck, (new CustomerSourceLinks($pdo))->visibleTenants((int)\current_user_id()));
+            $where[] = $addressCheckSql;
+            $params += $addressCheckParams;
+        }
         if ($initial !== '') {
             if ($initial === '#') {
                 $alphabetHex = implode(',', array_map(static fn(string $letter): string => "HEX('".$letter."')", $customerAlphabet));
@@ -152,6 +161,8 @@ final class CustomerListService
             'tenantContext'=>$tenantContext,
             'salesContactId' => $salesContactId,
             'createdSince' => $createdSince,
+            'addressCheck' => $addressCheck,
+            'addressCheckOptions' => $addressCheckOptions,
             'salesOptions' => $salesOptions,
             'q' => $q,
             'status' => $status,

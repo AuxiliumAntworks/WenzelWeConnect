@@ -8,6 +8,10 @@ Globale Vorgabe, erneut bestätigt am 14.10.2026: Alle für denselben Benutzer u
 
 Lesende Produktivprüfung am 14.10.2026 im bestehenden Admin-/Wenzel-Kontext: alle 63 Ziele der Übersicht in beiden Menüvarianten in gleicher Reihenfolge vorhanden, Desktopbeschriftungen identisch; KI-Einstellungen auf Desktop und bei 390 px mobil sichtbar geprüft. Kein fehlender Menüeintrag festgestellt, keine Laufzeitdateien oder Einstellungen geändert. Andere Benutzer-/Mandantenkontexte sind damit nicht produktiv abgenommen. Lokaler bestehender Test `settings_tenant_navigation_test.php` scheitert vor Änderungen an „Wrong tenant capability classification“ (Zeile 119); dies bleibt ein offener Testabgleich und widerlegt nicht den direkten Menüvergleich.
 
+## Livesuche-Verzögerung (26.11.2026)
+
+Zahnrad → System → „Livesuche“ (`/system/settings/live-search`), nur für aktive Sysadmins. Ein Wert für alle Mandanten, 100–1000 ms, Grundwert 300 ms. Er gilt für alle Livesuchen mit Serversuche. Speicherort `offer_settings.live_search_delay_ms`, Änderungen werden in `audit_logs` protokolliert. Details: `_manual/livesuche-verzoegerung.md`.
+
 ## Navbar bei ausgeblendetem Schreibtisch
 
 Wird „Mein Schreibtisch“ über das Kreuz, den Navbar-Schalter oder Escape geschlossen, richtet sich die Navbar sofort am rechten Rand des Seiteninhalts aus. Die breitere Mandanten-Navigation rückt dabei nach links; beim erneuten Öffnen gilt wieder ihre bisherige Breite. Logo, Seiteninhalt und ungespeicherte Eingaben behalten ihre Position beziehungsweise ihren Inhalt. Mobil bleibt die Navbar innerhalb der verfügbaren Bildschirmbreite.
@@ -31,6 +35,8 @@ Die bestehenden URLs `/admin/improvement-suggestions/create` und `/admin/setting
 Vorschlag und ID-Prüfung werden in einer eigenen Datenbanktransaktion abgeschlossen; danach folgen Audit und die unabhängigen Benachrichtigungen an Sysadmins bzw. Einreicher. Ein Fehler danach meldet weiterhin die erfolgreiche Speicherung und gegebenenfalls Mailwarnungen, damit kein erneutes Absenden nahegelegt wird. Screenshotfehler verhindern weiterhin nicht die Anlage. Bei einem fehlgeschlagenen Insert oder einer fehlgeschlagenen ID-Prüfung wird nur die neu angelegte Screenshotdatei entfernt.
 
 Screenshotpfad und Format bleiben `storage/improvement_suggestions/YYYY/MM/suggestion-<Zufallswert>.<png|jpg|webp>`, maximal 10 MB (tatsächliche Dateigröße), mit MIME-/Bildprüfung und SHA-256. Downloads prüfen die tatsächlichen Dateipfade gegen das Ablageverzeichnis und verwenden private No-Store-Header sowie `nosniff`. Rücksprünge bleiben auf `/admin`-Pfade begrenzt, einschließlich bestehender Query/Fragment-Ziele.
+
+In allen Mandanten verfügbar (Nutzerauftrag 25.11.2026): Die Anlage `/system/improvement-suggestions/create` ist eine Grundfunktion (`TenantAreaBoundary::NEUTRAL`). Damit erscheinen „Verbesserung vorschlagen“ in der Fußzeile und „Problem melden“ in der Hilfe auch in weiteren Mandanten. Die Verwaltung (`/system/settings/improvement-suggestions`) bleibt beim Bestandsmandanten. Der Link „Vorschlag in WeConnect öffnen“ in der Sysadmin-Mail zeigt deshalb auf die Einstiegsdomain des Bestandsmandanten (`ImprovementSuggestionUrlService::adminDetail`, ohne gepflegte Domain oder lokal: Request-Domain). Absender und gespeicherte Felder sind unverändert; der Mandant ist über die Domain der Formularseite erkennbar.
 
 ## Statusauswertung nach Kunden-Kundenbetreuer
 

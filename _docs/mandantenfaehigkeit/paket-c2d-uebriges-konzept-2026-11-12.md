@@ -4,6 +4,9 @@ Grundlage: Aufteilung C-II (Nutzerentscheidung 05.11.2026, `wenzel-umstellung-be
 
 Status: **Teilpaket d1 (D9, D11, D12) und D8 am 12.11.2026 lokal geprüft und bereitgestellt (`_manual/angebote-c2d1.md`, `_manual/angebote-c2d-d8.md`; d1 lesend auf dem Server bestätigt, Abnahme offen); übrige Teile Konzept.** D1, D6, D9, D11, D12 entschieden (12.11.2026); D4 und D8 entschieden; D2 bis Konzept Grundmandant zurückgestellt; D3 gesondertes Projekt „globale Wartungen“; D5, D7 und D10 offen.
 
+
+**Fortschreibung 25.11.2026:** D7 und D10 entschieden (Empfehlung), D5 entfallen. Ist-Stand live: Angebote zusätzlich für Global Mind freigegeben (16.11.2026); `TENANT_OFFER_DELIVERY=1` und `TENANT_PUBLIC_OFFER_LINKS=1` live und lokal; 19 `/system/offers*`-Deklarationen ohne `tenantReady`. **Nutzerentscheidung Reihenfolge 25.11.2026:** zuerst Konzept „Grundmandant“, danach C-II-d vollständig (d2, d3, d4, d5). Offen bleibt nur D2 (hängt am Grundmandant-Konzept).
+
 ## 1. Ist-Stand (geprüft 12.11.2026)
 
 Geprüft am lokalen Code und lesend am Server (Hashabgleich `prod-read.py`, lesende SQL-/Schalterabfrage). Changelog und Paketdokumente wurden nicht als Nachweis verwendet.
@@ -164,7 +167,7 @@ Jede Entscheidung nennt Empfehlung und Alternative. Grundsatz unverändert: geme
   - *Empfehlung:* Für Wenzel unverändert lassen (Bestandsschutz). Die bestehende Änderung versendeter Angebote wird nur dokumentiert.
   - *Alternative:* Gesperrte oder versendete Angebote ausnehmen. Das ist eine fachliche Änderung des Wenzel-Ablaufs.
 
-- **D5 – Zonen-PLZ-Abgleich** (3.3):
+- **D5 – Zonen-PLZ-Abgleich – entfallen (Stand 25.11.2026):** Route und `OfferFreightZoneSyncController` sind mit dem Paket „Frachtmatrix nur im Angebot“ (23.11.2026) lokal entfernt; der Server-`routes.php` (hashgleich mit lokal) registriert sie nicht mehr. Die Controllerdatei liegt am Server noch (unerreichbar). Bisheriger Vorschlag (3.3):
   - *Empfehlung:* `tenantReady` mit zusätzlicher Prüfung, dass Angebot und Tarifsatz zum Arbeitsmandanten gehören. Weiterhin nur aktive globale Sysadmins.
   - *Alternative:* Der Abgleich bleibt nur auf dem bisherigen Weg. Der Button wird im Angebotsmodus mit Schloss angezeigt.
 
@@ -177,7 +180,7 @@ Jede Entscheidung nennt Empfehlung und Alternative. Grundsatz unverändert: geme
     - Die Preisanfrage-Vorbelegung erfolgt über den C-II-b2-Weg.
   - Offen innerhalb D6: Welche Postfächer ein Mandant für „Angebot aus Mail“ nutzen darf. *Empfehlung:* die für ihn bereits zulässigen WeMail-Postfächer, keine Erweiterung.
 
-- **D7 – Statusauswertung** (3.5):
+- **D7 – Statusauswertung – entschieden (Nutzer, 25.11.2026: Empfehlung, Mandantenweg)** (3.5):
   - *Empfehlung:* `tenantReady` mit `TenantOfferReportScope` wie „Angebote nach Typ“. Der Kundenbetreuer-Filter liest aus `customer_tenant_relations` (Bestandsmandant weiterhin `customers`).
   - In der Mandantenliste erscheinen die Buttons „Auswertung“ und „Angebote nach Typ“ wie bei Wenzel. Das ist eine sichtbare Änderung nur für weitere Mandanten.
   - *Alternative:* Die Buttons bleiben ausgeblendet; nur die Sackgasse auf der Statistikseite wird mit Schloss behoben.
@@ -192,7 +195,7 @@ Jede Entscheidung nennt Empfehlung und Alternative. Grundsatz unverändert: geme
   - *Empfehlung:* `TenantOfferDocumentPage` wird an die Route angeschlossen. Das Schloss in der Detailansicht entfällt, und die vier Sackgassen sind damit geschlossen.
   - Vor dem Anschluss wird geprüft, ob der Kartenzugriff (`AddressMapController`) mandantengebunden ist (offener Punkt aus dem Projektauftrag, Stand 02.11.).
 
-- **D10 – Frachtmatrix-PDF-Prüfung** (3.8):
+- **D10 – Frachtmatrix-PDF-Prüfung – entschieden (Nutzer, 25.11.2026: Empfehlung, Anzeige mit Leserecht, Wiederaktivieren mit Bausteinbearbeitungsrecht, auch für Wenzel)** (3.8):
   - *Empfehlung:* `tenantReady` mit `TenantOfferAccess`: Anzeigen mit Leserecht, Wiederaktivieren mit Bearbeitungsrecht für Bausteine.
   - Damit wird die Schreibaktion auch für Wenzel strenger als heute (`offers.view`). Das ist eine fachliche Änderung und muss ausdrücklich bestätigt werden.
   - *Alternative A:* gleiche Rechte wie heute (`offers.view` plus Mandantenzugriff).
@@ -239,3 +242,16 @@ Danach ist kein `/system/offers*`-Pfad mehr ohne `tenantReady`. Für Schritt 3 (
 - Ob die Mandanten-PDF-Matrixklassen eine Frachtmatrix-Prüfansicht tragen, ist nicht geprüft.
 - Kartenzugriff (`AddressMapController`) für D9 noch nicht geprüft.
 - Eigentum der Tarifsätze (`tenant_offer_resources`) produktiv nicht abgefragt.
+
+## Umsetzungsstand 26.11.2026
+
+- d3 (Kataloge, D2) mit Grundmandant GM-1 erledigt und hochgeladen (Server-Hash gleich).
+- d2 (D7), d4 (D6), d5 (D10) lokal geprüft und im Projektordner bereitgestellt: `_manual/angebote-c2d-rest.md`, Manifest `_manual/angebote-c2d-rest-upload.json`. Nicht hochgeladen.
+- Verbleibend ohne `tenantReady`: nur `/system/offers/price-adjustments` (D3, gesondertes Projekt). Vor Schritt 3 „Wenzel-Angebote umschalten“ zu entscheiden, wie die Preiswartung für Wenzel im Angebotsmodus erreichbar bleibt.
+- d4-Grenze: WeMail (`/mail`) ist für weitere Mandanten nicht freigegeben; „Angebot aus Mail“ wirkt dort erst nach einer WeMail-Freigabe.
+
+## Nutzerentscheidungen 26.11.2026
+
+- **D3 neu – Globale Preiswartung:** wird in der definierten Form nicht mehr gebraucht; Preise werden direkt in den Angeboten erhöht („Preise erhöhen“). **Komplett entfernen:** Routen `/system/settings/price-adjustments` und `/system/offers/price-adjustments`, Seite, Menüeintrag „Preiswartung“, Buttons auf Bausteine/Leistungen. Tabellen bleiben unverändert (keine Datenbankänderung; `price_adjustment_runs` live leer).
+- **WeMail für weitere Mandanten:** freigeben als **Grundfunktion** in allen Mandanten (wie die eigenen Microsoft-Mailkonten; Routenrechte bleiben). **Folgeaktionen je Fachbereich:** aktiv, wenn ihr Fachbereich im Mandanten freigegeben und sie mandantenfähig sind, sonst Schloss mit Tooltip (D12). Mandantenumfang: alle Mandanten, gemeinsamer Code; Wenzel unverändert.
+- Umsetzung 26.11.2026: bereitgestellt mit `_manual/wemail-mandanten-preiswartung-upload.json` (nicht hochgeladen). Damit hat jeder `/system/offers*`-Pfad einen Mandantenweg; C-II-d ist vollständig.

@@ -34,10 +34,12 @@ final class TenantOfferDispatchGuard
         return hash('sha256',json_encode($data,JSON_THROW_ON_ERROR));
     }
 
-    public function check(int $actor,int $tenant,int $offer,string $expected,string $request,string $payload,int $document,array $prepared,string $profile,?array $sender): void
+    /** $documentSha256: bound customer document; attached in PDF mode, behind the customer link in link mode. */
+    public function check(int $actor,int $tenant,int $offer,string $expected,string $request,string $payload,int $document,array $prepared,string $profile,?array $sender,string $mode='pdf',?string $documentSha256=null): void
     {
-        TenantOfferMailReadSnapshot::run($this->pdo,$actor,$tenant,$offer,'pdf.send',function()use($actor,$tenant,$offer,$expected,$request,$payload,$document,$prepared,$profile,$sender):void{
-            $pdo=$this->pdo;$access=new TenantOfferAccess($pdo);$row=$access->offer($actor,$tenant,$offer,'pdf.send');
+        $action=TenantOfferMailMode::action($mode);
+        TenantOfferMailReadSnapshot::run($this->pdo,$actor,$tenant,$offer,$action,function()use($actor,$tenant,$offer,$expected,$request,$payload,$document,$prepared,$profile,$sender,$mode,$action,$documentSha256):void{
+            $pdo=$this->pdo;$access=new TenantOfferAccess($pdo);$row=$access->offer($actor,$tenant,$offer,$action);
             $access->customer($tenant,(int)$row['customer_id']);
             $snapshot=(new TenantOfferContentSnapshot($pdo))->capture($tenant,$offer);
             if(!hash_equals($expected,hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)))||!OfferApprovalService::customerSendAllowed($row,$pdo,$actor,false)){
@@ -45,7 +47,7 @@ final class TenantOfferDispatchGuard
             }
             $message=$prepared['message'];
             if($message->tenantId!==$tenant)throw new PermissionConflict('Nachricht gehört nicht zum Versandmandanten.');
-            TenantOfferMailLinks::assertInSnapshot($pdo,$actor,$tenant,$offer,'pdf',$message->subject,$message->body);
+            TenantOfferMailLinks::assertInSnapshot($pdo,$actor,$tenant,$offer,$mode,$message->subject,$message->body);
             if(!hash_equals($profile,self::profileFingerprint($pdo,$tenant,$sender!==null)))throw new PermissionConflict('Maileinstellungen wurden vor dem Versand geändert.');
             if($sender!==null){
                 $current=(new TenantM365SenderAccess($pdo))->requireSender($actor,$tenant,(int)$sender['id']);
@@ -62,7 +64,9 @@ final class TenantOfferDispatchGuard
             if(!$attempt||$attempt['status']!=='sending'||!hash_equals($payload,$attempt['payload_hash'])
                 ||(int)$attempt['document_id']!==$document||(int)$attempt['binding_document']!==$document||!(int)$attempt['is_immutable']
                 ||!TenantOfferDeliveredState::matches($pdo,$tenant,$offer,$snapshot,$attempt['business_hash'])
-                ||!hash_equals($attempt['sha256'],hash('sha256',$message->attachments[0]['content']))
+                ||($mode==='link'
+                    ?($message->attachments!==[]||!is_string($documentSha256)||!hash_equals($attempt['sha256'],$documentSha256)||!$this->linkBound($tenant,$offer,$request,$document))
+                    :!hash_equals($attempt['sha256'],hash('sha256',$message->attachments[0]['content'])))
                 ||$attempt['recipient']!==$message->to||$attempt['subject']!==$message->subject){
                 throw new PermissionConflict('Versandnachweis oder PDF-Bindung wurde geändert.');
             }
@@ -70,6 +74,15 @@ final class TenantOfferDispatchGuard
             $s->execute([$tenant,$offer,$actor,substr(hash('sha256','pdf.send.prepared:'.$request),0,32)]);
             $proof=json_decode((string)$s->fetchColumn(),true,512,JSON_THROW_ON_ERROR);
             if(!is_string($proof['message_sha256']??null)||!hash_equals($proof['message_sha256'],self::messageHash($message)))throw new PermissionConflict('Nachricht passt nicht zum vorbereiteten Versandauftrag.');
+            if((($proof['mail_mode']??'pdf')==='link')!==($mode==='link'))throw new PermissionConflict('Versandart passt nicht zum vorbereiteten Versandauftrag.');
         });
+    }
+
+    /** The customer link created with this attempt is still active and points to the bound document. */
+    private function linkBound(int $tenant,int $offer,string $request,int $document): bool
+    {
+        $s=$this->pdo->prepare("SELECT COUNT(*) FROM tenant_offer_customer_links WHERE tenant_id=? AND offer_id=? AND request_key=? AND document_id=? AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(6)");
+        $s->execute([$tenant,$offer,$request,$document]);
+        return (int)$s->fetchColumn()===1;
     }
 }

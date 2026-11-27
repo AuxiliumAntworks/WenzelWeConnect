@@ -239,6 +239,7 @@ final class OfferBlockActionService
         $tplStmt->execute([':id'=>$templateId]);
         $tpl = $tplStmt->fetch();
         if (!$tpl) { redirect('/system/offers/show?id='.$offerId.'&error=template'); }
+        if (!\App\Services\OfferBlockTemplateTenantRelease::allows($pdo, $templateId)) { redirect('/system/offers/show?id='.$offerId.'&error=template'); }
     
         $itemStmt = $pdo->prepare('SELECT b.*
             FROM offer_block_template_items ti

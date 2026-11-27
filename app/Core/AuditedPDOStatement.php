@@ -24,16 +24,20 @@ final class AuditedPDOStatement extends PDOStatement
     {
         $sql = (string)$this->queryString;
         if (!$this->pdo->auditEnabled() || !Audit::isSqlMutation($sql)) {
+            if (AuditedPDO::createsInsertId($sql)) { $this->pdo->forgetBusinessInsertId(); }
             return parent::execute($params);
         }
 
         $params = $params ?? [];
+        $this->pdo->forgetBusinessInsertId();
         $ctx = Audit::captureSqlMutationBefore($this->pdo, $sql, $params);
         $ok = parent::execute($params);
-        $insertId = ($ctx['type'] ?? null) === 'INSERT' ? $this->pdo->lastInsertId() : false;
+        $businessRaw = $this->pdo->rawLastInsertId();
+        $insertId = ($ctx['type'] ?? null) === 'INSERT' ? $businessRaw : false;
         if ($insertId !== false && $insertId !== '0' && $insertId !== '') { $ctx['insert_id'] = $insertId; }
         Audit::finalizeSqlMutationAfter($this->pdo, $sql, $params, $ctx, $this->rowCount());
         if ($insertId !== false) { $this->pdo->rememberLastInsertIdForTable((string)($ctx['table'] ?? ''), $insertId); }
+        $this->pdo->rememberBusinessInsertId($businessRaw);
         return $ok;
     }
 }

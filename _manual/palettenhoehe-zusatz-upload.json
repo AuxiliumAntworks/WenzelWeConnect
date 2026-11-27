@@ -1,0 +1,51 @@
+{
+  "topic": "palettenhoehe-zusatz",
+  "date": "2026-11-25",
+  "request": "Weiteres Freitextfeld zur Palettenhöhe mit Inhalt „(maximal)“, im PDF hinter die Höhe gestellt; im Formular immer mit „(maximal)“ vorbelegt",
+  "decisions": "Alle Mandanten, alle PDF-Vorlagen; Bestand erst nach Speichern (noch nie gespeichert = kein Zusatz im PDF, Formular vorbelegt; bewusst leer = kein Zusatz); Feld „Zusatz Palettenhöhe“ direkt nach Palettenhöhe; Länge/Breite/Höhe/Zusatz als vier Viertel in einer Zeile mit neuer Klasse wc-form-grid__quarter – Nutzerantworten 25.11.2026",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Code (Wenzel- und Mandanten-PDF-Pfad)",
+  "status": "provided (Projektordner); lokal geprüft; nicht hochgeladen",
+  "migration": "keine",
+  "order": [
+    "Alle Dateien hochladen",
+    "Kontrolle: Angebot → Frachtkosten → Grunddaten: vier Felder Länge|Breite|Palettenhöhe|Zusatz in einer Zeile, Zusatz mit „(maximal)“ vorbelegt; speichern; PDF zeigt „Palettenhöhe: 200 cm (maximal)“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-palettenhoehe-zusatz/ (5 Dateien = Serverstand per Hash 25.11.2026, SHA256SUMS, LIESMICH)",
+  "tests": [
+    "freight_matrix_format_service_test, offer_freight_pdf_renderer_test, tenant_offer_pdf_matrices_test: grün (erweitert)",
+    "offer_freight_basis_weight_mariadb_test (Instanz -matrixdest): grün, erweitert um Speichern/Laden/Vorbelegung/leer/Matrix löschen",
+    "offer_freight_basis_browser_test.js: grün",
+    "Regression 371 Fracht-/Matrix-/PDF-/Routentests: keine neue Abweichung zum Ausgangsstand",
+    "Sichtprüfung Formular 1440/820/390 px und mPDF-Ausgabe"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/FreightMatrixFormatService.php",
+      "sha256": "9010a13ee6492d330601f9f71675f443e7ccd6a806adc5fc08cbd651737af09f"
+    },
+    {
+      "path": "app/Services/OfferFreightSaveService.php",
+      "sha256": "f30b865aac15cb33ab2e28d59d89fb76df078ef7caba2bb5153671df7c4db74e"
+    },
+    {
+      "path": "app/Views/OfferFreightPdfRenderer.php",
+      "sha256": "517ab7e103d38f0a829c5b1a9817911b3cb14bf33f0faff55ac39edaea724415"
+    },
+    {
+      "path": "app/Views/offers/freight.php",
+      "sha256": "21db06fbf3d0bd6c362c7f81b16fa5a12fd27d43895aac870cc3ddce49034cd9"
+    },
+    {
+      "path": "public/assets/design-system/wc-design-system.css",
+      "sha256": "a05e4d1fb0cd11845135bbb795989af52cca42840eb5d251fad9de8a3f2314c5"
+    }
+  ],
+  "not_uploaded": [
+    "tests/freight_matrix_format_service_test.php",
+    "tests/offer_freight_pdf_renderer_test.php",
+    "tests/offer_freight_basis_weight_mariadb_test.php",
+    "tests/tenant_offer_pdf_matrices_test.php",
+    "_docs/grafik-und-designregeln.md",
+    "_manual/palettenhoehe-zusatz.md"
+  ]
+}

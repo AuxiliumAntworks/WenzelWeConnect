@@ -57,6 +57,7 @@ final class OfferActionCatalog
         if(!array_key_exists($key,self::LABELS)) {
             if(str_starts_with($key,'documents.'))return TenantOfferCustomerDocumentActionCatalog::requiredLevel($action);
             if(str_starts_with($key,'price_requests.'))return TenantOfferPriceRequestActionCatalog::requiredLevel($action);
+            if(str_starts_with($key,'sales_potential.'))return TenantOfferSalesPotentialActionCatalog::requiredLevel($action);
             throw new InvalidArgumentException('Unbekanntes Angebotsrecht.');
         }
         return in_array($key,self::READ_ACTIONS,true)?AccessLevel::Read:AccessLevel::Write;

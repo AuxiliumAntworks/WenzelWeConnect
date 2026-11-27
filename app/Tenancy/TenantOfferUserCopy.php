@@ -25,9 +25,13 @@ final class TenantOfferUserCopy
         try {
             $s=$this->pdo->prepare("SELECT d.*,p.sha256 FROM tenant_offer_deliveries d JOIN offer_documents p ON p.id=d.document_id AND p.offer_id=d.offer_id JOIN offers o ON o.id=d.offer_id AND o.tenant_id=d.tenant_id WHERE d.id=? AND d.tenant_id=? AND d.offer_id=? AND d.actor_id=? AND d.status='sent' FOR UPDATE");
             $s->execute([$delivery,$tenant,$offer,$actor]);$row=$s->fetch(PDO::FETCH_ASSOC);
-            if(!$row || $row['recipient']!==$original->to || $row['subject']!==$original->subject
-                || $original->format!=='pdf' || count($original->attachments)!==1
-                || !hash_equals((string)$row['sha256'],hash('sha256',(string)($original->attachments[0]['content']??'')))) {
+            $mode=($prepared['mail_mode']??'pdf')==='link'?'link':'pdf';
+            // Link mail: no attachment; the bound document stays behind the customer link.
+            $attachmentMatches=$mode==='link'
+                ? $original->format==='text' && $original->attachments===[]
+                : $original->format==='pdf' && count($original->attachments)===1
+                    && hash_equals((string)($row['sha256']??''),hash('sha256',(string)($original->attachments[0]['content']??'')));
+            if(!$row || $row['recipient']!==$original->to || $row['subject']!==$original->subject || !$attachmentMatches) {
                 throw new DomainException('Bestätigter Kundenversand und Benutzerkopie stimmen nicht überein.');
             }
             $s=$this->pdo->prepare('SELECT request_key,after_values FROM tenant_offer_workflow_audit WHERE tenant_id=? AND offer_id=? AND request_key IN (?,?)');
@@ -38,7 +42,7 @@ final class TenantOfferUserCopy
             }
             $reason='';$copy=null;
             try {
-                (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,'pdf.send',true);
+                (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,TenantOfferMailMode::action($mode),true);
                 $s=$this->pdo->prepare('SELECT email FROM users WHERE id=? FOR UPDATE');$s->execute([$actor]);$email=(string)$s->fetchColumn();
                 if(!filter_var($email,FILTER_VALIDATE_EMAIL))$reason='invalid_user_email';
                 elseif(!$this->wantsCopy($actor))$reason='user_preference';

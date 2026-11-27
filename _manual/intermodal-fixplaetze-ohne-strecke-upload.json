@@ -1,0 +1,44 @@
+{
+  "topic": "intermodal-fixplaetze-ohne-strecke",
+  "date": "2026-11-25",
+  "request": "Baustein „Intermodale Zustellung“, Fixplätze je Werktag: Strecke hinter „Export“/„Import“ weglassen",
+  "decisions": "PDF und Editor; alle Mandanten, alle PDF-Vorlagen (Nutzerantworten 25.11.2026). Textfassung enthielt die Strecke nie. Akkordeonkopf der Relation (Terminalpaar) bleibt.",
+  "tenant_scope": "Alle Mandanten, alle PDF-Vorlagen (gemeinsamer Code)",
+  "status": "uploaded (Serverhash = Paket für alle 3 Dateien, Server-mtime 2026-11-25T11:02:53Z, lesend geprüft); produktive Sichtprüfung offen",
+  "includes": "Der Renderer enthält auch das noch nicht hochgeladene Paket intermodal-relationen-vv-spalte (ersetzt dessen Upload).",
+  "migration": "keine (offen: Migration 541 online noch nicht ausgeführt)",
+  "order": [
+    "Alle drei Dateien hochladen",
+    "Angebots-PDF und Baustein-Editor normal neu laden"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261125-intermodal-fixplaetze-ohne-strecke/ (server/ = Serverstand, Renderer lesend geholt, übrige per Hash gleich; SHA256SUMS.txt; HERKUNFT-UND-RUECKSICHERUNG.md)",
+  "tests": [
+    "intermodal_relation_extension_test.php: grün (nur Export/Import, keine Strecke)",
+    "tenant_offer_pdf_intermodal_test.php: grün (Mandantenpfad)",
+    "intermodal_catalog_relations_pdf_test.php: grün",
+    "intermodal_relation_extension_browser_test.js: grün, Desktop 1440 und Mobil 390 angesehen",
+    "Echtes mPDF-PDF lokal erzeugt: Zeilen „Export“/„Import“ ohne Strecke"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "9698fe287f8206c30eb2056dfcb370dad06e8fca22eecb2a834892e72c4ec1f3"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "3834a411f32bbb0b151747dc0094817066f41f4664b5242005fc99e755a2d943"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "0ba8010cb43bc6a0ac74f4c3ce1ea26b68eff011a1b0ca91bc3f2e190755e50c"
+    }
+  ],
+  "not_uploaded": [
+    "tests/intermodal_relation_extension_test.php",
+    "tests/tenant_offer_pdf_intermodal_test.php",
+    "tests/intermodal_relation_extension_browser_test.js",
+    "_manual/intermodal-fixplaetze-ohne-strecke-upload.json",
+    "_manual/CHANGELOG.md",
+    "_manual/nachweise/intermodal-fixplaetze-ohne-strecke-20261125/"
+  ]
+}

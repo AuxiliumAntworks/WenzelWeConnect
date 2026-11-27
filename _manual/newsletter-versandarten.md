@@ -1,5 +1,7 @@
 # Newsletter-Versandarten und eigene Firmenvorstellungen
 
+> **Hinweis 26.11.2026:** Vorbereitung und Aktivierung erfolgen jetzt über Migration 561 (`newsletter-mandantenmodus.md`). Die Befehle `--prepare`/`--activate` unten sind abgelöst; das Werkzeug zeigt nur noch den Stand an.
+
 Stand 06.10.2026: lokal geprüft; Paket für Nutzerupload. Noch nicht hochgeladen, aktiviert oder im Zielsystem abgenommen.
 
 ## Verhalten

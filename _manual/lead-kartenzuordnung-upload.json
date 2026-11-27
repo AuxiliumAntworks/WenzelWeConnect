@@ -1,0 +1,28 @@
+{
+  "status": "provided",
+  "topic": "lead-kartenzuordnung",
+  "date": "2026-11-26",
+  "description": "Lead-Zuordnung aus dem Kartenwerkzeug im Mandantenweg: Auswahlseite tenantReady, nur Karten des eigenen Mandanten; Zuordnung akzeptiert Mandanten-Kartendateien (tenants/<id>/). Gilt generisch für alle Mandanten (Option 2 Kundenansichten).",
+  "upload_files": [
+    {
+      "path": "app/Services/LeadAddressMapService.php",
+      "sha256": "9a555e23458be011a8b3096e7a3b9f294a3357f7fb0ab3ef95bebe2c4b4e86cc"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "9aa3e0813322fcd298670e44154e1b374366400d1e7e1a3f6cb42777e21a83c0"
+    },
+    {
+      "path": "app/Views/customers/address-maps.php",
+      "sha256": "6627bba1659e92c3ad513d04e17b3ee0d5788e08d6ff29562735cd5b511f4214"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "3 Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261126-lead-kartenzuordnung/",
+  "tests": [
+    "tests/lead_address_map_test.php"
+  ]
+}

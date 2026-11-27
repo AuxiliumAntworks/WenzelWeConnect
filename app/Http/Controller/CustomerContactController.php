@@ -247,6 +247,21 @@ final class CustomerContactController extends AbstractController
             $contact = array_replace($contact, $storedContact);
         }
 
+        // „Übernehmen“ aus den Systemansprechpartnern (Adresspool Paket 3, P3-2/P3-4): vorbefüllen, beim Speichern verknüpfen.
+        $sourceLinks = new \App\Services\CustomerSourceLinks($pdo);
+        $sourceContactId = (int)($_GET['source_contact'] ?? $_POST['source_contact'] ?? 0);
+        $sourceContact = null;
+        if ($sourceContactId > 0 && $sourceLinks->ready()) {
+            $sourceContact = $sourceLinks->contact($sourceContactId, $customerId, $sourceLinks->visibleTenants((int)\current_user_id()));
+            if ($sourceContact === null) {
+                $this->redirect('/system/customers/show?id='.$customerId.'&contact_error=source_not_found#customer-tab-contacts');
+            }
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                $contact = $sourceLinks->prefillContact($contact, $sourceContact, $customerId, $id <= 0);
+            }
+        }
+        $sourceContactId = $sourceContact !== null ? $sourceContactId : 0;
+
         $addressBook = [
             'available' => false,
             'connected' => false,
@@ -357,6 +372,7 @@ final class CustomerContactController extends AbstractController
                     }
                     $stmt->execute($params);
                     $savedContactId = $id > 0 ? $id : $this->customerContactInsertId($pdo);
+                    if ($sourceContactId > 0) $sourceLinks->linkContact($sourceContactId, $customerId, $savedContactId, (int)\current_user_id());
                     if ($id > 0) \App\Services\CustomerMasterAudit::updated($pdo, 'contact', $id, (int)$customerId, \current_user_id(), $contactBefore);
                     else \App\Services\CustomerMasterAudit::created($pdo, 'contact', $savedContactId, (int)$customerId, \current_user_id());
                     $this->syncAddressBookAutomatically($savedContactId);
@@ -368,7 +384,23 @@ final class CustomerContactController extends AbstractController
             }
         }
 
+        // Abweichungen aus Translogica (Nutzerentscheidung 20.11.2026): offene, noch bestehende Abweichungen der sichtbaren Mandanten.
+        $tlDifferences = [];
+        if ($id > 0) {
+            try {
+                $tlService = new \App\Services\TranslogicaContactDifferences($pdo);
+                if ($tlService->available()) {
+                    $stored = $pdo->prepare('SELECT * FROM customer_contacts WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+                    $stored->execute([':id' => $id, ':customer_id' => $customerId]);
+                    $tlDifferences = $tlService->open($stored->fetch(PDO::FETCH_ASSOC) ?: [], $tlService->visibleTenants((int)\current_user_id()));
+                }
+            } catch (Throwable $e) {
+                error_log('Translogica contact differences failed for contact '.$id.': '.$e->getMessage());
+            }
+        }
         return $this->render('customer-contacts/edit', [
+            'tlDifferences' => $tlDifferences,
+            'sourceContactId' => $sourceContactId,
             'customer' => $customer,
             'customerId' => $customerId,
             'contactId' => $id,
@@ -379,6 +411,36 @@ final class CustomerContactController extends AbstractController
             'branchOptions' => \App\Services\CustomerContactAdditionalFields::branchOptions($pdo, $customerId, isset($contact['customer_address_id']) ? (int)$contact['customer_address_id'] : null),
             'contactColumns' => \App\Core\DatabaseSchema::cachedColumns($pdo, 'customer_contacts'),
         ]);
+    }
+
+    /**
+     * „Übernehmen / Ablehnen“ einer Abweichung aus Translogica (Nutzerentscheidung 20.11.2026). Gleiche Berechtigung wie die
+     * Bearbeitung des Ansprechpartners; Rücksprung auf die Bearbeiten-Seite.
+     */
+    public function tlDifference(): never
+    {
+        if($m=\App\Tenancy\CustomerTenantGuard::denied('action.customers.contacts.edit')){http_response_code(403);exit(\e($m));}
+        \require_login();
+        Auth::requirePermission('customers.edit');
+        \csrf_check();
+        $customerId = (int)($_POST['customer_id'] ?? 0);
+        $contactId = (int)($_POST['id'] ?? 0);
+        [$decision, $differenceId] = array_pad(explode(':', (string)($_POST['tl_difference'] ?? ''), 2), 2, '');
+        $returnUrl = '/system/customer-contact/edit?customer_id='.$customerId.'&id='.$contactId;
+        if ($customerId <= 0 || $contactId <= 0 || (int)$differenceId <= 0) {
+            $this->redirect('/system/customers?contact_error=missing_customer');
+        }
+        $pdo = Database::pdo();
+        $service = new \App\Services\TranslogicaContactDifferences($pdo);
+        $actor = (int)\current_user_id();
+        try {
+            $result = $service->decide((int)$differenceId, $contactId, $customerId, $decision, $actor, $service->visibleTenants($actor));
+        } catch (RuntimeException $e) {
+            $_SESSION['contact_tl_difference_error'] = $e->getMessage();
+            $this->redirect($returnUrl.'&tl_difference=error#contactTlDifferences');
+        }
+        if ($result['changed']) $this->syncAddressBookAutomatically($contactId);
+        $this->redirect($returnUrl.'&tl_difference='.($decision === 'accept' ? 'accepted' : 'rejected').'#contactTlDifferences');
     }
 
     public function syncAddressBook(): never

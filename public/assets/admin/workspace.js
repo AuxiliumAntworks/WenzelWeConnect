@@ -260,7 +260,7 @@
         let previous = '';
         data.results.forEach(item => { if (item.type !== previous) { results.append(element('h3', item.label)); previous = item.type; } results.append(itemCard(item)); });
       } catch (error) { if (error.name !== 'AbortError' && current === generation) searchStatus.textContent = error.message; }
-    }, 220);
+    }, (Number(document.documentElement.dataset.liveSearchDelay)||300));
   }
   input.addEventListener('input', search);
   searchTypes.forEach(button => button.addEventListener('click', () => {

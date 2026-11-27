@@ -14,7 +14,9 @@ echo '<form id="offer-form"><label>Projekttitel<input class="uk-input" name="tit
 $offer=['customer_id'=>1,'customer_contact_id'=>0];$id=0;$customers=[['id'=>1,'name'=>'Firma Ä']];$contacts=[];$hasCustomerAddress=true;$branchAddresses=[['id'=>11,'label'=>'Ladestelle','name'=>'Depot'],['id'=>12,'label'=>'Ohne Zeiten','name'=>'Depot 2']];$addressScheduleHints=[0=>'Montag: 08:00–12:00 Uhr',11=>"Dienstag: 06:00–09:00, 13:00–16:00 Uhr\nFreitag: 08:00–10:00 Uhr"];
 $addressScheduleHints[0] = \App\Services\OfferAddressScheduleService::summary(['default_loading_schedule_json'=>'{"mon":[{"from":"08:00","to":"12:00"}]}', 'default_loading_note'=>"Voranmeldung nötig\n<script>window.loadingNoteExecuted=true</script>"]);
 $source=file_get_contents(__DIR__.'/../../app/Views/offers/form.php');
-$start=strpos($source,"    echo '<div class=\"w-form-section w-offer-party-section\"");
+// Stand 26.11.2026: Abschnitte als globale Section; Helferdefinition aus form.php mit übernehmen.
+$helperStart=strpos($source,"    \$offerSectionOpen=static fn");$helperEnd=strpos($source,"\n",strpos($source,"    \$offerSectionClose="));eval(substr($source,$helperStart,$helperEnd-$helperStart));
+$start=strpos($source,"    echo \$offerSectionOpen('Unternehmen'");
 $end=strpos($source,"    echo '</div><div class=\"w-offer-party-actions\"",$start);
 $end=strpos($source,"\n",$end);
 eval(substr($source,$start,$end-$start));

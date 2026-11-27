@@ -126,6 +126,8 @@ Jeder Schritt ist ein eigenes Paket mit Upload-Manifest. Keine Migration erwarte
 
 **Ergänzung 10.11.2026 – „ab …“ bei Sendungspreisen (E15):** Beim Import mit Sendungspreisen (VP) sind „ab N“-Zeilen zulässig. Sie gelten je Lademittel, bleiben unverändert und werden als „je Lademittel“ markiert. Im Matrix-Editor ist die Markierung per Checkbox änderbar, nur zur Darstellung. Details: `_manual/frachtmatrix-je-lademittel.md`.
 
+**Ergänzung 26.11.2026 – „ab“ in jeder Zeile und „je <Lademittel>“ (Frachttabellen-Generator, `_manual/frachttabelle-generator.md`):** „ab N“ darf in jeder Zeile stehen und gilt bis zur nächsten Grenze; Mengen bleiben streng aufsteigend, Komplettladung nur am Ende. Der Zusatz „je <Lademittel>“ in der Zeilenbezeichnung wird angenommen (gleiches Lademittel wie die Zeile, nicht bei Gewicht/LDM). Enthält eine Tabelle irgendwo „je“, gilt nur diese ausdrückliche Kennzeichnung („ab N“ ohne „je“ = Sendungspreis ab N); Tabellen ohne „je“ bleiben bei E15. Gilt für „Matrix importieren“, Regel-Erkennung und beide KI-Wege. Es gibt keine Mengen-Preis-Berechnung aus der Matrix; die Bedeutung zeigt sich nur in Bezeichnung und Info-Text. „Nach Bezeichnung sortieren“ sortiert nach Menge (ab/bis ignoriert, gleiche Menge: exakt, bis, ab).
+
 ## 6. Offene Punkte
 
 | ID | Punkt | Status |

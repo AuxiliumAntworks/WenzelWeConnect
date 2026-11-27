@@ -30,6 +30,15 @@ $dom = new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_N
 orderingAssertSame(0,$xpath->query('//script')->length,'Matrix description was not escaped.');
 orderingAssertSame(['1','1.457,65','-10,25','WP','0,00','—'],array_map(static fn($node)=>trim($node->textContent),iterator_to_array($xpath->query('//tbody/tr[td/strong]/td'))),'Rows, prices, zero and missing-cell output changed.');
 orderingAssertSame($originalPrepared,$prepared,'Renderer mutated prepared data.');
+// Nutzerauftrag 25.11.2026: Zusatz hinter der Palettenhöhe, maskiert.
+$notePrepared = $prepared;
+$notePrepared['block_data'][\App\Services\FreightMatrixFormatService::PALLET_HEIGHT_NOTE_KEY] = '(maximal) <i>';
+$noteHtml = Renderer::html($notePrepared);
+contactRoleAssert(str_contains($noteHtml,'Palettenhöhe: 180 cm (maximal) &lt;i&gt;'),'Height note missing or unescaped in matrix PDF.');
+foreach ([null, ''] as $emptyNote) {
+    $notePrepared['block_data'][\App\Services\FreightMatrixFormatService::PALLET_HEIGHT_NOTE_KEY] = $emptyNote;
+    orderingAssertSame($html,Renderer::html($notePrepared),'Empty height note changed the matrix PDF.');
+}
 
 // Descriptions copied from the tariff editor can contain Editor.js instead of plain text.
 $editorPrepared = $prepared;

@@ -1,0 +1,163 @@
+{
+  "topic": "shippingnet-umsatzfilter",
+  "date": "2026-11-20",
+  "status": "Stufen 1-4 hochgeladen; Stufen 5+6 bereitgestellt, nicht hochgeladen",
+  "request": "Shipping.net-Unternehmensabgleich: nur Unternehmen mit HasSalesVolumeSince2022 = true einlesen",
+  "decisions": {
+    "mandanten": "alle (gemeinsamer Abgleich); Shipping.net nutzt aktuell nur Wenzel",
+    "false": "Stufe 2: nicht anzeigen (übersprungen, auch bei Formatfehlern); Doppelnummern bleiben Fehler",
+    "bestand": "bereits zugeordnete Nummern weiter aktualisieren",
+    "schalter": "Einstellung, Standard an; fehlende Spalte bei aktivem Schalter -> Datei abgelehnt",
+    "uid": "gleiche UID = dieselbe Firma (automatisch, neue Adresse -> Niederlassung); andere UID = andere Firma (kein Vorschlag; bestehende Zuordnung -> Zeile fehlerhaft)",
+    "translogica": "nicht verwenden",
+    "aehnlichkeit": "nur wenn eine Seite keine UID hat",
+    "mehrere_nummern": "gleiche UID, gleiche Adresse: alle verknüpfen, keine Datenübernahme",
+    "adresse": "Straße + PLZ + Land, Ort nicht verglichen",
+    "vies_name": "eindeutig (UID gültig, eine Firma, Hauptadresse = VIES) -> Kundenname + Rechtlicher Name; nur Groß/klein anders -> bleibt; aktive TL-Zuordnung -> bleibt; im echten Lauf, alle zugeordneten",
+    "hauptadresse_weicht_ab": "SN-Adresse wird Niederlassung, Nummer umgehängt, Hauptadresse unverändert (unabhängig von VIES); gleiche NL: älteste, mit TL-Verbindung neue NL; gleiche neue Adresse mehrerer Nummern: eine NL"
+  },
+  "upload_files": [
+    {
+      "path": "app/Services/ShippingnetAddressSettings.php",
+      "sha256": "73d68cce7a11acb57e8915a522f9116be39ada8ae582f49c83bae7d149898106"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressMatcher.php",
+      "sha256": "6d22bf5b584a26cb5f8b8adb019384a40df9c444bcb4ec73bdd6f20aa36578d9"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressImportService.php",
+      "sha256": "8375b3ea136e9b0b178700f594aabb39cd5f93092c24732009f3269757148f22"
+    },
+    {
+      "path": "app/Http/Controller/ShippingnetAddressController.php",
+      "sha256": "83a67326c20544646d4d432ff3d21606faa728a87a465bef4f21fa24d4b1f081"
+    },
+    {
+      "path": "app/Views/shippingnet-addresses/index.php",
+      "sha256": "752861680ee4e914222a5f9b37105ff992ddbd227e230b6c27b67199121276dc"
+    },
+    {
+      "path": "tests/shippingnet_sales_volume_test.php",
+      "sha256": "5623e7b163d198173d05eeeddacacf643c052dce3c8d6da56e3739e6649e3921"
+    },
+    {
+      "path": "tests/shippingnet_address_field_test.php",
+      "sha256": "04561d80fb4a7d925930a70e0638277821660172820250162147b02901a10e35"
+    },
+    {
+      "path": "tests/shippingnet_address_identity_test.php",
+      "sha256": "b126a6110c7670d04cd9f6763ac330168118d04443f1a2dc6f102e35918e6b82"
+    },
+    {
+      "path": "tests/shippingnet_address_import_test.php",
+      "sha256": "d692169fc18de8f0e00a242e7d0feeea82cfe8fd4a3fab9572199ac73b4740a8"
+    },
+    {
+      "path": "tests/shippingnet_address_progress_test.php",
+      "sha256": "2ff057214f56854dde9ed8e431e6f05a14e5c6ca81974b1ce58cf4c7cc35a977"
+    },
+    {
+      "path": "tests/shippingnet_address_queue_test.php",
+      "sha256": "fff84ad32be8a1868a5a637f212a82e115cdd3f18d79e4ae42152f2609c9ffb0"
+    },
+    {
+      "path": "tests/support/shippingnet_address_page.php",
+      "sha256": "a45100fc02c85bfec149e185c8815f7e147eacf430a227558326e26a4e117df1"
+    },
+    {
+      "path": "_manual/21-shippingnet-unternehmen.md",
+      "sha256": "00489962b83b192019d419417e217949fe4a807542b1ca9804020bef943c8715"
+    },
+    {
+      "path": "_manual/CHANGELOG.md",
+      "sha256": "3ea669f85ea9b033b8f7148d460240219495ba13b8475a1149243a31ad8593de"
+    },
+    {
+      "path": "_manual/shippingnet-umsatzfilter.md",
+      "sha256": "ae70d6a506169633db7f14b8577665ea1124ebaf3b156adcdcaa623ffec3b55c"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressIdentityMatcher.php",
+      "sha256": "abd38e8622e24177b398035bcad5aaac6b7d88f8596ad2e06f01e52c8c7321aa"
+    },
+    {
+      "path": "app/Services/ShippingnetAddressRepository.php",
+      "sha256": "17fb0bef328b0ab1df404cc3d829370e996e04b1236391f4bda69a23c76c307d"
+    },
+    {
+      "path": "tests/shippingnet_address_browser_test.js",
+      "sha256": "4aff3ca546c4d5a9c2e88135ae543d14f59d6dc85a8107ff8b68ef49f2402d9a"
+    },
+    {
+      "path": "app/Views/shippingnet-addresses/comparison.php",
+      "sha256": "dcacbd48cadcb9e9c546e6881cb19da75d4e325bf316faa64e77f78503dc8cf1"
+    },
+    {
+      "path": "app/Services/ShippingnetViesService.php",
+      "sha256": "19c84fd02457365c876091f86da7069ac3acd63334e3f0248e5bde378be59524"
+    },
+    {
+      "path": "tests/shippingnet_vies_test.php",
+      "sha256": "a94fa522312f56b4668b1bb35c77942af453f6a6e295ce2fbd9ad2b1d594f051"
+    },
+    {
+      "path": "tests/shippingnet_address_comparison_view_test.php",
+      "sha256": "17621d8cf64d5f605aa2f816d2c7b9adfa07ba23a7df28547f009b2382247838"
+    },
+    {
+      "path": "app/Services/ShippingnetViesNameService.php",
+      "sha256": "cf7e3cb30f0c2aefdb087ab743fc78eb681e9b8bbd992af5cf8bb73d416fafd8"
+    },
+    {
+      "path": "tests/shippingnet_vies_name_test.php",
+      "sha256": "dc1f2dfe7b6a58b52b24ca7b5d9f017364f528479ea8dbfe835d4a39210116af"
+    },
+    {
+      "path": "tests/support/shippingnet_address_bootstrap.php",
+      "sha256": "7e3d05007c6ece783d7013ac5d6cda98ddb96a931d5d44b1e3ffc28c7594cb8d"
+    },
+    {
+      "path": "tests/shippingnet_main_branch_test.php",
+      "sha256": "77ab0b93976f6739bf4ccbb0a0942f3c09fe985612e424e7c7cdbc2f4367ca0c"
+    },
+    {
+      "path": "app/Services/ShippingnetLeadingSourceLinks.php",
+      "sha256": "78e550ee4f3a8a5a08b614187fc45eb29de64576c9f35cbbee7e8e76c268e505"
+    },
+    {
+      "path": "tests/shippingnet_decision_test.php",
+      "sha256": "02fff75d804a0c33b2a0c91e007050d3377bf7dc578ba1abe58728159af47582"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Dateien unter stage5_changed_files hochladen (ShippingnetLeadingSourceLinks.php und ShippingnetViesNameService.php vor den übrigen Services)",
+    "Neuen Testlauf starten: Legero 3512/6388 und Profine 13428 unter „Zugeordnet“",
+    "VIES-Namensübernahme erst im echten Lauf (Bericht je Zeile)"
+  ],
+  "notes": [
+    "Filter ist nach Upload sofort aktiv (Einstellungen produktiv nie gespeichert)",
+    "CHANGELOG.md enthält parallele, noch nicht hochgeladene Einträge anderer Pakete; vor Upload abgleichen"
+  ],
+  "backup": "/Users/wernermoritz/weconnect-backups/shippingnet-umsatzfilter-20261120/",
+  "evidence": "_manual/nachweise/shippingnet-umsatzfilter-20261120/",
+  "stage5_changed_files": [
+    "_manual/21-shippingnet-unternehmen.md",
+    "_manual/CHANGELOG.md",
+    "_manual/shippingnet-umsatzfilter-upload.json",
+    "_manual/shippingnet-umsatzfilter.md",
+    "app/Services/ShippingnetAddressIdentityMatcher.php",
+    "app/Services/ShippingnetAddressImportService.php",
+    "app/Services/ShippingnetAddressMatcher.php",
+    "app/Services/ShippingnetAddressRepository.php",
+    "app/Services/ShippingnetLeadingSourceLinks.php",
+    "app/Services/ShippingnetViesNameService.php",
+    "tests/shippingnet_address_identity_test.php",
+    "tests/shippingnet_decision_test.php",
+    "tests/shippingnet_main_branch_test.php",
+    "tests/shippingnet_sales_volume_test.php",
+    "tests/shippingnet_vies_name_test.php",
+    "tests/support/shippingnet_address_bootstrap.php"
+  ]
+}

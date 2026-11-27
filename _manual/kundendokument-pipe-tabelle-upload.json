@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-26",
+  "topic": "Kundendokument: einfache Tabelle mit „|“ und Spaltenbreite",
+  "status": "prepared_for_user_upload",
+  "agent_uploaded": false,
+  "production_accepted": false,
+  "tenant_scope": "alle Mandanten (gemeinsamer Code, keine Einstellung)",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "feb7c72169345103a8a64e0697003123ca6992ab1788fa5ab2548a974161fc64"
+    }
+  ],
+  "order": ["app/Services/CustomerDocumentService.php"],
+  "server_before_sha256": {
+    "app/Services/CustomerDocumentService.php": "89576c41832ca0d5b976ac4f71d87596934267f1aba190c8fd34975b8ffdda01"
+  },
+  "server_checked_at": "2026-11-26",
+  "migration": null,
+  "migration_required": false,
+  "activation_required": false,
+  "backup": "../WeConnect-Sicherungen/20261126-kundendokument-pipe-tabelle/",
+  "documentation_and_tests": [
+    {"path": "tests/customer_document_pipe_table_test.php", "sha256": "c56f1db897a0f7f52c00e292ff806f38f1db1cc3f807f8d26b6058b91ddf8d97"},
+    {"path": "_manual/kundendokument-pipe-tabelle.md", "sha256": "888ee3800bf5585e79bec6cbac139c3c055ddb011a1e1eb7e66d5a6f1b9188bf"}
+  ],
+  "instructions": "Nur app/Services/CustomerDocumentService.php hochladen; vorher Serverhash = server_before_sha256 prüfen (enthält bereits GM-3a). Danach PDF eines Entwurfs mit „[70mm|50mm]“ über den „|“-Zeilen ansehen. Kein SQL, kein Cache-Reload nötig."
+}

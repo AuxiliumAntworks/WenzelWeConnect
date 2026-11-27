@@ -16,6 +16,8 @@ final class ShippingnetAddressRepository
             'customers'=>$this->pdo->query('SELECT id,main_customer_number,external_customer_id,name,legal_name,zip,city,country_code,street,uid_number FROM customers'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
             'addresses'=>$this->pdo->query('SELECT id,customer_id,label,name,street,zip,city,country_code FROM customer_addresses'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
             'mappings'=>$this->pdo->query("SELECT * FROM customer_external_ids WHERE source='shippingnet' AND is_active=1".$suffix)->fetchAll(PDO::FETCH_ASSOC),
+            // Branches kept by the leading system decide between identical branches (user decision 21.11.2026).
+            'leading_branches'=>ShippingnetLeadingSourceLinks::branchIds($this->pdo),
         ];
     }
 
@@ -40,7 +42,7 @@ final class ShippingnetAddressRepository
     public function applyRows(array $plan, int $actor): array
     {
         if (!$this->pdo->inTransaction()) throw new RuntimeException('Zuordnung benötigt eine Transaktion.');
-        $now=date('Y-m-d H:i:s');
+        $now=date('Y-m-d H:i:s');$createdBranches=[];
         foreach ($plan['rows'] as &$row) {
             if ($row['action'] === '') continue;
             $data=$row['data'];
@@ -49,9 +51,13 @@ final class ShippingnetAddressRepository
             if ($row['action'] === 'new_customer') {
                 $number=CustomerNumberService::reserveUnique($this->pdo);
                 $customerId=$this->insert('customers', $values + ['legal_name'=>$data['AddressName1'],'main_customer_number'=>$number,'external_customer_id'=>$row['number'],'uid_number'=>($data['_uid'] ?? '') ?: null,'name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail'],'source'=>'import','created_by'=>$actor ?: null,'created_at'=>$now]);
-            } elseif ($row['action'] === 'new_branch') {
+            } elseif (in_array($row['action'],['new_branch','auto_branch','move_new_branch'],true) && ($row['branch_key'] ?? '')!=='' && isset($createdBranches[$row['branch_key']])) {
+                // Several numbers of one company with the same new address share one branch (user decision 21.11.2026).
+                $addressId=$createdBranches[$row['branch_key']];
+            } elseif (in_array($row['action'],['new_branch','auto_branch','move_new_branch'],true)) {
                 $addressId=$this->insert('customer_addresses', $values + ['customer_id'=>$customerId,'address_type'=>'branch','label'=>mb_substr($data['AddressName1'].' · '.$row['number'],0,150),'created_by'=>$actor ?: null,'created_at'=>$now]);
-            } elseif ($row['action'] === 'sync') {
+                if (($row['branch_key'] ?? '')!=='') $createdBranches[$row['branch_key']]=$addressId;
+            } elseif ($row['action'] === 'sync' && empty($row['link_only'])) {
                 if ($addressId) $this->update('customer_addresses', $addressId, $values);
                 else {
                     if (($data['_uid'] ?? '') !== '') $values['uid_number']=$data['_uid'];
@@ -68,7 +74,10 @@ final class ShippingnetAddressRepository
             $row['customer_id']=$customerId; $row['customer_address_id']=$addressId;
             $row['message']=match($row['action']) {
                 'sync'=>'Automatisch zugeordnet und abgeglichen.',
-                'auto_assign'=>'Automatisch über identische UID, Firmenname und vollständige Adresse zugeordnet. Shipping.net-Kundennummer ergänzt.',
+                'auto_assign'=>'Automatisch über gleiche UID und Adresse zugeordnet. Shipping.net-Kundennummer ergänzt.',
+                'auto_branch'=>'Automatisch über gleiche UID zugeordnet; Niederlassung angelegt und Shipping.net-Kundennummer verknüpft.',
+                'move_branch'=>'Shipping.net-Adresse ist eine Niederlassung; Shipping.net-Kundennummer von der Hauptadresse an die Niederlassung umgehängt.',
+                'move_new_branch'=>'Shipping.net-Adresse als Niederlassung angelegt; Shipping.net-Kundennummer von der Hauptadresse dorthin umgehängt.',
                 default=>'Manuelle Entscheidung gespeichert.',
             };
             $row['status']='matched';

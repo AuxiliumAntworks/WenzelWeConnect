@@ -1,0 +1,42 @@
+{
+  "topic": "translogica-alle-ohne-unveraendert",
+  "date": "2026-11-21",
+  "status": "lokal geprüft, im Projektordner bereitgestellt, nicht hochgeladen, nicht produktiv abgenommen",
+  "request": "Translogica-Abgleich: die unveränderten Einträge aus der Übersicht nehmen (importiert und stimmig)",
+  "tenants": "alle Mandanten (gemeinsamer Code)",
+  "decisions": {
+    "umfang": "„Alle“ zeigt und zählt „Unverändert“ nicht; Button „Unverändert N“ bleibt; Suche findet sie nur dort"
+  },
+  "migration": null,
+  "order": [
+    "beide Dateien hochladen",
+    "Translogica-Abgleich öffnen: „Alle“ ohne Unveränderte, „Unverändert“ weiter abrufbar"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Services/TranslogicaSyncRunService.php",
+      "sha256": "5f345748a326ecc2735733411bb282c8141249e89f6de96488710943aa89ea14"
+    },
+    {
+      "path": "app/Views/settings/translogica-sync.php",
+      "sha256": "baf21943066e33340cdaa5880bd49fee8a38c96b83b430c0ce3e800bca1041fc"
+    }
+  ],
+  "independent_of": [
+    "translogica-kontakt-abweichungen (eigene Dateien, unabhängig hochladbar)"
+  ],
+  "local_only": [
+    "tests/translogica_sync_run_mariadb_test.php"
+  ],
+  "backup": [
+    "../WeConnect-Sicherungen/20261121-translogica-alle-ohne-unveraendert/"
+  ],
+  "tests": [
+    "tests/translogica_sync_run_mariadb_test.php (inkl. Gegenprobe)",
+    "tests/translogica_vies_queue_mariadb_test.php",
+    "Render der Kategorie-Leiste"
+  ],
+  "not_checked": [
+    "Zielsystem"
+  ]
+}

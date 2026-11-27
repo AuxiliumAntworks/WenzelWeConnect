@@ -67,18 +67,21 @@ final class FreightMatrixAiDraft
         if(isset($d['source_image']['sha256'])){$data['source_type']='screenshot';$data['image_sha256']=$d['source_image']['sha256'];}
         if(($d['price_contract_version']??null)===3){$data['flow']='layout';$data['zone_kind']=$d['zone_kind'];}
         if(isset($d['mapping'])&&in_array($d['mapping']['matrix_type'],['pallet_quantity','loading_meter','destination_quantity'],true)){
-            $prefixes=[];
+            $prefixes=$perUnits=[];
             foreach($d['mapping']['tiers'] as $tier){
                 $label=(string)($tier['label_cell']['t']??'');
                 $prefixes[]=OfferFreightRowLabelService::isFrom($label)?'ab':(OfferFreightRowLabelService::isUntil($label)?'bis':'');
+                $perUnits[]=OfferFreightRowLabelService::isPerUnit($label)?'1':'0';
             }
-            if(array_filter($prefixes)){
+            // Nutzerentscheidung 26.11.2026: enthält die Quelle „je <Lademittel>“, gilt diese Kennzeichnung je Zeile.
+            $explicitPerUnit=in_array('1',$perUnits,true);
+            if(array_filter($prefixes)||$explicitPerUnit){
                 $read=$pdo->prepare('SELECT price_row_id, MIN(sort_order) row_order FROM offer_freight_tariff_lines WHERE offer_id=? AND tariff_set_id=? AND '.($block>0?'block_instance_id=?':'block_instance_id IS NULL').' GROUP BY price_row_id ORDER BY row_order, price_row_id');
                 $read->execute($block>0?[$offer,$set,$block]:[$offer,$set]);$ids=$read->fetchAll(PDO::FETCH_COLUMN);
                 if(count($ids)!==count($prefixes))throw new RuntimeException('Die importierten Mengenstaffeln stimmen nicht mit der Vorschau überein.',422);
-                $from=$until=[];
-                foreach($ids as $i=>$id){$from[(int)$id]=$prefixes[$i]==='ab'?'1':'0';$until[(int)$id]=$prefixes[$i]==='bis'?'1':'0';}
-                OfferFreightRowLabelService::save($pdo,$offer,$block,$set,$from,$d['context']['actor'],$until);
+                $from=$until=$perUnit=[];
+                foreach($ids as $i=>$id){$from[(int)$id]=$prefixes[$i]==='ab'?'1':'0';$until[(int)$id]=$prefixes[$i]==='bis'?'1':'0';$perUnit[(int)$id]=$perUnits[$i];}
+                OfferFreightRowLabelService::save($pdo,$offer,$block,$set,$from,$d['context']['actor'],$until,$explicitPerUnit?$perUnit:null);
             }
         }
         // Do not use the best-effort Audit::log: an unrecorded AI import must roll back.

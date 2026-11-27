@@ -104,8 +104,9 @@ namespace {
         $expect('07',90,['1 EUP','2 EUP'],['Zone 1','Zone 2'],[]);
         foreach(['01'=>'FP','02'=>'FP','04'=>'FP','06'=>'GW','07'=>'FP'] as $fixture=>$basis){check($report[$fixture]['basis']===$basis,$fixture.': Preisbasis nicht übernommen');}
         // 01 mit PLZ: Zonenmodell mit den PLZ-Bereichen aus den mehrzeiligen Kopfzellen (R1, R2); angrenzende Bereiche (49 + 50-57) fasst die bestehende Zonenmodell-Speicherung zusammen.
-        parse_str((string)parse_url($report['01']['url'],PHP_URL_QUERY),$query);$modelId=(int)($query['zone_model_id']??0);check($modelId>0,'01: Zonenmodell fehlt');
-        $ranges=$pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_zone_model_zones z JOIN freight_zone_model_plz_ranges r ON r.zone_id=z.id WHERE z.zone_model_id='.$modelId.' AND z.zone_number IN (1,4) ORDER BY z.zone_number,r.plz_from')->fetchAll();
+        /* Nutzerauftrag 23.11.2026: Frachtmatrix nur im Angebot – PLZ an der eigenen Matrix, kein zentrales Zonenmodell */ 
+        parse_str((string)parse_url($report['01']['url'],PHP_URL_QUERY),$query);$modelId=(int)($query['zone_model_id']??0);$setId=(int)($query['tariff_set_id']??0);check($modelId===0&&$setId>0&&(int)$pdo->query('SELECT (SELECT COUNT(*) FROM freight_zone_models)+(SELECT COUNT(*) FROM freight_zone_model_zones)+(SELECT COUNT(*) FROM freight_zone_model_plz_ranges)')->fetchColumn()===0,'01: zentrales Zonenmodell angelegt');
+        $ranges=$pdo->query('SELECT z.zone_number,r.plz_from,r.plz_to FROM freight_tariff_zones z JOIN freight_tariff_zone_plz_ranges r ON r.zone_id=z.id WHERE z.tariff_set_id='.$setId.' AND z.zone_number IN (1,4) ORDER BY z.zone_number,r.plz_from')->fetchAll();
         check(array_map(static fn($row)=>[(int)$row['zone_number'],$row['plz_from'],$row['plz_to']],$ranges)===[[1,'74','75'],[1,'80','86'],[4,'20','22'],[4,'38','39'],[4,'41','42'],[4,'47','47'],[4,'49','57']],'01: PLZ-Bereiche falsch: '.json_encode($ranges));
         $stored=$pdo->query('SELECT COUNT(*) FROM offer_freight_tariff_lines WHERE offer_id=1')->fetchColumn();
         $r=$request('09','PP','PAKET');

@@ -64,3 +64,4 @@ repairAssert(str_contains($message->body,'max-width:760px;width:100%;background:
 repairAssert($message->html&&str_contains($message->body,'<b>Synthetic delivery message</b>')&&str_contains($message->body,'person@example.invalid')&&!str_contains($message->body,'"blocks"')&&!str_contains($message->body,'{contact.'),'Editor formatting/variables not delivered');
 repairAssert($message->subject==='Synthetic delivery message'&&$delivery->history(1,$w,$messageTender)[0]['subject']===$message->subject,'Resolved subject missing in history');
 echo "Tender submission editor delivery and resolved history passed.\n";
+require __DIR__.'/tenant_tender_delivery_preview_cases.php';
