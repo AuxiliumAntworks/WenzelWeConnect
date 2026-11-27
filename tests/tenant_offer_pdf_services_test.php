@@ -15,12 +15,15 @@ foreach(['linked','scale','mode','price','country','snapshot','title'] as $case)
  if($case==='linked')$bad['service_options'][0]['linked_service_option_id']='invalid';
  if($case==='scale')$bad['service_options'][0]['scale_rows']=[['label'=>['invalid']]];
  if($case==='mode')$bad['service_options'][0]['price_mode']='unknown';
- if($case==='price')$bad['service_options'][0]['price_value']='abc';
+ if($case==='price')$bad['service_options'][0]['price_value']=['abc'];
  if($case==='country')$bad['service_options'][0]['countries']=['invalid'];
  if($case==='snapshot')unset($bad['service_options_source']);
  if($case==='title')$bad['service_options'][0]['title']='';
  try{$adapter->items($block,$bad);throw new RuntimeException('Bad service accepted: '.$case);}catch(DomainException){}
 }
+// 27.11.2026 (Wenzel-Umschaltung): Textwerte wie „15,00 €“ gibt der bisherige Weg unverändert aus.
+$textMinimum=$data;$textMinimum['service_options'][0]['minimum_value']='15,00 €';
+documentAssert(($adapter->items($block,$textMinimum)[0]['minimum_value']??null)==='15,00 €','Text minimum value not passed through');
 $missing=$services;$missing['destination_countries']=[];
 try{$adapter->render($missing,$block,$items);throw new RuntimeException('Missing country accepted');}catch(DomainException){}
 $transit=$block;$transit['id']=11;$transit['block_code']='surcharge.transit_time';$transit['title']='Laufzeit';

@@ -1,0 +1,66 @@
+0 intermodal_block_seed_test.php intermodal block seed tests passed
+0 intermodal_catalog_relations_pdf_test.php intermodal catalog relations pdf test passed
+0 intermodal_catalog_route_test.php intermodal catalog route tests passed
+0 intermodal_company_lock_override_test.php intermodal company lock override tests passed
+0 intermodal_connection_generation_test.php intermodal connection generation tests passed
+0 intermodal_controller_structure_test.php intermodal controller structure test passed
+0 intermodal_customer_addresses_test.php intermodal customer address tests passed
+0 intermodal_diagram_icons_test.php intermodal diagram icon settings removal tests passed
+0 intermodal_duisburg_wels_test.php intermodal Duisburg–Wels tests passed
+0 intermodal_fixed_connections_test.php intermodal fixed connections tests passed
+0 intermodal_ftl_test.php intermodal FTL tests passed
+0 intermodal_overpass_request_test.php intermodal Overpass request tests passed
+0 intermodal_pdf_fixed_slot_test.php intermodal pdf fixed slot and features test passed
+0 intermodal_quick_entry_test.php intermodal quick entry tests passed
+0 intermodal_rail_geometry_test.php intermodal rail geometry tests passed
+0 intermodal_rail_router_test.php intermodal rail router tests passed
+0 intermodal_relation_extension_test.php intermodal relation extension tests passed
+0 intermodal_relation_page_break_test.php intermodal relation page break test passed
+0 intermodal_route_proposal_test.php intermodal route proposal tests passed
+0 intermodal_segment_status_migration_test.php intermodal segment status migration tests passed
+0 intermodal_service_surcharge_test.php Intermodal-Zuschläge: Rechenarten, Berechnung je Relation/Preisvariante, Mindestwert, Formular, PDF-Folgezeilen, Textfal
+0 intermodal_transport_diagram_test.php intermodal transport diagram tests passed
+0 intermodal_werndorf_batajnica_test.php intermodal Werndorf–Batajnica tests passed
+0 intermodal_wien_wola_test.php intermodal Wien–Wola tests passed
+0 intermodal_wiencont_current_migration_test.php intermodal current Wiencont migration tests passed
+0 intermodal_wiencont_migration_test.php intermodal Wiencont migration tests passed
+0 intermodal_wola_poznan_test.php intermodal Wola–Poznań tests passed
+255 monolith_completion_test.php   thrown in /private/tmp/claude-501/-Volumes-Daten-HD-Wenzel-Kalkulation-Programmierung-Wenzel-WeConnect/cc28d89a-3f35-4
+1 monolith_growth_guard_test.php Status-/Sperrdienste benötigen explizite Daten, Benutzer und PDO-Verbindung.
+0 offer_block_actions_new_structure_test.php offer block actions new structure test passed
+0 offer_block_catalog_category_test.php offer block catalog category test passed
+0 offer_block_category_service_test.php offer block category service test passed
+0 offer_block_category_sync_test.php offer block category sync test passed
+0 offer_block_classification_test.php offer block classification test passed
+0 offer_block_data_service_test.php offer block data service test passed
+0 offer_block_edit_new_structure_test.php offer block edit new structure test passed
+0 offer_block_edit_priority_layout_test.php offer block edit priority layout test passed
+0 offer_block_edit_status_service_test.php offer block edit status service test passed
+0 offer_block_editor_registry_test.php offer block editor registry test passed
+0 offer_block_group_settings_new_structure_test.php offer block group settings new structure test passed
+0 offer_block_header_back_test.php offer block header back test passed (legacy helper and five editor variants)
+0 offer_block_initialization_service_test.php offer block initialization service test passed
+0 offer_block_instance_service_test.php offer block instance service test passed
+0 offer_block_numbering_service_test.php offer block numbering service test passed
+0 offer_block_ordering_persistence_test.php offer block ordering persistence test passed
+0 offer_block_ordering_service_test.php offer block ordering service test passed
+255 offer_block_overview_test.php   thrown in /private/tmp/claude-501/-Volumes-Daten-HD-Wenzel-Kalkulation-Programmierung-Wenzel-WeConnect/cc28d89a-3f35-4
+0 offer_block_page_flow_service_test.php offer block page flow service test passed
+0 offer_block_pdf_template_tabs_test.php PASS: real library forms unchanged, separate template form, preserved base DOM, active tab, escaping, versioned asset, h
+0 offer_block_picker_structure_area_test.php PASS: picker order follows library structure areas (before [5,1,2,3,4], after [3,2,1,4,5]).
+0 offer_block_prerequisites_test.php offer block prerequisites test passed
+0 offer_block_previous_save_test.php PASS common block previous action: actual SQLite save/readback, selected status, submit button and fallback, previous de
+0 offer_block_price_request_test.php offer block price request tests passed
+0 offer_block_readiness_service_test.php offer block readiness service test passed
+255 offer_block_renderer_test.php   thrown in /private/tmp/claude-501/-Volumes-Daten-HD-Wenzel-Kalkulation-Programmierung-Wenzel-WeConnect/cc28d89a-3f35-4
+0 offer_block_sector_catalog_test.php offer block sector catalog test passed
+255 offer_block_sector_presentation_test.php #0 {main}
+0 offer_block_sector_schema_test.php offer block sector schema test passed
+0 offer_block_sector_service_test.php offer block sector service test passed
+0 offer_block_template_daily_price_selection_test.php offer block template daily price selection test passed
+0 offer_block_template_display_order_test.php offer block template display order test passed
+0 offer_block_template_insert_id_test.php offer_block_template_insert_id_test: OK
+0 offer_block_template_service_test.php offer block template service test passed
+0 offer_block_text_parser_test.php offer block text parser test passed
+0 offer_block_text_roundtrip_test.php offer block text roundtrip test passed
+0 tenant_offer_pdf_intermodal_test.php Captured tenant Intermodal PDF: FTL terminals, saved rail route, countries, symbols, limits and zero live reads passed.

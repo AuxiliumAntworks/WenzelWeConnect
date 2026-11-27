@@ -76,7 +76,15 @@ final class TenantOfferFullPageData
             $offerTrashFields = (new TenantOfferTrash($this->pdo))->showFormFields(
                 $actor, $tenant, $offer, $trashRestore, (string)($workspace['workspace'] ?? ''), $session);
         }
-        return $data + compact('o', 'offerCommentsHtml', 'offerBlockLockWarningHtml',
+        // Nutzerentscheidung 27.11.2026: "Kundenlink" creates the real customer link; signed form reference only.
+        $offerPortalFields = [];
+        if (($data['offerPortalMode'] ?? '') === 'create') {
+            $session['tenant_permission_form_key'] ??= bin2hex(random_bytes(32));
+            $offerPortalFields = PermissionFormContext::sign(['actor'=>$actor, 'tenant'=>$tenant, 'scope'=>'offers',
+                'type'=>'offer_customer_link_open', 'subject'=>$offer, 'workspace'=>(string)($workspace['workspace'] ?? '')],
+                $session['tenant_permission_form_key']);
+        }
+        return $data + compact('o', 'offerCommentsHtml', 'offerBlockLockWarningHtml', 'offerPortalFields',
             'sentEditOverride', 'sentEditQuerySuffix', 'sentEditOverrideInput',
             'canViewOfferSalesPotential', 'canEditOfferSalesPotential',
             'externalOrdersReady', 'canEditExternalOrders', 'offerTrashFields')

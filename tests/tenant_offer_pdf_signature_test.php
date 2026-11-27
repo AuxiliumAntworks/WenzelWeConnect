@@ -59,6 +59,15 @@ $hidden=$combined;$hidden['content']['offer_contact_assignments'][1]['show_on_pd
 documentAssert(!str_contains($service->render($hidden,'combined'),'Zweite Testperson'),'Hidden combined contact printed');
 $bad=$combined;$bad['parties']['internal_contacts'][17]['signature_user']['tenant_id']=2;
 try{$service->render($bad,'combined');throw new RuntimeException('Foreign user signature accepted');}catch(DomainException){}
+// 27.11.2026 (Nutzerentscheidung „Verfasser, nur lesend“): Ohne Innendienst-Zuordnung nutzt die Innendienst-Signatur den in
+// der Vorbereitung erfassten Verfasser; ohne erfassten Verfasser bleibt der Abbruch, ein nicht erfasster Kontakt wird abgelehnt.
+$author=$signed;$author['content']['offer_contact_assignments']=[];$author['signature_author_contact_id']=17;
+documentAssert($service->render($author,'processor')===$html,'Read-only author fallback differs from processor signature');
+documentAssert($service->render($author,'sales')===$html,'Sales signature lost author fallback');
+$noAuthor=$author;unset($noAuthor['signature_author_contact_id']);
+try{$service->render($noAuthor,'processor');throw new RuntimeException('Signature without contact accepted');}catch(DomainException){}
+$foreignAuthor=$author;$foreignAuthor['signature_author_contact_id']=999;
+try{$service->render($foreignAuthor,'processor');throw new RuntimeException('Uncaptured author accepted');}catch(DomainException){}
 documentAssert($guard->calls===0,'Combined signature performed live reads');
 if($path=getenv('TENANT_SIGNATURE_TEST_PDF'))file_put_contents($path,$combinedPdf);
 echo "Combined signatures: linked-user precedence, visibility, deduplication, shared graphic baseline and foreign provenance rejection passed.\n";

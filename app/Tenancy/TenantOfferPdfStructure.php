@@ -53,7 +53,9 @@ final class TenantOfferPdfStructure
             $id=(int)$block['id'];$parent=(int)($block['structure_parent_id']??0);
             if($parent>0&&($parent===$id||!isset($seen[$parent])))throw new DomainException('Ungültiger PDF-Elternbezug.');
             foreach(\App\Services\OfferBlockDataService::structureChildData($block) as $children){
-                foreach($children as $child)if($child===$id||!isset($seen[$child]))throw new DomainException('Ungültiger PDF-Kindbezug.');
+                // 27.11.2026 (Wenzel-Umschaltung, alle Mandanten): Kopierte Angebote verweisen teils noch auf Bausteine des
+                // Quellangebots; der bisherige Weg (OfferStructureLayout) ignoriert unbekannte IDs. Selbstbezug bleibt unzulässig.
+                foreach($children as $child)if($child===$id)throw new DomainException('Ungültiger PDF-Kindbezug.');
             }
         }
         $layout=new OfferStructureLayout($indexed);

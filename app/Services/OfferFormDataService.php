@@ -118,6 +118,14 @@ final class OfferFormDataService
                 $default=(int)($defaults['default_'.$role.'_contact_id']??0);
                 if(!$offerId && !$assigned[$role] && in_array($default,$allowed))$assigned[$role]=[$default];
             }unset($definition);
+            // Nutzerentscheidung 27.11.2026 (alle Mandanten): ohne Profil-Vorbelegung wie im bisherigen Weg den eigenen Kontakt
+            // vorbelegen – Innendienst immer, Kundenbetreuer nur mit Zuordnungsrecht; nur im Mandanten auswählbare Kontakte.
+            if(!$offerId && $userOfferDefaults===null){
+                foreach(['processor'=>\App\Services\OfferContactDefaultService::userProcessorId($pdo,\current_user_id()),'sales'=>$canManageSales?\App\Services\OfferContactDefaultService::userSalesId($pdo,\current_user_id()):0] as $role=>$own){
+                    if($own<1||$assigned[$role]||!isset($roles[$role])||!in_array($own,array_map('intval',array_column($roles[$role]['contacts'],'id')),true))continue;
+                    $assigned[$role]=[$own];$pdf[$role]=(int)UserNotificationPreferenceService::pdfVisible($pdo,$own);
+                }
+            }
         }
         // Kunden-Standard vor Benutzer: nur leere Rollen; nur wenn der eigene Kontakt in dieser Rolle auswählbar ist.
         if($userOfferDefaults!==null && !$offerId){

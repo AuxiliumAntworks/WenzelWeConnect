@@ -1,0 +1,61 @@
+{
+  "status": "uploaded",
+  "topic": "kundenlink-token",
+  "date": "2026-11-27",
+  "priority": "dringend",
+  "description": "Kundenlink (Link senden) öffnete beim Kunden nie („Link nicht gültig“): ohne Anmeldung gibt es keinen Mandantenkontext, daher landete der Aufruf im alten Portal. Jetzt hängt die öffentliche Kundenlink-Seite nur an den Schaltern und den Prüfungen am Link. Neue Links haben die Form /angebot?token=<64 Zeichen> ohne Link-Nummer; bereits versendete Links ?link=N#token=… öffnen weiter. Empfänger: jede gültige E-Mail-Adresse, nicht nur Ansprechpartner des Kunden.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 27.11.2026)",
+  "decisions": [
+    "Alle Mandanten",
+    "Nur Token in der URL, keine Link-Nummer",
+    "Gültigkeit bleibt 90 Tage",
+    "Bereits versendete Links (alte Form) öffnen weiter",
+    "Jede E-Mail-Adresse als Empfänger erlaubt"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantPublicOfferAccess.php",
+      "sha256": "fbe106c4073b59cbc66783af34fb38534d5cf74bfbda2c1f394367c477db52cb"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPublicLink.php",
+      "sha256": "fac5d0d86dfab876de252ddd487bd1fe84e29fc30317104ad3828c223d15f314"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferDelivery.php",
+      "sha256": "c61a62243a8790b079900b478a7e0c4fd270482c71b2f7d3ea0d60ef08e2069f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferLinkRecipientInvalid.php",
+      "sha256": "eb2b5bce6dfb141039c55340ef584b6739d2c98458e38b06db88168e528dcbf9"
+    },
+    {
+      "path": "app/Http/Controller/TenantPublicOfferController.php",
+      "sha256": "beda09bfec51aae9b293fdd6aca6f3b62083a277fd6363cb646d7cec905af8ea"
+    },
+    {
+      "path": "app/Http/Controller/OfferPortalController.php",
+      "sha256": "138b59708ca710a28cd337d78757f2bededb2f4b00c4169e7500faaf5db7a514"
+    },
+    {
+      "path": "app/Http/Controller/PublicOfferAssetController.php",
+      "sha256": "92ae5613f7616fb9817c30b513661ba683d922d1c80c98b91cbb535995b0b8be"
+    },
+    {
+      "path": "app/Services/PublicOfferAssetService.php",
+      "sha256": "1b7e65a5d461570a3a3b7fa65dea5c38b7c6757dd025d4eded55b48cc9a6600a"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "8 Dateien hochladen (keine Migration, keine .env-Änderung)",
+    "Danach Kundenlink von WEL26-01039 ohne Anmeldung (privates Fenster) öffnen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-kundenlink-token/",
+  "tests": [
+    "tests/tenant_offer_link_portal_mariadb_test.php",
+    "tests/tenant_offer_link_mail_mariadb_test.php (lokal nur mit gelockerter bekannter Referenzprüfung in mail_preparation_cases lauffähig)",
+    "Browserprüfung ohne Anmeldung im Produktionsmodus: _manual/nachweise/kundenlink-token-20261127/"
+  ],
+  "uploaded_check": "27.11.2026 08:30: alle 8 Dateien per Hashabgleich auf dem Server bestätigt; TenantOfferPublicLink.php wird durch kundenlink-button ersetzt"
+}

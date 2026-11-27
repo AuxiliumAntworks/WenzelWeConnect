@@ -15,7 +15,7 @@ if ($view['load_equipment_code']!=='' && !isset($equipmentOptions[$view['load_eq
     $equipmentOptions[$view['load_equipment_code']]=($view['load_equipment_label'] ?: $view['load_equipment_code']).' (gespeichert)';
 }
 $flag=static fn(string $key): bool => (string)($relation[$key] ?? '')==='1';
-$rowArgs=static fn(string $row,array $price): array => ['base'=>$base,'row'=>$row,'price'=>$price,'uid'=>$uid];
+$rowArgs=static fn(string $row,array $price): array => ['base'=>$base,'row'=>$row,'price'=>$price,'uid'=>$uid,'equipment'=>$equipmentOptions];
 $view_=new \App\Views\ViewRenderer();
 $editorAttributes=\App\Services\EditorVariableCatalogService::attributes('offer-text');
 $fromName=trim((string)($relation['from_terminal']['name'] ?? ''));
@@ -51,17 +51,18 @@ $summaryParts=array_values(array_filter([
     </div>
 
     <div class="w-intermodal-relation__route">
-    <?= $view_->render('intermodal/terminal-fields',['base'=>$base,'relation'=>$relation,'terminals'=>$terminals]) ?>
+    <?= $view_->render('intermodal/terminal-fields',['base'=>$base,'relation'=>$relation,'terminals'=>$terminals,'tableOptional'=>true]) ?>
     <input type="hidden" name="<?= e($base) ?>[vice_versa]" value="0">
     <label class="wc-check w-intermodal-relation__vice-versa"><input class="wc-check__control" type="checkbox" name="<?= e($base) ?>[vice_versa]" value="1"<?= $view['vice_versa']==='1'?' checked':'' ?>><span class="wc-check__text">vice versa<small>Preise gelten auch in Gegenrichtung</small></span></label>
     </div>
 
     <?php /* Feste Seite in der PDF-Tabelle je Relation (Nutzerentscheidung 26.11.2026); nur bei Ausgabe „Tabelle“ und Direkt sichtbar.
-       Als Fokusfläche hervorgehoben (Nutzerentscheidung 26.11.2026, dokumentierte Ausnahme in den Designregeln). */ ?>
+       Als Fokusfläche hervorgehoben (Nutzerentscheidung 26.11.2026, dokumentierte Ausnahme in den Designregeln).
+       „Beide“ (Nutzerentscheidung 27.11.2026): beide Adressblöcke bearbeitbar, Adressfelder je Preis ausgeblendet. */ ?>
     <div class="wc-field wc-focus-surface w-intermodal-relation__fixed-side" role="radiogroup" aria-labelledby="<?= e($uid) ?>-fixed-side-label" data-intermodal-table-only>
         <span class="uk-form-label wc-field__label" id="<?= e($uid) ?>-fixed-side-label">Feste Adresse in der Tabelle</span>
         <div class="wc-actions">
-            <?php foreach (RelationData::TABLE_FIXED_SIDES as $code=>$label): ?><label class="wc-radio"><input class="wc-radio__control" type="radio" name="<?= e($base) ?>[table_fixed_side]" value="<?= e($code) ?>"<?= RelationData::fixedSide($view)===$code?' checked':'' ?> data-intermodal-fixed-side-choice><span class="wc-radio__text"><?= e($label) ?><small><?= $code==='sender' ? 'Zeile vor der Tabelle, Spalte „Empfänger“' : 'Zeile unter der Tabelle, Spalte „Absender“' ?></small></span></label><?php endforeach; ?>
+            <?php foreach (RelationData::TABLE_FIXED_SIDES as $code=>$label): ?><label class="wc-radio"><input class="wc-radio__control" type="radio" name="<?= e($base) ?>[table_fixed_side]" value="<?= e($code) ?>"<?= RelationData::fixedSide($view)===$code?' checked':'' ?> data-intermodal-fixed-side-choice><span class="wc-radio__text"><?= e($label) ?><small><?= ['sender'=>'Zeile vor der Tabelle, Spalte „Empfänger“','recipient'=>'Zeile unter der Tabelle, Spalte „Absender“','both'=>'Zeilen vor der Tabelle, ohne Adressspalte'][$code] ?></small></span></label><?php endforeach; ?>
         </div>
     </div>
     <div class="uk-grid-small" uk-grid data-intermodal-direct-only>
@@ -71,8 +72,9 @@ $summaryParts=array_values(array_filter([
 
     <div class="wc-form-grid w-intermodal-relation__block w-intermodal-relation__load">
         <div class="wc-field wc-form-grid__wide w-intermodal-relation__equipment">
-            <label for="<?= e($uid) ?>-equipment">Lademittel <span class="wc-field__required" aria-hidden="true">*</span></label>
-            <select class="uk-select" id="<?= e($uid) ?>-equipment" name="<?= e($base) ?>[load_equipment_code]"<?= $view['legacy_trailer']==='' ? ' required' : '' ?><?= $equipmentHelp!=='' ? ' aria-describedby="'.e($uid).'-equipment-help"' : '' ?>>
+            <?php /* Bei Direkt nicht Pflicht, nur bei Neutral (Nutzerentscheidungen 27.11.2026); Stern und required schaltet intermodal-relations.js. */ ?>
+            <label for="<?= e($uid) ?>-equipment">Lademittel <span class="wc-field__required" aria-hidden="true" data-intermodal-equipment-required-mark>*</span></label>
+            <select class="uk-select" id="<?= e($uid) ?>-equipment" name="<?= e($base) ?>[load_equipment_code]"<?= $view['legacy_trailer']==='' ? ' required data-intermodal-equipment-required' : '' ?><?= $equipmentHelp!=='' ? ' aria-describedby="'.e($uid).'-equipment-help"' : '' ?>>
                 <option value="">Bitte auswählen</option>
                 <?php foreach ($equipmentOptions as $code=>$name): ?><option value="<?= e((string)$code) ?>"<?= selected($view['load_equipment_code'],(string)$code) ?>><?= e((string)$name) ?></option><?php endforeach; ?>
             </select>
@@ -120,7 +122,7 @@ $summaryParts=array_values(array_filter([
             $priceList=array_values($view['prices']); ?>
             <?php foreach ($priceList as $p=>$price): ?><?= $separatorAt($p) ?><?= $view_->render('intermodal/price-row',$rowArgs((string)$p,$price)) ?><?php endforeach; ?><?= $separatorAt(count($priceList)) ?>
         </div>
-        <template data-intermodal-price-template><?= $view_->render('intermodal/price-row',['base'=>$base,'row'=>'__ROW__','price'=>['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>'','recipient_name'=>'','recipient_zip'=>'','recipient_city'=>'','recipient_country'=>'','pallets_per_shipment'=>'','packages_per_shipment'=>'','planned_shipments'=>'','transit_time'=>''],'uid'=>$uid]) ?></template>
+        <template data-intermodal-price-template><?= $view_->render('intermodal/price-row',['base'=>$base,'row'=>'__ROW__','price'=>['weight'=>'','fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'na','price'=>'','recipient_name'=>'','recipient_zip'=>'','recipient_city'=>'','recipient_country'=>'','pallets_per_shipment'=>'','packages_per_shipment'=>'','planned_shipments'=>'','transit_time'=>'','load_equipment_code'=>'','load_quantity'=>''],'uid'=>$uid,'equipment'=>$equipmentOptions]) ?></template>
         <p class="w-small w-muted" data-intermodal-prices-empty<?= $view['prices'] ? ' hidden' : '' ?>>Noch kein Preis erfasst.</p>
         <template data-intermodal-separator-template><?= $view_->render('intermodal/price-separator',['base'=>$base,'row'=>'__ROW__']) ?></template>
         <div class="wc-actions"><button type="button" class="uk-button uk-button-default uk-button-small" data-intermodal-add-price><span uk-icon="plus"></span> Preis hinzufügen</button><button type="button" class="uk-button uk-button-default uk-button-small" data-intermodal-add-separator data-intermodal-table-only><span uk-icon="minus"></span> Zwischenzeile einfügen</button></div>

@@ -115,7 +115,9 @@ ok($r['price']==='1.000,00' && $r['trailer']==='Sattelauflieger kranbar','Bisher
 // Prüfungen beim Speichern.
 $with=static function(array $changes) use ($post): array { $copy=$post; $copy['spot_request_ftl_relations'][0]=array_replace($copy['spot_request_ftl_relations'][0],$changes); return $copy; };
 denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['load_equipment_code'=>'EUR_120X80'])),'nicht mehr verfügbar');
-denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['load_equipment_code'=>'','trailer'=>''])),'Bitte ein Lademittel');
+// Lademittel nur bei Neutral Pflicht (Nutzerentscheidung 27.11.2026).
+denies(fn()=>(new Block())->saveData($pdo,$saved,array_replace($with(['load_equipment_code'=>'','trailer'=>'']),['intermodal_variant'=>'neutral'])),'Bitte ein Lademittel');
+ok((new Block())->saveData($pdo,$saved,$with(['load_equipment_code'=>'','trailer'=>'']))['ftl_relations'][0]['load_equipment_code']==='','Direkt/Detail: ohne Lademittel speicherbar');
 denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['fixed_slot'=>'0','load_state'=>'na','price'=>'abc']]])),'gültigen Preis');
 denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['fixed_slot'=>'1','load_state'=>'loaded','price'=>'1'],['fixed_slot'=>'1','load_state'=>'loaded','price'=>'2']]])),'nur einmal');
 denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['fixed_slots'=>['mon'=>['export'=>'zwei','import'=>'']]])),'ganze Zahl');
@@ -164,7 +166,7 @@ ok(preg_match('~<td colspan="4"[^>]*><hr ~',$html)===1 && preg_match('~<td colsp
 $weightPost=$with(['prices'=>[['weight'=>' bis 24 t ','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.000,00'],['weight'=>'bis 28 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1.100,00'],['weight'=>'','fixed_slot'=>'1','load_state'=>'empty','price'=>'800']]]);
 $weightSaved=(new Block())->saveData($pdo,$saved,$weightPost);
 ok(array_column($weightSaved['ftl_relations'][0]['prices'],'weight')===['bis 24 t','bis 28 t',''],'Gewicht gespeichert, gleiche Variante mit verschiedenen Gewichten erlaubt');
-denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1'],['weight'=>'BIS 24 T','fixed_slot'=>'0','load_state'=>'loaded','price'=>'2']]])),'Gewicht, Fixplatz, Zustand, Lademitteltausch und Empfänger');
+denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded','price'=>'1'],['weight'=>'BIS 24 T','fixed_slot'=>'0','load_state'=>'loaded','price'=>'2']]])),'Gewicht, Fixplatz, Zustand, Lademitteltausch, Lademittel, Anzahl und Empfänger');
 ok(mb_strlen(Relation::fromPost(['prices'=>[['weight'=>str_repeat('ä',100),'price'=>'1']]])['prices'][0]['weight'])===Relation::MAX_WEIGHT,'Gewicht auf Höchstlänge begrenzt');
 ok(Relation::priceLabel(['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>'loaded'])==='bis 24 t · ohne Fixplatz · load' && Relation::priceLabel(['fixed_slot'=>'1','load_state'=>'na'])==='mit Fixplatz · k. A.','Bezeichnung mit Gewicht nur bei erfasstem Gewicht');
 $weightHtml=Renderer::pdfHtml($weightSaved);
@@ -237,7 +239,7 @@ $exPost=$with(['prices'=>[['weight'=>'bis 24 t','fixed_slot'=>'0','load_state'=>
 $exSaved=(new Block())->saveData($pdo,$saved,$exPost);
 $exRel=$exSaved['ftl_relations'][0];
 ok(array_column($exRel['prices'],'pallet_exchange')===['with','without','na'] && $exRel['pdf_pallet_exchange']==='1','Speichern: mit/ohne, ungültig = k. A., Schalter Standard ein');
-denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'1'],['fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'2']]])),'Lademitteltausch und Empfänger darf nur einmal');
+denies(fn()=>(new Block())->saveData($pdo,$saved,$with(['prices'=>[['fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'1'],['fixed_slot'=>'0','load_state'=>'na','pallet_exchange'=>'with','price'=>'2']]])),'Lademitteltausch, Lademittel, Anzahl und Empfänger darf nur einmal');
 $exHtml=Renderer::pdfHtml($exSaved);
 ok(str_contains($exHtml,'>Lademitteltausch</th>') && str_contains($exHtml,'>mit Lademitteltausch</td>') && str_contains($exHtml,'>ohne Lademitteltausch</td>') && str_contains($exHtml,'>k. A.</td>'),'PDF-Spalte Lademitteltausch mit Werten');
 ok(strpos($exHtml,'>Zustand</th>')===false || strpos($exHtml,'>Zustand</th>')<strpos($exHtml,'>Lademitteltausch</th>'),'Spalte nach Zustand');
@@ -358,4 +360,100 @@ ok(str_contains(Renderer::plain($tableSaved),'Relation 1 (Direkt)'),'Textfassung
 $tableForm=Renderer::formHtml($tableSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
 ok(str_contains($tableForm,'name="intermodal_pdf_layout" value="table" checked') && str_contains($tableForm,'data-intermodal-direct-visible') && preg_match('~\[prices\]\[0\]\[pallets_per_shipment\]" value="26"~',$tableForm)===1 && preg_match('~\[prices\]\[0\]\[recipient_name\]" value="Maes"~',$tableForm)===1 && str_contains($tableForm,'[prices][__ROW__][recipient_country]"') && str_contains($tableForm,'w-intermodal-price__recipient') && preg_match('~\[prices\]\[0\]\[packages_per_shipment\]" value="1\.104" data-intermodal-quantity~',$tableForm)===1 && str_contains($tableForm,'data-intermodal-money') && !str_contains($tableForm,'w-intermodal-relation__shipment'),'Formular: Auswahl, Empfänger und Mengen je Preiszeile, Vorlage');
 ok(str_contains(Renderer::formHtml($empty,[],[],[],[],'',$terminals,5,$equipment,$catalog),'name="intermodal_pdf_layout" value="detail" checked'),'Neuer Baustein: Detail vorbelegt');
+// Feste Adresse „Beide“ (Nutzerentscheidungen 27.11.2026): Absender, darunter Empfänger, beide vor der Tabelle, keine Adressspalte.
+$bothSide=$tableSaved;$bothSide['ftl_relations'][0]['table_fixed_side']='both';$bothHtml=Renderer::pdfHtml($bothSide);
+ok(str_contains($bothHtml,'>Absender</span><br>Werk Linz, Werkstraße 1, 4020 Linz') && str_contains($bothHtml,'>Empfänger</span><br>Lager Köln, Rheinweg 3, 50667 Köln')
+    && strpos($bothHtml,'>Absender</span>')<strpos($bothHtml,'>Empfänger</span>') && strpos($bothHtml,'>Empfänger</span>')<strpos($bothHtml,'<table')
+    && str_contains($bothHtml,'<div style="margin:2px 0 4mm 0;') && str_contains($bothHtml,'<div style="margin:0 0 10mm 0;') && !str_contains($bothHtml,'margin:5mm 0 0 0'),'Beide: Absender, darunter Empfänger, beide vor der Tabelle');
+$bothNoSender=$bothSide;$bothNoSender['ftl_relations'][0]['sender_stops']=[];$bnsHtml=Renderer::pdfHtml($bothNoSender);
+ok(!str_contains($bnsHtml,'>Absender</span>') && str_contains($bnsHtml,'<div style="margin:2px 0 10mm 0;') && strpos($bnsHtml,'>Empfänger</span>')<strpos($bnsHtml,'<table'),'Beide ohne Abholadresse: Empfänger vor der Tabelle mit 10 mm');
+ok(!str_contains($bothHtml,'>Empfänger</th>') && !str_contains($bothHtml,'>Absender</th>') && !str_contains($bothHtml,'>Land</th>') && !str_contains($bothHtml,'Ort</th>') && !str_contains($bothHtml,'>Maes</td>') && str_contains($bothHtml,'>Preis je LE</th>'),'Beide: keine Adressspalten, Preise bleiben');
+ok(Relation::fixedSide(['table_fixed_side'=>'both'])==='both' && Relation::fixedSide(['table_fixed_side'=>'x'])==='sender' && Relation::fixedStopSides('both')===['sender','recipient'] && Relation::fixedStopSides('recipient')===['recipient'],'Beide: Lesen und Seiten');
+$bothPost=$rp;$bothPost['table_fixed_side']='both';
+$bothSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$bothPost]]);
+ok($bothSaved['ftl_relations'][0]['table_fixed_side']==='both' && $bothSaved['ftl_relations'][0]['prices'][0]['recipient_name']==='Maes','Beide gespeichert, Adresswerte je Preis bleiben erhalten');
+$bothForm=Renderer::formHtml($bothSide,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(str_contains($bothForm,'data-intermodal-fixed-side="both"') && str_contains($bothForm,'[table_fixed_side]" value="both" checked') && str_contains($bothForm,'Zeilen vor der Tabelle, ohne Adressspalte') && substr_count($bothForm,'data-intermodal-price-address')>=8,'Formular: Option Beide und markierte Adressfelder je Preis');
+// Lademittel bei Ausgabe „Tabelle“ (Direkt) nicht Pflicht, bei Detail und Neutral weiter Pflicht (Nutzerentscheidung 27.11.2026).
+$noEquipment=$rp;$noEquipment['load_equipment_code']='';$noEquipment['trailer']='';
+$noEqSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$noEquipment]]);
+ok($noEqSaved['ftl_relations'][0]['load_equipment_code']==='' && $noEqSaved['ftl_relations'][0]['load_equipment_label']==='','Tabelle: ohne Lademittel speicherbar');
+$noEqHtml=Renderer::pdfHtml($noEqSaved);
+ok(!str_contains($noEqHtml,'>Fahrzeug</th>') && !str_contains($noEqHtml,'Sattelauflieger') && str_contains($noEqHtml,'>Preis je LE</th>'),'Tabelle ohne Lademittel: Spalte Fahrzeug entfällt');
+ok((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'detail','spot_request_ftl_relations'=>[$noEquipment]])['ftl_relations'][0]['load_equipment_label']==='','Direkt/Detail: Lademittel nicht Pflicht');
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'neutral','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$noEquipment]]),'Bitte ein Lademittel');
+ok(str_contains($tableForm,'data-intermodal-equipment-required-mark') && str_contains($tableForm,' required data-intermodal-equipment-required'),'Formular: Pflichtkennzeichen schaltbar');
+// Lademittel je Preiszeile (Nutzerentscheidung 27.11.2026): leer = Relation, Spalte „Fahrzeug“ je Zeile, zählt zur Eindeutigkeit.
+$pePost=$rp;$pk=array_keys($pePost['prices']);$pePost['prices'][$pk[0]]['load_equipment_code']='im_c45';
+$peSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$pePost]]);
+$pePrices=$peSaved['ftl_relations'][0]['prices'];
+ok($pePrices[0]['load_equipment_code']==='IM_C45' && $pePrices[0]['load_equipment_label']==="Container 45'" && $pePrices[1]['load_equipment_code']==='' && $pePrices[1]['load_equipment_label']==='','Lademittel je Preiszeile mit Bezeichnung gespeichert, leer bleibt leer');
+$peHtml=Renderer::pdfHtml($peSaved);
+ok(str_contains($peHtml,'>Fahrzeug</th>') && str_contains($peHtml,">Container 45&#039;</td>") && str_contains($peHtml,'>Sattelauflieger kranbar</td>'),'Tabelle: Fahrzeug je Zeile, leer = Relation');
+$peNoRel=$pePost;$peNoRel['load_equipment_code']='';$peNoRel['trailer']='';
+$peNoRelHtml=Renderer::pdfHtml((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$peNoRel]]));
+ok(str_contains($peNoRelHtml,'>Fahrzeug</th>') && str_contains($peNoRelHtml,">Container 45&#039;</td>") && !str_contains($peNoRelHtml,'Sattelauflieger'),'Ohne Relationslademittel: nur Zeile mit eigenem Lademittel');
+$peDetail=$peSaved;$peDetail['pdf_layout']='detail';
+ok(!str_contains(Renderer::pdfHtml($peDetail),"Container 45'"),'Detail-PDF unverändert (Lademittel der Relation)');
+$dupPrice=['weight'=>'','fixed_slot'=>'0','load_state'=>'na','price'=>'100'];
+$dupPost=$rp;$dupPost['prices']=[$dupPrice+['load_equipment_code'=>'IM_SATTEL'],$dupPrice+['load_equipment_code'=>'IM_C45']];
+ok(count((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$dupPost]])['ftl_relations'][0]['prices'])===2,'Gleiche Eigenschaften, verschiedenes Lademittel erlaubt');
+$dupPost['prices'][1]['load_equipment_code']='IM_SATTEL';
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$dupPost]]),'Lademittel, Anzahl und Empfänger darf nur einmal');
+$badPost=$rp;$badPost['prices'][$pk[0]]['load_equipment_code']='EUR_120X80';
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$badPost]]),'Lademittel einer Preiszeile ist nicht mehr verfügbar');
+$oldEq=$peSaved;$oldEq['ftl_relations'][0]['prices'][0]['load_equipment_code']='IM_ALT';$oldEq['ftl_relations'][0]['prices'][0]['load_equipment_label']='Altes Lademittel';
+$oldPost=$rp;$oldPost['prices'][$pk[0]]['load_equipment_code']='IM_ALT';
+ok((new Block())->saveData($pdo,$oldEq,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$oldPost]])['ftl_relations'][0]['prices'][0]['load_equipment_label']==='Altes Lademittel','Deaktiviertes, gespeichertes Lademittel der Preiszeile bleibt speicherbar');
+$peForm=Renderer::formHtml($oldEq,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(preg_match('~\[prices\]\[0\]\[load_equipment_code\]">\s*<option value="">wie Relation</option>~u',$peForm)===1 && str_contains($peForm,'<option value="IM_ALT" selected>Altes Lademittel (gespeichert)</option>') && str_contains($peForm,'[prices][__ROW__][load_equipment_code]"'),'Formular: Lademittel je Preiszeile, gespeicherter Wert, Vorlage');
+// Start-/Zielterminal bei Ausgabe „Tabelle“ nicht Pflicht, bei Detail/Neutral weiter Pflicht (Nutzerentscheidung 27.11.2026).
+$noTerm=$rp;$noTerm['from_terminal_id']='';$noTerm['to_terminal_id']='';
+$noTermSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$noTerm]]);
+ok($noTermSaved['ftl_relations'][0]['from_terminal_id']==='' && $noTermSaved['ftl_relations'][0]['from_terminal']===[] && $noTermSaved['ftl_relations'][0]['to_terminal']===[],'Tabelle: ohne Terminals speicherbar');
+$oneTerm=$rp;$oneTerm['to_terminal_id']='';
+$oneSaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$oneTerm]]);
+ok(($oneSaved['ftl_relations'][0]['from_terminal']['name'] ?? '')==='Terminal Wels' && $oneSaved['ftl_relations'][0]['to_terminal']===[],'Tabelle: einzelnes Terminal speicherbar');
+$sameTerm=$rp;$sameTerm['to_terminal_id']=$sameTerm['from_terminal_id'];
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$sameTerm]]),'zwei unterschiedliche');
+$noTermDetail=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'detail','spot_request_ftl_relations'=>[$noTerm]]);
+ok($noTermDetail['ftl_relations'][0]['from_terminal']===[],'Direkt/Detail: Terminals nicht Pflicht');
+ok(str_contains(Renderer::plain($noTermDetail),'Relation 1 (Direkt)') && !str_contains(Renderer::plain($noTermDetail),'—') && str_contains(Renderer::plain($tableSaved),'Relation 1 (Direkt): Terminal'),'Textfassung ohne Terminals nur „Relation 1 (Direkt)“');
+denies(fn()=>(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'neutral','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$noTerm]]),'zwei unterschiedliche');
+ok(str_contains(Renderer::pdfHtml($noTermSaved),'>Preis je LE</th>'),'Tabelle ohne Terminals druckbar');
+$surNo=App\Services\IntermodalServiceSurcharge::lines(['relation_calculation'=>'per_relation','price_mode'=>'absolute','price_value'=>'10'],$noTermSaved['ftl_relations']);
+$surOne=App\Services\IntermodalServiceSurcharge::lines(['relation_calculation'=>'per_relation','price_mode'=>'absolute','price_value'=>'10'],$oneSaved['ftl_relations']);
+ok(str_starts_with($surNo[0]['label'],'Relation 01 · ') && !str_contains($surNo[0]['label'],'—') && str_starts_with($surOne[0]['label'],'Relation 01: Terminal Wels'),'Zuschläge: ohne Terminals nur „Relation 01“, mit einem Terminal Route wie bisher');
+$termForm=Renderer::formHtml($tableSaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(substr_count($termForm,'<span data-intermodal-table-optional-mark>*</span>')>=2 && str_contains($termForm,'_terminal_id]" required data-intermodal-table-optional>'),'Formular: Terminal-Pflicht schaltbar');
+ok(!str_contains((new App\Views\ViewRenderer())->render('intermodal/terminal-fields',['base'=>'x','relation'=>[],'terminals'=>$terminals]),'data-intermodal-table-optional'),'Andere Verwender der Terminalfelder unverändert');
+// Detail-PDF: „Ladeeinheit“ je Preiszeile bei Direkt, leer = Relation; Neutral nur Relation (Nutzerentscheidung 27.11.2026).
+$peDetailHtml=Renderer::pdfHtml($peDetail);
+ok(str_contains($peDetailHtml,'>Ladeeinheit</th>') && str_contains($peDetailHtml,'>Container 45&#039;</td>') && str_contains($peDetailHtml,'3 × Sattelauflieger kranbar</td>'),'Detail: Ladeeinheit je Zeile (ohne eigene Anzahl nur Lademittel, leer = Relation mit Anzahl)');
+$peNeutral=$peDetail;$peNeutral['variant']='neutral';
+ok(!str_contains(Renderer::pdfHtml($peNeutral),'Container 45'),'Neutral: Lademittel der Preiszeile ignoriert');
+$peDetailNoRel=$peDetail;$peDetailNoRel['ftl_relations'][0]['load_equipment_code']='';$peDetailNoRel['ftl_relations'][0]['load_equipment_label']='';$peDetailNoRel['ftl_relations'][0]['trailer']='';$peDetailNoRel['ftl_relations'][0]['quantity']='';
+$pdnHtml=Renderer::pdfHtml($peDetailNoRel);
+ok(str_contains($pdnHtml,'>Ladeeinheit</th>') && str_contains($pdnHtml,'>Container 45&#039;</td>'),'Detail ohne Relationslademittel: Spalte aus Preiszeile');
+ok(str_contains(Renderer::plain($peDetail),"Container 45' · ") && !str_contains(Renderer::plain($peDetail),"3 × Container"),'Textfassung: Ladeeinheit je Preiszeile');
+$priceForm=Renderer::formHtml($peDetail,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(str_contains($priceForm,'w-intermodal-price__equipment" data-intermodal-direct-visible>'),'Formular: Preis-Lademittel bei allen Direktangeboten');
+// Anzahl je Preiszeile vor dem Lademittel; ohne Lademittel leer statt „Anzahl N“ (Nutzerentscheidungen 27.11.2026).
+$qtyPost=$pePost;$qtyPost['prices'][$pk[0]]['load_quantity']=' 2 ';
+$qtySaved=(new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','intermodal_pdf_layout'=>'table','spot_request_ftl_relations'=>[$qtyPost]]);
+ok($qtySaved['ftl_relations'][0]['prices'][0]['load_quantity']==='2' && $qtySaved['ftl_relations'][0]['prices'][1]['load_quantity']==='','Anzahl je Preiszeile gespeichert');
+$qtyTable=Renderer::pdfHtml($qtySaved);
+ok(str_contains($qtyTable,">2 × Container 45&#039;</td>") && str_contains($qtyTable,'>Sattelauflieger kranbar</td>'),'Tabelle: Anzahl vor Lademittel, ohne Anzahl nur Lademittel');
+$qtyDetail=$qtySaved;$qtyDetail['pdf_layout']='detail';$qtyDetailHtml=Renderer::pdfHtml($qtyDetail);
+ok(str_contains($qtyDetailHtml,">2 × Container 45&#039;</td>") && str_contains($qtyDetailHtml,'3 × Sattelauflieger kranbar</td>'),'Detail: Anzahl der Preiszeile, leere Zeile = Relation');
+$qtyRelOnly=$qtySaved;$qtyRelOnly['pdf_layout']='detail';$qtyRelOnly['ftl_relations'][0]['prices'][0]['load_equipment_code']='';$qtyRelOnly['ftl_relations'][0]['prices'][0]['load_equipment_label']='';
+ok(str_contains(Renderer::pdfHtml($qtyRelOnly),'>2 × Sattelauflieger kranbar</td>'),'Detail: eigene Anzahl mit Lademittel der Relation');
+$noEqDetail=$qtySaved;$noEqDetail['pdf_layout']='detail';$noEqDetail['ftl_relations'][0]['load_equipment_code']='';$noEqDetail['ftl_relations'][0]['load_equipment_label']='';$noEqDetail['ftl_relations'][0]['trailer']='';
+foreach ($noEqDetail['ftl_relations'][0]['prices'] as &$np) { $np['load_equipment_code']='';$np['load_equipment_label']=''; } unset($np);
+$noEqHtmlD=Renderer::pdfHtml($noEqDetail);
+ok(!str_contains($noEqHtmlD,'Anzahl ') && !str_contains($noEqHtmlD,'>Ladeeinheit</th>'),'Ohne Lademittel: kein „Anzahl N“, Spalte Ladeeinheit entfällt');
+$dupQty=$rp;$dupQty['prices']=[$dupPrice+['load_equipment_code'=>'IM_SATTEL','load_quantity'=>'1'],$dupPrice+['load_equipment_code'=>'IM_SATTEL','load_quantity'=>'2']];
+ok(count((new Block())->saveData($pdo,$empty,['intermodal_ftl_quick_present'=>'1','intermodal_variant'=>'direct','spot_request_ftl_relations'=>[$dupQty]])['ftl_relations'][0]['prices'])===2,'Gleiche Eigenschaften, verschiedene Anzahl erlaubt');
+$qtyForm=Renderer::formHtml($qtySaved,[],[],[],[],'',$terminals,5,$equipment,$catalog);
+ok(preg_match('~w-intermodal-price__load-quantity" data-intermodal-direct-visible><label[^>]*>Anzahl</label><input[^>]*name="spot_request_ftl_relations\[0\]\[prices\]\[0\]\[load_quantity\]" value="2"~u',$qtyForm)===1 && str_contains($qtyForm,'[prices][__ROW__][load_quantity]"'),'Formular: Anzahl je Preiszeile');
 echo "intermodal relation extension tests passed\n";

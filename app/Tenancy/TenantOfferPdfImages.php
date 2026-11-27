@@ -40,12 +40,15 @@ final class TenantOfferPdfImages
     {
         $directory=$kind==='customer-logo'?'storage/customers/logos':'storage/contacts/'.$kind;
         $extensions=$kind==='signature'?'svg':'png|jpe?g|webp|svg';
-        if(!preg_match('~\A'.$directory.'/'.$kind.'-[0-9]{14}-[a-f0-9]{32}\.('.$extensions.')\z~D',$path,$match))throw new DomainException('Bildpfad entspricht keiner zulässigen gespeicherten Bilddatei.');
+        // 27.11.2026 (Wenzel-Umschaltung): Bestandsdateien bis Mitte 2026 tragen 10 statt 32 Hex-Zeichen (random_bytes(5));
+        // Verzeichnis, Präfix, Zeitstempel und Endung bleiben fest vorgegeben.
+        if(!preg_match('~\A'.$directory.'/'.$kind.'-[0-9]{14}-(?:[a-f0-9]{32}|[a-f0-9]{10})\.('.$extensions.')\z~D',$path,$match))throw new DomainException('Bildpfad entspricht keiner zulässigen gespeicherten Bilddatei.');
         $raw=(new TenantOfferAssetFile($this->projectRoot))->read($path,5*1024*1024);
         $extension=$match[1];$bytes=$raw;
         if($extension==='svg'){
             try{$bytes=SvgSanitizer::sanitize($raw);}catch(\RuntimeException $error){throw new DomainException('SVG-Bild ist ungültig.',0,$error);}
-            if(preg_match('~(?:href|src)\s*=\s*["\'](?!#)|url\s*\(|@import~i',$bytes))throw new DomainException('PDF-Bilder dürfen keine externen Ressourcen referenzieren.');
+            // Interne Fragmentverweise wie clip-path="url(#id)" laden nichts nach und bleiben zulässig.
+            if(preg_match('~(?:href|src)\s*=\s*["\'](?!#)|url\s*\((?!\s*["\']?#)|@import~i',$bytes))throw new DomainException('PDF-Bilder dürfen keine externen Ressourcen referenzieren.');
             $mime='image/svg+xml';
         }else{
             $mime=match($extension){'png'=>'image/png','webp'=>'image/webp',default=>'image/jpeg'};

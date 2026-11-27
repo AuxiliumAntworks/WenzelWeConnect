@@ -54,6 +54,15 @@
 .w-intermodal-prices:empty { display: none; }
 .w-intermodal-price { padding: var(--wc-gap-block); border-top: 1px solid #edf0f3; background: var(--wc-color-surface); }
 .w-intermodal-prices > .w-intermodal-price:first-child { border-top: 0; }
+/* Zeilennummer (Nutzerauftrag 27.11.2026): mobil eigene Zeile „Preis N“, ab 800 px schmale Spalte links über die ganze Höhe. */
+.w-intermodal-price__number { margin-bottom: var(--wc-space-2); color: var(--wc-color-text-muted); font-weight: 700; font-size: var(--wc-font-size-sm); }
+@media (min-width: 50rem) {
+  .w-intermodal-price { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--wc-space-2); }
+  .w-intermodal-price__number { margin: 0; padding-top: 2.1em; font-size: var(--wc-font-size-md); }
+  .w-intermodal-price__number-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* Abwechselnd weiß/grau, Zählung je Abschnitt zwischen Zwischenzeilen (Nutzerauftrag 27.11.2026); Hover/Fokus bleibt hellblau. */
+.w-intermodal-price.w-intermodal-price--alt { background: var(--wc-color-surface-muted); }
 .w-intermodal-price:hover,
 .w-intermodal-price:focus-within { background: var(--wc-color-record-highlight); }
 .w-intermodal-price__action { align-content: end; }
@@ -74,6 +83,11 @@
   .wc-form-grid > .w-intermodal-price__transit { grid-column: span 3; }
   .wc-form-grid > .w-intermodal-price__action { grid-column: 1 / span 3; }
   .wc-form-grid > .w-intermodal-price__recipient { grid-column: span 4; }
+  /* Zeile 3: Lademittel | Anzahl | Paletten | Packungen | Geplante Sendungen | Laufzeit (Nutzerentscheidungen 27.11.2026). */
+  .wc-form-grid > .w-intermodal-price__equipment { grid-column: span 3; }
+  .wc-form-grid > .w-intermodal-price__load-quantity { grid-column: span 1; }
+  .wc-form-grid > .w-intermodal-price__quantity,
+  .wc-form-grid > .w-intermodal-price__transit { grid-column: span 2; }
 }
 /* Abstand der Aktionen unter der Preisliste unabhängig von den dazwischenliegenden Vorlagen. */
 [data-intermodal-prices] > .wc-actions { margin-top: var(--wc-gap-field); }
@@ -89,6 +103,8 @@
 /* Köpfe „Preise“ und „Enthaltene Leistungen“ wie die Fokusfläche bis an den Rand der Relation, ohne Rundung, mit dicker
    Linie links (Nutzerauftrag 26.11.2026). */
 .w-intermodal-relation .w-intermodal-relation__docked-heading { margin-inline: calc(-1 * var(--wc-space-4)); padding-inline: var(--wc-space-4); border-radius: 0; border-inline-start: 4px solid var(--wc-color-record-accent); }
+/* Köpfe „Preise“ und „Enthaltene Leistungen“ hellblau wie die Fokusfläche (Nutzerauftrag 27.11.2026, alle Mandanten). */
+.w-intermodal-relation .w-intermodal-relation__docked-heading { background: var(--wc-color-record-highlight); }
 /* Zugehörige Liste ebenfalls bündig, ohne Rundung und Seitenrahmen (Nutzerentscheidung 26.11.2026). */
 .w-intermodal-relation .w-intermodal-relation__docked-heading + .wc-table-wrap { margin-inline: calc(-1 * var(--wc-space-4)); border-radius: 0; border-inline-width: 0; }
 /* Links und rechts an den Rand der Relation angedockt, ohne Rundung; Abstand oben/unten (Nutzerauftrag 26.11.2026).
@@ -98,6 +114,11 @@
 [data-intermodal-counterpart="sender"] { display: none; }
 [data-intermodal-fixed-side="recipient"] [data-intermodal-counterpart="sender"] { display: inline; }
 [data-intermodal-fixed-side="recipient"] [data-intermodal-counterpart="recipient"] { display: none; }
+/* Feste Adresse „Beide“: keine Adressfelder je Preis; ausgeblendete Werte werden weiter gesendet (Nutzerentscheidung 27.11.2026). */
+[data-intermodal-fixed-side="both"] [data-intermodal-price-address] { display: none !important; }
+/* Lademittel und Terminals bei Direkt nicht Pflicht: Pflichtstern ausblenden, nur Neutral mit Stern (Nutzerentscheidungen 27.11.2026). */
+[data-intermodal-form]:not([data-intermodal-variant="neutral"]) [data-intermodal-equipment-required-mark],
+[data-intermodal-form]:not([data-intermodal-variant="neutral"]) [data-intermodal-table-optional-mark] { display: none; }
 /* Abgewählte Adresskarte hellgrau, nicht bearbeitbar (inert über JavaScript); Werte bleiben erhalten (Nutzerauftrag 26.11.2026). */
 .w-intermodal-side-inactive { opacity: .45; filter: grayscale(1); cursor: not-allowed; user-select: none; }
 .w-intermodal-side-inactive * { pointer-events: none; }

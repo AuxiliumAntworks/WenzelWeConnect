@@ -1,3 +1,23 @@
+## 27.11.2026 – Wenzel umgeschaltet (Kunden, Leads, Umsätze, Angebote)
+
+Lesend geprüft am 27.11.2026 (prod-read):
+- **Freigaben:**
+  - Wenzel (1): Kunden, Leads, Umsätze, Angebote, Ausschreibungen. Kunden, Leads und Umsätze seit 26.11. 17:19–17:20, Angebote seit 27.11. 06:29.
+  - GlobalMind (2) und WeCombi (3): Kunden, Leads, Angebote, Ausschreibungen.
+  - Umsätze sind nur für Wenzel freigeschaltet.
+- **Wenzel-Rechte:** Migration 562 ausgeführt. Kein Rechteverlust gegenüber den globalen Rollen, außer bewusst `customers.delete` (W1); Benutzer 19 ist Administrator (W2).
+- **Nummernkreis:** bei der Angebotsfreigabe angeglichen (Protokoll 24): Angebote 1038, KV 5 (W9).
+- **Portal-Links:** Migration 564 ausgeführt, 1.060 aktive Wenzel-Links gebunden (W10). Neue Wenzel-Angebote nutzen befristete Kundenlinks (W11).
+- **Newsletter-Mandantenmodus:** aktiv (Migration 561); Wenzel alle Versandarten, GM/WeCombi Firmenvorstellung.
+- **Kundenansichten (B-II-b, E1–E4):** Teilpakete 1–6, Lead-Kartenzuordnung und Kundenspiegel in beide Richtungen sind umgesetzt.
+- **Nach der Angebotsfreischaltung behobene Live-Befunde:**
+  - PDF lehnte Bildnamen im Altformat ab.
+  - Innendienst wurde beim Neuanlegen nicht vorbelegt.
+  - PDF brach bei Tabellenzeilen mit überzähligen Zellen ab.
+  - Alle drei Korrekturen sind hochgeladen (Hash gleich).
+- **Erledigt 27.11.2026:** Die systematische Suche nach zu strengen Datenprüfungen in der gesamten PDF-Vorbereitungskette ist abgeschlossen; sie fand sechs Altdatenfälle plus die Kindverweise in `TenantOfferCalculationAccess`. Korrigiert und hochgeladen sind außerdem die Destinations-Symbole und das Duplizieren alter Kopien (`_manual/pdf-altdaten-toleranz.md`). Live bestätigt sind 1021, 794 und 605. Noch offen: Live-Abnahme der übrigen Fälle und die Prüfung der Bilddateien (OP-015).
+- Dokumente: `mandantenfaehigkeit/wenzel-umschaltung-vorbereitung-2026-11-26.md`, `../_manual/wenzel-umschaltung-kunden.md`, `../_manual/wenzel-umschaltung-angebote.md`, `../_manual/newsletter-mandantenmodus.md`.
+
 ## 26.11.2026 – Schritt 3: Kunden-Detailseite zuerst (Nutzerentscheidung)
 
 Lesend geprüft am 26.11.2026:
@@ -167,7 +187,7 @@ Aktuelle lesende Produktivprüfung: Global Mind ohne operative/Arbeitsbereichsfr
 
 ## Offene Punkte – laufende Arbeitsliste
 
-Stand: 02.11.2026 (OP-011 bis OP-014 ergänzt; Bestandszeilen OP-001 bis OP-010 inhaltlich unverändert, ihr aktueller Produktivstand nicht neu geprüft; Gesamtübersicht im Abschnitt „02.11.2026 – Projektstatus-Fortschreibung“). Hinweis: Die ID OP-002 ist historisch doppelt vergeben (Ausschreibungen/Angebote); zur Vermeidung gebrochener Verweise nicht umnummeriert. Hier werden aktuell bestätigte offene bzw. bewusst zurückgestellte Aufgaben gesammelt. Historische Zwischenstände weiter unten sind keine zusätzliche aktuelle Aufgabenliste. Erledigung erst mit dokumentiertem Nachweis; eine Terminangabe allein schließt keinen Punkt ab.
+Stand: 27.11.2026 (OP-015 bis OP-019 ergänzt). Vorher 02.11.2026 (OP-011 bis OP-014 ergänzt; Bestandszeilen OP-001 bis OP-010 inhaltlich unverändert, ihr aktueller Produktivstand nicht neu geprüft; Gesamtübersicht im Abschnitt „02.11.2026 – Projektstatus-Fortschreibung“). Hinweis: Die ID OP-002 ist historisch doppelt vergeben (Ausschreibungen/Angebote); zur Vermeidung gebrochener Verweise nicht umnummeriert. Hier werden aktuell bestätigte offene bzw. bewusst zurückgestellte Aufgaben gesammelt. Historische Zwischenstände weiter unten sind keine zusätzliche aktuelle Aufgabenliste. Erledigung erst mit dokumentiertem Nachweis; eine Terminangabe allein schließt keinen Punkt ab.
 
 | ID | Bereich / Aufgabe | Status | Wiederaufnahme / Abschlusskriterium |
 | --- | --- | --- | --- |
@@ -186,6 +206,11 @@ Stand: 02.11.2026 (OP-011 bis OP-014 ergänzt; Bestandszeilen OP-001 bis OP-010 
 | OP-012 | Angebote: vollständige Angebots-Dokumentseite | Quellen, gemeinsame Lesemomentaufnahme und Originalmail-Zuordnung serverseitig bestätigt; Mailauswahl im Zielsystem lesend abgenommen. Seitenaufbereitung nicht an Route angeschlossen; Mandantenweg aus. **Konkreter Blocker:** ausgelieferter `AddressMapController` lädt Karten/PDF-Exporte noch über nicht mandantengebundene Aufrufe. | Kartenwerkzeug mit aktuellen Kunden-/Kartenrechten absichern ohne Funktionsverlust; danach Seite anschließen, Bestandsvergleich Desktop/Mobil, produktive Importabnahme eines autorisierten Falls. Details: `_manual/angebotsdokumente-lesemodell.md`, `_manual/angebots-originalmail-mandanten.md`. |
 | OP-013 | Angebote: Schriftliche Angebotsannahme (Unterschriftenblock) in Wenzel- und Mandanten-PDF | **02.11.2026:** Grundpaket/Migration 475 laut Paketdokument auf dem Server; Kontaktpaket (Migration 476), Katalogtyp-Nachkorrektur (3 Dateien) und Firmenname statt „Mandant“ (8 Dateien) lokal geprüft und bereitgestellt, Manifest-Hashes am 02.11. lokal bestätigt. Nicht hochgeladen/abgenommen. | Serverabgleich der 8 Dateien vor Upload; Upload beider offener Manifeste; produktiven Status 475/476 lesend prüfen; Einfügen und PDF (Jahres-/Tagespreisofferte) im Zielsystem abnehmen. Details: `_manual/angebotsannahme-unterschriftenblock.md`, `_manual/angebotsannahme-mandantenname.md`. |
 | OP-014 | Betrieb: ungeklärte produktive Konfigurations-/Dateiänderungen | **22.10.2026:** `OFFER_SERVICE_GROUPS` fehlte und `APP_ENV=local` war produktiv gesetzt; beides nach Freigabe korrigiert und lokal abgeglichen. Online-Dateiänderungen während der Inventur beobachtet. Verursacher jeweils ungeklärt. | Herkunft anhand autorisierter Plesk-/Admin-Protokolle belegen; bis dahin keine Ursache behaupten. Details: `_manual/angebot-777-grundbausteine.md`, `_manual/wenzel-produktionsmodus-bestellmail.md`, `_manual/dateiabgleich-2026-10-22.md`. |
+| OP-015 | Angebote Wenzel: Live-Abnahme der Umschaltung (W8) | **27.11.2026:** freigeschaltet. 5 Live-Befunde behoben (Bildpfade, Vorbelegung, Tabellenzellen, Destinations-Symbole, Kindverweise). Vorabsuche abgeschlossen, 6 Altdatenfälle korrigiert; alles hochgeladen (Hash geprüft). Live bestätigt: 1021, 794, 605. Offen: Live-Prüfung von 1, 112, 132, 227, 1082 und einem Angebot aus 48–116, Duplizieren einer Altkopie, Inhaltsprüfung der Bilddateien (braucht Nutzerfreigabe für eine serverseitige Prüfung). | Abgeschlossen, wenn die genannten Fälle live geprüft sind, die Testangebote (1054, 1092, 1083, 701, 599, 119, 566) im Mandantenweg gleich zum bisherigen PDF sind und keine weiteren Meldungen vorliegen. |
+| OP-016 | Betrieb: 7 nicht mehr verwendete Dateien auf dem Server löschen | **27.11.2026:** Liste in `_manual/server-aufraeumen-20261127.md`, Serverfassungen gesichert. | Hashprüfung zeigt alle 7 als „nicht vorhanden“. |
+| OP-017 | Wenzel: Design-/PDF-Werte noch aus `offer_settings` (Wenzel-Zweig `TenantOfferPdfSettings`, Transportauftrag, Anfrageformular, Designsystem) | **27.11.2026:** PDF-Teil hochgeladen (Hash geprüft 27.11.2026, `_manual/wenzel-pdf-einstellungen-design-upload.json`): Der Wenzel-Zweig von `TenantOfferPdfSettings` liest die 18 Werte inkl. Rändern aus dem Mandantendesign (Nutzerentscheidung). Live gleiche Werte, PDF unverändert. **Transportauftrag/Anfrageformular:** Beide haben noch keinen Mandantenkontext und lesen Farben, Schrift, Logohöhen aus `design_settings` und das Logo aus `branding_assets`. Live-Vergleich 27.11.2026: alle Werte gleich dem Wenzel-Mandantendesign, Logo inhaltlich identisch (nur bereinigte SVG-Fassung). Nutzerentscheidung 27.11.2026: keine Zwischenlösung, Umstellung mit EF-1/EF-3 (Formular je Mandant, `_docs/mandantenfaehigkeit/paket-externes-formular-konzept-2026-11-09.md`). **Designsystem:** bei aktiven Design-Parametern leitet `/system/settings/design-system` bereits auf die Mandantenseite um; kein offener Punkt. | Wenzel liest aus seinem Mandantendesign; PDF-Vergleich vorher/nachher gleich. |
+| OP-018 | Newsletter: Wenzel-Einstellungen in den Mandantenspeicher (GM-3b-1, Newsletter-Teil) | Zurückgestellt (Nutzerentscheidung 26.11.2026). Wenzel liest im Bestandszweig weiter `offer_settings`. | Übernahme per Migration, Ausgabe vorher/nachher gleich. |
+| OP-019 | Inhalt: SVS-Baustein in 3 Wenzel-Angeboten (u. a. 1093) – dritter Satz in Zelle ohne Überschrift | Hinweis an Nutzer 27.11.2026; erscheint schon im bisherigen PDF nicht. | Text im Baustein in eine Spalte verschoben oder bewusst belassen. |
 
 Angebote OP-002/OP-004 – Ergänzung 01.10.2026: Historische Freigabedaten und Protokolle mit getrenntem `approval.view`-Recht isoliert geprüft; Bestandsansicht und äußerer HTTP-Lesezugang bleiben anzubinden. Nutzerentscheidung inzwischen bestätigt: globale Sysadmin-Sofortentscheidung ohne Prüferzuordnung; isolierte Entscheidungs-/PDF-/Archiv-/Benachrichtigungstests bestanden. Nachweis: `mandantenfaehigkeit/angebotsfreigabe-sysadmin-2026-10-01.md`. Keine Aktivierung oder Produktivänderung. Nachweis: `mandantenfaehigkeit/angebotsfreigabe-lesezugriff-2026-10-01.md`.
 

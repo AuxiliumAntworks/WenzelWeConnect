@@ -62,19 +62,23 @@ final class TenantOfferDelivery
         return $this->deliver($actor,$tenant,$offer,$expected,$request,$input,true,'link');
     }
 
-    /** Read-only check before rendering; repeated with locks inside the delivery transaction. */
+    /**
+     * Read-only check before rendering; repeated with locks inside the delivery transaction.
+     * Nutzerentscheidung 27.11.2026: any valid address may receive the link. A matching active contact of the
+     * customer is still recorded; otherwise 0 (no contact) and the link stores the entered address.
+     */
     public static function linkRecipient(PDO $pdo,int $tenant,array $offer,string $email,bool $lock=false): int
     {
         $email=trim($email);
-        if(!filter_var($email,FILTER_VALIDATE_EMAIL))throw new TenantOfferLinkRecipientInvalid();
+        if(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254)throw new TenantOfferLinkRecipientInvalid();
         $s=$pdo->prepare("SELECT cc.id FROM customer_contacts cc
             LEFT JOIN offer_customer_contacts occ ON occ.offer_id=? AND occ.customer_contact_id=cc.id
             WHERE cc.customer_id=? AND LOWER(TRIM(cc.email))=LOWER(?) AND (cc.status IS NULL OR cc.status='' OR cc.status='active')
             ORDER BY (cc.id=?) DESC,(occ.customer_contact_id IS NOT NULL) DESC,cc.id LIMIT 1".($lock?' FOR UPDATE':''));
         $s->execute([(int)$offer['id'],(int)$offer['customer_id'],$email,(int)($offer['customer_contact_id']??0)]);
         $contact=(int)$s->fetchColumn();
-        if($contact<1||(int)($offer['tenant_id']??0)!==$tenant)throw new TenantOfferLinkRecipientInvalid();
-        return $contact;
+        if((int)($offer['tenant_id']??0)!==$tenant)throw new DomainException('Kundenlink gehört nicht zum Angebotsmandanten.');
+        return max(0,$contact);
     }
 
     /** Without the portal variable the link is appended to the submitted text in its own format (decision 25.11.2026). */
@@ -137,7 +141,7 @@ final class TenantOfferDelivery
             $pdf=$binding['binary'];
             if($publicLink){
                 $contact=self::linkRecipient($this->pdo,$tenant,$row,$to,true);
-                $created=$publicLink->createWithin($actor,$tenant,$offer,$row,$binding,$contact,TenantOfferMailMode::LINK_VALID_DAYS,$request,$payload);
+                $created=$publicLink->createWithin($actor,$tenant,$offer,$row,$binding,$contact,TenantOfferMailMode::LINK_VALID_DAYS,$request,$payload,$to);
                 $linkId=$created['id'];$linkUrl=$publicLink->url($tenant,$created['id'],$created['token']);
                 if(!str_contains($mail['body'],TenantOfferMailMode::MARKER))throw new \LogicException('Link mail without link position.');
                 $mail['body']=str_replace(TenantOfferMailMode::MARKER,$linkUrl,$mail['body']);

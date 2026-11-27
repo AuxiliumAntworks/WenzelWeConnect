@@ -11,14 +11,21 @@ $pdo->exec("INSERT INTO customer_contacts VALUES(21,1,'Synthetic','Recipient','r
 $pdo->prepare("INSERT INTO tenant_role_action_permissions VALUES(?,1,'offers','action.offers.link.send',1)")->execute([$w]);
 $_ENV['APP_ENV']='local';$_ENV['TENANT_OFFER_READS']='1';$_ENV['TENANT_PUBLIC_OFFER_LINKS']='1';
 $links=new App\Tenancy\TenantOfferPublicLink($pdo,$root);$expected=(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1);$request=bin2hex(random_bytes(16));
+$_ENV['APP_KEY']=str_repeat('k',40);
 $created=$links->create(1,$w,1,$expected,$request,21,14);
+repairAssert($links->openUrl($w,1)==='http://127.0.0.1:8088/angebot?token='.$created['token'],'Offer page does not open the real customer link');
+$_ENV['APP_KEY']=str_repeat('x',40);repairAssert($links->openUrl($w,1)===null,'Other APP_KEY reconstructed the token');$_ENV['APP_KEY']=str_repeat('k',40);
+$_ENV['TENANT_PUBLIC_OFFER_LINKS']='0';repairAssert($links->openUrl($w,1)===null,'Switch bypass on the offer page');$_ENV['TENANT_PUBLIC_OFFER_LINKS']='1';
 repairAssert($created['id']>0&&preg_match('/^[a-f0-9]{64}$/D',(string)$created['token'])===1,'Secure offer customer link not created');
 repairAssert($links->create(1,$w,1,$expected,$request,21,14)===['id'=>$created['id'],'token'=>null],'Link replay disclosed token or duplicated row');
 try{$links->create(1,$w,1,$expected,$request,21,30);throw new RuntimeException('Changed link replay accepted');}catch(App\Tenancy\PermissionConflict){}
 $fails(fn()=>$links->create(1,$g,1,$expected,bin2hex(random_bytes(16)),21,14));
 $fails(fn()=>$links->create(1,$w,1,$expected,bin2hex(random_bytes(16)),22,14));
 $url=$links->url($w,$created['id'],$created['token']);
-repairAssert(str_starts_with($url,'http://127.0.0.1:8088/angebot?link='.$created['id'].'#token='),'Secret missing from URL fragment');
+// Nutzerentscheidung 27.11.2026: only the token in the URL, no link number.
+repairAssert($url==='http://127.0.0.1:8088/angebot?token='.$created['token'],'Customer URL must carry only the token');
+$tokenGrant=App\Tenancy\TenantOfferPublicLink::grantForToken($pdo,$created['token']);
+repairAssert($tokenGrant!==null&&$tokenGrant->link===(int)$created['id'],'Token does not resolve to its link');
 $page=$links->publicAccess($created['id'],$created['token'],'page','127.0.0.1:8088','127.0.0.1','Synthetic Agent');
 repairAssert($page['offer_number']==='OWN-CREATOR'&&!isset($page['bytes']),'Public page exposed wrong offer or PDF bytes');
 $download=$links->publicGrantAccess($created['id'],hash('sha256',$created['token']),'127.0.0.1:8088','127.0.0.1','Synthetic Agent');
@@ -57,8 +64,28 @@ repairAssert($linkDelivery->reconcile(1,$w,1,$confirmedDelivery,'confirmed_sent'
 repairAssert((int)$pdo->query("SELECT COUNT(*) FROM offer_documents WHERE offer_id=1 AND archive_event='sent'")->fetchColumn()===$archivesBefore+1,'Confirmed link delivery archive missing');
 $transport->fail=false;
 $revoke=bin2hex(random_bytes(16));$links->revoke(1,$w,1,$created['id'],'Empfängerwechsel',$revoke);$links->revoke(1,$w,1,$created['id'],'Empfängerwechsel',$revoke);
+repairAssert(!str_contains((string)$links->openUrl($w,1),$created['token']),'Revoked customer link still opened from the offer page');
 $fails(fn()=>$links->publicAccess($created['id'],$created['token'],'page','127.0.0.1:8088'));
 try{$links->revoke(1,$w,1,$created['id'],'Anderer Grund',$revoke);throw new RuntimeException('Changed revoke replay accepted');}catch(App\Tenancy\PermissionConflict){}
 repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='link.send'")->fetchColumn()===3&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='link.revoke'")->fetchColumn()===1,'Customer-link audit incomplete');
 repairAssert((int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='link.send.delivery'")->fetchColumn()===1&&(int)$pdo->query("SELECT COUNT(*) FROM tenant_offer_workflow_audit WHERE action_code='link.send.reconcile'")->fetchColumn()===2,'Customer-link delivery audit incomplete');
 echo "Offer customer links: approved immutable PDF, one-time fragment token, tenant mail delivery, replay suppression, evidenced reconciliation, recipient/domain gates, access log and revocation passed.\n";
+// Nutzerentscheidung 27.11.2026: without usable APP_KEY the token stays random and is not opened from the offer page.
+$pdo->exec("UPDATE tenant_offer_customer_links SET revoked_at=UTC_TIMESTAMP(6) WHERE offer_id=1 AND revoked_at IS NULL");repairAssert($links->openUrl($w,1)===null,'Revoked links opened from the offer page');
+$_ENV['APP_KEY']='';$randomLink=$links->create(1,$w,1,(new App\Tenancy\TenantOfferContentSnapshot($pdo))->fingerprint($w,1),bin2hex(random_bytes(16)),21,14);
+repairAssert(is_string($randomLink['token'])&&$links->openUrl($w,1)===null,'Random token must not be reconstructable');
+$_ENV['APP_KEY']=str_repeat('k',40);repairAssert($links->openUrl($w,1)===null,'Random (pre-existing) link opened from the offer page');
+// Nutzerentscheidung 27.11.2026: before the first link mail the offer-page button creates the real customer link.
+$pdo->exec("UPDATE tenant_offer_customer_links SET revoked_at=UTC_TIMESTAMP(6) WHERE offer_id=1 AND revoked_at IS NULL");
+$pdo->exec("INSERT INTO tenant_user_action_overrides(user_id,tenant_id,scope_code,action_code,is_allowed) VALUES(1,$w,'offers','action.offers.customer_link.open',1) ON DUPLICATE KEY UPDATE is_allowed=1");
+$countLinks=static fn():int=>(int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_customer_links WHERE offer_id=1')->fetchColumn();
+$before=$countLinks();$opened=$links->openOrCreate(1,$w,1);
+repairAssert($countLinks()===$before+1&&preg_match('~^/angebot\?token=[a-f0-9]{64}$~D',$opened['path'])===1&&str_ends_with($opened['url'],$opened['path']),'Button did not create the real customer link');
+$again=$links->openOrCreate(1,$w,1);repairAssert($again['url']===$opened['url']&&$countLinks()===$before+1,'Button created a second link instead of opening the first');
+$s=$pdo->prepare('SELECT recipient_contact_id,recipient_email,expires_at FROM tenant_offer_customer_links WHERE offer_id=1 ORDER BY id DESC LIMIT 1');$s->execute();$made=$s->fetch();
+repairAssert(filter_var($made['recipient_email'],FILTER_VALIDATE_EMAIL)!==false,'Button link without recipient address');
+$days=(new DateTimeImmutable($made['expires_at'],new DateTimeZone('UTC')))->diff(new DateTimeImmutable('now',new DateTimeZone('UTC')))->days;repairAssert($days>=89&&$days<=90,'Button link validity is not 90 days');
+$pdo->exec("UPDATE tenant_user_action_overrides SET is_allowed=0 WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.customer_link.open'");
+try{$links->openOrCreate(1,$w,1);throw new RuntimeException('Button opened without customer_link.open');}catch(DomainException){}
+$pdo->exec("DELETE FROM tenant_user_action_overrides WHERE user_id=1 AND tenant_id=$w AND action_code='action.offers.customer_link.open'");
+echo "Offer customer link button (27.11.2026): token-only URL, derived token, open newest, create before first send, no duplicate, right required passed.\n";

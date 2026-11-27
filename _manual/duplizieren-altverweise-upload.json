@@ -1,0 +1,24 @@
+{
+  "status": "uploaded",
+  "topic": "duplizieren-altverweise",
+  "date": "2026-11-27",
+  "priority": "normal",
+  "description": "Duplizieren/Neue Version im Mandantenweg brach bei Angeboten mit Kind-Bausteinverweisen auf ein Quellangebot (live 1021, 794, 605, 577, 378, 310, 307, 166) bzw. Altzuordnung mit inaktivem Kontakt (live 1) ab. Fremde Kind-IDs werden in der Kopie entfernt, Altzuordnungen ohne Rolle/mit inaktivem Kontakt nicht übernommen.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung „Ungültiges weglassen“ 27.11.2026)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferCloneChildren.php",
+      "sha256": "c11ea49a824c1b387c782d55f42307725cb624f56a0dec436db7ab386e9a1f75"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "requires": "pdf-altdaten-toleranz (TenantOfferPdfPreparation::pdfContactAssignments, bereits hochgeladen)",
+  "backup": "../WeConnect-Sicherungen/20261127-duplizieren-altverweise/",
+  "tests": [
+    "tests/tenant_offer_clone_legacy_references_test.php",
+    "tests/tenant_offer_pdf_legacy_tolerance_test.php"
+  ]
+}

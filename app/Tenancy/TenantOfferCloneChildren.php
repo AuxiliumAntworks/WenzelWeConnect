@@ -136,12 +136,16 @@ final class TenantOfferCloneChildren
                 if($table==='offer_freight_matrices'){$matrixMap[$old]=$new;$this->matrixChildren($old,$new,$actor,$lineMap,$tenant);}
             }
         }
-        foreach($this->rows('offer_contact_assignments',$source) as $row){$access->contact($tenant,(int)$row['contact_id']);$row['offer_id']=$target;$this->insert('offer_contact_assignments',$row,$actor);}
+        // 27.11.2026 (Nutzerentscheidung „Ungültiges weglassen“, alle Mandanten): Altzuordnungen ohne Rolle oder mit inaktivem
+        // Kontakt werden nicht übernommen (wie im PDF-Weg ignoriert); für übernommene Kontakte bleibt die Mandantenfreigabe Pflicht.
+        foreach(TenantOfferPdfPreparation::pdfContactAssignments($this->pdo,$this->rows('offer_contact_assignments',$source)) as $row){$access->contact($tenant,(int)$row['contact_id']);$row['offer_id']=$target;$this->insert('offer_contact_assignments',$row,$actor);}
     }
     private function rewrite(array &$data,array $blocks,TenantOfferResources $resources,int $tenant): void
     {
         foreach($data as $key=>&$value){
-            if(in_array($key,['logistics_child_ids','contact_child_ids'],true)&&is_array($value))$value=array_map(fn($id)=>$this->mapped($blocks,$id),$value);
+            // 27.11.2026 (Nutzerentscheidung „Ungültiges weglassen“): Frühere Kopien verweisen teils auf Bausteine ihres Quellangebots;
+            // solche Kind-IDs werden in der neuen Kopie entfernt (PDF ignoriert sie ohnehin). Leere Werte bleiben wie bisher null.
+            if(in_array($key,['logistics_child_ids','contact_child_ids'],true)&&is_array($value))$value=array_values(array_map(fn($id)=>$this->mapped($blocks,$id),array_filter($value,static fn($id):bool=>!(int)$id||isset($blocks[(int)$id]))));
             elseif(in_array($key,['block_instance_id','structure_parent_id'],true)&&$value)$value=$this->mapped($blocks,$value);
             elseif(in_array($key,['tariff_set_id','freight_tariff_set_id','source_tariff_set_id','freight_matrix_id','matrix_id'],true)&&$value)$this->requireResource($tenant,'tariff',(int)$value);
             elseif(is_array($value))$this->rewrite($value,$blocks,$resources,$tenant);

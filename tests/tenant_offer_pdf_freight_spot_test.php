@@ -50,6 +50,13 @@ $countryDb->beginTransaction();
 $captured=(new App\Tenancy\TenantOfferPdfCountries($countryDb))->capture(['blocks'=>[$block]]);
 $countryDb->commit();
 freightSpotDocumentAssert($captured===['AT'=>'Österreich','DE'=>'Deutschland'],'Spot-Länder wurden nicht vollständig und minimal erfasst.');
+// 27.11.2026 (Wenzel-Umschaltung): Altwerte wie „Ö“ oder „A“ werden wie im bisherigen Weg nicht nachgeschlagen statt abzubrechen.
+$legacyCountryData=json_decode($block['data_json'],true);$legacyCountryData['spot_rows'][0]['sender_stops'][0]['country']='Ö';$legacyCountryData['spot_rows'][0]['recipient_stops'][0]['country']='A';
+$legacyCountryBlock=$block;$legacyCountryBlock['data_json']=json_encode($legacyCountryData);
+$countryDb->beginTransaction();
+$legacyCaptured=(new App\Tenancy\TenantOfferPdfCountries($countryDb))->capture(['blocks'=>[$legacyCountryBlock]]);
+$countryDb->commit();
+freightSpotDocumentAssert(!isset($legacyCaptured['Ö'])&&!isset($legacyCaptured['A']),'Ungültige Spot-Altländer wurden nachgeschlagen.');
 $countryDb->exec("UPDATE freight_countries SET name='Später geändert'");
 freightSpotDocumentAssert($captured['AT']==='Österreich','Erfasster Ländername änderte sich nachträglich.');
 

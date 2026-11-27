@@ -13,9 +13,12 @@ $default=$table;$default['library_default_data_json']=json_encode($data);
 documentAssert(str_contains($adapter->render($default,[]),'Test &amp; Service'),'Captured defaults missing');
 $override=$data;$override['table_rows']=[['Eigener Stand',2,'5,00']];
 documentAssert(!str_contains($adapter->render($default,$override),'Test &amp; Service'),'Template replaced saved rows');
-foreach(['extra','object','headers','encoding','oversize'] as $case){
+// 27.11.2026 (Wenzel-Umschaltung): wie im bisherigen Weg werden überzählige Zellen nicht ausgegeben statt abzubrechen.
+$extra=$data;$extra['table_rows']=[['a','b','c','hidden']];
+$extraHtml=$adapter->render($table,$extra);
+documentAssert(!str_contains($extraHtml,'hidden')&&str_contains($extraHtml,'>a<'),'Extra cell must be omitted like the existing path');
+foreach(['object','headers','encoding','oversize'] as $case){
  $bad=$data;
- if($case==='extra')$bad['table_rows']=[['a','b','c','hidden']];
  if($case==='object')$bad['table_rows']=[[['nested']]];
  if($case==='headers')$bad['table_headers']=[];
  if($case==='encoding')$bad['table_rows']=[["\xFF"]];

@@ -15,6 +15,13 @@
     if ($offerPortalReady && !\App\Http\TenantAreaBoundary::opens((string)parse_url((string)$offerPortalUrl, PHP_URL_PATH))) {
         // Further tenants: creating a customer link is part of delivery (decision C3); shown disabled.
         echo '<span class="w-offer-action-button is-disabled" title="Im aktuellen Mandanten noch nicht freigegeben"><span uk-icon="lock"></span><span>Kundenlink</span></span>';
+    } elseif ($offerPortalReady && ($offerPortalMode ?? '') === 'create') {
+        // Nutzerentscheidung 27.11.2026: before the first link mail the button creates and opens the real customer link.
+        if ($offerCustomerSendAllowed && !empty($offerPortalFields['context']) && !empty($offerPortalFields['signature'])) {
+            echo '<form method="post" action="/system/offers/customer-link" target="_blank">'.csrf_field().'<input type="hidden" name="context" value="'.e((string)$offerPortalFields['context']).'"><input type="hidden" name="signature" value="'.e((string)$offerPortalFields['signature']).'"><button class="w-offer-action-button" type="submit"><span uk-icon="world"></span><span>Kundenlink</span></button></form>';
+        } else {
+            echo '<span class="w-offer-action-button is-disabled" title="Kundenlink erst nach Freigabe möglich"><span uk-icon="lock"></span><span>Kundenlink</span></span>';
+        }
     } elseif ($offerPortalReady) {
         $portalWindow = ($offerPortalMode ?? 'existing') === 'manage' ? '' : ' target="_blank" rel="noopener noreferrer"';
         echo '<a class="w-offer-action-button" href="'.e($offerPortalUrl).'"'.$portalWindow.'><span uk-icon="world"></span><span>Kundenlink</span></a>';

@@ -113,6 +113,8 @@ final class MailTemplateSettingsService
                 'spot_price_request_mail_subject'=>$text('Tagespreis-Preisanfrage · Betreff','Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}'), 'spot_price_request_mail_body'=>$area('Tagespreis-Preisanfrage · Nachricht',"Hallo,\n\n{price_request.summary}\n\nPreisantwort: {price_request.url}\nAblehnen: {price_request.reject_url}"),
                 'tender_submission_mail_subject'=>$text('Ergebnisdokumente einreichen · Betreff','Ergebnisdokumente: {tender.title}'), 'tender_submission_mail_body'=>$area('Ergebnisdokumente einreichen · Nachricht',"{contact.salutation_formal},\n\nanbei erhalten Sie die Ergebnisdokumente zur Ausschreibung {tender.title} als ZIP-Datei.\n\nDie Dokumente stehen auch über diesen Kundenlink bereit:\n{download.url}\n\nDer Link ist gültig bis {download.expires_at}.\n\nFreundliche Grüße\n{user.name}"),
                 'tender_final_documents_mail_subject'=>$text('Ergebnisdokumente · Betreff',$tender['subject'] ?? ''), 'tender_final_documents_mail_body'=>$area('Ergebnisdokumente · Nachricht',$tender['body'] ?? ''),
+                // Nutzerauftrag 27.11.2026: Mail an die Prüfer bei Freigabeanforderung einer Ausschreibung.
+                TenderApprovalMessage::SUBJECT_KEY=>$text('Freigabeanforderung Ausschreibung · Betreff',TenderApprovalMessage::DEFAULT_SUBJECT), TenderApprovalMessage::BODY_KEY=>$area('Freigabeanforderung Ausschreibung · Nachricht',TenderApprovalMessage::DEFAULT_BODY,'Geht an alle ausgewählten Prüfer. Der Link {approval.url} erscheint als Button „Freigabe prüfen“.'),
             ]],
             TenderPackageTemplateService::settingsGroup(),
             ['title'=>'Externes Formular','id'=>'external-form-settings','fields'=>[

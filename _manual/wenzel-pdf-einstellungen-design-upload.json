@@ -1,0 +1,24 @@
+{
+  "status": "uploaded",
+  "topic": "wenzel-pdf-einstellungen-design",
+  "date": "2026-11-27",
+  "priority": "normal",
+  "description": "OP-017 (PDF-Teil): Der Wenzel-Zweig der Angebots-PDF-Einstellungen liest seine 18 Werte (Ränder, Schriften, Fußzeile, Briefpapier, Inhaltsverzeichnis, Listensymbolgrößen u. a.) bei aktiven Design-Parametern aus dem Wenzel-Mandantendesign (eigener Wert vor Grundwert) statt aus offer_settings. Darstellungslogik unverändert. Live 27.11.2026: alle 18 Werte in beiden Quellen gleich, PDF unverändert; Änderungen im Mandantendesign wirken künftig auch im Wenzel-PDF.",
+  "tenant_scope": "Bestandsmandant (Wenzel-Zweig); andere Mandanten lesen ihr Design bereits. Nutzerentscheidung 27.11.2026: Ränder ebenfalls aus dem Mandantendesign (ersetzt für Wenzel die Entscheidung vom 10.11.2026)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfSettings.php",
+      "sha256": "2d4e2457b710a2e2675ca37a76f80f6f850e29baa49e5f1d51c5e43e57c16810"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-wenzel-pdf-einstellungen-design/",
+  "tests": [
+    "tests/tenant_offer_pdf_settings_design_source_test.php",
+    "tests/tenant_offer_pdf_margins_test.php",
+    "tests/tenant_offer_pdf_settings_parity_test.php"
+  ]
+}

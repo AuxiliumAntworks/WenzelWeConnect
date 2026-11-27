@@ -61,6 +61,17 @@ try {
         $pdo->exec("UPDATE $table SET $restore");linkAssert($find()!==null,'Restore failed: '.$deny);
     }
     foreach (['TENANT_PUBLIC_OFFER_LINKS','TENANT_OFFER_READS'] as $flag) { $_ENV[$flag]='0';linkAssert($find()===null,'Switch bypass: '.$flag);$_ENV[$flag]='1'; }
+    // Fix 27.11.2026: customers open the link without login, i.e. without tenant context in production.
+    $_ENV['APP_ENV']='production';App\Tenancy\TenantRequestContext::reset(null,true);
+    linkAssert(!App\Tenancy\OfferReadMode::enabled(),'Precondition: no tenant context');
+    linkAssert((int)($find()['id'] ?? 0)===2,'Link denied without login in production');
+    $tokenGrant=App\Tenancy\TenantOfferPublicLink::grantForToken($pdo,$token);
+    linkAssert($tokenGrant!==null&&$tokenGrant->link===5&&$tokenGrant->tokenHash===hash('sha256',$token),'Token form not resolved to its link');
+    linkAssert(App\Tenancy\TenantOfferPublicLink::grantForToken($pdo,str_repeat('b',64))===null&&App\Tenancy\TenantOfferPublicLink::grantForToken($pdo,str_repeat('a',48))===null,'Unknown or legacy token resolved as link');
+    linkAssert(App\Tenancy\TenantOfferPublicLink::publicRequest(['token'=>$token])&&App\Tenancy\TenantOfferPublicLink::publicRequest(['link'=>'5'])&&App\Tenancy\TenantOfferPublicLink::publicRequest([],['token'=>$token]),'Customer link request not routed');
+    linkAssert(!App\Tenancy\TenantOfferPublicLink::publicRequest(['token'=>str_repeat('a',48)])&&!App\Tenancy\TenantOfferPublicLink::publicRequest([]),'Legacy token or empty request routed to the link path');
+    foreach (['TENANT_PUBLIC_OFFER_LINKS','TENANT_OFFER_READS'] as $flag) { $_ENV[$flag]='0';linkAssert($find()===null&&!App\Tenancy\TenantOfferPublicLink::publicRequest(['token'=>$token]),'Switch bypass without login: '.$flag);$_ENV[$flag]='1'; }
+    $_ENV['APP_ENV']='local';App\Tenancy\TenantRequestContext::reset();
     // Wenzel's token path stays limited to Wenzel and its own binding (unchanged).
     linkAssert(App\Tenancy\TenantPublicOfferAccess::find($pdo, str_repeat('a',48), 'weconnect.global-mind.at')===null, 'Token path widened');
 

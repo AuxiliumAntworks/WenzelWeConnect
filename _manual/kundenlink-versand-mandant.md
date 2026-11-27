@@ -31,3 +31,10 @@ Angebot GM26-00002 (ID 1081, Global Mind): Unter `/system/offers/send-link-mail`
 - Die Klärung eines ungeklärten Linkversands läuft über die bestehende Klärungsseite von „PDF senden“; diese setzt weiterhin das PDF-Versandrecht voraus.
 - Die Routen `send-link-mail/deliver` und `/reconcile` des früheren Ablaufs sind noch registriert, aber über die Oberfläche nicht mehr erreichbar (keine Daten: 0 Zustellversuche produktiv am 25.11.2026).
 - Der bestehende Kundenlink Nr. 1 zu Angebot 1081 ist widerrufen; er bleibt als Datensatz erhalten.
+
+## Nachtrag 27.11.2026
+
+Geänderte Nutzerentscheidungen (siehe `_manual/kundenlink-token.md`):
+- „An“ muss kein Ansprechpartner des Kunden mehr sein; jede gültige E-Mail-Adresse ist erlaubt (ersetzt Entscheidung 6).
+- Die Link-URL enthält nur noch den Token (`/angebot?token=…`) statt `?link=N#token=…`.
+- Öffnen ohne Anmeldung korrigiert; vorher scheiterten die Links beim Kunden.

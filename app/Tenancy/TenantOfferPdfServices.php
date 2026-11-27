@@ -30,9 +30,11 @@ final class TenantOfferPdfServices
             unset($item['scale_json']);
             $item['price_mode']=$item['price_mode']??'absolute';
             if(!OfferServiceOptionsService::priceModeAllowed($item['price_mode'], \App\Services\OfferServiceParameterTexts::snapshot($item['price_texts'] ?? null)))throw new DomainException('Ungültiger PDF-Leistungspreistyp.');
+            // 27.11.2026 (Wenzel-Umschaltung, alle Mandanten): Textwerte wie „15,00 €“ gibt der bisherige Weg unverändert aus
+            // (OfferServiceOptionsService::priceToTwoDecimals); Typ- und UTF-8-Prüfung oben bleiben.
             foreach(['price_value','minimum_value'] as $field){
                 $value=trim((string)($item[$field]??''));$numeric=str_replace([' ', ','],['','.'],$value);
-                if($value!==''&&(!is_numeric($numeric)||!is_finite((float)$numeric)))throw new DomainException('Ungültiger PDF-Leistungspreis.');
+                if($value!==''&&is_numeric($numeric)&&!is_finite((float)$numeric))throw new DomainException('Ungültiger PDF-Leistungspreis.');
             }
             if(!in_array($item['included']??false,[false,true,0,1,'0','1'],true))throw new DomainException('Ungültiger Leistungsstatus.');
             $countries=$item['countries']??[];

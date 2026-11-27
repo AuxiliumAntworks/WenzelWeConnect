@@ -38,8 +38,10 @@ final class TenantOfferPdfTable
         };
         $headers=array_map($cell,$headers);
         foreach($rows as &$row){
-            if(!is_array($row)||!array_is_list($row)||count($row)>count($headers))throw new DomainException('PDF-Tabellenzeile passt nicht zu den Spalten.');
-            $row=array_pad(array_map($cell,$row),count($headers),'');
+            if(!is_array($row)||!array_is_list($row))throw new DomainException('PDF-Tabellenzeile passt nicht zu den Spalten.');
+            // 27.11.2026 (Wenzel-Umschaltung): wie im bisherigen Weg (offers/blocks/table-pdf gibt nur Spalten mit Überschrift aus)
+            // werden überzählige Zellen nicht ausgegeben statt die PDF-Erstellung abzubrechen; Werte werden weiter geprüft.
+            $row=array_pad(array_slice(array_map($cell,$row),0,count($headers)),count($headers),'');
         }unset($row);
         return (new ViewRenderer())->render('offers/blocks/table-pdf',compact('headers','rows','headerDivider','headerRowDivider','compactRows','fuelNotesFullWidth','flushLeft','rightAlignedColumns'));
     }

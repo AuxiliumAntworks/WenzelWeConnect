@@ -36,13 +36,11 @@ final class TenantOfferPdfSettings
         if ($code === 'wenzel' || \App\Services\TenantPdfFooterTemplateReader::active($pdo)) {
             $extra['customer_logo_limits'] = \App\Services\OfferCustomerLogoService::read($pdo, $tenant, $code === 'wenzel');
         }
-        // Eingestellte Seitenränder gelten für Mandanten-PDFs (Nutzerentscheidung 10.11.2026); Wenzel behält
-        // die Ränder aus den Angebotseinstellungen.
+        // Eingestellte Seitenränder gelten für Mandanten-PDFs (Nutzerentscheidung 10.11.2026). Wenzel liest seine Ränder
+        // seit 27.11.2026 (OP-017, Nutzerentscheidung) über wenzelRaw() ebenfalls aus dem Mandantendesign.
         if ($code!=='wenzel' && $profile!==null) $extra['margins']=\App\Services\TenantPdfFooterTemplateReader::margins($profile);
         if ($code!=='wenzel') return ['tenant_id'=>$tenant,'source'=>'tenant_design'] + $extra + self::captureTenantTerms($pdo,$tenant);
-        $keys=array_keys(self::DEFAULTS);
-        $query=$pdo->prepare('SELECT setting_key,setting_value FROM offer_settings WHERE is_active=1 AND setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');
-        $query->execute($keys);$raw=$query->fetchAll(PDO::FETCH_KEY_PAIR);$values=[];
+        $raw=self::wenzelRaw($pdo,$tenant);$values=[];
         foreach(self::DEFAULTS as $key=>$default){
             $value=(string)($raw[$key]??'');
             $values[$key]=$value!==''?$value:$default;
@@ -59,6 +57,28 @@ final class TenantOfferPdfSettings
         }
         return ['tenant_id'=>$tenant,'source'=>'wenzel_offer_settings','values'=>$values]
             + $extra + ['footer_template'=>$values['pdf_footer_left_template']];
+    }
+
+    /**
+     * 27.11.2026 (OP-017, Wenzel-Umschaltung): Die Werte kommen aus dem Mandantendesign des Mandanten (eigener Wert vor
+     * Grundwert), sobald die Design-Parameter aktiv sind – wie bei Matrixabständen, Linienstilen und Kundenlogo-Grenzen.
+     * Die Wenzel-Darstellungslogik bleibt unverändert. Ohne aktives Profil gilt wie bisher offer_settings.
+     */
+    private static function wenzelRaw(PDO $pdo,int $tenant): array
+    {
+        $keys=array_keys(self::DEFAULTS);
+        if(\App\Services\TenantPdfFooterTemplateReader::active($pdo)){
+            $values=TenantDesignParameters::effectiveValues($pdo,$tenant);
+            if($values===null)throw new DomainException('PDF-Einstellungsprofil fehlt.');
+            $raw=[];
+            foreach($keys as $key)if(array_key_exists($key,$values)){
+                if(!is_scalar($values[$key])&&$values[$key]!==null)throw new DomainException('Ungültiger PDF-Einstellungswert.');
+                $raw[$key]=(string)$values[$key];
+            }
+            return $raw;
+        }
+        $query=$pdo->prepare('SELECT setting_key,setting_value FROM offer_settings WHERE is_active=1 AND setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');
+        $query->execute($keys);return $query->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     public static function legacyValues(array $stand): ?array

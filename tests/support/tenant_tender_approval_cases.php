@@ -58,6 +58,7 @@ require __DIR__.'/tenant_tender_result_cases.php';
 require __DIR__.'/tenant_tender_correction_cases.php';
 require __DIR__.'/tenant_tender_archive_cases.php';
 require __DIR__.'/tenant_tender_delivery_cases.php';
+require __DIR__.'/tenant_tender_approval_notification_cases.php';
 require __DIR__.'/tenant_tender_public_link_cases.php';
 require __DIR__.'/tenant_tender_approval_history_cases.php';
 

@@ -157,7 +157,8 @@ final class IntermodalRelationPdfRenderer
         foreach (array_values($relations) as $index=>$relation) {
             if (!is_array($relation)) { continue; }
             $view=RelationData::view($relation);
-            $lines[]='Relation '.($index+1).' ('.($neutral?'Neutral':'Direkt').'): '.self::route($relation,$view);
+            // Ohne Start- und Zielterminal nur „Relation 1 (Direkt)“ (Nutzerentscheidung 27.11.2026).
+            $lines[]='Relation '.($index+1).' ('.($neutral?'Neutral':'Direkt').')'.(self::terminal($relation,'from')!=='' || self::terminal($relation,'to')!=='' ? ': '.self::route($relation,$view) : '');
             if (!$neutral) {
                 foreach (['sender'=>'Abholung','recipient'=>'Zustellung'] as $side=>$label) {
                     $stops=SpotPriceRequestService::stopsFullLabel(SpotPriceRequestService::relationStops($relation,$side),' / ',$countryOptions);
@@ -166,7 +167,7 @@ final class IntermodalRelationPdfRenderer
             }
             $lines[]='Lademittel: '.($view['load_equipment_label']!=='' ? $view['load_equipment_label'] : '—').' · Anzahl: '.(trim((string)($relation['quantity'] ?? ''))?:'—');
             if ($view['transit_time']!=='') { $lines[]='Regellaufzeit: '.$view['transit_time']; }
-            foreach (self::priceLines($view,self::unitText($relation,$view)) as $line) { $lines[]=$line['label'].': '.$line['amount'].($line['note']!==''?' ('.$line['note'].')':''); }
+            foreach (self::priceLines($view,self::unitText($relation,$view),$neutral ? null : self::priceUnit($relation,$view)) as $line) { $lines[]=$line['label'].': '.$line['amount'].($line['note']!==''?' ('.$line['note'].')':''); }
             if ($view['adr']==='1' && $view['adr_text']!=='' && RelationData::showsFeatures($view,$neutral)) { $lines[]='ADR: '.$view['adr_text']; }
             if (self::showFixedSlots($view)) {
                 foreach (RelationData::SLOT_DIRECTIONS as $direction=>$label) {
@@ -242,7 +243,7 @@ final class IntermodalRelationPdfRenderer
         }
         $html.='</div>';
         $html.=$wrap(self::details($relation,$view,$richText,$neutral));
-        $html.=$wrap(self::prices($view,self::unitText($relation,$view)));
+        $html.=$wrap(self::prices($view,self::unitText($relation,$view),$neutral ? null : self::priceUnit($relation,$view)));
         $html.=$wrap(self::fixedSlots($relation,$view));
         return $html.'</div>';
     }
@@ -287,14 +288,17 @@ final class IntermodalRelationPdfRenderer
     }
 
     /** @return list<array{label:string,unit:string,weight:string,fixed_slot:string,load_state:string,pallet_exchange:string,amount:string,note:string,sub:bool}> */
-    private static function priceLines(array $view, string $unit=''): array
+    private static function priceLines(array $view, string $unit='', ?callable $unitFor=null): array
     {
         $lines=[];
-        $prefix=$unit!=='' ? $unit.' · ' : '';
+        $relationUnit=$unit;
         $adrLabel=RelationData::adrSurchargeLabel($view);
         $withFixedSlot=RelationData::showsFixedSlot($view);
         $withPalletExchange=RelationData::showsPalletExchange($view);
         foreach ($view['prices'] as $price) {
+            // Ladeeinheit je Preiszeile bei Direkt (Nutzerentscheidung 27.11.2026), sonst die der Relation.
+            $unit=$unitFor!==null ? $unitFor($price) : $relationUnit;
+            $prefix=$unit!=='' ? $unit.' · ' : '';
             $amount=OfferFreightSpotService::priceFloat((string)$price['price']);
             $adr=RelationData::adrAmount($view,$amount);
             $cells=['unit'=>$unit,'weight'=>trim((string)($price['weight'] ?? '')),'fixed_slot'=>RelationData::fixedSlotLabel($price),'load_state'=>RelationData::loadStateLabel($price),'pallet_exchange'=>RelationData::palletExchangeLabel($price)];
@@ -319,13 +323,14 @@ final class IntermodalRelationPdfRenderer
      * der Relation auf „k. A.“ stehen (Nutzerauftrag 26.11.2026).
      * ADR: „inkl.“-Hinweis unter dem Betrag, „zzgl.“-Folgezeile über die Textspalten.
      */
-    private static function prices(array $view, string $unit=''): string
+    private static function prices(array $view, string $unit='', ?callable $unitFor=null): string
     {
-        $lines=self::priceLines($view,$unit);
+        $lines=self::priceLines($view,$unit,$unitFor);
         if (!$lines) { return ''; }
+        $hasUnit=array_filter($lines,static fn(array $line): bool => !$line['sub'] && $line['unit']!=='')!==[];
         // Textspalten teilen sich die Breite neben der Preisspalte im Verhältnis ihrer Gewichtung.
         $wanted=array_filter([
-            'unit'=>$unit!=='' ? ['Ladeeinheit',30] : null,
+            'unit'=>$hasUnit ? ['Ladeeinheit',30] : null,
             'weight'=>RelationData::hasWeight($view) ? ['Gewicht',20] : null,
             'fixed_slot'=>RelationData::showsFixedSlot($view) ? ['Fixplatz',26] : null,
             'load_state'=>RelationData::hasKnownLoadState($view) ? ['Zustand',18] : null,
@@ -373,7 +378,8 @@ final class IntermodalRelationPdfRenderer
     private static function relationsTable(array $relations, ?array $countryOptions=null): string
     {
         $rows=[];
-        $senders=[];
+        // Feste Adresszeilen je Seite; bei „Beide“ Absender und Empfänger (Nutzerentscheidung 27.11.2026).
+        $fixedStops=['sender'=>[],'recipient'=>[]];
         $fixedSide='sender';
         $hasViceVersa=false;
         foreach (array_values($relations) as $relation) {
@@ -383,10 +389,12 @@ final class IntermodalRelationPdfRenderer
             // Feste Seite (Nutzerentscheidung 26.11.2026): Absender = Abholadressen vor der Tabelle, Empfänger = Zustelladressen
             // darunter; die jeweils andere Seite ist im Editor ausgeblendet und wird nicht verwendet.
             $fixedSide=RelationData::fixedSide($view);
-            foreach (SpotPriceRequestService::relationStops($relation,$fixedSide) as $stop) {
-                if (!is_array($stop) || !SpotPriceRequestService::stopHasData($stop)) { continue; }
-                $label=SpotPriceRequestService::stopLabel($stop,$countryOptions);
-                if ($label!=='') { $senders[mb_strtolower($label)]=$label; }
+            foreach (RelationData::fixedStopSides($fixedSide) as $stopSide) {
+                foreach (SpotPriceRequestService::relationStops($relation,$stopSide) as $stop) {
+                    if (!is_array($stop) || !SpotPriceRequestService::stopHasData($stop)) { continue; }
+                    $label=SpotPriceRequestService::stopLabel($stop,$countryOptions);
+                    if ($label!=='') { $fixedStops[$stopSide][mb_strtolower($label)]=$label; }
+                }
             }
             // Adresse je Preiszeile (Gegenseite); ohne Eintrag bleibt sie leer (Nutzerentscheidung 26.11.2026).
             $fallback=['country'=>'','customer'=>'','zip'=>'','city'=>''];
@@ -403,12 +411,17 @@ final class IntermodalRelationPdfRenderer
             $separatorRows=static fn(int $position): array => array_fill(0,count(array_keys($view['table_separators'],$position,true)),['separator'=>true,'sub'=>false]);
             foreach (array_values($view['prices']) as $priceIndex=>$price) {
                 array_push($rows,...$separatorRows($priceIndex));
-                $address=RelationData::hasPriceRecipient($price)
+                // „Beide“: keine Adressspalte; gespeicherte Werte der Preiszeile bleiben erhalten (Nutzerentscheidung 27.11.2026).
+                $address=$fixedSide!=='both' && RelationData::hasPriceRecipient($price)
                     ? ['country'=>(string)$price['recipient_country'],'customer'=>(string)$price['recipient_name'],'zip'=>(string)$price['recipient_zip'],'city'=>(string)$price['recipient_city']]
                     : $fallback;
                 $quantities=['pallets_per_shipment'=>(string)$price['pallets_per_shipment'],'packages_per_shipment'=>(string)$price['packages_per_shipment'],'planned_shipments'=>(string)$price['planned_shipments']];
                 // Laufzeit je Preiszeile, sonst Regellaufzeit der Relation (Nutzerentscheidung 26.11.2026).
                 $quantities['transit_time']=trim((string)($price['transit_time'] ?? ''))!=='' ? trim((string)$price['transit_time']) : $view['transit_time'];
+                // Spalte „Fahrzeug“: Lademittel der Preiszeile, sonst der Relation; Anzahl der Preiszeile davor (Nutzerentscheidungen 27.11.2026).
+                $vehicle=trim((string)($price['load_equipment_label'] ?? ''))!=='' ? trim((string)$price['load_equipment_label']) : $view['load_equipment_label'];
+                $rowQuantity=trim((string)($price['load_quantity'] ?? ''));
+                $quantities['vehicle']=$vehicle!=='' && $rowQuantity!=='' ? $rowQuantity.' × '.$vehicle : $vehicle;
                 foreach (self::priceLines(['prices'=>[$price]]+$view) as $line) {
                     if ($line['sub']) { $rows[]=['sub'=>true,'label'=>$line['label'],'amount'=>$line['amount'],'note'=>'']; continue; }
                     $rows[]=$quantities+$address+$base+[
@@ -447,9 +460,12 @@ final class IntermodalRelationPdfRenderer
         // Mehr Abstand zwischen Absender-Zeile und Tabelle (Nutzerauftrag 26.11.2026).
         // Feste Adresszeile: Absender vor der Tabelle, Empfänger unter der Tabelle (Nutzerentscheidung 26.11.2026).
         // Bezeichnung in eigener Zeile, Adresse darunter (Nutzerauftrag 26.11.2026).
-        $addressLine=static fn(string $margin): string => '<div style="margin:'.$margin.';font-size:9pt;line-height:1.35;color:#202634;"><span style="'.self::LABEL.'">'.e(RelationData::TABLE_FIXED_SIDES[$fixedSide]).'</span><br>'.e(implode(' · ',$senders)).'</div>';
+        $addressLine=static fn(string $side,string $margin): string => '<div style="margin:'.$margin.';font-size:9pt;line-height:1.35;color:#202634;"><span style="'.self::LABEL.'">'.e(RelationData::TABLE_FIXED_SIDES[$side]).'</span><br>'.e(implode(' · ',$fixedStops[$side])).'</div>';
         // Abstand Absender → Tabelle 10 mm (5 mm + 5 mm, Nutzerauftrag 26.11.2026).
-        $html=$senders && $fixedSide==='sender' ? $addressLine('2px 0 10mm 0') : '';
+        // „Beide“: Empfänger ebenfalls vor der Tabelle, unter dem Absender (Nutzerentscheidung 27.11.2026); 4 mm zwischen den Zeilen.
+        $recipientAbove=$fixedSide==='both' && $fixedStops['recipient'];
+        $html=$fixedStops['sender'] ? $addressLine('sender',$recipientAbove ? '2px 0 4mm 0' : '2px 0 10mm 0') : '';
+        if ($recipientAbove) { $html.=$addressLine('recipient',$fixedStops['sender'] ? '0 0 10mm 0' : '2px 0 10mm 0'); }
         $html.='<table style="width:100%;border-collapse:separate;border-spacing:0;margin:5px 0 0 0;font-size:8.6pt;"><thead><tr>';
         $first=true;
         foreach ($columns as $key=>$parts) {
@@ -494,7 +510,7 @@ final class IntermodalRelationPdfRenderer
         $html.='</tbody></table>';
         // Legenden klein unter der Tabelle, nur für ausgegebene Spalten, in einer Zeile mit „ · “ (Nutzerauftrag 26.11.2026).
         $legends=array_values(array_filter([$hasViceVersa ? self::VICE_VERSA_LEGEND : '',isset($columns['pallet_exchange']) ? self::PALLET_EXCHANGE_LEGEND : '']));
-        if ($senders && $fixedSide==='recipient') { $html.=$addressLine('5mm 0 0 0'); }
+        if ($fixedStops['recipient'] && !$recipientAbove) { $html.=$addressLine('recipient','5mm 0 0 0'); }
         if ($legends) { $html.='<div style="margin:4px 0 0 0;font-size:8.4pt;color:#6d7785;">'.e(implode(' · ',$legends)).'</div>'; }
         return $html;
     }
@@ -539,12 +555,29 @@ final class IntermodalRelationPdfRenderer
         return $html.'</tbody></table>';
     }
 
+    /**
+     * Ladeeinheit je Preiszeile (Direkt, Nutzerentscheidungen 27.11.2026): Anzahl der Preiszeile × Lademittel der Preiszeile;
+     * ohne Lademittel der Preiszeile das der Relation (dann ohne eigene Anzahl mit Anzahl der Relation); ohne Lademittel leer.
+     */
+    private static function priceUnit(array $relation, array $view): callable
+    {
+        $fallback=self::unitText($relation,$view);
+        $relationLabel=$view['load_equipment_label'];
+        return static function(array $price) use ($fallback,$relationLabel): string {
+            $label=trim((string)($price['load_equipment_label'] ?? ''));
+            $quantity=trim((string)($price['load_quantity'] ?? ''));
+            if ($label==='' && ($quantity==='' || $relationLabel==='')) { return $fallback; }
+            return ($quantity!=='' ? $quantity.' × ' : '').($label!=='' ? $label : $relationLabel);
+        };
+    }
+
     /** „1 × Lademittel“ (Nutzerentscheidung 05.11.2026); im PDF als Spalte „Ladeeinheit“, im Textfallback vor der Preisvariante. */
     private static function unitText(array $relation, array $view): string
     {
         $quantity=trim((string)($relation['quantity'] ?? ''));
         $equipment=$view['load_equipment_label'];
-        if ($equipment==='') { return $quantity!=='' ? 'Anzahl '.$quantity : ''; }
+        // Ohne Lademittel leer, kein „Anzahl N“ (Nutzerentscheidung 27.11.2026).
+        if ($equipment==='') { return ''; }
         return ($quantity!=='' ? $quantity.' × ' : '').$equipment;
     }
 

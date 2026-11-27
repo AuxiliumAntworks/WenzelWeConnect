@@ -1,0 +1,22 @@
+{
+  "status": "provided",
+  "topic": "pdf-tabelle-ueberzaehlige-zellen",
+  "date": "2026-11-27",
+  "priority": "dringend",
+  "description": "Mandantenweg-PDF brach mit „PDF-Tabellenzeile passt nicht zu den Spalten.“ ab, wenn eine Staffel-/Tabellenzeile mehr Zellen als Überschriften hat (live: Baustein SVS-Versicherung in 3 Wenzel-Angeboten, u. a. 1093). Wie im bisherigen Weg werden überzählige Zellen nicht ausgegeben; Werteprüfungen bleiben.",
+  "tenant_scope": "alle Mandanten (gemeinsamer PDF-Weg)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfTable.php",
+      "sha256": "368fedda4088af896385584af7193bf9ecac4c5f5e15de07c1e88c81a8ac0f15"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-pdf-tabelle-ueberzaehlige-zellen/",
+  "tests": [
+    "tests/tenant_offer_pdf_table_test.php"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "status": "uploaded",
+  "topic": "kundenlink-button",
+  "date": "2026-11-27",
+  "description": "Button „Kundenlink“ auf der Angebotsseite öffnet den echten, an den Kunden gesendeten Link (neuester aktiver, gültiger Link). Der Token wird aus APP_KEY (HKDF, eigener Kontext) und den Linkdaten abgeleitet; gespeichert bleibt nur der Hash. Gilt für Links, die nach diesem Upload versendet werden. Alte Wenzel-Token-Links haben weiter Vorrang wie bisher.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 27.11.2026)",
+  "decisions": [
+    "Echten Kundenlink öffnen (nicht Vorschau)",
+    "Aufruf über den Button zählt als Seitenaufruf im Linkprotokoll; Rückmeldungen sind wie beim Kunden möglich"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPublicLink.php",
+      "sha256": "7372974c1c463d1ff3543f25b0d26b3176bdb118c3738b852e1f84622fccb7ad"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowPortalLink.php",
+      "sha256": "15167514b41a59d5e3679da100ef6981d15fd47519f1f5f688ad1a42a14bb8a3"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "43fb0a3bc983ab068f67331cf47374e1e4efda389cd97f4c31c65cbfad29e972"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "8c46f7150b38cf73d1a02a1bf745d20dce97a22a07b4e12fa20613bb68741471"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "4 Dateien hochladen (keine Migration, keine .env-Änderung; APP_KEY muss gesetzt sein, wird bereits für Kundencodes verwendet)",
+    "WEL26-01039: Link einmal neu senden, damit der Button öffnet (Link 2/3 haben Zufallstoken)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-kundenlink-button/",
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php (enthält tenant_offer_public_link_cases; lokal mit gelockerter bekannter Referenzprüfung)",
+    "tests/tenant_offer_link_portal_mariadb_test.php",
+    "Browserprüfung Angebotsseite (lokal): ohne Link grau, mit neuem Link echter Link, Zufallstoken grau, mobil gleich; Token im Produktionsmodus ohne Anmeldung geöffnet"
+  ],
+  "uploaded_check": "27.11.2026 08:42: alle 4 Dateien per Hashabgleich auf dem Server bestätigt"
+}

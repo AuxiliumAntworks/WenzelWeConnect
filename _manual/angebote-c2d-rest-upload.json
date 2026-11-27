@@ -4,7 +4,7 @@
   "request": "C-II-d d2–d5 umsetzen (Nutzerauftrag 26.11.2026)",
   "decisions": "D6, D7, D10 (Konzept paket-c2d-uebriges-konzept-2026-11-12.md); d3 mit GM-1 erledigt; Preiswartung bleibt nach D3",
   "tenant_scope": "Alle Mandanten mit freigegebenem Angebotsbereich (gemeinsamer Code). Wenzel: bisheriger Weg unverändert, außer D10 (Wiederaktivieren strenger).",
-  "status": "provided (Projektordner); lokal geprüft (PHP-, SQLite-, MariaDB- und Browsertests, Regression ohne neue Fehler); nicht hochgeladen; Zielsystem nicht geprüft",
+  "status": "uploaded (Hash geprüft 27.11.2026: alle Dateien = Projektordner); Zielsystem-Abnahme nicht dokumentiert",
   "upload_files": [
     {
       "path": "app/Http/Controller/CommercialStatusAnalysisController.php",

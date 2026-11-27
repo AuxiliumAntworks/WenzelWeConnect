@@ -19,6 +19,34 @@ final class TenantOfferPublicLinkController extends AbstractController
         return (new TenantOfferMailController())->mail('link');
     }
 
+    /**
+     * Nutzerentscheidung 27.11.2026: button "Kundenlink" on the offer page opens the real customer link and creates
+     * it before the first link mail. Signed form reference (actor, tenant, offer, workspace); no other fields.
+     */
+    public function open(): string
+    {
+        if(!OfferReadMode::enabled()||!TenantOfferPublicLink::enabled()){http_response_code(404);return '';}
+        Auth::requireLogin();Auth::requirePermission('offers.mail');header('Cache-Control: no-store');
+        try{
+            if(($_SERVER['REQUEST_METHOD']??'GET')!=='POST')throw new \InvalidArgumentException('Ungültige Anfrage.');
+            if(Auth::isViewAsActive()||Auth::isImpersonating())throw new \DomainException('Im Ansichtswechsel gesperrt.');
+            \csrf_check();
+            if(array_diff(array_keys($_POST),['_csrf','context','signature'])!==[]||!is_string($_POST['context']??null)||!is_string($_POST['signature']??null))throw new \InvalidArgumentException('Nicht unterstützte Formularfelder.');
+            $pdo=Database::pdo();$context=TenantCustomerRelation::context($pdo);$actor=$context['actor'];$tenant=$context['tenant'];
+            $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));$form=PermissionFormContext::verify($_POST['context'],$_POST['signature'],$_SESSION['tenant_permission_form_key'],$actor);
+            if(($form['type']??null)!=='offer_customer_link_open'||($form['tenant']??null)!==$tenant||($form['workspace']??null)!==$context['workspace']||!is_int($form['subject']??null))throw new \DomainException('Formularbezug ungültig. Bitte neu laden.');
+            $link=(new TenantOfferPublicLink($pdo,dirname(__DIR__,3)))->openOrCreate($actor,$tenant,$form['subject']);
+            // Same host as the link tenant: relative redirect (CSP form-action 'self'); otherwise show the link.
+            $codes=\App\Tenancy\TenantDomain::tenants((string)($_SERVER['HTTP_HOST']??''),\App\Core\Env::get('APP_ENV')==='local',$pdo);
+            $s=$pdo->prepare('SELECT code FROM app_tenants WHERE id=?');$s->execute([$tenant]);
+            if(in_array((string)$s->fetchColumn(),$codes,true))$this->redirect($link['path'],303);
+            return '<p>Kundenlink: <a href="'.\e($link['url']).'" rel="noopener noreferrer">'.\e($link['url']).'</a></p>';
+        }catch(PermissionConflict $error){http_response_code(409);return \e($error->getMessage());}
+        catch(\DomainException $error){http_response_code(403);return \e($error->getMessage());}
+        catch(\InvalidArgumentException $error){http_response_code(422);return \e($error->getMessage());}
+        catch(\RuntimeException $error){if($error->getCode()!==403)throw $error;http_response_code(403);return \e($error->getMessage());}
+    }
+
     public function deliver(): string
     {
         return $this->deliveryAction(false);

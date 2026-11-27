@@ -34,7 +34,7 @@ $reader=new Mpdf\Mpdf(['tempDir'=>sys_get_temp_dir().'/weconnect-document-reader
 $pages=$reader->setSourceFile(setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));documentAssert($pages===3,'Legacy separate cover/intro/content page flow changed');
 foreach(['unknown','legacy','maps','tampered','bad_letterhead'] as $case){
  $bad=$stand;
- if($case==='unknown')$bad['content']['offer_block_instances'][3]['content']='{unsupported.signature}';
+ if($case==='unknown')$bad['content']['offer_block_instances'][3]['content']='{wenzel.unsupported_signature}';
  if($case==='legacy')$bad['content']['offer_freight_tariff_lines']=[['id'=>1]];
  if($case==='maps')$bad['assets']['maps']=[['id'=>1]];
  if($case==='bad_letterhead')$bad['assets']['letterhead']=['mime_type'=>'application/pdf','content_base64'=>base64_encode('bad'),'size'=>3,'sha256'=>'wrong'];

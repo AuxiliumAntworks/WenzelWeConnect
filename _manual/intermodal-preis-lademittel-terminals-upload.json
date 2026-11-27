@@ -1,0 +1,63 @@
+{
+  "topic": "intermodal-preis-lademittel-terminals",
+  "date": "2026-11-27",
+  "request": "Intermodal-Baustein: Lademittel je Preiszeile; Start- und Zielterminal wird nicht gebraucht; Bereichskopf „Preise“ und „Enthaltene Leistungen“ mit hellblauem Hintergrund",
+  "decisions": "Alle Mandanten. Lademittel je Preiszeile: Relationsfeld bleibt als Vorgabe (leer = Relation), Feld nur bei Ausgabe „Tabelle“ (Direkt), Editor Zeile 3 vorne (Lademittel | Paletten | Packungen | Geplante Sendungen | Laufzeit), PDF-Spaltenkopf bleibt „Fahrzeug“ mit Inhalt je Zeile, Detail-PDF unverändert, Lademittel zählt zur Eindeutigkeit der Preiszeilen. Start-/Zielterminal nur bei „Tabelle“ nicht Pflicht, Felder sichtbar ohne Stern; Detail/Neutral weiter Pflicht. Zuschläge je Relation ohne Terminals: Beschriftung nur „Relation 01 · …“. Köpfe „Preise“ und „Enthaltene Leistungen“ in --wc-color-record-highlight, 4-px-Linie bleibt – Nutzerantworten 27.11.2026",
+  "agent_choices": "Leere Auswahl im Preis-Lademittel heißt „wie Relation“; gespeicherte, inzwischen deaktivierte Lademittel bleiben als „(gespeichert)“ wählbar; einzelnes Terminal bei Tabelle erlaubt, gleiche Terminals weiterhin abgelehnt; terminal-fields.php zeigt die schaltbare Pflicht nur im Intermodal-Baustein (Tagespreis-Baustein unverändert, Ausgabe bytegleich)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 27.11.2026, Server-mtime 10:00 UTC); produktiv nicht abgenommen; Folgepaket intermodal-preise-wechsel-duplizieren überschreibt price-row.php, JS und CSS",
+  "basis": "Server = Paket intermodal-feste-adresse-beide (7 Dateien, Server-mtime 27.11.2026 09:31 UTC) bzw. git HEAD (IntermodalServiceSurcharge.php, terminal-fields.php), prod-read hash 27.11.2026",
+  "migration": "keine",
+  "order": [
+    "Alle 9 Dateien hochladen",
+    "Kontrolle: Ausgabe „Tabelle“ → Terminals ohne Stern, Speichern ohne Terminals möglich; Preiszeile Zeile 3 „Lademittel“ (wie Relation / Auswahl); PDF-Spalte „Fahrzeug“ je Zeile; Köpfe „Preise“/„Enthaltene Leistungen“ hellblau"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-intermodal-preis-lademittel-terminals/",
+  "rollback": "Dateien aus der Sicherung hochladen. Hinweis: Lademittel je Preiszeile werden vom alten Stand ignoriert (Spalte „Fahrzeug“ zeigt wieder das Relationslademittel); Relationen ohne Terminals verlangen beim nächsten Speichern im alten Stand Terminals.",
+  "tests": [
+    "intermodal_relation_extension_test.php (ergänzt: Lademittel je Preiszeile speichern/PDF/Eindeutigkeit/deaktiviert, Terminals optional nur bei Tabelle, Zuschlagsbeschriftung, Terminalfelder anderer Verwender unverändert): grün",
+    "intermodal_fixed_side_both_browser_test.js (ergänzt: Terminals required/Stern je Ausgabe, Preis-Lademittel sichtbar nur bei Tabelle, Zeile 3 fluchtend, Speichern ohne Terminals, PDF, Kopf-Hintergrund = Fokusfläche, 1440/390): grün",
+    "75 Intermodal-/Baustein-/Tagespreis-PHP-Tests vorher/nachher gleich (6 bereits vorher rot, andere Bereiche)",
+    "Intermodal- und Tagespreis-Browsertests grün außer intermodal_terminal_relations_browser_test.cjs (bereits vorher rot); bestehende Browsertests an neue Preisfelder angepasst (Selektor Relationslademittel, Feldlisten), Fluchtprüfung 1000 px misst beide Felder im selben Moment",
+    "Editor 1440/390 visuell geprüft, Nachweise _manual/nachweise/intermodal-preis-lademittel-terminals-20261127/"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf im Zielsystem (WeCombi Angebot 1098)",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "7d93e9baa2b8615927abfb5ad26e17ca2ddbc80853f0d916cdd261f67f3e358b"
+    },
+    {
+      "path": "app/Services/IntermodalQuickEntryService.php",
+      "sha256": "0547c137cecea563ae471bb45dc874731a207c90e0784286f17c083745604b77"
+    },
+    {
+      "path": "app/Services/IntermodalServiceSurcharge.php",
+      "sha256": "ece6f63e43ca0d6b3ff1ca648c83ddfdf812db2b857a78f6f05c631992a78af5"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "55740a08d1a59098a444871de3cd4af913ce145bfbd617fb06d93750e4537429"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "c89524736f2aca6e13e40d51346aab32a313cd7dffa8aae8e3a8e26a55b0ab9e"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "ab7322c3653aa615879f09b4ba15dc56ddea55adb42de978f6e997d6d2030681"
+    },
+    {
+      "path": "app/Views/intermodal/terminal-fields.php",
+      "sha256": "7c7529edb5efe8e6be4820e69ab3d4386803e733a1fdcef36674e1e257fb0b8c"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "063405c11f0d3827f0188cadc35847051d539a586da05c473a24197de918324c"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "2ef577293eadba306828ff79bb4a9383940c24b5796f78e21761738b77c7f146"
+    }
+  ]
+}

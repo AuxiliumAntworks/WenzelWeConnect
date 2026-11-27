@@ -32,7 +32,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.ok(boxes.sb<boxes.r && boxes.s-boxes.b<60,'Feld oben im Inhalt vor dem Terminalpaar '+JSON.stringify(boxes));
  assert.ok(boxes.sw<boxes.bw*0.5,'Feld kompakt (Drittelbreite) auf Desktop');
 
- await first.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
+ await first.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await first.locator('[name$="[from_terminal_id]"]').selectOption('1');
  await first.locator('[name$="[to_terminal_id]"]').selectOption('2');
  await first.locator('[data-intermodal-add-price]').click();
@@ -43,7 +43,7 @@ fs.mkdirSync(out,{recursive:true});
  const second=rel().nth(1);
  await second.locator('.w-editorjs-holder').nth(1).waitFor();
  assert.equal(await second.locator('[name$="[relation_page_break]"]').inputValue(),'none','Neue Relation ohne Umbruch');
- await second.locator('[name$="[load_equipment_code]"]').selectOption('IM_C45');
+ await second.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_C45');
  await second.locator('[name$="[from_terminal_id]"]').selectOption('2');
  await second.locator('[name$="[to_terminal_id]"]').selectOption('1');
  await second.locator('[data-intermodal-add-price]').click();

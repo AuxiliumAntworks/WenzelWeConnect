@@ -1,0 +1,55 @@
+{
+  "topic": "intermodal-feste-adresse-beide",
+  "date": "2026-11-27",
+  "request": "Baustein Intermodal (Anlass WeCombi Angebot 1098, Baustein 15934): Feste Adresse in der Tabelle neu Absender, Empfänger, Beide; in der Tabelle ist das Lademittel nicht mehr Pflicht",
+  "decisions": "Alle Mandanten. „Beide“: Absender-Zeile vor der Tabelle, Empfänger-Zeile unter der Tabelle, keine Adressspalte je Preis (PDF und Editor), gespeicherte Adresswerte je Preis bleiben erhalten, beide Adressblöcke im Editor bearbeitbar. Lademittel nur bei „Ausgabe im PDF: Tabelle“ (Direkt) optional, bei Detail und Neutral weiter Pflicht (Browser und Server) – Nutzerantworten 27.11.2026",
+  "agent_choices": "Hilfetext der Option: „Zeilen vor und unter der Tabelle, ohne Adressspalte“; Pflichtstern beim Lademittel wird bei Tabelle ausgeblendet; ohne Lademittel entfällt die Spalte „Fahrzeug“ automatisch (bestehende Regel: Spalten ohne Werte entfallen). Gespeicherter Wert table_fixed_side=both, keine Migration (JSON im Baustein)",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 27.11.2026, Server-mtime 09:31 UTC); produktiv nicht abgenommen; Folgepaket intermodal-preis-lademittel-terminals überschreibt die Dateien",
+  "basis": "Server = lokaler Stand = git HEAD für alle 7 Dateien (prod-read hash 27.11.2026, Server-mtime 26.11.2026)",
+  "migration": "keine",
+  "order": [
+    "Alle 7 Dateien hochladen",
+    "Kontrolle: Intermodal-Baustein, Ausgabe „Tabelle“ → Relation → „Feste Adresse in der Tabelle: Beide“ → beide Adressblöcke bearbeitbar, Adressfelder je Preis ausgeblendet, Lademittel ohne Stern; Speichern ohne Lademittel möglich; PDF: Absender oben, Empfänger unten, keine Adressspalte"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-intermodal-feste-seite-beide/",
+  "rollback": "Dateien aus der Sicherung hochladen. Hinweis: Mit „Beide“ gespeicherte Relationen werden vom alten Stand als „Absender“ gelesen; ohne Lademittel gespeicherte Relationen verlangen beim nächsten Speichern im alten Stand wieder ein Lademittel.",
+  "tests": [
+    "intermodal_relation_extension_test.php (ergänzt: Beide im PDF/Formular/Speichern, Lademittel optional nur bei Tabelle, Pflicht bei Detail/Neutral): grün",
+    "intermodal_fixed_side_both_browser_test.js (neu: Umschalten Absender/Empfänger/Beide, Adressfelder, required/Stern bei Detail/Tabelle/Neutral, Speichern, PDF, 1440/390 ohne Überlauf): grün",
+    "66 Intermodal-/Baustein-PHP-Tests vorher/nachher gleich (5 im Ausgangsstand rote Tests unverändert rot: monolith_completion, monolith_growth_guard, offer_block_overview, offer_block_renderer, offer_block_sector_presentation)",
+    "9 Intermodal-Browsertests vorher/nachher gleich (intermodal_terminal_relations_browser_test.cjs bereits vorher rot)",
+    "Editor 1440/390 und PDF (mPDF simpleTables) visuell geprüft, Nachweise _manual/nachweise/intermodal-feste-adresse-beide-20261127/"
+  ],
+  "not_tested": "Webinstanz mit Produktivschema; echter Angebotsablauf im Zielsystem (WeCombi Angebot 1098)",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "cfcb84df9e6651d8c9cf25e74811e4a9c287cf6d2d0ca5950c62275ebf113f6c"
+    },
+    {
+      "path": "app/Services/IntermodalQuickEntryService.php",
+      "sha256": "881bebe4ad8ad457931ab591431c4e599976cab33f1fcf38897d37ff947af2ea"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "fef766ce9da1c88b5a6432e5ee916df36a5dd939ebf5526c935ec7a94654cf89"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "89a9a3853cd726e0ea23a8ff56c22cef739744ce38c6d168d9c31f26d4ba9653"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "4af8cc2be753e0af2cdfb4d5deb0b52b8e66910ea4d2444ed6747ff83a6a8cbd"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "8579908b24c35c660db6e7dcefdc00ff3cd1e5ca05d283fb48780007ee39896c"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "1f924fe4eb702597f12b0f7808fffb613181bfcd6bb61b98bb7717a3954e4259"
+    }
+  ]
+}

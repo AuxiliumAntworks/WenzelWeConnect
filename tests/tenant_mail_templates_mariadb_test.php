@@ -112,6 +112,17 @@ check(Store::read($pdo,'cooperation_mail_subject','',22)!=='Eigener KV Betreff',
 $wenzel['sources']['cooperation_mail_subject']='base';unset($wenzel['cooperation_mail_subject']);
 $admin->save(1,11,4,2,$wenzel);
 check(Store::read($pdo,'cooperation_mail_subject','',11)===Store::default('cooperation_mail_subject'),'Disabled field with base source restores inheritance');
+// 27.11.2026: forms opened before the tender approval template existed keep working.
+$withApproval=$wenzel;$withApproval['cooperation_mail_subject']=Store::default('cooperation_mail_subject');$withApproval['sources']['cooperation_mail_subject']='base';
+$withApproval['tender_approval_request_subject']='Eigene Freigabe {tender.title}';$withApproval['sources']['tender_approval_request_subject']='own';
+$withApproval['tender_approval_request_body']=Store::default('tender_approval_request_body');$withApproval['sources']['tender_approval_request_body']='base';
+$admin->save(1,11,5,2,$withApproval);
+check(Store::read($pdo,'tender_approval_request_subject','',11)==='Eigene Freigabe {tender.title}','Approval template save/reload');
+$beforeApproval=$withApproval;unset($beforeApproval['tender_approval_request_subject'],$beforeApproval['tender_approval_request_body'],$beforeApproval['sources']['tender_approval_request_subject'],$beforeApproval['sources']['tender_approval_request_body']);
+$admin->save(1,11,6,2,$beforeApproval);
+check(Store::read($pdo,'tender_approval_request_subject','',11)==='Eigene Freigabe {tender.title}','Old form preserves own approval template');
+check(!array_key_exists('tender_approval_request_body',Store::set($pdo,11)['values'])&&Store::read($pdo,'tender_approval_request_body','',11)===Store::default('tender_approval_request_body'),'Old form keeps approval body inherited');
+check(Store::read($pdo,'tender_approval_request_subject','',22)==='Freigabe erforderlich: Ausschreibung {tender.title}','Approval default for other tenant');
 $pdo->exec('DELETE FROM user_roles WHERE user_id=1');rejected(fn()=>$admin->save(1,0,2,2,$base),DomainException::class);
 check(Store::set($pdo,22)['revision']===2,'Denied writes cannot modify revision');
 check($pdo->query("SELECT setting_value FROM offer_settings WHERE setting_key='tender_final_documents_mail_body'")->fetchColumn()===$json,'Original global evidence untouched');

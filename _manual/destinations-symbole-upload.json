@@ -1,0 +1,34 @@
+{
+  "status": "uploaded",
+  "topic": "destinations-symbole",
+  "date": "2026-11-27",
+  "priority": "normal",
+  "description": "Mandanten-PDF zeigte bei „Abholung / ausgehend“ und „Lieferung / eintreffend“ die Ersatzpfeile ↗/↘ statt der im Design hinterlegten Symbole, die der bisherige Weg zeigt. Jetzt werden die Design-Symbole (eigener Wert des Mandanten vor Grundwert) im PDF-Stand erfasst und ausgegeben; ohne hinterlegtes Symbol bleibt das Ersatzzeichen.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 27.11.2026); Global Mind und WeCombi erben die Grundwert-Symbole",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfDestinationIcons.php",
+      "sha256": "33162b8f2266b0adf17fc1f0fc21ddd6b3bdcb3815ec8b0ebe74f1c3db80a292"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "5a49e4db811bedf4ab117747240216b7652d9bee4fa0a2b9cf6a6bb4ce0502b1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfDestinations.php",
+      "sha256": "3df6eb4d551700f6f76020caa361e0de0d7b1d7c8b7c8c780a877c8e6cb9cc9e"
+    },
+    {
+      "path": "app/Views/OfferDestinationRenderer.php",
+      "sha256": "507cac6f1998cb96de7e13d2bf15a667dc17c2f5deefff09dbbb9f46be2f7eb5"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "4 Dateien hochladen (TenantOfferPdfDestinationIcons.php ist neu)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-destinations-symbole/",
+  "tests": [
+    "tests/tenant_offer_pdf_destinations_test.php"
+  ]
+}

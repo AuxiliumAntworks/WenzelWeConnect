@@ -34,9 +34,10 @@ final class IntermodalRelationData
     public const RECIPIENT_FIELDS=['recipient_name'=>'Empfänger','recipient_zip'=>'PLZ','recipient_city'=>'Ort','recipient_country'=>'Land'];
     /**
      * Feste Seite je Relation in der PDF-Tabelle (Nutzerentscheidung 26.11.2026): „sender“ = Abholadresse als Zeile vor der
-     * Tabelle, Spalte „Empfänger“; „recipient“ = Zustelladresse als Zeile unter der Tabelle, Spalte „Absender“.
+     * Tabelle, Spalte „Empfänger“; „recipient“ = Zustelladresse als Zeile unter der Tabelle, Spalte „Absender“;
+     * „both“ = Abholadresse und darunter Zustelladresse vor der Tabelle, ohne Adressspalte (Nutzerentscheidungen 27.11.2026).
      */
-    public const TABLE_FIXED_SIDES=['sender'=>'Absender','recipient'=>'Empfänger'];
+    public const TABLE_FIXED_SIDES=['sender'=>'Absender','recipient'=>'Empfänger','both'=>'Beide'];
     public const MAX_PRICES=12;
     /** Gewicht je Preis als Freitext (Nutzerauftrag 10.11.2026), z. B. „bis 24 t“. */
     public const MAX_WEIGHT=60;
@@ -209,9 +210,11 @@ final class IntermodalRelationData
             // Gewicht (Nutzerentscheidung 10.11.2026) und Lademitteltausch (Nutzerauftrag 26.11.2026) sind Teil der
             // Eindeutigkeit; Vergleich ohne Groß-/Kleinschreibung.
             // Empfänger zählt mit (Nutzerentscheidung 26.11.2026): gleiche Preiseigenschaften für verschiedene Empfänger erlaubt.
+            // Lademittel je Preiszeile zählt mit (Nutzerentscheidung 27.11.2026).
             $key=mb_strtolower(trim((string)($price['weight'] ?? ''))).'|'.$price['fixed_slot'].'|'.$price['load_state'].'|'.($price['pallet_exchange'] ?? 'na')
+                .'|'.strtoupper(trim((string)($price['load_equipment_code'] ?? ''))).'|'.trim((string)($price['load_quantity'] ?? ''))
                 .'|'.mb_strtolower(implode('|',array_map(static fn(string $k): string => trim((string)($price[$k] ?? '')),array_keys(self::RECIPIENT_FIELDS))));
-            if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Gewicht, Fixplatz, Zustand, Lademitteltausch und Empfänger darf nur einmal vorkommen.'); }
+            if (isset($seen[$key])) { throw new DomainException($prefix.'Jede Kombination aus Gewicht, Fixplatz, Zustand, Lademitteltausch, Lademittel, Anzahl und Empfänger darf nur einmal vorkommen.'); }
             foreach (self::SHIPMENT_FIELDS as $field=>$label) {
                 $value=(string)($price[$field] ?? '');
                 // „-“ bei Paletten und Packungen je Sendung erlaubt (Nutzerauftrag 26.11.2026), Geplante Sendungen nur Zahl.
@@ -388,6 +391,10 @@ final class IntermodalRelationData
         foreach (self::RECIPIENT_FIELDS as $key=>$label) { $extras[$key]=$text($price[$key] ?? '',$key==='recipient_name' ? 200 : 80); }
         // Laufzeit je Preiszeile (Freitext, Nutzerentscheidung 26.11.2026); leer = Regellaufzeit der Relation in der PDF-Tabelle.
         $extras['transit_time']=$text($price['transit_time'] ?? '',200);
+        // Lademittel je Preiszeile (Nutzerentscheidung 27.11.2026); leer = Lademittel der Relation. Bezeichnung setzt das Speichern.
+        $extras['load_equipment_code']=strtoupper($text($price['load_equipment_code'] ?? '',80));
+        // Anzahl je Preiszeile (Nutzerentscheidung 27.11.2026); leer = ohne Anzahl.
+        $extras['load_quantity']=$text($price['load_quantity'] ?? '',20);
         $country=strtoupper($extras['recipient_country']);
         $extras['recipient_country']=preg_match('/^[A-Z]{2}$/D',$country) ? $country : '';
         foreach (self::SHIPMENT_FIELDS as $key=>$label) {
@@ -403,6 +410,9 @@ final class IntermodalRelationData
         $extras=[];
         foreach (self::RECIPIENT_FIELDS as $key=>$label) { $extras[$key]=is_scalar($price[$key] ?? null) ? trim((string)$price[$key]) : ''; }
         $extras['transit_time']=is_scalar($price['transit_time'] ?? null) ? trim((string)$price['transit_time']) : '';
+        $extras['load_equipment_code']=is_scalar($price['load_equipment_code'] ?? null) ? strtoupper(trim((string)$price['load_equipment_code'])) : '';
+        $extras['load_equipment_label']=is_scalar($price['load_equipment_label'] ?? null) ? trim((string)$price['load_equipment_label']) : '';
+        $extras['load_quantity']=is_scalar($price['load_quantity'] ?? null) ? trim((string)$price['load_quantity']) : '';
         foreach (self::SHIPMENT_FIELDS as $key=>$label) {
             $value=array_key_exists($key,$price) ? $price[$key] : ($relation[$key] ?? '');
             $extras[$key]=is_scalar($value) ? trim((string)$value) : '';
@@ -420,7 +430,14 @@ final class IntermodalRelationData
     /** Feste Seite der Relation in der PDF-Tabelle; ohne Angabe (Bestand) „sender“. */
     public static function fixedSide(array $relation): string
     {
-        return ($relation['table_fixed_side'] ?? '')==='recipient' ? 'recipient' : 'sender';
+        $side=$relation['table_fixed_side'] ?? '';
+        return $side==='recipient' || $side==='both' ? $side : 'sender';
+    }
+
+    /** Adressseiten, die bei der festen Seite als Zeile an der Tabelle stehen („both“: Absender und Empfänger). */
+    public static function fixedStopSides(string $fixedSide): array
+    {
+        return $fixedSide==='both' ? ['sender','recipient'] : [$fixedSide==='recipient' ? 'recipient' : 'sender'];
     }
 
     /** Zwischenzeilen als Positionen 0…Anzahl Preise, aufsteigend, höchstens MAX_PRICES. */

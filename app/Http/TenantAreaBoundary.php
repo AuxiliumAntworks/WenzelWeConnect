@@ -52,7 +52,8 @@ final class TenantAreaBoundary
     private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing','/system/documents','/system/tools/address-map'], 'revenue'=>['/system/revenue'], 'leads'=>['/system/leads','/system/newsletters','/system/settings/newsletters']];
     /** Nutzerentscheidung 26.11.2026: WeMail follow-up pages belong to their business area (exact paths). */
     // Nutzerentscheidung Z2 (26.11.2026): Kundenbetreuer-Änderungsanfragen gehören zum Bereich Kunden.
-    private const AREA_PATHS = ['/mail/offer'=>'offers', '/mail/tender-result'=>'tenders', '/system/sales-assignment-requests'=>'customers', '/system/sales-assignment-requests/create'=>'customers'];
+    // '/angebot': customer link opened from the offer page (Nutzerentscheidung 27.11.2026, all tenants).
+    private const AREA_PATHS = ['/angebot'=>'offers', '/mail/offer'=>'offers', '/mail/tender-result'=>'tenders', '/system/sales-assignment-requests'=>'customers', '/system/sales-assignment-requests/create'=>'customers'];
 
     public static function enforce(string $path, bool $tenantReady): bool
     {

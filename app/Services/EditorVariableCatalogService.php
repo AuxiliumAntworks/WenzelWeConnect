@@ -33,6 +33,7 @@ final class EditorVariableCatalogService
             'tender_final_documents_mail_body' => 'tender-documents',
             'tender_package_body', 'tender_package_notice' => 'tender-package',
             'tender_submission_mail_body' => 'tender-submission',
+            'tender_approval_request_body' => 'tender-approval',
             'public_request_customer_body' => 'public-request',
             'offer_customer_reminder_body' => 'customer-reminder',
             'offer_sales_reminder_body' => 'sales-reminder',
@@ -91,6 +92,14 @@ final class EditorVariableCatalogService
                 if (!in_array('{'.$key.'}', $used, true)) $items[] = self::item($key);
             }
             return $items;
+        }
+        if ($context === 'tender-approval') {
+            return self::withCompany([
+                self::item('tender.title'), self::item('tender.deadline', 'Abgabefrist'), self::item('customer.name'),
+                self::item('approval.url', 'Link zur Freigabe (Button)'), self::item('approval.rule', 'Freigaberegel'),
+                self::item('approval.recipient.name', 'Prüfer: Name'), self::item('approval.recipient.email', 'Prüfer: E-Mail-Adresse'),
+                self::item('approval.requester.name', 'Name'), self::item('approval.requester.email', 'E-Mail-Adresse'),
+            ]);
         }
         if ($context === 'tender-submission') {
             return array_values(array_filter(self::items('tender-documents'), static fn(array $item): bool => !in_array($item['token'], ['{tender.status}', '{tender.admin_url}'], true)));

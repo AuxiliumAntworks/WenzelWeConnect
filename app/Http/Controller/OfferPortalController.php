@@ -9,7 +9,8 @@ final class OfferPortalController extends AbstractController
 {
     public function index(): void
     {
-        if(\App\Tenancy\OfferReadMode::enabled()){echo (new TenantPublicOfferController())->index();return;}
+        // Customer links (token or earlier link form) need no login and therefore no tenant context (fix 27.11.2026).
+        if(\App\Tenancy\OfferReadMode::enabled()||\App\Tenancy\TenantOfferPublicLink::publicRequest($_GET,$_POST)){echo (new TenantPublicOfferController())->index();return;}
         $pdo=Database::pdo();$token=(string)($_GET['token']??$_POST['token']??'');
         $offer=OfferPortalTokenService::find($pdo,$token);
         $portalNoindexNofollow=(bool)($GLOBALS['seoNoindexNofollow']??true);

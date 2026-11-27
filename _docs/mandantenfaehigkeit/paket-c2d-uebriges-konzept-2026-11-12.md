@@ -246,7 +246,7 @@ Danach ist kein `/system/offers*`-Pfad mehr ohne `tenantReady`. Für Schritt 3 (
 ## Umsetzungsstand 26.11.2026
 
 - d3 (Kataloge, D2) mit Grundmandant GM-1 erledigt und hochgeladen (Server-Hash gleich).
-- d2 (D7), d4 (D6), d5 (D10) lokal geprüft und im Projektordner bereitgestellt: `_manual/angebote-c2d-rest.md`, Manifest `_manual/angebote-c2d-rest-upload.json`. Nicht hochgeladen.
+- d2 (D7), d4 (D6), d5 (D10) lokal geprüft und im Projektordner bereitgestellt: `_manual/angebote-c2d-rest.md`, Manifest `_manual/angebote-c2d-rest-upload.json`. Hochgeladen (Hash geprüft 27.11.2026).
 - Verbleibend ohne `tenantReady`: nur `/system/offers/price-adjustments` (D3, gesondertes Projekt). Vor Schritt 3 „Wenzel-Angebote umschalten“ zu entscheiden, wie die Preiswartung für Wenzel im Angebotsmodus erreichbar bleibt.
 - d4-Grenze: WeMail (`/mail`) ist für weitere Mandanten nicht freigegeben; „Angebot aus Mail“ wirkt dort erst nach einer WeMail-Freigabe.
 
@@ -254,4 +254,4 @@ Danach ist kein `/system/offers*`-Pfad mehr ohne `tenantReady`. Für Schritt 3 (
 
 - **D3 neu – Globale Preiswartung:** wird in der definierten Form nicht mehr gebraucht; Preise werden direkt in den Angeboten erhöht („Preise erhöhen“). **Komplett entfernen:** Routen `/system/settings/price-adjustments` und `/system/offers/price-adjustments`, Seite, Menüeintrag „Preiswartung“, Buttons auf Bausteine/Leistungen. Tabellen bleiben unverändert (keine Datenbankänderung; `price_adjustment_runs` live leer).
 - **WeMail für weitere Mandanten:** freigeben als **Grundfunktion** in allen Mandanten (wie die eigenen Microsoft-Mailkonten; Routenrechte bleiben). **Folgeaktionen je Fachbereich:** aktiv, wenn ihr Fachbereich im Mandanten freigegeben und sie mandantenfähig sind, sonst Schloss mit Tooltip (D12). Mandantenumfang: alle Mandanten, gemeinsamer Code; Wenzel unverändert.
-- Umsetzung 26.11.2026: bereitgestellt mit `_manual/wemail-mandanten-preiswartung-upload.json` (nicht hochgeladen). Damit hat jeder `/system/offers*`-Pfad einen Mandantenweg; C-II-d ist vollständig.
+- Umsetzung 26.11.2026: bereitgestellt mit `_manual/wemail-mandanten-preiswartung-upload.json` (hochgeladen, Hash geprüft 27.11.2026; die 2 Löschungen der Preiswartung sind offen, OP-016). Damit hat jeder `/system/offers*`-Pfad einen Mandantenweg; C-II-d ist vollständig.

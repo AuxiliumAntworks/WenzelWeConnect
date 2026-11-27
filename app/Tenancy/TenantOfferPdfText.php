@@ -41,6 +41,7 @@ final class TenantOfferPdfText
         $values+=(new TenantOfferPdfCustomerVariables())->values($stand);
         $values+=(new TenantOfferPdfContactVariables())->values($stand);
         $values+=(new TenantOfferPdfTenantName())->values($stand);
+        $values+=TenantOfferPdfGlobalVariables::values($stand);
         $phoneMap=[];foreach($values as $key=>$value)$phoneMap['{'.$key.'}']=$value;
         $content=\App\Services\PhoneClearLineService::prepare($content,$phoneMap);
         foreach($values as $value)if(!is_scalar($value)&&$value!==null)throw new DomainException('Ungültiger PDF-Textwert.');
@@ -48,7 +49,12 @@ final class TenantOfferPdfText
             $text=OfferContentRenderer::markPageBreakPlaceholders($text);
             return preg_replace_callback('/\{\{([A-Za-z_][A-Za-z0-9_.]*)\}\}|\{([A-Za-z_][A-Za-z0-9_.]*)\}/u',static function($match)use($values,$inline){
                 $key=$match[1]!==''?$match[1]:$match[2];
-                if(!array_key_exists($key,$values))throw new DomainException('PDF-Platzhalter noch nicht angeschlossen: '.$key);
+                // 27.11.2026 (Wenzel-Umschaltung, alle Mandanten): Unbekannte Platzhalter bleiben wie im bisherigen Weg (strtr) als Text
+                // stehen. Systemnamensräume, die der bisherige Weg mit Werten ersetzt, werden nicht still als Rohtext ausgegeben.
+                if(!array_key_exists($key,$values)){
+                    if(preg_match('/^(?:user|wenzel|mandant|offer|customer)[._]/',$key))throw new DomainException('PDF-Platzhalter noch nicht angeschlossen: '.$key);
+                    return $match[0];
+                }
                 $value=(string)$values[$key];
                 return $inline?htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'):$value;
             },$text)??throw new DomainException('Ungültige PDF-Textkodierung.');

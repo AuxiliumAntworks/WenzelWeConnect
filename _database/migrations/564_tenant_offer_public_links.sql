@@ -1,4 +1,5 @@
--- 563_tenant_offer_public_links.sql
+-- 564_tenant_offer_public_links.sql
+-- (umbenannt von 563 am 27.11.2026: Nummer parallel vergeben, nicht ausgeführt)
 -- Nutzerentscheidung W10 (26.11.2026, Wenzel-Umschaltung Angebote): Die bestehenden unbefristeten Portal-Links des
 -- Bestandsmandanten (offers.public_access_token) werden im Mandantenweg über eine Bindung aufgelöst
 -- (TenantPublicOfferAccess). Die Tabelle gab es bisher nur im lokalen Testschema (Konzept C-II-a V4).

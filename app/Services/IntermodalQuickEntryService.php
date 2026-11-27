@@ -65,6 +65,9 @@ final class IntermodalQuickEntryService
         $terminals=array_column(self::terminals($pdo),null,'id');
         $equipment=array_column(LoadEquipmentCatalogService::optionsForCategory($pdo,'rail_intermodal'),null,'code');
         $old=self::relations($existing);
+        // Lademittel und Start-/Zielterminal nur bei Neutral Pflicht, bei Direkt (Tabelle und Detail) nicht
+        // (Nutzerentscheidungen 27.11.2026, alle Mandanten).
+        $equipmentRequired=IntermodalRelationData::variant($data)==='neutral';
         foreach ($data['ftl_relations'] as $index=>&$relation) {
             IntermodalRelationData::validate($relation,$index);
             $code=(string)$relation['load_equipment_code'];
@@ -75,22 +78,36 @@ final class IntermodalQuickEntryService
                 $relation['load_equipment_label']=$saved; // inzwischen deaktiviert: gespeicherte Zuordnung bleibt speicherbar
             } elseif ($code!=='') {
                 throw new DomainException('Relation '.($index+1).': Das gewählte Lademittel ist nicht mehr verfügbar.');
-            } elseif (trim((string)($relation['trailer'] ?? ''))==='') {
+            } elseif ($equipmentRequired && trim((string)($relation['trailer'] ?? ''))==='') {
                 throw new DomainException('Relation '.($index+1).': Bitte ein Lademittel auswählen.');
             } else {
                 $relation['load_equipment_label']='';
             }
+            // Lademittel je Preiszeile (Nutzerentscheidung 27.11.2026): Bezeichnung wie bei der Relation als Snapshot.
+            foreach ($relation['prices'] as &$price) {
+                $priceCode=(string)($price['load_equipment_code'] ?? '');
+                $savedPrice=self::savedEquipment($old,$priceCode);
+                if ($priceCode==='') { $price['load_equipment_label']=''; }
+                elseif (isset($equipment[$priceCode])) { $price['load_equipment_label']=(string)$equipment[$priceCode]['name']; }
+                elseif ($savedPrice!==null) { $price['load_equipment_label']=$savedPrice; }
+                else { throw new DomainException('Relation '.($index+1).': Das gewählte Lademittel einer Preiszeile ist nicht mehr verfügbar.'); }
+            }
+            unset($price);
             // Bisherige Felder für einen Rückweg lesbar mitschreiben; die neue Ausgabe nutzt sie nicht.
             $relation['price']=(string)($relation['prices'][0]['price'] ?? '');
             if ($relation['load_equipment_label']!=='') { $relation['trailer']=$relation['load_equipment_label']; }
             foreach (['sender_stops','recipient_stops'] as $key) {
                 if (count($relation[$key])>50) { throw new DomainException('Höchstens 50 Adressen je Relation und Seite sind möglich.'); }
             }
-            if ((int)$relation['from_terminal_id']<=0 || (int)$relation['to_terminal_id']<=0 || (int)$relation['from_terminal_id']===(int)$relation['to_terminal_id']) {
+            // Start-/Zielterminal bei Direkt nicht Pflicht (Nutzerentscheidung 27.11.2026); gewählte Terminals
+            // werden wie bisher geprüft und müssen verschieden sein.
+            $fromId=(int)$relation['from_terminal_id'];$toId=(int)$relation['to_terminal_id'];
+            if ($equipmentRequired ? ($fromId<=0 || $toId<=0 || $fromId===$toId) : ($fromId>0 && $fromId===$toId)) {
                 throw new DomainException('Relation '.($index+1).': Bitte zwei unterschiedliche Start- und Zielterminals auswählen.');
             }
             foreach (['from'=>'road_to_rail','to'=>'rail_to_road'] as $side=>$type) {
                 $id=(int)$relation[$side.'_terminal_id'];
+                if ($id<=0) { $relation[$side.'_terminal_id']='';$relation[$side.'_terminal']=[];continue; }
                 $row=$terminals[$id] ?? null;
                 $saved=$old[$index][$side.'_terminal'] ?? [];
                 if ($row) { $relation[$side.'_terminal']=IntermodalOfferService::stationFromTerminal($row,$type); }
@@ -111,8 +128,12 @@ final class IntermodalQuickEntryService
     {
         if ($code==='') { return null; }
         foreach ($old as $relation) {
-            if (is_array($relation) && strtoupper((string)($relation['load_equipment_code'] ?? ''))===$code && trim((string)($relation['load_equipment_label'] ?? ''))!=='') {
-                return (string)$relation['load_equipment_label'];
+            if (!is_array($relation)) { continue; }
+            // Relation und Preiszeilen (Lademittel je Preiszeile, 27.11.2026) als Quelle gespeicherter Bezeichnungen.
+            foreach (array_merge([$relation],is_array($relation['prices'] ?? null) ? $relation['prices'] : []) as $item) {
+                if (is_array($item) && strtoupper((string)($item['load_equipment_code'] ?? ''))===$code && trim((string)($item['load_equipment_label'] ?? ''))!=='') {
+                    return (string)$item['load_equipment_label'];
+                }
             }
         }
         return null;

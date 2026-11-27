@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Nutzerentscheidung 10.11.2026: Im Mandanten-PDF (alle Mandanten außer Wenzel, alle Vorlagen) gelten die in den
 // Design-Einstellungen definierten Seitenränder (pdf_margin_left/right/top/bottom_mm; Grundwert/eigene Werte)
-// statt der bisher festen 15/15/20/20 mm. Wenzel behält die Ränder aus den Angebotseinstellungen.
+// statt der bisher festen 15/15/20/20 mm. Wenzel liest seit 27.11.2026 (OP-017) ebenfalls das Mandantendesign.
 // Ältere erfasste Stände ohne Randwert behalten 15/15/20/20 mm.
 require __DIR__.'/tenant_offer_pdf_document_test.php';
 use App\Services\TenantPdfFooterTemplateReader as Reader;
@@ -31,7 +31,7 @@ $check(Reader::read($pdo,3)==='Fuß {{offer_number}}','Footer reader changed');
 foreach(['-1','101','abc',[]] as $bad){
  try{Reader::margins(['pdf_margin_left_mm'=>$bad]);throw new RuntimeException('Invalid margin accepted');}catch(DomainException){}
 }
-// Erfassung: Mandant mit Rändern, Wenzel ohne (Angebotseinstellungen bleiben maßgeblich).
+// Erfassung: Mandant mit Rändern; Wenzel mit seinen Werten aus dem Mandantendesign (OP-017).
 $pdo->exec('CREATE TABLE offer_settings(setting_key TEXT,setting_value TEXT,is_active INTEGER)');
 $capture=static function(int $tenant)use($pdo):array{$pdo->beginTransaction();try{return (new Settings())->capture($pdo,$tenant);}finally{$pdo->rollBack();}};
 $profile($four,[]);
@@ -39,7 +39,9 @@ try{
  $tenantSettings=$capture(3);
  $check($tenantSettings['source']==='tenant_design'&&$tenantSettings['margins']===['left'=>20.0,'right'=>20.0,'top'=>35.0,'bottom'=>25.0],'Tenant margins not captured');
  $wenzelSettings=$capture(1);
- $check(!isset($wenzelSettings['margins'])&&$wenzelSettings['values']['pdf_margin_left_mm']==='15','Wenzel margins changed');
+ // Nutzerentscheidung 27.11.2026 (OP-017): Wenzel liest seine PDF-Werte einschließlich Rändern aus dem Mandantendesign
+ // (ersetzt für Wenzel die Entscheidung vom 10.11.2026); die Wenzel-Darstellungslogik bleibt (Werte statt 'margins').
+ $check(!isset($wenzelSettings['margins'])&&$wenzelSettings['values']['pdf_margin_left_mm']==='20'&&$wenzelSettings['values']['pdf_margin_top_mm']==='35','Wenzel margins not read from tenant design');
 }catch(PDOException $error){
  // Weitere Erfassungsteile benötigen zusätzliche Tabellen; dann nur die Randerfassung über die Reader-Prüfung oben.
  fwrite(STDERR,'Hinweis: vollständige Erfassung in SQLite nicht möglich ('.$error->getMessage().")\n");

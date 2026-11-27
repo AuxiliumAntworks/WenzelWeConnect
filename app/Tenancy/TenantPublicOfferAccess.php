@@ -7,6 +7,12 @@ use PDO;
 final class TenantPublicOfferAccess
 {
     public static function enabled():bool{return OfferReadMode::enabled()&&Env::get('TENANT_PUBLIC_OFFER_LINKS')==='1';}
+    /**
+     * Customer links (decision V4) are opened by customers without a login, so there is no signed-in tenant context.
+     * Only the switches apply here; every use checks the link row itself (hash, expiry, revocation, document,
+     * tenant access, workspace release, tenant domain). Fix 27.11.2026: before, links failed for every customer.
+     */
+    public static function linksEnabled():bool{return Env::get('TENANT_OFFER_READS')==='1'&&Env::get('TENANT_PUBLIC_OFFER_LINKS')==='1';}
     /** $token: the existing Wenzel bearer token (48 hex) or a verified customer link grant (decision V4). */
     public static function find(PDO $pdo,string|TenantOfferLinkGrant $token,?string $host=null):?array
     {
@@ -24,7 +30,7 @@ final class TenantPublicOfferAccess
         if(!self::enabled()||!preg_match('/^[a-f0-9]{48}$/D',$token))return null;
         $tenants=TenantDomain::tenants($host??(string)($_SERVER['HTTP_HOST']??''),Env::get('APP_ENV')==='local',$pdo);
         if(!in_array('wenzel',$tenants,true))return null;
-        // W10 (26.11.2026): ohne Bindungstabelle kein Link statt Fehler 500 (Migration 563 legt sie an).
+        // W10 (26.11.2026): ohne Bindungstabelle kein Link statt Fehler 500 (Migration 564 legt sie an).
         if(!\App\Core\DatabaseSchema::cachedTableExists($pdo,'tenant_offer_public_links'))return null;
         $columns=$full?'o.*':'o.id,o.tenant_id,o.offer_number,o.title,o.status,o.offer_date,o.valid_until';
         $s=$pdo->prepare("SELECT ".$columns.",c.name AS customer_name,t.name AS tenant_name
@@ -42,7 +48,7 @@ final class TenantPublicOfferAccess
      */
     private static function lookupLink(PDO $pdo,TenantOfferLinkGrant $grant,?string $host,bool $full,bool $lock):?array
     {
-        if(!self::enabled())return null;
+        if(!self::linksEnabled())return null;
         $columns=$full?'o.*':'o.id,o.tenant_id,o.offer_number,o.title,o.status,o.offer_date,o.valid_until';
         $s=$pdo->prepare("SELECT ".$columns.",c.name AS customer_name,t.name AS tenant_name,t.code AS public_tenant_code,l.id AS public_link_id
             FROM tenant_offer_customer_links l

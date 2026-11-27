@@ -27,6 +27,14 @@ textAssert(!str_contains($service->render('{customer.name}',$spoof),'<b>'),'Repl
 $badInputs=['{user.email}','{wenzel.signature}','{"blocks":broken}'];
 $badInputs[]=json_encode(['blocks'=>[['type'=>'image','data'=>['file'=>['url'=>'file:///secret']]]]]);
 $badInputs[]=json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'<img src="https://example.invalid/a.png">']]]]);
+// 27.11.2026 (Wenzel-Umschaltung): Unbekannte Platzhalter bleiben wie im bisherigen Weg als Text stehen; erfasste globale
+// Textvariablen werden eingesetzt, ein fremder Erfassungsstand wird abgelehnt.
+textAssert(str_contains($service->render('Firma {company.name} {{company.name}}',$stand),'{company.name} {{company.name}}'),'Unknown placeholder not kept as text');
+$global=$stand;$global['global_text_variables']=['tenant_id'=>1,'values'=>['company.name'=>'Muster & Co']];
+$globalHtml=$service->render(json_encode(['blocks'=>[['type'=>'paragraph','data'=>['text'=>'Firma {company.name}']]]]),$global);
+textAssert(str_contains($globalHtml,'Muster &amp; Co')&&!str_contains($globalHtml,'{company.name}'),'Global text variable not replaced');
+$foreignGlobal=$global;$foreignGlobal['global_text_variables']['tenant_id']=2;
+try{$service->render('{company.name}',$foreignGlobal);throw new RuntimeException('Foreign global variables accepted');}catch(DomainException){}
 foreach($badInputs as $bad){
  try{$service->render($bad,$stand);throw new RuntimeException('Unsupported content accepted');}catch(DomainException){}
 }

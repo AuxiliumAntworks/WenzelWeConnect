@@ -49,7 +49,8 @@ final class TenantTenderApprovalController extends AbstractController
                 }elseif(($signed['operation']??null)==='request'){
                     if(!$canWrite)throw new \DomainException('Kein Schreibrecht für diese Ausschreibung.');
                     if(!is_string($_POST['approval_mode']??null)||!is_array($_POST['approver_user_ids']??null))throw new \InvalidArgumentException('Freigaberegel und Prüfer auswählen.');
-                    $service->request($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST['approval_mode'],$_POST['approver_user_ids']);
+                    $roundId=$service->request($actor,$tenant,$id,$signed['expected'],$signed['request'],$_POST['approval_mode'],$_POST['approver_user_ids']);
+                    (new \App\Tenancy\TenantTenderApprovalNotification($pdo,$root))->dispatchRound($tenant,$id,$roundId);
                 }elseif(($signed['operation']??null)==='submit'&&is_int($signed['round']??null)){
                     if(!$canWrite||!$submissionService->allowed($actor,$tenant,$id))throw new \DomainException('Kein Recht, die Abgabe zu dokumentieren.');
                     foreach(['destination','external_reference'] as $key)if(!array_key_exists($key,$_POST))$_POST[$key]='';
@@ -127,7 +128,8 @@ final class TenantTenderApprovalController extends AbstractController
             }
             if($embedded&&$guideStep===7&&\App\Tenancy\TenantTenderPortalLink::ready($pdo))$selectedPortal=(new \App\Tenancy\TenantTenderPortalLink($pdo))->selectedPortal($actor,$tenant,$id);
             $customer=(new TenantTenderWorkspace($pdo))->customer($actor,$tenant,(int)$row['customer_id']);
-            return $this->render('tenancy/tender-approval',compact('resultText','portalData','submissionContent','selectedPortal','originalsAvailable','participationEvidence','readiness','embedded','guideStep','portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
+            $notifications=$round?(new \App\Tenancy\TenantTenderApprovalNotification($pdo,$root))->forRound($tenant,$id,(int)$round['id']):[];
+            return $this->render('tenancy/tender-approval',compact('notifications','resultText','portalData','submissionContent','selectedPortal','originalsAvailable','participationEvidence','readiness','embedded','guideStep','portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

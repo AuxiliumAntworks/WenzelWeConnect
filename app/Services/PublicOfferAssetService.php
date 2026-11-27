@@ -6,8 +6,8 @@ final class PublicOfferAssetService
 {
     public static function photo(\PDO $pdo,string|\App\Tenancy\TenantOfferLinkGrant $token,int $contactId,string $projectRoot): ?array
     {
-        if (!\App\Tenancy\OfferReadMode::enabled()) {
-            if (!is_string($token)) { return null; }
+        // A customer link grant always uses the tenant path (no login, fix 27.11.2026).
+        if (is_string($token) && !\App\Tenancy\OfferReadMode::enabled()) {
             $offer = OfferPortalTokenService::find($pdo, $token);
             return $offer && $contactId > 0 ? self::photoForOffer($pdo, $offer, $contactId, $projectRoot) : null;
         }

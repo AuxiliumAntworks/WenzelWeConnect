@@ -25,7 +25,7 @@ const fixture=path.join(__dirname,'support/intermodal_relation_page.php');
  assert.equal(await box().isChecked(),false,'Wechsel auf Direkt: aus');
  await box().check();
  assert.equal(await box().isChecked(),true,'Direkt: von Hand einschaltbar');
- await page.locator('[data-intermodal-relation]').first().locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
+ await page.locator('[data-intermodal-relation]').first().locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await page.locator('[data-intermodal-relation]').first().locator('[name$="[from_terminal_id]"]').selectOption('1');
  await page.locator('[data-intermodal-relation]').first().locator('[name$="[to_terminal_id]"]').selectOption('2');
  const saved=await page.evaluate(()=>{const f=document.querySelector('form');return new URLSearchParams(new FormData(f)).toString();});
@@ -49,7 +49,7 @@ const fixture=path.join(__dirname,'support/intermodal_relation_page.php');
  // Empfänger und Mengen je Preiszeile als zweite Zeile (Nutzerentscheidungen 26.11.2026).
  await page.goto('http://intermodal.test/fixture');
  const rel=page.locator('[data-intermodal-relation]').first();
- await rel.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
+ await rel.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await rel.locator('[name$="[from_terminal_id]"]').selectOption('1');
  await rel.locator('[name$="[to_terminal_id]"]').selectOption('2');
  await rel.locator('[data-intermodal-add-price]').click();

@@ -769,6 +769,7 @@ $router->post('/system/offers/send-mail/reconcile', [\App\Http\Controller\Tenant
 $router->get('/system/offers/send-link-mail', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'index'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-link-mail', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'index'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-link-mail/deliver', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'deliver'], 'offers.mail', tenantReady: true);
+$router->post('/system/offers/customer-link', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'open'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-link-mail/reconcile', [\App\Http\Controller\TenantOfferPublicLinkController::class, 'reconcile'], 'offers.mail', tenantReady: true);
 // Paket C-II-d d5 (decision D10, 25.11.2026): tenant offer access in OfferDiagnosticService::freightPdfCheck.
 $router->get('/system/offers/freight-pdf-check', [OfferController::class, 'freightPdfCheck'], 'offers.view', tenantReady: true);
@@ -840,8 +841,8 @@ $router->post('/system/offers/cooperation-delete', [\App\Http\Controller\TenantO
 $router->get('/system/offers/send-internal-mail', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-internal-mail', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'index'], 'offers.mail', tenantReady: true);
 $router->post('/system/offers/send-internal-mail/reconcile', [\App\Http\Controller\TenantOfferInternalDeliveryController::class, 'reconcile'], 'offers.mail', tenantReady: true);
-$router->get('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
-$router->post('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
+$router->get('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC, tenantReady: true);
+$router->post('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC, tenantReady: true);
 $router->post('/angebot/access', [\App\Http\Controller\TenantPublicOfferController::class, 'access'], Router::PUBLIC, tenantReady: true);
 $router->get('/system/offers/trash', [\App\Http\Controller\TenantOfferTrashController::class, 'index'], ['offers.view','offers.trash'], tenantReady: true);
 $router->get('/system/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view', tenantReady: true);

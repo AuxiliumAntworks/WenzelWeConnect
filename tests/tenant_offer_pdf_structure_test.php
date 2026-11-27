@@ -28,7 +28,7 @@ structureAssert($service->build($stand)===$result,'Rules leaked between stands')
 $library=$stand;$library['content']['offer_block_instances'][0]['block_id']=11;unset($library['content']['offer_block_instances'][0]['block_code']);
 $library['catalogs']['block'][11]=['id'=>11,'code'=>'freight.matrix','name'=>'Fracht','default_data_json'=>'{}'];
 structureAssert($service->build($library)['freight_block_ids']===[30],'Captured library metadata ignored');
-foreach(['missing_rules','foreign','duplicate','catalog','json','parent','child','revoked_area'] as $case){
+foreach(['missing_rules','foreign','duplicate','catalog','json','parent','revoked_area'] as $case){
  $bad=$case==='catalog'?$library:$stand;
  if($case==='missing_rules')unset($bad['structure_rules']);
  if($case==='foreign')$bad['content']['offer_block_instances'][0]['offer_id']=99;
@@ -36,9 +36,14 @@ foreach(['missing_rules','foreign','duplicate','catalog','json','parent','child'
  if($case==='catalog')unset($bad['catalogs']);
  if($case==='revoked_area')$bad['structure_rules']=array_values(array_filter($bad['structure_rules'],static fn($r)=>$r['area_key']!=='road_freight'));
  if($case==='parent')$bad['content']['offer_block_instances'][0]['structure_parent_id']=999;
- if($case==='child')$bad['content']['offer_block_instances'][1]['data_json']='{"logistics_child_ids":[999]}';
  if($case==='json')$bad['content']['offer_block_instances'][0]['data_json']='broken';
  try{$service->build($bad);throw new RuntimeException('Invalid structure accepted: '.$case);}catch(DomainException){}
 }
+// 27.11.2026 (Wenzel-Umschaltung): Kopierte Angebote verweisen teils auf Bausteine des Quellangebots; wie der bisherige
+// Weg werden unbekannte Kind-IDs ignoriert. Ein Selbstbezug bleibt unzulässig.
+$copied=$stand;$copied['content']['offer_block_instances'][1]['data_json']='{"logistics_child_ids":[999]}';
+structureAssert(is_array($service->build($copied)['blocks']??null),'Unknown copied child reference not ignored');
+$self=$stand;$selfId=(int)$self['content']['offer_block_instances'][1]['id'];$self['content']['offer_block_instances'][1]['data_json']=json_encode(['logistics_child_ids'=>[$selfId]]);
+try{$service->build($self);throw new RuntimeException('Self child reference accepted');}catch(DomainException){}
 structureAssert($guard->calls===0,'Failure path used live database');
 echo "Captured PDF structure: canonical hierarchy/numbering, explicit rule isolation, catalog hydration, invalid stands and zero reads/writes passed.\n";

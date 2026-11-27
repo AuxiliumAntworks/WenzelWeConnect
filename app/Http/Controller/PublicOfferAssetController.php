@@ -8,12 +8,17 @@ final class PublicOfferAssetController
 {
     public function contactPhoto(): void
     {
-        $tenantMode=\App\Tenancy\OfferReadMode::enabled();
+        $tenantMode=\App\Tenancy\OfferReadMode::enabled()||\App\Tenancy\TenantOfferPublicLink::publicRequest($_GET);
         if($tenantMode){\App\Tenancy\TenantPublicOfferAccess::headers();}
         $token=is_string($_GET['token']??null)?$_GET['token']:'';
         // Decision V4: customer link of any tenant via the verified session grant; the token form stays unchanged.
         if($tenantMode&&array_key_exists('link',$_GET)&&!array_key_exists('token',$_GET)){
             $token=\App\Tenancy\TenantOfferLinkGrant::fromSession($_GET['link']);
+            if($token===null){http_response_code(404);return;}
+        }
+        // Token form of the customer link (27.11.2026): the link is resolved from the token hash.
+        if($tenantMode&&\App\Tenancy\TenantOfferPublicLink::isToken($token)){
+            $token=\App\Tenancy\TenantOfferPublicLink::grantForToken(Database::pdo(),$token);
             if($token===null){http_response_code(404);return;}
         }
         $contactId=filter_var($_GET['id']??null,FILTER_VALIDATE_INT);
@@ -25,7 +30,7 @@ final class PublicOfferAssetController
     }
     public function download(): void
     {
-        if(\App\Tenancy\OfferReadMode::enabled()){echo (new TenantPublicOfferController())->download();return;}
+        if(\App\Tenancy\OfferReadMode::enabled()||\App\Tenancy\TenantOfferPublicLink::publicRequest($_GET)){echo (new TenantPublicOfferController())->download();return;}
         $pdo=Database::pdo();$offer=OfferPortalTokenService::find($pdo,(string)($_GET['token']??''));
         if(!$offer){http_response_code(404);echo 'Angebot nicht gefunden oder Link nicht mehr aktiv.';return;}
         try {

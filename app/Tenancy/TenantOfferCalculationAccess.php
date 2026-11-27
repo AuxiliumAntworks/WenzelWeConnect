@@ -66,7 +66,10 @@ final class TenantOfferCalculationAccess
         foreach($data as $key=>$value){
             if(in_array($key,['logistics_child_ids','contact_child_ids'],true)){
                 if(!is_array($value))throw new DomainException('Ungültige Bausteinzuordnung.');
-                foreach($value as $id)$this->local($maps['blocks'],$id);
+                // 27.11.2026 (Wenzel-Umschaltung, alle Mandanten): Frühere Kopien verweisen teils auf Bausteine ihres Quellangebots.
+                // Wie im bisherigen Weg (OfferStructureLayout) werden unbekannte Kind-IDs ignoriert; PDF-Struktur und Duplizieren
+                // überspringen bzw. entfernen sie. Sonstige Bausteinbezüge bleiben auf das Angebot beschränkt.
+                foreach($value as $id)if(!is_scalar($id)&&$id!==null)throw new DomainException('Ungültige Bausteinzuordnung.');
             }elseif(in_array($key,['block_instance_id','structure_parent_id'],true)&&$value){
                 $this->local($maps['blocks'],$value);
             }elseif(is_array($value))$this->jsonReferences($tenant,$value,$maps,$tariff);

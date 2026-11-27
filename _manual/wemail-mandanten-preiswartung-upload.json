@@ -4,7 +4,7 @@
   "request": "1. Globale Preiswartung nicht mehr gebraucht; 2. WeMail freigeben (Nutzer 26.11.2026)",
   "decisions": "Preiswartung komplett entfernen (Tabellen bleiben); WeMail Grundfunktion aller Mandanten; Folgeaktionen je Fachbereich, sonst Schloss",
   "tenant_scope": "Alle Mandanten (gemeinsamer Code). Wenzel: WeMail unverändert; Preiswartung entfällt auch für Wenzel.",
-  "status": "provided (Projektordner); lokal geprüft (PHP-, Browser-, Regressionstests); nicht hochgeladen; Zielsystem nicht geprüft",
+  "status": "uploaded (Hash geprüft 27.11.2026: alle Uploaddateien = Projektordner); die 2 Löschungen sind noch offen, siehe _manual/server-aufraeumen-20261127.md (OP-016); Zielsystem-Abnahme nicht dokumentiert",
   "upload_files": [
     {
       "path": "app/Admin/Layout.php",

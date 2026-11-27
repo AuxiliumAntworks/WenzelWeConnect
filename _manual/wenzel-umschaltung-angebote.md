@@ -1,6 +1,12 @@
 # Wenzel-Umschaltung Angebote
 
-Stand 26.11.2026: lokal geprüft und im Projektordner bereitgestellt. Nicht hochgeladen, nicht ausgeführt, nicht freigeschaltet.
+Stand 27.11.2026 (per Hash und lesender DB-Abfrage geprüft):
+- Die 13 Dateien sind hochgeladen.
+- Die Migration der Portal-Links ist ausgeführt: 1.060 aktive Wenzel-Tokens, alle gebunden.
+- „Angebote“ ist für Wenzel nicht freigeschaltet.
+- Offen: Auf dem Server liegt noch `563_tenant_offer_public_links.sql` statt `564_…`; die 3 PHP-Dateien mit geänderter Nummer im Kommentar sind nicht hochgeladen (funktional gleich).
+
+**Nummernkollision:** Die Migration hieß zunächst `563_tenant_offer_public_links.sql`. Dieselbe Nummer hat eine parallele Sitzung für `563_offer_special_transport_terms_block.sql` vergeben. Weil die Tabelle-Migration nie ausgeführt wurde, ist sie in `564_tenant_offer_public_links.sql` umbenannt (Inhalt gleich). Die alte Datei auf dem Server löschen.
 
 Entscheidungen und Befunde: `_docs/mandantenfaehigkeit/wenzel-umschaltung-vorbereitung-2026-11-26.md` (W8–W15).
 
@@ -8,9 +14,9 @@ Entscheidungen und Befunde: `_docs/mandantenfaehigkeit/wenzel-umschaltung-vorber
 
 - **Freigabe:** „Angebote“ ist für den Bestandsmandanten freigebbar. Beim Freischalten passiert in derselben Transaktion:
   - **W9:** Die Angebots- und KV-Zähler (Grund- und Jahreszähler) werden auf den höheren Wert des bisherigen Zählers gesetzt.
-  - **W10:** Portal-Links, die nach Migration 563 entstanden sind, werden gebunden.
+  - **W10:** Portal-Links, die nach Migration 564 entstanden sind, werden gebunden.
   - Beides steht im Freigabeprotokoll.
-- **Migration 563:** legt `tenant_offer_public_links` an und bindet die heute aktiven Wenzel-Portal-Links (live 1.059). Fehlt die Tabelle, gibt es keinen Link statt Fehler 500.
+- **Migration 564:** legt `tenant_offer_public_links` an und bindet die heute aktiven Wenzel-Portal-Links (live 1.059). Fehlt die Tabelle, gibt es keinen Link statt Fehler 500.
 - **W11:** Neue Wenzel-Angebote nutzen danach den befristeten Kundenlink wie die anderen Mandanten.
 - **Für alle Mandanten** (wirkt mit dem Upload auch für GlobalMind und WeCombi):
   - W12: Angebotsliste mit „Verwalten“ (Papierkorb, Einstellungen, Kundenbetreuer-Änderungsanforderungen) wie bisher.
@@ -42,8 +48,8 @@ Entscheidungen und Befunde: `_docs/mandantenfaehigkeit/wenzel-umschaltung-vorber
 
 ## Ablauf
 
-1. 13 Dateien laut `wenzel-umschaltung-angebote-upload.json` hochladen.
-2. Migration 563 einzeln ausführen.
+1. Auf dem Server `_database/migrations/563_tenant_offer_public_links.sql` löschen; `564_tenant_offer_public_links.sql` und die 3 PHP-Dateien mit geänderten Kommentaren hochladen (siehe Manifest).
+2. Migration 564 einzeln ausführen, **vor** der Freischaltung von „Angebote“. Ohne sie bindet die Freigabe keine Portal-Links, und die Kundenlinks fehlen dann intern.
 3. **Live-Test (W8)**, möglichst außerhalb der Arbeitszeit, weil während der Freischaltung alle Wenzel-Benutzer im Mandantenweg arbeiten:
    1. Vorher im bisherigen Weg die PDFs dieser Angebote öffnen und speichern:
       - 1054 (Jahresofferte, Frachtmatrix)
@@ -64,3 +70,21 @@ Entscheidungen und Befunde: `_docs/mandantenfaehigkeit/wenzel-umschaltung-vorber
 4. Danach prüfe ich lesend: Zählerstände, Bindungen, Freigabeprotokoll und ob die Seiten fehlerfrei laufen.
 
 **Rückweg:** „Angebote“ für Wenzel wieder sperren. Die angehobenen Mandantenzähler und die Bindungen können bleiben. Sicherung: `../WeConnect-Sicherungen/20261126-wenzel-umschaltung-angebote/`.
+
+## Live-Test 27.11.2026
+
+- 06:29: „Angebote“ für Wenzel freigeschaltet. Protokoll 24: Zähler 1038/5 (Grund- und Jahreszähler), 0 Links nachgebunden; alle 1.060 waren durch Migration 564 gebunden.
+- **Befund:** Die PDF-Erstellung im Mandantenweg scheitert mit „Bildpfad entspricht keiner zulässigen gespeicherten Bilddatei.“, wenn ein Bestandsbild mit älterem Dateinamen (10 Hex-Zeichen) beteiligt ist:
+  - Unterschriften der Kontakte 1, 2 und 4 (zusammen über 1.000 Angebotszuordnungen)
+  - 25 Kundenlogos
+- Korrektur bereitgestellt: `_manual/pdf-bildpfade-altformat-upload.json`.
+- Die Serverfassung der Datei wich vom Projektordner ab (parallele SVG-Änderung); die Korrektur baut darauf auf.
+- **Befund 2:** Beim Neuanlegen fehlte die Vorbelegung des eigenen Innendienst-Kontakts (Mandantenweg). Korrektur für alle Mandanten bereitgestellt: `_manual/angebot-vorbelegung-eigener-kontakt-upload.json`.
+- Die Bildpfad-Korrektur ist hochgeladen (Hash gleich, 27.11.2026).
+- **Befund 3:** Angebot 1093 – „PDF-Tabellenzeile passt nicht zu den Spalten.“ (SVS-Zeile mit 3 Zellen bei 2 Überschriften; live 3 Wenzel-Angebote). Korrektur bereitgestellt: `_manual/pdf-tabelle-ueberzaehlige-zellen-upload.json`.
+- **Stand 27.11.2026 (Hash geprüft):** hochgeladen sind die Korrekturen Bildpfade (`TenantOfferPdfImages.php`), Vorbelegung (`OfferFormDataService.php`) und Tabellenzeilen (`TenantOfferPdfTable.php`) sowie `564_tenant_offer_public_links.sql`.
+- Die systematische Suche nach weiteren zu strengen Datenprüfungen im PDF-Weg ist abgeschlossen (Nutzerentscheidung 27.11.2026). Sie fand sechs Altdatenfälle in 24 Angeboten. Korrektur bereitgestellt: `_manual/pdf-altdaten-toleranz-upload.json`, Details in `_manual/pdf-altdaten-toleranz.md`. Offen bleibt die Prüfung der Bilddateien.
+- **Befund 4:** Ersatzpfeile ↗/↘ vor den Destinationsadressen statt der Design-Symbole. Korrektur bereitgestellt: `_manual/destinations-symbole-upload.json`.
+- **Befund 5:** Duplizieren bricht bei Altverweisen ab (8 kopierte Angebote, Angebot 1). Korrektur bereitgestellt: `_manual/duplizieren-altverweise-upload.json`.
+- Das Paket `pdf-altdaten-toleranz` ist hochgeladen (Hash geprüft 27.11.2026). Die PDFs der betroffenen Angebote sind live noch nicht geöffnet.
+

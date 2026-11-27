@@ -65,7 +65,9 @@ final class IntermodalServiceSurcharge
         foreach (array_values($relations) as $index=>$relation) {
             if (!is_array($relation)) { continue; }
             $view=IntermodalRelationData::view($relation);
-            $prefix='Relation '.str_pad((string)($index+1),2,'0',STR_PAD_LEFT).': '.IntermodalRelationData::routeLabel($relation,$view);
+            // Ohne Start- und Zielterminal (Ausgabe „Tabelle“) nur „Relation 01“ (Nutzerentscheidung 27.11.2026).
+            $hasTerminal=trim((string)($relation['from_terminal']['name'] ?? ''))!=='' || trim((string)($relation['to_terminal']['name'] ?? ''))!=='';
+            $prefix='Relation '.str_pad((string)($index+1),2,'0',STR_PAD_LEFT).($hasTerminal ? ': '.IntermodalRelationData::routeLabel($relation,$view) : '');
             foreach ($view['prices'] as $price) {
                 $base=OfferFreightSpotService::priceFloat((string)$price['price']);
                 $amount=$kind==='percent' ? $base*$value/100 : $value;

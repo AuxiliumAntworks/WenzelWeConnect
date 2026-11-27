@@ -1,0 +1,46 @@
+{
+  "status": "provided",
+  "topic": "kundenlink-vor-versand",
+  "date": "2026-11-27",
+  "description": "Button „Kundenlink“ auch vor dem ersten „Link senden“: Ohne öffenbaren Link legt ein Klick einen echten 90-Tage-Kundenlink zum aktuellen freigegebenen PDF-Stand an und öffnet ihn in einem neuen Tab; danach öffnet der Button diesen Link. Nur wenn Kundenversand erlaubt ist (sonst grau „Kundenlink erst nach Freigabe möglich“). Empfänger am Link: Hauptansprechpartner des Angebots, sonst das eigene Konto.",
+  "tenant_scope": "alle Mandanten",
+  "decisions": [
+    "Echten Link schon vor dem Versand anlegen (27.11.2026)",
+    "„Link senden“ legt weiterhin einen eigenen Link an"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPublicLink.php",
+      "sha256": "1ee3d8c0f09370478c42c10e70793e39cdccc51b39319faa1460569e4e6c6b78"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferShowPortalLink.php",
+      "sha256": "0f960504bf9648fa8d12bca39d4e22c0acd4988e92ca3d0a608f1ba2149d65dc"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferFullPageData.php",
+      "sha256": "919875c1d328a2a3ea1967d8c744c8ee486f33ea262a98ebfa825ccf8e2f0fad"
+    },
+    {
+      "path": "app/Views/offers/customer-delivery-actions.php",
+      "sha256": "ececff99a2fe118fc68b1062e70d5fb7c743560f8a3861b4ab3723770055fc03"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "0ee965cf5a2bde588300652045c116dcdb01173c2a53fb072085ea1bd502e9c2"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferPublicLinkController.php",
+      "sha256": "dc7df72a5e20e0b7bf2bc271c12a23900e7643e3187d17f004ecc0d9ba84adba"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "6 Dateien hochladen (keine Migration)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-kundenlink-vor-versand/",
+  "tests": [
+    "tests/tenant_offer_workflow_mariadb_test.php (neue Fälle: Anlage vor Versand, kein Doppellink, Recht nötig)",
+    "Browser lokal: Klick legt Link an und öffnet Portal im neuen Tab, zweiter Besuch öffnet denselben Link, mobil ohne Querscrollen; Entwurf mit Freigabepflicht grau"
+  ]
+}

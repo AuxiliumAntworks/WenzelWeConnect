@@ -1,0 +1,67 @@
+{
+  "topic": "ausschreibung-freigabe-mail",
+  "date": "2026-11-27",
+  "request": "Freigabe Ausschreibung wurde nicht versendet (Ausschreibung 317, Mandant 1, Freigaberunde 145)",
+  "finding": "Der Mandanten-Freigabeweg (TenantTenderApproval) legte die Runde an, verschickte aber bewusst keine Mail. Die Runde war nur im Freigabe-Eingang sichtbar. Server = lokaler Stand (Hashabgleich). Kein Mailversuch in tender_mail_log.",
+  "decisions": "Nutzerantworten 27.11.2026: Mail beim Anlegen der Runde an alle gewählten Prüfer; alle Mandanten; Absender Systemadresse des Mandanten (TenantMailDelivery); Text als pflegbare Mailvorlage je Mandant; Grundwerte Vorschlag B (Betreff „Freigabe erforderlich: Ausschreibung {tender.title}“); Button „Freigabe prüfen“; Bestand (Runde 145 u. a.) nicht nachsenden; Statusspalte „Benachrichtigung“ je Prüfer im Freigabeschritt.",
+  "agent_choices": "Link führt auf Schritt 6 (Freigabe) der Mandantendomain. Bestehende Benutzereinstellung „Ausschreibungen: Freigabeanforderungen“ wird beachtet. Archiv-BCC des Mandanten wie bei der Angebotsfreigabe. Statusspalte nur bei Runden mit Benachrichtigungen; ältere Runden unverändert. Fehlgrund steht in der Zelle. Alte, vor dem Upload geöffnete Mailvorlagen-Formulare speichern weiter (eigener Wert bleibt, sonst Grundwert).",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Mandantenpfad, Vorlage je Mandant mit Grundwert",
+  "status": "provided (im Projektordner bereitgestellt 27.11.2026); nicht hochgeladen; Migration nicht ausgeführt; produktiv nicht abgenommen",
+  "basis": "Server = lokaler Stand für alle 6 geänderten Dateien (prod-read hash 27.11.2026); 3 neue Dateien auf dem Server nicht vorhanden",
+  "migration": "_database/migrations/565_tenant_tender_approval_notifications.sql (additiv, neue Tabelle; Inhalt einzeln ausführen, nicht tools/migrate.php migrate)",
+  "order": [
+    "1. Migration 565 einzeln ausführen (Inhalt der Datei), danach Tabelle tenant_tender_approval_notifications lesend prüfen",
+    "2. Alle 9 Dateien hochladen (Reihenfolge egal; ohne Tabelle läuft die Freigabe unverändert ohne Mail weiter)",
+    "3. Kontrolle: Einstellungen → Mailvorlagen → Reiter „Preisanfragen & Ausschreibungen“ zeigt „Freigabeanforderung Ausschreibung“; neue Freigaberunde mit konkret festgelegtem Testprüfer anlegen → Mail kommt an, Spalte „Benachrichtigung“ zeigt „Gesendet am …“"
+  ],
+  "backup": "../_sicherungen/ausschreibung-freigabe-mail-20261127/ (6 Dateien, SHA256SUMS, README mit Rücksicherung)",
+  "rollback": "6 Dateien aus der Sicherung hochladen. Tabelle und eventuelle Vorlagenwerte bleiben ungenutzt liegen (nicht löschen, Versandnachweise).",
+  "tests": [
+    "tenant_customer_tenders_mariadb_test.php mit neuem Fall tenant_tender_approval_notification_cases.php: exit 0; gegenüber Ausgangsstand genau ein zusätzlicher Erfolgsblock (Upload vor/nach Migration, alle Prüfer, Mandanten-Systemabsender, Grundwert/eigene Vorlage/Erbe Grundwerte, Button-Link Schritt 6, Wiederholung, kein Doppelversand, geschlossene Runde, Opt-out, unklarer/abgeschalteter Transport, atomarer Plan, Mandantentrennung, Statusspalte)",
+    "tenant_mail_templates_mariadb_test.php ergänzt (altes Formular ohne neue Felder): grün",
+    "Migration 565 gegen Produktivdefinitionen (users, tenders, tenant_tender_approvals, tenant_tender_approval_decisions) isoliert zweimal ausgeführt, 47 ms, Fremdschlüssel greift",
+    "33 zugehörige Einzeltests + 6 Vorlagentests: Ergebnis identisch mit Ausgangsstand (rote Tests bereits vorher rot)",
+    "composer check: grün",
+    "Freigabeschritt, Mailvorlagenseite und Mail bei 1440/390 px visuell geprüft, kein horizontaler Überlauf; Nachweise _manual/nachweise/ausschreibung-freigabe-mail-20261127/"
+  ],
+  "not_tested": "Echter Mailversand über den produktiven Mandantentransport; Darstellung im Zielsystem; Fußzeilenauswahl der neuen Vorlage mit echtem Fußzeilenkatalog (im isolierten Aufbau ohne Datenbank bei allen Vorlagen nicht sichtbar)",
+  "open": "Benachrichtigungen, die nach dem Anlegen wegen eines Abbruchs zwischen Commit und Versand auf „Ausstehend“ bleiben, werden nicht automatisch nachgesendet (kein Cronjob).",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/TenantTenderApprovalController.php",
+      "sha256": "a5b375f4ec45ef066795a40cd6fd1a296998285ff9555b6cd1d99cfa6bc14769"
+    },
+    {
+      "path": "app/Services/EditorVariableCatalogService.php",
+      "sha256": "15a37cd9e9e5009322ab90790419986b02ebed443b416e34e7e5b61df1992084"
+    },
+    {
+      "path": "app/Services/MailTemplateSettingsService.php",
+      "sha256": "f9857d0e86b4911b9811e3032901d0bbf1dcbc3d274fdb95768fd775300582a2"
+    },
+    {
+      "path": "app/Services/TenantMailTemplateAdministration.php",
+      "sha256": "bd8de4df8d985af846abda35df025bc53038e261ff746a076d73db1a3df0d744"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApproval.php",
+      "sha256": "668178b00bf9107c3aabf87f35b85dc13e6c9ec158c024b8cc89341aeac8a1d1"
+    },
+    {
+      "path": "app/Views/tenancy/tender-workflow-approval.php",
+      "sha256": "472acc366af17b64c74ac7a8bb6c268b7807a05ed5e60031144ea779f90682dd"
+    },
+    {
+      "path": "app/Services/TenderApprovalMessage.php",
+      "sha256": "4a115658b5d2f2c12488fa4780495f3a2fa7e3b7200acd134ba217d9913fce9d"
+    },
+    {
+      "path": "app/Tenancy/TenantTenderApprovalNotification.php",
+      "sha256": "dd0e9c2656de081e7aaca530c3727dc14a2991400d83c1ce825126771b91ae79"
+    },
+    {
+      "path": "_database/migrations/565_tenant_tender_approval_notifications.sql",
+      "sha256": "1607a9d3c6a481a2ecf06662495e3e582a42f35b207c04f87fe2b35c22c0aa51"
+    }
+  ]
+}

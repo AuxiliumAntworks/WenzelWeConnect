@@ -36,8 +36,29 @@
     });
   }
 
+  // Preispositionen abwechselnd weiß/grau (Nutzerauftrag 27.11.2026); nach einer sichtbaren Zwischenzeile (nur bei
+  // „Tabelle“) beginnt der Wechsel wieder mit weiß.
+  function stripePrices(rel) {
+    var table = root.dataset.intermodalPdfLayoutCurrent === 'table' && variant() !== 'neutral';
+    var index = 0;
+    var number = 0;
+    rel.querySelectorAll('[data-intermodal-price-rows] > [data-intermodal-price-row], [data-intermodal-price-rows] > [data-intermodal-separator]').forEach(function (item) {
+      if (item.hasAttribute('data-intermodal-separator')) { if (table) index = 0; return; }
+      item.classList.toggle('w-intermodal-price--alt', index % 2 === 1);
+      index++;
+      // Zeilennummer durchgehend je Relation, Zwischenzeilen zählen nicht (Nutzerauftrag 27.11.2026).
+      var label = item.querySelector('[data-intermodal-price-number]');
+      if (label) label.textContent = String(++number);
+    });
+  }
+
+  // Höchstzahl Preise je Relation wie beim Speichern (IntermodalRelationData::MAX_PRICES).
+  var MAX_PRICES = 12;
+
   function syncPrices(rel) {
+    stripePrices(rel);
     var rows = rel.querySelectorAll('[data-intermodal-price-row]');
+    rel.querySelectorAll('[data-intermodal-duplicate-price]').forEach(function (button) { button.disabled = rows.length >= MAX_PRICES; });
     var empty = rel.querySelector('[data-intermodal-prices-empty]');
     if (empty) empty.hidden = rows.length > 0;
     var fixed = Array.prototype.some.call(rel.querySelectorAll('[data-intermodal-fixed-slot]'), function (el) { return el.value === '1'; });
@@ -70,7 +91,7 @@
     var from = terminalName(rel, 'from');
     var to = terminalName(rel, 'to');
     if (from && to) parts.push(from + ' → ' + to);
-    var equipment = rel.querySelector('select[name$="[load_equipment_code]"]');
+    var equipment = rel.querySelector('.w-intermodal-relation__equipment select');
     var option = equipment && equipment.selectedIndex >= 0 ? equipment.options[equipment.selectedIndex] : null;
     if (option && option.value) parts.push(option.textContent.trim());
     var prices = rel.querySelectorAll('[data-intermodal-price-row]').length;
@@ -104,13 +125,20 @@
 
   // Feste Seite bei „Tabelle“ (Nutzerentscheidung 26.11.2026): abgewählte Adresskarte hellgrau und nicht bearbeitbar.
   // „inert“ statt „disabled“, damit die Felder weiter gesendet werden und die Werte erhalten bleiben.
+  // „Beide“ (Nutzerentscheidung 27.11.2026): beide Adresskarten bearbeitbar.
+  function fixedSideValue(value) {
+    return value === 'recipient' || value === 'both' ? value : 'sender';
+  }
   function syncFixedSide(rel) {
+    stripePrices(rel);
     var table = root.dataset.intermodalPdfLayoutCurrent === 'table' && variant() !== 'neutral';
-    var fixed = rel.dataset.intermodalFixedSide === 'recipient' ? 'recipient' : 'sender';
+    var fixed = fixedSideValue(rel.dataset.intermodalFixedSide);
+    // Lademittel und Start-/Zielterminal nur bei Neutral Pflicht (Nutzerentscheidungen 27.11.2026); Stern blendet das CSS aus.
+    rel.querySelectorAll('[data-intermodal-equipment-required], [data-intermodal-table-optional]').forEach(function (select) { select.required = variant() === 'neutral'; });
     rel.querySelectorAll('.w-spot-stop-editor[data-stop-side]').forEach(function (editor) {
       var column = editor.parentElement;
       if (!column) return;
-      var inactive = table && editor.dataset.stopSide !== fixed;
+      var inactive = table && fixed !== 'both' && editor.dataset.stopSide !== fixed;
       column.inert = inactive;
       column.classList.toggle('w-intermodal-side-inactive', inactive);
       if (inactive) column.setAttribute('aria-disabled', 'true'); else column.removeAttribute('aria-disabled');
@@ -300,6 +328,27 @@
     // Zwischenzeile der PDF-Tabelle am Ende der Preisliste (Nutzerauftrag 26.11.2026).
     if (ev.target.closest('[data-intermodal-add-separator]')) {
       addRow(rel, '[data-intermodal-separator-template]', '[data-intermodal-price-rows]');
+      syncPrices(rel);
+      return;
+    }
+    // Preiszeile duplizieren: Kopie aller Werte direkt unter der Quelle (Nutzerauftrag 27.11.2026).
+    var duplicate = ev.target.closest('[data-intermodal-duplicate-price]');
+    if (duplicate) {
+      var source = duplicate.closest('[data-intermodal-price-row]');
+      if (!source || rel.querySelectorAll('[data-intermodal-price-row]').length >= MAX_PRICES) return;
+      var copyRow = addRow(rel, '[data-intermodal-price-template]', '[data-intermodal-price-rows]');
+      if (!copyRow) return;
+      source.after(copyRow);
+      var fieldKey = function (name) { var m = /\[([^\[\]]+)\]$/.exec(name || ''); return m ? m[1] : ''; };
+      source.querySelectorAll('input[name], select[name]').forEach(function (field) {
+        var target = Array.prototype.find.call(copyRow.querySelectorAll('input[name], select[name]'), function (el) { return fieldKey(el.name) === fieldKey(field.name); });
+        if (!target || target.type === 'hidden') return;
+        target.value = field.value;
+        if (target.tagName === 'SELECT') target.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      syncPrices(rel);
+      syncSummary(rel);
+      copyRow.querySelector('input').focus();
       return;
     }
     if (ev.target.closest('[data-intermodal-add-price]')) {
@@ -357,7 +406,7 @@
     // Feste Seite je Relation: andere Adressseite und Beschriftung sofort umschalten (Nutzerentscheidung 26.11.2026).
     if (ev.target.matches('[data-intermodal-fixed-side-choice]')) {
       var fixedRel = ev.target.closest('[data-intermodal-relation]');
-      if (fixedRel) { fixedRel.dataset.intermodalFixedSide = ev.target.value === 'recipient' ? 'recipient' : 'sender'; syncFixedSide(fixedRel); }
+      if (fixedRel) { fixedRel.dataset.intermodalFixedSide = fixedSideValue(ev.target.value); syncFixedSide(fixedRel); }
       return;
     }
     if (ev.target.matches('[data-intermodal-variant-choice]')) {
@@ -374,7 +423,7 @@
     if (ev.target.matches('[data-intermodal-fixed-slot]')) syncPrices(rel);
     if (ev.target.matches('[data-intermodal-adr-toggle]')) syncAdr(rel);
     if (ev.target.matches('select[name$="_terminal_id]"]')) { syncSummary(rel); }
-    if (ev.target.matches('select[name$="[load_equipment_code]"]')) syncSummary(rel);
+    if (ev.target.matches('.w-intermodal-relation__equipment select')) syncSummary(rel);
   });
 
   // Pflichtfeldfehler: eingeklappte Relation vor dem Fokussieren des Felds öffnen.
@@ -393,7 +442,50 @@
     (target ? [target] : list).forEach(function (rel) { rel.open = true; });
   }
 
+  // Geöffnete Relationen über das Speichern hinweg (Nutzerauftrag 27.11.2026): beim Absenden im Browser-Tab merken,
+  // nach dem Neuladen mit „saved=1“ wieder öffnen und zur zuletzt geöffneten springen. Speicherfehler behält Vorrang.
+  var openStateKey = (function () {
+    var params = new URLSearchParams(window.location.search);
+    return 'wc-intermodal-open:' + window.location.pathname + ':' + (params.get('offer_id') || '') + ':' + (params.get('id') || '');
+  })();
+  var lastOpened = -1;
+  root.addEventListener('toggle', function (ev) {
+    if (ev.target.matches && ev.target.matches('[data-intermodal-relation]') && ev.target.open) lastOpened = relations().indexOf(ev.target);
+  }, true);
+  // „toggle“ kommt asynchron; Klick auf den Kopf (auch Enter/Leertaste) sofort erfassen, falls direkt danach gespeichert wird.
+  root.addEventListener('click', function (ev) {
+    var summary = ev.target.closest && ev.target.closest('summary');
+    var rel = summary && summary.parentElement;
+    if (rel && rel.matches('[data-intermodal-relation]') && !rel.open) lastOpened = relations().indexOf(rel);
+  }, true);
+  var form = root.closest('form');
+  if (form) form.addEventListener('submit', function () {
+    var list = relations();
+    var open = list.map(function (rel, idx) { return rel.open ? idx : -1; }).filter(function (idx) { return idx >= 0; });
+    var last = open.indexOf(lastOpened) >= 0 ? lastOpened : (open.length ? open[open.length - 1] : -1);
+    try { window.sessionStorage.setItem(openStateKey, JSON.stringify({ open: open, last: last })); } catch (e) { /* ohne Speicher kein Wiederherstellen */ }
+  });
+  function restoreOpenRelations() {
+    var state = null;
+    try { state = JSON.parse(window.sessionStorage.getItem(openStateKey) || 'null'); window.sessionStorage.removeItem(openStateKey); } catch (e) { state = null; }
+    if (!state || !Array.isArray(state.open) || document.querySelector('[data-intermodal-error]')) return;
+    if (new URLSearchParams(window.location.search).get('saved') !== '1') return;
+    var list = relations();
+    state.open.forEach(function (idx) { if (list[idx]) list[idx].open = true; });
+    var target = list[state.last];
+    if (!target) return;
+    lastOpened = state.last;
+    target.scrollIntoView({ block: 'start' });
+    // Editoren und Länderauswahl ändern nach dem Laden noch die Höhe: Sprung wiederholen, solange nicht selbst gescrollt wurde.
+    var userScrolled = false;
+    var markScrolled = function () { userScrolled = true; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (type) { window.addEventListener(type, markScrolled, { once: true, passive: true }); });
+    var again = function () { if (!userScrolled) target.scrollIntoView({ block: 'start' }); };
+    if (document.readyState === 'complete') setTimeout(again, 0); else window.addEventListener('load', function () { setTimeout(again, 0); });
+  }
+
   relations().forEach(function (rel) { syncPrices(rel); syncServices(rel); syncAdr(rel); syncSummary(rel); syncFixedSide(rel); });
+  restoreOpenRelations();
   // Editoren werden von editorjs-init.js bei DOMContentLoaded erzeugt; Button danach einhängen.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { syncDefaultButtons(root); }, 0); });
   else setTimeout(function () { syncDefaultButtons(root); }, 0);

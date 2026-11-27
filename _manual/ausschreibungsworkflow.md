@@ -824,3 +824,7 @@ Die parallel bereitgestellte Original-/Ergebniszuordnung bleibt vollständig erh
 **Status/offen:** Im normalen Projektordner für Nutzerupload bereitgestellt; Agent hat nichts hochgeladen und keine produktiven Zuordnungen oder Nachrichten ausgelöst. Produktive Abnahme nach Nutzerupload offen: Seite normal neu laden, neue JS-URL und vollständig initialisierte Livesuche sowie kombinierte Filter Desktop/Mobil lesend kontrollieren. Die bestehenden Blätteraktionen und übrige Seitengestaltung wurden beibehalten. Die vier Filter-Bestandsdateien wurden vor Bereitstellung lesend mit dem Server verglichen; die seither lokal bereitgestellte Originalerweiterung wurde konfliktfrei erhalten und erneut geprüft.
 
 **Rückweg:** Nur die Filteranteile bzw. unmittelbar gesicherte, zur Original-/Ergebniserweiterung passende Vorfassungen zurücknehmen; keine älteren Dateien über parallele Erweiterungen kopieren. Gespeicherte EML-Dateien und Protokolle bleiben erhalten. Keine Datenbankrücksetzung.
+
+## Freigabe-Mail an die Prüfer (27.11.2026)
+
+Beim Anlegen einer Freigaberunde bekommt jeder gewählte Prüfer eine Mail (Systemadresse des Mandanten, pflegbare Vorlage „Freigabeanforderung Ausschreibung“). Der Status je Prüfer steht in der Spalte „Benachrichtigung“ des Freigabeschritts. Details, Migration 565 und Upload: `_manual/ausschreibung-freigabe-mail.md`.

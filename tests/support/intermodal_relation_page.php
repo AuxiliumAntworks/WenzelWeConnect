@@ -31,7 +31,14 @@ if ($mode==='save') {
     exit;
 }
 if (($argv[2] ?? '')==='neutral') { $data['variant']='neutral'; }
-$serverError=($argv[2] ?? '')==='legacy-error' ? 'Relation 1: Bitte ein Lademittel auswählen.' : '';
+// „three“ (27.11.2026): drei gespeicherte Relationen für Öffnen/Springen nach dem Speichern; „three-error“ mit Speicherfehler Relation 2.
+if (in_array($argv[2] ?? '',['three','three-error'],true)) {
+    $data['entry_mode']='ftl_terminals';
+    $data['ftl_relations']=array_map(static fn(int $n): array => ['quantity'=>'1','load_equipment_code'=>'IM_SATTEL','load_equipment_label'=>'Sattelauflieger kranbar','from_terminal_id'=>'1','to_terminal_id'=>'2',
+        'from_terminal'=>App\Services\IntermodalOfferService::stationFromTerminal($terminals[0],'road_to_rail'),'to_terminal'=>App\Services\IntermodalOfferService::stationFromTerminal($terminals[1],'rail_to_road'),
+        'prices'=>[['weight'=>'Relation '.$n,'fixed_slot'=>'0','load_state'=>'na','price'=>(string)(100*$n)]],'sender_stops'=>[],'recipient_stops'=>[]],[1,2,3]);
+}
+$serverError=match ($argv[2] ?? '') { 'legacy-error'=>'Relation 1: Bitte ein Lademittel auswählen.', 'three-error'=>'Relation 2: Bitte einen gültigen Preis angeben (z. B. 1.250,00).', default=>'' };
 if (in_array($argv[2] ?? '',['legacy','legacy-error'],true)) {
     $data['entry_mode']='ftl_terminals';
     $data['ftl_relations']=[[ 'quantity'=>'2','trailer'=>'Megatrailer Bestand','price'=>'1.250,50','loading_type'=>'side','adr'=>'0','b2c'=>'0','aviso'=>'1','pallet_exchange'=>'0','from_terminal_id'=>'1','to_terminal_id'=>'2',

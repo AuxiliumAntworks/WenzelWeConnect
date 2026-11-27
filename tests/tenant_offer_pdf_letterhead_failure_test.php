@@ -34,7 +34,7 @@ foreach(['hash','size','mime','stand','tenant'] as $caseName){
  $rejected=false;try{$renderer->render($bad);}catch(DomainException){$rejected=true;}
  contactRoleAssert($rejected,'Compatibility path bypassed '.$caseName.' integrity check');
 }
-$bad=$stand;$bad['content']['offer_block_instances'][0]['content']='{unknown.variable}';
+$bad=$stand;$bad['content']['offer_block_instances'][0]['content']='{wenzel.unknown_variable}';
 $rejected=false;try{$renderer->render($sign($bad));}catch(DomainException){$rejected=true;}
 contactRoleAssert($rejected,'Body failure was swallowed as a background failure');
 echo "PASS: Wenzel broken/encrypted letterhead uses existing background-free PDF, other tenants remain strict, no live reads, integrity/body failures still reject.\n";

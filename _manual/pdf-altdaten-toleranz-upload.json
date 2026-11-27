@@ -1,0 +1,91 @@
+{
+  "status": "uploaded",
+  "topic": "pdf-altdaten-toleranz",
+  "date": "2026-11-27",
+  "priority": "dringend",
+  "description": "Mandantenweg-PDF behandelt Altdaten wie der bisherige Weg statt abzubrechen (Vorabsuche nach der Wenzel-Umschaltung): Kontaktzuordnungen ohne PDF-Rolle/mit inaktivem Kontakt ignoriert; Spot-Länder wie „Ö“/„A“ roh gedruckt; Kind-Bausteinverweise kopierter Angebote ignoriert; Innendienst-Signatur ohne Innendienst nutzt lesend den Verfasser; Leistungspreis/Mindestwert als Text durchgereicht; globale Textvariablen (nur Bestandsmandant) eingesetzt, unbekannte Platzhalter als Text.",
+  "tenant_scope": "alle Mandanten (gemeinsamer PDF-Weg); globale Textvariablen nur Bestandsmandant (Mandantentrennung)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "e293f7a1fbdf0042976cc8263d16692e8842e9ae9eb068cdad079e70c09f3eec"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfSignature.php",
+      "sha256": "5a76d565b20cf80debce46678925e66f1ccb235d370fc3b0059771f790abcb32"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfStructure.php",
+      "sha256": "2cc271c4c93e3d151aa070e7ff16aaa8593ac1a0cc5e7664ca35532791c2d480"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServices.php",
+      "sha256": "d7440a8e1ad27fc346006125af644ecb18c2b61de861e845a7b32f6f1e505add"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfFreightSpot.php",
+      "sha256": "398d2cfd85e0b816a8db32ceeb92e2e8668460644a41194833505483317e062a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfText.php",
+      "sha256": "2c8ddbe5599cfb9078043af32b7004c296b4526015ecfcfd02593f54230a7b0a"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfGlobalVariables.php",
+      "sha256": "0c22f4581401d78950be5220237d3af5efbd615c073cd6292874a55a168718b4"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "7 Dateien hochladen (TenantOfferPdfGlobalVariables.php ist neu)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-pdf-altdaten-toleranz/",
+  "tests": [
+    "tests/tenant_offer_pdf_legacy_tolerance_test.php",
+    "tests/tenant_offer_pdf_text_test.php",
+    "tests/tenant_offer_pdf_document_test.php",
+    "tests/tenant_offer_pdf_structure_test.php",
+    "tests/tenant_offer_pdf_services_test.php",
+    "tests/tenant_offer_pdf_signature_test.php",
+    "tests/tenant_offer_pdf_freight_spot_test.php",
+    "tests/tenant_offer_pdf_letterhead_failure_test.php"
+  ],
+  "affected_live_offers": {
+    "kontaktrolle_leer": [
+      1
+    ],
+    "spot_land": [
+      112,
+      132
+    ],
+    "kind_verweise": [
+      1021,
+      794,
+      605,
+      577,
+      378,
+      310,
+      307,
+      166
+    ],
+    "signatur_ohne_innendienst": [
+      116,
+      87,
+      86,
+      81,
+      80,
+      75,
+      68,
+      56,
+      55,
+      52,
+      48
+    ],
+    "mindestwert_text": [
+      227
+    ],
+    "globale_variable": [
+      1082
+    ]
+  }
+}

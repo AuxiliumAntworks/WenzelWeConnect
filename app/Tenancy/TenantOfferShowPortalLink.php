@@ -44,6 +44,13 @@ final class TenantOfferShowPortalLink
                 }
             }
         }
+        // Nutzerentscheidung 27.11.2026: otherwise the real customer link sent by "Link senden" (newest active one).
+        if ($canOpen && $offerPortalUrl === '') {
+            $link = (new TenantOfferPublicLink($this->pdo, dirname(__DIR__, 2)))->openUrl($tenant, $id);
+            if ($link !== null) { $offerPortalUrl = $link; $offerPortalMode = 'existing'; }
+            // Before the first "Link senden": the button creates the real customer link (same right as link creation).
+            elseif (!empty($rights['link.send']) && TenantOfferPublicLink::enabled()) { $offerPortalUrl = '/system/offers/customer-link'; $offerPortalMode = 'create'; }
+        }
         return ['offerPortalReady'=>$offerPortalUrl !== '', 'offerPortalUrl'=>$offerPortalUrl,
             'offerPortalMode'=>$offerPortalMode];
     }

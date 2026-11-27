@@ -128,6 +128,12 @@ final class TenantOfferPdfSignature
         }
         usort($candidates,static fn($a,$b)=>(int)($a['sort_order']??0)<=>(int)($b['sort_order']??0)
             ?:strcmp((string)($a['name']??''),(string)($b['name']??''))?:(int)$a['id']<=>(int)$b['id']);
+        if($candidates===[]&&$role==='processor'&&!$visibleOnly&&isset($stand['signature_author_contact_id'])){
+            // 27.11.2026: lesender Verfasser-Rückfall wie der bisherige Weg (erfasst in TenantOfferPdfPreparation::signatureAuthor).
+            $id=(int)$stand['signature_author_contact_id'];$contact=$stand['parties']['internal_contacts'][$id]??null;
+            if(!$contact||(int)$contact['id']!==$id)throw new DomainException('Signaturkontaktstand fehlt.');
+            return $contact;
+        }
         return $candidates[0]??null;
     }
 }

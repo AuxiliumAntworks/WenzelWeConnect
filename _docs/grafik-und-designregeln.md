@@ -275,7 +275,7 @@ Wichtige Detailseiten dürfen höchstens einen zentralen Fokusbereich für ihre 
 - Keine verschachtelten Karten oder zusätzlichen dunklen Kopfstreifen im Fokusbereich. Bestehende Statuskennzeichnungen behalten ihre Semantik.
 - Auf Tablet und Mobil umbrechen Inhalte und Aktionen sauber; wesentliche Informationen bleiben direkt sichtbar.
 - Ausnahme (Nutzerentscheidung 26.11.2026): Im Intermodal-Baustein steht die Auswahl „Feste Adresse in der Tabelle“ je Relation als `wc-focus-surface`, auch wenn dadurch mehrere Fokusflächen im Formular stehen. Sie ist nur bei „Ausgabe im PDF: Tabelle“ (Direkt) sichtbar und schließt links und rechts bündig mit dem Rand der Relation ab, ohne Rundung (Nutzerentscheidung 26.11.2026).
-- Ebenso schließen im Intermodal-Baustein die Köpfe „Preise“ und „Enthaltene Leistungen“ samt Liste bündig mit der Relation ab, ohne Rundung; die Köpfe tragen links eine 4-px-Linie in `--wc-color-record-accent` (Nutzerentscheidung 26.11.2026).
+- Ebenso schließen im Intermodal-Baustein die Köpfe „Preise“ und „Enthaltene Leistungen“ samt Liste bündig mit der Relation ab, ohne Rundung; die Köpfe tragen links eine 4-px-Linie in `--wc-color-record-accent` (Nutzerentscheidung 26.11.2026) und haben einen hellblauen Hintergrund in `--wc-color-record-highlight` wie die Fokusfläche (Nutzerauftrag 27.11.2026, alle Mandanten).
 
 ### Button- und Aktionssemantik
 

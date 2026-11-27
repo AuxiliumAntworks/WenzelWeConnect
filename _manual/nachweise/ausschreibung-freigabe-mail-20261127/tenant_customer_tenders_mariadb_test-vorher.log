@@ -1,0 +1,78 @@
+Tenant tender delivery needs reconciliation: 1/144 RuntimeException
+Tenant tender delivery needs reconciliation: 1/145 RuntimeException
+Tenant tender delivery needs reconciliation: 1/147 RuntimeException
+Tenant tender delivery needs reconciliation: 1/152 RuntimeException
+Tenant tender delivery needs reconciliation: 1/153 RuntimeException
+Tenant tender delivery needs reconciliation: 1/151 RuntimeException
+Tenant tender delivery needs reconciliation: 1/151 RuntimeException
+Tenant tender delivery needs reconciliation: 1/156 RuntimeException
+Tenant tender delivery needs reconciliation: 1/157 RuntimeException
+Tenant tender delivery needs reconciliation: 1/215 RuntimeException
+Tenant tender reminder failure: 3 RuntimeException
+Tender manual workflow: shared customer, scoped create/read/search/edit, contact and date validation, replay/conflict, revocation and audit rollback passed.
+Tender batch upload: multiple files and notes, replay, changed input, tenant/rights/status, sysadmin revocation and atomic file/audit rollback passed.
+Tender upload boundary: >20 MiB and exact 64 MiB stored/downloaded unchanged; 64 MiB+1 and oversized total rejected atomically.
+Tender versioning: linear V1/V2/V3, immutable predecessors, replay/fork denial, rights, linkage rollback and complete ZIP history passed.
+Tender content hashes: renamed copies, both directions, legacy bytes, versions, removal, batch rollback/replay, tender isolation and sysadmin rule passed.
+Price-request prerequisite: no originals, wrong group, removed originals, stale draft activation/edit, unchanged records and cancellation passed.
+Per-user originals: exempt create/save, live reactivation and safe cancellation passed.
+Tender inbox: recipient/tenant/receipt boundaries, state, read rights, revocation, escaped search and pagination passed.
+Tender result acceptance: message binding, permissions, stale conversation, audit rollback, replay and closed reply boundary passed.
+Tender request history: event order, replay, cancelled drafts, tenant/parent boundaries, read rights, revoked rights, payload exclusion and pagination passed.
+Tender withdrawal: scoped rights, reason validation, stale conversation, rollback, replay, preserved evidence and closed write paths passed.
+Tender approval preflight: final integrity, missing finals, open/legacy requests, rights, tenant boundary and read-only behavior passed.
+Tender approval sysadmin: non-member selection, personal denial, ordinary roles, account lock, role revocation, superadmin exclusion and all-of-two decisions passed.
+Tender approvals: per-round any/all, candidates, tenant boundaries, revocation, integrity, replay, atomic rollback, stale decisions, rejection/restart and parent locking passed.
+Tender legacy approval: unchanged empty-category projection accepted, populated category/title/manifest/file changes rejected; stored fingerprint preserved.
+Tender approval package: exact final bytes, round/tenant/parent binding, rights, pending/rejected denial, manifest/business/file integrity, read-only behavior and transaction ownership passed.
+Tender submission proof: explicit rights, approved-round binding, validation, atomic rollback, replay, protected status, retained package and tenant/document read boundaries passed.
+Tender result: explicit rights, submission/package binding, validation, rollback, replay, protected outcome and read boundaries passed.
+Tender corrections: append-only result/submission withdrawal, mandatory reason, rollback, replay, protected order, re-entry, final status and read history passed.
+Tender closure archives: explicit creation rights, exact evidence bundle, tenant/result binding, rollback cleanup, replay, uniqueness, integrity, read rights and preserved corrected versions passed.
+Tender mail delivery: message without attachments, tenant sender/contact, durable attempt, automatic submission, replay, ambiguity block, explicit sent/failed reconciliation and fresh retry passed.
+Tender Graph delivery: real transport selection, download link without attachments, durable attempt, tenant archive, submission hash, local block and timeout/replay passed.
+Tender submission editor delivery and resolved history passed.
+Tender mail preview: resolved message, sample link, hints, tenant/contact/document/right boundaries and no writes passed.
+Customer portal access: token exchange, reload, fixed lifetime, resource/domain isolation, expiry, invalid token, revocation, operating switch, branded errors and unchanged ZIP passed.
+Tender public links: explicit rights, tenant/domain/contact binding, one-time token, immutable ZIP, expiry, access proof, rollback, replay, integrity and revocation passed.
+Tender automatic delivery links: send-time validity, mail recipient, labeled button, exact ZIP, atomic rollback/files, replay, domain boundary, uncertainty, failed revoke and live sysadmin checks passed.
+Tender configured customer-link validity passed.
+Repeated revocation/resend cycles: fresh links, exact shared ZIP bytes and immutable receipt passed.
+Tender revoked-link resend: own/latest link, immutable receipt, new token, replay/concurrent forms, uncertain outcomes, tenant/rights/stale checks and live sysadmin passed.
+Tender resend preparation rollback and participation stop during transport passed.
+Tender file selection: subset ZIP/link/variables, foreign IDs, replay, zero files/link, initial and repeat submission proof passed.
+No-link resend: repeated messages, immutable receipt, replay, active-link/uncertainty blocks, tenants, rights and live sysadmin passed.
+Tender approval history: retained rules/decisions/times, tenant and document rights, private-field exclusion, pagination and read-only behavior passed.
+Tender approval inbox: selected users, current rights, tenant boundaries, pending states, escaped search, pagination and read-only behavior passed.
+Tender reopen: complete correction cycle, immutable evidence/archive, edit and reapproval, link revocation, unresolved delivery, tenant/rights/sysadmin revocation, stale form, rollback and replay passed.
+Customer rounds: legacy and pending reopen, unchanged evidence, old decision rejection, distinct draft/deadline/documents/approval, linked history, replay, rollback, stale versions, tenant and sysadmin boundaries passed.
+Round reasons: persisted settings, sorting, activation, additions, validation, stale forms, unchanged historical labels, details, replay, sysadmin and normal permissions passed.
+Internal tender requests: recipient/document revalidation, activation, assigned-only replies, conflict/replay, revocation and audit rollback passed.
+Tender draft changes: edit/cancel, replay, stale forms, mail/response protection and atomic audit rollback passed.
+Tender price-request drafts: scoped recipients/documents, replay, conflict, deadline, reference protection and audit rollback passed.
+Tender confirmation: explicit override, truthful package, migration replay, role/user policy, tenant bounds, stale state, rollback, inactive/revoked replay and portal submission passed.
+Prepared result/archive and policy editor persistence, conflict and live role revocation passed.
+Tenant policy admin/sysadmin revocation, prepared public download and simulated email delivery passed.
+Tender resend without approval: explicit confirmation retained, immutable receipt and fresh link passed.
+Prepared no-link resend: repeated messages without fabricated approval or changed receipt passed.
+Existing content: live workflow warning, approval/confirmation/decision denial, unchanged evidence, current result versions/package, protected used results, removal and corrective rejection passed.
+Hidden documents: reopened historical approval, immutable bytes/manifests, atomic replay/rollback, current ZIP/result exclusion, tenant isolation, sysadmin inspection and live role/account checks passed.
+Tender participation: all stages, atomic request/link closure, immutable evidence, resume/reapproval/new submission, rights/sysadmin revocation, dropdown parity, replay, rollback, stale cycles and concurrent/uncertain send passed.
+Tender status: won/lost; writer submitted-to-result, manual evidence, legacy rows, archive, immutable receipt, transaction rollback, tenants, sysadmin revocation, replay and dropdown stop/resume passed.
+Overview manual status: capture options, save/readback, field preservation, replay, stale form, audit rollback, locked workflows, reason, reader, tenant and sysadmin revocation passed.
+Done-to-draft reset: reason, persistence, evidence and document preservation, permissions, global sysadmin/revocation, tenant, stale form, replay, atomic rollback and active workflow/delivery guards passed.
+Result text: actual review, customer decision, archive, explicit package link, reopen and retained versions passed.
+Result text: migration replay, unchanged old forms, save/reload, variables, empty text, stale/replay protection, tenant boundaries, read-only/locked/revoked users, non-member sysadmin, audit rollback, approval lock, package integrity and synthetic mail without files passed.
+Mail document groups: first original with mandatory policy, group-bound replay, unchanged distinct-content guard, original rights/status isolation and old final receipts passed.
+Tender result mail: MIME roundtrip, ZIP, no-attachment mail, replay, rights/revocation, sysadmin, tenant isolation, protected states and atomic audit rollback passed.
+Supplemental mail: missing originals, all protected statuses, live rights, unchanged pending approval, original/final additions, exact approved entries, customer link identity and ordinary upload locks passed.
+Tender trash approval: pending decision resumes, approved package and historical fingerprints survive restore unchanged.
+Tender documents: rights, tenant/parent binding, binary download, replay, traversal/symlink/integrity rejection, rollback cleanup and protected stages passed.
+Selected portal: customer/tenant isolation, reader, deny, global sysadmin, locked account and role revocation passed.
+Specific portal: exact URL/customer/tenant, encrypted password, unchanged shared portal and approval state, replay, stale/invalid input, reader, sysadmin/revocation passed.
+Portal installer: preview, private backup, Wenzel assignment, preserved ciphertext and repeated apply passed.
+Tenant portals/reminders: scoped CRUD, credentials, sysadmin/revocation, due dates, preview, recurrence, optout, ambiguous delivery, per-recipient dedupe, rules/replay and final states passed.
+Tender activity: complete real process evidence, historical withdrawals, exact event counts, batch replay, cross-tenant isolation and live sysadmin/account revocation passed.
+Submission preferences: migration repeatability, create/read/update, portal/mail/other, old forms/replay, revision conflicts, email validation, company change, scoped access, sysadmin revocation and audit rollback passed.
+Company tenders: verified migration, tenant/customer isolation, explicit read grants, overrides, info-level denial, revocation, secret exclusion and count/limit passed.
+exit 0

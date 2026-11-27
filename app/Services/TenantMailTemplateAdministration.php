@@ -57,9 +57,20 @@ final class TenantMailTemplateAdministration
     public function save(int $actor,int $tenant,int $expected,int $baseExpected,array $input): void
     {
         $sources=$input['sources']??[];
+        // Forms opened before the 27.11.2026 upload do not know the tender approval template:
+        // keep an existing own value, otherwise leave the key inherited (no lost input, no forced value).
+        foreach([TenderApprovalMessage::SUBJECT_KEY,TenderApprovalMessage::BODY_KEY] as $added){
+            if(array_key_exists($added,$input))continue;
+            $current=TenantMailTemplateStore::set($this->pdo,$tenant)['values'];
+            $input[$added]=array_key_exists($added,$current)?(string)$current[$added]:TenantMailTemplateStore::default($added);
+            if(is_array($sources)&&$tenant>0)$sources[$added]=array_key_exists($added,$current)?'own':'base';
+            if($tenant===0&&!array_key_exists($added,$current))$input['__unset'][]=$added;
+        }
+        $unset=$input['__unset']??[];unset($input['__unset']);
         if(is_array($sources)&&$tenant>0)foreach(TenantMailTemplateStore::catalog() as $key=>$meta)if(TenantMailTemplateStore::inheritable($key)&&($sources[$key]??null)==='base')$input[$key]=TenantMailTemplateStore::default($key);
         if($tenant===0)foreach(TenantMailTemplateStore::catalog() as $key=>$meta)if(!TenantMailTemplateStore::inheritable($key)&&!array_key_exists($key,$input))$input[$key]='';
         $values=MailTemplateSettingsService::validatedValues($input);
+        foreach($unset as $key)unset($values[$key]);
         if(!is_array($sources))throw new InvalidArgumentException('Ungültige Vorlagenquelle.');
         foreach($values as $key=>$value)if(!TenantMailTemplateStore::inheritable($key)&&$tenant===0){if($value!=='')throw new InvalidArgumentException('Empfängeradressen werden ausschließlich je Mandant gespeichert.');unset($values[$key]);}
         if($tenant>0)foreach($values as $key=>$value){

@@ -1,0 +1,47 @@
+{
+  "topic": "intermodal-anzahl-je-preiszeile",
+  "date": "2026-11-27",
+  "request": "Intermodal-Baustein: Wenn kein Lademittel gewählt wird, leer lassen (PDF zeigte „Anzahl 1“); Eingabe Anzahl auch in der Preiszeile",
+  "decisions": "Alle Mandanten/Vorlagen. Ohne Lademittel bleibt die Ladeeinheit im PDF leer (kein „Anzahl N“; Spalte entfällt, wenn keine Zeile ein Lademittel hat). Feld „Anzahl“ je Preiszeile direkt nach „Lademittel“ (bei allen Direktangeboten), PDF „2 × Lademittel“ in „Fahrzeug“ (Tabelle) bzw. „Ladeeinheit“ (Detail); leere Anzahl = nur Lademittel, ohne Ersatz aus der Relationsanzahl – Nutzerantworten 27.11.2026",
+  "agent_choices": "Preiszeile ohne eigenes Lademittel: Lademittel der Relation; dann im Detail wie bisher mit Anzahl der Relation, außer die Preiszeile hat eine eigene Anzahl. Anzahl zählt zur Eindeutigkeit der Preiszeilen (gleiche Eigenschaften mit 1 bzw. 2 Einheiten erlaubt). Desktop-Raster Zeile 3: Lademittel 3, Anzahl 1, Paletten/Packungen/Geplante Sendungen/Laufzeit je 2 Spalten. Auswahl ohne Lademittel heißt weiterhin „wie Relation“",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 27.11.2026, Server-mtime 10:56 UTC); produktiv nicht abgenommen; Folgepaket intermodal-preis-zeilennummer überschreibt price-row.php und CSS",
+  "basis": "Server = Paket intermodal-direkt-optional-relation-offen (Server-mtime 27.11.2026 10:47 UTC, prod-read hash)",
+  "migration": "keine",
+  "order": [
+    "Alle 5 Dateien hochladen",
+    "Kontrolle: Preiszeile Zeile 3 „Lademittel | Anzahl | …“; Anzahl 2 + Lademittel → PDF „2 × …“; Relation ohne Lademittel → PDF ohne „Anzahl 1“"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-intermodal-anzahl-je-preiszeile/",
+  "rollback": "Dateien aus der Sicherung hochladen; gespeicherte Anzahl je Preiszeile bleibt in den Daten, wird im alten Stand nicht angezeigt",
+  "tests": [
+    "intermodal_relation_extension_test.php (ergänzt: Anzahl speichern, Tabelle/Detail „2 × …“, eigene Anzahl mit Relationslademittel, ohne Lademittel kein „Anzahl N“, Eindeutigkeit mit Anzahl, Formular): grün",
+    "intermodal_fixed_side_both_browser_test.js (Zeile 3 inkl. Anzahl fluchtend, Duplizieren übernimmt Anzahl): grün",
+    "Feldlisten in intermodal_fixed/relation_extension/relation_duplicate_browser_test angepasst; alle Intermodal- und Tagespreis-Browsertests grün außer intermodal_terminal_relations_browser_test.cjs (bereits vorher rot)",
+    "75 PHP-Tests gleiches Ergebnis wie Ausgangsstand",
+    "Editor 1440/390 visuell geprüft, Nachweise _manual/nachweise/intermodal-anzahl-je-preiszeile-20261127/"
+  ],
+  "not_tested": "Echter Angebotsablauf im Zielsystem",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "726ad74adef4c23a5e5b343eafc086ade42a72e93f942cb48df6deda73eb233b"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "5faa446f1ba74cb68b197c281cd36e324b26157679a871d291c754e27068a4f9"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "5f14883f726e38af65ba849a6bd5d3676a5e2c65e2217d5ffadd31c77ee0abaf"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "5b9638fa1e3a365c624849a63e561feed8bd3afba1b98a4af4746a6bc6d088e6"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "31dda46d10245bc863ada7b20edebebd92f6374514430ba5f68f784344f4a34a"
+    }
+  ]
+}

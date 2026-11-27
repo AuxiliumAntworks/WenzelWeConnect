@@ -42,6 +42,7 @@ final class TenantOfferPdfDestinations
             $code=$row['country'];
             if(!isset($countries[$code])||!is_string($countries[$code])||trim($countries[$code])==='')throw new DomainException('Erfasster Ländername für Destination fehlt.');
         }
-        return OfferDestinationRenderer::pdfHtml($data,['countries'=>$countries,'icons'=>[]]);
+        // 27.11.2026: im Stand erfasste Design-Symbole wie im bisherigen Weg (TenantOfferPdfDestinationIcons).
+        return OfferDestinationRenderer::pdfHtml($data,['countries'=>$countries,'icons'=>TenantOfferPdfDestinationIcons::sources($stand)]);
     }
 }

@@ -1,0 +1,23 @@
+{
+  "status": "uploaded",
+  "topic": "kalkulation-kindverweise",
+  "date": "2026-11-27",
+  "priority": "dringend",
+  "description": "PDF (z. B. Angebot 1021) und Duplizieren brachen mit „Kalkulationsbezug liegt außerhalb des Angebots.“ ab: Die gemeinsame Kalkulationsprüfung lehnte Kind-Bausteinverweise früherer Kopien auf das Quellangebot ab (live 8 Angebote: 1021, 794, 605, 577, 378, 310, 307, 166). Unbekannte Kind-IDs werden wie im bisherigen Weg ignoriert; sonstige Bausteinbezüge bleiben auf das Angebot beschränkt.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidungen 27.11.2026: Altdaten wie bisher / Ungültiges weglassen)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferCalculationAccess.php",
+      "sha256": "79f558e8c3a8600a2e898084585c2462a380410a78fe285f2f48842f422d9109"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-kalkulation-kindverweise/",
+  "tests": [
+    "tests/tenant_offer_clone_legacy_references_test.php"
+  ],
+  "accepted": "27.11.2026: Nutzer bestätigt PDF 1021, 794, 605 live"
+}

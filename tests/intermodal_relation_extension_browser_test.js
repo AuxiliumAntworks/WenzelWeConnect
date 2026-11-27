@@ -32,9 +32,10 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await first.locator('[data-intermodal-fixed-slots]').isHidden(),true,'Fixplätze erst bei Fixplatz-Preis');
  assert.equal(await first.locator('[data-intermodal-adr-fields]').isHidden(),true,'ADR-Felder erst bei ADR');
  assert.deepEqual(await first.locator('[data-intermodal-service-text]').evaluateAll(e=>e.map(x=>x.value)),['Kranhub','Schienenfracht'],'Standardvorbelegung');
- assert.equal(await page.evaluate(()=>document.getElementById('block-edit-form').checkValidity()),false,'Lademittel ist Pflicht');
+ // Seit 27.11.2026: Lademittel und Terminals bei Direkt nicht Pflicht, nur bei Neutral.
+ assert.deepEqual(await first.locator('.w-intermodal-relation__equipment select, [name$="_terminal_id]"]').evaluateAll(e=>e.map(x=>x.required)),[false,false,false],'Direkt: Lademittel und Terminals nicht Pflicht');
 
- await first.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
+ await first.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await first.locator('[name$="[from_terminal_id]"]').selectOption('1');
  await first.locator('[name$="[to_terminal_id]"]').selectOption('2');
  await first.locator('[name$="[transit_time]"]:not([name*="[prices]"])').fill('48 Stunden');
@@ -53,9 +54,9 @@ fs.mkdirSync(out,{recursive:true});
  // Gewicht vor Fixplatz, Zustand, Preis in derselben Zeile (Nutzerauftrag 10.11.2026).
  { const cells=await rows.nth(0).locator('input[name],select[name]').evaluateAll(e=>e.map(x=>{const b=x.getBoundingClientRect();return {n:x.name.replace(/^.*\]\[/,'').replace(']',''),x:b.x,y:b.y,h:b.height};}));
    // Seit 26.11.2026 Formularkarte: Zeile 1 Gewicht…Preis, danach Empfänger und Mengen (Nutzerentscheidungen 26.11.2026).
-   assert.deepEqual(cells.map(c=>c.n),['weight','fixed_slot','load_state','pallet_exchange','price','recipient_name','recipient_zip','recipient_city','recipient_country','pallets_per_shipment','packages_per_shipment','planned_shipments','transit_time'],'Reihenfolge der Felder in der Preisposition');
+   assert.deepEqual(cells.map(c=>c.n),['weight','fixed_slot','load_state','pallet_exchange','price','recipient_name','recipient_zip','recipient_city','recipient_country','load_equipment_code','load_quantity','pallets_per_shipment','packages_per_shipment','planned_shipments','transit_time'],'Reihenfolge der Felder in der Preisposition');
    cells.splice(5);
-   const fit=await rows.nth(0).locator('select:not([data-country-enhanced])').evaluateAll(e=>e.map(x=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(x);c.font=s.font;return x.clientWidth-(c.measureText(x.options[x.selectedIndex].text).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight));}));
+   const fit=await rows.nth(0).locator('select:not([data-country-enhanced]):visible').evaluateAll(e=>e.map(x=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(x);c.font=s.font;return x.clientWidth-(c.measureText(x.options[x.selectedIndex].text).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight));}));
    assert.ok(fit.every(v=>v>=0),'Auswahltexte vollständig lesbar: '+JSON.stringify(fit));
    assert.ok(Math.max(...cells.map(c=>c.y))-Math.min(...cells.map(c=>c.y))<=1&&Math.max(...cells.map(c=>c.h))-Math.min(...cells.map(c=>c.h))<=1,'Preisfelder fluchten: '+JSON.stringify(cells)); }
  assert.equal(await first.locator('[data-intermodal-fixed-slots]').isVisible(),true,'Fixplatztabelle bei Fixplatz-Preis');
@@ -88,7 +89,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await page.locator('[id*="__UID__"],[name*="__FTL_INDEX__"]:not(template *)').count(),0,'Platzhalter ersetzt');
  const ids=await page.evaluate(()=>[...document.querySelectorAll('[id]')].map(e=>e.id));assert.equal(new Set(ids).size,ids.length,'IDs eindeutig');
  assert.equal(await second.locator('[data-intermodal-service-row]').count(),2,'Vorbelegung auch in neuer Relation');
- await second.locator('[name$="[load_equipment_code]"]').selectOption('IM_C45');
+ await second.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_C45');
  await second.locator('[name$="[from_terminal_id]"]').selectOption('2');
  await second.locator('[name$="[to_terminal_id]"]').selectOption('1');
  await second.locator('[data-intermodal-add-price]').click();
@@ -122,7 +123,8 @@ fs.mkdirSync(out,{recursive:true});
  // Schmalere Formularbreite: Felder brechen geordnet um, ohne Überlauf.
  await page.setViewportSize({width:1000,height:1100});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'1000 px ohne horizontalen Überlauf');
- assert.equal(await top('load_equipment_code'),await top('quantity'),'1000 px: Lademittel/Anzahl fluchten');
+ // Beide Oberkanten im selben Moment messen; die Relation verschiebt sich nach dem Größenwechsel kurz als Ganzes (27.11.2026).
+ { const [a,b]=await page.evaluate(()=>['load_equipment_code','quantity'].map(n=>Math.round(document.querySelector('[name="spot_request_ftl_relations[0]['+n+']"]:not([type=hidden])').getBoundingClientRect().top)));assert.equal(a,b,'1000 px: Lademittel/Anzahl fluchten'); }
  await page.screenshot({path:path.join(out,'intermodal-relation-1000.png'),fullPage:true,animations:'disabled'});
  await page.setViewportSize({width:1440,height:1100});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Desktop ohne horizontalen Überlauf');
@@ -137,7 +139,7 @@ fs.mkdirSync(out,{recursive:true});
  const [a,b]=result.data.ftl_relations;
  assert.equal(result.data.variant,'direct');
  assert.equal(a.load_equipment_label,'Sattelauflieger kranbar');
- const extras={recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''};
+ const extras={recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',load_equipment_code:'',load_equipment_label:'',load_quantity:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''};
  assert.deepEqual(a.prices,[{weight:'bis 24 t',fixed_slot:'0',load_state:'loaded',pallet_exchange:'without',price:'1.000,00',...extras},{weight:'',fixed_slot:'1',load_state:'empty',pallet_exchange:'na',price:'800,00',...extras}]);
  assert.equal(a.fixed_slots.mon.export,'2');assert.equal(a.fixed_slots.fri.import,'1');
  assert.deepEqual(a.included_services.map(s=>s.quantity+'|'+s.text),['2|Kranhub','1|Zwischenlagerung im Terminal (max. 48 Stunden)','|Gestellung Leerequipment']);
@@ -167,6 +169,9 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await rel().first().locator('[data-intermodal-relation-summary]').textContent(),'Terminal Wels → Terminal Duisburg (DeCeTe) mit sehr langer Bezeichnung · 1 Preis','Kurzinfo gespeicherter Relation');
  await page.screenshot({path:path.join(out,'intermodal-relation-collapsed-1440.png'),fullPage:true,animations:'disabled'});
  // Pflichtfeld in eingeklappter Relation: Browserprüfung klappt die Relation auf und fokussiert das Feld.
+ // Terminals sind seit 27.11.2026 nur bei Neutral Pflicht; daher hier Neutral.
+ await page.locator('[data-intermodal-variant-choice][value=neutral]').check();
+ assert.equal(await rel().first().evaluate(el=>el.open),false,'Relation bleibt beim Variantenwechsel eingeklappt');
  await rel().first().locator('[name$="[from_terminal_id]"]').evaluate(el=>{el.value='';});
  assert.equal(await page.evaluate(()=>document.getElementById('block-edit-form').reportValidity()),false);
  assert.equal(await rel().first().evaluate(el=>el.open),true,'Pflichtfeldfehler öffnet Relation');

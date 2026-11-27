@@ -29,7 +29,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await actions.nth(1).evaluate(b=>b.classList.contains('uk-button-danger')&&b.classList.contains('uk-button-small')),true,'Entfernen mit negativer Semantik');
 
  // Relation 1 befüllen.
- await first.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
+ await first.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await first.locator('[name$="[transit_time]"]:not([name*="[prices]"])').fill('48 Stunden');
  await first.locator('[data-intermodal-add-price]').click();
  const rows=first.locator('[data-intermodal-price-row]');
@@ -53,7 +53,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.equal(await rel().count(),2);
  assert.equal(await copy.evaluate(el=>el.open),true,'Kopie aufgeklappt');
  assert.equal(await copy.locator('[data-intermodal-relation-title]').textContent(),'Relation 2');
- assert.equal(await copy.locator('[name$="[load_equipment_code]"]').inputValue(),'IM_SATTEL');
+ assert.equal(await copy.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').inputValue(),'IM_SATTEL');
  assert.equal(await copy.locator('[name$="[from_terminal_id]"]').inputValue(),await first.locator('[name$="[from_terminal_id]"]').inputValue());
  assert.equal(await copy.locator('[name$="[transit_time]"]:not([name*="[prices]"])').inputValue(),'48 Stunden');
  assert.equal(await copy.locator('[data-intermodal-price-row]').count(),priceCount);
@@ -99,7 +99,7 @@ fs.mkdirSync(out,{recursive:true});
  const [a,b]=result.data.ftl_relations;
  assert.equal(result.data.ftl_relations.length,2);
  assert.equal(a.transit_time,'48 Stunden');assert.equal(b.transit_time,'72 Stunden');
- assert.equal(a.prices.length,priceCount);assert.deepEqual(a.prices[priceCount-1],{weight:'bis 26 t',fixed_slot:'1',load_state:'loaded',pallet_exchange:'na',price:'1.000,00',recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''});
+ assert.equal(a.prices.length,priceCount);assert.deepEqual(a.prices[priceCount-1],{weight:'bis 26 t',fixed_slot:'1',load_state:'loaded',pallet_exchange:'na',price:'1.000,00',recipient_name:'',recipient_zip:'',recipient_city:'',recipient_country:'',transit_time:'',load_equipment_code:'',load_equipment_label:'',load_quantity:'',pallets_per_shipment:'',packages_per_shipment:'',planned_shipments:''});
  assert.equal(b.prices.length,priceCount+1);assert.deepEqual(b.prices.slice(0,priceCount),a.prices);
  assert.equal(a.adr,'1');assert.equal(b.adr,'0');
  assert.equal(a.fixed_slots.mon.export,'2');assert.equal(b.fixed_slots.mon.export,'2');

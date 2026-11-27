@@ -1,0 +1,18 @@
+{
+  "status": "provided",
+  "topic": "angebot-vorbelegung-eigener-kontakt",
+  "date": "2026-11-27",
+  "description": "Neues Angebot im Mandantenweg: ohne Profil-Vorbelegung wieder eigener Kontakt als Innendienst (Rolle Innendienst) bzw. Kundenbetreuer (mit Zuordnungsrecht, ohne Kunden-Standard), nur im Mandanten auswählbare Kontakte. Nutzerentscheidung 27.11.2026: alle Mandanten.",
+  "tenant_scope": "alle Mandanten",
+  "upload_files": [
+    {
+      "path": "app/Services/OfferFormDataService.php",
+      "sha256": "9ee2a091c1a9d23c7b25a1db9eaf686816d1826c75bd7f3eb6c30b555e80f25f"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-angebot-vorbelegung-eigener-kontakt/"
+}

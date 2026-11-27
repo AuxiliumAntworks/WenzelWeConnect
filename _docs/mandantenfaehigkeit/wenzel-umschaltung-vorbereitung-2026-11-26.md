@@ -191,12 +191,12 @@ Methode:
 - **Lokale Testinstanz:** Die live gesetzten Schalter `TENANT_OFFER_TRASH`, `TENANT_OPERATION_UI` und `TENANT_PUBLIC_OFFER_LINKS` sind ergänzt.
 - **Nutzerentscheidungen 26.11.2026:**
   - **W10:** Alle aktiven Wenzel-Portal-Links werden gebunden (live 1.059, Format geprüft, eindeutig). Umsetzung:
-    - Migration 563 legt `tenant_offer_public_links` an und bindet die heute aktiven Tokens.
+    - Migration 564 legt `tenant_offer_public_links` an und bindet die heute aktiven Tokens.
     - Die Freigabe-Aktion bindet beim Freischalten der Wenzel-Angebote in derselben Transaktion nachträglich entstandene Tokens (wie W9).
     - Ohne Tabelle liefert der Zugriff „kein Link“ statt Fehler 500.
   - **W11:** Neue Wenzel-Angebote nutzen nach der Umschaltung den sicheren, befristeten Kundenlink wie die anderen Mandanten. Kein Sonderweg; sichtbare Änderung für Wenzel ist freigegeben.
 
-### Vorher/Nachher Wenzel-Angebotsseiten (lokal, 26.11.2026, Stand mit Migration 563)
+### Vorher/Nachher Wenzel-Angebotsseiten (lokal, 26.11.2026, Stand mit Migration 564)
 
 Gleich (Desktop, Text, Knöpfe, Links, Felder):
 - Detailseite, PDF-Versand, Link-Versand, Download-Protokoll, Umsatzpotenzial, Preiserhöhung
@@ -232,4 +232,4 @@ Unterschiede (zu klären; *ungeklärt*, ob Testdaten oder echter Ablaufunterschi
   - **W13 – Formular:** „Umsatzplanung“ und „Besitzer“ (Superadmin) werden im Mandanten-Formular nachgebaut, für alle Mandanten. Es gelten die Mandantenrechte für Umsatzpotenzial; als Besitzer sind nur Mitglieder des Mandanten wählbar.
   - **W14 – Intern senden:** Wenzel übernimmt die Mandantenmaske (Empfängerauswahl); freie Adressen, CC/BCC und Antwort-an entfallen.
   - **W15 – PDF-Archiv:** Wie bisher, für alle Mandanten: Titel „PDF-Originalstände <Nummer>“ und Knopf „Aktuelles PDF“ (mit Recht „PDF öffnen“).
-- 26.11.2026: Paket Angebote bereitgestellt (`_manual/wenzel-umschaltung-angebote.md`, 13 Dateien, Migration 563). W12, W13 und W15 sind umgesetzt; der Live-Test (W8) ist vorbereitet.
+- 26.11.2026: Paket Angebote bereitgestellt (`_manual/wenzel-umschaltung-angebote.md`, 13 Dateien, Migration 564). W12, W13 und W15 sind umgesetzt; der Live-Test (W8) ist vorbereitet.

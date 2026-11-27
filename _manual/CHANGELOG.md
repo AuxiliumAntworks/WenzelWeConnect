@@ -1,7 +1,143 @@
+## 27.11.2026 – Ausschreibungen: Freigabe-Mail an die Prüfer (bereitgestellt)
+
+- Ursache „Freigabe Ausschreibung wurde nicht versendet“ (Ausschreibung 317): Der Mandanten-Freigabeweg verschickte keine Mail. Die Runde war nur im Freigabe-Eingang sichtbar.
+- Neu: Beim Anlegen einer Freigaberunde bekommt jeder gewählte Prüfer eine Mail über die Systemadresse des Mandanten, mit Button „Freigabe prüfen“. Gilt für alle Mandanten.
+- Neue pflegbare Mailvorlage „Freigabeanforderung Ausschreibung“ (Reiter „Preisanfragen & Ausschreibungen“), Grundwert „Freigabe erforderlich: Ausschreibung {tender.title}“.
+- Im Freigabeschritt zeigt die neue Spalte „Benachrichtigung“ den Versandstatus je Prüfer. Bestehende Runden werden nicht nachträglich benachrichtigt.
+- Migration 565 (neue Tabelle `tenant_tender_approval_notifications`, einzeln ausführen). Upload laut `_manual/ausschreibung-freigabe-mail-upload.json`, Beschreibung `_manual/ausschreibung-freigabe-mail.md`.
+
+## 27.11.2026 – Intermodal: Zeilennummer je Preiszeile (bereitgestellt)
+
+- Im Editor steht vor jeder Preiszeile ihre Nummer, links als schmale Spalte, mobil als „Preis 1“. Gezählt wird durchgehend je Relation. Nur Anzeige, nicht im PDF. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/intermodal-preis-zeilennummer-upload.json`.
+
+## 27.11.2026 – Intermodal: Anzahl je Preiszeile, ohne Lademittel leer (hochgeladen)
+
+- Jede Preiszeile hat neben „Lademittel“ ein Feld „Anzahl“. Im PDF erscheint dann zum Beispiel „2 × Container 45 Fuß“.
+- Ohne Lademittel bleibt die Ladeeinheit im PDF leer statt „Anzahl 1“. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/intermodal-anzahl-je-preiszeile-upload.json`.
+
+## 27.11.2026 – Intermodal: Direkt ohne Pflichtfelder, Relation bleibt nach Speichern offen (hochgeladen)
+
+- Bei Direktangeboten sind Lademittel und Start-/Zielterminal keine Pflicht mehr, auch bei Ausgabe „Detail“. Bei Neutral bleiben sie Pflicht.
+- Das Lademittel je Preiszeile gibt es bei allen Direktangeboten. Im Detail-PDF zeigt die Spalte „Ladeeinheit“ das Lademittel der jeweiligen Zeile.
+- Bei „Feste Adresse: Beide“ stehen Absender und Empfänger vor der Tabelle.
+- Nach dem Speichern sind die vorher geöffneten Relationen wieder offen, die Seite springt zur zuletzt geöffneten. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/intermodal-direkt-optional-relation-offen-upload.json`.
+
+## 27.11.2026 – Intermodal: Preiszeilen abwechselnd weiß/grau, Duplizieren (hochgeladen)
+
+- Im Editor wechseln die Preiszeilen weiß/grau. Nach einer Zwischenzeile beginnt der Wechsel wieder mit weiß.
+- Neuer Button „Duplizieren“ neben „Entfernen“: Die Kopie mit allen Werten steht direkt darunter. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/intermodal-preise-wechsel-duplizieren-upload.json`.
+
+## 27.11.2026 – Intermodal: Lademittel je Preiszeile, Terminals optional, Köpfe hellblau (hochgeladen)
+
+- Bei „Ausgabe im PDF: Tabelle“ hat jede Preiszeile ein eigenes Lademittel. Leer heißt „wie Relation“. Im PDF erscheint es in der Spalte „Fahrzeug“ der jeweiligen Zeile.
+- Start- und Zielterminal sind bei „Tabelle“ nicht mehr Pflicht. Zuschläge je Relation zeigen ohne Terminals nur „Relation 01“.
+- Die Köpfe „Preise“ und „Enthaltene Leistungen“ sind hellblau. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/intermodal-preis-lademittel-terminals-upload.json`.
+
+## 27.11.2026 – Intermodal: Feste Adresse „Beide“, Lademittel bei Tabelle optional (hochgeladen)
+
+- „Feste Adresse in der Tabelle“ bietet neu „Beide“: Absender vor, Empfänger unter der Tabelle, keine Adressspalte je Preis. Im Editor sind beide Adressblöcke bearbeitbar. Gilt für alle Mandanten.
+- Bei „Ausgabe im PDF: Tabelle“ (Direkt) ist das Lademittel nicht mehr Pflicht. Bei Detail und Neutral bleibt es Pflicht.
+- Keine Migration. Upload laut `_manual/intermodal-feste-adresse-beide-upload.json`.
+
+## 27.11.2026 – Kundenlink vor dem Versand öffnen (bereitgestellt)
+
+- Gibt es noch keinen Kundenlink, der sich öffnen lässt, legt „Kundenlink“ einen echten Link an (90 Tage, aktueller freigegebener PDF-Stand) und öffnet ihn in einem neuen Tab. Danach öffnet der Button diesen Link. Gilt für alle Mandanten.
+- Nur wenn Kundenversand erlaubt ist, sonst grau („Kundenlink erst nach Freigabe möglich“). „Link senden“ legt weiterhin einen eigenen Link an.
+- Keine Migration. Upload laut `_manual/kundenlink-vor-versand-upload.json`.
+
+## 27.11.2026 – Gesperrte Angebote: ursprüngliche Buttons ohne Funktion (bereitgestellt)
+
+- In der Bausteinliste eines gesperrten Angebots entfallen „Bearbeiten gesperrt“, „Fracht gesperrt“ und „Entfernen gesperrt“. Stattdessen stehen dort die ursprünglichen Buttons (Stift, Fracht, Papierkorb) ohne Funktion, bei allen Mandanten (Nutzerentscheidung).
+- Keine Migration. Upload laut `_manual/angebot-gesperrte-buttons-upload.json`.
+
+## 27.11.2026 – Button „Kundenlink“ öffnet den echten Kundenlink (bereitgestellt)
+
+- Die Angebotsseite öffnet den neuesten aktiven Link, der mit „Link senden“ verschickt wurde, für alle Mandanten. Bisher war der Button bei neuen Angeboten ausgegraut.
+- Technik: Der Link-Token wird aus `APP_KEY` abgeleitet, gespeichert bleibt nur der Hash. Gilt für Links ab diesem Upload. Ältere Links (z. B. WEL26-01039, Link 2 und 3) lassen sich nur aus der Mail öffnen.
+- Ein Aufruf über den Button zählt als Seitenaufruf im Linkprotokoll.
+- Keine Migration. Upload laut `_manual/kundenlink-button-upload.json`.
+
+## 27.11.2026 – Wenzel-PDF liest Einstellungen aus dem Mandantendesign (OP-017, bereitgestellt)
+
+- Die 18 PDF-Werte (Ränder, Schriften, Fußzeile, Briefpapier, Inhaltsverzeichnis, Listensymbolgrößen u. a.) kamen für Wenzel noch aus den alten Angebotseinstellungen, die über die Oberfläche nicht mehr pflegbar sind.
+- Jetzt kommen sie aus dem Wenzel-Mandantendesign (Design-Seite), einschließlich der Ränder (Nutzerentscheidung; ersetzt für Wenzel die Entscheidung vom 10.11.2026). Live sind alle 18 Werte in beiden Quellen gleich, das PDF bleibt also unverändert.
+- Keine Migration. Upload laut `_manual/wenzel-pdf-einstellungen-design-upload.json`.
+
+## 27.11.2026 – Kalkulationsprüfung: Kindverweise früherer Kopien (hochgeladen, PDF 1021/794/605 live bestätigt)
+
+- PDF (z. B. Angebot 1021) und Duplizieren brachen mit „Kalkulationsbezug liegt außerhalb des Angebots.“ ab. Ursache: Die gemeinsame Kalkulationsprüfung (`TenantOfferCalculationAccess`) lehnte Kindverweise früherer Kopien auf das Quellangebot ab. Live betrifft das 8 Angebote.
+- Jetzt werden diese Verweise wie im bisherigen Weg ignoriert, bei allen Mandanten. Andere Bausteinbezüge bleiben auf das Angebot beschränkt.
+- Die Vorabsuche hatte nur `TenantOfferPdf*`-Dateien erfasst. Inzwischen sind auch alle übrigen Prüfungen der PDF-Vorbereitung gegen die Live-Daten geprüft (Kalkulation, Tarife, Zonen, Firma, Vorlage, Kontakte, Adressen). Weitere Treffer gibt es nicht.
+- Keine Migration. Upload laut `_manual/kalkulation-kindverweise-upload.json`.
+
+## 27.11.2026 – PDF: Destinations-Symbole aus dem Design (hochgeladen)
+
+- Im Mandanten-PDF standen vor Abholung und Lieferung die Ersatzpfeile ↗/↘. Der bisherige Weg zeigt die im Design hinterlegten Symbole.
+- Jetzt werden die Design-Symbole verwendet, bei allen Mandanten (Nutzerentscheidung). Hat ein Mandant kein eigenes Symbol, gilt das Grundwert-Symbol.
+- Mit den Live-Symbolen ist die Ausgabe pixelgleich zum bisherigen Weg.
+- Keine Migration. Upload laut `_manual/destinations-symbole-upload.json`.
+
+## 27.11.2026 – Duplizieren im Mandantenweg: Altverweise (hochgeladen)
+
+- Duplizieren bzw. „Neue Version“ brach ab, wenn frühere Kopien noch auf Bausteine ihres Quellangebots verweisen (live 8 Angebote) oder eine Altzuordnung auf einen inaktiven Kontakt zeigt (Angebot 1).
+- Jetzt wird Ungültiges in der Kopie weggelassen, bei allen Mandanten (Nutzerentscheidung). Andere Fremdbezüge bleiben unzulässig.
+- Keine Migration. Upload laut `_manual/duplizieren-altverweise-upload.json`.
+
+## 27.11.2026 – PDF im Mandantenweg: Altdaten wie bisher (dringend, bereitgestellt)
+
+- Eine Vorabsuche über alle Datenprüfungen des Mandanten-PDFs fand sechs Altdatenfälle, an denen das PDF statt wie bisher erzeugt abbrach. Live betrifft das 24 Wenzel-Angebote.
+- Jetzt wie im bisherigen Weg, für alle Mandanten. Ausnahme: Globale Textvariablen gelten nur beim Bestandsmandanten.
+- Ohne Innendienst nutzt die Innendienst-Signatur den Verfasser nur lesend; er wird nicht gespeichert.
+- Keine Migration. Upload laut `_manual/pdf-altdaten-toleranz-upload.json`, Details in `_manual/pdf-altdaten-toleranz.md`.
+
+## 27.11.2026 – Kundenlink öffnet beim Kunden; Token-Form; freier Empfänger (dringend, bereitgestellt)
+
+- „Link senden“ erzeugte Links, die Kunden ohne Anmeldung nie öffnen konnten („Link nicht gültig“). Ursache: Die Weiche `/angebot` verlangte einen Mandantenkontext, also einen angemeldeten Benutzer. Jetzt gelten nur die Schalter und die Prüfungen am Link. Gilt für alle Mandanten.
+- Neue Links: `/angebot?token=<64 Zeichen>` ohne Link-Nummer. Bereits versendete Links öffnen weiter. Gültigkeit unverändert 90 Tage.
+- Als Empfänger ist jede gültige E-Mail-Adresse erlaubt, nicht nur Ansprechpartner des Kunden (ändert die Entscheidung vom 25.11.2026).
+- Keine Migration. Upload laut `_manual/kundenlink-token-upload.json`, Details in `_manual/kundenlink-token.md`.
+
+## 27.11.2026 – Server aufräumen (Liste)
+
+- 7 nicht mehr verwendete Dateien sind auf dem Server zu löschen: Preiswartung, alte Kunden-Mandantenansichten und die umbenannte Migration 563.
+- Die Serverfassungen sind gesichert. Liste: `_manual/server-aufraeumen-20261127.md`.
+
+## 27.11.2026 – PDF im Mandantenweg: Tabellenzeilen mit überzähligen Zellen (dringend, bereitgestellt)
+
+- „PDF-Tabellenzeile passt nicht zu den Spalten.“ trat auf, wenn eine Zeile mehr Zellen als Überschriften hat. Live betrifft das den Baustein SVS-Versicherung in 3 Wenzel-Angeboten, u. a. 1093.
+- Jetzt wie im bisherigen Weg: Überzählige Zellen werden nicht ausgegeben.
+- Hinweis zum Bestand: Im SVS-Baustein dieser Angebote steht der dritte Satz („über € 3.000,-- … nur auf Anfrage“) in einer dritten Zelle ohne Überschrift. Er erscheint deshalb schon heute nicht im PDF.
+- Upload laut `_manual/pdf-tabelle-ueberzaehlige-zellen-upload.json`.
+
+## 27.11.2026 – Angebot anlegen: eigener Kontakt wieder vorbelegt (Mandantenweg, bereitgestellt)
+
+- Seit der Wenzel-Angebotsumschaltung blieb beim Neuanlegen der Innendienst leer.
+- Ursache: Der Mandantenweg übernahm den eigenen Kontakt nicht; der bisherige Weg tat das.
+- Jetzt wie bisher, für alle Mandanten (Nutzerentscheidung): ohne Profil-Vorbelegung eigener Kontakt als Innendienst, als Kundenbetreuer nur mit Zuordnungsrecht und ohne Kunden-Standard. Es werden nur Kontakte vorbelegt, die im Mandanten auswählbar sind.
+- Upload laut `_manual/angebot-vorbelegung-eigener-kontakt-upload.json`.
+
+## 27.11.2026 – PDF im Mandantenweg: Bestandsbilder mit älterem Dateinamen (dringend, bereitgestellt)
+
+- Nach der Wenzel-Angebotsfreischaltung (27.11. 06:29) scheiterten PDFs mit „Bildpfad entspricht keiner zulässigen gespeicherten Bilddatei.“
+- Ursache: 3 Wenzel-Unterschriften und 25 Kundenlogos tragen 10 statt 32 Hex-Zeichen im Dateinamen.
+- `TenantOfferPdfImages` akzeptiert jetzt beide Längen; Verzeichnis, Präfix, Zeitstempel und Endung bleiben fest.
+- Grundlage ist die Serverfassung der Datei (mit der dort schon enthaltenen SVG-Erlaubnis für `url(#id)`, die im Projektordner fehlte).
+- Upload laut `_manual/pdf-bildpfade-altformat-upload.json`.
+
+## 27.11.2026 – Migration der Wenzel-Portal-Links umbenannt (563 → 564)
+
+- `563_tenant_offer_public_links.sql` heißt jetzt `564_tenant_offer_public_links.sql`. Grund: Die Nummer 563 wurde parallel für `563_offer_special_transport_terms_block.sql` vergeben. Die Tabelle-Migration war nicht ausgeführt.
+- Auf dem Server die alte Datei löschen. Details: `_manual/wenzel-umschaltung-angebote.md`.
+
 ## 26.11.2026 – Wenzel-Umschaltung Angebote vorbereitet (bereitgestellt)
 
 - „Angebote“ ist für Wenzel freigebbar. Die Freigabe gleicht die Nummernzähler an und bindet die Portal-Links.
-- Migration 563 bindet die 1.059 aktiven Wenzel-Portal-Links.
+- Migration 564 bindet die 1.059 aktiven Wenzel-Portal-Links.
 - Für alle Mandanten:
   - Angebotsliste mit „Verwalten“ wie bisher
   - Umsatzplanung und Besitzer im Angebotsformular

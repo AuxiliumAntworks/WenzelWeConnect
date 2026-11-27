@@ -1,0 +1,29 @@
+{
+  "status": "provided",
+  "topic": "angebot-gesperrte-buttons",
+  "date": "2026-11-27",
+  "description": "Angebotsseite, Liste Angebotsbausteine: Bei gesperrtem Angebot (Status oder Kundenversand) erscheinen statt „Bearbeiten gesperrt“, „Fracht gesperrt“ und „Entfernen gesperrt“ die ursprünglichen Buttons (Stift, Fracht, Papierkorb) ohne Funktion (kein Linkziel, uk-disabled, aria-disabled, Tooltip mit Sperrgrund).",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 27.11.2026; gemeinsame View für Wenzel- und Mandantenpfad)",
+  "decisions": [
+    "Ursprüngliche Buttons ohne Funktion statt „… gesperrt“-Buttons",
+    "„Fracht gesperrt“ ebenso durch den ursprünglichen „Fracht“-Button ohne Funktion ersetzt",
+    "Ohne Bearbeitungsrecht (nicht gesperrt) unverändert keine Buttons"
+  ],
+  "upload_files": [
+    {
+      "path": "app/Views/offers/show.php",
+      "sha256": "20d88f54a514f2a396111b475f3f29b03e4a90879ae95a4b3ac4e4e983d7ab00"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen (keine Migration, keine .env-Änderung)"
+  ],
+  "backup": "~/WeConnect-Sicherungen/angebot-gesperrte-buttons-20261127/",
+  "tests": [
+    "php -l app/Views/offers/show.php",
+    "tests/offer_block_overview_test.php um Prüfungen für gesperrt/readonly ergänzt; lokal grün in Scratch-Kopie mit tolerierten Harness-Warnungen (Harness bereits im Ausgangsstand rot: $hasHeaderLogo, Assetpfad im eval)",
+    "Weitere show.php-Tests grün; offer_multiple_dispatchers und monolith_growth_guard im Ausgangsstand rot (andere Dateien)",
+    "Browserprüfung lokal Desktop 1440 px und Mobil 390 px: Buttongröße gleich wie normal (44×32), pointer-events none, Klick ohne Navigation; Fracht-Button nicht im Harness enthalten, nicht visuell geprüft"
+  ]
+}

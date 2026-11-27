@@ -16,7 +16,8 @@ final class OfferDestinationRenderer
     public static function pdfIconHtml(string $role, int $size = 15, array $icons = []): string {
         $size = max(8, min(28, $size));
         $path = ($icons[$role] ?? null);
-        if ($path && is_file($path)) {
+        // 27.11.2026: Der Mandantenweg übergibt geprüfte, im PDF-Stand erfasste Symbole als Data-URI (keine Live-Dateizugriffe).
+        if ($path && (preg_match('~\Adata:image/(?:svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+\z~D', (string)$path) === 1 || is_file($path))) {
             $safe = htmlspecialchars($path, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             return '<img src="'.$safe.'" style="width:'.$size.'pt;height:'.$size.'pt;object-fit:contain;display:block;border:0;" alt="">';
         }

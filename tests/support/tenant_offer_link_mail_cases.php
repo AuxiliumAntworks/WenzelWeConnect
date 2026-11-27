@@ -1,7 +1,7 @@
 <?php
 // Linkversand im bestehenden Formular „Angebotslink per E-Mail senden“ (Nutzerentscheidungen 25.11.2026):
 // gleicher zusammengesetzter Versand wie PDF-Mail, ohne Anhang; sicherer Kundenlink (V4, 90 Tage) für den Empfänger „An“.
-use App\Tenancy\{TenantOfferMailMode,TenantOfferLinkRecipientInvalid,TenantOfferPublicLink,TenantOfferMailForm,TenantOfferDispatchGuard,PermissionConflict};
+use App\Tenancy\{TenantOfferDelivery,TenantOfferMailMode,TenantOfferLinkRecipientInvalid,TenantOfferPublicLink,TenantOfferMailForm,TenantOfferDispatchGuard,PermissionConflict};
 
 $linkDomain=(string)$pdo->query("SELECT entry_domain FROM app_tenants WHERE id=$w")->fetchColumn();
 if($linkDomain===''){$pdo->exec("UPDATE app_tenants SET entry_domain='kunden.example.invalid' WHERE id=$w");}
@@ -9,17 +9,22 @@ $linkContact=$pdo->query("SELECT o.customer_contact_id,cc.email FROM offers o JO
 repairAssert($linkContact&&filter_var($linkContact['email'],FILTER_VALIDATE_EMAIL),'Link mail fixture needs main contact with e-mail');
 $linkInput=['to'=>strtoupper($linkContact['email']),'subject'=>'Ihr Angebotslink {offer.number}','body'=>'<p>Guten Tag {customer.name},</p><p>Angebot aufrufen unter {offer.portal_url}</p>','cc_email'=>'copy@example.invalid','bcc_email'=>'','reply_to_email'=>'reply@example.invalid'];
 $linkRows=static fn():int=>(int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_customer_links WHERE offer_id=1')->fetchColumn();
-$linkFrom=static function(string $body):array{
-    repairAssert(preg_match('~https?://[^\s<>"\']+/angebot\?link=(\d+)#token=([a-f0-9]{64})~',$body,$m)===1,'Customer link missing in message');
-    return [(int)$m[1],$m[2],$m[0]];
+// Nutzerentscheidung 27.11.2026: only the token in the URL; the link is resolved from its hash.
+$linkFrom=static function(string $body)use($pdo):array{
+    repairAssert(preg_match('~https?://[^\s<>"\']+/angebot\?token=([a-f0-9]{64})(?![a-f0-9&#])~',$body,$m)===1,'Customer link missing in message');
+    repairAssert(!str_contains($m[0],'link='),'Link number visible in customer URL');
+    $grant=TenantOfferPublicLink::grantForToken($pdo,$m[1]);repairAssert($grant!==null,'Customer link token not resolvable');
+    return [$grant->link,$m[1],$m[0]];
 };
 
-// 1) Empfänger ohne aktiven Ansprechpartner: Feldfehler, kein Versuch, kein Link, kein Transport.
+// 1) Ungültige Empfängeradresse: abgelehnt, kein Versuch, kein Link, kein Transport.
 $resetDispatch();$before=$dispatchCount();$links=$linkRows();
 $deliveries=(int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_deliveries')->fetchColumn();
-try{$dispatch->sendComposedLink(1,$w,1,$version(),bin2hex(random_bytes(16)),['to'=>'fremd@example.invalid']+$linkInput);throw new RuntimeException('Foreign link recipient accepted');}
-catch(TenantOfferLinkRecipientInvalid $error){repairAssert($error::FIELD==='to_email','Recipient error not bound to field');}
+try{$dispatch->sendComposedLink(1,$w,1,$version(),bin2hex(random_bytes(16)),['to'=>'keine-adresse']+$linkInput);throw new RuntimeException('Invalid link recipient accepted');}
+catch(InvalidArgumentException){}
 repairAssert($dispatchCount()===$before&&$linkRows()===$links&&(int)$pdo->query('SELECT COUNT(*) FROM tenant_offer_deliveries')->fetchColumn()===$deliveries,'Rejected recipient left a trace');
+try{TenantOfferDelivery::linkRecipient($pdo,$w,$pdo->query('SELECT * FROM offers WHERE id=1')->fetch(),'keine-adresse');throw new RuntimeException('Invalid address accepted');}
+catch(TenantOfferLinkRecipientInvalid $error){repairAssert($error::FIELD==='to_email'&&$error->getMessage()==='Bitte eine gültige E-Mail-Adresse eingeben.','Recipient error not bound to field');}
 
 // 2) Gültiger Versand: kein Anhang, Link statt Platzhalter, Bindung an Kontakt/Dokument/Auftrag, 90 Tage.
 $resetDispatch();$expected=$version();$key=bin2hex(random_bytes(16));$before=$dispatchCount();
@@ -55,6 +60,13 @@ foreach(['html'=>'<p>Text ohne Link</p>','editor'=>json_encode(['time'=>1,'block
     repairAssert(str_contains($message->body,'Text ohne Link')&&strpos($message->body,'Angebot sicher öffnen:')<strpos($message->body,$url),'Link not appended after text: '.$format);
 }
 
+// 3b) Nutzerentscheidung 27.11.2026: jede gültige Adresse, auch ohne Ansprechpartner des Kunden.
+$resetDispatch();$before=$dispatchCount();$foreign='Extern.Empfaenger@example.invalid';
+repairAssert($dispatch->sendComposedLink(1,$w,1,$version(),bin2hex(random_bytes(16)),['to'=>$foreign]+$linkInput)==='sent','Free recipient address rejected');
+$message=$dispatchTransport->messages[$before];[$freeLink]=$linkFrom($message->body);
+$s=$pdo->prepare('SELECT recipient_contact_id,recipient_email,recipient_name FROM tenant_offer_customer_links WHERE id=?');$s->execute([$freeLink]);$free=$s->fetch();
+repairAssert($message->to===$foreign&&(int)$free['recipient_contact_id']===0&&$free['recipient_email']===$foreign&&$free['recipient_name']===$foreign,'Free recipient not stored on the link');
+
 // 4) Recht: Linkversand braucht link.send, nicht pdf.send.
 $resetDispatch();$deny('pdf.send');
 try{$before=$dispatchCount();repairAssert($dispatch->sendComposedLink(1,$w,1,$version(),bin2hex(random_bytes(16)),$linkInput)==='sent'&&$dispatchCount()>$before,'Link mail required PDF right');}
@@ -74,4 +86,4 @@ repairAssert(TenantOfferMailForm::request(1,$w,1,$workspace,$secret,$post($linkF
 
 $resetDispatch();
 if($linkDomain===''){$pdo->exec("UPDATE app_tenants SET entry_domain='' WHERE id=$w");}
-echo "Link mail: existing form contract, recipient field error without trace, secure 90-day customer link per To-contact, no attachment, placeholder/append in HTML and Editor.js, follow-ups, replay, link-vs-PDF rights and signed form separation passed.\n";
+echo "Link mail: existing form contract, invalid recipient without trace, any recipient address (27.11.2026), token-only URL, secure 90-day customer link, no attachment, placeholder/append in HTML and Editor.js, follow-ups, replay, link-vs-PDF rights and signed form separation passed.\n";

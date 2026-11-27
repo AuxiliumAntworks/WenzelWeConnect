@@ -1,0 +1,60 @@
+{
+  "topic": "intermodal-direkt-optional-relation-offen",
+  "date": "2026-11-27",
+  "request": "Intermodal-Baustein: Empfänger vor die Tabelle setzen; bei Direktangeboten Terminals und Lademittel keine Pflicht; bei Direkt auch Lademittel je Preiszeile; nach dem Speichern zur geöffneten Relation springen",
+  "decisions": "Alle Mandanten/Vorlagen. Nur bei „Feste Adresse: Beide“ stehen Absender und darunter Empfänger vor der Tabelle (Option „Empfänger“ bleibt unter der Tabelle). Lademittel und Start-/Zielterminal bei Direkt (Tabelle und Detail) nie Pflicht, nur bei Neutral. Textfassung ohne Terminals „Relation 1 (Direkt)“. Lademittel je Preiszeile bei allen Direktangeboten; Detail-PDF Spalte „Ladeeinheit“ je Zeile = Anzahl × Preis-Lademittel, leer = Relation; Neutral unverändert. Nach dem Speichern alle vorher offenen Relationen wieder öffnen, Sprung zur zuletzt geöffneten – Nutzerantworten 27.11.2026",
+  "agent_choices": "„Beide“: 4 mm zwischen Absender- und Empfängerzeile, 10 mm zur Tabelle; Öffnungszustand im Browser-Tab (sessionStorage) nur bis zum nächsten Laden, nur bei „saved=1“ und ohne Speicherfehler; Sprung wird nach vollständigem Laden wiederholt, solange nicht selbst gescrollt wurde",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "uploaded (Hashabgleich Server = Manifest 27.11.2026, Server-mtime 10:47 UTC); produktiv nicht abgenommen; Folgepaket intermodal-anzahl-je-preiszeile überschreibt Teile",
+  "basis": "Server = Pakete intermodal-preis-lademittel-terminals (10:00 UTC) und intermodal-preise-wechsel-duplizieren (10:10 UTC), prod-read hash 27.11.2026",
+  "migration": "keine",
+  "order": [
+    "Alle 8 Dateien hochladen",
+    "Kontrolle: Direkt/Detail ohne Lademittel und Terminals speichern; Preiszeile zeigt „Lademittel“ auch bei Detail, PDF „Ladeeinheit“ je Zeile; „Beide“ bei Tabelle: Absender und Empfänger vor der Tabelle; Relation 3 öffnen, speichern → Relation 3 offen und angesprungen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-intermodal-direkt-optional-relation-offen/",
+  "rollback": "Dateien aus der Sicherung hochladen. Hinweis: Direkt-Relationen ohne Lademittel/Terminals verlangen im alten Stand bei Detail beim nächsten Speichern wieder beide; Lademittel je Preiszeile bleiben gespeichert, werden bei Detail dann nicht mehr angezeigt.",
+  "tests": [
+    "intermodal_relation_extension_test.php (angepasst/ergänzt: Pflicht nur Neutral, Textfassung ohne Terminals, Detail-Ladeeinheit je Zeile, Neutral ignoriert Preis-Lademittel, Beide vor der Tabelle): grün",
+    "intermodal_fixed_side_both_browser_test.js (angepasst: Direkt/Detail ohne Pflicht, Neutral mit Pflicht, Preis-Lademittel bei Detail sichtbar, Detail-PDF): grün",
+    "intermodal_relation_reopen_browser_test.js (neu, 1440/390: offen nach Speichern, Sprung zur zuletzt geöffneten, ohne saved=1 nichts, Merker einmalig, Speicherfehler hat Vorrang): grün, dreimal stabil",
+    "intermodal_relation_extension_browser_test.js an die neue Pflichtregel angepasst (Pflichtfeld-Aufklappen jetzt mit Neutral geprüft): grün",
+    "alle Intermodal- und Tagespreis-Browsertests grün außer intermodal_terminal_relations_browser_test.cjs (bereits vorher rot); 75 PHP-Tests gleiches Ergebnis wie Ausgangsstand",
+    "Editor 1440/390 und PDF (Detail, Tabelle Beide) visuell geprüft, Nachweise _manual/nachweise/intermodal-direkt-optional-relation-offen-20261127/"
+  ],
+  "not_tested": "Echter Speichervorgang im Zielsystem (Weiterleitung mit saved=1 und Sprung) – nur mit Testseite nachgestellt",
+  "upload_files": [
+    {
+      "path": "app/Services/IntermodalRelationData.php",
+      "sha256": "254c66771e682859a27242b13e781efe20dfad8adbb467bda75e1c50f4c4deb9"
+    },
+    {
+      "path": "app/Services/IntermodalQuickEntryService.php",
+      "sha256": "f51dce646422d42f8c4ecf2c80d91fc16a41a79c1bdd38c11b0f260aeeef688f"
+    },
+    {
+      "path": "app/Views/IntermodalRelationPdfRenderer.php",
+      "sha256": "de4991b0430b19b13f97474bfefe5ff79e3d39419245f5fa2965a55418e646e9"
+    },
+    {
+      "path": "app/Views/intermodal/relation.php",
+      "sha256": "c79db35a84f11a9d6550b6c5c81b172624efa0272efbec5ac5991d420857d62b"
+    },
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "d71896437ce5e42a89223321ceec2e0c66c123f9378c109769764b603d01100b"
+    },
+    {
+      "path": "app/Views/intermodal/terminal-fields.php",
+      "sha256": "a5a41b75e9df48dc92439fd1a711554981c22d45b5bfef42ad9d6569e1a4011a"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "df33e42945ba4b27635c2d825d3e16a96ad8fe758e8b4935a2faff820da67c4c"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "aa93bca88a0411cd2ac3ad0931402116bdde5f54c44f35f585e0aefd294271b5"
+    }
+  ]
+}

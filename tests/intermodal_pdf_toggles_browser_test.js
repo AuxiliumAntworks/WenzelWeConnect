@@ -55,7 +55,7 @@ fs.mkdirSync(out,{recursive:true});
  await rel().nth(1).locator('.js-spot-ftl-remove-relation').click();
 
  // Fixplatz aus + Preis „mit Fixplatz“: keine Sperre, kein Feldfehler (Nutzerentscheidung 10.11.2026).
- await first.locator('[name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
+ await first.locator('.w-intermodal-relation__equipment [name$="[load_equipment_code]"]').selectOption('IM_SATTEL');
  await first.locator('[name$="[from_terminal_id]"]').selectOption('1');
  await first.locator('[name$="[to_terminal_id]"]').selectOption('2');
  await first.locator('[data-intermodal-add-price]').click();

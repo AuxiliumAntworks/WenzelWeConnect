@@ -1,0 +1,19 @@
+{
+  "status": "provided",
+  "topic": "pdf-bildpfade-altformat",
+  "date": "2026-11-27",
+  "priority": "dringend",
+  "description": "Mandantenweg-PDF scheiterte nach der Wenzel-Angebotsfreischaltung mit „Bildpfad entspricht keiner zulässigen gespeicherten Bilddatei.“: Bestandsbilder (3 Wenzel-Unterschriften, 25 Kundenlogos) tragen 10 statt 32 Hex-Zeichen. Muster akzeptiert beide Längen; Verzeichnis/Präfix/Zeitstempel/Endung unverändert. Basis ist die Serverfassung (enthält die SVG-url(#id)-Erlaubnis, die im Projekt fehlte).",
+  "tenant_scope": "alle Mandanten (gemeinsamer PDF-Weg)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferPdfImages.php",
+      "sha256": "79fcc7b6b1c569f0d0c109ab55cefea5578b2b864b34c7430f042fdc695dea35"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261127-pdf-bildpfade-altformat/"
+}

@@ -6,7 +6,7 @@ use PDO;
 use DomainException;
 use InvalidArgumentException;
 
-/** Internal, per-round decisions. No mail delivery or customer submission. */
+/** Internal, per-round decisions. No customer submission; reviewer notifications are planned here and sent after commit (27.11.2026). */
 final class TenantTenderApproval
 {
     public function __construct(private PDO $pdo,private string $root) {}
@@ -96,6 +96,8 @@ final class TenantTenderApproval
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_approvals WHERE tenant_id=? AND requested_by=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$id=(int)$s->fetchColumn();
             foreach($people as $person)$this->pdo->prepare('INSERT INTO tenant_tender_approval_decisions(approval_id,user_id) VALUES(?,?)')->execute([$id,$person]);
             $this->pdo->prepare("UPDATE tenders SET status_code='approval',updated_by=?,updated_at=NOW() WHERE tenant_id=? AND id=?")->execute([$actor,$tenant,$tender]);
+            // Nutzerauftrag 27.11.2026: reviewer mail is planned atomically with the round.
+            (new TenantTenderApprovalNotification($this->pdo,$this->root))->plan($actor,$tenant,$tender,$id,$mode);
             $this->pdo->commit();return $id;
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }

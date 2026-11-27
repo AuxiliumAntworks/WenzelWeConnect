@@ -74,7 +74,7 @@ final class TenantAreaReleases
             // Nutzerentscheidung W9 (26.11.2026): Beim Freischalten der Angebote des Bestandsmandanten werden dessen
             // Mandantenzähler in derselben Transaktion auf den höheren Wert des bisherigen Zählers gesetzt.
             if($target==='offers' && $release && !empty($state['workspace']['legacy_owner'])){[$before['numbers'],$after['numbers']]=TenantLegacyNumberAlignment::align($this->pdo,$tenant);
-                // W10: Portal-Links, die nach Migration 563 im bisherigen Weg entstanden sind, in derselben Transaktion binden.
+                // W10: Portal-Links, die nach Migration 564 im bisherigen Weg entstanden sind, in derselben Transaktion binden.
                 $after['portal_links_bound']=TenantLegacyPublicLinkBinding::bind($this->pdo,$tenant);}
             if($target==='workspace') {
                 $this->pdo->prepare('UPDATE app_tenants SET access_enabled=?,revision=revision+1 WHERE id=?')->execute([(int)$release,$tenant]);

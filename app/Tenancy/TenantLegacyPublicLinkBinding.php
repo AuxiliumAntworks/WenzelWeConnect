@@ -9,7 +9,7 @@ use PDO;
  * Wenzel-Umschaltung Angebote (Nutzerentscheidung W10, 26.11.2026): Die bestehenden unbefristeten Portal-Links des
  * Bestandsmandanten (offers.public_access_token, aktiv, 48 Hex-Zeichen) erhalten im Mandantenweg ihre Bindung in
  * tenant_offer_public_links. Bindet nur fehlende Links, ändert keine Angebote und erzeugt keine Tokens. Aufgerufen in
- * der Freigabe-Aktion (TenantAreaReleases::change) für Links, die nach Migration 563 im bisherigen Weg entstanden sind.
+ * der Freigabe-Aktion (TenantAreaReleases::change) für Links, die nach Migration 564 im bisherigen Weg entstanden sind.
  */
 final class TenantLegacyPublicLinkBinding
 {

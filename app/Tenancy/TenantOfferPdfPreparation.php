@@ -79,6 +79,7 @@ final class TenantOfferPdfPreparation
             }
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offerId);
             foreach($snapshot as $table=>$rows)if($rows===null)throw new DomainException('PDF-Datenschema ist unvollständig: '.$table);
+            $snapshot['offer_contact_assignments']=self::pdfContactAssignments($this->pdo,$snapshot['offer_contact_assignments']);
             $boundServices=$serviceResolution===null?[]:(new TenantOfferPdfServiceResolution($this->pdo))->bind($tenant,$snapshot,$serviceResolution);
             (new TenantOfferCalculationAccess($this->pdo))->validate($tenant,$snapshot);
             $resources=new TenantOfferResources($this->pdo);
@@ -92,7 +93,10 @@ final class TenantOfferPdfPreparation
             if(!empty($offer['customer_address_id']))$this->customerReference('customer_addresses',(int)$offer['customer_address_id'],$customerId);
             $designService=new TenantOfferPdfDesign($this->pdo);
             $design=$token===null?$designService->forOffer($actor,$tenant,$offerId,$action):$designService->forPublicOffer($token,$host);
-            $parties=(new TenantOfferPdfParties($this->pdo))->capture($tenant,$snapshot);
+            $signatureAuthor=$this->signatureAuthor($tenant,$offerId,$snapshot['offer_contact_assignments']);
+            $contactSnapshot=$snapshot;
+            if($signatureAuthor>0)$contactSnapshot['offer_contact_assignments'][]=['offer_id'=>$offerId,'contact_id'=>$signatureAuthor,'assignment_role'=>'signature_author'];
+            $parties=(new TenantOfferPdfParties($this->pdo))->capture($tenant,$contactSnapshot);
             $catalogs=(new TenantOfferPdfCatalogs($this->pdo))->capture($tenant,$snapshot);
             $pdfSettings=(new TenantOfferPdfSettings())->capture($this->pdo,$tenant);
             if($cooperationRef!==null && $code!=='wenzel' && ($pdfSettings['source']??'')!=='tenant_design'){
@@ -100,10 +104,13 @@ final class TenantOfferPdfPreparation
             }
             $useLetterhead=($pdfSettings['source']??'')!=='wenzel_offer_settings'||$pdfSettings['values']['pdf_use_letterhead']==='1';
             $assets=(new TenantOfferPdfAssets($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$offer,$design,$useLetterhead);
-            $assets['images']=(new TenantOfferPdfImages($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$snapshot);
+            $assets['images']=(new TenantOfferPdfImages($this->pdo,$this->projectRoot??dirname(__DIR__,2)))->capture($tenant,$contactSnapshot);
             $mapService=new TenantOfferPdfMaps($this->pdo,$this->projectRoot??dirname(__DIR__,2));
             $assets['maps']=$token===null?$mapService->capture($actor,$tenant,$offerId,$action):$mapService->capturePublic($token,$host);
             $result=['tenant_id'=>$tenant,'offer_id'=>$offerId,'content'=>$snapshot,'design'=>$design,'parties'=>$parties,'catalogs'=>$catalogs,'assets'=>$assets];
+            if($signatureAuthor>0)$result['signature_author_contact_id']=$signatureAuthor;
+            $globalVariables=(new TenantOfferPdfGlobalVariables())->capture($this->pdo,$tenant);
+            if($globalVariables!==[])$result['global_text_variables']=$globalVariables;
             if($cooperationRef!==null)$result['cooperation']=['agreement'=>$agreement,'company_name'=>$companyName,'tenant_code'=>$code];
             $result['pdf_settings']=$pdfSettings;
             if(empty($snapshot['offer']['offer_date']))$result['date_fallback']=date('Y-m-d');
@@ -121,6 +128,8 @@ final class TenantOfferPdfPreparation
             $result['contact_presentation']=(new TenantOfferPdfContactPresentation())->capture($this->pdo,$result);
             $result['list_icon']=(new TenantOfferPdfListIcon())->capture($this->pdo,$result,$this->projectRoot??dirname(__DIR__,2));
             $result['service_references']=(new TenantOfferPdfServiceReferences($this->pdo))->capture($tenant,$result['structure']);
+            $destinationIcons=(new TenantOfferPdfDestinationIcons())->capture($this->pdo,$tenant,$result['structure']);
+            if($destinationIcons!==null)$result['destination_icons']=$destinationIcons;
             $result['destination_countries']=(new TenantOfferPdfCountries($this->pdo))->capture($result['structure'],$snapshot);
             $result['layout']=(new TenantOfferPdfLayout())->build($result);
             $result['cover_html']=(new TenantOfferPdfCover())->render($result);
@@ -129,6 +138,39 @@ final class TenantOfferPdfPreparation
             return $result;
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
     }
+
+    /**
+     * 27.11.2026 (Wenzel-Umschaltung, Nutzerentscheidung: Altdaten wie bisher behandeln, alle Mandanten): Wie der bisherige
+     * PDF-Weg (OfferContactAssignmentService) nur Zuordnungen mit PDF-Rolle und aktivem Kontakt berücksichtigen. Altzeilen ohne
+     * Rolle oder mit inaktivem Kontakt werden übersprungen statt das PDF abzubrechen; die Mandantenfreigabe der übrigen Kontakte
+     * bleibt Pflicht.
+     */
+    public static function pdfContactAssignments(PDO $pdo,array $rows): array
+    {
+        $rows=array_values(array_filter($rows,static fn(array $row): bool=>in_array((string)($row['assignment_role']??''),self::PDF_CONTACT_ROLES,true)));
+        $ids=array_values(array_unique(array_map(static fn(array $row): int=>(int)$row['contact_id'],$rows)));
+        if($ids===[])return [];
+        $query=$pdo->prepare('SELECT id FROM wenzel_contacts WHERE is_active=1 AND id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $query->execute($ids);$active=array_flip(array_map('intval',$query->fetchAll(PDO::FETCH_COLUMN)));
+        return array_values(array_filter($rows,static fn(array $row): bool=>isset($active[(int)$row['contact_id']])));
+    }
+
+    /**
+     * 27.11.2026 (Nutzerentscheidung „Verfasser, nur lesend“, alle Mandanten): Ohne Innendienst-Zuordnung nutzt der bisherige Weg
+     * für die Innendienst-Signatur den Verfasser (OfferSignatureService::contactForRole). Hier wird er nur gelesen, nie als
+     * Innendienst gespeichert (kein ensureAuthorProcessor). Nur ein aktiver, für den Mandanten freigegebener Kontakt.
+     */
+    private function signatureAuthor(int $tenant,int $offerId,array $assignments): int
+    {
+        foreach($assignments as $row)if(($row['assignment_role']??'')==='processor')return 0;
+        $author=\App\Services\OfferContactDefaultService::authorContact($offerId,$this->pdo);
+        // Nur ein echter Kontaktdatensatz (die Kontaktabfragen liefern department_name), nicht der Rückfall auf den Benutzer.
+        if(!is_array($author)||!array_key_exists('department_name',$author)||(int)($author['id']??0)<1)return 0;
+        try{(new TenantOfferAccess($this->pdo))->contact($tenant,(int)$author['id']);}catch(DomainException){return 0;}
+        return (int)$author['id'];
+    }
+
+    private const PDF_CONTACT_ROLES=['processor','sales','dispatcher','area_lead','warehouse','mailbox'];
 
     private function customerReference(string $table,int $id,int $customer): void
     {

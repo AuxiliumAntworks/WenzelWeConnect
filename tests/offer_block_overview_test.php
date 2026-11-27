@@ -29,6 +29,17 @@ foreach(['normal','locked','readonly','no-ui','empty'] as $mode){
  foreach($x->query('//table/tbody/tr') as $row)overviewAssert($x->query('./td',$row)->length===5,'Missing number/group/title/status/actions column');
  if(in_array($mode,['locked','readonly'],true))overviewAssert($x->query('//button[@data-service-handle]')->length===0,'Readonly view gained drag rights');
  if($mode==='locked')overviewAssert($x->query('//table//a')->length===0,'Locked offer gained mutation actions');
+ // Nutzerauftrag 27.11.2026: gesperrt = ursprüngliche Buttons ohne Funktion, keine „… gesperrt“-Buttons.
+ if($mode==='locked'){
+  overviewAssert(!preg_match('/(Bearbeiten|Entfernen|Fracht) gesperrt/u',$html),'Locked label buttons still rendered');
+  $lockedRows=$x->query('//table/tbody/tr');
+  foreach($lockedRows as $row){
+   overviewAssert($x->query('./td[5]//span[contains(@class,"uk-disabled")][@aria-disabled="true"][.//span[@uk-icon="pencil"]]',$row)->length===1,'Locked row lost disabled edit button');
+   overviewAssert($x->query('./td[5]//span[contains(@class,"uk-disabled")][@aria-disabled="true"][.//span[@uk-icon="trash"]]',$row)->length===1,'Locked row lost disabled remove button');
+   overviewAssert($x->query('./td[5]//*[@href]',$row)->length===0,'Locked button has a target');
+  }
+ }
+ if($mode==='readonly')overviewAssert($x->query('//span[@uk-icon="pencil"]|//span[@uk-icon="trash"]')->length===0,'Readonly view without edit right gained buttons');
  overviewAssert($x->query('//tr[@hidden]')->length===0,'Children inaccessible without JavaScript');
 }
 echo "PASS: multiple groups, 12 children, separate terms/contact rows, locked/readonly/no-group-UI, empty state, accessible non-submitting toggles, assets and header.\n";

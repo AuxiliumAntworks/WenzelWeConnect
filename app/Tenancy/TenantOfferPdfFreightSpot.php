@@ -135,7 +135,9 @@ final class TenantOfferPdfFreightSpot
     private function addCountry(array &$codes,mixed $value): void
     {
         $code=strtoupper(trim((string)$value));
-        if(!preg_match('/^[A-Z]{2}$/D',$code))throw new DomainException('Ungültiges PDF-Spot-Länderkürzel.');
+        // 27.11.2026 (Wenzel-Umschaltung, alle Mandanten): Altwerte wie „Ö“ oder „A“ druckt der bisherige Weg unverändert
+        // (CountryDisplayService::name gibt den Rohwert aus); sie werden daher nicht nachgeschlagen statt abzubrechen.
+        if(!preg_match('/^[A-Z]{2}$/D',$code))return;
         $codes[$code]=true;
     }
 }
