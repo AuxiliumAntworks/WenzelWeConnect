@@ -52,3 +52,7 @@ Unter Bausteinverwaltung → Deckblatt oder Einleitung → Vorlagenreiter wird d
 ## 14.10.2026 – Jahresofferte: Titel und Nummer auf allen PDF-Seiten
 
 Beim Erzeugen einer Jahresofferte stehen „ANGEBOT“ und ihre Angebotsnummer auf jeder Seite an der in der Deckblatt-Vorlageneinstellung gespeicherten oberen und linken Position. Die Nummer übernimmt die dort eingestellte Groß-/Kleinschreibung und Schriftgröße; die Titelgröße folgt der bisherigen PDF-Überschrift. Die Wiederholung wird nur im Deckblatt-Vorlagenreiter der Jahresofferte gepflegt; Migration 423 initialisiert sie nur für Jahresvorlagen ohne Wert. Auch automatisch umgebrochene Seiten reservieren Platz vor dem Inhalt. Die Tagespreisofferte behält ihren bisherigen Aufbau. Bereits gespeicherte PDF-Dateien werden nicht neu geschrieben. Kein Schemawechsel; Bereitstellung der geänderten Rendererdateien und Migration als zusammengehöriges Paket. [Prüfstand und Uploadumfang](jahresofferte-kopfzeile-folgeseiten.md).
+
+## 30.11.2026 – Mandantenweg
+
+Seit der Mandantenumstellung laufen alle Angebots-PDFs über den Mandanten-PDF-Weg. Dessen Laufzeitkorrektur: [angebots-pdf-mandantenweg-laufzeit.md](angebots-pdf-mandantenweg-laufzeit.md).

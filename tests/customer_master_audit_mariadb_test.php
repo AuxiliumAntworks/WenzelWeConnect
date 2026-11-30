@@ -68,8 +68,23 @@ try {
     MasterAudit::deleted($pdo, 'address', $address, 1, 7, $before);
     $rows = $pdo->query("SELECT entity,action,before_json,after_json FROM customer_master_audit WHERE action='delete' ORDER BY id")->fetchAll();
     masterAssert(count($rows) === 2 && json_decode($rows[0]['after_json'],true) === ['status'=>'archived'] && json_decode($rows[1]['before_json'],true)['city'] === 'Wien' && $rows[1]['after_json'] === null, 'Delete audits mismatch');
+    // GM-5 (28.11.2026): explicit process tenant (e.g. Translogica import run of tenant 2) wins over the legacy fallback,
+    // also for the contact provenance; nesting restores the outer tenant, exceptions restore the previous state.
+    $pdo->exec("INSERT INTO customer_contacts(customer_id,first_name,last_name,email) VALUES(1,'Gina','Mind','g@x.test')");
+    $gmContact = (int)$pdo->lastInsertId();
+    MasterAudit::within(2, static function() use ($pdo, $gmContact): void {
+        masterAssert(MasterAudit::tenant($pdo) === 2, 'Explicit tenant must be used');
+        MasterAudit::within(3, static fn() => masterAssert(MasterAudit::tenant($pdo) === 3, 'Nested explicit tenant must be used'));
+        masterAssert(MasterAudit::tenant($pdo) === 2, 'Nested call must restore the outer tenant');
+        MasterAudit::created($pdo, 'contact', $gmContact, 1, 7);
+    });
+    masterAssert((int)$pdo->query("SELECT created_tenant_id FROM customer_contacts WHERE id=$gmContact")->fetchColumn() === 2, 'Import contact must store the run tenant');
+    masterAssert((int)$pdo->query("SELECT tenant_id FROM customer_master_audit WHERE entity='contact' AND entity_id=$gmContact")->fetchColumn() === 2, 'Import audit must store the run tenant');
+    try { MasterAudit::within(2, static function(): void { throw new DomainException('x'); }); } catch (DomainException) {}
+    masterAssert(MasterAudit::tenant($pdo) === 1, 'After an exception the legacy fallback must apply again');
+    try { MasterAudit::within(0, static fn() => null); throw new LogicException('Tenant 0 accepted'); } catch (InvalidArgumentException) {}
     try { $pdo->exec("INSERT INTO customer_master_audit(customer_id,entity,entity_id,action) VALUES(1,'lead',1,'create')"); throw new LogicException('Unknown entity accepted'); } catch (PDOException) {}
-    echo "PASS: migration 480 repeatable; no effect before migration; contact provenance tenant; create/update(diff only)/no-op/archive/hard-delete audits; entity constraint.\n";
+    echo "PASS: migration 480 repeatable; no effect before migration; contact provenance tenant; create/update(diff only)/no-op/archive/hard-delete audits; entity constraint; explicit process tenant (nested, exception-safe).\n";
 } finally {
     $pdo->exec('DROP DATABASE IF EXISTS `'.$database.'`');
 }

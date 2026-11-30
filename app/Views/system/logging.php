@@ -2,10 +2,12 @@
 
 
 page_start('Protokollierung', 'Änderungen der letzten 30 Tage: wer, wann, welcher Datensatz und welche Felder.');
+$pageTenantPath = '/system/settings/logging'; include __DIR__.'/../tenancy/page-tenant-tabs.php';
+$pageTenantField = !empty($pageTenantTabs) ? '<input type="hidden" name="tenant" value="'.(int)$pageTenant.'">' : '';
     if ($loggingError !== '') { echo '<div class="uk-alert-warning" uk-alert>'.e($loggingError).'</div>'; }
     echo '<div class="w-form-panel w-logging-page"><div class="w-actionbar"><div><h2 class="w-card-title">Aktivitätsprotokoll</h2><p class="w-card-subtitle">Die neuesten Änderungen zuerst – ohne Feldinhalte oder Wiederherstellungsdaten.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/system/settings/logging"><span uk-icon="refresh"></span> Neueste laden</a></div>';
     echo '</div>';
-    echo '<form method="get" class="w-log-filter uk-grid-small uk-flex-middle" uk-grid><input type="hidden" name="per_page" value="'.(int)$perPage.'">';
+    echo '<form method="get" class="w-log-filter uk-grid-small uk-flex-middle" uk-grid><input type="hidden" name="per_page" value="'.(int)$perPage.'">'.$pageTenantField;
     echo '<div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Benutzer, ID, Tabelle oder URL …"></div>';
     echo '<div class="uk-width-1-5@m"><label>Bereich</label><select class="uk-select" name="entity"><option value="">Alle Bereiche</option>'; foreach($entities as $en){ echo '<option value="'.e((string)$en).'"'.selected($entity,$en).'>'.e((string)$en).'</option>'; } echo '</select></div>';
     echo '<div class="uk-width-1-5@m"><label>Aktion</label><select class="uk-select" name="action"><option value="">Alle Aktionen</option>'; foreach($actions as $ac){ echo '<option value="'.e((string)$ac).'"'.selected($action,$ac).'>'.e((string)$ac).'</option>'; } echo '</select></div>';
@@ -13,7 +15,7 @@ page_start('Protokollierung', 'Änderungen der letzten 30 Tage: wer, wann, welch
     echo '<div class="uk-width-1-6@m"><label>Bis</label><input class="uk-input" type="date" name="date_to" value="'.e($dateTo).'"></div>';
     echo '<div class="uk-width-auto@m"><label>&nbsp;</label><button class="uk-button w-primary w-log-filter-button"><span uk-icon="search"></span> Filtern</button></div>';
     echo '</form>';
-    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-top"><div class="w-small w-muted">'.count($logs).' Einträge geladen'.($beforeId > 0 ? ' · ältere Ergebnisse' : ' · neuester Stand').'</div><form method="get" class="uk-flex uk-flex-middle" style="gap:8px">';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-top"><div class="w-small w-muted">'.count($logs).' Einträge geladen'.($beforeId > 0 ? ' · ältere Ergebnisse' : ' · neuester Stand').'</div><form method="get" class="uk-flex uk-flex-middle" style="gap:8px">'.$pageTenantField;
     foreach (['q'=>$q,'entity'=>$entity,'action'=>$action,'date_from'=>$dateFrom,'date_to'=>$dateTo] as $key=>$value) { if ($value !== '') { echo '<input type="hidden" name="'.e($key).'" value="'.e($value).'">'; } }
     echo '<label class="w-small w-muted">Einträge</label><select class="uk-select uk-form-small" name="per_page" onchange="this.form.submit()">'; foreach ([25,50,100] as $size) { echo '<option value="'.$size.'"'.selected($perPage,$size).'>'.$size.'</option>'; } echo '</select></form></div>';
     echo '<div class="uk-card uk-card-default w-card w-table-card w-log-table-card uk-margin-top"><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle w-log-table"><thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Bereich</th><th>Aktion</th><th>Datensatz</th><th>Änderungen</th></tr></thead><tbody>';

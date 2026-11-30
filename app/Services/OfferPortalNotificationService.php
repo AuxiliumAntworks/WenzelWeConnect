@@ -81,6 +81,15 @@ final class OfferPortalNotificationService
     }
 
     public static function notify(PDO $pdo, array $offer, string $action, string $reason, string $customerName, string $customerEmail, ?MailTransport $transport = null, array $server = []): void {
+        // GM-5 (28.11.2026, alle Mandanten): Absender, Archiv-BCC und Mailrahmen des Angebotsmandanten (auch über alte Portal-Tokens).
+        $tenant = (int)($offer['tenant_id'] ?? 0);
+        if ($tenant < 1 && (int)($offer['id'] ?? 0) > 0 && \App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'tenant_id')) {
+            $s = $pdo->prepare('SELECT tenant_id FROM offers WHERE id=?'); $s->execute([(int)$offer['id']]); $tenant = (int)$s->fetchColumn();
+        }
+        if ($tenant > 0 && TenantMailTemplateStore::explicitTenant($pdo) !== $tenant) {
+            TenantMailTemplateStore::within($pdo, $tenant, static fn() => self::notify($pdo, $offer + ['tenant_id'=>$tenant], $action, $reason, $customerName, $customerEmail, $transport, $server));
+            return;
+        }
         $recipients = self::resolveRecipients($pdo, (int)$offer['id'], $action, true);
         if (!$recipients) { return; }
         $fromEmail = OfferSettingStore::get($pdo, 'offer_mail_from_email', 'angebote@wenzel-logistics.com');

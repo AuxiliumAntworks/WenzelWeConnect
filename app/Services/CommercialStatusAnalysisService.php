@@ -79,6 +79,17 @@ final class CommercialStatusAnalysisService
             $visible .= ' AND t.id IN (SELECT o.id FROM offers o WHERE '.implode(' AND ', $tenantScope['where']).')';
             $scopeParams += $tenantScope['params'];
         }
+        if ($kind === 'tenders' && $tenantScope !== null) {
+            // Nutzerentscheidung 28.11.2026 (GM-5, 11.2): same visibility as the tenant tender list (alias t).
+            $visible .= ' AND '.implode(' AND ', $tenantScope['where']);
+            $scopeParams += $tenantScope['params'];
+        }
+        if ($kind === 'tenders' && $tenantScope === null && ($tenderContext = \App\Tenancy\TenantRequestContext::current()) !== null) {
+            // 28.11.2026 (GM-5, alle Mandanten): Ausschreibungsauswertung und ihre Exporte zählen nur Ausschreibungen des
+            // Arbeitsmandanten (vorher auch fremde Mandanten, sichtbar für den Bestandsmandanten).
+            $visible .= ' AND t.tenant_id=:analysis_tender_tenant';
+            $scopeParams[':analysis_tender_tenant'] = (int)$tenderContext['tenant'];
+        }
         if ($kind === 'tenders' && $selection['category_code'] !== '') {
             $categoryFilter = TenderCategoryService::filter($selection['category_code']);
             $visible .= ' AND '.$categoryFilter['sql'];

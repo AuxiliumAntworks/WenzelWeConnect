@@ -28,6 +28,8 @@ final class TenantDesignParameters
         if($scope<0)throw new DomainException('Ungültiges Designprofil.');
         if($scope>0){$s=$this->pdo->prepare('SELECT id FROM app_tenants WHERE id=?'.($lock?' FOR UPDATE':''));$s->execute([$scope]);if(!$s->fetchColumn())throw new DomainException('Mandant nicht gefunden.');}
         if(SysadminAccess::allows($this->pdo,$actor,$lock))return;
+        // Nutzerentscheidung 30.11.2026 (ZM-2c): Grundwerte (scope 0) pflegt ausschließlich der Sysadmin; Leserechte unverändert.
+        if($write&&$scope===0)throw new DomainException('Grundwerte pflegt ausschließlich der Sysadmin.');
         $s=$this->pdo->prepare("SELECT p.can_write FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id AND u.status='active' WHERE p.user_id=? AND p.scope_id=?".($lock?' FOR UPDATE':''));
         $s->execute([$actor,$scope]);$grant=$s->fetchColumn();
         if($grant===false||($write&&!(int)$grant))throw new DomainException('Keine Berechtigung für dieses Mandantendesign.');
@@ -35,7 +37,7 @@ final class TenantDesignParameters
     public function contexts(int $actor): array
     {
         if(SysadminAccess::allows($this->pdo,$actor))return $this->pdo->query("SELECT 0 scope_id,'Grundwert' name,1 can_write UNION ALL SELECT id,name,1 FROM app_tenants ORDER BY scope_id")->fetchAll(PDO::FETCH_ASSOC);
-        $s=$this->pdo->prepare("SELECT p.scope_id,COALESCE(t.name,'Grundwert') name,p.can_write FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id AND u.status='active' LEFT JOIN app_tenants t ON t.id=p.scope_id WHERE p.user_id=? AND (p.scope_id=0 OR t.id IS NOT NULL) ORDER BY p.scope_id");$s->execute([$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
+        $s=$this->pdo->prepare("SELECT p.scope_id,COALESCE(t.name,'Grundwert') name,CASE WHEN p.scope_id=0 THEN 0 ELSE p.can_write END can_write FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id AND u.status='active' LEFT JOIN app_tenants t ON t.id=p.scope_id WHERE p.user_id=? AND (p.scope_id=0 OR t.id IS NOT NULL) ORDER BY p.scope_id");$s->execute([$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     public function scope(int $actor,mixed $requested): int
     {

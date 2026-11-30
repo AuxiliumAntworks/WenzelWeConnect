@@ -1,0 +1,36 @@
+{
+  "status": "uploaded (Hash geprüft 29.11.2026); Migration 570 ausgeführt (lesend geprüft 30.11.2026: Unternehmen 1 hat Brief- und Folgeseiten-Briefpapier, gleich den bisherigen Einstellungen; Unternehmen 2–4 unverändert leer). Offen: Sichtkontrolle eines Wenzel-Briefs als PDF",
+  "topic": "gm5-kundendokumente",
+  "date": "2026-11-29",
+  "priority": "normal",
+  "supersedes": "_manual/gm5-dokumentlayout-upload.json",
+  "description": "GM-5 Kundendokumente (Nutzerentscheidung 29.11.2026): (1) Layout und Ort aus dem Mandantendesign für alle Mandanten (Wenzel live gleich). (2) Dokument ohne Firmenangabe: Identitätsunternehmen des Mandanten statt globalem Standard (Wenzel gleich, schließt Rückfall anderer Mandanten auf Wenzel). (3) Briefpapier nur vom Unternehmen: Migration 570 überträgt das bisher konfigurierte Wenzel-Brief-Briefpapier (inkl. Folgeseite) an das Wenzel-Unternehmen; der Rückfall auf die alten Einstellungen entfällt für Dokumente mit Mandant; fehlt eine eingetragene Briefpapierdatei, kommt wie bisher die Fehlermeldung statt eines Briefs ohne Briefpapier.",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidung 29.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "d47be75cf21186813b43d9b1dd3602e0fbdeeabf6ede9d4b700a508f564bb2c1"
+    },
+    {
+      "path": "app/Services/OfferCompanyService.php",
+      "sha256": "62cbf8ad157884fee409d2a4eeb061f01367b604a5c966355e0e453c4dc3d1c8"
+    },
+    {
+      "path": "_database/migrations/570_legacy_owner_document_letterhead_to_company.sql",
+      "sha256": "f7a0484da34d534a837b0f234290952a162480a8dffa0e06edd93d9c359230b3"
+    }
+  ],
+  "migration": "_database/migrations/570_legacy_owner_document_letterhead_to_company.sql (einzeln ausführen, VOR dem Upload der PHP-Dateien)",
+  "order": [
+    "Vorher: ein Wenzel-Kundendokument (Brief) als PDF öffnen und Briefpapier prüfen (Ist-Stand)",
+    "Migration 570 hochladen und einzeln ausführen",
+    "2 PHP-Dateien hochladen",
+    "Danach denselben Brief erneut als PDF öffnen: Briefpapier und Layout unverändert"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261129-gm5-kundendokumente/",
+  "tests": [
+    "tests/customer_document_layout_tenant_test.php",
+    "tests/customer_document_company_letterhead_mariadb_test.php",
+    "tests/tenant_gm3a_leaks_mariadb_test.php (angepasst; braucht synthetische Web-DB)"
+  ]
+}

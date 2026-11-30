@@ -1,0 +1,123 @@
+{
+  "status": "bereitgestellt 30.11.2026 (ZM-2a + ZM-2b + ZM-2c, lokal geprüft, nicht hochgeladen, Schalter aus)",
+  "topic": "gm5-zm2a-verwaltung",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "Grundmandant-Kontext „Verwaltung“ (Kern, ZM-2a; Nutzerentscheidungen 30.11.2026): zusätzliche Wahl im Mandantenumschalter (Kurzzeichen ADM) für Benutzer mit Verwaltungsrechten (Superadmin/Sysadmin oder ein Rollenrecht der Routengruppe A), nur wo der Bestandsmandant wählbar ist. Im Kontext: Grundfunktionen und 216 Verwaltungsrouten offen, Fachbereiche gesperrt, /system → Einstellungsübersicht, Backend im Grundwert-Design. Wenzel-Kontext unverändert parallel. Schalter TENANT_BASE_CONTEXT (fehlend/0 = aus, dann keinerlei Verhaltensänderung). Nebenbei: Änderungsprotokoll, Verbesserungsvorschläge und Stammdatenprotokoll schreiben im Verwaltungskontext NULL statt 0; Zentrale Variablen für Nicht-Sysadmins in der Verwaltung gesperrt bis ZM-2c. ZM-2b (Nutzerentscheidung 30.11.2026): Mail-Protokoll, Änderungsprotokoll, Datensätze umhängen und Benutzerübernahme zeigen Nicht-Sysadmins in der Verwaltung eine Mandanten-Reiterleiste (eigene aktive Mitgliedschaften freigegebener Mandanten); fremder/ungültiger Mandant im Aufruf = nichts sichtbar/änderbar. Außerhalb der Verwaltung unverändert. ZM-2c (Nutzerentscheidungen 30.11.2026): Die globalen Kataloge mit „G“ (TenantBaseCatalog) sind in der Verwaltung erreichbar; ihre Rechte begründen keinen Zutritt. Grundwerte pflegt ausschließlich der Sysadmin: Design-Parameter und Mandantendesign lassen das Speichern von Bereich 0 nur noch dem Sysadmin zu (vorher auch mit Designberechtigung für Bereich 0; live keine solchen Berechtigungen), Lesen unverändert. Diese Regel wirkt sofort mit dem Upload, unabhängig vom Schalter.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code); sichtbar nur auf der Bestandsdomain nach Aktivierung",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantBaseContext.php",
+      "sha256": "962b5aca07353752bc36cf142811739146e46495545d4184ba43fe496cb06f5c"
+    },
+    {
+      "path": "app/Tenancy/TenantWorkspace.php",
+      "sha256": "b21ca2ec95181427e02c59571083d666c2f7039ee0fe3c8da853873d7101b349"
+    },
+    {
+      "path": "app/Tenancy/TenantRequestContext.php",
+      "sha256": "69ee3c3eef9b37f0173d2b3f87ea7750864c5e418ee94f43cb708f7ddd28b68c"
+    },
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "1a9d53365946568f9136ed76cabab7369f5ce02e2a149c09468e4a04a86ec645"
+    },
+    {
+      "path": "app/Http/Controller/TenantWorkspaceController.php",
+      "sha256": "2ecc5d59b99f610cae76860d77250b14a1e80e730942c82d7cdcb75ce709e2ad"
+    },
+    {
+      "path": "app/Views/TenantWorkspaceRenderer.php",
+      "sha256": "fa5234ba1f8c37e00c3c831ce9c2e3070246f0266bc127722fd4783843554000"
+    },
+    {
+      "path": "app/Views/tenancy/workspace-switch.php",
+      "sha256": "db57c44277baf4966bc709f964b9b11c1c62f54d9e4d7236c901250a4840dbad"
+    },
+    {
+      "path": "app/Core/CompactChangeLog.php",
+      "sha256": "3048950429071fab065ad2f45f03e9037fd7c933a0f25d474026d350fa8c8a08"
+    },
+    {
+      "path": "app/Services/ImprovementSuggestionCreateService.php",
+      "sha256": "c86735536e1ed2006a5732c61ec758771f991f1e9cdd065ca970b40a626c8cf1"
+    },
+    {
+      "path": "app/Services/CustomerMasterAudit.php",
+      "sha256": "718e0193d2c535c7f3a04eb60b1b5fefffdcc76563188134528f71acca84653c"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "936f6fa3436a57dd5c9aea3fc368f16219c0c7fca360c2e2766f82cb5986b7b3"
+    },
+    {
+      "path": "app/Views/tenancy/page-tenant-tabs.php",
+      "sha256": "a1659fd7b6874ba887ea7cf4553ea38028c7f0f2909f44bf39cc17b7955b3797"
+    },
+    {
+      "path": "app/Http/Controller/MailLogController.php",
+      "sha256": "e90e4a09808d8c9fe1684f2ac05de41705dc5db7247319a0b7573408e1f1d00d"
+    },
+    {
+      "path": "app/Views/system/mail-log.php",
+      "sha256": "4fc61f2663bfa3f2c9244abdfb313ae4259092bded163e23432151fbabb07f55"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "sha256": "e13177db390f9b0a41c980d9a4cd789800d9fffde45582ccbab324c8924239ad"
+    },
+    {
+      "path": "app/Views/system/logging.php",
+      "sha256": "f6c51ab100f8d14b85d8812d9e92764a68093d76f263d29c4af5b0035d07425d"
+    },
+    {
+      "path": "app/Services/UserReassignmentService.php",
+      "sha256": "a20bc6960b51c8eb603b20a6cb3c7ec76e1951c196dbe1e01f6e1fd6a0cbf194"
+    },
+    {
+      "path": "app/Services/UserReassignmentActionService.php",
+      "sha256": "7c9fbb786a2cc011fb3656583f0c9b21094bad7dc57770f7a5ba1d5decc0c0f7"
+    },
+    {
+      "path": "app/Views/users/reassign.php",
+      "sha256": "4035fc4f63d3befeeb45f17470a43b8b4646504a5749337e2da9dba1fbadb2cd"
+    },
+    {
+      "path": "app/Services/UserImpersonationService.php",
+      "sha256": "7bf6caafe3a6921edd3c5691f6df7951fc8fc2f9d9f28ce550d06c29b4d04ba9"
+    },
+    {
+      "path": "app/Views/users/impersonate.php",
+      "sha256": "b1e9664640c11439b4ee2c1ababadaffc98a1b96c8827be4aafd7a8e593f7c10"
+    },
+    {
+      "path": "app/Http/Controller/SystemRuntimeController.php",
+      "sha256": "69111c85dd362e2a10e13c2d7ee22797fb1aa9bff7a7944a1abe81b4bc7df848"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignParameters.php",
+      "sha256": "4fa4f84e41abb6a70e73e15e0cb23196a6946e711af6a0ee6ca0bb6b879f0a87"
+    },
+    {
+      "path": "app/Tenancy/TenantDesignService.php",
+      "sha256": "ea0d0aa5bbde13d69e7736dbd8b72a03833b7a2f4e3a353828e583247508f365"
+    }
+  ],
+  "migration": null,
+  "activation": "nach Upload und ZM-2b/ZM-2c: TENANT_BASE_CONTEXT=1 in der Server-.env (nur nach Abnahme; Rückweg: 0)",
+  "order": [
+    "Zuerst app/Tenancy/TenantBaseContext.php und app/Views/tenancy/page-tenant-tabs.php, dann die übrigen 20 Dateien hochladen",
+    "Schalter NICHT setzen (bleibt aus)",
+    "Kontrolle: Mandantenumschalter, Mail-Protokoll, Änderungsprotokoll, Umhängen, Übernahme unverändert"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261130-gm5-zm2a-verwaltung/ (22 Dateien + Tests, Hash = Server)",
+  "tests": [
+    "tests/tenant_base_context_mariadb_test.php (Katalog gegen routes.php, Rechteliste, Schalter, Zutritt, Domain, Revision, Rechteentzug, Grenze/Navigation, Wenzel parallel, anderer Mandant unverändert)",
+    "tests/tenant_base_page_tenant_test.php (Reiterwahl, fremde/ungültige Anfragen, Teilansicht, Übernahme je Reiter)",
+    "ZM-2c: tests/tenant_design_base_sysadmin_only_mariadb_test.php (neu, gegen alten Code rot); tenant_design_mariadb_test angepasst (Grundwert nur Sysadmin); tenant_design_parameters_mariadb_test mit eigener Instanz grün wie Basis; 15 berührte Tests sonst wie Basis",
+    "ZM-2b: 27 berührte Bestandstests: 21 grün wie Basis, 4 bereits in der Basis rot",
+    "52 berührte Bestandstests: 37 grün wie Basis, 15 bereits in der Basis rot; improvement_suggestion_tenant_mail_test an tenantId() angepasst",
+    "Umschaltmenü Desktop/Mobil (Vorschau mit Testzustand): _manual/nachweise/gm5-zm2a-verwaltung-20261130/",
+    "Nicht ausgeführt: Browserlauf im echten Layout, Zielsystem"
+  ]
+}

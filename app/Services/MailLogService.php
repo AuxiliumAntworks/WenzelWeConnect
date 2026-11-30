@@ -204,7 +204,8 @@ final class MailLogService
         if ($pdo instanceof AuditedPDO) { $pdo->withoutAudit($save); } else { $save(); }
     }
 
-    public function pageData(PDO $pdo, array $query): array
+    /** @param int|null $onlyTenant Nutzerentscheidung 28.11.2026 (GM-5): fester Mandant für Nicht-Sysadmins; null = alle. */
+    public function pageData(PDO $pdo, array $query, ?int $onlyTenant = null): array
     {
         $scalar = static fn(string $key): string => is_string($query[$key] ?? null) ? trim($query[$key]) : '';
         $search = mb_substr($scalar('q'), 0, 200);
@@ -218,6 +219,7 @@ final class MailLogService
         }
         if ($status !== '') { $where[] = 'status=:status'; $params['status'] = $status; }
         if ($tenantId > 0) { $where[] = 'tenant_id=:tenant'; $params['tenant'] = $tenantId; }
+        if ($onlyTenant !== null) { $where[] = 'tenant_id=:only_tenant'; $params['only_tenant'] = $onlyTenant; }
         $clause = $where ? ' WHERE '.implode(' AND ', $where) : '';
         $count = $pdo->prepare('SELECT COUNT(*) FROM mail_logs'.$clause); $count->execute($params); $total = (int)$count->fetchColumn();
         if ($beforeId > 0) { $where[] = 'id<:before'; $params['before'] = $beforeId; }

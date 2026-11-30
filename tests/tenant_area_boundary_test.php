@@ -30,7 +30,7 @@ TenantRequestContext::reset(['tenant'=>2,'name'=>'GlobalMind','legacy_owner'=>fa
 foreach (TenantAreaBoundary::NEUTRAL as $path) boundaryCheck($run($path, false)[0], 'Basic function must stay reachable: '.$path);
 [$allowed, $status] = $run('/system', false);
 boundaryCheck(!$allowed && $status === 303, 'Dashboard must lead to the tenant start page');
-foreach (['/system/leads','/system/revenue','/system/help','/system/workspace','/system/workspace/searchx','/system/settings/offers','/system/customers','/system/customer-contacts/search','/system/offers'] as $path) {
+foreach (['/system/leads','/system/revenue','/system/signature','/system/asset','/system/tools/freight-converter','/system/users','/system/workspace','/system/workspace/searchx','/system/settings/offers','/system/customers','/system/customer-contacts/search','/system/offers'] as $path) {
     [$allowed, $status, $html] = $run($path, false);
     boundaryCheck(!$allowed && $status === 403 && str_contains($html, 'für GlobalMind noch nicht freigegeben') && str_contains($html, '/system/tenant-home'), 'Unreleased/unreviewed area must be blocked with page: '.$path);
 }
@@ -110,4 +110,19 @@ TenantRequestContext::reset(['tenant'=>1,'name'=>'Wenzel','legacy_owner'=>true,'
 boundaryCheck(!App\Tenancy\CustomerReadMode::enabled(), 'Legacy owner without release stays on the legacy customer path');
 $set('local', '1', '1'); TenantRequestContext::reset(null, true);
 boundaryCheck(App\Tenancy\CustomerReadMode::enabled(), 'Local pilot keeps the tenant customer path');
+// Grundmandant-Kontext ZM-1 (30.11.2026): everyday functions without company data are basic functions in every tenant.
+TenantRequestContext::reset(['tenant'=>2,'name'=>'GlobalMind','legacy_owner'=>false,'areas'=>$areas(false,false,false)], true);
+foreach (['/system/impressum','/system/help','/system/help/article','/system/help/context','/system/help/asset','/system/tools/european-holidays','/system/tools/exchange-rates','/system/tools/excel-compare','/system/tools/trailer-loading'] as $path) {
+    boundaryCheck($run($path, false)[0] && TenantAreaBoundary::opens($path) && in_array($path, TenantAreaBoundary::NEUTRAL, true), 'Everyday function must be reachable in every tenant: '.$path);
+}
+// GM-5 (30.11.2026, Nutzerentscheidung alle Mandanten): the customer/person search of the tenant lead form belongs to the
+// released leads area and is tenant-ready; without leads release it stays closed.
+foreach (['/system/tenant-leads/customer-search','/system/tenant-leads/people-search'] as $path) {
+    boundaryCheck(App\Http\Router::tenantReadyPath($path) === true && TenantAreaBoundary::area($path) === 'leads', 'Lead form search must be a tenant-ready leads route: '.$path);
+    TenantRequestContext::reset(['tenant'=>2,'name'=>'GlobalMind','legacy_owner'=>false,'areas'=>['customers'=>true,'offers'=>true,'tenders'=>true,'leads'=>true]], true);
+    boundaryCheck($run($path, true)[0] && TenantAreaBoundary::opens($path), 'Lead form search reachable with released leads: '.$path);
+    TenantRequestContext::reset(['tenant'=>2,'name'=>'GlobalMind','legacy_owner'=>false,'areas'=>['customers'=>true,'offers'=>true,'tenders'=>true,'leads'=>false]], true);
+    [$allowed, $status] = $run($path, true);
+    boundaryCheck(!$allowed && $status === 403, 'Lead form search closed without leads release: '.$path);
+}
 echo "PASS: no-context and legacy owner unchanged; other tenants default closed with page (403) and dashboard redirect; basic functions are registered login routes; own Microsoft mail accounts reachable with their permission; released areas only on tenant-ready routes; modes with emergency switches and local pilot.\n";

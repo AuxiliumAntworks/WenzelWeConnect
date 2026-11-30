@@ -13,7 +13,7 @@ $required = [
 
     'JSON_KEYS(cl.changed_fields)',
     "ORDER BY cl.id DESC LIMIT '.(int)(\$perPage + 1)",
-    "SELECT entity_type,event_type FROM change_logs ORDER BY id DESC LIMIT 1000",
+    "SELECT entity_type,event_type FROM change_logs cl'.(\$logTenantWhere !== '' ? ' WHERE '.\$logTenantWhere : '').' ORDER BY id DESC LIMIT 1000",
     "'/system/settings/logging' => ['q','action','entity','date_from','date_to','before_id','per_page']",
 ];
 

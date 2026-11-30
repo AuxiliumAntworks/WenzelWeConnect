@@ -157,23 +157,12 @@ final class CustomerDocumentService
         return $relativePath;
     }
 
-    /**
-     * Grundmandant GM-3a (decision GM3-1, 26.11.2026): letters of a further tenant never fall back to the legacy owner's
-     * letterhead or document layout from offer_settings; legacy owner and documents without tenant stay unchanged.
-     */
-    private static function furtherTenant(?PDO $pdo, array $document): ?int
-    {
-        $tenant = (int)($document['tenant_id'] ?? 0);
-        if (!$pdo || $tenant < 1) return null;
-        try { return $tenant === \App\Tenancy\TenantLegacyOwner::id($pdo) ? null : $tenant; }
-        catch (\DomainException) { return null; }
-    }
-
-    /** GM-3a: a further tenant's letter uses its own document layout (own design value before base value) instead of the
-     * legacy owner's values in offer_settings; legacy owner and documents without tenant unchanged. */
+    /** GM-3a: a tenant's letter uses its own document layout (own design value before base value) instead of the values
+     * in offer_settings. Since GM-5 (29.11.2026, Nutzerentscheidung) also for the legacy owner, whose design profile holds
+     * the identical values (live checked); documents without tenant unchanged. */
     private static function layoutForDocument(PDO $pdo, array $document): array
     {
-        $designTenant = self::furtherTenant($pdo, $document);
+        $designTenant = (int)($document['tenant_id'] ?? 0) > 0 ? (int)$document['tenant_id'] : null;
         $designValues = $designTenant !== null && \App\Tenancy\TenantDesignParameters::enabled() ? \App\Tenancy\TenantDesignParameters::effectiveValues($pdo, $designTenant) : null;
         return $designValues === null ? self::documentLayoutSettings()
             : \App\Tenancy\TenantDesignParameterContext::within($designTenant, $designValues, static fn(): array => self::documentLayoutSettings());
@@ -191,8 +180,15 @@ final class CustomerDocumentService
                 if ($offerPath !== null) return $offerPath;
             }
         }
-        // GM-3a: without a letterhead of its offering company a further tenant's letter has no letterhead.
-        if (self::furtherTenant($pdo, $document) !== null) return '';
+        // GM-5 (29.11.2026, Nutzerentscheidung): a tenant's letter takes its letterhead only from its company (the legacy owner's
+        // letterhead was moved to its company by migration 570). A configured but missing file fails as before; without a
+        // configured company letterhead the letter has none. Documents without tenant keep the previous fallback.
+        if ($pdo && (int)($document['tenant_id'] ?? 0) > 0) {
+            if (trim((string)(OfferCompanyService::companyForDocument($pdo, $document)['document_letterhead_path'] ?? '')) !== '') {
+                throw new RuntimeException('Für Kundendokumente ist noch kein gültiges PDF-Briefpapier hinterlegt.');
+            }
+            return '';
+        }
         $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_letterhead_path', ''));
         $fallback = self::templateRoot().'/Wenzel_Briefpapier.pdf';
         $candidate = $configured !== '' ? $configured : $fallback;
@@ -217,7 +213,7 @@ final class CustomerDocumentService
             if ($company && empty($company['is_default'])
                 && OfferCompanyService::documentLetterheadPath($pdo, $document) !== null) return null;
         }
-        if (self::furtherTenant($pdo, $document) !== null) return null;
+        if ($pdo && (int)($document['tenant_id'] ?? 0) > 0) return null; // GM-5: only the company's following-page letterhead.
         $configured = trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_following_letterhead_path', ''));
         $candidate = $configured !== '' ? $configured : self::templateRoot().'/Wenzel_Briefpapier_Folgeseite.pdf';
         if (!str_starts_with($candidate, '/')) {
@@ -1229,6 +1225,8 @@ final class CustomerDocumentService
                 'customer_document_meta_rows',
                 "Kundennummer|{customer.number}\nDokumentnummer|{document.number}"
             )),
+            // GM-5 (29.11.2026): place of the letter from the same tenant design context as the layout.
+            'place' => trim((string)\App\Services\SettingsReader::offer(\App\Core\Database::optionalPdo(), 'customer_document_place', 'Werndorf')) ?: 'Werndorf',
         ];
     }
 
@@ -1405,7 +1403,7 @@ final class CustomerDocumentService
         ]);
         $attachmentNames = array_map(static fn(array $row): string => (string)($row['original_name'] ?: $row['title']), $attachments);
         $place = trim((string)($offerCompany['document_place']??''));
-        if($place==='')$place=trim((string)\App\Services\SettingsReader::offer($pdo, 'customer_document_place', 'Werndorf')) ?: 'Werndorf';
+        if($place==='')$place=(string)($layout['place'] ?? 'Werndorf');
         $css = 'body{font-family:'.$bodyFontCss.';font-size:'.$layout['font_size'].'pt;font-weight:'.$bodyWeight.';color:#111}
             strong,b{font-family:'.$boldFontCss.';font-weight:'.$boldWeight.'}
             .address{font-family:'.$addressFontCss.';font-size:'.$layout['address_font_size'].'pt;font-weight:'.$addressWeight.';line-height:'.$layout['address_line_height'].'mm}

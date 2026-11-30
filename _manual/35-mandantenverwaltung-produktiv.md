@@ -104,6 +104,15 @@ Stand: 23.09.2026. Die bisherige Bindung der Verwaltung an `APP_ENV=local` entf�
 
 Migration 340 legt ausschließlich Verwaltungstabellen einschließlich Rollen, Datenstufen, Aktionsrechten, Entwürfen, Umfangseinstellungen und Änderungsprotokollen an. Wenzel, GlobalMind und WeCombi werden mit gesperrtem operativem Zugang angelegt; bekannte Einstiegsdomains werden vorbelegt. Bestehende Kunden und Angebote erhalten keine neue Zuordnung. Keine Benutzer, Rollen, Mitgliedschaften oder Verwaltungsdelegationen werden automatisch vergeben. Die produktive Mandantentrennung und ihre Betriebsfreigabe sind ein eigener Schritt.
 
+## Grundmandant-Kontext „Verwaltung“ (`TENANT_BASE_CONTEXT`, ab 30.11.2026)
+
+- Schalter in der Server-`.env`: `TENANT_BASE_CONTEXT=1` aktiviert, fehlend oder `0` = aus (Auslieferungszustand). Ohne Schalter verhält sich alles wie bisher.
+- Bei aktivem Schalter erscheint im Mandantenumschalter zusätzlich „Verwaltung“ (Kurzzeichen ADM). Wählbar für Benutzer mit Superadmin-/Sysadmin-Rolle oder einem Rollenrecht der Verwaltungsseiten, nur auf Domains, auf denen der Bestandsmandant wählbar ist. Zutritt wird bei jedem Aufruf neu geprüft.
+- In der Verwaltung sind nur Grundfunktionen und die Verwaltungsseiten (Benutzer, Rollen, Einstellungen, System, Mandantenverwaltung …) erreichbar; Fachbereiche sind gesperrt. Start ist die Einstellungsübersicht. Mails aus Verwaltungsseiten laufen wie bisher über die Wenzel-Mailkonfiguration.
+- Der Wenzel-Kontext bietet die Verwaltung bis zu einem späteren Stichtag weiter an.
+- Rückweg: Schalter auf `0`; ausgewählte Sitzungen fallen dann ohne Arbeitsmandant zurück und wählen neu.
+- Konzept: `_docs/mandantenfaehigkeit/grundmandant-kontext-verwaltung-2026-11-30.md`. Paket: `_manual/gm5-zm2a-verwaltung-upload.json`.
+
 ## Rechteverwaltung und Einrichtung
 
 Aktive Sysadmins besitzen unmittelbar die höchste Verwaltungsberechtigung für alle Mandanten. `TenantAdministrationAuthority` prüft dafür bei jedem Zugriff die aktuelle globale Rolle über Code oder Name `sysadmin`. Keine gesonderte Delegation, Mandantenmitgliedschaft oder operative Mandanten-/Bereichsfreigabe ist zur Administration nötig; das gilt auch für später angelegte Mandanten. Eigene Mitgliedschaften, Rollen und Rechte sind für Sysadmins bearbeitbar. Gesperrte/deaktivierte Konten erhalten diesen Zugriff nicht.

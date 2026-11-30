@@ -34,6 +34,9 @@ try{
     $ins->execute(['warehouse_logistics_storage_types_text','Blocklager (Altwert)','Lagerarten']);
     $ins->execute(['signature_company_name','Bestandsmandant GmbH','Signatur Firma']);
     $ins->execute(['signature_logo_url','/asset/legacy-logo','Signatur Logo']);
+    // GM-5 (29.11.2026): the legacy owner reads its own design value like every tenant (live identical to offer_settings).
+    $pdo->prepare('INSERT INTO tenant_design_parameter_profiles(scope_id,values_json,revision) VALUES(1,?,1)')->execute([
+        json_encode(['customer_document_sender_line'=>'Bestandsmandant GmbH - Design'],JSON_UNESCAPED_UNICODE)]);
     $pdo->prepare('INSERT INTO tenant_design_parameter_profiles(scope_id,values_json,revision) VALUES(0,?,1),(3,?,1)')->execute([
         json_encode(['customer_document_sender_line'=>''],JSON_UNESCAPED_UNICODE),
         json_encode(['customer_document_sender_line'=>'Mandant Drei GmbH - Weg 3 - 3000 Ort'],JSON_UNESCAPED_UNICODE)]);
@@ -44,7 +47,7 @@ try{
     $legacyDoc=['tenant_id'=>1,'offer_company_id'=>0];
     $tenantDoc=['tenant_id'=>3,'offer_company_id'=>901];
     $tenantNoOwn=['tenant_id'=>2,'offer_company_id'=>902];
-    gm3aCheck($layout->invoke(null,$pdo,$legacyDoc)['sender_line']===$legacySender,'Legacy owner keeps the previous sender line');
+    gm3aCheck($layout->invoke(null,$pdo,$legacyDoc)['sender_line']==='Bestandsmandant GmbH - Design','Legacy owner reads its design value (GM-5)');
     gm3aCheck($layout->invoke(null,$pdo,['offer_company_id'=>0])['sender_line']===$legacySender,'Document without tenant unchanged');
     gm3aCheck($layout->invoke(null,$pdo,$tenantDoc)['sender_line']==='Mandant Drei GmbH - Weg 3 - 3000 Ort','Further tenant uses its own sender line');
     gm3aCheck($layout->invoke(null,$pdo,$tenantNoOwn)['sender_line']==='','Further tenant without own value inherits the empty base value, never the legacy owner value');

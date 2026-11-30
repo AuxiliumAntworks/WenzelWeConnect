@@ -27,9 +27,9 @@ final class TenantCustomerDocumentLookup
                 foreach (['title','first_name','last_name','position','department','email','phone','mobile','status','is_primary','is_offer_contact'] as $column) {
                     if (DatabaseSchema::cachedHasColumn($pdo,'customer_contacts',$column)) {$select.=',cc.'.$column;$fields[]='cc.'.$column;}else $select.=',\'\' AS '.$column;
                 }
-                // Defaults of the current tenant; the legacy owner keeps its authoritative customers columns until B-II-b.
-                if ($tenant===TenantLegacyOwner::id($pdo)) foreach (['default_processor_contact_id','default_sales_contact_id'] as $column) $select.=DatabaseSchema::cachedHasColumn($pdo,'customers',$column)?',c.'.$column:',0 AS '.$column;
-                else {$from.=' LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=:relation_tenant';$params[':relation_tenant']=$tenant;$select.=',cr.default_processor_contact_id,cr.default_sales_contact_id';}
+                // Defaults of the current tenant from its customer relation; since 28.11.2026 (GM-5) also for the legacy owner,
+                // whose relation mirrors the former customers columns (TenantLegacyCustomerMirror).
+                $from.=' LEFT JOIN customer_tenant_relations cr ON cr.customer_id=c.id AND cr.tenant_id=:relation_tenant';$params[':relation_tenant']=$tenant;$select.=',cr.default_processor_contact_id,cr.default_sales_contact_id';
                 if (DatabaseSchema::cachedHasColumn($pdo,'customer_contacts','customer_address_id')) {$select.=',cc.customer_address_id,ca.label branch_label';$from.=' LEFT JOIN customer_addresses ca ON ca.id=cc.customer_address_id AND ca.customer_id=cc.customer_id AND ca.address_type="branch"';}
                 if (DatabaseSchema::cachedHasColumn($pdo,'customer_contacts','status')) $where[]='(cc.status IS NULL OR cc.status="" OR cc.status="active")';
                 $order='cc.last_name,cc.first_name,cc.id';$limit=20;

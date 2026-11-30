@@ -182,7 +182,17 @@ final class OfferCompanyService
     public static function companyForDocument(PDO $pdo, array $document): ?array
     {
         $id = (int)($document['offer_company_id'] ?? 0);
-        return $id > 0 ? self::find($pdo, $id) : self::find($pdo, self::defaultId($pdo));
+        if ($id > 0) return self::find($pdo, $id);
+        // GM-5 (29.11.2026, Nutzerentscheidung): a tenant's document without company uses that tenant's identity company,
+        // never the global default (= the legacy owner's company). Documents without tenant keep the global default.
+        $tenant = (int)($document['tenant_id'] ?? 0);
+        if ($tenant > 0 && \App\Core\DatabaseSchema::cachedTableExists($pdo, 'tenant_company_identity_assignments')) {
+            $s = $pdo->prepare('SELECT company_id FROM tenant_company_identity_assignments WHERE tenant_id=? ORDER BY company_id LIMIT 2');
+            $s->execute([$tenant]);
+            $ids = array_map('intval', $s->fetchAll(PDO::FETCH_COLUMN));
+            return count($ids) === 1 ? self::find($pdo, $ids[0]) : null;
+        }
+        return self::find($pdo, self::defaultId($pdo));
     }
 
     public static function documentLetterheadPath(PDO $pdo, array $document, bool $followingPage = false, bool $includeOfferFallback = true): ?string

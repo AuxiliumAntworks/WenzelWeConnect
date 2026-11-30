@@ -89,6 +89,10 @@ final class ImprovementSuggestionCreateService
         foreach (['path','mime','size','sha256'] as $field) { $data['screenshot_'.$field] = $image[$field] ?? null; }
         $data['client_metadata_json'] = $data['metadata'] ? json_encode($data['metadata'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : null;
         unset($data['metadata']);
+        // GM-5 (28.11.2026, Nutzerentscheidung A8, Migration 569): Mandant, in dem der Vorschlag angelegt wurde.
+        if (\App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'tenant_id')) {
+            $data['tenant_id'] = \App\Tenancy\TenantRequestContext::tenantId(); // NULL in „Verwaltung“ (ZM-2a)
+        }
         try { $id = ImprovementSuggestionRepository::insert($pdo, $data); }
         catch (Throwable $e) { $this->screenshots->remove($image); throw $e; }
         $suggestion = ['id'=>$id] + $data;

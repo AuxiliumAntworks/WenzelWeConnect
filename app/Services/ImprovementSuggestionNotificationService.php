@@ -94,6 +94,11 @@ final class ImprovementSuggestionNotificationService
     }
 
     public static function submitter(PDO $pdo, array $suggestion, ?MailTransport $transport=null, array $context=[]): array {
+        // GM-5 (28.11.2026, Nutzerentscheidung A8): Bestätigung mit Absender, Archiv-BCC und Rahmen des Mandanten des Einreichers.
+        $tenant = (int)($suggestion['tenant_id'] ?? 0);
+        if ($tenant > 0 && TenantMailTemplateStore::explicitTenant($pdo) !== $tenant) {
+            return TenantMailTemplateStore::within($pdo, $tenant, static fn(): array => self::submitter($pdo, $suggestion, $transport, $context));
+        }
         $suggestionId = (int)($suggestion['id'] ?? 0);
         $recipient = strtolower(trim((string)($suggestion['user_email'] ?? '')));
         if (!UserNotificationPreferenceService::allowsEmail($pdo,$recipient,'improvement_confirmation')) { return ['sent'=>false,'skipped'=>true,'recipient'=>$recipient,'error'=>'E-Mail vom Empfänger deaktiviert.']; }

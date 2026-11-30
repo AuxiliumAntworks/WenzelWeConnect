@@ -25,6 +25,11 @@ final class TenantAreaBoundary
         // Mandanten-News, Leseregel NewsService::readerSql). Die Pflege (manage/edit/save/upload) bleibt beim Bestandsmandanten.
         // Wiederhergestellt mit Grundmandant GM-1 (Nutzerentscheidung 25.11.2026), nachdem der Leads-Upload sie überschrieben hatte.
         '/system/news', '/system/news/show', '/system/news/image',
+        // Grundmandant-Kontext ZM-1 (Nutzerentscheidung 30.11.2026, alle Mandanten): Alltagsfunktionen ohne Firmendaten sind
+        // Grundfunktionen in jedem Mandanten (Impressum zeigt den Arbeitsmandanten). Signatur und /system/asset bleiben
+        // zurückgestellt (Wenzel-Layout bzw. Wenzel-Markendateien).
+        '/system/impressum', '/system/help', '/system/help/article', '/system/help/context', '/system/help/asset',
+        '/system/tools/european-holidays', '/system/tools/exchange-rates', '/system/tools/excel-compare', '/system/tools/trailer-loading',
     ];
     /**
      * User decision 09.11.2026: the user's own Microsoft mail accounts (connect/renew, mailboxes, default sender) are a
@@ -48,8 +53,9 @@ final class TenantAreaBoundary
     // offers area; only their explicitly tenant-ready routes open, every other settings page stays closed.
     // Nutzerauftrag 19.11.2026: Umsatzmodul als eigener Fachbereich (Freigabe „Umsätze“, TenantRevenueAccess).
     // Nutzerentscheidung N3 (26.11.2026): Newsletter und Firmenvorstellungen gehören zum Bereich Leads.
+    // GM-5 (30.11.2026, Nutzerentscheidung alle Mandanten): Kunden-/Personensuche des Mandanten-Leadformulars gehört zum Bereich Leads.
     // Nutzerauftrag 25.11.2026: Leads als eigener Fachbereich (Freigabe „Leads“); Mailkonten bleiben Grundfunktion (PERSONAL_MAIL).
-    private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing','/system/documents','/system/tools/address-map'], 'revenue'=>['/system/revenue'], 'leads'=>['/system/leads','/system/newsletters','/system/settings/newsletters']];
+    private const AREA_PREFIXES = ['offers'=>['/system/offers','/system/settings/offers','/system/settings/text-templates','/system/settings/pdf-templates','/system/settings/blocks'], 'tenders'=>['/system/tenders'], 'customers'=>['/system/customers','/system/customer-contact','/system/customer-contacts','/system/customer-address','/system/customer-addresses','/system/load-securing','/system/documents','/system/tools/address-map'], 'revenue'=>['/system/revenue'], 'leads'=>['/system/leads','/system/tenant-leads','/system/newsletters','/system/settings/newsletters']];
     /** Nutzerentscheidung 26.11.2026: WeMail follow-up pages belong to their business area (exact paths). */
     // Nutzerentscheidung Z2 (26.11.2026): Kundenbetreuer-Änderungsanfragen gehören zum Bereich Kunden.
     // '/angebot': customer link opened from the offer page (Nutzerentscheidung 27.11.2026, all tenants).
@@ -59,10 +65,21 @@ final class TenantAreaBoundary
     {
         $context = TenantRequestContext::current();
         if ($context === null || $context['legacy_owner']) return true;
+        // Grundmandant-Kontext „Verwaltung“ (ZM-2a, 30.11.2026): basic functions and route group A only, start page settings overview.
+        if (!empty($context['base'])) {
+            if ($path === '/system') { header('Location: '.\App\Tenancy\TenantBaseContext::START, true, 303); return false; }
+            if (self::basic($path) || \App\Tenancy\TenantBaseContext::adminPath($path)) return true;
+            return self::blocked($context);
+        }
         if ($path === '/system') { header('Location: /system/tenant-home', true, 303); return false; }
         if (self::basic($path)) return true;
         $area = self::area($path);
         if ($tenantReady && $area !== null && ($context['areas'][$area] ?? false)) return true;
+        return self::blocked($context);
+    }
+
+    private static function blocked(array $context): bool
+    {
         http_response_code(403);
         header('Cache-Control: no-store');
         \App\Core\PageRuntime::markNewStructure();
@@ -78,6 +95,7 @@ final class TenantAreaBoundary
         $context = TenantRequestContext::current();
         if ($context === null || $context['legacy_owner']) return true;
         if (self::basic($path)) return true;
+        if (!empty($context['base'])) return \App\Tenancy\TenantBaseContext::adminPath($path);
         $area = self::area($path);
         // Same rule as enforce(): the target route itself must be tenant-ready (unknown/prefix paths: area rule only).
         return $area !== null && ($context['areas'][$area] ?? false) && Router::tenantReadyPath($path) !== false

@@ -84,7 +84,7 @@ backendCheck(($routes['GET']['/system/tenant-design-media']['access'] ?? null) =
 $nav = [
     'main'=>['sections'=>[''=>[['/system','Dashboard','home'],['/mail','WeMail','mail'],['/system/revenue','Umsatz','x']]]],
     'customers'=>['sections'=>['A'=>[['/system/customers','Kunden','users']]]],
-    'offers'=>['sections'=>['Angebote'=>[['/system/offers?scope=mine','Meine','x']],'Ausschreibungen'=>[['/system/tenders','Ausschreibungen','x'],['/system/tenders/analysis','Analyse','x']]]],
+    'offers'=>['sections'=>['Angebote'=>[['/system/offers?scope=mine','Meine','x']],'Ausschreibungen'=>[['/system/tenders','Ausschreibungen','x'],['/system/tenders/sales-potential','Umsatzplanung alt','x']]]],
 ];
 $filtered = TenantNavigationFilter::navigation($nav);
 // Nutzerentscheidung 26.11.2026: WeMail is a basic function in every tenant and stays in the main menu.
@@ -92,6 +92,9 @@ backendCheck($filtered['main']['sections'][''] === [['/system','Dashboard','home
 backendCheck($filtered['customers']['sections'] === [] && TenantNavigationFilter::parent('/system/customers', $filtered['customers']['sections']) === null, 'Closed customer group must disappear');
 backendCheck(array_keys($filtered['offers']['sections']) === ['Ausschreibungen'] && $filtered['offers']['sections']['Ausschreibungen'] === [['/system/tenders','Ausschreibungen','x']], 'Offer group must keep only open tender entries: '.json_encode($filtered['offers']));
 backendCheck(TenantNavigationFilter::parent('/system/offers?scope=mine', $filtered['offers']['sections']) === '/system/tenders', 'Parent must lead to the first open entry');
+// GM-5 (28.11.2026, 11.2): the tender analysis is tenant-ready and stays visible where tenders are released.
+$analysis = TenantNavigationFilter::navigation(['offers'=>['sections'=>['Ausschreibungen'=>[['/system/tenders/analysis','Analyse','x']]]]]);
+backendCheck(($analysis['offers']['sections']['Ausschreibungen'] ?? []) === [['/system/tenders/analysis','Analyse','x']], 'Tender analysis visible in released tender area: '.json_encode($analysis));
 backendCheck(TenantNavigationFilter::items([['/system/profile','P','u'],['/system/leads/mail-accounts','M','m'],['/system/help','H','q'],['/system/address-book-sync','A','r']]) === [['/system/profile','P','u'],['/system/leads/mail-accounts','M','m']], 'User menu filter wrong');
 foreach (['/system/impressum','/system/help/context','/system/settings/offers','/system/settings/improvement-suggestions'] as $closed) backendCheck(!TenantNavigationFilter::allows($closed), 'Closed action must be hidden: '.$closed);
 // Nutzerentscheidung 26.11.2026: WeMail is a basic function in every tenant.

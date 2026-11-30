@@ -22,9 +22,11 @@ final class TenantWorkspaceController extends AbstractController
                 if(($c['type']??null)!=='workspace_switch'||($c['scope']??null)!=='workspace'||!is_int($c['tenant']??null)||!is_string($c['expected']??null))throw new DomainException('Falscher Formularbezug.');
                 $service->select($actor,$c['tenant'],$c['expected'],$_SESSION);
                 // Never accept caller-provided redirects, filters or business object IDs.
-                $this->redirect('/system/tenant-home',303);
+                $this->redirect($c['tenant']===\App\Tenancy\TenantBaseContext::SESSION_TENANT?\App\Tenancy\TenantBaseContext::START:'/system/tenant-home',303);
             }
             $state=$service->state($actor,$_SESSION);$canReadOffers=false;
+            // Grundmandant-Kontext „Verwaltung“ (ZM-2a): its start page is the settings overview.
+            if(!empty($state['base']))$this->redirect(\App\Tenancy\TenantBaseContext::START,303);
             if($state['current']&&OfferReadMode::enabled())$canReadOffers=(new OfferActionPermissionResolver(Database::pdo()))->resolve($actor,(int)$state['current']['id'],'action.offers.view')->permissionGranted;
             // Nutzerauftrag 25.11.2026: System-News auf der Mandanten-Startseite aller Mandanten (globale + eigene Mandanten-News).
             $newsData=$state['current']?\App\Services\NewsContextService::dashboard(Database::pdo(),$actor,(int)$state['current']['id']):null;

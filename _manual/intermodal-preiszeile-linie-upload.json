@@ -1,0 +1,26 @@
+{
+  "topic": "intermodal-preiszeile-linie",
+  "date": "2026-11-28",
+  "request": "Intermodal-Baustein: graue Linie vor der Zeilennummer, gleich wie die Linie im Bereichskopf; grau hinterlegte Sätze mit dunklerer Linie, damit die Datensätze unterscheidbar sind",
+  "decisions": "Alle Mandanten. 4-px-Linie links bündig an derselben Stelle wie die Kopflinie „Preise“, über die ganze Höhe jeder Preiszeile; weiße Zeilen #c3cad3, grau hinterlegte Zeilen --wc-color-border-strong (#98a2b3) – Nutzerantworten 28.11.2026",
+  "agent_choices": "Hellgrau = bestehendes Grau der Zwischenzeilen-Linie im selben Stylesheet; Designregel ergänzt",
+  "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
+  "status": "provided (im Projektordner bereitgestellt, lokal geprüft); nicht hochgeladen, nicht produktiv abgenommen",
+  "basis": "Server = git HEAD = Paket intermodal-preis-zeilennummer (Server-mtime 27.11.2026 11:36 UTC, prod-read hash 28.11.2026)",
+  "migration": "keine",
+  "order": [
+    "1 Datei hochladen",
+    "Kontrolle: Preiszeilen mit Linie links unter der blauen Kopflinie; graue Zeilen mit dunklerer Linie"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-intermodal-preiszeile-linie/",
+  "rollback": "Datei aus der Sicherung hochladen; keine Datenauswirkung",
+  "tests": [
+    "intermodal_fixed_side_both_browser_test.js (ergänzt: Linie gleiche Breite/Position wie die Kopflinie, Farbe weiß/grau): grün",
+    "alle Intermodal- und Tagespreis-Browsertests grün außer intermodal_terminal_relations_browser_test.cjs (bereits vorher rot)",
+    "Editor 1440/390 visuell geprüft, Nachweise _manual/nachweise/intermodal-preiszeile-linie-20261128/"
+  ],
+  "not_tested": "Zielsystem",
+  "upload_files": [
+    { "path": "public/assets/admin/intermodal-relations.css", "sha256": "88a130c167f4b88a21d82934eaedf5a4b226877dd74969b8fadc6cead041f124" }
+  ]
+}

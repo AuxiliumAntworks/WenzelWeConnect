@@ -96,6 +96,8 @@ final class TenantTenderApprovalController extends AbstractController
             if($canAct&&$canWrite&&!$submission&&!$resultRecord&&(!$round||in_array($round['status'],['pending','approved','prepared'],true))&&$row['status_code']==='approval'&&(new \App\Tenancy\TenantTenderReopen($pdo,$root))->allowed($actor,$tenant,$id))$forms['reopen']=$sign('reopen');
             $activeArchived=$resultRecord&&array_filter($archives,static fn(array $archive):bool=>(int)$archive['result_id']===(int)$resultRecord['id']);
             if($canAct&&$canWrite&&$resultRecord&&!$activeArchived&&in_array($row['status_code'],['won','lost'],true)&&$archiveService->allowed($actor,$tenant,$id))$forms['archive']=PermissionFormContext::sign($base+['operation'=>'archive','result'=>(int)$resultRecord['id'],'request'=>bin2hex(random_bytes(16))],$_SESSION['tenant_permission_form_key']);
+            // Versandbestätigung (30.11.2026): bei jedem Download neu erzeugt; Quelle = letzter Versand bzw. manuelle Abgabe.
+            $submissionConfirmation=$submission?(new \App\Tenancy\TenantTenderSubmissionConfirmation($pdo,$root))->sourceForSubmission($tenant,(int)$submission['id']):[];
             $participationEvidence=(new \App\Tenancy\TenantTenderParticipation($pdo))->evidence($actor,$tenant,$id,$root);
             $correctionHistory=$correctionService->history($actor,$tenant,$id);
             $historyPage=filter_var($_GET['history_page']??1,FILTER_VALIDATE_INT);if($historyPage===false)throw new \InvalidArgumentException('Ungültige Verlaufsseite.');
@@ -129,7 +131,7 @@ final class TenantTenderApprovalController extends AbstractController
             if($embedded&&$guideStep===7&&\App\Tenancy\TenantTenderPortalLink::ready($pdo))$selectedPortal=(new \App\Tenancy\TenantTenderPortalLink($pdo))->selectedPortal($actor,$tenant,$id);
             $customer=(new TenantTenderWorkspace($pdo))->customer($actor,$tenant,(int)$row['customer_id']);
             $notifications=$round?(new \App\Tenancy\TenantTenderApprovalNotification($pdo,$root))->forRound($tenant,$id,(int)$round['id']):[];
-            return $this->render('tenancy/tender-approval',compact('notifications','resultText','portalData','submissionContent','selectedPortal','originalsAvailable','participationEvidence','readiness','embedded','guideStep','portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
+            return $this->render('tenancy/tender-approval',compact('submissionConfirmation','notifications','resultText','portalData','submissionContent','selectedPortal','originalsAvailable','participationEvidence','readiness','embedded','guideStep','portalUrl','roundReasonOptions','hasReviewDocuments','approvalRequired','workflowDocuments','submissionRound','workflow','canWrite','canEdit','customer','tenant','id','row','round','submission','resultRecord','correctionHistory','archives','people','forms','history'));
         }catch(\Throwable $error){$status=$error instanceof PermissionConflict?409:($error instanceof \DomainException?403:($error instanceof \InvalidArgumentException?422:($error->getCode()===403?403:0)));if(!$status)throw $error;http_response_code($status);return \e($error->getMessage());}
     }
 }

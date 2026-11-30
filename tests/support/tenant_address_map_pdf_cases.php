@@ -27,6 +27,9 @@ $pdo->exec('CREATE TABLE offer_settings(setting_key VARCHAR(100) PRIMARY KEY,set
 // Grundmandant GM-3b-2 (26.11.2026): Wenzel typography comes from its design profile; differing offer_settings must be ignored.
 $pdo->exec("INSERT INTO offer_settings VALUES('pdf_font_family','DejaVu Serif',1),('pdf_font_size_base','14',1),('pdf_margin_top_mm','99',1),('pdf_margin_bottom_mm','99',1)");
 $wenzelTypography=['pdf_font_family'=>'Montserrat','pdf_font_size_base'=>'10','pdf_margin_top_mm'=>'28','pdf_margin_bottom_mm'=>'22'];
+// GM-5 (30.11.2026, Nutzerentscheidung): every tenant reads typography and margins from its design profile; the older
+// tenant_design_profiles value (DejaVu Sans 12) must be ignored.
+$otherTypography=['pdf_font_family'=>'Helvetica','pdf_font_size_base'=>'11','pdf_margin_top_mm'=>'35','pdf_margin_bottom_mm'=>'25'];
 $pdo->prepare('INSERT INTO tenant_design_profiles VALUES(0,NULL,?)')->execute([json_encode(TenantDesignCatalog::defaults())]);
 $pdo->prepare('INSERT INTO tenant_design_profiles VALUES(?,?,?)')->execute([$g,$g,json_encode(['pdf_font_family'=>'DejaVu Sans','pdf_font_size_base'=>'12'])]);
 $oldEnv=$_ENV;$_ENV['APP_ENV']='local';$_ENV['TENANT_OFFER_READS']='1';$_ENV['TENANT_WORKSPACE_UI']='1';$_ENV['TENANT_DESIGN_PARAMETERS']='1';$_ENV['TENANT_LEAD_WORKFLOWS']='1';
@@ -38,7 +41,7 @@ foreach(['base','own','other']as$key){
     $heads[$key]=$pdf->Output('','S');
     $scope=match($key){'base'=>0,'own'=>$w,'other'=>$g};$sha=hash('sha256',$heads[$key]);
     $pdo->prepare('INSERT INTO tenant_brand_media VALUES(?,?,?, ?,?)')->execute([$scope,$sha,'application/pdf','synthetic.pdf',$heads[$key]]);
-    $pdo->prepare('INSERT INTO tenant_design_parameter_profiles VALUES(?,?)')->execute([$scope,json_encode(['asset:offer_letterhead_pdf'=>$sha]+($key==='own'?$wenzelTypography:[]))]);
+    $pdo->prepare('INSERT INTO tenant_design_parameter_profiles VALUES(?,?)')->execute([$scope,json_encode(['asset:offer_letterhead_pdf'=>$sha]+($key==='own'?$wenzelTypography:($key==='other'?$otherTypography:[])))]);
 }
 $ownProfile=json_encode(['asset:offer_letterhead_pdf'=>hash('sha256',$heads['own'])]+$wenzelTypography);
 $im=imagecreatetruecolor(1200,720);imagefill($im,0,0,imagecolorallocate($im,230,236,225));
@@ -71,7 +74,7 @@ try{
     $deny('foreign tenant media hash rejected',$capture);
     $pdo->prepare('UPDATE tenant_design_parameter_profiles SET values_json=? WHERE scope_id=?')->execute([$ownProfile,$w]);
     $other=$capture(1,$g,2);
-    $assert($other['pdf']['letterhead']===$heads['other']&&$other['pdf']['settings']['font_family']==='DejaVu Sans'&&$other['pdf']['settings']['margin_top']===20.0,'other tenant uses its own media and operative typography, no Wenzel margins');
+    $assert($other['pdf']['letterhead']===$heads['other']&&$other['pdf']['settings']['font_family']==='Helvetica'&&$other['pdf']['settings']['font_size_base']===11.0&&$other['pdf']['settings']['margin_top']===35.0&&$other['pdf']['settings']['margin_bottom']===25.0&&$other['pdf']['settings']['margin_left']===15.0,'other tenant uses its own media, typography and margins from its design profile, no Wenzel values, older design table ignored');
     $pdo->prepare('UPDATE tenant_brand_media SET contents=? WHERE scope_id=?')->execute(['%PDF-damaged',$w]);
     $deny('tampered media rejected',$capture);$pdo->prepare('UPDATE tenant_brand_media SET contents=? WHERE scope_id=?')->execute([$heads['own'],$w]);
     $_ENV['TENANT_DESIGN_PARAMETERS']='0';$deny('design technical gate',$capture);$_ENV['TENANT_DESIGN_PARAMETERS']='1';

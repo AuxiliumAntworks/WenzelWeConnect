@@ -23,11 +23,12 @@ final class CustomerAddressEditService
         $addressData = ['address_type'=>'main','label'=>'','name'=>'','name_addition'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','default_loading_note'=>'','note'=>''];
         $shippingnetAddress = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
         $translogicaAddress = $shippingnetAddress;
-        // TL-Nummer je Mandant (Nutzerentscheidung 19.11.2026, Migration 527); Bestandspfad = Bestandsmandant, Sysadmin alle.
+        // TL-Nummer je Mandant (Nutzerentscheidung 19.11.2026, Migration 527); Sysadmin alle. Seit 28.11.2026 (GM-5, alle
+        // Mandanten) zählt der Arbeitsmandant wie im Kundenformular; nur ohne Arbeitsmandant gilt der Bestandsmandant.
         $tlTenantNumbers = new TranslogicaTenantNumbers($pdo);
         $tlTenantNumbersEnabled = $tlTenantNumbers->enabled();
         $tlTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->tenants() : [];
-        $tlEditableTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->editableTenants(null, (int)current_user_id()) : [];
+        $tlEditableTenants = $tlTenantNumbersEnabled ? $tlTenantNumbers->editableTenants(\App\Tenancy\TenantRequestContext::current(), (int)current_user_id()) : [];
         $tlTenantValues = [];
         $billingInstalled = DatabaseSchema::hasColumn($pdo, 'customer_addresses', 'is_billing');
 

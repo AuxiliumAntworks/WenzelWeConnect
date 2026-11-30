@@ -80,7 +80,10 @@ try {
     repairAssert($service->load(1,2)['effective']['color_primary']==='#123456','Copy remains linked to source');
     $fails(fn()=>$service->save(1,2,'1:0',$copy['values'],'Stale source',$copy),App\Tenancy\PermissionConflict::class);
     $fails(fn()=>$service->save(1,1,'0:0',[],'Stale target'),App\Tenancy\PermissionConflict::class);
-    $base=App\Tenancy\TenantDesignCatalog::defaults();$base['color_primary']='#AABBCC';$service->save(1,0,'0:0',$base,'Base edit');
+    $base=App\Tenancy\TenantDesignCatalog::defaults();$base['color_primary']='#AABBCC';
+    // ZM-2c (Nutzerentscheidung 30.11.2026): Grundwerte pflegt ausschließlich der Sysadmin, auch mit Grundwert-Schreibrecht nicht.
+    $fails(fn()=>$service->save(1,0,'0:0',$base,'Base edit'),DomainException::class);
+    $pdo->exec('INSERT INTO user_roles VALUES(4,1)');$service->save(4,0,'0:0',$base,'Base edit');$pdo->exec('DELETE FROM user_roles WHERE user_id=4');
     $fails(fn()=>$service->save(1,1,'1:0',[],'Stale base'),App\Tenancy\PermissionConflict::class);
     $service->save(1,1,'1:1',[],'Inherit');
     repairAssert($service->load(1,1)['effective']['color_primary']==='#AABBCC','Reset to base failed');

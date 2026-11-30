@@ -42,6 +42,11 @@ $pdo->exec("INSERT INTO cooperation_agreements VALUES(700,700,'WKV26-00700','W-7
 $prepare=new App\Tenancy\TenantOfferPdfPreparation($pdo,dirname(__DIR__,2));
 $first=$prepare->captureCooperation(1,$w,700);
 repairAssert(($first['cooperation']['tenant_code']??'')==='wenzel','Wenzel KV stand lost tenant');
+// GM-5 (28.11.2026): the Wenzel company name comes from its tenant headquarters like every tenant (live identical value).
+repairAssert(($first['cooperation']['company_name']??'')==='Wenzel Logistics GmbH','Wenzel KV company name from headquarters');
+$pdo->prepare('UPDATE tenant_company_contacts SET central_json=? WHERE tenant_id=?')->execute([json_encode(['company_name'=>'Wenzel Zentrale Test GmbH']),$w]);
+repairAssert(($prepare->captureCooperation(1,$w,700)['cooperation']['company_name']??'')==='Wenzel Zentrale Test GmbH','Wenzel KV company name must follow the headquarters');
+$pdo->prepare('UPDATE tenant_company_contacts SET central_json=? WHERE tenant_id=?')->execute([json_encode(['company_name'=>'Wenzel Logistics GmbH']),$w]);
 $second=$prepare->captureCooperation(1,$g,701);
 repairAssert(($second['cooperation']['company_name']??'')==='GlobalMind Test GmbH','Second tenant KV company missing');
 $byNumber=$prepare->captureCooperation(1,$g,700,'GKV26-00701');

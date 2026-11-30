@@ -1,0 +1,32 @@
+{
+  "status": "uploaded (Hash geprüft 29.11.2026)",
+  "topic": "gm5-kleine-korrekturen",
+  "date": "2026-11-28",
+  "priority": "normal",
+  "description": "GM-5 Schritt 3, kleine Korrekturen (Nutzerentscheidung): 1) fest eingetragene GlobalMind-Domain in der Mailfreigabe-Prüfung entfernt (Trennung über verschiedene IDs und eindeutigen Domain-Index gesichert); 2) KV-PDF: Firmenname für alle Mandanten aus der Mandantenzentrale (Wenzel live gleich „Wenzel Logistics GmbH“); 3) TL-Abgleich liest die alten TL-Systemnummern nicht mehr (61 von 62 identisch als Wenzel-TL-Nummer vorhanden; 209181 an Kunde 255 gehörte zu Weitzer Parkett, Kunde 4989).",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code); Nutzerentscheidungen 28.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantMailReleaseAdministration.php",
+      "sha256": "7463a67a557fabe37139d5c5a47d09c8e6bde481225770f0197e965f156435cc"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfPreparation.php",
+      "sha256": "f3b45cbbf454fbb2f2c46c4db995caeef53c6ce400a1acde01738e0d249c1d43"
+    },
+    {
+      "path": "app/Services/TranslogicaSyncWeConnectData.php",
+      "sha256": "b61de186463563a1b3fae0f46a09a708e34148a9d73e1a212227ae9f0301ddd7"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "3 Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-kleine-korrekturen/",
+  "tests": [
+    "tests/tenant_mail_release_mariadb_test.php (eigene Instanz weconnect-mail-settings-mariadb)",
+    "tests/translogica_sync_run_mariadb_test.php",
+    "tests/support/tenant_offer_cooperation_pdf_capture_cases.php (Modus TENANT_OFFER_COOPERATION_PDF_CAPTURE_TEST; Workflowtest bricht vorher vorbestehend ab)"
+  ]
+}

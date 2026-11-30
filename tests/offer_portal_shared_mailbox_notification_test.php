@@ -61,4 +61,15 @@ $pdo->exec("UPDATE user_preferences SET preference_value='0' WHERE user_id=8");
 mailSame(['shared@example.test','external@example.test'], $send(), 'Legacy dispatcher opt-out respected');
 $pdo->exec('DROP TABLE user_preferences');
 mailSame(['shared@example.test','external@example.test','dispatcher@example.test'], $send(), 'Installations without preferences keep previous delivery behavior');
+// GM-5 (28.11.2026): mail values (sender, archive BCC, frame) of the offer tenant, also via an old portal token.
+$capture = new class($pdo) implements App\Services\MailTransport {
+    public array $tenants = [];
+    public function __construct(private PDO $pdo) {}
+    public function send(App\Services\MailMessage $message): bool { $this->tenants[] = App\Services\TenantMailTemplateStore::explicitTenant($this->pdo); return true; }
+};
+if (!App\Core\DatabaseSchema::hasColumn($pdo, 'offers', 'tenant_id')) { $pdo->exec('ALTER TABLE offers ADD COLUMN tenant_id INTEGER'); App\Core\DatabaseSchema::forget($pdo); }
+$pdo->exec('UPDATE offers SET tenant_id=3 WHERE id=21');
+OfferPortalNotificationService::notify($pdo, OfferPortalTokenService::find($pdo, $token), 'rejected', 'Reason', '', '', $capture);
+mailCheck($capture->tenants !== [] && array_unique($capture->tenants) === [3], 'Portal notice uses the offer tenant: '.json_encode($capture->tenants));
+mailSame(null, App\Services\TenantMailTemplateStore::explicitTenant($pdo), 'Tenant context reset after the portal notice');
 echo "offer portal shared mailbox notification test passed\n";

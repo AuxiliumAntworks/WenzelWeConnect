@@ -1,0 +1,867 @@
+public/other	get	/logo	Router::PUBLIC	-	BrandAssetController::loginLogo
+public/other	get	/robots.txt	Router::PUBLIC	-	\App\Http\Controller\SignatureContactController::robots
+public/other	get	/	Router::PUBLIC	-	\App\Http\Controller\SignatureContactController::show
+public/other	get	/*	Router::PUBLIC	-	\App\Http\Controller\SignatureContactController::show
+public/other	get	/check	Router::PUBLIC, true	-	\App\Http\Controller\AuthenticityController::show
+public/other	post	/check/verify	Router::PUBLIC, true	-	\App\Http\Controller\AuthenticityController::verify
+public/other	get	/signatur/logo	Router::PUBLIC	-	BrandAssetController::loginLogo
+public/other	get	/signatur/robots.txt	Router::PUBLIC	-	\App\Http\Controller\SignatureContactController::robots
+public/other	get	/signatur	Router::PUBLIC	-	\App\Http\Controller\SignatureContactController::showMounted
+public/other	get	/signatur/*	Router::PUBLIC	-	\App\Http\Controller\SignatureContactController::showMounted
+global	get	/system/impressum	Router::LOGIN, true	-	\App\Http\Controller\ImprintController::index
+basic	get	/system/news	Router::LOGIN	-	\App\Http\Controller\NewsController::index
+global	get	/system/news/manage	Router::LOGIN	-	\App\Http\Controller\NewsController::manage
+global	get	/system/news/edit	Router::LOGIN	-	\App\Http\Controller\NewsController::edit
+basic	get	/system/news/show	Router::LOGIN	-	\App\Http\Controller\NewsController::show
+basic	get	/system/news/image	Router::LOGIN	-	\App\Http\Controller\NewsController::image
+global	post	/system/news/save	Router::LOGIN	-	\App\Http\Controller\NewsController::save
+global	post	/system/news/image-upload	Router::LOGIN	-	\App\Http\Controller\NewsController::upload
+global	get	/system/tools/sms	Router::LOGIN	-	\App\Http\Controller\SmsController::index
+global	post	/system/tools/sms	Router::LOGIN	-	\App\Http\Controller\SmsController::index
+global	get	/system/tools/sms/search	Router::LOGIN	-	\App\Http\Controller\SmsController::search
+global	get	/system/settings/sms	Router::LOGIN	-	\App\Http\Controller\SmsController::settings
+global	post	/system/settings/sms	Router::LOGIN	-	\App\Http\Controller\SmsController::settings
+global	post	/system/users/sms-permissions	Router::LOGIN	-	\App\Http\Controller\SmsController::userPermissions
+global	post	/system/users/notification-preferences	'users.manage'	-	\App\Http\Controller\UserNotificationSettingsController::save
+global	get	/system/settings/tenant-rights	Router::LOGIN	-	\App\Http\Controller\TenantAdministrationController::index
+basic	get	/system/tenant-home	Router::LOGIN	-	\App\Http\Controller\TenantWorkspaceController::index
+basic	post	/system/tenant-switch	Router::LOGIN	-	\App\Http\Controller\TenantWorkspaceController::index
+global	get	/system/settings/tenant-operations	Router::LOGIN	-	\App\Http\Controller\TenantOperationSettingsController::index
+global	post	/system/settings/tenant-operations	Router::LOGIN	-	\App\Http\Controller\TenantOperationSettingsController::index
+global	get	/system/settings/tenant-menu	Router::LOGIN	-	\App\Http\Controller\TenantMenuController::index
+global	post	/system/settings/tenant-menu	Router::LOGIN	-	\App\Http\Controller\TenantMenuController::index
+global	get	/system/settings/tenant-design	Router::LOGIN	-	\App\Http\Controller\TenantDesignController::index
+global	post	/system/settings/tenant-design	Router::LOGIN	-	\App\Http\Controller\TenantDesignController::index
+global	get	/system/settings/tenant-memberships	Router::LOGIN	-	\App\Http\Controller\TenantMembershipController::index
+global	post	/system/settings/tenant-memberships	Router::LOGIN	-	\App\Http\Controller\TenantMembershipController::index
+global	get	/system/settings/tenants	Router::LOGIN	-	\App\Http\Controller\TenantRegistryController::index
+global	post	/system/settings/tenants	Router::LOGIN	-	\App\Http\Controller\TenantRegistryController::index
+global	get	/system/settings/tenant-releases	Router::LOGIN	-	\App\Http\Controller\TenantAreaReleaseController::index
+global	post	/system/settings/tenant-releases	Router::LOGIN	-	\App\Http\Controller\TenantAreaReleaseController::index
+global	get	/system/tenant-actions	Router::LOGIN	-	\App\Http\Controller\TenantActionController::index
+global	post	/system/tenant-actions	Router::LOGIN	-	\App\Http\Controller\TenantActionController::index
+global	get	/system/tenant-offer-settings	Router::LOGIN	-	\App\Http\Controller\OfferScopeSettingsController::index
+global	post	/system/tenant-offer-settings	Router::LOGIN	-	\App\Http\Controller\OfferScopeSettingsController::index
+global	get	/system/tenant-offers	Router::LOGIN	-	\App\Http\Controller\TenantOfferController::index
+global	get	/system/tenant-role-actions	Router::LOGIN	-	\App\Http\Controller\OfferRoleDraftController::index
+global	post	/system/tenant-role-actions	Router::LOGIN	-	\App\Http\Controller\OfferRoleDraftController::index
+global	get	/system/tenant-permissions	Router::LOGIN	-	\App\Http\Controller\TenantPermissionController::index
+global	post	/system/tenant-permissions	Router::LOGIN	-	\App\Http\Controller\TenantPermissionController::index
+global	post	/system/users/sales-assignment-access	[Router::SUPERADMIN, 'users.manage']	-	\App\Http\Controller\SalesAssignmentController::userSettings
+area-ready	get	/system/sales-assignment-requests	Router::LOGIN	customers	\App\Http\Controller\SalesAssignmentController::review
+area-ready	post	/system/sales-assignment-requests	Router::LOGIN	customers	\App\Http\Controller\SalesAssignmentController::review
+area-ready	get	/system/sales-assignment-requests/create	Router::LOGIN	customers	\App\Http\Controller\SalesAssignmentController::request
+area-ready	post	/system/sales-assignment-requests/create	Router::LOGIN	customers	\App\Http\Controller\SalesAssignmentController::request
+global	get	/system/settings/sales-assignments	Router::SUPERADMIN	-	\App\Http\Controller\SalesAssignmentController::settings
+global	post	/system/settings/sales-assignments	Router::SUPERADMIN	-	\App\Http\Controller\SalesAssignmentController::settings
+public/other	get	/robots.txt	Router::PUBLIC	-	PublicAssetController::robots
+public/other	get	/storage/fonts/*	Router::PUBLIC	-	PublicAssetController::font
+public/other	get	/anfrage	Router::PUBLIC	-	PublicRequestController::form
+public/other	get	/transportauftrag	Router::PUBLIC	-	\App\Http\Controller\TransportOrderController::form
+public/other	post	/transportauftrag/upload	Router::PUBLIC	-	\App\Http\Controller\TransportOrderController::upload
+public/other	post	/transportauftrag/remove	Router::PUBLIC	-	\App\Http\Controller\TransportOrderController::remove
+public/other	post	/transportauftrag/submit	Router::PUBLIC	-	\App\Http\Controller\TransportOrderController::submit
+public/other	get	/transportauftrag/document	Router::PUBLIC	-	\App\Http\Controller\TransportOrderController::document
+global	get	/system/transport-requests/create	['customers.view','customers.edit','offers.mail']	-	\App\Http\Controller\InternalTransportRequestController::create
+global	post	/system/transport-requests/create	['customers.view','customers.edit','offers.mail']	-	\App\Http\Controller\InternalTransportRequestController::create
+global	get	/system/transport-requests/customers	['customers.view','customers.edit','offers.mail']	-	\App\Http\Controller\InternalTransportRequestController::customers
+public/other	post	/anfrage	Router::PUBLIC	-	PublicRequestController::form
+public/other	get	/request	Router::PUBLIC	-	PublicRequestController::form
+public/other	post	/request	Router::PUBLIC	-	PublicRequestController::form
+public/other	post	/anfrage/uid-check	Router::PUBLIC	-	PublicRequestController::uidCheck
+public/other	post	/request/uid-check	Router::PUBLIC	-	PublicRequestController::uidCheck
+basic	post	/system/improvement-suggestions/create	Router::LOGIN	-	ImprovementSuggestionController::create
+global	get	/system/settings/improvement-suggestions/screenshot	Router::LOGIN	-	ImprovementSuggestionController::screenshot
+global	get	/system/settings/improvement-suggestions/reply-image	'settings.view'	-	ImprovementSuggestionController::replyImage
+global	get	/system/login/microsoft/start	Router::PUBLIC	-	AuthenticationController::microsoftStart
+global	get	/system/login/microsoft/callback	Router::PUBLIC	-	AuthenticationController::microsoftCallback
+basic	get	/system/logout	Router::LOGIN	-	AuthenticationController::logout
+global	get	/system/login/invite	Router::PUBLIC	-	AuthenticationController::inviteLogin
+global	post	/system/login/invite	Router::PUBLIC	-	AuthenticationController::inviteLogin
+global	get	/system/login/device-request	Router::PUBLIC	-	\App\Http\Controller\DeviceRegistrationRequestController::start
+basic	get	/system/device-requests/new	Router::LOGIN	-	\App\Http\Controller\DeviceRegistrationRequestController::create
+basic	post	/system/device-requests/new	Router::LOGIN	-	\App\Http\Controller\DeviceRegistrationRequestController::create
+global	get	/system/users/device-requests	Router::LOGIN	-	\App\Http\Controller\DeviceRegistrationRequestController::index
+global	post	/system/users/device-requests	Router::LOGIN	-	\App\Http\Controller\DeviceRegistrationRequestController::index
+global	get	/system/device-pairing	Router::PUBLIC	-	AuthenticationController::devicePairing
+global	post	/system/device-pairing	Router::PUBLIC	-	AuthenticationController::devicePairing
+global	post	/system/system/debug-mode	Router::LOGIN	-	SystemRuntimeController::debugMode
+global	get	/system/system/build-check	Router::LOGIN	-	SystemRuntimeController::buildCheck
+global	post	/system/system/build-check	Router::LOGIN	-	SystemRuntimeController::buildCheck
+global	get	/system/system/offer-freight-snapshot-check	Router::LOGIN	-	OfferFreightSnapshotRecoveryController::index
+global	get	/system/system/impersonate	Router::SUPERADMIN	-	SystemRuntimeController::impersonate
+global	post	/system/system/impersonate	Router::SUPERADMIN	-	SystemRuntimeController::impersonate
+global	get	/system/system/impersonate/stop	Router::LOGIN	-	SystemRuntimeController::stopImpersonation
+basic	get	/system/view-settings	Router::LOGIN	-	\App\Http\Controller\UserViewSettingsController::index
+basic	post	/system/view-settings	Router::LOGIN	-	\App\Http\Controller\UserViewSettingsController::index
+basic	get	/system/profile/microsoft-photo	Router::LOGIN	-	UserAdministrationController::microsoftPhoto
+basic	get	/system/profile	Router::LOGIN	-	UserAdministrationController::profile
+basic	post	/system/profile	Router::LOGIN	-	UserAdministrationController::profile
+basic	post	/system/account-links/start	Router::LOGIN	-	\App\Http\Controller\AccountLinkController::start
+basic	get	/system/account-links/confirm	Router::LOGIN	-	\App\Http\Controller\AccountLinkController::confirm
+basic	post	/system/account-links/confirm	Router::LOGIN	-	\App\Http\Controller\AccountLinkController::confirm
+basic	post	/system/account-links/unlink	Router::LOGIN	-	\App\Http\Controller\AccountLinkController::unlink
+global	get	/system/account-links/open	Router::PUBLIC	-	\App\Http\Controller\AccountLinkController::open
+global	get	/system/users/invite	'users.manage'	-	UserAdministrationController::invite
+global	post	/system/users/invite	'users.manage'	-	UserAdministrationController::invite
+global	get	/system/users/reassign-records	'users.manage'	-	UserAdministrationController::reassignRecords
+global	post	/system/users/reassign-records	'users.manage'	-	UserAdministrationController::reassignRecords
+global	get	/system/users/edit	'users.manage'	-	UserAdministrationController::edit
+global	post	/system/users/edit	'users.manage'	-	UserAdministrationController::edit
+global	get	/system/users/microsoft-assignment-catalog	'users.manage'	-	UserAdministrationController::microsoftAssignmentCatalog
+global	post	/system/users/microsoft-assignment-catalog	'users.manage'	-	UserAdministrationController::provisionMicrosoftCalendars
+global	get	/system/roles/edit	'users.manage'	-	UserAdministrationController::editRole
+global	post	/system/roles/edit	'users.manage'	-	UserAdministrationController::editRole
+global	get	/system/help/context	Router::LOGIN	-	HelpController::context
+global	get	/system/help/asset	Router::LOGIN	-	HelpController::asset
+global	get	/system/help/article	Router::LOGIN	-	HelpController::article
+global	get	/system/help	Router::LOGIN	-	HelpController::index
+global	get	/system/settings/monthly-vat-check/report	Router::SUPERADMIN	-	DataMaintenanceController::monthlyVatReport
+global	get	/system/vat-checks/report	Router::SUPERADMIN	-	DataMaintenanceController::monthlyVatReport
+global	post	/system/system/address0-bmd-import-process	Router::SUPERADMIN	-	DataMaintenanceController::address0BmdImport
+public/other	get	/cron/backup-report	Router::PUBLIC	-	BackupReportController::send
+public/other	get	/asset/login-logo	Router::PUBLIC	-	BrandAssetController::loginLogo
+public/other	get	/asset/public-logo	Router::PUBLIC	-	BrandAssetController::publicLogo
+public/other	get	/asset/public-logo-dark	Router::PUBLIC	-	BrandAssetController::publicLogoDark
+public/other	get	/asset/portal-logo	Router::PUBLIC	-	BrandAssetController::portalLogo
+public/other	get	/asset/mail-header-logo	Router::PUBLIC	-	\App\Http\Controller\MailHeaderLogoController::show
+public/other	get	/asset/mail-logo	Router::PUBLIC	-	BrandAssetController::mailLogo
+public/other	get	/asset/favicon	Router::PUBLIC	-	BrandAssetController::favicon
+public/other	get	/favicon.ico	Router::PUBLIC	-	BrandAssetController::favicon
+public/other	get	/asset/login-background	Router::PUBLIC	-	BrandAssetController::loginBackground
+global	get	/system/asset	Router::LOGIN	-	BrandAssetController::adminAsset
+public/other	get	/cron/shippingnet-companies	Router::PUBLIC	-	SystemCronController::shippingnetCompanies
+public/other	get	/cron/shippingnet-companies/index.php	Router::PUBLIC	-	SystemCronController::shippingnetCompanies
+public/other	get	/public/cron/shippingnet-companies/index.php	Router::PUBLIC	-	SystemCronController::shippingnetCompanies
+global	get	/system/settings/shippingnet-companies	Router::SUPERADMIN	-	ShippingnetAddressController::index
+global	post	/system/settings/shippingnet-companies	Router::SUPERADMIN	-	ShippingnetAddressController::index
+global	get	/system/settings/shippingnet-companies/search	Router::SUPERADMIN	-	ShippingnetAddressController::search
+global	get	/system/settings/shippingnet-companies/comparison	Router::SUPERADMIN	-	ShippingnetAddressController::comparison
+global	post	/system/settings/shippingnet-companies/vies	Router::SUPERADMIN	-	ShippingnetAddressController::vies
+global	post	/system/settings/shippingnet-companies/adopt-field	Router::SUPERADMIN	-	ShippingnetAddressController::adoptField
+global	post	/system/settings/shippingnet-companies/decision	Router::SUPERADMIN	-	\App\Http\Controller\ShippingnetDecisionController::handle
+global	get	/system/settings/shippingnet-companies/status	Router::SUPERADMIN	-	ShippingnetAddressController::status
+public/other	get	/cron/shippingnet-companies-worker	Router::PUBLIC	-	SystemCronController::shippingnetCompaniesWorker
+global	get	/system/settings/translogica-sync	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::index
+global	post	/system/settings/translogica-sync	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::index
+global	get	/system/settings/translogica-sync/status	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::status
+global	get	/system/settings/translogica-sync/vies-status	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::viesStatus
+global	get	/system/settings/translogica-sync/import-runs	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::importRuns
+global	get	/system/settings/translogica-sync/import-run	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::importRun
+global	get	/system/settings/translogica-sync/import-status	Router::SUPERADMIN	-	\App\Http\Controller\TranslogicaSyncController::importStatus
+public/other	get	/cron/translogica-sync-worker	Router::PUBLIC	-	SystemCronController::translogicaSyncWorker
+public/other	get	/cron/translogica-sync-worker/index.php	Router::PUBLIC	-	SystemCronController::translogicaSyncWorker
+public/other	get	/public/cron/translogica-sync-worker/index.php	Router::PUBLIC	-	SystemCronController::translogicaSyncWorker
+public/other	get	/cron/shippingnet-companies-worker/index.php	Router::PUBLIC	-	SystemCronController::shippingnetCompaniesWorker
+public/other	get	/public/cron/shippingnet-companies-worker/index.php	Router::PUBLIC	-	SystemCronController::shippingnetCompaniesWorker
+public/other	get	/cron/monthly-vat-check	Router::PUBLIC	-	SystemCronController::monthlyVatCheck
+public/other	get	/cron/monthly-vat-check/index.php	Router::PUBLIC	-	SystemCronController::monthlyVatCheck
+public/other	get	/public/cron/monthly-vat-check/index.php	Router::PUBLIC	-	SystemCronController::monthlyVatCheck
+public/other	get	/cron/address0-bmd-import	Router::PUBLIC	-	SystemCronController::address0BmdImport
+public/other	get	/cron/address0-bmd-import/index.php	Router::PUBLIC	-	SystemCronController::address0BmdImport
+public/other	get	/public/cron/address0-bmd-import/index.php	Router::PUBLIC	-	SystemCronController::address0BmdImport
+public/other	get	/cron/contact-data-completion	Router::PUBLIC	-	SystemCronController::contactDataCompletion
+public/other	get	/cron/contact-data-completion/index.php	Router::PUBLIC	-	SystemCronController::contactDataCompletion
+public/other	get	/public/cron/contact-data-completion/index.php	Router::PUBLIC	-	SystemCronController::contactDataCompletion
+public/other	get	/cron/lead-notifications	Router::PUBLIC	-	SystemCronController::leadNotifications
+public/other	get	/cron/lead-notifications/index.php	Router::PUBLIC	-	SystemCronController::leadNotifications
+public/other	get	/public/cron/lead-notifications/index.php	Router::PUBLIC	-	SystemCronController::leadNotifications
+public/other	get	/cron/sales-reminders	Router::PUBLIC	-	SystemCronController::salesReminders
+public/other	get	/cron/sales-reminders/index.php	Router::PUBLIC	-	SystemCronController::salesReminders
+public/other	get	/public/cron/sales-reminders/index.php	Router::PUBLIC	-	SystemCronController::salesReminders
+public/other	get	/cron/newsletters/process	Router::PUBLIC	-	NewsletterController::cron
+public/other	get	/newsletter/unsubscribe	Router::PUBLIC	-	NewsletterController::unsubscribe
+public/other	get	/newsletter/image	Router::PUBLIC	-	NewsletterController::image
+public/other	get	/newsletter/attachment	Router::PUBLIC	-	NewsletterController::attachment
+public/other	get	/newsletter/attachment-image	Router::PUBLIC	-	NewsletterController::attachmentImage
+global	get	/system/settings/backups	Router::SUPERADMIN	-	BackupSettingsController::index
+global	get	/system/settings/backups/logs	Router::SUPERADMIN	-	BackupHistoryController::index
+global	post	/system/settings/backups	Router::SUPERADMIN	-	BackupSettingsController::index
+public/other	get	/	Router::LOGIN	-	DashboardController::index
+global	get	/system	Router::LOGIN	-	DashboardController::index
+global	get	/system/tools/structure-check	'system.view'	-	StructureCheckController::show
+global	get	/system/tools/customer-reconciliation	'customer_reconciliation.view'	-	CustomerReconciliationController::index
+global	post	/system/tools/customer-reconciliation/upload	'customer_reconciliation.run'	-	CustomerReconciliationController::upload
+global	get	/system/tools/customer-reconciliation/map	'customer_reconciliation.run'	-	CustomerReconciliationController::map
+global	post	/system/tools/customer-reconciliation/analyze	'customer_reconciliation.run'	-	CustomerReconciliationController::analyze
+global	get	/system/tools/customer-reconciliation/progress	'customer_reconciliation.view'	-	CustomerReconciliationController::progress
+global	post	/system/tools/customer-reconciliation/process	'customer_reconciliation.run'	-	CustomerReconciliationController::process
+global	get	/system/tools/customer-reconciliation/review	'customer_reconciliation.view'	-	CustomerReconciliationController::review
+global	post	/system/tools/customer-reconciliation/apply	'customer_reconciliation.run'	-	CustomerReconciliationController::apply
+global	get	/system/tools/customer-reconciliation/download	'customer_reconciliation.view'	-	CustomerReconciliationController::download
+global	get	/system/settings/customer-tags	'customer_tags.manage'	-	CustomerTagController::index
+global	post	/system/settings/customer-tags	'customer_tags.manage'	-	CustomerTagController::index
+area-ready	get	/system/customers	'customers.view', true	customers	CustomerController::index
+area-ready	post	/system/customers/tender-originals/upload	['customers.view','customers.edit'], true	customers	\App\Http\Controller\CustomerTenderOriginalController::upload
+area-ready	post	/system/customers/tender-originals/years	['customers.view','customers.edit'], true	customers	\App\Http\Controller\CustomerTenderOriginalController::years
+area-ready	get	/system/customers/tender-originals/download	'customers.view', true	customers	\App\Http\Controller\CustomerTenderOriginalController::download
+area-ready	get	/system/customers/export	'customers.view', true	customers	CustomerController::export
+area-notready	get	/system/customers/creation-log	Router::SUPERADMIN	customers	\App\Http\Controller\CustomerCreationLogController::index
+area-ready	get	/system/customers/show	'customers.view', true	customers	CustomerController::show
+area-notready	get	/system/customers/transport-prices	'customers.view'	customers	\App\Http\Controller\CustomerTransportPriceController::index
+area-notready	post	/system/customers/transport-price	'customers.edit'	customers	\App\Http\Controller\CustomerTransportPriceController::save
+area-ready	get	/system/customers/offer-analysis	'offers.analytics'	customers	CustomerController::offerAnalysis
+area-ready	get	/system/customers/create	'customers.edit', true	customers	CustomerController::create
+area-ready	post	/system/customers/create	'customers.edit', true	customers	CustomerController::create
+area-ready	get	/system/customers/edit	'customers.edit', true	customers	CustomerController::edit
+area-ready	post	/system/customers/edit	'customers.edit', true	customers	CustomerController::edit
+area-ready	post	/system/customers/check-vat	'customers.edit', true	customers	CustomerController::checkVat
+area-ready	post	/system/customers/address-duplicates	'customers.edit', true	customers	CustomerController::addressDuplicates
+area-ready	post	/system/customers/default-offer-contacts	'customers.edit'	customers	CustomerController::saveDefaultOfferContacts
+area-notready	post	/system/customers/document-order-access	'customers.edit'	customers	\App\Http\Controller\TransportOrderAccessController::change
+area-notready	post	/system/customers/request-access/generate	'customers.edit'	customers	CustomerController::generateRequestAccess
+area-notready	post	/system/customers/request-access/update	'customers.edit'	customers	CustomerController::updateRequestAccess
+area-notready	post	/system/customers/price-lists/generate	'customers.edit'	customers	CustomerController::generatePriceList
+area-notready	post	/system/customers/price-lists/activate	'customers.edit'	customers	CustomerController::activatePriceList
+area-notready	post	/system/customers/price-lists/configure-access	'customers.edit'	customers	CustomerController::configureFormPriceList
+area-ready	get	/system/customers/open-by-phone	'customers.view', true	customers	CustomerController::openByPhone
+area-ready	get	/system/customers/search	'customers.view', true	customers	CustomerController::search
+area-ready	get	/system/customers/logo	'customers.view', true	customers	CustomerController::logo
+area-ready	get	/system/load-securing/image	Router::LOGIN, true	customers	CustomerController::loadSecuringImage
+area-ready	get	/system/customer-contacts	'customers.view', true	customers	CustomerContactController::index
+area-ready	post	/system/customer-contacts	'customers.edit', true	customers	CustomerContactController::index
+global	get	/system/address-book-sync	'customers.view'	-	CustomerContactController::addressBook
+area-ready	get	/system/customer-contacts/search	'customers.view', true	customers	CustomerContactController::search
+area-ready	get	/system/customer-contact/create	'customers.edit', true	customers	CustomerContactController::createPage
+area-ready	get	/system/customer-contact/branches	'customers.edit', true	customers	CustomerContactController::branches
+area-ready	post	/system/customer-contact/create	'customers.edit', true	customers	CustomerContactController::createPage
+area-ready	post	/system/customer-contact/signature-extract	'customers.edit', true	customers	\App\Http\Controller\ContactSignatureController::customer
+area-ready	get	/system/customer-contact/edit	'customers.edit', true	customers	CustomerContactController::edit
+area-ready	post	/system/customer-contact/edit	'customers.edit', true	customers	CustomerContactController::edit
+area-ready	post	/system/customer-contact/delete	'customers.edit', true	customers	CustomerContactController::delete
+area-ready	post	/system/customer-contact/tl-difference	'customers.edit', true	customers	CustomerContactController::tlDifference
+area-notready	post	/system/customer-contact/address-book-sync	'customers.view'	customers	CustomerContactController::syncAddressBook
+area-notready	post	/system/customer-contacts/address-book-sync-all	'customers.view'	customers	CustomerContactController::syncAllAddressBook
+area-notready	post	/system/customer-contacts/address-book-process-queue	'customers.view'	customers	CustomerContactController::processAddressBookQueue
+public/other	get	/cron/customer-contact-address-book-sync	Router::PUBLIC	-	CustomerContactController::addressBookQueueCron
+public/other	get	/cron/customer-contact-address-book-sync/index.php	Router::PUBLIC	-	CustomerContactController::addressBookQueueCron
+public/other	get	/public/cron/customer-contact-address-book-sync/index.php	Router::PUBLIC	-	CustomerContactController::addressBookQueueCron
+area-notready	get	/system/customer-contact/introduction	'customers.view'	customers	CustomerContactController::introduction
+area-notready	post	/system/customer-contact/introduction	'customers.edit'	customers	CustomerContactController::introduction
+area-ready	get	/system/customer-addresses	'customers.view', true	customers	CustomerAddressController::index
+area-ready	get	/system/customer-addresses/search	'customers.view', true	customers	CustomerAddressController::search
+area-ready	get	/system/customer-address/edit	'customers.edit', true	customers	CustomerAddressController::edit
+area-ready	post	/system/customer-address/edit	'customers.edit', true	customers	CustomerAddressController::edit
+global	get	/system/customer-source/assign	'customers.edit', true	-	\App\Http\Controller\CustomerSourceController::assign
+global	post	/system/customer-source/assign	'customers.edit', true	-	\App\Http\Controller\CustomerSourceController::assign
+global	post	/system/customer-source/review-done	'customers.edit', true	-	\App\Http\Controller\CustomerSourceController::reviewDone
+global	post	/system/customer-source/vies-adopt	'customers.edit', true	-	\App\Http\Controller\CustomerSourceController::viesAdopt
+area-ready	post	/system/customer-address/delete	'customers.edit', true	customers	CustomerAddressController::delete
+area-ready	get	/system/newsletters	'newsletters.manage', true	leads	NewsletterController::index
+global	get	/system/settings/newsletter-types	Router::LOGIN, true	-	TenantNewsletterPolicyController::index
+global	post	/system/settings/newsletter-types	Router::LOGIN, true	-	TenantNewsletterPolicyController::index
+area-ready	get	/system/newsletters/templates	'newsletters.manage', true	leads	NewsletterController::templates
+area-ready	get	/system/newsletters/templates/create	'newsletters.manage', true	leads	NewsletterController::createCampaignTemplate
+area-ready	post	/system/newsletters/templates/create	'newsletters.manage', true	leads	NewsletterController::createCampaignTemplate
+area-ready	get	/system/newsletters/attachments	'newsletters.manage', true	leads	NewsletterController::attachments
+area-ready	post	/system/newsletters/attachments/upload	'newsletters.manage', true	leads	NewsletterController::uploadAttachment
+area-ready	post	/system/newsletters/attachments/archive	'newsletters.manage', true	leads	NewsletterController::archiveAttachment
+area-ready	post	/system/settings/newsletters/attachment-categories/save	'newsletters.manage', true	leads	NewsletterController::saveAttachmentCategory
+area-ready	post	/system/settings/newsletters/attachment-categories/archive	'newsletters.manage', true	leads	NewsletterController::archiveAttachmentCategory
+area-ready	post	/system/settings/newsletters/attachment-categories/restore	'newsletters.manage', true	leads	NewsletterController::restoreAttachmentCategory
+area-ready	get	/system/newsletters/templates/edit	'newsletters.manage', true	leads	NewsletterController::editCampaignTemplate
+area-ready	post	/system/newsletters/templates/edit	'newsletters.manage', true	leads	NewsletterController::editCampaignTemplate
+area-ready	post	/system/newsletters/templates/from-campaign	'newsletters.manage', true	leads	NewsletterController::saveCampaignTemplate
+area-ready	post	/system/newsletters/templates/delete	'newsletters.manage', true	leads	NewsletterController::deleteCampaignTemplate
+area-ready	get	/system/newsletters/lists/create	'newsletters.manage', true	leads	NewsletterController::createList
+area-ready	post	/system/newsletters/lists/create	'newsletters.manage', true	leads	NewsletterController::createList
+area-ready	get	/system/newsletters/lists/show	'newsletters.manage', true	leads	NewsletterController::showList
+area-ready	get	/system/newsletters/lists/edit	'newsletters.manage', true	leads	NewsletterController::editList
+area-ready	post	/system/newsletters/lists/edit	'newsletters.manage', true	leads	NewsletterController::editList
+area-ready	post	/system/newsletters/lists/delete	'newsletters.manage', true	leads	NewsletterController::deleteList
+area-ready	get	/system/newsletters/campaigns/edit	Router::LOGIN, true	leads	NewsletterController::editCampaign
+area-ready	post	/system/newsletters/campaigns/edit	Router::LOGIN, true	leads	NewsletterController::editCampaign
+area-ready	get	/system/newsletters/system-recipient-preset	'newsletters.manage', true	leads	NewsletterController::systemRecipientPreset
+area-ready	post	/system/newsletters/campaigns/apply-template	'newsletters.manage', true	leads	NewsletterController::applyCampaignTemplate
+area-ready	post	/system/newsletters/company-presentation/customer	'newsletters.manage', true	leads	NewsletterController::prepareCustomerPresentation
+area-ready	get	/system/newsletters/campaigns/preview	Router::LOGIN, true	leads	NewsletterController::previewCampaign
+area-ready	get	/system/newsletters/campaigns/progress	Router::LOGIN, true	leads	NewsletterController::campaignProgress
+area-ready	post	/system/newsletters/campaigns/feedback	'newsletters.manage', true	leads	NewsletterController::saveCampaignFeedback
+area-ready	post	/system/newsletters/campaigns/feedback/customer	'newsletters.manage', true	leads	NewsletterController::prepareCustomerFromFeedback
+area-ready	post	/system/newsletters/campaigns/test	Router::LOGIN, true	leads	NewsletterController::testCampaign
+area-ready	post	/system/newsletters/campaigns/delete	Router::LOGIN, true	leads	NewsletterController::deleteCampaign
+area-ready	post	/system/newsletters/campaigns/duplicate-cancelled	'newsletters.manage', true	leads	NewsletterController::duplicateCancelledCampaign
+area-ready	post	/system/newsletters/campaigns/resend-system-contact	'newsletters.manage', true	leads	NewsletterController::resendCampaignToSystemContact
+area-ready	post	/system/newsletters/campaigns/queue	Router::LOGIN, true	leads	NewsletterController::queueCampaign
+area-ready	post	/system/newsletters/campaigns/cancel	Router::LOGIN, true	leads	NewsletterController::cancelCampaignQueue
+area-ready	post	/system/newsletters/process	'newsletters.manage', true	leads	NewsletterController::processQueue
+area-ready	post	/system/newsletters/images/upload	Router::LOGIN, true	leads	NewsletterController::uploadImage
+area-ready	post	/system/newsletters/images/import-attachment	'newsletters.manage', true	leads	NewsletterController::importAttachmentImage
+area-ready	post	/system/newsletters/images/archive	'newsletters.manage', true	leads	NewsletterController::archiveImage
+area-ready	get	/system/settings/newsletters	'newsletters.manage', true	leads	NewsletterController::settings
+area-ready	post	/system/settings/newsletters	'newsletters.manage', true	leads	NewsletterController::settings
+global	get	/system/settings/dashboard-greetings	'settings.dashboard'	-	DashboardGreetingController::index
+global	get	/system/settings/ai	Router::SUPERADMIN	-	\App\Http\Controller\AiSettingsController::index
+global	post	/system/settings/ai	Router::SUPERADMIN	-	\App\Http\Controller\AiSettingsController::index
+global	post	/system/settings/dashboard-greetings	'settings.dashboard'	-	DashboardGreetingController::index
+global	get	/system/settings/live-search	Router::LOGIN	-	\App\Http\Controller\LiveSearchSettingsController::index
+global	post	/system/settings/live-search	Router::LOGIN	-	\App\Http\Controller\LiveSearchSettingsController::index
+global	get	/system/settings/tenant-company-contact	'offers.templates'	-	TenantCompanyContactController::index
+global	post	/system/settings/tenant-company-contact	'offers.templates'	-	TenantCompanyContactController::index
+global	get	/system/settings/company-contact	'offers.templates'	-	CompanyContactSettingsController::index
+global	get	/system/settings/monthly-vat-check/run	Router::SUPERADMIN	-	MonthlyVatCheckActionController::run
+global	post	/system/settings/monthly-vat-check/run	Router::SUPERADMIN	-	MonthlyVatCheckActionController::run
+global	get	/system/settings/monthly-vat-check/process	Router::SUPERADMIN	-	MonthlyVatCheckActionController::process
+global	post	/system/settings/monthly-vat-check/process	Router::SUPERADMIN	-	MonthlyVatCheckActionController::process
+global	post	/system/settings/monthly-vat-check/cancel	Router::SUPERADMIN	-	MonthlyVatCheckActionController::cancel
+global	get	/system/settings/monthly-vat-check/resend	Router::SUPERADMIN	-	MonthlyVatCheckActionController::resend
+global	post	/system/settings/monthly-vat-check/resend	Router::SUPERADMIN	-	MonthlyVatCheckActionController::resend
+global	get	/system/vat-checks/resend	Router::SUPERADMIN	-	MonthlyVatCheckActionController::resend
+global	post	/system/vat-checks/resend	Router::SUPERADMIN	-	MonthlyVatCheckActionController::resend
+global	get	/system/vat-checks/address-correct	Router::SUPERADMIN	-	MonthlyVatCheckActionController::correctAddress
+global	post	/system/vat-checks/address-correct	Router::SUPERADMIN	-	MonthlyVatCheckActionController::correctAddress
+global	get	/system/settings/monthly-vat-check/report.csv	Router::SUPERADMIN	-	MonthlyVatCheckActionController::csv
+global	get	/system/vat-checks/report.csv	Router::SUPERADMIN	-	MonthlyVatCheckActionController::csv
+global	get	/system/settings/monthly-vat-check/hmrc-test	Router::SUPERADMIN	-	MonthlyVatCheckActionController::testHmrc
+global	post	/system/settings/monthly-vat-check/hmrc-test	Router::SUPERADMIN	-	MonthlyVatCheckActionController::testHmrc
+global	post	/system/settings/company-contact	'offers.templates'	-	CompanyContactSettingsController::index
+global	get	/system/settings/order-mail	'offers.blocks'	-	ContactSettingsController::orderMail
+global	post	/system/settings/order-mail	'offers.blocks'	-	ContactSettingsController::orderMail
+global	get	/system/settings/departments	'offers.blocks'	-	ContactSettingsController::departments
+global	post	/system/settings/departments	'offers.blocks'	-	ContactSettingsController::departments
+global	get	/system/settings/responsibilities	'offers.blocks'	-	ContactSettingsController::responsibilities
+global	post	/system/settings/responsibilities	'offers.blocks'	-	ContactSettingsController::responsibilities
+global	get	/system/settings/contact-roles	'offers.blocks'	-	ContactSettingsController::roles
+global	post	/system/settings/contact-roles	'offers.blocks'	-	ContactSettingsController::roles
+global	get	/system/settings/contacts	'offers.blocks'	-	ContactSettingsController::index
+global	post	/system/settings/contacts	'offers.blocks'	-	ContactSettingsController::index
+area-ready	get	/system/offers/contacts	'offers.blocks'	offers	ContactSettingsController::offerContacts
+area-ready	post	/system/offers/contacts	'offers.blocks'	offers	ContactSettingsController::offerContacts
+area-ready	get	/system/offers/freight	'offers.edit'	offers	OfferSettingsController::freight
+area-ready	post	/system/offers/freight	'offers.edit'	offers	OfferSettingsController::freight
+area-ready	get	/system/offers/freight-template	'offers.edit'	offers	OfferSettingsController::freightTemplate
+global	get	/system/settings/offer-numbering	'offers.templates'	-	\App\Http\Controller\OfferNumberingController::index
+global	post	/system/settings/offer-numbering	'offers.templates'	-	\App\Http\Controller\OfferNumberingController::index
+area-ready	get	/system/offers/settings	'offers.templates'	offers	\App\Http\Controller\OfferNumberingController::index
+area-ready	post	/system/offers/settings	'offers.templates'	offers	\App\Http\Controller\OfferNumberingController::index
+area-ready	get	/system/settings/block-groups	'offers.blocks'	offers	OfferSettingsController::blockGroups
+area-ready	post	/system/settings/block-groups	'offers.blocks'	offers	OfferSettingsController::blockGroups
+area-ready	get	/system/offers/block-groups	'offers.blocks'	offers	OfferSettingsController::blockGroups
+area-ready	post	/system/offers/block-groups	'offers.blocks'	offers	OfferSettingsController::blockGroups
+area-ready	get	/system/settings/services	'offers.services'	offers	OfferSettingsController::services
+area-ready	post	/system/settings/services	'offers.services'	offers	OfferSettingsController::services
+area-ready	get	/system/offers/services	'offers.services'	offers	OfferSettingsController::legacyServices
+area-ready	post	/system/offers/services	'offers.services'	offers	OfferSettingsController::legacyServices
+global	get	/system/settings/sea-freight	'offers.blocks'	-	\App\Http\Controller\SeaFreightSettingsController::index
+global	post	/system/settings/sea-freight	'offers.blocks'	-	\App\Http\Controller\SeaFreightSettingsController::index
+area-ready	get	/system/settings/special-transport	'offers.blocks'	offers	\App\Http\Controller\SpecialTransportSettingsController::index
+area-ready	post	/system/settings/special-transport	'offers.blocks'	offers	\App\Http\Controller\SpecialTransportSettingsController::index
+area-ready	get	/system/settings/blocks	'offers.blocks'	offers	OfferSettingsController::blocks
+area-ready	post	/system/settings/blocks	'offers.blocks'	offers	OfferSettingsController::blocks
+area-ready	post	/system/settings/blocks/pdf-layout	'offers.blocks'	offers	\App\Http\Controller\OfferPdfTemplateSettingsController::save
+area-ready	get	/system/offers/blocks	'offers.blocks'	offers	OfferSettingsController::blocks
+area-ready	post	/system/offers/blocks	'offers.blocks'	offers	OfferSettingsController::blocks
+area-ready	get	/system/offers/svs-insurance	'offers.blocks'	offers	OfferSettingsController::svsInsurance
+area-ready	post	/system/offers/svs-insurance	'offers.blocks'	offers	OfferSettingsController::svsInsurance
+area-ready	get	/system/settings/fuel-surcharges	'offers.blocks'	offers	OfferSettingsController::surcharges
+area-ready	post	/system/settings/fuel-surcharges	'offers.blocks'	offers	OfferSettingsController::surcharges
+area-ready	get	/system/offers/surcharges	'offers.blocks'	offers	OfferSettingsController::surcharges
+area-ready	post	/system/offers/surcharges	'offers.blocks'	offers	OfferSettingsController::surcharges
+area-ready	get	/system/settings/tariff-countries	'offers.tariffs'	offers	OfferSettingsController::tariffCountries
+area-ready	post	/system/settings/tariff-countries	'offers.tariffs'	offers	OfferSettingsController::tariffCountries
+area-ready	get	/system/offers/tariff-countries	'offers.tariffs'	offers	OfferSettingsController::tariffCountries
+area-ready	post	/system/offers/tariff-countries	'offers.tariffs'	offers	OfferSettingsController::tariffCountries
+global	get	/system/settings/tariff-matrix	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	post	/system/settings/tariff-matrix	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+area-ready	get	/system/offers/tariff-matrix	'offers.tariffs'	offers	OfferSettingsController::offerScopedFreightNotice
+area-ready	post	/system/offers/tariff-matrix	'offers.tariffs'	offers	OfferSettingsController::offerScopedFreightNotice
+global	get	/system/settings/matrix-admin	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	post	/system/settings/matrix-admin	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+area-ready	get	/system/offers/matrix-admin	'offers.tariffs'	offers	OfferSettingsController::offerScopedFreightNotice
+area-ready	post	/system/offers/matrix-admin	'offers.tariffs'	offers	OfferSettingsController::offerScopedFreightNotice
+global	get	/system/settings/freight-import	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	post	/system/settings/freight-import	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	get	/system/settings/design-media	Router::LOGIN	-	\App\Http\Controller\TenantDesignParameterController::media
+global	get	/system/settings/design-patterns	Router::LOGIN	-	DesignPatternController::show
+global	get	/system/settings/design	'settings.design'	-	DesignSettingsController::index
+global	post	/system/settings/design	'settings.design'	-	DesignSettingsController::index
+global	get	/system/settings/project-colors	'offers.templates'	-	DesignSettingsController::projectColors
+global	post	/system/settings/project-colors	'offers.templates'	-	DesignSettingsController::projectColors
+global	get	/system/settings/customer-portal	'offers.templates'	-	CommunicationSettingsController::customerPortal
+global	post	/system/settings/customer-portal	'offers.templates'	-	CommunicationSettingsController::customerPortal
+global	get	/system/settings/contact-data-completion	Router::SUPERADMIN	-	CommunicationSettingsController::contactDataCompletion
+global	post	/system/settings/contact-data-completion	Router::SUPERADMIN	-	CommunicationSettingsController::contactDataCompletion
+global	post	/system/settings/contact-data-completion/run	Router::SUPERADMIN	-	CommunicationSettingsController::runContactDataCompletion
+global	post	/system/settings/contact-data-completion/test	Router::SUPERADMIN	-	CommunicationSettingsController::testContactDataCompletion
+global	post	/system/settings/contact-data-completion/report-to-me	Router::SUPERADMIN	-	CommunicationSettingsController::reportContactDataCompletion
+global	get	/system/settings/design-system	'settings.design'	-	DesignSystemController::show
+global	post	/system/settings/design-system/spacing	'settings.design'	-	DesignSystemController::saveSpacing
+area-ready	get	/system/settings/block-service-group	'offers.edit'	offers	\App\Http\Controller\OfferServiceCatalogController::index
+area-ready	post	/system/settings/block-service-group	'offers.edit'	offers	\App\Http\Controller\OfferServiceCatalogController::index
+area-ready	get	/system/settings/block-templates	'offers.edit'	offers	OfferBlockTemplateController::index
+area-ready	post	/system/settings/block-templates	'offers.edit'	offers	OfferBlockTemplateController::index
+area-ready	get	/system/offers/block-templates	'offers.edit'	offers	OfferBlockTemplateController::index
+area-ready	post	/system/offers/block-templates	'offers.edit'	offers	OfferBlockTemplateController::index
+area-ready	get	/system/settings/lead-statuses	'offers.templates'	leads	LeadStatusController::index
+area-ready	post	/system/settings/lead-statuses	'offers.templates'	leads	LeadStatusController::index
+global	get	/system/settings/signatures	'settings.signatures'	-	SignatureSettingsController::index
+global	post	/system/settings/signatures	'settings.signatures'	-	SignatureSettingsController::index
+global	get	/system/settings/mail	'settings.mail'	-	MailSettingsController::index
+global	post	/system/settings/mail	'settings.mail'	-	MailSettingsController::index
+global	post	/system/settings/mail/signature-preview	'settings.mail'	-	\App\Http\Controller\MailSignaturePreviewController::preview
+global	get	/system/settings/mail/run-sales-reminders	['settings.mail','offers.mail']	-	MailSettingsController::runSalesReminders
+global	get	/system/settings/mail/oauth/start	'settings.mail'	-	MailSettingsController::oauthStart
+global	get	/system/settings/mail/oauth/callback	'settings.mail'	-	MailSettingsController::oauthCallback
+global	get	/system/settings/mail/oauth/disconnect	'settings.mail'	-	MailSettingsController::oauthDisconnect
+area-ready	get	/system/settings/mail-footers	'settings.mail'	offers	\App\Http\Controller\MailFooterSettingsController::index
+area-ready	post	/system/settings/mail-footers	'settings.mail'	offers	\App\Http\Controller\MailFooterSettingsController::index
+global	get	/system/settings/mail-templates	'settings.mail'	-	MailTemplateSettingsController::index
+global	post	/system/settings/mail-templates	'settings.mail'	-	MailTemplateSettingsController::index
+global	get	/system/users	'users.manage'	-	SystemAdministrationController::users
+global	get	/system/roles	'users.manage'	-	SystemAdministrationController::roles
+global	post	/system/roles	'users.manage'	-	SystemAdministrationController::roles
+global	get	/system/system/oauth-login	'system.view'	-	SystemAdministrationController::oauthLogin
+global	post	/system/system/oauth-login	'system.view'	-	SystemAdministrationController::oauthLogin
+global	get	/system/system/view-as-role	Router::SUPERADMIN	-	SystemAdministrationController::viewAsRole
+global	post	/system/system/view-as-role	Router::SUPERADMIN	-	SystemAdministrationController::viewAsRole
+global	get	/system/system/test-500	'system.view'	-	SystemAdministrationController::test500
+global	post	/system/system/test-500	'system.view'	-	SystemAdministrationController::test500
+global	get	/system/settings/address-data-quality	Router::SUPERADMIN	-	SystemAdministrationController::addressDataQuality
+global	get	/system/settings/monthly-vat-check	Router::SUPERADMIN	-	SystemAdministrationController::monthlyVatCheck
+global	get	/system/dashboard/monthly-vat-progress	Router::SUPERADMIN	-	SystemCronController::monthlyVatProgress
+global	post	/system/settings/monthly-vat-check	Router::SUPERADMIN	-	SystemAdministrationController::monthlyVatCheck
+global	get	/system/vat-checks	Router::SUPERADMIN	-	SystemAdministrationController::vatChecks
+global	get	/system/system/mssql-drivers	'settings.view'	-	SystemAdministrationController::mssqlDrivers
+global	get	/system/networks	'networks.manage'	-	SystemAdministrationController::trustedNetworks
+global	post	/system/networks	'networks.manage'	-	SystemAdministrationController::trustedNetworks
+global	get	/system/settings/trusted-networks	'networks.manage'	-	SystemAdministrationController::trustedNetworks
+global	post	/system/settings/trusted-networks	'networks.manage'	-	SystemAdministrationController::trustedNetworks
+global	get	/system/settings/help	'system.view'	-	SystemAdministrationController::help
+global	post	/system/settings/help	'system.view'	-	SystemAdministrationController::help
+global	get	/system/settings/logging	'logging.view'	-	SystemAdministrationController::logging
+global	get	/system/settings/ai-request-log	Router::SUPERADMIN	-	\App\Http\Controller\AiRequestLogController::index
+global	get	/system/settings/mail-log	Router::SUPERADMIN	-	\App\Http\Controller\MailLogController::index
+global	get	/system/settings/mail-log/show	Router::SUPERADMIN	-	\App\Http\Controller\MailLogController::show
+global	get	/system/settings/mail-log/attachment	Router::SUPERADMIN	-	\App\Http\Controller\MailLogController::attachment
+global	post	/system/settings/logging	'logging.view'	-	SystemAdministrationController::logging
+global	get	/system/settings/improvement-suggestions	'settings.view'	-	SystemAdministrationController::improvementSuggestions
+global	get	/system/system	'system.view'	-	SystemAdministrationController::status
+global	post	/system/system	'system.view'	-	SystemAdministrationController::status
+global	get	/system/system/compatibility	Router::SUPERADMIN	-	SystemAdministrationController::compatibility
+global	get	/system/system/cron-jobs	Router::SUPERADMIN	-	SystemAdministrationController::cronJobs
+global	post	/system/system/cron-jobs	Router::SUPERADMIN	-	SystemAdministrationController::cronJobs
+global	get	/system/settings	'settings.view'	-	SystemAdministrationController::settings
+global	get	/system/settings/block-categories	'offers.blocks'	-	SystemAdministrationController::blockCategories
+area-ready	get	/system/settings/customer-types	'settings.view'	customers	\App\Http\Controller\CustomerTypeSettingsController::index
+area-ready	post	/system/settings/customer-types	['settings.view','settings.edit']	customers	\App\Http\Controller\CustomerTypeSettingsController::index
+global	get	/system/settings/customer-defaults	'settings.view'	-	\App\Http\Controller\CustomerDefaultsController::index
+global	post	/system/settings/customer-defaults	'settings.edit'	-	\App\Http\Controller\CustomerDefaultsController::index
+global	get	/system/settings/european-holidays	Router::LOGIN	-	SystemAdministrationController::europeanHolidays
+global	get	/system/tools/european-holidays	Router::LOGIN	-	SystemAdministrationController::europeanHolidays
+global	get	/system/settings/upload-info	'settings.design'	-	SystemAdministrationController::uploadInfo
+global	get	/system/settings/m365-login	'system.view'	-	SystemAdministrationController::oauthLoginAlias
+global	get	/system/settings/microsoft-login	'system.view'	-	SystemAdministrationController::oauthLoginAlias
+global	get	/system/settings/oauth-login	'system.view'	-	SystemAdministrationController::oauthLoginAlias
+global	get	/system/settings/mail-css-check	'settings.mail'	-	SystemAdministrationController::mailCssCheck
+global	get	/system/settings/mail-html-check	'settings.mail'	-	SystemAdministrationController::mailHtmlCheck
+global	get	/system/settings/improvement-suggestions/show	'settings.view'	-	SystemAdministrationController::improvementSuggestionShow
+global	post	/system/settings/improvement-suggestions/show	'settings.view'	-	SystemAdministrationController::improvementSuggestionShow
+global	get	/system/settings/tariffs	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	post	/system/settings/tariffs	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	get	/system/signature	Router::LOGIN	-	UserSignatureController::index
+global	post	/system/signature	Router::LOGIN	-	UserSignatureController::index
+global	get	/system/tools/freight-converter/templates/document	Router::LOGIN	-	\App\Http\Controller\FreightConverterDocumentTemplateController::index
+global	post	/system/tools/freight-converter/templates/document	Router::LOGIN	-	\App\Http\Controller\FreightConverterDocumentTemplateController::save
+global	post	/system/tools/freight-converter/templates/document/upload	Router::LOGIN	-	\App\Http\Controller\FreightConverterDocumentTemplateController::upload
+global	get	/system/tools/freight-converter/templates/customers	Router::LOGIN	-	\App\Http\Controller\FreightConverterTemplateController::customers
+global	get	/system/tools/freight-converter/templates	Router::LOGIN	-	\App\Http\Controller\FreightConverterTemplateController::index
+global	post	/system/tools/freight-converter/templates	Router::LOGIN	-	\App\Http\Controller\FreightConverterTemplateController::index
+global	get	/system/tools/freight-converter	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::index
+global	get	/system/tools/freight-converter/script	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::script
+global	get	/system/tools/freight-converter/state	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::state
+global	post	/system/tools/freight-converter/state	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::save
+global	get	/system/tools/freight-converter/events	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::events
+global	get	/system/tools/freight-converter/files	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::files
+global	post	/system/tools/freight-converter/files	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::upload
+global	get	/system/tools/freight-converter/download	Router::LOGIN	-	\App\Http\Controller\FreightConverterController::download
+global	get	/system/tools/excel-compare	Router::LOGIN	-	ExcelComparisonController::index
+global	post	/system/tools/excel-compare	Router::LOGIN	-	ExcelComparisonController::compare
+global	get	/system/tools/fuel-table	Router::LOGIN	-	ReferenceDataToolsController::fuelTable
+global	get	/system/tools/trailer-loading	Router::LOGIN	-	TrailerLoadingController::index
+global	post	/system/tools/trailer-loading	Router::LOGIN	-	TrailerLoadingController::index
+global	get	/system/tools/transport-vehicles	'transport.manage'	-	TransportVehicleController::index
+global	post	/system/tools/transport-vehicles	'transport.manage'	-	TransportVehicleController::index
+global	get	/system/tools/exchange-rates	Router::LOGIN	-	ReferenceDataToolsController::exchangeRates
+area-ready	get	/system/tools/address-map/saved	'customers.view'	customers	\App\Http\Controller\AddressMapController::saved
+area-ready	post	/system/tools/address-map/delete	'customers.edit'	customers	\App\Http\Controller\AddressMapController::delete
+area-ready	post	/system/tools/address-map/save	'customers.edit'	customers	\App\Http\Controller\AddressMapController::save
+area-ready	post	/system/tools/address-map/pdf	'customers.view'	customers	\App\Http\Controller\AddressMapController::pdf
+area-ready	get	/system/tools/address-map/lead	'customers.edit'	customers	\App\Http\Controller\LeadAddressMapController::index
+area-ready	post	/system/leads/address-map	'customers.edit', true	leads	\App\Http\Controller\LeadAddressMapController::assign
+area-ready	post	/system/offers/address-map	'offers.edit'	offers	\App\Http\Controller\TenantOfferAddressMapController::assign
+area-ready	get	/system/tools/address-map	'customers.view'	customers	\App\Http\Controller\AddressMapController::index
+area-ready	get	/system/tools/address-map/customers	'customers.view'	customers	\App\Http\Controller\AddressMapController::customers
+area-ready	post	/system/tools/address-map/prepare	'customers.view'	customers	\App\Http\Controller\AddressMapController::prepare
+area-ready	post	/system/tools/address-map/locate	'customers.view'	customers	\App\Http\Controller\AddressMapController::locate
+global	get	/system/tools/route-distance	'customers.view'	-	RouteDistanceController::show
+global	get	/system/tools/route-distance/address-search	'customers.view'	-	RouteDistanceController::addressSearch
+global	post	/system/tools/route-distance/calculate	'customers.view'	-	RouteDistanceController::calculate
+global	post	/system/tools/route-distance/save	'customers.edit'	-	RouteDistanceController::save
+global	post	/system/tools/route-distance/delete	'customers.edit'	-	RouteDistanceController::delete
+area-ready	get	/system/leads/introduction	['customers.view', 'customers.edit', 'newsletters.manage'], true	leads	LeadIntroductionController::show
+area-ready	post	/system/leads/introduction	['customers.view', 'customers.edit', 'newsletters.manage'], true	leads	NewsletterController::prepareLeadIntroduction
+area-ready	get	/system/leads	'customers.view', true	leads	\App\Http\Controller\TenantLeadController::index
+area-ready	get	/system/leads/statistics	'customers.view', true	leads	\App\Http\Controller\LeadStatisticsController::index
+area-ready	get	/system/leads/statistics/companies	'customers.view', true	leads	\App\Http\Controller\LeadStatisticsController::companies
+area-ready	get	/system/documents	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::index
+area-ready	get	/system/documents/customer-search	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::customerSearch
+area-ready	get	/system/documents/contact-search	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::contactSearch
+area-ready	get	/system/documents/offer-search	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::offerSearch
+area-ready	get	/system/documents/edit	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::edit
+area-ready	post	/system/documents/edit	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::edit
+area-ready	get	/system/documents/show	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::show
+area-ready	post	/system/documents/upload	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::upload
+area-ready	get	/system/documents/download	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::download
+area-ready	get	/system/documents/pdf	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::pdf
+area-ready	post	/system/documents/action	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentController::action
+area-ready	get	/system/documents/send-internal	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentInternalMailController::index
+area-ready	post	/system/documents/send-internal	Router::LOGIN, true	customers	\App\Http\Controller\TenantCustomerDocumentInternalMailController::index
+public/other	get	/dokument	Router::PUBLIC, true	-	\App\Http\Controller\TenantCustomerDocumentController::publicPortal
+public/other	get	/dokument/download	Router::PUBLIC, true	-	\App\Http\Controller\TenantCustomerDocumentController::publicDownload
+area-notready	get	/system/documents	'customers.view'	customers	\App\Http\Controller\CustomerDocumentCutoverController::index
+area-notready	get	/system/documents/offer-search	'customers.view'	customers	\App\Http\Controller\CustomerDocumentCutoverController::offerSearch
+area-notready	get	/system/documents/edit	'customers.edit'	customers	\App\Http\Controller\CustomerDocumentCutoverController::edit
+area-notready	post	/system/documents/edit	'customers.edit'	customers	\App\Http\Controller\CustomerDocumentCutoverController::edit
+area-notready	get	/system/documents/show	'customers.view'	customers	\App\Http\Controller\CustomerDocumentCutoverController::show
+area-notready	post	/system/documents/upload	'customers.edit'	customers	\App\Http\Controller\CustomerDocumentCutoverController::upload
+area-notready	get	/system/documents/download	'customers.view'	customers	\App\Http\Controller\CustomerDocumentCutoverController::download
+area-notready	get	/system/documents/pdf	'customers.view'	customers	\App\Http\Controller\CustomerDocumentCutoverController::pdf
+area-notready	post	/system/documents/action	'customers.edit'	customers	\App\Http\Controller\CustomerDocumentCutoverController::action
+public/other	get	/dokument	Router::PUBLIC	-	\App\Http\Controller\CustomerDocumentCutoverController::publicPortal
+public/other	get	/dokument/download	Router::PUBLIC	-	\App\Http\Controller\CustomerDocumentCutoverController::publicDownload
+global	get	/system/settings/documents	'settings.design'	-	DesignSettingsController::documentsRedirect
+global	post	/system/settings/documents	'settings.design'	-	DesignSettingsController::documentsRedirect
+global	get	/system/tenant-leads/people-search	'customers.edit'	-	\App\Http\Controller\TenantLeadFormController::people
+global	get	/system/tenant-leads/customer-search	'customers.edit'	-	\App\Http\Controller\TenantLeadFormController::customers
+area-ready	get	/system/leads/calendar	'customers.view', true	leads	LeadController::calendar
+area-ready	get	/system/leads/create	'customers.edit', true	leads	\App\Http\Controller\TenantLeadFormController::create
+area-ready	post	/system/leads/create	'customers.edit', true	leads	\App\Http\Controller\TenantLeadFormController::create
+area-ready	get	/system/leads/edit	'customers.edit', true	leads	\App\Http\Controller\TenantLeadFormController::edit
+area-ready	post	/system/leads/edit	'customers.edit', true	leads	\App\Http\Controller\TenantLeadFormController::edit
+area-ready	get	/system/leads/show	'customers.view', true	leads	\App\Http\Controller\TenantLeadController::show
+area-ready	post	/system/leads/show	'customers.edit', true	leads	\App\Http\Controller\TenantLeadController::show
+area-ready	post	/system/leads/entry-create	'customers.edit', true	leads	LeadController::entryCreate
+area-ready	post	/system/leads/delete	'customers.edit', true	leads	LeadController::delete
+area-ready	get	/system/leads/customer-search	'customers.view', true	leads	LeadLookupController::customerSearch
+area-ready	get	/system/leads/contact-search	'customers.view', true	leads	LeadLookupController::contactSearch
+area-ready	get	/system/leads/customer-context	'customers.view', true	leads	LeadLookupController::customerContext
+area-ready	get	/system/leads/mail-inbox	'customers.edit', true	leads	LeadMailInboxController::index
+public/other	get	/mail	'customers.edit'	-	LeadMailInboxController::wemail
+public/other	get	/mail/design-media	'customers.edit'	-	\App\Http\Controller\WeMailDesignController::media
+basic	get	/system/tenant-design-media	Router::LOGIN	-	\App\Http\Controller\TenantBackendDesignController::media
+area-ready	get	/mail/offer	'offers.edit'	offers	\App\Http\Controller\MailOfferController::review
+area-ready	post	/mail/offer	'offers.edit'	offers	\App\Http\Controller\MailOfferController::review
+area-ready	get	/system/offers/from-mail/create	'offers.edit'	offers	\App\Http\Controller\MailOfferController::create
+area-ready	post	/system/offers/from-mail/create	'offers.edit'	offers	\App\Http\Controller\MailOfferController::create
+public/other	get	/mail/attachment	'customers.edit'	-	LeadMailInboxController::attachment
+public/other	get	/mail/compose	'customers.edit'	-	LeadMailInboxController::compose
+public/other	post	/mail/compose	'customers.edit'	-	LeadMailInboxController::compose
+public/other	post	/mail/folders/ensure-done	'customers.edit'	-	LeadMailInboxController::ensureDoneFolder
+public/other	post	/mail/move	'customers.edit'	-	LeadMailInboxController::move
+public/other	post	/mail/delete	'customers.edit'	-	LeadMailInboxController::delete
+public/other	get	/mail/attachments/assign	'customers.edit'	-	LeadMailInboxController::assignAttachments
+public/other	post	/mail/attachments/assign	'customers.edit'	-	LeadMailInboxController::assignAttachments
+area-ready	get	/mail/tender-result	'tenders.edit'	tenders	\App\Http\Controller\WeMailTenderResultController::index
+area-ready	post	/mail/tender-result	'tenders.edit'	tenders	\App\Http\Controller\WeMailTenderResultController::index
+public/other	get	/mail/assign/search	'customers.edit'	-	\App\Http\Controller\WeMailAssignmentLookupController::search
+public/other	get	/mail/assign	'customers.edit'	-	LeadMailInboxController::assignAttachments
+public/other	post	/mail/assign	'customers.edit'	-	LeadMailInboxController::assignAttachments
+basic	get	/system/wemail	'customers.edit'	-	LeadMailInboxController::wemail
+area-ready	get	/system/leads/mail-inbox/create	'customers.edit', true	leads	LeadMailInboxController::create
+area-ready	post	/system/leads/mail-inbox/create	'customers.edit', true	leads	LeadMailInboxController::create
+basic	get	/system/leads/mail-accounts	'customers.edit'	leads	LeadMailAccountController::index
+basic	post	/system/leads/mail-accounts/add-mailbox	'customers.edit'	leads	LeadMailAccountController::addMailbox
+basic	post	/system/leads/mail-accounts/update-mailbox	'customers.edit'	leads	LeadMailAccountController::updateMailbox
+basic	post	/system/leads/mail-accounts/remove-mailbox	'customers.edit'	leads	LeadMailAccountController::removeMailbox
+basic	post	/system/leads/mail-accounts/set-default	'customers.edit'	leads	LeadMailAccountController::setDefault
+basic	post	/system/leads/mail-accounts/set-default-sender	'customers.edit'	leads	LeadMailAccountController::setDefaultSender
+basic	post	/system/leads/mail-accounts/disconnect	'customers.edit'	leads	LeadMailAccountController::disconnect
+area-notready	post	/system/leads/calendar/pull-all	'customers.edit'	leads	LeadCalendarActionController::pullAll
+area-ready	get	/system/leads/pull	'customers.edit', true	leads	LeadCalendarActionController::pull
+area-notready	post	/system/leads/calendar/sync-all	'customers.edit'	leads	LeadCalendarActionController::syncAll
+area-notready	post	/system/leads/calendar/resync-appointments	'customers.edit'	leads	LeadCalendarActionController::resyncAppointments
+area-ready	get	/system/leads/sync	'customers.edit', true	leads	LeadCalendarActionController::sync
+area-ready	post	/system/leads/recreate-outlook	'customers.edit', true	leads	LeadCalendarActionController::recreateOutlook
+public/other	get	/webhooks/microsoft/lead-calendar	Router::PUBLIC	-	LeadCalendarIntegrationController::webhook
+public/other	post	/webhooks/microsoft/lead-calendar	Router::PUBLIC	-	LeadCalendarIntegrationController::webhook
+public/other	get	/cron/lead-calendar-sync	Router::PUBLIC	-	LeadCalendarIntegrationController::cron
+public/other	get	/cron/lead-calendar-sync/index.php	Router::PUBLIC	-	LeadCalendarIntegrationController::cron
+public/other	get	/public/cron/lead-calendar-sync/index.php	Router::PUBLIC	-	LeadCalendarIntegrationController::cron
+area-ready	post	/system/leads/document-upload	'customers.edit', true	leads	LeadDocumentController::upload
+area-ready	get	/system/leads/document-download	'customers.view', true	leads	LeadDocumentController::download
+area-ready	post	/system/leads/document-delete	'customers.edit', true	leads	LeadDocumentController::delete
+area-ready	get	/system/leads/pdf	'customers.view', true	leads	LeadDocumentController::pdf
+area-ready	get	/system/leads/pdf-with-documents	'customers.view', true	leads	LeadDocumentController::pdfWithDocuments
+area-ready	get	/system/leads/send-internal	'offers.mail', true	leads	LeadInternalMailController::show
+area-ready	post	/system/leads/send-internal	'offers.mail', true	leads	LeadInternalMailController::send
+area-ready	get	/system/leads/send-external	'offers.mail', true	leads	LeadExternalMailController::show
+area-ready	post	/system/leads/send-external	'offers.mail', true	leads	LeadExternalMailController::send
+area-ready	get	/system/leads/link-search	'customers.view', true	leads	LeadLinkController::search
+area-ready	get	/system/leads/email-import	'customers.edit', true	leads	LeadEmailImportController::show
+area-ready	post	/system/leads/email-import	'customers.edit', true	leads	LeadEmailImportController::import
+basic	get	/system/leads/microsoft/connect	Router::LOGIN	leads	LeadMicrosoftOAuthController::connect
+basic	get	/system/leads/microsoft/callback	Router::LOGIN	leads	LeadMicrosoftOAuthController::callback
+area-notready	post	/system/leads/microsoft/disconnect	Router::LOGIN	leads	LeadMicrosoftOAuthController::disconnect
+area-ready	get	/system/leads/outlook-inbox	'customers.edit', true	leads	LeadOutlookInboxController::index
+area-ready	get	/system/leads/outlook-inbox/edit	'customers.edit', true	leads	LeadOutlookInboxController::edit
+area-ready	post	/system/leads/outlook-inbox/edit	'customers.edit', true	leads	LeadOutlookInboxController::edit
+area-ready	post	/system/leads/outlook-inbox/ignore	'customers.edit', true	leads	LeadOutlookInboxController::ignore
+area-ready	post	/system/leads/outlook-inbox/refresh	'customers.edit', true	leads	LeadOutlookInboxController::refresh
+area-ready	get	/system/offers/statistik/kunden.xlsx	['offers.view','offers.analytics']	offers	\App\Http\Controller\OfferTypeStatisticsController::exportCustomers
+area-ready	get	/system/offers/statistik/angebote.xlsx	['offers.view','offers.analytics']	offers	\App\Http\Controller\OfferTypeStatisticsController::exportOffers
+area-ready	get	/system/offers/statistik/angebote	['offers.view','offers.analytics']	offers	\App\Http\Controller\OfferTypeStatisticsController::offers
+area-ready	get	/system/offers/statistik	['offers.view','offers.analytics']	offers	\App\Http\Controller\OfferTypeStatisticsController::index
+area-ready	get	/system/offers/analysis	['offers.view','offers.analytics']	offers	\App\Http\Controller\CommercialStatusAnalysisController::offers
+area-ready	get	/system/tenders/analysis/kunden.xlsx	['tenders.view','tenders.analytics']	tenders	\App\Http\Controller\CommercialStatusAnalysisController::exportTenderCustomers
+area-ready	get	/system/tenders/analysis/kategorien.xlsx	['tenders.view','tenders.analytics']	tenders	\App\Http\Controller\CommercialStatusAnalysisController::exportTenderCategories
+area-ready	get	/system/settings/tender-categories	['tenders.view','offers.templates']	tenders	\App\Http\Controller\TenderCategorySettingsController::index
+area-ready	post	/system/settings/tender-categories	['tenders.view','tenders.edit','offers.templates']	tenders	\App\Http\Controller\TenderCategorySettingsController::index
+area-ready	get	/system/tenders/analysis	['tenders.view','tenders.analytics']	tenders	\App\Http\Controller\CommercialStatusAnalysisController::tenders
+area-ready	get	/system/offers	Router::LOGIN	offers	\App\Http\Controller\OfferReadController::index
+area-ready	post	/system/offers/assign-default-sales	'offers.edit'	offers	\App\Http\Controller\TenantOfferSalesDefaultsController::apply
+public/other	get	/angebot/contact-photo	Router::PUBLIC	-	PublicOfferAssetController::contactPhoto
+public/other	get	/angebot/download	Router::PUBLIC	-	PublicOfferAssetController::download
+area-ready	get	/system/offers/show	Router::LOGIN	offers	\App\Http\Controller\OfferReadController::show
+area-ready	get	/system/offers/approval	Router::LOGIN	offers	\App\Http\Controller\TenantOfferOperationController::approval
+area-ready	get	/system/offers/approval/pdf	'offers.view'	offers	\App\Http\Controller\TenantOfferPdfController::approval
+area-ready	get	/system/offers/pdf	'offers.view'	offers	\App\Http\Controller\TenantOfferPdfController::open
+area-ready	get	/system/offers/pdf-archives	'offers.view'	offers	\App\Http\Controller\TenantOfferArchiveController::index
+area-ready	get	/system/offers/download-log	'offers.view'	offers	\App\Http\Controller\TenantOfferDownloadLogController::index
+area-ready	get	/system/offers/documents	'offers.view'	offers	\App\Http\Controller\TenantOfferDocumentsController::index
+area-ready	get	/system/offers/send-mail	'offers.mail'	offers	\App\Http\Controller\TenantOfferOperationController::mail
+area-ready	post	/system/offers/send-mail	'offers.mail'	offers	\App\Http\Controller\TenantOfferOperationController::mail
+area-ready	post	/system/offers/send-mail/reconcile	'offers.mail'	offers	\App\Http\Controller\TenantOfferOperationController::reconcile
+area-ready	get	/system/offers/send-link-mail	'offers.mail'	offers	\App\Http\Controller\TenantOfferPublicLinkController::index
+area-ready	post	/system/offers/send-link-mail	'offers.mail'	offers	\App\Http\Controller\TenantOfferPublicLinkController::index
+area-ready	post	/system/offers/send-link-mail/deliver	'offers.mail'	offers	\App\Http\Controller\TenantOfferPublicLinkController::deliver
+area-ready	post	/system/offers/customer-link	'offers.mail'	offers	\App\Http\Controller\TenantOfferPublicLinkController::open
+area-ready	post	/system/offers/send-link-mail/reconcile	'offers.mail'	offers	\App\Http\Controller\TenantOfferPublicLinkController::reconcile
+area-ready	get	/system/offers/freight-pdf-check	'offers.view'	offers	OfferController::freightPdfCheck
+area-ready	post	/system/offers/freight-pdf-check	'offers.view'	offers	OfferController::freightPdfCheck
+area-ready	get	/system/offers/load-block-check	'offers.edit'	offers	OfferController::loadBlockCheck
+area-ready	get	/system/offers/contact-asset	'offers.view'	offers	\App\Http\Controller\TenantOfferContactAssetController::open
+area-ready	get	/system/offers/customer-search	'offers.edit'	offers	\App\Http\Controller\TenantOfferLookupController::customers
+area-ready	get	/system/offers/contact-search	'offers.edit'	offers	\App\Http\Controller\TenantOfferLookupController::contacts
+area-ready	get	/system/offers/address-search	'offers.edit'	offers	\App\Http\Controller\TenantOfferLookupController::addresses
+area-ready	post	/system/offers/status-update	Router::LOGIN	offers	\App\Http\Controller\TenantOfferStatusController::update
+area-notready	get	/system/tenders/sales-potential	['tenders.view','tenders.edit','tenders.sales_potential']	tenders	\App\Http\Controller\TenderSalesPotentialController::edit
+area-notready	post	/system/tenders/sales-potential	['tenders.view','tenders.edit','tenders.sales_potential']	tenders	\App\Http\Controller\TenderSalesPotentialController::edit
+area-ready	get	/system/offers/sales-potential	['offers.view','offers.edit']	offers	\App\Http\Controller\TenantOfferSalesPotentialController::edit
+area-ready	post	/system/offers/sales-potential	['offers.view','offers.edit']	offers	\App\Http\Controller\TenantOfferSalesPotentialController::edit
+area-ready	post	/system/offers/operational-data	'offers.edit'	offers	\App\Http\Controller\TenantOfferOperationalDataController::update
+area-ready	post	/system/offers/approval/request	'offers.edit'	offers	\App\Http\Controller\TenantOfferOperationController::request
+area-ready	post	/system/offers/approval/approve	'offers.edit'	offers	\App\Http\Controller\TenantOfferOperationController::approve
+area-ready	post	/system/offers/approval/reject	'offers.edit'	offers	\App\Http\Controller\TenantOfferOperationController::reject
+area-ready	get	/system/offers/duplicate	'offers.edit'	offers	\App\Http\Controller\TenantOfferCloneController::duplicate
+area-ready	post	/system/offers/duplicate	'offers.edit'	offers	\App\Http\Controller\TenantOfferCloneController::duplicate
+area-ready	get	/system/offers/reuse-logistics	'offers.edit'	offers	OfferController::reuseLogistics
+area-ready	post	/system/offers/reuse-logistics	'offers.edit'	offers	OfferController::reuseLogistics
+area-ready	get	/system/offers/reuse-logistics-targets	'offers.edit'	offers	OfferController::reuseLogisticsTargets
+area-ready	get	/system/offers/create-version	'offers.edit'	offers	\App\Http\Controller\TenantOfferCloneController::version
+area-ready	post	/system/offers/create-version	'offers.edit'	offers	\App\Http\Controller\TenantOfferCloneController::version
+area-ready	post	/system/offers/hide	Router::LOGIN	offers	\App\Http\Controller\TenantOfferTrashController::hide
+area-ready	post	/system/offers/restore	Router::LOGIN	offers	\App\Http\Controller\TenantOfferTrashController::restore
+area-ready	post	/system/offers/blocks-finish-all	'offers.edit'	offers	\App\Http\Controller\TenantOfferBlocksFinishController::finish
+area-ready	get	/system/offers/price-increase	'offers.edit'	offers	\App\Http\Controller\OfferPriceIncreaseController::index
+area-ready	post	/system/offers/price-increase	'offers.edit'	offers	\App\Http\Controller\OfferPriceIncreaseController::index
+area-ready	get	/system/offers/customer-contact/create	'offers.edit'	offers	OfferController::customerContactCreate
+area-ready	post	/system/offers/customer-contact/create	'offers.edit'	offers	OfferController::customerContactCreate
+area-ready	post	/system/offers/customer-contact/signature-extract	'offers.edit'	offers	\App\Http\Controller\ContactSignatureController::offer
+area-ready	get	/system/offers/customer-internal-note	'customers.view'	offers	\App\Http\Controller\TenantOfferLookupController::note
+area-ready	post	/system/offers/comment-create	Router::LOGIN	offers	\App\Http\Controller\TenantOfferCommentController::create
+area-ready	post	/system/offers/note-create	'offers.edit'	offers	\App\Http\Controller\TenantOfferNoteController::create
+area-ready	post	/system/offers/load-block-group	'offers.edit'	offers	OfferController::loadBlockGroup
+area-ready	get	/system/offers/load-block	'offers.edit'	offers	OfferController::loadBlock
+area-ready	post	/system/offers/load-block	'offers.edit'	offers	OfferController::loadBlock
+area-ready	get	/system/offers/ensure-default-blocks	'offers.edit'	offers	OfferController::ensureDefaultBlocks
+area-ready	get	/system/offers/remove-block	'offers.edit'	offers	OfferController::removeBlock
+area-ready	post	/system/offers/clear-blocks	'offers.edit'	offers	OfferController::clearBlocks
+area-ready	get	/system/offers/renumber-blocks	'offers.edit'	offers	OfferController::renumberBlocks
+area-ready	post	/system/offers/renumber-blocks	'offers.edit'	offers	OfferController::renumberBlocks
+area-ready	get	/system/offers/move-block	'offers.edit'	offers	OfferController::moveBlock
+area-ready	post	/system/offers/move-block	'offers.edit'	offers	OfferController::moveBlock
+area-ready	get	/system/offers/service-groups	'offers.edit'	offers	\App\Http\Controller\OfferServiceGroupController::index
+area-ready	post	/system/offers/service-groups	'offers.edit'	offers	\App\Http\Controller\OfferServiceGroupController::index
+area-ready	post	/system/offers/load-block-template	'offers.edit'	offers	OfferController::loadBlockTemplate
+area-ready	get	/system/offers/source-mail-attach	'offers.edit'	offers	\App\Http\Controller\TenantOfferSourceMailImportController::attach
+area-ready	post	/system/offers/source-mail-attach	'offers.edit'	offers	\App\Http\Controller\TenantOfferSourceMailImportController::attach
+area-ready	get	/system/offers/source-mail-download	'offers.view'	offers	\App\Http\Controller\TenantOfferSourceMailController::download
+area-ready	get	/system/offers/lead-document-download	'offers.view'	offers	\App\Http\Controller\TenantOfferLeadDocumentController::download
+area-ready	get	/system/offers/customer-document-download	'offers.view'	offers	\App\Http\Controller\TenantOfferCustomerDocumentController::download
+area-ready	get	/system/offers/customer-letter-pdf	'offers.view'	offers	\App\Http\Controller\TenantOfferCustomerLetterController::pdf
+area-ready	post	/system/offers/related-document-delete	'offers.edit'	offers	\App\Http\Controller\TenantOfferRelatedDocumentDeleteController::delete
+area-ready	get	/system/offers/pdf-download	'offers.view'	offers	\App\Http\Controller\TenantOfferPdfController::download
+area-ready	get	/system/offers/pdf-archive-download	'offers.view'	offers	\App\Http\Controller\TenantOfferArchiveController::download
+area-ready	get	/system/offers/cooperation-edit	'offers.edit'	offers	\App\Http\Controller\CooperationEditController::edit
+area-ready	post	/system/offers/cooperation-edit	'offers.edit'	offers	\App\Http\Controller\CooperationEditController::edit
+area-ready	get	/system/offers/cooperation-mail	'offers.mail'	offers	\App\Http\Controller\CooperationMailController::send
+area-ready	post	/system/offers/cooperation-mail	'offers.mail'	offers	\App\Http\Controller\CooperationMailController::send
+area-ready	get	/system/offers/cooperation-create	'offers.edit'	offers	\App\Http\Controller\TenantOfferCooperationCreateController::create
+area-ready	post	/system/offers/cooperation-create	'offers.edit'	offers	\App\Http\Controller\TenantOfferCooperationCreateController::create
+area-ready	get	/system/offers/cooperation-pdf	'offers.view'	offers	\App\Http\Controller\TenantOfferCooperationPdfController::open
+area-ready	post	/system/offers/cooperation-delete	'offers.edit'	offers	\App\Http\Controller\TenantOfferCooperationController::delete
+area-ready	get	/system/offers/send-internal-mail	'offers.mail'	offers	\App\Http\Controller\TenantOfferInternalDeliveryController::index
+area-ready	post	/system/offers/send-internal-mail	'offers.mail'	offers	\App\Http\Controller\TenantOfferInternalDeliveryController::index
+area-ready	post	/system/offers/send-internal-mail/reconcile	'offers.mail'	offers	\App\Http\Controller\TenantOfferInternalDeliveryController::reconcile
+area-ready	get	/angebot	Router::PUBLIC	offers	\App\Http\Controller\OfferPortalController::index
+area-ready	post	/angebot	Router::PUBLIC	offers	\App\Http\Controller\OfferPortalController::index
+public/other	post	/angebot/access	Router::PUBLIC	-	\App\Http\Controller\TenantPublicOfferController::access
+area-ready	get	/system/offers/trash	['offers.view','offers.trash']	offers	\App\Http\Controller\TenantOfferTrashController::index
+area-ready	get	/system/offers/price-requests	'offers.view'	offers	OfferController::priceRequests
+area-ready	get	/system/offers/price-requests/create	'offers.edit'	offers	OfferController::priceRequestCreate
+area-ready	get	/system/offers/price-requests/freight-table	'offers.view'	offers	\App\Http\Controller\FreightTableGeneratorController::index
+area-ready	post	/system/offers/price-requests/freight-table/generate	'offers.view'	offers	\App\Http\Controller\FreightTableGeneratorController::generate
+area-ready	post	/system/offers/price-requests/freight-table/preview	'offers.view'	offers	\App\Http\Controller\FreightTableGeneratorController::preview
+area-ready	post	/system/offers/price-requests/freight-table/template-save	'offers.view'	offers	\App\Http\Controller\FreightTableGeneratorController::saveTemplate
+area-ready	post	/system/offers/price-requests/freight-table/template-delete	'offers.view'	offers	\App\Http\Controller\FreightTableGeneratorController::deleteTemplate
+area-ready	get	/system/offers/price-requests/edit	'offers.edit'	offers	OfferController::priceRequestEdit
+area-ready	get	/system/offers/price-requests/show	'offers.view'	offers	OfferController::priceRequestShow
+area-ready	post	/system/offers/price-requests/messages	['offers.view', 'offers.edit']	offers	PriceRequestConversationController::create
+area-ready	post	/system/offers/price-requests/conversation-status	['offers.view', 'offers.edit']	offers	PriceRequestConversationController::status
+area-ready	get	/system/offers/price-requests/reject	'offers.edit'	offers	OfferController::priceRequestReject
+area-ready	post	/system/offers/price-requests/reject	'offers.edit'	offers	OfferController::priceRequestReject
+area-ready	get	/system/offers/price-requests/search-for-spot	'offers.edit'	offers	OfferController::priceRequestSearchForSpot
+area-ready	post	/system/offers/price-requests/create-save	'offers.edit'	offers	OfferController::priceRequestCreateSave
+area-ready	get	/system/offers/price-requests/customer-master-address	'offers.view'	offers	OfferController::priceRequestCustomerMasterAddress
+area-ready	post	/system/offers/price-requests/update	'offers.edit'	offers	OfferController::priceRequestUpdate
+area-ready	post	/system/offers/price-requests/respond	'offers.edit'	offers	OfferController::priceRequestRespond
+area-ready	post	/system/offers/price-requests/delete	'offers.edit'	offers	OfferController::priceRequestDelete
+area-ready	post	/system/offers/price-requests/apply-to-spot-block	'offers.edit'	offers	OfferController::priceRequestApplyToSpotBlock
+area-ready	post	/system/offers/price-requests/unlock	'offers.edit'	offers	OfferController::priceRequestUnlock
+area-ready	get	/system/offers/create	'offers.edit'	offers	\App\Http\Controller\TenantOfferFormController::create
+area-ready	post	/system/offers/create	'offers.edit'	offers	\App\Http\Controller\TenantOfferFormController::create
+area-ready	get	/system/offers/edit	'offers.edit'	offers	\App\Http\Controller\TenantOfferFormController::edit
+area-ready	post	/system/offers/edit	'offers.edit'	offers	\App\Http\Controller\TenantOfferFormController::edit
+area-ready	get	/system/offers/block-edit	'offers.edit'	offers	OfferController::blockEdit
+area-ready	post	/system/offers/block-edit	'offers.edit'	offers	OfferController::blockEdit
+area-ready	post	/system/offers/address-ai/extract	'offers.edit'	offers	\App\Http\Controller\OfferAddressAiController::extract
+area-ready	post	/system/offers/loading-import/extract	'offers.edit'	offers	\App\Http\Controller\OfferLoadingImportController::extract
+area-ready	get	/system/offers/cooperations	'offers.view'	offers	\App\Http\Controller\TenantOfferCooperationController::index
+area-ready	get	/system/settings/offers	'offers.templates'	offers	OfferSettingsController::index
+area-ready	get	/system/settings/pdf-templates	'offers.templates'	offers	\App\Http\Controller\OfferTemplateLetterheadController::index
+area-ready	post	/system/settings/pdf-templates	'offers.templates'	offers	\App\Http\Controller\OfferTemplateLetterheadController::index
+area-ready	get	/system/settings/weight-classes	'offers.tariffs'	offers	OfferSettingsController::weightClasses
+area-ready	post	/system/settings/weight-classes	'offers.tariffs'	offers	OfferSettingsController::weightClasses
+area-ready	get	/system/settings/country-regions	'offers.tariffs'	offers	OfferSettingsController::countryRegions
+area-ready	post	/system/settings/country-regions	'offers.tariffs'	offers	OfferSettingsController::countryRegions
+area-ready	get	/system/settings/global-variables	'offers.templates'	offers	OfferSettingsController::globalVariables
+area-ready	post	/system/settings/global-variables	'offers.templates'	offers	OfferSettingsController::globalVariables
+global	get	/system/settings/warehouse-logistics	'settings.manage'	-	OfferSettingsController::warehouseLogistics
+global	post	/system/settings/warehouse-logistics	'settings.manage'	-	OfferSettingsController::warehouseLogistics
+global	get	/system/settings/offer-validation	'settings.view'	-	OfferSettingsController::offerValidation
+global	post	/system/settings/offer-validation	'settings.edit'	-	OfferSettingsController::offerValidation
+area-ready	get	/system/settings/freight-price-units	'offers.tariffs'	offers	\App\Http\Controller\FreightPriceUnitController::index
+area-ready	post	/system/settings/freight-price-units	'offers.tariffs'	offers	\App\Http\Controller\FreightPriceUnitController::index
+area-ready	get	/system/settings/bulkiness-units	'offers.tariffs'	offers	\App\Http\Controller\FreightBulkinessUnitController::index
+area-ready	post	/system/settings/bulkiness-units	'offers.tariffs'	offers	\App\Http\Controller\FreightBulkinessUnitController::index
+area-ready	get	/system/settings/package-sizes	'offers.tariffs'	offers	OfferSettingsController::packageSizes
+area-ready	post	/system/settings/package-sizes	'offers.tariffs'	offers	OfferSettingsController::packageSizes
+area-ready	get	/system/settings/sectors	'offers.blocks'	offers	OfferSettingsController::sectors
+area-ready	post	/system/settings/sectors	'offers.blocks'	offers	OfferSettingsController::sectors
+area-ready	get	/system/settings/service-parameters	'offers.services'	offers	\App\Http\Controller\OfferServiceParameterController::index
+area-ready	post	/system/settings/service-parameters	'offers.services'	offers	\App\Http\Controller\OfferServiceParameterController::index
+area-ready	get	/system/settings/service-categories	'offers.services'	offers	OfferSettingsController::serviceCategories
+area-ready	post	/system/settings/service-categories	'offers.services'	offers	OfferSettingsController::serviceCategories
+area-ready	get	/system/settings/offer-statuses	'offers.templates'	offers	OfferSettingsController::offerStatuses
+area-ready	post	/system/settings/offer-statuses	'offers.templates'	offers	OfferSettingsController::offerStatuses
+area-ready	get	/system/settings/offer-rejection-reasons	'offers.templates'	offers	OfferSettingsController::offerRejectionReasons
+area-ready	post	/system/settings/offer-rejection-reasons	'offers.templates'	offers	OfferSettingsController::offerRejectionReasons
+global	get	/system/settings/freight-costs	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+global	post	/system/settings/freight-costs	'offers.tariffs'	-	OfferSettingsController::offerScopedFreightNotice
+area-ready	get	/system/settings/text-templates	'offers.templates'	offers	OfferSettingsController::textTemplates
+area-ready	post	/system/settings/text-templates	'offers.templates'	offers	OfferSettingsController::textTemplates
+global	get	/system/settings/intermodal	'offers.templates'	-	\App\Http\Controller\IntermodalSettingsController::index
+global	post	/system/settings/intermodal	'offers.templates'	-	\App\Http\Controller\IntermodalSettingsController::index
+area-ready	get	/system/settings/intermodal-terminals	'offers.templates'	offers	OfferSettingsController::intermodalTerminals
+area-ready	post	/system/settings/intermodal-terminals	'offers.templates'	offers	OfferSettingsController::intermodalTerminals
+area-ready	get	/system/settings/offer-structure	'settings.view'	offers	OfferSettingsController::offerStructure
+area-ready	post	/system/settings/offer-structure	'settings.edit'	offers	OfferSettingsController::offerStructure
+area-ready	get	/system/tenders/portals	'tenders.view', true	tenders	\App\Http\Controller\TenderPortalController::index
+area-ready	post	/system/tenders/portals	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenderPortalController::index
+area-ready	get	/system/tenders/portals/customers	'tenders.view', true	tenders	\App\Http\Controller\TenderPortalController::customers
+area-ready	post	/system/tenders/portals/login	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenderPortalController::login
+area-ready	post	/system/tenders/portals/credentials	['tenders.view','tenders.credentials.reveal'], true	tenders	\App\Http\Controller\TenderPortalController::credentials
+public/other	get	/cron/tender-portal-reminders	Router::PUBLIC, true	-	SystemCronController::tenderPortalReminders
+area-ready	get	/system/tenders/customer-search	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderController::customers
+area-ready	get	/system/tenders/contact-search	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderController::contacts
+area-ready	get	/system/tenders/portal-options	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderController::portals
+area-ready	get	/system/tenders/processor-search	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderController::processors
+area-ready	get	/system/tenders/overview-pdf	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderOverviewController::pdf
+area-ready	post	/system/tenders/overview-pdf	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderOverviewController::pdf
+area-ready	get	/system/tenders/overview-send	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderOverviewController::send
+area-ready	post	/system/tenders/overview-send	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderOverviewController::send
+area-ready	get	/system/tenders/result-text	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderResultTextController::index
+area-ready	post	/system/tenders/result-text	'tenders.edit', true	tenders	\App\Http\Controller\TenantTenderResultTextController::index
+area-ready	post	/system/tenders/customer-originals	['tenders.view','tenders.edit','customers.view'], true	tenders	\App\Http\Controller\TenderCustomerOriginalController::select
+area-ready	get	/system/tenders/documents	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderDocumentController::index
+area-ready	get	/system/tenders/approval-package	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderApprovalPackageController::download
+area-ready	get	/system/tenders/archive-download	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderArchiveController::download
+area-ready	get	/system/tenders/delivery	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderDeliveryController::index
+area-ready	post	/system/tenders/delivery	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderDeliveryController::index
+area-ready	post	/system/tenders/delivery/preview	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderDeliveryController::preview
+area-ready	get	/system/tenders/submission-confirmation	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderSubmissionConfirmationController::download
+area-ready	get	/system/tenders/public-links	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderPublicLinkController::index
+area-ready	post	/system/tenders/public-links	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderPublicLinkController::index
+public/other	get	/portal	Router::PUBLIC, true	-	\App\Http\Controller\CustomerPortalController::index
+public/other	get	/portal/tender	Router::PUBLIC, true	-	\App\Http\Controller\TenantTenderPublicLinkController::page
+public/other	post	/portal/tender/access	Router::PUBLIC, true	-	\App\Http\Controller\TenantTenderPublicLinkController::access
+public/other	get	/portal/tender/download	Router::PUBLIC, true	-	\App\Http\Controller\TenantTenderPublicLinkController::download
+public/other	get	/tender/package	Router::PUBLIC, true	-	\App\Http\Controller\TenantTenderPublicLinkController::page
+public/other	post	/tender/package-access	Router::PUBLIC, true	-	\App\Http\Controller\TenantTenderPublicLinkController::access
+public/other	get	/tender/package-download	Router::PUBLIC, true	-	\App\Http\Controller\TenantTenderPublicLinkController::download
+area-ready	get	/system/tenders/approvals	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderApprovalInboxController::index
+area-ready	post	/system/tenders/participation	'tenders.edit', true	tenders	\App\Http\Controller\TenantTenderParticipationController::change
+area-ready	post	/system/tenders/status	'tenders.edit', true	tenders	\App\Http\Controller\TenantTenderStatusController::change
+area-ready	get	/system/tenders/approval-workflow	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderApprovalController::index
+area-ready	post	/system/tenders/approval-workflow	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderApprovalController::index
+area-ready	get	/system/tenders/approval-check	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderApprovalCheckController::index
+area-ready	get	/system/tenders/request-history	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderRequestHistoryController::index
+area-ready	get	/system/tenders/inbox	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderInboxController::index
+area-ready	get	/system/tenders/requests	'tenders.view', true	tenders	\App\Http\Controller\TenantTenderRequestController::index
+area-ready	post	/system/tenders/requests	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderRequestController::index
+area-ready	get	/system/tenders/request-people	['tenders.view','tenders.edit'], true	tenders	\App\Http\Controller\TenantTenderRequestController::people
+area-ready	get	/system/tenders/trash	Router::LOGIN, true	tenders	\App\Http\Controller\TenantTenderDeleteController::index
+area-ready	post	/system/tenders/restore	Router::LOGIN, true	tenders	\App\Http\Controller\TenantTenderDeleteController::restore
+area-ready	get	/system/revenue	'revenue.view', true	revenue	RevenueController::overview
+area-ready	get	/system/revenue/overview	'revenue.view', true	revenue	RevenueController::overview
+area-ready	get	/system/revenue/bookings	'revenue.view', true	revenue	RevenueController::bookings
+area-ready	get	/system/revenue/bookings/show	'revenue.view', true	revenue	RevenueController::bookingShow
+area-ready	get	/system/revenue/mappings	'revenue.manage', true	revenue	RevenueController::mappings
+area-ready	get	/system/revenue/mapping-edit	'revenue.manage', true	revenue	RevenueController::mappingEdit
+area-ready	get	/system/revenue/mapping-save	'revenue.manage', true	revenue	RevenueController::mappingSave
+area-ready	post	/system/revenue/mapping-save	'revenue.manage', true	revenue	RevenueController::mappingSave
+area-ready	get	/system/revenue/customer-mappings	'revenue.manage', true	revenue	RevenueController::customerMappings
+area-ready	get	/system/revenue/customer-mapping-save	'revenue.manage', true	revenue	RevenueController::customerMappingSave
+area-ready	post	/system/revenue/customer-mapping-save	'revenue.manage', true	revenue	RevenueController::customerMappingSave
+area-ready	get	/system/revenue/customer-mapping-disable	'revenue.manage', true	revenue	RevenueController::customerMappingDisable
+area-ready	post	/system/revenue/customer-mapping-disable	'revenue.manage', true	revenue	RevenueController::customerMappingDisable
+area-ready	post	/system/revenue/translogica-read	'revenue.manage', true	revenue	RevenueController::translogicaRead
+area-ready	get	/system/revenue/customer-search	'revenue.view', true	revenue	RevenueController::customerSearch
+area-ready	get	/system/revenue/customer-addresses	'revenue.view', true	revenue	RevenueController::customerAddresses
+global	get	/system/controlling/budget	Router::LOGIN	-	\App\Http\Controller\BudgetController::overview
+global	get	/system/controlling/budget/department	Router::LOGIN	-	\App\Http\Controller\BudgetController::department
+global	post	/system/controlling/budget/department	Router::LOGIN	-	\App\Http\Controller\BudgetController::save
+global	post	/system/controlling/budget/import	Router::LOGIN	-	\App\Http\Controller\BudgetController::import
+global	post	/system/controlling/budget/reopen	'budget.manage'	-	\App\Http\Controller\BudgetController::reopen
+global	get	/system/controlling/budget/export	Router::LOGIN	-	\App\Http\Controller\BudgetController::export
+global	get	/system/controlling/budget/mail	Router::LOGIN	-	\App\Http\Controller\BudgetNewsletterController::start
+global	get	/system/controlling/budget/help/edit	'budget.manage'	-	\App\Http\Controller\BudgetHelpController::edit
+global	post	/system/controlling/budget/help/save	'budget.manage'	-	\App\Http\Controller\BudgetHelpController::save
+global	post	/system/controlling/budget/help/image-upload	'budget.manage'	-	\App\Http\Controller\BudgetHelpController::upload
+global	get	/system/controlling/budget/help/image	Router::LOGIN	-	\App\Http\Controller\BudgetHelpController::image
+area-notready	get	/system/revenue/budget	Router::LOGIN	revenue	\App\Http\Controller\BudgetController::legacyRedirect
+area-notready	get	/system/revenue/budget/department	Router::LOGIN	revenue	\App\Http\Controller\BudgetController::legacyRedirect
+global	get	/system/settings/budget	'budget.manage'	-	\App\Http\Controller\BudgetController::settings
+global	post	/system/settings/budget	'budget.manage'	-	\App\Http\Controller\BudgetController::settings
+basic	get	/system/workspace/search	Router::LOGIN	-	\App\Http\Controller\WorkspaceController::search
+basic	get	/system/workspace/pins	Router::LOGIN	-	\App\Http\Controller\WorkspaceController::pins
+basic	post	/system/workspace/pins	Router::LOGIN	-	\App\Http\Controller\WorkspaceController::pins
+basic	get	/system/workspace/today	Router::LOGIN	-	\App\Http\Controller\WorkspaceController::today
+global	get	/system/navigation/recent	'customers.view'	-	\App\Http\Controller\RecentNavigationController::handle
+global	post	/system/navigation/recent	'customers.view'	-	\App\Http\Controller\RecentNavigationController::handle
+global	get	/system/navigation/leads	'customers.view'	-	\App\Http\Controller\RecentNavigationController::leads
+public/other	get	/check	Router::PUBLIC, true	-	\App\Http\Controller\AuthenticityController::show
+public/other	post	/check/verify	Router::PUBLIC, true	-	\App\Http\Controller\AuthenticityController::verify
+public/other	get	/cron/european-holidays	Router::PUBLIC	-	SystemCronController::europeanHolidays
+public/other	get	/cron/european-holidays/index.php	Router::PUBLIC	-	SystemCronController::europeanHolidays
+public/other	get	/public/cron/european-holidays/index.php	Router::PUBLIC	-	SystemCronController::europeanHolidays

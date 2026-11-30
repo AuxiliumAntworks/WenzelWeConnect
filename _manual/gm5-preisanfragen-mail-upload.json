@@ -1,0 +1,30 @@
+{
+  "status": "superseded (28.11.2026) durch _manual/gm5-mailwerte-mandant-upload.json – NICHT separat hochladen",
+  "topic": "gm5-preisanfragen-mail",
+  "date": "2026-11-28",
+  "priority": "normal",
+  "description": "GM-5 Mailwege (Nutzerentscheidung): Preisanfragen-Mails (an Disponenten, Statusänderung an den Anfragenden, Gesprächsnachrichten) laufen für alle Mandanten – auch Wenzel – über den Mandanten-Mailversand (Systemabsender, Archiv-BCC); Antwort-an ist der auslösende Benutzer. Für Wenzel ändert sich der Absender auf die Systemadresse (bisher Senden-als bzw. bei Gesprächsnachrichten das persönliche Postfach); für GlobalMind/WeCombi gehen Antworten neu an den Benutzer statt ins Systempostfach.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code); Nutzerentscheidung 28.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantPriceRequestMail.php",
+      "sha256": "7886c294dbf89657bb25c7592fe839b50b3f5e130a769ff7403dd4ce3ce4cff3"
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "8e96590ceb0028884f332e5b0609e3690f75c03f7141dcdeef1473474ed80b2c"
+    },
+    {
+      "path": "app/Services/PriceRequestConversationNotificationService.php",
+      "sha256": "fb83dbf8b20da2442869cb982c8d87501819337547abfa2f370bab4f04c6e73c"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "3 Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-preisanfragen-mail/",
+  "tests": [
+    "tests/tenant_price_request_mail_scope_test.php"
+  ]
+}

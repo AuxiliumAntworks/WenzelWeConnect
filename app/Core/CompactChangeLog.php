@@ -21,10 +21,14 @@ final class CompactChangeLog
 
     public static function write(PDO $pdo, string $entityType, string $entityId, ?int $userId, string $eventType, array $meta, array $fields): void
     {
+        // Nutzerentscheidung 28.11.2026 (GM-5, Migration 568): Einträge tragen den Arbeitsmandanten; ohne Kontext NULL.
+        $tenant = DatabaseSchema::cachedHasColumn($pdo, 'change_logs', 'tenant_id');
         $statement = $pdo->prepare('INSERT INTO change_logs
-            (user_id,event_type,entity_type,entity_id,table_name,record_id,changed_fields,created_at)
-            VALUES (:uid,:event,:entity,:id,:table_name,:record_id,:fields,NOW())');
-        $statement->execute([
+            (user_id,event_type,entity_type,entity_id,table_name,record_id,changed_fields,'.($tenant ? 'tenant_id,' : '').'created_at)
+            VALUES (:uid,:event,:entity,:id,:table_name,:record_id,:fields,'.($tenant ? ':tenant,' : '').'NOW())');
+        // NULL also in the Grundmandant-Kontext „Verwaltung“ (ZM-2a).
+        $values = $tenant ? [':tenant' => \App\Tenancy\TenantRequestContext::tenantId()] : [];
+        $statement->execute($values + [
             ':uid' => $userId,
             ':event' => $eventType,
             ':entity' => $entityType,

@@ -1,0 +1,20 @@
+{
+  "status": "provided (lokal geprüft 30.11.2026, nicht hochgeladen)",
+  "topic": "ausschreibungsliste-abgegeben-frist",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "Ausschreibungsliste /system/tenders (Nutzerentscheidung 30.11.2026, alle Mandanten): Bei Status „Abgegeben“ statt „N Tage überfällig“ der dokumentierte Abgabezeitpunkt gegen die Abgabefrist („Fristgerecht eingereicht“ / „Nach Fristende eingereicht“, ohne erfasste Abgabe „Abgegeben“). Ampel und Legendenfilter: Abgegeben = grau „Abgeschlossen“. Andere Status und Detailseiten unverändert.",
+  "migration": null,
+  "upload_files": [
+    {"path": "app/Services/TenderSubmittedDeadline.php", "sha256": "05ab8d05d8e274041df4da2d8624b0dea857a1adfcb511c3da9a42c4de85420c", "new": true},
+    {"path": "app/Services/TenderSignalFilterService.php", "sha256": "cb509f3352ebbf32f3c515924f348d62da623b2210fd8fbbcc5aeae11b89c61f"},
+    {"path": "app/Views/tenders/index.php", "sha256": "6d5b670f734725983c7de9fdbb5a763db245d1e4df1bbb061c0a577533ce3414"},
+    {"path": "app/Http/Controller/TenderController.php", "sha256": "69f7be03a3077215d2165fb7bf57f757e8257eb12f48b629107c44a026ee3b77"},
+    {"path": "app/Http/Controller/TenantTenderController.php", "sha256": "65cc9e6a4fda257139220415a7af6c48d72e94040da7a7fe20db4f8e9d813a45"}
+  ],
+  "order": ["app/Services/TenderSubmittedDeadline.php", "app/Services/TenderSignalFilterService.php", "app/Views/tenders/index.php", "app/Http/Controller/TenderController.php", "app/Http/Controller/TenantTenderController.php"],
+  "backup": "../WeConnect-Sicherungen/20261130-ausschreibungsliste-abgegeben-frist/ (aus HEAD, Server per Hash = HEAD)",
+  "tests": ["tests/tender_submitted_deadline_test.php", "tests/tender_signal_filter_test.php", "tests/tenant_tender_list_mariadb_test.php"],
+  "evidence": "_manual/nachweise/ausschreibungsliste-abgegeben-frist-20261130/",
+  "note": "_manual/ausschreibungsliste-abgegeben-frist.md"
+}

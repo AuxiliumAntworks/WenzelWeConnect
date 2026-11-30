@@ -8,16 +8,24 @@ use PDO;
 /** Validates saved calculation references before copying or preparing tenant PDF data. */
 final class TenantOfferCalculationAccess
 {
+    /**
+     * 30.11.2026 (PDF-Laufzeit, alle Mandanten): Je validate()-Aufruf wird jede Tarifzone/Preiszeile und jede bestätigte
+     * Ressourcenfreigabe nur einmal gelesen. Gespeichert werden nur Ergebnisse dieses Aufrufs; ein Fehler wirft wie bisher.
+     */
+    private array $parents=[];
+    private array $permitted=[];
+    private ?TenantOfferResources $resources=null;
+
     public function __construct(private readonly PDO $pdo) {}
 
     public function validate(int $tenant,array $snapshot): void
     {
+        $this->parents=[];$this->permitted=[];$this->resources=new TenantOfferResources($this->pdo);
         if ((int)($snapshot['offer']['tenant_id']??0)!==$tenant) { throw new DomainException('Fremder Kalkulationsstand.'); }
         $maps=[];
         foreach(['blocks'=>'offer_block_instances','sections'=>'offer_sections','lines'=>'offer_freight_tariff_lines','matrices'=>'offer_freight_matrices','rows'=>'offer_freight_matrix_rows'] as $kind=>$table){
             $maps[$kind]=array_column($snapshot[$table]??[],null,'id');
         }
-        $resources=new TenantOfferResources($this->pdo);
         foreach($snapshot as $table=>$rows){
             if($table==='offer'||!is_array($rows))continue;
             foreach($rows as $row){
@@ -26,7 +34,7 @@ final class TenantOfferCalculationAccess
                     if(!empty($row[$field]))$this->local($maps[$kind],$row[$field]);
                 }
                 if($table==='offer_block_instances'){
-                    if(!empty($row['block_id']))$resources->require($tenant,'block',(int)$row['block_id']);
+                    if(!empty($row['block_id']))$this->requireResource($tenant,'block',(int)$row['block_id']);
                     $json=trim((string)($row['data_json']??''));
                     try{$data=$json===''?[]:json_decode($json,true,512,JSON_THROW_ON_ERROR);}catch(\JsonException $error){throw new DomainException('Beschädigte Bausteindaten.',0,$error);}
                     if(!is_array($data))throw new DomainException('Ungültige Bausteindaten.');
@@ -86,19 +94,31 @@ final class TenantOfferCalculationAccess
 
     private function tariffReferences(int $tenant,array $row,int $expected): void
     {
-        $resources=new TenantOfferResources($this->pdo);
         foreach(['tariff_set_id','freight_tariff_set_id','source_tariff_set_id','freight_matrix_id','matrix_id'] as $field){
-            if(!empty($row[$field]))$resources->require($tenant,'tariff',$this->referenceId($row[$field]));
+            if(!empty($row[$field]))$this->requireResource($tenant,'tariff',$this->referenceId($row[$field]));
         }
-        if(!empty($row['zone_model_id']))$resources->require($tenant,'zone_model',(int)$row['zone_model_id']);
+        if(!empty($row['zone_model_id']))$this->requireResource($tenant,'zone_model',(int)$row['zone_model_id']);
         $parents=[];
         foreach(['zone_id'=>'freight_tariff_zones','source_zone_id'=>'freight_tariff_zones','price_row_id'=>'freight_tariff_price_rows','source_price_row_id'=>'freight_tariff_price_rows'] as $field=>$table){
             if(empty($row[$field]))continue;
-            $query=$this->pdo->prepare('SELECT tariff_set_id FROM '.$table.' WHERE id=?');$query->execute([$this->referenceId($row[$field])]);
-            $parent=(int)$query->fetchColumn();
+            $id=$this->referenceId($row[$field]);$key=$table.':'.$id;
+            if(!isset($this->parents[$key])){
+                $query=$this->pdo->prepare('SELECT tariff_set_id FROM '.$table.' WHERE id=?');$query->execute([$id]);
+                $this->parents[$key]=(int)$query->fetchColumn();
+            }
+            $parent=$this->parents[$key];
             if(!$parent||($expected>0&&$expected!==$parent))throw new DomainException('Zone oder Preiszeile gehört nicht zum gewählten Tarif.');
-            $resources->require($tenant,'tariff',$parent);$parents[$parent]=true;
+            $this->requireResource($tenant,'tariff',$parent);$parents[$parent]=true;
         }
         if(count($parents)>1)throw new DomainException('Zone und Preiszeile stammen aus verschiedenen Tarifen.');
+    }
+
+    /** Nur bestätigte Freigaben werden gemerkt; eine fehlende Freigabe wirft bei jedem Aufruf wie bisher. */
+    private function requireResource(int $tenant,string $kind,int $id): void
+    {
+        $key=$tenant.':'.$kind.':'.$id;
+        if(isset($this->permitted[$key]))return;
+        ($this->resources??=new TenantOfferResources($this->pdo))->require($tenant,$kind,$id);
+        $this->permitted[$key]=true;
     }
 }

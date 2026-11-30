@@ -1,0 +1,29 @@
+{
+  "status": "uploaded (Hash geprüft 29.11.2026); Darstellung im Zielsystem nicht geprüft",
+  "topic": "gm5-portal-design",
+  "date": "2026-11-29",
+  "priority": "normal",
+  "description": "GM-5 Design-Quellen (Nutzerentscheidung 29.11.2026): Der öffentliche Kundenportal-Rahmen (/portal, öffentliche Ausschreibungs-Downloadseite) zeigt für alle Mandanten ihr Mandantendesign nach Regel V5 wie die öffentliche Angebotsseite (Farben, Schrift, Logohöhe aus Grundwert + eigenen Werten; Logo und Fußzeilen-Links nur aus eigenen Werten, sonst Mandantenname). Die öffentliche Angebotsseite wendet V5 auch auf Wenzel an. Wenzel live unverändert (alle Werte selbst gepflegt, Logo inhaltsgleich); GlobalMind/WeCombi zeigen im Portal-Rahmen künftig ihre Farben und ihr eigenes Logo.",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidung 29.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerPortalPresentationService.php",
+      "sha256": "5e40d0a7564807fb3d0d4f4a484664da44bb0f779e2180ed80531b68a3e65229"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPortalDesign.php",
+      "sha256": "e81e8ee6532214bab170f2a09601a6cea15f001747ba5aba28581b962feb8717"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "2 Dateien hochladen",
+    "Danach /portal auf den Mandantendomains im Browser kontrollieren"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261129-gm5-portal-design/",
+  "evidence": "_manual/nachweise/gm5-portal-design-20261129/",
+  "tests": [
+    "tests/customer_portal_test.php (mit DB_HOST=localhost und isoliertem Socket)",
+    "tests/tenant_offer_portal_design_v5_test.php"
+  ]
+}

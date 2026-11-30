@@ -1,0 +1,45 @@
+{
+  "status": "superseded (nicht hochgeladen) durch _manual/versandbestaetigung-download-upload.json; Migration 574 verworfen und gelöscht",
+  "topic": "versandbestaetigung-kompakt",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "Versandbestätigung (Nutzerentscheidungen 30.11.2026): QR-Code entfernt; kompakter (Schrift 9 pt, engere Abstände), mit Kundendokument-Briefpapier und Brief-Rändern passen 5 Dokumente (geprüft bis 6) auf eine Seite; E-Mail in derselben Zeile nach dem Namen (Ansprechpartner, Bearbeiter), eigene Zeile „E-Mail“ entfällt. Migration 574 entfernt die Bestätigung zu #327 (Versand #13) zur Neuerzeugung.",
+  "migration": "_database/migrations/574_tender_confirmation_327_regenerate.sql (Inhalt einzeln ausführen, NACH dem Upload der vier PHP-Dateien; nicht tools/migrate.php migrate). Entfernt genau einen Datensatz (id 2, Prüfsumme geprüft); PDF-Datei bleibt liegen.",
+  "upload_files": [
+    {
+      "path": "app/Services/TenderSubmissionConfirmationPdfService.php",
+      "sha256": "f8f9834fe7beb39b4ca1e1ce1c18219992d0fd347721b6ad4ee2213737c5cc70"
+    },
+    {
+      "path": "app/Views/TenderSubmissionConfirmationPdfRenderer.php",
+      "sha256": "7107b351de6e56ab135fcc27a3008cee718a8e4c32d15e8a22f13c5b13313b59"
+    },
+    {
+      "path": "app/Views/tenders/pdf/submission-confirmation.php",
+      "sha256": "2cfad503008dc6d6a371222d68a925230f9683812cb1fa4c9a987786b70cae5c"
+    },
+    {
+      "path": "app/Views/tenders/pdf/submission-confirmation-styles.php",
+      "sha256": "bbdd01c89c56e4b3963a38408c321c1565c48736cd0e0b0f99148a0ce9fcfaa1"
+    },
+    {
+      "path": "_database/migrations/574_tender_confirmation_327_regenerate.sql",
+      "sha256": "bb09f6f4fff50b6f2cf93c3e0be94728e393d15e27010e1c0411f9fda3d13426",
+      "new": true
+    }
+  ],
+  "order": [
+    "4 PHP-Dateien hochladen",
+    "Migration 574 einzeln ausführen",
+    "#317 und #327 Schritt 7: „Versandbestätigung erzeugen“"
+  ],
+  "server_check": "30.11.2026: Paket versandbestaetigung-briefpapier hochgeladen, Migration 573 ausgeführt (Eintrag #317 entfernt, noch nicht neu erzeugt); neue Bestätigung id 2 (#327) im Zwischenlayout.",
+  "backup": "../WeConnect-Sicherungen/20261130-versandbestaetigung-kompakt/ (vier Serverdateien + Datensatz id 2)",
+  "tests": [
+    "tests/tender_submission_confirmation_pdf_test.php (neu)",
+    "tests/tenant_tender_submission_confirmation_mariadb_test.php",
+    "Migration 574 gegen isolierte MariaDB"
+  ],
+  "evidence": "_manual/nachweise/ausschreibung-versandbestaetigung-20261130/muster-kompakt-*.pdf/png (echtes Wenzel-Kundendokument-Briefpapier)",
+  "note": "_manual/ausschreibung-versandbestaetigung.md"
+}

@@ -5,7 +5,7 @@
   "decisions": "Alle Mandanten. Schmale Spalte links (32 px) über die ganze Höhe der Preiszeile, Nummer auf Höhe der ersten Feldzeile, fett grau; mobil (unter 800 px) eigene Zeile „Preis N“ über den Feldern. Zählung durchgehend je Relation, Zwischenzeilen zählen nicht; nur Anzeige im Editor, nicht gespeichert, nicht im PDF – Nutzerantworten 27.11.2026",
   "agent_choices": "Bildschirmleser lesen auch auf dem Desktop „Preis N“ (Wort optisch verborgen). Umschaltpunkt 800 px wie das bestehende Formularraster",
   "tenant_scope": "Alle Mandanten; gemeinsamer Baustein-Code",
-  "status": "provided (im Projektordner bereitgestellt, lokal geprüft); nicht hochgeladen, nicht produktiv abgenommen",
+  "status": "uploaded (Hashabgleich Server = Manifest 28.11.2026, Server-mtime 27.11.2026 11:36 UTC); produktiv nicht abgenommen; Folgepaket intermodal-preiszeile-linie überschreibt das CSS",
   "basis": "Server = Paket intermodal-anzahl-je-preiszeile (10:56 UTC) bzw. intermodal-direkt-optional-relation-offen (JS, 10:47 UTC), prod-read hash 27.11.2026",
   "migration": "keine",
   "order": [
@@ -21,8 +21,17 @@
   ],
   "not_tested": "Echter Angebotsablauf im Zielsystem",
   "upload_files": [
-    { "path": "app/Views/intermodal/price-row.php", "sha256": "5fcf95491ce102896d8cfbca88b5d42bf93b7cb5451624990ee120469ffc6e37" },
-    { "path": "public/assets/admin/intermodal-relations.css", "sha256": "0968894c75eefa444aba11075a524fd06614fbf77d77db98f321ff0f534a0a2d" },
-    { "path": "public/assets/admin/intermodal-relations.js", "sha256": "8422e8e06933673c8a7ba7a6e7ea81827f8640db093a4c5632759816a04a2d94" }
+    {
+      "path": "app/Views/intermodal/price-row.php",
+      "sha256": "5fcf95491ce102896d8cfbca88b5d42bf93b7cb5451624990ee120469ffc6e37"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.css",
+      "sha256": "0968894c75eefa444aba11075a524fd06614fbf77d77db98f321ff0f534a0a2d"
+    },
+    {
+      "path": "public/assets/admin/intermodal-relations.js",
+      "sha256": "8422e8e06933673c8a7ba7a6e7ea81827f8640db093a4c5632759816a04a2d94"
+    }
   ]
 }

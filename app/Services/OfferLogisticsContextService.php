@@ -273,8 +273,28 @@ final class OfferLogisticsContextService
         return \App\Services\OfferServiceCatalogService::selectedTransitServiceIdForOffer($offerId);
     }
 
+    /** @var array<int,array>|null Angebotsbausteine je Angebot, nur innerhalb von withOfferBlocksCached(). */
+    private static ?array $blocksScope = null;
+
+    /**
+     * 30.11.2026 (PDF-Laufzeit, alle Mandanten): Innerhalb des übergebenen, rein lesenden Ablaufs wird blocksForOffer()
+     * je Angebot nur einmal gelesen und aufbereitet. Außerhalb (Bearbeiten, Speichern) bleibt jeder Aufruf ungespeichert.
+     */
+    public static function withOfferBlocksCached(callable $fn): mixed {
+        $outer = self::$blocksScope;
+        self::$blocksScope = $outer ?? [];
+        try { return $fn(); } finally { self::$blocksScope = $outer; }
+    }
+
     public static function blocksForOffer(int $offerId): array {
         if ($offerId <= 0) { return []; }
+        if (self::$blocksScope !== null && array_key_exists($offerId, self::$blocksScope)) { return self::$blocksScope[$offerId]; }
+        $blocks = self::blocksForOfferUncached($offerId);
+        if (self::$blocksScope !== null) { self::$blocksScope[$offerId] = $blocks; }
+        return $blocks;
+    }
+
+    private static function blocksForOfferUncached(int $offerId): array {
         try {
             $pdo = Database::pdo();
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_block_instances')) { return []; }

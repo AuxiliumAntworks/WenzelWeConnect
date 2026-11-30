@@ -15,6 +15,8 @@ final class DashboardService
         $ready=\App\Core\DatabaseSchema::tableExists($pdo,'offers')&&\App\Core\DatabaseSchema::tableExists($pdo,'customers');
         if(!$ready)return compact('stats','offers','customers','statusCounts','scope','ready');
         $scope=\App\Services\DashboardOfferScopeService::scope((int)($user['id'] ?? 0), $pdo,$user,'o');$where='('.implode(' OR ',$scope['where']).')';$params=$scope['params'];
+        // 28.11.2026 (GM-5, Nutzerentscheidung, alle Mandanten): nur Angebote des Arbeitsmandanten; ohne Arbeitsmandant wie bisher.
+        if(($dashboardTenant=\App\Tenancy\TenantRequestContext::current())!==null&&\App\Core\DatabaseSchema::hasColumn($pdo,'offers','tenant_id')){$where.=' AND o.tenant_id=:dash_tenant';$params[':dash_tenant']=(int)$dashboardTenant['tenant'];}
         $scalar=function(string $sql,array $queryParams) use($pdo): int|float{try{$stmt=$pdo->prepare($sql);$stmt->execute($queryParams);return $stmt->fetchColumn()?:0;}catch(Throwable){return 0;}};
         $stats['my_offers']=(int)$scalar('SELECT COUNT(*) FROM offers o WHERE '.$where,$params);
         $stats['open_offers']=(int)$scalar("SELECT COUNT(*) FROM offers o WHERE $where AND o.status IN ('draft','prepared','calculation','review','approval_pending')",$params);
@@ -27,7 +29,7 @@ final class DashboardService
         if(($scope['mode']??'')!=='contact'){if(\App\Core\DatabaseSchema::hasColumn($pdo,'customers','responsible_user_id')){$customerWhere[]='c.responsible_user_id=:dash_customer_responsible_uid';$customerParams[':dash_customer_responsible_uid']=$uid;}if(\App\Core\DatabaseSchema::hasColumn($pdo,'customers','created_by')){$customerWhere[]='c.created_by=:dash_customer_created_uid';$customerParams[':dash_customer_created_uid']=$uid;}}
         if($scope['where'])$customerWhere[]='EXISTS (SELECT 1 FROM offers o2 WHERE o2.customer_id=c.id AND '.str_replace('o.','o2.',$where).')';if(!$customerWhere)$customerWhere[]='1=0';$customerFilter='('.implode(' OR ',$customerWhere).')';
         $stats['my_customers']=(int)$scalar('SELECT COUNT(DISTINCT c.id) FROM customers c WHERE '.$customerFilter,$customerParams);
-        try{$stmt=$pdo->prepare('SELECT c.id,c.name,c.main_customer_number,c.city,c.email,c.phone,c.status,COUNT(DISTINCT o.id) offer_count,MAX(o.updated_at) last_offer_at FROM customers c LEFT JOIN offers o ON o.customer_id=c.id WHERE '.$customerFilter.' GROUP BY c.id ORDER BY COALESCE(MAX(o.updated_at),c.updated_at,c.created_at) DESC LIMIT 10');$stmt->execute($customerParams);$customers=$stmt->fetchAll();}catch(Throwable){}
+        try{$stmt=$pdo->prepare('SELECT c.id,c.name,c.main_customer_number,c.city,c.email,c.phone,c.status,COUNT(DISTINCT o.id) offer_count,MAX(o.updated_at) last_offer_at FROM customers c LEFT JOIN offers o ON o.customer_id=c.id'.(isset($customerParams[':dash_tenant'])?' AND o.tenant_id=:dash_tenant':'').' WHERE '.$customerFilter.' GROUP BY c.id ORDER BY COALESCE(MAX(o.updated_at),c.updated_at,c.created_at) DESC LIMIT 10');$stmt->execute($customerParams);$customers=$stmt->fetchAll();}catch(Throwable){}
         return compact('stats','offers','customers','statusCounts','scope','ready');
     }
 }

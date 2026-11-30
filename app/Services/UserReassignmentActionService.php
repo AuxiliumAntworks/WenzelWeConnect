@@ -14,7 +14,11 @@ final class UserReassignmentActionService
     $error = '';
     $sourceUserId = (int)($input['source_user_id'] ?? $query['source_user_id'] ?? 0);
     $targetUserId = (int)($input['target_user_id'] ?? $query['target_user_id'] ?? 0);
-    $targets = \App\Services\UserReassignmentService::targets($pdo);
+    // Nutzerentscheidung 28.11.2026 (GM-5): ohne aktiven Sysadmin nur Datensätze des Arbeitsmandanten.
+    $scope = \App\Services\UserReassignmentService::scope($pdo, $actorId, $input['tenant'] ?? $query['tenant'] ?? null);
+    $onlyTenant = $scope['tenant']; $pageTenantTabs = $scope['tabs']; $pageTenant = (int)$scope['tenant'];
+    $tenantQuery = $pageTenantTabs !== [] ? '&tenant='.$pageTenant : ''; // Verwaltung (ZM-2b): keep the page tab
+    $targets = \App\Services\UserReassignmentService::targets($pdo, $onlyTenant);
     $targetMap = [];
     foreach ($targets as $target) { $targetMap[\App\Services\UserReassignmentService::key($target)] = $target; }
     $targetKeys = array_values(array_map(static fn(array $target): string => \App\Services\UserReassignmentService::key($target), $targets));
@@ -34,7 +38,7 @@ final class UserReassignmentActionService
             $changed = 0; $changedTargets = [];
             foreach ($targetKeys as $key) {
                 if (!isset($targetMap[$key])) { continue; }
-                $affected = \App\Services\UserReassignmentService::update($pdo, $targetMap[$key], $sourceUserId, $targetUserId);
+                $affected = \App\Services\UserReassignmentService::update($pdo, $targetMap[$key], $sourceUserId, $targetUserId, $onlyTenant);
                 if ($affected > 0) {
                     $changed += $affected;
                     $changedTargets[$key] = $affected;
@@ -43,7 +47,7 @@ final class UserReassignmentActionService
             $remainingTargets = [];
             foreach ($targetKeys as $key) {
                 if (!isset($targetMap[$key])) { continue; }
-                $remaining = \App\Services\UserReassignmentService::count($pdo, $targetMap[$key], $sourceUserId);
+                $remaining = \App\Services\UserReassignmentService::count($pdo, $targetMap[$key], $sourceUserId, $onlyTenant);
                 if ($remaining > 0) {
                     $remainingTargets[] = $key.' ('.$remaining.')';
                 }
@@ -53,7 +57,7 @@ final class UserReassignmentActionService
             }
             $pdo->commit();
             Audit::log('user.records_reassigned', $actorId, 'user', (string)$sourceUserId, ['target_user_id'=>$targetUserId, 'changed'=>$changed, 'targets'=>$changedTargets]);
-            return ['redirect'=>'/system/users/reassign-records?source_user_id='.$sourceUserId.'&target_user_id='.$targetUserId.'&reassigned='.$changed];
+            return ['redirect'=>'/system/users/reassign-records?source_user_id='.$sourceUserId.'&target_user_id='.$targetUserId.'&reassigned='.$changed.$tenantQuery];
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             $error = $e->getMessage();
@@ -76,7 +80,7 @@ final class UserReassignmentActionService
     $counts = [];
     if ($sourceUserId > 0) {
         foreach ($targets as $target) {
-            $counts[\App\Services\UserReassignmentService::key($target)] = \App\Services\UserReassignmentService::count($pdo, $target, $sourceUserId);
+            $counts[\App\Services\UserReassignmentService::key($target)] = \App\Services\UserReassignmentService::count($pdo, $target, $sourceUserId, $onlyTenant);
         }
     }
     $groups = [];

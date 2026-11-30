@@ -98,12 +98,13 @@ final class TranslogicaImportWriter
                 $this->tlNo = (string)$row['tl_no'];
                 $this->actions = [];
                 $this->notes = [];
-                $customerId = match ($kind) {
+                // Stammdatenprotokoll und „angelegt von Mandant“ gehören zum Mandanten des Laufs (GM-5, 28.11.2026).
+                $customerId = CustomerMasterAudit::within($this->tenantId, fn(): int => match ($kind) {
                     'new' => $this->createNew($row, $created),
                     'new_vies' => $this->createNewVies($row, $created),
                     'change' => $this->applyChange($row),
                     default => $this->applyRule($row),
-                };
+                });
                 if ($kind === 'new' && !isset($created[$this->tlNo])) $created[$this->tlNo] = $customerId;
                 if ($kind === 'new_vies') $created['uid:'.(string)($row['payload']['uid'] ?? '')] = $customerId;
                 $results[] = ['tl_no' => $this->tlNo, 'status' => $this->actions === [] ? 'unchanged' : ($dry ? 'planned' : 'written'),
@@ -789,6 +790,16 @@ final class TranslogicaImportWriter
     {
         $this->actor = $actor;
         $this->runId = $undoRunId;
+        $s = $this->pdo->prepare('SELECT tenant_id FROM translogica_import_runs WHERE id=?');
+        $s->execute([$runId]);
+        $runTenant = (int)$s->fetchColumn();
+        if ($runTenant < 1) throw new RuntimeException('Mandant des zurückzunehmenden Laufs fehlt.');
+        return CustomerMasterAudit::within($runTenant, fn(): array => $this->undoRun($runId, $undoRunId, $actor));
+    }
+
+    /** @return array{undone:int,kept:int,notes:list<string>} */
+    private function undoRun(int $runId, int $undoRunId, int $actor): array
+    {
         $s = $this->pdo->prepare('SELECT * FROM translogica_import_log WHERE run_id=? AND undone_at IS NULL ORDER BY id');
         $s->execute([$runId]);
         $groups = [];

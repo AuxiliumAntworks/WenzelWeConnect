@@ -97,8 +97,12 @@ final class OfferStructureService
             $stmt = $pdo->prepare('INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at)
                 VALUES (:area_key,:label,:parent_key,:sort_order,:numbering_enabled,:is_superblock,:is_active,NOW(),NOW())
                 ON DUPLICATE KEY UPDATE area_key=area_key');
+            // 30.11.2026 (PDF-Laufzeit, alle Mandanten): vorhandene Bereiche bleiben wie bisher unverändert; nur fehlende
+            // werden angelegt, ohne je Bereich eine wirkungslose Schreibanweisung abzusetzen.
+            $existing = array_flip(array_map('strval', $pdo->query('SELECT area_key FROM offer_structure_rules')->fetchAll(PDO::FETCH_COLUMN) ?: []));
     
             foreach (self::defaultRules() as $rule) {
+                if (isset($existing[(string)$rule['area_key']])) { continue; }
                 // Migrations 463/476 place new rules after the actual sibling rules.
                 // Do not seed it at the fallback position during a staged file upload.
                 // special_transport: nur über Migration 560 (keine Datenänderung zur Laufzeit, Nutzerauftrag 09.11.2026).
@@ -264,7 +268,7 @@ final class OfferStructureService
     
     public static function rulesNormalizeOrder(PDO $pdo, string $parentKey = ''): void {
         $where = $parentKey === '' ? 'COALESCE(parent_key,"")=""' : 'COALESCE(parent_key,"")=:parent_key';
-        $stmt = $pdo->prepare('SELECT id,area_key FROM offer_structure_rules WHERE '.$where.' ORDER BY sort_order ASC, id ASC');
+        $stmt = $pdo->prepare('SELECT id,area_key,sort_order FROM offer_structure_rules WHERE '.$where.' ORDER BY sort_order ASC, id ASC');
         $params = $parentKey === '' ? [] : [':parent_key'=>$parentKey];
         $stmt->execute($params);
         $rows = $stmt->fetchAll() ?: [];
@@ -278,7 +282,11 @@ final class OfferStructureService
             // structure numbers must not shift when migration 463 adds this rule.
             $additive = $row['area_key'] === 'road_surcharge';
             $number = $additive ? $pos - 9 : $pos;
-            $upd->execute([':sort_order'=>$number,':sort_order_check'=>$number,':id'=>(int)$row['id']]);
+            // 30.11.2026 (PDF-Laufzeit): gleiche Wirkung wie die Bedingung sort_order<>:sort_order_check, aber ohne
+            // Schreibanweisung für bereits korrekt nummerierte Bereiche.
+            if ((int)$row['sort_order'] !== $number) {
+                $upd->execute([':sort_order'=>$number,':sort_order_check'=>$number,':id'=>(int)$row['id']]);
+            }
             if (!$additive) { $pos += 10; }
         }
     }

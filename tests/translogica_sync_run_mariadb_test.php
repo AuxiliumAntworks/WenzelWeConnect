@@ -92,6 +92,12 @@ try {
     tlRunCheck(($wcContacts[0]['customer_address_id'] ?? 0) === 55 && $wcContacts[0]['salutation'] === 'herr' && $wcContacts[0]['department'] === 'Dispo' && $wcContacts[0]['phone_2'] === '+43 316 999'
         && $wcContacts[0]['language_code'] === 'de' && $wcContacts[0]['is_invoice_contact'] === 1 && $wcContacts[0]['is_cmr_contact'] === 1 && !isset($wcContacts[0]['is_dunning_contact']), 'WeConnect-Kontakte mit Zusatzfeldern nach Migration 521: '.json_encode($wcContacts));
     $pdo->exec('DELETE FROM customer_contacts');
+    // GM-5 (28.11.2026, Nutzerentscheidung): alte TL-Systemnummern (customer_system_numbers) werden im Abgleich nicht mehr zugeordnet.
+    $pdo->exec("INSERT INTO customer_system_numbers(customer_id,system_code,customer_number) VALUES(7,'TL','998877')");
+    $loaded = (new App\Services\TranslogicaSyncWeConnectData($pdo))->load();
+    tlRunCheck(!isset($loaded['by_tl_no']['998877']) && !in_array('998877', $loaded['tl_no_by_customer'][7] ?? [], true), 'Alte TL-Systemnummer wird nicht mehr zugeordnet');
+    foreach ($loaded['by_tl_no_tenant'] as $numbers) tlRunCheck(!isset($numbers['998877']), 'Alte TL-Systemnummer keinem Mandanten zugeordnet');
+    $pdo->exec("DELETE FROM customer_system_numbers WHERE customer_number='998877'");
     $last = $service->page((int)$first['id'], 1, 'new', '', 99, 50);
     tlRunCheck($last['page'] === 3 && count($last['rows']) === 20 && $last['total'] === 120, 'Kategorie und Seitenbegrenzung');
     $search = $service->page((int)$first['id'], 1, '', 'neu 007', 1, 25);

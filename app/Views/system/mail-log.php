@@ -3,14 +3,16 @@ declare(strict_types=1);
 use App\Services\MailLogService;
 page_back_action('/system/settings/offers', 'Einstellungen');
 page_start('Mail-Log', 'Alle über WeConnect versendeten Nachrichten und Versandversuche. Zeitangaben in UTC.');
+$pageTenantPath = '/system/settings/mail-log'; include __DIR__.'/../tenancy/page-tenant-tabs.php';
 if ($error !== ''): ?>
 <div class="uk-alert-warning" uk-alert><?= e($error) ?></div>
 <?php else:
     $filters = array_filter(['q'=>$search, 'status'=>$status, 'tenant_id'=>$tenantId], static fn($v): bool => $v !== '' && $v !== 0);
+    if (!empty($pageTenantTabs)) $filters['tenant'] = (int)$pageTenant; // Verwaltung (ZM-2b): keep the page tab while paging
     $url = static fn(int $before): string => '/system/settings/mail-log?'.http_build_query($filters + ($before ? ['before_id'=>$before] : []));
 ?>
 <div class="wc-filter-surface uk-margin-bottom">
-    <form method="get" class="wc-form-grid uk-width-1-1">
+    <form method="get" class="wc-form-grid uk-width-1-1"><?php if (!empty($pageTenantTabs)): ?><input type="hidden" name="tenant" value="<?= (int)$pageTenant ?>"><?php endif; ?>
         <div class="wc-field"><label for="mail-log-q" class="wc-field__label">Betreff, Absender oder Empfänger</label><input id="mail-log-q" name="q" value="<?= e($search) ?>" class="wc-input" maxlength="200"></div>
         <div class="wc-field"><label for="mail-log-status" class="wc-field__label">Versandstatus</label><select id="mail-log-status" name="status" class="wc-select"><option value="">Alle Versandstatus</option><?php foreach (MailLogService::STATUSES as $value=>$label): ?><option value="<?= e($value) ?>"<?= $status === $value ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
         <div class="wc-field"><label for="mail-log-tenant" class="wc-field__label">Mandanten-ID</label><input id="mail-log-tenant" name="tenant_id" type="number" min="1" value="<?= $tenantId ?: '' ?>" class="wc-input"></div>

@@ -1,0 +1,24 @@
+{
+  "status": "superseded (29.11.2026) durch _manual/gm5-kundendokumente-upload.json – NICHT separat hochladen",
+  "topic": "gm5-dokumentlayout",
+  "date": "2026-11-29",
+  "priority": "normal",
+  "description": "GM-5 Kundendokumente Paket 1 (Nutzerentscheidung 29.11.2026): Das Brief-Layout (Ränder, Schriften, Datenblock, Absenderzeile) und der Ort kommen für alle Mandanten – auch Wenzel – aus dem Mandantendesign (eigener Wert vor Grundwert). Live sind alle 39 Wenzel-Layoutwerte gleich (Datenblock nur Zeilenenden), PDF unverändert. Dokumente ohne Mandant unverändert. Briefpapier unverändert (Paket 2).",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidung 29.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerDocumentService.php",
+      "sha256": "f43f6543595c07e589bca60dbdc4d7e963b32d0c86ceb7ddda7904733e1c1ab5"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen",
+    "Danach ein Wenzel-Kundendokument als PDF öffnen (unverändert erwartet)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261129-gm5-dokumentlayout/",
+  "tests": [
+    "tests/customer_document_layout_tenant_test.php",
+    "tests/tenant_gm3a_leaks_mariadb_test.php (angepasst; braucht synthetische Web-DB)"
+  ]
+}

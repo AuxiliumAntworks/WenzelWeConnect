@@ -1,0 +1,90 @@
+{
+  "status": "uploaded (Hash geprüft 30.11.2026, Migration 571 mit beiden Tabellen ausgeführt); Folgepaket: _manual/versandbestaetigung-briefpapier-upload.json",
+  "topic": "ausschreibung-versandbestaetigung",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "Versandbestätigung als PDF für die Abgabe von Ausschreibungen (Schritt 7), alle Mandanten (Nutzerentscheidungen 30.11.2026): automatisch bei bestätigtem WeConnect-Versand, bei manuell erfasster Abgabe und bei Klärung „versendet“; archiviert (unveränderlich), Download im Versandverlauf bzw. bei der dokumentierten Abgabe; Altversände/Fehlerfälle per „Versandbestätigung erzeugen“ (nachträglich markiert). Inhalt: Ausschreibung (Nr., Titel, Frist), Kunde, Ansprechpartner, E-Mail, Bearbeiter (= Versender), Versanddaten inkl. Absenderpostfach, Downloadlink-Gültigkeit, Dokumentliste mit Größe und SHA-256, QR-Code zur Ausschreibung. Briefpapier: Angebotsbriefpapier aus dem Mandanten-Design, sonst Logo/Firmenkopf. Nachtrag 30.11.2026: Absenderpostfach wird bei jedem Versand in tenant_tender_delivery_senders gespeichert (auch für nachträglich erzeugte Bestätigungen); QR-Code ohne Begleittext.",
+  "migration": "_database/migrations/571_tender_submission_confirmations.sql (Inhalt einzeln ausführen, VOR dem Upload der PHP-Dateien; nicht tools/migrate.php migrate). Additiv, zwei neue leere Tabellen (tenant_tender_submission_confirmations, tenant_tender_delivery_senders). Ohne Migration bleibt die Funktion unsichtbar und der Versand unverändert.",
+  "upload_files": [
+    {
+      "path": "_database/migrations/571_tender_submission_confirmations.sql",
+      "sha256": "0bff7a5fc134d649fe4d85936be7784c3fbe39007a5ffd6512f076f150657b26",
+      "new": true
+    },
+    {
+      "path": "app/Tenancy/TenantTenderSubmissionConfirmation.php",
+      "sha256": "2b740f6219a4f3a4889e6815a852dfb0a8200f5db889fe8f49dbaebe37756231",
+      "new": true
+    },
+    {
+      "path": "app/Services/TenderSubmissionConfirmationPdfService.php",
+      "sha256": "9e08d525671197eaf1764678bdce3cbcc943e2f932450d6017745eaf54a7bc90",
+      "new": true
+    },
+    {
+      "path": "app/Views/TenderSubmissionConfirmationPdfRenderer.php",
+      "sha256": "01d859c3cd9b05162375dadb346d02397cc4ee24178c4558c0b916fa5b9afd85",
+      "new": true
+    },
+    {
+      "path": "app/Views/tenders/pdf/submission-confirmation.php",
+      "sha256": "5ebb04d25f175dce359624bba7e0f94adfafc6d3c142acafd498efcdf24a0419",
+      "new": true
+    },
+    {
+      "path": "app/Views/tenders/pdf/submission-confirmation-styles.php",
+      "sha256": "28062fe72e2d9d7447f990f6f873d34971ed9b9f448e75941efc3afaae7aba21",
+      "new": true
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderSubmissionConfirmationController.php",
+      "sha256": "5fcab94eea59710b8221749501be40001a83123b8133a4f60818e85543f690c7",
+      "new": true
+    },
+    {
+      "path": "app/Tenancy/TenantTenderDelivery.php",
+      "sha256": "2e57c9e95ce4133306fd9b4438e1d178938a5afa5373043b73374dedec2143c1"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderDeliveryController.php",
+      "sha256": "0bf79d73abde7c381fad7183f3aa89ab06812544809ff1f32cf0da1717eba323"
+    },
+    {
+      "path": "app/Http/Controller/TenantTenderApprovalController.php",
+      "sha256": "b69241a47ef55c00f0dac03dc5cbe4d299905de48b84397eb2f85b316701b6ac"
+    },
+    {
+      "path": "app/Views/tenancy/tender-delivery.php",
+      "sha256": "d9b712457efa7de002bef3880f7881b40f8776268c83e7e75224ad4397d3f86f"
+    },
+    {
+      "path": "app/Views/tenancy/tender-workflow-submission.php",
+      "sha256": "11a47060252000e2bd15eda5f34a4fe2f3bb243d89c5f74429a19175deb9a173"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "0d9fbff4c65d4e891521a152bae517a26cd2491c62bd5a08ce689584c37bbea5"
+    }
+  ],
+  "order": [
+    "Migration 571 einzeln ausführen",
+    "neue Dateien (Service, PDF, Renderer, Vorlagen, Controller)",
+    "geänderte Dateien (Versand, Controller, Ansichten)",
+    "app/Http/routes.php zuletzt"
+  ],
+  "server_check": "30.11.2026: fünf geänderte Dateien = HEAD; app/Http/routes.php = lokaler Stand ohne die zwei neuen Routen (nur diese kommen dazu).",
+  "backup": "../WeConnect-Sicherungen/20261130-ausschreibung-versandbestaetigung/",
+  "tests": [
+    "tests/tenant_tender_submission_confirmation_mariadb_test.php",
+    "tests/tender_optional_metadata_controller_test.php",
+    "tests/tender_submission_tabs_view_test.php",
+    "tests/tenant_tender_overview_mariadb_test.php",
+    "tests/tender_overview_pdf_test.php"
+  ],
+  "not_run": [
+    "tests/tenant_tender_write_browser_test.js (gemeinsame Web-Instanz 8088)",
+    "tests/router_declarative_permissions_test.php und tests/tenant_route_policy_test.php (im Ausgangsstand rot: routes.php:634 braucht DB beim Laden)"
+  ],
+  "evidence": "_manual/nachweise/ausschreibung-versandbestaetigung-20261130/",
+  "note": "_manual/ausschreibung-versandbestaetigung.md"
+}

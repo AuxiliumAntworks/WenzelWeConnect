@@ -1,0 +1,32 @@
+{
+  "status": "uploaded (Hash geprüft 30.11.2026, beide Dateien). Offen: Sichtkontrolle bei GlobalMind (Werkzeuge-Menü Desktop/Mobil, Impressum, Leadformular-Kundensuche)",
+  "topic": "gm5-zugriff-zm1",
+  "date": "2026-11-30",
+  "priority": "hoch",
+  "supersedes": "_manual/gm5-leadformular-suche-upload.json",
+  "description": "(1) Fehlerkorrektur Leadformular: Kunden-/Personensuche /system/tenant-leads/* gehört zum Bereich Leads und ist tenantReady (vorher für andere Mandanten 403). (2) Grundmandant-Kontext ZM-1 (Nutzerentscheidung 30.11.2026): Impressum, Hilfe (4 Routen), Europäische Feiertage, Wechselkurse, Excel-Vergleich und Trailerauslastung sind Grundfunktionen in jedem Mandanten. Sichtbar bei anderen Mandanten: Menü Werkzeuge + Excel-Vergleicher, Währungs-Wechselkurse, Europäische Feiertage (Trailerauslastung nur Sysadmin), Fußlink Impressum, Hilfe je Hilfemodus (live: nur Sysadmin). Signatur und /system/asset bleiben zurückgestellt (Wenzel-Layout/-Markendateien). Wenzel unverändert.",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidungen 30.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "2c7b308ba2722de52f79471ac779661e2d6fa4260ef169322e0efd6343c6ea61"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "561cb519b0559727f637a152838941910d244f3241bb6198a625f5283e6a87b8"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Beide Dateien hochladen",
+    "Kontrolle bei GlobalMind (normal neu laden): Leadformular-Kundensuche liefert Treffer; Werkzeuge-Menü mit den drei neuen Einträgen Desktop/Mobil; Impressum im Fuß"
+  ],
+  "note": "routes.php war vor der Änderung hashgleich mit dem Server (30.11.2026); der Upload bringt nur die zwei Zeilen tenant-leads. Vor dem Upload erneut vergleichen.",
+  "backup": "../WeConnect-Sicherungen/20261130-gm5-leadformular-suche/ (beide Dateien, Serverstand)",
+  "tests": [
+    "tests/tenant_area_boundary_test.php (Leadsuche; 9 Grundfunktionspfade offen; Signatur, Asset, Frachtumrechner, Benutzer weiter gesperrt); gegen alten Code rot",
+    "tenant_route_policy_test, page_header_kicker_test, settings_tenant_navigation_test = Basis; router_declarative_permissions_test bereits in Basis rot (device-request)",
+    "Menüvergleich GlobalMind vorher/nachher: _manual/nachweise/gm5-zugriffsmodell-20261130/menue-globalmind-*.json",
+    "Nicht ausgeführt: Browser-Sichtprüfung Desktop/Mobil (keine lokale Webkopie), tenant_lead_write_browser_test.js; Zielsystem nicht geprüft"
+  ]
+}

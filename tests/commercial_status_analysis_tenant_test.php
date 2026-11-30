@@ -39,6 +39,40 @@ $assert(array_keys($legacy['customers'])===[1] && $legacy['total']===2,'Legacy o
 // Tender analysis is not affected by the offer scope.
 $assert(Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input))['total']===3,'Tender analysis unchanged');
 
+// GM-5 (28.11.2026): with a working tenant the tender analysis (page and exports) counts only that tenant's tenders.
+$pdo->exec('PRAGMA query_only=OFF');
+$pdo->exec('ALTER TABLE tenders ADD COLUMN tenant_id INTEGER; UPDATE tenders SET tenant_id=1; UPDATE tenders SET tenant_id=3 WHERE id=(SELECT MIN(id) FROM tenders WHERE created_at>=\'2026-09-01\' AND created_at<\'2026-10-01\')');
+$pdo->exec('PRAGMA query_only=ON');
+$context=static function(?int $tenant): void {
+    $class=new ReflectionClass(\App\Tenancy\TenantRequestContext::class);
+    $class->setStaticPropertyValue('memo',$tenant===null?null:['tenant'=>$tenant,'name'=>'T'.$tenant,'legacy_owner'=>$tenant===1,'areas'=>[]]);
+    $class->setStaticPropertyValue('resolved',true);
+};
+$context(1);
+$own=Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input));
+$assert($own['total']===2,'Legacy owner sees only its own tenders: '.$own['total']);
+$context(3);
+$assert(Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input))['total']===1,'Further tenant sees only its own tender');
+$context(null);
+$assert(Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input))['total']===3,'Without working tenant unchanged');
+
+// GM-5 (28.11.2026, 11.2): tender analysis in the tenant path uses the tender list scope (tenant, read right, trash) and,
+// for further tenants, the sales filter of their customer relation (customer 2 → 13 for tenant 3).
+$tenderScope=static fn(int $tenant,bool $legacy,array $sales,string $read='1=1'): array => ['where'=>['t.tenant_id=:tender_report_tenant',$read],'params'=>[':tender_report_tenant'=>$tenant],'tenant'=>$tenant,'legacy_owner'=>$legacy,'sales_ids'=>$sales,'sales_options'=>[]];
+$context(3);
+$scoped=Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input),$tenderScope(3,false,[11,13]));
+$assert($scoped['total']===1,'Tenant scope counts only the tenant tenders: '.$scoped['total']);
+$assert(Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input),$tenderScope(3,false,[11,13],'1=0'))['total']===0,'Read right of the list applies');
+$context(1);
+$assert(Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input),$tenderScope(1,true,[11,12]))['total']===2,'Legacy owner tender scope');
+$context(null);
+foreach (["'/system/tenders/analysis', [\\App\\Http\\Controller\\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics'], tenantReady: true);",
+    "'/system/tenders/analysis/kunden.xlsx', [\\App\\Http\\Controller\\CommercialStatusAnalysisController::class, 'exportTenderCustomers'], ['tenders.view','tenders.analytics'], tenantReady: true);",
+    "'/system/tenders/analysis/kategorien.xlsx', [\\App\\Http\\Controller\\CommercialStatusAnalysisController::class, 'exportTenderCategories'], ['tenders.view','tenders.analytics'], tenantReady: true);"] as $route)
+    $assert(str_contains((string)file_get_contents(__DIR__.'/../app/Http/routes.php'),$route),'Tender analysis route tenant-ready: '.$route);
+$controllerSource=(string)file_get_contents(__DIR__.'/../app/Http/Controller/CommercialStatusAnalysisController.php');
+$assert(str_contains($controllerSource,"TenantScopeReadFilter::forUser((int)\$context['actor'], \$tenant, 'tenders', 'tender_report_')") && str_contains($controllerSource,'TenantTenderTrash::activeSql($pdo)') && str_contains($controllerSource,'TenderCategoryExportService::create($pdo, $_GET, $customers, $tenderScope)'),'Page and exports use the tender list scope');
+
 // Routes and list buttons (D7).
 $routes=(string)file_get_contents(__DIR__.'/../app/Http/routes.php');
 $assert(str_contains($routes,"\$router->get('/system/offers/analysis', [\\App\\Http\\Controller\\CommercialStatusAnalysisController::class, 'offers'], ['offers.view','offers.analytics'], tenantReady: true);"),'Analysis route tenant-ready with unchanged permissions');

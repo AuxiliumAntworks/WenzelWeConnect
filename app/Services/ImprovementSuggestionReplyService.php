@@ -33,6 +33,11 @@ public static function ensureSchema(PDO $pdo): void {
 }
 
 public static function send(PDO $pdo, array $suggestion, string $subject, string $message, array $uploads = [], ?MailTransport $transport = null, ?ImprovementReplyImageService $imageService = null): array {
+    // GM-5 (28.11.2026, Nutzerentscheidung A8): Antwort mit Absender, Archiv-BCC und Rahmen des Mandanten des Einreichers.
+    $replyTenant = (int)($suggestion['tenant_id'] ?? 0);
+    if ($replyTenant > 0 && TenantMailTemplateStore::explicitTenant($pdo) !== $replyTenant) {
+        return TenantMailTemplateStore::within($pdo, $replyTenant, static fn() => self::send($pdo, $suggestion, $subject, $message, $uploads, $transport, $imageService));
+    }
     $suggestionId = (int)($suggestion['id'] ?? 0);
     $recipient = strtolower(trim((string)($suggestion['user_email'] ?? '')));
     $subject = trim((string)(preg_replace('/[\r\n]+/u', ' ', $subject) ?? $subject));

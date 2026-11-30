@@ -662,8 +662,8 @@ $router->get('/dokument/download', [\App\Http\Controller\CustomerDocumentCutover
 }
 $router->get('/system/settings/documents', [DesignSettingsController::class, 'documentsRedirect'], 'settings.design');
 $router->post('/system/settings/documents', [DesignSettingsController::class, 'documentsRedirect'], 'settings.design');
-$router->get('/system/tenant-leads/people-search', [\App\Http\Controller\TenantLeadFormController::class, 'people'], 'customers.edit');
-$router->get('/system/tenant-leads/customer-search', [\App\Http\Controller\TenantLeadFormController::class, 'customers'], 'customers.edit');
+$router->get('/system/tenant-leads/people-search', [\App\Http\Controller\TenantLeadFormController::class, 'people'], 'customers.edit', true);
+$router->get('/system/tenant-leads/customer-search', [\App\Http\Controller\TenantLeadFormController::class, 'customers'], 'customers.edit', true);
 $router->get('/system/leads/calendar', [LeadController::class, 'calendar'], 'customers.view', true);
 $router->get('/system/leads/create', [\App\Http\Controller\TenantLeadFormController::class, 'create'], 'customers.edit', true);
 $router->post('/system/leads/create', [\App\Http\Controller\TenantLeadFormController::class, 'create'], 'customers.edit', true);
@@ -747,11 +747,11 @@ $router->get('/system/offers/statistik/angebote', [\App\Http\Controller\OfferTyp
 $router->get('/system/offers/statistik', [\App\Http\Controller\OfferTypeStatisticsController::class, 'index'], ['offers.view','offers.analytics'], tenantReady: true);
 // Paket C-II-d d2 (decision D7, 25.11.2026): tenant offer mode via TenantOfferReportScope.
 $router->get('/system/offers/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'offers'], ['offers.view','offers.analytics'], tenantReady: true);
-$router->get('/system/tenders/analysis/kunden.xlsx', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'exportTenderCustomers'], ['tenders.view','tenders.analytics']);
-$router->get('/system/tenders/analysis/kategorien.xlsx', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'exportTenderCategories'], ['tenders.view','tenders.analytics']);
+$router->get('/system/tenders/analysis/kunden.xlsx', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'exportTenderCustomers'], ['tenders.view','tenders.analytics'], tenantReady: true);
+$router->get('/system/tenders/analysis/kategorien.xlsx', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'exportTenderCategories'], ['tenders.view','tenders.analytics'], tenantReady: true);
 $router->get('/system/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','offers.templates'], tenantReady: true);
 $router->post('/system/settings/tender-categories', [\App\Http\Controller\TenderCategorySettingsController::class, 'index'], ['tenders.view','tenders.edit','offers.templates'], tenantReady: true);
-$router->get('/system/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics']);
+$router->get('/system/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics'], tenantReady: true);
 $router->get('/system/offers', [\App\Http\Controller\OfferReadController::class, 'index'], Router::LOGIN, tenantReady: true);
 $router->post('/system/offers/assign-default-sales', [\App\Http\Controller\TenantOfferSalesDefaultsController::class, 'apply'], 'offers.edit', tenantReady: true);
 $router->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC);
@@ -942,6 +942,8 @@ $router->get('/system/tenders/archive-download', [\App\Http\Controller\TenantTen
 $router->get('/system/tenders/delivery', [\App\Http\Controller\TenantTenderDeliveryController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/delivery', [\App\Http\Controller\TenantTenderDeliveryController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/delivery/preview', [\App\Http\Controller\TenantTenderDeliveryController::class,'preview'], 'tenders.view', true);
+// Nutzerauftrag 30.11.2026: Versandbestätigung (PDF) je Versand bzw. manuell erfasster Abgabe.
+$router->get('/system/tenders/submission-confirmation', [\App\Http\Controller\TenantTenderSubmissionConfirmationController::class,'download'], 'tenders.view', true);
 $router->get('/system/tenders/public-links', [\App\Http\Controller\TenantTenderPublicLinkController::class,'index'], 'tenders.view', true);
 $router->post('/system/tenders/public-links', [\App\Http\Controller\TenantTenderPublicLinkController::class,'index'], 'tenders.view', true);
 // Shared public customer portal: each resource retains its own authorization.

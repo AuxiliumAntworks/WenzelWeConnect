@@ -27,6 +27,12 @@ final class TenantOfferPdfServiceResolution
     public function resolve(int $offerId): array
     {
         if($this->pdo->inTransaction())throw new \LogicException('Service resolution runs before the snapshot transaction');
+        // 30.11.2026 (PDF-Laufzeit, alle Mandanten): Bausteinkontext des Angebots einmal je Auflösung aufbereiten.
+        return \App\Services\OfferLogisticsContextService::withOfferBlocksCached(fn(): array => $this->resolveBlocks($offerId));
+    }
+
+    private function resolveBlocks(int $offerId): array
+    {
         $query=$this->pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=? ORDER BY id');
         $query->execute([$offerId]);
         $rows=$query->fetchAll(PDO::FETCH_ASSOC);

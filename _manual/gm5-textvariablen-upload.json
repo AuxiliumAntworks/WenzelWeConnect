@@ -1,0 +1,48 @@
+{
+  "status": "uploaded (Hash geprüft 30.11.2026, alle 6 Dateien); Migration 572 ausgeführt (lesend geprüft: Wenzel 3 eigene Werte = bisherige Werte, GlobalMind/WeCombi company.name = Zentralenname und system.name = WeConnect, Grundwert leer). Offen: Sichtkontrolle Einstellungen → Zentrale Variablen und ein Text/PDF bei GlobalMind",
+  "topic": "gm5-textvariablen",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "GM-5 globale Textvariablen je Mandant (Nutzerentscheidung 29./30.11.2026): Definitionen gemeinsam, Werte je Mandant mit Grundwert (Bereich 0). Wenzel behält seine Werte; GlobalMind/WeCombi: company.name = Name der Mandantenzentrale, system.name = WeConnect, Grundwert leer. Pflege auf /system/settings/global-variables: Sysadmin mit Reiterleiste (Arbeitsmandant, Grundwert, alle Mandanten), andere nur Arbeitsmandant (fremder Bereich bzw. kein Arbeitsmandant: 403). Texte, Mails und Mandanten-PDF lesen den Wert des jeweiligen Mandanten. Altspalte variable_value folgt nur dem Wenzel-Wert.",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidung 29.11.2026",
+  "upload_files": [
+    {
+      "path": "_database/migrations/572_global_text_variable_tenant_values.sql",
+      "sha256": "393946121c2ae53fa7643e0c83d11a79adeab865b96f663a1782252aa8da4d11"
+    },
+    {
+      "path": "app/Services/GlobalTextVariableValues.php",
+      "sha256": "58782a43a78cb3e8fd14a65b79f59094849b5e56525f8222f3841eea6e660d1c"
+    },
+    {
+      "path": "app/Services/OfferTextVariableService.php",
+      "sha256": "4b2e69b5122ab7481bdbc679f693fcfbcb96bfb323dbeb2d73d6acfbe195a7e1"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfGlobalVariables.php",
+      "sha256": "5b4a546dac7ee25d010af7b9b4ea9676defc156bd0f45cd9e3c71b19525c48e6"
+    },
+    {
+      "path": "app/Http/Controller/OfferSettingsController.php",
+      "sha256": "41e560c3d5757e5346139ed94c629ae608b6e7ea358b26f859717c3117639722"
+    },
+    {
+      "path": "app/Views/settings/global-variables.php",
+      "sha256": "f29511ea98101be6e505865e6ba0bbc12131e1a600c8fab62198aec102bd6020"
+    }
+  ],
+  "migration": "_database/migrations/572_global_text_variable_tenant_values.sql (einzeln ausführen, VOR dem Upload der PHP-Dateien; additiv, Bestandsdaten unverändert, wiederholbar)",
+  "order": [
+    "Migration 572 hochladen und einzeln ausführen",
+    "GlobalTextVariableValues.php hochladen (neu), danach die übrigen 4 PHP-Dateien",
+    "Einstellungen → Zentrale Variablen normal neu laden: Reiterleiste (Sysadmin), Werte Wenzel unverändert, GlobalMind/WeCombi mit eigenem Firmennamen und WeConnect"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261130-gm5-textvariablen/ (4 Bestandsdateien, Hash = Server = git HEAD; keine Datensicherung nötig, nur neue Tabelle)",
+  "tests": [
+    "tests/global_text_variable_values_mariadb_test.php (Migration, Leser, Grundwert-Rückfall, Mandanten-PDF)",
+    "tests/global_text_variables_controller_mariadb_test.php (Speichern/Laden je Bereich, 403 fremder Bereich, 403 ohne Arbeitsmandant, Altspalte)",
+    "Migrationsrunner Dry-run/Ausführung/Wiederholung 572 (Prüfskript außerhalb des Projekts)",
+    "offer_text_variable_service, offer_text_variable_render_cache und 12 weitere Variablen-/PDF-Tests = Basis; global_variables_tenant_catalog_test in Basis bereits rot"
+  ],
+  "evidence": "_manual/nachweise/gm5-textvariablen-20261130/ (Desktop/Mobil: Sysadmin GlobalMind, Grundwert, einzelner Mandant)"
+}

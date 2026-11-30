@@ -13,6 +13,9 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS audit_logs(id INT AUTO_INCREMENT PRIMARY 
 // Master data: Wenzel value 11 on the customer; Global Mind relation value 13; customer 1 also related to $g with no value.
 $pdo->exec('UPDATE customers SET default_sales_contact_id=CASE id WHEN 1 THEN 11 WHEN 2 THEN 11 ELSE NULL END');
 $pdo->exec("UPDATE customer_tenant_relations SET default_sales_contact_id=13 WHERE tenant_id=$g AND customer_id=2");
+// GM-5 (28.11.2026): Wenzel reads its customer relation, which mirrors the customers column live (TenantLegacyCustomerMirror).
+$pdo->exec("INSERT INTO customer_tenant_relations(tenant_id,customer_id,default_sales_contact_id) VALUES($w,1,11),($w,2,11) ON DUPLICATE KEY UPDATE default_sales_contact_id=VALUES(default_sales_contact_id)");
+$sd((int)$pdo->query("SELECT COUNT(*) FROM customer_tenant_relations WHERE tenant_id=$w AND customer_id IN (1,2)")->fetchColumn() === 2, 'fixture: Wenzel relations exist');
 // Offer 3 (Wenzel) already has an active sales contact; offer 7 (Global Mind) gets an inactive one only.
 $pdo->exec("INSERT INTO offers (id,customer_id,offer_number,title,status,hidden_at,tenant_id) VALUES (7,2,'G-SECOND','Second','draft',NULL,$g),(8,2,'G-THIRD','Third','draft',NULL,$g)");
 $pdo->exec("INSERT INTO offer_contact_assignments(offer_id,contact_id,assignment_role) VALUES(3,12,'sales'),(7,14,'sales')");
@@ -31,7 +34,10 @@ try { $service->apply(1, $g); } catch (DomainException) { $denied = true; }
 $sd($denied && $state() === $before, 'Global Mind without action right must be rejected');
 
 // 2. Legacy owner, user 1 with object scope "own": only offers 1 and 2; offer 3 keeps its contact; Global Mind untouched.
+//    The former customers column is not read any more (set to a different value during the run).
+$pdo->exec('UPDATE customers SET default_sales_contact_id=12 WHERE id IN (1,2)');
 $result = $service->apply(1, $w);
+$pdo->exec('UPDATE customers SET default_sales_contact_id=11 WHERE id IN (1,2)');
 $sd($result === ['missing'=>2, 'assigned'=>2, 'without_default'=>0], 'legacy owner result '.json_encode($result));
 $sd($state() === [[1,11],[2,11],[3,12],[7,14]], 'legacy owner writes only its in-scope offers: '.json_encode($state()));
 $sd($audit($w) === 2 && $audit($g) === 0, 'one atomic workflow audit row per assigned offer');

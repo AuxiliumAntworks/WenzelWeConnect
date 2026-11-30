@@ -65,20 +65,60 @@ final class OfferSettingsController extends AbstractController
     {
         \App\Http\OfferModuleAccess::requireReady();$pdo=Database::pdo();
         if(!\App\Services\OfferTextVariableService::globalVariablesReady()){echo $this->render('settings/migration-required',['title'=>'Globale Variablen noch nicht installiert','subtitle'=>'Die Variablenverwaltung benötigt ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);return;}
+        // GM-5 (30.11.2026, Nutzerentscheidung, Migration 572): Werte je Mandant. Sysadmins pflegen Grundwert und alle Mandanten,
+        // alle anderen die Werte ihres Arbeitsmandanten. Definitionen bleiben gemeinsam (GM-1).
+        $contexts=$this->globalVariableContexts($pdo);
+        // After migration 572 without any permitted value scope (no working tenant): no access to the legacy owner's values.
+        if($contexts===[]&&\App\Services\GlobalTextVariableValues::ready($pdo)){http_response_code(403);echo 'Kein Arbeitsmandant gewählt.';return;}
+        $requested=($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'?($_POST['value_scope'] ?? null):($_GET['scope'] ?? null);
+        $scope=$contexts===[]?null:(is_scalar($requested)&&array_key_exists((int)$requested,$contexts)&&(string)(int)$requested===(string)$requested?(int)$requested:array_key_first($contexts));
+        if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'&&$requested!==null&&$contexts!==[]&&(int)$requested!==$scope){http_response_code(403);echo 'Keine Berechtigung für diesen Bereich.';return;}
+        $scopeQuery=$scope===null?'':'scope='.$scope;
+        $legacyTenant=0;try{$legacyTenant=\App\Tenancy\TenantLegacyOwner::id($pdo);}catch(\Throwable){}
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save_variable');$id=(int)($_POST['id'] ?? 0);
-            if($action==='delete_variable'){if($id>0){$pdo->prepare('UPDATE global_text_variables SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':user'=>current_user_id(),':id'=>$id]);}redirect('/system/settings/global-variables?saved=1');}
+            if($action==='delete_variable'){if($id>0){$pdo->prepare('UPDATE global_text_variables SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':user'=>current_user_id(),':id'=>$id]);}redirect('/system/settings/global-variables?saved=1'.($scopeQuery?'&'.$scopeQuery:''));}
             $key=trim(trim((string)($_POST['variable_key'] ?? '')),'{} ');$key=preg_replace('/[^a-zA-Z0-9_.-]+/','.',$key) ?: '';$label=trim((string)($_POST['label'] ?? '')) ?: $key;
-            if($key===''){redirect('/system/settings/global-variables?error=key');}
-            $params=[':variable_key'=>$key,':label'=>$label,':variable_value'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['variable_value'] ?? ''),':description'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['description'] ?? ''),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100),':updated_by'=>current_user_id()];
-            if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE global_text_variables SET variable_key=:variable_key,label=:label,variable_value=:variable_value,description=:description,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($params);}
-            else{$params[':created_by']=current_user_id();$pdo->prepare('INSERT INTO global_text_variables (variable_key,label,variable_value,description,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:variable_key,:label,:variable_value,:description,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),variable_value=VALUES(variable_value),description=VALUES(description),is_active=VALUES(is_active),sort_order=VALUES(sort_order),updated_by=VALUES(updated_by),updated_at=NOW()')->execute($params);$id=(int)$pdo->lastInsertIdForTable('global_text_variables');}
-            redirect('/system/settings/global-variables'.($id?'?edit='.$id.'&saved=1':'?saved=1'));
+            if($key===''){redirect('/system/settings/global-variables?error=key'.($scopeQuery?'&'.$scopeQuery:''));}
+            $value=\App\Services\OfferTextVariableService::globalPlainValue($_POST['variable_value'] ?? '');
+            $params=[':variable_key'=>$key,':label'=>$label,':description'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['description'] ?? ''),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100),':updated_by'=>current_user_id()];
+            // The legacy column keeps the legacy owner's value (previous readers before migration 572); with scopes it is only
+            // written for the legacy owner scope.
+            $legacyValue=$scope===null||$scope===$legacyTenant;
+            if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE global_text_variables SET variable_key=:variable_key,label=:label,description=:description,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($params);
+                if($legacyValue)$pdo->prepare('UPDATE global_text_variables SET variable_value=:value WHERE id=:id')->execute([':value'=>$value,':id'=>$id]);}
+            else{$params[':created_by']=current_user_id();$params[':variable_value']=$legacyValue?$value:'';$pdo->prepare('INSERT INTO global_text_variables (variable_key,label,variable_value,description,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:variable_key,:label,:variable_value,:description,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW())')->execute($params);
+                $created=(int)(method_exists($pdo,'lastInsertIdForTable')?$pdo->lastInsertIdForTable('global_text_variables'):$pdo->lastInsertId());}
+            $valueId=$id>0?$id:($created??0);
+            if($scope!==null&&$valueId>0)\App\Services\GlobalTextVariableValues::save($pdo,$valueId,$scope,$value,current_user_id());
+            redirect('/system/settings/global-variables'.($id?'?edit='.$id.'&saved=1':'?saved=1').($scopeQuery?'&'.$scopeQuery:''));
         }
         $edit=null;$editId=(int)($_GET['edit'] ?? 0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM global_text_variables WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
+        $scopeValues=$scope===null?null:\App\Services\GlobalTextVariableValues::forScope($pdo,$scope);
+        $baseValues=$scope===null||$scope===0?[]:\App\Services\GlobalTextVariableValues::forScope($pdo,0);
         $form=$edit ?: ['id'=>0,'variable_key'=>'','label'=>'','variable_value'=>'','description'=>'','is_active'=>1,'sort_order'=>100];
-        $form['variable_value']=\App\Services\OfferTextVariableService::globalPlainValue($form['variable_value'] ?? '');$form['description']=\App\Services\OfferTextVariableService::globalPlainValue($form['description'] ?? '');
-        echo $this->render('settings/global-variables',['form'=>$form,'edit'=>$edit,'systemVariables'=>\App\Services\OfferTextVariableService::systemVariableCatalog(),'rows'=>$pdo->query('SELECT * FROM global_text_variables ORDER BY is_active DESC,sort_order,variable_key')->fetchAll()]);
+        $form['variable_value']=$scopeValues===null?\App\Services\OfferTextVariableService::globalPlainValue($form['variable_value'] ?? ''):($scopeValues[(int)$form['id']] ?? '');
+        $form['description']=\App\Services\OfferTextVariableService::globalPlainValue($form['description'] ?? '');
+        echo $this->render('settings/global-variables',['form'=>$form,'edit'=>$edit,'systemVariables'=>\App\Services\OfferTextVariableService::systemVariableCatalog(),'rows'=>$pdo->query('SELECT * FROM global_text_variables ORDER BY is_active DESC,sort_order,variable_key')->fetchAll(),
+            'valueContexts'=>$contexts,'valueScope'=>$scope,'scopeValues'=>$scopeValues,'baseValues'=>$baseValues]);
+    }
+
+    /** @return array<int,string> editable value scopes (0 = Grundwert); empty before migration 572 (previous single value). */
+    private function globalVariableContexts(PDO $pdo): array
+    {
+        if(!\App\Services\GlobalTextVariableValues::ready($pdo))return [];
+        if(\App\Auth\SysadminAccess::allows($pdo,(int)current_user_id())){
+            $contexts=[0=>'Grundwert'];
+            foreach($pdo->query('SELECT id,name FROM app_tenants ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) as $tenant)$contexts[(int)$tenant['id']]=(string)$tenant['name'];
+            $current=(int)(\App\Tenancy\TenantRequestContext::current()['tenant'] ?? 0);
+            // Working tenant first (default tab), then base value and the other tenants.
+            if($current>0&&isset($contexts[$current]))$contexts=[$current=>$contexts[$current]]+$contexts;
+            return $contexts;
+        }
+        $context=\App\Tenancy\TenantRequestContext::current();
+        // Grundmandant-Kontext „Verwaltung“ (ZM-2a): who maintains base values is decided in ZM-2c; until then no scope (403).
+        if($context!==null&&!empty($context['base']))return [];
+        return $context===null?[]:[(int)$context['tenant']=>(string)$context['name']];
     }
 
     public function warehouseLogistics(): void

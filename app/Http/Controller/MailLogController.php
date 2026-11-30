@@ -19,21 +19,42 @@ final class MailLogController extends AbstractController
         return false;
     }
 
+    /**
+     * Nutzerentscheidung 28.11.2026 (GM-5, alle Mandanten): Ohne aktiven Sysadmin sieht ein Superadmin nur Mails seines
+     * Arbeitsmandanten (ohne Arbeitsmandant keine). Der Sysadmin sieht weiterhin alle, auch Einträge ohne Mandant.
+     */
+    private function onlyTenant(): ?int
+    {
+        return $this->scope()['tenant'];
+    }
+
+    /** ZM-2b (30.11.2026): in the Grundmandant-Kontext „Verwaltung“ the tenant comes from the page tab (own memberships). */
+    private function scope(): array
+    {
+        if (\App\Auth\SysadminAccess::allows(Database::pdo(), (int)\current_user_id())) { return ['tenant'=>null, 'tabs'=>[]]; }
+        return \App\Tenancy\TenantBaseContext::pageTenant(Database::pdo(), (int)\current_user_id(), $_GET['tenant'] ?? null);
+    }
+
     public function index(): string
     {
         if (!$this->authorize()) { return 'Das Mail-Log ist ausschließlich für Superadmins verfügbar.'; }
-        try { $data = (new MailLogService())->pageData(Database::pdo(), $_GET) + ['error'=>'']; }
+        $scope = $this->scope();
+        try { $data = (new MailLogService())->pageData(Database::pdo(), $_GET, $scope['tenant']) + ['error'=>'']; }
         catch (Throwable) { $data = ['error'=>'Mail-Log nicht verfügbar. Datenbank und Migration 365 prüfen; Nachrichtenarchiv und Suchindex gegebenenfalls abgleichen.']; }
-        return $this->render('system/mail-log', $data);
+        return $this->render('system/mail-log', $data + ['pageTenantTabs'=>$scope['tabs'], 'pageTenant'=>(int)$scope['tenant']]);
     }
 
     private function entry(): array
     {
         $id = is_string($_GET['id'] ?? null) ? max(0, (int)$_GET['id']) : 0;
-        $statement = Database::pdo()->prepare('SELECT log_key FROM mail_logs WHERE id=?');
+        $statement = Database::pdo()->prepare('SELECT log_key,tenant_id FROM mail_logs WHERE id=?');
         $statement->execute([$id]);
-        $key = $statement->fetchColumn();
-        if (!is_string($key)) { throw new \RuntimeException('Mail-Log nicht gefunden.'); }
+        $row = $statement->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $key = $row['log_key'] ?? null;
+        $scope = $this->scope();
+        // Verwaltung (ZM-2b): any tenant of the own active memberships; otherwise the working tenant as before.
+        $allowed = $scope['tenant'] === null ? null : ($scope['tabs'] !== [] ? array_keys($scope['tabs']) : [$scope['tenant']]);
+        if (!is_string($key) || ($allowed !== null && !in_array((int)($row['tenant_id'] ?? 0), $allowed, true))) { throw new \RuntimeException('Mail-Log nicht gefunden.'); }
         return (new MailLogService())->read($key) + ['id'=>$id];
     }
 

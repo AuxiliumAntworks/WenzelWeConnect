@@ -272,12 +272,9 @@ final class OfferTextVariableService
         $map = [];
         try {
             $pdo = Database::pdo();
-            if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'global_text_variables')) { return $map; }
-            $rows = $pdo->query('SELECT variable_key, variable_value FROM global_text_variables WHERE is_active=1 ORDER BY sort_order, variable_key')->fetchAll();
-            foreach ($rows as $row) {
-                $key = trim((string)($row['variable_key'] ?? ''));
-                if ($key === '') { continue; }
-                $value = self::globalPlainValue($row['variable_value'] ?? '');
+            // GM-5 (30.11.2026, Migration 572): values of the current tenant (explicit mail/template tenant, working tenant,
+            // otherwise the legacy owner as before); own value before base value.
+            foreach (\App\Services\GlobalTextVariableValues::forTenant($pdo, \App\Services\GlobalTextVariableValues::currentTenant($pdo)) as $key => $value) {
                 $map['{'.$key.'}'] = $value;
                 $map['{{'.$key.'}}'] = $value;
             }

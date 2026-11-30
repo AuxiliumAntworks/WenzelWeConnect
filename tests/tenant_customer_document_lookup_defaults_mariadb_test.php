@@ -47,19 +47,22 @@ try {
     $pdo->exec("INSERT INTO tenant_role_permissions VALUES(1,10,'customers',2),(2,20,'customers',2)");
     $pdo->exec("INSERT INTO tenant_operation_primary VALUES(1,1)");
     $pdo->exec("INSERT INTO customers VALUES(1,'Muster GmbH','K1','Wien','1010',31,32)");
-    $pdo->exec("INSERT INTO customer_tenant_relations(tenant_id,customer_id,default_processor_contact_id,default_sales_contact_id) VALUES(1,1,NULL,NULL),(2,1,41,42)");
+    // Live state since the Wenzel switch: the legacy owner's relation mirrors the customers columns (TenantLegacyCustomerMirror).
+    $pdo->exec("INSERT INTO customer_tenant_relations(tenant_id,customer_id,default_processor_contact_id,default_sales_contact_id) VALUES(1,1,31,32),(2,1,41,42)");
     $pdo->exec("INSERT INTO customer_contacts VALUES(7,1,'Erika','Muster','erika@example.test','active')");
 
     $lookup = new App\Tenancy\TenantCustomerDocumentLookup($pdo);
     $defaults = static fn(array $items): array => array_map(static fn(array $i): array => [$i['default_processor_contact_id'], $i['default_sales_contact_id']], $items);
-    // Legacy owner before adoption: relation still empty, result must stay the customers columns (unchanged display).
+    // GM-5 (28.11.2026): the legacy owner reads its customer relation like every tenant (same values as the mirrored columns).
     $wenzel = $lookup->search(['actor'=>5,'tenant'=>1], 'contact', 'Erika');
-    lookupAssert($defaults($wenzel) === [[31,32]], 'Legacy owner keeps customers defaults: '.json_encode($defaults($wenzel)));
+    lookupAssert($defaults($wenzel) === [[31,32]], 'Legacy owner reads its relation defaults: '.json_encode($defaults($wenzel)));
+    $pdo->exec('UPDATE customers SET default_processor_contact_id=91,default_sales_contact_id=92 WHERE id=1');
+    lookupAssert($defaults($lookup->search(['actor'=>5,'tenant'=>1], 'contact', 'Erika')) === [[31,32]], 'Legacy owner no longer reads the customers columns');
     $global = $lookup->search(['actor'=>5,'tenant'=>2], 'contact', 'Erika');
     lookupAssert($defaults($global) === [[41,42]], 'Further tenant must see its own defaults: '.json_encode($defaults($global)));
     $pdo->exec('DELETE FROM customer_tenant_relations WHERE tenant_id=2');
     lookupAssert($defaults($lookup->search(['actor'=>5,'tenant'=>2], 'contact', 'Erika')) === [[0,0]], 'Without own relation no legacy defaults leak to a further tenant');
-    echo "PASS: document contact lookup defaults per tenant (legacy owner customers columns, further tenant relation, no cross-tenant leak).\n";
+    echo "PASS: document contact lookup defaults per tenant (every tenant incl. legacy owner from its relation, no cross-tenant leak).\n";
 } finally {
     $pdo->exec('DROP DATABASE IF EXISTS `'.$database.'`');
 }

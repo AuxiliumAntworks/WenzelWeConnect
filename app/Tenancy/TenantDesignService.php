@@ -22,6 +22,8 @@ final class TenantDesignService
             }
             throw new DomainException('Designprofil nicht eingerichtet.');
         }
+        // Nutzerentscheidung 30.11.2026 (ZM-2c): Grundwerte (scope 0) pflegt ausschließlich der Sysadmin; Leserechte unverändert.
+        if($write&&$scope===0)throw new DomainException('Grundwerte pflegt ausschließlich der Sysadmin.');
         $s=$this->pdo->prepare("SELECT p.can_write FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND p.scope_id=? AND u.status='active'".($lock?' FOR UPDATE':''));
         $s->execute([$actor,$scope]);$grant=$s->fetchColumn();
         if($grant===false || ($write && !(int)$grant))throw new DomainException('Keine Berechtigung für dieses Mandantendesign.');
@@ -31,7 +33,7 @@ final class TenantDesignService
         if ((new TenantAdministrationAuthority($this->pdo))->isSysadmin($actor)) {
             return $this->pdo->query("SELECT scope_id,1 can_write,'Grundwert' name FROM tenant_design_profiles WHERE scope_id=0 UNION ALL SELECT id scope_id,1 can_write,name FROM app_tenants ORDER BY scope_id")->fetchAll(PDO::FETCH_ASSOC);
         }
-        $s=$this->pdo->prepare("SELECT p.scope_id,p.can_write,COALESCE(t.name,'Grundwert') name FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id JOIN tenant_design_profiles d ON d.scope_id=p.scope_id LEFT JOIN app_tenants t ON t.id=d.tenant_id WHERE p.user_id=? AND u.status='active' ORDER BY p.scope_id=0 DESC,p.scope_id");
+        $s=$this->pdo->prepare("SELECT p.scope_id,CASE WHEN p.scope_id=0 THEN 0 ELSE p.can_write END can_write,COALESCE(t.name,'Grundwert') name FROM tenant_design_permissions p JOIN users u ON u.id=p.user_id JOIN tenant_design_profiles d ON d.scope_id=p.scope_id LEFT JOIN app_tenants t ON t.id=d.tenant_id WHERE p.user_id=? AND u.status='active' ORDER BY p.scope_id=0 DESC,p.scope_id");
         $s->execute([$actor]);return $s->fetchAll(PDO::FETCH_ASSOC);
     }
     /** Explicit scopes never fall back to another tenant; default to the first granted tenant. */

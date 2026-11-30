@@ -624,6 +624,18 @@ final class SystemAdministrationController extends AbstractController
             $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
 
             $where = ['1=1']; $params = [];
+            // Nutzerentscheidung 28.11.2026 (GM-5, Migration 568): Ohne aktiven Sysadmin nur Einträge des Arbeitsmandanten;
+            // Altdaten ohne Mandant sieht nur der Sysadmin. Ohne Migration sieht ein Nicht-Sysadmin nichts.
+            $logTenantWhere = '';
+            // ZM-2b (30.11.2026): in the Grundmandant-Kontext „Verwaltung“ the tenant comes from the page tab (own memberships).
+            $pageTenantTabs = []; $pageTenant = 0;
+            if (!\App\Auth\SysadminAccess::allows($pdo, (int)\current_user_id())) {
+                $logScope = \App\Tenancy\TenantBaseContext::pageTenant($pdo, (int)\current_user_id(), $_GET['tenant'] ?? null);
+                $pageTenantTabs = $logScope['tabs']; $pageTenant = $logScope['tenant'];
+                $logTenantWhere = \App\Core\DatabaseSchema::hasColumn($pdo, 'change_logs', 'tenant_id') ? 'cl.tenant_id = :log_tenant' : '1=0';
+                $where[] = $logTenantWhere;
+                if ($logTenantWhere !== '1=0') { $params[':log_tenant'] = $pageTenant; }
+            }
             if ($q !== '') {
                 // Keine Suche in LONGTEXT-Snapshots: Das blockiert bei großen Audit-Tabellen.
                 $searchParts = [];
@@ -669,7 +681,9 @@ final class SystemAdministrationController extends AbstractController
             $entities = [];
             $actions = [];
             try {
-                $recentFacets = $pdo->query('SELECT entity_type,event_type FROM change_logs ORDER BY id DESC LIMIT 1000')->fetchAll();
+                $facetStatement = $pdo->prepare('SELECT entity_type,event_type FROM change_logs cl'.($logTenantWhere !== '' ? ' WHERE '.$logTenantWhere : '').' ORDER BY id DESC LIMIT 1000');
+                $facetStatement->execute($logTenantWhere !== '' && $logTenantWhere !== '1=0' ? [':log_tenant'=>$params[':log_tenant']] : []);
+                $recentFacets = $facetStatement->fetchAll();
                 foreach ($recentFacets as $facet) {
                     $facetEntity = trim((string)($facet['entity_type'] ?? ''));
                     $facetAction = trim((string)($facet['event_type'] ?? ''));

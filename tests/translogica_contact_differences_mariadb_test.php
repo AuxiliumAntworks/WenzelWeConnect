@@ -165,6 +165,20 @@ try {
     $undo1 = $writer->undo($run1, $newRun(), 42);
     tdCheck($undo1['kept'] === 2 && count($diffs()) === 2, 'Nach dem Import entschiedene Abweichungen bleiben und werden gemeldet: '.json_encode($undo1));
 
+    // 7b. GM-5 (28.11.2026): Stammdatenprotokoll und Rücknahme gehören zum Mandanten des Laufs, nicht zum Bestandsmandanten.
+    $pdo->exec('UPDATE tenant_operation_primary SET tenant_id=2 WHERE id=1');
+    $pdo->exec("UPDATE customers SET street='Manuell geändert 7b' WHERE id=7");
+    $auditMax = (int)$pdo->query('SELECT COALESCE(MAX(id),0) FROM customer_master_audit')->fetchColumn();
+    $run7 = $newRun();
+    $writer->import([$compare()], 'rule', $run7, 42, false);
+    $tenants = $pdo->query('SELECT DISTINCT tenant_id FROM customer_master_audit WHERE id>'.$auditMax)->fetchAll(PDO::FETCH_COLUMN);
+    tdCheck($tenants === [1], 'Import protokolliert unter dem Laufmandanten: '.json_encode($tenants));
+    $auditMax = (int)$pdo->query('SELECT COALESCE(MAX(id),0) FROM customer_master_audit')->fetchColumn();
+    $writer->undo($run7, $newRun(), 42);
+    $tenants = $pdo->query('SELECT DISTINCT tenant_id FROM customer_master_audit WHERE id>'.$auditMax)->fetchAll(PDO::FETCH_COLUMN);
+    tdCheck($tenants === [1], 'Rücknahme protokolliert unter dem Laufmandanten: '.json_encode($tenants));
+    $pdo->exec('UPDATE tenant_operation_primary SET tenant_id=1 WHERE id=1');
+
     // 8. Feldsperre abgeschaltet (Adresspool, Entscheidung 10 vom 21.11.2026): auch mit aktiver TL-Nummer nicht verknüpft/gesperrt.
     $lock = App\Services\TranslogicaFieldLock::forCustomer($pdo, 7);
     tdCheck($lock === ['linked' => false, 'tenants' => []] && !App\Services\TranslogicaFieldLock::paymentLocked($lock, 1), 'Feldsperre abgeschaltet: '.json_encode($lock));

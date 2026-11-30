@@ -1,10 +1,11 @@
 <?php
 use App\Admin\Ui;
     page_start('Benutzer-Zuordnungen umhängen', 'Datensätze von einem nicht mehr vorhandenen oder falschen Benutzer auf einen aktiven Benutzer übertragen.');
+    $pageTenantPath = '/system/users/reassign-records'; include __DIR__.'/../tenancy/page-tenant-tabs.php';
     if (isset($query['reassigned'])) { echo '<div class="uk-alert-success" uk-alert>'.(int)$query['reassigned'].' Zuordnungen wurden übertragen.</div>'; }
     if ($error !== '') { echo '<div class="uk-alert-danger" uk-alert>'.e($error).'</div>'; }
     echo '<div class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Benutzer ersetzen</h2><p class="wc-card__subtitle">Quell- und Zielbenutzer auswählen und alle fachlichen Zuordnungen übertragen. Rollen und Berechtigungen des Zielbenutzers bleiben unverändert.</p></div><div class="wc-actions">'.Ui::button('Zur Benutzerliste', '/system/users', 'secondary', 'users').'</div></div>';
-    echo '<form method="post" class="uk-form-stacked">'.csrf_field().'<div class="uk-grid-small" uk-grid>';
+    echo '<form method="post" class="uk-form-stacked">'.csrf_field().(!empty($pageTenantTabs) ? '<input type="hidden" name="tenant" value="'.(int)$pageTenant.'">' : '').'<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-2-5@m"><label class="uk-form-label">Quell-Benutzer</label><select class="uk-select" name="source_user_id"><option value="0">Quellbenutzer wählen</option>';
     foreach (\App\Services\PersonNameService::forList($sourceUsers) as $userRow) {
         $label = trim((string)($userRow['name'] ?: $userRow['username'] ?: ('Benutzer #'.(int)$userRow['id'])));

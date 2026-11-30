@@ -1,0 +1,25 @@
+{
+  "status": "uploaded (Hash geprüft 30.11.2026). Offen: Sichtkontrolle eines Karten-PDFs bei GlobalMind/WeCombi und Wenzel",
+  "topic": "gm5-karten-pdf-raender",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "GM-5 Karten-PDF (Nutzerentscheidung 30.11.2026): Ränder und Schrift kommen für alle Mandanten aus dem Mandantendesign (wie beim Angebots-PDF). Bisher hatten Mandanten außer Wenzel feste Ränder 15/15/20/20 mm und die Schrift aus der älteren Designtabelle; der Inhalt lag dadurch im Briefkopfbereich. Live-Wirkung: GlobalMind/WeCombi Ränder 20/20/35/25 mm, Schrift unverändert Helvetica 10; Wenzel unverändert. Nur Karten-PDF, keine weiteren PDF-Vorlagen.",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidung 30.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantAddressMapPdfContext.php",
+      "sha256": "1e2c582572565146bc70b4992f2060b59967215d7fab2933844a46a46b36c8e8"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Datei hochladen",
+    "Kontrolle: ein Karten-PDF eines Wenzel-Kunden unverändert; bei GlobalMind/WeCombi beginnt der Inhalt unter dem Briefkopf"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261130-gm5-karten-pdf-raender/ (Hash = Server = git HEAD)",
+  "tests": [
+    "tests/tenant_address_map_pdf_mariadb_test.php mit angepasstem tests/support/tenant_address_map_pdf_cases.php (anderer Mandant: Schrift und Ränder aus Designprofil, ältere Designtabelle ignoriert); gegen alten Code rot an dieser Stelle",
+    "address_map_pdf, address_map_captured_pdf, lead_pdf_address_maps, tenant_offer_pdf_map_parity = Basis; address_map_snapshot_test und tenant_offer_workflow_mariadb_test (Kalkulationsfälle) bereits in Basis rot"
+  ],
+  "evidence": "_manual/nachweise/gm5-karten-pdf-raender-20261130/ (synthetisches Briefpapier mit 30-mm-Kopf: alt-1/2 vs. neu-1/2)"
+}

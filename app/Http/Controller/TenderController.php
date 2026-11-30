@@ -99,9 +99,11 @@ final class TenderController extends AbstractController
                 .' ORDER BY '.$orderBy.' LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+        $rows = $stmt->fetchAll() ?: [];
 
         return $this->render('tenders/index', [
-            'rows' => $stmt->fetchAll() ?: [],
+            'rows' => $rows,
+            'submittedAt' => \App\Services\TenderSubmittedDeadline::submittedAt($pdo, $rows),
             'canViewTenderSalesPotential' => \App\Services\TenderSalesPotentialService::canView() && \App\Services\TenderSalesPotentialService::ready($pdo),
             'query' => $query,
             'category' => $category,

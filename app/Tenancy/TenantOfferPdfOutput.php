@@ -48,14 +48,42 @@ final class TenantOfferPdfOutput
 
     public function create(int $actor,int $tenant,int $offer,string $action): array
     {
+        [$stand,$binary]=$this->render($actor,$tenant,$offer,$action);
+        $current=(new TenantOfferPdfPreparation($this->pdo,$this->root))->capture($actor,$tenant,$offer,$action);
+        if(!hash_equals($stand['sha256'],$current['sha256']))throw new PermissionConflict('Angebot oder PDF-Grundlagen während der Erstellung geändert. Bitte erneut öffnen.');
+        return $this->result($stand,$binary);
+    }
+
+    /**
+     * Nutzerentscheidung 30.11.2026 (PDF-Laufzeit, alle Mandanten): Beim Öffnen/Download eines nicht eingefrorenen Angebots
+     * prüft die Kontrolle nach dem Rendern Zugriff und gespeicherten Angebotsinhalt (wie im PDF-Stand), nicht mehr den
+     * vollständigen Stand mit Design, Katalogen und Einstellungen. Freigabe-, Versand-, Status- und Archivwege nutzen
+     * weiterhin create().
+     */
+    public function open(int $actor,int $tenant,int $offer,string $action): array
+    {
+        if(!in_array($action,['pdf.open','pdf.download'],true))throw new \InvalidArgumentException('Ungültige PDF-Aktion.');
+        [$stand,$binary]=$this->render($actor,$tenant,$offer,$action);
+        $current=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offer);
+        $current['offer_contact_assignments']=TenantOfferPdfPreparation::pdfContactAssignments($this->pdo,$current['offer_contact_assignments']??[]);
+        if(!hash_equals(hash('sha256',json_encode($stand['content'],JSON_THROW_ON_ERROR)),hash('sha256',json_encode($current,JSON_THROW_ON_ERROR))))throw new PermissionConflict('Angebot oder PDF-Grundlagen während der Erstellung geändert. Bitte erneut öffnen.');
+        return $this->result($stand,$binary);
+    }
+
+    /** Erfassen, rendern, Zugriff erneut prüfen. @return array{0:array,1:string} */
+    private function render(int $actor,int $tenant,int $offer,string $action): array
+    {
         $stand=(new TenantOfferPdfPreparation($this->pdo,$this->root))->capture($actor,$tenant,$offer,$action);
         $temp=$this->root.'/storage/tmp/tenant-pdf';
         if(!is_dir($temp)&&!mkdir($temp,0700,true)&&!is_dir($temp))throw new \RuntimeException('PDF-Arbeitsverzeichnis nicht verfügbar.');
         $binary=(new TenantOfferPdfRenderer($temp))->render($stand);
         (new TenantOfferAccess($this->pdo))->offer($actor,$tenant,$offer,$action);
+        return [$stand,$binary];
+    }
+
+    private function result(array $stand,string $binary): array
+    {
         $fingerprint=hash('sha256',json_encode($stand['content'],JSON_THROW_ON_ERROR));
-        $current=(new TenantOfferPdfPreparation($this->pdo,$this->root))->capture($actor,$tenant,$offer,$action);
-        if(!hash_equals($stand['sha256'],$current['sha256']))throw new PermissionConflict('Angebot oder PDF-Grundlagen während der Erstellung geändert. Bitte erneut öffnen.');
         return ['binary'=>$binary,'filename'=>\App\Services\OfferPdfAttachmentService::filename($stand['content']['offer']),'download_filename'=>\App\Services\OfferPdfAttachmentService::downloadFilename($stand['content']['offer'],(string)($stand['parties']['customer']['name']??'')),'content_hash'=>$fingerprint,'stand_hash'=>$stand['sha256']];
     }
 }

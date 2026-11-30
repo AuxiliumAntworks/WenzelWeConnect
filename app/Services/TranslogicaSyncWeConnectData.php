@@ -88,18 +88,8 @@ final class TranslogicaSyncWeConnectData
                 $branchByTlAddress[TranslogicaSyncComparison::guid((string)$row['external_address_id'])] = (int)$row['customer_address_id'];
             }
         }
-        foreach ($this->pdo->query("SELECT customer_id, customer_number FROM customer_system_numbers WHERE system_code = 'TL'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $number = TranslogicaSyncComparison::numberKey((string)$row['customer_number']);
-            if ($number === '') continue;
-            $customerId = (int)$row['customer_id'];
-            $byTlNo[$number][] = $customerId;
-            $tlNoByCustomer[$customerId][$number] = $number;
-            // Alte TL-Systemnummer (ohne Mandant) gilt für den Bestandsmandanten.
-            if ($tenantScoped) {
-                $byTlNoTenant[$legacyTenant][$number][] = $customerId;
-                $tlNoByCustomerTenant[$legacyTenant][$customerId][$number] = $number;
-            }
-        }
+        // GM-5 (28.11.2026, Nutzerentscheidung): Alte TL-Systemnummern (customer_system_numbers) werden nicht mehr gelesen.
+        // 61 der 62 sind identisch als Wenzel-TL-Nummer gespeichert; die 62. (209181 an Kunde 255) gehörte zu einem anderen Kunden.
         foreach ($byTlNo as $number => $ids) $byTlNo[$number] = array_values(array_unique($ids));
         foreach ($tlNoByCustomer as $customerId => $numbers) $tlNoByCustomer[$customerId] = array_values($numbers);
         foreach ($byTlNoTenant as $tenantId => $numbers) {

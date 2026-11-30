@@ -1,0 +1,30 @@
+{
+  "status": "ersetzt durch _manual/gm5-zugriff-zm1-upload.json (30.11.2026; nicht separat hochladen)",
+  "topic": "gm5-leadformular-suche",
+  "date": "2026-11-30",
+  "priority": "hoch",
+  "description": "GM-5 Fehler zulasten anderer Mandanten (gefunden bei der Bestandsaufnahme Zugriffsmodell): Das Mandanten-Leadformular (/system/leads/create, /edit) ruft für Kunden- und Personensuche /system/tenant-leads/customer-search und /people-search auf. Diese Routen lagen in keinem Bereich und waren nicht tenantReady; TenantAreaBoundary sperrte sie für GlobalMind/WeCombi (403-Sperrseite statt Treffern). Korrektur: Präfix /system/tenant-leads gehört zum Bereich Leads, beide Routen tenantReady. Die Controller filtern bereits nach Akteur und Arbeitsmandant. Wenzel unverändert (von der Grenze ausgenommen).",
+  "tenant_scope": "Alle Mandanten; Nutzerentscheidung 30.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Http/TenantAreaBoundary.php",
+      "sha256": "242edad6452352876e32ea290c91c6981cc828fb19375cb6c1f5be58f4c6192b"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "561cb519b0559727f637a152838941910d244f3241bb6198a625f5283e6a87b8"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "Beide Dateien hochladen",
+    "Kontrolle: im Leadformular eines anderen Mandanten (Bereich Leads freigegeben) liefert die Kundensuche Treffer"
+  ],
+  "note": "routes.php war vor der Änderung hashgleich mit dem Server (30.11.2026); der Upload bringt gegenüber dem Server nur die zwei Zeilen tenant-leads. Vor dem Upload erneut vergleichen, da routes.php parallel geändert wird.",
+  "backup": "../WeConnect-Sicherungen/20261130-gm5-leadformular-suche/",
+  "tests": [
+    "tests/tenant_area_boundary_test.php (ergänzt: beide Suchen tenantReady im Bereich Leads, offen mit, gesperrt ohne Leads-Freigabe); gegen alten Code rot",
+    "tenant_route_policy_test, page_header_kicker_test, settings_tenant_navigation_test = Basis; router_declarative_permissions_test in Basis bereits rot (device-request)",
+    "Nicht ausgeführt: tenant_lead_write_browser_test.js (Browser); Zielsystem nicht geprüft"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "status": "uploaded and executed (28.11.2026: 5 Dateien Hash gleich; lesend geprüft: 0 Restzeilen, Ansprechpartner GlobalMind 546/WeCombi 30, Protokoll GlobalMind 708/WeCombi 63)",
+  "topic": "gm5-fehler-mandant",
+  "date": "2026-11-28",
+  "priority": "normal",
+  "description": "GM-5 Schritt 1 (Fehler für andere Mandanten): 1) TL-Import und -Rücknahme protokollieren Stammdaten und „angelegt von Mandant“ unter dem Mandanten des Laufs (vorher Bestandsmandant). 2) Adresspflege: änderbare TL-Nummer = Arbeitsmandant (vorher fest Bestandsmandant). 3) Ausschreibungsauswertung und ihre Excel-Exporte zählen nur Ausschreibungen des Arbeitsmandanten (vorher auch fremde, live 1 WeCombi-Ausschreibung bei Wenzel). Migration 567 ordnet 575 Ansprechpartner und 732 Protokollzeilen aus GM-/WeCombi-Läufen exakt über das Importprotokoll dem Laufmandanten zu.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code, Mandant aus Lauf bzw. Arbeitsbereich). Nutzerentscheidungen 28.11.2026: erst Fehler, Altdaten per Migration korrigieren",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerMasterAudit.php",
+      "sha256": "b24ec7b7cdaa2d382b62128582eaf685fb7fe72696ee026950edd97aed20d8e3"
+    },
+    {
+      "path": "app/Services/TranslogicaImportWriter.php",
+      "sha256": "c35c583b58eaa2b5ac60c1439e02df6fe81cb782dca5cc8626505ba668cbabd9"
+    },
+    {
+      "path": "app/Services/CustomerAddressEditService.php",
+      "sha256": "2f20d8472943fef8ffa0ffd36d539be27b2ee37b65703a3a05e126ded50fa8a1"
+    },
+    {
+      "path": "app/Services/CommercialStatusAnalysisService.php",
+      "sha256": "9bb9c3d399b1066bab2191d97d0e72b555dc65bd95029cfd2ae8136062c91730"
+    },
+    {
+      "path": "_database/migrations/567_translogica_import_tenant_provenance.sql",
+      "sha256": "9d1f3b86c71238396389da4f370102162a160918cdf11d97b63fbc16b8ab94bb"
+    }
+  ],
+  "migration": "_database/migrations/567_translogica_import_tenant_provenance.sql (einzeln ausführen, nach dem Upload der PHP-Dateien)",
+  "order": [
+    "4 PHP-Dateien und Migration hochladen",
+    "Migration 567 einzeln ausführen",
+    "Danach prüfe ich lesend die Zuordnung (0 Restzeilen)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-tl-import-mandant/",
+  "tests": [
+    "tests/customer_master_audit_mariadb_test.php",
+    "tests/translogica_contact_differences_mariadb_test.php",
+    "tests/commercial_status_analysis_tenant_test.php",
+    "tests/customer_address_edit_new_structure_test.php",
+    "Migration 567: isolierte MariaDB mit Live-Struktur, MigrationRunner Dry-run/Lauf/Wiederholung"
+  ]
+}

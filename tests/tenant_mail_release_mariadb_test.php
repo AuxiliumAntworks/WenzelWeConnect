@@ -36,7 +36,10 @@ $settings->save(1,2,'mail','0',$settings->proposeMail(1,2,$profile,'',false,'gm-
 $gate=new TenantMailRelease($pdo);$gate->requireEnabled(1);refuses(fn()=>$gate->requireEnabled(2),'nicht freigeschaltet');
 $connection=new TenantM365Connection($pdo);refuses(fn()=>$connection->authorizationUrl(2,'state'),'nicht freigeschaltet');
 foreach([1,2] as $pass)foreach(MigrationRunner::splitStatements(file_get_contents(dirname(__DIR__).'/_database/migrations/382_tenant_mail_releases.sql')) as $sql)$pdo->exec($sql);
-$release=new TenantMailReleaseAdministration($pdo);$review=$release->inspect(2);verify(!$review['microsoft_connected']&&$review['mail_revision']===1,'Review before OAuth');
+$release=new TenantMailReleaseAdministration($pdo);
+// GM-5 (28.11.2026): no hard-coded tenant domain; separation is guaranteed by distinct ids and the unique entry domain index.
+verify(!str_contains((string)file_get_contents(dirname(__DIR__).'/app/Tenancy/TenantMailReleaseAdministration.php'),'global-mind.at'),'Hard-coded tenant domain must be gone');
+$review=$release->inspect(2);verify(!$review['microsoft_connected']&&$review['mail_revision']===1,'Review before OAuth');
 $domain='weconnect.wenzel-logistics.com';
 $beforeTenants=$pdo->query('SELECT * FROM app_tenants ORDER BY id')->fetchAll();$beforeRoles=$pdo->query('SELECT * FROM user_roles ORDER BY user_id')->fetchAll();
 foreach([2,3,4] as $actor)refuses(fn()=>$release->change($actor,2,1,true,$domain),'Sysadmin');

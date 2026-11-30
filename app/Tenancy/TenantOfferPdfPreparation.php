@@ -71,10 +71,9 @@ final class TenantOfferPdfPreparation
                 $query->execute([$cooperationRef['number']!==''?$cooperationRef['number']:$cooperationRef['id']]);
                 $agreement=$query->fetch(PDO::FETCH_ASSOC);
                 if(!$agreement || (int)$agreement['offer_id']!==$offerId)throw new DomainException('Kooperationsvereinbarung nicht verfügbar.');
-                $query=$this->pdo->prepare('SELECT code FROM app_tenants WHERE id=?');$query->execute([$tenant]);
-                $code=$query->fetchColumn();
-                if(!is_string($code))throw new DomainException('Angebotsmandant fehlt.');
-                $companyName=$code==='wenzel'?'Wenzel Logistics GmbH':trim((string)(new TenantCompanyContacts($this->pdo))->load($tenant)['central']['company_name']);
+                // GM-5 (28.11.2026, alle Mandanten): Firmenname der Mandantenzentrale, auch für Wenzel (live gleich dem
+                // bisher fest eingetragenen „Wenzel Logistics GmbH“).
+                $companyName=trim((string)(new TenantCompanyContacts($this->pdo))->load($tenant)['central']['company_name']);
                 if($companyName==='')throw new DomainException('Rechtlicher Firmenname des Angebotsmandanten fehlt.');
             }
             $snapshot=(new TenantOfferContentSnapshot($this->pdo))->capture($tenant,$offerId);

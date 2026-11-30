@@ -1,0 +1,68 @@
+{
+    "main": [
+        "/system"
+    ],
+    "controlling": [],
+    "customers": [
+        "/system/customers",
+        "/system/customer-contacts",
+        "/system/customer-addresses"
+    ],
+    "leads": [
+        "/system/leads",
+        "/system/leads?scope=mine",
+        "/system/leads/calendar",
+        "/system/documents",
+        "/system/leads/mail-inbox",
+        "/system/leads/outlook-inbox"
+    ],
+    "offers": [
+        "/system/offers?scope=all",
+        "/system/offers?scope=mine",
+        "/system/offers/cooperations",
+        "/system/offers?scope=approvals",
+        "/system/offers/create",
+        "/system/offers/price-requests",
+        "/system/offers/price-requests/create",
+        "/system/offers/price-requests/freight-table",
+        "/system/tenders",
+        "/system/tenders/portals",
+        "/system/tenders?status=price_requests",
+        "/system/tenders?status=approval",
+        "/system/tenders/create"
+    ],
+    "tools": [
+        "/system/tools/excel-compare",
+        "/system/tools/exchange-rates",
+        "/system/tools/european-holidays",
+        "/system/tools/address-map"
+    ],
+    "settings": [
+        "/system/settings/customer-types",
+        "/system/settings/offer-structure",
+        "/system/settings/tariff-countries",
+        "/system/settings/country-regions",
+        "/system/settings/global-variables",
+        "/system/settings/offer-statuses",
+        "/system/settings/offer-rejection-reasons",
+        "/system/settings/tender-statuses",
+        "/system/settings/tender-categories",
+        "/system/settings/lead-statuses",
+        "/system/settings/pdf-templates",
+        "/system/settings/blocks",
+        "/system/settings/block-groups",
+        "/system/settings/sectors",
+        "/system/settings/block-templates",
+        "/system/settings/text-templates",
+        "/system/settings/services",
+        "/system/settings/package-sizes",
+        "/system/settings/freight-price-units",
+        "/system/settings/service-parameters",
+        "/system/settings/service-categories",
+        "/system/settings/intermodal-terminals",
+        "/system/settings/special-transport",
+        "/system/settings/fuel-surcharges",
+        "/system/logout"
+    ]
+}
+impressum: ja

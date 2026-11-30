@@ -144,3 +144,13 @@ Umsetzungsstand: Die vorbereiteten Mandantendienste prüfen teilweise noch Eigen
 ## Umsetzungsfortschritt 07.10.2026 – Globale Katalogverwendung im Angebotsweg
 
 Die zuvor bestätigte unmittelbare Nutzung wurde in `TenantOfferResources` für `service`, `block`, `block_template` und `structure_rule` umgesetzt; bestehende Aufrufer verwenden dieselbe Klassifikation. Alte Registrierungen/Freigaben bleiben erhalten, beeinflussen globale Kataloge aber nicht mehr. `TenantOfferResourceOwnership` übernimmt nur die fünf übrigen geschützten Arten. Globale Bausteine geben verknüpfte fremde Tarifmatrizen nicht frei. Native Angebots-/PDF-/Struktur-/Übernahmeprüfungen bestanden. Zwei Dateien im Projekt bereitgestellt; Nutzerupload und produktive Gesamt-/Zielabnahme bleiben getrennt offen. Details: `angebotskataloge-global.md`.
+
+## Ergänzung 30.11.2026 – Zentrale Variablen: Werte je Mandant (GM-5)
+
+Nutzerentscheidung 29./30.11.2026 (Grundmandant-Konzept, GM-5): Die **Definitionen** der eigenen Textvariablen (Schlüssel, Bezeichnung, Beschreibung, aktiv, Sortierung) bleiben gemeinsam für alle Mandanten. Die **Werte** gelten je Mandant, mit einem Grundwert als Rückfall. Ab Migration 572 stehen sie in `global_text_variable_values` (Bereich 0 = Grundwert). Ein leerer eigener Wert fällt auf den Grundwert zurück.
+
+- Sysadmins wählen auf der Seite per Reiterleiste (wie Design-Seite) zwischen Arbeitsmandant, Grundwert und allen Mandanten. Andere Benutzer mit `offers.templates` pflegen nur die Werte ihres Arbeitsmandanten; ein fremder Bereich wird mit 403 abgewiesen, ohne Arbeitsmandant ebenfalls 403.
+- Die Altspalte `global_text_variables.variable_value` wird nur noch mit dem Wert des Wenzel-Bereichs mitgeschrieben (Rückweg für den alten Code).
+- Vor Ausführung von Migration 572 gilt das bisherige Verhalten (ein Wert, nur Wenzel).
+- Offen: Das Kennzeichen „G“ in Übersicht und Menüs ist unverändert; Entscheidung zur Kennzeichnung steht aus.
+- Paket: `_manual/gm5-textvariablen-upload.json`.

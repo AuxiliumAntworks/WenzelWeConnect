@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-30",
+  "status": "locally_tested_provided_not_uploaded",
+  "agent_uploaded": false,
+  "production_acceptance": "pending",
+  "scope": "Angebots-PDF schneller (alle Mandanten, gemeinsamer Mandanten-PDF-Weg): Tarif-/Zonen-/Preiszeilenbezüge und Tariffreigaben je Prüfdurchlauf nur einmal lesen; Bausteinkontext des Angebots je Leistungsauflösung nur einmal aufbereiten. Schritt 2 (Nutzerauftrag 30.11.2026 „Vorschläge umsetzen“): wirkungslose Schreibanweisungen im Lesepfad entfallen (Strukturregeln nur bei Abweichung schreiben, Katalog-Schemapflege einmal je Request); Öffnen/Download prüft nach dem Rendern nur Zugriff und Angebotsinhalt (Nutzerentscheidung). Keine Änderung an Inhalt, Prüfungen, Rechten, Design oder PDF-Ausgabe.",
+  "tenant_scope": "alle Mandanten (Nutzerentscheidung 30.11.2026)",
+  "online_writes": "none",
+  "migration": "none",
+  "order": "Die acht Dateien in einem Zug hochladen (gehören zusammen). Keine Migration, keine Aktivierung.",
+  "env_changes": "none",
+  "instructions": "_manual/angebots-pdf-mandantenweg-laufzeit.md",
+  "backup": "../WeConnect-Sicherungen/20261130-angebots-pdf-laufzeit/ (acht Dateien, Serverstand = lokaler Stand per Hash, SHA256SUMS + LIESMICH)",
+  "upload_files": [
+    {
+      "path": "app/Tenancy/TenantOfferCalculationAccess.php",
+      "sha256": "cdf3c377c17b738c9eb4140353b937c4e1eae3ba7ee95703677a7df50d69805b",
+      "baseline_sha256": "79f558e8c3a8600a2e898084585c2462a380410a78fe285f2f48842f422d9109"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfCatalogs.php",
+      "sha256": "468725a7197129d9f402609a6770f4330e3cfd1ef08754a770ef60f3d5c50856",
+      "baseline_sha256": "290e1f548e8c439dbad3c6e28112a332b858165d8f45431a8c587a7cfb23da2c"
+    },
+    {
+      "path": "app/Services/OfferLogisticsContextService.php",
+      "sha256": "5e0a20192d1b6b9760285addfc3268db0662ef1f1539829aabbdb881900ccc00",
+      "baseline_sha256": "5089d3b42165da86d4bd8e674e5cd6a7ffbe9693e01c48bc369ab20f46e8c7c8"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfServiceResolution.php",
+      "sha256": "8726c70695d5f9a4581bf4cf746ac80b794dc8455e9db69f5a0baac922915b6c",
+      "baseline_sha256": "55c7f3d5de6a91a6e296859a5884f81eba47dc1d6f7fc090bd95c2a74aa49da6"
+    },
+    {
+      "path": "app/Services/OfferServiceCatalogService.php",
+      "sha256": "51d18fecf9dc41329035dcc5fc061b171879af6b798370746defd43914532e29",
+      "baseline_sha256": "7be10a902942dd41f233720e290468871ef9576c911e9d314b4fdc52737a6eb9"
+    },
+    {
+      "path": "app/Services/OfferStructureService.php",
+      "sha256": "a949a51dc703ec3bf7bf42c3129c1be29f6ba8b0353c061e062668661de3fe3c",
+      "baseline_sha256": "f115e6226ace4ba4f4e90660836bd8a1f14a7a84b7f7b1fbb39c9d7bd05b0d1f"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferPdfOutput.php",
+      "sha256": "8f08bac6a00789112bae0481e8300fe3e28ea74b6fb78ceed70131fd612b1273",
+      "baseline_sha256": "9fc3e8240e66d4e6756e3ea05bf45c4b73594c7cc41c4b09e363c4f80f8edd37"
+    },
+    {
+      "path": "app/Http/Controller/TenantOfferPdfController.php",
+      "sha256": "3afda90c89cf627e37803abd596222d8c16e75827ee19e79f727cd34c9e44cc7",
+      "baseline_sha256": "367bb071a54486931b74886372b8d636f10f3616df160d79669ce8db7cf73eea"
+    }
+  ],
+  "not_uploaded": [
+    "tests/tenant_offer_pdf_reference_lookup_test.php",
+    "tests/offer_read_path_noop_writes_mariadb_test.php",
+    "tests/tenant_offer_pdf_open_content_recheck_test.php"
+  ]
+}

@@ -11,7 +11,12 @@ use InvalidArgumentException;
 /** Durable mail attempt of the approved package; ambiguous outcomes are never retried automatically. */
 final class TenantTenderDelivery
 {
+    private string $lastSender='';
+
     public function __construct(private PDO $pdo,private string $root,private ?MailTransport $transport=null) {}
+
+    /** Absenderpostfach des letzten in diesem Objekt vorbereiteten Versands (leer, wenn unbekannt). */
+    public function lastSender(): string {return $this->lastSender;}
 
     public function allowed(int $actor,int $tenant,int $tender,string $scope='tenders.delivery'): bool
     {
@@ -168,9 +173,16 @@ final class TenantTenderDelivery
             $content=\App\Services\TenderSubmissionMessage::render($subject,$body,\App\Services\TenderSubmissionMessage::values($parent,$customer,$contactRow,$user,$documents,$download,$this->pdo),$tenant,$this->pdo);
             $message=new MailMessage($recipient,$content['subject'],$content['body'],'','','',html:$content['html'],attachments:[],format:'text');
             try{$prepared=TenantMailDelivery::prepare($this->pdo,$tenant,$message);}catch(\RuntimeException $error){throw new DomainException('Mailversand dieses Mandanten ist nicht verfügbar. Bitte die mandanteneigenen Maileinstellungen prüfen.',0,$error);}
+            // Versandbestätigung (30.11.2026): tatsächlich verwendetes Absenderpostfach merken.
+            $this->lastSender=$prepared['transport']==='microsoft_graph_system'?(string)($prepared['graph_sender']['mailbox_address']??''):(string)$prepared['message']->fromEmail;
             $s=$this->pdo->prepare("INSERT INTO tenant_tender_deliveries(tenant_id,tender_id,approval_id,actor_id,request_key,payload_hash,package_sha256,status,recipient_contact_id,recipient,subject,submission_id) VALUES(?,?,?,?,?,?,?,'sending',?,?,?,?)");
             $s->execute([$tenant,$tender,$round,$actor,$key,$payload,hash('sha256',$package['bytes']),$contact,$recipient,$content['subject'],$this->resendSubmission($actor,$tenant,$tender)['id']??null]);
             $s=$this->pdo->prepare('SELECT id FROM tenant_tender_deliveries WHERE tenant_id=? AND actor_id=? AND request_key=?');$s->execute([$tenant,$actor,$key]);$delivery=(int)$s->fetchColumn();
+            // Nutzerentscheidung 30.11.2026: Absenderpostfach generell mit dem Versandversuch speichern (ab Migration 571).
+            if($delivery>0&&$this->lastSender!==''&&strlen($this->lastSender)<=254&&\App\Core\DatabaseSchema::cachedTableExists($this->pdo,'tenant_tender_delivery_senders')){
+                try{$this->pdo->prepare('INSERT IGNORE INTO tenant_tender_delivery_senders(delivery_id,tenant_id,sender) VALUES(?,?,?)')->execute([$delivery,$tenant,$this->lastSender]);}
+                catch(\Throwable $error){error_log('Tender delivery sender not stored: '.get_class($error));}
+            }
             $this->pdo->commit();
         }catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}finally{$publicLinks->cleanupDeliveryFiles();}
         try{

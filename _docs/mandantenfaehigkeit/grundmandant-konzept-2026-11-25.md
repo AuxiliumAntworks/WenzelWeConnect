@@ -245,3 +245,148 @@ Technik (G1 „Mandant 0“): Mail und Design nutzen den vorhandenen Satz 0. Fü
 - **GM-3b-2 bereitgestellt 26.11.2026:** Wenzel verwendet im Backend (Farben, Logo, Favicon), im Lead-Bericht und bei der Adresskarten-Typografie sein Mandantendesign. Der Medienabgleich mit dem Live-Stand ergab: SVGs inhaltsgleich (nur XML-Kopf und Attributreihenfolge), Login-Hintergrund und Mail-Logo bytegleich, PDF-Briefpapiere mit gleichem Dateinamen (Bytevergleich nicht möglich, `storage/` für das Prüfwerkzeug gesperrt). Der Designkatalog ist nach Migration 556 in der Wirkung gleich. **Nutzerentscheidungen:** Alt-Text des Logos = Mandantenname („Wenzel Logistics GmbH“). Ein Hinweis auf der Designseite entfällt, weil `/system/settings/design` live bereits die Mandanten-Design-Seite ist. **Offen bis zur Wenzel-Umstellung:** Angebots-PDF (alter Weg), Transportauftrag, Anfrageformular und Designsystem lesen für Wenzel weiterhin `design_settings`/`offer_settings`. Diese Werte sind über die Oberfläche nicht mehr pflegbar; Änderungen an Wenzels Mandantendesign wirken dort erst nach der Umstellung.
 
 - **Schritt 3, 26.11.2026:** Die Angebote setzen die Wenzel-Kunden-Freigabe voraus. Nutzerentscheidung: zuerst die Kunden-Detailseite für alle Mandanten auf vollen Umfang ausbauen (`paket-b2b-kundenansichten-konzept-2026-11-26.md`), danach die Kunden- und die Angebots-Umschaltung. Befund: Der Wenzel-Nummernkreis im Mandantenweg steht bei 608, der Bestandsweg bei 1032; vor der Umschaltung angleichen.
+
+## 10. Paket GM-4 – Altdaten zuordnen (28.11.2026)
+
+- **Bestand lesend 28.11.2026:** Leads, Ausschreibungen, Dokumente, Umsätze und TL-Nummern sind bereits vollständig zugeordnet. Ohne Mandant waren noch: Preisanfragen 8, Newsletter 53, CAS-/Shipping.net-Nummern 1.246, alter Outlook-Lead-Eingang 11, Protokolle 134.
+- **Nutzerentscheidungen 27./28.11.2026:** Alle vier Gruppen und die Protokolle gehen an den Bestandsmandanten. Zunächst nur die Daten; Pflichtbezug und Entfernen des NULL-Rückfalls folgen als eigener Schritt. Der Kundenspiegel bleibt zurückgestellt (B12).
+- **Bereitgestellt:** Migration 566, `_manual/gm4-altdaten.md`, Manifest `_manual/gm4-altdaten-upload.json`. Hochgeladen und ausgeführt 28.11.2026, lesend bestätigt (0 Zeilen ohne Mandant).
+
+## 11. Paket GM-5 – Bestandsaufnahme der übrigen Sonderwege (28.11.2026)
+
+**Grundlage:** 75 Dateien mit `TenantLegacyOwner`, `legacy_owner`, `tenant_operation_primary` oder Vergleich mit `'wenzel'`, aus dem Code eingeordnet. `LeadExternalMailService.php` und `NewsletterService.php` sind nicht geprüft (Datenschutzsperre).
+
+**Lesend geprüft am 28.11.2026:**
+- Schalter `TENANT_WORKSPACE_UI`, `TENANT_OFFER_READS`, `TENANT_REVENUE_READS` und `TENANT_OPERATION_UI` stehen auf 1.
+- Freigaben: Wenzel hat alle 5 Bereiche, GlobalMind und WeCombi haben Kunden, Leads, Angebote und Ausschreibungen.
+- Mailvorlagen- und Mailkonfigurations-Bindung sind aktiv (Bestandsmandant 1). Zahlungs- und Kontakt-Rollout sind eingeschaltet. Alle Mandanten haben `access_enabled=1`.
+- Kein Angebot ohne Mandant. Keine nicht registrierten Vorlagen oder Textvorlagen.
+- Kundenspiegel Wenzel: 3.533 Kunden, alle mit Beziehung. Kundenbetreuer und Innendienst sind in `customers` und `customer_tenant_relations` gleich (0 Abweichungen).
+- 62 alte TL-Systemnummern in `customer_system_numbers` (ohne Mandant).
+
+**Live-Fehler (betrifft andere Mandanten):** `CustomerMasterAudit` schreibt bei Aufrufen ohne Kontext den Bestandsmandanten.
+- Die TL-Importläufe von GlobalMind (4, 5, 13) und WeCombi (16) haben 732 Stammdaten-Protokolleinträge mit `tenant_id=1` erzeugt.
+- 575 neu angelegte Ansprechpartner tragen `created_tenant_id=1` (Läufe 4, 5, 6, 7, 13, 16). `created_tenant_id` wird derzeit nirgends gelesen.
+
+**Verdacht aus dem Code** (Fehler für andere Mandanten, Datenprüfung im jeweiligen Paket):
+- `TranslogicaTenantNumbers` bei der Adresspflege: Weil `null` übergeben wird, dürfen Nicht-Sysadmins nur die Wenzel-Nummer ändern.
+- `TenantContactScope` ohne Mandant: Bei aktivem Kontakt-Rollout zeigen Nummernkreis-Einstellungen, `TenderRepository`, `CustomerListService` und `SignatureContactService` nur Wenzel-Kontakte.
+
+**Einordnung:**
+- **Tot** (keine Wirkung mehr; Abbau ohne sichtbare Änderung):
+  - Übernahmen und Prüfungen in `TenantAreaReleases`.
+  - Mail-Rückfälle ohne aktive Bindung.
+  - `TenantOfferNumberingSettings::legacy` im Browser.
+  - Alte Angebots-, Kunden- und Ausschreibungszweige ohne Lesemodus.
+  - NULL-`COALESCE`-Reste.
+  - Einmal-Werkzeuge (Mail-, Ausschreibungs- und Nummernkreis-Aktivierung).
+  - `TenantOfferPdfSettings` ohne Designprofil.
+- **Aktiv, ohne sichtbare Änderung umstellbar** (Daten gleich): Leser der Kundenspiegel-Altspalten (Statusauswertung, Aktivitätsmail, Dokumentsuche, Kundenbetreuer übernehmen), `OfferWarehouseCatalogService::ensureBlock` beim Seitenaufruf.
+- **Aktiv, für Wenzel sichtbar** (Entscheidung je Punkt nötig):
+  - Zugriff und Navigation: `TenantAreaBoundary`, `TenantNavigationFilter` und `SettingsNavigationCatalog` heben für Wenzel `tenantReady` und die Bereichsgrenzen auf (rund 38 Bereichsrouten ohne `tenantReady`).
+  - `LeadRequestContext` erlaubt `?tenant=` auf fremde Mandanten. `LeadMailTenantContext` erlaubt fremd gebundene Postfächer.
+  - WeMail-Folgeaktionen ohne Modusprüfung. Reiter der Vorlagenpflege. Gemeinsamer Kundennummernkreis nur in Wenzel pflegbar.
+  - Startwert-Karte für Wenzel gesperrt.
+  - Kundenportal und Kundendokumente aus `design_settings`/`offer_settings`. Angebots-PDF-Quelle `wenzel_offer_settings`. Globale Textvariablen nur für Wenzel. Fester KV-Firmenname.
+  - Preisanfragen-Mails über den globalen Mailweg. Link in Verbesserungsvorschlag-Mails auf die Wenzel-Domain.
+  - Karten-PDF-Ränder nur für Wenzel aus dem Design.
+  - Fest eingetragene GlobalMind-Domain in `TenantMailReleaseAdministration`.
+- **Zweiter Anker:** `mail_template_binding.legacy_tenant_id` und `tenant_mail_configuration_binding.legacy_tenant_id` (Mails ohne Kontext).
+- Wird `tenant_operation_primary` entfernt, bevor `TenantRequestContext` umgestellt ist, gibt es überall keinen Kontext mehr.
+
+**Nutzerentscheidungen GM-5 (28.11.2026):** Reihenfolge: 1. Fehler zulasten anderer Mandanten, 2. tote und datengleiche Sonderwege abbauen, 3. für Wenzel sichtbare Punkte einzeln mit Entscheidung. Falsch zugeordnete Altdaten aus TL-Importen werden per Migration korrigiert.
+- **Schritt 1 hochgeladen und ausgeführt 28.11.2026 (lesend bestätigt):** `_manual/gm5-fehler-mandant.md`, Migration 567. Behoben sind Protokollmandant beim TL-Import, TL-Nummer in der Adresspflege und Mandantenfilter der Ausschreibungsauswertung. Der Kontaktverdacht (`TenantContactScope` ohne Mandant) ist geprüft und betrifft andere Mandanten nicht.
+- **Schritt 2a bereitgestellt 28.11.2026:** `_manual/gm5-kundenspiegel-leser.md`. Drei Leser der Kundenspiegel-Altspalten lesen jetzt die Beziehung. Die Statusauswertung ist zu den sichtbaren Punkten verschoben (Auswahlliste würde sich ändern).
+- **Nutzerentscheidung 28.11.2026 – Rückweg:** Die alten Wege bleiben vollständig erhalten. Sie sind der Rückweg der Wenzel-Umschaltung (Freigabe wieder sperren). Schritt 2b (Abbau toter Sonderwege) entfällt vorerst. Der Abbau kommt später als eigenes Paket mit vorher festgelegtem Stichtag. Weiter mit Schritt 3.
+
+### 11.1 Leck-Prüfung der nur für Wenzel offenen Seiten (28.11.2026)
+
+Geprüft wurden 209 GET-Routen ohne `tenantReady` sowie die in Schleifen registrierten Ausschreibungsrouten (Code gelesen, Live-Werte und -Daten lesend geprüft).
+
+**Lecks (live erreichbar):**
+1. Startseite `/system`: Die Angebotskennzahlen, „Letzte Angebote“ und „Meine Kunden“ haben keinen Mandantenfilter (`DashboardOfferScopeService`, `DashboardService`). Live sieht Benutzer 21 ohne GlobalMind-Mitgliedschaft 1 GlobalMind-Angebot.
+2. Mail-Protokoll `/system/settings/mail-log` (Liste, Anzeige, Anhang): Superadmins sehen Mails aller Mandanten samt Inhalt und Anhängen (`MailLogService.php:220`, `MailLogController.php:17,33`).
+3. Änderungsprotokoll `/system/settings/logging`: `change_logs` hat keine `tenant_id`. Rollen mit `logging.view` (admin, superadmin) sehen Änderungsmetadaten aller Mandanten.
+4. Datensätze umhängen `/system/users/reassign-records`: Mit `users.manage` (live 8 aktive Superadmins und 1 Sysadmin) werden Datensätze aller Mandanten gezählt und umgehängt (`UserReassignmentService.php:77,87`).
+
+**Unklar:** Superadmin-Übernahme `/system/system/impersonate`: Ziel kann jeder aktive Nicht-Sysadmin sein, ohne Mandantenprüfung.
+
+**Kein Leck (Ist-Prüfung):**
+- Mail-Einstellungen und Erinnerungslauf: Mailbindung aktiv.
+- Kontakte: Rollout aktiv.
+- Shipping.net: alle Einträge bei Mandant 1.
+- Kundendokumente, Transportpreise, Schreibtisch, Mail-Zuordnung: Lese- und Lead-Modus aktiv.
+- Umsatzplanung bei Ausschreibungen: im Lesemodus gesperrt.
+- Ausschreibungs-Altfunktionen: durch `TenantTenderRouteBoundary` gesperrt.
+
+**Funktionsbefund:** Seit dem 27.11.2026 06:29 sind für Wenzel alle Ausschreibungs-Routen ohne `tenantReady` gesperrt (403):
+- Auswertung und Exporte
+- Umsatzplanung
+- Freigabeanforderung und Ergebnisdokument-Mail des alten Wegs
+- Anfrage-, Nachrichten- und Ergebnisfunktionen des alten Wegs
+
+Ob es im Mandantenweg Ersatz gibt, ist noch nicht geprüft.
+
+**Nutzerentscheidungen 28.11.2026 zu 11.1:**
+- (a) Die Startseite zeigt nur Angebote des Arbeitsmandanten (alle Mandanten).
+- (b) Superadmins ohne Sysadmin-Recht werden auf den Arbeitsmandanten begrenzt: Mail-Protokoll gefiltert, „Datensätze umhängen“ nur für Datensätze des Mandanten, „Benutzer übernehmen“ nur für Mitglieder des Mandanten. Das Änderungsprotokoll bekommt per Migration einen Mandantenbezug; Altdaten ohne Mandant sieht nur der Sysadmin. Der Sysadmin sieht weiterhin alles.
+- (c) Ausschreibungsfunktionen: erst Bestandsaufnahme, welche Funktionen Wenzel seit dem 27.11. fehlen und welche im Mandantenweg einen Ersatz haben.
+- **11.1 umgesetzt 28.11.2026 (bereitgestellt):** (a) Startseite: `_manual/gm5-startseite-mandant-upload.json`. (b) Superadmin-Begrenzung mit Migration 568: `_manual/gm5-superadmin-mandant.md`. (c) Bestandsaufnahme der Ausschreibungsfunktionen ist offen.
+
+### 11.2 Ausschreibungsfunktionen seit der Angebotsfreischaltung (Bestandsaufnahme 28.11.2026)
+
+Seit dem 27.11.2026 06:29 ist der Angebots-Lesemodus im Wenzel-Arbeitsbereich aktiv. `TenantTenderRouteBoundary` sperrt deshalb alle Routen unter `/system/tenders` ohne `tenantReady`.
+
+**Mit Ersatz im Mandantenweg** (aus dem Code belegt):
+
+| Altfunktion | Ersatz im Mandantenweg |
+|---|---|
+| Freigabeanforderung (`approval`, `send-approval`) | `approval-workflow` |
+| Ergebnisdokument-Mail (`final-documents-mail`, `send-final-documents`) | `delivery` („Ergebnisdokumente einreichen“) |
+| Anfragen und Nachrichten (`request-*`) | `requests`, `request-history`, `inbox` (Nachrichten mit Anhängen) |
+| Umsatzplanung (`sales-potential`) | Felder im Mandanten-Detail und in der Liste |
+
+Status-Einstellungen und Kategorien sind `tenantReady`.
+
+**Nicht geprüft:** `document-portal-upload` (Status „eingereicht“ nach Portal-Upload). Im Mandantenweg gibt es `status` und `participation`; eine gleichwertige Funktion ist nicht belegt.
+
+**Ohne Ersatz:** Die Ausschreibungsauswertung (nach Kategorie, nach Kunde und Kategorie) und ihre beiden Excel-Exporte. Auf „Angebote nach Typ“ zeigt Wenzel den Button „Ausschreibungen nach Kategorie“ aktiv an: `TenantAreaBoundary::opens()` ist für den Bestandsmandanten immer wahr und berücksichtigt `TenantTenderRouteBoundary` nicht. Der Klick führt zu 403. GlobalMind und WeCombi sehen den Button gesperrt.
+- **Nutzerentscheidung 28.11.2026 (11.2):** Die Ausschreibungsauswertung und ihre Exporte werden für alle Mandanten mandantenfähig freigegeben.
+- **11.2 umgesetzt 28.11.2026 (bereitgestellt):** `_manual/gm5-ausschreibungsauswertung-upload.json`. Offen: Portal-Upload (`document-portal-upload`); ein Ersatz im Mandantenweg ist nicht belegt.
+- **11.2 geklärt 28.11.2026:** Der Portal-Upload hat einen Ersatz. Im Mandanten-Freigabe-Workflow wird die Abgabe mit dem Abgabeweg „Ausschreibungsportal“ erfasst (`TenantTenderApprovalController`, `TenantTenderSubmission::record`, Kanal `portal`). Damit haben alle alten Ausschreibungsfunktionen einen Ersatz im Mandantenweg; die Auswertung ist seit diesem Paket freigegeben. Alle vier GM-5-Pakete vom 28.11. sind hochgeladen; Migration 568 ist noch nicht ausgeführt.
+- **28.11.2026:** Migration 568 ausgeführt (Spalte und Index lesend bestätigt).
+- **Schritt 3, kleine Korrekturen bereitgestellt 28.11.2026:** GlobalMind-Domain-Literal entfernt, KV-Firmenname aus der Mandantenzentrale, alte TL-Systemnummern im Abgleich nicht mehr genutzt (Nutzerentscheidung „Alttabelle nicht mehr nutzen“). Offen in Schritt 3: Mailwege, Design- und PDF-Quellen, Zugriffsmodell der globalen Verwaltung, Kundenbetreuer-Liste der Statusauswertung, Lead-Kontext, Kundennummernkreis, Startwerte.
+- **Schritt 3, Mailwege – Preisanfragen bereitgestellt 28.11.2026:** Alle Mandanten senden über den Mandantenversand, Antwort-an ist der Benutzer (Nutzerentscheidung). Offen in den Mailwegen: Link in Verbesserungsvorschlag-Mails (hängt am Zugriffsmodell, Verwaltung nur beim Bestandsmandanten) und `legacy_tenant_id` der Mail-Bindungen (Mails ohne Kontext).
+
+### 11.3 Mailwerte ohne Mandant (Prüfung 28.11.2026)
+
+Ohne `TenantMailTemplateStore::within()` oder einen Mandantenparameter lösen Mailkonfiguration und -vorlagen auf den Bestandsmandanten auf. Das gilt auch im Browser bei GlobalMind und WeCombi, weil der Arbeitsmandant nicht herangezogen wird.
+
+- **Behoben im Paket `gm5-mailwerte-mandant`:**
+  - A1 Kundenbetreuer-Änderungsanfrage
+  - A2 Benachrichtigung „Neues Angebot“
+  - A3/A4 Preisanfragen-Rahmen und Antwort-an-Einstellung
+  - A5 Kundenportal über alte Tokens (live 6 GlobalMind- und WeCombi-Angebote mit altem Token)
+- **Kein Fehler laut Ist-Prüfung:**
+  - A6 Ausschreibungs-Erinnerungen und A7 Lead-Mitteilungen: `TENANT_TENDER_WORKFLOWS` und `TENANT_LEAD_WORKFLOWS` stehen auf 1, die Mandantenwege setzen den Mandanten.
+  - A10 Firmenname-Ersatzwert: Alle GlobalMind- und WeCombi-Angebote haben ein anbietendes Unternehmen.
+- **Entscheidung offen:** A8 Verbesserungsvorschläge (Bestätigung und Antwort an Einreicher anderer Mandanten mit Wenzel-Absender und -Rahmen) und A9 Cron „Kontaktdaten vervollständigen“ (systemweit mit Wenzel-Werten).
+- **Rest (nicht behoben):** Bei Preisanfragen bauen die aufrufenden Dienste den Mailtext mit `MailStyleService::base` außerhalb von `within()` auf. Die Schriftgröße im Text kommt daher noch von Wenzel; Rahmen, Absender und Antwort-an stimmen.
+- **Nutzerentscheidungen 28.11.2026 (11.3):** A8: Bestätigung und Antwort an den Einreicher eines Verbesserungsvorschlags mit den Mailwerten des Mandanten, in dem er angelegt wurde. Die Mail an die Sysadmins bleibt beim System. A9: erst prüfen (Empfänger, Datenbezug, Volumen), dann entscheiden.
+- **A8 umgesetzt 28.11.2026:** im Paket `gm5-mailwerte-mandant` mit Migration 569. Die Signaturzeile „Wenzel WeConnect Systemadministration“ im Antworttext bleibt; die Verwaltung liegt beim Bestandsmandanten.
+- **Nutzerentscheidung 28.11.2026 (A9):** Ersteller-Mails des Laufs „Kontaktdaten vervollständigen“ gehen mit den Mailwerten des Mandanten des Empfängers. Bei mehreren aktiven Mitgliedschaften gilt der Bestandsmandant, sonst die erste (kleinste ID). Der Superadmin-Bericht bleibt beim System.
+- **A9 umgesetzt 28.11.2026:** im Paket `gm5-mailwerte-mandant`.
+- **29.11.2026:** Kleine Korrekturen und Mailwerte-Paket hochgeladen, Migration 569 ausgeführt. Das Änderungsprotokoll schreibt den Mandanten (lesend bestätigt).
+- **Nutzerentscheidung 29.11.2026 (Design-Quellen):** Der öffentliche Kundenportal-Rahmen (`/portal`, öffentliche Ausschreibungs-Downloadseite) zeigt für alle Mandanten ihr Mandantendesign nach Regel V5, wie die öffentliche Angebotsseite. Die öffentliche Angebotsseite wendet V5 auch auf Wenzel an (live keine Änderung, weil Wenzel alle Werte selbst gepflegt hat).
+- **Portal-Design bereitgestellt 29.11.2026:** `_manual/gm5-portal-design-upload.json`. Offen bei den Design-Quellen: Kundendokumente (Layout aus `offer_settings` und Briefpapier-Rückfall), globale Textvariablen nur für Wenzel, Karten-PDF-Ränder.
+- **Nutzerentscheidung 29.11.2026 (Kundendokumente):** Paket 1: Das Layout kommt für alle Mandanten aus dem Mandantendesign (live gleich). Paket 2: Ein Dokument ohne Firmenangabe nimmt das Standardunternehmen seines Mandanten statt des globalen Standards. Das Wenzel-Briefpapier kommt per Migration an das Wenzel-Unternehmen; danach entfällt der Rückfall auf die alten Einstellungen.
+- **Kundendokumente Paket 1 bereitgestellt 29.11.2026** (`_manual/gm5-dokumentlayout-upload.json`). **Befund:** Der Grundwert `customer_document_place` ist „Werndorf“ (Wenzel-Ort). GlobalMind und WeCombi erben ihn, und auch der Code-Standard ist „Werndorf“. Über eine Änderung der Grundwerte entscheidet der Nutzer.
+- **Kundendokumente Paket 1+2 bereitgestellt 29.11.2026:** `_manual/gm5-kundendokumente-upload.json` mit Migration 570. Ersetzt `gm5-dokumentlayout`. Offen bei den Design-Quellen: globale Textvariablen nur für Wenzel, Karten-PDF-Ränder.
+- **Nutzerentscheidung 29.11.2026 (globale Textvariablen):** Werte je Mandant mit Grundwert. Wenzel behält seine heutigen Werte als eigene Werte. Der Grundwert ist leer. GlobalMind und WeCombi erhalten eigene Werte: `{company.name}` = Name der Mandantenzentrale, `{company.website}` leer, `{system.name}` = „WeConnect“. Gepflegt wird auf der Textvariablen-Seite mit Mandantenauswahl.
+- **Nutzerentscheidung 30.11.2026:** Bereichswahl auf der Textvariablen-Seite als Reiterleiste wie auf der Design-Seite (`w-tabs-nav wc-tenant-switcher`).
+- **Globale Textvariablen bereitgestellt 30.11.2026:** `_manual/gm5-textvariablen-upload.json` mit Migration 572 (`global_text_variable_values`, Bereich 0 = Grundwert). Leser `GlobalTextVariableValues::forTenant` (eigener Wert vor Grundwert) für Texte, Mails und Mandanten-PDF. Ohne Arbeitsmandant nach Migration 572: 403. Offen: Kennzeichen „G“ der Seite in Übersicht/Menüs (Definitionen global, Werte je Mandant) – Nutzerentscheidung ausstehend. Nächster Punkt bei den Design-Quellen: Karten-PDF-Ränder.
+- **Nutzerentscheidung 30.11.2026 (Karten-PDF):** Ränder und Schrift des Karten-PDFs kommen für alle Mandanten aus dem Mandantendesign (wie beim Angebots-PDF). GlobalMind/WeCombi: Ränder live 15/15/20/20 → 20/20/35/25 mm, Schrift bleibt Helvetica 10; Wenzel unverändert. Nur das Karten-PDF; keine weiteren PDF-Vorlagen.
+- **Karten-PDF bereitgestellt 30.11.2026:** `_manual/gm5-karten-pdf-raender-upload.json` (1 Datei, keine Migration). Damit sind alle Punkte der Gruppe Design-/PDF-Quellen umgesetzt bzw. bereitgestellt. Offen in Schritt 3: Zugriffsmodell globale Verwaltung, Statusauswertung Kundenbetreuer-Liste, Lead-Kontext, Kundennummernkreis, Startwerte.
+- **Migration 570 ausgeführt 30.11.2026** (lesend geprüft): Unternehmen 1 trägt Brief- und Folgeseiten-Briefpapier gleich den bisherigen Einstellungen; übrige Unternehmen unverändert. Offen: Sichtkontrolle eines Wenzel-Briefs.
+- **Zugriffsmodell globale Verwaltung (Nutzerentscheidung 30.11.2026):** eigener Kontext „Grundmandant“. Konzept und Entscheidungen (Zutritt, Umfang, Übergang, Domain): `_docs/mandantenfaehigkeit/grundmandant-kontext-verwaltung-2026-11-30.md`. Befund dabei: Leadformular-Suche für andere Mandanten gesperrt, Korrektur bereitgestellt (`_manual/gm5-leadformular-suche-upload.json`).
+- **Stand 30.11.2026:** gm5-textvariablen (Migration 572 ausgeführt, Startwerte lesend bestätigt), gm5-karten-pdf-raender und gm5-zugriff-zm1 hochgeladen (Hash geprüft). Sichtkontrollen im Zielsystem offen.

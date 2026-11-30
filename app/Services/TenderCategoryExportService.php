@@ -6,12 +6,13 @@ use PDO;
 
 final class TenderCategoryExportService
 {
-    public static function create(PDO $pdo, array $input, bool $customers): string
+    /** @param array|null $tenantScope Mandantenumfang der Auswertung (GM-5, 28.11.2026); null = bisheriger Weg. */
+    public static function create(PDO $pdo, array $input, bool $customers, ?array $tenantScope = null): string
     {
         $selection = CommercialStatusAnalysisService::selection('tenders', $input);
-        $report = CommercialStatusAnalysisService::report($pdo, 'tenders', $selection);
+        $report = CommercialStatusAnalysisService::report($pdo, 'tenders', $selection, $tenantScope);
         $scope = 'Alle Kunden';
-        foreach (CustomerListService::salesOptions($pdo) as $person) {
+        foreach ($tenantScope['sales_options'] ?? CustomerListService::salesOptions($pdo) as $person) {
             if ((string)$person['id'] === $selection['sales_contact_id']) { $scope = 'Kunden von '.PersonNameService::admin($person); }
         }
         $notes = [

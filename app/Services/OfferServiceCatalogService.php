@@ -146,12 +146,18 @@ final class OfferServiceCatalogService
         } catch (Throwable) { return false; }
     }
 
+    /** Verbindung, für die schemaEnsure() bereits vollständig gelaufen ist (30.11.2026, PDF-Laufzeit). */
+    private static ?\WeakReference $schemaEnsuredFor = null;
+
     public static function schemaEnsure(): void {
         try {
             $pdo = Database::pdo();
             // Fehlerkorrektur 12.11.2026: DDL beendet in MariaDB eine laufende Transaktion implizit (COMMIT).
             // Katalogleser innerhalb von Schreibtransaktionen (z. B. Katalogkopie beim Bausteineinfügen) führen keine DDL aus.
             if ($pdo->inTransaction()) { return; }
+            // 30.11.2026 (PDF-Laufzeit, alle Mandanten): Die Schemapflege läuft je Verbindung (Request) einmal statt bei jedem
+            // Katalogaufruf (Angebots-PDF: bisher 14-mal ALTER TABLE). Wirkung und Fehlerbehandlung unverändert.
+            if (self::$schemaEnsuredFor?->get() === $pdo) { return; }
             if (!\App\Core\DatabaseSchema::cachedTableExists($pdo, 'offer_service_options')) { return; }
             self::categoriesSchemaEnsure();
             // Alle angebotenen Aufpreisarten auch im bestehenden ENUM erhalten.
@@ -179,6 +185,7 @@ final class OfferServiceCatalogService
                 $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN service_type VARCHAR(32) NOT NULL DEFAULT 'additional_service' AFTER transit_time");
                 $pdo->exec("UPDATE offer_service_options SET service_type='transit_time' WHERE transit_time IS NOT NULL AND TRIM(transit_time)<>'' AND (price_value IS NULL OR price_value=0)");
             }
+            self::$schemaEnsuredFor = \WeakReference::create($pdo);
         } catch (Throwable $e) {
             error_log('offer services schema ensure failed: '.$e->getMessage());
         }

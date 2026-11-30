@@ -1,0 +1,69 @@
+{
+  "status": "uploaded and executed (29.11.2026: 10 PHP-Dateien und Migrationsdatei Hash gleich; Migration 569 ausgeführt, Spalte lesend bestätigt); keine Testmails ausgelöst",
+  "topic": "gm5-mailwerte-mandant",
+  "date": "2026-11-28",
+  "priority": "hoch",
+  "description": "GM-5 Mailwege: Mails, die bisher außerhalb eines Mandantenkontexts Wenzel-Mailwerte nutzten (Absender, Antwort-an-Einstellung, Archiv-BCC, Transport, Mailrahmen mit Logo/Farbe/Fußzeile), lesen jetzt die Werte des Mandanten des Datensatzes: Kundenbetreuer-Änderungsanfrage (A1), Benachrichtigung „Neues Angebot“ an den Kundenbetreuer u. a. aus „Preise erhöhen“ (A2), Preisanfragen-Mails samt Rahmen und Antwort-an-Einstellung (A3/A4), Kundenportal-Aktion über alte Portal-Tokens (A5, live 6 GM/WeCombi-Angebote). Enthält das ersetzte Paket gm5-preisanfragen-mail (Preisanfragen für alle Mandanten über den Mandantenversand, Antwort an den Benutzer). Zusätzlich (Nutzerentscheidung A8): Verbesserungsvorschläge speichern den Arbeitsmandanten (Migration 569); Eingangsbestätigung und Antwort an den Einreicher gehen mit dessen Mandanten-Mailwerten, ältere Vorschläge wie bisher. Zusätzlich (Nutzerentscheidung A9): Ersteller-Mails des Laufs „Kontaktdaten vervollständigen“ mit den Mailwerten des Mandanten des Empfängers (Bestandsmandant bei Mitgliedschaft, sonst kleinste ID); der Superadmin-Bericht bleibt beim System.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code, Mandant aus Datensatz); Nutzerentscheidungen 28.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Services/SalesAssignmentRequestService.php",
+      "sha256": "55674ea91bd88315efe1d4abd0b1b995fd37a385948e3c7be4525f98885fea87"
+    },
+    {
+      "path": "app/Services/CustomerActivityNotificationService.php",
+      "sha256": "f5164f65e4a887695d2d42b01123e1d0c6ca74be95db964a454f46d977d7fceb"
+    },
+    {
+      "path": "app/Tenancy/TenantPriceRequestMail.php",
+      "sha256": "de7e1f060d6058aabff384845b9f9ec29699eed415e68474d803a780e60bb4b1"
+    },
+    {
+      "path": "app/Services/SpotPriceRequestService.php",
+      "sha256": "43a1877b413725f5853a51be6cb14bb881b03466e02cc64789408a76359bbc76"
+    },
+    {
+      "path": "app/Services/PriceRequestConversationNotificationService.php",
+      "sha256": "da368e428a2cb4795d17b88a7a3a918af0cce067cf57cd34cb44dc7a132e03c7"
+    },
+    {
+      "path": "app/Services/OfferPortalNotificationService.php",
+      "sha256": "23c5929d6572a36e1020e767798a6482d6c9dc5dd28bcf70fb3bf844f14fb273"
+    },
+    {
+      "path": "app/Services/ImprovementSuggestionCreateService.php",
+      "sha256": "e1e1248de356da7b21d495da5054795b9a24c8c41c9f9ddb503323f09283bd0f"
+    },
+    {
+      "path": "app/Services/ImprovementSuggestionNotificationService.php",
+      "sha256": "f97546aabbf32fb345544fb66586d3ec7beaede8f21ddcabd6b918ec693d536e"
+    },
+    {
+      "path": "app/Services/ImprovementSuggestionReplyService.php",
+      "sha256": "5aa8da29f5b0c8826b3b96c956028177206692e81f9f0fb33a3bc35185ddd3bf"
+    },
+    {
+      "path": "app/Services/ContactDataCompletionService.php",
+      "sha256": "c5369bf082b4b0b403a54a49d71be1000d0a83b40787611e7d0c04971a93e8cf"
+    },
+    {
+      "path": "_database/migrations/569_improvement_suggestions_tenant.sql",
+      "sha256": "e9f9b62d795040c9f88a231db2915374e3827115cc6a2c81c660ffd9d2e75f60"
+    }
+  ],
+  "migration": "_database/migrations/569_improvement_suggestions_tenant.sql (einzeln ausführen; Code funktioniert auch vorher, speichert den Mandanten dann noch nicht)",
+  "order": [
+    "Migration 569 hochladen und einzeln ausführen",
+    "10 PHP-Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-mailwerte-mandant/",
+  "supersedes": "_manual/gm5-preisanfragen-mail-upload.json",
+  "tests": [
+    "tests/tenant_price_request_mail_scope_test.php",
+    "tests/customer_activity_notification_tenant_test.php",
+    "tests/offer_portal_shared_mailbox_notification_test.php",
+    "tests/sales_assignment_request_service_test.php",
+    "tests/improvement_suggestion_tenant_mail_test.php",
+    "tests/contact_data_completion_tenant_mail_test.php"
+  ]
+}

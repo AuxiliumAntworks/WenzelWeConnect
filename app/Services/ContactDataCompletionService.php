@@ -377,6 +377,7 @@ final class ContactDataCompletionService
 
         $sent = 0;
         $failed = 0;
+        $mailTenants = self::recipientTenants($pdo, array_keys($byUser));
         foreach ($byUser as $userId => $userRows) {
             $user = self::userById($pdo, $userId);
             $to = trim((string)($user['email'] ?? ''));
@@ -402,7 +403,10 @@ final class ContactDataCompletionService
             $subject = self::applyTemplate($settings['user_subject'], $map);
             $body = self::applyTemplate(self::emailOnlyBodyTemplate($settings['user_body']), $map);
             try {
-                self::sendMail($to, $subject, $body);
+                // GM-5 (28.11.2026, Nutzerentscheidung A9): Absender, Archiv-BCC und Rahmen des Mandanten des Empfängers.
+                $mailTenant = $mailTenants[(int)$userId] ?? 0;
+                if ($mailTenant > 0) { TenantMailTemplateStore::within($pdo, $mailTenant, static fn() => self::sendMail($to, $subject, $body)); }
+                else { self::sendMail($to, $subject, $body); }
                 $sent++;
                 self::logMail($pdo, $runId, $userId, $to, 'user', $subject, $body, 'sent', '');
             } catch (Throwable $e) {
@@ -475,6 +479,26 @@ final class ContactDataCompletionService
             'superadmin_body' => self::setting('contact_data_completion_superadmin_body', self::defaultSuperadminBody()),
             'report_recipients' => self::setting('contact_data_completion_report_recipients', ''),
         ];
+    }
+
+    /**
+     * Mail tenant per recipient (Nutzerentscheidung A9, 28.11.2026): the legacy owner if the user is an active member there,
+     * otherwise the active membership with the lowest tenant id; 0 = none (previous values). One query for all recipients.
+     * @param list<int> $userIds @return array<int,int>
+     */
+    private static function recipientTenants(PDO $pdo, array $userIds): array
+    {
+        $userIds = array_values(array_unique(array_filter(array_map('intval', $userIds), static fn(int $id): bool => $id > 0)));
+        if (!$userIds || !\App\Core\DatabaseSchema::tableExists($pdo, 'user_tenant_memberships')) { return []; }
+        $legacy = \App\Core\DatabaseSchema::tableExists($pdo, 'tenant_operation_primary') ? \App\Tenancy\TenantLegacyOwner::id($pdo) : 0;
+        $stmt = $pdo->prepare("SELECT user_id, tenant_id FROM user_tenant_memberships WHERE status='active' AND user_id IN (".implode(',', array_fill(0, count($userIds), '?')).") ORDER BY user_id, tenant_id");
+        $stmt->execute($userIds);
+        $result = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $user = (int)$row['user_id']; $tenant = (int)$row['tenant_id'];
+            if (!isset($result[$user]) || $tenant === $legacy) { $result[$user] = $tenant; }
+        }
+        return $result;
     }
 
     private static function setting(string $key, string $default): string

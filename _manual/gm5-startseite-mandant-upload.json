@@ -1,0 +1,22 @@
+{
+  "status": "uploaded (Hash geprüft 28.11.2026)",
+  "topic": "gm5-startseite-mandant",
+  "date": "2026-11-28",
+  "priority": "hoch",
+  "description": "Leck-Prüfung GM-5 (Konzept 11.1, Nutzerentscheidung a): Die Startseite zählt und listet nur Angebote des Arbeitsmandanten, auch die Angebotsanzahl je Kunde in „Meine Kunden“. Vorher alle Angebote des Benutzers über alle Mandanten (live: Benutzer 21 sah 1 GlobalMind-Angebot ohne Mitgliedschaft). Ohne Arbeitsmandant unverändert.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code, Arbeitsmandant)",
+  "upload_files": [
+    {
+      "path": "app/Services/DashboardService.php",
+      "sha256": "c131adf93487c57c368478e3d3dc6481906e7ebd7049feb3b643dee5c72a6e88"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "1 Datei hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-startseite-mandant/",
+  "tests": [
+    "tests/dashboard_tenant_scope_test.php"
+  ]
+}

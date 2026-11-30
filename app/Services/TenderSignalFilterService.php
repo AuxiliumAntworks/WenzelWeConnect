@@ -23,7 +23,9 @@ final class TenderSignalFilterService
             $final[] = $key;
             $params[$key] = $status;
         }
-        $isFinal = $final ? 't.status_code IN ('.implode(',',$final).')' : '1=0';
+        // Nutzerentscheidung 30.11.2026: „Abgegeben“ zählt in der Liste als „Abgeschlossen“ (wie TenderSubmittedDeadline in der Anzeige).
+        $params[':signal_submitted'] = TenderSubmittedDeadline::STATUS;
+        $isFinal = '('.($final ? 't.status_code IN ('.implode(',',$final).')' : '1=0').' OR t.status_code = :signal_submitted)';
         $open = 'EXISTS (SELECT 1 FROM tender_price_requests sr WHERE sr.tender_id=t.id AND sr.status_code NOT IN (\'accepted\',\'declined\',\'done\',\'not_usable\'))';
         $sql = "(CASE WHEN $isFinal THEN 'grey'
             WHEN t.submission_deadline < :signal_now THEN 'red'

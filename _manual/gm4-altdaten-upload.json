@@ -1,0 +1,25 @@
+{
+  "status": "uploaded and executed (28.11.2026: Server-Hash gleich, lesend geprüft: 0 Zeilen ohne Mandant in allen 12 Tabellen; kein Eintrag in schema_migrations, wie bei den übrigen Einzelmigrationen)",
+  "topic": "gm4-altdaten",
+  "date": "2026-11-28",
+  "priority": "normal",
+  "description": "GM-4 Altdaten zuordnen: Zeilen ohne Mandant (tenant_id NULL) in Preisanfragen, Newsletter (Kampagnen, Vorlagen, Empfängerlisten, globale Anhänge, Anhangkategorien, Bilder), CAS-/Shipping.net-Kundennummern, altem Outlook-Lead-Eingang sowie Mail-, KI- und Freigaberegel-Protokollen werden dem Bestandsmandanten (Wenzel) zugeordnet. Nur Daten, Code unverändert; tenant_id bleibt NULL-fähig. Live 28.11.2026: 1.452 Zeilen.",
+  "tenant_scope": "Nur Datenzuordnung zum Bestandsmandanten (tenant_operation_primary = Wenzel); Zeilen anderer Mandanten unberührt. Nutzerentscheidungen 27./28.11.2026: alle vier Gruppen, Protokolle ebenfalls, erst nur Daten (Pflichtbezug später)",
+  "upload_files": [
+    {
+      "path": "_database/migrations/566_legacy_owner_data_assignment.sql",
+      "sha256": "d7818b121243c005bade3a8e3d9709e18dec51238acbb2fd93391044a1472c93"
+    }
+  ],
+  "migration": "_database/migrations/566_legacy_owner_data_assignment.sql (einzeln ausführen)",
+  "order": [
+    "1 Datei hochladen",
+    "Migration 566 einzeln ausführen (nicht migrate.php migrate für alle offenen)",
+    "Danach prüfe ich lesend: keine NULL-Zeilen mehr in den betroffenen Tabellen (außer Translogica-Nummern ohne Mandant, live 0)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm4-altdaten/ (IDs je Tabelle, ruecksicherung.sql, SHA256SUMS)",
+  "tests": [
+    "isolierte MariaDB: Live-Struktur (SHOW CREATE TABLE) der 13 Tabellen, Testzeilen NULL/anderer Mandant/Translogica; ohne Bestandsmandant unverändert; Lauf 2 identisch",
+    "App\\Database\\MigrationRunner: splitStatements 12 Anweisungen, Dry-run ohne Änderung, Lauf und Status"
+  ]
+}

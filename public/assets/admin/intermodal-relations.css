@@ -53,6 +53,8 @@
 .w-intermodal-prices { padding: 0; }
 .w-intermodal-prices:empty { display: none; }
 .w-intermodal-price { padding: var(--wc-gap-block); border-top: 1px solid #edf0f3; background: var(--wc-color-surface); }
+/* Graue 4-px-Linie links bündig wie die Kopflinie „Preise“, über die ganze Höhe der Preiszeile; bei grauen Zeilen dunkler (Nutzeraufträge 28.11.2026). */
+.w-intermodal-price { border-inline-start: 4px solid #c3cad3; }
 .w-intermodal-prices > .w-intermodal-price:first-child { border-top: 0; }
 /* Zeilennummer (Nutzerauftrag 27.11.2026): mobil eigene Zeile „Preis N“, ab 800 px schmale Spalte links über die ganze Höhe. */
 .w-intermodal-price__number { margin-bottom: var(--wc-space-2); color: var(--wc-color-text-muted); font-weight: 700; font-size: var(--wc-font-size-sm); }
@@ -62,7 +64,7 @@
   .w-intermodal-price__number-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* Abwechselnd weiß/grau, Zählung je Abschnitt zwischen Zwischenzeilen (Nutzerauftrag 27.11.2026); Hover/Fokus bleibt hellblau. */
-.w-intermodal-price.w-intermodal-price--alt { background: var(--wc-color-surface-muted); }
+.w-intermodal-price.w-intermodal-price--alt { background: var(--wc-color-surface-muted); border-inline-start-color: var(--wc-color-border-strong); }
 .w-intermodal-price:hover,
 .w-intermodal-price:focus-within { background: var(--wc-color-record-highlight); }
 .w-intermodal-price__action { align-content: end; }

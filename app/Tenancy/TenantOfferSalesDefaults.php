@@ -12,7 +12,8 @@ use PDO;
 /**
  * Paket C-II-d, decision D8 (12.11.2026): "Kundenbetreuer übernehmen" in the tenant offer mode. Only offers of the working
  * tenant that the actor may handle with the action "sales_defaults.apply" and that have no active sales assignment.
- * Default contact: legacy owner from the customer master data (as before), further tenants from their customer relation.
+ * Default contact from the tenant's customer relation; since 28.11.2026 (GM-5) also for the legacy owner, whose relation
+ * mirrors the former customer master column (TenantLegacyCustomerMirror).
  * Contacts must be active sales contacts released for the tenant. Rights are re-checked inside the write transaction.
  */
 final class TenantOfferSalesDefaults
@@ -24,8 +25,7 @@ final class TenantOfferSalesDefaults
     {
         if ($actor < 1 || $tenant < 1) throw new DomainException('Ungültiger Mandantenkontext.');
         if ($this->pdo->inTransaction()) throw new LogicException('Kundenbetreuer-Übernahme benötigt eine eigene Transaktion.');
-        $legacyOwner = TenantLegacyOwner::id($this->pdo) === $tenant;
-        if (!$legacyOwner && !DatabaseSchema::hasColumn($this->pdo, 'customer_tenant_relations', 'default_sales_contact_id')) {
+        if (!DatabaseSchema::hasColumn($this->pdo, 'customer_tenant_relations', 'default_sales_contact_id')) {
             throw new DomainException('Standard-Kundenbetreuer je Mandant sind nicht eingerichtet.');
         }
         $access = new TenantOfferAccess($this->pdo);
@@ -35,9 +35,8 @@ final class TenantOfferSalesDefaults
             // Current account, tenant access, global Sysadmin and action right in the same transaction as the writes.
             $access->requireAction($actor, $tenant, 'sales_defaults.apply');
             $scope = OfferReadFilter::forAction($actor, $tenant, 'action.offers.sales_defaults.apply', 'sd_');
-            $default = $legacyOwner ? 'c.default_sales_contact_id' : 'r.default_sales_contact_id';
-            $join = $legacyOwner ? '' : ' LEFT JOIN customer_tenant_relations r ON r.tenant_id=o.tenant_id AND r.customer_id=o.customer_id';
-            $rows = $this->pdo->prepare('SELECT o.id offer_id,'.$default.' default_sales_contact_id FROM offers o JOIN customers c ON c.id=o.customer_id'.$join
+            $rows = $this->pdo->prepare('SELECT o.id offer_id,r.default_sales_contact_id FROM offers o JOIN customers c ON c.id=o.customer_id'
+                .' LEFT JOIN customer_tenant_relations r ON r.tenant_id=o.tenant_id AND r.customer_id=o.customer_id'
                 .' WHERE '.implode(' AND ', $scope['where'])
                 .' AND NOT EXISTS (SELECT 1 FROM offer_contact_assignments oca JOIN wenzel_contacts wc ON wc.id=oca.contact_id AND wc.is_active=1'
                 .' WHERE oca.offer_id=o.id AND oca.assignment_role="sales") ORDER BY o.id');

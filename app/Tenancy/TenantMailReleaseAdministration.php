@@ -21,7 +21,9 @@ final class TenantMailReleaseAdministration
         $admin=$this->pdo->query('SELECT t.id,t.entry_domain,t.access_enabled FROM app_tenants t JOIN tenant_operation_primary p ON p.tenant_id=t.id AND p.id=1')->fetch(PDO::FETCH_ASSOC);
         if (!$admin || (int)$admin['access_enabled']!==1 || (int)$admin['id']===$tenant) throw new DomainException('Aktive getrennte Hauptverwaltung fehlt.');
         $domain=TenantDomain::normalize((string)$admin['entry_domain']);
-        if (!$domain || $domain==='weconnect.global-mind.at') throw new DomainException('Erreichbare Verwaltungsdomain fehlt.');
+        // GM-5 (28.11.2026): keine fest eingetragene Mandantendomain mehr. Dass die Verwaltungsdomain nicht die des
+        // freizugebenden Mandanten ist, sichern die getrennten IDs oben und der eindeutige Index uq_app_tenants_entry_domain.
+        if (!$domain) throw new DomainException('Erreichbare Verwaltungsdomain fehlt.');
         foreach (['tenant_mail_configuration_binding','mail_template_binding'] as $table) {
             if ((int)$this->pdo->query('SELECT is_active FROM '.$table.' WHERE id=1')->fetchColumn()!==1) throw new DomainException('Mandantenfähige Maileinstellungen und Vorlagen müssen zuerst aktiv sein.');
         }

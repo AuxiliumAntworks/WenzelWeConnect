@@ -1,0 +1,32 @@
+{
+  "status": "uploaded (Hash geprüft 28.11.2026)",
+  "topic": "gm5-kundenspiegel-leser",
+  "date": "2026-11-28",
+  "priority": "normal",
+  "description": "GM-5 Schritt 2a: Benachrichtigung „Neues Angebot/Lead“, Ansprechpartner-Suche für Dokumente und „Kundenbetreuer übernehmen“ lesen für Wenzel Kundenbetreuer/Innendienst aus der Mandanten-Kundenbeziehung statt aus customers.default_* – wie für alle Mandanten. Live gleiche Werte (3.533 Kunden, 0 Abweichungen, auch neue Kunden der letzten 7 Tage), Spiegel aktiv; keine sichtbare Änderung.",
+  "tenant_scope": "Gemeinsamer Code; wirksam nur für den Bestandsmandanten (andere lasen schon die Beziehung). Nutzerentscheidung 28.11.2026: Schritt 2 (Abbau ohne sichtbare Änderung)",
+  "upload_files": [
+    {
+      "path": "app/Services/CustomerActivityNotificationService.php",
+      "sha256": "ca076fc2123e9701aec7dc020cc6e681daf2a803dd45b8217f47d99b8a29eada"
+    },
+    {
+      "path": "app/Tenancy/TenantCustomerDocumentLookup.php",
+      "sha256": "aa7f9ba1eee08e1f01e712615fa767017c3660f82cd265de0f1c6d24b3bde4c3"
+    },
+    {
+      "path": "app/Tenancy/TenantOfferSalesDefaults.php",
+      "sha256": "da5a5ed0ba91c1c1e17d5cc04573a4993815e74ee7413a709b561ed3c92ea420"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "3 Dateien hochladen"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-kundenspiegel-leser/",
+  "tests": [
+    "tests/customer_activity_notification_tenant_test.php",
+    "tests/tenant_customer_document_lookup_defaults_mariadb_test.php",
+    "tests/tenant_offer_workflow_mariadb_test.php mit TENANT_OFFER_SALES_DEFAULTS_TEST (tests/support/tenant_offer_sales_defaults_cases.php)"
+  ]
+}

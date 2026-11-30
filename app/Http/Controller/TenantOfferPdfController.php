@@ -33,7 +33,7 @@ final class TenantOfferPdfController extends AbstractController
             $frozen=$frozen||in_array($offer['approval_status']??'', ['requested','approved'],true);
             $service=new TenantOfferPdfOutput($pdo,dirname(__DIR__,3));
             if(($offer['status']??'')==='sent'&&!$frozen)$frozen=$service->hasPreparedPackage($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open');
-            $result=$frozen?$service->approved($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open'):$service->create($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open');
+            $result=$frozen?$service->approved($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open'):$service->open($c['actor'],$c['tenant'],$id,$download?'pdf.download':'pdf.open');
             header('Content-Type: application/pdf');header('X-Content-Type-Options: nosniff');
             header('Content-Disposition: '.($download?'attachment':'inline').'; filename="'.($download?($result['download_filename']??$result['filename']):$result['filename']).'"');
             header('Content-Length: '.strlen($result['binary']));

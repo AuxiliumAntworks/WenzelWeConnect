@@ -1,3 +1,137 @@
+## 30.11.2026 – Grundmandant-Kontext „Verwaltung“, Kern und Superadmin-Seiten (bereitgestellt, Schalter aus)
+
+- Neue Wahl „Verwaltung“ (ADM) im Mandantenumschalter für die globale Verwaltung, unabhängig von Wenzel. Nur mit Schalter `TENANT_BASE_CONTEXT=1`; ausgeliefert ausgeschaltet, dann keine sichtbare Änderung. Betrieb: `_manual/35-mandantenverwaltung-produktiv.md`.
+- Mail-Protokoll, Änderungsprotokoll, „Datensätze umhängen“ und Benutzerübernahme zeigen in der Verwaltung für Nicht-Sysadmins eine Reiterleiste mit den eigenen Mandanten.
+- Die globalen Kataloge („G“) sind auch in der Verwaltung erreichbar. Grundwerte in Design und Mandantendesign speichert nur noch der Sysadmin; das gilt sofort mit dem Upload.
+- Keine Migration. Upload laut `_manual/gm5-zm2a-verwaltung-upload.json`. Vor der Aktivierung: Sichtprüfung im Zielsystem.
+
+## 30.11.2026 – Angebots-PDF schneller (bereitgestellt, keine Migration)
+
+- Alle Mandanten: Das Öffnen eines Angebots-PDF dauerte bei Angebot 855 (3 Frachtmatrizen) rund 8,4 s, davon über 7 s Datenerfassung mit rund 19.000 Einzelabfragen. Tarif-, Zonen- und Preiszeilenbezüge sowie Tariffreigaben werden je Prüfdurchlauf jetzt nur einmal gelesen, der Bausteinkontext je Leistungsauflösung nur einmal aufbereitet.
+- Am Server mit Echtdaten gemessen (korrigierte Klassen nur im Messlauf): 2,96–3,15 s statt 8,37–8,56 s, PDF-Datenstand identisch. Inhalt, Prüfungen, Rechte und Design unverändert.
+- Schritt 2: Beim Lesen keine wirkungslosen Schreibanweisungen mehr auf Strukturregeln, Katalog-Schemapflege einmal je Aufruf statt 14-mal; Öffnen/Download prüft nach dem Rendern nur Zugriff und Angebotsinhalt (Nutzerentscheidung), Freigabe/Versand unverändert. Gewinn von Schritt 2 erst nach Upload messbar.
+- Upload laut `_manual/angebots-pdf-mandantenweg-laufzeit-upload.json` (acht Dateien in einem Zug). Details und offene Punkte: `_manual/angebots-pdf-mandantenweg-laufzeit.md`.
+
+## 30.11.2026 – Leadformular-Suche und Alltagsfunktionen für alle Mandanten (hochgeladen)
+
+- Im Leadformular von GlobalMind und WeCombi waren Kunden- und Personensuche durch die Bereichsgrenze gesperrt (Sperrseite statt Treffern). Die beiden Suchrouten gehören jetzt zum Bereich Leads und sind mandantenfähig. Wenzel unverändert.
+- Alltagsfunktionen in allen Mandanten (Grundmandant-Kontext, Paket ZM-1): Impressum, Hilfe, Europäische Feiertage, Währungs-Wechselkurse, Excel-Vergleicher und Trailerauslastung. Bei anderen Mandanten erscheinen die Werkzeuge im Menü. Signatur bleibt vorerst Wenzel.
+- Keine Migration. Upload laut `_manual/gm5-zugriff-zm1-upload.json`.
+
+## 30.11.2026 – Versandbestätigung bei jedem Download neu, kompakt ohne QR-Code (bereitgestellt, keine Migration)
+
+- Die Versandbestätigung wird bei jedem Klick auf „Versandbestätigung (PDF)“ neu erzeugt, öffnet in einem neuen Fenster und wird nicht mehr archiviert; der Button „erzeugen“ entfällt.
+- Kein QR-Code mehr, kompakter (5 Dokumente passen auf eine Seite), E-Mail-Adresse direkt hinter dem Namen.
+- Upload laut `_manual/versandbestaetigung-download-upload.json` (elf Dateien in einem Zug). Hochgeladen 30.11.2026; der Versand-Controller fehlte zunächst (Fehler 500 in Schritt 7 von 08:17 bis 08:20 UTC) und wurde auf Freigabe nachgeladen.
+
+## 30.11.2026 – Karten-PDF: Ränder und Schrift aus dem Mandantendesign (hochgeladen)
+
+- Karten-PDFs (Adress- und Lead-Karten) nehmen Ränder und Schrift für alle Mandanten aus dem Mandantendesign, wie das Angebots-PDF. GlobalMind und WeCombi hatten bisher feste Ränder (oben 20 mm), wodurch Titel und Kundenname in den Briefkopf ragen konnten; jetzt 20/20/35/25 mm laut Design. Wenzel unverändert.
+- Keine Migration. Upload laut `_manual/gm5-karten-pdf-raender-upload.json`.
+
+## 30.11.2026 – Versandbestätigung: Kundendokument-Briefpapier (bereitgestellt, Migration 573)
+
+- Die Versandbestätigung nutzt jetzt das Briefpapier der Kundendokumente (Seite 1, ab Seite 2 die Folgeseite) statt des Angebotsbriefpapiers mit „ANGEBOT“. Titel und QR-Code stehen neben dem Absenderblock.
+- Migration 573 entfernt die bereits erzeugte Bestätigung zu #317, danach in Schritt 7 neu erzeugen. Upload laut `_manual/versandbestaetigung-briefpapier-upload.json`.
+
+## 30.11.2026 – Ausschreibungen: Versandbestätigung als PDF (bereitgestellt, Migration 571)
+
+- Nach dem Versand der Ergebnisdokumente in Schritt 7 entsteht automatisch eine Versandbestätigung (PDF mit Briefpapier des Mandanten, QR-Code zur Ausschreibung). Sie ist im Versandverlauf bzw. bei der dokumentierten Abgabe herunterladbar.
+- Für frühere Versände und manuell erfasste Abgaben gibt es den Button „Versandbestätigung erzeugen“.
+- Das Absenderpostfach wird ab jetzt bei jedem Versand gespeichert. Bei Versänden vor dem Upload steht „Nicht erfasst“.
+- Migration 571 einzeln vor dem Upload ausführen. Upload laut `_manual/ausschreibung-versandbestaetigung-upload.json`.
+
+## 30.11.2026 – Globale Textvariablen je Mandant (hochgeladen, Migration 572 ausgeführt)
+
+- Die Werte der eigenen Textvariablen (z. B. `{company.name}`, `{system.name}`) gelten jetzt je Mandant mit Grundwert. Die Definitionen bleiben gemeinsam. Wenzel behält seine heutigen Werte. GlobalMind und WeCombi erhalten `{company.name}` = Name ihrer Mandantenzentrale und `{system.name}` = „WeConnect“; der Grundwert ist leer.
+- Pflege unter Einstellungen → Zentrale Variablen: Sysadmins mit Reiterleiste (Arbeitsmandant, Grundwert, alle Mandanten), andere Benutzer nur für ihren Arbeitsmandanten.
+- Texte, Mails und Mandanten-PDFs verwenden die Werte des jeweiligen Mandanten. Vorher erhielten andere Mandanten keine Werte (Mandanten-PDF) bzw. die Wenzel-Werte.
+- Migration 572 (neue Tabelle, Bestandsdaten unverändert) einzeln ausführen, danach die PHP-Dateien hochladen. Upload laut `_manual/gm5-textvariablen-upload.json`.
+
+## 30.11.2026 – Ausschreibungsliste: Abgegeben gegen Frist (bereitgestellt)
+
+- Abgegebene Ausschreibungen zeigen statt „N Tage überfällig“ jetzt „Fristgerecht eingereicht“ oder „Nach Fristende eingereicht“ (ohne dokumentierte Abgabe: „Abgegeben“). Die Ampel ist grau „Abgeschlossen“, auch im Filter. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/ausschreibungsliste-abgegeben-frist-upload.json`.
+
+## 29.11.2026 – Kundendokumente je Mandant (hochgeladen, Migration 570 am 30.11.2026 ausgeführt)
+
+- Layout und Ort der Briefe kommen für alle Mandanten aus dem Mandantendesign.
+- Ein Brief ohne Firmenangabe nimmt das Unternehmen seines Mandanten, nicht mehr das globale Standardunternehmen (Wenzel).
+- Das Briefpapier kommt nur noch vom Unternehmen. Migration 570 überträgt das bisherige Wenzel-Briefpapier und die Folgeseite an das Wenzel-Unternehmen. Für Wenzel bleibt alles gleich.
+- Migration 570 einzeln vor dem Upload ausführen. Upload laut `_manual/gm5-kundendokumente-upload.json`.
+
+## 29.11.2026 – Kundendokumente: Layout aus dem Mandantendesign für alle (ersetzt durch „Kundendokumente je Mandant“)
+
+- Layout und Ort der Kundendokumente kommen für alle Mandanten, auch Wenzel, aus dem Mandantendesign. Live sind die Wenzel-Werte gleich, das PDF bleibt unverändert. Das Briefpapier folgt in einem eigenen Paket.
+- Keine Migration. Upload laut `_manual/gm5-dokumentlayout-upload.json`.
+
+## 29.11.2026 – Öffentlicher Kundenportal-Rahmen im Mandantendesign (hochgeladen)
+
+- `/portal` und die öffentliche Download-Seite für Ausschreibungsunterlagen zeigen für alle Mandanten deren Mandantendesign, nach derselben Regel V5 wie die öffentliche Angebotsseite.
+- Wenzel bleibt unverändert. GlobalMind und WeCombi zeigen dort künftig ihre Farben und ihr eigenes Logo.
+- Keine Migration. Upload laut `_manual/gm5-portal-design-upload.json`, Screenshots unter `_manual/nachweise/gm5-portal-design-20261129/`.
+
+## 28.11.2026 – Mailwerte je Mandant (hochgeladen, Migration 569 ausgeführt)
+
+- Mehrere Mails nutzten außerhalb eines Mandantenkontexts die Wenzel-Mailwerte. Betroffen waren Absender, Antwort-an-Einstellung, Archiv-BCC und Mailrahmen mit Logo, Farbe und Fußzeile. Jetzt gelten die Werte des Mandanten des Datensatzes für:
+  - Kundenbetreuer-Änderungsanfragen
+  - die Benachrichtigung „Neues Angebot“ an den Kundenbetreuer (u. a. aus „Preise erhöhen“)
+  - Preisanfragen-Mails
+  - Kundenportal-Aktionen über alte Portal-Tokens
+- Enthält das Preisanfragen-Paket (Mandantenversand, Antwort an den Benutzer) für alle Mandanten.
+- Lauf „Kontaktdaten vervollständigen“: Die Mails an die Ersteller gehen mit den Mailwerten ihres Mandanten. Der Bericht an die Superadmins bleibt beim System.
+- Verbesserungsvorschläge speichern den Mandanten, in dem sie angelegt wurden (Migration 569). Eingangsbestätigung und Antwort an den Einreicher gehen mit dessen Mailwerten; ältere Vorschläge wie bisher.
+- Migration 569 einzeln ausführen. Upload laut `_manual/gm5-mailwerte-mandant-upload.json`.
+
+## 28.11.2026 – Preisanfragen-Mails über den Mandanten-Mailversand (ersetzt durch „Mailwerte je Mandant“)
+
+- Mails zu Preisanfragen (an Disponenten, Statusänderung, Rückfragen) laufen für alle Mandanten über den Mailversand des Mandanten. Absender ist die Systemadresse, das Archiv-BCC bleibt, Antworten gehen an den auslösenden Benutzer.
+- Wenzel: Der Absender ist jetzt immer die Systemadresse. Bisher war es die „Senden als“-Adresse bzw. bei Rückfragen das persönliche Postfach. Antworten gehen wie bisher an den Benutzer.
+- GlobalMind und WeCombi: Antworten gehen neu an den Benutzer statt ins Systempostfach.
+- Keine Migration. Upload laut `_manual/gm5-preisanfragen-mail-upload.json`.
+
+## 28.11.2026 – Mandantenfähigkeit GM-5: kleine Korrekturen (hochgeladen)
+
+- Mailfreigabe: Die fest im Code stehende GlobalMind-Domain ist entfernt.
+- Kooperationsvereinbarung im PDF: Der Firmenname kommt für alle Mandanten aus der Mandantenzentrale. Für Wenzel ist der Wert gleich („Wenzel Logistics GmbH“).
+- TL-Abgleich: Alte TL-Systemnummern werden nicht mehr zugeordnet. Die falsche Zuordnung 209181 zu „Weitzer Produktions GmbH“ entfällt; „Weitzer Parkett“ (Kunde 4989) erscheint im Abgleich zur normalen Zuordnung.
+- Keine Migration. Upload laut `_manual/gm5-kleine-korrekturen-upload.json`.
+
+## 28.11.2026 – Ausschreibungsauswertung für alle Mandanten (hochgeladen)
+
+- „Ausschreibungen nach Kategorie“ und „nach Kunde und Kategorie“ samt Excel-Exporten laufen im Mandantenweg. Sie zeigen nur Ausschreibungen des Arbeitsmandanten, mit denselben Leserechten wie die Ausschreibungsliste.
+- Für Wenzel war die Auswertung seit der Angebotsfreischaltung am 27.11. gesperrt: Der Button führte zu 403. GlobalMind und WeCombi bekommen sie neu, wenn das Recht „Ausschreibungen auswerten“ vorhanden ist.
+- Keine Migration. Upload laut `_manual/gm5-ausschreibungsauswertung-upload.json`.
+
+## 28.11.2026 – Superadmins auf den Arbeitsmandanten begrenzt (hochgeladen, Migration 568 ausgeführt)
+
+- Superadmins ohne Sysadmin-Recht sehen und ändern nur noch Daten ihres Arbeitsmandanten. Das betrifft Mail-Protokoll, „Datensätze umhängen“, „Benutzer übernehmen“ und das Änderungsprotokoll. Der Sysadmin ist unverändert. Gilt für alle Mandanten.
+- Migration 568: Das Änderungsprotokoll bekommt einen Mandantenbezug. Ältere Einträge sieht nur der Sysadmin.
+- Migration 568 einzeln ausführen. Upload laut `_manual/gm5-superadmin-mandant-upload.json`, Beschreibung `_manual/gm5-superadmin-mandant.md`.
+
+## 28.11.2026 – Startseite nur mit Angeboten des Arbeitsmandanten (hochgeladen)
+
+- Kennzahlen, „Letzte Angebote“ und „Meine Kunden“ zeigen nur Angebote des aktuellen Mandanten. Vorher konnten Angebote anderer Mandanten erscheinen, live 1 GlobalMind-Angebot bei einem Benutzer ohne GlobalMind-Mitgliedschaft. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/gm5-startseite-mandant-upload.json`.
+
+## 28.11.2026 – Mandantenfähigkeit GM-5 Schritt 2a: Kundenbetreuer aus der Mandantenbeziehung (hochgeladen)
+
+- Benachrichtigungen an den Kundenbetreuer, die Ansprechpartner-Suche für Dokumente und „Kundenbetreuer übernehmen“ lesen für Wenzel jetzt wie für alle Mandanten aus der Mandanten-Kundenbeziehung. Live sind die Werte gleich; für Wenzel ändert sich nichts Sichtbares.
+- Keine Migration. Upload laut `_manual/gm5-kundenspiegel-leser-upload.json`.
+
+## 28.11.2026 – Mandantenfähigkeit GM-5: Fehler zulasten anderer Mandanten (hochgeladen, ausgeführt)
+
+- TL-Import und -Rücknahme schreiben Stammdatenprotokoll und „angelegt von Mandant“ unter dem Mandanten des Laufs, nicht mehr unter Wenzel. Migration 567 korrigiert 575 Ansprechpartner und 732 Protokollzeilen aus GlobalMind- und WeCombi-Läufen.
+- Adresspflege: Änderbar ist die TL-Nummer des Arbeitsmandanten, nicht mehr fest die Wenzel-Nummer.
+- Ausschreibungsauswertung und Excel-Exporte zählen nur Ausschreibungen des Arbeitsmandanten. Bei Wenzel fehlt künftig die 1 WeCombi-Ausschreibung. Gilt für alle Mandanten.
+- Migration 567 einzeln ausführen. Upload laut `_manual/gm5-fehler-mandant-upload.json`, Beschreibung `_manual/gm5-fehler-mandant.md`.
+
+## 28.11.2026 – Mandantenfähigkeit GM-4: Altdaten ohne Mandant zuordnen (hochgeladen, ausgeführt)
+
+- Migration 566 ordnet Zeilen ohne Mandant dem Bestandsmandanten (Wenzel) zu, live 1.452 Zeilen. Betroffen sind Preisanfragen, Newsletter (Kampagnen, Vorlagen, Listen, Anhänge, Kategorien, Bilder), CAS-/Shipping.net-Kundennummern, der alte Outlook-Lead-Eingang sowie Mail-, KI- und Freigaberegel-Protokolle.
+- Nur Daten, keine Codeänderung. Der Code wertet NULL dort schon als Wenzel; sichtbar ändert sich nichts. Pflichtbezug folgt später.
+- Migration 566 einzeln ausführen. Upload laut `_manual/gm4-altdaten-upload.json`, Beschreibung `_manual/gm4-altdaten.md`. Sicherung: `../WeConnect-Sicherungen/20261128-gm4-altdaten/`.
+
 ## 27.11.2026 – Ausschreibungen: Freigabe-Mail an die Prüfer (bereitgestellt)
 
 - Ursache „Freigabe Ausschreibung wurde nicht versendet“ (Ausschreibung 317): Der Mandanten-Freigabeweg verschickte keine Mail. Die Runde war nur im Freigabe-Eingang sichtbar.
@@ -6,7 +140,12 @@
 - Im Freigabeschritt zeigt die neue Spalte „Benachrichtigung“ den Versandstatus je Prüfer. Bestehende Runden werden nicht nachträglich benachrichtigt.
 - Migration 565 (neue Tabelle `tenant_tender_approval_notifications`, einzeln ausführen). Upload laut `_manual/ausschreibung-freigabe-mail-upload.json`, Beschreibung `_manual/ausschreibung-freigabe-mail.md`.
 
-## 27.11.2026 – Intermodal: Zeilennummer je Preiszeile (bereitgestellt)
+## 28.11.2026 – Intermodal: Linie links je Preiszeile (bereitgestellt)
+
+- Jede Preiszeile hat links eine 4-px-Linie an derselben Stelle wie die Kopflinie „Preise“. Bei weißen Zeilen ist sie hellgrau, bei grauen dunkler, damit sich die Datensätze unterscheiden lassen. Gilt für alle Mandanten.
+- Keine Migration. Upload laut `_manual/intermodal-preiszeile-linie-upload.json`.
+
+## 27.11.2026 – Intermodal: Zeilennummer je Preiszeile (hochgeladen)
 
 - Im Editor steht vor jeder Preiszeile ihre Nummer, links als schmale Spalte, mobil als „Preis 1“. Gezählt wird durchgehend je Relation. Nur Anzeige, nicht im PDF. Gilt für alle Mandanten.
 - Keine Migration. Upload laut `_manual/intermodal-preis-zeilennummer-upload.json`.

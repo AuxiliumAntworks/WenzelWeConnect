@@ -1,0 +1,37 @@
+{
+  "status": "uploaded (Hash geprüft 28.11.2026); Darstellung im Zielsystem nicht geprüft",
+  "topic": "gm5-ausschreibungsauswertung",
+  "date": "2026-11-28",
+  "priority": "normal",
+  "description": "GM-5 11.2 (Nutzerentscheidung): Ausschreibungsauswertung (nach Kategorie, nach Kunde und Kategorie) und beide Excel-Exporte für alle Mandanten mandantenfähig (tenantReady). Umfang wie die Mandanten-Ausschreibungsliste: Arbeitsmandant, Leserecht „Ausschreibungen“, Papierkorb. Kundenbetreuer-Filter wie die Angebots-Statusauswertung (D7). Wenzel hat die seit 27.11. gesperrte Auswertung wieder; GlobalMind/WeCombi bekommen sie neu (Recht „Ausschreibungen auswerten“ vorausgesetzt).",
+  "tenant_scope": "Alle Mandanten (generisch); Nutzerentscheidung 28.11.2026",
+  "upload_files": [
+    {
+      "path": "app/Http/Controller/CommercialStatusAnalysisController.php",
+      "sha256": "bca87e8b377c94b2d324a95d518ab51c906e264846634b6275cf741f27038a12"
+    },
+    {
+      "path": "app/Services/CommercialStatusAnalysisService.php",
+      "sha256": "57741d5cc58f5b45aa87333c0904aed66b257d3bbd85c69fb78335e78d7516ef"
+    },
+    {
+      "path": "app/Services/TenderCategoryExportService.php",
+      "sha256": "950d54a9fafd9b32f20d000a4a0e35c32452c25c80bf9f8c22a3d7bf9aa732a2"
+    },
+    {
+      "path": "app/Http/routes.php",
+      "sha256": "c91ecba72f18c868ed86b69a7d7d2bfd978e9f5958b8fec14e2e993594ef797b"
+    }
+  ],
+  "migration": null,
+  "order": [
+    "4 Dateien hochladen (routes.php enthält nur die drei tenantReady-Ergänzungen gegenüber dem Serverstand)"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-ausschreibungsauswertung/",
+  "tests": [
+    "tests/commercial_status_analysis_tenant_test.php",
+    "tests/tenant_backend_design_test.php",
+    "tests/tenant_route_policy_test.php (mit isolierter DB)",
+    "tests/tenant_area_boundary_test.php (mit isolierter DB)"
+  ]
+}

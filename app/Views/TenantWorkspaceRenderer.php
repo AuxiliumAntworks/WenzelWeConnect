@@ -16,6 +16,8 @@ final class TenantWorkspaceRenderer
         $_SESSION['tenant_permission_form_key']??=bin2hex(random_bytes(32));
         $forms=[];
         foreach($state['available'] as $tenant)$forms[(int)$tenant['id']]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>(int)$tenant['id'],'scope'=>'workspace','type'=>'workspace_switch','subject'=>(int)$tenant['id'],'expected'=>$state['revision']],$_SESSION['tenant_permission_form_key']);
+        // Grundmandant-Kontext „Verwaltung“ (ZM-2a, 30.11.2026): additional workspace choice for eligible users.
+        if(!empty($state['base_available'])){$base=\App\Tenancy\TenantBaseContext::SESSION_TENANT;$forms[$base]=PermissionFormContext::sign(['actor'=>$actor,'tenant'=>$base,'scope'=>'workspace','type'=>'workspace_switch','subject'=>$base,'expected'=>$state['revision']],$_SESSION['tenant_permission_form_key']);}
         $designPreviews=[];
         try{$designPreviews=(new \App\Tenancy\TenantDashboardDesignPreview(Database::pdo()))->available($actor);}catch(\Throwable){}
         $previewTenant=\App\Tenancy\TenantDesignParameterContext::panel()['dashboard_preview']??null;

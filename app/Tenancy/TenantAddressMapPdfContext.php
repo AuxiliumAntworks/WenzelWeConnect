@@ -32,27 +32,14 @@ final class TenantAddressMapPdfContext
             ||strlen($asset['contents'])>20*1024*1024)throw new DomainException('Ungültiges Kartenbriefpapier.');
         $settings=['font_family'=>'Montserrat','font_size_base'=>10.0,'margin_left'=>15.0,
             'margin_right'=>15.0,'margin_top'=>20.0,'margin_bottom'=>20.0];
-        if($tenant===TenantLegacyOwner::id($this->pdo)){
-            // Preserve the existing legacy owner (Wenzel) layout: typography and margins of its PDF design.
-            // Grundmandant GM-3b-2 (26.11.2026): read from its design profile (values identical to the former offer_settings).
-            $keys=['pdf_font_family'=>'font_family','pdf_font_size_base'=>'font_size_base',
-                'pdf_margin_left_mm'=>'margin_left','pdf_margin_right_mm'=>'margin_right',
-                'pdf_margin_top_mm'=>'margin_top','pdf_margin_bottom_mm'=>'margin_bottom'];
-            foreach($keys as $key=>$target){
-                $value=$values[$key]??null;
-                if(is_scalar($value)&&(string)$value!=='')$settings[$target]=$key==='pdf_font_family'?(string)$value:(float)$value;
-            }
-        }else{
-            // Match the established operative tenant-PDF typography, never Wenzel's live settings.
-            $q=$this->pdo->prepare('SELECT b.values_json base_values,p.values_json own_values
-                FROM tenant_design_profiles p JOIN tenant_design_profiles b ON b.scope_id=0 AND b.tenant_id IS NULL
-                WHERE p.scope_id=? AND p.tenant_id=?');
-            $q->execute([$tenant,$tenant]);$design=$q->fetch(PDO::FETCH_ASSOC);
-            if(!$design)throw new DomainException('Das operative PDF-Mandantendesign fehlt.');
-            $base=TenantDesignCatalog::validate(json_decode($design['base_values'],true,512,JSON_THROW_ON_ERROR),true);
-            $own=TenantDesignCatalog::validate(json_decode($design['own_values'],true,512,JSON_THROW_ON_ERROR));
-            $design=TenantDesignCatalog::validate(array_replace($base,$own),true);
-            $settings['font_family']=$design['pdf_font_family'];$settings['font_size_base']=(float)$design['pdf_font_size_base'];
+        // Typography and margins of the tenant's PDF design, as for the offer PDF. Wenzel since GM-3b-2 (26.11.2026); every
+        // tenant since GM-5 (Nutzerentscheidung 30.11.2026, previously fixed margins and the older design table for others).
+        $keys=['pdf_font_family'=>'font_family','pdf_font_size_base'=>'font_size_base',
+            'pdf_margin_left_mm'=>'margin_left','pdf_margin_right_mm'=>'margin_right',
+            'pdf_margin_top_mm'=>'margin_top','pdf_margin_bottom_mm'=>'margin_bottom'];
+        foreach($keys as $key=>$target){
+            $value=$values[$key]??null;
+            if(is_scalar($value)&&(string)$value!=='')$settings[$target]=$key==='pdf_font_family'?(string)$value:(float)$value;
         }
         return ['tenant_id'=>$tenant,'settings'=>$settings,'letterhead'=>$asset['contents'],'letterhead_sha256'=>$sha];
     }

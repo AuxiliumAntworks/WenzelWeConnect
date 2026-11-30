@@ -1,6 +1,6 @@
 # Intermodal: Zeilennummer je Preiszeile (27.11.2026)
 
-Status: im Projektordner bereitgestellt, lokal geprüft. Nicht hochgeladen, nicht produktiv abgenommen.
+Status: hochgeladen (Server-Hash = Manifest, 27.11.2026 11:36 UTC), nicht produktiv abgenommen. Folgepaket: `_manual/intermodal-preiszeile-linie-upload.json`.
 Upload: `_manual/intermodal-preis-zeilennummer-upload.json` (3 Dateien, keine Migration).
 
 ## Entscheidungen (Nutzer, 27.11.2026, alle Mandanten)

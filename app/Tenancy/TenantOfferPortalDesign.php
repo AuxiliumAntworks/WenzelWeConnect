@@ -27,9 +27,9 @@ final class TenantOfferPortalDesign
         if (!$row) return null;
         $own = json_decode((string)($row['own_values'] ?? '{}'), true, 512, JSON_THROW_ON_ERROR) ?: [];
         $values = array_replace(json_decode((string)$row['base_values'], true, 512, JSON_THROW_ON_ERROR) ?: [], $own);
-        if ($tenant === TenantLegacyOwner::id($this->pdo)) return ['values'=>$values, 'logo'=>$this->logo($tenant, $values)];
-        // Decision V5 (05.11.2026): without an own value a further tenant shows its name, no website/imprint links and
-        // no logo - never the legacy owner's label, links or logo inherited from the base values or catalog defaults.
+        // Decision V5 (05.11.2026): without an own value a tenant shows its name, no website/imprint links and no logo -
+        // never label, links or logo inherited from the base values or catalog defaults. Since GM-5 (29.11.2026,
+        // Nutzerentscheidung) also for the legacy owner, which maintains all these values itself (live unchanged output).
         $filled = static fn(string $key): bool => is_string($own[$key] ?? null) && trim($own[$key]) !== '';
         if (!$filled('customer_portal_footer_label')) {
             $s = $this->pdo->prepare('SELECT name FROM app_tenants WHERE id=?');$s->execute([$tenant]);

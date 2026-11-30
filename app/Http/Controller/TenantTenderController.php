@@ -48,7 +48,8 @@ final class TenantTenderController extends AbstractController
                 if(isset($_GET['send_reminders'])){$service->requireWrite($actor,$tenant);$reminderPreview=(new \App\Tenancy\TenantTenderReminderWorker(Database::pdo()))->run('deadline',preview:true,tenant:$tenant);}
                 $canViewTenderSalesPotential=\App\Services\TenderSalesPotentialService::canView()&&\App\Services\TenderSalesPotentialService::ready(Database::pdo());
                 $listing=(new \App\Tenancy\TenantTenderList(Database::pdo()))->page($actor,$tenant,$_GET,$canViewTenderSalesPotential);
-                return $this->render('tenders/index',$listing+compact('tenant','canWrite','canViewTenderSalesPotential','reminderPreview','canTrash'));
+                $submittedAt=\App\Services\TenderSubmittedDeadline::submittedAt(Database::pdo(),$listing['rows']??[]);
+                return $this->render('tenders/index',$listing+compact('submittedAt','tenant','canWrite','canViewTenderSalesPotential','reminderPreview','canTrash'));
             }
             $edit=$action==='edit';$id=$action==='create'?0:self::id($_GET['id']??null);
             $row=$id?$service->find($actor,$tenant,$id):['title'=>'','description'=>'','status_code'=>'draft','priority_code'=>'normal','customer_id'=>(int)($_GET['customer_id']??0),'customer_contact_id'=>null,'submission_deadline'=>null,'category_code'=>null];

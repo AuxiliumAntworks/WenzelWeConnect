@@ -1,0 +1,47 @@
+{
+  "status": "uploaded (Hash geprüft 30.11.2026), Migration 573 ausgeführt; Folgepaket: _manual/versandbestaetigung-kompakt-upload.json",
+  "topic": "versandbestaetigung-briefpapier",
+  "date": "2026-11-30",
+  "priority": "normal",
+  "description": "Versandbestätigung (Nutzerentscheidungen 30.11.2026): Briefpapier Kundendokument (Seite 1) + Kundendokument-Folgeseite aus dem Mandanten-Design statt Angebotsbriefpapier („ANGEBOT“); Ränder wie Briefe; Seite 1 beginnt auf Höhe des Folgeseiten-Rands, Titel/QR links neben dem Absenderblock (Variante B); Schlussvermerk wird nicht mehr getrennt. Migration 573 entfernt die alte Bestätigung zu #317 (Versand #12), damit sie neu erzeugt werden kann.",
+  "migration": "_database/migrations/573_tender_confirmation_317_regenerate.sql (Inhalt einzeln ausführen, NACH dem Upload der vier PHP-Dateien; nicht tools/migrate.php migrate). Entfernt genau einen Datensatz (id 1, Prüfsumme geprüft); PDF-Datei bleibt liegen. Danach in #317 Schritt 7 „Versandbestätigung erzeugen“.",
+  "upload_files": [
+    {
+      "path": "_database/migrations/573_tender_confirmation_317_regenerate.sql",
+      "sha256": "78385287e5f3cdb33f320f5670938f96a8b5cd30a93da612ff7bac48bdcc1cbd",
+      "new": true
+    },
+    {
+      "path": "app/Tenancy/TenantTenderSubmissionConfirmation.php",
+      "sha256": "2eed7d8695ab6c2d55d070d4efa055a5cfde73064650d7887f417ad530e78bda"
+    },
+    {
+      "path": "app/Services/TenderSubmissionConfirmationPdfService.php",
+      "sha256": "974395656537bf453daa2d93dac49616720a0cbd1675179ebf00e6effb3096e2"
+    },
+    {
+      "path": "app/Views/tenders/pdf/submission-confirmation.php",
+      "sha256": "956465f4780e5ef075942d3cbd4931bc1cb4d75258a1bce47e43d4f3a4ed7cc1"
+    },
+    {
+      "path": "app/Views/tenders/pdf/submission-confirmation-styles.php",
+      "sha256": "a75619b5c537dd099d6edbebff47c355a3ab9ede7ab231ed130c2d987b33e95a"
+    }
+  ],
+  "order": [
+    "4 PHP-Dateien hochladen",
+    "Migration 573 einzeln ausführen",
+    "#317 Schritt 7: Versandbestätigung erzeugen"
+  ],
+  "server_check": "30.11.2026: Server = Paket ausschreibung-versandbestaetigung (inkl. 571 mit beiden Tabellen); die vier PHP-Dateien weichen nur um diese Änderung ab.",
+  "backup": [
+    "../WeConnect-Sicherungen/20261130-versandbestaetigung-briefpapier/ (vier Serverdateien)",
+    "../WeConnect-Sicherungen/20261130-versandbestaetigung-317-neu/ (Datensatz id 1)"
+  ],
+  "tests": [
+    "tests/tenant_tender_submission_confirmation_mariadb_test.php",
+    "Migration 573 gegen isolierte MariaDB (nur id 1 entfernt, wiederholbar)"
+  ],
+  "evidence": "_manual/nachweise/ausschreibung-versandbestaetigung-20261130/ (muster-kundendokument-briefpapier-*.pdf, kopf-seite1-absenderblock.png)",
+  "note": "_manual/ausschreibung-versandbestaetigung.md"
+}

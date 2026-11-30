@@ -19,7 +19,7 @@ final class TenantOfferPdfCatalogs
     {
         if(!$this->pdo->inTransaction())throw new \LogicException('Catalog capture requires snapshot transaction');
         if((int)$snapshot['offer']['tenant_id']!==$tenant)throw new DomainException('Fremder Angebotsstand.');
-        $queue=[];$seen=[];$result=[];
+        $queue=[];$seen=[];$result=[];$parents=[];
         $add=static function(string $kind,mixed $value)use(&$queue,&$seen):void{
             if($value===null||$value===''||$value===0||$value==='0')return;
             $id=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -29,15 +29,20 @@ final class TenantOfferPdfCatalogs
             if(count($seen)>=2048)throw new DomainException('Zu viele Katalogbezüge für einen PDF-Stand.');
             $seen[$key]=true;$queue[]=[$kind,$id];
         };
-        $scan=function(array $values)use(&$scan,$add):void{
+        $scan=function(array $values)use(&$scan,$add,&$parents):void{
             foreach($values as $key=>$value){
                 if(isset(self::REFERENCES[$key])){$add(self::REFERENCES[$key],$value);continue;}
                 $childTable=match($key){'zone_id','source_zone_id'=>'freight_tariff_zones','price_row_id','source_price_row_id'=>'freight_tariff_price_rows',default=>null};
                 if($childTable!==null&&$value!==null&&$value!==''&&$value!==0&&$value!=='0'){
                     $childId=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
                     if($childId===false)throw new DomainException('Ungültiger Tarifbestandteil.');
-                    $query=$this->pdo->prepare('SELECT tariff_set_id FROM '.$childTable.' WHERE id=?');$query->execute([$childId]);
-                    $parent=$query->fetchColumn();if($parent===false)throw new DomainException('Tarifbestandteil fehlt.');
+                    // 30.11.2026 (PDF-Laufzeit, alle Mandanten): jede Zone/Preiszeile je Erfassung nur einmal lesen.
+                    $parentKey=$childTable.':'.$childId;
+                    if(!array_key_exists($parentKey,$parents)){
+                        $query=$this->pdo->prepare('SELECT tariff_set_id FROM '.$childTable.' WHERE id=?');$query->execute([$childId]);
+                        $parents[$parentKey]=$query->fetchColumn();
+                    }
+                    $parent=$parents[$parentKey];if($parent===false)throw new DomainException('Tarifbestandteil fehlt.');
                     $add('tariff',$parent);continue;
                 }
                 if(is_array($value)){$scan($value);continue;}

@@ -164,6 +164,10 @@ const evidence=process.env.INTERMODAL_EVIDENCE||os.tmpdir();
  assert.deepEqual(await nums(),['1','2','3','4','5'],'Nummern nach Duplizieren und über Zwischenzeile durchgehend');
  const pos=await prices.nth(0).evaluate(x=>{const n=x.querySelector('[data-intermodal-price-number]').getBoundingClientRect(),i=x.querySelector('input').getBoundingClientRect();return [n.right<=i.left,Math.abs((n.top+n.height/2)-(i.top+i.height/2))<=3];});
  assert.deepEqual(pos,[true,true],'Desktop: Nummer links neben den Feldern, auf Höhe der ersten Feldzeile');
+ // Graue 4-px-Linie links bündig unter der Kopflinie (Nutzerauftrag 28.11.2026).
+ const line=await rel3.evaluate(r=>{const h=r.querySelector('[data-intermodal-prices] .w-intermodal-relation__docked-heading'),p=r.querySelector('[data-intermodal-price-row]'),hs=getComputedStyle(h),ps=getComputedStyle(p);return {hx:Math.round(h.getBoundingClientRect().left),px:Math.round(p.getBoundingClientRect().left),hw:hs.borderLeftWidth,pw:ps.borderLeftWidth,pc:ps.borderLeftColor,ph:Math.round(p.getBoundingClientRect().height)};});
+ assert.deepEqual([line.px,line.pw,line.pc],[line.hx,line.hw,'rgb(195, 202, 211)'],'Preiszeile: graue Linie gleicher Breite und Position wie die Kopflinie '+JSON.stringify(line));
+ assert.equal(await prices.nth(1).evaluate(x=>getComputedStyle(x).borderLeftColor),'rgb(152, 162, 179)','Graue Zeile: dunklere Linie');
  res=await save();
  assert.match(String(res.error||''),/nur einmal/,'Unveränderte Kopie: bestehende Eindeutigkeitsmeldung');
  await prices.nth(2).locator('[name$="[weight]"]').fill('bis 26 t');

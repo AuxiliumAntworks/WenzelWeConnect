@@ -25,4 +25,6 @@ $assert(str_contains($service, "render('customer-addresses/edit'"), 'Service ren
 $assert(str_contains($view, 'SN-Kundennummer'), 'Adressformular fehlt.');
 $assert(!str_contains($legacy, "if (\$path === '/system/customer-address/edit')"), 'Legacy-Block ist noch vorhanden.');
 
+// GM-5 (28.11.2026): TL-Nummer je Mandant – änderbar ist die Nummer des Arbeitsmandanten (wie im Kundenformular), nicht fest die des Bestandsmandanten.
+$assert(str_contains($service, 'editableTenants(\\App\\Tenancy\\TenantRequestContext::current(), (int)current_user_id())') && !str_contains($service, 'editableTenants(null,'), 'Adresspflege übergibt den Arbeitsmandanten nicht an die TL-Nummernprüfung.');
 echo "customer address edit new structure test passed\n";

@@ -15,11 +15,26 @@ final class CustomerMasterAudit
     private const IGNORED = ['updated_at','updated_by','created_at','created_by'];
     private const TABLES = ['customer'=>'customers','contact'=>'customer_contacts','address'=>'customer_addresses'];
 
-    /** Current tenant context, otherwise the legacy owner; null when tenancy is not installed. */
+    private static ?int $explicitTenant = null;
+
+    /**
+     * 28.11.2026 (GM-5, alle Mandanten): Abläufe ohne Arbeitsmandant, die ihren Mandanten kennen (z. B. der
+     * Translogica-Import je Lauf), protokollieren unter diesem Mandanten statt unter dem Bestandsmandanten.
+     */
+    public static function within(int $tenant, callable $callback): mixed
+    {
+        if ($tenant < 1) throw new \InvalidArgumentException('Ungültiger Protokollmandant.');
+        $previous = self::$explicitTenant;
+        self::$explicitTenant = $tenant;
+        try { return $callback(); } finally { self::$explicitTenant = $previous; }
+    }
+
+    /** Explicit tenant of the running process, else the current tenant context, otherwise the legacy owner; null when tenancy is not installed. */
     public static function tenant(PDO $pdo): ?int
     {
+        if (self::$explicitTenant !== null) return self::$explicitTenant;
         $context = \App\Tenancy\TenantRequestContext::current();
-        if ($context !== null) return (int)$context['tenant'];
+        if ($context !== null) return \App\Tenancy\TenantRequestContext::tenantId(); // „Verwaltung“ (ZM-2a): no tenant, never 0
         if (!DatabaseSchema::tableExists($pdo, 'tenant_operation_primary')) return null;
         $tenant = (int)$pdo->query('SELECT tenant_id FROM tenant_operation_primary WHERE id=1')->fetchColumn();
         return $tenant > 0 ? $tenant : null;

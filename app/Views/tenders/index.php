@@ -126,6 +126,9 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
         $deadlineTime = $deadlineTs ? date('H:i', $deadlineTs).' Uhr' : 'Noch nicht festgelegt';
         $deadlineDays = $deadlineTs ? (int)floor(($deadlineTs - strtotime('today')) / 86400) : null;
         $deadlineRelative = $deadlineDays === null ? 'Offen' : ($deadlineDays < 0 ? abs($deadlineDays).' T'.(abs($deadlineDays) === 1 ? 'ag' : 'age').' überfällig' : ($deadlineDays === 0 ? 'Heute' : ($deadlineDays === 1 ? 'Morgen' : 'In '.$deadlineDays.' Tagen')));
+        // Nutzerentscheidung 30.11.2026: Abgegebene Ausschreibungen zeigen Abgabe gegen Frist, Ampel grau (wie Filter).
+        $submittedLabel = \App\Services\TenderSubmittedDeadline::label($row, ($submittedAt ?? [])[(int)$row['id']] ?? null);
+        if ($submittedLabel !== null) { $deadlineRelative = $submittedLabel; $signal = 'grey'; $signalTitle = 'Abgeschlossen'; }
         $ownerName = trim((string)($row['owner_name'] ?? ''));
         $processorName = trim((string)($row['processor_name'] ?? ''));
         $salesName = trim((string)($row['sales_name'] ?? ''));

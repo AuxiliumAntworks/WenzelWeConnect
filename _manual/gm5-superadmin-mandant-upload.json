@@ -1,0 +1,57 @@
+{
+  "status": "uploaded and executed (28./29.11.2026); Kontrolle 29.11.2026: neue Änderungsprotokoll-Einträge tragen den Arbeitsmandanten (5 Einträge Mandant 1)",
+  "topic": "gm5-superadmin-mandant",
+  "date": "2026-11-28",
+  "priority": "hoch",
+  "description": "Leck-Prüfung GM-5 (Konzept 11.1, Nutzerentscheidung b): Superadmins ohne Sysadmin-Recht nur noch im Arbeitsmandanten – Mail-Protokoll (Liste, Anzeige, Anhang), Datensätze umhängen (Mandantentabellen direkt, abhängige über Hauptdatensatz, Kundenverantwortlicher in der Mandanten-Kundenbeziehung mit Rückspiegel für Wenzel, Ziele ohne Mandantenbezug entfallen), Benutzer übernehmen (nur aktive Mitglieder des Arbeitsmandanten), Änderungsprotokoll (Migration 568: tenant_id + Index; neue Einträge mit Arbeitsmandant; Altdaten nur Sysadmin). Sysadmin unverändert.",
+  "tenant_scope": "Alle Mandanten (gemeinsamer Code, Arbeitsmandant); Sysadmin unverändert",
+  "upload_files": [
+    {
+      "path": "app/Services/MailLogService.php",
+      "sha256": "93611d2cc22a060fbca367cb3794329efff627d9d657c915ff673b000af560af"
+    },
+    {
+      "path": "app/Http/Controller/MailLogController.php",
+      "sha256": "1772a5eb1c8b51fd472b8754c07b994a2a11840348f14c2ee05f5633613d0703"
+    },
+    {
+      "path": "app/Services/UserReassignmentService.php",
+      "sha256": "e01f833148cf83415d47ea33ff84be0f077add075cced4e59e3782237bfe7009"
+    },
+    {
+      "path": "app/Services/UserReassignmentActionService.php",
+      "sha256": "fb49522fe4697e8fef2dc361cee30a06e0b2e1ceafc2807716a9738e2c698ce5"
+    },
+    {
+      "path": "app/Services/UserImpersonationService.php",
+      "sha256": "d4378702b9359b1e2a162f8f48ecabc79c80eb31b530c16384203aa2dfac69a2"
+    },
+    {
+      "path": "app/Core/CompactChangeLog.php",
+      "sha256": "f74aa10c6eca3abeeaf42b26c1697ad4b56b682131c2f7bcf077e0f1997e0b2b"
+    },
+    {
+      "path": "app/Http/Controller/SystemAdministrationController.php",
+      "sha256": "08080488e0753f62878e1c5f32c29185248e5923e7dbe708778bc6a46b53143c"
+    },
+    {
+      "path": "_database/migrations/568_change_logs_tenant.sql",
+      "sha256": "e7569d2c3496b445e8f0cc7a7f99f5a6e55931c3dbf20208e7806e36656815a8"
+    }
+  ],
+  "migration": "_database/migrations/568_change_logs_tenant.sql (einzeln ausführen, vor oder mit dem Upload; ohne Migration sehen Nicht-Sysadmins im Änderungsprotokoll nichts)",
+  "order": [
+    "Migration 568 hochladen und einzeln ausführen",
+    "7 PHP-Dateien hochladen",
+    "Danach prüfe ich lesend Spalte, Index und neue Einträge mit Mandant"
+  ],
+  "backup": "../WeConnect-Sicherungen/20261128-gm5-superadmin-mandant/",
+  "tests": [
+    "tests/mail_log_controller_test.php (Routenblock braucht DB, vorher schon rot; neue Fälle ohne Routenblock grün geprüft)",
+    "tests/user_reassignment_tenant_scope_mariadb_test.php",
+    "tests/user_impersonation_tenant_scope_test.php",
+    "tests/change_logs_tenant_mariadb_test.php",
+    "tests/logging_page_pagination_test.php",
+    "tests/user_administration_services_test.php"
+  ]
+}
